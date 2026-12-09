@@ -3,24 +3,28 @@
 // request, a change, tests, checks, docs, a variable) that apply only when the person says so.
 
 import { applyAction } from "./ai-actions.js";
+import { sayError } from "./ai-ask.js";
 import { ANSWER_TOOL, promptFor } from "./ai-context.js";
 import { button, h, icon, methodBadge } from "./dom.js";
 import { markdown } from "./markdown.js";
 import { methodClass } from "./model.js";
 import { addRail, panelHead } from "./view-side.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./studio.js").Studio} Studio
  * @typedef {import("./ai-actions.js").Action} Action
- * @typedef {{ question: string, reply?: string, actions?: (Action & { done?: string })[], error?: string, busy?: boolean }} Turn
+ * @typedef {Action & { done?: () => string }} Applied
+ * @typedef {{ question: string, reply?: string, actions?: Applied[], error?: () => string, busy?: boolean }} Turn
+ *   `done` and `error` are worded when drawn: the page's language may change under them.
  */
 
 export const QUICK = [
-  ["Why did this fail?", "alert"],
-  ["Explain this response", "info"],
-  ["Write tests for this response", "test"],
-  ["Add checks for this response", "check"],
-  ["Write docs for this request", "doc"],
+  ["ai.quickWhy", "alert"],
+  ["ai.quickExplain", "info"],
+  ["ai.quickTests", "test"],
+  ["ai.quickChecks", "check"],
+  ["ai.quickDocs", "doc"],
 ];
 
 const ICONS = /** @type {Record<string, import("./dom.js").IconName>} */ ({
@@ -53,18 +57,19 @@ export function installAssistant(S) {
     changed();
     try {
       const answer = await S.asker.ask(promptFor(S, S.app.current(), q), ANSWER_TOOL);
-      turn.reply = String(answer?.reply ?? "The brain answered in words only.");
-      turn.actions = Array.isArray(answer?.actions) ? answer.actions : [];
+      turn.reply = answer?.reply;
+      turn.actions = Array.isArray(answer?.actions)
+        ? answer.actions.map((/** @type {Action} */ a) => ({ ...a, done: undefined }))
+        : [];
     } catch (error) {
-      turn.error = String(/** @type {any} */ (error)?.message ?? error);
+      turn.error = sayError(error);
     }
     turn.busy = false;
     changed();
   };
-  S.explain = (/** @type {import("./app.js").Tab} */ _tab) =>
-    S.askAI("Why did this fail, and how do I fix it?");
+  S.explain = (/** @type {import("./app.js").Tab} */ _tab) => S.askAI(t("ai.why"));
 
-  /** @param {Action & { done?: string }} a */
+  /** @param {Applied} a */
   const card = (a) => {
     const r = a.request;
     const preview =
@@ -104,9 +109,9 @@ export function installAssistant(S) {
       ),
       preview,
       a.done
-        ? h("span.ai-done", null, icon("check", 13), a.done)
+        ? h("span.ai-done", null, icon("check", 13), a.done())
         : button({
-            label: "Apply",
+            label: t("ai.apply"),
             icon: "check",
             kind: "desk-btn-primary ai-apply",
             onClick: () => {
@@ -127,8 +132,8 @@ export function installAssistant(S) {
     const input = /** @type {HTMLTextAreaElement} */ (
       h("textarea.desk-field.ai-input", {
         rows: 3,
-        placeholder: "Ask about this request, or describe one to make…",
-        "aria-label": "Ask the assistant",
+        placeholder: t("ai.placeholder"),
+        "aria-label": t("ai.input"),
       })
     );
     const send = () => {
@@ -146,20 +151,25 @@ export function installAssistant(S) {
       const tab = S.app.current();
       log.replaceChildren(
         ...(turns.length
-          ? turns.map((t) =>
+          ? turns.map((turn) =>
               h(
                 "div.ai-turn",
                 null,
-                h("div.ai-q", null, t.question),
-                t.busy
-                  ? h("div.ai-a.is-busy", null, h("span.as-spin"), h("span", null, "Thinking…"))
-                  : t.error
-                    ? h("div.ai-a.is-error", null, icon("alert", 14), h("span", null, t.error))
+                h("div.ai-q", null, turn.question),
+                turn.busy
+                  ? h(
+                      "div.ai-a.is-busy",
+                      null,
+                      h("span.as-spin"),
+                      h("span", null, t("ai.thinking")),
+                    )
+                  : turn.error
+                    ? h("div.ai-a.is-error", null, icon("alert", 14), h("span", null, turn.error()))
                     : h(
                         "div.ai-a",
                         null,
-                        markdown(t.reply ?? ""),
-                        ...(t.actions ?? []).map((a) => card(a)),
+                        markdown(String(turn.reply ?? t("ai.wordsOnly"))),
+                        ...(turn.actions ?? []).map((a) => card(a)),
                       ),
               ),
             )
@@ -168,13 +178,11 @@ export function installAssistant(S) {
                 "div.ai-hello",
                 null,
                 h("div.ai-hello-mark", null, icon("sparkle", 22)),
-                h("strong", null, "Ask about your API"),
+                h("strong", null, t("ai.hello")),
                 h(
                   "p.as-hint",
                   null,
-                  tab && !tab.kind
-                    ? `It sees “${tab.req.name}”, its last response and the collection; never a secret's value.`
-                    : "Open a request to ask about it, or describe a request to make.",
+                  tab && !tab.kind ? t("ai.sees", { name: tab.req.name }) : t("ai.noRequest"),
                 ),
               ),
             ]),
@@ -185,12 +193,12 @@ export function installAssistant(S) {
     const quick = h(
       "div.ai-quick",
       null,
-      ...QUICK.map(([q, ic]) =>
+      ...QUICK.map(([id = "", ic]) =>
         h(
           "button.desk-btn.desk-btn-quiet.ai-chip",
-          { type: "button", onClick: () => S.askAI(q ?? "") },
+          { type: "button", onClick: () => S.askAI(t(id)) },
           icon(/** @type {any} */ (ic), 13),
-          q,
+          t(id),
         ),
       ),
     );
@@ -199,9 +207,9 @@ export function installAssistant(S) {
         "div.as-panel.ai-panel",
         null,
         panelHead(
-          "Assistant",
+          t("ai.panel"),
           button({
-            label: "Clear the conversation",
+            label: t("ai.clear"),
             icon: "trash",
             hideLabel: true,
             onClick: () => {
@@ -220,7 +228,7 @@ export function installAssistant(S) {
             null,
             input,
             button({
-              label: "Ask",
+              label: t("ai.ask"),
               icon: "send",
               hideLabel: true,
               kind: "desk-btn-primary ai-send",
@@ -233,5 +241,5 @@ export function installAssistant(S) {
       topics: /** @type {import("./app.js").Topic[]} */ (["assistant", "tab"]),
     };
   };
-  addRail({ id: "assistant", label: "Assistant", icon: "sparkle", order: 40, draw: panel });
+  addRail({ id: "assistant", label: "ai.panel", icon: "sparkle", order: 40, draw: panel });
 }

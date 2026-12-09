@@ -30,6 +30,7 @@ export function createPanes(doc, elements, hooks) {
       reveal: (path) => tree.reveal(path),
       selected: () => tree.selected(),
       focus: () => tree.focus(),
+      relang: () => tree.relang(),
     },
     raw: {
       load(opened, hidden, errors) {
@@ -46,6 +47,7 @@ export function createPanes(doc, elements, hooks) {
       mask: (hidden) => raw.mask(hidden),
       goTo: (line, col) => raw.goTo(line, col),
       focus: () => raw.focus(),
+      relang: () => raw.relang(),
     },
   };
 }

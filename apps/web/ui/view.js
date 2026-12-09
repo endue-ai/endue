@@ -6,6 +6,7 @@
 import { createEmpty } from "./empty.js";
 import { localPath } from "./links.js";
 import { createSource } from "./source.js";
+import { respeak, speak } from "./spoken.js";
 import { createPageView } from "./view-page.js";
 import {
   markEntry,
@@ -14,6 +15,7 @@ import {
   renderEntries,
   renderOutline,
 } from "./view-parts.js";
+import { createWords } from "./words.js";
 
 /**
  * @typedef {import("./web.js").Shown} Shown
@@ -22,30 +24,9 @@ import {
  * @typedef {import("./resources.js").Left} Left
  * @typedef {import("./web.js").Job} Job
  * @typedef {import("./web.js").Progress} Progress
- * @typedef {{ open(path: string): unknown, external(url: string): unknown, say(text: string): void }} Actions
+ * @typedef {{ open(path: string): unknown, external(url: string): unknown, say(id: string): void }} Actions
+ *   say: say a message on the status line
  */
-
-const plural = (/** @type {number} */ n, /** @type {string} */ one, /** @type {string} */ many) =>
-  n === 1 ? one : many;
-
-/** The bar's sentence: what the page left out, and whether it shows anything without scripts. */
-export function leftOut(/** @type {Left} */ left, empty = false) {
-  const said = [];
-  if (left.remote)
-    said.push(
-      `${left.remote} remote ${plural(left.remote, "resource was", "resources were")} not loaded: Web does not reach the network.`,
-    );
-  if (left.missing)
-    said.push(
-      `${left.missing} ${plural(left.missing, "file the page uses was", "files the page uses were")} not found.`,
-    );
-  if (left.limit)
-    said.push(
-      `${left.limit} ${plural(left.limit, "file was", "files were")} left out: past the 20 MB or nesting limit.`,
-    );
-  if (empty) said.push("The page shows nothing without its scripts, and Web does not run them.");
-  return said.join(" ");
-}
 
 /** A URL without its fragment, or the text itself when it is not one. */
 const withoutHash = (/** @type {string} */ href) => {
@@ -61,10 +42,13 @@ const withoutHash = (/** @type {string} */ href) => {
 /**
  * @param {Document} doc
  * @param {Actions} actions
+ * @param {Parameters<typeof createWords>[0]} messages
  * @param {{ sliceOver?: number, first?: number }} [options] how pages are parsed and copied
  *   in parts (page.js)
  */
-export function createView(doc, actions, options = {}) {
+export function createView(doc, actions, messages, options = {}) {
+  const words = createWords(messages);
+  const { t } = words;
   const byId = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id));
   const name = byId("file-name");
   const detail = byId("file-detail");
@@ -91,6 +75,9 @@ export function createView(doc, actions, options = {}) {
   let file = null;
   let selected = 0;
   let sourceOn = false;
+  /** The title in what is on screen, and what its page left out. */
+  let title = "";
+  let left = () => "";
   /** The page on screen, for links within it. @type {PageInput | null} */
   let page = null;
 
@@ -113,7 +100,8 @@ export function createView(doc, actions, options = {}) {
   const pages = createPageView(
     doc,
     pageHost,
-    { link, submitted: () => actions.say("Forms on saved pages do not submit.") },
+    { link, submitted: () => actions.say("status.form") },
+    t,
     options,
   );
 
@@ -125,11 +113,30 @@ export function createView(doc, actions, options = {}) {
     return model.source;
   };
 
-  const sayLeft = (/** @type {string} */ words) => {
-    bar.textContent = words;
-    bar.title = words;
-    bar.hidden = !words;
+  /** Say the file's name and format, and what its page left out. */
+  const head = () => {
+    name.textContent = file ? file.name : t("file.none");
+    detail.textContent = file
+      ? [words.format(file.model.format), title, file.path].filter(Boolean).join(" · ")
+      : "";
+    const said = left();
+    bar.textContent = said;
+    bar.title = said;
+    bar.hidden = !said;
   };
+  const sayLeft = (/** @type {() => string} */ said) => {
+    left = said;
+    head();
+  };
+  /** Say all that the page itself says, in the desk's language. */
+  const label = () => {
+    for (const el of /** @type {NodeListOf<HTMLElement>} */ (doc.querySelectorAll("[data-t]")))
+      el.textContent = t(el.dataset.t ?? "");
+    for (const el of /** @type {NodeListOf<HTMLElement>} */ (doc.querySelectorAll("[data-label]")))
+      el.setAttribute("aria-label", t(el.dataset.label ?? ""));
+    head();
+  };
+  label();
 
   let layouts = 0;
   /** Show the content of the file (or of its selected entry), or its source. @param {Job} [job] */
@@ -139,9 +146,9 @@ export function createView(doc, actions, options = {}) {
     const kind = model?.kind;
     const entry = kind === "entries" ? model?.entries[selected] : undefined;
     const shownPage = kind === "page" ? model.page : (entry?.page ?? null);
-    const words = sourceText();
-    toggle.hidden = words === undefined;
-    const showSource = sourceOn && words !== undefined;
+    const code = sourceText();
+    toggle.hidden = code === undefined;
+    const showSource = sourceOn && code !== undefined;
     toggle.setAttribute("aria-pressed", String(showSource));
     sourceBox.hidden = !showSource;
     entriesNav.hidden = kind !== "entries" || showSource;
@@ -151,19 +158,21 @@ export function createView(doc, actions, options = {}) {
     outline.hidden = showSource || kind !== "outline";
     details.hidden = kind !== "details";
     if (showSource) {
-      source.show(words ?? "");
-      sayLeft("");
+      source.show(code ?? "");
+      sayLeft(() => "");
     }
-    if (entry && !entry.page) text.textContent = entry.text ?? "";
+    if (entry && !entry.page) {
+      const { text: record = "", note } = entry;
+      speak(text, () => (note ? `${record}\n${words.said(note)}` : record));
+    }
     page = shownPage;
     const drawn = await pages.draw(shownPage, job);
     // A later layout took over while this page was drawn: it says what is on screen.
     if (mine !== layouts) return;
     if (drawn && !showSource) {
-      sayLeft(leftOut(drawn.left, drawn.empty));
-      if (drawn.title)
-        detail.textContent = `${file?.model.format ?? ""} · ${drawn.title} · ${file?.path ?? ""}`;
-    } else if (!showSource) sayLeft("");
+      title = drawn.title || title;
+      sayLeft(() => words.left(drawn.left, drawn.empty));
+    } else if (!showSource) sayLeft(() => "");
   };
 
   /** What shows the file and scrolls: its source, the page, a record, a card, an outline, details. */
@@ -217,36 +226,34 @@ export function createView(doc, actions, options = {}) {
       const changed = shown?.model !== file?.model;
       file = shown;
       empty.show(!shown);
-      name.textContent = shown ? shown.name : "No file open";
-      const title =
-        shown && "title" in shown.model && shown.model.kind !== "card" ? shown.model.title : "";
-      detail.textContent = shown
-        ? [shown.model.format, title, shown.path].filter(Boolean).join(" · ")
-        : "";
       const model = shown?.model;
+      title = (model && "title" in model && model.kind !== "card" && model.title) || "";
+      head();
       if (changed && model?.kind === "entries") {
         selected = Math.min(model.selected, Math.max(0, model.entries.length - 1));
-        entriesNav.setAttribute("aria-label", model.label);
-        renderEntries(doc, entryList, model.entries, (index) => void select(index));
+        entriesNav.dataset.label = `entries.${model.label}`;
+        entriesNav.setAttribute("aria-label", t(`entries.${model.label}`));
+        renderEntries(doc, entryList, model.entries, (index) => void select(index), words);
       }
       if (model?.kind === "entries" && where?.entry !== undefined)
         selected = Math.min(where.entry, Math.max(0, model.entries.length - 1));
       if (model?.kind === "entries" && (changed || where?.entry !== undefined))
         markEntry(entryList, selected);
       if (changed && model?.kind === "card")
-        renderCard(doc, card, model, {
-          open: (path) => void actions.open(path),
-          external: (url) => void actions.external(url),
-        });
+        renderCard(
+          doc,
+          card,
+          model,
+          {
+            open: (path) => void actions.open(path),
+            external: (url) => void actions.external(url),
+          },
+          words,
+        );
       if (changed && model?.kind === "outline")
-        renderOutline(doc, outline, model.title, model.outlines);
+        renderOutline(doc, outline, model.title, model.outlines, words);
       if (changed && shown && model?.kind === "details")
-        renderDetails(doc, details, {
-          name: shown.name,
-          size: shown.size,
-          format: model.format,
-          reason: model.reason,
-        });
+        renderDetails(doc, details, shown, model, words);
       await layout(job);
       if (where && file === shown) scrollDown(where.down);
     },
@@ -259,9 +266,16 @@ export function createView(doc, actions, options = {}) {
       return { down, ...(file.model.kind === "entries" ? { entry: selected } : {}) };
     },
 
-    /** @param {string} words */
-    status(words) {
-      status.textContent = words;
+    /** @param {string} said */
+    status(said) {
+      status.textContent = said;
+    },
+
+    /** The desk speaks another language: word again what is on screen, where it is. */
+    reword() {
+      label();
+      respeak(byId("body"));
+      pages.reword();
     },
 
     focus() {

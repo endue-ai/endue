@@ -4,22 +4,24 @@
 // as dots; its text never enters the DOM until the person reveals it.
 
 import { isMasked } from "./secrets.js";
-import { childrenOf, countOf, isBranch, previewOf } from "./tree.js";
+import { childrenOf, countOf, isBranch, previewOf, rootLabel } from "./tree.js";
 import { createVirtual } from "./virtual.js";
+import { t, tagName, wording } from "./words.js";
 
 /**
  * @typedef {import("./tree.js").DataNode} DataNode
  * @typedef {import("./tree.js").DataDoc} DataDoc
+ * @typedef {import("./said.js").Said} Said
  * @typedef {object} Row
  * @property {string} key Its path: root index, then child indexes, groups as [from-to]
- * @property {string} label
+ * @property {string | Said} label
  * @property {number} level
  * @property {DataNode[]} chain The nodes from the root to this one (for a group, to its container)
  * @property {{ from: number, to: number }} [group]
  * @property {number} setsize
  * @property {number} posinset
  * @typedef {{ expanded: Set<string>, selected: string | null }} TreeState
- * @typedef {{ select(row: Row): void, status(text: string): void, reveal(row: Row): void,
+ * @typedef {{ select(row: Row): void, status(what: Said | Error): void, reveal(row: Row): void,
  *   edit?(row: Row): void, cell?(row: Row, value: HTMLElement): void }} TreeHooks `edit`: Enter
  *   on a value or F2; `cell`: a row's value was drawn
  */
@@ -86,12 +88,6 @@ export function createTreeView(doc, el, hooks) {
     return true;
   };
 
-  const rootLabel = (/** @type {DataNode} */ root, /** @type {number} */ i) => {
-    if (!data || data.roots.length === 1) return "root";
-    if (data.rootLabel === "Line") return `Line ${root.line}`;
-    return `${data.rootLabel ?? "Document"} ${i + 1}`;
-  };
-
   /**
    * @param {DataNode[]} chain
    * @param {string} nodeKey
@@ -133,7 +129,7 @@ export function createTreeView(doc, el, hooks) {
   /**
    * @param {DataNode[]} chain
    * @param {string} key
-   * @param {string} label
+   * @param {string | Said} label
    * @param {number} level
    * @param {number} setsize
    * @param {number} posinset
@@ -147,9 +143,15 @@ export function createTreeView(doc, el, hooks) {
 
   const build = () => {
     rows = [];
-    const roots = data?.roots ?? [];
-    roots.forEach((root, i) => {
-      addNode([root], String(i), rootLabel(root, i), 1, roots.length, i + 1);
+    data?.roots.forEach((root, i, { length }) => {
+      addNode(
+        [root],
+        String(i),
+        rootLabel(/** @type {DataDoc} */ (data), root, i),
+        1,
+        length,
+        i + 1,
+      );
     });
     index = new Map(rows.map((row, i) => [row.key, i]));
     if (state.selected === null || !index.has(state.selected))
@@ -183,13 +185,14 @@ export function createTreeView(doc, el, hooks) {
     }
     const key = doc.createElement("span");
     key.className = "key";
-    key.textContent = row.label;
+    key.textContent = wording(row.label);
     item.append(twisty, key);
     const node = /** @type {DataNode} */ (row.chain.at(-1));
     const value = doc.createElement("span");
     if (row.group) {
       value.className = "value count";
-      value.textContent = `${(row.group.to - row.group.from).toLocaleString("en-US")} items`;
+      const count = row.group.to - row.group.from;
+      value.textContent = wording({ id: "count.items", params: { count } });
       item.append(value);
       return item;
     }
@@ -198,7 +201,7 @@ export function createTreeView(doc, el, hooks) {
     sep.textContent = isBranch(node) ? " " : ": ";
     const masked = isMasked(row.chain, maskKeys) && revealed !== row.key;
     value.className = `value kind-${node.kind}${masked ? " masked" : ""}`;
-    value.textContent = masked ? MASK : previewOf(node);
+    value.textContent = masked ? MASK : wording(previewOf(node));
     item.append(sep, value);
     hooks.cell?.(row, value);
     const badge = (/** @type {string} */ text, /** @type {string} */ kind, title = "") => {
@@ -208,19 +211,18 @@ export function createTreeView(doc, el, hooks) {
       if (title) b.title = title;
       item.append(b);
     };
-    if (node.tag && !QUIET_TAGS.has(node.tag)) badge(node.tag, "tag");
+    if (node.tag && !QUIET_TAGS.has(node.tag)) badge(tagName(node.tag), "tag");
     if (node.anchor) badge(`&${node.anchor}`, "anchor");
-    if (node.alias) badge(`*${node.alias}`, "alias", `Shows the node anchored as ${node.alias}`);
-    if (node.duplicate)
-      badge("duplicate key", "warn", "This key appears earlier in the same object");
-    if (node.error) badge("does not parse", "error", node.error);
+    if (node.alias) badge(`*${node.alias}`, "alias", t("badge.alias", { name: node.alias }));
+    if (node.duplicate) badge(t("badge.duplicate"), "warn", t("badge.duplicateHint"));
+    if (node.error) badge(t("badge.error"), "error", wording(node.error));
     if (masked) {
       const reveal = doc.createElement("button");
       reveal.type = "button";
       reveal.className = "desk-btn desk-btn-quiet reveal";
       reveal.tabIndex = -1;
-      reveal.textContent = "Reveal";
-      reveal.setAttribute("aria-label", `Reveal the value of ${row.label}`);
+      reveal.textContent = t("reveal.short");
+      reveal.setAttribute("aria-label", t("reveal.of", { label: wording(row.label) }));
       reveal.addEventListener("click", (event) => {
         event.stopPropagation();
         select(i);
@@ -341,9 +343,10 @@ export function createTreeView(doc, el, hooks) {
       const capped = rows.length >= MAX_EXPANDED;
       build();
       virtual.render();
-      const max = MAX_EXPANDED.toLocaleString("en-US");
       hooks.status(
-        capped ? `Opened the first ${max} rows; open the rest one by one.` : "Opened every node.",
+        capped
+          ? { id: "status.expandedSome", params: { count: MAX_EXPANDED } }
+          : { id: "status.expanded" },
       );
     },
     collapseAll() {
@@ -373,6 +376,8 @@ export function createTreeView(doc, el, hooks) {
       build();
       select(index.get(key) ?? 0);
     },
+    /** Draw its words again: the language changed. */
+    relang: virtual.render,
     focus() {
       el.focus();
     },

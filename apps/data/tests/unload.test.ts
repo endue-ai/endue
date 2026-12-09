@@ -9,6 +9,7 @@ import { MAX_OPEN } from "../ui/keep.js";
 import { plainOf } from "../ui/tree.js";
 import { type Commands, denied, disk, file, type Handlers, mount } from "./harness";
 import { rootOf } from "./nodes";
+import { say } from "./words";
 
 const A = file("~/data/a.json");
 const B = file("~/data/b.yaml");
@@ -86,7 +87,9 @@ describe("put to sleep while hidden, and back", () => {
     expect(second.params("perm.request")).toEqual([]);
     // The desk still marks it unsaved: nothing to tell it, and nothing cleared.
     expect(second.ran("desk.buffers.update")).toEqual([]);
-    expect(second.view.statuses.at(-1)).toBe("Opened a.json as JSON.");
+    expect(second.view.statuses.at(-1)).toBe(
+      say("status.opened", { name: "a.json", format: "JSON" }),
+    );
     // Its watch from before the sleep still follows it: nothing is watched anew.
     expect(second.params("fs.watch")).toEqual([]);
     second.host.emit({
@@ -124,9 +127,7 @@ describe("put to sleep while hidden, and back", () => {
     files[A.path] = '{\n  "name": "desk",\n  "count": 7\n}\n';
     const second = await mount({ handlers: writable(files), commands: DESK, restored: state });
     await vi.waitFor(() =>
-      expect(second.view.statuses.at(-1)).toBe(
-        "The unsaved changes to a.json could not be kept while its window slept.",
-      ),
+      expect(second.view.statuses.at(-1)).toBe(say("wake.lost", { name: "a.json" })),
     );
     expect(shownValue(second)).toEqual({ name: "desk", count: 7 });
     expect(second.ran("desk.buffers.update")).toEqual([{ id: A.buffer, modified: false }]);
@@ -183,7 +184,11 @@ describe("put to sleep while hidden, and back", () => {
     const files = { [A.path]: JSON_TEXT, [B.path]: YAML_TEXT };
     const state = await asleep(await edited(files));
     const second = await mount({ handlers: disk({}), commands: DESK, restored: state });
-    await vi.waitFor(() => expect(second.view.statuses.at(-1)).toMatch(/^Could not read/));
+    await vi.waitFor(() =>
+      expect(second.view.statuses.at(-1)).toBe(
+        say("read.failed", { path: A.path, code: "not_found" }),
+      ),
+    );
     expect(await asleep(second)).toEqual(state);
   });
 
@@ -194,7 +199,7 @@ describe("put to sleep while hidden, and back", () => {
     await vi.waitFor(() => expect(second.view.shown.at(-1)).toMatchObject({ buffer: A.buffer }));
     await expect(second.host.command("desk.buffers.closed", B)).resolves.toBeUndefined();
     await expect(second.host.command("desk.buffers.show", B)).rejects.toThrow(
-      `No file ${B.buffer}.`,
+      say("read.none", { buffer: B.buffer }),
     );
     const again = (await asleep(second)) as { files: Array<{ path: string }> };
     expect(again.files.map((f) => f.path)).toEqual([A.path]);
@@ -206,7 +211,7 @@ describe("put to sleep while hidden, and back", () => {
     expect(cold.view.shown.at(-1)).toMatchObject({ buffer: A.buffer, name: "a.json" });
     expect(cold.view.focused).toBeGreaterThan(0);
     expect(cold.ran("desk.buffers.update")).toEqual([{ id: A.buffer, modified: false }]);
-    expect(cold.view.statuses.at(-1)).toBe("a.json was opened again from disk.");
+    expect(cold.view.statuses.at(-1)).toBe(say("wake.again", { name: "a.json" }));
   });
 
   it("revert of a kept file opens it from disk without the value; save of one writes the value", async () => {
@@ -252,7 +257,7 @@ describe("put to sleep while hidden, and back", () => {
       restored: state,
     });
     await vi.waitFor(() =>
-      expect(second.view.statuses.at(-1)).toBe(`Not allowed to read ${A.path}.`),
+      expect(second.view.statuses.at(-1)).toBe(say("read.refused", { path: A.path })),
     );
     expect(second.params("perm.request")).toEqual([]);
     await second.host.command("desk.buffers.show", A);

@@ -6,15 +6,13 @@ import { button, h, icon, keys, methodBadge } from "./dom.js";
 import { methodClass } from "./model.js";
 import { docsEditor } from "./section-docs.js";
 import { addSections, requestPane } from "./view-request.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./studio.js").Studio} Studio
  * @typedef {import("./app.js").Tab} Tab
  * @typedef {import("./collection-fs.js").Node} Node
  */
-
-/** "1 request", "3 requests". @param {number} n @param {string} word */
-export const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** Count the requests and folders under nodes. @param {Node[]} nodes */
 export function countNodes(nodes) {
@@ -52,8 +50,13 @@ function overview(S, tab) {
   const counts = countNodes(nodes);
   const isRoot = coll && tab.ref?.path === coll.path;
   const docs = docsEditor(S, tab, { minLines: 12 });
-  const stat = (/** @type {string} */ n, /** @type {string} */ label) =>
-    h("div.as-stat-card", null, h("strong", null, n), h("span", null, label));
+  const stat = (/** @type {number} */ count, /** @type {string} */ label) =>
+    h(
+      "div.as-stat-card",
+      null,
+      h("strong", null, String(count)),
+      h("span", null, t(label, { count })),
+    );
   const list = h(
     "div.as-over-list",
     null,
@@ -67,7 +70,11 @@ function overview(S, tab) {
         n.type === "request" ? methodBadge(n.method, methodClass(n.method)) : icon("folder", 15),
         h("span.as-over-name", null, n.name),
         n.type === "folder"
-          ? h("span.as-over-meta", null, plural(countNodes(n.children).requests, "request"))
+          ? h(
+              "span.as-over-meta",
+              null,
+              t("group.requestCount", { count: countNodes(n.children).requests }),
+            )
           : null,
       ),
     ),
@@ -79,16 +86,9 @@ function overview(S, tab) {
       h(
         "div.as-stats",
         null,
-        stat(String(counts.requests), counts.requests === 1 ? "request" : "requests"),
-        stat(String(counts.folders), counts.folders === 1 ? "folder" : "folders"),
-        ...(isRoot && coll
-          ? [
-              stat(
-                String(coll.envs.length),
-                coll.envs.length === 1 ? "environment" : "environments",
-              ),
-            ]
-          : []),
+        stat(counts.requests, "group.requests"),
+        stat(counts.folders, "group.folders"),
+        ...(isRoot && coll ? [stat(coll.envs.length, "group.environments")] : []),
         h(
           "div.as-methods",
           null,
@@ -100,28 +100,30 @@ function overview(S, tab) {
       h(
         "div.as-over-cols",
         null,
-        h("div.as-over-col", null, h("h3", null, "Notes"), docs),
+        h("div.as-over-col", null, h("h3", null, t("group.notes")), docs),
         h(
           "div.as-over-col",
           null,
-          h("h3", null, "Inside"),
-          nodes.length
-            ? list
-            : h("p.as-hint", null, "Nothing yet. Add a request or a folder from the side panel."),
+          h("h3", null, t("group.inside")),
+          nodes.length ? list : h("p.as-hint", null, t("group.nothing")),
         ),
       ),
     ),
   };
 }
 
-addSections([{ id: "overview", label: "Overview", group: "only", draw: overview }]);
+addSections([{ id: "overview", label: "section.overview", group: "only", draw: overview }]);
 
 /** @param {Studio} S @param {Tab} tab */
 export function groupPane(S, tab) {
   const coll = tab.ref && S.collections.byPath(tab.ref.collection);
   const isRoot = coll && tab.ref?.path === coll.path;
   const name = /** @type {HTMLInputElement} */ (
-    h("input.desk-field.as-group-name", { type: "text", value: tab.req.name, "aria-label": "Name" })
+    h("input.desk-field.as-group-name", {
+      type: "text",
+      value: tab.req.name,
+      "aria-label": t("coll.name"),
+    })
   );
   name.addEventListener("input", () => {
     tab.req.name = name.value;
@@ -140,22 +142,22 @@ export function groupPane(S, tab) {
     h("span.as-grow"),
     isRoot && coll
       ? button({
-          label: "Run collection",
+          label: t("coll.runCollection"),
           icon: "runner",
           onClick: () => S.runGroup?.(coll, coll.path),
         })
       : coll && tab.ref
         ? button({
-            label: "Run folder",
+            label: t("coll.runFolder"),
             icon: "runner",
             onClick: () => (tab.ref ? S.runGroup?.(coll, tab.ref.path) : undefined),
           })
         : null,
     button({
-      label: "Save",
+      label: t("dialog.save"),
       icon: "download",
       kind: "desk-btn-primary",
-      title: `Save (${keys("Mod+S")})`,
+      title: t("url.saveKeys", { keys: keys("Mod+S") }),
       onClick: () => S.save(tab),
     }),
   );
@@ -170,9 +172,7 @@ export function groupPane(S, tab) {
         "p.as-group-note",
         null,
         icon("info", 14),
-        isRoot
-          ? "Auth, headers and variables set here apply to every request in the collection."
-          : "Auth, headers and variables set here apply to every request in this folder.",
+        t(isRoot ? "group.collectionNote" : "group.folderNote"),
       ),
       pane.el,
     ),

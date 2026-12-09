@@ -5,7 +5,7 @@ import { createExternal } from "../ui/external.js";
 import { openFile } from "../ui/formats.js";
 import { createView } from "../ui/view.js";
 import { shellLink, utf8 } from "./build";
-import { disk, file, fixture, type Handlers, loadPage, mount } from "./harness";
+import { disk, english, file, fixture, type Handlers, loadPage, mount } from "./harness";
 
 const nowhere = { read: async () => null };
 const card = async (bytes: Uint8Array, path: string) => {
@@ -19,7 +19,7 @@ describe("link files as a card", () => {
     const text =
       "[{000214A0-0000-0000-C000-000000000046}]\r\nProp3=19,11\r\n[InternetShortcut]\r\nIDList=\r\nURL=https://example.com/news?id=7\r\nIconIndex=0\r\n";
     expect(await card(utf8(text), "~/Desktop/News.url")).toMatchObject({
-      format: "Internet shortcut",
+      format: "url",
       title: "News",
       url: "https://example.com/news?id=7",
     });
@@ -36,7 +36,7 @@ describe("link files as a card", () => {
   it(".webloc as an XML property list", async () => {
     const xml = new TextDecoder().decode(fixture("link.webloc.xml"));
     expect(await card(utf8(xml), "~/Desktop/Docs.webloc")).toMatchObject({
-      format: "Website location",
+      format: "webloc",
       title: "Docs",
       url: "https://example.com/docs?a=1&b=2",
     });
@@ -44,7 +44,7 @@ describe("link files as a card", () => {
 
   it(".webloc as a binary property list (plutil -convert binary1)", async () => {
     expect(await card(fixture("link.webloc"), "~/Desktop/Docs.webloc")).toMatchObject({
-      format: "Website location",
+      format: "webloc",
       url: "https://example.com/docs?a=1&b=2",
     });
   });
@@ -53,7 +53,7 @@ describe("link files as a card", () => {
     const text =
       "# A link\n[Desktop Entry]\nVersion=1.0\nType=Link\nName=Example site\nName[ko]=예제\nURL=https://example.com/\nIcon=text-html\n";
     expect(await card(utf8(text), "~/Desktop/example.desktop")).toMatchObject({
-      format: "Desktop entry",
+      format: "desktop",
       title: "Example site",
       url: "https://example.com/",
     });
@@ -63,14 +63,14 @@ describe("link files as a card", () => {
     const text =
       "[Desktop Entry]\nType=Application\nName=Text Editor\nComment=Edit text files\nExec=gedit %U\nIcon=org.gnome.gedit\nTerminal=false\n";
     const model = await card(utf8(text), "~/Desktop/gedit.desktop");
-    expect(model).toMatchObject({ format: "Desktop entry", title: "Text Editor" });
+    expect(model).toMatchObject({ format: "desktop", title: "Text Editor" });
     expect(model.url).toBeUndefined();
     expect(model.fields).toEqual(
       expect.arrayContaining([
-        ["Type", "Application"],
-        ["Exec", "gedit %U"],
-        ["Icon", "org.gnome.gedit"],
-        ["Comment", "Edit text files"],
+        ["type", "Application"],
+        ["exec", "gedit %U"],
+        ["icon", "org.gnome.gedit"],
+        ["comment", "Edit text files"],
       ]),
     );
   });
@@ -85,14 +85,14 @@ describe("link files as a card", () => {
       icon: "%SystemRoot%\\system32\\shell32.dll",
     });
     const model = await card(bytes, "~/Desktop/Report.lnk");
-    expect(model).toMatchObject({ format: "Windows shortcut", title: "Quarterly report" });
+    expect(model).toMatchObject({ format: "lnk", title: "Quarterly report" });
     expect(model.fields).toEqual([
-      ["Target", "C:\\Users\\Public\\Documents\\report.txt"],
-      ["Arguments", "/view"],
-      ["Working folder", "C:\\Users\\Public\\Documents"],
-      ["Description", "Quarterly report"],
-      ["Icon location", "%SystemRoot%\\system32\\shell32.dll"],
-      ["Relative path", "..\\Documents\\report.txt"],
+      ["target", "C:\\Users\\Public\\Documents\\report.txt"],
+      ["arguments", "/view"],
+      ["workingDir", "C:\\Users\\Public\\Documents"],
+      ["description", "Quarterly report"],
+      ["iconLocation", "%SystemRoot%\\system32\\shell32.dll"],
+      ["relative", "..\\Documents\\report.txt"],
     ]);
   });
 
@@ -100,13 +100,13 @@ describe("link files as a card", () => {
     const bytes = shellLink({ network: { share: "\\\\server\\team", suffix: "plans\\q4.xlsx" } });
     const model = await card(bytes, "~/Desktop/Plans.lnk");
     expect(model).toMatchObject({ title: "Plans" });
-    expect(model.fields).toEqual([["Network path", "\\\\server\\team\\plans\\q4.xlsx"]]);
+    expect(model.fields).toEqual([["network", "\\\\server\\team\\plans\\q4.xlsx"]]);
   });
 
   it("a damaged .lnk opens as its details", async () => {
     const bytes = shellLink({ local: "C:\\x.txt" }).subarray(0, 90);
     const model = await openFile(bytes, "~/Desktop/Broken.lnk", nowhere);
-    expect(model).toMatchObject({ kind: "details", format: "Windows shortcut" });
+    expect(model).toMatchObject({ kind: "details", format: "lnk" });
   });
 });
 
@@ -165,7 +165,7 @@ describe("links on pages and cards", () => {
     const at = file(path);
     const mounted = await mount({
       handlers: { ...disk({ [path]: text }), "shell.open": shell },
-      view: (actions) => createView(document, actions),
+      view: (actions, messages) => createView(document, actions, messages),
     });
     await mounted.host.command("desk.files.visit", at);
     await mounted.settle();
@@ -205,7 +205,7 @@ describe("links on pages and cards", () => {
     await settle();
     expect(params("shell.open")).toHaveLength(1);
     expect(params("perm.request")).toEqual([]);
-    expect(byId("status").textContent).toBe("Not allowed to open links in the browser.");
+    expect(byId("status").textContent).toBe(english("status.linkRefused"));
   });
 
   for (const [path, text, url] of [
@@ -229,7 +229,7 @@ describe("links on pages and cards", () => {
       const { params, settle } = await visit(path, text);
       const button = byId("card").querySelector("button");
       expect(button?.textContent).toBe(
-        url.startsWith("mailto:") ? "Open in mail app" : "Open in browser",
+        english(url.startsWith("mailto:") ? "card.mail" : "card.browser"),
       );
       expect(byId("card").textContent).not.toContain("not available yet");
       click(button);

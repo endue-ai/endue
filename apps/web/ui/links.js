@@ -3,6 +3,7 @@
 import { decodeText } from "./bytes.js";
 import { readShellLink } from "./lnk.js";
 import { readPlist } from "./plist.js";
+import { Problem } from "./said.js";
 
 /** @typedef {import("./formats.js").Card} Card */
 
@@ -55,11 +56,11 @@ const card = (title, url, fields) => {
 export function readUrlFile(/** @type {Uint8Array} */ bytes, /** @type {string} */ path) {
   const shortcut = ini(decodeText(bytes, { sniff: false }).text).get("internetshortcut");
   const url = shortcut?.get("URL");
-  if (!url) throw new Error("The shortcut names no URL.");
+  if (!url) throw new Problem("reason.shortcutUrl", "The shortcut names no URL.");
   /** @type {Array<[string, string]>} */
-  const fields = [["URL", url]];
+  const fields = [["url", url]];
   const icon = shortcut?.get("IconFile");
-  if (icon) fields.push(["Icon", icon]);
+  if (icon) fields.push(["icon", icon]);
   return card(nameOf(path), url, fields);
 }
 
@@ -67,8 +68,9 @@ export function readUrlFile(/** @type {Uint8Array} */ bytes, /** @type {string} 
 export function readWebloc(/** @type {Uint8Array} */ bytes, /** @type {string} */ path) {
   const value = readPlist(bytes);
   const url = value && typeof value === "object" && "URL" in value ? value.URL : undefined;
-  if (typeof url !== "string" || !url) throw new Error("The website location names no URL.");
-  return card(nameOf(path), url, [["URL", url]]);
+  if (typeof url !== "string" || !url)
+    throw new Problem("reason.weblocUrl", "The website location names no URL.");
+  return card(nameOf(path), url, [["url", url]]);
 }
 
 /** Unescape a .desktop value: \s \n \t \r \\. */
@@ -81,7 +83,7 @@ const desktopValue = (/** @type {string} */ value) =>
 /** `.desktop`: Type=Link gives its URL; other types show their Name, Exec, Icon and Comment. */
 export function readDesktopEntry(/** @type {Uint8Array} */ bytes, /** @type {string} */ path) {
   const entry = ini(decodeText(bytes, { sniff: false }).text).get("desktop entry");
-  if (!entry) throw new Error("The file has no [Desktop Entry] group.");
+  if (!entry) throw new Problem("reason.noDesktopEntry", "The file has no [Desktop Entry] group.");
   const get = (/** @type {string} */ key) => {
     const value = entry.get(key);
     return value === undefined ? undefined : desktopValue(value);
@@ -89,13 +91,13 @@ export function readDesktopEntry(/** @type {Uint8Array} */ bytes, /** @type {str
   const type = get("Type") ?? "Application";
   const title = get("Name") ?? nameOf(path);
   /** @type {Array<[string, string]>} */
-  const fields = [["Type", type]];
+  const fields = [["type", type]];
   const url = type === "Link" ? get("URL") : undefined;
-  if (type === "Link" && !url) throw new Error("The link names no URL.");
-  if (url) fields.push(["URL", url]);
+  if (type === "Link" && !url) throw new Problem("reason.linkUrl", "The link names no URL.");
+  if (url) fields.push(["url", url]);
   for (const key of ["Exec", "Path", "Icon", "Comment"]) {
     const value = get(key);
-    if (value) fields.push([key, value]);
+    if (value) fields.push([key.toLowerCase(), value]);
   }
   return card(title, url, fields);
 }
@@ -105,14 +107,15 @@ export function readLnk(/** @type {Uint8Array} */ bytes, /** @type {string} */ p
   const link = readShellLink(bytes);
   /** @type {Array<[string, string]>} */
   const fields = [];
-  if (link.target) fields.push(["Target", link.target]);
-  if (link.network) fields.push(["Network path", link.network]);
-  if (link.arguments) fields.push(["Arguments", link.arguments]);
-  if (link.workingDir) fields.push(["Working folder", link.workingDir]);
-  if (link.description) fields.push(["Description", link.description]);
-  if (link.icon) fields.push(["Icon location", link.icon]);
-  if (link.relative) fields.push(["Relative path", link.relative]);
-  if (fields.length === 0) throw new Error("The shortcut names no target.");
+  if (link.target) fields.push(["target", link.target]);
+  if (link.network) fields.push(["network", link.network]);
+  if (link.arguments) fields.push(["arguments", link.arguments]);
+  if (link.workingDir) fields.push(["workingDir", link.workingDir]);
+  if (link.description) fields.push(["description", link.description]);
+  if (link.icon) fields.push(["iconLocation", link.icon]);
+  if (link.relative) fields.push(["relative", link.relative]);
+  if (fields.length === 0)
+    throw new Problem("reason.shortcutTarget", "The shortcut names no target.");
   /** @type {Card} */
   const result = { title: link.description || nameOf(path), fields };
   if (link.relative) {

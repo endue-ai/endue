@@ -4,6 +4,7 @@
 // order. After an error the tree is the reader's, up to the error.
 
 import { errorAt, lineStarts, positionOf } from "../lines.js";
+import { said } from "../said.js";
 import { scanXml } from "./xml-scan.js";
 
 /**
@@ -37,7 +38,7 @@ export function parseXml(text, options = {}) {
   const dom = new Parser().parseFromString(text, "application/xml");
   const failure = parseError(dom, lines);
   if (failure || !dom.documentElement) {
-    const problem = failure ?? { offset: 0, message: "The file is not XML." };
+    const problem = failure ?? { offset: 0, what: said("xml.not", "The file is not XML.") };
     return fromScan(text, lines, build, problem);
   }
   const root = build.fromDom(dom.documentElement, scanned.elements);
@@ -49,13 +50,13 @@ export function parseXml(text, options = {}) {
  * @param {string} text
  * @param {Uint32Array} lines
  * @param {Builder} build
- * @param {{ offset: number, message: string } | undefined} problem
+ * @param {import("./xml-scan.js").XmlProblem | undefined} problem
  * @returns {DataDoc}
  */
 function fromScan(text, lines, build, problem) {
   const until = problem ? problem.offset : text.length;
   const { roots } = scanXml(text, until);
-  const errors = problem ? [errorAt(lines, problem.offset, problem.message)] : [];
+  const errors = problem ? [errorAt(lines, problem.offset, problem.what)] : [];
   return { roots: roots.slice(0, 1).map((root) => build.fromScan(root)), errors, warnings: [] };
 }
 
@@ -85,8 +86,9 @@ function parseError(dom, lines) {
         .split("\n")[0] ?? "";
     break;
   }
-  message = message.trim() || "The XML is not well-formed.";
-  return { offset, message: /[.!?]$/.test(message) ? message : `${message}.` };
+  message = message.trim();
+  if (!message) return { offset, what: said("xml.malformed", "The XML is not well-formed.") };
+  return { offset, what: { message: /[.!?]$/.test(message) ? message : `${message}.` } };
 }
 
 class Builder {

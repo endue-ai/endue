@@ -71,7 +71,7 @@ describe("files made by real tools", () => {
     expect(css).toContain("h1 { color: #2a5ca8; }");
     expect(prepared.left).toEqual({ remote: 1, missing: 0, limit: 0 });
     const robots = model.entries.find(
-      (e) => e.title.endsWith("/robots.txt") && e.detail?.startsWith("response"),
+      (e) => e.title?.endsWith("/robots.txt") && e.detail?.startsWith("response"),
     );
     expect(robots?.text).toContain("404");
   });
@@ -82,10 +82,10 @@ describe("files made by real tools", () => {
       kind: "card",
       title: "Quarterly report",
       fields: [
-        ["Target", "C:\\Users\\Public\\Documents\\report.txt"],
-        ["Arguments", "/view"],
-        ["Working folder", "C:\\Users\\Public\\Documents"],
-        ["Description", "Quarterly report"],
+        ["target", "C:\\Users\\Public\\Documents\\report.txt"],
+        ["arguments", "/view"],
+        ["workingDir", "C:\\Users\\Public\\Documents"],
+        ["description", "Quarterly report"],
       ],
     });
   });

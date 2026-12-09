@@ -107,7 +107,7 @@ export function openInWorker(bytes, path, { startWorker, disk, signal }) {
     worker.onerror = (/** @type {ErrorEvent} */ event) => {
       settle();
       close();
-      reject(new Error(event?.message || "The worker stopped."));
+      reject(new Error(event?.message ?? ""));
     };
     worker.postMessage({ type: "open", bytes, path }, [bytes.buffer]);
   });

@@ -7,6 +7,17 @@ import { bodyText } from "./send.js";
 
 /** @typedef {import("./send.js").Response} Response */
 
+/** An expression the studio cannot read, in English for agents; the page words `said` (result-words.js). */
+export class Unreadable extends Error {
+  /** @param {string} id @param {string} text @param {string} english */
+  constructor(id, text, english) {
+    super(english);
+    this.said = { id, params: { text } };
+  }
+}
+/** @param {string} text */
+const cannotRead = (text) => new Unreadable("expr.cannotRead", text, `Cannot read “${text}”`);
+
 /** Split a path after its root: `.a.b[0]["c d"]` → ["a", "b", 0, "c d"]; `[*]` stays "*". @param {string} rest */
 export function steps(rest) {
   /** @type {(string | number)[]} */
@@ -15,7 +26,7 @@ export function steps(rest) {
     /\.([^.[\]]+)|\[\s*(\d+)\s*\]|\[\s*"((?:[^"\\]|\\.)*)"\s*\]|\[\s*'((?:[^'\\]|\\.)*)'\s*\]|\[\s*\*\s*\]/g;
   let at = 0;
   for (let m = re.exec(rest); m; m = re.exec(rest)) {
-    if (m.index !== at) throw new Error(`Cannot read “${rest.slice(at)}”`);
+    if (m.index !== at) throw cannotRead(rest.slice(at));
     if (m[1] !== undefined) out.push(m[1]);
     else if (m[2] !== undefined) out.push(Number(m[2]));
     else if (m[3] !== undefined) out.push(m[3]);
@@ -23,7 +34,7 @@ export function steps(rest) {
     else out.push("*");
     at = m.index + m[0].length;
   }
-  if (at !== rest.length) throw new Error(`Cannot read “${rest.slice(at)}”`);
+  if (at !== rest.length) throw cannotRead(rest.slice(at));
   return out;
 }
 
@@ -72,7 +83,7 @@ export function read(expr, res, extra = {}) {
   const e = expr.trim();
   if (e.startsWith("$")) return follow(jsonOf(res), steps(e.slice(1)));
   const m = /^res(?:ponse)?\.(\w+)(.*)$/.exec(e);
-  if (!m) throw new Error(`Start with res. or $ (got “${e}”)`);
+  if (!m) throw new Unreadable("expr.start", e, `Start with res. or $ (got “${e}”)`);
   const [, root = "", rest = ""] = m;
   switch (root) {
     case "status":
@@ -108,7 +119,7 @@ export function read(expr, res, extra = {}) {
       return name ? jar[name] : jar;
     }
     default:
-      throw new Error(`res.${root} is not something a response has`);
+      throw new Unreadable("expr.unknown", root, `res.${root} is not something a response has`);
   }
 }
 

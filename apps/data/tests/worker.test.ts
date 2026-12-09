@@ -89,6 +89,7 @@ describe("the worker-held data document", () => {
     expect(error.message).toMatch(/^Unknown alias/);
     expect(error.message.length).toBeLessThanOrEqual(500);
     const lines = await ask("lines", { from: 1, count: 2 });
-    expect(lines.lines[0].error.length).toBeLessThanOrEqual(500);
+    expect(lines.lines[0].error.message.length).toBeLessThanOrEqual(500);
+    expect(lines.lines[0].error.params.name.length).toBeLessThanOrEqual(500);
   });
 });

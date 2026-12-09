@@ -14,6 +14,9 @@ import { pair } from "../ui/model.js";
 import type { Response } from "../ui/send.js";
 import { resolve, type Scope, scope } from "../ui/vars.js";
 import { fsBridge } from "./fs-bridge";
+import { speak } from "./words";
+
+speak();
 
 function response(body: unknown, headers: [string, string][] = []): Response {
   const res = failure("");

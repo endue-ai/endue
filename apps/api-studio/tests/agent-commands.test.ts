@@ -1,12 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 import { createActions, failure, SEND_HOOKS } from "../ui/actions.js";
-import type { Collection } from "../ui/collection-fs.js";
+import { type Collection, problemText } from "../ui/collection-fs.js";
 import { wireCommands } from "../ui/commands.js";
 import { installAuth } from "../ui/features-auth.js";
 import { installCollections } from "../ui/features-collections.js";
 import { installImport } from "../ui/features-import.js";
 import { newRequest, pair } from "../ui/model.js";
 import { scope } from "../ui/vars.js";
+import { say, speak } from "./words";
+
+speak();
 
 const SAVED = "~/shop/read.request.json";
 const ROOT = "~/shop";
@@ -265,7 +268,7 @@ it("shares one prompt and requires the collection menu to retry a remembered ref
   } = scopedCollection(call);
   const allow = () =>
     menu({ path: root, name: "Shop" }, []).find(
-      (item) => typeof item !== "string" && item.label === "Allow writing this collection",
+      (item) => typeof item !== "string" && item.label === say("coll.allowWrite"),
     );
   const first = await Promise.allSettled([
     files.write(`${root}/a.json`, "a", root),
@@ -307,14 +310,14 @@ it("reloads a collection once its read retry is allowed", async () => {
   const { collections, menu } = scopedCollection(call);
   await collections.reload(root);
   const before = collections.byPath(root);
-  expect(before?.error).toContain("permission denied");
   if (!before) throw new Error("The collection is missing.");
+  expect(problemText(before)).toContain("permission denied");
   const item = menu(before, []).find(
-    (row) => typeof row !== "string" && row.label === "Allow reading this collection",
+    (row) => typeof row !== "string" && row.label === say("coll.allowRead"),
   );
   if (!item || typeof item === "string")
     throw new Error("The collection has no read retry action.");
   await item.run();
   expect(collections.byPath(root)).toMatchObject({ name: "Shop on disk" });
-  expect(collections.byPath(root)?.error).toBeUndefined();
+  expect(collections.byPath(root)?.problems).toBeUndefined();
 });

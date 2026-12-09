@@ -26,6 +26,9 @@ it("keeps one parser for the file, and every line still opens", () => {
   expect(text.slice(...(doc.secretRanges?.at(-1) ?? []))).toBe(`"p${LINES - 1}"`);
 });
 
+/** How the worker calls a line's row; the page words it. */
+const LINE = (line: number) => ({ id: "tree.line", params: { line } });
+
 it("opening a line makes that line's rows, not a row for every line again", () => {
   const doc = parseJsonLines(text);
   let read = 0;
@@ -40,18 +43,18 @@ it("opening a line makes that line's rows, not a row for every line again", () =
   }
   const tree = workerTree(doc, (_chain: unknown, key: string) => ({ key }), undefined);
   const act = (args: { action: string; key?: string; path?: number[] }) => tree.act(args as never);
-  expect(tree.summary()).toMatchObject({ count: LINES, index: 0, selected: { label: "Line 1" } });
+  expect(tree.summary()).toMatchObject({ count: LINES, index: 0, selected: { label: LINE(1) } });
   read = 0;
   expect(act({ action: "toggle", key: "4000" })).toMatchObject({
     count: LINES + 2,
     index: 4000,
     selected: { key: "4000", expanded: true },
   });
-  expect(tree.rows(4000, 4).items.map((row: { label: string }) => row.label)).toEqual([
-    "Line 4001",
+  expect(tree.rows(4000, 4).items.map((row: { label: unknown }) => row.label)).toEqual([
+    LINE(4001),
     "id",
     "in",
-    "Line 4002",
+    LINE(4002),
   ]);
   // A row further down keeps its selection as rows above it open and close.
   act({ action: "select", key: "4500" });

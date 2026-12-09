@@ -2,21 +2,22 @@
 // secrets are hidden until the field is focused; OAuth 2.0 can fetch its token here.
 
 import { AUTH_FIELDS, AUTH_TYPES, effectiveAuth, getPath, setPath } from "./auth.js";
-import { button, h, icon } from "./dom.js";
+import { button, h, icon, phrase } from "./dom.js";
 import { varField } from "./var-field.js";
 import { addSections } from "./view-request.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./studio.js").Studio} Studio @typedef {import("./app.js").Tab} Tab */
 
 const OAUTH_FIELDS = [
-  { key: "oauth2.tokenUrl", label: "Token URL", placeholder: "{{baseUrl}}/oauth/token" },
-  { key: "oauth2.clientId", label: "Client ID" },
-  { key: "oauth2.clientSecret", label: "Client secret", secret: true },
-  { key: "oauth2.scope", label: "Scope", placeholder: "read write" },
+  { key: "oauth2.tokenUrl", label: "auth.tokenUrl", placeholder: "{{baseUrl}}/oauth/token" },
+  { key: "oauth2.clientId", label: "auth.clientId" },
+  { key: "oauth2.clientSecret", label: "auth.clientSecret", secret: true },
+  { key: "oauth2.scope", label: "auth.scope", placeholder: "read write" },
 ];
 const OAUTH_PASSWORD = [
-  { key: "oauth2.username", label: "Username" },
-  { key: "oauth2.password", label: "Password", secret: true },
+  { key: "oauth2.username", label: "auth.username" },
+  { key: "oauth2.password", label: "auth.password", secret: true },
 ];
 
 /** @param {Studio} S @param {Tab} tab */
@@ -27,29 +28,29 @@ function drawAuth(S, tab) {
   const select = h(
     "select.desk-field.as-auth-type",
     {
-      "aria-label": "Auth type",
+      "aria-label": t("auth.type"),
       onChange: (/** @type {Event} */ e) => {
         auth.type = /** @type {any} */ (/** @type {HTMLSelectElement} */ (e.target).value);
         S.app.emit("req", { field: "auth" });
         redraw();
       },
     },
-    ...AUTH_TYPES.map(([value, label]) =>
-      h("option", { value, selected: auth.type === value }, label),
+    ...AUTH_TYPES.map((value) =>
+      h("option", { value, selected: auth.type === value }, t(`auth.type.${value}`)),
     ),
   );
-  root.append(h("div.as-auth-top", null, h("label.as-field-label", null, "Type"), select));
+  root.append(h("div.as-auth-top", null, h("label.as-field-label", null, t("auth.kind")), select));
 
-  /** @param {{ key: string, label: string, secret?: boolean, placeholder?: string }} f */
+  /** @param {import("./auth.js").AuthField} f */
   const field = (f) =>
     h(
       "label.as-form-row",
       null,
-      h("span.as-field-label", null, f.label),
+      h("span.as-field-label", null, t(f.label)),
       varField({
         value: getPath(auth, f.key),
-        label: f.label,
-        placeholder: f.placeholder ?? "",
+        label: t(f.label),
+        placeholder: f.hint ? t(f.hint) : (f.placeholder ?? ""),
         secret: f.secret,
         scopes: () => S.scopes(tab),
         onChange: (v) => {
@@ -62,44 +63,31 @@ function drawAuth(S, tab) {
   if (auth.type === "inherit") {
     const { auth: used, from } = effectiveAuth(auth, S.parentAuth(tab));
     const owner = S.parentNames(tab)[from] ?? "";
-    const label = AUTH_TYPES.find(([t]) => t === used.type)?.[1] ?? used.type;
     root.append(
       h(
         "div.as-note",
         null,
         icon("info", 15),
         used.type === "none"
-          ? h(
-              "span",
-              null,
-              "No folder or collection above this request sets auth, so none is sent.",
-            )
+          ? h("span", null, t("auth.inheritsNone"))
           : h(
               "span",
               null,
-              "Uses ",
-              h("strong", null, label),
-              " from ",
-              h("strong", null, owner || "its parent"),
-              ".",
+              phrase("auth.inherits", {
+                type: h("strong", null, t(`auth.type.${used.type}`)),
+                owner: h("strong", null, owner || t("auth.parent")),
+              }),
             ),
       ),
     );
   } else if (auth.type === "none") {
-    root.append(
-      h(
-        "div.as-note",
-        null,
-        icon("info", 15),
-        h("span", null, "This request sends no credentials."),
-      ),
-    );
+    root.append(h("div.as-note", null, icon("info", 15), h("span", null, t("auth.noCredentials"))));
   } else if (auth.type === "apikey") {
     if (!auth.apikey) auth.apikey = { key: "", value: "", in: "header" };
     const where = h(
       "select.desk-field",
       {
-        "aria-label": "Add to",
+        "aria-label": t("auth.addTo"),
         onChange: (/** @type {Event} */ e) => {
           if (auth.apikey)
             auth.apikey.in =
@@ -107,13 +95,13 @@ function drawAuth(S, tab) {
           S.app.emit("req", { field: "auth" });
         },
       },
-      h("option", { value: "header", selected: auth.apikey.in !== "query" }, "Header"),
-      h("option", { value: "query", selected: auth.apikey.in === "query" }, "Query parameter"),
+      h("option", { value: "header", selected: auth.apikey.in !== "query" }, t("auth.inHeader")),
+      h("option", { value: "query", selected: auth.apikey.in === "query" }, t("auth.inQuery")),
     );
     root.append(
-      field({ key: "apikey.key", label: "Key", placeholder: "X-Api-Key" }),
-      field({ key: "apikey.value", label: "Value", secret: true, placeholder: "{{apiKey}}" }),
-      h("label.as-form-row", null, h("span.as-field-label", null, "Add to"), where),
+      field({ key: "apikey.key", label: "auth.key", placeholder: "X-Api-Key" }),
+      field({ key: "apikey.value", label: "auth.value", secret: true, placeholder: "{{apiKey}}" }),
+      h("label.as-form-row", null, h("span.as-field-label", null, t("auth.addTo")), where),
     );
   } else if (auth.type === "oauth2") {
     if (!auth.oauth2)
@@ -122,7 +110,7 @@ function drawAuth(S, tab) {
     const grant = h(
       "select.desk-field",
       {
-        "aria-label": "Grant type",
+        "aria-label": t("auth.grant"),
         onChange: (/** @type {Event} */ e) => {
           o.grant =
             /** @type {HTMLSelectElement} */ (e.target).value === "password"
@@ -135,9 +123,13 @@ function drawAuth(S, tab) {
       h(
         "option",
         { value: "client_credentials", selected: o.grant !== "password" },
-        "Client credentials",
+        t("auth.grant.client"),
       ),
-      h("option", { value: "password", selected: o.grant === "password" }, "Password"),
+      h(
+        "option",
+        { value: "password", selected: o.grant === "password" },
+        t("auth.grant.password"),
+      ),
     );
     const state = h("div.as-token-state");
     const drawState = () => {
@@ -151,31 +143,31 @@ function drawAuth(S, tab) {
           "span",
           null,
           !has
-            ? "No token yet."
+            ? t("auth.noToken")
             : left === undefined
-              ? "A token is held."
+              ? t("auth.tokenHeld")
               : left > 0
-                ? `A token is held; it expires in ${left} min.`
-                : "The token has expired.",
+                ? t("auth.tokenExpires", { minutes: left })
+                : t("auth.tokenExpired"),
         ),
       );
       state.classList.toggle("is-ok", has && (left === undefined || left > 0));
     };
     drawState();
     root.append(
-      h("label.as-form-row", null, h("span.as-field-label", null, "Grant type"), grant),
+      h("label.as-form-row", null, h("span.as-field-label", null, t("auth.grant")), grant),
       ...OAUTH_FIELDS.map(field),
       ...(o.grant === "password" ? OAUTH_PASSWORD.map(field) : []),
       h(
         "div.as-form-row.as-token-row",
         null,
-        h("span.as-field-label", null, "Access token"),
+        h("span.as-field-label", null, t("auth.accessToken")),
         h(
           "div.as-token",
           null,
           state,
           button({
-            label: "Get new token",
+            label: t("auth.getToken"),
             icon: "key",
             kind: "desk-btn-primary",
             onClick: async () => {
@@ -187,22 +179,16 @@ function drawAuth(S, tab) {
       ),
       field({
         key: "oauth2.token",
-        label: "Token",
+        label: "auth.token",
         secret: true,
-        placeholder: "Filled in by Get new token",
+        hint: "auth.tokenHint",
       }),
     );
   } else {
     for (const f of AUTH_FIELDS[auth.type] ?? []) root.append(field(f));
     if (auth.type === "digest" || auth.type === "ntlm" || auth.type === "awsv4")
       root.append(
-        h(
-          "p.as-hint",
-          null,
-          auth.type === "awsv4"
-            ? "curl signs the request with these keys."
-            : "curl answers the server's challenge with these credentials.",
-        ),
+        h("p.as-hint", null, t(auth.type === "awsv4" ? "auth.awsHint" : "auth.challengeHint")),
       );
   }
   return { el: root };
@@ -211,7 +197,7 @@ function drawAuth(S, tab) {
 addSections([
   {
     id: "auth",
-    label: "Auth",
+    label: "section.auth",
     group: true,
     badge: (tab) => tab.req.auth.type !== "inherit" && tab.req.auth.type !== "none",
     draw: drawAuth,

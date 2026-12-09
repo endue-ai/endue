@@ -1,6 +1,8 @@
 // Numbers and words for people: sizes, durations, times ago, and the reason phrase of a status
 // (HTTP/2 and later send none, so the studio says it itself).
 
+import { date, language, number, t } from "./words.js";
+
 const REASONS = /** @type {Record<number, string>} */ ({
   100: "Continue",
   101: "Switching Protocols",
@@ -67,6 +69,10 @@ export function statusClass(status) {
   return "server";
 }
 
+/** A number with so many digits after its point. @param {number} value @param {number} digits */
+const fixed = (value, digits) =>
+  number(value, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+
 /** A size in bytes as B, KB, MB or GB (1000-based, as networks count). @param {number} bytes */
 export function bytes(bytes) {
   if (!Number.isFinite(bytes) || bytes < 0) return "—";
@@ -79,47 +85,47 @@ export function bytes(bytes) {
     value /= 1000;
     unit = u;
   }
-  return `${value < 10 ? value.toFixed(2) : value < 100 ? value.toFixed(1) : Math.round(value)} ${unit}`;
+  return `${fixed(value, value < 10 ? 2 : value < 100 ? 1 : 0)} ${unit}`;
 }
 
 /** A duration in milliseconds as ms or s. @param {number} ms */
 export function duration(ms) {
   if (!Number.isFinite(ms) || ms < 0) return "—";
-  if (ms < 1) return `${ms.toFixed(2)} ms`;
+  if (ms < 1) return `${fixed(ms, 2)} ms`;
   if (ms < 1000) return `${Math.round(ms)} ms`;
-  if (ms < 60_000) return `${(ms / 1000).toFixed(ms < 10_000 ? 2 : 1)} s`;
+  if (ms < 60_000) return `${fixed(ms / 1000, ms < 10_000 ? 2 : 1)} s`;
   const m = Math.floor(ms / 60_000);
   return `${m} min ${Math.round((ms % 60_000) / 1000)} s`;
 }
 
+/** A day by its distance from today: "yesterday", "4 days ago". @param {number} days */
+const dayAway = (days) =>
+  new Intl.RelativeTimeFormat(language(), { numeric: "auto" }).format(days, "day");
+
 /** How long ago a time was, in a few words. @param {number} at @param {number} [now] */
 export function ago(at, now = Date.now()) {
   const s = Math.max(0, Math.round((now - at) / 1000));
-  if (s < 10) return "just now";
-  if (s < 60) return `${s} s ago`;
+  if (s < 10) return t("time.now");
+  if (s < 60) return t("time.seconds", { count: s });
   const m = Math.round(s / 60);
-  if (m < 60) return `${m} min ago`;
+  if (m < 60) return t("time.minutes", { count: m });
   const h = Math.round(m / 60);
-  if (h < 24) return `${h} h ago`;
-  const d = Math.round(h / 24);
-  return d === 1 ? "yesterday" : `${d} days ago`;
+  if (h < 24) return t("time.hours", { count: h });
+  return dayAway(-Math.round(h / 24));
 }
 
 /** A day heading for a history list: Today, Yesterday, or the date. @param {number} at @param {number} [now] */
 export function dayOf(at, now = Date.now()) {
-  const day = (/** @type {number} */ t) => new Date(t).toDateString();
-  if (day(at) === day(now)) return "Today";
-  if (day(at) === day(now - 86_400_000)) return "Yesterday";
-  return new Date(at).toLocaleDateString(undefined, {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-  });
+  const day = (/** @type {number} */ time) => new Date(time).toDateString();
+  const away = [now, now - 86_400_000].findIndex((time) => day(time) === day(at));
+  if (away < 0) return date(at, { weekday: "short", month: "short", day: "numeric" });
+  const name = dayAway(-away);
+  return name.charAt(0).toLocaleUpperCase(language()) + name.slice(1);
 }
 
 /** A clock time, hours and minutes (and seconds when asked). @param {number} at */
 export function clock(at, seconds = false) {
-  return new Date(at).toLocaleTimeString(undefined, {
+  return date(at, {
     hour: "2-digit",
     minute: "2-digit",
     ...(seconds ? { second: "2-digit" } : {}),
@@ -128,18 +134,18 @@ export function clock(at, seconds = false) {
 
 /** The kind of a content type, for choosing a viewer: json, xml, html, image, text or binary. @param {string} type */
 export function contentKind(type) {
-  const t = type.toLowerCase();
-  if (/[/+]json\b/.test(t) || t.includes("javascript")) return "json";
-  if (t.includes("html")) return "html";
-  if (/[/+]xml\b/.test(t)) return "xml";
-  if (t.startsWith("image/")) return "image";
+  const low = type.toLowerCase();
+  if (/[/+]json\b/.test(low) || low.includes("javascript")) return "json";
+  if (low.includes("html")) return "html";
+  if (/[/+]xml\b/.test(low)) return "xml";
+  if (low.startsWith("image/")) return "image";
   if (
-    t.startsWith("text/") ||
-    t.includes("csv") ||
-    t.includes("yaml") ||
-    t.includes("x-www-form-urlencoded")
+    low.startsWith("text/") ||
+    low.includes("csv") ||
+    low.includes("yaml") ||
+    low.includes("x-www-form-urlencoded")
   )
     return "text";
-  if (t === "") return "unknown";
+  if (low === "") return "unknown";
   return "binary";
 }

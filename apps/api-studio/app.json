@@ -3,6 +3,7 @@
   "name": "API Studio",
   "version": "0.1.0",
   "kind": "ui",
+  "messages": "messages",
   "entry": "ui/index.html",
   "description": "An HTTP client for building, sending and testing API requests. Collections are folders of plain files kept in Git, with environments and secrets that never reach those files. Requests have params, bodies, headers, auth (Basic, Bearer, API key, OAuth 2.0, Digest, NTLM, AWS Signature v4), scripts, checks and tests. Responses show pretty, as a tree or a preview, with headers, cookies, a timing waterfall and the test results. A runner runs collections with data rows; OpenAPI, Swagger, HAR and curl import; code in a dozen languages; and an assistant that explains failures and writes requests, tests and docs. Requests go out through the curl program, without a shell, their contents on its standard input.",
   "permissions": [
@@ -33,6 +34,7 @@
     {
       "id": "main",
       "title": "API Studio",
+      "titleMessage": "title",
       "placement": "center",
       "window": { "size": { "width": 1200, "height": 760 } }
     }
@@ -42,6 +44,7 @@
       {
         "id": "endue.api-studio.open",
         "title": "API Studio: open",
+        "titleMessage": "command.open",
         "keywords": ["api", "http", "rest", "requests", "client"],
         "description": "Open API Studio, on a saved request when one is named.",
         "args": {
@@ -60,6 +63,7 @@
       {
         "id": "endue.api-studio.new-request",
         "title": "API Studio: new request",
+        "titleMessage": "command.newRequest",
         "keywords": ["api", "http", "request", "new"],
         "description": "Open a new request, with a method and URL when given.",
         "args": {
@@ -76,6 +80,7 @@
       {
         "id": "endue.api-studio.state",
         "title": "API Studio: what is open",
+        "titleMessage": "command.state",
         "keywords": ["api", "collections", "environments"],
         "description": "The open collections (their requests, environments and the one in use), the open tabs and their last statuses.",
         "args": {
@@ -89,6 +94,7 @@
       {
         "id": "endue.api-studio.requests",
         "title": "API Studio: list a collection's requests",
+        "titleMessage": "command.requests",
         "keywords": ["api", "requests", "list"],
         "description": "Every request of a collection (the first open one unless named), with its folder, method and URL.",
         "args": {
@@ -106,6 +112,7 @@
       {
         "id": "endue.api-studio.send",
         "title": "API Studio: send a request",
+        "titleMessage": "command.send",
         "keywords": ["api", "http", "send", "call"],
         "description": "Send a saved request by name (or a method, url, headers and body), with its environment, scripts, checks and tests; answers with the status, time, headers (secrets hidden), the body and the test results.",
         "args": {
@@ -139,6 +146,7 @@
       {
         "id": "endue.api-studio.run",
         "title": "API Studio: run a collection",
+        "titleMessage": "command.run",
         "keywords": ["api", "run", "test", "runner"],
         "description": "Run a collection's requests in order (a folder's when named), as many iterations as asked, and answer with the totals and every failure.",
         "args": {
@@ -167,6 +175,7 @@
       {
         "id": "endue.api-studio.import-curl",
         "title": "API Studio: import a curl command",
+        "titleMessage": "command.importCurl",
         "keywords": ["api", "curl", "import", "paste"],
         "description": "Open a curl command as a request.",
         "args": {
@@ -180,6 +189,7 @@
       {
         "id": "endue.api-studio.ask",
         "title": "API Studio: ask the assistant",
+        "titleMessage": "command.ask",
         "keywords": ["api", "ai", "assistant", "explain"],
         "description": "Open the assistant, asking about the request in front when a question is given.",
         "args": {
@@ -195,6 +205,7 @@
       {
         "id": "endue.api-studio.tab",
         "title": "API Studio: read open request",
+        "titleMessage": "command.tab",
         "description": "Read an open request and its last response with secrets hidden. Omit the name to use the current request tab.",
         "args": {
           "type": "object",
@@ -207,6 +218,7 @@
       {
         "id": "endue.api-studio.request",
         "title": "API Studio: read saved request",
+        "titleMessage": "command.request",
         "description": "Read the parameters, headers and body of a saved request with secrets hidden. Accepts the request's name or collection file path.",
         "args": {
           "type": "object",
@@ -220,6 +232,7 @@
       {
         "id": "endue.api-studio.codegen",
         "title": "API Studio: generate request code",
+        "titleMessage": "command.codegen",
         "description": "Generate code from a saved request with secrets hidden. This reads the request without sending it.",
         "args": {
           "type": "object",
@@ -251,6 +264,7 @@
       {
         "id": "endue.api-studio.send-read",
         "title": "API Studio: send a saved HTTP read",
+        "titleMessage": "command.sendRead",
         "description": "Send a saved GET, HEAD or OPTIONS request without a body or a method override. Name the request or its collection file path. Returns a response with secrets hidden.",
         "args": {
           "type": "object",
@@ -263,6 +277,7 @@
       {
         "id": "endue.api-studio.save-request",
         "title": "API Studio: save request",
+        "titleMessage": "command.saveRequest",
         "description": "Save the named or current request tab. For a new request, name an open collection and optionally a folder path in it.",
         "args": {
           "type": "object",
@@ -278,6 +293,7 @@
       {
         "id": "endue.api-studio.use-environment",
         "title": "API Studio: select environment",
+        "titleMessage": "command.useEnvironment",
         "description": "Select a named environment for an open collection. Omit the name to clear the selection.",
         "args": {
           "type": "object",
@@ -292,6 +308,7 @@
       {
         "id": "endue.api-studio.set-variable",
         "title": "API Studio: set a non-secret variable",
+        "titleMessage": "command.setVariable",
         "description": "Set a non-secret text variable in a named or active environment of an open collection.",
         "args": {
           "type": "object",
@@ -309,6 +326,7 @@
       {
         "id": "endue.api-studio.import",
         "title": "API Studio: import local API description",
+        "titleMessage": "command.import",
         "description": "Import a local OpenAPI, Swagger or HAR file. The person chooses where to keep the new collection.",
         "args": {
           "type": "object",

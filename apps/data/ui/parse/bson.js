@@ -3,6 +3,7 @@
 // integers, timestamps and decimal128 as written). A file of several documents, as mongodump writes
 // them, gives one root each.
 
+import { said } from "../said.js";
 import { bytesPosition, dateText } from "./binary.js";
 import { Reader } from "./bytes.js";
 
@@ -42,7 +43,8 @@ function document(r, into, key, isArray, depth, at) {
   const start = r.pos;
   const size = Number(r.big(4, true, true));
   const end = start + size;
-  if (size < 5 || end > r.bytes.length) throw r.bad(start, `a document of ${size} bytes`);
+  if (size < 5 || end > r.bytes.length)
+    throw r.bad(start, said("bson.size", "a document of {size} bytes", { size }));
   /** @type {DataNode[]} */
   const children = [];
   /** @type {DataNode} */
@@ -62,7 +64,7 @@ function document(r, into, key, isArray, depth, at) {
     const name = r.cstring();
     element(r, children, isArray ? children.length : name, type, depth, elementAt);
   }
-  if (r.u8() !== 0) throw r.bad(r.pos - 1, "a document that does not end with 0");
+  if (r.u8() !== 0) throw r.bad(r.pos - 1, said("bson.end", "a document that does not end with 0"));
   return node;
 }
 
@@ -90,7 +92,7 @@ function element(r, into, key, type, depth, at) {
   };
   const string = () => {
     const size = Number(r.big(4, true, true));
-    if (size < 1) throw r.bad(r.pos - 4, "a string without its NUL");
+    if (size < 1) throw r.bad(r.pos - 4, said("bson.nul", "a string without its NUL"));
     const value = r.text(size - 1);
     r.u8();
     return value;
@@ -149,7 +151,10 @@ function element(r, into, key, type, depth, at) {
     case 0x7f:
       return put("string", "MaxKey", "MaxKey");
     default:
-      throw r.bad(at, `0x${type.toString(16)} is not a BSON element type`);
+      throw r.bad(
+        at,
+        said("bson.type", "{type} is not a BSON element type", { type: `0x${type.toString(16)}` }),
+      );
   }
 }
 

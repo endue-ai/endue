@@ -1,6 +1,7 @@
 // Feeds as entries: RSS 0.9x, 1.0 (RDF) and 2.0, and Atom. Each entry's content becomes a page,
 // sanitized and drawn like any other; its images are remote and left out. OPML as a tree.
 import { isoDate } from "./mime.js";
+import { Problem } from "./said.js";
 
 /**
  * @typedef {import("./formats.js").Entry} Entry
@@ -56,7 +57,7 @@ export function parseXml(/** @type {string} */ text) {
         HTML_ENTITIES[name] ? `&#${HTML_ENTITIES[name]};` : whole,
       ),
     );
-  if (!doc) throw new Error("The file is not well-formed XML.");
+  if (!doc) throw new Problem("reason.notXml", "The file is not well-formed XML.");
   return doc;
 }
 
@@ -107,7 +108,7 @@ function rss(/** @type {Document} */ doc) {
     const encoded = text(first(item, "encoded", CONTENT));
     const description = text(first(item, "description"));
     return {
-      title: text(first(item, "title")) ?? "(untitled)",
+      title: text(first(item, "title")),
       date: isoDate(text(first(item, "pubDate")) ?? text(first(item, "date", DC))),
       author: text(first(item, "creator", DC)) ?? text(first(item, "author")),
       link,
@@ -146,7 +147,7 @@ function atom(/** @type {Document} */ doc) {
     const link = alternate?.getAttribute("href") ?? undefined;
     const author = first(entry, "author", ATOM);
     return {
-      title: atomText(first(entry, "title", ATOM)) ?? "(untitled)",
+      title: atomText(first(entry, "title", ATOM)),
       date: isoDate(text(first(entry, "published", ATOM)) ?? text(first(entry, "updated", ATOM))),
       author: author ? text(first(author, "name", ATOM)) : undefined,
       link,
@@ -162,13 +163,18 @@ export function readFeed(/** @type {string} */ source) {
   const root = doc.documentElement.localName;
   if (root === "feed") return atom(doc);
   if (root === "rss" || root === "RDF") return rss(doc);
-  throw new Error(`The feed's root element is <${root}>, not <rss> or <feed>.`);
+  throw new Problem(
+    "reason.feedRoot",
+    `The feed's root element is <${root}>, not <rss> or <feed>.`,
+    { root },
+  );
 }
 
 /** OPML: the body's outlines, nested, with their feed (xmlUrl) and page (htmlUrl, url) addresses. */
 export function readOpml(/** @type {string} */ source) {
   const doc = parseXml(source);
-  if (doc.documentElement.localName !== "opml") throw new Error("The file is not an OPML outline.");
+  if (doc.documentElement.localName !== "opml")
+    throw new Problem("reason.notOpml", "The file is not an OPML outline.");
   const head = first(doc.documentElement, "head");
   const body = first(doc.documentElement, "body");
   /** @returns {Outline[]} */
@@ -178,7 +184,7 @@ export function readOpml(/** @type {string} */ source) {
       const feed = attr("xmlUrl");
       const page = attr("htmlUrl") ?? attr("url");
       return {
-        text: attr("text") ?? attr("title") ?? "(untitled)",
+        text: attr("text") ?? attr("title"),
         ...(feed ? { feed } : {}),
         ...(page ? { page } : {}),
         children: outlines(el),

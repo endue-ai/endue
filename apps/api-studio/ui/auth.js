@@ -8,16 +8,17 @@
  *   curl?: import("./curl-config.js").CurlAuth }} Applied
  */
 
+/** The kinds of auth in the order they are offered; the catalog names each (`auth.type.basic`). */
 export const AUTH_TYPES = /** @type {const} */ ([
-  ["inherit", "Inherit from parent"],
-  ["none", "No auth"],
-  ["basic", "Basic"],
-  ["bearer", "Bearer token"],
-  ["apikey", "API key"],
-  ["oauth2", "OAuth 2.0"],
-  ["digest", "Digest"],
-  ["ntlm", "NTLM"],
-  ["awsv4", "AWS Signature v4"],
+  "inherit",
+  "none",
+  "basic",
+  "bearer",
+  "apikey",
+  "oauth2",
+  "digest",
+  "ntlm",
+  "awsv4",
 ]);
 
 /** Base64 of a text's UTF-8 bytes. @param {string} text */
@@ -103,33 +104,37 @@ export function applyAuth(auth, fill, tokenFor = (/** @type {Auth} */ _a) => "")
   return out;
 }
 
-/** The fields of each auth type's form: key path, label, and whether it is a secret. */
-export const AUTH_FIELDS =
-  /** @type {Record<string, { key: string, label: string, secret?: boolean, placeholder?: string }[]>} */ ({
-    basic: [
-      { key: "basic.username", label: "Username" },
-      { key: "basic.password", label: "Password", secret: true },
-    ],
-    bearer: [
-      { key: "bearer.token", label: "Token", secret: true, placeholder: "{{token}}" },
-      { key: "bearer.prefix", label: "Prefix", placeholder: "Bearer" },
-    ],
-    digest: [
-      { key: "digest.username", label: "Username" },
-      { key: "digest.password", label: "Password", secret: true },
-    ],
-    ntlm: [
-      { key: "ntlm.username", label: "Username", placeholder: "DOMAIN\\user" },
-      { key: "ntlm.password", label: "Password", secret: true },
-    ],
-    awsv4: [
-      { key: "awsv4.accessKey", label: "Access key", placeholder: "{{awsAccessKey}}" },
-      { key: "awsv4.secretKey", label: "Secret key", secret: true },
-      { key: "awsv4.session", label: "Session token", secret: true, placeholder: "Optional" },
-      { key: "awsv4.region", label: "Region", placeholder: "us-east-1" },
-      { key: "awsv4.service", label: "Service", placeholder: "execute-api" },
-    ],
-  });
+/**
+ * A field of an auth's form: its key path, its label and `hint` (message ids), a sample value.
+ * @typedef {{ key: string, label: string, secret?: boolean, placeholder?: string, hint?: string }} AuthField
+ */
+
+/** The fields of each auth type's form. */
+export const AUTH_FIELDS = /** @type {Record<string, AuthField[]>} */ ({
+  basic: [
+    { key: "basic.username", label: "auth.username" },
+    { key: "basic.password", label: "auth.password", secret: true },
+  ],
+  bearer: [
+    { key: "bearer.token", label: "auth.token", secret: true, placeholder: "{{token}}" },
+    { key: "bearer.prefix", label: "auth.prefix", placeholder: "Bearer" },
+  ],
+  digest: [
+    { key: "digest.username", label: "auth.username" },
+    { key: "digest.password", label: "auth.password", secret: true },
+  ],
+  ntlm: [
+    { key: "ntlm.username", label: "auth.username", placeholder: "DOMAIN\\user" },
+    { key: "ntlm.password", label: "auth.password", secret: true },
+  ],
+  awsv4: [
+    { key: "awsv4.accessKey", label: "auth.accessKey", placeholder: "{{awsAccessKey}}" },
+    { key: "awsv4.secretKey", label: "auth.secretKey", secret: true },
+    { key: "awsv4.session", label: "auth.sessionToken", secret: true, hint: "auth.optional" },
+    { key: "awsv4.region", label: "auth.region", placeholder: "us-east-1" },
+    { key: "awsv4.service", label: "auth.service", placeholder: "execute-api" },
+  ],
+});
 
 /** Read `a.b` from an auth. @param {any} auth @param {string} path */
 export function getPath(auth, path) {

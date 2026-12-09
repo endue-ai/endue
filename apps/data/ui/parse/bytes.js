@@ -2,20 +2,13 @@
 // integers, floats, UTF-8 text and C strings. Reading past the end is a RangeError, which the
 // parsers report as "ends early" with the byte it happened at.
 
+import { Fail, said } from "../said.js";
 import { bytesPosition } from "./binary.js";
 
 /** @typedef {import("../tree.js").DataNode} DataNode */
 
 const MAX_DEPTH = 512;
 const utf8 = new TextDecoder("utf-8");
-
-export class BinaryFail extends Error {
-  /** @param {number} offset @param {string} message */
-  constructor(offset, message) {
-    super(message);
-    this.offset = offset;
-  }
-}
 
 export class Reader {
   /** @param {Uint8Array} bytes */
@@ -45,7 +38,7 @@ export class Reader {
   uint(/** @type {number} */ size) {
     const value = this.big(size, false);
     if (value > BigInt(Number.MAX_SAFE_INTEGER))
-      throw new BinaryFail(this.pos - size, "A length is too large.");
+      throw new Fail(this.pos - size, "bytes.length", "A length is too large.");
     return Number(value);
   }
 
@@ -90,12 +83,13 @@ export class Reader {
 
   /** @param {number} depth */
   deep(depth) {
-    if (depth > MAX_DEPTH) throw new BinaryFail(this.pos, "The data is nested too deeply to show.");
+    if (depth > MAX_DEPTH)
+      throw new Fail(this.pos, "bytes.deep", "The data is nested too deeply to show.");
   }
 
-  /** @param {number} at @param {string} what */
+  /** @param {number} at @param {import("../said.js").Said} what */
   bad(at, what) {
-    return new BinaryFail(at, `The data is damaged at byte ${at}: ${what}.`);
+    return new Fail(at, "bytes.damaged", "The data is damaged at byte {at}: {what}.", { at, what });
   }
 
   /**
@@ -104,11 +98,10 @@ export class Reader {
    * @param {string} name
    */
   failure(error, name) {
-    if (error instanceof BinaryFail)
-      return { message: error.message, ...bytesPosition(error.offset) };
+    if (error instanceof Fail) return { ...error.said, ...bytesPosition(error.offset) };
     if (error instanceof RangeError)
       return {
-        message: `The ${name} data ends early at byte ${this.pos}.`,
+        ...said("bytes.short", "The {name} data ends early at byte {at}.", { name, at: this.pos }),
         ...bytesPosition(this.pos),
       };
     throw error;

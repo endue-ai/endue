@@ -11,6 +11,8 @@ import { ago } from "./format.js";
 import { dialog } from "./menu.js";
 import { clone } from "./model.js";
 import { createTokens } from "./oauth.js";
+import { saidText } from "./result-words.js";
+import { language, t } from "./words.js";
 
 /**
  * @typedef {import("./studio.js").Studio} Studio
@@ -19,6 +21,9 @@ import { createTokens } from "./oauth.js";
 
 export const SETTING_CURL = "endue.api-studio.curl";
 export const SETTING_HISTORY = "endue.api-studio.history";
+
+/** @param {any} error */
+const why = (error) => (error?.said ? saidText(error.said) : String(error?.message ?? error));
 
 /** @param {Studio} S */
 export function installAuth(S) {
@@ -37,12 +42,12 @@ export function installAuth(S) {
       const held = await tokens.fetchToken(tab);
       S.app.toast(
         held.expires
-          ? `Got a token for ${Math.round((held.expires - Date.now()) / 60000)} min`
-          : "Got a token",
+          ? t("oauth.gotFor", { minutes: Math.round((held.expires - Date.now()) / 60000) })
+          : t("oauth.got"),
         "ok",
       );
     } catch (error) {
-      S.app.toast(`No token: ${String(/** @type {any} */ (error)?.message ?? error)}`, "error");
+      S.app.toast(t("oauth.failed", { error: why(error) }), "error");
     }
   };
 
@@ -57,10 +62,7 @@ export function installAuth(S) {
       try {
         await tokens.ensure(tab);
       } catch (error) {
-        S.app.toast(
-          `Could not refresh the token: ${String(/** @type {any} */ (error)?.message ?? error)}`,
-          "error",
-        );
+        S.app.toast(t("oauth.refreshFailed", { error: why(error) }), "error");
       }
     },
     after(_S, tab, res) {
@@ -79,8 +81,8 @@ export function installAuth(S) {
     S.app.emit("req", { field: "url" });
     S.app.toast(
       parsed.ignored.length
-        ? `Imported; left out ${parsed.ignored.join(" ")}`
-        : "Imported the curl command",
+        ? t("curl.importedSome", { options: parsed.ignored.join(" ") })
+        : t("curl.imported"),
       "ok",
     );
     return true;
@@ -90,33 +92,26 @@ export function installAuth(S) {
   S.pasteCurl = async () => {
     const area = /** @type {HTMLTextAreaElement} */ (
       h("textarea.desk-field.as-paste", {
-        "aria-label": "curl command",
+        "aria-label": t("curl.command"),
         placeholder:
           "curl -X POST https://api.example.com/v1/items \\\n  -H 'Content-Type: application/json' \\\n  -d '{\"name\":\"lamp\"}'",
         spellcheck: "false",
       })
     );
     const text = await dialog({
-      title: "Import a curl command",
+      title: t("curl.title"),
       className: "is-wide",
-      body: [
-        h(
-          "p.as-dialog-text",
-          null,
-          "Paste a command copied from a terminal, a browser's network panel or API docs.",
-        ),
-        area,
-      ],
+      body: [h("p.as-dialog-text", null, t("curl.hint")), area],
       actions: [
-        { label: "Cancel", value: () => undefined },
-        { label: "Import", kind: "desk-btn-primary", value: () => area.value },
+        { label: t("dialog.cancel"), value: () => undefined },
+        { label: t("curl.import"), kind: "desk-btn-primary", value: () => area.value },
       ],
       focus: "textarea",
     });
     if (!text) return;
     const parsed = fromCurl(text);
     if (!parsed) {
-      S.app.toast("That is not a curl command with a URL.", "error");
+      S.app.toast(t("curl.notCurl"), "error");
       return;
     }
     S.app.open(parsed.req);
@@ -125,15 +120,15 @@ export function installAuth(S) {
   S.importMenu = () => [
     ...(imports?.() ?? []),
     "-",
-    { label: "Import a curl command…", icon: "import", run: () => S.pasteCurl() },
+    { label: t("curl.menu"), icon: "import", run: () => S.pasteCurl() },
   ];
   const home = S.homeActions;
   S.homeActions = () => [
     ...home(),
     {
       icon: "import",
-      label: "Import curl",
-      text: "Paste a command, get a request",
+      label: t("curl.home"),
+      text: t("curl.homeHint"),
       run: () => S.pasteCurl(),
     },
   ];
@@ -156,7 +151,7 @@ export function installAuth(S) {
                   icon("globe", 14),
                   h("strong", null, d),
                   button({
-                    label: `Remove ${d}'s cookies`,
+                    label: t("cookies.removeDomain", { domain: d }),
                     icon: "trash",
                     hideLabel: true,
                     onClick: () => {
@@ -176,10 +171,14 @@ export function installAuth(S) {
                       h(
                         "span.as-hint",
                         null,
-                        c.expires ? `ends ${new Date(c.expires).toLocaleString()}` : "session",
+                        c.expires
+                          ? t("cookies.ends", {
+                              at: new Date(c.expires).toLocaleString(language()),
+                            })
+                          : t("cookies.session"),
                       ),
                       button({
-                        label: `Remove ${c.name}`,
+                        label: t("cookies.remove", { name: c.name }),
                         icon: "x",
                         hideLabel: true,
                         onClick: () => {
@@ -191,21 +190,15 @@ export function installAuth(S) {
                   ),
               ),
             )
-          : [
-              h(
-                "p.as-hint",
-                null,
-                "The jar is empty. Cookies servers set are kept here and sent back to them.",
-              ),
-            ]),
+          : [h("p.as-hint", null, t("cookies.empty"))]),
       );
     };
     draw();
     await dialog({
-      title: "Cookies",
+      title: t("cookies.title"),
       className: "is-wide",
       body: box,
-      actions: [{ label: "Done", kind: "desk-btn-primary", value: () => true }],
+      actions: [{ label: t("cookies.done"), kind: "desk-btn-primary", value: () => true }],
     });
   };
 
@@ -214,16 +207,16 @@ export function installAuth(S) {
       h("input.desk-field.as-dialog-input", {
         type: "text",
         value: S.settings.curl,
-        placeholder: "curl (found on PATH)",
-        "aria-label": "curl's path",
+        placeholder: t("prefs.curlHint"),
+        "aria-label": t("prefs.curlPath"),
       })
     );
     const history = /** @type {HTMLInputElement} */ (
       h("input.desk-check", { type: "checkbox", checked: S.settings.history })
     );
-    const version = h("span.as-hint", null, "Checking curl…");
+    const version = h("span.as-hint", null, t("prefs.checking"));
     void S.engine.version().then((v) => {
-      version.textContent = v ?? "curl did not answer: check its path.";
+      version.textContent = v ?? t("prefs.noCurl");
     });
     const row = (
       /** @type {string} */ title,
@@ -240,48 +233,43 @@ export function installAuth(S) {
       "div.as-setting-actions",
       null,
       button({
-        label: `Cookies (${jar.all.length})…`,
+        label: t("prefs.cookies", { count: jar.all.length }),
         icon: "cookie",
         onClick: () => S.showCookies(),
       }),
       button({
-        label: "Forget OAuth tokens",
+        label: t("prefs.forgetTokens"),
         icon: "key",
         onClick: () => {
           tokens.clear();
-          S.app.toast("Tokens forgotten", "ok");
+          S.app.toast(t("prefs.tokensForgotten"), "ok");
         },
       }),
       button({
-        label: "Clear runtime values",
+        label: t("prefs.clearRuntime"),
         icon: "broom",
         onClick: () => {
           S.clearRuntime();
           S.app.emit("env");
-          S.app.toast("Runtime values cleared", "ok");
+          S.app.toast(t("prefs.runtimeCleared"), "ok");
         },
       }),
     );
     const ok = await dialog({
-      title: "API Studio settings",
+      title: t("prefs.title"),
       className: "is-wide",
       body: [
         h("div.as-setting-col", null, h("span.as-field-label", null, "curl"), curl, version),
         row(
-          "Keep a history",
-          `Remember the last requests sent (${S.app.state.history.length} now).`,
+          t("prefs.history"),
+          t("prefs.historyHint", { count: S.app.state.history.length }),
           history,
         ),
-        h(
-          "div.as-setting-col",
-          null,
-          h("span.as-field-label", null, "Kept on this desk"),
-          clearAll,
-        ),
+        h("div.as-setting-col", null, h("span.as-field-label", null, t("prefs.kept")), clearAll),
       ],
       actions: [
-        { label: "Cancel", value: () => false },
-        { label: "Save", kind: "desk-btn-primary", value: () => true },
+        { label: t("dialog.cancel"), value: () => false },
+        { label: t("dialog.save"), kind: "desk-btn-primary", value: () => true },
       ],
     });
     if (!ok) return;
@@ -289,7 +277,7 @@ export function installAuth(S) {
     S.settings.history = history.checked;
     await S.ctx.settings?.set?.(SETTING_CURL, S.settings.curl).catch(() => {});
     await S.ctx.settings?.set?.(SETTING_HISTORY, S.settings.history).catch(() => {});
-    S.app.toast("Settings saved", "ok");
+    S.app.toast(t("prefs.saved"), "ok");
   };
 
   return {

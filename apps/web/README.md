@@ -35,6 +35,6 @@ watch; back, the one on screen opens without asking or taking the focus, the oth
 | `ui/archive.js`, `ui/warc.js`, `ui/mime.js`, `ui/plist.js`, `ui/zip.js`, `ui/inflate.js`, `ui/links.js`, `ui/lnk.js`, `ui/feeds.js` | Archives, link files, feeds |
 | `ui/page.js`, `ui/resources.js`, `ui/sanitize.js`, `ui/allow.js`, `ui/css*.js` | Drawing a page safely |
 | `ui/view*.js`, `ui/source.js` | The DOM; `ui/main.js` joins it to the controller |
+| `messages/`, `ui/words.js`, `ui/said.js`, `ui/spoken.js` | The page's words in the desk's language; an agent reads English |
 
-`pnpm exec vitest run apps/web` (fixtures: `tests/fixtures/make.sh`, `real.sh`) ·
-`cargo run -p desk-cli -- app validate apps/web`
+`pnpm exec vitest run apps/web` (fixtures: `tests/fixtures/make.sh`, `real.sh`) · `cargo run -p desk-cli -- app validate apps/web`

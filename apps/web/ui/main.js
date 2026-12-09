@@ -12,12 +12,13 @@ defineUiApp({
   mount(ctx) {
     /** @type {ReturnType<typeof createWeb> | undefined} */
     let app;
-    const view = createView(document, {
-      open: (path) => app?.open(path),
-      external: (url) => app?.external(url),
-      say: (text) => app?.say(text),
-    });
-    offerFile(document, ctx, view.status);
+    const say = (/** @type {string} */ id) => app?.say(id);
+    const view = createView(
+      document,
+      { open: (path) => app?.open(path), external: (url) => app?.external(url), say },
+      ctx.messages,
+    );
+    offerFile(document, ctx, say);
     app = createWeb(ctx, view, { read: readBytes, startWorker, keepFiles });
   },
 });

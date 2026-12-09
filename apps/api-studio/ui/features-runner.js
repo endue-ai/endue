@@ -6,6 +6,7 @@ import { newRequest } from "./model.js";
 import { requestsOf } from "./runner.js";
 import { runnerPane } from "./runner-pane.js";
 import { addRail, panelHead } from "./view-side.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./studio.js").Studio} Studio
@@ -45,7 +46,7 @@ function runnerPanel(S) {
             h("span.as-node-name", null, coll.name),
             h("span.as-env-count", null, String(total)),
             button({
-              label: `Run ${coll.name}`,
+              label: t("run.title", { name: coll.name }),
               icon: "play",
               hideLabel: true,
               kind: "as-node-more as-run-go",
@@ -65,7 +66,7 @@ function runnerPanel(S) {
                 h("span.as-node-name", null, n.name),
                 h("span.as-env-count", null, String(requestsOf(n.children).length)),
                 button({
-                  label: `Run ${n.name}`,
+                  label: t("run.title", { name: n.name }),
                   icon: "play",
                   hideLabel: true,
                   kind: "as-node-more as-run-go",
@@ -78,14 +79,7 @@ function runnerPanel(S) {
     list.replaceChildren(
       ...(out.length
         ? out
-        : [
-            h(
-              "div.as-side-empty",
-              null,
-              icon("runner", 22),
-              h("p", null, "Open a collection to run its requests in order."),
-            ),
-          ]),
+        : [h("div.as-side-empty", null, icon("runner", 22), h("p", null, t("run.panelEmpty")))]),
     );
   };
   draw();
@@ -93,12 +87,8 @@ function runnerPanel(S) {
     el: h(
       "div.as-panel",
       null,
-      panelHead("Runner"),
-      h(
-        "p.as-hint.as-side-note",
-        null,
-        "Run a collection or a folder: every request in order, as many times as you like, with data rows.",
-      ),
+      panelHead(t("run.panel")),
+      h("p.as-hint.as-side-note", null, t("run.panelHint")),
       list,
     ),
     redraw: draw,
@@ -106,4 +96,4 @@ function runnerPanel(S) {
   };
 }
 
-addRail({ id: "runner", label: "Runner", icon: "runner", order: 25, draw: runnerPanel });
+addRail({ id: "runner", label: "run.panel", icon: "runner", order: 25, draw: runnerPanel });

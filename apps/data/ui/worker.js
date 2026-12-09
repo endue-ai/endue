@@ -4,6 +4,7 @@ import { planEdit, readDocument, searchDocument, visibleProblems } from "./agent
 import { createSession } from "./edit/session.js";
 import { bytesSum } from "./edit/sum.js";
 import { openFile } from "./formats.js";
+import { clipped, only, Problem, said } from "./said.js";
 import { validate } from "./schema.js";
 import { createSchemaCheck } from "./schema-check.js";
 import { chainOf, search } from "./search.js";
@@ -81,8 +82,10 @@ export function attachDataWorker(port) {
           masks.some(([from, to]) => from < (node.to ?? 0) && to > (node.from ?? Infinity)));
       return {
         ...error,
+        ...(hidden
+          ? said("schema.hidden", "Validation failed ({keyword}).", { keyword: error.keyword })
+          : clipped(only(error))),
         pointer: clip(error.pointer),
-        message: hidden ? `Validation failed (${error.keyword}).` : clip(error.message, 500),
       };
     });
   /** Show `next`: its raw lines, masks and tree, keeping which nodes are open. */
@@ -104,10 +107,8 @@ export function attachDataWorker(port) {
       doc: doc
         ? {
             roots: [],
-            errors: doc.errors.slice(0, 200).map((e) => ({ ...e, message: clip(e.message, 500) })),
-            warnings: doc.warnings
-              ?.slice(0, 200)
-              .map((e) => ({ ...e, message: clip(e.message, 500) })),
+            errors: clipped(doc.errors.slice(0, 200)),
+            warnings: clipped(doc.warnings?.slice(0, 200)),
           }
         : undefined,
     };
@@ -195,7 +196,7 @@ export function attachDataWorker(port) {
     if (data.io !== undefined) {
       const pending = io.get(data.io);
       io.delete(data.io);
-      if (data.error) pending?.reject(new Error(data.error));
+      if (data.error) pending?.reject(new Problem(data.error));
       else pending?.resolve(data.result);
       return;
     }
@@ -210,7 +211,7 @@ export function attachDataWorker(port) {
       const refused = error?.name === "EditRefused";
       port.postMessage({
         id: data.id,
-        error: refused ? error.message : "Could not process the data document.",
+        error: refused ? error.said : said("status.worker", "Could not process the data document."),
       });
     }
   });

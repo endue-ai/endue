@@ -1,8 +1,11 @@
 // Property lists, binary (bplist00) and XML, as Safari writes .webarchive and .webloc files. Values
 // come back as plain JavaScript: objects, arrays, strings, numbers, booleans, Dates and Uint8Arrays.
 import { fromBase64, latin1, startsWith } from "./bytes.js";
+import { Problem } from "./said.js";
 
 /** @typedef {null | boolean | number | string | Date | Uint8Array | PlistValue[] | { [key: string]: PlistValue }} PlistValue */
+
+const damaged = () => new Problem("reason.plistDamaged", "The property list is damaged.");
 
 const EPOCH_2001 = Date.UTC(2001, 0, 1);
 
@@ -14,10 +17,10 @@ export function readPlist(bytes) {
 
 /** @param {Uint8Array} bytes */
 function readBinary(bytes) {
-  if (bytes.length < 40) throw new Error("The property list is cut short.");
+  if (bytes.length < 40) throw new Problem("reason.plistShort", "The property list is cut short.");
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const uint = (/** @type {number} */ at, /** @type {number} */ size) => {
-    if (at < 0 || at + size > bytes.length) throw new Error("The property list is damaged.");
+    if (at < 0 || at + size > bytes.length) throw damaged();
     let value = 0;
     for (let i = 0; i < size; i++) value = value * 256 + (bytes[at + i] ?? 0);
     return value;
@@ -29,14 +32,13 @@ function readBinary(bytes) {
   const top = uint(trailer + 16, 8);
   const table = uint(trailer + 24, 8);
   if (!offsetSize || !refSize || top >= count || table + count * offsetSize > trailer)
-    throw new Error("The property list is damaged.");
+    throw damaged();
   /** @type {Set<number>} */
   const open = new Set();
 
   /** @returns {PlistValue} */
   const object = (/** @type {number} */ ref) => {
-    if (ref >= count || open.has(ref) || open.size > 512)
-      throw new Error("The property list is damaged.");
+    if (ref >= count || open.has(ref) || open.size > 512) throw damaged();
     open.add(ref);
     try {
       return parse(uint(table + ref * offsetSize, offsetSize));
@@ -87,7 +89,7 @@ function readBinary(bytes) {
       }
       return dict;
     }
-    throw new Error("The property list holds a value Web does not read.");
+    throw new Problem("reason.plistValue", "The property list holds a value Web does not read.");
   };
   return object(top);
 }
@@ -123,8 +125,7 @@ function readXml(/** @type {string} */ text) {
   const value = () => {
     skipText();
     const token = tokens[i++];
-    if (!token || token[4] !== undefined || token[1])
-      throw new Error("The property list is damaged.");
+    if (!token || token[4] !== undefined || token[1]) throw damaged();
     const tag = token[2] ?? "";
     if (token[3]) {
       if (tag === "true" || tag === "false") return tag === "true";
@@ -144,7 +145,7 @@ function readXml(/** @type {string} */ text) {
       for (;;) {
         skipText();
         const next = tokens[i];
-        if (!next) throw new Error("The property list is damaged.");
+        if (!next) throw damaged();
         if (next[1]) {
           i++;
           return dict;
@@ -158,7 +159,7 @@ function readXml(/** @type {string} */ text) {
       const list = [];
       for (;;) {
         skipText();
-        if (!tokens[i]) throw new Error("The property list is damaged.");
+        if (!tokens[i]) throw damaged();
         if (tokens[i]?.[1]) {
           i++;
           return list;

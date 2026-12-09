@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
-import { denied, disk, file, folder, mount, ranged } from "./harness";
+import { denied, disk, english, file, folder, mount, ranged } from "./harness";
 
 const A = file("~/Sites/a.html");
 const B = file("~/Saved/b.url");
@@ -23,7 +23,7 @@ describe("the desk's file requests", () => {
       ...A,
       name: "a.html",
       size: PAGE.length,
-      model: { kind: "page", format: "HTML page", source: PAGE },
+      model: { kind: "page", format: "html", source: PAGE },
     });
     expect(view.focused).toBe(1);
     expect(view.statuses).toEqual([]);
@@ -52,7 +52,9 @@ describe("the desk's file requests", () => {
 
     await host.command("desk.buffers.closed", { buffer: A.buffer });
     expect(view.shown.at(-1)).toBeNull();
-    await expect(host.command("desk.buffers.show", A)).rejects.toThrow(`No file ${A.buffer}.`);
+    await expect(host.command("desk.buffers.show", A)).rejects.toThrow(
+      english("status.noFile", { buffer: A.buffer }),
+    );
     await host.command("desk.buffers.show", B);
     expect(view.shown.at(-1)).toMatchObject({ ...B, model: { kind: "card" } });
   });
@@ -60,9 +62,9 @@ describe("the desk's file requests", () => {
   it("save is refused: the app opens files read-only", async () => {
     const { host, view, params } = await mount({ handlers: disk({ [A.path]: PAGE }) });
     await host.command("desk.files.visit", A);
-    await expect(host.command("desk.files.save", A)).rejects.toThrow("Web opens files read-only.");
+    await expect(host.command("desk.files.save", A)).rejects.toThrow(english("status.readOnly"));
     expect(params("fs.write")).toEqual([]);
-    expect(view.statuses.at(-1)).toBe("Web opens files read-only.");
+    expect(view.statuses.at(-1)).toBe(english("status.readOnly"));
   });
 
   it("a change on disk runs desk.files.changed with the path", async () => {
@@ -81,10 +83,10 @@ describe("the desk's file requests", () => {
       ...broken,
       name: "broken.webarchive",
       size: 15,
-      model: { kind: "details", format: "Safari web archive" },
+      model: { kind: "details", format: "webarchive" },
     });
-    const model = view.shown.at(-1)?.model as { reason: string };
-    expect(model.reason).toMatch(/^[A-Z].*\.$/);
+    const model = view.shown.at(-1)?.model as { reason: { english: string } };
+    expect(model.reason.english).toMatch(/^[A-Z].*\.$/);
   });
 });
 
@@ -99,14 +101,14 @@ describe("files outside the grants", () => {
       },
     });
     await expect(host.command("desk.files.visit", X)).rejects.toThrow(
-      "Not allowed to read ~/Documents/x.html.",
+      english("status.readRefused", { path: X.path }),
     );
     expect(params("perm.request")).toEqual([
-      { permission: DOCS, reason: "To open ~/Documents/x.html in Web" },
+      { permission: DOCS, reason: english("ask.folder", { path: X.path }) },
     ]);
     expect(params("fs.read")).toEqual(ranged(X.path, DOCS, 0));
     expect(params("fs.watch")).toEqual([]);
-    expect(view.statuses.at(-1)).toBe("Not allowed to read ~/Documents/x.html.");
+    expect(view.statuses.at(-1)).toBe(english("status.readRefused", { path: X.path }));
     expect(view.shown.at(-1)).toBeNull();
   });
 

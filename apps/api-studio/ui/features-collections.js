@@ -2,12 +2,13 @@
 // the home page and panel offer to make or open a collection, and the side panel's tree opens
 // requests and folders. A seeded example collection can be made in one click.
 
-import { join, parentOf } from "./collection-fs.js";
+import { join, parentOf, problemText } from "./collection-fs.js";
 import { createCollections } from "./collections.js";
 import { h, icon, methodBadge } from "./dom.js";
 import { ask, dialog } from "./menu.js";
 import { clone, methodClass } from "./model.js";
 import "./view-collections.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./studio.js").Studio} Studio
@@ -52,9 +53,9 @@ export function installCollections(S) {
     const name = /** @type {HTMLInputElement} */ (
       h("input.desk-field.as-dialog-input", {
         type: "text",
-        value: tab.req.name === "Untitled request" ? "" : tab.req.name,
-        placeholder: "List users",
-        "aria-label": "Name",
+        value: tab.req.name === t("request.untitled") ? "" : tab.req.name,
+        placeholder: t("coll.nameHint"),
+        "aria-label": t("coll.name"),
       })
     );
     const rows = places.map((p) =>
@@ -74,23 +75,23 @@ export function installCollections(S) {
       ),
     );
     const ok = await dialog({
-      title: "Save request",
+      title: t("coll.saveRequest"),
       className: "is-save",
       body: [
-        h("label.as-dialog-label", null, "Name"),
+        h("label.as-dialog-label", null, t("coll.name")),
         name,
-        h("label.as-dialog-label", null, "Save in"),
+        h("label.as-dialog-label", null, t("coll.saveIn")),
         h("div.as-dest-list", null, ...rows),
       ],
       actions: [
-        { label: "Cancel", value: () => false },
-        { label: "Save", kind: "desk-btn-primary", value: () => true },
+        { label: t("dialog.cancel"), value: () => false },
+        { label: t("dialog.save"), kind: "desk-btn-primary", value: () => true },
       ],
     });
     if (!ok || !chosen) return false;
-    tab.req.name = name.value.trim() || tab.req.name || "Untitled request";
+    tab.req.name = name.value.trim() || tab.req.name || t("request.untitled");
     if (!(await collections.saveAs(tab, chosen.coll, chosen.dir))) return false;
-    S.app.toast(`Saved to ${chosen.label}`, "ok");
+    S.app.toast(t("coll.savedTo", { name: chosen.label }), "ok");
     return true;
   };
 
@@ -106,24 +107,22 @@ export function installCollections(S) {
             place.coll.path === destination.collection &&
             place.dir === (destination.folder ?? destination.collection),
         );
-        if (!chosen) throw new Error("Choose a folder in the open collection.");
+        if (!chosen) throw new Error(t("coll.chooseFolder"));
         if (tab.ref?.collection !== chosen.coll.path || parentOf(tab.ref.path) !== chosen.dir) {
           const saved = await collections.saveAs(tab, chosen.coll, chosen.dir);
-          if (saved) S.app.toast(`Saved to ${chosen.label}`, "ok");
+          if (saved) S.app.toast(t("coll.savedTo", { name: chosen.label }), "ok");
           return saved;
         }
       }
       if (tab.ref && collections.byPath(tab.ref.collection)) {
         const ok = await collections.saveRequest(tab);
-        if (ok) S.app.toast("Saved", "ok");
+        if (ok) S.app.toast(t("coll.saved"), "ok");
         return ok;
       }
       return await saveAs(tab);
     } catch (error) {
-      S.app.toast(
-        `Could not save: ${String(/** @type {any} */ (error)?.message ?? error)}`,
-        "error",
-      );
+      const why = String(/** @type {any} */ (error)?.message ?? error);
+      S.app.toast(t("coll.saveFailed", { error: why }), "error");
       return false;
     }
   };
@@ -136,13 +135,13 @@ export function installCollections(S) {
 
   /** Ask for a folder, then a name, and make a collection there. */
   S.newCollection = async () => {
-    const name = await ask("New collection", "Name", "", "Next");
+    const name = await ask(t("coll.newCollection"), t("coll.name"), "", t("coll.next"));
     if (!name) return undefined;
     const picked = await S.ctx.bridge
       .call("dialog.open", {
         kind: "folders",
         intent: "destination",
-        title: `Where to keep “${name.slice(0, 160)}”`,
+        title: t("coll.where", { name: name.slice(0, 160) }),
       })
       .catch(() => ({ cancelled: true }));
     const parent = picked?.cancelled ? undefined : picked?.paths?.[0];
@@ -153,10 +152,8 @@ export function installCollections(S) {
       S.app.layout({ rail: "collections", side: true });
       return coll;
     } catch (error) {
-      S.app.toast(
-        `Could not make the collection: ${String(/** @type {any} */ (error)?.message ?? error)}`,
-        "error",
-      );
+      const why = String(/** @type {any} */ (error)?.message ?? error);
+      S.app.toast(t("coll.createFailed", { error: why }), "error");
       return undefined;
     }
   };
@@ -164,43 +161,44 @@ export function installCollections(S) {
   /** Ask for a collection folder and open it. */
   S.openCollection = async () => {
     const picked = await S.ctx.bridge
-      .call("dialog.open", { kind: "folders", title: "Open a collection folder" })
+      .call("dialog.open", { kind: "folders", title: t("coll.openDialog") })
       .catch(() => ({ cancelled: true }));
     const path = picked?.cancelled ? undefined : picked?.paths?.[0];
     if (!path) return;
     const coll = await collections.open(path);
     S.app.layout({ rail: "collections", side: true });
-    if (coll?.error) S.app.toast(coll.error.split("\n")[0] ?? "", "error");
+    if (coll?.problems) S.app.toast(problemText(coll).split("\n")[0] ?? "", "error");
   };
 
   /** @param {Collection} coll @param {any[]} adds */
   S.collectionMenu = (coll, adds) => [
     ...adds,
     "-",
-    { label: "Settings", icon: "settings", run: () => collections.openGroup(coll, coll.path) },
-    { label: "Run collection", icon: "runner", run: () => S.runGroup?.(coll, coll.path) },
+    {
+      label: t("coll.settings"),
+      icon: "settings",
+      run: () => collections.openGroup(coll, coll.path),
+    },
+    { label: t("coll.runCollection"), icon: "runner", run: () => S.runGroup?.(coll, coll.path) },
     ...collections.files.retryPermissions(coll.path).map((permission) => ({
-      label:
-        permission === "fs:read"
-          ? "Allow reading this collection"
-          : "Allow writing this collection",
+      label: t(permission === "fs:read" ? "coll.allowRead" : "coll.allowWrite"),
       icon: "refresh",
       run: async () => {
         if (!(await collections.files.retry(coll.path, permission))) {
-          S.app.toast("Collection access is still unavailable.", "error");
+          S.app.toast(t("coll.noAccess"), "error");
           return;
         }
         if (permission === "fs:read") await collections.reload(coll.path);
-        else S.app.toast("Writing is allowed. Save again to use it.", "ok");
+        else S.app.toast(t("coll.writeAllowed"), "ok");
       },
     })),
-    { label: "Reload from disk", icon: "refresh", run: () => collections.reload(coll.path) },
+    { label: t("coll.reload"), icon: "refresh", run: () => collections.reload(coll.path) },
     "-",
-    { label: "Close collection", icon: "close", run: () => collections.close(coll.path) },
+    { label: t("coll.close"), icon: "close", run: () => collections.close(coll.path) },
   ];
   S.panelMenu = () => [
-    { label: "New collection…", icon: "plus", run: () => S.newCollection() },
-    { label: "Open a collection folder…", icon: "folderOpen", run: () => S.openCollection() },
+    { label: t("coll.newCollectionMore"), icon: "plus", run: () => S.newCollection() },
+    { label: t("coll.openDialogMore"), icon: "folderOpen", run: () => S.openCollection() },
     ...(S.importMenu?.() ?? []),
   ];
 
@@ -216,14 +214,14 @@ export function installCollections(S) {
     ...base(),
     {
       icon: "collections",
-      label: "New collection",
-      text: "A folder of requests you can keep in Git",
+      label: t("coll.newCollection"),
+      text: t("coll.homeNew"),
       run: () => S.newCollection(),
     },
     {
       icon: "folderOpen",
-      label: "Open a collection",
-      text: "Pick a folder that holds one",
+      label: t("coll.openCollection"),
+      text: t("coll.homeOpen"),
       run: () => S.openCollection(),
     },
   ];

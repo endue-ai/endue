@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createView } from "../ui/view.js";
-import { disk, file, loadPage, mount } from "./harness";
+import { disk, english, file, loadPage, mount } from "./harness";
 
 const PAGE = file("~/Sites/index.html");
 const HTML = `<!doctype html>
@@ -17,7 +17,7 @@ const shadow = () => byId("page").shadowRoot as ShadowRoot;
 async function open(files: Record<string, string> = { [PAGE.path]: HTML }) {
   const mounted = await mount({
     handlers: { ...disk(files), "shell.open": () => ({ opened: true }) },
-    view: (actions) => createView(document, actions),
+    view: (actions, messages) => createView(document, actions, messages),
   });
   await mounted.host.command("desk.files.visit", PAGE);
   await mounted.settle();
@@ -40,7 +40,7 @@ describe("the page view", () => {
   it("draws the page in a shadow root under the file's name", async () => {
     await open();
     expect(byId("file-name").textContent).toBe("index.html");
-    expect(byId("file-detail").textContent).toContain("HTML page");
+    expect(byId("file-detail").textContent).toContain(english("format.html"));
     expect(shadow().querySelector("h2")?.textContent).toBe("Part");
     expect(byId("page").hidden).toBe(false);
   });
@@ -100,9 +100,7 @@ describe("the page view", () => {
     await open();
     const bar = byId("bar");
     expect(bar.hidden).toBe(false);
-    expect(bar.textContent).toBe(
-      "1 remote resource was not loaded: Web does not reach the network.",
-    );
+    expect(bar.textContent).toBe(english("bar.remote", { count: 1 }));
   });
 
   it("a page with no remote resources shows no bar", async () => {
@@ -121,11 +119,11 @@ describe("entries and cards", () => {
     const feed = file("~/Feeds/news.rss");
     const { host, settle } = await mount({
       handlers: disk({ [feed.path]: RSS }),
-      view: (actions) => createView(document, actions),
+      view: (actions, messages) => createView(document, actions, messages),
     });
     await host.command("desk.files.visit", feed);
     await settle();
-    expect(byId("entries").getAttribute("aria-label")).toBe("Items");
+    expect(byId("entries").getAttribute("aria-label")).toBe(english("entries.items"));
     const buttons = [...document.querySelectorAll<HTMLButtonElement>("button.entry")];
     expect(buttons.map((b) => b.getAttribute("aria-current"))).toEqual(["true", "false"]);
     expect(shadow().querySelector("p")?.textContent).toBe("First story");
@@ -141,7 +139,7 @@ describe("entries and cards", () => {
     const link = file("~/Desktop/page.url");
     const { host, ran, settle } = await mount({
       handlers: disk({ [link.path]: "[InternetShortcut]\nURL=file:///~/Sites/index.html\n" }),
-      view: (actions) => createView(document, actions),
+      view: (actions, messages) => createView(document, actions, messages),
     });
     await host.command("desk.files.visit", link);
     expect(byId("card").hidden).toBe(false);

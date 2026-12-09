@@ -1,6 +1,7 @@
 // MIME as MHTML uses it (RFC 2557): headers with folded lines, multipart/related bodies split on
 // their boundary, and quoted-printable and base64 parts.
 import { bytesOf, fromBase64, latin1 } from "./bytes.js";
+import { Problem } from "./said.js";
 
 /** @typedef {{ headers: Map<string, string>, body: Uint8Array }} Part */
 
@@ -73,7 +74,7 @@ export function readMultipart(bytes) {
   const type = headers.get("content-type");
   const boundary = parameter(type, "boundary");
   if (!typeOf(type).startsWith("multipart/") || !boundary)
-    throw new Error("The archive is not a multipart MIME message.");
+    throw new Problem("reason.notMultipart", "The archive is not a multipart MIME message.");
   const delimiter = `--${boundary}`;
   /** @type {Part[]} */
   const parts = [];
@@ -94,7 +95,7 @@ export function readMultipart(bytes) {
     });
     at = next < text.length ? next + 1 : -1;
   }
-  if (parts.length === 0) throw new Error("The archive holds no parts.");
+  if (parts.length === 0) throw new Problem("reason.noParts", "The archive holds no parts.");
   return { headers, parts };
 }
 

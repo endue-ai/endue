@@ -3,11 +3,13 @@
 // `res.headers.etag`, `$.data[0].id`. A capture into a secret of the environment in use is kept
 // with the secrets; anything else lives for the session. A folder or collection has variables.
 
-import { h, icon } from "./dom.js";
+import { h, icon, phrase } from "./dom.js";
 import { asText, read } from "./expr.js";
 import { kvTable } from "./kv-table.js";
 import { active } from "./model.js";
+import { saidText } from "./result-words.js";
 import { addSections, counted } from "./view-request.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./studio.js").Studio} Studio
@@ -21,10 +23,11 @@ export function captures(tab, res) {
     try {
       const value = read(p.value, res);
       return value === undefined
-        ? { name: p.key, error: `${p.value} is not in the response` }
+        ? { name: p.key, said: { id: "vars.notInResponse", params: { path: p.value } } }
         : { name: p.key, value: asText(value) };
     } catch (error) {
-      return { name: p.key, error: String(/** @type {Error} */ (error).message) };
+      const { message, said } = /** @type {import("./expr.js").Unreadable} */ (error);
+      return { name: p.key, error: message, said };
     }
   });
 }
@@ -35,8 +38,8 @@ function drawVars(S, tab) {
   const own = kvTable({
     rows: tab.req.vars.pre,
     scopes: () => S.scopes(tab),
-    title: tab.kind === "group" ? "Variables" : "Request variables",
-    keyHint: "Add a variable",
+    title: t(tab.kind === "group" ? "vars.title" : "vars.requestTitle"),
+    keyHint: t("vars.add"),
     onChange: (rows) => {
       tab.req.vars.pre = rows;
       changed();
@@ -44,24 +47,15 @@ function drawVars(S, tab) {
   });
   if (tab.kind === "group")
     return {
-      el: h(
-        "div.as-section",
-        null,
-        own.el,
-        h(
-          "p.as-hint",
-          null,
-          "Requests below see these; a request's own variables or an environment's win over them.",
-        ),
-      ),
+      el: h("div.as-section", null, own.el, h("p.as-hint", null, t("vars.groupHint"))),
     };
   const caught = kvTable({
     rows: tab.req.vars.post,
     scopes: () => S.scopes(tab),
-    title: "Capture from the response",
-    keyHint: "Variable name",
+    title: t("vars.capture"),
+    keyHint: t("vars.captureName"),
     valueHint: "res.body.access_token",
-    valueLabel: "Read",
+    valueLabel: t("vars.read"),
     onChange: (rows) => {
       tab.req.vars.post = rows;
       changed();
@@ -81,33 +75,31 @@ function drawVars(S, tab) {
         h(
           "span",
           null,
-          "Read with ",
-          h("code", null, "res.status"),
-          ", ",
-          h("code", null, "res.body.path[0].to"),
-          ", ",
-          h("code", null, "res.headers.name"),
-          ", ",
-          h("code", null, "res.cookies.name"),
-          " or ",
-          h("code", null, "$.json.path"),
-          ". Later requests use the value as {{name}}.",
+          phrase("vars.captureHelp", {
+            status: h("code", null, "res.status"),
+            body: h("code", null, "res.body.path[0].to"),
+            headers: h("code", null, "res.headers.name"),
+            cookies: h("code", null, "res.cookies.name"),
+            json: h("code", null, "$.json.path"),
+            variable: "{{name}}",
+          }),
         ),
       ),
       last.length
         ? h(
             "div.as-captured",
             null,
-            h("h3", null, "Last response"),
-            ...last.map((c) =>
-              h(
-                `div.as-captured-row${c.error ? ".is-bad" : ""}`,
+            h("h3", null, t("vars.lastResponse")),
+            ...last.map((c) => {
+              const error = c.said ? saidText(c.said) : c.error;
+              return h(
+                `div.as-captured-row${error ? ".is-bad" : ""}`,
                 null,
-                icon(c.error ? "alert" : "check", 14),
+                icon(error ? "alert" : "check", 14),
                 h("code", null, c.name),
-                h("span", null, c.error ?? c.value),
-              ),
-            ),
+                h("span", null, error ?? c.value),
+              );
+            }),
           )
         : null,
     ),
@@ -117,7 +109,7 @@ function drawVars(S, tab) {
 addSections([
   {
     id: "vars",
-    label: "Vars",
+    label: "section.vars",
     group: true,
     badge: (tab) => counted(tab.req.vars.pre) + counted(tab.req.vars.post),
     draw: drawVars,

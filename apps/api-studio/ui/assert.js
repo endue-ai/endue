@@ -1,39 +1,69 @@
 // Assertions without code: a row reads a value from the response (the same expressions captures
 // use), applies an operator and compares with an expected value, which may hold {{variables}}
-// and is read as a number, true/false/null, JSON or text. Each gives a pass or a failure in words.
+// and is read as a number, true/false/null, JSON or text. Each gives a pass or a failure.
 
 import { read } from "./expr.js";
 
 /** @typedef {import("./model.js").Assertion} Assertion @typedef {import("./send.js").Response} Response */
 
-/** Operators: id, label, whether it takes a value. */
-export const OPS = /** @type {const} */ ([
-  ["eq", "equals", true],
-  ["neq", "does not equal", true],
-  ["gt", ">", true],
-  ["gte", "≥", true],
-  ["lt", "<", true],
-  ["lte", "≤", true],
-  ["contains", "contains", true],
-  ["notContains", "does not contain", true],
-  ["startsWith", "starts with", true],
-  ["endsWith", "ends with", true],
-  ["matches", "matches regex", true],
-  ["in", "is one of", true],
-  ["length", "has length", true],
-  ["isEmpty", "is empty", false],
-  ["isNotEmpty", "is not empty", false],
-  ["isDefined", "exists", false],
-  ["isUndefined", "does not exist", false],
-  ["isNull", "is null", false],
-  ["isTruthy", "is truthy", false],
-  ["isFalsy", "is falsy", false],
-  ["isNumber", "is a number", false],
-  ["isString", "is a string", false],
-  ["isBoolean", "is a boolean", false],
-  ["isArray", "is an array", false],
-  ["isObject", "is an object", false],
+/** Operators: id, whether it takes a value, its sign; the catalog names one without (`assert.op.eq`). */
+export const OPS = /** @type {[id: string, takes: boolean, sign?: string][]} */ ([
+  ["eq", true],
+  ["neq", true],
+  ["gt", true, ">"],
+  ["gte", true, "≥"],
+  ["lt", true, "<"],
+  ["lte", true, "≤"],
+  ["contains", true],
+  ["notContains", true],
+  ["startsWith", true],
+  ["endsWith", true],
+  ["matches", true],
+  ["in", true],
+  ["length", true],
+  ["isEmpty", false],
+  ["isNotEmpty", false],
+  ["isDefined", false],
+  ["isUndefined", false],
+  ["isNull", false],
+  ["isTruthy", false],
+  ["isFalsy", false],
+  ["isNumber", false],
+  ["isString", false],
+  ["isBoolean", false],
+  ["isArray", false],
+  ["isObject", false],
 ]);
+
+/** Why a check failed, for agents; the page says the catalog's `assert.fail.*`, the same in English. */
+export const FAILED = /** @type {Record<string, string>} */ ({
+  eq: "expected {want}, got {got}",
+  neq: "expected anything but {want}",
+  compare: "expected {op} {want}, got {got}",
+  numbers: "cannot compare {got} with {want} as numbers",
+  contains: "{got} does not contain {want}",
+  notContains: "{got} contains {want}",
+  startsWith: "{got} does not start with {want}",
+  endsWith: "{got} does not end with {want}",
+  matches: "{got} does not match {want}",
+  regex: "{want} is not a regular expression",
+  in: "{got} is not one of {want}",
+  length: "expected length {want}, got {got}",
+  noLength: "expected length {want}, got no length",
+  isEmpty: "{got} is not empty",
+  isNotEmpty: "{got} is empty",
+  isDefined: "{target} is not there",
+  isUndefined: "{target} is there: {got}",
+  isNull: "expected null, got {got}",
+  isTruthy: "{got} is falsy",
+  isFalsy: "{got} is truthy",
+  isNumber: "expected a number, got {got}",
+  isString: "expected a string, got {got}",
+  isBoolean: "expected a boolean, got {got}",
+  isArray: "expected an array, got {got}",
+  isObject: "expected an object, got {got}",
+  unknown: "unknown operator {op}",
+});
 
 /** An expected value as typed: numbers, booleans, null, JSON, "quoted" text, else text. @param {string} text */
 export function expected(text) {
@@ -52,13 +82,8 @@ export function expected(text) {
   return t;
 }
 
-/** @param {unknown} v */
-const show = (v) =>
-  v === undefined
-    ? "nothing"
-    : typeof v === "string"
-      ? JSON.stringify(v)
-      : (JSON.stringify(v) ?? String(v));
+/** A value as text; undefined when there is none. @param {unknown} v */
+const show = (v) => (v === undefined ? undefined : (JSON.stringify(v) ?? String(v)));
 /** @param {unknown} a @param {unknown} b */
 const same = (a, b) => {
   if (typeof a === "number" && typeof b === "string" && b.trim() !== "" && !Number.isNaN(Number(b)))
@@ -76,9 +101,10 @@ const size = (v) =>
       : undefined;
 
 /**
- * Check one assertion on a response.
+ * Check one assertion on a response. `message` is the failure in English, for agents; the page
+ * words `said` (result-words.js).
  * @param {Assertion} a @param {Response} res @param {(text: string) => string} fill
- * @returns {{ ok: boolean, message: string, actual?: unknown }}
+ * @returns {{ ok: boolean, message: string, said: import("./result-words.js").Said, actual?: unknown }}
  */
 export function check(a, res, fill) {
   /** @type {unknown} */
@@ -86,64 +112,59 @@ export function check(a, res, fill) {
   try {
     actual = read(a.target, res);
   } catch (error) {
-    return { ok: false, message: String(/** @type {Error} */ (error).message) };
+    const { message, said } = /** @type {import("./expr.js").Unreadable} */ (error);
+    return { ok: false, message, said };
   }
   const want = expected(fill(a.value));
-  const label = OPS.find(([id]) => id === a.op)?.[1] ?? a.op;
-  const fail = (/** @type {string} */ why) => ({ ok: false, message: why, actual });
+  const sign = OPS.find(([id]) => id === a.op)?.[2];
+  const params = { target: a.target, op: sign ?? a.op, want: show(want), got: show(actual) };
   const pass = {
-    ok: true,
-    message: `${a.target} ${label}${OPS.find(([id]) => id === a.op)?.[2] ? ` ${show(want)}` : ""}`,
-    actual,
+    ...{ ok: true, message: "", actual },
+    said: { id: `assert.pass.${sign ? "compare" : a.op}`, params },
   };
+  const fail = (/** @type {string} */ why, /** @type {Partial<typeof params>} */ over = {}) => {
+    const all = /** @type {Record<string, string | undefined>} */ ({ ...params, ...over });
+    const message = FAILED[why]?.replace(/\{(\w+)\}/g, (_, name) => all[name] ?? "nothing") ?? why;
+    return { ok: false, message, said: { id: `assert.fail.${why}`, params: all }, actual };
+  };
+  const when = (/** @type {boolean} */ ok) => (ok ? pass : fail(a.op));
   const num = (/** @type {unknown} */ v) =>
     typeof v === "number" ? v : typeof v === "string" && v.trim() !== "" ? Number(v) : Number.NaN;
   const text = (/** @type {unknown} */ v) =>
     typeof v === "string" ? v : (JSON.stringify(v) ?? "");
   switch (a.op) {
     case "eq":
-      return same(actual, want) ? pass : fail(`expected ${show(want)}, got ${show(actual)}`);
+      return when(same(actual, want));
     case "neq":
-      return !same(actual, want) ? pass : fail(`expected anything but ${show(want)}`);
+      return when(!same(actual, want));
     case "gt":
     case "gte":
     case "lt":
     case "lte": {
       const x = num(actual);
       const y = num(want);
-      if (Number.isNaN(x) || Number.isNaN(y))
-        return fail(`cannot compare ${show(actual)} with ${show(want)} as numbers`);
+      if (Number.isNaN(x) || Number.isNaN(y)) return fail("numbers");
       const ok = a.op === "gt" ? x > y : a.op === "gte" ? x >= y : a.op === "lt" ? x < y : x <= y;
-      return ok ? pass : fail(`expected ${label} ${y}, got ${x}`);
+      return ok ? pass : fail("compare", { want: String(y), got: String(x) });
     }
     case "contains":
     case "notContains": {
       const has = Array.isArray(actual)
         ? actual.some((x) => same(x, want))
         : text(actual).includes(text(want));
-      return has === (a.op === "contains")
-        ? pass
-        : fail(
-            `${show(actual)} ${a.op === "contains" ? "does not contain" : "contains"} ${show(want)}`,
-          );
+      return when(has === (a.op === "contains"));
     }
     case "startsWith":
-      return text(actual).startsWith(text(want))
-        ? pass
-        : fail(`${show(actual)} does not start with ${show(want)}`);
+      return when(text(actual).startsWith(text(want)));
     case "endsWith":
-      return text(actual).endsWith(text(want))
-        ? pass
-        : fail(`${show(actual)} does not end with ${show(want)}`);
+      return when(text(actual).endsWith(text(want)));
     case "matches": {
       try {
         const m = /^\/(.*)\/([gimsuy]*)$/.exec(String(want));
         const re = m ? new RegExp(m[1] ?? "", m[2]) : new RegExp(String(want));
-        return re.test(text(actual))
-          ? pass
-          : fail(`${show(actual)} does not match ${String(want)}`);
+        return re.test(text(actual)) ? pass : fail("matches", { want: String(want) });
       } catch {
-        return fail(`${String(want)} is not a regular expression`);
+        return fail("regex", { want: String(want) });
       }
     }
     case "in": {
@@ -152,43 +173,36 @@ export function check(a, res, fill) {
         : String(want)
             .split(",")
             .map((s) => expected(s));
-      return list.some((x) => same(actual, x))
-        ? pass
-        : fail(`${show(actual)} is not one of ${show(list)}`);
+      return list.some((x) => same(actual, x)) ? pass : fail("in", { want: show(list) });
     }
     case "length": {
       const n = size(actual);
-      return n === num(want)
-        ? pass
-        : fail(`expected length ${show(want)}, got ${n ?? "no length"}`);
+      if (n === num(want)) return pass;
+      return n === undefined ? fail("noLength") : fail("length", { got: String(n) });
     }
     case "isEmpty":
-      return size(actual) === 0 || actual === "" ? pass : fail(`${show(actual)} is not empty`);
+      return when(size(actual) === 0 || actual === "");
     case "isNotEmpty":
-      return (size(actual) ?? 0) > 0 ? pass : fail(`${show(actual)} is empty`);
+      return when((size(actual) ?? 0) > 0);
     case "isDefined":
-      return actual !== undefined ? pass : fail(`${a.target} is not there`);
+      return when(actual !== undefined);
     case "isUndefined":
-      return actual === undefined ? pass : fail(`${a.target} is there: ${show(actual)}`);
+      return when(actual === undefined);
     case "isNull":
-      return actual === null ? pass : fail(`expected null, got ${show(actual)}`);
+      return when(actual === null);
     case "isTruthy":
-      return actual ? pass : fail(`${show(actual)} is falsy`);
+      return when(!!actual);
     case "isFalsy":
-      return !actual ? pass : fail(`${show(actual)} is truthy`);
+      return when(!actual);
     case "isNumber":
     case "isString":
-    case "isBoolean": {
-      const type = a.op.slice(2).toLowerCase();
-      return typeof actual === type ? pass : fail(`expected a ${type}, got ${show(actual)}`);
-    }
+    case "isBoolean":
+      return when(typeof actual === a.op.slice(2).toLowerCase());
     case "isArray":
-      return Array.isArray(actual) ? pass : fail(`expected an array, got ${show(actual)}`);
+      return when(Array.isArray(actual));
     case "isObject":
-      return actual !== null && typeof actual === "object" && !Array.isArray(actual)
-        ? pass
-        : fail(`expected an object, got ${show(actual)}`);
+      return when(actual !== null && typeof actual === "object" && !Array.isArray(actual));
     default:
-      return fail(`unknown operator ${a.op}`);
+      return fail("unknown");
   }
 }

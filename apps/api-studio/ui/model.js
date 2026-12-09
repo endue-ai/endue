@@ -2,6 +2,8 @@
 // scripts, assertions, docs and settings, with defaults, ids and a deep copy. Every other module
 // reads and writes these shapes; collections on disk are these objects as JSON.
 
+import { t } from "./words.js";
+
 /** @typedef {{ id: string, on: boolean, key: string, value: string, desc?: string }} Pair */
 /** @typedef {Pair & { kind?: "text" | "file", type?: string }} Part */
 /**
@@ -42,15 +44,16 @@ export const METHODS = /** @type {const} */ ([
   "OPTIONS",
 ]);
 
+/** The kinds of body in the order they are offered; the catalog names each (`body.mode.json`). */
 export const BODY_MODES = /** @type {const} */ ([
-  ["none", "No body"],
-  ["json", "JSON"],
-  ["text", "Text"],
-  ["xml", "XML"],
-  ["form", "Form URL encoded"],
-  ["multipart", "Multipart form"],
-  ["file", "File"],
-  ["graphql", "GraphQL"],
+  "none",
+  "json",
+  "text",
+  "xml",
+  "form",
+  "multipart",
+  "file",
+  "graphql",
 ]);
 
 /** The content type a body mode sends when the request names none. */
@@ -111,7 +114,7 @@ export function emptyBody() {
 export function newRequest(over = {}) {
   return {
     id: uid("r"),
-    name: "New request",
+    name: t("coll.newRequestName"),
     method: "GET",
     url: "",
     params: [],

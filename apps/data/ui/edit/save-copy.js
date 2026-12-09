@@ -1,5 +1,7 @@
 // A text-tier first save chooses the exact write destination and grants it in the same dialog.
 
+import { formatName, t } from "../words.js";
+
 const nameOf = (/** @type {string} */ path) => path.slice(path.lastIndexOf("/") + 1);
 
 /** Where the copy of `path` goes: `report.yaml` → `report.copy.yaml`, beside it. */
@@ -22,7 +24,7 @@ export function createSaveChoice(bridge) {
       const held = answers.get(path);
       if (held) return held;
       const answer = await bridge.call("dialog.save", {
-        title: `Save ${nameOf(path).slice(0, 140)} as ${format} text`,
+        title: t("save.title", { name: nameOf(path).slice(0, 140), format: formatName(format) }),
         startIn: path.slice(0, path.lastIndexOf("/")) || "/",
         suggestedName: nameOf(copyPathOf(path)),
       });

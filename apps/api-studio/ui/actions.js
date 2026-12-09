@@ -10,6 +10,7 @@ import { clone, newRequest } from "./model.js";
 import { isReadRequest, READ_ONLY_ERROR } from "./read-method.js";
 import { followsItself, sendFollowing } from "./redirects.js";
 import { markSecrets, prepare, readResponse } from "./send.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./studio.js").Studio} Studio
@@ -23,9 +24,14 @@ import { markSecrets, prepare, readResponse } from "./send.js";
 /** Hooks other features add around a send, run in the order added. @type {SendHook[]} */
 export const SEND_HOOKS = [];
 
-/** A send stopped before it went out, said to the person as it is. */
+/** A send stopped before it went out, said to the person as it is (or as `said` words it). */
 export class Refused extends Error {
   plain = true;
+  /** @param {string} message @param {import("./result-words.js").Said} [said] */
+  constructor(message, said) {
+    super(message);
+    this.said = said;
+  }
 }
 
 /** A response that never reached a server. @param {string} error @param {string[]} [missing] @returns {Response} */
@@ -70,7 +76,7 @@ export function createActions(S) {
   const send = async (tab, { readOnly = false } = {}) => {
     if (tab.running) return;
     if (!tab.req.url.trim()) {
-      app.toast("Type a URL first.", "error");
+      app.toast(t("send.noUrl"), "error");
       S.focusUrl();
       return;
     }
@@ -89,9 +95,11 @@ export function createActions(S) {
       markSecrets(prep);
       tab.sentSecrets = prep.secrets ?? [];
       if (!/^https?:\/\//i.test(prep.url))
-        throw new Refused("Only http:// and https:// URLs can be sent.");
+        throw new Refused("Only http:// and https:// URLs can be sent.", { id: "send.onlyHttp" });
       if (S.filesAllowed && !(await S.filesAllowed(tab, prep)))
-        throw new Refused("Not sent: the file it would send was not allowed.");
+        throw new Refused("Not sent: the file it would send was not allowed.", {
+          id: "send.fileRefused",
+        });
       if (tab.running !== placeholder) return;
       tab.received = 0;
       const hooks = {
@@ -116,12 +124,16 @@ export function createActions(S) {
         tab.running = running;
         res = readResponse(await running.promise, prep, bodyText, missing);
       }
-    } catch (error) {
-      const text =
-        error instanceof EngineError || /** @type {any} */ (error)?.plain
-          ? error.message
-          : `The request could not be made: ${String(/** @type {Error} */ (error)?.message ?? error)}`;
-      res = failure(text);
+    } catch (caught) {
+      const error = /** @type {any} */ (caught);
+      const text = String(error?.message ?? error);
+      if (error instanceof EngineError || error?.plain)
+        res = { ...failure(text), said: error.said };
+      else
+        res = {
+          ...failure(`The request could not be made: ${text}`),
+          said: { id: "send.failed", params: { error: text } },
+        };
     }
     tab.running = undefined;
     tab.response = res;
@@ -147,26 +159,31 @@ export function createActions(S) {
     const { prep, missing } = prepare(tab.req, sendContext(S, tab));
     await S.copy(
       curlCommand(prep),
-      missing.length ? `Copied; not defined: ${missing.join(", ")}` : "Copied as curl",
+      missing.length ? t("copy.curlMissing", { names: missing.join(", ") }) : t("copy.curl"),
     );
   };
 
   /** @param {string} text @param {string} [said] */
-  const copy = async (text, said = "Copied") => {
-    app.toast((await copyText(text)) ? said : "The clipboard is not available here.", "ok");
+  const copy = async (text, said = t("copy.done")) => {
+    app.toast((await copyText(text)) ? said : t("copy.unavailable"), "ok");
   };
 
   /** @param {Tab} tab */
   const duplicate = (tab) => {
     const req = clone(tab.req);
     req.id = newRequest().id;
-    req.name = `${tab.req.name} copy`;
+    req.name = t("request.copyName", { name: tab.req.name });
     app.open(req);
   };
 
   /** @param {Tab} tab */
   const rename = async (tab) => {
-    const name = await ask("Rename request", "Name", tab.req.name, "Rename");
+    const name = await ask(
+      t("request.renameTitle"),
+      t("request.renameName"),
+      tab.req.name,
+      t("request.rename"),
+    );
     if (!name) return;
     tab.req.name = name;
     app.emit("req", { field: "name" });
@@ -220,10 +237,10 @@ export function createActions(S) {
         : /xml/.test(type)
           ? "xml"
           : (/^image\/(\w+)/.exec(type)?.[1] ?? "txt");
-    const name = `${(tab.req.name || "response").replace(/[^\w.-]+/g, "-").toLowerCase()}.${ext}`;
+    const name = `${(tab.req.name || "response").replace(/[^\p{L}\p{M}\p{N}_.-]+/gu, "-").toLowerCase()}.${ext}`;
     try {
       const chosen = await S.ctx.bridge.call("dialog.save", {
-        title: "Save the response body",
+        title: t("res.saveTitle"),
         suggestedName: name,
       });
       if (!chosen?.path || chosen.cancelled) return;
@@ -236,9 +253,10 @@ export function createActions(S) {
         encoding: "base64",
         scope: { permission: "fs:write", paths: [chosen.path] },
       });
-      app.toast(`Saved to ${chosen.path}`, "ok");
+      app.toast(t("res.saved", { path: chosen.path }), "ok");
     } catch (error) {
-      app.toast(`Could not save: ${String(/** @type {any} */ (error)?.message ?? error)}`, "error");
+      const said = String(/** @type {any} */ (error)?.message ?? error);
+      app.toast(t("res.saveFailed", { error: said }), "error");
     }
   };
 
@@ -246,12 +264,12 @@ export function createActions(S) {
   const askUnsaved = async (tab) => {
     const { dialog } = await import("./menu.js");
     return dialog({
-      title: "Save changes?",
-      body: h("p.as-dialog-text", null, `“${tab.req.name}” has changes that are not saved.`),
+      title: t("unsaved.title"),
+      body: h("p.as-dialog-text", null, t("unsaved.text", { name: tab.req.name })),
       actions: [
-        { label: "Cancel", value: () => undefined },
-        { label: "Don't save", kind: "desk-btn-danger", value: () => "discard" },
-        { label: "Save", kind: "desk-btn-primary", value: () => "save" },
+        { label: t("dialog.cancel"), value: () => undefined },
+        { label: t("unsaved.discard"), kind: "desk-btn-danger", value: () => "discard" },
+        { label: t("dialog.save"), kind: "desk-btn-primary", value: () => "save" },
       ],
     });
   };

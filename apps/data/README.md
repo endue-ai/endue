@@ -28,13 +28,13 @@ selected nodes and unsaved values. A narrow window first shows the tree alone; a
 | --- | --- |
 | `ui/data.js`, `wake.js`, `keep.js`, `schema-check.js`, `validate-with.js` | The desk's requests, reads with one ask, watches, sleep, schema checks |
 | `ui/formats.js`, `ui/parse/`, `ui/tree.js`, `ui/search.js`, `ui/secrets.js`, `ui/schema.js` | The format (first bytes, then extension) and its parser; the tree, search, masking, JSON Schema |
-| `ui/view.js`, `ui/places.js`, `ui/*-view.js`, `ui/panel.js`, `ui/worker*.js`, `ui/remote-*.js` | The DOM; the worker's document and bounded requests |
+| `ui/view.js`, `ui/find.js`, `ui/places.js`, `ui/*-view.js`, `ui/panel.js`, `ui/worker*.js`, `ui/remote-*.js` | The DOM; the worker's document and bounded requests |
+| `ui/words.js`, `ui/said.js`, `messages/` | The page's words in six languages; what parsers, checks and edits say, as ids with English for agents |
 | `ui/edit/` | Tiers and edits (`session.js`), the JSON syntax model (`cst.js`), saving, the save question, the editor |
 
 ```bash
 pnpm exec vitest run apps/data/tests
-node apps/data/tests/make-fixtures.mjs /tmp/data-samples   # one sample file per format
-node apps/data/tests/large-fixtures.mjs /tmp/data-large    # 50 MiB JSON and 20 MiB YAML
+node apps/data/tests/make-fixtures.mjs /tmp/data-samples   # one per format; large-fixtures.mjs: 50 MiB
 node apps/data/tests/edit-fixtures.mjs /tmp/data-edit      # edit-tier fixtures and a 10 MiB JSON
 cargo run -p desk-cli -- app validate apps/data
 ```

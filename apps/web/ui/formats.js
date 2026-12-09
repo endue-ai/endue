@@ -6,6 +6,7 @@ import { byExtension, detect, LABELS } from "./detect.js";
 import { readFeed, readOpml } from "./feeds.js";
 import { localPath, readDesktopEntry, readLnk, readUrlFile, readWebloc } from "./links.js";
 import { readPlist } from "./plist.js";
+import { Problem } from "./said.js";
 import { openWarc } from "./warc.js";
 
 /**
@@ -15,15 +16,20 @@ import { openWarc } from "./warc.js";
  * `local` is the path of a page read from disk, whose resolver reads the files around it.
  * @typedef {{ base: string, local?: string, load(url: string): Promise<Loaded | "remote" | "missing"> }} Resolver
  * @typedef {{ text: string, mime: string, resolver: Resolver }} PageInput
- * @typedef {{ title: string, detail?: string, date?: string, author?: string, link?: string,
- *   page?: PageInput, text?: string, source?: string }} Entry
+ * `format`, an entries `label` and a field's name are the last word of a message's id, for the page to word.
+ * @typedef {import("./detect.js").Format} Format
+ * @typedef {import("./said.js").Said} Said
+ * @typedef {{ title?: string, detail?: string, date?: string, author?: string, link?: string,
+ *   page?: PageInput, text?: string, note?: Said, source?: string }} Entry
+ *   note: what stands for a record's body after its text.
  * @typedef {{ title: string, url?: string, path?: string, fields: Array<[string, string]> }} Card
- * @typedef {{ text: string, feed?: string, page?: string, children: Outline[] }} Outline
- * @typedef {{ kind: "page", format: string, page: PageInput, source?: string }
- *   | { kind: "entries", format: string, title?: string, label: string, entries: Entry[], selected: number, source?: string }
- *   | ({ kind: "card", format: string, source?: string } & Card)
- *   | { kind: "outline", format: string, title?: string, outlines: Outline[], source?: string }
- *   | { kind: "details", format: string, reason: string }} Model
+ * @typedef {{ text?: string, feed?: string, page?: string, children: Outline[] }} Outline
+ * @typedef {"records" | "pages" | "items" | "entries"} EntriesLabel
+ * @typedef {{ kind: "page", format: Format, page: PageInput, source?: string }
+ *   | { kind: "entries", format: Format, title?: string, label: EntriesLabel, entries: Entry[], selected: number, source?: string }
+ *   | ({ kind: "card", format: Format, source?: string } & Card)
+ *   | { kind: "outline", format: Format, title?: string, outlines: Outline[], source?: string }
+ *   | { kind: "details", format: Format, reason: Said | string }} Model
  * @typedef {{ read(path: string): Promise<Uint8Array | null> }} Disk
  */
 
@@ -65,24 +71,23 @@ const sourceOf = (/** @type {Uint8Array} */ bytes) => decodeText(bytes).text;
  * @returns {Promise<Model>}
  */
 export async function openFile(bytes, path, disk) {
-  const found = detect(bytes, path);
-  const format = LABELS[found];
+  const format = detect(bytes, path);
   try {
-    return await open(found, bytes, path, disk);
+    return await open(format, bytes, path, disk);
   } catch (error) {
+    if (error instanceof Problem) return { kind: "details", format, reason: error.said };
     const reason = error instanceof Error ? error.message : String(error);
     return { kind: "details", format, reason: /[.!?]$/.test(reason) ? reason : `${reason}.` };
   }
 }
 
-/** @param {import("./detect.js").Format} found @param {Uint8Array} bytes @param {string} path @param {Disk} disk @returns {Promise<Model>} */
-async function open(found, bytes, path, disk) {
-  const format = LABELS[found];
-  switch (found) {
+/** @param {Format} format @param {Uint8Array} bytes @param {string} path @param {Disk} disk @returns {Promise<Model>} */
+async function open(format, bytes, path, disk) {
+  switch (format) {
     case "html":
     case "xhtml": {
       const { text } = decodeText(bytes);
-      const mime = found === "xhtml" ? "application/xhtml+xml" : "text/html";
+      const mime = format === "xhtml" ? "application/xhtml+xml" : "text/html";
       return {
         kind: "page",
         format,
@@ -96,12 +101,17 @@ async function open(found, bytes, path, disk) {
       return { kind: "page", format, ...openWebarchive(bytes) };
     case "warc":
     case "warc.gz":
-      return { kind: "entries", format, label: "Records", ...openWarc(bytes, found === "warc.gz") };
+      return {
+        kind: "entries",
+        format,
+        label: "records",
+        ...openWarc(bytes, format === "warc.gz"),
+      };
     case "maff": {
       const pages = openMaff(bytes);
       const only = pages.length === 1 ? pages[0] : undefined;
       if (only?.page) return { kind: "page", format, page: only.page, source: only.source };
-      return { kind: "entries", format, label: "Pages", entries: pages, selected: 0 };
+      return { kind: "entries", format, label: "pages", entries: pages, selected: 0 };
     }
     case "url":
       return { kind: "card", format, ...readUrlFile(bytes, path), source: sourceOf(bytes) };
@@ -122,7 +132,7 @@ async function open(found, bytes, path, disk) {
     case "atom": {
       const source = sourceOf(bytes);
       const feed = readFeed(source);
-      const label = found === "rss" ? "Items" : "Entries";
+      const label = format === "rss" ? "items" : "entries";
       return { kind: "entries", format, label, ...feed, selected: 0, source };
     }
     case "opml": {
@@ -133,18 +143,26 @@ async function open(found, bytes, path, disk) {
       // A property list under another name: a web archive or a website location by its keys.
       const value = readPlist(bytes);
       if (value && typeof value === "object" && "WebMainResource" in value)
-        return { kind: "page", format: LABELS.webarchive, ...openWebarchive(bytes) };
+        return { kind: "page", format: "webarchive", ...openWebarchive(bytes) };
       if (value && typeof value === "object" && "URL" in value)
-        return { kind: "card", format: LABELS.webloc, ...readWebloc(bytes, path) };
-      throw new Error("The property list is neither a web archive nor a website location.");
+        return { kind: "card", format: "webloc", ...readWebloc(bytes, path) };
+      throw new Problem(
+        "reason.plistKind",
+        "The property list is neither a web archive nor a website location.",
+      );
     }
     case "gzip":
-      throw new Error("The file is gzip-compressed, and only a compressed WARC opens here.");
+      throw new Problem(
+        "reason.gzip",
+        "The file is gzip-compressed, and only a compressed WARC opens here.",
+      );
     case "zip":
-      throw new Error(
+      throw new Problem(
+        "reason.zip",
         `The file is a ZIP archive, not the ${LABELS[byExtension(path)]} its name says.`,
+        { format: byExtension(path) },
       );
     default:
-      throw new Error("Web does not recognise this file's format.");
+      throw new Problem("reason.unknown", "Web does not recognise this file's format.");
   }
 }

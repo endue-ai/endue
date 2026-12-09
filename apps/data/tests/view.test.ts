@@ -5,6 +5,7 @@ import { openFile } from "../ui/formats.js";
 import { createView } from "../ui/view.js";
 import { bytesOf, loadPage } from "./harness";
 import { rootOf } from "./nodes";
+import { say } from "./words";
 
 const $ = (selector: string) => document.querySelector(selector) as HTMLElement;
 const rows = () => [...document.querySelectorAll<HTMLElement>("#tree [role=treeitem]")];
@@ -56,8 +57,8 @@ describe("the tree", () => {
     const list = root.children?.[0];
     expect(list?.children).toBeUndefined();
     expect(rowOf("list").getAttribute("aria-expanded")).toBe("false");
-    expect(rowOf("list").textContent).toContain("3 items");
-    expect(rowOf("obj").textContent).toContain("1 key");
+    expect(rowOf("list").textContent).toContain(say("count.items", { count: 3, number: "3" }));
+    expect(rowOf("obj").textContent).toContain(say("count.keys", { count: 1, number: "1" }));
     toggle("list");
     expect(list?.children).toHaveLength(3);
     expect(rowOf("list").getAttribute("aria-expanded")).toBe("true");
@@ -173,7 +174,9 @@ describe("the raw view", () => {
   it("an error shows its message with line and column, marks its line, and the tree keeps what parsed", () => {
     const opened = show("bad.json", '{\n  "a": 1,\n  "b": [1, 2,,3]\n}\n');
     const error = opened.doc?.errors[0];
-    expect($("#problems").textContent).toContain(`Line ${error?.line}, column ${error?.col}`);
+    expect($("#problems").textContent).toContain(
+      say("panel.at", { line: 3, column: error?.col ?? 0, error: error?.message ?? "" }),
+    );
     expect($('#raw .line[data-line="3"]').classList.contains("error")).toBe(true);
     expect(rows().map(keyText)).toEqual(["root", "a", "b"]);
   });
@@ -210,7 +213,9 @@ describe("the problems panel", () => {
     const button = [...document.querySelectorAll<HTMLElement>("#problems button")].find((b) =>
       b.textContent?.startsWith("/servers/1/port"),
     );
-    expect(button?.textContent).toBe("/servers/1/port: Should be integer, not string. Line 4.");
+    expect(button?.textContent).toBe(
+      say("panel.error", { pointer: "/servers/1/port", error: error.message, line: 4 }),
+    );
     expect($("#problems").textContent).toContain("a.schema.json");
     button?.click();
     expect(keyText(selected())).toBe("port");
@@ -237,9 +242,10 @@ describe("the problems panel", () => {
 
   it("says why there is no check: a remote schema is never fetched", () => {
     show("b.json", '{ "$schema": "https://example.invalid/s.json" }');
-    const note = "Remote schemas are not fetched: https://example.invalid/s.json.";
+    const params = { url: "https://example.invalid/s.json" };
+    const note = { id: "check.remote", params };
     view.schema("file:~/data/b.json", { state: "remote", how: "$schema", note, errors: [] });
-    expect($("#problems").textContent).toContain(note);
+    expect($("#problems").textContent).toContain(say("check.remote", params));
   });
 });
 
@@ -248,8 +254,8 @@ describe("files it cannot show", () => {
     show("broken.plist", bytesOf("bplist00\x00\x01"));
     expect($("#details").hidden).toBe(false);
     expect($("#details").textContent).toContain("broken.plist");
-    expect($("#details").textContent).toContain("10 bytes");
-    expect($("#details").textContent).toContain("Property list (binary)");
+    expect($("#details").textContent).toContain(say("count.bytes", { count: 10, number: "10" }));
+    expect($("#details").textContent).toContain(say("format.bplist"));
     expect($("#panes").hidden).toBe(true);
   });
 });

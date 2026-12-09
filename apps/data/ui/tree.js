@@ -6,6 +6,7 @@
 /**
  * @typedef {"object" | "array" | "string" | "number" | "boolean" | "null" | "date" | "binary" | "element"} Kind
  * @typedef {{ children(ref: number): DataNode[] }} Lazy
+ * @typedef {import("./said.js").Said} Said
  * @typedef {object} DataNode
  * @property {Kind} kind
  * @property {string | number} [key] A member's name, an array element's index, an element's name
@@ -25,9 +26,9 @@
  * @property {string} [alias] The YAML anchor this node points to; it shows that node
  * @property {boolean} [duplicate] A key seen before in the same object
  * @property {boolean} [secret] Always masked (dotenv values)
- * @property {string} [error] Why a root did not parse (a bad JSON Lines line)
+ * @property {Said} [error] Why a root did not parse (a bad JSON Lines line)
  *
- * @typedef {{ message: string, line: number, col: number }} ParseError
+ * @typedef {Said & { message: string, line: number, col: number }} ParseError
  * @typedef {object} DataDoc
  * @property {DataNode[]} roots One per document, or per line of JSON Lines
  * @property {ParseError[]} errors The first error ends a document; JSON Lines has one per bad line
@@ -175,26 +176,44 @@ export function resolve(root, pointer) {
   return chain;
 }
 
-/** @param {number} n @param {string} one @param {string} many */
-const counted = (n, one, many) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
-
 /** @param {Uint8Array} bytes */
 export const hexOf = (bytes, max = 16) =>
   [...bytes.subarray(0, max)].map((b) => b.toString(16).padStart(2, "0")).join(" ");
 
+/** A binary node's size, and its first bytes. @param {DataNode} node */
+const binaryOf = (node) => {
+  const bytes = node.value instanceof Uint8Array ? node.value : new Uint8Array();
+  return { count: bytes.length, hex: `${hexOf(bytes)}${bytes.length > 16 ? " …" : ""}` };
+};
+
+/**
+ * What a root's row is called.
+ * @param {DataDoc} doc
+ * @param {DataNode} root
+ * @param {number} i
+ * @returns {Said}
+ */
+export function rootLabel(doc, root, i) {
+  if (doc.roots.length === 1) return { id: "tree.root" };
+  if (doc.rootLabel === "Line") return { id: "tree.line", params: { line: root.line } };
+  return { id: "tree.document", params: { number: i + 1 } };
+}
+
 /**
  * What a tree row shows for a node: a scalar's value, or a container's child count.
  * @param {DataNode} node
+ * @returns {string | Said}
  */
 export function previewOf(node) {
-  const n = countOf(node);
-  if (node.kind === "array") return counted(n, "item", "items");
-  if (node.kind === "object") return counted(n, "key", "keys");
-  if (node.kind === "element") return counted(n, "child", "children");
+  const count = countOf(node);
+  if (node.kind === "array") return { id: "count.items", params: { count } };
+  if (node.kind === "object") return { id: "count.keys", params: { count } };
+  if (node.kind === "element") return { id: "count.children", params: { count } };
   if (node.kind === "binary") {
-    const bytes = node.value instanceof Uint8Array ? node.value : new Uint8Array();
-    const more = bytes.length > 16 ? " …" : "";
-    return `${counted(bytes.length, "byte", "bytes")}: ${hexOf(bytes)}${more}`.replace(/: $/, "");
+    const { count, hex } = binaryOf(node);
+    return hex
+      ? { id: "count.hex", params: { count, hex } }
+      : { id: "count.bytes", params: { count } };
   }
   if (node.kind === "string") {
     const text = String(node.value ?? "");
@@ -208,11 +227,16 @@ export function previewOf(node) {
 const clip = (text, max = 300) => (text.length > max ? `${text.slice(0, max)}…` : text);
 
 /**
- * The text search matches against a scalar: a string's value, a number or date as written.
+ * The text search matches against a scalar: a string's value, a number or date as written, binary
+ * data as an English row shows it.
  * @param {DataNode} node
  */
 export function textOf(node) {
-  if (node.kind === "binary") return previewOf(node);
+  if (node.kind === "binary") {
+    const { count, hex } = binaryOf(node);
+    const bytes = `${count.toLocaleString("en-US")} ${count === 1 ? "byte" : "bytes"}`;
+    return hex ? `${bytes}: ${hex}` : bytes;
+  }
   if (node.kind === "null") return "null";
   return String(node.value ?? "");
 }

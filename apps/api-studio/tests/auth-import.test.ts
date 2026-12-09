@@ -10,6 +10,9 @@ import { createTokens } from "../ui/oauth.js";
 import { bodyJson, prepare, readResponse } from "../ui/send.js";
 import { scope } from "../ui/vars.js";
 import { curlBridge, testServer } from "./real-curl";
+import { speak } from "./words";
+
+speak();
 
 describe("a pasted curl command", () => {
   it("splits words as a shell does", () => {

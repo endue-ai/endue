@@ -7,6 +7,9 @@ import { createApp } from "../ui/app.js";
 import { normalize } from "../ui/model.js";
 import type { Studio } from "../ui/studio.js";
 import { installTrust } from "../ui/trust.js";
+import { say, speak } from "./words";
+
+speak();
 
 const until = async (check: () => boolean, ms = 3000) => {
   const end = Date.now() + ms;
@@ -54,14 +57,14 @@ describe("which scripts run", () => {
     tab.req.scripts.pre = 'api.set("mine", "1");';
     S.app.emit("req", { field: "scripts", which: "pre", tab });
     const asked = S.trust.allows(tab);
-    await answer("Don't run");
+    await answer(say("trust.refuse"));
     expect(await asked).toBe(false);
 
     // Allowed once, the same text runs from then on without asking, in any tab.
     const other = studio();
     const again = other.app.open(normalize({ scripts: { pre: "", post: "x()" } }));
     const first = other.trust.allows(again);
-    await answer("Run scripts");
+    await answer(say("trust.run"));
     expect(await first).toBe(true);
     const copy = other.app.open(normalize({ scripts: { pre: "", post: "x()" } }));
     expect(await other.trust.allows(copy)).toBe(true);
@@ -74,7 +77,7 @@ describe("which scripts run", () => {
     tab.req.tests = `${before}\n\nadded()`;
     S.app.emit("req", { field: "tests", which: "tests", tab, before });
     const asked = S.trust.allows(tab);
-    await answer("Don't run");
+    await answer(say("trust.refuse"));
     expect(await asked).toBe(false);
 
     const fresh = S.app.open(normalize({ tests: "" }));

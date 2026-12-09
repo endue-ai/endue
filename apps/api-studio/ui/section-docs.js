@@ -5,6 +5,7 @@ import { codeEditor } from "./code-editor.js";
 import { h, icon } from "./dom.js";
 import { markdown } from "./markdown.js";
 import { addSections } from "./view-request.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./studio.js").Studio} Studio @typedef {import("./app.js").Tab} Tab */
 
@@ -15,7 +16,7 @@ export function docsEditor(S, tab, options = {}) {
   const openLink = (/** @type {string} */ url) =>
     S.ctx.bridge
       .call("shell.open", { url, scope: { permission: "shell:open", schemes: ["http", "https"] } })
-      .catch(() => S.app.toast("The desk could not open the link.", "error"));
+      .catch(() => S.app.toast(t("docs.linkFailed"), "error"));
   const toggle = h("div.desk-tabs.as-seg");
   /** @param {boolean} w */
   const show = (w) => () => {
@@ -28,23 +29,22 @@ export function docsEditor(S, tab, options = {}) {
         `button.desk-tab${writing ? "" : ".is-selected"}`,
         { type: "button", "aria-pressed": String(!writing), onClick: show(false) },
         icon("eye", 13),
-        " Read",
+        ` ${t("docs.read")}`,
       ),
       h(
         `button.desk-tab${writing ? ".is-selected" : ""}`,
         { type: "button", "aria-pressed": String(writing), onClick: show(true) },
         icon("edit", 13),
-        " Write",
+        ` ${t("docs.write")}`,
       ),
     );
     if (writing) {
       const ed = codeEditor({
         value: tab.req.docs,
         lang: "text",
-        label: "Docs",
+        label: t("section.docs"),
         minLines: options.minLines ?? 14,
-        placeholder:
-          "# What this does\n\nWhen to call it, what it needs, what comes back. Markdown.",
+        placeholder: t("docs.hint"),
         onChange: (v) => {
           tab.req.docs = v;
           S.app.emit("req", { field: "docs" });
@@ -56,7 +56,7 @@ export function docsEditor(S, tab, options = {}) {
       body.replaceChildren(
         tab.req.docs.trim()
           ? markdown(tab.req.docs, { openLink })
-          : h("p.as-hint", null, "No docs yet."),
+          : h("p.as-hint", null, t("docs.none")),
       );
   };
   draw();
@@ -66,7 +66,7 @@ export function docsEditor(S, tab, options = {}) {
 addSections([
   {
     id: "docs",
-    label: "Docs",
+    label: "section.docs",
     badge: (tab) => tab.req.docs.trim() !== "",
     draw: (S, tab) => ({ el: h("div.as-section", null, docsEditor(S, tab)) }),
   },

@@ -1,6 +1,10 @@
 // DEFLATE (RFC 1951) and its gzip (RFC 1952) and zlib (RFC 1950) wrappers, synchronous and in
 // plain JavaScript: a .warc.gz is many gzip members back to back, and only a decoder that knows
 // where each member's data ends can walk them. ZIP entries (MAFF) use the same decoder.
+import { Problem } from "./said.js";
+
+const tooShort = () => new Problem("reason.dataShort", "The compressed data ends too early.");
+const damaged = () => new Problem("reason.dataDamaged", "The compressed data is damaged.");
 
 const LENGTH_BASE = [
   3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 15, 17, 19, 23, 27, 31, 35, 43, 51, 59, 67, 83, 99, 115, 131,
@@ -86,17 +90,17 @@ export function inflateRaw(input, start = 0, expected = 0) {
     const value = bitBuffer & ((1 << n) - 1);
     bitBuffer >>>= n;
     bitCount -= n;
-    if (padding * 8 > bitCount) throw new Error("The compressed data ends too early.");
+    if (padding * 8 > bitCount) throw tooShort();
     return value;
   };
   const decode = (/** @type {{ bits: number, codes: Int32Array }} */ table) => {
     need(table.bits);
     const entry = table.codes[bitBuffer & ((1 << table.bits) - 1)] ?? -1;
-    if (entry < 0) throw new Error("The compressed data is damaged.");
+    if (entry < 0) throw damaged();
     const length = entry & 15;
     bitBuffer >>>= length;
     bitCount -= length;
-    if (padding * 8 > bitCount) throw new Error("The compressed data ends too early.");
+    if (padding * 8 > bitCount) throw tooShort();
     return entry >> 4;
   };
   const room = (/** @type {number} */ n) => {
@@ -119,17 +123,17 @@ export function inflateRaw(input, start = 0, expected = 0) {
       bitBuffer = 0;
       bitCount = 0;
       padding = 0;
-      if (pos + 4 > input.length) throw new Error("The compressed data ends too early.");
+      if (pos + 4 > input.length) throw tooShort();
       const length = (input[pos] ?? 0) | ((input[pos + 1] ?? 0) << 8);
       pos += 4;
-      if (pos + length > input.length) throw new Error("The compressed data ends too early.");
+      if (pos + length > input.length) throw tooShort();
       room(length);
       out.set(input.subarray(pos, pos + length), size);
       size += length;
       pos += length;
       continue;
     }
-    if (type === 3) throw new Error("The compressed data is damaged.");
+    if (type === 3) throw damaged();
     let tables = FIXED;
     if (type === 2) {
       const literals = bits(5) + 257;
@@ -149,8 +153,7 @@ export function inflateRaw(input, start = 0, expected = 0) {
               : symbol === 17
                 ? [3 + bits(3), 0]
                 : [11 + bits(7), 0];
-          if (value < 0 || i + repeat > lengths.length)
-            throw new Error("The compressed data is damaged.");
+          if (value < 0 || i + repeat > lengths.length) throw damaged();
           lengths.fill(value, i, i + repeat);
           i += repeat;
         }
@@ -169,12 +172,12 @@ export function inflateRaw(input, start = 0, expected = 0) {
       }
       if (symbol === 256) break;
       const index = symbol - 257;
-      if (index >= 29) throw new Error("The compressed data is damaged.");
+      if (index >= 29) throw damaged();
       const length = (LENGTH_BASE[index] ?? 0) + bits(LENGTH_EXTRA[index] ?? 0);
       const code = decode(tables.distance);
-      if (code >= 30) throw new Error("The compressed data is damaged.");
+      if (code >= 30) throw damaged();
       const distance = (DIST_BASE[code] ?? 0) + bits(DIST_EXTRA[code] ?? 0);
-      if (distance > size) throw new Error("The compressed data is damaged.");
+      if (distance > size) throw damaged();
       room(length);
       for (let i = 0; i < length; i++, size++) out[size] = out[size - distance] ?? 0;
     }
@@ -191,7 +194,8 @@ export function gunzip(/** @type {Uint8Array} */ input) {
   let pos = 0;
   let total = 0;
   while (pos + 18 <= input.length && input[pos] === 0x1f && input[pos + 1] === 0x8b) {
-    if (input[pos + 2] !== 8) throw new Error("The gzip data uses a method other than deflate.");
+    if (input[pos + 2] !== 8)
+      throw new Problem("reason.gzipMethod", "The gzip data uses a method other than deflate.");
     const flags = input[pos + 3] ?? 0;
     let at = pos + 10;
     if (flags & 4) at += 2 + ((input[at] ?? 0) | ((input[at + 1] ?? 0) << 8));
@@ -203,7 +207,7 @@ export function gunzip(/** @type {Uint8Array} */ input) {
     total += data.length;
     pos = end + 8;
   }
-  if (parts.length === 0) throw new Error("This is not gzip data.");
+  if (parts.length === 0) throw new Problem("reason.notGzip", "This is not gzip data.");
   if (parts.length === 1) return /** @type {Uint8Array} */ (parts[0]);
   const joined = new Uint8Array(total);
   let at = 0;

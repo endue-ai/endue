@@ -6,7 +6,9 @@ import { createActions } from "../ui/actions.js";
 import { createApp } from "../ui/app.js";
 import { confirm, dialog } from "../ui/menu.js";
 import { newRequest } from "../ui/model.js";
+import { say, speak } from "./words";
 
+speak();
 afterEach(() => document.body.replaceChildren());
 
 const enter = (target: Element) =>
@@ -17,6 +19,7 @@ describe("a confirmation", () => {
   it("that takes something away starts on Cancel, and Enter there presses nothing else", async () => {
     const answer = confirm("Delete", "Move Echo to the trash?", "Delete", true);
     const [cancel, del] = buttons();
+    expect(cancel?.textContent).toBe(say("dialog.cancel"));
     expect(del?.textContent).toContain("Delete");
     expect(document.activeElement).toBe(cancel);
     enter(cancel as Element);

@@ -1,12 +1,13 @@
 // Writing one scalar back into a file. A string's editor holds its value, written here in the old
 // token's style (its quotes, its escapes); other scalars take a literal in the format's syntax,
 // checked by the app's own parser. Each writer returns the token and what the file must read
-// as afterwards; a refusal is an Error named EditRefused whose message is the sentence to show.
+// as afterwards; a refusal is a Problem named EditRefused that says why.
 
 import { parseJson } from "../parse/json.js";
 import { parseToml } from "../parse/toml.js";
 import { parseYaml } from "../parse/yaml.js";
 import { resolve } from "../parse/yaml-scalars.js";
+import { Problem, said } from "../said.js";
 import { childrenOf, isBranch } from "../tree.js";
 
 /**
@@ -15,12 +16,14 @@ import { childrenOf, isBranch } from "../tree.js";
  * @typedef {{ token: string, expected: Expected }} Written
  */
 
-/** @param {string} message */
-export function refused(message) {
-  const error = new Error(message);
+/** @param {import("../said.js").Said} what */
+export function refused(what) {
+  const error = new Problem(what);
   error.name = "EditRefused";
   return error;
 }
+
+export const noDates = () => refused(said("edit.date", "Dates and times are not edited here yet."));
 
 const NUMBER = /^-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?$/;
 const SHORT = /** @type {Record<string, string>} */ ({
@@ -86,7 +89,11 @@ export function jsonLiteral(text) {
       return { token, expected: { kind: "string", value: root.value } };
   }
   throw refused(
-    `${shown(token)} is not a JSON value: write a number, true, false, null or a string in double quotes.`,
+    said(
+      "edit.json",
+      "{text} is not a JSON value: write a number, true, false, null or a string in double quotes.",
+      { text: shown(token) },
+    ),
   );
 }
 
@@ -141,7 +148,11 @@ export function yamlToken(node, raw, text) {
     root.anchor
   )
     throw refused(
-      `${shown(token)} is not one YAML value: write a number, true, false, null or a string.`,
+      said(
+        "edit.yaml",
+        "{text} is not one YAML value: write a number, true, false, null or a string.",
+        { text: shown(token) },
+      ),
     );
   return { token, expected: { kind: root.kind, value: root.value } };
 }
@@ -171,8 +182,12 @@ export function tomlToken(node, raw, text) {
   const [value, ...more] = doc.roots[0] ? childrenOf(doc.roots[0]) : [];
   if (/[\r\n]/.test(token) || doc.errors.length > 0 || !value || more.length > 0 || isBranch(value))
     throw refused(
-      `${shown(token)} is not a TOML value: write a number, true, false or a string in quotes.`,
+      said(
+        "edit.toml",
+        "{text} is not a TOML value: write a number, true, false or a string in quotes.",
+        { text: shown(token) },
+      ),
     );
-  if (value.kind === "date") throw refused("Dates and times are not edited here yet.");
+  if (value.kind === "date") throw noDates();
   return { token, expected: { kind: value.kind, value: value.value } };
 }

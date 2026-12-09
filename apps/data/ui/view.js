@@ -1,20 +1,20 @@
 // The DOM of the data app: the file's name and edit tier, the tree and the raw view side by side
-// or one at a time, search (Mod+F, Mod+G), the selected node's pointer and path, the reveal button
-// for one masked value, a value's editor in its row (edit/field.js), the problems panel, a details
-// view for files it cannot show, and a status live region. Each open file keeps which nodes are
-// open; a revealed value is masked again on every show. The desk's chords (Mod+S, Mod+O, Mod+W,
-// Mod+K) are never prevented.
+// or one at a time, search (find.js), the selected node's pointer and path, the reveal button for
+// one masked value, a value's editor in its row (edit/field.js), the problems panel, a details view
+// for files it cannot show, and a status live region. Each open file keeps which nodes are open; a
+// revealed value is masked again on every show. The desk's chords (Mod+S, Mod+O, Mod+W, Mod+K) are
+// never prevented. A change of the desk's language writes its words again and leaves the rest.
 
 import { createEditField, showTier } from "./edit/field.js";
 import { createEmpty } from "./empty.js";
+import { createFind } from "./find.js";
 import { createPanel } from "./panel.js";
 import { createPanes } from "./panes.js";
 import { createPlaces, firstMode } from "./places.js";
 import { CHECKED } from "./schemas.js";
-import { chainOf, search } from "./search.js";
 import { isMasked, maskRanges } from "./secrets.js";
-import { childrenOf, isBranch, pathOf, pointerOf, previewOf, resolve } from "./tree.js";
-import { MASK } from "./tree-view.js";
+import { childrenOf, pathOf, pointerOf, resolve } from "./tree.js";
+import { formatName, label, number, size, t, wording } from "./words.js";
 
 /**
  * @typedef {import("./data.js").Shown} Shown
@@ -24,21 +24,10 @@ import { MASK } from "./tree-view.js";
  * @typedef {{ validateWith(): unknown, cancel?(): unknown, begin?(path: number[]): Promise<string>,
  *   edit?(path: number[], text: string): unknown }} Actions
  * @typedef {"tree" | "raw" | "both"} Mode
+ * @typedef {import("./said.js").Said} Said
  */
 
-/** @param {number} n */
-const sizeText = (n) => {
-  const bytes = `${n.toLocaleString("en-US")} ${n === 1 ? "byte" : "bytes"}`;
-  if (n < 1024) return bytes;
-  const units = ["KB", "MB", "GB"];
-  let value = n / 1024;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit++;
-  }
-  return `${value.toFixed(1)} ${units[unit]} (${bytes})`;
-};
+const PHASES = { reading: "progress.reading", parsing: "progress.parsing" };
 
 /**
  * @param {Document} doc
@@ -57,12 +46,11 @@ export function createView(doc, actions) {
     tree: byId("tree"),
     raw: byId("raw"),
     details: byId("details"),
+    progress: byId("progress"),
     where: byId("where"),
     pointer: byId("pointer"),
     dotted: byId("dotted"),
     reveal: /** @type {HTMLButtonElement} */ (byId("reveal")),
-    search: /** @type {HTMLInputElement} */ (byId("search")),
-    count: byId("search-count"),
     status: byId("status"),
     toolbar: byId("toolbar"),
     validate: byId("validate"),
@@ -79,14 +67,17 @@ export function createView(doc, actions) {
   /** Per buffer: which nodes are open and which is selected, and the mode. */
   /** @type {Map<string, TreeState & { mode: Mode }>} */
   const states = new Map();
-  /** @type {{ query: string, matches: import("./search.js").Match[], more: boolean, at: number }} */
-  let found = { query: "", matches: [], more: false, at: -1 };
+  /** The status line and the progress, as last said. @type {Said | Error} */
+  let status = {};
+  /** @type {{ phase: "reading" | "parsing", done: number, total: number } | null} */
+  let progress = null;
 
-  const say = (/** @type {string} */ text) => {
-    $.status.textContent = text;
+  const say = (/** @type {Said | Error} */ what) => {
+    status = what;
+    $.status.textContent = wording(what);
   };
   const failure = (error) => {
-    if (error.name !== "AbortError") say(error.message);
+    if (error.name !== "AbortError") say(error);
   };
   const safely = (action) => {
     try {
@@ -118,6 +109,22 @@ export function createView(doc, actions) {
     return out;
   };
 
+  /** The words on the page that the file shown and the selected row decide. */
+  const write = () => {
+    const opened = model?.opened;
+    $.name.textContent = model ? model.name : t("empty.name");
+    $.note.textContent = wording(opened?.note ?? "");
+    showTier($.tier, model);
+    $.tree.setAttribute("aria-label", model ? t("tree.of", { name: model.name }) : t("pane.tree"));
+    $.raw.setAttribute("aria-label", model ? t("raw.of", { name: model.name }) : t("pane.raw"));
+    byId("details-size").textContent = size(model?.size ?? 0);
+    byId("details-format").textContent = formatName(opened?.label ?? "");
+    byId("details-reason").textContent = wording(opened?.reason ?? "");
+    $.pointer.dataset.root = $.dotted.dataset.root = t("where.none");
+    const hide = revealed !== null && revealed === tree.selected()?.key;
+    $.reveal.textContent = t(hide ? "reveal.hide" : "reveal.value");
+  };
+
   /** The pointer, path and reveal button of the selected row; the raw view follows it. */
   const selectRow = (/** @type {Row} */ row) => {
     const node = row.chain?.at(-1) ?? row;
@@ -127,7 +134,7 @@ export function createView(doc, actions) {
     $.where.dataset.root = pointer === "" ? "true" : "false";
     const masked = !row.group && (row.masked ?? isMasked(row.chain, maskKeys));
     $.reveal.hidden = !masked;
-    $.reveal.textContent = revealed === row.key ? "Hide value" : "Reveal value";
+    $.reveal.textContent = t(revealed === row.key ? "reveal.hide" : "reveal.value");
     if (node && !row.group) raw.goTo(node.line, node.col);
   };
 
@@ -136,7 +143,7 @@ export function createView(doc, actions) {
     tree.mask(maskKeys, revealed);
     raw.mask(hiddenRanges());
     selectRow(row);
-    say(revealed ? `Showing the value of ${row.label}.` : `Hid the value of ${row.label}.`);
+    say({ id: revealed ? "status.showing" : "status.hid", params: { label: row.label } });
   };
 
   const field = createEditField(doc, $.tree, {
@@ -144,10 +151,7 @@ export function createView(doc, actions) {
     selected: () => tree.selected(),
     masked: (row) =>
       !row.group && (row.masked ?? isMasked(row.chain, maskKeys)) && revealed !== row.key,
-    begin: (path) =>
-      actions.begin
-        ? actions.begin(path)
-        : Promise.reject(new Error("Values are not edited here.")),
+    begin: async (path) => actions.begin?.(path) ?? "",
     commit: (path, text) => safely(() => actions.edit?.(path, text)),
     redraw: () => tree.mask(maskKeys, revealed),
     focus: () => tree.focus(),
@@ -208,126 +212,67 @@ export function createView(doc, actions) {
     $.panes.dataset.mode = shown;
   };
 
-  const resetSearch = () => {
-    found = { query: "", matches: [], more: false, at: -1 };
-    $.count.textContent = "";
-  };
-
-  /** Go to the next (or previous) match, searching first when the query changed. */
-  const nextMatch = async (step) => {
-    const data = docOf();
-    const query = $.search.value.trim();
-    if (!data || query === "") return resetSearch();
-    if (query !== found.query) {
-      const active = model;
-      const { matches, more } = model?.opened.remote
-        ? await model.opened.remote.request("search", { query })
-        : search(data, query, (chain) => isMasked(chain, maskKeys));
-      if (active !== model || query !== $.search.value.trim()) return;
-      found = { query, matches, more, at: -1 };
-    }
-    const total = found.matches.length;
-    if (total === 0) {
-      $.count.textContent = `No matches for ${query}`;
-      return;
-    }
-    found.at = (found.at + step + total) % total;
-    const match = /** @type {import("./search.js").Match} */ (found.matches[found.at]);
-    tree.reveal(match.path);
-    if (model?.opened.remote) {
-      const active = model;
-      const node = await model.opened.remote.request("node", { path: match.path });
-      if (active === model)
-        $.count.textContent = `${found.at + 1} of ${total}${found.more ? "+" : ""} · ${node.dotted || "the root"}${node.branch ? "" : ` = ${node.preview}`}`;
-      return;
-    }
-    const chain = chainOf(data, match.path);
-    const node = chain.at(-1);
-    const value =
-      !node || isBranch(node) ? "" : ` = ${isMasked(chain, maskKeys) ? MASK : previewOf(node)}`;
-    const where = pathOf(chain) || "the root";
-    $.count.textContent = `${found.at + 1} of ${total}${found.more ? "+" : ""} · ${where}${value}`;
-  };
-  const next = (step = 1) => safely(() => nextMatch(step));
+  const find = createFind(doc, {
+    model: () => model,
+    masked: (chain) => isMasked(chain, maskKeys),
+    reveal: (path) => tree.reveal(path),
+    focus: () => tree.focus(),
+    safely,
+  });
 
   for (const [name, button] of Object.entries(modes))
     button.addEventListener("click", () => setMode(/** @type {Mode} */ (name)));
   byId("expand-all").addEventListener("click", () => tree.expandAll());
   byId("collapse-all").addEventListener("click", () => tree.collapseAll());
   $.validate.addEventListener("click", () => safely(() => actions.validateWith()));
-  byId("search-next").addEventListener("click", () => next());
   $.reveal.addEventListener("click", () => {
     const row = tree.selected();
     if (row) reveal(row);
   });
-  $.search.addEventListener("input", () => {
-    if ($.search.value.trim() !== found.query) $.count.textContent = "";
-  });
-  $.search.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      next(event.shiftKey ? -1 : 1);
-    } else if (event.key === "Escape" && $.search.value !== "") {
-      event.preventDefault();
-      $.search.value = "";
-      resetSearch();
-      tree.focus();
-    }
-  });
-  doc.addEventListener("keydown", (event) => {
-    if (!(event.metaKey || event.ctrlKey) || event.altKey) return;
-    const key = event.key.toLowerCase();
-    if (key === "f") {
-      event.preventDefault();
-      $.search.focus();
-      $.search.select();
-    } else if (key === "g") {
-      event.preventDefault();
-      next(event.shiftKey ? -1 : 1);
-    }
-  });
-
   const showDetails = (/** @type {Shown} */ shown) => {
     $.panes.hidden = true;
     $.where.hidden = true;
     $.details.hidden = false;
     byId("details-name").textContent = shown.name;
-    byId("details-size").textContent = sizeText(shown.size);
-    byId("details-format").textContent = shown.opened.label;
-    byId("details-reason").textContent = shown.opened.reason ?? "";
     panel.show(null, null);
   };
 
-  byId("progress").addEventListener("desk-cancel", () => actions.cancel?.());
+  const showProgress = (/** @type {typeof progress} */ state) => {
+    progress = state;
+    $.progress.hidden = !state;
+    if (!state) return;
+    const { phase, done, total } = state;
+    const params = { done: number(done), total: number(total) };
+    $.progress.setAttribute("label", t(PHASES[phase], params));
+    if (total > 0) $.progress.setAttribute("value", String(done / total));
+    else $.progress.removeAttribute("value");
+  };
+  $.progress.addEventListener("desk-cancel", () => actions.cancel?.());
+  label(doc);
 
   return {
-    progress(state) {
-      const progress = byId("progress");
-      progress.hidden = !state;
-      if (!state) return;
-      const total = state.total.toLocaleString("en-US");
-      progress.setAttribute(
-        "label",
-        `${state.phase} · ${state.done.toLocaleString("en-US")} of ${total} bytes`,
-      );
-      if (state.total > 0) progress.setAttribute("value", String(state.done / state.total));
-      else progress.removeAttribute("value");
+    progress: showProgress,
+    /** Write its words again, in the desk's language now. */
+    relang() {
+      label(doc);
+      write();
+      showProgress(progress);
+      say(status);
+      for (const part of [field, find, tree, raw, panel]) part.relang();
     },
     /** @param {Shown | null} next */
     show(next) {
       field.close();
       model = next;
       revealed = null;
-      resetSearch();
-      $.name.textContent = next ? next.name : "No file open";
+      find.reset();
       $.path.textContent = next?.path ?? "";
       // A small window leaves the path out of its header: it is on the name, on hover.
       $.name.title = next?.path ?? "";
-      showTier($.tier, next);
+      write();
       $.toolbar.hidden = !next || next.opened.reason !== undefined;
       $.validate.hidden = !next || !CHECKED.has(next.opened.format) || !next.opened.doc;
       $.note.hidden = !next?.opened.note;
-      $.note.textContent = next?.opened.note ?? "";
       $.details.hidden = true;
       empty.show(!next);
       if (!next) {
@@ -352,8 +297,6 @@ export function createView(doc, actions) {
       $.panes.hidden = false;
       $.where.hidden = !data;
       setMode(state.mode);
-      $.tree.setAttribute("aria-label", `Tree of ${next.name}`);
-      $.raw.setAttribute("aria-label", `Raw text of ${next.name}`);
       // The worker must forget a previously revealed value before the raw viewport requests lines.
       if (next.opened.remote) tree.load(data, state, maskKeys, next.opened.remote);
       raw.load(next.opened, data ? maskRanges(data, maskKeys) : [], data?.errors ?? []);
@@ -378,7 +321,6 @@ export function createView(doc, actions) {
       const row = tree.selected();
       if (row) selectRow(row);
     },
-    /** @param {string} text */
     status: say,
     where: places.where,
     restore: places.restore,

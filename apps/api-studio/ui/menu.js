@@ -2,6 +2,7 @@
 // at the pointer (arrows, Enter and Escape work), a one-line question, and a yes/no question.
 
 import { button, h, icon } from "./dom.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {{ label: string, icon?: import("./dom.js").IconName, hint?: string, danger?: boolean,
@@ -130,7 +131,12 @@ export function dialog(spec) {
         "div.as-dialog-head",
         null,
         h("h2", null, spec.title),
-        button({ label: "Close", icon: "close", hideLabel: true, onClick: () => done(undefined) }),
+        button({
+          label: t("dialog.close"),
+          icon: "close",
+          hideLabel: true,
+          onClick: () => done(undefined),
+        }),
       ),
       h("div.as-dialog-body", null, spec.body),
       h("div.as-dialog-foot", null, actions),
@@ -163,7 +169,7 @@ export function dialog(spec) {
 }
 
 /** Ask for one line of text. @param {string} title @param {string} label @param {string} [value] @param {string} [action] */
-export async function ask(title, label, value = "", action = "Save") {
+export async function ask(title, label, value = "", action = t("dialog.save")) {
   const input = /** @type {HTMLInputElement} */ (
     h("input.desk-field.as-dialog-input", { type: "text", value, "aria-label": label })
   );
@@ -171,7 +177,7 @@ export async function ask(title, label, value = "", action = "Save") {
     title,
     body: [h("label.as-dialog-label", null, label), input],
     actions: [
-      { label: "Cancel", value: () => undefined },
+      { label: t("dialog.cancel"), value: () => undefined },
       { label: action, kind: "desk-btn-primary", value: () => input.value.trim() },
     ],
   });
@@ -179,12 +185,12 @@ export async function ask(title, label, value = "", action = "Save") {
 }
 
 /** Ask yes or no. @param {string} title @param {string} text @param {string} [action] @param {boolean} [danger] */
-export async function confirm(title, text, action = "OK", danger = false) {
+export async function confirm(title, text, action = t("dialog.ok"), danger = false) {
   const answer = await dialog({
     title,
     body: h("p.as-dialog-text", null, text),
     actions: [
-      { label: "Cancel", value: () => false },
+      { label: t("dialog.cancel"), value: () => false },
       { label: action, kind: danger ? "desk-btn-danger" : "desk-btn-primary", value: () => true },
     ],
   });

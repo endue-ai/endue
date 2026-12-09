@@ -5,6 +5,7 @@
 import { decodeText } from "./formats.js";
 import { parseJson } from "./parse/json.js";
 import { parseYaml } from "./parse/yaml.js";
+import { only, Problem, said, saidOf } from "./said.js";
 import { validate } from "./schema.js";
 import { CHECKED, folderOf, join, pickedKey, referencedFiles, schemaPlace } from "./schemas.js";
 import { plainOf } from "./tree.js";
@@ -16,7 +17,7 @@ import { plainOf } from "./tree.js";
  * @property {"none" | "loading" | "valid" | "invalid" | "remote" | "failed" | "too-large"} state
  * @property {import("./schemas.js").SchemaSource} [how]
  * @property {string} [source] The schema's path, or its URL when remote
- * @property {string} [note] Said in the schema panel
+ * @property {import("./said.js").Said} [note] Said in the schema panel
  * @property {SchemaError[]} errors
  * @typedef {{ path: string, size: number, opened: Opened }} Checked
  * @typedef {Pick<import("@endue-ai/app-sdk").AppContext["bridge"], "call">} Bridge
@@ -34,14 +35,22 @@ export function createSchemaCheck(bridge, read) {
   /** A schema file as a plain value: JSON (comments allowed), or YAML for .yaml and .yml. */
   const load = async (/** @type {string} */ path) => {
     const decoded = decodeText(await read(path));
-    if (decoded.text === undefined) throw new Error(`${path} is not text.`);
+    if (decoded.text === undefined)
+      throw new Problem(said("check.notText", "{path} is not text.", { path }));
     const doc = /\.ya?ml$/i.test(path) ? parseYaml(decoded.text) : parseJson(decoded.text, "jsonc");
     const error = doc.errors[0];
     const root = doc.roots[0];
-    if (error || !root) {
-      const where = error ? ` (line ${error.line}: ${error.message})` : "";
-      throw new Error(`The schema ${path} does not parse${where}.`);
+    if (error) {
+      throw new Problem(
+        said("check.parseAt", "The schema {path} does not parse (line {line}: {error}).", {
+          path,
+          line: error.line,
+          error: only(error),
+        }),
+      );
     }
+    if (!root)
+      throw new Problem(said("check.parse", "The schema {path} does not parse.", { path }));
     return plainOf(root);
   };
 
@@ -80,12 +89,14 @@ export function createSchemaCheck(bridge, read) {
     if (!place) return { state: "none", errors: [] };
     const { how } = place;
     if (place.url) {
-      const note = `Remote schemas are not fetched: ${place.url}.`;
+      const note = said("check.remote", "Remote schemas are not fetched: {url}.", {
+        url: place.url,
+      });
       return { state: "remote", how, source: place.url, note, errors: [] };
     }
     const source = /** @type {string} */ (place.path);
     if (file.size > MAX_CHECKED) {
-      const note = "Files over 5 MB are not checked against a schema.";
+      const note = said("check.large", "Files over 5 MB are not checked against a schema.");
       return { state: "too-large", how, source, note, errors: [] };
     }
     let schema;
@@ -94,8 +105,7 @@ export function createSchemaCheck(bridge, read) {
     } catch (error) {
       // A sibling schema is only a guess: when there is none, there is nothing to say.
       if (how === "sibling") return { state: "none", errors: [] };
-      const note = error instanceof Error ? error.message : String(error);
-      return { state: "failed", how, source, note, errors: [] };
+      return { state: "failed", how, source, note: saidOf(error), errors: [] };
     }
     const files = await loadReferenced(schema, source);
     const errors = doc.roots.flatMap((root, index) =>

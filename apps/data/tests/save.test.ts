@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { plainOf } from "../ui/tree.js";
 import { type Commands, denied, disk, file, type Handlers, mount } from "./harness";
 import { rootOf } from "./nodes";
+import { say } from "./words";
 
 const A = file("~/data/a.json");
 const B = file("~/data/b.yaml");
@@ -52,7 +53,7 @@ describe("editing and saving JSON (lossless)", () => {
       { path: A.path, content: base64(expected), encoding: "base64", scope: WRITE(A.path) },
     ]);
     expect(ran("desk.palette.pick")).toEqual([]);
-    expect(view.statuses.at(-1)).toBe("Saved a.json.");
+    expect(view.statuses.at(-1)).toBe(say("save.done", { name: "a.json" }));
 
     await app.edit([0, 1], "3");
     expect(ran("desk.buffers.update")).toHaveLength(2);
@@ -84,7 +85,7 @@ describe("editing and saving JSON (lossless)", () => {
     await app.edit([0, 1], "5");
     await host.command("desk.files.save", A);
     expect(params("perm.request")).toEqual([
-      { permission: WRITE(A.path), reason: "To save ~/data/a.json" },
+      { permission: WRITE(A.path), reason: say("save.reason", { path: A.path }) },
     ]);
     expect(params("fs.write")).toHaveLength(2);
     expect(files[A.path]).toContain('"count": 5');
@@ -105,10 +106,9 @@ describe("editing and saving JSON (lossless)", () => {
     });
     await host.command("desk.files.visit", A);
     await app.edit([0, 1], "5");
-    await expect(host.command("desk.files.save", A)).rejects.toThrow(
-      "Not allowed to write ~/data/a.json.",
-    );
-    expect(view.statuses.at(-1)).toBe("Not allowed to write ~/data/a.json.");
+    const refusal = say("save.refused", { path: A.path });
+    await expect(host.command("desk.files.save", A)).rejects.toThrow(refusal);
+    expect(view.statuses.at(-1)).toBe(refusal);
   });
 
   it("revert drops the edits", async () => {
@@ -144,14 +144,18 @@ describe("saving YAML (text): one writable destination choice per file", () => {
     expect(view.shown.at(-1)?.tier).toBe("text");
     await host.command("desk.files.save", B);
     expect(params("dialog.save")).toEqual([
-      { title: "Save b.yaml as YAML text", startIn: "~/data", suggestedName: "b.copy.yaml" },
+      {
+        title: say("save.title", { name: "b.yaml", format: "YAML" }),
+        startIn: "~/data",
+        suggestedName: "b.copy.yaml",
+      },
     ]);
     expect(ran("desk.palette.pick")).toEqual([]);
     expect(params("perm.request")).toEqual([]);
     expect(params("fs.write")).toMatchObject([{ path: copy, scope: WRITE(copy) }]);
     expect(files[copy]).toBe("# made-up\nname: Desk # the name\ncount: 1\n");
     expect(files[B.path]).toBe(YAML_TEXT);
-    expect(view.statuses.at(-1)).toBe("Saved a copy as b.copy.yaml; b.yaml is unchanged.");
+    expect(view.statuses.at(-1)).toBe(say("save.copied", { copy: "b.copy.yaml", name: "b.yaml" }));
 
     await host.command("desk.files.save", B);
     expect(params("dialog.save")).toHaveLength(1);
@@ -171,9 +175,10 @@ describe("saving YAML (text): one writable destination choice per file", () => {
 
   it("a cancelled question writes nothing, and the next save asks again", async () => {
     const { host, params, view } = await yaml(undefined);
-    await expect(host.command("desk.files.save", B)).rejects.toThrow("Did not save b.yaml.");
+    const unsaved = say("save.not", { name: "b.yaml" });
+    await expect(host.command("desk.files.save", B)).rejects.toThrow(unsaved);
     expect(params("fs.write")).toEqual([]);
-    expect(view.statuses.at(-1)).toBe("Did not save b.yaml.");
+    expect(view.statuses.at(-1)).toBe(unsaved);
     await expect(host.command("desk.files.save", B)).rejects.toThrow();
     expect(params("dialog.save")).toHaveLength(2);
   });
@@ -214,12 +219,9 @@ describe("read-only files", () => {
     });
     await host.command("desk.files.visit", X);
     expect(view.shown.at(-1)).toMatchObject({ tier: "read-only" });
-    await expect(app.begin([0, 0])).rejects.toThrow(
-      "feed.xml opens read-only: XML files are not edited here.",
-    );
-    await expect(host.command("desk.files.save", X)).rejects.toThrow(
-      "feed.xml opens read-only: XML files are not edited here.",
-    );
+    const refusal = say("readOnly.format", { name: "feed.xml", format: "XML" });
+    await expect(app.begin([0, 0])).rejects.toThrow(refusal);
+    await expect(host.command("desk.files.save", X)).rejects.toThrow(refusal);
     expect(params("fs.write")).toEqual([]);
   });
 });

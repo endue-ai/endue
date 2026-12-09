@@ -14,68 +14,68 @@
   <body>
     <header>
       <div class="title">
-        <h1 id="name">No file open</h1>
+        <h1 id="name"></h1>
         <p id="detail">
           <span id="path"></span> <desk-edit-tier id="tier" hidden></desk-edit-tier>
         </p>
       </div>
-      <div id="toolbar" role="toolbar" aria-label="Data" hidden>
-        <div class="desk-tabs modes" role="group" aria-label="Show">
-          <button type="button" id="mode-tree" class="desk-tab" aria-pressed="false">Tree</button>
-          <button type="button" id="mode-raw" class="desk-tab" aria-pressed="false">Raw</button>
-          <button type="button" id="mode-both" class="desk-tab" aria-pressed="true">Both</button>
+      <div id="toolbar" role="toolbar" data-label="title" hidden>
+        <div class="desk-tabs modes" role="group" data-label="mode.show">
+          <button type="button" id="mode-tree" class="desk-tab" data-t="mode.tree" aria-pressed="false"></button>
+          <button type="button" id="mode-raw" class="desk-tab" data-t="mode.raw" aria-pressed="false"></button>
+          <button type="button" id="mode-both" class="desk-tab" data-t="mode.both" aria-pressed="true"></button>
         </div>
-        <button type="button" id="expand-all" class="desk-btn desk-btn-quiet">Expand all</button>
-        <button type="button" id="collapse-all" class="desk-btn desk-btn-quiet">Collapse all</button>
+        <button type="button" id="expand-all" class="desk-btn desk-btn-quiet" data-t="tree.expand"></button>
+        <button type="button" id="collapse-all" class="desk-btn desk-btn-quiet" data-t="tree.collapse"></button>
         <div class="search" role="search">
           <input
             id="search" class="desk-field"
             type="search"
-            aria-label="Search keys and values"
+            data-label="find.label"
             aria-keyshortcuts="Meta+F Control+F"
-            placeholder="Search keys and values"
+            data-placeholder="find.label"
             autocomplete="off"
             spellcheck="false"
           />
-          <button type="button" id="search-next" class="desk-btn desk-btn-quiet" aria-keyshortcuts="Meta+G Control+G">Next</button>
+          <button type="button" id="search-next" class="desk-btn desk-btn-quiet" aria-keyshortcuts="Meta+G Control+G" data-t="find.next"></button>
           <span id="search-count" aria-live="polite"></span>
         </div>
-        <button type="button" id="validate" class="desk-btn">Validate with…</button>
+        <button type="button" id="validate" class="desk-btn" data-t="validate.button"></button>
       </div>
     </header>
-    <desk-progress id="progress" label="Reading" cancelable hidden></desk-progress>
+    <desk-progress id="progress" cancelable hidden></desk-progress>
     <p id="note" hidden></p>
     <main id="panes" hidden>
-      <section id="tree-pane" aria-label="Tree">
-        <div id="tree" role="tree" tabindex="0" aria-label="Tree"></div>
+      <section id="tree-pane" data-label="pane.tree">
+        <div id="tree" role="tree" tabindex="0"></div>
       </section>
-      <section id="raw-pane" aria-label="Raw text">
-        <div id="raw" role="region" tabindex="0" aria-label="Raw text"></div>
+      <section id="raw-pane" data-label="pane.raw">
+        <div id="raw" role="region" tabindex="0"></div>
       </section>
     </main>
     <section id="details" tabindex="-1" aria-labelledby="details-title" hidden>
-      <h2 id="details-title">This file cannot be shown</h2>
+      <h2 id="details-title" data-t="details.title"></h2>
       <dl>
-        <dt>Name</dt>
+        <dt data-t="details.name"></dt>
         <dd id="details-name"></dd>
-        <dt>Size</dt>
+        <dt data-t="details.size"></dt>
         <dd id="details-size"></dd>
-        <dt>Format</dt>
+        <dt data-t="details.format"></dt>
         <dd id="details-format"></dd>
       </dl>
       <p id="details-reason"></p>
     </section>
     <div id="empty" class="desk-empty">
-      <p class="desk-empty-title">Data opens JSON, YAML, TOML, XML and other data files.</p>
-      <button type="button" id="open-file" class="desk-btn desk-btn-primary">Open file…</button>
+      <p class="desk-empty-title" data-t="empty.title"></p>
+      <button type="button" id="open-file" class="desk-btn desk-btn-primary" data-t="empty.open"></button>
     </div>
     <footer>
       <div id="where" hidden>
-        <span class="label">Pointer</span> <code id="pointer"></code>
-        <span class="label">Path</span> <code id="dotted"></code>
-        <button type="button" id="reveal" class="desk-btn desk-btn-quiet" hidden>Reveal value</button>
+        <span class="label" data-t="where.pointer"></span> <code id="pointer"></code>
+        <span class="label" data-t="where.path"></span> <code id="dotted"></code>
+        <button type="button" id="reveal" class="desk-btn desk-btn-quiet" hidden></button>
       </div>
-      <section id="problems" aria-label="Problems" hidden></section>
+      <section id="problems" data-label="panel.label" hidden></section>
       <p id="status" role="status"></p>
     </footer>
     <script type="module" src="./main.js"></script>

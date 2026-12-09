@@ -2,16 +2,9 @@
 // `${...}` templates, and heredocs. hcl.js reads the structure on top of it.
 
 import { lineStarts, positionOf } from "../lines.js";
+import { Fail } from "../said.js";
 
 /** @typedef {import("../tree.js").DataNode} DataNode */
-
-export class HclFail extends Error {
-  /** @param {number} offset @param {string} message */
-  constructor(offset, message) {
-    super(message);
-    this.offset = offset;
-  }
-}
 
 /** @type {Record<string, string>} */
 const ESCAPES = { n: "\n", r: "\r", t: "\t", '"': '"', "\\": "\\" };
@@ -40,7 +33,7 @@ export class HclText {
         this.pos = nl < 0 ? text.length : nl;
       } else if (c === "/" && text[this.pos + 1] === "*") {
         const close = text.indexOf("*/", this.pos + 2);
-        if (close < 0) throw new HclFail(this.pos, "A comment is not closed.");
+        if (close < 0) throw new Fail(this.pos, "parse.comment", "A comment is not closed.");
         this.pos = close + 2;
       } else break;
     }
@@ -54,7 +47,8 @@ export class HclText {
     let template = false;
     for (;;) {
       const c = text[this.pos];
-      if (c === undefined || c === "\n") throw new HclFail(start, "A string is not closed.");
+      if (c === undefined || c === "\n")
+        throw new Fail(start, "parse.string", "A string is not closed.");
       if (c === '"') {
         this.pos++;
         return { value: out, template };
@@ -106,7 +100,7 @@ export class HclText {
         this.pos = save;
       }
     }
-    throw new HclFail(at, "An interpolation is not closed.");
+    throw new Fail(at, "hcl.interpolation", "An interpolation is not closed.");
   }
 
   /** `<<EOT` or `<<-EOT` (which removes the lines' common indentation) up to its marker line. */
@@ -115,13 +109,21 @@ export class HclText {
     const m = /^<<(-?)([A-Za-z_][A-Za-z0-9_-]*)[ \t]*\r?\n/.exec(
       text.slice(this.pos, this.pos + 200),
     );
-    if (!m) throw new HclFail(this.pos, "A heredoc needs a marker and a line break: <<EOT.");
+    if (!m)
+      throw new Fail(this.pos, "hcl.heredoc", "A heredoc needs a marker and a line break: <<EOT.");
     const marker = m[2] ?? "";
     let lineStart = this.pos + m[0].length;
     const body = [];
     for (;;) {
       if (lineStart >= text.length)
-        throw new HclFail(this.pos, `The heredoc is not closed: expected ${marker}.`);
+        throw new Fail(
+          this.pos,
+          "hcl.heredocOpen",
+          "The heredoc is not closed: expected {marker}.",
+          {
+            marker,
+          },
+        );
       const nl = text.indexOf("\n", lineStart);
       const end = nl < 0 ? text.length : nl;
       const line = text.slice(lineStart, end).replace(/\r$/, "");

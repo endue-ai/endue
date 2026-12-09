@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { parseBplist } from "../ui/parse/bplist.js";
 import { parsePlist } from "../ui/parse/plist.js";
 import { plainOf, previewOf } from "../ui/tree.js";
+import { wording } from "../ui/words.js";
 import { at } from "./harness";
 import { kid, rootOf, where } from "./nodes";
 
@@ -35,7 +36,7 @@ describe("property lists", () => {
     expect(kid(root, "CFBundleVersion")).toMatchObject({ kind: "number", value: "42" });
     expect(kid(root, "Built").kind).toBe("date");
     expect(kid(root, "Icon").kind).toBe("binary");
-    expect(previewOf(kid(root, "Icon"))).toBe("10 bytes: 00 01 02 03 04 05 06 07 08 09");
+    expect(wording(previewOf(kid(root, "Icon")))).toBe("10 bytes: 00 01 02 03 04 05 06 07 08 09");
     expect(where(kid(root, "Ratio"))).toEqual(at(XML, "<key>Ratio"));
     expect(where(kid(root, "Items", 1))).toEqual(at(XML, "<integer>-3"));
   });

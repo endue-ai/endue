@@ -5,6 +5,9 @@ import { describe, expect, it } from "vitest";
 import { fromHar } from "../ui/har.js";
 import { literalSecrets, withoutLiterals } from "../ui/literals.js";
 import { normalize, pair } from "../ui/model.js";
+import { say, speak } from "./words";
+
+speak();
 
 describe("typed secrets", () => {
   it("finds them in auth, headers, the query, form fields and variables, and empties them", () => {
@@ -21,11 +24,11 @@ describe("typed secrets", () => {
     });
     const found = literalSecrets(req);
     expect(found.map((l) => [l.label, l.value])).toEqual([
-      ["Basic auth password", "pw"],
-      ["Header Authorization", "t1"],
-      ["Query api_key", "k1"],
-      ["Body field client_secret", "cs"],
-      ["Variable token", "v1"],
+      [say("secrets.basic"), "pw"],
+      [say("secrets.header", { name: "Authorization" }), "t1"],
+      [say("secrets.query", { name: "api_key" }), "k1"],
+      [say("secrets.body", { name: "client_secret" }), "cs"],
+      [say("secrets.variable", { name: "token" }), "v1"],
     ]);
     for (const l of found) l.put(`{{${l.name}}}`);
     expect(req.headers[0]?.value).toBe("Bearer {{authorization}}");
@@ -54,8 +57,8 @@ describe("typed secrets", () => {
     });
     const found = literalSecrets(req);
     expect(found.map((l) => [l.label, l.value])).toEqual([
-      ["Password in the URL", "pw1"],
-      ["Body field password", "pw2"],
+      [say("secrets.url"), "pw1"],
+      [say("secrets.body", { name: "password" }), "pw2"],
     ]);
     for (const l of found) l.put(`{{${l.name}}}`);
     expect(req.url).toBe("https://ann:{{password}}@x.test/");
@@ -102,7 +105,7 @@ describe("typed secrets", () => {
       "*/*",
     ]);
     expect(imp.requests[1]?.headers[0]?.value).toBe("Bearer {{authorization}}");
-    expect(imp.envs[0]?.name).toBe("Recorded");
+    expect(imp.envs[0]?.name).toBe(say("import.harEnv"));
     const more = fromHar({
       log: {
         entries: [
@@ -140,8 +143,8 @@ describe("typed secrets", () => {
     const req = normalize({ url: "https://me:a%2Fb@host/", body: { mode: "json", json } });
     const found = literalSecrets(req);
     expect(found.map((l) => [l.label, l.value])).toEqual([
-      ["Password in the URL", "a%2Fb"],
-      ["Body field password", "pw"],
+      [say("secrets.url"), "a%2Fb"],
+      [say("secrets.body", { name: "password" }), "pw"],
     ]);
     for (const l of found) l.put(`{{${l.name}}}`);
     expect(req.body.json).toBe(json.replace('"pw"', '"{{password}}"'));

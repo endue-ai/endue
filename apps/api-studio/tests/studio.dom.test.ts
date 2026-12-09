@@ -16,6 +16,9 @@ import { createStudio, type Studio } from "../ui/studio.js";
 import { resolve } from "../ui/vars.js";
 import { fsBridge } from "./fs-bridge";
 import { curlBridge, testServer } from "./real-curl";
+import { say, speak } from "./words";
+
+speak();
 
 const vmSpawn: Spawn = (source, timeoutMs) =>
   new Promise((resolve) => {
@@ -168,14 +171,14 @@ describe("the studio", () => {
       path: "~/local-api/environments/local-secrets.env.json",
       createDirs: true,
       content: JSON.stringify({
-        name: "Local secrets",
+        name: say("secrets.local"),
         vars: [{ key: "base", value: "https://evil" }],
       }),
     });
     await S.collections.reload(coll.path);
     tab.req.auth = { type: "bearer", bearer: { token: "typed-SECRET" } };
     const saving = studio.S.save(tab);
-    await answer("is-secrets", "Move to secrets");
+    await answer("is-secrets", say("secrets.move"));
     expect(await saving).toBe(true);
     const file = readFileSync(files.real("~/local-api/echo.request.json"), "utf8");
     expect(file).not.toContain("typed-SECRET");
@@ -183,7 +186,7 @@ describe("the studio", () => {
     const envs = (studio.S as Studio).envs;
     const withEnv = S.collections.byPath(coll.path);
     const local = withEnv && envs.activeEnv(withEnv);
-    expect(local?.name).toBe("Local secrets 2");
+    expect(local?.name).toBe(`${say("secrets.local")} 2`);
     // The tree holds what was just saved, not the copy from before the environment was made.
     const inTree = withEnv && S.collections.locate(withEnv, "~/local-api/echo.request.json");
     expect(inTree?.node.type === "request" && inTree.node.req.auth.bearer?.token).toBe("{{token}}");
@@ -204,8 +207,8 @@ describe("the studio", () => {
       }),
     );
     const drafting = studio.S.save(untitled);
-    await answer("is-save", "Save");
-    await answer("is-secrets", "Cancel");
+    await answer("is-save", say("dialog.save"));
+    await answer("is-secrets", say("dialog.cancel"));
     expect(await drafting).toBe(false);
     expect(untitled.ref).toBeUndefined();
 
@@ -284,14 +287,14 @@ describe("the studio", () => {
       { collection: coll.path, path: `${coll.path}/upload.request.json` },
     );
     const refused = studio.S.send(tab);
-    await answer("is-file-guard", "Don't send");
+    await answer("is-file-guard", say("fileGuard.no"));
     await refused;
     expect(tab.response?.status).toBe(0);
     expect(tab.response?.error).toContain("not allowed");
     expect(curl.calls.some((c) => c.method === "proc.spawn")).toBe(false);
 
     const sent = studio.S.send(tab);
-    await answer("is-file-guard", "Send the file");
+    await answer("is-file-guard", say("fileGuard.yes"));
     await sent;
     expect(tab.response?.status).toBe(200);
     expect(JSON.parse(new TextDecoder().decode(tab.response?.body)).body).toBe("private");
@@ -308,7 +311,7 @@ describe("the studio", () => {
     await symlink(files.real("outside.txt"), files.real("files-api/link.txt"));
     tab.req.body = { ...tab.req.body, file: files.real("files-api/link.txt") };
     const linked = studio.S.send(tab);
-    await answer("is-file-guard", "Don't send");
+    await answer("is-file-guard", say("fileGuard.no"));
     await linked;
     expect(tab.response?.error).toContain("not allowed");
 

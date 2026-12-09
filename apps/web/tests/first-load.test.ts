@@ -47,7 +47,7 @@ describe("the web app's first load", () => {
     const page = file("~/Sites/index.html");
     const { host } = await mount({
       handlers: disk({ [page.path]: "<!doctype html><title>Home</title><p>Hello there</p>" }),
-      view: (actions) => createView(document, actions),
+      view: (actions, messages) => createView(document, actions, messages),
     });
     await expect(host.command("desk.files.visit", page)).resolves.toBeUndefined();
     const shadow = document.getElementById("page")?.shadowRoot;

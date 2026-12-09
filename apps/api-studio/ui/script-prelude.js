@@ -1,7 +1,8 @@
 // What a script sees, set up inside its worker before its own code runs: `req` (the request,
 // changeable before it is sent), `res` (the response, after), `api` (variables, helpers),
 // `test(name, fn)` with `expect(value)`, and `console`. This function is turned into text and put
-// at the top of the worker's source, so it may use nothing from outside itself.
+// at the top of the worker's source, so it may use nothing from outside itself: a failed expect()
+// also goes out as a message's id and parameters, and the page words it.
 
 /** @param {any} ctx what the studio hands over: phase, request, response, variables */
 export function prelude(ctx) {
@@ -40,16 +41,59 @@ export function prelude(ctx) {
     const kb = Object.keys(b);
     return ka.length === kb.length && ka.every((k) => deepEqual(a[k], b[k]));
   };
-  class AssertionFailed extends Error {}
+  /** What an expect() asked, in English; the page words it by the catalog's `expect.*`. */
+  const WHAT = /** @type {Record<string, string>} */ ({
+    true: "to be true",
+    false: "to be false",
+    null: "to be null",
+    undefined: "to be undefined",
+    nan: "to be NaN",
+    ok: "to be truthy",
+    exist: "to exist",
+    empty: "to be empty",
+    equal: "to equal {value}",
+    eql: "to deeply equal {value}",
+    a: "to be a {value}",
+    include: "to include {value}",
+    property: "to have property {value}",
+    propertyOf: "to have property {value} of {of}",
+    lengthOf: "to have length {value} (it has {of})",
+    above: "to be above {value}",
+    below: "to be below {value}",
+    least: "to be at least {value}",
+    most: "to be at most {value}",
+    within: "to be within {value}..{of}",
+    match: "to match {value}",
+    oneOf: "to be one of {value}",
+    status: "to have status {value}",
+    header: "to have header {value}",
+    headerOf: "to have header {value} {of}",
+  });
+  class AssertionFailed extends Error {
+    /** @param {string} actual @param {boolean} not @param {string} word @param {string} value @param {string} of */
+    constructor(actual, not, word, value, of) {
+      const what = WHAT[word]?.replace(/\{(\w+)\}/g, (_, name) => (name === "of" ? of : value));
+      super(`expected ${actual} ${not ? "not " : ""}${what}`);
+      this.said = {
+        id: not ? "expect.failedNot" : "expect.failed",
+        params: { actual, what: { id: `expect.${word}`, params: { value, of } } },
+      };
+    }
+  }
 
   /** @param {unknown} actual */
   const expect = (actual) => {
     let negate = false;
     let deep = false;
     const chain = /** @type {any} */ ({});
-    const assert = (/** @type {boolean} */ ok, /** @type {string} */ what) => {
+    const assert = (
+      /** @type {boolean} */ ok,
+      /** @type {string} */ word,
+      /** @type {unknown} */ value,
+      /** @type {unknown} */ of,
+    ) => {
       if (ok === negate)
-        throw new AssertionFailed(`expected ${show(actual)} ${negate ? "not " : ""}${what}`);
+        throw new AssertionFailed(show(actual), negate, word, String(value), String(of));
       return chain;
     };
     for (const word of [
@@ -82,20 +126,20 @@ export function prelude(ctx) {
       },
     });
     const getters = /** @type {Record<string, () => unknown>} */ ({
-      true: () => assert(actual === true, "to be true"),
-      false: () => assert(actual === false, "to be false"),
-      null: () => assert(actual === null, "to be null"),
-      undefined: () => assert(actual === undefined, "to be undefined"),
-      ok: () => assert(!!actual, "to be truthy"),
-      exist: () => assert(actual !== null && actual !== undefined, "to exist"),
+      true: () => assert(actual === true, "true"),
+      false: () => assert(actual === false, "false"),
+      null: () => assert(actual === null, "null"),
+      undefined: () => assert(actual === undefined, "undefined"),
+      ok: () => assert(!!actual, "ok"),
+      exist: () => assert(actual !== null && actual !== undefined, "exist"),
       empty: () =>
         assert(
           actual !== null && typeof actual === "object"
             ? Object.keys(actual).length === 0
             : String(actual ?? "").length === 0,
-          "to be empty",
+          "empty",
         ),
-      NaN: () => assert(Number.isNaN(actual), "to be NaN"),
+      NaN: () => assert(Number.isNaN(actual), "nan"),
     });
     for (const [name, fn] of Object.entries(getters))
       Object.defineProperty(chain, name, { get: fn });
@@ -107,8 +151,8 @@ export function prelude(ctx) {
           : undefined;
     const num = (/** @type {unknown} */ v) => Number(v);
     const methods = /** @type {Record<string, (...a: any[]) => unknown>} */ ({
-      equal: (v) => assert(deep ? deepEqual(actual, v) : actual === v, `to equal ${show(v)}`),
-      eql: (v) => assert(deepEqual(actual, v), `to deeply equal ${show(v)}`),
+      equal: (v) => assert(deep ? deepEqual(actual, v) : actual === v, "equal", show(v)),
+      eql: (v) => assert(deepEqual(actual, v), "eql", show(v)),
       a: (type) =>
         assert(
           type === "array"
@@ -116,7 +160,8 @@ export function prelude(ctx) {
             : type === "null"
               ? actual === null
               : typeof actual === type && !Array.isArray(actual),
-          `to be a ${type}`,
+          "a",
+          type,
         ),
       include: (v) =>
         assert(
@@ -127,37 +172,41 @@ export function prelude(ctx) {
               : actual && typeof actual === "object" && typeof v === "object"
                 ? Object.entries(v).every(([k, x]) => deepEqual(/** @type {any} */ (actual)[k], x))
                 : false,
-          `to include ${show(v)}`,
+          "include",
+          show(v),
         ),
       property: (name, ...value) => {
         const has =
           actual !== null && typeof actual === "object" && name in /** @type {object} */ (actual);
-        if (!value.length) return assert(has, `to have property ${show(name)}`);
+        if (!value.length) return assert(has, "property", show(name));
         return assert(
           has && deepEqual(/** @type {any} */ (actual)[name], value[0]),
-          `to have property ${show(name)} of ${show(value[0])}`,
+          "propertyOf",
+          show(name),
+          show(value[0]),
         );
       },
-      lengthOf: (n) => assert(size() === n, `to have length ${n} (it has ${size()})`),
-      above: (n) => assert(num(actual) > n, `to be above ${n}`),
-      below: (n) => assert(num(actual) < n, `to be below ${n}`),
-      least: (n) => assert(num(actual) >= n, `to be at least ${n}`),
-      most: (n) => assert(num(actual) <= n, `to be at most ${n}`),
-      within: (lo, hi) =>
-        assert(num(actual) >= lo && num(actual) <= hi, `to be within ${lo}..${hi}`),
-      match: (re) => assert(new RegExp(re).test(String(actual)), `to match ${String(re)}`),
+      lengthOf: (n) => assert(size() === n, "lengthOf", n, String(size())),
+      above: (n) => assert(num(actual) > n, "above", n),
+      below: (n) => assert(num(actual) < n, "below", n),
+      least: (n) => assert(num(actual) >= n, "least", n),
+      most: (n) => assert(num(actual) <= n, "most", n),
+      within: (lo, hi) => assert(num(actual) >= lo && num(actual) <= hi, "within", lo, hi),
+      match: (re) => assert(new RegExp(re).test(String(actual)), "match", re),
       oneOf: (list) =>
         assert(
           list.some((/** @type {unknown} */ x) => deepEqual(x, actual)),
-          `to be one of ${show(list)}`,
+          "oneOf",
+          show(list),
         ),
-      status: (code) =>
-        assert(/** @type {any} */ (actual)?.status === code, `to have status ${code}`),
+      status: (code) => assert(/** @type {any} */ (actual)?.status === code, "status", code),
       header: (name, ...value) => {
         const got = /** @type {any} */ (actual)?.headers?.[String(name).toLowerCase()];
         return assert(
           value.length ? got === value[0] : got !== undefined,
-          `to have header ${name}${value.length ? ` ${show(value[0])}` : ""}`,
+          value.length ? "headerOf" : "header",
+          name,
+          show(value[0]),
         );
       },
     });
@@ -185,7 +234,12 @@ export function prelude(ctx) {
 
   const test = (/** @type {string} */ name, /** @type {() => unknown} */ fn) => {
     const at = out.tests.length;
-    out.tests.push({ name, ok: false, error: "did not finish" });
+    out.tests.push({
+      name,
+      ok: false,
+      error: "did not finish",
+      said: { id: "expect.unfinished" },
+    });
     const record = (/** @type {unknown} */ error) => {
       out.tests[at] =
         error === undefined
@@ -193,10 +247,11 @@ export function prelude(ctx) {
           : {
               name,
               ok: false,
-              error:
-                error instanceof AssertionFailed
-                  ? error.message
-                  : `${/** @type {Error} */ (error)?.name ?? "Error"}: ${/** @type {Error} */ (error)?.message ?? String(error)}`,
+              ...(error instanceof AssertionFailed
+                ? { error: error.message, said: error.said }
+                : {
+                    error: `${/** @type {Error} */ (error)?.name ?? "Error"}: ${/** @type {Error} */ (error)?.message ?? String(error)}`,
+                  }),
             };
     };
     try {

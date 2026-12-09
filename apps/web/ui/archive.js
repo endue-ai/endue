@@ -4,6 +4,7 @@
 import { charsetOf, decodeText, imageType } from "./bytes.js";
 import { isoDate, parameter, readMultipart, typeOf } from "./mime.js";
 import { readPlist } from "./plist.js";
+import { Problem } from "./said.js";
 import { readZip } from "./zip.js";
 
 /**
@@ -77,7 +78,7 @@ export function openWebarchive(/** @type {Uint8Array} */ bytes) {
   const main = asDict(root?.WebMainResource);
   const data = main?.WebResourceData;
   if (!main || !(data instanceof Uint8Array))
-    throw new Error("The web archive has no main resource.");
+    throw new Problem("reason.noMainResource", "The web archive has no main resource.");
   const url = asText(main.WebResourceURL) || "http://archive.invalid/";
   /** @type {Map<string, Stored>} */
   const stored = new Map();
@@ -114,7 +115,7 @@ export function openMhtml(/** @type {Uint8Array} */ bytes) {
       /^(text\/html|application\/xhtml\+xml)$/.test(typeOf(part.headers.get("content-type"))),
     ) ??
     parts[0];
-  if (!main) throw new Error("The archive holds no parts.");
+  if (!main) throw new Problem("reason.noParts", "The archive holds no parts.");
   const top = headers.get("snapshot-content-location") ?? headers.get("content-location");
   const base =
     urlKey(main.headers.get("content-location") ?? "", top ?? "http://archive.invalid/") ??
@@ -171,7 +172,8 @@ export function openMaff(/** @type {Uint8Array} */ bytes) {
         : [...inside.keys()].find((name) => INDEX.test(name));
     const entry = index ? inside.get(index) : undefined;
     if (!index || !entry) continue;
-    if (entry.encrypted) throw new Error("The MAFF archive is encrypted.");
+    if (entry.encrypted)
+      throw new Problem("reason.maffEncrypted", "The MAFF archive is encrypted.");
     const url = `http://maff.invalid/${encodeURIComponent(folder)}/${encodeURIComponent(index)}`;
     const type = /\.x?html?$|\.shtml$|\.xht$/i.test(index)
       ? /\.xht(ml)?$/i.test(index)
@@ -187,7 +189,7 @@ export function openMaff(/** @type {Uint8Array} */ bytes) {
       source: page.text,
     });
   }
-  if (pages.length === 0) throw new Error("The MAFF archive holds no page.");
+  if (pages.length === 0) throw new Problem("reason.maffEmpty", "The MAFF archive holds no page.");
   return pages;
 }
 

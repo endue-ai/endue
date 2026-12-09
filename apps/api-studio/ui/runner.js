@@ -4,6 +4,8 @@
 // as a tab (scripts, captures, checks and tests included) without touching the history.
 
 import { clone } from "./model.js";
+import { saidText } from "./result-words.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./studio.js").Studio} Studio
@@ -11,9 +13,12 @@ import { clone } from "./model.js";
  * @typedef {import("./collection-fs.js").Node} Node
  * @typedef {{ path: string, name: string, method: string, folder: string, req: import("./model.js").Request }} RunItem
  * @typedef {{ iteration: number, item: RunItem, status: number, reason: string, time: number,
- *   size: number, passed: number, failed: number, error?: string, failures: string[], at: number,
- *   secrets?: string[] }} RunRow
+ *   size: number, passed: number, failed: number, error?: string, said?: Said, failures: Failure[],
+ *   at: number, secrets?: string[] }} RunRow
  *   `secrets`: what the send carried that is secret, so an agent's answer can hide it.
+ * @typedef {{ name?: string, text: string, said?: Said }} Failure a test, check or script that failed
+ * @typedef {import("./result-words.js").Said} Said
+ *   A failure's `text` and a row's `error` are English, for agents; the page words `said`.
  * @typedef {{ iterations: number, delayMs: number, stopOnFail: boolean, data: Record<string, string>[] }} RunOptions
  */
 
@@ -67,11 +72,11 @@ export function parseCsv(text) {
 
 /** A data file's rows: a JSON array of objects, or CSV. @param {string} text */
 export function parseData(text) {
-  const t = text.trim();
-  if (!t) return [];
-  if (t.startsWith("[")) {
-    const list = JSON.parse(t);
-    if (!Array.isArray(list)) throw new Error("A JSON data file holds an array of objects.");
+  const trimmed = text.trim();
+  if (!trimmed) return [];
+  if (trimmed.startsWith("[")) {
+    const list = JSON.parse(trimmed);
+    if (!Array.isArray(list)) throw new Error(t("run.dataArray"));
     return list.map((/** @type {unknown} */ o) =>
       Object.fromEntries(
         Object.entries(o && typeof o === "object" ? o : {}).map(([k, v]) => [
@@ -81,7 +86,7 @@ export function parseData(text) {
       ),
     );
   }
-  return parseCsv(t);
+  return parseCsv(trimmed);
 }
 
 /**
@@ -124,9 +129,13 @@ export function startRun(S, coll, items, options, hooks) {
         const res = tab.response;
         const r = tab.results;
         const failures = [
-          ...(r?.tests ?? []).filter((t) => !t.ok).map((t) => `${t.name}: ${t.error ?? "failed"}`),
-          ...(r?.asserts ?? []).filter((a) => !a.ok).map((a) => `${a.target}: ${a.message}`),
-          ...(r?.errors ?? []).map((e) => e.text),
+          ...(r?.tests ?? [])
+            .filter((test) => !test.ok)
+            .map(({ name, error = "failed", said }) => ({ name, text: error, said })),
+          ...(r?.asserts ?? [])
+            .filter((a) => !a.ok)
+            .map(({ target, message, said }) => ({ name: target, text: message, said })),
+          ...(r?.errors ?? []).map(({ text, said }) => ({ text, said })),
         ];
         /** @type {RunRow} */
         const row = {
@@ -136,10 +145,10 @@ export function startRun(S, coll, items, options, hooks) {
           reason: res?.reason ?? "",
           time: Math.round(res?.timings.total ?? 0),
           size: res?.size ?? 0,
-          passed: [...(r?.tests ?? []), ...(r?.asserts ?? [])].filter((t) => t.ok).length,
+          passed: [...(r?.tests ?? []), ...(r?.asserts ?? [])].filter((one) => one.ok).length,
           failed: failures.length,
           failures,
-          ...(res?.error ? { error: res.error } : {}),
+          ...(res?.error ? { error: res.error, said: res.said } : {}),
           at: Date.now(),
           secrets: tab.sentSecrets ?? [],
         };
@@ -180,27 +189,36 @@ export function summarize(rows) {
   };
 }
 
+/** What went wrong in a row, a line each, in English for agents. @param {RunRow} row @param {(f: Failure) => string} [say] */
+export function problemsOf(row, say = (f) => f.text) {
+  const lines = row.failures.map((f) => (f.name ? `${f.name}: ${say(f)}` : say(f)));
+  return row.error ? [say({ text: row.error, said: row.said }), ...lines] : lines;
+}
+
+/** The same in the page's language. @param {RunRow} row */
+export const problemsOnPage = (row) => problemsOf(row, (f) => (f.said ? saidText(f.said) : f.text));
+
 /** A run as Markdown, for a pull request or a chat. @param {string} title @param {RunRow[]} rows */
 export function reportMarkdown(title, rows) {
   const s = summarize(rows);
   const lines = [
     `## ${title}`,
     "",
-    `${s.requests} requests, ${s.failedRequests} failed · ${s.passed} checks passed, ${s.failed} failed · ${s.total} ms in all, ${s.average} ms on average`,
+    t("run.reportSummary", { ...s, count: s.requests }),
     "",
-    "| # | Request | Status | Time | Checks |",
+    `| # | ${t("run.reportRequest")} | ${t("run.reportStatus")} | ${t("run.reportTime")} | ${t("run.reportChecks")} |`,
     "|---|---|---|---|---|",
     ...rows.map(
       (r) =>
-        `| ${r.iteration} | ${r.item.method} ${r.item.folder ? `${r.item.folder} / ` : ""}${r.item.name} | ${r.status || "error"} | ${r.time} ms | ${r.failed ? `✗ ${r.failed} failed` : `✓ ${r.passed}`} |`,
+        `| ${r.iteration} | ${r.item.method} ${r.item.folder ? `${r.item.folder} / ` : ""}${r.item.name} | ${r.status || t("run.reportError")} | ${r.time} ms | ${r.failed ? t("run.reportFailed", { count: r.failed }) : `✓ ${r.passed}`} |`,
     ),
   ];
   const failing = rows.filter((r) => r.failures.length || r.error);
   if (failing.length) {
-    lines.push("", "### Failures", "");
+    lines.push("", `### ${t("run.reportFailures")}`, "");
     for (const r of failing)
-      for (const f of [...(r.error ? [r.error] : []), ...r.failures])
-        lines.push(`- ${r.item.name} (#${r.iteration}): ${f}`);
+      for (const line of problemsOnPage(r))
+        lines.push(`- ${r.item.name} (#${r.iteration}): ${line}`);
   }
   return `${lines.join("\n")}\n`;
 }

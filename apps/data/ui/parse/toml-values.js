@@ -2,13 +2,7 @@
 // written (with `_`, hex, octal, binary, inf and nan) and the four kinds of dates and times, checked
 // against the calendar. The table structure is in toml.js.
 
-export class TomlFail extends Error {
-  /** @param {number} offset @param {string} message */
-  constructor(offset, message) {
-    super(message);
-    this.offset = offset;
-  }
-}
+import { Fail } from "../said.js";
 
 /** @type {Record<string, string>} */
 const ESCAPES = { b: "\b", t: "\t", n: "\n", f: "\f", r: "\r", '"': '"', "\\": "\\" };
@@ -86,7 +80,7 @@ export function readString(text, at) {
   let out = "";
   for (;;) {
     const c = text[pos];
-    if (c === undefined) throw new TomlFail(at, "A string is not closed.");
+    if (c === undefined) throw new Fail(at, "parse.string", "A string is not closed.");
     if (c === quote) {
       if (!multi) return { value: out, end: pos + 1 };
       if (text.startsWith(quote.repeat(3), pos)) {
@@ -99,14 +93,19 @@ export function readString(text, at) {
       pos++;
       continue;
     }
-    if ((c === "\n" || c === "\r") && !multi) throw new TomlFail(pos, "A line break in a string.");
+    if ((c === "\n" || c === "\r") && !multi)
+      throw new Fail(pos, "parse.lineBreak", "A line break in a string.");
     if (c === "\\" && !literal) {
       const e = text[pos + 1] ?? "";
       if (multi && /[ \t\r\n]/.test(e)) {
         let skip = pos + 1;
         while (/[ \t]/.test(text[skip] ?? "")) skip++;
         if (text[skip] !== "\n" && text[skip] !== "\r")
-          throw new TomlFail(pos, "A backslash ends a line only before the line break.");
+          throw new Fail(
+            pos,
+            "toml.backslash",
+            "A backslash ends a line only before the line break.",
+          );
         while (/[ \t\r\n]/.test(text[skip] ?? "")) skip++;
         pos = skip;
         continue;
@@ -121,20 +120,26 @@ export function readString(text, at) {
           code > 0x10ffff ||
           (code >= 0xd800 && code < 0xe000)
         )
-          throw new TomlFail(pos, `\\${e} needs ${size} hex digits of a Unicode scalar value.`);
+          throw new Fail(
+            pos,
+            "toml.unicode",
+            "\\{char} needs {size} hex digits of a Unicode scalar value.",
+            { char: e, size },
+          );
         out += String.fromCodePoint(code);
         pos += 2 + size;
         continue;
       }
       const escaped = ESCAPES[e];
-      if (escaped === undefined) throw new TomlFail(pos, `Unknown escape \\${e}.`);
+      if (escaped === undefined)
+        throw new Fail(pos, "parse.escape", "Unknown escape \\{char}.", { char: e });
       out += escaped;
       pos += 2;
       continue;
     }
     const code = c.charCodeAt(0);
     if ((code < 0x20 && c !== "\t" && c !== "\n" && c !== "\r") || code === 0x7f)
-      throw new TomlFail(pos, "A control character in a string.");
+      throw new Fail(pos, "parse.control", "A control character in a string.");
     out += c;
     pos++;
   }

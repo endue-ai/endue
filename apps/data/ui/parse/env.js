@@ -3,6 +3,7 @@
 // written). `${VAR}` stays as written. Every value is a secret: the view shows it as dots.
 
 import { errorAt, lineStarts, positionOf } from "../lines.js";
+import { said } from "../said.js";
 
 /**
  * @typedef {import("../tree.js").DataNode} DataNode
@@ -47,9 +48,10 @@ export function parseEnv(text) {
     if (key) pos += key.length;
     inline();
     if (!key || text[pos] !== "=") {
-      errors.push(
-        errorAt(lines, at, key ? `Expected "=" after ${key}.` : "Expected a NAME=value line."),
-      );
+      const what = key
+        ? said("parse.equals", 'Expected "=" after {key}.', { key })
+        : said("env.line", "Expected a NAME=value line.");
+      errors.push(errorAt(lines, at, what));
       break;
     }
     pos++;
@@ -71,7 +73,8 @@ export function parseEnv(text) {
         pos++;
       }
       if (pos >= len) {
-        errors.push(errorAt(lines, from - 1, `The value of ${key} is not closed.`));
+        const what = said("env.open", "The value of {key} is not closed.", { key });
+        errors.push(errorAt(lines, from - 1, what));
         break;
       }
       to = pos++;
@@ -88,7 +91,8 @@ export function parseEnv(text) {
     }
     if (text[pos] === "\r") pos++;
     if (pos < len && text[pos] !== "\n") {
-      errors.push(errorAt(lines, pos, `Unexpected text after the value of ${key}.`));
+      const what = said("env.after", "Unexpected text after the value of {key}.", { key });
+      errors.push(errorAt(lines, pos, what));
       break;
     }
     pos++;

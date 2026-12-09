@@ -5,35 +5,36 @@
 import { button, h, icon, methodBadge } from "./dom.js";
 import { showMenu } from "./menu.js";
 import { methodClass } from "./model.js";
+import { runName } from "./runner-pane.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./studio.js").Studio} Studio */
 
 /** @param {Studio} S */
 export function tabStrip(S) {
-  const list = h("div.as-tablist", { role: "tablist", "aria-label": "Open requests" });
+  const list = h("div.as-tablist", { role: "tablist" });
   const right = h("div.as-tabs-right");
-  const root = h(
-    "div.as-tabs",
-    null,
-    list,
-    button({
-      label: "New request",
-      icon: "plus",
-      hideLabel: true,
-      kind: "as-newtab",
-      onClick: () => S.app.blank(),
-    }),
-    h("span.as-grow"),
-    right,
-  );
+  const add = button({
+    label: "",
+    icon: "plus",
+    hideLabel: true,
+    kind: "as-newtab",
+    onClick: () => S.app.blank(),
+  });
+  const root = h("div.as-tabs", null, list, add, h("span.as-grow"), right);
   /** @type {string | null} */
   let dragging = null;
 
   const draw = () => {
     const { tabs, active } = S.app.state;
+    list.setAttribute("aria-label", t("tabs.label"));
+    add.setAttribute("aria-label", t("tabs.new"));
+    add.title = t("tabs.new");
     list.replaceChildren(
       ...tabs.map((tab, i) => {
         const dirty = S.app.dirty(tab);
+        const name =
+          tab.ref?.path === "globals" ? t("env.globals") : (runName(tab) ?? tab.req.name);
         const el = h(
           `div.as-tab${tab.id === active ? ".is-active" : ""}${dirty ? ".is-dirty" : ""}`,
           {
@@ -41,7 +42,7 @@ export function tabStrip(S) {
             tabindex: "0",
             "aria-selected": String(tab.id === active),
             draggable: "true",
-            title: tab.req.url || tab.req.name,
+            title: tab.req.url || name,
             dataset: { tab: tab.id },
             onClick: () => S.app.activate(tab.id),
             onAuxclick: (/** @type {MouseEvent} */ e) => {
@@ -51,12 +52,12 @@ export function tabStrip(S) {
               e.preventDefault();
               showMenu(
                 [
-                  { label: "Close", icon: "close", run: () => S.closeTab(tab) },
-                  { label: "Close others", run: () => S.closeTabs(tab) },
-                  { label: "Close all", run: () => S.closeTabs() },
+                  { label: t("tabs.close"), icon: "close", run: () => S.closeTab(tab) },
+                  { label: t("tabs.closeOthers"), run: () => S.closeTabs(tab) },
+                  { label: t("tabs.closeAll"), run: () => S.closeTabs() },
                   "-",
-                  { label: "Duplicate", icon: "plus", run: () => S.duplicate(tab) },
-                  { label: "Rename…", icon: "edit", run: () => S.rename(tab) },
+                  { label: t("tabs.duplicate"), icon: "plus", run: () => S.duplicate(tab) },
+                  { label: t("tabs.rename"), icon: "edit", run: () => S.rename(tab) },
                 ],
                 { x: e.clientX, y: e.clientY },
                 { width: 180 },
@@ -91,13 +92,13 @@ export function tabStrip(S) {
                   ? h("span.as-tab-icon", null, icon("globe", 14))
                   : h(`span.as-env-dot.env-${tab.extra?.color ?? "gray"}`)
                 : methodBadge(tab.req.method, methodClass(tab.req.method)),
-          h("span.as-tab-name", null, tab.req.name || "Untitled request"),
+          h("span.as-tab-name", null, name || t("request.untitled")),
           tab.running ? h("span.as-spin.is-small") : null,
           h(
             "button.desk-icon-btn.as-tab-close",
             {
               type: "button",
-              "aria-label": `Close ${tab.req.name}`,
+              "aria-label": t("tabs.closeNamed", { name }),
               onClick: (/** @type {MouseEvent} */ e) => {
                 e.stopPropagation();
                 S.closeTab(tab);
@@ -127,6 +128,7 @@ export function tabStrip(S) {
   draw();
   return {
     el: root,
+    redraw: draw,
     /** Put something at the strip's right end (the environment picker). @param {Node} node */
     setRight: (node) => right.replaceChildren(node),
   };

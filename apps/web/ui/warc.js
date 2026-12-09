@@ -6,6 +6,7 @@ import { archiveResolver, pageOf, urlKey } from "./archive.js";
 import { charsetOf, decodeText, latin1, startsWith } from "./bytes.js";
 import { gunzip, inflateZlib } from "./inflate.js";
 import { headersOf, isoDate, typeOf } from "./mime.js";
+import { Problem, said } from "./said.js";
 
 /**
  * @typedef {import("./formats.js").Entry} Entry
@@ -24,7 +25,7 @@ export function readRecords(bytes) {
     while (at < bytes.length && (bytes[at] === 0x0d || bytes[at] === 0x0a)) at++;
     if (at >= bytes.length) break;
     if (!startsWith(bytes, "WARC/", at))
-      throw new Error("A WARC record does not start where it should.");
+      throw new Problem("reason.warcStart", "A WARC record does not start where it should.");
     let end = at;
     while (
       end + 3 < bytes.length &&
@@ -41,7 +42,7 @@ export function readRecords(bytes) {
     const length = Number(headers.get("content-length"));
     const start = end + 4;
     if (!Number.isFinite(length) || start + length > bytes.length)
-      throw new Error("A WARC record is cut short.");
+      throw new Problem("reason.warcShort", "A WARC record is cut short.");
     records.push({ warc: headers, head, block: bytes.subarray(start, start + length) });
     at = start + length;
   }
@@ -91,6 +92,15 @@ function httpOf(/** @type {Uint8Array} */ block) {
   return { head: text.slice(0, headAt), headers, status, payload };
 }
 
+/** What stands for a body that does not show. @param {Uint8Array | undefined} body @param {string} kind */
+function unread(body, kind) {
+  if (!body) return said("record.encoding", "The body uses a content encoding Web does not read.");
+  const count = body.length;
+  return kind
+    ? said("record.bytes", `${count} bytes of ${kind}.`, { count, kind })
+    : said("record.data", `${count} bytes of data.`, { count });
+}
+
 /**
  * @param {Uint8Array} bytes
  * @param {boolean} compressed
@@ -98,7 +108,8 @@ function httpOf(/** @type {Uint8Array} */ block) {
  */
 export function openWarc(bytes, compressed) {
   const records = readRecords(compressed ? gunzip(bytes) : bytes);
-  if (records.length === 0) throw new Error("The WARC file holds no records.");
+  if (records.length === 0)
+    throw new Problem("reason.warcEmpty", "The WARC file holds no records.");
   /** @type {Map<string, Stored>} */
   const stored = new Map();
   const read = records.map((record) => {
@@ -146,8 +157,7 @@ export function openWarc(bytes, compressed) {
         (!http && type !== "response" && type !== "resource"))
     )
       text += `\n${decodeText(body.subarray(0, SHOWN_TEXT), { declared: charsetOf(payloadType), sniff: false }).text}`;
-    else if (body) text += `\n${body.length} bytes of ${kind || "data"}.`;
-    else text += "\nThe body uses a content encoding Web does not read.";
+    else entry.note = unread(body, kind);
     entry.text = text;
     return entry;
   });

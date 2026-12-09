@@ -4,6 +4,7 @@
 import { h } from "./dom.js";
 import { defaultSettings } from "./model.js";
 import { addSections } from "./view-request.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./studio.js").Studio} Studio @typedef {import("./app.js").Tab} Tab */
 
@@ -11,8 +12,16 @@ import { addSections } from "./view-request.js";
 function drawSettings(S, tab) {
   const s = tab.req.settings;
   const changed = () => S.app.emit("req", { field: "settings" });
-  /** @param {keyof typeof s} key @param {string} title @param {string} text */
-  const toggle = (key, title, text) => {
+  /** @param {string} key */
+  const about = (key) =>
+    h(
+      "span.as-setting-text",
+      null,
+      h("strong", null, t(`settings.${key}`)),
+      h("span", null, t(`settings.${key}.hint`)),
+    );
+  /** @param {keyof typeof s} key */
+  const toggle = (key) => {
     const input = /** @type {HTMLInputElement} */ (
       h("input.desk-check", { type: "checkbox", checked: s[key] === true })
     );
@@ -20,22 +29,17 @@ function drawSettings(S, tab) {
       /** @type {any} */ (s)[key] = input.checked;
       changed();
     });
-    return h(
-      "label.as-setting",
-      null,
-      h("span.as-setting-text", null, h("strong", null, title), h("span", null, text)),
-      input,
-    );
+    return h("label.as-setting", null, about(key), input);
   };
-  /** @param {"maxRedirects" | "timeoutMs"} key @param {string} title @param {string} text @param {number} min @param {number} max */
-  const number = (key, title, text, min, max) => {
+  /** @param {"maxRedirects" | "timeoutMs"} key @param {number} min @param {number} max */
+  const number = (key, min, max) => {
     const input = /** @type {HTMLInputElement} */ (
       h("input.desk-field.as-number", {
         type: "number",
         min,
         max,
         value: String(key === "timeoutMs" ? s.timeoutMs : s.maxRedirects),
-        "aria-label": title,
+        "aria-label": t(`settings.${key}`),
       })
     );
     input.addEventListener("input", () => {
@@ -43,27 +47,22 @@ function drawSettings(S, tab) {
       s[key] = n;
       changed();
     });
-    return h(
-      "label.as-setting",
-      null,
-      h("span.as-setting-text", null, h("strong", null, title), h("span", null, text)),
-      input,
-    );
+    return h("label.as-setting", null, about(key), input);
   };
   const version = h(
     "select.desk-field",
     {
-      "aria-label": "HTTP version",
+      "aria-label": t("settings.httpVersion"),
       onChange: (/** @type {Event} */ e) => {
         s.httpVersion = /** @type {any} */ (/** @type {HTMLSelectElement} */ (e.target).value);
         changed();
       },
     },
     ...[
-      ["auto", "Automatic"],
+      ["auto", t("settings.automatic")],
       ["1.1", "HTTP/1.1"],
       ["2", "HTTP/2"],
-      ["3", "HTTP/3 (where curl has it)"],
+      ["3", t("settings.http3")],
     ].map(([v, label]) => h("option", { value: v, selected: s.httpVersion === v }, label)),
   );
   const reset = h(
@@ -76,54 +75,22 @@ function drawSettings(S, tab) {
         root.replaceWith(drawSettings(S, tab).el);
       },
     },
-    "Reset to defaults",
+    t("settings.reset"),
   );
   const root = h(
     "div.as-section.as-settings",
     null,
-    toggle(
-      "followRedirects",
-      "Follow redirects",
-      "Go where a 3xx answer points, and show each hop.",
-    ),
-    number("maxRedirects", "Most redirects", "Stop after this many hops.", 0, 50),
-    toggle(
-      "verifyTls",
-      "Check TLS certificates",
-      "Refuse servers whose certificate the system does not trust.",
-    ),
-    number(
-      "timeoutMs",
-      "Timeout (ms)",
-      "Give up after this long; 0 waits as long as it takes.",
-      0,
-      600000,
-    ),
-    h(
-      "label.as-setting",
-      null,
-      h(
-        "span.as-setting-text",
-        null,
-        h("strong", null, "HTTP version"),
-        h("span", null, "Which version to ask the server for."),
-      ),
-      version,
-    ),
-    toggle(
-      "decompress",
-      "Accept compressed answers",
-      "Ask for gzip, deflate or brotli and unpack the body.",
-    ),
-    toggle("encodeUrl", "Encode the URL", "Percent-encode query values when sending."),
-    toggle(
-      "cookies",
-      "Use the cookie jar",
-      "Send the cookies servers set, and keep the ones they set now.",
-    ),
+    toggle("followRedirects"),
+    number("maxRedirects", 0, 50),
+    toggle("verifyTls"),
+    number("timeoutMs", 0, 600000),
+    h("label.as-setting", null, about("httpVersion"), version),
+    toggle("decompress"),
+    toggle("encodeUrl"),
+    toggle("cookies"),
     h("div.as-setting-foot", null, reset),
   );
   return { el: root };
 }
 
-addSections([{ id: "settings", label: "Settings", draw: drawSettings }]);
+addSections([{ id: "settings", label: "section.settings", draw: drawSettings }]);

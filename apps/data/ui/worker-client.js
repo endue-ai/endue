@@ -1,9 +1,9 @@
 // SDK worker lifecycle and small request/reply messages. Input bytes transfer, never clone.
-const aborted = () => new DOMException("Opening was cancelled.", "AbortError");
+import { cancelled, Problem, said } from "./said.js";
 
 /** @returns {Promise<import("./formats.js").Opened>} */
 export async function openWorker(name, bytes, startWorker, options = {}) {
-  if (options.signal?.aborted) throw aborted();
+  if (options.signal?.aborted) throw cancelled();
   const worker = startWorker(new URL("./worker.js", import.meta.url), { name: "Data document" });
   const pending = new Map();
   let next = 0;
@@ -12,14 +12,14 @@ export async function openWorker(name, bytes, startWorker, options = {}) {
     if (closed) return;
     closed = true;
     worker.terminate();
-    for (const entry of pending.values()) entry.reject(aborted());
+    for (const entry of pending.values()) entry.reject(cancelled());
     pending.clear();
   };
   /** @returns {Promise<any>} */
   const request = (method, args = {}, transfer = []) =>
     new Promise((resolve, reject) => {
       if (closed) {
-        reject(aborted());
+        reject(cancelled());
         return;
       }
       const id = ++next;
@@ -44,17 +44,22 @@ export async function openWorker(name, bytes, startWorker, options = {}) {
             result instanceof Uint8Array ? [result.buffer] : [],
           );
       } catch {
-        if (!closed) worker.postMessage({ io: data.io, error: "The schema could not be read." });
+        if (!closed)
+          worker.postMessage({
+            io: data.io,
+            error: said("check.unread", "The schema could not be read."),
+          });
       }
       return;
     }
     const entry = pending.get(data.id);
     pending.delete(data.id);
-    if (data.error) entry?.reject(new Error(data.error));
+    if (data.error) entry?.reject(new Problem(data.error));
     else entry?.resolve(data.result);
   });
   worker.addEventListener("error", () => {
-    for (const entry of pending.values()) entry.reject(new Error("The data worker stopped."));
+    const stopped = new Problem(said("status.stopped", "The data worker stopped."));
+    for (const entry of pending.values()) entry.reject(stopped);
     close();
   });
   options.signal?.addEventListener("abort", close, { once: true });

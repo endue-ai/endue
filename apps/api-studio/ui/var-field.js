@@ -5,7 +5,8 @@
 
 import { h } from "./dom.js";
 import { paint, withVars } from "./highlight.js";
-import { DYNAMIC, lookup } from "./vars.js";
+import { DYNAMIC, lookup, scopeLabel } from "./vars.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {{ value: string, placeholder?: string, label: string, secret?: boolean,
@@ -29,12 +30,12 @@ export function showVarTip(rect, name, scopes) {
   const found = lookup(scopes, name);
   const dyn = DYNAMIC[name];
   const value = dyn
-    ? dyn.desc
+    ? t(dyn.desc)
     : found
       ? found.secret
         ? "••••••••"
-        : found.value || "(empty)"
-      : "Not defined in any scope";
+        : found.value || t("vars.empty")
+      : t("vars.undefined");
   el.replaceChildren(
     h(
       "div.var-tip-head",
@@ -43,7 +44,7 @@ export function showVarTip(rect, name, scopes) {
       h(
         `span.var-tip-scope.s-${found ? found.scope : "missing"}`,
         null,
-        found ? found.label : "Missing",
+        found ? scopeLabel(found.scope, found.label) : t("vars.missing"),
       ),
     ),
     h("div.var-tip-value", null, value),
@@ -125,7 +126,7 @@ export function varField(spec) {
             },
           },
           h("span.vf-option-name", null, name),
-          h("span.vf-option-scope", null, found?.label ?? ""),
+          h("span.vf-option-scope", null, found ? scopeLabel(found.scope, found.label) : ""),
         );
       }),
     );

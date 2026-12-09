@@ -7,7 +7,7 @@
  * @typedef {import("./yaml-scan.js").Reader} Reader
  */
 
-import { YamlFail } from "./yaml-scan.js";
+import { Fail } from "../said.js";
 
 /** @type {Record<string, string>} */
 const ESCAPES = {
@@ -45,7 +45,7 @@ export function quoted(r) {
   let blanks = 0;
   for (;;) {
     const c = r.ch(at);
-    if (c === "") throw new YamlFail(start, "A quoted scalar is not closed.");
+    if (c === "") throw new Fail(start, "yaml.quoted", "A quoted scalar is not closed.");
     if (c === quote) {
       if (quote === "'" && r.ch(at + 1) === "'") {
         out += "'";
@@ -68,13 +68,16 @@ export function quoted(r) {
       if (size) {
         const hex = r.text.slice(at + 2, at + 2 + size);
         if (!/^[0-9a-fA-F]+$/.test(hex) || hex.length !== size)
-          throw new YamlFail(at, `The escape \\${e} needs ${size} hex digits.`);
+          throw new Fail(at, "yaml.hex", "The escape \\{char} needs {size} hex digits.", {
+            char: e,
+            size,
+          });
         out += String.fromCodePoint(Number.parseInt(hex, 16));
         at += 2 + size;
       } else if (e in ESCAPES) {
         out += ESCAPES[e];
         at += 2;
-      } else throw new YamlFail(at, `Unknown escape \\${e}.`);
+      } else throw new Fail(at, "parse.escape", "Unknown escape \\{char}.", { char: e });
       blanks = 0;
       continue;
     }
@@ -90,7 +93,7 @@ export function quoted(r) {
         at = r.skipBreak(at);
       }
       if (r.isMarker(r.lineStartOf(at)) && r.col(at) === 0)
-        throw new YamlFail(at, "A document marker inside a quoted scalar.");
+        throw new Fail(at, "yaml.marker", "A document marker inside a quoted scalar.");
       out += empty > 0 ? "\n".repeat(empty) : " ";
       blanks = 0;
       continue;
@@ -126,7 +129,8 @@ export function block(r, n) {
   }
   r.inlineSpace();
   r.comment();
-  if (!r.eolAt()) throw new YamlFail(r.pos, "Unexpected text after a block scalar's header.");
+  if (!r.eolAt())
+    throw new Fail(r.pos, "yaml.block", "Unexpected text after a block scalar's header.");
   let lineStart = r.nextLine();
   let indent = indicator ? Math.max(n, 0) + indicator : -1;
   let out = "";

@@ -13,6 +13,7 @@ import {
 } from "./curl-parse.js";
 import { reasonOf } from "./format.js";
 import { active, CONTENT_TYPES } from "./model.js";
+import { saidText } from "./result-words.js";
 import { isSecretName, secretValues } from "./secret-names.js";
 import { wireUrl } from "./url.js";
 import { resolve } from "./vars.js";
@@ -26,8 +27,10 @@ import { resolve } from "./vars.js";
  *   timings: import("./curl-parse.js").Timings, hops: { status: number, reason: string, location: string }[],
  *   timeline: import("./curl-parse.js").TimelineLine[], sent: { method: string, url: string,
  *   headers: [string, string][], body: string }, remote: string, httpVersion: string,
- *   cert?: ReturnType<typeof certificate>, error?: string, cancelled?: boolean, at: number,
- *   missing: string[] }} Response
+ *   cert?: ReturnType<typeof certificate>, error?: string, said?: import("./result-words.js").Said,
+ *   cancelled?: boolean, at: number, missing: string[] }} Response
+ *   `error`: why it failed, in English for the history and agents; `said`: the same for the
+ *   person, when it is the studio that says it and not curl.
  */
 
 /**
@@ -174,6 +177,9 @@ export function formEncode(text) {
   return encodeURIComponent(text).replace(/%20/g, "+");
 }
 
+/** Why a response failed, as the person reads it. @param {Response} res */
+export const whyFailed = (res) => (res.said ? saidText(res.said) : (res.error ?? ""));
+
 /**
  * curl's output as a response. A transfer that failed before any status (no host, refused, TLS,
  * timeout) is a response with `error` and status 0.
@@ -199,19 +205,25 @@ export function readResponse(run, prep, bodyText, missing) {
       reason: blk.reason || reasonOf(blk.status),
       location: blk.headers.find(([k]) => k.toLowerCase() === "location")?.[1] ?? "",
     }));
-  const errorText = run.cancelled
-    ? "Cancelled."
-    : run.code && run.code !== 0
-      ? String(
-          report?.errormsg ??
-            (log
-              .trim()
-              .split("\n")
-              .filter((l) => l.startsWith("curl:"))
-              .at(-1) ||
-              `curl stopped with code ${run.code}.`),
-        )
-      : undefined;
+  /** @type {Pick<Response, "error" | "said">} */
+  let failed = {};
+  if (run.cancelled) failed = { error: "Cancelled.", said: { id: "send.cancelled" } };
+  else if (run.code) {
+    const text =
+      report?.errormsg ??
+      log
+        .trim()
+        .split("\n")
+        .filter((l) => l.startsWith("curl:"))
+        .at(-1);
+    failed =
+      text === undefined
+        ? {
+            error: `curl stopped with code ${run.code}.`,
+            said: { id: "send.curlCode", params: { code: run.code } },
+          }
+        : { error: String(text) };
+  }
   return {
     status,
     reason: final?.reason || reasonOf(status),
@@ -233,7 +245,7 @@ export function readResponse(run, prep, bodyText, missing) {
     remote: report?.remote_ip ? `${report.remote_ip}:${report.remote_port}` : "",
     httpVersion: report?.http_version ? `HTTP/${report.http_version}` : (final?.version ?? ""),
     cert: certificate(report?.certs),
-    ...(errorText ? { error: errorText } : {}),
+    ...(failed.error ? failed : {}),
     ...(run.cancelled ? { cancelled: true } : {}),
     at: Date.now(),
     missing,

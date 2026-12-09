@@ -6,7 +6,7 @@
 // instead of "No file" (#162).
 import { describe, expect, it, vi } from "vitest";
 import { createView } from "../ui/view.js";
-import { denied, disk, file, folder, type Handlers, loadPage, mount } from "./harness";
+import { denied, disk, english, file, folder, type Handlers, loadPage, mount } from "./harness";
 
 const A = file("~/Sites/a.html");
 const B = file("~/Sites/b.html");
@@ -160,12 +160,12 @@ describe("put to sleep while hidden, and back", () => {
       restored: state,
     });
     await vi.waitFor(() =>
-      expect(second.view.statuses.at(-1)).toBe(`Not allowed to read ${B.path}.`),
+      expect(second.view.statuses.at(-1)).toBe(english("status.readRefused", { path: B.path })),
     );
     expect(second.params("perm.request")).toEqual([]);
     await second.host.command("desk.buffers.show", B);
     expect(second.params("perm.request")).toEqual([
-      { permission: SITES, reason: `To open ${B.path} in Web` },
+      { permission: SITES, reason: english("ask.folder", { path: B.path }) },
     ]);
     expect(second.view.wheres.at(-1)).toEqual({ down: 0.5, entry: 2 });
   });
@@ -184,7 +184,7 @@ describe("the page view's place", () => {
     Object.defineProperty(host, "scrollHeight", { configurable: true, value: 2000 });
     const first = await mount({
       handlers: disk(FILES()),
-      view: (actions) => createView(document, actions),
+      view: (actions, messages) => createView(document, actions, messages),
     });
     expect(first.view.where()).toBeNull();
     await first.host.command("desk.files.visit", A);
@@ -198,7 +198,7 @@ describe("the page view's place", () => {
     Object.defineProperty(again, "scrollHeight", { configurable: true, value: 2000 });
     const second = await mount({
       handlers: disk(FILES()),
-      view: (actions) => createView(document, actions),
+      view: (actions, messages) => createView(document, actions, messages),
       restored: state,
     });
     await vi.waitFor(() => expect(again.scrollTop).toBe(500));

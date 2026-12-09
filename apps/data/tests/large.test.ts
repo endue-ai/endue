@@ -89,10 +89,10 @@ it("visit reads binary ranges with chunk progress and transfers >1 MiB into the 
     expect(worker.workers).toHaveLength(1);
     expect(view.shown.at(-1)?.opened.remote).toBeDefined();
     const states = view.progress.mock.calls.map(([state]) => state).filter(Boolean);
-    expect(states.some((state) => state.phase === "Reading" && state.done === payload.length)).toBe(
+    expect(states.some((state) => state.phase === "reading" && state.done === payload.length)).toBe(
       true,
     );
-    expect(states.some((state) => state.phase === "Parsing" && state.done === payload.length)).toBe(
+    expect(states.some((state) => state.phase === "parsing" && state.done === payload.length)).toBe(
       true,
     );
     expect(view.progress).toHaveBeenLastCalledWith(null);

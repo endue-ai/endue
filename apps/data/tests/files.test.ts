@@ -3,6 +3,7 @@ import { StubError } from "../../../packages/bridge/src/index";
 import { plainOf } from "../ui/tree.js";
 import { denied, disk, file, fileRead, mount } from "./harness";
 import { rootOf } from "./nodes";
+import { say } from "./words";
 
 const A = file("~/data/a.json");
 const B = file("~/data/b.yaml");
@@ -24,7 +25,7 @@ describe("the desk's file requests", () => {
     expect(shown?.opened).toMatchObject({ format: "json", label: "JSON" });
     expect(plainOf(rootOf(shown?.opened.doc))).toEqual({ name: "desk" });
     expect(view.focused).toBe(1);
-    expect(view.statuses.at(-1)).toBe("Opened a.json as JSON.");
+    expect(view.statuses.at(-1)).toBe(say("status.opened", { name: "a.json", format: "JSON" }));
   });
 
   it("revert reads the file again", async () => {
@@ -58,7 +59,9 @@ describe("the desk's file requests", () => {
 
     await host.command("desk.buffers.closed", { buffer: A.buffer, path: A.path });
     expect(view.shown.at(-1)).toBeNull();
-    await expect(host.command("desk.buffers.show", A)).rejects.toThrow(`No file ${A.buffer}.`);
+    await expect(host.command("desk.buffers.show", A)).rejects.toThrow(
+      say("read.none", { buffer: A.buffer }),
+    );
     await host.command("desk.buffers.show", B);
     expect(view.shown.at(-1)).toMatchObject({ buffer: B.buffer });
   });
@@ -67,7 +70,7 @@ describe("the desk's file requests", () => {
     const X = file("~/data/x.xml");
     const { host, view, params } = await mount({ handlers: disk({ [X.path]: "<a/>" }) });
     await host.command("desk.files.visit", X);
-    const refusal = "x.xml opens read-only: XML files are not edited here.";
+    const refusal = say("readOnly.format", { name: "x.xml", format: "XML" });
     await expect(host.command("desk.files.save", X)).rejects.toThrow(refusal);
     expect(params("fs.write")).toEqual([]);
     expect(view.statuses.at(-1)).toBe(refusal);
@@ -98,17 +101,16 @@ describe("files outside the grants", () => {
         "perm.request": () => ({ granted: false }),
       },
     });
-    await expect(host.command("desk.files.visit", X)).rejects.toThrow(
-      "Not allowed to read ~/Documents/x.toml.",
-    );
+    const refusal = say("read.refused", { path: X.path });
+    await expect(host.command("desk.files.visit", X)).rejects.toThrow(refusal);
     expect(params("perm.request")).toEqual([
-      { permission: DOCS, reason: "To open ~/Documents/x.toml in Data" },
+      { permission: DOCS, reason: say("read.reason", { path: X.path }) },
     ]);
     expect(params("fs.read")).toEqual([
       { path: X.path, encoding: "base64", scope: DOCS, offset: 0, length: 0 },
     ]);
     expect(params("fs.watch")).toEqual([]);
-    expect(view.statuses.at(-1)).toBe("Not allowed to read ~/Documents/x.toml.");
+    expect(view.statuses.at(-1)).toBe(refusal);
     expect(view.shown.at(-1)).toBeNull();
   });
 
@@ -157,11 +159,10 @@ describe("files outside the grants", () => {
         },
       },
     });
-    await expect(host.command("desk.files.visit", X)).rejects.toThrow(
-      "Could not read ~/Documents/x.toml: not_found.",
-    );
+    const failure = say("read.failed", { path: X.path, code: "not_found" });
+    await expect(host.command("desk.files.visit", X)).rejects.toThrow(failure);
     expect(params("perm.request")).toEqual([]);
-    expect(view.statuses.at(-1)).toBe("Could not read ~/Documents/x.toml: not_found.");
+    expect(view.statuses.at(-1)).toBe(failure);
   });
 });
 
@@ -182,17 +183,17 @@ describe("files it cannot show", () => {
     await host.command("desk.files.visit", damaged);
     expect(view.shown.at(-1)).toMatchObject({ name: "broken.plist", size: 10 });
     expect(view.shown.at(-1)?.opened).toMatchObject({ label: "Property list (binary)" });
-    expect(view.shown.at(-1)?.opened.reason).toMatch(/damaged|ends early/i);
+    expect(view.shown.at(-1)?.opened.reason?.message).toMatch(/damaged|ends early/i);
     expect(view.statuses.at(-1)).toMatch(/^broken\.plist: /);
 
     await host.command("desk.files.visit", newer);
-    expect(view.shown.at(-1)?.opened.reason).toMatch(/bplist16/);
+    expect(view.shown.at(-1)?.opened.reason?.message).toMatch(/bplist16/);
 
     await host.command("desk.files.visit", empty);
-    expect(view.shown.at(-1)?.opened.reason).toBe("The file is empty.");
+    expect(view.shown.at(-1)?.opened.reason?.message).toBe("The file is empty.");
 
     await host.command("desk.files.visit", nul);
-    expect(view.shown.at(-1)?.opened.reason).toMatch(/not text/);
+    expect(view.shown.at(-1)?.opened.reason?.message).toMatch(/not text/);
     expect(view.shown.at(-1)?.opened.doc).toBeUndefined();
   });
 });

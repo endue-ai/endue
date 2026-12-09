@@ -11,6 +11,9 @@ import type { Prepared } from "../ui/curl-config.js";
 import { understand, writeImport } from "../ui/features-import.js";
 import { parseYaml } from "../ui/yaml.js";
 import { fsBridge } from "./fs-bridge";
+import { speak } from "./words";
+
+speak();
 
 const spec = readFileSync(join(import.meta.dirname, "../dev/demo-openapi.yaml"), "utf8");
 

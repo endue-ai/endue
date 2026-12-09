@@ -15,6 +15,7 @@ import {
   secretValues,
 } from "./secret-names.js";
 import { bodyText } from "./send.js";
+import { language } from "./words.js";
 
 /**
  * @typedef {import("./studio.js").Studio} Studio
@@ -125,6 +126,16 @@ const GUIDE = `You are the assistant inside API Studio, an HTTP client on the pe
   isTruthy, isFalsy, isNumber, isString, isBoolean, isArray, isObject) and value.
 - Propose actions only when they help; keep the reply short and concrete. Never ask for or invent secrets: use {{variables}}.`;
 
+/** The desk's languages, as the prompt names them. @type {Record<string, string>} */
+const LANGUAGES = {
+  en: "English",
+  ko: "Korean",
+  ja: "Japanese",
+  zh: "Simplified Chinese",
+  fr: "French",
+  de: "German",
+};
+
 /** The request in front, as the brain may see it. @param {Tab} tab @param {string[]} [values] secret values to hide */
 export function describeRequest(tab, values = []) {
   const r = tab.req;
@@ -234,6 +245,7 @@ export function promptFor(S, tab, question) {
   const values = tab ? [...secretValues(S.scopes?.(tab) ?? []), ...(tab.sentSecrets ?? [])] : [];
   return [
     GUIDE,
+    `- The person reads ${LANGUAGES[language()] ?? "English"}: unless they ask in another language, write in it what they read (the reply, each title, request and test names, docs). Code, variable names and header names stay as they are.`,
     "",
     describeWorkspace(S, tab),
     "",

@@ -3,10 +3,11 @@
 // float, with timestamps as dates. Every node is attached to its parent before it is filled, so
 // after an error the tree keeps what parsed before it.
 
-import { errorAt, lineStarts, positionOf } from "../lines.js";
+import { duplicateAt, errorAt, lineStarts, positionOf } from "../lines.js";
+import { Fail, said } from "../said.js";
 import { flow } from "./yaml-flow.js";
 import { block as blockScalar, keyText, quoted, resolve } from "./yaml-scalars.js";
-import { Reader, YamlFail } from "./yaml-scan.js";
+import { Reader } from "./yaml-scan.js";
 
 /**
  * @typedef {import("../tree.js").DataNode} DataNode
@@ -71,11 +72,15 @@ export class Composer {
           r.pos = after.lineStart;
           continue;
         }
-        throw new YamlFail(after.contentAt, "Unexpected content: is it indented right?");
+        throw new Fail(
+          after.contentAt,
+          "yaml.content",
+          "Unexpected content: is it indented right?",
+        );
       }
     } catch (error) {
-      if (!(error instanceof YamlFail)) throw error;
-      errors.push(errorAt(this.lines, error.offset, error.message));
+      if (!(error instanceof Fail)) throw error;
+      errors.push(errorAt(this.lines, error.offset, error.said));
     }
     return { roots, errors, warnings: this.warnings, rootLabel: "Document" };
   }
@@ -181,19 +186,19 @@ export class Composer {
     } else {
       text = r.plainLine(false);
       if (text === "" && !r.isKeyColon())
-        throw new YamlFail(at, `Unexpected ${JSON.stringify(c)}.`);
+        throw new Fail(at, "parse.unexpected", "Unexpected {char}.", { char: JSON.stringify(c) });
       node = this.scalar(text, "plain", props, at, r.pos);
     }
     r.inlineSpace();
     if (r.isKeyColon()) {
-      if (!structural) throw new YamlFail(r.pos, "A mapping value is not allowed here.");
+      if (!structural) throw new Fail(r.pos, "yaml.value", "A mapping value is not allowed here.");
       const key = {
         text: node && (node.alias || style === "flow") ? keyText(node, this.r.text) : text,
         at,
       };
       return this.mapping(col, place, props.own ? props : { own: false }, key);
     }
-    if (!node) throw new YamlFail(at, "Unexpected text.");
+    if (!node) throw new Fail(at, "yaml.text", "Unexpected text.");
     if (style === "plain" && node.kind !== "object" && node.kind !== "array" && !node.alias) {
       node = this.scalar(r.plainMore(text, n), "plain", props, at, r.pos);
     }
@@ -235,7 +240,8 @@ export class Composer {
       });
       const line = r.peek(r.pos);
       if (line.eof || line.marker || line.indent < s) break;
-      if (line.indent > s) throw new YamlFail(line.contentAt, "Bad indentation in a sequence.");
+      if (line.indent > s)
+        throw new Fail(line.contentAt, "yaml.sequence", "Bad indentation in a sequence.");
       if (!r.isIndicator(line.contentAt, "-")) break;
       r.pos = line.contentAt;
     }
@@ -286,7 +292,7 @@ export class Composer {
         Object.assign(child, { key: text }, this.where(at));
         if (seen.has(text)) {
           child.duplicate = true;
-          this.warnings.push(errorAt(this.lines, at, `Duplicate key ${JSON.stringify(text)}.`));
+          this.warnings.push(duplicateAt(this.lines, at, text));
         }
         seen.add(text);
         children.push(child);
@@ -297,11 +303,12 @@ export class Composer {
       } else member(this.scalar("", "plain", { own: false }, at, at));
       const line = r.peek(r.pos);
       if (line.eof || line.marker || line.indent < m) break;
-      if (line.indent > m) throw new YamlFail(line.contentAt, "Bad indentation in a mapping.");
+      if (line.indent > m)
+        throw new Fail(line.contentAt, "yaml.mapping", "Bad indentation in a mapping.");
       r.pos = line.contentAt;
       if (r.isIndicator(r.pos, "?")) key = null;
       else if (r.isIndicator(r.pos, "-"))
-        throw new YamlFail(r.pos, "A sequence entry is not allowed here.");
+        throw new Fail(r.pos, "yaml.entry", "A sequence entry is not allowed here.");
       else key = this.key();
     }
     this.building.delete(node);
@@ -325,7 +332,7 @@ export class Composer {
       text = found ? keyText(found, this.r.text) : "";
     } else text = r.plainLine(false);
     r.inlineSpace();
-    if (!r.isKeyColon()) throw new YamlFail(r.pos, 'Expected a key and ":".');
+    if (!r.isKeyColon()) throw new Fail(r.pos, "yaml.key", 'Expected a key and ":".');
     return { text, at };
   }
 
@@ -346,12 +353,13 @@ export class Composer {
   /** The node an alias points to, shown again where the alias is. */
   alias(/** @type {string} */ name, /** @type {number} */ at) {
     const target = this.anchors.get(name);
-    if (!target) throw new YamlFail(at, `Unknown alias *${name}.`);
+    if (!target) throw new Fail(at, "yaml.alias", "Unknown alias *{name}.", { name });
     /** @type {DataNode} */
     const node = { kind: target.kind, alias: name, ...this.where(at), from: at, to: this.r.pos };
     if (this.building.has(target)) {
       node.children = [];
-      this.warnings.push(errorAt(this.lines, at, `*${name} points to a node that contains it.`));
+      const loop = said("yaml.loop", "*{name} points to a node that contains it.", { name });
+      this.warnings.push(errorAt(this.lines, at, loop));
     } else if (target.children) node.children = target.children;
     else node.value = target.value;
     if (target.tag) node.tag = target.tag;

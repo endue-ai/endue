@@ -1,6 +1,6 @@
 // Tree layout stays beside the parsed document in the worker. Only requested rows cross the port.
 import { chainOf } from "./search.js";
-import { childrenOf, countOf, isBranch } from "./tree.js";
+import { childrenOf, countOf, isBranch, rootLabel } from "./tree.js";
 import { groupKeys } from "./tree-view.js";
 
 const GROUP = 100;
@@ -22,12 +22,7 @@ export function workerTree(data, snapshot, kept) {
   // Kept, not made again as rows open and close: JSON Lines has one for every line of the file.
   const roots = (data?.roots ?? []).map((root, i, all) => ({
     key: String(i),
-    label:
-      all.length === 1
-        ? "root"
-        : data.rootLabel === "Line"
-          ? `Line ${root.line}`
-          : `Document ${i + 1}`,
+    label: rootLabel(data, root, i),
     level: 1,
     chain: [root],
     setsize: all.length,
@@ -92,10 +87,12 @@ export function workerTree(data, snapshot, kept) {
     return {
       ...node,
       ...rest,
-      label: row.label.slice(0, 300),
+      label: typeof row.label === "string" ? row.label.slice(0, 300) : row.label,
       expanded: expanded.has(row.key),
       branch: !!row.group || node.branch,
-      preview: row.group ? `${row.group.to - row.group.from} items` : node.preview,
+      preview: row.group
+        ? { id: "count.items", params: { count: row.group.to - row.group.from } }
+        : node.preview,
     };
   };
   const summary = () => ({ count: rows.length, index: position, selected: safe(rows[position]) });

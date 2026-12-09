@@ -7,24 +7,33 @@
 import { SEND_HOOKS } from "./actions.js";
 import { check } from "./assert.js";
 import { button, h, icon } from "./dom.js";
+import { saidText } from "./result-words.js";
 import { browserSpawn, runScript } from "./scripts.js";
 import { bodyText } from "./send.js";
 import { resolve } from "./vars.js";
 import { RES_TABS } from "./view-response.js";
+import { t } from "./words.js";
 import "./section-assert.js";
 import "./section-scripts.js";
 
 /**
  * @typedef {import("./studio.js").Studio} Studio
  * @typedef {import("./app.js").Tab} Tab
- * @typedef {{ tests: { name: string, ok: boolean, error?: string, from: string }[],
- *   asserts: { id: string, ok: boolean, message: string, target: string }[],
- *   logs: { level: string, text: string, from: string }[], errors: { from: string, text: string }[] }} Results
+ * @typedef {import("./result-words.js").Said} Said
+ * @typedef {{ from: string, fromId?: string }} Source  whose script it was; `fromId`: the message when it is no name
+ * @typedef {{ tests: (Source & { name: string, ok: boolean, error?: string, said?: Said })[],
+ *   asserts: { id: string, ok: boolean, message: string, said: Said, target: string }[],
+ *   logs: (Source & { level: string, text: string })[], errors: (Source & { text: string, said?: Said })[] }} Results
  */
 
 export class Skipped extends Error {
   /** A skip is said as it is, not as a failure to send. */
   plain = true;
+  /** @param {string} name whose script skipped it */
+  constructor(name) {
+    super(`Skipped by the script of ${name}.`);
+    this.said = { id: "scripts.skipped", params: { name } };
+  }
 }
 
 /** Every variable in reach as name → value, the narrowest winning. @param {Studio} S @param {Tab} tab */
@@ -48,18 +57,23 @@ export function installScripts(S) {
   const mayRun = async (tab) => {
     if (!S.trust || (await S.trust.allows(tab))) return true;
     const results = /** @type {Results} */ (tab.results);
-    const said =
+    const text =
       "Scripts did not run: this collection's scripts are not allowed. Allow them from the collection's menu.";
-    if (!results.errors.some((e) => e.text === said))
-      results.errors.push({ from: "Scripts", text: said });
+    if (!results.errors.some((e) => e.text === text))
+      results.errors.push({
+        from: "Scripts",
+        fromId: "section.scripts",
+        text,
+        said: { id: "scripts.notAllowed" },
+      });
     return false;
   };
-  /** @param {Tab} tab @param {import("./scripts.js").ScriptResult} r @param {string} from */
-  const keep = (tab, r, from) => {
+  /** @param {Tab} tab @param {import("./scripts.js").ScriptResult} r @param {Source} source */
+  const keep = (tab, r, source) => {
     const results = /** @type {Results} */ (tab.results);
-    for (const l of r.logs) results.logs.push({ ...l, from });
-    for (const t of r.tests) results.tests.push({ ...t, from });
-    if (r.error) results.errors.push({ from, text: r.error });
+    for (const l of r.logs) results.logs.push({ ...l, ...source });
+    for (const test of r.tests) results.tests.push({ ...test, ...source });
+    if (r.error) results.errors.push({ ...source, text: r.error, said: r.said });
     for (const [k, v] of Object.entries(r.vars)) S.setRuntime(tab, k, v);
     for (const [k, v] of Object.entries(r.env)) S.envs?.setFromRun(tab, k, v);
     if (Object.keys(r.vars).length || Object.keys(r.env).length) S.app.emit("env");
@@ -88,14 +102,14 @@ export function installScripts(S) {
           { phase: "pre", name: item.from, vars: flatVars(S, tab), request },
           { spawn: S.spawn },
         );
-        keep(tab, r, item.from);
+        keep(tab, r, { from: item.from });
         if (r.request) {
           prep.method = r.request.method;
           prep.url = r.request.url;
           prep.headers = r.request.headers.map(([key, value]) => ({ key, value }));
           if (r.request.bodyChanged) prep.body = { kind: "raw", text: r.request.body };
         }
-        if (r.skip) throw new Skipped(`Skipped by the script of ${item.from}.`);
+        if (r.skip) throw new Skipped(item.from);
       }
       if (!list.length) return;
       // Names a script has just set fill in now.
@@ -130,7 +144,7 @@ export function installScripts(S) {
               { phase: "post", name: item.from, vars: flatVars(S, tab), response },
               { spawn: S.spawn },
             ),
-            item.from,
+            { from: item.from },
           );
       if (runs && tab.req.tests.trim())
         keep(
@@ -140,33 +154,37 @@ export function installScripts(S) {
             { phase: "tests", name: tab.req.name, vars: flatVars(S, tab), response },
             { spawn: S.spawn },
           ),
-          "Tests",
+          { from: "Tests", fromId: "section.tests" },
         );
       const scopes = S.scopes(tab);
       tab.results.asserts = tab.req.asserts
         .filter((a) => a.on && a.target.trim())
-        .map((a) => ({ id: a.id, target: a.target, ...check(a, res, (t) => resolve(t, scopes)) }));
+        .map((a) => ({
+          id: a.id,
+          target: a.target,
+          ...check(a, res, (text) => resolve(text, scopes)),
+        }));
     },
   });
 
   RES_TABS.push(
     {
       id: "tests",
-      label: "Tests",
+      label: "res.tabTests",
       show: (_res, tab) =>
         !!tab.results &&
         tab.results.tests.length + tab.results.asserts.length + tab.results.errors.length > 0,
       count: (_res, tab) => {
         const r = /** @type {Results} */ (tab.results);
         const all = [...r.tests, ...r.asserts];
-        const passed = all.filter((t) => t.ok).length;
+        const passed = all.filter((one) => one.ok).length;
         return `${passed === all.length && !r.errors.length ? "✓" : "✗"} ${passed}/${all.length}`;
       },
       draw: (_S, tab) => testsView(S, tab),
     },
     {
       id: "console",
-      label: "Console",
+      label: "res.tabConsole",
       show: (_res, tab) => !!tab.results?.logs.length,
       count: (_res, tab) => tab.results?.logs.length ?? 0,
       draw: (_S, tab) =>
@@ -177,7 +195,7 @@ export function installScripts(S) {
             h(
               `div.as-console-line.lv-${l.level}`,
               null,
-              h("span.as-console-from", null, l.from),
+              h("span.as-console-from", null, whose(l)),
               h("span.as-console-text", null, l.text),
             ),
           ),
@@ -186,11 +204,14 @@ export function installScripts(S) {
   );
 }
 
+/** @param {Source} source */
+const whose = ({ from, fromId }) => (fromId ? t(fromId) : from);
+
 /** @param {Studio} S @param {Tab} tab */
 function testsView(S, tab) {
   const r = /** @type {Results} */ (tab.results);
   const all = [...r.tests, ...r.asserts];
-  const failed = all.filter((t) => !t.ok).length;
+  const failed = all.filter((one) => !one.ok).length;
   const row = (
     /** @type {boolean} */ ok,
     /** @type {string} */ name,
@@ -212,10 +233,16 @@ function testsView(S, tab) {
       `div.as-tests-sum${failed || r.errors.length ? ".is-bad" : ".is-ok"}`,
       null,
       icon(failed || r.errors.length ? "alert" : "check", 18),
-      h("strong", null, failed ? `${failed} of ${all.length} failed` : `All ${all.length} passed`),
+      h(
+        "strong",
+        null,
+        failed
+          ? t("tests.failed", { count: failed, total: all.length })
+          : t("tests.passed", { count: all.length }),
+      ),
       h("span.as-grow"),
       button({
-        label: "Run again",
+        label: t("tests.again"),
         icon: "refresh",
         kind: "desk-btn-quiet",
         onClick: () => S.send(tab),
@@ -226,15 +253,18 @@ function testsView(S, tab) {
         "div.as-result.is-bad",
         null,
         h("span.as-result-icon", null, icon("alert", 14)),
-        h("span.as-result-name", null, e.text),
-        h("span.as-result-from", null, e.from),
+        h("span.as-result-name", null, e.said ? saidText(e.said) : e.text),
+        h("span.as-result-from", null, whose(e)),
       ),
     ),
-    r.tests.length ? h("h3.as-tests-h", null, "Tests") : null,
-    ...r.tests.map((t) => row(t.ok, t.name, t.error, t.from)),
-    r.asserts.length ? h("h3.as-tests-h", null, "Checks") : null,
-    ...r.asserts.map((a) =>
-      row(a.ok, a.ok ? a.message : a.target, a.ok ? undefined : a.message, "Assert"),
+    r.tests.length ? h("h3.as-tests-h", null, t("section.tests")) : null,
+    ...r.tests.map((one) =>
+      row(one.ok, one.name, one.said ? saidText(one.said) : one.error, whose(one)),
     ),
+    r.asserts.length ? h("h3.as-tests-h", null, t("tests.checks")) : null,
+    ...r.asserts.map((a) => {
+      const said = saidText(a.said);
+      return row(a.ok, a.ok ? said : a.target, a.ok ? undefined : said, t("section.assert"));
+    }),
   );
 }

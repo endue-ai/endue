@@ -7,6 +7,7 @@
 import { clone } from "./model.js";
 import { hideText, isSecretField, isSecretName, varName } from "./secret-names.js";
 import { urlFromParams } from "./url.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./model.js").Request} Request
@@ -32,20 +33,20 @@ export function literalSecrets(req, options = {}) {
     if (obj && typed(obj[key]))
       out.push({ label, name, value: obj[key], put: (ref) => (obj[key] = ref) });
   };
-  field(a.basic, "password", "Basic auth password", "password");
-  field(a.bearer, "token", "Bearer token", "token");
-  field(a.apikey, "value", "API key", "apiKey");
-  field(a.digest, "password", "Digest password", "password");
-  field(a.ntlm, "password", "NTLM password", "password");
-  field(a.awsv4, "secretKey", "AWS secret key", "awsSecretKey");
-  field(a.awsv4, "session", "AWS session token", "awsSessionToken");
-  field(a.oauth2, "clientSecret", "OAuth 2.0 client secret", "clientSecret");
-  field(a.oauth2, "password", "OAuth 2.0 password", "password");
-  field(a.oauth2, "token", "OAuth 2.0 token", "accessToken");
+  field(a.basic, "password", t("secrets.basic"), "password");
+  field(a.bearer, "token", t("secrets.bearer"), "token");
+  field(a.apikey, "value", t("secrets.apiKey"), "apiKey");
+  field(a.digest, "password", t("secrets.digest"), "password");
+  field(a.ntlm, "password", t("secrets.ntlm"), "password");
+  field(a.awsv4, "secretKey", t("secrets.awsKey"), "awsSecretKey");
+  field(a.awsv4, "session", t("secrets.awsSession"), "awsSessionToken");
+  field(a.oauth2, "clientSecret", t("secrets.oauthClient"), "clientSecret");
+  field(a.oauth2, "password", t("secrets.oauthPassword"), "password");
+  field(a.oauth2, "token", t("secrets.oauthToken"), "accessToken");
   const user = /^([a-z][a-z0-9+.-]*:\/\/[^/?#@:]*):([^/?#@]+)@/i.exec(req.url ?? "");
   if (user && typed(user[2]))
     out.push({
-      label: "Password in the URL",
+      label: t("secrets.url"),
       name: "password",
       // As the URL holds it (percent-encoded), so filling it back in gives the same URL.
       value: user[2] ?? "",
@@ -57,7 +58,7 @@ export function literalSecrets(req, options = {}) {
     if (!isSecretName(row.key) || !typed(row.value)) continue;
     const scheme = /^(Bearer|Basic|Token|Digest|Bot)\s+(\S.*)$/i.exec(row.value);
     out.push({
-      label: `Header ${row.key}`,
+      label: t("secrets.header", { name: row.key }),
       name: varName(row.key),
       value: scheme ? (scheme[2] ?? "") : row.value,
       put: (ref) => (row.value = scheme ? `${scheme[1]} ${ref}` : ref),
@@ -66,7 +67,7 @@ export function literalSecrets(req, options = {}) {
   for (const row of req.params ?? [])
     if (isSecretName(row.key) && typed(row.value))
       out.push({
-        label: `Query ${row.key}`,
+        label: t("secrets.query", { name: row.key }),
         name: varName(row.key),
         value: row.value,
         put: (ref) => {
@@ -81,7 +82,7 @@ export function literalSecrets(req, options = {}) {
     for (const row of rows ?? [])
       if (/** @type {any} */ (row).kind !== "file" && isSecretName(row.key) && typed(row.value))
         out.push({
-          label: `Body field ${row.key}`,
+          label: t("secrets.body", { name: row.key }),
           name: varName(row.key),
           value: row.value,
           put: (ref) => (row.value = ref),
@@ -91,7 +92,7 @@ export function literalSecrets(req, options = {}) {
       ...jsonFields(
         () => body.json,
         (text) => (body.json = text),
-        "Body field",
+        "secrets.body",
       ),
     );
   if (body?.mode === "graphql")
@@ -99,14 +100,14 @@ export function literalSecrets(req, options = {}) {
       ...jsonFields(
         () => body.graphql.variables,
         (text) => (body.graphql.variables = text),
-        "GraphQL variable",
+        "secrets.graphql",
       ),
     );
   for (const list of [req.vars?.pre ?? []])
     for (const row of [...list])
       if (isSecretName(row.key) && typed(row.value))
         out.push({
-          label: `Variable ${row.key}`,
+          label: t("secrets.variable", { name: row.key }),
           name: row.key,
           value: row.value,
           // The variable itself moves when the secret keeps its name: its row goes, and the
@@ -123,7 +124,7 @@ export function literalSecrets(req, options = {}) {
  * The secret fields of a JSON text. Moving one rewrites only that value in the text, so the rest
  * (its numbers, order and spacing) stays as typed; nothing when the text is not JSON (one with
  * {{variables}} outside strings, say).
- * @param {() => string} read @param {(text: string) => void} write @param {string} label
+ * @param {() => string} read @param {(text: string) => void} write @param {string} label a message id
  * @returns {Literal[]}
  */
 function jsonFields(read, write, label) {
@@ -141,7 +142,7 @@ function jsonFields(read, write, label) {
       const at = [...path, Array.isArray(node) ? Number(k) : k];
       if (typeof v === "string" && isSecretField(k) && typed(v))
         out.push({
-          label: `${label} ${k}`,
+          label: t(label, { name: k }),
           name: varName(k),
           value: v,
           put: (ref) => {

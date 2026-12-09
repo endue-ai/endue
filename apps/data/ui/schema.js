@@ -3,11 +3,13 @@
 // to #/$defs/... and to schema files in the same folder (loaded beforehand), allOf, anyOf, oneOf,
 // not, if/then/else and dependentRequired. Keywords it does not know are ignored.
 
+import { only, said } from "./said.js";
 import { childrenOf, numberOf, plainOf, pointerOf } from "./tree.js";
 
 /**
  * @typedef {import("./tree.js").DataNode} DataNode
- * @typedef {{ pointer: string, message: string, keyword: string, line: number, col: number, root?: number }} SchemaError
+ * @typedef {import("./said.js").Said} Said
+ * @typedef {Said & { pointer: string, message: string, keyword: string, line: number, col: number, root?: number }} SchemaError
  * @typedef {Record<string, any> | boolean} Schema
  * @typedef {{ files: Record<string, unknown>, base: unknown, depth: number }} Context
  */
@@ -88,32 +90,40 @@ function check(chain, schema, ctx) {
   const node = /** @type {DataNode} */ (chain.at(-1));
   /** @type {SchemaError[]} */
   const out = [];
-  const fail = (/** @type {string} */ keyword, /** @type {string} */ message, at = chain) => {
+  const fail = (/** @type {string} */ keyword, /** @type {Said} */ what, at = chain) => {
     const target = /** @type {DataNode} */ (at.at(-1));
-    out.push({ pointer: pointerOf(at), message, keyword, line: target.line, col: target.col });
+    out.push({ pointer: pointerOf(at), ...what, keyword, line: target.line, col: target.col });
   };
   if (schema === true || schema === undefined || schema === null) return out;
   if (schema === false) {
-    fail("false", "Nothing is allowed here.");
+    fail("false", said("schema.false", "Nothing is allowed here."));
     return out;
   }
   if (typeof schema !== "object") return out;
   const s = schema;
   if (typeof s.$ref === "string") {
     const target = resolveRef(s.$ref, ctx);
-    if (!target) fail("$ref", `The schema's $ref ${s.$ref} cannot be found.`);
+    if (!target)
+      fail("$ref", said("schema.ref", "The schema's $ref {ref} cannot be found.", { ref: s.$ref }));
     else if (ctx.depth < MAX_REF_DEPTH)
       out.push(...check(chain, target.schema, { ...ctx, base: target.base, depth: ctx.depth + 1 }));
   }
   if (s.type !== undefined) {
     const types = Array.isArray(s.type) ? s.type : [s.type];
     if (!types.some((type) => hasType(node, type)))
-      fail("type", `Should be ${types.join(" or ")}, not ${typeOf(node)}.`);
+      fail(
+        "type",
+        said("schema.type", "Should be {types}, not {type}.", { types, type: typeOf(node) }),
+      );
   }
   const value = "enum" in s || "const" in s ? canonical(plainOf(node)) : "";
   if (Array.isArray(s.enum) && !s.enum.some((option) => canonical(option) === value))
-    fail("enum", `Should be one of ${s.enum.map(show).join(", ")}.`);
-  if ("const" in s && canonical(s.const) !== value) fail("const", `Should be ${show(s.const)}.`);
+    fail(
+      "enum",
+      said("schema.enum", "Should be one of {values}.", { values: s.enum.map(show).join(", ") }),
+    );
+  if ("const" in s && canonical(s.const) !== value)
+    fail("const", said("schema.const", "Should be {value}.", { value: show(s.const) }));
   if (node.kind === "number") numbers(numberOf(node), s, fail);
   if (node.kind === "string" || node.kind === "date") strings(String(node.value ?? ""), s, fail);
   if (node.kind === "array") arrays(chain, s, ctx, out, fail);
@@ -125,35 +135,54 @@ function check(chain, schema, ctx) {
 /**
  * @param {number} n
  * @param {Record<string, any>} s
- * @param {(keyword: string, message: string) => void} fail
+ * @param {(keyword: string, what: Said) => void} fail
  */
 function numbers(n, s, fail) {
   if (typeof s.multipleOf === "number" && s.multipleOf > 0) {
     const q = n / s.multipleOf;
     if (Math.abs(q - Math.round(q)) > 1e-9 * Math.max(1, Math.abs(q)))
-      fail("multipleOf", `Should be a multiple of ${s.multipleOf}.`);
+      fail(
+        "multipleOf",
+        said("schema.multiple", "Should be a multiple of {limit}.", { limit: s.multipleOf }),
+      );
   }
   if (typeof s.maximum === "number" && n > s.maximum)
-    fail("maximum", `Should be at most ${s.maximum}.`);
+    fail("maximum", said("schema.atMost", "Should be at most {limit}.", { limit: s.maximum }));
   if (typeof s.exclusiveMaximum === "number" && n >= s.exclusiveMaximum)
-    fail("exclusiveMaximum", `Should be less than ${s.exclusiveMaximum}.`);
+    fail(
+      "exclusiveMaximum",
+      said("schema.less", "Should be less than {limit}.", { limit: s.exclusiveMaximum }),
+    );
   if (typeof s.minimum === "number" && n < s.minimum)
-    fail("minimum", `Should be at least ${s.minimum}.`);
+    fail("minimum", said("schema.atLeast", "Should be at least {limit}.", { limit: s.minimum }));
   if (typeof s.exclusiveMinimum === "number" && n <= s.exclusiveMinimum)
-    fail("exclusiveMinimum", `Should be more than ${s.exclusiveMinimum}.`);
+    fail(
+      "exclusiveMinimum",
+      said("schema.more", "Should be more than {limit}.", { limit: s.exclusiveMinimum }),
+    );
 }
 
 /**
  * @param {string} text
  * @param {Record<string, any>} s
- * @param {(keyword: string, message: string) => void} fail
+ * @param {(keyword: string, what: Said) => void} fail
  */
 function strings(text, s, fail) {
   const length = [...text].length;
   if (typeof s.minLength === "number" && length < s.minLength)
-    fail("minLength", `Should be at least ${s.minLength} characters long.`);
+    fail(
+      "minLength",
+      said("schema.minLength", "Should be at least {limit} characters long.", {
+        limit: s.minLength,
+      }),
+    );
   if (typeof s.maxLength === "number" && length > s.maxLength)
-    fail("maxLength", `Should be at most ${s.maxLength} characters long.`);
+    fail(
+      "maxLength",
+      said("schema.maxLength", "Should be at most {limit} characters long.", {
+        limit: s.maxLength,
+      }),
+    );
   if (typeof s.pattern === "string") {
     let pattern;
     try {
@@ -161,7 +190,8 @@ function strings(text, s, fail) {
     } catch {
       pattern = undefined;
     }
-    if (pattern && !pattern.test(text)) fail("pattern", `Should match ${s.pattern}.`);
+    if (pattern && !pattern.test(text))
+      fail("pattern", said("schema.pattern", "Should match {pattern}.", { pattern: s.pattern }));
   }
 }
 
@@ -170,7 +200,7 @@ function strings(text, s, fail) {
  * @param {Record<string, any>} s
  * @param {Context} ctx
  * @param {SchemaError[]} out
- * @param {(keyword: string, message: string) => void} fail
+ * @param {(keyword: string, what: Said) => void} fail
  */
 function arrays(chain, s, ctx, out, fail) {
   const items = childrenOf(/** @type {DataNode} */ (chain.at(-1)));
@@ -180,15 +210,26 @@ function arrays(chain, s, ctx, out, fail) {
     if (sub !== undefined) out.push(...check([...chain, item], sub, ctx));
   });
   if (typeof s.minItems === "number" && items.length < s.minItems)
-    fail("minItems", `Should have at least ${s.minItems} items.`);
+    fail(
+      "minItems",
+      said("schema.minItems", "Should have at least {limit} items.", { limit: s.minItems }),
+    );
   if (typeof s.maxItems === "number" && items.length > s.maxItems)
-    fail("maxItems", `Should have at most ${s.maxItems} items.`);
+    fail(
+      "maxItems",
+      said("schema.maxItems", "Should have at most {limit} items.", { limit: s.maxItems }),
+    );
   if (s.uniqueItems === true) {
     const seen = new Set();
     for (const item of items) {
       const key = canonical(plainOf(item));
       if (seen.has(key)) {
-        fail("uniqueItems", `Should not repeat items: ${show(plainOf(item))} is there twice.`);
+        fail(
+          "uniqueItems",
+          said("schema.unique", "Should not repeat items: {item} is there twice.", {
+            item: show(plainOf(item)),
+          }),
+        );
         break;
       }
       seen.add(key);
@@ -201,18 +242,18 @@ function arrays(chain, s, ctx, out, fail) {
  * @param {Record<string, any>} s
  * @param {Context} ctx
  * @param {SchemaError[]} out
- * @param {(keyword: string, message: string, at?: DataNode[]) => void} fail
+ * @param {(keyword: string, what: Said, at?: DataNode[]) => void} fail
  */
 function objects(chain, s, ctx, out, fail) {
   const members = childrenOf(/** @type {DataNode} */ (chain.at(-1)));
   const names = new Set(members.map((m) => String(m.key)));
   if (Array.isArray(s.required)) {
     const missing = s.required.filter((name) => !names.has(name));
-    if (missing.length > 0)
-      fail(
-        "required",
-        `Missing ${missing.length === 1 ? "property" : "properties"} ${missing.map(show).join(", ")}.`,
-      );
+    const all = { names: missing.map(show).join(", ") };
+    if (missing.length === 1)
+      fail("required", said("schema.missing", "Missing property {names}.", all));
+    else if (missing.length > 1)
+      fail("required", said("schema.missingSome", "Missing properties {names}.", all));
   }
   const properties = s.properties && typeof s.properties === "object" ? s.properties : {};
   for (const [name, sub] of Object.entries(properties)) {
@@ -236,7 +277,11 @@ function objects(chain, s, ctx, out, fail) {
       const name = String(member.key);
       if (name in properties || patterns.some(([pattern]) => pattern.test(name))) continue;
       if (s.additionalProperties === false)
-        fail("additionalProperties", `${show(name)} is not allowed here.`, [...chain, member]);
+        fail(
+          "additionalProperties",
+          said("schema.extra", "{name} is not allowed here.", { name: show(name) }),
+          [...chain, member],
+        );
       else out.push(...check([...chain, member], s.additionalProperties, ctx));
     }
   }
@@ -244,7 +289,13 @@ function objects(chain, s, ctx, out, fail) {
     if (!names.has(name) || !Array.isArray(needs)) continue;
     const missing = needs.filter((need) => !names.has(need));
     if (missing.length > 0)
-      fail("dependentRequired", `${show(name)} needs ${missing.map(show).join(", ")} too.`);
+      fail(
+        "dependentRequired",
+        said("schema.needs", "{name} needs {names} too.", {
+          name: show(name),
+          names: missing.map(show).join(", "),
+        }),
+      );
   }
 }
 
@@ -252,27 +303,42 @@ function objects(chain, s, ctx, out, fail) {
  * @param {DataNode[]} chain
  * @param {Record<string, any>} s
  * @param {Context} ctx
- * @param {(keyword: string, message: string) => void} fail
+ * @param {(keyword: string, what: Said) => void} fail
  */
 function combinators(chain, s, ctx, fail) {
   const errorsOf = (/** @type {Schema} */ sub) => check(chain, sub, ctx);
   if (Array.isArray(s.allOf)) {
     const first = s.allOf.map(errorsOf).find((errors) => errors.length > 0)?.[0];
-    if (first) fail("allOf", `Should match every schema in allOf: ${first.message}`);
+    if (first)
+      fail(
+        "allOf",
+        said("schema.allOf", "Should match every schema in allOf: {error}", { error: only(first) }),
+      );
   }
   if (Array.isArray(s.anyOf) && !s.anyOf.some((sub) => errorsOf(sub).length === 0))
-    fail("anyOf", "Should match at least one schema in anyOf.");
+    fail("anyOf", said("schema.anyOf", "Should match at least one schema in anyOf."));
   if (Array.isArray(s.oneOf)) {
     const matching = s.oneOf.filter((sub) => errorsOf(sub).length === 0).length;
     if (matching !== 1)
-      fail("oneOf", `Should match exactly one schema in oneOf, but matches ${matching}.`);
+      fail(
+        "oneOf",
+        said("schema.oneOf", "Should match exactly one schema in oneOf, but matches {matching}.", {
+          matching,
+        }),
+      );
   }
   if (s.not !== undefined && errorsOf(s.not).length === 0)
-    fail("not", "Should not match the schema in not.");
+    fail("not", said("schema.not", "Should not match the schema in not."));
   if (s.if !== undefined) {
     const matches = errorsOf(s.if).length === 0;
     const branch = matches ? "then" : "else";
     const first = s[branch] === undefined ? undefined : errorsOf(s[branch])[0];
-    if (first) fail(branch, `${matches ? "Matches" : "Does not match"} if, so: ${first.message}`);
+    if (first)
+      fail(
+        branch,
+        matches
+          ? said("schema.then", "Matches if, so: {error}", { error: only(first) })
+          : said("schema.else", "Does not match if, so: {error}", { error: only(first) }),
+      );
   }
 }

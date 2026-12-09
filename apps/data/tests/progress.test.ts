@@ -5,6 +5,7 @@ import { expect, it, vi } from "vitest";
 import * as ui from "../../../packages/ui/src/bundle";
 import { createView } from "../ui/view.js";
 import { loadPage } from "./harness";
+import { say } from "./words";
 
 it("keeps one delayed, cancellable progress element across Reading and Parsing then hides it", () => {
   vi.useFakeTimers();
@@ -16,15 +17,19 @@ it("keeps one delayed, cancellable progress element across Reading and Parsing t
   expect(progress).not.toBeNull();
   if (!progress) throw new Error("Missing progress element");
   expect(progress.hasAttribute("hidden")).toBe(true);
-  view.progress({ phase: "Reading", done: 100, total: 1000 });
+  view.progress({ phase: "reading", done: 100, total: 1000 });
   expect(progress.hasAttribute("hidden")).toBe(false);
-  expect(progress.getAttribute("label")).toMatch(/Reading.*100.*1,000/);
+  expect(progress.getAttribute("label")).toBe(
+    say("progress.reading", { done: "100", total: "1,000" }),
+  );
   expect(progress.getAttribute("value")).toBe("0.1");
   expect(progress.hasAttribute("shown")).toBe(false);
   vi.advanceTimersByTime(299);
-  view.progress({ phase: "Parsing", done: 500, total: 1000 });
+  view.progress({ phase: "parsing", done: 500, total: 1000 });
   expect(document.querySelector("desk-progress")).toBe(progress);
-  expect(progress.getAttribute("label")).toMatch(/Parsing/);
+  expect(progress.getAttribute("label")).toBe(
+    say("progress.parsing", { done: "500", total: "1,000" }),
+  );
   expect(progress.getAttribute("value")).toBe("0.5");
   vi.advanceTimersByTime(1);
   expect(progress.hasAttribute("shown")).toBe(true);

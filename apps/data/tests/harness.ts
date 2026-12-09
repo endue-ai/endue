@@ -3,12 +3,22 @@
 // workspace path: app folders are not workspace packages yet.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { defineUiApp, keepFiles, readBytes } from "../../../packages/app-sdk/src/index";
+import {
+  type AppContext,
+  defineUiApp,
+  keepFiles,
+  readBytes,
+} from "../../../packages/app-sdk/src/index";
 import { createTestHost, type TestHost } from "../../../packages/app-sdk/src/testing/index";
-import { StubError } from "../../../packages/bridge/src/index";
+import { type Language, StubError } from "../../../packages/bridge/src/index";
 import { createData, type SchemaState, type Shown } from "../ui/data.js";
 import type { Where } from "../ui/keep.js";
+import type { Said } from "../ui/said.js";
 import { createView } from "../ui/view.js";
+import { useMessages, wording } from "../ui/words.js";
+import { catalogs, speak } from "./words";
+
+speak();
 
 type Options = Parameters<typeof createTestHost>[0];
 export type Handlers = NonNullable<Options["handlers"]>;
@@ -28,7 +38,7 @@ export interface RecordingView {
   show(model: Shown | null): void;
   schema(buffer: string, state: SchemaState): void;
   mask(keys: boolean): void;
-  status(text: string): void;
+  status(what: Said | Error): void;
   focus(): void;
   where(buffer: string): Where | undefined;
   restore(buffer: string, where: Partial<Where>): void;
@@ -46,7 +56,7 @@ export function recordingView(): RecordingView {
     show: (model) => view.shown.push(model),
     schema: (buffer, state) => view.schemas.push({ buffer, state }),
     mask: (keys) => view.masks.push(keys),
-    status: (text) => view.statuses.push(text),
+    status: (what) => view.statuses.push(wording(what)),
     focus: () => {
       view.focused++;
     },
@@ -81,24 +91,33 @@ interface MountOptions {
   handlers?: Handlers;
   commands?: Commands;
   settings?: Record<string, unknown>;
+  /** The desk's language; English without it. */
+  language?: Language;
   /** What the last sleep kept (ctx.surface.restored). */
   restored?: unknown;
   /** False: resolve once mounted, without waiting for its calls (a test holds one back). */
   settled?: boolean;
 }
 
-async function mountWith<V extends AnyView>(view: V, options: MountOptions): Promise<Mounted<V>> {
+async function mountWith<V extends AnyView>(
+  viewOf: (ctx: AppContext) => V,
+  options: MountOptions,
+): Promise<Mounted<V>> {
   const host = createTestHost({
     appId: "endue.data",
+    messages: { folder: "messages", catalogs },
+    ...(options.language === undefined ? {} : { language: options.language }),
     handlers: options.handlers ?? {},
     commands: { ...DESK, ...options.commands },
     settings: options.settings,
     ...(options.restored === undefined ? {} : { restored: options.restored }),
   });
   let app: ReturnType<typeof createData> | undefined;
+  let view: V | undefined;
   await defineUiApp(
     {
       mount(ctx) {
+        view = viewOf(ctx);
         app = createData(ctx, view, { readBytes, keepFiles });
       },
     },
@@ -108,7 +127,7 @@ async function mountWith<V extends AnyView>(view: V, options: MountOptions): Pro
     for (let i = 0; i < 6; i++) await host.settle();
   };
   if (options.settled !== false) await settle();
-  if (!app) throw new Error("the app did not mount");
+  if (!app || !view) throw new Error("the app did not mount");
   return {
     host,
     view,
@@ -119,7 +138,7 @@ async function mountWith<V extends AnyView>(view: V, options: MountOptions): Pro
   };
 }
 
-export const mount = (options: MountOptions = {}) => mountWith(recordingView(), options);
+export const mount = (options: MountOptions = {}) => mountWith(recordingView, options);
 
 /** The app's index.html, without its scripts, as the document's body. Needs jsdom. */
 export function loadPage(doc: Document = document) {
@@ -133,8 +152,16 @@ export function loadPage(doc: Document = document) {
 export async function mountPage(options: MountOptions = {}) {
   loadPage();
   let app: ReturnType<typeof createData> | undefined;
-  const view = createView(document, { validateWith: () => app?.validateWith() });
-  const mounted = await mountWith(view, options);
+  const mounted = await mountWith((ctx) => {
+    useMessages(ctx.messages);
+    const view = createView(document, {
+      validateWith: () => app?.validateWith(),
+      begin: async (path: number[]) => app?.begin(path) ?? "",
+      edit: (path: number[], text: string) => app?.edit(path, text),
+    });
+    ctx.messages.onChange(() => view.relang());
+    return view;
+  }, options);
   app = mounted.app;
   return mounted;
 }

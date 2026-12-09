@@ -1,4 +1,6 @@
-// Read saved source without drawing it, opening its links or resolving its resources.
+// Read saved source without drawing it, opening its links or resolving its resources. What Web itself
+// says of it is in English, whatever the desk speaks.
+import { LABELS } from "./detect.js";
 
 /** @typedef {import("./formats.js").Model} Model */
 /** @typedef {import("./formats.js").Entry} Entry */
@@ -6,6 +8,7 @@
 /** @typedef {{ from?: number, chars?: number }} Range */
 
 const SOURCE = "saved-web-content";
+const UNTITLED = "(untitled)";
 const DEFAULT_CHARS = 4000;
 const MAX_CHARS = 20000;
 const ENTRY_PAGE = 25;
@@ -51,19 +54,19 @@ function part(text, { from = 0, chars = DEFAULT_CHARS }) {
 /** @param {Outline[]} outlines @returns {Generator<string>} */
 function* outlineLines(outlines) {
   for (const { text, feed, page, children } of outlines) {
-    yield [text, feed, page].filter(Boolean).join(" — ");
+    yield [text ?? UNTITLED, feed, page].filter(Boolean).join(" — ");
     yield* outlineLines(children);
   }
 }
 
 /** @param {Entry} entry @param {number} index */
-function entrySummary({ title, link, date, author }, index) {
+function entrySummary({ title = UNTITLED, link, date, author }, index) {
   return { index, title, link, date, author };
 }
 
 /** @param {Model} model @param {Range} range */
 export function readSaved(model, range = {}) {
-  const file = { source: SOURCE, kind: model.kind, format: model.format };
+  const file = { source: SOURCE, kind: model.kind, format: LABELS[model.format] };
   switch (model.kind) {
     case "page":
       return { ...file, ...part(pageText(model.page), range) };
@@ -88,8 +91,10 @@ export function readSaved(model, range = {}) {
         title: model.title,
         ...part([...outlineLines(model.outlines)].join("\n"), range),
       };
-    case "details":
-      return { ...file, reason: model.reason };
+    case "details": {
+      const { reason } = model;
+      return { ...file, reason: typeof reason === "string" ? reason : reason.english };
+    }
   }
 }
 
@@ -97,6 +102,7 @@ export function readSaved(model, range = {}) {
 export function readEntry(model, index) {
   const entry = model.kind === "entries" && Number.isSafeInteger(index) && model.entries[index];
   if (!entry) throw new Error("The open Web file has no entry at that index.");
-  const text = entry.page ? pageText(entry.page) : (entry.text ?? "");
+  const record = [entry.text ?? "", ...(entry.note ? [entry.note.english] : [])].join("\n");
+  const text = entry.page ? pageText(entry.page) : record;
   return { source: SOURCE, ...entrySummary(entry, index), ...part(text, { chars: MAX_CHARS }) };
 }

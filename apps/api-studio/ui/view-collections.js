@@ -2,10 +2,12 @@
 // the open request marked), filtered by a search. Click opens, right-click offers what can be
 // done, drag moves a request or folder before another or into a folder.
 
+import { problemText } from "./collection-fs.js";
 import { button, h, icon, methodBadge } from "./dom.js";
 import { ask, confirm, showMenu } from "./menu.js";
 import { methodClass } from "./model.js";
 import { addRail, panelHead, panelSearch } from "./view-side.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./studio.js").Studio} Studio
@@ -28,7 +30,7 @@ function matches(node, q) {
 /** @param {Studio} S */
 function collectionsPanel(S) {
   let query = "";
-  const tree = h("div.as-side-list.as-tree", { role: "tree", "aria-label": "Collections" });
+  const tree = h("div.as-side-list.as-tree", { role: "tree", "aria-label": t("rail.collections") });
   const open = new Set(/** @type {string[]} */ (S.app.state.layout.expanded ?? []));
   const keep = () => S.app.layout({ expanded: [...open] });
   /** @type {{ coll: Collection, node: Node } | null} */
@@ -37,15 +39,15 @@ function collectionsPanel(S) {
   /** @param {Collection} coll @param {string} dir */
   const addMenu = (coll, dir) => [
     {
-      label: "New request",
+      label: t("coll.newRequest"),
       icon: /** @type {const} */ ("plus"),
       run: () => S.collections.newRequest(coll, dir),
     },
     {
-      label: "New folder…",
+      label: t("coll.newFolder"),
       icon: /** @type {const} */ ("folder"),
       run: async () => {
-        const name = await ask("New folder", "Name", "", "Create");
+        const name = await ask(t("coll.newFolderTitle"), t("coll.name"), "", t("coll.create"));
         if (!name) return;
         const path = await S.collections.newFolder(coll, dir, name);
         open.add(path);
@@ -62,43 +64,50 @@ function collectionsPanel(S) {
           ...addMenu(coll, node.path),
           "-",
           {
-            label: "Settings",
+            label: t("coll.settings"),
             icon: /** @type {const} */ ("settings"),
             run: () => S.collections.openGroup(coll, node.path),
           },
           {
-            label: "Run folder",
+            label: t("coll.runFolder"),
             icon: /** @type {const} */ ("runner"),
             run: () => S.runGroup?.(coll, node.path),
           },
         ]
       : [
-          { label: "Open", icon: /** @type {const} */ ("send"), run: () => S.openNode(coll, node) },
           {
-            label: "Duplicate",
+            label: t("coll.open"),
+            icon: /** @type {const} */ ("send"),
+            run: () => S.openNode(coll, node),
+          },
+          {
+            label: t("coll.duplicate"),
             icon: /** @type {const} */ ("copy"),
             run: () => S.collections.duplicate(coll, node),
           },
         ]),
     "-",
     {
-      label: "Rename…",
+      label: t("coll.rename"),
       icon: /** @type {const} */ ("edit"),
       run: async () => {
-        const name = await ask(`Rename ${node.type}`, "Name", node.name, "Rename");
+        const name = await ask(
+          t(node.type === "folder" ? "coll.renameFolder" : "request.renameTitle"),
+          t("coll.name"),
+          node.name,
+          t("request.rename"),
+        );
         if (name && name !== node.name) await S.collections.rename(coll, node, name);
       },
     },
     {
-      label: "Delete",
+      label: t("coll.delete"),
       icon: /** @type {const} */ ("trash"),
       danger: true,
       run: async () => {
-        const what =
-          node.type === "folder"
-            ? `the folder “${node.name}” and everything in it`
-            : `“${node.name}”`;
-        if (await confirm("Delete", `Move ${what} to the trash?`, "Delete", true))
+        const text = node.type === "folder" ? "coll.deleteFolder" : "coll.deleteRequest";
+        const { name } = node;
+        if (await confirm(t("coll.delete"), t(text, { name }), t("coll.delete"), true))
           await S.collections.remove(coll, node);
       },
     },
@@ -188,7 +197,7 @@ function collectionsPanel(S) {
         : methodBadge(node.method, methodClass(node.method)),
       h("span.as-node-name", null, node.name),
       button({
-        label: "More",
+        label: t("coll.more"),
         icon: "more",
         hideLabel: true,
         kind: "as-node-more",
@@ -214,16 +223,16 @@ function collectionsPanel(S) {
           "div.as-side-empty",
           null,
           icon("collections", 24),
-          h("p", null, "Collections are folders of request files."),
-          h("p.as-hint", null, "Keep them in a Git repository next to the code they test."),
+          h("p", null, t("coll.intro")),
+          h("p.as-hint", null, t("coll.introGit")),
           button({
-            label: "New collection",
+            label: t("coll.newCollection"),
             icon: "plus",
             kind: "desk-btn-primary",
             onClick: () => S.newCollection(),
           }),
           button({
-            label: "Open a folder…",
+            label: t("coll.openFolder"),
             icon: "folderOpen",
             onClick: () => S.openCollection(),
           }),
@@ -274,9 +283,11 @@ function collectionsPanel(S) {
             h("span.as-chev", null, icon(isOpen ? "chevronDown" : "chevronRight", 13)),
             h("span.as-coll-icon", null, icon("collections", 15)),
             h("span.as-coll-name", null, coll.name),
-            coll.error ? h("span.as-coll-warn", { title: coll.error }, icon("alert", 14)) : null,
+            coll.problems
+              ? h("span.as-coll-warn", { title: problemText(coll) }, icon("alert", 14))
+              : null,
             button({
-              label: "More",
+              label: t("coll.more"),
               icon: "more",
               hideLabel: true,
               kind: "as-node-more",
@@ -300,11 +311,11 @@ function collectionsPanel(S) {
               h(
                 "div.as-tree-empty",
                 null,
-                "Empty. ",
+                `${t("coll.empty")} `,
                 h(
                   "button.desk-btn.desk-btn-quiet.as-link",
                   { type: "button", onClick: () => S.collections.newRequest(coll, coll.path) },
-                  "Add a request",
+                  t("coll.addRequest"),
                 ),
               )
             ),
@@ -320,28 +331,28 @@ function collectionsPanel(S) {
     "div.as-panel",
     null,
     panelHead(
-      "Collections",
+      t("rail.collections"),
       button({
-        label: "New collection",
+        label: t("coll.newCollection"),
         icon: "plus",
         hideLabel: true,
         onClick: () => S.newCollection(),
       }),
       button({
-        label: "Open a collection folder",
+        label: t("coll.openDialog"),
         icon: "folderOpen",
         hideLabel: true,
         onClick: () => S.openCollection(),
       }),
       button({
-        label: "More",
+        label: t("coll.more"),
         icon: "more",
         hideLabel: true,
         onClick: (e) =>
           showMenu(S.panelMenu(), /** @type {Element} */ (e.currentTarget), { width: 220 }),
       }),
     ),
-    panelSearch("Filter requests", (q) => {
+    panelSearch(t("coll.filter"), (q) => {
       query = q;
       draw();
     }),
@@ -356,7 +367,7 @@ function collectionsPanel(S) {
 
 addRail({
   id: "collections",
-  label: "Collections",
+  label: "rail.collections",
   icon: "collections",
   order: 10,
   draw: collectionsPanel,

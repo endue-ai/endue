@@ -6,6 +6,7 @@
 import { append, button, h, icon } from "./dom.js";
 import { pair } from "./model.js";
 import { varField } from "./var-field.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./model.js").Pair & { kind?: "text" | "file" }} Row
@@ -54,9 +55,9 @@ export function kvTable(spec) {
     "div.kv-row.kv-head",
     null,
     h("span.kv-cell.kv-on"),
-    h("span.kv-cell", null, spec.keyLabel ?? "Name"),
-    h("span.kv-cell", null, spec.valueLabel ?? "Value"),
-    spec.notes === false ? null : h("span.kv-cell.kv-note-head", null, "Description"),
+    h("span.kv-cell", null, spec.keyLabel ?? t("kv.name")),
+    h("span.kv-cell", null, spec.valueLabel ?? t("kv.value")),
+    spec.notes === false ? null : h("span.kv-cell.kv-note-head", null, t("kv.note")),
     spec.locks ? h("span.kv-cell.kv-act") : null,
     h("span.kv-cell.kv-act"),
   );
@@ -67,7 +68,7 @@ export function kvTable(spec) {
       h("input.desk-check", {
         type: "checkbox",
         checked: row.on,
-        "aria-label": "Use this row",
+        "aria-label": t("kv.use"),
         disabled: ghost,
       })
     );
@@ -87,8 +88,8 @@ export function kvTable(spec) {
     });
     const key = varField({
       value: row.key,
-      label: spec.keyLabel ?? "Name",
-      placeholder: ghost ? (spec.keyHint ?? "Add a name") : "",
+      label: spec.keyLabel ?? t("kv.name"),
+      placeholder: ghost ? (spec.keyHint ?? t("kv.add")) : "",
       scopes: spec.scopes,
       className: "kv-key",
       onChange: (v) => {
@@ -100,8 +101,8 @@ export function kvTable(spec) {
     const fileMode = spec.files && row.kind === "file";
     const value = varField({
       value: row.value,
-      label: spec.valueLabel ?? "Value",
-      placeholder: ghost ? (spec.valueHint ?? "Value") : fileMode ? "Path of a file" : "",
+      label: spec.valueLabel ?? t("kv.value"),
+      placeholder: ghost ? (spec.valueHint ?? t("kv.value")) : fileMode ? t("kv.path") : "",
       scopes: spec.scopes,
       secret: spec.secret?.(row) || (spec.locks && /** @type {any} */ (row).secret === true),
       className: "kv-value",
@@ -116,7 +117,7 @@ export function kvTable(spec) {
       const kind = h(
         "select.desk-field.kv-kind",
         {
-          "aria-label": "Kind of part",
+          "aria-label": t("kv.kind"),
           onChange: (/** @type {Event} */ e) => {
             row.kind =
               /** @type {HTMLSelectElement} */ (e.target).value === "file" ? "file" : "text";
@@ -124,14 +125,14 @@ export function kvTable(spec) {
             el.replaceWith(line(row, ghost));
           },
         },
-        h("option", { value: "text", selected: row.kind !== "file" }, "Text"),
-        h("option", { value: "file", selected: row.kind === "file" }, "File"),
+        h("option", { value: "text", selected: row.kind !== "file" }, t("kv.text")),
+        h("option", { value: "file", selected: row.kind === "file" }, t("kv.file")),
       );
       valueCell.prepend(kind);
       if (fileMode && spec.onPickFile)
         valueCell.append(
           button({
-            label: "Choose a file",
+            label: t("kv.choose"),
             icon: "file",
             hideLabel: true,
             kind: "kv-pick",
@@ -150,7 +151,7 @@ export function kvTable(spec) {
       h("input.desk-field.kv-note", {
         type: "text",
         value: row.desc ?? "",
-        "aria-label": "Description",
+        "aria-label": t("kv.note"),
         placeholder: ghost ? "" : "",
       })
     );
@@ -164,10 +165,9 @@ export function kvTable(spec) {
           `button.desk-icon-btn.kv-lock${/** @type {any} */ (row).secret ? ".is-on" : ""}`,
           {
             type: "button",
-            "aria-label": "Secret",
+            "aria-label": t("kv.secret"),
             "aria-pressed": String(/** @type {any} */ (row).secret === true),
-            title:
-              "Secret: the value stays on this desk and is never written to the collection's files",
+            title: t("kv.secretHint"),
             onClick: () => {
               const r = /** @type {any} */ (row);
               r.secret = !r.secret;
@@ -180,7 +180,7 @@ export function kvTable(spec) {
         )
       : null;
     const remove = button({
-      label: "Remove",
+      label: t("kv.remove"),
       icon: "x",
       hideLabel: true,
       kind: "kv-remove",
@@ -206,8 +206,8 @@ export function kvTable(spec) {
   const area = /** @type {HTMLTextAreaElement} */ (
     h("textarea.desk-field.kv-bulk", {
       spellcheck: "false",
-      "aria-label": "Rows as text",
-      placeholder: "name: value\n// a row that is off: value",
+      "aria-label": t("kv.bulkText"),
+      placeholder: t("kv.bulkHint"),
     })
   );
   area.addEventListener("input", () => {
@@ -216,7 +216,7 @@ export function kvTable(spec) {
   });
 
   const toggle = button({
-    label: "Bulk edit",
+    label: t("kv.bulk"),
     icon: "list",
     kind: "desk-btn-quiet kv-toggle",
     onClick: () => {
@@ -226,7 +226,7 @@ export function kvTable(spec) {
   });
 
   const draw = () => {
-    toggle.querySelector(".label")?.replaceChildren(bulk ? "Table" : "Bulk edit");
+    toggle.querySelector(".label")?.replaceChildren(t(bulk ? "kv.table" : "kv.bulk"));
     if (bulk) {
       area.value = toBulk(rows);
       root.replaceChildren(

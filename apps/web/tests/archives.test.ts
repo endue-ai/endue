@@ -101,7 +101,7 @@ const records = (version: string) => [
 describe("web archives", () => {
   it("MHTML: quoted-printable HTML with its charset, parts by Content-Location and Content-ID", async () => {
     const model = await openFile(utf8(MHTML), "~/Saved/cafe.mhtml", nowhere);
-    expect(model).toMatchObject({ kind: "page", format: "MHTML archive" });
+    expect(model).toMatchObject({ kind: "page", format: "mhtml" });
     if (model.kind !== "page") return;
     expect(model.source).toContain("Café au lait, 커피");
     const { prepared, shadow } = await drawn(model.page);
@@ -116,7 +116,7 @@ describe("web archives", () => {
 
   it("a binary .webarchive: the main resource and its subresources by URL", async () => {
     const model = await openFile(fixture("page.webarchive"), "~/Saved/page.webarchive", nowhere);
-    expect(model).toMatchObject({ kind: "page", format: "Safari web archive" });
+    expect(model).toMatchObject({ kind: "page", format: "webarchive" });
     if (model.kind !== "page") return;
     const { prepared, shadow } = await drawn(model.page);
     expect(prepared.title).toBe("Archived page");
@@ -140,7 +140,7 @@ describe("web archives", () => {
     it(`WARC ${version}: records listed, the HTML response drawn with the other response`, async () => {
       const bytes = new Uint8Array(Buffer.concat(records(version)));
       const model = await openFile(bytes, "~/Saved/crawl.warc", nowhere);
-      expect(model).toMatchObject({ kind: "entries", format: "WARC archive", selected: 2 });
+      expect(model).toMatchObject({ kind: "entries", format: "warc", selected: 2 });
       if (model.kind !== "entries") return;
       expect(model.entries.map((e) => [e.title, e.detail])).toEqual([
         ["warcinfo", "warcinfo · application/warc-fields"],
@@ -160,7 +160,7 @@ describe("web archives", () => {
     const members = records("1.1").map((record) => gzipSync(record));
     const bytes = new Uint8Array(Buffer.concat(members));
     const model = await openFile(bytes, "~/Saved/crawl.warc.gz", nowhere);
-    expect(model).toMatchObject({ kind: "entries", format: "Compressed WARC archive" });
+    expect(model).toMatchObject({ kind: "entries", format: "warc.gz" });
     if (model.kind !== "entries") return;
     expect(model.entries).toHaveLength(4);
     const page = model.entries[2]?.page;
@@ -185,7 +185,7 @@ describe("web archives", () => {
       ["1572000000_123/index_files/dot.png"],
     );
     const model = await openFile(bytes, "~/Saved/pages.maff", nowhere);
-    expect(model).toMatchObject({ kind: "entries", format: "MAFF archive", selected: 0 });
+    expect(model).toMatchObject({ kind: "entries", format: "maff", selected: 0 });
     if (model.kind !== "entries") return;
     expect(model.entries.map((e) => [e.title, e.detail])).toEqual([
       ["First page", "https://example.com/first"],

@@ -65,6 +65,9 @@ function target(doc, args, name) {
   return { pointer, index, chain };
 }
 
+/** An error without what the page words it with. @param {import("./said.js").Said} error */
+const inEnglish = ({ id: _id, params: _params, ...error }) => error;
+
 /** @param {DataDoc} doc @param {Record<string, unknown>} args @param {string} name */
 export function readDocument(doc, args, name) {
   const { pointer, chain } = target(doc, args, name);
@@ -74,7 +77,7 @@ export function readDocument(doc, args, name) {
     documents: doc.roots.length,
     pointer,
     value: plainAt(chain, depth),
-    errors: doc.errors.slice(0, 20),
+    errors: doc.errors.slice(0, 20).map(inEnglish),
   };
 }
 
@@ -110,7 +113,8 @@ export function visibleProblems(doc, errors) {
       const chain = root && resolve(root, error.pointer);
       return !chain || !isMasked(chain, true);
     })
-    .slice(0, CHILDREN);
+    .slice(0, CHILDREN)
+    .map(inEnglish);
 }
 
 /**

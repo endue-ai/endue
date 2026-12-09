@@ -4,11 +4,41 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { defineUiApp, keepFiles, readBytes } from "../../../packages/app-sdk/src/index";
+import { type AppMessages, messagesFor } from "../../../packages/app-sdk/src/messages";
 import { createTestHost, type TestHost } from "../../../packages/app-sdk/src/testing/index";
-import { StubError } from "../../../packages/bridge/src/index";
+import {
+  LANGUAGES,
+  type Language,
+  type MessageCatalog,
+  type MessageParams,
+  messageText,
+  StubError,
+} from "../../../packages/bridge/src/index";
 import type { Where } from "../ui/keep.js";
 import type { Shown } from "../ui/web.js";
 import { createWeb } from "../ui/web.js";
+
+export const app = join(import.meta.dirname, "..");
+export const json = (path: string) => JSON.parse(readFileSync(join(app, path), "utf8"));
+
+/** The app's catalogs, by language. */
+export const catalogs = Object.fromEntries(
+  LANGUAGES.map((language) => [language, json(`messages/${language}.json`)]),
+) as Record<Language, MessageCatalog>;
+
+/** What the app's messages say in one language. */
+export const inLanguage =
+  (language: Language) =>
+  (id: string, params: MessageParams = {}) =>
+    messageText(catalogs, language, id, params);
+export const english = inLanguage("en");
+
+/** The app's words in English, for a view without an app. */
+export async function words(): Promise<AppMessages> {
+  const messages = messagesFor({ folder: "messages", load: async (path) => json(path) });
+  await messages.ready;
+  return messages;
+}
 
 type Options = Parameters<typeof createTestHost>[0];
 export type Handlers = NonNullable<Options["handlers"]>;
@@ -68,7 +98,7 @@ type View = Parameters<typeof createWeb>[1];
 export interface Actions {
   open(path: string): unknown;
   external(url: string): unknown;
-  say(text: string): void;
+  say(id: string): void;
 }
 
 export interface Mounted<V> {
@@ -92,8 +122,10 @@ export async function mount<V extends View = RecordingView>(
   options: {
     handlers?: Handlers;
     commands?: Commands;
-    /** Make the view from the app's actions; a recording view by default. */
-    view?: (actions: Actions) => V;
+    /** Make the view from the app's actions and words; a recording view by default. */
+    view?: (actions: Actions, messages: AppMessages) => V;
+    /** The desk's language; English by default. */
+    language?: Language;
     /** The rest of createWeb's options: startWorker, the worker threshold. */
     options?: Partial<Parameters<typeof createWeb>[2]>;
     /** What the last sleep kept (ctx.surface.restored). */
@@ -106,19 +138,22 @@ export async function mount<V extends View = RecordingView>(
     appId: "endue.web",
     handlers: options.handlers ?? {},
     commands: { ...DESK, ...options.commands },
+    messages: { folder: "messages", catalogs },
+    ...(options.language === undefined ? {} : { language: options.language }),
     ...(options.restored === undefined ? {} : { restored: options.restored }),
   });
-  let app: ReturnType<typeof createWeb> | undefined;
+  let web: ReturnType<typeof createWeb> | undefined;
   const actions: Actions = {
-    open: (path: string) => app?.open(path),
-    external: (url: string) => app?.external(url),
-    say: (text: string) => app?.say(text),
+    open: (path: string) => web?.open(path),
+    external: (url: string) => web?.external(url),
+    say: (id: string) => web?.say(id),
   };
-  const view = (options.view ? options.view(actions) : recordingView()) as V;
+  let view: V | undefined;
   await defineUiApp(
     {
       mount(ctx) {
-        app = createWeb(ctx, view, { read: readBytes, keepFiles, ...options.options });
+        view = (options.view ? options.view(actions, ctx.messages) : recordingView()) as V;
+        web = createWeb(ctx, view, { read: readBytes, keepFiles, ...options.options });
       },
     },
     host.transport,
@@ -127,7 +162,7 @@ export async function mount<V extends View = RecordingView>(
     for (let i = 0; i < 4; i++) await host.settle();
   };
   if (options.settled !== false) await settle();
-  if (!app) throw new Error("the app did not mount");
+  if (!web || !view) throw new Error("the app did not mount");
   return {
     host,
     view,
@@ -183,7 +218,7 @@ export const folder = (path: string) => ({ permission: "fs:read", paths: [`${pat
 
 /** The app's own page, ui/index.html, put into the test's document. */
 export function loadPage(doc: Document) {
-  const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
+  const html = readFileSync(join(app, "ui/index.html"), "utf8");
   const page = new DOMParser().parseFromString(html, "text/html");
   for (const script of page.querySelectorAll("script")) script.remove();
   doc.body.replaceChildren(...[...page.body.children].map((node) => doc.importNode(node, true)));

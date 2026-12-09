@@ -3,11 +3,14 @@
 // internal subset) are skipped. xml.js takes the structure and values from DOMParser and the
 // positions from here, and after a parse error builds the tree from here up to the error.
 
+import { said } from "../said.js";
+
 /**
  * @typedef {{ name: string, at: number, from: number, to: number, value: string }} ScannedAttr
  * @typedef {{ cdata: boolean, from: number, to: number, value: string }} ScannedText
  * @typedef {{ name: string, at: number, end: number, attrs: ScannedAttr[], texts: ScannedText[],
  *   kids: ScannedElement[], parent?: ScannedElement }} ScannedElement
+ * @typedef {{ offset: number, what: import("../said.js").Said }} XmlProblem
  */
 
 const NAME = /[^\s/>=]+/y;
@@ -35,7 +38,7 @@ export function scanXml(text, until = text.length) {
   const roots = [];
   /** @type {ScannedElement | undefined} */
   let open;
-  /** @type {{ offset: number, message: string } | undefined} */
+  /** @type {XmlProblem | undefined} */
   let problem;
   let pos = 0;
   const textUntil = (/** @type {number} */ end) => {
@@ -52,6 +55,8 @@ export function scanXml(text, until = text.length) {
     }
     pos = end;
   };
+  const unclosed = (/** @type {string} */ name) =>
+    said("xml.open", "<{name}> is not closed.", { name });
   while (pos < until) {
     const lt = text.indexOf("<", pos);
     if (lt < 0 || lt >= until) {
@@ -78,9 +83,9 @@ export function scanXml(text, until = text.length) {
       if (!open || open.name !== name) {
         problem ??= {
           offset: lt,
-          message: open
-            ? `</${name}> does not close <${open.name}>.`
-            : `</${name}> closes nothing.`,
+          what: open
+            ? said("xml.close", "</{name}> does not close <{open}>.", { name, open: open.name })
+            : said("xml.closesNothing", "</{name}> closes nothing.", { name }),
         };
       } else {
         open.end = gt + 1;
@@ -110,7 +115,7 @@ export function scanXml(text, until = text.length) {
         at = ATTR.lastIndex;
       }
       const gt = text.indexOf(">", at);
-      if (gt < 0) problem ??= { offset: lt, message: `<${name}> is not closed.` };
+      if (gt < 0) problem ??= { offset: lt, what: unclosed(name) };
       elements.push(element);
       if (open) open.kids.push(element);
       else roots.push(element);
@@ -120,7 +125,7 @@ export function scanXml(text, until = text.length) {
       pos = gt < 0 ? until : gt + 1;
     }
   }
-  if (open && !problem) problem = { offset: until, message: `<${open.name}> is not closed.` };
+  if (open && !problem) problem = { offset: until, what: unclosed(open.name) };
   return { elements, roots, problem };
 }
 
