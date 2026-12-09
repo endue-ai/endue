@@ -1,5 +1,6 @@
-# cargo-deny: licences, advisories, bans and sources for the Rust workspace.
-# Run locally with `cargo deny check` (CI: .github/workflows/security.yml).
+# cargo-deny: licences, advisories, bans and sources for the Rust workspace (ADR 0452).
+# `just check` runs the bans, licences and sources, which need no network, and `just deny-advisories`
+# the advisories, which do.
 
 [graph]
 all-features = true
@@ -40,9 +41,66 @@ allow = [
 ignore = true
 
 [bans]
-multiple-versions = "warn"
+multiple-versions = "deny"
 wildcards = "deny"
 allow-wildcard-paths = true
+# The crates that are here in more than one version: each version but the newest, with what holds it
+# back (`cargo tree --workspace --target all -i <crate>@<version>`). Before adding a line, try to raise
+# one of the workspace's own dependencies, or to do without the new one.
+skip = [
+  { crate = "bit-set@0.8.0", reason = "jsonschema's fancy-regex" },
+  { crate = "bit-vec@0.8.0", reason = "bit-set 0.8" },
+  { crate = "bitflags@1.3.2", reason = "portable-pty, and winit's core-graphics and redox_syscall" },
+  { crate = "block-buffer@0.10.4", reason = "digest 0.10" },
+  { crate = "block2@0.5.1", reason = "winit, and objc2-app-kit 0.2" },
+  { crate = "cfg_aliases@0.1.1", reason = "nix 0.28" },
+  { crate = "core-foundation@0.9.4", reason = "winit, and system-configuration 0.7" },
+  { crate = "cpufeatures@0.2.17", reason = "sha2 0.10" },
+  { crate = "crypto-common@0.1.7", reason = "digest 0.10" },
+  { crate = "digest@0.10.7", reason = "sha2 0.10" },
+  { crate = "fallible-iterator@0.2.0", reason = "postgres-protocol, whose iterators desk-pg reads" },
+  { crate = "font-types@0.11.3", reason = "read-fonts 0.37" },
+  { crate = "getrandom@0.2.17", reason = "ring, under rustls and russh" },
+  { crate = "getrandom@0.3.4", reason = "jsonschema, and ahash under it and winit; the shell asks for it too" },
+  { crate = "hashbrown@0.14.5", reason = "boa_engine's dashmap" },
+  { crate = "hashbrown@0.16.1", reason = "wasmtime's gimli and wgpu's gpu-allocator" },
+  { crate = "io-lifetimes@2.0.4", reason = "wasmtime-wasi's fs-set-times" },
+  { crate = "itertools@0.14.0", reason = "wasmtime" },
+  { crate = "jni-sys@0.3.1", reason = "the ndk crates of winit, wgpu and cpal, on Android only" },
+  { crate = "keyboard-types@0.7.0", reason = "global-hotkey 0.8; 0.9 also takes other keys as shortcuts" },
+  { crate = "libloading@0.8.9", reason = "wgpu, and x11rb under winit and global-hotkey" },
+  { crate = "linux-raw-sys@0.4.15", reason = "rustix 0.38" },
+  { crate = "miniz_oxide@0.8.9", reason = "png" },
+  { crate = "nix@0.28.0", reason = "portable-pty" },
+  { crate = "num-bigint@0.4.8", reason = "jsonschema's fraction, and num under zbus-secret-service-keyring-store" },
+  { crate = "objc2@0.5.3", reason = "winit, and accesskit_winit's accesskit_macos" },
+  { crate = "objc2-app-kit@0.2.2", reason = "winit, and accesskit_winit's accesskit_macos" },
+  { crate = "objc2-foundation@0.2.2", reason = "winit, and accesskit_winit's accesskit_macos" },
+  { crate = "objc2-ui-kit@0.2.2", reason = "winit, and accesskit_winit's accesskit_ios, on iOS only" },
+  { crate = "quick-xml@0.41.0", reason = "winit's wayland-scanner" },
+  { crate = "r-efi@5.3.0", reason = "getrandom 0.3" },
+  { crate = "read-fonts@0.37.0", reason = "cosmic-text's harfrust, and skrifa 0.40" },
+  { crate = "redox_syscall@0.4.1", reason = "winit, on Redox only" },
+  { crate = "redox_syscall@0.5.18", reason = "parking_lot_core under wgpu, jsonschema and boa_engine, on Redox only" },
+  { crate = "rustc-hash@1.1.0", reason = "wgpu's naga" },
+  { crate = "rustix@0.38.44", reason = "winit, and its calloop and smithay-client-toolkit" },
+  { crate = "sha2@0.10.9", reason = "wasmtime" },
+  { crate = "skrifa@0.40.0", reason = "cosmic-text" },
+  { crate = "smol_str@0.2.2", reason = "winit" },
+  { crate = "syn@2.0.119", reason = "macros of wasmtime, russh, windows and many more, which run when the desk is built" },
+  { crate = "thiserror@1.0.69", reason = "winit's calloop and smithay-client-toolkit, portable-pty's filedescriptor and cpal's ndk" },
+  { crate = "thiserror-impl@1.0.69", reason = "thiserror 1" },
+  { crate = "windows-core@0.62.2", reason = "windows 0.62, wgpu, cpal and trash; 0.100 is loom's, which only `just test-loom` builds" },
+  { crate = "windows-implement@0.60.2", reason = "windows-core 0.62" },
+  { crate = "windows-interface@0.59.3", reason = "windows-core 0.62" },
+  { crate = "windows-link@0.2.1", reason = "windows-core 0.62 and windows-sys 0.61" },
+  { crate = "windows-result@0.4.1", reason = "windows-core 0.62" },
+  { crate = "windows-strings@0.5.1", reason = "windows-core 0.62" },
+  { crate = "windows-sys@0.52.0", reason = "ring and winit" },
+  { crate = "windows-sys@0.59.0", reason = "global-hotkey, rustix 0.38 and wasmtime-wasi; the shell asks for it too" },
+  { crate = "zbus@5.19.0", reason = "accesskit_winit's accesskit_unix, and zbus-secret-service-keyring-store" },
+  { crate = "zbus_macros@5.19.0", reason = "zbus 5" },
+]
 
 [sources]
 unknown-registry = "deny"

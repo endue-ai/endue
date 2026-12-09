@@ -95,9 +95,10 @@ test-pg-versions *args:
 # The second clippy run is over the code that ships, also the crates in crates/compat. There, an
 # unwrap, an expect or a panic needs an #[expect] that says why (#914), and so does reading the
 # environment past desk-env (#922, clippy.toml). Tests may use them.
-# Static checks: formatting, lints, types, workflows, specs and the theme market (not the CEF shell)
+# Static checks: formatting, dependencies, lints, types, workflows, specs, theme market (not the CEF shell)
 check:
     cargo fmt --all -- --check
+    node scripts/deny.mjs bans licenses sources
     cargo clippy --all-targets --all-features -- -D warnings
     cargo clippy --workspace --exclude desk-shell --lib --bins --all-features -- -D warnings -D clippy::unwrap_used -D clippy::expect_used -D clippy::panic -D clippy::disallowed_methods
     cargo clippy -p desk-boot --no-deps --lib --bins --all-features -- -D warnings -D clippy::print_stderr
@@ -119,6 +120,12 @@ check:
 # under a cfg of an OS. Once: rustup target add x86_64-unknown-linux-gnu x86_64-pc-windows-msvc
 check-targets: build-sdk build-ui
     node scripts/check-targets.mjs
+
+# Before a release. It needs the network, where the list of advisories and of versions taken back from
+# crates.io grows.
+# The known faults of what the Rust workspace depends on (#921, ADR 0452)
+deny-advisories:
+    node scripts/deny.mjs advisories
 
 # Build the CEF shell (ADR 0143) with the web runtime it serves; on macOS also assemble
 # target/bundle/endue.app, which opens with its built-in apps outside `just dev` too
@@ -246,6 +253,7 @@ perf-compositor mode="check":
 perf-motion *args: build-sdk build-ui
     node e2e/perf/motion.ts "$@"
 
+# It also names a tool that `just check` needs and this machine does not have.
 # Check that this session still has its macOS login session (a WindowServer crash ends it; ADR 0018)
 doctor:
     node scripts/doctor.mjs
