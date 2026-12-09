@@ -16,9 +16,10 @@ import { basename } from "./shell.js";
  * @param {Program | undefined} program
  * @param {Iterable<Session>} sessions
  * @param {string} id The tab being named, whose own name does not count.
+ * @param {string} fallback The name of a tab with no program.
  */
-export function programName(program, sessions, id) {
-  const title = program ? (program.title ?? basename(program.command)) : "Terminal";
+export function programName(program, sessions, id, fallback) {
+  const title = program ? (program.title ?? basename(program.command)) : fallback;
   const taken = new Set([...sessions].filter((s) => s.id !== id).map((s) => s.title));
   let name = title;
   for (let n = 2; taken.has(name); n += 1) name = `${title} ${n}`;
@@ -28,10 +29,10 @@ export function programName(program, sessions, id) {
 /**
  * @param {{
  *   view: View, commands: Pick<AppCommands, "run">, sessions: Map<string, Session>,
- *   held(id: string): Session, changed(): void, printed(): void,
+ *   held(id: string): Session, changed(): void, printed(): void, t: import("./words.js").Say,
  * }} deps
  */
-export function createNames({ view, commands, sessions, held, changed, printed }) {
+export function createNames({ view, commands, sessions, held, changed, printed, t }) {
   const name = (/** @type {Session} */ session, /** @type {string} */ title) => {
     if (title === "" || title === session.title) return;
     session.title = title;
@@ -50,7 +51,7 @@ export function createNames({ view, commands, sessions, held, changed, printed }
       const session = held(id);
       if (session.named) return;
       const program = session.program ?? session.programs[0];
-      name(session, title.trim() ? title : programName(program, sessions.values(), id));
+      name(session, title.trim() ? title : programName(program, sessions.values(), id, t("title")));
     },
     /** The person names the tab; an empty name gives it back to the program. */
     rename(/** @type {string} */ id, /** @type {string} */ title) {
@@ -58,7 +59,7 @@ export function createNames({ view, commands, sessions, held, changed, printed }
       const given = title.trim();
       session.named = given !== "";
       const program = session.program ?? session.programs[0];
-      name(session, given || programName(program, sessions.values(), id));
+      name(session, given || programName(program, sessions.values(), id, t("title")));
       changed();
     },
   };

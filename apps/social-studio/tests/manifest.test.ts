@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
-import type { AppManifest } from "../../../packages/bridge/src/index";
+import { type AppManifest, LANGUAGES } from "../../../packages/bridge/src/index";
 import { lintApp } from "../../../scripts/ui-lint.mjs";
 
 const root = join(import.meta.dirname, "../../..");
@@ -123,15 +123,21 @@ describe("app.json", () => {
     expect(commands.every((c) => !c.irreversible || c.agent)).toBe(true);
   });
 
-  it("has every word it reads in English and Korean", () => {
-    const en = readJson(join(folder, "messages/en.json")) as Record<string, unknown>;
-    const ko = readJson(join(folder, "messages/ko.json")) as Record<string, unknown>;
-    for (const id of idsRead()) {
-      expect(en[id], id).toBeDefined();
-      expect(ko[id], id).toBeDefined();
+  it("has every word it reads in all six languages, and no other", () => {
+    const catalog = (language: string) =>
+      readJson(join(folder, `messages/${language}.json`)) as Record<string, unknown>;
+    const en = catalog("en");
+    const titles = [manifest().surfaces ?? [], manifest().contributes?.commands ?? []]
+      .flat()
+      .map((it) => it.titleMessage ?? "");
+    expect(titles).not.toContain("");
+    const read = [...idsRead(), ...titles];
+    for (const language of LANGUAGES) {
+      for (const id of read) expect(catalog(language)[id], `${language} ${id}`).toBeDefined();
+      expect(Object.keys(catalog(language)).sort()).toEqual(Object.keys(en).sort());
     }
-    expect(Object.keys(ko).sort()).toEqual(Object.keys(en).sort());
-    expect(ko.title).toBe("SNS 스튜디오");
+    expect(Object.keys(en).filter((id) => !read.includes(id))).toEqual([]);
+    expect(catalog("ko").title).toBe("SNS 스튜디오");
   });
 
   it("reads every colour, font, size, radius and duration from the theme", () => {

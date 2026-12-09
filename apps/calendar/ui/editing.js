@@ -3,6 +3,7 @@
 // for one event or, in a series, for the scope the person chose.
 import { createEvent, deleteEvent, fieldsOf, updateEvent } from "./calendar/edit.js";
 import { DAY, HOUR, MINUTE } from "./ical/values.js";
+import { Failure } from "./words.js";
 
 /**
  * @typedef {import("./calendar.js").Cal} Cal
@@ -28,6 +29,7 @@ import { DAY, HOUR, MINUTE } from "./ical/values.js";
  * @property {() => number} defaultDay the day a new event goes on when none is named
  * @property {(day: number) => void} reveal move the view to a day without drawing it
  * @property {(key: string, fallback: unknown) => unknown} setting
+ * @property {import("./words.js").Say} t
  */
 
 /** @param {Host} host */
@@ -43,7 +45,7 @@ export function createEditing(host) {
   /** Open the editor on a new event: at a time on a day, or all day. */
   const compose = (/** @type {import("./calendar.js").At} */ at = {}) => {
     const cal = host.current();
-    if (!cal) throw new Error("Open a calendar first.");
+    if (!cal) throw new Failure("noCalendar", {}, "Open a calendar first.");
     host.writable(cal);
     const display = host.display();
     const day = at.day ?? host.defaultDay();
@@ -79,7 +81,8 @@ export function createEditing(host) {
   const edit = (/** @type {string} */ id) => {
     const cal = host.current();
     const occ = cal && host.visible(cal).find((o) => o.id === id);
-    if (!cal || !occ) throw new Error("That event is no longer on the calendar.");
+    if (!cal || !occ)
+      throw new Failure("eventGone", {}, "That event is no longer on the calendar.");
     editing = { buffer: cal.buffer, occurrence: occ };
     const display = host.display();
     host.show({
@@ -95,9 +98,10 @@ export function createEditing(host) {
   /** The editor's Save: a new event, or a change in the scope the person chose. */
   const save = (/** @type {EventFields} */ fields, /** @type {Scope} */ scope = "all") => {
     const cal = editing && host.calendars.get(editing.buffer);
-    if (!editing || !cal) throw new Error("The calendar was closed.");
+    if (!editing || !cal) throw new Failure("closed", {}, "The calendar was closed.");
     host.writable(cal);
-    if (fields.end < fields.start) throw new Error("The event ends before it starts.");
+    if (fields.end < fields.start)
+      throw new Failure("order", {}, "The event ends before it starts.");
     const title = fields.title.trim() || "(No title)";
     const occ = editing.occurrence;
     const doc = occ
@@ -105,13 +109,13 @@ export function createEditing(host) {
       : createEvent(cal.doc, { ...fields, title }, context()).doc;
     close();
     if (!occ) host.reveal(Math.floor(fields.start / DAY));
-    host.change(cal, doc, occ ? `Changed ${title}.` : `Added ${title}.`);
+    host.change(cal, doc, host.t(occ ? "done.changed" : "done.added", { title }));
   };
 
   const remove = (/** @type {Scope} */ scope = "all") => {
     const cal = editing && host.calendars.get(editing.buffer);
     const occ = editing?.occurrence;
-    if (!cal || !occ) throw new Error("There is no event to delete.");
+    if (!cal || !occ) throw new Failure("noEvent", {}, "There is no event to delete.");
     host.writable(cal);
     const before = cal.doc;
     const doc = deleteEvent(cal.doc, occ, scope, context());
@@ -119,9 +123,12 @@ export function createEditing(host) {
     // Undo puts the calendar back as it was, unless it changed again since (CT-07).
     const undo = () =>
       host.calendars.get(cal.buffer) === cal && cal.doc === doc
-        ? host.change(cal, before, `Restored ${occ.title}.`)
-        : host.say("The calendar changed since; nothing was restored.");
-    host.change(cal, doc, `Deleted ${occ.title}.`, { label: "Undo", run: undo });
+        ? host.change(cal, before, host.t("done.restored", { title: occ.title }))
+        : host.say(host.t("done.stale"));
+    host.change(cal, doc, host.t("done.deleted", { title: occ.title }), {
+      label: host.t("action.undo"),
+      run: undo,
+    });
   };
 
   return {

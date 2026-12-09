@@ -3,6 +3,7 @@
 // every caller's grants and this session's refusals. It only talks to the bridge, its surface and a
 // view, so the SDK's test host runs it with a recording view.
 import { answeredLabel, approvalModel } from "./approval.js";
+import { cardsOf, codeOf, idOf } from "./cards.js";
 import { connectionReview } from "./connection-review.js";
 import { describeCaller, describePermission, durationLabel } from "./describe.js";
 import { grantList, parentOffer, promptModel } from "./model.js";
@@ -38,23 +39,14 @@ const APPROVALS = new Set(["once", "task", "app", "deny"]);
 /** How many answered cards are remembered, so one delivered again is not asked twice. */
 const SETTLED = 256;
 
-const codeOf = (/** @type {unknown} */ error) =>
-  /** @type {{ code?: string }} */ (error)?.code ?? "error";
 const NO_SURFACE = { show() {}, hide() {} };
 
-/** The well-formed waiting cards the page kept. @returns {Card[]} */
-const cardsOf = (/** @type {unknown} */ kept) =>
-  (Array.isArray(kept) ? kept : []).filter(
-    (c) =>
-      (c?.kind === "prompt" && typeof c.data?.promptId === "string") ||
-      (c?.kind === "approval" && typeof c.data?.approvalId === "string"),
-  );
-
 /**
- * @param {Pick<AppContext, "bridge"> & { surface?: Surface, state?: State }} ctx
+ * @param {Pick<AppContext, "bridge" | "messages"> & { surface?: Surface, state?: State }} ctx
  * @param {View} view
  */
-export function createPermissions({ bridge, surface = NO_SURFACE, state }, view) {
+export function createPermissions({ bridge, surface = NO_SURFACE, state, messages }, view) {
+  const { t, language } = messages;
   /** @type {AppInfo[]} */
   let apps = [];
   /** The latest perm.list answer, null before the first one. @type {CallerGrant[] | null} */
@@ -72,9 +64,9 @@ export function createPermissions({ bridge, surface = NO_SURFACE, state }, view)
   let listing = 0;
 
   const showGrants = () => {
-    if (grants) view.grants(grantList(grants, apps));
+    if (grants) view.grants(grantList(grants, apps, t));
   };
-  const showRefusals = () => view.refusals(refusalItems(refusals.all(), apps));
+  const showRefusals = () => view.refusals(refusalItems(refusals.all(), apps, t));
   const keep = () => state?.set({ refused: refusals.all(), cards: queue });
   const keepRefusals = () => {
     keep();
@@ -82,11 +74,9 @@ export function createPermissions({ bridge, surface = NO_SURFACE, state }, view)
   };
   /** @param {Card} card @param {number} waiting @returns {PromptModel | CardModel} */
   const modelOf = (card, waiting) => {
-    if (card.kind === "prompt") return promptModel(card.data, apps, waiting);
-    return approvalModel(card.data, apps, waiting);
+    if (card.kind === "prompt") return promptModel(card.data, apps, waiting, t);
+    return approvalModel(card.data, apps, waiting, t, language());
   };
-  const idOf = (/** @type {Card} */ c) =>
-    c.kind === "prompt" ? c.data.promptId : c.data.approvalId;
   const settle = (/** @type {Card} */ card) => {
     settled.add(`${card.kind}:${idOf(card)}`);
     if (settled.size > SETTLED) settled.delete(settled.values().next().value);
@@ -105,7 +95,7 @@ export function createPermissions({ bridge, surface = NO_SURFACE, state }, view)
     if (front?.kind === "prompt") {
       view.approval(null);
       const review = reviewOf(front.data);
-      view.prompt(promptModel(front.data, apps, waiting - (review?.other.length ?? 0), review));
+      view.prompt(promptModel(front.data, apps, waiting - (review?.other.length ?? 0), t, review));
     } else {
       view.prompt(null);
       view.approval(front ? /** @type {CardModel} */ (modelOf(front, waiting)) : null);
@@ -138,7 +128,7 @@ export function createPermissions({ bridge, surface = NO_SURFACE, state }, view)
       showGrants();
       if (refusals.prune(grants)) keepRefusals();
     } catch (error) {
-      if (mine === listing) view.status(`Could not list permissions: ${codeOf(error)}.`);
+      if (mine === listing) view.status(t("status.listFailed", { code: codeOf(error) }));
     }
   };
 
@@ -168,7 +158,11 @@ export function createPermissions({ bridge, surface = NO_SURFACE, state }, view)
     showPrompt();
     if (!next) overlay.lower();
     const title = next ? modelOf(next, 0).title : "";
-    const text = [said, title && `Next: ${title}.`].filter(Boolean).join(" ");
+    const text = !title
+      ? said
+      : said
+        ? t("status.saidNext", { said, title })
+        : t("status.next", { title });
     if (text) view.status(text);
   };
 
@@ -194,12 +188,12 @@ export function createPermissions({ bridge, surface = NO_SURFACE, state }, view)
   const revoke = async (grantId) => {
     const held = grants?.find((g) => g.grant.grantId === grantId);
     if (!held) return;
-    const { label } = describePermission(held.grant.permission);
-    const { name } = describeCaller(held.caller, apps);
+    const { label } = describePermission(held.grant.permission, t);
+    const { name } = describeCaller(held.caller, apps, t);
     try {
       await bridge.call("perm.revoke", { grantId, scope: MANAGE });
     } catch (error) {
-      view.status(`Could not revoke ${label} from ${name}: ${codeOf(error)}.`);
+      view.status(t("status.revokeFailed", { label, name, code: codeOf(error) }));
       return;
     }
     // Undo grants the same permission again, for as long as it was held (SH-13).
@@ -213,13 +207,16 @@ export function createPermissions({ bridge, surface = NO_SURFACE, state }, view)
           scope: MANAGE,
         });
       } catch (error) {
-        view.status(`Could not give ${label} back to ${name}: ${codeOf(error)}.`);
+        view.status(t("status.undoFailed", { label, name, code: codeOf(error) }));
         return;
       }
-      view.status(`Gave ${label} back to ${name}.`);
+      view.status(t("status.undone", { label, name }));
       await refresh();
     };
-    view.status(`Revoked ${label} from ${name}.`, { label: "Undo", run: () => void undo() });
+    view.status(t("status.revoked", { label, name }), {
+      label: t("status.undo"),
+      run: () => void undo(),
+    });
     await refresh();
   };
 
@@ -231,8 +228,8 @@ export function createPermissions({ bridge, surface = NO_SURFACE, state }, view)
   const allow = async (key) => {
     const refusal = refusals.find(key);
     if (!refusal) return;
-    const { label } = describePermission(refusal.permission);
-    const { name } = describeCaller(refusal.caller, apps);
+    const { label } = describePermission(refusal.permission, t);
+    const { name } = describeCaller(refusal.caller, apps, t);
     try {
       await bridge.call("perm.grant", {
         caller: refusal.caller,
@@ -242,12 +239,18 @@ export function createPermissions({ bridge, surface = NO_SURFACE, state }, view)
         scope: MANAGE,
       });
     } catch (error) {
-      view.status(`Could not allow ${name}: ${label}: ${codeOf(error)}.`);
+      view.status(t("status.allowFailed", { name, label, code: codeOf(error) }));
       return;
     }
     refusals.remove(key);
     keepRefusals();
-    view.status(`Allowed ${name}: ${label} (${durationLabel(refusal.duration)}).`);
+    view.status(
+      t("status.allowed", {
+        name,
+        what: label,
+        duration: durationLabel(refusal.duration, t),
+      }),
+    );
     await refresh();
   };
 
@@ -259,17 +262,18 @@ export function createPermissions({ bridge, surface = NO_SURFACE, state }, view)
    * @param {Choice} choice
    */
   const answerPrompt = async (prompt, choice) => {
-    const parent = choice === "parent" ? parentOffer(prompt) : null;
+    const parent = choice === "parent" ? parentOffer(prompt, t) : null;
     if (choice === "parent" ? !parent : choice !== "refuse" && !DURATIONS.has(choice)) return;
     answering = true;
     const prompts = [prompt, ...(reviewOf(prompt)?.other ?? [])];
     const granted = choice !== "refuse";
     const duration = parent ? prompt.duration : /** @type {GrantDuration} */ (choice);
-    const label = prompts
-      .map(({ permission }) => describePermission(permission).label)
-      .join(" and ");
-    const { name } = describeCaller(prompt.caller, apps);
-    const what = parent ? `${label} in all of ${parent.folder}` : label;
+    const [first = "", second] = prompts.map(
+      ({ permission }) => describePermission(permission, t).label,
+    );
+    const label = second === undefined ? first : t("prompt.and", { first, second });
+    const { name } = describeCaller(prompt.caller, apps, t);
+    const what = parent ? t("prompt.inAllOf", { label, folder: parent.folder }) : label;
     let said;
     const results = await Promise.allSettled(
       prompts.map(async (part) => {
@@ -288,11 +292,11 @@ export function createPermissions({ bridge, surface = NO_SURFACE, state }, view)
       }),
     );
     const failed = results.find((result) => result.status === "rejected");
-    if (failed) said = `Could not answer ${name}: ${codeOf(failed.reason)}.`;
+    if (failed) said = t("status.answerFailed", { name, code: codeOf(failed.reason) });
     else
       said = granted
-        ? `Allowed ${name}: ${what} (${durationLabel(duration)}).`
-        : `Refused ${name}: ${label}.`;
+        ? t("status.allowed", { name, what, duration: durationLabel(duration, t) })
+        : t("status.refused", { name, label });
     answering = false;
     for (const part of prompts) {
       const at = queue.findIndex((c) => c.kind === "prompt" && idOf(c) === part.promptId);
@@ -320,9 +324,12 @@ export function createPermissions({ bridge, surface = NO_SURFACE, state }, view)
     try {
       const params = { approvalId: data.approvalId, answer, scope: MANAGE };
       await bridge.call("perm.approve", params);
-      said = answeredLabel(data, answer, apps);
+      said = answeredLabel(data, answer, apps, t);
     } catch (error) {
-      said = `Could not answer ${describeCaller(data.caller, apps).name}: ${codeOf(error)}.`;
+      said = t("status.answerFailed", {
+        name: describeCaller(data.caller, apps, t).name,
+        code: codeOf(error),
+      });
     }
     answering = false;
     const card = queue.shift();
@@ -376,5 +383,17 @@ export function createPermissions({ bridge, surface = NO_SURFACE, state }, view)
   })();
 
   const { opened, hidden, close: closeList } = overlay;
-  return { ready, revoke, allow, answer, key, opened, hidden, close: closeList, dismiss };
+  return {
+    ready,
+    revoke,
+    allow,
+    answer,
+    key,
+    opened,
+    hidden,
+    close: closeList,
+    dismiss,
+    /** The language changed: everything on screen is worded again. */
+    speak: showNames,
+  };
 }

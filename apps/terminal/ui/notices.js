@@ -25,6 +25,7 @@ export { PER_DESK, PER_TAB, WINDOW_MS } from "./flood.js";
  *   now(): number,
  *   settings(): Settings,
  *   say(text: string): void,
+ *   t: import("./words.js").Say,
  * }} Deps
  */
 
@@ -35,12 +36,13 @@ export const SAME_MS = 30_000;
 const REMEMBERED = 200;
 
 /** A duration as people read it: 12 s, 1 min 15 s, 2 h 5 min. */
-export function duration(/** @type {number} */ ms) {
+export function duration(/** @type {number} */ ms, /** @type {import("./words.js").Say} */ t) {
   const s = Math.round(ms / 1000);
-  if (s < 60) return `${s} s`;
+  if (s < 60) return t("duration.s", { s });
   const m = Math.floor(s / 60);
-  if (m < 60) return s % 60 ? `${m} min ${s % 60} s` : `${m} min`;
-  return m % 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${Math.floor(m / 60)} h`;
+  if (m < 60) return s % 60 ? t("duration.minS", { m, s: s % 60 }) : t("duration.min", { m });
+  const h = Math.floor(m / 60);
+  return m % 60 ? t("duration.hMin", { h, m: m % 60 }) : t("duration.h", { h });
 }
 
 /** @param {Deps} deps */
@@ -79,7 +81,7 @@ export function createNotices(deps) {
     }
     const more = flood.admit(id);
     if (more === null) return;
-    const suffix = more > 0 ? ` (and ${more} more held back)` : "";
+    const suffix = more > 0 ? ` ${deps.t("notice.held", { count: more })}` : "";
     const params = {
       title: heading,
       body: suffix ? `${truncate(text, BODY_MAX - suffix.length)}${suffix}` : text,
@@ -123,7 +125,7 @@ export function createNotices(deps) {
       hooks.fire(id, "bell");
       if (deps.settings().bell !== "notify") return;
       if (deps.looking(id)) view.flash(id);
-      else notify(id, { body: "The program rang the bell." });
+      else notify(id, { body: deps.t("notice.bell") });
     },
 
     /** The shell's marks: a command that ran longer than the setting, out of sight, says so. */
@@ -134,7 +136,6 @@ export function createNotices(deps) {
       if (mark.mark !== "D") return;
       const start = started.get(id);
       const line = commandLines.get(id);
-      const command = line ?? "A command";
       started.delete(id);
       commandLines.delete(id);
       const after = deps.settings().notifyAfter;
@@ -149,10 +150,14 @@ export function createNotices(deps) {
         seconds: Math.round(took / 1000),
       });
       if (deps.looking(id)) return;
+      const params = { duration: duration(took, deps.t), code: mark.exit ?? 0 };
+      const named = line === undefined ? {} : { command: line };
+      const which = line === undefined ? "Plain" : "";
       notify(id, {
-        body: failed
-          ? `${command} failed with exit code ${mark.exit} after ${duration(took)}.`
-          : `${command} finished after ${duration(took)}.`,
+        body: deps.t(failed ? `notice.failed${which}` : `notice.finished${which}`, {
+          ...params,
+          ...named,
+        }),
         level: failed ? "warning" : "success",
       });
     },
@@ -168,8 +173,8 @@ export function createNotices(deps) {
       if (!error || deps.looking(id)) return;
       const body =
         exit.signal !== undefined
-          ? `Ended by signal ${exit.signal}.`
-          : `Exited with code ${exit.code}.`;
+          ? deps.t("notice.signal", { signal: exit.signal })
+          : deps.t("notice.code", { code: exit.code ?? 0 });
       notify(id, { body, level: "warning" });
     },
 

@@ -8,6 +8,8 @@ import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ARM_MS } from "../ui/arming.js";
 import { createView } from "../ui/view.js";
+import { label } from "../ui/words.js";
+import { say } from "./say";
 
 const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
 const body = html.slice(html.indexOf("<body>") + 6, html.indexOf("</body>"));
@@ -46,6 +48,7 @@ function opened(preferPersistent = false) {
       close: () => {},
       dismiss: () => {},
     } as never,
+    say,
     {
       now: () => clock,
       setTimer: (fn: () => void, ms: number) => void timers.push({ at: clock + ms, fn }),
@@ -78,6 +81,7 @@ describe("the question's arming delay (PG-01g)", () => {
   beforeEach(() => {
     last?.prompt(null);
     document.body.innerHTML = body;
+    label(document, say);
   });
 
   it("keys typed in the moment the question opens answer nothing", () => {

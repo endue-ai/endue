@@ -1,0 +1,19 @@
+{
+  "title": "Launcher",
+  "command.open": "Launcher: alle Apps zeigen",
+  "command.close": "Launcher: schließen",
+  "find.label": "App suchen",
+  "find.example": "Namen eingeben",
+  "failed.list": "Die Apps konnten nicht aufgelistet werden: {reason}.",
+  "failed.retry": "Erneut versuchen",
+  "recent": "Zuletzt benutzt",
+  "all": "Alle",
+  "none": "Keine App hat diesen Namen.",
+  "hint": "Eingabe öffnet, die Pfeiltasten bewegen, Esc schließt.",
+  "tile.cannot": "Nicht zu öffnen: {reason}",
+  "status.cannot": "{name} lässt sich nicht öffnen: {reason}.",
+  "notify.title": "{name} konnte nicht geöffnet werden",
+  "notify.body": "{reason}. Versuchen Sie es erneut über den Launcher oder die Palette.",
+  "reason.failed": "fehlgeschlagen",
+  "reason.none": "keine Antwort"
+}

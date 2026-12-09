@@ -112,7 +112,9 @@ describe("writing", () => {
     const { host, view, ran } = await mount();
     await host.command("endue.mail.compose", { subject: "Hi" });
     await expect(host.command("endue.mail.send")).rejects.toThrow("Add at least one recipient.");
-    expect(view.composers.at(-1)?.problems).toEqual(["Add at least one recipient."]);
+    expect(view.composers.at(-1)?.problems.map((p) => p.message)).toEqual([
+      "Add at least one recipient.",
+    ]);
     expect(ran(`${CONNECTOR}.mail.send`)).toEqual([]);
     expect(await host.command("endue.mail.discard")).toBe(true);
     expect(view.draft()).toBeNull();

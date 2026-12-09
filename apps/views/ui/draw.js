@@ -3,6 +3,7 @@
 // blank: every state has its words, and the ones a person can fix have a button.
 
 import { present } from "./present.js";
+import { stateLine, word } from "./words.js";
 
 /**
  * @typedef {import("./components.js").ComponentModel} ComponentModel
@@ -29,10 +30,10 @@ export function make(doc, tag, attributes = {}, text) {
 
 /** What each state says above or instead of the items, and the button that fixes it. */
 const BUTTONS = /** @type {const} */ ({
-  error: ["Reconnect", "reconnect"],
-  stale: ["Reconnect", "reconnect"],
-  denied: ["Ask for access", "requestAccess"],
-  unbound: ["Connect a source", "connect"],
+  error: ["button.reconnect", "reconnect"],
+  stale: ["button.reconnect", "reconnect"],
+  denied: ["button.askAccess", "requestAccess"],
+  unbound: ["button.connect", "connect"],
 });
 
 /**
@@ -110,8 +111,9 @@ function itemsOf(doc, component, env, buttons) {
  * @param {Env} env
  * @param {Buttons} buttons
  * @param {Wire} wire  keys, menus and selection for the elements that list items
+ * @param {import("./words.js").Say} t
  */
-export function drawComponent(doc, component, env, buttons, wire) {
+export function drawComponent(doc, component, env, buttons, wire, t) {
   const { state, type, path } = component;
   const section = make(doc, "section", {
     class: "component",
@@ -123,13 +125,14 @@ export function drawComponent(doc, component, env, buttons, wire) {
   if (component.title && type !== "card")
     section.append(make(doc, "h2", { class: "component-title" }, component.title));
   const status = (/** @type {string} */ role) =>
-    make(doc, "p", { class: "status", ...(role ? { role } : {}) }, component.message);
+    make(doc, "p", { class: "status", ...(role ? { role } : {}) }, stateLine(component, t));
   const button = () => {
     const fix = BUTTONS[/** @type {keyof typeof BUTTONS} */ (state)];
     // No installed connector can serve it: a Connect a source would lead nowhere.
     if (!fix || component.connectable === false) return [];
     const [label, action] = fix;
-    const el = make(doc, "desk-button", {}, label);
+    const el = make(doc, "desk-button");
+    word(el, t, label);
     el.addEventListener("click", () => void buttons[action](path));
     return [el];
   };
@@ -144,7 +147,7 @@ export function drawComponent(doc, component, env, buttons, wire) {
       section.append(...items());
       break;
     case "empty":
-      section.append(make(doc, "p", { class: "empty" }, component.message));
+      section.append(make(doc, "p", { class: "empty" }, stateLine(component, t)));
       break;
     case "stale":
       section.append(...items(), status(""), ...button());
@@ -166,8 +169,9 @@ export function drawComponent(doc, component, env, buttons, wire) {
  * @param {Document} doc
  * @param {ContainerModel} container
  * @param {(node: NodeModel) => HTMLElement} child
+ * @param {import("./words.js").Say} t
  */
-export function drawContainer(doc, container, child) {
+export function drawContainer(doc, container, child, t) {
   const box = make(doc, "div", {
     class: `container ${container.type}`,
     "data-direction":
@@ -188,15 +192,15 @@ export function drawContainer(doc, container, child) {
     );
     return box;
   }
-  const list = make(doc, "div", { role: "tablist", "aria-label": container.title || "Tabs" });
-  const tabs = container.children.map((node, i) =>
-    make(
-      doc,
-      "button",
-      { role: "tab", type: "button", "data-tab": String(i) },
-      node.title || `Tab ${i + 1}`,
-    ),
-  );
+  const list = make(doc, "div", { role: "tablist" });
+  if (container.title) list.setAttribute("aria-label", container.title);
+  else word(list, t, "tabs", undefined, "label");
+  const tabs = container.children.map((node, i) => {
+    const tab = make(doc, "button", { role: "tab", type: "button", "data-tab": String(i) });
+    if (node.title) tab.textContent = node.title;
+    else word(tab, t, "tab", { n: i + 1 });
+    return tab;
+  });
   const panels = container.children.map((node) => {
     const panel = make(doc, "div", { role: "tabpanel", class: "pane" });
     panel.append(child(node));
@@ -242,35 +246,35 @@ export function drawContainer(doc, container, child) {
  * @param {Document} doc
  * @param {{ note: string }} preview
  * @param {(choice: string, correction: string) => void} choose
+ * @param {import("./words.js").Say} t
  */
-export function drawPreview(doc, preview, choose) {
-  const bar = make(doc, "section", { class: "preview-bar", "aria-label": "Preview" });
+export function drawPreview(doc, preview, choose, t) {
+  const bar = make(doc, "section", { class: "preview-bar" });
+  word(bar, t, "preview", undefined, "label");
   const note = make(doc, "p", { class: "note", role: "status" }, preview.note);
   const field = /** @type {HTMLElement & { value: string }} */ (
-    make(doc, "desk-input", {
-      class: "correction",
-      "aria-label": "What should change",
-      placeholder: "What should change? Try again sends it to Eris.",
-    })
+    make(doc, "desk-input", { class: "correction" })
   );
+  word(field, t, "preview.field", undefined, "label");
+  word(field, t, "preview.example", undefined, "example");
   const buttons = /** @type {const} */ ([
-    ["apply", "Apply"],
-    ["retry", "Try again"],
-    ["discard", "Discard"],
-  ]).map(([choice, label]) =>
-    make(
-      doc,
-      "desk-button",
-      { "data-choice": choice, ...(choice === "apply" ? { variant: "primary" } : {}) },
-      label,
-    ),
-  );
+    ["apply", "preview.apply"],
+    ["retry", "preview.retry"],
+    ["discard", "preview.discard"],
+  ]).map(([choice, label]) => {
+    const button = make(doc, "desk-button", {
+      "data-choice": choice,
+      ...(choice === "apply" ? { variant: "primary" } : {}),
+    });
+    word(button, t, label);
+    return button;
+  });
   const pick = (/** @type {string} */ choice) => {
     if (bar.dataset.busy) return;
     if (choice !== "discard") {
       bar.dataset.busy = choice;
       for (const el of [...buttons, field]) el.setAttribute("disabled", "");
-      note.textContent = choice === "apply" ? "Saving…" : "Eris is trying again…";
+      word(note, t, choice === "apply" ? "preview.saving" : "preview.retrying");
     }
     choose(choice, field.value ?? "");
   };
@@ -281,9 +285,11 @@ export function drawPreview(doc, preview, choose) {
     event.preventDefault();
     pick("retry");
   });
+  const badge = make(doc, "span", { class: "badge" });
+  word(badge, t, "preview");
   const actions = make(doc, "div", { class: "actions" });
   actions.append(...buttons);
-  bar.append(make(doc, "span", { class: "badge" }, "Preview"), note, field, actions);
+  bar.append(badge, note, field, actions);
   return bar;
 }
 

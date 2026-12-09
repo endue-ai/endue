@@ -1,0 +1,5 @@
+{
+  "command.post.publish": "投稿を公開",
+  "command.post.reply": "投稿に返信",
+  "command.post.delete": "投稿を削除"
+}

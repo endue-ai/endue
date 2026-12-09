@@ -40,8 +40,11 @@ export const isAgent = (/** @type {string | undefined} */ caller) =>
   typeof caller === "string" && caller.startsWith("agent:");
 
 /** An agent's name for people: `agent:eris` is Eris. */
-export function agentName(/** @type {string | undefined} */ agent) {
+export function agentName(
+  /** @type {string | undefined} */ agent,
+  /** @type {(id: string) => string} */ t,
+) {
   const id = (agent ?? "").replace(/^agent:/, "");
-  if (!id) return "An agent";
+  if (!id) return t("agent.some");
   return id === "eris" ? "Eris" : id.charAt(0).toUpperCase() + id.slice(1);
 }

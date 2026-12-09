@@ -15,10 +15,13 @@
 
 /**
  * @param {SearchAddon} addon
- * @param {{ decorations?: object | (() => object | undefined), render(state: State): void }} options
+ * @param {{
+ *   decorations?: object | (() => object | undefined), render(state: State): void,
+ *   t: import("./words.js").Say,
+ * }} options
  *   decorations: the highlights' colours (a function reads them again on every search)
  */
-export function createSearch(addon, { decorations, render }) {
+export function createSearch(addon, { decorations, render, t }) {
   /** @type {State} */
   const state = {
     query: "",
@@ -26,19 +29,22 @@ export function createSearch(addon, { decorations, render }) {
     error: null,
     label: "",
   };
-  const draw = (/** @type {string} */ label) => {
-    state.label = label;
+  /** What the bar says, as an id and its values, so a change of language words it again. */
+  /** @type {[string, Record<string, string | number>] | null} */
+  let said = null;
+  const draw = (
+    /** @type {string | null} */ id,
+    /** @type {Record<string, string | number>} */ params = {},
+  ) => {
+    said = id === null ? null : [id, params];
+    state.label = id === null ? "" : t(id, params);
     render({ ...state, flags: { ...state.flags } });
   };
   addon.onDidChangeResults(({ resultIndex, resultCount }) => {
     if (state.query === "" || state.error) return;
-    draw(
-      resultCount === 0
-        ? "No results"
-        : resultIndex < 0
-          ? `${resultCount} matches`
-          : `${resultIndex + 1} of ${resultCount}`,
-    );
+    if (resultCount === 0) draw("search.none");
+    else if (resultIndex < 0) draw("search.matches", { count: resultCount });
+    else draw("search.of", { n: resultIndex + 1, count: resultCount });
   });
 
   /** Whether the query can be searched as the flags say; an invalid expression is said. */
@@ -49,8 +55,9 @@ export function createSearch(addon, { decorations, render }) {
       new RegExp(state.query, "u");
       return true;
     } catch (error) {
-      state.error = `Not a regular expression: ${/** @type {Error} */ (error).message}`;
-      draw(state.error);
+      const message = /** @type {Error} */ (error).message;
+      state.error = t("search.invalid", { message });
+      draw("search.invalid", { message });
       return false;
     }
   };
@@ -58,7 +65,7 @@ export function createSearch(addon, { decorations, render }) {
   const search = (/** @type {"next" | "previous"} */ direction, incremental = false) => {
     if (state.query === "") {
       addon.clearDecorations();
-      draw("");
+      draw(null);
       return false;
     }
     if (!valid()) return false;
@@ -86,7 +93,12 @@ export function createSearch(addon, { decorations, render }) {
     },
     close() {
       addon.clearDecorations();
-      draw("");
+      draw(null);
+    },
+    /** The language changed: what the bar says is worded again. */
+    speak() {
+      if (state.error) state.error = t("search.invalid", said?.[1] ?? {});
+      if (said) draw(...said);
     },
     state: () => ({ ...state, flags: { ...state.flags } }),
   };

@@ -46,7 +46,10 @@ export function wireOwnCommands(ctx, view) {
       ...(kinds ? { kinds } : {}),
       ...(sources ? { sources } : {}),
     });
-    const { granted } = await ctx.perm.request(permission, `To show its items in ${view.title()}`);
+    const { granted } = await ctx.perm.request(
+      permission,
+      ctx.messages.t("access.reason", { title: view.title() }),
+    );
     if (granted) await view.refreshRefused();
     return { granted };
   });

@@ -33,6 +33,7 @@ h2 {
 
 #tools {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--desk-space-2);
   margin-left: auto;

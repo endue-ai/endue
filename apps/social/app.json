@@ -3,12 +3,14 @@
   "name": "Social",
   "version": "0.1.0",
   "kind": "connector",
+  "messages": "messages",
   "description": "Posts, replies and mentions from the social networks connected to your endue account, the account's numbers, and publishing, replying and deleting through them.",
   "contributes": {
     "commands": [
       {
         "id": "endue.social.post.publish",
         "title": "Publish a post",
+        "titleMessage": "command.post.publish",
         "description": "Publish a post on one social account: text, title, media or a link, or a reply to a post.",
         "keywords": ["social", "post", "publish", "share"],
         "irreversible": true,
@@ -85,6 +87,7 @@
       {
         "id": "endue.social.post.reply",
         "title": "Reply to a post",
+        "titleMessage": "command.post.reply",
         "description": "Reply to a post or a reply on one social account.",
         "keywords": ["social", "reply", "comment"],
         "irreversible": true,
@@ -111,6 +114,7 @@
       {
         "id": "endue.social.post.delete",
         "title": "Delete a post",
+        "titleMessage": "command.post.delete",
         "description": "Delete one of the account's posts on its network.",
         "keywords": ["social", "delete", "post"],
         "irreversible": true,

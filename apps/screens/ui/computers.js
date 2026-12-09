@@ -1,6 +1,7 @@
 // The computers the person keeps: a name, a host, a port (5900, Screen Sharing's, by default) and an
 // optional user name. Never a password: the other Mac asks for it each time. Kept in the core's store
 // for this app (64 KiB). No DOM.
+import { Failure } from "./words.js";
 
 /**
  * @typedef {{ id: string, name: string, host: string, port: number, username?: string }} Computer
@@ -29,9 +30,10 @@ export function parseAddress(text) {
   const match = /^(.*?)(?::(\d+))?$/.exec(rest);
   const host = (match?.[1] ?? "").toLowerCase();
   if (!HOST.test(host) || host.length > 253)
-    throw new Error(`"${text.trim()}" is not a host name.`);
+    throw new Failure("notHost", { text: text.trim() }, `"${text.trim()}" is not a host name.`);
   const port = match?.[2] === undefined ? undefined : Number(match[2]);
-  if (port !== undefined && (port < 1 || port > 65535)) throw new Error(`${port} is not a port.`);
+  if (port !== undefined && (port < 1 || port > 65535))
+    throw new Failure("notPort", { port }, `${port} is not a port.`);
   const username = at > 0 ? decodeURIComponent(trimmed.slice(0, at)) : "";
   return { host, ...(port === undefined ? {} : { port }), ...(username ? { username } : {}) };
 }
@@ -48,7 +50,7 @@ export function normalize(raw, makeId = newId) {
   const given = raw.port === undefined || raw.port === "" ? undefined : Number(raw.port);
   const port = given ?? address.port ?? DEFAULT_PORT;
   if (!Number.isInteger(port) || port < 1 || port > 65535)
-    throw new Error(`${raw.port} is not a port.`);
+    throw new Failure("notPort", { port: String(raw.port) }, `${raw.port} is not a port.`);
   const name = String(raw.name ?? "").trim() || address.host;
   const username = String(raw.username ?? "").trim() || address.username || "";
   return {
@@ -92,7 +94,7 @@ export async function loadComputers(bridge) {
 /** Keep the list; it must fit the store's 64 KiB. @param {Bridge} bridge @param {Computer[]} list */
 export async function saveComputers(bridge, list) {
   if (JSON.stringify(list).length > STORE_LIMIT)
-    throw new Error("Too many computers to keep: remove some first.");
+    throw new Failure("tooMany", {}, "Too many computers to keep: remove some first.");
   await bridge.call("store.set", { key: STORE_KEY, value: list });
 }
 

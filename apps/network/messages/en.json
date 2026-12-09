@@ -252,5 +252,14 @@
   "help.router": "The box that connects this network to the internet and hands out IP addresses (the default gateway).",
   "help.congestion": "How many networks share a channel and how loud they are. The busier the channel, the slower Wi-Fi gets.",
   "help.signal": "How strongly this computer hears the Wi-Fi, in dBm: −50 is strong, −70 weak. Noise is the background hiss.",
-  "help.kind": "What sort of device it is. The app guesses from the manufacturer, the mDNS name and the open ports until you say."
+  "help.kind": "What sort of device it is. The app guesses from the manufacturer, the mDNS name and the open ports until you say.",
+  "title": "Network",
+  "command.open": "Network: Show who is on my network",
+  "command.scan": "Network: Scan now",
+  "command.devices": "Network: Who is on the network",
+  "command.name": "Network: Say who a device is",
+  "command.checkup": "Network: Checkup",
+  "command.checkPorts": "Network: Check a known device's ports",
+  "command.channels": "Network: Wi-Fi channels around",
+  "command.log": "Network: Devices that came and went"
 }

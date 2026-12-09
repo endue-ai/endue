@@ -150,6 +150,12 @@ button:focus-visible,
   margin: 12px 0 8px;
 }
 
+/* A long folder in a button's words wraps instead of running out of the card. */
+.actions .desk-btn {
+  max-width: 100%;
+  white-space: normal;
+}
+
 /* What an answer did, under the panel, while the overlay is up. */
 #status {
   position: fixed;

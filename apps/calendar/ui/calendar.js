@@ -17,6 +17,7 @@ import { displayZone } from "./ical/zones.js";
 import { createLayer } from "./layer.js";
 import { createReminders } from "./remind.js";
 import { createTicker } from "./ticker.js";
+import { Failure, wording } from "./words.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppContext} AppContext
@@ -79,27 +80,31 @@ const randomId = () =>
   globalThis.crypto?.randomUUID?.() ??
   `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
 
-/** The message of anything thrown. */
-const messageOf = (/** @type {unknown} */ error) =>
-  error instanceof Error ? error.message : String(error);
-
 /**
- * @param {Pick<AppContext, "bridge" | "commands" | "state" | "data" | "surface">} ctx
+ * @param {Pick<AppContext, "bridge" | "commands" | "state" | "data" | "surface" | "messages">} ctx
  * @param {View} view
  * @param {Options} [options]
  */
 export function createCalendar(ctx, view, options = {}) {
   const { bridge, commands } = ctx;
+  const { t } = ctx.messages;
+  const messageOf = (/** @type {unknown} */ error) => wording(t, error);
   const now = options.now ?? (() => Date.now());
   const uid = options.uid ?? (() => `${randomId()}@endue.ai`);
-  const locale = options.locale ?? Intl.DateTimeFormat().resolvedOptions().locale;
+  const locale = () => options.locale ?? ctx.messages.language();
   /** @type {Record<string, unknown>} */
   let settings = {};
   const setting = (/** @type {string} */ key, /** @type {unknown} */ fallback) =>
     settings[`endue.calendar.${key}`] ?? fallback;
 
   let display = displayZone(undefined);
-  let weekStart = localeWeekStart(locale);
+  /** The first day of the week the setting names, or the language's own. */
+  let weekSetting = "locale";
+  const firstDay = () => {
+    const named = WEEKDAY_NAMES.indexOf(weekSetting);
+    return named >= 0 ? named : localeWeekStart(locale());
+  };
+  let weekStart = firstDay();
   const saved = /** @type {{ mode?: Mode, anchor?: number, hidden?: unknown }} */ (ctx.state.get());
   /** @type {Mode} */
   let mode = saved?.mode && MODES.includes(saved.mode) ? saved.mode : "month";
@@ -155,12 +160,12 @@ export function createCalendar(ctx, view, options = {}) {
       today: todayOf(),
       weekStart,
       span: range,
-      title: heading(locale, mode, range, anchor),
+      title: heading(locale(), mode, range, anchor),
       occurrences: all.sort(byStart),
       layer: layer.sources(),
       now: at + display.offset(at),
       dayStart: Number(setting("day-start", 8)),
-      locale,
+      locale: locale(),
     });
   };
   const ticker = createTicker({ now, render, mode: () => mode, today: todayOf, ...options });
@@ -176,7 +181,12 @@ export function createCalendar(ctx, view, options = {}) {
   };
 
   const writable = (/** @type {Cal} */ cal) => {
-    if (cal.readOnly) throw new Error(`${cal.name} is not an iCalendar file; it opens read-only.`);
+    if (cal.readOnly)
+      throw new Failure(
+        "readOnlyFile",
+        { name: cal.name },
+        `${cal.name} is not an iCalendar file; it opens read-only.`,
+      );
     return cal;
   };
 
@@ -214,6 +224,7 @@ export function createCalendar(ctx, view, options = {}) {
       reminders.changed();
     },
     answer,
+    t,
   });
 
   /** Put a changed document in place: the calendar is unsaved until the desk saves it. */
@@ -250,6 +261,7 @@ export function createCalendar(ctx, view, options = {}) {
       remember();
     },
     setting,
+    t,
   });
 
   // Moving around.
@@ -280,7 +292,7 @@ export function createCalendar(ctx, view, options = {}) {
 
   /** Go to the day the person names, asking through the palette when no date is given. */
   const askDate = async (/** @type {unknown} */ given) => {
-    const day = await askDay(ctx, given, todayOf());
+    const day = await askDay(ctx, given, todayOf(), t);
     if (day !== undefined) go(day);
     return null;
   };
@@ -308,6 +320,7 @@ export function createCalendar(ctx, view, options = {}) {
     calendars: () => [...calendars.values()].map((c) => c.model),
     now,
     locale,
+    t,
     enabled: () => setting("reminders", true) !== false,
     ...(options.setTimer ? { setTimer: options.setTimer } : {}),
     ...(options.clearTimer ? { clearTimer: options.clearTimer } : {}),
@@ -354,14 +367,18 @@ export function createCalendar(ctx, view, options = {}) {
   const configure = (/** @type {Record<string, unknown>} */ values) => {
     settings = values;
     display = displayZone(String(setting("time-zone", "")) || undefined);
-    const named = WEEKDAY_NAMES.indexOf(String(setting("week-start", "locale")));
-    weekStart = named >= 0 ? named : localeWeekStart(locale);
+    weekSetting = String(setting("week-start", "locale"));
+    weekStart = firstDay();
     const preferred = /** @type {Mode} */ (setting("view", "month"));
     if (!saved?.mode && MODES.includes(preferred)) mode = preferred;
     if (saved?.anchor === undefined) anchor = todayOf();
     for (const cal of calendars.values()) cal.model = buildModel(cal.doc, display, cal.model.name);
     render();
   };
+  ctx.messages.onChange(() => {
+    weekStart = firstDay();
+    render();
+  });
   render();
   bridge.call("init.get", {}).then(
     (init) => configure(/** @type {Record<string, unknown>} */ (init.settings ?? {})),
@@ -384,7 +401,7 @@ export function createCalendar(ctx, view, options = {}) {
     edit: (/** @type {string} */ id) =>
       safely(() => {
         const why = layer.readOnly(id, display);
-        return why ? say(why) : editing.edit(id);
+        return why ? say(t("layer.readOnly", why)) : editing.edit(id);
       }),
     layer: (/** @type {string} */ key) => safely(() => layer.toggle(key)),
     save: (/** @type {EventFields} */ fields, /** @type {Scope} */ scope) =>

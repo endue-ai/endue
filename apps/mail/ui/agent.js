@@ -52,7 +52,7 @@ export function messageAnswer(/** @type {Message} */ m) {
  *   named(a: Record<string, unknown>): Promise<Message>, messageOf(item: MessageItem): Message,
  *   draft(): Draft | null,
  *   account(): string | undefined, conf(): { signature: string, addresses: string[] },
- *   say(text: string): void, now(): number }} deps
+ *   say(text: string | (() => string)): void, t: import("./words.js").Say, now(): number }} deps
  */
 export function answerAgents(answer, deps) {
   const { actions } = deps;
@@ -121,14 +121,15 @@ export function answerAgents(answer, deps) {
       a,
       { ...deps.conf(), account: deps.account(), now: new Date(deps.now()).toISOString() },
       original,
+      deps.t,
     );
     const problems = problemsOf(draft, await actions.accounts());
     if (problems.length > 0) throw new Error(problems.join(" "));
     const [connector = ""] = (draft.account ?? "").split("/");
-    const args = sendArgs(draft);
+    const args = sendArgs(draft, deps.t);
     await actions.run(connector, "send", args);
     const subject = String(args.subject);
-    deps.say(`Sent: ${subject}.`);
+    deps.say(() => deps.t("status.sent", { subject }));
     return {
       sent: true,
       account: draft.account,

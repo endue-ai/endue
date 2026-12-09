@@ -3,8 +3,11 @@
 
 /** @typedef {{ pane: HTMLElement, note: HTMLElement | null, term: { focus(): void } }} Item */
 
-/** @param {Document} doc */
-export function createNotes(doc) {
+/**
+ * @param {Document} doc
+ * @param {import("./words.js").Say} t
+ */
+export function createNotes(doc, t) {
   /** A line of question or state over the bottom of a pane, with its buttons. */
   const note = (
     /** @type {Item} */ item,
@@ -41,18 +44,31 @@ export function createNotes(doc) {
     new Promise((resolve) => {
       const answer = (/** @type {boolean} */ yes) => {
         unnote(item);
+        asking.delete(item);
         item.term.focus();
         resolve(yes);
       };
-      const bar = note(item, `Paste ${lines} lines? Each one runs as it arrives.`, [
-        ["Paste", true, () => answer(true)],
-        ["Cancel", false, () => answer(false)],
+      const bar = note(item, t("paste.ask", { count: lines }), [
+        [t("paste.confirm"), true, () => answer(true)],
+        [t("paste.cancel"), false, () => answer(false)],
       ]);
+      asking.set(item, { lines, bar });
       bar.addEventListener("keydown", (event) => {
         if (event.key === "Escape") answer(false);
       });
       bar.querySelector("button")?.focus();
     });
 
-  return { note, unnote, ask };
+  /** The questions on screen, so that a change of language words them again. @type {Map<Item, { lines: number, bar: HTMLElement }>} */
+  const asking = new Map();
+  const speak = () => {
+    for (const { lines, bar } of asking.values()) {
+      const [words, yes, no] = [bar.querySelector("span"), ...bar.querySelectorAll("button")];
+      if (words) words.textContent = t("paste.ask", { count: lines });
+      if (yes) yes.textContent = t("paste.confirm");
+      if (no) no.textContent = t("paste.cancel");
+    }
+  };
+
+  return { note, unnote, ask, speak };
 }

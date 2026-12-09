@@ -264,5 +264,14 @@
   "help.router": "Le boîtier qui relie ce réseau à Internet et attribue les adresses IP (la passerelle par défaut).",
   "help.congestion": "Combien de réseaux se partagent un canal, et avec quelle puissance. Plus le canal est occupé, plus le Wi-Fi ralentit.",
   "help.signal": "La force avec laquelle cet ordinateur capte le Wi-Fi, en dBm : −50 est fort, −70 faible. Le bruit est le souffle de fond.",
-  "help.kind": "La sorte d’appareil. L’app la devine d’après le fabricant, le nom mDNS et les ports ouverts, jusqu’à ce que vous la précisiez."
+  "help.kind": "La sorte d’appareil. L’app la devine d’après le fabricant, le nom mDNS et les ports ouverts, jusqu’à ce que vous la précisiez.",
+  "title": "Réseau",
+  "command.open": "Réseau : voir qui est sur mon réseau",
+  "command.scan": "Réseau : analyser maintenant",
+  "command.devices": "Réseau : qui est sur le réseau",
+  "command.name": "Réseau : nommer un appareil",
+  "command.checkup": "Réseau : bilan",
+  "command.checkPorts": "Réseau : vérifier les ports d’un appareil connu",
+  "command.channels": "Réseau : canaux Wi-Fi alentour",
+  "command.log": "Réseau : appareils arrivés et partis"
 }

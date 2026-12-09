@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "kind": "ui",
   "entry": "ui/index.html",
+  "messages": "messages",
   "description": "Opens iCalendar (RFC 5545) files in month, week, day and agenda views: repeating events, time zones, reminders, and an editor that writes back everything it read. The system calendar's events show beside them, read-only.",
   "permissions": [
     {
@@ -45,6 +46,7 @@
     {
       "id": "main",
       "title": "Calendar",
+      "titleMessage": "title",
       "placement": "center",
       "window": { "size": { "width": 1080, "height": 720 } }
     }
@@ -68,46 +70,55 @@
       {
         "id": "endue.calendar.open",
         "title": "Open my calendar",
+        "titleMessage": "command.open",
         "keywords": ["calendar", "schedule", "events", "ics"]
       },
       {
         "id": "endue.calendar.today",
         "title": "Calendar: go to today",
+        "titleMessage": "command.today",
         "keywords": ["calendar"]
       },
       {
         "id": "endue.calendar.next",
         "title": "Calendar: next",
+        "titleMessage": "command.next",
         "keywords": ["calendar", "forward"]
       },
       {
         "id": "endue.calendar.previous",
         "title": "Calendar: previous",
+        "titleMessage": "command.previous",
         "keywords": ["calendar", "back"]
       },
       {
         "id": "endue.calendar.month",
         "title": "Calendar: month view",
+        "titleMessage": "command.month",
         "keywords": ["calendar"]
       },
       {
         "id": "endue.calendar.week",
         "title": "Calendar: week view",
+        "titleMessage": "command.week",
         "keywords": ["calendar"]
       },
       {
         "id": "endue.calendar.day",
         "title": "Calendar: day view",
+        "titleMessage": "command.day",
         "keywords": ["calendar"]
       },
       {
         "id": "endue.calendar.agenda",
         "title": "Calendar: agenda",
+        "titleMessage": "command.agenda",
         "keywords": ["calendar", "list", "upcoming"]
       },
       {
         "id": "endue.calendar.new",
         "title": "Calendar: new event",
+        "titleMessage": "command.new",
         "keywords": ["calendar", "add", "create", "meeting"],
         "description": "Open a new event in the editor for review. Optional fields prefill it without changing or saving the calendar.",
         "args": {
@@ -163,16 +174,19 @@
       {
         "id": "endue.calendar.goto",
         "title": "Calendar: go to a date",
+        "titleMessage": "command.goto",
         "keywords": ["calendar", "jump", "date"]
       },
       {
         "id": "endue.calendar.layer",
         "title": "Calendar: show or hide the system calendar",
+        "titleMessage": "command.layer",
         "keywords": ["calendar", "system", "macos", "layer", "hide", "show"]
       },
       {
         "id": "endue.calendar.show",
         "title": "Calendar: show a date or view",
+        "titleMessage": "command.show",
         "keywords": ["calendar", "view", "date"],
         "description": "Show a date or a Calendar view. An omitted date or view keeps the current one.",
         "args": {
@@ -194,6 +208,7 @@
       {
         "id": "endue.calendar.current",
         "title": "Calendar: read the current view",
+        "titleMessage": "command.current",
         "keywords": ["calendar", "current", "view"],
         "description": "Read the open calendar, view, date span and event in the editor. The span's to date is exclusive.",
         "args": {
@@ -207,6 +222,7 @@
       {
         "id": "endue.calendar.events",
         "title": "Calendar: list events",
+        "titleMessage": "command.events",
         "keywords": ["calendar", "agenda", "event"],
         "description": "Read events between from and to in the open calendars (or the default file) and visible system calendars as event items. File events give raw.path for editing. System events are read-only. text narrows their titles, places or notes.",
         "args": {
@@ -244,6 +260,7 @@
       {
         "id": "endue.calendar.conflicts",
         "title": "Calendar: find overlapping events",
+        "titleMessage": "command.conflicts",
         "keywords": ["calendar", "agenda", "event"],
         "description": "Find overlaps between busy events in open calendars and visible system calendars. Answers the events and when and for how long they overlap.",
         "args": {
@@ -277,6 +294,7 @@
       {
         "id": "endue.calendar.add",
         "title": "Calendar: add an event",
+        "titleMessage": "command.add",
         "keywords": ["calendar", "agenda", "event"],
         "description": "Add an event to the named open calendar, or the open or default calendar without a name. The change is unsaved until the person saves or endue.calendar.save runs.",
         "args": {
@@ -341,6 +359,7 @@
       {
         "id": "endue.calendar.update",
         "title": "Calendar: change an event",
+        "titleMessage": "command.update",
         "keywords": ["calendar", "agenda", "event"],
         "description": "Change the named event in an open file. Give calendar if several files match. Given fields replace their old values, and newStart moves the event. Scope selects instances of a repeat. The change is unsaved until the person saves or endue.calendar.save runs.",
         "args": {
@@ -419,6 +438,7 @@
       {
         "id": "endue.calendar.delete",
         "title": "Calendar: delete an event",
+        "titleMessage": "command.delete",
         "keywords": ["calendar", "agenda", "event"],
         "description": "Remove the named event from an open calendar buffer. Give calendar if several files match. Scope selects instances of a repeat. The change is unsaved until the person saves or endue.calendar.save runs.",
         "args": {
@@ -461,6 +481,7 @@
       {
         "id": "endue.calendar.save",
         "title": "Calendar: save the calendar",
+        "titleMessage": "command.save",
         "keywords": ["calendar", "agenda", "event"],
         "description": "Save pending edits to the named calendar after review. Agents give its path or buffer ID and need write access. The desk keeps the previous file version. Answers the path or null when there are no edits.",
         "args": {

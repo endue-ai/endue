@@ -13,9 +13,10 @@ import { createTabs } from "./tabs.js";
  * @param {HTMLElement} strip
  * @param {Actions} actions
  * @param {Map<string, Item>} items the view's panes, by session
- * @param {import("@endue-ai/app-sdk").AppDnd} [dnd]
+ * @param {import("@endue-ai/app-sdk").AppDnd | undefined} dnd
+ * @param {import("./words.js").Say} t
  */
-export function createStrip(doc, strip, actions, items, dnd) {
+export function createStrip(doc, strip, actions, items, dnd, t) {
   /** A tab's panes, and the one in use there. */
   const paneIds = (/** @type {string} */ tab) =>
     [...items].filter(([, item]) => item.tab === tab).map(([id]) => id);
@@ -37,6 +38,7 @@ export function createStrip(doc, strip, actions, items, dnd) {
       session: (tab) => actions.session?.(inUse(tab)),
     },
     dnd,
+    t,
   );
   const tabState = (/** @type {string} */ tab) => {
     const own = paneIds(tab).map((id) => /** @type {Item} */ (items.get(id)));

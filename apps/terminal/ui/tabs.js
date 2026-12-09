@@ -25,9 +25,10 @@ const SELF = "endue.terminal";
  * @param {Document} doc
  * @param {HTMLElement} strip
  * @param {TabActions} actions
- * @param {import("@endue-ai/app-sdk").AppDnd} [dnd]
+ * @param {import("@endue-ai/app-sdk").AppDnd | undefined} dnd
+ * @param {import("./words.js").Say} t
  */
-export function createTabs(doc, strip, actions, dnd) {
+export function createTabs(doc, strip, actions, dnd, t) {
   /** @type {Map<string, Tab>} */
   const tabs = new Map();
   const ids = () =>
@@ -35,28 +36,32 @@ export function createTabs(doc, strip, actions, dnd) {
       (el) => /** @type {HTMLElement} */ (el).dataset.id ?? "",
     );
 
-  const describe = (/** @type {Tab} */ t) => {
-    t.label.title = t.title;
-    t.label.setAttribute("aria-label", t.unread > 0 ? `${t.title}, ${t.unread} unread` : t.title);
-    t.close.setAttribute("aria-label", `Close ${t.title}`);
+  const describe = (/** @type {Tab} */ tab) => {
+    const { title, unread } = tab;
+    tab.label.title = title;
+    tab.label.setAttribute(
+      "aria-label",
+      unread > 0 ? t("tab.unread", { title, count: unread }) : title,
+    );
+    tab.close.setAttribute("aria-label", t("tab.close", { title }));
   };
 
   /** Rename in place: an input over the label, Enter or leaving it keeps the name, Escape does not. */
   const rename = (/** @type {string} */ id) => {
-    const t = tabs.get(id);
-    if (!t || t.tab.querySelector(".tab-rename")) return;
+    const tab = tabs.get(id);
+    if (!tab || tab.tab.querySelector(".tab-rename")) return;
     const input = doc.createElement("input");
     input.className = "desk-field tab-rename";
-    input.value = t.title;
-    input.setAttribute("aria-label", "Tab name");
+    input.value = tab.title;
+    input.setAttribute("aria-label", t("tab.name"));
     let done = false;
     const finish = (/** @type {boolean} */ keep) => {
       if (done) return;
       done = true;
       input.remove();
-      t.label.hidden = false;
-      if (keep && input.value.trim() !== t.title) actions.rename(id, input.value);
-      t.label.focus();
+      tab.label.hidden = false;
+      if (keep && input.value.trim() !== tab.title) actions.rename(id, input.value);
+      tab.label.focus();
     };
     input.addEventListener("keydown", (event) => {
       event.stopPropagation();
@@ -64,8 +69,8 @@ export function createTabs(doc, strip, actions, dnd) {
       if (event.key === "Escape") finish(false);
     });
     input.addEventListener("blur", () => finish(true));
-    t.label.hidden = true;
-    t.tab.insertBefore(input, t.label);
+    tab.label.hidden = true;
+    tab.tab.insertBefore(input, tab.label);
     input.focus();
     input.select();
   };
@@ -168,11 +173,11 @@ export function createTabs(doc, strip, actions, dnd) {
       tab.append(label, close);
       strip.append(tab);
       /** @type {Tab} */
-      const t = { tab, label, text, badge, close, title, unread: 0 };
-      tabs.set(id, t);
-      describe(t);
+      const made = { tab, label, text, badge, close, title, unread: 0 };
+      tabs.set(id, made);
+      describe(made);
       strip.hidden = tabs.size < 2;
-      return t;
+      return made;
     },
     remove(/** @type {string} */ id) {
       tabs.get(id)?.tab.remove();
@@ -180,37 +185,42 @@ export function createTabs(doc, strip, actions, dnd) {
       strip.hidden = tabs.size < 2;
     },
     retitle(/** @type {string} */ id, /** @type {string} */ title) {
-      const t = tabs.get(id);
-      if (!t) return;
-      t.title = title;
-      t.text.textContent = title;
-      describe(t);
+      const tab = tabs.get(id);
+      if (!tab) return;
+      tab.title = title;
+      tab.text.textContent = title;
+      describe(tab);
+    },
+    /** The language changed: every tab's labels are worded again. */
+    speak() {
+      for (const tab of tabs.values()) describe(tab);
+      for (const input of strip.querySelectorAll(".tab-rename"))
+        input.setAttribute("aria-label", t("tab.name"));
     },
     select(/** @type {string} */ id) {
-      for (const [other, t] of tabs) {
+      for (const [other, tab] of tabs) {
         const on = other === id;
-        t.label.setAttribute("aria-selected", String(on));
-        t.label.tabIndex = on ? 0 : -1;
+        tab.label.setAttribute("aria-selected", String(on));
+        tab.label.tabIndex = on ? 0 : -1;
       }
     },
     badge(/** @type {string} */ id, /** @type {number} */ count) {
-      const t = tabs.get(id);
-      if (!t) return;
-      t.unread = count;
-      t.badge.textContent = count > 99 ? "99+" : String(count);
-      t.badge.hidden = count === 0;
-      describe(t);
+      const tab = tabs.get(id);
+      if (!tab) return;
+      tab.unread = count;
+      tab.badge.textContent = count > 99 ? "99+" : String(count);
+      tab.badge.hidden = count === 0;
+      describe(tab);
     },
     ended(/** @type {string} */ id, /** @type {boolean} */ on) {
-      const t = tabs.get(id);
-      if (t) t.tab.classList.toggle("is-ended", on);
+      tabs.get(id)?.tab.classList.toggle("is-ended", on);
     },
     move(/** @type {string} */ id, /** @type {number} */ index) {
-      const t = tabs.get(id);
-      if (!t) return;
+      const tab = tabs.get(id);
+      if (!tab) return;
       const others = ids().filter((other) => other !== id);
       const before = others[index];
-      strip.insertBefore(t.tab, before === undefined ? null : (tabs.get(before)?.tab ?? null));
+      strip.insertBefore(tab.tab, before === undefined ? null : (tabs.get(before)?.tab ?? null));
     },
     rename,
     ids,

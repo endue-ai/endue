@@ -38,6 +38,7 @@
     {
       "id": "main",
       "title": "Network",
+      "titleMessage": "title",
       "placement": "center",
       "window": { "size": { "width": 1040, "height": 700 } }
     }
@@ -47,6 +48,7 @@
       {
         "id": "endue.network.open",
         "title": "Network: Show who is on my network",
+        "titleMessage": "command.open",
         "keywords": ["network", "wifi", "devices", "router", "네트워크", "와이파이", "기기"],
         "runs": {
           "command": "desk.apps.open",
@@ -58,6 +60,7 @@
       {
         "id": "endue.network.scan",
         "title": "Network: Scan now",
+        "titleMessage": "command.scan",
         "keywords": ["scan", "devices", "refresh", "훑기"],
         "description": "Look at the private network this computer is on now: the ARP table, and on a network the person said they administer, a ping to every address of a /24 or smaller and each device's mDNS name. Answers the network, how many devices are online and the new ones.",
         "agent": true,
@@ -70,6 +73,7 @@
       {
         "id": "endue.network.devices",
         "title": "Network: Who is on the network",
+        "titleMessage": "command.devices",
         "keywords": ["devices", "who", "connected", "누가", "기기 목록"],
         "description": "The devices on the network this computer is on, as of the last scan (scans first when there was none): each one's name, kind, IP address, MAC address, manufacturer (or random MAC address), ping in ms, status (known, new or attention), whether it is online, when it was first and last seen, and its open ports when they were checked. Use it to answer \"who is on my network right now?\". mac picks one device; online: false lists those not online too; show: true opens its card on the map.",
         "agent": true,
@@ -94,6 +98,7 @@
       {
         "id": "endue.network.name",
         "title": "Network: Say who a device is",
+        "titleMessage": "command.name",
         "keywords": ["name", "label", "who is this", "이름"],
         "description": "Answer \"Who is this?\" for a device by its MAC address: a name, a kind (router, computer, laptop, phone, tablet, tv, speaker, camera, printer, console, storage, watch, smartHome, unknown) and whether it is the person's own. A named device counts as known. Answers the device.",
         "agent": true,
@@ -137,6 +142,7 @@
       {
         "id": "endue.network.checkup",
         "title": "Network: Checkup",
+        "titleMessage": "command.checkup",
         "keywords": ["security", "score", "ports", "점검", "보안"],
         "description": "Read the current network's score, recorded check results, unknown devices and Wi-Fi security.",
         "agent": true,
@@ -150,6 +156,7 @@
       {
         "id": "endue.network.check-ports",
         "title": "Network: Check a known device's ports",
+        "titleMessage": "command.checkPorts",
         "description": "Check the fixed common ports of a known device on the current attached network after the person's permission.",
         "agent": true,
         "args": {
@@ -167,6 +174,7 @@
       {
         "id": "endue.network.channels",
         "title": "Network: Wi-Fi channels around",
+        "titleMessage": "command.channels",
         "keywords": ["wifi", "channel", "slow", "congestion", "채널", "느림"],
         "description": "Listen to the Wi-Fi networks around (macOS's own Wi-Fi report; nothing is joined or probed) and answer per band (2.4, 5, 6 GHz) how many networks share it, which channels are crowded, the recommended channel and one sentence such as \"Channel 6 is crowded; channel 11 is recommended.\", with the channel, signal and security mode of the Wi-Fi this computer is joined to. SSIDs are left out.",
         "agent": true,
@@ -180,6 +188,7 @@
       {
         "id": "endue.network.log",
         "title": "Network: Devices that came and went",
+        "titleMessage": "command.log",
         "keywords": ["log", "history", "new device", "일지"],
         "description": "The log of the network this computer is on, newest first: new devices, devices that came back and devices that left, with when, the device and its IP and MAC address. limit: how many entries (50 by default, at most 200).",
         "agent": true,

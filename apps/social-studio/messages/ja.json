@@ -118,5 +118,17 @@
   "grant.write": "「書類」›「Social Studio」に下書きを保存するためです。",
   "grant.pictures": "画像を下書きにコピーするためです。",
   "grant.account": "endue アカウントを通じて投稿、返信、削除を行うためです。",
-  "grant.help": "アシスタントに投稿の短縮や調整を頼むためです。"
+  "grant.help": "アシスタントに投稿の短縮や調整を頼むためです。",
+  "command.accounts": "Social Studio: アカウントのデータ",
+  "command.posts": "Social Studio: 投稿のデータ",
+  "command.replies": "Social Studio: 返信とメンションのデータ",
+  "command.numbers": "Social Studio: アカウントの数値データ",
+  "command.show": "Social Studio で投稿を表示",
+  "command.draft": "Social Studio: 下書きを作成",
+  "command.drafts": "Social Studio: 下書きのデータ",
+  "command.current": "Social Studio: 開いている下書きのデータ",
+  "command.publish": "Social Studio: 下書きを投稿",
+  "command.reply": "Social Studio: 投稿に返信",
+  "command.delete": "Social Studio: 投稿を削除",
+  "pickFilter": "画像と動画"
 }

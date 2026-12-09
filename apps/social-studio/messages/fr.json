@@ -166,5 +166,17 @@
   "grant.write": "Pour conserver vos brouillons dans Documents › Social Studio.",
   "grant.pictures": "Pour copier l’image dans son brouillon.",
   "grant.account": "Pour publier, répondre et supprimer avec votre compte endue.",
-  "grant.help": "Pour demander à l’assistante de raccourcir ou d’adapter la publication."
+  "grant.help": "Pour demander à l’assistante de raccourcir ou d’adapter la publication.",
+  "command.accounts": "Social Studio : données des comptes",
+  "command.posts": "Social Studio : données des publications",
+  "command.replies": "Social Studio : données des réponses et mentions",
+  "command.numbers": "Social Studio : données chiffrées d’un compte",
+  "command.show": "Afficher une publication dans Social Studio",
+  "command.draft": "Social Studio : créer un brouillon",
+  "command.drafts": "Social Studio : données des brouillons",
+  "command.current": "Social Studio : données du brouillon ouvert",
+  "command.publish": "Social Studio : publier un brouillon",
+  "command.reply": "Social Studio : répondre à une publication",
+  "command.delete": "Social Studio : supprimer une publication",
+  "pickFilter": "Images et vidéos"
 }

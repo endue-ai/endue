@@ -8,6 +8,7 @@ import {
   fileManagerOf,
 } from "../ui/describe.js";
 import { appInfo } from "./harness";
+import { say } from "./say";
 
 describe("permissions in words", () => {
   it("puts every permission and its scope in words", () => {
@@ -51,41 +52,41 @@ describe("permissions in words", () => {
       [{ permission: "perm:manage" }, "Manage permissions", ""],
     ];
     for (const [permission, label, scope] of cases) {
-      expect(describePermission(permission), permission.permission).toEqual({ label, scope });
+      expect(describePermission(permission, say), permission.permission).toEqual({ label, scope });
     }
     const unknown = { permission: "camera:capture" } as unknown as Permission;
-    expect(describePermission(unknown)).toEqual({ label: "camera:capture", scope: "" });
+    expect(describePermission(unknown, say)).toEqual({ label: "camera:capture", scope: "" });
   });
 
   it("puts shell:open in words: links in the browser, files in the platform's file manager", () => {
     const links: Permission = { permission: "shell:open", schemes: ["https", "mailto"] };
     const files: Permission = { permission: "shell:open", paths: ["~/Downloads/**"] };
     const both: Permission = { permission: "shell:open", schemes: ["https"], paths: ["~/Desk/**"] };
-    expect(describePermission(links, "Finder")).toEqual({
+    expect(describePermission(links, say, "Finder")).toEqual({
       label: "Open links (https, mailto) in your browser",
       scope: "",
     });
-    expect(describePermission(files, "Finder")).toEqual({
+    expect(describePermission(files, say, "Finder")).toEqual({
       label: "Show files in Finder",
       scope: "~/Downloads/**",
     });
-    expect(describePermission(files, "Explorer").label).toBe("Show files in Explorer");
-    expect(describePermission(both, "the file manager")).toEqual({
+    expect(describePermission(files, say, "Explorer").label).toBe("Show files in Explorer");
+    expect(describePermission(both, say, "the file manager")).toEqual({
       label: "Open links (https) in your browser and show files in the file manager",
       scope: "~/Desk/**",
     });
-    expect(fileManagerOf("MacIntel")).toBe("Finder");
-    expect(fileManagerOf("Win32")).toBe("Explorer");
-    expect(fileManagerOf("Linux x86_64")).toBe("the file manager");
-    expect(describePermission(files).label).toBe(
-      `Show files in ${fileManagerOf(globalThis.navigator?.platform ?? "")}`,
+    expect(fileManagerOf("MacIntel", say)).toBe("Finder");
+    expect(fileManagerOf("Win32", say)).toBe("Explorer");
+    expect(fileManagerOf("Linux x86_64", say)).toBe("the file manager");
+    expect(describePermission(files, say).label).toBe(
+      `Show files in ${fileManagerOf(globalThis.navigator?.platform ?? "", say)}`,
     );
   });
 
   it("names the three durations", () => {
-    expect(durationLabel("once")).toBe("Once");
-    expect(durationLabel("session")).toBe("This session");
-    expect(durationLabel("always")).toBe("Always");
+    expect(durationLabel("once", say)).toBe("Once");
+    expect(durationLabel("session", say)).toBe("This session");
+    expect(durationLabel("always", say)).toBe("Always");
   });
 });
 
@@ -106,52 +107,54 @@ describe("broad requests", () => {
       { permission: "perm:manage" },
     ];
     for (const permission of broad) {
-      expect(broadWarning(permission), JSON.stringify(permission)).toMatch(/^It can .+\.$/);
+      expect(broadWarning(permission, say), JSON.stringify(permission)).toMatch(/^It can .+\.$/);
     }
-    expect(broadWarning({ permission: "proc:spawn", commands: ["bash"] })).toBe(
+    expect(broadWarning({ permission: "proc:spawn", commands: ["bash"] }, say)).toBe(
       "It can run any program through bash.",
     );
-    expect(broadWarning({ permission: "net:fetch", hosts: ["*.com"] })).toBe(
+    expect(broadWarning({ permission: "net:fetch", hosts: ["*.com"] }, say)).toBe(
       "It can reach every site under .com.",
     );
-    expect(broadWarning({ permission: "fs:read", paths: ["~/**"] })).toBe(
+    expect(broadWarning({ permission: "fs:read", paths: ["~/**"] }, say)).toBe(
       "It can read every file in your home folder.",
     );
-    expect(broadWarning({ permission: "fs:write", paths: ["/"] })).toBe(
+    expect(broadWarning({ permission: "fs:write", paths: ["/"] }, say)).toBe(
       "It can change every file on the disk.",
     );
   });
 
   it("net:connect: one port of one computer is narrow; every port, or a whole domain, is not", () => {
-    expect(describePermission({ permission: "net:connect", hosts: ["studio.local:5900"] })).toEqual(
-      {
-        label: "Connect to other computers",
-        scope: "studio.local:5900",
-      },
-    );
-    expect(broadWarning({ permission: "net:connect", hosts: ["studio.local:5900"] })).toBeNull();
-    expect(broadWarning({ permission: "net:connect", hosts: ["192.0.2.10"] })).toBe(
+    expect(
+      describePermission({ permission: "net:connect", hosts: ["studio.local:5900"] }, say),
+    ).toEqual({
+      label: "Connect to other computers",
+      scope: "studio.local:5900",
+    });
+    expect(
+      broadWarning({ permission: "net:connect", hosts: ["studio.local:5900"] }, say),
+    ).toBeNull();
+    expect(broadWarning({ permission: "net:connect", hosts: ["192.0.2.10"] }, say)).toBe(
       "It can connect to every port of 192.0.2.10.",
     );
-    expect(broadWarning({ permission: "net:connect", hosts: ["*.example.com:5900"] })).toBe(
+    expect(broadWarning({ permission: "net:connect", hosts: ["*.example.com:5900"] }, say)).toBe(
       "It can connect to every computer under .example.com.",
     );
   });
 
   it("db:connect: one database server's port is narrow; every port or any computer is not", () => {
     const one = { permission: "db:connect" as const, hosts: ["db.example.test:5432"] };
-    expect(describePermission(one)).toEqual({
+    expect(describePermission(one, say)).toEqual({
       label: "Sign in to databases",
       scope: "db.example.test:5432",
     });
-    expect(broadWarning(one)).toBeNull();
-    expect(broadWarning({ permission: "db:connect", hosts: ["db.example.test"] })).toBe(
+    expect(broadWarning(one, say)).toBeNull();
+    expect(broadWarning({ permission: "db:connect", hosts: ["db.example.test"] }, say)).toBe(
       "It can sign in to databases on every port of db.example.test.",
     );
-    expect(broadWarning({ permission: "db:connect", hosts: ["*.example.test:5432"] })).toBe(
+    expect(broadWarning({ permission: "db:connect", hosts: ["*.example.test:5432"] }, say)).toBe(
       "It can sign in to databases on every computer under .example.test.",
     );
-    expect(broadWarning({ permission: "db:connect", hosts: ["*"] })).toBe(
+    expect(broadWarning({ permission: "db:connect", hosts: ["*"] }, say)).toBe(
       "It can sign in to databases on any computer.",
     );
   });
@@ -168,7 +171,7 @@ describe("broad requests", () => {
       { permission: "ui:notify" },
     ];
     for (const permission of narrow) {
-      expect(broadWarning(permission), JSON.stringify(permission)).toBeNull();
+      expect(broadWarning(permission, say), JSON.stringify(permission)).toBeNull();
     }
   });
 });
@@ -180,25 +183,29 @@ describe("callers", () => {
       appInfo("example.indexer", "Indexer", "logic"),
       appInfo("example.git", "Git tools", "tool"),
     ];
-    expect(describeCaller("example.notes", apps)).toEqual({
+    expect(describeCaller("example.notes", apps, say)).toEqual({
       id: "example.notes",
       name: "Notes",
       kind: "UI app",
     });
-    expect(describeCaller("example.indexer", apps).kind).toBe("Logic app");
-    expect(describeCaller("example.git", apps).kind).toBe("Tool app");
-    expect(describeCaller("desk", apps)).toEqual({ id: "desk", name: "endue", kind: "Runtime" });
-    expect(describeCaller("core", apps)).toEqual({ id: "core", name: "endue", kind: "Core" });
-    expect(describeCaller("example.gone", apps)).toEqual({
+    expect(describeCaller("example.indexer", apps, say).kind).toBe("Logic app");
+    expect(describeCaller("example.git", apps, say).kind).toBe("Tool app");
+    expect(describeCaller("desk", apps, say)).toEqual({
+      id: "desk",
+      name: "endue",
+      kind: "Runtime",
+    });
+    expect(describeCaller("core", apps, say)).toEqual({ id: "core", name: "endue", kind: "Core" });
+    expect(describeCaller("example.gone", apps, say)).toEqual({
       id: "example.gone",
       name: "example.gone",
       kind: "App",
     });
-    expect(describeCaller("cli", [])).toEqual({ id: "cli", name: "cli", kind: "endue" });
+    expect(describeCaller("cli", [], say)).toEqual({ id: "cli", name: "cli", kind: "endue" });
   });
 
   it("names an MCP server caller", () => {
-    expect(describeCaller("mcp:github", [])).toEqual({
+    expect(describeCaller("mcp:github", [], say)).toEqual({
       id: "mcp:github",
       name: "MCP server github",
       kind: "MCP server",

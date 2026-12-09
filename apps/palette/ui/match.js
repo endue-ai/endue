@@ -97,8 +97,12 @@ export function filter(query, entries, history = []) {
   return scored.map((row) => row.entry);
 }
 
-/** The sections of the first list, in order. */
-export const SECTIONS = { recent: "Recent", apps: "Apps", commands: "Commands" };
+/** The sections of the first list, in order, as the ids of their words. */
+export const SECTIONS = {
+  recent: "section.recent",
+  apps: "section.apps",
+  commands: "section.commands",
+};
 
 /**
  * The palette's own list: the commands and the apps' hits (an app, or data an app published,
@@ -185,3 +189,12 @@ export function commandEntries(commands, bindings, hidden) {
 export function remember(history, id, max) {
   return [id, ...history.filter((other) => other !== id)].slice(0, Math.max(0, max));
 }
+
+/** The palette's own commands: the first list does not offer them. */
+export const OWN = new Set([
+  "desk.palette.open",
+  "desk.palette.pick",
+  "desk.palette.cancel",
+  "desk.palette.items",
+  "desk.palette.providers",
+]);

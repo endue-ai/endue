@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ARM_MS } from "../ui/arming.js";
 import { createView } from "../ui/view.js";
+import { say } from "./say";
 
 const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
 const body = html.slice(html.indexOf("<body>") + 6, html.indexOf("</body>"));
@@ -36,6 +37,7 @@ function mounted() {
       close: () => {},
       dismiss: () => {},
     } as never,
+    say,
     { now: () => clock, setTimer: () => {} },
   );
   return { view, answers, later: (ms: number) => (clock += ms) };

@@ -7,7 +7,7 @@ import {
   composeDraft,
   forwardDraft,
   parseAddresses,
-  problemsOf,
+  problemsFor,
   replyDraft,
   sendArgs,
 } from "./compose.js";
@@ -19,8 +19,10 @@ import {
   replyBody,
   replyCalendar,
   replySubject,
+  summaryOf,
 } from "./ical/itip.js";
 import { localZone } from "./ical/values.js";
+import { Failure, wording } from "./words.js";
 
 /**
  * @typedef {import("./compose.js").Draft} Draft
@@ -28,6 +30,7 @@ import { localZone } from "./ical/values.js";
  * @typedef {import("./actions.js").Action} Action
  * @typedef {import("./ical/itip.js").Invitation} Invitation
  * @typedef {import("./ical/itip.js").Attendee} Attendee
+ * @typedef {import("./words.js").Say} Say
  * @typedef {keyof typeof ANSWERS} Answer
  * @typedef {{
  *   summary: string, when: ReturnType<typeof whenLine>, location?: string, description?: string,
@@ -38,8 +41,9 @@ import { localZone } from "./ical/values.js";
  * What the reader shows for a text/calendar part.
  * @typedef {{
  *   actions: ReturnType<typeof import("./actions.js").createActions>,
- *   view: { composer(draft: Draft | null, problems: string[]): void },
- *   say(text: string): void,
+ *   view: { composer(draft: Draft | null, problems: Failure[]): void },
+ *   say(text: string | (() => string)): void,
+ *   t: Say,
  *   conf(): { signature: string, addresses: string[] },
  *   current(): Message | null,
  *   account(): string | undefined,
@@ -49,14 +53,6 @@ import { localZone } from "./ical/values.js";
  *   now?: () => number,
  * }} Deps
  */
-
-const DISCARD = {
-  title: "Discard this draft?",
-  items: [
-    { id: "discard", label: "Discard" },
-    { id: "keep", label: "Keep" },
-  ],
-};
 
 const STATUSES = /** @type {Record<string, Answer>} */ ({
   accepted: "ACCEPTED",
@@ -70,17 +66,18 @@ const STATUSES = /** @type {Record<string, Answer>} */ ({
  * @param {Message} message
  * @param {string[]} addresses the person's own
  * @param {Answer | undefined} said
- * @param {{ locale?: string, zone?: string, now?: number }} [clock]
+ * @param {{ locale?: string, zone?: string, now?: number }} clock
+ * @param {Say} t
  * @returns {InvitationView | undefined}
  */
-export function invitationView(message, addresses, said, clock) {
+export function invitationView(message, addresses, said, clock, t) {
   if (!message.calendar) return undefined;
   const resolvedClock = { ...clock, zone: clock?.zone ?? localZone() };
   const reading = readCalendar(message.calendar, resolvedClock.zone);
   const invitation = reading.invitations[0];
   if (!invitation) {
     return {
-      summary: "(Unreadable invitation)",
+      summary: t("invite.unreadable"),
       when: { line: "" },
       attendees: [],
       cancelled: false,
@@ -95,13 +92,13 @@ export function invitationView(message, addresses, said, clock) {
     said ?? (partstat && partstat in ANSWERS ? /** @type {Answer} */ (partstat) : undefined);
   const organizer = invitation.organizer;
   return {
-    summary: invitation.summary,
-    when: whenLine(invitation, resolvedClock),
+    summary: summaryOf(invitation, t),
+    when: whenLine(invitation, resolvedClock, t),
     ...(invitation.location ? { location: invitation.location } : {}),
     ...(invitation.description ? { description: invitation.description } : {}),
     ...(organizer ? { organizer: organizer.name ?? organizer.email } : {}),
     attendees: invitation.attendees.map((a) => ({
-      who: a.name ?? a.email ?? "Unknown",
+      who: a.name ?? a.email ?? t("unknown"),
       partstat: a.partstat,
     })),
     ...(mine ? { mine } : {}),
@@ -130,14 +127,14 @@ function mineAddresses(message, addresses) {
 
 /** @param {Deps} deps */
 export function createWriting(deps) {
-  const { actions, view, say, drafts, answers } = deps;
+  const { actions, view, say, drafts, answers, t } = deps;
   const now = deps.now ?? (() => Date.now());
   /** @type {Draft | null} */
   let draft = null;
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let saving;
 
-  const show = (/** @type {string[]} */ problems = []) => view.composer(draft, problems);
+  const show = (/** @type {Failure[]} */ problems = []) => view.composer(draft, problems);
   /** Whether a draft holds anything worth keeping or asking about. @param {Draft} d */
   const written = (d) => !blank(d, deps.conf().signature);
   /** Save the draft on screen; a blank one is not kept, and leaves the store if it was there. */
@@ -158,7 +155,7 @@ export function createWriting(deps) {
   };
   const needOpen = () => {
     const message = deps.current();
-    if (!message) throw new Error("Open a message first.");
+    if (!message) throw new Failure("openFirst", {}, "Open a message first.");
     return message;
   };
   const discard = () => {
@@ -184,32 +181,41 @@ export function createWriting(deps) {
           given,
           { ...deps.conf(), account: deps.account(), now: new Date(now()).toISOString() },
           original,
+          t,
         ),
       ),
 
     reply: (all = false) =>
       open(
-        replyDraft(needOpen(), {
-          all,
-          addresses: deps.conf().addresses,
-          signature: deps.conf().signature,
-          now: new Date(now()).toISOString(),
-        }),
+        replyDraft(
+          needOpen(),
+          {
+            all,
+            addresses: deps.conf().addresses,
+            signature: deps.conf().signature,
+            now: new Date(now()).toISOString(),
+          },
+          t,
+        ),
       ),
 
     forward: () =>
       open(
-        forwardDraft(needOpen(), {
-          signature: deps.conf().signature,
-          now: new Date(now()).toISOString(),
-        }),
+        forwardDraft(
+          needOpen(),
+          {
+            signature: deps.conf().signature,
+            now: new Date(now()).toISOString(),
+          },
+          t,
+        ),
       ),
 
     /** Go on with a saved draft. @param {string} id */
     openDraft: (id) => {
       if (draft?.id === id) return open(draft);
       const saved = drafts.all().find((d) => d.id === id);
-      if (!saved) throw new Error("That draft is gone.");
+      if (!saved) throw new Failure("draftGone", {}, "That draft is gone.");
       return open(saved);
     },
 
@@ -228,22 +234,22 @@ export function createWriting(deps) {
 
     /** Apply fields through the visible composer and keep them immediately. */
     editDraft: (/** @type {Partial<Pick<Draft, "to" | "cc" | "subject" | "body">>} */ fields) => {
-      if (!draft) throw new Error("Nothing is being written.");
+      if (!draft) throw new Failure("nothingWritten", {}, "Nothing is being written.");
       return open({ ...draft, ...fields });
     },
 
     /** Send the draft through the account's connector; the composer closes once it went. */
     send: async () => {
-      if (!draft) throw new Error("Nothing is being written.");
+      if (!draft) throw new Failure("nothingWritten", {}, "Nothing is being written.");
       const sent = draft;
-      const problems = problemsOf(sent, await actions.accounts());
+      const problems = problemsFor(sent, await actions.accounts());
       if (problems.length > 0) {
         if (draft === sent) show(problems);
-        throw new Error(problems[0] ?? "The draft cannot be sent.");
+        throw problems[0];
       }
       const [connector = ""] = (sent.account ?? "").split("/");
-      const result = await actions.run(connector, "send", sendArgs(sent));
-      say(`Sent: ${sent.subject.trim() || "(No subject)"}.`);
+      const result = await actions.run(connector, "send", sendArgs(sent, t));
+      say(() => t("status.sent", { subject: sent.subject.trim() || t("noSubject") }));
       if (draft === sent) discard();
       else {
         if (draft?.id !== sent.id) drafts.remove(sent.id);
@@ -269,9 +275,12 @@ export function createWriting(deps) {
         const asked = draft.id;
         let answer;
         try {
-          answer = await actions.choose(DISCARD.title, DISCARD.items);
+          answer = await actions.choose(t("discard.title"), [
+            { id: "discard", label: t("discard") },
+            { id: "keep", label: t("discard.keep") },
+          ]);
         } catch (error) {
-          say(error instanceof Error ? error.message : String(error));
+          say(() => wording(t, error));
           return false;
         }
         // The draft on screen may have changed while the palette was open: only that one goes.
@@ -298,35 +307,45 @@ export function createWriting(deps) {
      */
     rsvp: async (status, address) => {
       const answer = STATUSES[status.toLowerCase()];
-      if (!answer) throw new Error(`${status} is not an answer: accepted, tentative or declined.`);
+      if (!answer)
+        throw new Failure(
+          "notAnswer",
+          { status },
+          `${status} is not an answer: accepted, tentative or declined.`,
+        );
       const message = needOpen();
-      if (!message.calendar) throw new Error("This message holds no invitation.");
+      if (!message.calendar)
+        throw new Failure("noInvitation", {}, "This message holds no invitation.");
       const { invitations, method } = readCalendar(message.calendar);
       const invitation = invitations[0];
-      if (!invitation) throw new Error("The invitation cannot be read.");
+      if (!invitation)
+        throw new Failure("invitationUnreadable", {}, "The invitation cannot be read.");
       if (method !== undefined && method !== "REQUEST")
-        throw new Error(`A ${method} is not an invitation to answer.`);
-      if (invitation.status === "CANCELLED") throw new Error("The meeting was cancelled.");
-      if (!invitation.organizer?.email) throw new Error("The invitation names no organizer.");
+        throw new Failure("notRequest", { method }, `A ${method} is not an invitation to answer.`);
+      if (invitation.status === "CANCELLED")
+        throw new Failure("cancelled", {}, "The meeting was cancelled.");
+      if (!invitation.organizer?.email)
+        throw new Failure("noOrganizer", {}, "The invitation names no organizer.");
       const given = address ? parseAddresses(address).people[0] : undefined;
       const mine =
         (given ? myAttendee(invitation, [given.email ?? ""]) : undefined) ??
         myAttendee(invitation, mineAddresses(message, deps.conf().addresses));
       const me = mine ?? given;
-      if (!me?.email) throw new Error("Say which of your addresses the invitation came to.");
+      if (!me?.email)
+        throw new Failure("sayAddress", {}, "Say which of your addresses the invitation came to.");
       const ics = replyCalendar(invitation, me, answer, now());
       const [connector = ""] = message.source.connector.split("/");
       const result = await actions.run(connector, "send", {
         instance: message.source.instance,
         to: [invitation.organizer],
-        subject: replySubject(answer, invitation),
-        body: replyBody(me, answer, invitation),
+        subject: replySubject(answer, invitation, t),
+        body: replyBody(me, answer, invitation, t),
         calendar: { method: "REPLY", ics },
         ...(message.messageId ? { inReplyTo: message.messageId } : {}),
         replyTo: { source: message.source, id: message.id },
       });
       answers.set(`${message.key}#${invitation.uid}`, answer);
-      say(`${ANSWERS[answer].subject}: ${invitation.summary}. The organizer was told.`);
+      say(() => t(`status.answered.${ANSWERS[answer]}`, { summary: summaryOf(invitation, t) }));
       deps.changed();
       return result;
     },

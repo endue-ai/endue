@@ -3,6 +3,7 @@ import type { CallerGrant, Permission } from "../../../packages/bridge/src/index
 import { fileManagerOf } from "../ui/describe.js";
 import { filterList, grantList } from "../ui/model.js";
 import { appInfo, grant, type Handlers, MANAGE, mount } from "./harness";
+import { say } from "./say";
 
 const apps = [appInfo("example.notes", "Notes", "ui"), appInfo("endue.eris", "Eris", "ui")];
 
@@ -68,7 +69,7 @@ describe("the grant list", () => {
       core([grant("example.notes", "g7", links), grant("example.notes", "g8", files)]),
     );
     const shown = view.lists.at(-1)?.groups[0]?.grants;
-    const manager = fileManagerOf(globalThis.navigator?.platform ?? "");
+    const manager = fileManagerOf(globalThis.navigator?.platform ?? "", say);
     expect(shown?.map((g) => [g.permission, g.scope, g.revokeLabel])).toEqual([
       [
         "Open links (https) in your browser",
@@ -134,7 +135,7 @@ describe("the grant list", () => {
   });
 
   it("filters by caller, or by permission within a caller (SH-13)", () => {
-    const list = grantList(sample, apps);
+    const list = grantList(sample, apps, say);
     expect(filterList(list, " notes ").groups.map((g) => g.caller.id)).toEqual(["example.notes"]);
     const byPermission = filterList(list, "read files").groups;
     expect(byPermission.map((g) => g.grants.map((x) => x.grantId))).toEqual([["g1"]]);

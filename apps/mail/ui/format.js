@@ -6,13 +6,12 @@ import { dateTimeFormat, systemLocale } from "./intl.js";
 /**
  * @typedef {{ name?: string, email?: string }} PersonRef
  * @typedef {import("./ical/values.js").When} When
+ * @typedef {import("./words.js").Say} Say
  * @typedef {{ locale?: string, zone?: string, now?: number }} Clock
  */
 
-/** "Mina", or the address when there is no name. @param {PersonRef | undefined} person */
-export function personName(person) {
-  return person?.name?.trim() || person?.email || "Unknown";
-}
+/** The subject the person reads: the message's, or the word for having none. @param {{ title: string, untitled?: true }} message @param {Say} t */
+export const subjectOf = (message, t) => (message.untitled ? t("noSubject") : message.title);
 
 /** "Mina <mina@example.com>", or whichever half there is. @param {PersonRef} person */
 export function personLine(person) {
@@ -90,32 +89,45 @@ const wallClock = (/** @type {number} */ wall, /** @type {string} */ locale) =>
  * When an invitation is, as one line, plus the organizer's wall time when it was written in another
  * zone, and a note for a floating or an approximately placed time.
  * @param {{ start: When, end: When, allDay: boolean }} span
- * @param {Clock} [clock]
+ * @param {Clock} clock
+ * @param {Say} t
  * @returns {{ line: string, elsewhere?: string, note?: string }}
  */
-export function whenLine({ start, end, allDay }, clock = {}) {
+export function whenLine({ start, end, allDay }, clock, t) {
   const locale = clock.locale ?? systemLocale();
   const zone = clock.zone ?? localZone();
   if (allDay) {
     const last = end.wall - 86_400_000;
     const line =
       last <= start.wall
-        ? `${wallDate(start.wall, locale)} (all day)`
-        : `${wallDate(start.wall, locale)} – ${wallDate(last, locale)} (all day)`;
+        ? t("when.allDay", { date: wallDate(start.wall, locale) })
+        : t("when.allDays", { from: wallDate(start.wall, locale), to: wallDate(last, locale) });
     return { line };
   }
   const from = start.utc === undefined ? start.wall : toWall(start.utc, zone);
   const to = end.utc === undefined ? end.wall : toWall(end.utc, zone);
   const oneDay = wallDate(from, locale) === wallDate(to, locale);
   const line = oneDay
-    ? `${wallDate(from, locale)}, ${wallClock(from, locale)} – ${wallClock(to, locale)}`
-    : `${wallDate(from, locale)}, ${wallClock(from, locale)} – ${wallDate(to, locale)}, ${wallClock(to, locale)}`;
+    ? t("when.day", {
+        date: wallDate(from, locale),
+        start: wallClock(from, locale),
+        end: wallClock(to, locale),
+      })
+    : t("when.days", {
+        fromDate: wallDate(from, locale),
+        fromTime: wallClock(from, locale),
+        toDate: wallDate(to, locale),
+        toTime: wallClock(to, locale),
+      });
   /** @type {{ line: string, elsewhere?: string, note?: string }} */
   const out = { line };
-  if (start.floating) out.note = "Written without a time zone: shown as your local time.";
-  else if (start.approximate)
-    out.note = `The zone ${start.zone} is not known here: shown at its standard offset.`;
+  if (start.floating) out.note = t("when.floating");
+  else if (start.approximate) out.note = t("when.approximate", { zone: start.zone ?? "" });
   else if (start.zone && start.zone !== zone && start.zone !== "UTC")
-    out.elsewhere = `${wallClock(start.wall, locale)} – ${wallClock(end.wall, locale)} in ${start.zone}`;
+    out.elsewhere = t("when.elsewhere", {
+      start: wallClock(start.wall, locale),
+      end: wallClock(end.wall, locale),
+      zone: start.zone,
+    });
   return out;
 }

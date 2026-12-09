@@ -10,6 +10,7 @@ import {
   type PaletteResult,
 } from "../../../packages/bridge/src/index";
 import { actionOf, createAsker, itemResult, rows, searchItems } from "../ui/providers.js";
+import { say } from "./say";
 
 const root = join(import.meta.dirname, "../../..");
 const readJson = (path: string): unknown => JSON.parse(readFileSync(path, "utf8"));
@@ -105,7 +106,7 @@ describe("palette providers", () => {
         params: { connector: "desk.fixtures", instance: "default", id: "task-groceries" },
       },
     };
-    expect(itemResult(groceries)).toEqual({
+    expect(itemResult(groceries, say)).toEqual({
       id: "desk.fixtures/default/task-groceries",
       title: "Buy groceries",
       detail: "Task · desk.fixtures",
@@ -113,7 +114,7 @@ describe("palette providers", () => {
       actions: [open],
     });
     const url = "https://tasks.example.com/task-groceries";
-    const linked = itemResult({ ...groceries, deepLink: url });
+    const linked = itemResult({ ...groceries, deepLink: url }, say);
     expect(linked.actions).toEqual([
       open,
       { command: "desk.views.open-original", title: "Open the original", args: { url } },
@@ -121,16 +122,20 @@ describe("palette providers", () => {
     // Enter runs the first action, Mod+Enter the second when there is one.
     expect(actionOf(linked, false)).toEqual(open);
     expect(actionOf(linked, true)?.title).toBe("Open the original");
-    expect(actionOf(itemResult(groceries), true)).toEqual(open);
+    expect(actionOf(itemResult(groceries, say), true)).toEqual(open);
 
     // desk.palette.items answers PaletteResults from data.query's text search.
     const asked: unknown[] = [];
-    const answer = await searchItems({ query: "groceries", limit: 5 }, async (query: unknown) => {
-      asked.push(query);
-      return { items: [groceries] };
-    });
+    const answer = await searchItems(
+      { query: "groceries", limit: 5 },
+      async (query: unknown) => {
+        asked.push(query);
+        return { items: [groceries] };
+      },
+      say,
+    );
     expect(asked).toEqual([{ text: "groceries", limit: 5 }]);
-    expect(answer).toEqual({ results: [itemResult(groceries)] });
+    expect(answer).toEqual({ results: [itemResult(groceries, say)] });
     const valid = validator("PaletteResults");
     expect(valid(answer), JSON.stringify(valid.errors)).toBe(true);
     expect(valid({ results: [linked] }), JSON.stringify(valid.errors)).toBe(true);
@@ -231,6 +236,7 @@ describe("palette providers", () => {
     expect(palette.contributes?.commands).toContainEqual({
       id: "desk.palette.items",
       title: "Search items",
+      titleMessage: "command.items",
       keywords: ["search", "items", "find"],
     });
     expect(palette.permissions).toEqual([

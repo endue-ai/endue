@@ -5,6 +5,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createView } from "../ui/view.js";
+import { label } from "../ui/words.js";
+import { say } from "./say";
 
 const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
 const byId = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -20,7 +22,8 @@ function mount() {
     stop: vi.fn(),
     resized: vi.fn(),
   };
-  return { on, view: createView(document, on) };
+  label(document, say);
+  return { on, view: createView(document, on, say) };
 }
 
 const key = (name: string) =>
@@ -56,7 +59,7 @@ describe("the Browser's page", () => {
     reload?.click();
     expect(on.reload).toHaveBeenCalledTimes(1);
     view.shows({ ...idle, url: "https://example.com/", loading: true });
-    expect(reload?.getAttribute("aria-label")).toBe("Stop");
+    expect(reload?.getAttribute("aria-label")).toBe(say("stop"));
     reload?.click();
     expect(on.stop).toHaveBeenCalledTimes(1);
     back?.click();

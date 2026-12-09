@@ -73,7 +73,7 @@ export function writeClipboard(doc, text) {
  * The view's answer to OSC 52: copy, and say on the status line what was copied or how to copy.
  * @param {{
  *   doc: Parameters<typeof writeClipboard>[0], say(text: string): void,
- *   title(id: string): string, enabled(): boolean, chord: string,
+ *   title(id: string): string, enabled(): boolean, chord: string, t: import("./words.js").Say,
  * }} deps
  */
 export function createProgramCopy(deps) {
@@ -83,10 +83,9 @@ export function createProgramCopy(deps) {
     if (text === null) return;
     const who = deps.title(id);
     if (!writeClipboard(deps.doc, text)) {
-      deps.say(`The desk did not let ${who} copy: select the text and press ${deps.chord}.`);
+      deps.say(deps.t("copy.blocked", { who, chord: deps.chord }));
       return;
     }
-    const count = [...text].length;
-    deps.say(`${who} copied ${count} ${count === 1 ? "character" : "characters"}.`);
+    deps.say(deps.t("copy.done", { who, count: [...text].length }));
   };
 }

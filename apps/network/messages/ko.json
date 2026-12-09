@@ -244,5 +244,14 @@
   "help.router": "이 네트워크를 인터넷에 잇고 IP 주소를 나눠 주는 기기예요(기본 게이트웨이).",
   "help.congestion": "한 채널을 몇 개의 네트워크가 얼마나 세게 함께 쓰는지예요. 혼잡할수록 Wi-Fi 가 느려져요.",
   "help.signal": "이 컴퓨터가 Wi-Fi 를 얼마나 세게 듣는지예요(dBm). −50 은 세고 −70 은 약해요. 잡음은 배경 소리예요.",
-  "help.kind": "어떤 기기인지예요. 직접 말하기 전까지는 제조사, mDNS 이름, 열린 포트로 추정해요."
+  "help.kind": "어떤 기기인지예요. 직접 말하기 전까지는 제조사, mDNS 이름, 열린 포트로 추정해요.",
+  "title": "네트워크",
+  "command.open": "네트워크: 내 네트워크에 누가 있는지 보기",
+  "command.scan": "네트워크: 지금 훑기",
+  "command.devices": "네트워크: 접속 중인 기기",
+  "command.name": "네트워크: 기기 이름 정하기",
+  "command.checkup": "네트워크: 점검",
+  "command.checkPorts": "네트워크: 아는 기기의 포트 점검",
+  "command.channels": "네트워크: 주변 Wi-Fi 채널",
+  "command.log": "네트워크: 오가는 기기"
 }

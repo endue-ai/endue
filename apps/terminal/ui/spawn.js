@@ -16,10 +16,10 @@ export const scopeOf = (/** @type {string} */ command) =>
  * rejects with `permission_denied`.
  * @param {{ call(method: string, params: unknown): Promise<any> }} bridge
  * @param {Program} program
- * @param {{ env: Record<string, string>, cols: number, rows: number, invocationId?: string }} options
+ * @param {{ env: Record<string, string>, cols: number, rows: number, invocationId?: string, reason: string }} options
  * @returns {Promise<import("@endue-ai/bridge").ProcSpawnResult>}
  */
-export async function spawnProgram(bridge, program, { env, cols, rows, invocationId }) {
+export async function spawnProgram(bridge, program, { env, cols, rows, invocationId, reason }) {
   const scope = scopeOf(program.command);
   const params = {
     command: program.command,
@@ -35,7 +35,6 @@ export async function spawnProgram(bridge, program, { env, cols, rows, invocatio
   } catch (error) {
     if (invocationId || codeOf(error) !== "permission_denied") throw error;
   }
-  const reason = `To run ${program.command} in a terminal`;
   const asked = await bridge
     .call("perm.request", { permission: scope, reason })
     .catch(() => ({ granted: false }));

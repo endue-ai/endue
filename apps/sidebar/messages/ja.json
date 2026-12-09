@@ -1,0 +1,17 @@
+{
+  "title": "アプリ",
+  "list.label": "インストール済みのアプリ",
+  "retry": "再試行",
+  "hold.init": "今回の起動ではオフ: init.yaml の apps.disabled に含まれています",
+  "hold.safeMode": "今回の起動ではオフ: セーフモード",
+  "hold.quarantine": "今回の起動ではオフ: 以前の起動を止めたため",
+  "load.failed": "読み込めませんでした: {error}。",
+  "load.failedPlain": "読み込めませんでした。",
+  "toggle.onDenied": "{name} をオンにできませんでした: このリストにはアプリを管理する権限がありません。",
+  "toggle.offDenied": "{name} をオフにできませんでした: このリストにはアプリを管理する権限がありません。",
+  "toggle.onSilent": "{name} をオンにできませんでした: endue から応答がありませんでした。",
+  "toggle.offSilent": "{name} をオフにできませんでした: endue から応答がありませんでした。",
+  "toggle.onError": "{name} をオンにできませんでした: {error}。",
+  "toggle.offError": "{name} をオフにできませんでした: {error}。",
+  "status": "{count}件インストール済み · {key} でこのリストを開きます"
+}

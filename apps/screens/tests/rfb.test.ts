@@ -7,6 +7,7 @@ import { createSockets } from "../ui/channel.js";
 import { startSession } from "../ui/session.js";
 import RFB from "../ui/vendor/novnc/core/rfb.js";
 import { fakeBridge, rfbServer, settle } from "./harness";
+import { say } from "./say";
 
 const studio = { id: "m-1", name: "Studio", host: "studio.local", port: 5900 };
 
@@ -55,6 +56,7 @@ function run(options: { password: string; accept?: (response: Uint8Array) => boo
     bridge,
     sockets: createSockets(bridge),
     RFB: RFB as never,
+    t: say,
     target,
     computer: studio,
     credentials: async (ask) => {

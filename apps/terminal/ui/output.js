@@ -33,9 +33,18 @@ export function keep(/** @type {Tail} */ tail, /** @type {Chunk} */ chunk) {
 }
 
 /**
- * How a terminal's program ended, as its exit banner says it, and its text once it starts again;
- * an exit with neither code nor signal is one the terminal did not hear (sessions.js `exited`).
+ * How a terminal's program ended as the id and values of the exit banner, worded where it is
+ * shown; an exit with neither code nor signal is one the terminal did not hear (sessions.js `exited`).
  */
+export function exitWhy(/** @type {string} */ title, /** @type {ProcExitData} */ exit) {
+  return exit.signal !== undefined
+    ? /** @type {const} */ (["exit.signal", { title, signal: exit.signal }])
+    : exit.code !== undefined
+      ? /** @type {const} */ (["exit.code", { title, code: exit.code }])
+      : /** @type {const} */ (["exit.plain", { title }]);
+}
+
+/** The same in English, which an agent that lists the terminals reads. */
 export function exitText(/** @type {string} */ title, /** @type {ProcExitData} */ exit) {
   const how =
     exit.signal !== undefined

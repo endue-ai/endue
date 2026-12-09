@@ -12,12 +12,12 @@
   </head>
   <body>
     <header id="bar">
-      <h1>Inspector</h1>
-      <div id="sections" class="desk-tabs" role="tablist" aria-label="Sections"></div>
+      <h1 data-t="title"></h1>
+      <div id="sections" class="desk-tabs" role="tablist" data-label="sections.label"></div>
       <div id="tools">
-        <label for="filter">Filter</label>
-        <input id="filter" class="desk-field" type="search" placeholder="Rows that contain… (/)" aria-keyshortcuts="/" />
-        <button id="export" class="desk-btn" type="button">Export JSON</button>
+        <label for="filter" data-t="filter.label"></label>
+        <input id="filter" class="desk-field" type="search" data-example="filter.example" aria-keyshortcuts="/" />
+        <button id="export" class="desk-btn" type="button" data-t="export"></button>
       </div>
     </header>
     <main id="panel" role="tabpanel" tabindex="0">
@@ -31,11 +31,11 @@
       aria-labelledby="export-title"
       hidden
     >
-      <h2 id="export-title">Export JSON</h2>
+      <h2 id="export-title" data-t="export"></h2>
       <textarea id="export-text" class="desk-field" aria-labelledby="export-title" readonly spellcheck="false"></textarea>
       <div id="export-actions">
-        <button id="copy" class="desk-btn desk-btn-primary" type="button">Copy</button>
-        <button id="close" class="desk-btn" type="button">Close</button>
+        <button id="copy" class="desk-btn desk-btn-primary" type="button" data-t="copy"></button>
+        <button id="close" class="desk-btn" type="button" data-t="close"></button>
       </div>
     </section>
     <p id="status" role="status"></p>

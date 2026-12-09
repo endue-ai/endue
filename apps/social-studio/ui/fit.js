@@ -35,8 +35,8 @@ export const length = (/** @type {string} */ text) => [...text].length;
 export const kindOf = (/** @type {string} */ type) =>
   type.startsWith("video/") ? "video" : "image";
 const MB = 1024 * 1024;
-export const megabytes = (/** @type {number} */ bytes) =>
-  `${Math.round((bytes / MB) * 10) / 10} MB`;
+/** Megabytes to one decimal, as a number the page writes in the person's language. */
+export const megabytes = (/** @type {number} */ bytes) => Math.round((bytes / MB) * 10) / 10;
 
 /** The type of a picked file, by its extension; empty for one endue AI does not take. */
 export function typeOf(/** @type {string} */ name) {
@@ -99,7 +99,7 @@ export function fitOf(caps, content, account) {
       if (limit.max_bytes && m.size > limit.max_bytes)
         problems.push({
           id: "fit.size",
-          params: { name: m.file, max: megabytes(limit.max_bytes) },
+          params: { name: m.file, megabytes: megabytes(limit.max_bytes) },
         });
     }
   }

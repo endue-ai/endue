@@ -1,8 +1,8 @@
 // Independent sources keep app matches responsive when an OS index is slow. Every query owns
 // its results, so replies from a previous query or a closed palette can never replace the current one.
 // The empty query (the first list's apps) goes at once and asks for every app; a typed one
-// waits for the typing to pause.
-export function createSearch(bridge, update, status, changed = () => {}) {
+// waits for the typing to pause. `t` words what `status` says.
+export function createSearch(bridge, update, status, changed = () => {}, t = (id) => id) {
   let generation = 0;
   let timer;
   let systemRunning = false;
@@ -25,8 +25,7 @@ export function createSearch(bridge, update, status, changed = () => {}) {
       });
       if (current === generation) update("system", hits);
     } catch {
-      if (current === generation)
-        status("OS search is unavailable. Check the system search index.");
+      if (current === generation) status(t("error.system"));
     } finally {
       systemRunning = false;
       settled(current);
@@ -56,7 +55,7 @@ export function createSearch(bridge, update, status, changed = () => {}) {
                 if (current === generation) update("apps", hits);
               },
               () => {
-                if (current === generation) status("App search is unavailable.");
+                if (current === generation) status(t("error.apps"));
               },
             )
             .finally(() => settled(current));
@@ -102,23 +101,26 @@ export function folderOf(/** @type {string} */ path) {
   return `…${separator}${end}`;
 }
 
-export function searchEntry(hit) {
-  const category = {
-    app: "Desk app",
-    document: "App data",
-    file: "File",
-    application: "System app",
-  };
+const CATEGORY = {
+  app: "hit.app",
+  document: "hit.document",
+  file: "hit.file",
+  application: "hit.application",
+};
+
+export function searchEntry(hit, t) {
   const os = (hit.kind === "file" || hit.kind === "application") && hit.detail;
   return {
     id: hit.id,
     label: hit.title,
-    detail: `${category[hit.kind]} · ${os ? folderOf(hit.detail) : hit.detail || hit.app || ""}`,
+    detail: t(CATEGORY[hit.kind], {
+      detail: os ? folderOf(hit.detail) : hit.detail || hit.app || "",
+    }),
     hit,
   };
 }
 
-export async function openSearchHit(ctx, hit) {
+export async function openSearchHit(ctx, hit, t) {
   if (hit.kind === "file" || hit.kind === "application") {
     return ctx.bridge.call("search.open", { id: hit.id, scope: { permission: "search:system" } });
   }
@@ -126,7 +128,7 @@ export async function openSearchHit(ctx, hit) {
   if (hit.command) {
     const commands = await ctx.commands.list();
     if (!commands.some((c) => c.id === hit.command && c.provider === hit.app))
-      throw new Error("This result is no longer available. Search again.");
+      throw new Error(t("error.gone"));
     await ctx.commands.run(hit.command, hit.args);
   }
 }

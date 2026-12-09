@@ -1,0 +1,19 @@
+{
+  "title": "Lanceur",
+  "command.open": "Lanceur : afficher toutes les apps",
+  "command.close": "Lanceur : fermer",
+  "find.label": "Rechercher une app",
+  "find.example": "Saisissez un nom",
+  "failed.list": "Impossible de lister les apps : {reason}.",
+  "failed.retry": "Réessayer",
+  "recent": "Récentes",
+  "all": "Toutes",
+  "none": "Aucune app ne porte ce nom.",
+  "hint": "Enter ouvre, les flèches déplacent, Esc ferme.",
+  "tile.cannot": "Ouverture impossible : {reason}",
+  "status.cannot": "{name} ne peut pas s’ouvrir : {reason}.",
+  "notify.title": "{name} ne s’est pas ouverte",
+  "notify.body": "{reason}. Réessayez depuis le lanceur ou la palette.",
+  "reason.failed": "échec",
+  "reason.none": "aucune réponse"
+}

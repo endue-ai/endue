@@ -8,7 +8,9 @@ import { createPreview } from "./preview.js";
 import { closeOnEscape, createScreen } from "./render.js";
 
 defineUiApp({
-  mount(ctx) {
+  async mount(ctx) {
+    await ctx.messages.ready;
+    const { t, onChange } = ctx.messages;
     /** @type {import("./engine.js").Engine | undefined} */
     let engine;
     /** @type {import("./preview.js").Preview | undefined} */
@@ -17,7 +19,12 @@ defineUiApp({
       document,
       () => engine,
       () => preview,
+      t,
     );
+    document.title = t("title");
+    onChange(() => {
+      document.title = t("title");
+    });
     engine = createEngine(ctx, screen, {
       readTools: { entriesFromItems, universalItems, universalParams },
     });

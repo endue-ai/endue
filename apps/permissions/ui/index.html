@@ -14,8 +14,8 @@
     <div id="scrim" class="scrim"></div>
     <main id="grants" class="panel sheet" aria-labelledby="grants-title" hidden>
       <header class="sheet-head">
-        <h1 id="grants-title" tabindex="-1">Permissions</h1>
-        <button type="button" id="grants-close" class="desk-btn desk-btn-quiet">Close</button>
+        <h1 id="grants-title" tabindex="-1" data-t="title"></h1>
+        <button type="button" id="grants-close" class="desk-btn desk-btn-quiet" data-t="close"></button>
       </header>
       <div class="panel-body">
         <p id="grants-summary"></p>
@@ -23,19 +23,19 @@
           id="grants-filter"
           class="desk-field"
           type="search"
-          aria-label="Filter by app, agent or permission"
-          placeholder="Terminal, files"
+          data-label="filter.label"
+          data-example="filter.example"
           hidden
         />
         <p id="grants-empty" class="desk-empty" hidden></p>
         <section id="refused" aria-labelledby="refused-title" hidden>
-          <h2 id="refused-title">Refused this session</h2>
-          <p class="kind">These are refused again without asking until you allow them here.</p>
+          <h2 id="refused-title" data-t="refused.title"></h2>
+          <p class="kind" data-t="refused.note"></p>
           <ul id="refused-list"></ul>
         </section>
         <div id="grants-groups"></div>
         <section id="agents" aria-labelledby="agents-title" hidden>
-          <h2 id="agents-title">Agents</h2>
+          <h2 id="agents-title" data-t="agents.title"></h2>
           <div id="agents-groups"></div>
         </section>
       </div>
@@ -57,14 +57,14 @@
         <p id="prompt-why"></p>
         <p id="prompt-asked"></p>
         <p id="prompt-effects" hidden></p>
-        <p id="prompt-revoke" class="kind" hidden>You can revoke this permission in Permissions.</p>
+        <p id="prompt-revoke" class="kind" data-t="prompt.revokeNote" hidden></p>
       </div>
       <div class="actions">
-        <button type="button" data-answer="once" class="desk-btn">Allow once</button>
-        <button type="button" data-answer="session" class="desk-btn">Allow this session</button>
-        <button type="button" data-answer="always" class="desk-btn">Always allow</button>
+        <button type="button" data-answer="once" class="desk-btn" data-t="answer.once"></button>
+        <button type="button" data-answer="session" class="desk-btn" data-t="answer.session"></button>
+        <button type="button" data-answer="always" class="desk-btn" data-t="answer.always"></button>
         <button type="button" data-answer="parent" hidden class="desk-btn"></button>
-        <button type="button" data-answer="refuse" class="desk-btn">Don't allow</button>
+        <button type="button" data-answer="refuse" class="desk-btn" data-t="answer.refuse"></button>
       </div>
       <p id="prompt-waiting"></p>
     </section>
@@ -81,16 +81,16 @@
       <div id="approval-body" class="panel-body">
         <p id="approval-who" class="kind"></p>
         <p id="approval-what"></p>
-        <pre id="approval-preview" class="preview" tabindex="0" aria-label="Preview" hidden></pre>
-        <p id="approval-more" class="kind" hidden>More changes are not shown.</p>
+        <pre id="approval-preview" class="preview" tabindex="0" data-label="preview.label" hidden></pre>
+        <p id="approval-more" class="kind" data-t="preview.more" hidden></p>
         <p id="approval-size"></p>
         <p id="approval-task"></p>
       </div>
       <div class="actions" data-for="approval">
-        <button type="button" data-answer="once" class="desk-btn">Allow once</button>
-        <button type="button" data-answer="task" class="desk-btn">Allow for this task</button>
+        <button type="button" data-answer="once" class="desk-btn" data-t="answer.once"></button>
+        <button type="button" data-answer="task" class="desk-btn" data-t="answer.task"></button>
         <button type="button" data-answer="app" class="desk-btn" hidden></button>
-        <button type="button" data-answer="deny" class="desk-btn">Deny</button>
+        <button type="button" data-answer="deny" class="desk-btn" data-t="answer.deny"></button>
       </div>
       <p id="approval-waiting"></p>
     </section>

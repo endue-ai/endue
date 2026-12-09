@@ -12,13 +12,6 @@ export const RECENT = 20;
 /** How long the banner stays after an agent's last act, as the desk's own over other apps. */
 export const LINGER = 10_000;
 
-/** Why each OS permission is asked, in the person's words. */
-export const WHY = {
-  accessibility:
-    "Lets Eris read the buttons and fields of other apps and click and type in them for you.",
-  "screen-recording": "Lets Eris see the screen and the names of other apps' windows.",
-};
-
 /**
  * @typedef {"accessibility" | "screen-recording"} OsPermission
  * @typedef {{ id: OsPermission, label: string, granted: boolean, why: string }} PermissionRow
@@ -30,15 +23,22 @@ export const WHY = {
  * @typedef {{ call(method: string, params: unknown): Promise<any>,
  *   onEvent(listener: (event: any) => void): () => void }} Bridge
  * @typedef {{ get<T>(key: string): Promise<T | undefined>, set(key: string, value: unknown): Promise<void> }} Settings
+ * @typedef {{ t: import("./words.js").Say, language(): string,
+ *   onChange(listener: (language: string) => void): () => void }} Messages
  */
 
 /**
- * @param {{ bridge: Bridge, settings: Settings }} ctx
+ * @param {{ bridge: Bridge, settings: Settings, messages: Messages }} ctx
  * @param {View} view
  * @param {() => string} [now]
  */
-export function createPage(ctx, view, now = () => new Date().toLocaleTimeString()) {
+export function createPage(
+  ctx,
+  view,
+  now = () => new Date().toLocaleTimeString(ctx.messages.language()),
+) {
   const { bridge, settings } = ctx;
+  const { t } = ctx.messages;
   /** @type {Shown} */
   const shown = {
     state: "loading",
@@ -53,6 +53,16 @@ export function createPage(ctx, view, now = () => new Date().toLocaleTimeString(
   const draw = () => view.show({ ...shown, recent: [...shown.recent] });
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let idle;
+  /** The last act of an agent, which the banner says again when the language changes. */
+  /** @type {any} */
+  let lastAct;
+  /** What the status line says, worded again when the language changes. */
+  /** @type {(() => string) | undefined} */
+  let note;
+  const say = (/** @type {() => string} */ words) => {
+    note = words;
+    view.status(words());
+  };
 
   const refresh = async () => {
     try {
@@ -60,30 +70,28 @@ export function createPage(ctx, view, now = () => new Date().toLocaleTimeString(
       shown.permissions = [
         {
           id: "accessibility",
-          label: "Accessibility",
+          label: t("perm.accessibility"),
           granted: status.accessibility,
-          why: WHY.accessibility,
+          why: t("why.accessibility"),
         },
         {
           id: "screen-recording",
-          label: "Screen Recording",
+          label: t("perm.screenRecording"),
           granted: status.screenRecording,
-          why: WHY["screen-recording"],
+          why: t("why.screenRecording"),
         },
       ];
       shown.bundleId = status.bundleId ?? null;
       shown.stopped = status.stopped;
       shown.state = "ready";
       shown.message = shown.bundleId
-        ? `macOS asks about ${shown.bundleId}.`
-        : "macOS asks about the app that started the desk (your terminal under just dev).";
+        ? t("os.bundle", { bundle: shown.bundleId })
+        : t("os.terminal");
     } catch (error) {
       const code = /** @type {{ code?: string }} */ (error).code;
       shown.state = code === "unsupported" ? "unsupported" : "failed";
       shown.message =
-        code === "unsupported"
-          ? "Computer use works on macOS for now."
-          : `The desk could not read the permissions: ${message(error)}`;
+        code === "unsupported" ? t("os.unsupported") : t("os.failed", { error: message(error) });
     }
     shown.apps = (await settings.get("apps").catch(() => undefined)) ?? [];
     draw();
@@ -91,7 +99,8 @@ export function createPage(ctx, view, now = () => new Date().toLocaleTimeString(
 
   /** @param {any} data computer.activity's data */
   const heard = (data) => {
-    shown.banner = bannerModel(shown.banner, data);
+    if (data.agent) lastAct = data;
+    shown.banner = bannerModel(shown.banner, data, t);
     clearTimeout(idle);
     // The banner stays up while an agent keeps acting, and goes LINGER ms after its last act.
     if (shown.banner.visible && !shown.banner.stopped) {
@@ -105,7 +114,7 @@ export function createPage(ctx, view, now = () => new Date().toLocaleTimeString(
     } else if (data.state !== "acting") {
       const row = {
         when: now(),
-        who: data.agent ? agentName(data.agent) : data.caller,
+        who: data.agent ? agentName(data.agent, t) : data.caller,
         what: data.action ?? "",
         app: data.app ?? "",
         state: data.state,
@@ -118,21 +127,30 @@ export function createPage(ctx, view, now = () => new Date().toLocaleTimeString(
     if (event.event === "computer.activity") heard(event.data);
   });
 
-  /** @param {() => Promise<unknown>} work @param {string} done */
+  /** @param {() => Promise<unknown>} work @param {() => string} done */
   const doing = async (work, done) => {
     try {
       await work();
-      view.status(done);
+      say(done);
     } catch (error) {
-      view.status(message(error));
+      say(() => message(error));
     }
     await refresh();
   };
 
+  // The page says again what it holds in words: the banner, the status line, the OS rows.
+  ctx.messages.onChange(() => {
+    if (shown.banner.stopped)
+      shown.banner = bannerModel(HIDDEN, { state: "stopped", caller: "core" }, t);
+    else if (shown.banner.visible && lastAct) shown.banner = bannerModel(HIDDEN, lastAct, t);
+    if (note) view.status(note());
+    void refresh();
+  });
+
   const saveApps = (/** @type {string[]} */ apps) =>
     doing(
       () => settings.set("apps", apps),
-      apps.length ? `Eris may operate ${apps.length} apps.` : "Eris may operate every app.",
+      () => (apps.length ? t("done.apps", { count: apps.length }) : t("done.everyApp")),
     );
 
   return {
@@ -142,29 +160,29 @@ export function createPage(ctx, view, now = () => new Date().toLocaleTimeString(
     ask: (permission) =>
       doing(
         () => bridge.call("computer.permissions.request", { permission, scope: SEE }),
-        "Asked macOS.",
+        () => t("done.asked"),
       ),
     /** @param {OsPermission} permission */
     openSettings: (permission) =>
       doing(
         () => bridge.call("computer.permissions.open", { permission, scope: SEE }),
-        "System Settings is open. Turn on endue there, then come back.",
+        () => t("done.settings"),
       ),
     stop: () =>
       doing(
         () => bridge.call("computer.stop", { scope: CONTROL }),
-        "Stopped. Eris can no longer act.",
+        () => t("done.stopped"),
       ),
     resume: () =>
       doing(
         () => bridge.call("computer.stop", { resume: true, scope: CONTROL }),
-        "Eris may use the computer again.",
+        () => t("done.resumed"),
       ),
     /** @param {string} id */
     addApp: (id) => {
       const app = id.trim();
       if (!/^[A-Za-z0-9][A-Za-z0-9.-]*$/.test(app)) {
-        view.status(`${app || "That"} is not a bundle id, such as com.apple.Safari.`);
+        say(() => (app ? t("error.notBundle", { app }) : t("error.noBundle")));
         return Promise.resolve();
       }
       return saveApps([...new Set([...shown.apps, app])]);

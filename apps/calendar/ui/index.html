@@ -16,94 +16,94 @@
     <main aria-labelledby="cal-title">
       <header class="bar">
         <div class="nav">
-          <button type="button" id="prev" aria-label="Previous" title="Previous (k)" class="desk-icon-btn">‹</button>
-          <button type="button" id="today" title="Today (t)" class="desk-btn desk-btn-quiet">Today</button>
-          <button type="button" id="next" aria-label="Next" title="Next (j)" class="desk-icon-btn">›</button>
+          <button type="button" id="prev" data-label="nav.previous" data-tip="nav.previous" data-key="k" class="desk-icon-btn">‹</button>
+          <button type="button" id="today" data-t="nav.today" data-tip="nav.today" data-key="t" class="desk-btn desk-btn-quiet"></button>
+          <button type="button" id="next" data-label="nav.next" data-tip="nav.next" data-key="j" class="desk-icon-btn">›</button>
         </div>
-        <h1 id="cal-title" aria-live="polite">No calendar open</h1>
-        <div class="desk-tabs modes" role="radiogroup" aria-label="View">
-          <button type="button" role="radio" data-mode="month" aria-checked="true" title="Month (m)" class="desk-tab">Month</button>
-          <button type="button" role="radio" data-mode="week" aria-checked="false" title="Week (w)" class="desk-tab">Week</button>
-          <button type="button" role="radio" data-mode="day" aria-checked="false" title="Day (d)" class="desk-tab">Day</button>
-          <button type="button" role="radio" data-mode="agenda" aria-checked="false" title="Agenda (a)" class="desk-tab">Agenda</button>
+        <h1 id="cal-title" aria-live="polite"></h1>
+        <div class="desk-tabs modes" role="radiogroup" data-label="view.label">
+          <button type="button" role="radio" data-mode="month" aria-checked="true" data-t="view.month" data-tip="view.month" data-key="m" class="desk-tab"></button>
+          <button type="button" role="radio" data-mode="week" aria-checked="false" data-t="view.week" data-tip="view.week" data-key="w" class="desk-tab"></button>
+          <button type="button" role="radio" data-mode="day" aria-checked="false" data-t="view.day" data-tip="view.day" data-key="d" class="desk-tab"></button>
+          <button type="button" role="radio" data-mode="agenda" aria-checked="false" data-t="view.agenda" data-tip="view.agenda" data-key="a" class="desk-tab"></button>
         </div>
-        <button type="button" id="new" class="desk-btn desk-btn-primary primary" title="New event (c)">New event</button>
+        <button type="button" id="new" class="desk-btn desk-btn-primary primary" data-t="event.new" data-tip="event.new" data-key="c"></button>
       </header>
       <p id="cal-detail">
         <span id="cal-name"></span>
-        <span id="cal-mark" hidden><span aria-hidden="true">● </span>Unsaved changes</span>
+        <span id="cal-mark" hidden><span aria-hidden="true">● </span><span data-t="mark.unsaved"></span></span>
         <span id="cal-problems" hidden></span>
-        <span id="cal-layers" role="group" aria-label="System calendars" hidden></span>
+        <span id="cal-layers" role="group" data-label="layers.label" hidden></span>
       </p>
-      <section id="grid" aria-label="Calendar"></section>
+      <section id="grid" data-label="grid.label"></section>
     </main>
 
     <dialog id="editor" aria-labelledby="editor-title">
       <form novalidate>
-        <h2 id="editor-title">New event</h2>
+        <h2 id="editor-title"></h2>
         <div class="fields">
-          <label for="title">Title</label>
-          <input id="title" name="title" autocomplete="off" placeholder="(No title)" class="desk-field" />
+          <label for="title" data-t="field.title"></label>
+          <input id="title" name="title" autocomplete="off" data-example="field.untitled" class="desk-field" />
 
-          <label class="check"><input type="checkbox" name="allDay" class="desk-check" /> All day</label>
+          <label class="check"><input type="checkbox" name="allDay" class="desk-check" /> <span data-t="allDay"></span></label>
 
-          <span class="label" id="starts-label">Starts</span>
+          <span class="label" id="starts-label" data-t="field.starts"></span>
           <div class="times" role="group" aria-labelledby="starts-label">
-            <input type="date" name="startDate" aria-label="Start date" aria-describedby="startDate-error" class="desk-field" />
-            <input type="time" name="startTime" aria-label="Start time" step="300" class="desk-field" />
+            <input type="date" name="startDate" data-label="field.startDate" aria-describedby="startDate-error" class="desk-field" />
+            <input type="time" name="startTime" data-label="field.startTime" step="300" class="desk-field" />
           </div>
           <p id="startDate-error" class="error" hidden></p>
-          <span class="label" id="ends-label">Ends</span>
+          <span class="label" id="ends-label" data-t="field.ends"></span>
           <div class="times" role="group" aria-labelledby="ends-label">
-            <input type="date" name="endDate" aria-label="End date" aria-describedby="endDate-error" class="desk-field" />
-            <input type="time" name="endTime" aria-label="End time" step="300" class="desk-field" />
+            <input type="date" name="endDate" data-label="field.endDate" aria-describedby="endDate-error" class="desk-field" />
+            <input type="time" name="endTime" data-label="field.endTime" step="300" class="desk-field" />
           </div>
           <p id="endDate-error" class="error" hidden></p>
 
-          <label for="zone" id="zone-label">Time zone</label>
+          <label for="zone" id="zone-label" data-t="field.zone"></label>
           <input id="zone" name="zone" list="zones" autocomplete="off" spellcheck="false" aria-describedby="zone-error" class="desk-field" />
           <datalist id="zones"></datalist>
           <p id="zone-error" class="error" hidden></p>
 
-          <label for="repeat">Repeat</label>
+          <label for="repeat" data-t="field.repeat"></label>
           <select id="repeat" name="repeat" class="desk-field"></select>
-          <label for="rrule" id="rrule-label" hidden>Rule (RFC 5545 RRULE)</label>
+          <label for="rrule" id="rrule-label" data-t="field.rrule" hidden></label>
           <input id="rrule" name="rrule" hidden spellcheck="false" autocomplete="off" placeholder="FREQ=WEEKLY;BYDAY=MO,WE" aria-describedby="rrule-error" class="desk-field" />
           <p id="rrule-error" class="error" hidden></p>
 
-          <label for="reminder">Reminder</label>
+          <label for="reminder" data-t="field.reminder"></label>
           <select id="reminder" name="reminder" class="desk-field"></select>
 
-          <label for="location">Location</label>
+          <label for="location" data-t="field.location"></label>
           <input id="location" name="location" autocomplete="off" class="desk-field" />
 
-          <label for="description">Notes</label>
+          <label for="description" data-t="field.notes"></label>
           <textarea id="description" name="description" rows="2" class="desk-field"></textarea>
 
-          <label for="free">Show as</label>
+          <label for="free" data-t="field.show"></label>
           <select id="free" name="free" class="desk-field">
-            <option value="busy">Busy</option>
-            <option value="free">Free</option>
+            <option value="busy" data-t="free.busy"></option>
+            <option value="free" data-t="free.free"></option>
           </select>
         </div>
 
         <footer class="editor-foot">
           <fieldset id="editor-scope" hidden>
-            <legend>This event repeats. Change or delete</legend>
-            <label class="check"><input type="radio" name="scope" value="one" checked class="desk-check" /> This event</label>
-            <label class="check"><input type="radio" name="scope" value="following" class="desk-check" /> This and following events</label>
-            <label class="check"><input type="radio" name="scope" value="all" class="desk-check" /> All events</label>
+            <legend data-t="scope.legend"></legend>
+            <label class="check"><input type="radio" name="scope" value="one" checked class="desk-check" /> <span data-t="scope.one"></span></label>
+            <label class="check"><input type="radio" name="scope" value="following" class="desk-check" /> <span data-t="scope.following"></span></label>
+            <label class="check"><input type="radio" name="scope" value="all" class="desk-check" /> <span data-t="scope.all"></span></label>
           </fieldset>
-          <div id="editor-discard" class="discard" role="group" aria-label="Discard changes?" hidden="">
-            <span>Discard your changes?</span>
-            <button type="button" id="editor-keep" class="desk-btn desk-btn-quiet">Keep editing</button>
-            <button type="button" id="editor-drop" class="desk-btn desk-btn-danger">Discard changes</button>
+          <div id="editor-discard" class="discard" role="group" data-label="discard.label" hidden="">
+            <span data-t="discard.ask"></span>
+            <button type="button" id="editor-keep" class="desk-btn desk-btn-quiet" data-t="discard.keep"></button>
+            <button type="button" id="editor-drop" class="desk-btn desk-btn-danger" data-t="discard.drop"></button>
           </div>
           <div class="actions">
-            <button type="button" id="editor-delete" class="desk-btn desk-btn-danger danger">Delete</button>
+            <button type="button" id="editor-delete" class="desk-btn desk-btn-danger danger" data-t="action.delete"></button>
             <span class="spacer"></span>
-            <button type="button" id="editor-cancel" class="desk-btn desk-btn-quiet">Cancel</button>
-            <button type="submit" class="desk-btn desk-btn-primary primary">Save</button>
+            <button type="button" id="editor-cancel" class="desk-btn desk-btn-quiet" data-t="action.cancel"></button>
+            <button type="submit" class="desk-btn desk-btn-primary primary" data-t="action.save"></button>
           </div>
         </footer>
       </form>

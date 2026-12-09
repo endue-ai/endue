@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Launcher</title>
+    <title></title>
     <script type="importmap">
       { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js" } }
     </script>
@@ -11,9 +11,9 @@
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <main class="launcher" id="launcher" aria-label="Launcher">
+    <main class="launcher" id="launcher" data-label="title">
       <label class="find">
-        <span class="desk-muted">Find an app</span>
+        <span class="desk-muted" data-t="find.label"></span>
         <input
           class="desk-field"
           id="find"
@@ -25,23 +25,23 @@
           spellcheck="false"
           autocomplete="off"
           autocapitalize="off"
-          placeholder="Type a name"
+          data-example="find.example"
         />
       </label>
       <div class="desk-error" id="failed" role="alert" hidden>
         <span id="failed-text"></span>
-        <button class="desk-btn desk-btn-secondary" id="retry" type="button">Try again</button>
+        <button class="desk-btn desk-btn-secondary" id="retry" type="button" data-t="failed.retry"></button>
       </div>
       <section class="group" id="recent-group" aria-labelledby="recent-title" hidden>
-        <h2 id="recent-title">Recent</h2>
+        <h2 id="recent-title" data-t="recent"></h2>
         <div class="grid" id="recent" role="listbox" aria-labelledby="recent-title"></div>
       </section>
       <section class="group" aria-labelledby="all-title">
-        <h2 id="all-title">All</h2>
+        <h2 id="all-title" data-t="all"></h2>
         <div class="grid" id="all" role="listbox" aria-labelledby="all-title"></div>
-        <p class="desk-empty" id="none" hidden>No app has that name.</p>
+        <p class="desk-empty" id="none" data-t="none" hidden></p>
       </section>
-      <p class="desk-muted hint" role="status" id="status">Enter opens, the arrows move, Escape closes.</p>
+      <p class="desk-muted hint" role="status" id="status"></p>
     </main>
     <script type="module" src="./main.js"></script>
   </body>

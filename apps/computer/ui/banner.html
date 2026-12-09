@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Eris is using your computer</title>
+    <title></title>
     <link rel="stylesheet" href="/_desk/tokens.css" />
     <link rel="stylesheet" href="/_desk/base.css" />
     <link rel="stylesheet" href="./banner.css" />
@@ -14,12 +14,12 @@
         <strong id="banner-title"></strong>
         <span id="banner-detail"></span>
       </div>
-      <span id="banner-key">Hold Esc to stop</span>
-      <button id="banner-stop" class="desk-btn" type="button">Stop</button>
+      <span id="banner-key"></span>
+      <button id="banner-stop" class="desk-btn" type="button"></button>
     </section>
     <script type="module">
-      import { firstActivity, mountBanner } from "./banner.js";
-      const banner = mountBanner(document, (to) => window.location.assign(to));
+      import { firstActivity, mountBanner, wordsOf } from "./banner.js";
+      const banner = mountBanner(document, (to) => window.location.assign(to), await wordsOf(window.location));
       window.deskBanner = banner;
       const first = firstActivity(window.location.hash);
       if (first) banner.show(first);

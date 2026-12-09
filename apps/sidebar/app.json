@@ -5,7 +5,8 @@
   "kind": "ui",
   "provides": ["role:agents"],
   "entry": "ui/index.html",
+  "messages": "messages",
   "description": "Lists installed apps and lets you turn them on or off.",
   "permissions": [{ "permission": "app:manage" }],
-  "surfaces": [{ "id": "main", "title": "Apps", "placement": "left" }]
+  "surfaces": [{ "id": "main", "title": "Apps", "titleMessage": "title", "placement": "left" }]
 }

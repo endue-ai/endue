@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it, vi } from "vitest";
 import { createComposer } from "../ui/composer.js";
+import { say } from "./say";
 
 const page = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
 
@@ -12,7 +13,7 @@ function mount(send: () => Promise<unknown>) {
   document.documentElement.innerHTML = page.replace(/<script[\s\S]*?<\/script>/g, "");
   const root = document.getElementById("composer") as HTMLFormElement;
   const actions = { edit: vi.fn(), send: vi.fn(send), discard: vi.fn(), close: vi.fn() };
-  const composer = createComposer(document, root, actions);
+  const composer = createComposer(document, root, actions, say);
   composer.show(
     { id: "d1", to: "a@example.com", cc: "", bcc: "", subject: "Hi", body: "Text" } as never,
     [],
@@ -28,9 +29,9 @@ it("send_waits_as_sending_and_does_not_send_twice", async () => {
   root.requestSubmit();
   expect(actions.send).toHaveBeenCalledTimes(1);
   expect(button.disabled).toBe(true);
-  expect(button.textContent).toBe("Sending…");
+  expect(button.textContent).toBe(say("composer.sending"));
   done();
-  await vi.waitFor(() => expect(button.textContent).toBe("Send"));
+  await vi.waitFor(() => expect(button.textContent).toBe(say("send")));
   expect(button.disabled).toBe(false);
 });
 
@@ -43,7 +44,7 @@ it("a_failed_send_keeps_the_draft_and_says_why", async () => {
   const problems = root.querySelector<HTMLElement>(".problems");
   expect(problems?.hidden).toBe(false);
   expect(problems?.textContent).toBe(
-    "Not sent: The server refused the connection. Your message is kept; Send tries again.",
+    say("composer.notSent", { why: "The server refused the connection" }),
   );
   expect(root.querySelector<HTMLTextAreaElement>("[name=body]")?.value).toBe("Text");
 });

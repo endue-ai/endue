@@ -8,6 +8,7 @@ import { createTerminals } from "./sessions.js";
 import { DEFAULTS, platformOf } from "./shell.js";
 import { THEME_VARIABLES, terminalOptions } from "./theme.js";
 import { createView } from "./view.js";
+import { label } from "./words.js";
 
 /** The theme before the desk has sent one. */
 const PLAIN = { scheme: "dark", contrast: "normal", reducedMotion: false, variables: {} };
@@ -27,6 +28,8 @@ function pageColors(theme) {
 
 defineUiApp({
   async mount(ctx) {
+    await ctx.messages.ready;
+    const { t, onChange } = ctx.messages;
     const platform = platformOf(navigator.platform);
     /** @type {ReturnType<typeof createTerminals> | undefined} */
     let app;
@@ -72,8 +75,16 @@ defineUiApp({
         pasteWarning: () => settings().pasteWarning,
         programCopy: () => settings().programCopy,
         dnd: ctx.dnd,
+        t,
       },
     );
+    // The page's own labels and what the view drew, in the desk's language.
+    const speak = () => {
+      label(document, t);
+      view.speak();
+    };
+    speak();
+    onChange(speak);
     // The person looks at the terminal on screen while the page is visible and has the focus: what
     // happens there needs no desk notification (notices.js).
     const looking = () => document.visibilityState === "visible" && document.hasFocus();

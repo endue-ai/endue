@@ -8,7 +8,6 @@ import { addressOf, SEARCH } from "./address.js";
 const DEFAULTS = { home: "https://endue.ai/", search: SEARCH };
 
 const SCOPE = { permission: "web:browse" };
-const WHY = "To show web pages";
 
 /**
  * @typedef {{ x: number, y: number, width: number, height: number }} Box
@@ -20,6 +19,7 @@ const WHY = "To show web pages";
  *   ask(permission: object, reason: string): Promise<{ granted: boolean }>,
  *   setting(key: string): Promise<unknown>,
  *   restored: unknown,
+ *   t: import("./words.js").Say,
  * }} Desk
  * @typedef {{
  *   shows(state: { url: string, loading: boolean, canGoBack: boolean, canGoForward: boolean }): void,
@@ -36,6 +36,14 @@ const codeOf = (error) => (error && typeof error === "object" ? error.code : und
  * @param {View} view
  */
 export function createBrowser(desk, view) {
+  const { t } = desk;
+  /** What the note says, worded again when the language changes. */
+  /** @type {(() => string) | undefined} */
+  let noting;
+  const say = (/** @type {(() => string) | undefined} */ words) => {
+    noting = words;
+    view.note(words?.() ?? "");
+  };
   /** @type {string | undefined} */
   let viewId;
   /** The address the window shows, kept over a sleep. */
@@ -63,7 +71,7 @@ export function createBrowser(desk, view) {
       return await desk.call(method, params);
     } catch (error) {
       if (codeOf(error) !== "permission_denied") throw error;
-      const asked = await desk.ask(SCOPE, WHY);
+      const asked = await desk.ask(SCOPE, t("why.browse"));
       if (!asked.granted) throw error;
       return desk.call(method, params);
     }
@@ -71,13 +79,11 @@ export function createBrowser(desk, view) {
 
   function failed(error) {
     const code = codeOf(error);
-    if (code === "permission_denied")
-      view.note("The Browser may not show web pages. Allow it to try again.");
-    else if (code === "unsupported")
-      view.note("A web page shows in the desk only. Dock this window to browse here.");
+    if (code === "permission_denied") say(() => t("note.denied"));
+    else if (code === "unsupported") say(() => t("note.unsupported"));
     else {
       const why = error instanceof Error ? error.message : String(code ?? error);
-      view.note(`The page could not be opened (${why}).`);
+      say(() => t("note.failed", { why }));
     }
   }
 
@@ -103,7 +109,7 @@ export function createBrowser(desk, view) {
 
   async function show(address) {
     url = address;
-    view.note("");
+    say(undefined);
     view.shows({ ...idle, url: address, loading: true });
     loads(true);
     try {
@@ -145,10 +151,12 @@ export function createBrowser(desk, view) {
     canGoForward = shown.canGoForward;
     loads(shown.loading);
     view.shows({ ...shown, url });
-    if (shown.refused) view.note(`The Browser may not go to ${shown.refused}.`);
+    if (shown.refused) say(() => t("note.refused", { site: String(shown.refused) }));
   }
 
   return {
+    /** The desk's language changed: the note says itself again. */
+    speak: () => view.note(noting?.() ?? ""),
     /** Open on the address kept over a sleep, else on the home page. */
     async start() {
       desk.onEvent((event) => {

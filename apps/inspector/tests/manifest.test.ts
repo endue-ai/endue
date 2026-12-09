@@ -33,7 +33,7 @@ describe("app.json", () => {
       kind: "ui",
       entry: "ui/index.html",
       autoload: true,
-      surfaces: [{ id: "main", title: "Inspector", placement: "center" }],
+      surfaces: [{ id: "main", title: "Inspector", titleMessage: "title", placement: "center" }],
     });
   });
 

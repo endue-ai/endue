@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { bannerModel, firstActivity, HIDDEN } from "../ui/banner.js";
 import { mount } from "./harness";
+import { say } from "./say";
 
 const acting = {
   state: "acting",
@@ -15,29 +16,37 @@ const acting = {
 
 describe("the banner", () => {
   it("shows while Eris operates the computer, with what she does", () => {
-    const shown = bannerModel(HIDDEN, acting);
+    const shown = bannerModel(HIDDEN, acting, say);
     expect(shown).toEqual({
       visible: true,
       stopped: false,
-      title: "Eris is using your computer",
-      detail: "click left at (120, 340) in Safari",
+      title: say("banner.using", { who: "Eris" }),
+      detail: say("banner.actingIn", { what: "click left at (120, 340)", app: "Safari" }),
     });
-    const done = bannerModel(shown, { ...acting, state: "done" });
+    const done = bannerModel(shown, { ...acting, state: "done" }, say);
     expect(done.visible).toBe(true);
-    expect(done.detail).toBe("Did: click left at (120, 340) in Safari");
-    const mira = bannerModel(HIDDEN, { ...acting, agent: "mira" });
-    expect(mira.title).toBe("Mira is using your computer");
+    expect(done.detail).toBe(
+      say("banner.didIn", { what: "click left at (120, 340)", app: "Safari" }),
+    );
+    const mira = bannerModel(HIDDEN, { ...acting, agent: "mira" }, say);
+    expect(mira.title).toBe(say("banner.using", { who: "Mira" }));
   });
 
   it("leaves the person's own acts alone", () => {
-    expect(bannerModel(HIDDEN, { state: "acting", caller: "desk", action: "type" })).toBe(HIDDEN);
+    expect(bannerModel(HIDDEN, { state: "acting", caller: "desk", action: "type" }, say)).toBe(
+      HIDDEN,
+    );
   });
 
   it("says Stopped after the stop, until Resume", () => {
-    const stopped = bannerModel(bannerModel(HIDDEN, acting), { state: "stopped", caller: "core" });
-    expect(stopped).toMatchObject({ visible: true, stopped: true, title: "Stopped" });
-    expect(bannerModel(stopped, acting).stopped).toBe(true);
-    expect(bannerModel(stopped, { state: "resumed", caller: "desk" })).toEqual(HIDDEN);
+    const stopped = bannerModel(
+      bannerModel(HIDDEN, acting, say),
+      { state: "stopped", caller: "core" },
+      say,
+    );
+    expect(stopped).toMatchObject({ visible: true, stopped: true, title: say("banner.stopped") });
+    expect(bannerModel(stopped, acting, say).stopped).toBe(true);
+    expect(bannerModel(stopped, { state: "resumed", caller: "desk" }, say)).toEqual(HIDDEN);
   });
 
   it("opens with the activity the desk put in its URL", () => {
@@ -50,7 +59,10 @@ describe("the banner", () => {
   it("shows on the Computer page while an agent acts, and its Stop stops", async () => {
     const { host, last, computer, app } = await mount();
     host.emit({ event: "computer.activity", data: acting as never });
-    expect(last().banner).toMatchObject({ visible: true, title: "Eris is using your computer" });
+    expect(last().banner).toMatchObject({
+      visible: true,
+      title: say("banner.using", { who: "Eris" }),
+    });
     await app.page.stop();
     expect(computer("computer.stop")[0]?.params).toEqual({
       scope: { permission: "computer:control" },

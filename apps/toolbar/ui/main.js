@@ -2,16 +2,21 @@
 // API (app.list and app.changed), exactly as a community app with app:manage would.
 import { defineUiApp } from "@endue-ai/app-sdk";
 import { drawers } from "./drawers.js";
+import { label } from "./words.js";
 
 /** @typedef {import("./drawers.js").Drawer} Drawer */
 
 const scope = /** @type {const} */ ({ permission: "app:manage" });
 
 defineUiApp({
-  async mount({ bridge, state }) {
+  async mount({ bridge, state, messages }) {
+    await messages.ready;
+    const { t, onChange } = messages;
     const list = /** @type {HTMLElement} */ (document.getElementById("drawers"));
     /** The open drawer's id; kept by the runtime, so a reload keeps it open. */
     let open = /** @type {{ open?: string | null } | undefined} */ (state.get())?.open ?? null;
+    /** What app.list last answered. @type {import("@endue-ai/bridge").AppInfo[]} */
+    let apps = [];
     /** @type {Drawer[]} */
     let shown = [];
 
@@ -84,15 +89,21 @@ defineUiApp({
       if (focused) document.getElementById(focused)?.focus();
     };
 
-    const refresh = async () => {
-      const { apps } = await bridge.call("app.list", { scope });
-      shown = drawers(apps);
+    const draw = () => {
+      label(document, t);
+      shown = drawers(apps, t);
       render();
+    };
+
+    const refresh = async () => {
+      ({ apps } = await bridge.call("app.list", { scope }));
+      draw();
     };
 
     bridge.onEvent((event) => {
       if (event.event === "app.changed") void refresh();
     });
+    onChange(draw);
     await refresh();
   },
 });

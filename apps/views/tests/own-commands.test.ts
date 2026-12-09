@@ -2,6 +2,7 @@
 // asking for a view's access take the desk's call and the app's own, never another caller's.
 import { describe, expect, it } from "vitest";
 import { madeFor, wireOwnCommands } from "../ui/own-commands.js";
+import { say } from "./say";
 
 type Handler = (args: unknown, from: { caller: string; onBehalfOf?: string }) => unknown;
 
@@ -10,6 +11,7 @@ function wired() {
   const calls: string[] = [];
   const ctx = {
     appId: "desk.views",
+    messages: { t: say },
     commands: {
       on: (name: string, handler: Handler) => {
         on.set(name, handler);

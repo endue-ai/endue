@@ -42,6 +42,7 @@ describe("app.json", () => {
       {
         id: "main",
         title: "Network",
+        titleMessage: "title",
         placement: "center",
         window: { size: { width: 1040, height: 700 } },
       },

@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "kind": "ui",
   "entry": "ui/index.html",
+  "messages": "messages",
   "autoload": true,
   "description": "What the desk holds now, read-only: the render tree, surfaces and buffers, the last commands, grants, settings by layer, apps and bridge calls. Filters, and exports JSON as desk inspect prints it.",
   "permissions": [
@@ -11,5 +12,7 @@
     { "permission": "app:manage" },
     { "permission": "cmd:invoke", "ids": ["desk.inspect.open"] }
   ],
-  "surfaces": [{ "id": "main", "title": "Inspector", "placement": "center" }]
+  "surfaces": [
+    { "id": "main", "title": "Inspector", "titleMessage": "title", "placement": "center" }
+  ]
 }

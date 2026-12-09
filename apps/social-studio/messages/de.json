@@ -154,5 +154,17 @@
   "grant.write": "Um Ihre Entwürfe unter „Dokumente“ › „Social Studio“ zu speichern.",
   "grant.pictures": "Um das Bild in seinen Entwurf zu kopieren.",
   "grant.account": "Um über Ihr endue-Konto zu veröffentlichen, zu antworten und zu löschen.",
-  "grant.help": "Um die Assistentin den Beitrag kürzen oder anpassen zu lassen."
+  "grant.help": "Um die Assistentin den Beitrag kürzen oder anpassen zu lassen.",
+  "command.accounts": "Social Studio: Kontodaten",
+  "command.posts": "Social Studio: Beitragsdaten",
+  "command.replies": "Social Studio: Daten zu Antworten und Erwähnungen",
+  "command.numbers": "Social Studio: Kontozahlen als Daten",
+  "command.show": "Beitrag in Social Studio zeigen",
+  "command.draft": "Social Studio: Entwurf anlegen",
+  "command.drafts": "Social Studio: Entwurfsdaten",
+  "command.current": "Social Studio: Daten des offenen Entwurfs",
+  "command.publish": "Social Studio: Entwurf veröffentlichen",
+  "command.reply": "Social Studio: auf einen Beitrag antworten",
+  "command.delete": "Social Studio: Beitrag löschen",
+  "pickFilter": "Bilder und Videos"
 }

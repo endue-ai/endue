@@ -10,6 +10,7 @@ import type { ComponentModel } from "../ui/engine.js";
 import { REST_MS, STAYED_MS } from "../ui/pace.js";
 import { present } from "../ui/present.js";
 import { CONNECTORS, LINKS, manifest, mount, VIEWS, vector } from "./harness";
+import { say } from "./say";
 
 const today = vector("view-today");
 const source = { connector: FIXTURE_CONNECTOR, instance: "default" };
@@ -336,7 +337,7 @@ describe("desk.views", () => {
     await m.host.call("view.remove", { id: "desk.today", scope: VIEWS });
     await m.settle();
     expect(m.params("data.unsubscribe")).toHaveLength(7);
-    expect(m.view.notices.at(-1)).toBe("Today, again was removed.");
+    expect(m.view.notices.at(-1)).toBe(say("notice.removed", { title: "Today, again" }));
   });
 
   it("desk.views.open-original opens the item's URL with shell.open", async () => {
@@ -357,7 +358,7 @@ describe("desk.views", () => {
     // A link the desk never opens is said in a toast.
     await m.engine.link("javascript:alert(1)");
     await m.settle();
-    expect(m.view.toasts).toEqual(["endue could not open the link."]);
+    expect(m.view.toasts).toEqual([say("toast.linkFailed")]);
   });
 
   it("open hands a universal view to desk.universal.open, with its notice and params, and draws nothing itself", async () => {

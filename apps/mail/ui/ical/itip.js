@@ -25,7 +25,7 @@ import {
  * @typedef {PersonRef & { partstat: PartStat, role?: string, rsvp: boolean }} Attendee
  * @typedef {{
  *   method?: string, uid: string, recurrenceId?: string, sequence: number, dtstamp?: number,
- *   summary: string, description?: string, location?: string, url?: string,
+ *   summary: string (empty when the event has none), description?: string, location?: string, url?: string,
  *   start: When, end: When, allDay: boolean, organizer?: PersonRef, attendees: Attendee[],
  *   status: "CONFIRMED" | "TENTATIVE" | "CANCELLED", rrule?: string, exceptions: number,
  *   component: Component, timezones: Component[],
@@ -45,11 +45,11 @@ export const METHODS = [
   "COUNTER",
   "DECLINECOUNTER",
 ];
-/** The answers a person gives an invitation, and the words that go with each (RFC 6047 §4.2). */
+/** The answers a person gives an invitation, by the id that words each in the catalog (RFC 6047 §4.2). */
 export const ANSWERS = /** @type {const} */ ({
-  ACCEPTED: { verb: "accepted", subject: "Accepted" },
-  TENTATIVE: { verb: "tentatively accepted", subject: "Tentative" },
-  DECLINED: { verb: "declined", subject: "Declined" },
+  ACCEPTED: "accepted",
+  TENTATIVE: "tentative",
+  DECLINED: "declined",
 });
 
 const EMAIL = /^[^@\s]+@[^@\s]+$/;
@@ -161,7 +161,7 @@ function invitationOf(event, timezones, method, local, problems) {
     ...(recurrenceId ? { recurrenceId } : {}),
     sequence: Number.isFinite(sequence) ? sequence : 0,
     ...(stamp === undefined ? {} : { dtstamp: stamp }),
-    summary: text(event, "SUMMARY") ?? "(No title)",
+    summary: text(event, "SUMMARY") ?? "",
     ...(text(event, "DESCRIPTION") ? { description: text(event, "DESCRIPTION") } : {}),
     ...(text(event, "LOCATION") ? { location: text(event, "LOCATION") } : {}),
     ...(url ? { url } : {}),
@@ -272,22 +272,30 @@ export function replyCalendar(invitation, attendee, partstat, now) {
   return serialize(calendar);
 }
 
+/** The event's name as the person reads it. @param {Invitation} invitation @param {(id: string) => string} t */
+export const summaryOf = (invitation, t) => invitation.summary || t("invite.noTitle");
+
 /**
- * The subject line of an answer: "Accepted: Design review".
+ * The subject line of an answer: "Accepted: Design review", in the person's language.
  * @param {keyof typeof ANSWERS} partstat
  * @param {Invitation} invitation
+ * @param {import("../words.js").Say} t
  */
-export const replySubject = (partstat, invitation) =>
-  `${ANSWERS[partstat].subject}: ${invitation.summary}`;
+export const replySubject = (partstat, invitation, t) =>
+  t(`rsvp.subject.${ANSWERS[partstat]}`, { summary: summaryOf(invitation, t) });
 
 /**
  * One sentence for the body of an answer, so a reader without calendar software still knows.
  * @param {PersonRef} attendee
  * @param {keyof typeof ANSWERS} partstat
  * @param {Invitation} invitation
+ * @param {import("../words.js").Say} t
  */
-export const replyBody = (attendee, partstat, invitation) =>
-  `${attendee.name ?? attendee.email ?? "The attendee"} has ${ANSWERS[partstat].verb} the invitation: ${invitation.summary}.`;
+export const replyBody = (attendee, partstat, invitation, t) =>
+  t(`rsvp.body.${ANSWERS[partstat]}`, {
+    who: attendee.name ?? attendee.email ?? t("rsvp.attendee"),
+    summary: summaryOf(invitation, t),
+  });
 
 /** The TEXT value of a sentence, for a COMMENT or DESCRIPTION. @param {string} words */
 export const asText = (words) => escapeText(words);

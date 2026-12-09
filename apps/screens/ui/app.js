@@ -22,7 +22,7 @@ import { startSession } from "./session.js";
  *   phase(state: State, computer: Computer): void,
  *   toggles(on: { viewOnly: boolean, fit: boolean }): void,
  *   fill(raw?: { host?: string, name?: string, port?: number, username?: string }): void,
- *   status(text: string): void,
+ *   status(error: unknown): void,
  *   askCredentials: Parameters<typeof startSession>[0]["credentials"],
  *   askTrust: Parameters<typeof startSession>[0]["trust"],
  * }} View
@@ -30,8 +30,8 @@ import { startSession } from "./session.js";
  * @typedef {Parameters<typeof startSession>[0]["sockets"]} Sockets
  */
 
-/** @param {{ bridge: Bridge, sockets: Sockets, RFB: RfbClass, view: View }} deps */
-export function createScreens({ bridge, sockets, RFB, view }) {
+/** @param {{ bridge: Bridge, sockets: Sockets, RFB: RfbClass, view: View, t: import("./words.js").Say }} deps */
+export function createScreens({ bridge, sockets, RFB, view, t }) {
   /** @type {Computer[]} */
   let list = [];
   /** @type {ReturnType<typeof startSession> | null} */
@@ -46,7 +46,7 @@ export function createScreens({ bridge, sockets, RFB, view }) {
     try {
       await saveComputers(bridge, list);
     } catch (error) {
-      view.status(error instanceof Error ? error.message : String(error));
+      view.status(error);
     }
   };
 
@@ -61,7 +61,7 @@ export function createScreens({ bridge, sockets, RFB, view }) {
     try {
       computer = normalize(raw);
     } catch (error) {
-      view.status(error instanceof Error ? error.message : String(error));
+      view.status(error);
       throw error;
     }
     if (removing.has(endpoint(computer))) throw new Error("This computer is being removed.");
@@ -84,6 +84,7 @@ export function createScreens({ bridge, sockets, RFB, view }) {
       bridge,
       sockets,
       RFB,
+      t,
       target: view.screen,
       computer,
       retryPermission,
@@ -138,7 +139,7 @@ export function createScreens({ bridge, sockets, RFB, view }) {
         view.computers(list);
         await keep();
       } catch (error) {
-        view.status(error instanceof Error ? error.message : String(error));
+        view.status(error);
       } finally {
         removing.delete(address);
       }

@@ -17,7 +17,7 @@ import { dayStart, fill, fillValue, rfc3339 } from "./template.js";
  * @typedef {import("./template.js").Env} Env
  * @typedef {"loading" | "ready" | "empty" | "stale" | "error" | "denied" | "unbound" | "placeholder"} ComponentState
  * @typedef {{ kind: "component", path: string, type: string, title: string, state: ComponentState,
- *   message: string, items: Item[], more: boolean, node: ViewComponent, kinds?: string[], label?: string,
+ *   message: string, say?: { id: string, params?: Record<string, string | number> }, items: Item[], more: boolean, node: ViewComponent, kinds?: string[], label?: string,
  *   instance?: Bound, scope?: DataReadPermission, connectable?: boolean }} ComponentModel
  * `connectable` is false on an unbound component no installed connector can serve: no Connect.
  * @typedef {{ kind: "container", path: string, type: string, title: string, columns?: number,
@@ -31,6 +31,20 @@ import { dayStart, fill, fillValue, rfc3339 } from "./template.js";
 export const LATER = new Set(["calendar", "kanban", "chart", "detail"]);
 const CONTAINERS = new Set(["grid", "split", "tabs", "stack"]);
 const named = (/** @type {string} */ type) => type.charAt(0).toUpperCase() + type.slice(1);
+
+/**
+ * A component's state line: the English text for agents and tests, and the id and values the page
+ * words in the person's language. A text the view or a source wrote has no id.
+ * @param {ComponentModel} model
+ * @param {string} message
+ * @param {string} [id]
+ * @param {Record<string, string | number>} [params]
+ */
+function say(model, message, id, params) {
+  model.message = message;
+  if (id) model.say = { id, ...(params ? { params } : {}) };
+  else delete model.say;
+}
 
 /**
  * The layout tree as models, and the live components by path ("0", "0.1", ...).
@@ -77,13 +91,13 @@ export function build(node, bound, env, path = "0", live = new Map()) {
   const entry = { model, answered: false, asked: 0 };
   if (LATER.has(node.type)) {
     model.state = "placeholder";
-    model.message = `${named(node.type)} comes later`;
+    say(model, `${named(node.type)} comes later`, `later.${node.type}`);
   } else if (component.binding) {
     const binding = bindQuery(component.binding, bound);
     if (binding) entry.binding = binding;
     else {
       model.state = "unbound";
-      model.message = "No source is connected for this yet.";
+      say(model, "No source is connected for this yet.", "state.unbound");
       model.kinds = [...(component.binding.kinds ?? [])];
     }
   } else {
@@ -159,35 +173,50 @@ export function settle(entry, connectors, env, ago) {
   if (entry.refused) {
     model.state = "denied";
     model.scope = entry.refused;
-    model.message = "endue may not read these items yet.";
+    say(model, "endue may not read these items yet.", "state.denied");
   } else if (entry.failed) {
     model.state = "error";
-    model.message = entry.failed;
+    say(model, `The items could not be read: ${entry.failed}`, "state.itemsFailed", {
+      reason: entry.failed,
+    });
   } else if (!entry.answered) {
     model.state = "loading";
-    model.message = "Loading…";
+    say(model, "Loading…", "state.loading");
   } else if (status?.state === "error") {
     model.state = "error";
-    model.message = status.error?.message ?? "The source stopped answering.";
+    if (status.error?.message) say(model, status.error.message);
+    else say(model, "The source stopped answering.", "state.stopped");
   } else if (status?.state === "stale" || status?.state === "paused") {
     model.state = "stale";
     const last = status.lastSyncAt ? Date.parse(status.lastSyncAt) : Number.NaN;
-    model.message = Number.isNaN(last) ? "Not synced yet" : `Last synced ${ago(last - env.now)}`;
+    if (Number.isNaN(last)) say(model, "Not synced yet", "state.notSynced");
+    else {
+      const when = ago(last - env.now);
+      say(model, `Last synced ${when}`, "state.synced", { ago: when });
+    }
   } else if (model.items.length === 0 && !shows(model)) {
     model.state = "empty";
-    model.message = model.node.empty ?? "Nothing here";
+    if (model.node.empty !== undefined) say(model, model.node.empty);
+    else say(model, "Nothing here", "state.nothing");
   } else {
     model.state = "ready";
-    model.message = "";
+    say(model, "");
   }
 }
 
 /** The plural a sentence names a kind by: tasks, people. */
 const plural = (/** @type {string} */ kind) =>
   kind === "person" ? "people" : kind === "entry" ? "entries" : `${kind}s`;
-/** Words as a sentence lists them: "A", "A or B", "A, B or C". */
-const listed = (/** @type {string[]} */ words, /** @type {string} */ last) =>
-  words.length < 2 ? (words[0] ?? "") : `${words.slice(0, -1).join(", ")} ${last} ${words.at(-1)}`;
+/** "en" lists "A, B or C" the way these sentences always did. */
+const LISTS = /** @type {Record<string, string>} */ ({ en: "en-GB" });
+/**
+ * Words as a sentence lists them: "A", "A or B", "A, B or C" (and in the person's language).
+ * @param {string[]} words
+ * @param {"conjunction" | "disjunction"} type
+ * @param {string} locale
+ */
+const listed = (words, type, locale) =>
+  new Intl.ListFormat(LISTS[locale] ?? locale, { style: "long", type }).format(words);
 
 /**
  * Settle every component of a view just built. With the view and its bindings (once connector.list
@@ -198,18 +227,36 @@ const listed = (/** @type {string[]} */ words, /** @type {string} */ last) =>
  * @param {Env} env
  * @param {(ms: number) => string} ago
  * @param {{ view: import("@endue-ai/bridge").View, bound: Record<string, Bound> }} [opened]
+ * @param {import("./words.js").Say} [t] the person's language, for the sentence's values
  */
-export function settleAll(live, connectors, env, ago, opened) {
+export function settleAll(live, connectors, env, ago, opened, t = (id) => id) {
+  /** A kind in the person's language, plural; an unknown kind keeps its English plural. */
+  const kindName = (/** @type {string} */ kind) => {
+    const words = t(`kinds.${kind}`);
+    return words === `kinds.${kind}` ? plural(kind) : words;
+  };
   for (const entry of live.values()) {
     const { model } = entry;
     if (opened && model.state === "unbound" && model.node.binding) {
       const need = reach(opened.view, model.node.binding, opened.bound, connectors);
-      const kinds = listed(need.kinds.map(plural), "and");
+      const kinds = listed(need.kinds.map(plural), "conjunction", "en");
+      const mine = listed(need.kinds.map(kindName), "conjunction", env.locale);
       const names = [...new Set(need.connectors.map((c) => c.title ?? c.id))];
-      if (need.missing?.connector) model.message = `${need.missing.connector} is not installed.`;
-      else if (need.missing) model.message = `No installed connector brings ${kinds} yet.`;
+      if (need.missing?.connector)
+        say(model, `${need.missing.connector} is not installed.`, "state.notInstalled", {
+          name: need.missing.connector,
+        });
+      else if (need.missing)
+        say(model, `No installed connector brings ${kinds} yet.`, "state.noConnector", {
+          kinds: mine,
+        });
       else if (names.length)
-        model.message = `Connect ${listed(names, "or")} to show ${kinds} here.`;
+        say(
+          model,
+          `Connect ${listed(names, "disjunction", "en")} to show ${kinds} here.`,
+          "state.connectTo",
+          { names: listed(names, "disjunction", env.locale), kinds: mine },
+        );
       if (need.missing) model.connectable = false;
     }
     settle(entry, connectors, env, ago);

@@ -1,0 +1,21 @@
+{
+  "title": "Apps",
+  "list.label": "Apps installées",
+  "retry": "Réessayer",
+  "hold.init": "Désactivée pour ce démarrage : init.yaml la liste dans apps.disabled",
+  "hold.safeMode": "Désactivée pour ce démarrage : mode sans échec",
+  "hold.quarantine": "Désactivée pour ce démarrage : elle a interrompu un démarrage précédent",
+  "load.failed": "Non chargée : {error}.",
+  "load.failedPlain": "Non chargée.",
+  "toggle.onDenied": "Impossible d’activer {name} : cette liste n’a pas le droit de gérer les apps.",
+  "toggle.offDenied": "Impossible de désactiver {name} : cette liste n’a pas le droit de gérer les apps.",
+  "toggle.onSilent": "Impossible d’activer {name} : endue n’a pas répondu.",
+  "toggle.offSilent": "Impossible de désactiver {name} : endue n’a pas répondu.",
+  "toggle.onError": "Impossible d’activer {name} : {error}.",
+  "toggle.offError": "Impossible de désactiver {name} : {error}.",
+  "status": {
+    "one": "{count} installée · {key} ouvre cette liste",
+    "many": "{count} d’installées · {key} ouvre cette liste",
+    "other": "{count} installées · {key} ouvre cette liste"
+  }
+}

@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { createBrowser } from "../ui/browser.js";
 import { fakeDesk, recordingView, settle } from "./harness";
+import { say } from "./say";
 
 const SCOPE = { permission: "web:browse" };
 const HOME = { settings: { home: "https://home.example/" } };
@@ -111,7 +112,7 @@ describe("the Browser", () => {
       canGoForward: false,
       refused: "https://away.example/",
     });
-    expect(view.notes.at(-1)).toBe("The Browser may not go to https://away.example/.");
+    expect(view.notes.at(-1)).toBe(say("note.refused", { site: "https://away.example/" }));
   });
 
   it("steps through the history, loads again and stops in its view", async () => {
@@ -146,12 +147,12 @@ describe("the Browser", () => {
 
   it("asks for web:browse once when it does not hold it, and says so when it is refused", async () => {
     const allowed = await started({ ...HOME, granted: false });
-    expect(allowed.desk.asked).toEqual(["To show web pages"]);
+    expect(allowed.desk.asked).toEqual([say("why.browse")]);
     expect(allowed.desk.of("web.open")).toHaveLength(2);
     expect(allowed.desk.of("web.place")).toHaveLength(1);
     const refused = await started({ ...HOME, granted: false, allow: false });
     expect(refused.desk.of("web.place")).toEqual([]);
-    expect(refused.view.notes.at(-1)).toMatch(/may not show web pages/);
+    expect(refused.view.notes.at(-1)).toBe(say("note.denied"));
     expect(refused.view.shown.at(-1)).toMatchObject({
       url: "https://home.example/",
       loading: false,
@@ -160,7 +161,7 @@ describe("the Browser", () => {
 
   it("says a window out of the canvas shows no page, and opens anew once its view has gone", async () => {
     const out = await started({ ...HOME, fail: { "web.open": "unsupported" } });
-    expect(out.view.notes.at(-1)).toMatch(/shows in the desk only/);
+    expect(out.view.notes.at(-1)).toBe(say("note.unsupported"));
     const { desk, app } = await started();
     desk.changed({
       viewId: "w-1",

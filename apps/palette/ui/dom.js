@@ -19,13 +19,14 @@ export function element(tag, attributes = {}, text) {
  * @param {{ call: (method: string, params: unknown) => Promise<unknown> }} bridge
  * @param {string} what
  * @param {unknown} error
+ * @param {import("./words.js").Say} t
  */
-export function reportFailure(bridge, what, error) {
+export function reportFailure(bridge, what, error, t) {
   const message = error instanceof Error ? error.message : String(error);
   if (/^[^:]+: cancelled: /.test(message)) return;
   void bridge
     .call("ui.notify", {
-      title: `${what} failed`,
+      title: t("failed", { what }),
       body: message.replace(/^[^:]+: (?:failed|unknown_command): /, ""),
       level: "error",
       scope: { permission: "ui:notify" },

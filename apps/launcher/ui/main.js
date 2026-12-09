@@ -4,16 +4,29 @@
 import { defineUiApp } from "@endue-ai/app-sdk";
 import { createLauncher } from "./launcher.js";
 import { createView } from "./view.js";
+import { label } from "./words.js";
 
 defineUiApp({
   async mount(ctx) {
+    await ctx.messages.ready;
+    const { t, onChange } = ctx.messages;
     /** @type {ReturnType<typeof createLauncher> | undefined} */
     let app;
-    const view = createView(document, {
-      type: (text) => app?.type(text),
-      move: (step) => app?.move(step),
-      launch: (id) => void app?.launch(id),
-      close: () => app?.close(),
+    const view = createView(
+      document,
+      {
+        type: (text) => app?.type(text),
+        move: (step) => app?.move(step),
+        launch: (id) => void app?.launch(id),
+        close: () => app?.close(),
+      },
+      t,
+    );
+    label(document, t);
+    view.status("");
+    onChange(() => {
+      label(document, t);
+      app?.speak();
     });
     app = createLauncher(
       {
@@ -22,6 +35,7 @@ defineUiApp({
         show: () => ctx.surface.show(),
         hide: () => ctx.surface.hide(),
         language: () => ctx.messages.language(),
+        t,
       },
       view,
     );

@@ -2,11 +2,12 @@
 // filters it and exports it. It talks only to the bridge, the command registry and a view, so the
 // SDK's test host runs it with a recording view and a timer the test ticks.
 import { filtered, tableOf } from "./model.js";
-import { exported, fetchSection, LABELS, RUNTIME, SECTIONS } from "./sections.js";
+import { exported, fetchSection, RUNTIME, SECTIONS, WORDS } from "./sections.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppContext} AppContext
  * @typedef {import("./sections.js").Section} Section
+ * @typedef {import("./words.js").Say} Say
  * @typedef {import("./model.js").Table} Table
  * @typedef {{ sections(list: Array<{ id: Section, label: string }>, current: Section): void,
  *   table(table: Table): void, status(text: string): void, exported(text: string): void }} View
@@ -17,21 +18,25 @@ import { exported, fetchSection, LABELS, RUNTIME, SECTIONS } from "./sections.js
 const EVERY_MS = 2000;
 const RUNTIME_EVERY_MS = 5000;
 const FIRST = /** @type {Section} */ ("commands");
-const LIST = SECTIONS.map((id) => ({ id, label: LABELS[id] }));
 
 const codeOf = (/** @type {unknown} */ error) =>
   /** @type {{ code?: string }} */ (error)?.code ?? "error";
 const isSection = (/** @type {unknown} */ id) => SECTIONS.includes(/** @type {Section} */ (id));
 
 /**
- * @param {Pick<AppContext, "bridge" | "commands" | "state">} ctx
+ * @param {Pick<AppContext, "bridge" | "commands" | "state" | "messages">} ctx
  * @param {View} view
  * @param {Timers} timers
  */
-export function createInspector({ bridge, commands, state }, view, { every, hidden }) {
+export function createInspector({ bridge, commands, state, messages }, view, { every, hidden }) {
+  const { t } = messages;
+  const list = () => SECTIONS.map((id) => ({ id, label: t(WORDS[id].tab) }));
   const kept = /** @type {{ section?: unknown } | undefined} */ (state.get())?.section;
   let current = isSection(kept) ? /** @type {Section} */ (kept) : FIRST;
   let query = "";
+  /** What the section in view answered, and its table in the person's words. */
+  /** @type {unknown} */
+  let data;
   /** @type {Table | null} */
   let table = null;
   let stop = () => {};
@@ -45,7 +50,7 @@ export function createInspector({ bridge, commands, state }, view, { every, hidd
   };
 
   const draw = () => {
-    if (table) view.table(filtered(table, query));
+    if (table) view.table(filtered(table, query, t));
   };
 
   /** Read the section in view again; a newer read wins over an older one. */
@@ -54,16 +59,17 @@ export function createInspector({ bridge, commands, state }, view, { every, hidd
     const mine = ++reading;
     busy = true;
     try {
-      const data = await fetchSection(section, sources);
+      const answer = await fetchSection(section, sources);
       if (mine !== reading) return;
-      table = tableOf(section, data);
+      data = answer;
+      table = tableOf(section, data, t);
       draw();
       if (failed) view.status("");
       failed = false;
     } catch (error) {
       if (mine !== reading) return;
       failed = true;
-      view.status(`Could not read ${LABELS[section].toLowerCase()}: ${codeOf(error)}.`);
+      view.status(t("error.read", { part: t(WORDS[section].part), code: codeOf(error) }));
     } finally {
       if (mine === reading) busy = false;
     }
@@ -73,9 +79,10 @@ export function createInspector({ bridge, commands, state }, view, { every, hidd
   const show = async (section) => {
     if (!isSection(section)) return;
     current = section;
+    data = undefined;
     table = null;
     state.set({ section });
-    view.sections(LIST, current);
+    view.sections(list(), current);
     stop();
     stop = every(RUNTIME.has(section) ? RUNTIME_EVERY_MS : EVERY_MS, () => {
       // A slow read (a large render tree) is not stacked up, and nothing is read for nobody.
@@ -96,7 +103,7 @@ export function createInspector({ bridge, commands, state }, view, { every, hidd
     try {
       view.exported(exported({ [section]: await fetchSection(section, sources) }));
     } catch (error) {
-      view.status(`Could not export ${LABELS[section].toLowerCase()}: ${codeOf(error)}.`);
+      view.status(t("error.export", { part: t(WORDS[section].part), code: codeOf(error) }));
     }
   };
 
@@ -105,6 +112,13 @@ export function createInspector({ bridge, commands, state }, view, { every, hidd
     else if (event.event === "perm.changed" && current === "grants") void refresh();
   });
 
+  /** The language changed: the tabs and the table in view are worded again. */
+  const speak = () => {
+    view.sections(list(), current);
+    if (data !== undefined) table = tableOf(current, data, t);
+    draw();
+  };
+
   const ready = show(current);
-  return { ready, show, filter, exportJson, refresh };
+  return { ready, show, filter, exportJson, refresh, speak };
 }

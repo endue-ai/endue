@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "kind": "ui",
   "entry": "ui/index.html",
+  "messages": "messages",
   "description": "Find and open Desk apps, with your recent apps first.",
   "permissions": [
     {
@@ -21,6 +22,7 @@
     {
       "id": "main",
       "title": "Launcher",
+      "titleMessage": "title",
       "placement": "overlay",
       "hidden": true
     }
@@ -30,11 +32,13 @@
       {
         "id": "endue.launcher.open",
         "title": "Launcher: Show all apps",
+        "titleMessage": "command.open",
         "keywords": ["launcher", "launchpad", "apps", "grid", "open", "런처", "앱"]
       },
       {
         "id": "endue.launcher.close",
         "title": "Launcher: Close",
+        "titleMessage": "command.close",
         "keywords": ["launcher", "close", "런처", "닫기"]
       }
     ],

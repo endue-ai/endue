@@ -7,6 +7,7 @@ import { h } from "./dom.js";
 import { parseRule } from "./ical/rrule.js";
 import { DAY } from "./ical/values.js";
 import { ianaZone } from "./ical/zones.js";
+import { label } from "./words.js";
 
 /**
  * @typedef {import("./calendar.js").EditorState} EditorState
@@ -41,8 +42,9 @@ const wallFrom = (/** @type {string} */ date, /** @type {string} */ time) => {
 /**
  * @param {Document} doc
  * @param {Actions} actions
+ * @param {{ t: import("./words.js").Say, locale: () => string }} words
  */
-export function createEditor(doc, actions) {
+export function createEditor(doc, actions, { t, locale }) {
   const dialog = /** @type {HTMLDialogElement} */ (doc.getElementById("editor"));
   const form = /** @type {HTMLFormElement} */ (dialog.querySelector("form"));
   const field = (/** @type {string} */ name) =>
@@ -60,11 +62,19 @@ export function createEditor(doc, actions) {
 
   const errorOf = (/** @type {string} */ name) =>
     /** @type {HTMLElement} */ (doc.getElementById(`${name}-error`));
-  const setError = (/** @type {string} */ name, /** @type {string} */ message) => {
+  /** What each field says is wrong, as an id and its values, so a change of language words it again. */
+  /** @type {Record<string, [string, Record<string, string | number>] | undefined>} */
+  const wrong = {};
+  const setError = (
+    /** @type {string} */ name,
+    /** @type {string} */ id,
+    /** @type {Record<string, string | number>} */ params = {},
+  ) => {
     const input = field(name);
-    errorOf(name).textContent = message;
-    errorOf(name).hidden = !message;
-    if (message) input.setAttribute("aria-invalid", "true");
+    wrong[name] = id ? [id, params] : undefined;
+    errorOf(name).textContent = id ? t(id, params) : "";
+    errorOf(name).hidden = !id;
+    if (id) input.setAttribute("aria-invalid", "true");
     else input.removeAttribute("aria-invalid");
   };
 
@@ -72,8 +82,10 @@ export function createEditor(doc, actions) {
   const repeats = (/** @type {number} */ start, /** @type {string} */ chosen) => {
     const select = field("repeat");
     select.replaceChildren(
-      ...repeatPresets(start).map((p) => h(doc, "option", { value: p.id, text: p.label })),
-      h(doc, "option", { value: "custom", text: "Custom rule…" }),
+      ...repeatPresets(start, locale(), t).map((p) =>
+        h(doc, "option", { value: p.id, text: p.label }),
+      ),
+      h(doc, "option", { value: "custom", text: t("repeat.custom") }),
     );
     select.value = chosen;
     field("rrule").hidden = chosen !== "custom";
@@ -88,14 +100,19 @@ export function createEditor(doc, actions) {
     const list = allDay ? REMINDERS.allDay : REMINDERS.timed;
     const known = chosen === null || chosen === undefined || list.some((r) => r.minutes === chosen);
     const options = [
-      h(doc, "option", { value: "none", text: "No reminder" }),
-      ...list.map((r) => h(doc, "option", { value: String(r.minutes), text: r.label })),
+      h(doc, "option", { value: "none", text: t("reminder.none") }),
+      ...list.map((r) => h(doc, "option", { value: String(r.minutes), text: t(r.id) })),
     ];
     // A reminder the list does not offer stays offered, and alarms it cannot say are kept.
     if (!known)
-      options.push(h(doc, "option", { value: String(chosen), text: `${chosen} minutes before` }));
+      options.push(
+        h(doc, "option", {
+          value: String(chosen),
+          text: t("reminder.custom", { count: Number(chosen) }),
+        }),
+      );
     if (chosen === undefined)
-      options.push(h(doc, "option", { value: "keep", text: "Keep its alarms" }));
+      options.push(h(doc, "option", { value: "keep", text: t("reminder.keep") }));
     select.replaceChildren(...options);
     select.value = chosen === undefined ? "keep" : chosen === null ? "none" : String(chosen);
   };
@@ -137,32 +154,22 @@ export function createEditor(doc, actions) {
             .value.trim()
             .replace(/^RRULE:/i, "")
         : null;
-    setError("startDate", Number.isNaN(start) ? "Enter a start date and time." : "");
-    setError(
-      "endDate",
-      Number.isNaN(end)
-        ? "Enter an end date and time."
-        : end < start
-          ? "The event ends before it starts."
-          : "",
-    );
-    setError(
-      "zone",
-      zone && zone !== "UTC" && !ianaZone(zone) ? `${zone} is not a time zone.` : "",
-    );
+    setError("startDate", Number.isNaN(start) ? "error.start" : "");
+    setError("endDate", Number.isNaN(end) ? "error.end" : end < start ? "error.order" : "");
+    setError("zone", zone && zone !== "UTC" && !ianaZone(zone) ? "error.zone" : "", { zone });
     const parsed = rule ? parseRule(rule) : undefined;
+    const reason = parsed && "error" in parsed ? parsed.error : "";
     setError(
       "rrule",
-      repeat === "custom" && (!rule || (parsed && "error" in parsed))
-        ? `Not a repeat rule${parsed && "error" in parsed ? `: ${parsed.error}` : ""}.`
-        : "",
+      repeat === "custom" && (!rule || reason) ? (reason ? "error.ruleWhy" : "error.rule") : "",
+      { reason },
     );
     const invalid = form.querySelector('[aria-invalid="true"]');
     if (invalid) {
       /** @type {HTMLElement} */ (invalid).focus();
       return undefined;
     }
-    const preset = repeatPresets(start).find((p) => p.id === repeat);
+    const preset = repeatPresets(start, locale(), t).find((p) => p.id === repeat);
     const reminder = field("reminder").value;
     /** @type {EventFields} */
     const fields = {
@@ -244,7 +251,24 @@ export function createEditor(doc, actions) {
     zones.replaceChildren(...["UTC", ...names].map((z) => h(doc, "option", { value: z })));
   };
 
+  /** The language changed: the editor's words again, and what the person chose stays chosen. */
+  const speak = () => {
+    label(doc, t);
+    field("zone").placeholder = t("field.floating");
+    if (!state) return;
+    heading.textContent = t(state.kind === "new" ? "event.new" : "event.edit");
+    const start = wallFrom(field("startDate").value, "00:00");
+    if (!Number.isNaN(start)) repeats(start, field("repeat").value);
+    const chosen = field("reminder").value;
+    reminders(
+      field("allDay").checked,
+      chosen === "keep" ? undefined : chosen === "none" ? null : Number(chosen),
+    );
+    for (const [name, one] of Object.entries(wrong)) if (one) setError(name, ...one);
+  };
+
   return {
+    speak,
     /** Show the editor for a new or an existing event, or close it (null). */
     open(/** @type {EditorState | null} */ next) {
       state = next;
@@ -254,7 +278,7 @@ export function createEditor(doc, actions) {
       }
       fillZones();
       const { fields } = next;
-      heading.textContent = next.kind === "new" ? "New event" : "Edit event";
+      heading.textContent = t(next.kind === "new" ? "event.new" : "event.edit");
       remove.hidden = next.kind === "new";
       scopes.hidden = !next.recurring;
       for (const name of ["startDate", "endDate", "zone", "rrule"]) setError(name, "");
@@ -266,7 +290,7 @@ export function createEditor(doc, actions) {
       field("endDate").value = dateValue(fields.allDay ? fields.end - DAY : fields.end);
       field("endTime").value = timeValue(fields.end);
       field("zone").value = fields.zone || (fields.allDay ? next.zone : "");
-      field("zone").placeholder = "Floating (no time zone)";
+      field("zone").placeholder = t("field.floating");
       field("location").value = fields.location ?? "";
       field("description").value = fields.description ?? "";
       field("free").value = fields.free ? "free" : "busy";

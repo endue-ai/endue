@@ -5,6 +5,7 @@
 import { describeCaller, describePermission, durationLabel } from "./describe.js";
 
 /**
+ * @typedef {import("./words.js").Say} Say
  * @typedef {import("@endue-ai/bridge").Permission} Permission
  * @typedef {import("@endue-ai/bridge").GrantDuration} GrantDuration
  * @typedef {import("@endue-ai/bridge").CallerGrant} CallerGrant
@@ -70,13 +71,14 @@ export function createRefusals(saved) {
  * The refusals in words, each with the label of its Allow button.
  * @param {Refusal[]} refusals
  * @param {AppInfo[]} apps
+ * @param {Say} t
  * @returns {RefusalItem[]}
  */
-export function refusalItems(refusals, apps) {
+export function refusalItems(refusals, apps, t) {
   return refusals.map((refusal) => {
-    const caller = describeCaller(refusal.caller, apps);
-    const { label, scope } = describePermission(refusal.permission);
-    const duration = durationLabel(refusal.duration);
+    const caller = describeCaller(refusal.caller, apps, t);
+    const { label, scope } = describePermission(refusal.permission, t);
+    const duration = durationLabel(refusal.duration, t);
     const what = `${label}${scope ? ` (${scope})` : ""}`;
     return {
       key: refusalKey(refusal),
@@ -84,7 +86,7 @@ export function refusalItems(refusals, apps) {
       permission: label,
       scope,
       duration,
-      allowLabel: `Allow ${what} for ${caller.name} (${duration})`,
+      allowLabel: t("refusal.allowLabel", { what, name: caller.name, duration }),
     };
   });
 }

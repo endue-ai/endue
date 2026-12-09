@@ -154,5 +154,17 @@
   "grant.write": "To keep your drafts in Documents, Social Studio.",
   "grant.pictures": "To copy the picture into its draft.",
   "grant.account": "To publish, reply and delete through your endue account.",
-  "grant.help": "To ask the assistant to shorten or adapt the post."
+  "grant.help": "To ask the assistant to shorten or adapt the post.",
+  "command.accounts": "Social Studio: accounts as data",
+  "command.posts": "Social Studio: posts as data",
+  "command.replies": "Social Studio: replies and mentions as data",
+  "command.numbers": "Social Studio: an account's numbers as data",
+  "command.show": "Show a social post in Social Studio",
+  "command.draft": "Social Studio: make a draft",
+  "command.drafts": "Social Studio: drafts as data",
+  "command.current": "Social Studio: the open draft as data",
+  "command.publish": "Social Studio: publish a draft",
+  "command.reply": "Social Studio: reply to a post",
+  "command.delete": "Social Studio: delete a post",
+  "pickFilter": "Pictures and videos"
 }

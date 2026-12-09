@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { say } from "./say";
 
 beforeEach(() => vi.resetModules());
 afterEach(() => vi.restoreAllMocks());
@@ -36,11 +37,11 @@ describe("mail date formatter reuse", () => {
     const work = formatterWork();
     const { whenLine } = await import("../ui/format.js");
     const clock = { locale: "en-GB", zone: "Europe/Berlin" };
-    const shown = whenLine(span, clock);
+    const shown = whenLine(span, clock, say);
     expect(shown).toEqual({ line: "Tue, 3 Nov 2026, 08:00 – 09:00" });
     const first = work();
     expect(first).toBeGreaterThan(0);
-    for (let i = 0; i < 10; i++) expect(whenLine(span, clock)).toEqual(shown);
+    for (let i = 0; i < 10; i++) expect(whenLine(span, clock, say)).toEqual(shown);
     expect(work()).toBe(first);
   });
 
@@ -86,9 +87,9 @@ it("resolves the current zone again when the person changes it", async () => {
     return { ...resolved.call(this), timeZone: zone };
   });
   const { whenLine } = await import("../ui/format.js");
-  expect(whenLine(span, { locale: "en-GB" }).line).toBe("Tue, 3 Nov 2026, 16:00 – 17:00");
+  expect(whenLine(span, { locale: "en-GB" }, say).line).toBe("Tue, 3 Nov 2026, 16:00 – 17:00");
   zone = "Europe/Berlin";
-  expect(whenLine(span, { locale: "en-GB" }).line).toBe("Tue, 3 Nov 2026, 08:00 – 09:00");
+  expect(whenLine(span, { locale: "en-GB" }, say).line).toBe("Tue, 3 Nov 2026, 08:00 – 09:00");
 });
 
 it("formats in the system's locale when no locale is given, resolved again each time", async () => {
@@ -104,7 +105,7 @@ it("formats in the system's locale when no locale is given, resolved again each 
   const clock = { zone: "Asia/Seoul", now: END };
   expect(listTime(iso, clock)).toBe("16:00");
   expect(fullTime(iso, clock)).toBe("Tue, 3 Nov 2026, 16:00");
-  expect(whenLine(span, { zone: "Asia/Seoul" }).line).toBe("Tue, 3 Nov 2026, 16:00 – 17:00");
+  expect(whenLine(span, { zone: "Asia/Seoul" }, say).line).toBe("Tue, 3 Nov 2026, 16:00 – 17:00");
   locale = "en-US";
   expect(listTime(iso, clock)).toBe("04:00 PM");
   expect(fullTime(iso, clock)).toBe("Tue, Nov 3, 2026, 04:00 PM");

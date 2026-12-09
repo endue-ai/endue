@@ -3,6 +3,7 @@
   "name": "Today",
   "version": "0.1.0",
   "kind": "view",
+  "messages": "messages",
   "description": "The day at a glance: today's events, the tasks due, unread messages, the notes touched last and your open GitHub work.",
   "view": {
     "id": "desk.today",
@@ -143,6 +144,7 @@
       {
         "id": "desk.today.open",
         "title": "Open today",
+        "titleMessage": "command.open",
         "description": "Open the Today view for the person's agenda.",
         "args": { "type": "object" },
         "agent": true,

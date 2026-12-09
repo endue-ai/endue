@@ -5,6 +5,7 @@
 // shows (arming.js), and it says `data-armed` once they do.
 
 import { ARM_MS, createArming } from "./arming.js";
+import { isAgent } from "./describe.js";
 import { filterList } from "./model.js";
 
 /**
@@ -23,9 +24,10 @@ import { filterList } from "./model.js";
 /**
  * @param {Document} doc
  * @param {Actions} actions
+ * @param {import("./words.js").Say} t
  * @param {{ now?(): number, setTimer?(fn: () => void, ms: number): unknown }} [options]
  */
-export function createView(doc, actions, options = {}) {
+export function createView(doc, actions, t, options = {}) {
   const arming = createArming(options.now ? { now: options.now } : {});
   const setTimer = options.setTimer ?? ((fn, ms) => setTimeout(fn, ms));
   /** A new card: its keys wait, and it is marked armed once they answer. */
@@ -83,7 +85,7 @@ export function createView(doc, actions, options = {}) {
     const body = el(
       "div",
       { className: "desk-callout-body" },
-      el("strong", { className: "desk-callout-title" }, "Broad access."),
+      el("strong", { className: "desk-callout-title" }, t("warn.title")),
       ` ${text}`,
     );
     const callout = el("div", { className: "desk-callout warning" }, icon, body);
@@ -173,12 +175,12 @@ export function createView(doc, actions, options = {}) {
     const revoke = el("button", {
       type: "button",
       className: "desk-btn desk-btn-quiet revoke",
-      textContent: "Revoke",
+      textContent: t("grant.revoke"),
     });
     revoke.setAttribute("aria-label", item.revokeLabel);
     revoke.addEventListener("click", () => actions.revoke(item.grantId));
     const li = el("li", { className: "grant" }, what);
-    li.append(el("p", { className: "duration" }, `Duration: ${item.duration}`));
+    li.append(el("p", { className: "duration" }, t("grant.duration", { duration: item.duration })));
     if (item.warning) li.append(warning(item.warning));
     li.append(revoke);
     return li;
@@ -215,7 +217,7 @@ export function createView(doc, actions, options = {}) {
     const allow = el("button", {
       type: "button",
       className: "desk-btn desk-btn-quiet allow",
-      textContent: "Allow",
+      textContent: t("refusal.allow"),
     });
     allow.setAttribute("aria-label", item.allowLabel);
     allow.addEventListener("click", () => actions.allow(item.key));
@@ -226,7 +228,7 @@ export function createView(doc, actions, options = {}) {
       { className: "refusal" },
       who,
       what,
-      el("p", { className: "duration" }, `Asked for: ${item.duration}`),
+      el("p", { className: "duration" }, t("asked", { duration: item.duration })),
       allow,
     );
   };
@@ -265,9 +267,7 @@ export function createView(doc, actions, options = {}) {
       const held = all.groups.length + all.agents.length > 0;
       filter.hidden = !held;
       empty.hidden = !none;
-      empty.textContent = held
-        ? `No permission matches "${filter.value.trim()}".`
-        : "When you allow an app or an agent something, it is listed here, where you can revoke it.";
+      empty.textContent = held ? t("list.noMatch", { text: filter.value.trim() }) : t("list.empty");
       groups.replaceChildren(...model.groups.map((entry, i) => group(entry, i)));
       agentGroups.replaceChildren(...model.agents.map((entry, i) => group(entry, i, "h3")));
       agents.hidden = model.agents.length === 0;
@@ -289,7 +289,7 @@ export function createView(doc, actions, options = {}) {
       byId("prompt-title").textContent = model.title;
       byId("prompt-who").textContent = `${model.caller.kind} · ${model.caller.id}`;
       const what = byId("prompt-what");
-      what.replaceChildren("Wants to: ", el("strong", {}, model.permission));
+      what.replaceChildren(t("prompt.wants"), " ", el("strong", {}, model.permission));
       if (model.scope) what.append(" ", el("code", { className: "scope" }, model.scope));
       for (const { permission, scope } of model.related ?? []) {
         what.append(el("br", {}), el("strong", {}, permission));
@@ -297,21 +297,20 @@ export function createView(doc, actions, options = {}) {
       }
       byId("prompt-warning").replaceChildren(...(model.warning ? [warning(model.warning)] : []));
       byId("prompt-why").replaceChildren(
-        "Reason: ",
-        model.reason ? el("q", {}, model.reason) : "none given",
+        ...(model.reason
+          ? [t("prompt.reason"), " ", el("q", {}, model.reason)]
+          : [t("prompt.reasonNone")]),
       );
-      byId("prompt-asked").textContent = `Asked for: ${model.duration}`;
+      byId("prompt-asked").textContent = t("asked", { duration: model.duration });
       const effects = byId("prompt-effects");
-      const agent = model.caller.kind === "Agent";
+      const agent = isAgent(model.caller.id);
       const files = agent && model.permissionKind === "fs:write";
       const facts = agent && model.permissionKind === "memory:write";
       effects.hidden = !files && !facts;
       if (files) {
-        effects.textContent =
-          "Allow once permits one reversible write. Allow this session permits reversible writes in this scope until the session ends. Always allow lasts until you revoke it. Non-reversible writes still ask.";
+        effects.textContent = t("prompt.effectsFiles");
       } else if (facts) {
-        effects.textContent =
-          "Allow once permits one fact to be saved. Allow this session permits saving facts until the session ends. Always allow lasts until you revoke it.";
+        effects.textContent = t("prompt.effectsFacts");
       }
       byId("prompt-revoke").hidden = !model.preferPersistent;
       if (always.classList.contains("desk-btn-primary") !== model.preferPersistent) {
@@ -324,9 +323,8 @@ export function createView(doc, actions, options = {}) {
       // The parent folder, when the core offers it, is a second way to allow.
       parent.hidden = !model.parent;
       parent.textContent = model.parent?.label ?? "";
-      const more =
-        model.waiting === 1 ? "1 more request waiting" : `${model.waiting} more requests waiting`;
-      byId("prompt-waiting").textContent = model.waiting > 0 ? more : "";
+      byId("prompt-waiting").textContent =
+        model.waiting > 0 ? t("waiting", { count: model.waiting }) : "";
       dialog.hidden = false;
       // The least destructive action takes focus, so a stray Enter never grants anything.
       if (model.promptId !== shown) {
@@ -349,21 +347,24 @@ export function createView(doc, actions, options = {}) {
       pick("#approval-title").textContent = model.title;
       pick("#approval-who").textContent = `${model.caller.kind} · ${model.caller.id}`;
       const what = pick("#approval-what");
-      what.replaceChildren(`${model.action}: `, el("code", {}, model.target));
+      what.replaceChildren(
+        t("approval.what", { action: model.action }),
+        " ",
+        el("code", {}, model.target),
+      );
       const { preview, size, task, app } = model;
       const pre = pick("#approval-preview");
       pre.hidden = !preview;
       pre.replaceChildren(...(preview ? previewLines(preview) : []));
       pick("#approval-more").hidden = !preview?.truncated;
-      pick("#approval-size").textContent = size ? `Size: ${size}` : "";
+      pick("#approval-size").textContent = size ? t("approval.size", { size }) : "";
       pick("#approval-task").textContent = task ?? "";
       pick("[data-answer=task]").hidden = !task;
       const appButton = pick("[data-answer=app]");
       appButton.hidden = !app;
       appButton.textContent = app ?? "";
-      const more =
-        model.waiting === 1 ? "1 more request waiting" : `${model.waiting} more requests waiting`;
-      pick("#approval-waiting").textContent = model.waiting > 0 ? more : "";
+      pick("#approval-waiting").textContent =
+        model.waiting > 0 ? t("waiting", { count: model.waiting }) : "";
       card.hidden = false;
       // Deny takes focus on a new card, so a stray Enter never allows anything.
       const key = `${model.kind}:${model.approvalId}`;

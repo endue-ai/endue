@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { createHooks, EVENTS } from "../ui/hooks.js";
 import { DEFAULTS, parseSettings } from "../ui/shell.js";
 import { mount, notifications } from "./harness";
+import { say } from "./say";
 
 const EVENT_COMMANDS = "endue.terminal.event-commands";
 
@@ -170,6 +171,7 @@ describe("a command outside the app's grant", () => {
       looking: () => false,
       now: () => 0,
       say: (text: string) => said.push(text),
+      t: say,
     });
     const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
     return { made, runs, requests, said, settle };

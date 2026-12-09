@@ -13,8 +13,9 @@
 /**
  * @param {Document} doc
  * @param {Actions} actions
+ * @param {import("./words.js").Say} t
  */
-export function createView(doc, actions) {
+export function createView(doc, actions, t) {
   const pick = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id));
   const banner = pick("live");
   const permissions = pick("permissions");
@@ -63,17 +64,15 @@ export function createView(doc, actions) {
             "li",
             { class: "permission", "data-granted": String(p.granted) },
             el("div", { class: "what" }, el("strong", { text: p.label }), el("p", { text: p.why })),
-            el("span", { class: "state", text: p.granted ? "Allowed" : "Not allowed yet" }),
-            p.granted ? null : button("Ask macOS", () => actions.ask(p.id)),
-            button("Open System Settings", () => actions.openSettings(p.id)),
+            el("span", { class: "state", text: t(p.granted ? "perm.allowed" : "perm.notYet") }),
+            p.granted ? null : button(t("perm.ask"), () => actions.ask(p.id)),
+            button(t("perm.open"), () => actions.openSettings(p.id)),
           ),
         ),
       );
       permissions.hidden = shown.state !== "ready";
       stopped.dataset.stopped = String(shown.stopped);
-      pick("stopped-text").textContent = shown.stopped
-        ? "Stopped. Nothing acts on your computer until you resume."
-        : "Eris may use the computer. Every act waits for your approval.";
+      pick("stopped-text").textContent = shown.stopped ? t("stopped.on") : t("stopped.off");
       pick("stop").hidden = shown.stopped || shown.state !== "ready";
       pick("resume").hidden = !shown.stopped;
       apps.replaceChildren(
@@ -83,13 +82,15 @@ export function createView(doc, actions) {
                 "li",
                 {},
                 el("code", { text: id }),
-                button("Remove", () => actions.removeApp(id), { "aria-label": `Remove ${id}` }),
+                button(t("apps.remove"), () => actions.removeApp(id), {
+                  "aria-label": t("apps.removeLabel", { id }),
+                }),
               ),
             )
           : [
               el("li", {
                 class: "empty",
-                text: "Every app. Add one to allow only the apps you list.",
+                text: t("apps.every"),
               }),
             ]),
       );
@@ -100,16 +101,20 @@ export function createView(doc, actions) {
                 "li",
                 { "data-state": row.state },
                 el("span", { class: "when", text: row.when }),
-                el("span", { text: `${row.who}: ${row.what}${row.app ? ` in ${row.app}` : ""}` }),
+                el("span", {
+                  text: row.app
+                    ? t("recent.rowIn", { who: row.who, what: row.what, app: row.app })
+                    : t("recent.row", { who: row.who, what: row.what }),
+                }),
                 row.state === "failed"
-                  ? el("span", { class: "state", text: "did not go through" })
+                  ? el("span", { class: "state", text: t("recent.failed") })
                   : null,
               ),
             )
           : [
               el("li", {
                 class: "empty",
-                text: "Nothing yet. What Eris does shows here and on the runs board.",
+                text: t("recent.empty"),
               }),
             ]),
       );

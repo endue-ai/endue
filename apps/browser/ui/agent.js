@@ -5,7 +5,6 @@
 // asked for once: showing a page (web:browse) does not let this app see it.
 
 const SCOPE = { permission: "web:control" };
-const WHY = "To read and operate the web page for you";
 
 /** How many characters of a page one answer holds: what the desk's brains take in one result. */
 export const CHARS = 4000;
@@ -22,6 +21,7 @@ const codeOf = (error) => (error && typeof error === "object" ? error.code : und
  * @typedef {{
  *   call(method: string, params: object): Promise<any>,
  *   ask(permission: object, reason: string): Promise<{ granted: boolean }>,
+ *   t: import("./words.js").Say,
  * }} Desk
  * @typedef {{
  *   view(): string | undefined,
@@ -47,7 +47,7 @@ export function createAgent(desk, browser, rest = { quiet: 500, most: 10000 }) {
       return await desk.call(method, params);
     } catch (error) {
       if (codeOf(error) !== "permission_denied" || !ask) throw error;
-      const asked = await desk.ask(SCOPE, WHY);
+      const asked = await desk.ask(SCOPE, desk.t("why.operate"));
       if (!asked.granted)
         throw new Error("The person did not allow the Browser to read and operate web pages.");
       return desk.call(method, params);

@@ -2,8 +2,8 @@
 // the bundle it asks about, Ask and Open System Settings, Stop and Resume, the apps Eris may
 // operate, and what was done lately; off macOS it says computer use is not available.
 import { describe, expect, it } from "vitest";
-import { WHY } from "../ui/page.js";
 import { mount, StubError } from "./harness";
+import { say } from "./say";
 
 describe("the Computer page", () => {
   it("shows what the OS allows, why each is asked, and which app macOS asks about", async () => {
@@ -11,15 +11,20 @@ describe("the Computer page", () => {
     const shown = last();
     expect(shown.state).toBe("ready");
     expect(shown.permissions).toEqual([
-      { id: "accessibility", label: "Accessibility", granted: true, why: WHY.accessibility },
+      {
+        id: "accessibility",
+        label: say("perm.accessibility"),
+        granted: true,
+        why: say("why.accessibility"),
+      },
       {
         id: "screen-recording",
-        label: "Screen Recording",
+        label: say("perm.screenRecording"),
         granted: false,
-        why: WHY["screen-recording"],
+        why: say("why.screenRecording"),
       },
     ]);
-    expect(shown.message).toBe("macOS asks about ai.endue.desktop.");
+    expect(shown.message).toBe(say("os.bundle", { bundle: "ai.endue.desktop" }));
     expect(shown.stopped).toBe(false);
   });
 
@@ -36,7 +41,7 @@ describe("the Computer page", () => {
       permission: "screen-recording",
       scope: see,
     });
-    expect(said.at(-1)).toMatch(/System Settings is open/);
+    expect(said.at(-1)).toBe(say("done.settings"));
   });
 
   it("says computer use is not available off macOS", async () => {
@@ -46,7 +51,7 @@ describe("the Computer page", () => {
     const { last } = await mount({ handlers: { "computer.permissions.status": unsupported } });
     expect(last()).toMatchObject({
       state: "unsupported",
-      message: "Computer use works on macOS for now.",
+      message: say("os.unsupported"),
     });
   });
 
@@ -65,7 +70,7 @@ describe("the Computer page", () => {
     const { app, host, last, said } = await mount();
     await app.page.addApp("com.apple.Safari");
     await app.page.addApp("Safari app");
-    expect(said.at(-1)).toMatch(/not a bundle id/);
+    expect(said.at(-1)).toBe(say("error.notBundle", { app: "Safari app" }));
     expect(host.settings.apps).toEqual(["com.apple.Safari"]);
     expect(last().apps).toEqual(["com.apple.Safari"]);
     await app.page.removeApp("com.apple.Safari");

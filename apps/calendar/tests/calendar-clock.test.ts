@@ -7,6 +7,7 @@ import { createView } from "../ui/view.js";
 import { documentOf, key } from "./dom";
 import { ics } from "./fixtures";
 import { disk, file, type Mounted, mount } from "./harness";
+import { say } from "./say";
 
 const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
 const A = file("~/Calendar/clock.ics");
@@ -15,16 +16,20 @@ const day = (iso: string) => Math.floor(Date.parse(`${iso}T00:00:00Z`) / 86_400_
 async function setup(options: { now?: number; paletteError?: Error } = {}) {
   const doc = documentOf(html);
   let mounted: Mounted | undefined;
-  const view = createView(doc as never, {
-    previous: () => mounted?.app.previous(),
-    next: () => mounted?.app.next(),
-    today: () => mounted?.app.today(),
-    show: (mode) => mounted?.app.show(mode),
-    goto: (date) => mounted?.app.goto(date),
-    compose: (at) => mounted?.app.compose(at ?? {}),
-    edit: (id) => mounted?.app.edit(id),
-    ask: () => mounted?.app.ask(),
-  });
+  const view = createView(
+    doc as never,
+    {
+      previous: () => mounted?.app.previous(),
+      next: () => mounted?.app.next(),
+      today: () => mounted?.app.today(),
+      show: (mode) => mounted?.app.show(mode),
+      goto: (date) => mounted?.app.goto(date),
+      compose: (at) => mounted?.app.compose(at ?? {}),
+      edit: (id) => mounted?.app.edit(id),
+      ask: () => mounted?.app.ask(),
+    },
+    say,
+  );
   mounted = await mount({
     ...options,
     handlers: disk({ [A.path]: ics() }),

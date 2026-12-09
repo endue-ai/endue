@@ -4,18 +4,28 @@
   "version": "0.1.0",
   "kind": "ui",
   "entry": "ui/index.html",
+  "messages": "messages",
   "description": "Asks the person, in front of everything, when a caller requests a permission or an agent's irreversible call waits; lists every caller's grants and this session's refusals, to revoke or take back.",
   "permissions": [
     { "permission": "perm:manage" },
     { "permission": "events:subscribe", "names": ["perm.changed"] },
     { "permission": "app:manage" }
   ],
-  "surfaces": [{ "id": "main", "title": "Permissions", "placement": "overlay", "hidden": true }],
+  "surfaces": [
+    {
+      "id": "main",
+      "title": "Permissions",
+      "titleMessage": "title",
+      "placement": "overlay",
+      "hidden": true
+    }
+  ],
   "contributes": {
     "commands": [
       {
         "id": "endue.permissions.approve",
         "title": "Permissions: approve the run",
+        "titleMessage": "command.approve",
         "keywords": ["agents", "approval", "fleet"],
         "description": "Approve the approval an agent's run waits for (its approval id, from the fleet board), once or, with answer task, for the rest of the task.",
         "args": {
@@ -34,6 +44,7 @@
       {
         "id": "endue.permissions.deny",
         "title": "Permissions: deny the run",
+        "titleMessage": "command.deny",
         "keywords": ["agents", "approval", "fleet"],
         "description": "Deny the approval an agent's run waits for (its approval id, from the fleet board).",
         "args": {
@@ -49,6 +60,7 @@
       {
         "id": "endue.permissions.cancel-run",
         "title": "Permissions: stop the run",
+        "titleMessage": "command.cancelRun",
         "keywords": ["agents", "stop", "cancel", "fleet"],
         "description": "Stop an agent's run by its item id (run) and source: a waiting run is denied, a running command is answered cancelled, an app's run is stopped by the app.",
         "args": {

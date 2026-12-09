@@ -2,6 +2,7 @@
 // in, plain data out, so it is tested without a DOM.
 
 /**
+ * @typedef {import("./words.js").Say} Say
  * @typedef {import("@endue-ai/bridge").Permission} Permission
  * @typedef {import("@endue-ai/bridge").GrantDuration} GrantDuration
  * @typedef {import("@endue-ai/bridge").AppInfo} AppInfo
@@ -11,76 +12,90 @@
 
 const list = (/** @type {string[] | undefined} */ items) => (items ?? []).join(", ");
 
-/** @type {Record<string, [string, (p: any) => string]>} */
+/**
+ * Each permission: the id of its words, and its scope (what it reaches) as text.
+ * @type {Record<string, [string, (p: any, t: Say) => string]>}
+ */
 const WORDS = {
-  "fs:read": ["Read files", (p) => list(p.paths)],
-  "fs:write": ["Write files", (p) => list(p.paths)],
-  "proc:spawn": ["Run programs", (p) => list([...p.commands, ...(p.pty ? ["in a terminal"] : [])])],
-  "net:fetch": ["Use the network", (p) => list(p.hosts)],
-  "net:connect": ["Connect to other computers", (p) => list(p.hosts)],
-  "db:connect": ["Sign in to databases", (p) => list(p.hosts)],
-  "web:browse": ["Show web pages", (p) => (p.hosts ? list(p.hosts) : "any site")],
-  "web:control": [
-    "Read and operate the web pages it shows",
-    (p) => (p.hosts ? list(p.hosts) : "any site"),
+  "fs:read": ["perm.fsRead", (p) => list(p.paths)],
+  "fs:write": ["perm.fsWrite", (p) => list(p.paths)],
+  "proc:spawn": [
+    "perm.procSpawn",
+    (p, t) => list([...p.commands, ...(p.pty ? [t("perm.inTerminal")] : [])]),
   ],
-  "audio:capture": ["Use the microphone", (p) => (p.wakeWord ? "with the wake word" : "")],
-  "ui:surface": ["Open its surfaces", () => ""],
-  "ui:notify": ["Show notifications", () => ""],
-  "app:manage": ["Manage apps", () => ""],
-  "brain:converse": ["Talk to the brain", () => ""],
-  "cmd:invoke": ["Run commands", (p) => list(p.ids)],
-  "cmd:advise": ["Hook into commands", () => ""],
-  "settings:read": ["Read settings", (p) => list(p.keys)],
-  "log:read": ["Read the logs", () => ""],
-  "events:subscribe": ["Watch desk events", (p) => list(p.names)],
-  "perm:manage": ["Manage permissions", () => ""],
+  "net:fetch": ["perm.netFetch", (p) => list(p.hosts)],
+  "net:connect": ["perm.netConnect", (p) => list(p.hosts)],
+  "db:connect": ["perm.dbConnect", (p) => list(p.hosts)],
+  "web:browse": ["perm.webBrowse", (p, t) => (p.hosts ? list(p.hosts) : t("perm.anySite"))],
+  "web:control": ["perm.webControl", (p, t) => (p.hosts ? list(p.hosts) : t("perm.anySite"))],
+  "audio:capture": ["perm.audio", (p, t) => (p.wakeWord ? t("perm.wakeWord") : "")],
+  "ui:surface": ["perm.uiSurface", () => ""],
+  "ui:notify": ["perm.uiNotify", () => ""],
+  "app:manage": ["perm.appManage", () => ""],
+  "brain:converse": ["perm.brainConverse", () => ""],
+  "cmd:invoke": ["perm.cmdInvoke", (p) => list(p.ids)],
+  "cmd:advise": ["perm.cmdAdvise", () => ""],
+  "settings:read": ["perm.settingsRead", (p) => list(p.keys)],
+  "log:read": ["perm.logRead", () => ""],
+  "events:subscribe": ["perm.eventsSubscribe", (p) => list(p.names)],
+  "perm:manage": ["perm.permManage", () => ""],
 };
 
 /**
  * The file manager's name on a `navigator.platform`: Finder, Explorer, or the file manager.
  * @param {string} platform
+ * @param {Say} t
  */
-export function fileManagerOf(platform) {
-  if (/^mac/i.test(platform)) return "Finder";
-  if (/^win/i.test(platform)) return "Explorer";
-  return "the file manager";
+export function fileManagerOf(platform, t) {
+  if (/^mac/i.test(platform)) return t("fileManager.mac");
+  if (/^win/i.test(platform)) return t("fileManager.windows");
+  return t("fileManager.other");
 }
-
-const FILE_MANAGER = fileManagerOf(globalThis.navigator?.platform ?? "");
 
 /**
  * shell:open: links in the browser (the schemes named), files in the file manager (the paths).
  * @param {import("@endue-ai/bridge").ShellOpenPermission} p
+ * @param {Say} t
  * @param {string} fileManager
  * @returns {Described}
  */
-function describeShell(p, fileManager) {
-  const links = p.schemes ? `Open links (${list(p.schemes)}) in your browser` : "";
-  const files = p.paths ? `show files in ${fileManager}` : "";
-  const label = links && files ? `${links} and ${files}` : links || files || "Open links";
-  return { label: label.charAt(0).toUpperCase() + label.slice(1), scope: list(p.paths) };
+function describeShell(p, t, fileManager) {
+  const schemes = list(p.schemes);
+  const label = p.schemes
+    ? t(p.paths ? "perm.shellBoth" : "perm.shellLinks", { schemes, fileManager })
+    : p.paths
+      ? t("perm.shellFiles", { fileManager })
+      : t("perm.shellOpen");
+  return { label, scope: list(p.paths) };
 }
 
 /**
  * What a permission allows and how far its scope reaches. An unknown permission shows its own name.
  * @param {Permission} permission
+ * @param {Say} t
  * @param {string} [fileManager] where shell:open shows files: this platform's file manager by default
  * @returns {Described}
  */
-export function describePermission(permission, fileManager = FILE_MANAGER) {
-  if (permission.permission === "shell:open") return describeShell(permission, fileManager);
+export function describePermission(
+  permission,
+  t,
+  fileManager = fileManagerOf(globalThis.navigator?.platform ?? "", t),
+) {
+  if (permission.permission === "shell:open") return describeShell(permission, t, fileManager);
   const words = WORDS[permission.permission];
   if (!words) return { label: permission.permission, scope: "" };
-  return { label: words[0], scope: words[1](permission) };
+  return { label: t(words[0]), scope: words[1](permission, t) };
 }
 
 /** @type {Record<GrantDuration, string>} */
-const DURATIONS = { once: "Once", session: "This session", always: "Always" };
+const DURATIONS = { once: "duration.once", session: "duration.session", always: "duration.always" };
 
-/** @param {GrantDuration} duration */
-export function durationLabel(duration) {
-  return DURATIONS[duration] ?? duration;
+/**
+ * @param {GrantDuration} duration
+ * @param {Say} t
+ */
+export function durationLabel(duration, t) {
+  return DURATIONS[duration] ? t(DURATIONS[duration]) : duration;
 }
 
 /** Programs that run whatever they are told to: a grant for one of them is a grant for any program. */
@@ -97,12 +112,12 @@ const OPEN_ENDED = new Set(
 const programOf = (/** @type {string} */ command) =>
   (command.split(/[/\\]/).pop() ?? command).toLowerCase().replace(/\.exe$/, "");
 
-/** Where a path pattern reaches when it covers a whole disk or home folder, else null. */
+/** Where a path pattern reaches when it covers a whole disk or home folder ("Disk", "Home"), else null. */
 function widePath(/** @type {string} */ path) {
   const root = path.replace(/(\/\*\*|\/\*)+$/, "").replace(/\/$/, "");
-  if (root === "" || /^[A-Za-z]:$/.test(root)) return "on the disk";
+  if (root === "" || /^[A-Za-z]:$/.test(root)) return "Disk";
   // biome-ignore lint/suspicious/noTemplateCurlyInString: ${home} is a literal path root
-  if (root === "~" || root === "${home}") return "in your home folder";
+  if (root === "~" || root === "${home}") return "Home";
   return null;
 }
 
@@ -111,55 +126,55 @@ function widePath(/** @type {string} */ path) {
  * scope decides: an open-ended program, a host wildcard over a whole top-level domain, a file scope
  * over a disk or the home folder, every command, every caller's settings, or the permissions themselves.
  * @param {Permission} permission
+ * @param {Say} t
  * @returns {string | null}
  */
-export function broadWarning(permission) {
+export function broadWarning(permission, t) {
   switch (permission.permission) {
     case "proc:spawn": {
       const program = permission.commands.map(programOf).find((name) => OPEN_ENDED.has(name));
-      return program ? `It can run any program through ${program}.` : null;
+      return program ? t("warn.program", { program }) : null;
     }
     case "net:fetch": {
       const host = permission.hosts.find((h) => /^\*\.[a-z0-9-]+(:[0-9]+)?$/.test(h));
-      return host ? `It can reach every site under ${host.slice(1)}.` : null;
+      return host ? t("warn.site", { host: host.slice(1) }) : null;
     }
     case "net:connect": {
       const host = permission.hosts.find((h) => h.startsWith("*.") || !h.includes(":"));
       if (!host) return null;
       return host.startsWith("*.")
-        ? `It can connect to every computer under ${host.slice(1).replace(/:\d+$/, "")}.`
-        : `It can connect to every port of ${host}.`;
+        ? t("warn.connectDomain", { host: host.slice(1).replace(/:\d+$/, "") })
+        : t("warn.connectPort", { host });
     }
     case "db:connect": {
       const host = permission.hosts.find((h) => h.startsWith("*") || !h.includes(":"));
       if (!host) return null;
-      if (host === "*" || host.startsWith("*:"))
-        return "It can sign in to databases on any computer.";
+      if (host === "*" || host.startsWith("*:")) return t("warn.dbAny");
       return host.startsWith("*.")
-        ? `It can sign in to databases on every computer under ${host.slice(1).replace(/:\d+$/, "")}.`
-        : `It can sign in to databases on every port of ${host}.`;
+        ? t("warn.dbDomain", { host: host.slice(1).replace(/:\d+$/, "") })
+        : t("warn.dbPort", { host });
     }
     case "fs:read":
     case "fs:write": {
       const where = permission.paths.map(widePath).find(Boolean);
-      const verb = permission.permission === "fs:read" ? "read" : "change";
-      return where ? `It can ${verb} every file ${where}.` : null;
+      if (!where) return null;
+      const read = permission.permission === "fs:read";
+      if (where === "Disk") return t(read ? "warn.readDisk" : "warn.writeDisk");
+      return t(read ? "warn.readHome" : "warn.writeHome");
     }
     case "cmd:invoke":
-      return permission.ids.some((id) => id.startsWith("*")) ? "It can run every command." : null;
+      return permission.ids.some((id) => id.startsWith("*")) ? t("warn.commands") : null;
     case "settings:read":
-      return permission.keys.some((key) => key.startsWith("*"))
-        ? "It can read the settings of every app."
-        : null;
+      return permission.keys.some((key) => key.startsWith("*")) ? t("warn.settings") : null;
     case "perm:manage":
-      return "It can see and revoke every permission, and answer permission requests.";
+      return t("warn.perms");
     default:
       return null;
   }
 }
 
 /** @type {Record<string, string>} */
-const APP_KINDS = { ui: "UI app", logic: "Logic app", tool: "Tool app" };
+const APP_KINDS = { ui: "caller.ui", logic: "caller.logic", tool: "caller.tool" };
 
 /**
  * Who a caller is: an installed app by its manifest name and kind, the desk by its own names, an
@@ -168,14 +183,21 @@ const APP_KINDS = { ui: "UI app", logic: "Logic app", tool: "Tool app" };
  * name.
  * @param {string} id
  * @param {AppInfo[]} apps
+ * @param {Say} t
  * @returns {Caller}
  */
-export function describeCaller(id, apps) {
+export function describeCaller(id, apps, t) {
   const manifest = apps.find((p) => p.id === id)?.manifest;
-  if (manifest) return { id, name: manifest.name || id, kind: APP_KINDS[manifest.kind] ?? "App" };
-  if (id === "desk") return { id, name: "endue", kind: "Runtime" };
-  if (id === "core") return { id, name: "endue", kind: "Core" };
-  if (id.startsWith("agent:")) return { id, name: `Agent ${id.slice(6)}`, kind: "Agent" };
-  if (id.startsWith("mcp:")) return { id, name: `MCP server ${id.slice(4)}`, kind: "MCP server" };
-  return { id, name: id, kind: id.includes(".") ? "App" : "endue" };
+  if (manifest)
+    return { id, name: manifest.name || id, kind: t(APP_KINDS[manifest.kind] ?? "caller.app") };
+  if (id === "desk") return { id, name: "endue", kind: t("caller.runtime") };
+  if (id === "core") return { id, name: "endue", kind: t("caller.core") };
+  if (id.startsWith("agent:"))
+    return { id, name: t("caller.agentName", { id: id.slice(6) }), kind: t("caller.agent") };
+  if (id.startsWith("mcp:"))
+    return { id, name: t("caller.mcpName", { name: id.slice(4) }), kind: t("caller.mcp") };
+  return { id, name: id, kind: id.includes(".") ? t("caller.app") : "endue" };
 }
+
+/** Whether a caller id is an agent's (`agent:<id>`). @param {string} id */
+export const isAgent = (id) => id.startsWith("agent:");

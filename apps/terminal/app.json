@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "kind": "ui",
   "entry": "ui/index.html",
+  "messages": "messages",
   "description": "The person's shell in a pseudo-terminal the core runs: several terminals on one surface, with the desk's theme, keys and buffers.",
   "permissions": [
     {
@@ -32,6 +33,7 @@
     {
       "id": "main",
       "title": "Terminal",
+      "titleMessage": "title",
       "placement": "center"
     }
   ],
@@ -40,6 +42,7 @@
       {
         "id": "endue.terminal.new",
         "title": "New terminal",
+        "titleMessage": "command.new",
         "keywords": ["shell", "console"],
         "description": "Open a new terminal running the person's shell, in cwd when given; answers its session id.",
         "args": {
@@ -57,6 +60,7 @@
       {
         "id": "endue.terminal.focus",
         "title": "Focus the terminal",
+        "titleMessage": "command.focus",
         "keywords": ["shell"],
         "description": "Show and focus a terminal: the one named, else the one on screen, else a new one.",
         "args": {
@@ -74,6 +78,7 @@
       {
         "id": "endue.terminal.close",
         "title": "Close the terminal",
+        "titleMessage": "command.close",
         "keywords": ["exit"],
         "description": "Close a terminal and end its program. A running program is protected; force asks before ending it.",
         "args": {
@@ -95,6 +100,7 @@
       {
         "id": "endue.terminal.split",
         "title": "Split the terminal",
+        "titleMessage": "command.split",
         "keywords": ["pane", "split right", "split down", "side by side"],
         "description": "Start a shell beside a terminal's pane, in its folder and its tab: right puts it beside, down below; answers its session id.",
         "args": {
@@ -118,6 +124,7 @@
       {
         "id": "endue.terminal.focus-pane",
         "title": "Go to the pane beside",
+        "titleMessage": "command.focusPane",
         "keywords": ["pane", "split", "focus"],
         "description": "Give the focus to the pane beside the one in use in the terminal's tab; at an edge it stays.",
         "args": {
@@ -135,6 +142,7 @@
       {
         "id": "endue.terminal.next",
         "title": "Next terminal",
+        "titleMessage": "command.next",
         "agent": true,
         "description": "Focus the next terminal tab and the pane in use there.",
         "args": {
@@ -146,6 +154,7 @@
       {
         "id": "endue.terminal.previous",
         "title": "Previous terminal",
+        "titleMessage": "command.previous",
         "agent": true,
         "description": "Focus the previous terminal tab and the pane in use there.",
         "args": {
@@ -157,6 +166,7 @@
       {
         "id": "endue.terminal.clear",
         "title": "Clear the terminal",
+        "titleMessage": "command.clear",
         "keywords": ["cls"],
         "description": "Clear a terminal's screen and scrollback; what runs in it goes on. session is its id, as endue.terminal.sessions lists it; the one on screen without it.",
         "args": {
@@ -175,6 +185,7 @@
       {
         "id": "endue.terminal.interrupt",
         "title": "Interrupt the terminal's program",
+        "titleMessage": "command.interrupt",
         "keywords": ["sigint", "ctrl-c", "stop"],
         "description": "Interrupt a terminal's program, as Ctrl-C does.",
         "args": {
@@ -192,6 +203,7 @@
       {
         "id": "endue.terminal.restart",
         "title": "Start the terminal's shell again",
+        "titleMessage": "command.restart",
         "keywords": ["relaunch", "respawn"],
         "description": "End what runs in a terminal and start its shell again in the same folder. session is its id, as endue.terminal.sessions lists it; the one on screen without it. A running program is protected; force asks before ending it.",
         "args": {
@@ -214,6 +226,7 @@
       {
         "id": "endue.terminal.find",
         "title": "Find in the terminal",
+        "titleMessage": "command.find",
         "keywords": ["search", "scrollback", "grep"],
         "agent": true,
         "readOnly": true,
@@ -237,12 +250,14 @@
       {
         "id": "endue.terminal.tabs",
         "title": "Find an open terminal",
+        "titleMessage": "command.tabs",
         "keywords": ["shell", "tabs", "switch", "palette"],
         "description": "The palette's Terminals group: the open terminals whose title, program or folder hold the typed words; picking one focuses it."
       },
       {
         "id": "endue.terminal.rename",
         "title": "Rename the terminal's tab",
+        "titleMessage": "command.rename",
         "keywords": ["title", "name", "tab"],
         "description": "Give a terminal's tab a name of its own, which the shell's titles no longer change; an empty title gives the program's back.",
         "args": {
@@ -266,6 +281,7 @@
       {
         "id": "endue.terminal.run",
         "title": "Run a program in a new terminal",
+        "titleMessage": "command.run",
         "keywords": ["exec", "spawn", "command"],
         "description": "Run one program with its args, without a shell, in a new terminal; answers the session and process ids. Read what it printed with endue.terminal.output.",
         "args": {
@@ -299,6 +315,7 @@
       {
         "id": "endue.terminal.sessions",
         "title": "List the terminals",
+        "titleMessage": "command.sessions",
         "keywords": ["sessions", "tabs"],
         "description": "List open terminals, what they run, their current folders and which is on screen.",
         "args": {
@@ -352,6 +369,7 @@
       {
         "id": "endue.terminal.output",
         "title": "Read the terminal's output",
+        "titleMessage": "command.output",
         "keywords": ["screen", "scrollback", "log"],
         "description": "The text a terminal's program printed last, without escape sequences: the last chars characters (4000 by default) of the 32 KiB the terminal keeps.",
         "args": {
@@ -393,6 +411,7 @@
       {
         "id": "endue.terminal.send",
         "title": "Type into the terminal",
+        "titleMessage": "command.send",
         "keywords": ["input", "keys", "type"],
         "description": "Type text into a terminal's program as if the person typed it, then Enter unless enter is false. Whatever the shell makes of it runs, so the person approves every call.",
         "args": {

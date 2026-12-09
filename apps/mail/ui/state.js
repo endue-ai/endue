@@ -14,7 +14,7 @@
  *   accounts: string[], installed: string[], account: string | null, mailboxId: MailboxId,
  *   search: string, page: number,
  *   messages: Message[], cursor: string | undefined, oldest: string | undefined, threads: Thread[], selected: string | null,
- *   open: Message | null, earlier: Message[], available: Action[], loading: boolean, failed: string | null, unread: string,
+ *   open: Message | null, earlier: Message[], available: Action[], loading: boolean, failed: unknown, unread: string,
  *   drafts: Draft[], answers: Record<string, Answer>, conf: Conf, startedAt: number,
  * }} State
  * `installed` names the installed connectors that bring messages, connected or not. `oldest` is when
@@ -48,8 +48,8 @@ export function initialState(now = Date.now()) {
     earlier: [],
     available: [],
     loading: false,
-    /** Why the last listing failed; null once one worked (CT-11). */
-    failed: /** @type {string | null} */ (null),
+    /** Why the last listing failed (an Error); null once one worked (CT-11). */
+    failed: /** @type {unknown} */ (null),
     unread: "",
     drafts: [],
     answers: {},

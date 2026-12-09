@@ -4,6 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { failureText, type State, startSession } from "../ui/session.js";
 import { bridgeError, fakeBridge, settle } from "./harness";
+import { say } from "./say";
 
 const studio = { id: "m-1", name: "Studio", host: "studio.local", port: 5900 };
 
@@ -54,6 +55,7 @@ function start(
     bridge,
     sockets: { connect },
     RFB: FakeRfb as never,
+    t: say,
     target: {} as Element,
     computer: studio,
     credentials: async (ask) => {
@@ -80,7 +82,7 @@ describe("startSession", () => {
     expect(bridge.params("perm.request")).toEqual([
       {
         permission: { permission: "net:connect", hosts: ["studio.local:5900"] },
-        reason: "To show Studio's screen",
+        reason: say("perm.reason", { name: "Studio" }),
         duration: "always",
         again: true,
       },
@@ -125,6 +127,7 @@ describe("startSession", () => {
       bridge,
       sockets: { connect: async () => channel() },
       RFB: FakeRfb as never,
+      t: say,
       target: {} as Element,
       computer: kept,
       credentials: async (ask) => {

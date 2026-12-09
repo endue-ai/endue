@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
+  type AppMessages,
   defineUiApp,
   entriesFromItems,
   universalItems,
@@ -20,9 +21,11 @@ import {
   createEngine,
   type Engine,
   type NodeModel,
+  type Screen,
   type ViewModel,
 } from "../ui/engine.js";
 import { createPreview, type Preview } from "../ui/preview.js";
+import { catalogs } from "./say";
 
 type Options = Parameters<typeof createTestHost>[0];
 const root = join(import.meta.dirname, "../../..");
@@ -48,6 +51,9 @@ export interface RecordingView {
   log: Array<{ draw: ViewModel | null } | { update: ComponentModel }>;
   notices: string[];
   toasts: string[];
+  /** How many times the language changed under it. */
+  spoke: number;
+  speak(): void;
   draw(model: ViewModel | null): void;
   update(component: ComponentModel): void;
   notice(text: string): void;
@@ -61,6 +67,10 @@ export function recordingView(): RecordingView {
     log: [],
     notices: [],
     toasts: [],
+    spoke: 0,
+    speak: () => {
+      view.spoke += 1;
+    },
     draw: (model) => {
       view.drawn.push(structuredClone(model));
       view.log.push({ draw: structuredClone(model) });
@@ -95,6 +105,8 @@ export interface Mounted {
   /** The params of every call to one bridge method. */
   params(method: string): unknown[];
   settle(): Promise<void>;
+  /** The app's `ctx.messages`: its words, and the desk's language. */
+  messages: AppMessages;
 }
 
 export async function mount(
@@ -104,10 +116,20 @@ export async function mount(
     commands?: Options["commands"];
     views?: View[];
     prompt?: Options["prompt"];
+    /** The desk's language; the engine then speaks it, where it is not given a locale. */
+    language?: "en" | "ko" | "ja" | "zh" | "fr" | "de";
+    /** The screen the engine draws on, instead of the recording one (the real DOM, in jsdom). */
+    screen?: (
+      engine: () => Engine | undefined,
+      preview: () => Preview | undefined,
+      t: AppMessages["t"],
+    ) => Screen;
   } = {},
 ): Promise<Mounted> {
   const host = createTestHost({
     appId: "desk.views",
+    ...(options.language ? { language: options.language } : {}),
+    messages: { folder: "messages", catalogs },
     grants: options.grants ?? manifest().permissions ?? [],
     handlers: options.handlers ?? {},
     commands: options.commands ?? {},
@@ -121,15 +143,25 @@ export async function mount(
   const view = recordingView();
   let engine: Engine | undefined;
   let preview: Preview | undefined;
+  let messages: AppMessages | undefined;
   await defineUiApp(
     {
       mount(ctx) {
-        engine = createEngine(ctx, view, {
-          now: () => Date.parse(FIXTURE_NOW),
-          zone: "Asia/Seoul",
-          locale: "en-US",
-          readTools: { entriesFromItems, universalItems, universalParams },
-        });
+        messages = ctx.messages;
+        engine = createEngine(
+          ctx,
+          options.screen?.(
+            () => engine,
+            () => preview,
+            ctx.messages.t,
+          ) ?? view,
+          {
+            now: () => Date.parse(FIXTURE_NOW),
+            zone: "Asia/Seoul",
+            ...(options.language ? {} : { locale: "en-US" }),
+            readTools: { entriesFromItems, universalItems, universalParams },
+          },
+        );
         preview = createPreview(ctx, engine);
       },
     },
@@ -139,7 +171,7 @@ export async function mount(
     for (let i = 0; i < 6; i++) await host.settle();
   };
   await settle();
-  if (!engine || !preview) throw new Error("the app did not mount");
+  if (!engine || !preview || !messages) throw new Error("the app did not mount");
   const shown = () => {
     let drawn: ComponentModel[] = [];
     for (const entry of view.log) {
@@ -161,5 +193,6 @@ export async function mount(
     shown,
     params: (method) => host.calls.filter((c) => c.method === method).map((c) => c.params),
     settle,
+    messages,
   };
 }

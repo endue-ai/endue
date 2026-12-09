@@ -156,3 +156,46 @@ export function decide(press, { platform, deskKeys = [], hasSelection = false })
   if (letter === "v") return "paste";
   return "terminal";
 }
+
+/**
+ * What xterm asks before it handles a key: true lets the terminal take it, false leaves it to the
+ * browser, and so to the desk. `decide` says what the key is.
+ * @param {{
+ *   actions: { key(press: KeyPress, hasSelection: boolean): Decision, input(id: string, data: string): unknown },
+ *   copy(): unknown, find(): unknown,
+ * }} deps
+ */
+export function keyHandler({ actions, copy, find }) {
+  return (
+    /** @type {string} */ id,
+    /** @type {import("./vendor/xterm.mjs").Terminal} */ term,
+    /** @type {KeyboardEvent} */ event,
+  ) => {
+    if (event.type !== "keydown") return true;
+    const { key, metaKey, ctrlKey, altKey, shiftKey } = event;
+    const decision = actions.key({ key, metaKey, ctrlKey, altKey, shiftKey }, term.hasSelection());
+    if (typeof decision === "object") {
+      // The shell's key as text of the terminal's own (keys.js): ⌥← and ⌥→ on macOS.
+      event.preventDefault();
+      actions.input(id, decision.type);
+      return false;
+    }
+    switch (decision) {
+      case "desk":
+      case "paste":
+        // Not prevented: the SDK hands a chord on to the desk's keymap, and the browser pastes into
+        // the terminal's text area itself (the paste guard below catches it).
+        return false;
+      case "copy":
+        copy();
+        event.preventDefault();
+        return false;
+      case "find":
+        event.preventDefault();
+        find();
+        return false;
+      default:
+        return true;
+    }
+  };
+}

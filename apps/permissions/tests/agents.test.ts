@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { describeCaller } from "../ui/describe.js";
 import { appInfo, grant, type Handlers, mount } from "./harness";
+import { say } from "./say";
 
 const apps = [appInfo("example.notes", "Notes", "ui")];
 
@@ -22,7 +23,7 @@ function core(extra: Handlers = {}): Handlers {
 
 describe("agents (ADR 0072)", () => {
   it("are callers of their own kind, named by their id", () => {
-    expect(describeCaller("agent:mira", apps)).toEqual({
+    expect(describeCaller("agent:mira", apps, say)).toEqual({
       id: "agent:mira",
       name: "Agent mira",
       kind: "Agent",

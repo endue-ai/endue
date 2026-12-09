@@ -118,5 +118,17 @@
   "grant.write": "用于将草稿保存在“文稿”›“Social Studio”中。",
   "grant.pictures": "用于将图片复制到草稿中。",
   "grant.account": "用于通过你的 endue 账户发布、回复和删除内容。",
-  "grant.help": "用于请助手缩短或改写帖子。"
+  "grant.help": "用于请助手缩短或改写帖子。",
+  "command.accounts": "Social Studio：账户数据",
+  "command.posts": "Social Studio：帖子数据",
+  "command.replies": "Social Studio：回复和提及数据",
+  "command.numbers": "Social Studio：账户的统计数据",
+  "command.show": "在 Social Studio 中显示帖子",
+  "command.draft": "Social Studio：创建草稿",
+  "command.drafts": "Social Studio：草稿数据",
+  "command.current": "Social Studio：当前草稿数据",
+  "command.publish": "Social Studio：发布草稿",
+  "command.reply": "Social Studio：回复帖子",
+  "command.delete": "Social Studio：删除帖子",
+  "pickFilter": "图片和视频"
 }

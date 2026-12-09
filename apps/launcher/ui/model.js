@@ -31,7 +31,7 @@ export function tiles(apps, self = "endue.launcher", language = "en") {
         initial: initialsOf(name),
         open: ready && app.enabled,
         available: ready,
-        ...(ready ? {} : { reason: app.error ?? "failed" }),
+        ...(ready ? {} : app.error ? { reason: app.error } : {}),
       };
     })
     .sort((a, b) => a.name.localeCompare(b.name, language, { sensitivity: "base" }));

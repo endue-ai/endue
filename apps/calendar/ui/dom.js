@@ -36,15 +36,16 @@ export function h(doc, tag, attrs = {}, children = []) {
  * A button for one event: its title, its time when it has one, named in full. A click opens it.
  * @param {Document} doc
  * @param {string} locale
+ * @param {import("./words.js").Say} t
  * @param {Occurrence | LayerOccurrence} occ
  * @param {(id: string) => void} open
  * @param {string} [extra] more classes
  * @param {boolean} [withTime]
  */
-export function eventButton(doc, locale, occ, open, extra = "", withTime = true) {
+export function eventButton(doc, locale, t, occ, open, extra = "", withTime = true) {
   const layer = "readOnly" in occ ? occ : undefined;
-  const text = eventText(locale, occ);
-  const label = layer ? `${text}, ${layer.sourceName}, read-only` : text;
+  const text = eventText(locale, t, occ);
+  const label = layer ? t("event.readOnly", { event: text, source: layer.sourceName }) : text;
   const time = withTime && !banner(occ) ? timeText(locale, occ.startWall) : "";
   const button = h(
     doc,

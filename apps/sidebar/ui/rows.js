@@ -3,11 +3,11 @@
 // app says why, and an app held off for this start only (app.list's heldOff) says what holds
 // it. Its box still turns it on: app.setEnabled ends the hold.
 
-/** What holds an app off for this start, as the list says it. */
+/** What holds an app off for this start, as the id of the words the list says it in. */
 export const HOLDS = {
-  init: "Off for this start: init.yaml lists it in apps.disabled",
-  "safe-mode": "Off for this start: safe mode",
-  quarantine: "Off for this start: it stopped an earlier start",
+  init: "hold.init",
+  "safe-mode": "hold.safeMode",
+  quarantine: "hold.quarantine",
 };
 
 /**
@@ -16,9 +16,9 @@ export const HOLDS = {
  * @param {Document} doc
  * @param {{ id: string, status: string, enabled: boolean, manifest?: { name?: string },
  *   error?: string, heldOff?: keyof typeof HOLDS }} app
- * @param {{ self: string, toggle: (id: string, on: boolean) => unknown }} options
+ * @param {{ self: string, toggle: (id: string, on: boolean) => unknown, t: import("./words.js").Say }} options
  */
-export function row(doc, app, { self, toggle }) {
+export function row(doc, app, { self, toggle, t }) {
   const item = doc.createElement("li");
   const label = doc.createElement("label");
   const box = doc.createElement("input");
@@ -37,9 +37,9 @@ export function row(doc, app, { self, toggle }) {
   item.append(label);
   const note =
     app.status === "failed"
-      ? loadFailure(app.error)
+      ? loadFailure(app.error, t)
       : !app.enabled && app.heldOff
-        ? HOLDS[app.heldOff]
+        ? t(HOLDS[app.heldOff])
         : undefined;
   if (note) {
     const small = doc.createElement("small");
@@ -50,22 +50,25 @@ export function row(doc, app, { self, toggle }) {
 }
 
 /** A failed app's note, in a sentence (SH-17). */
-export const loadFailure = (/** @type {string | undefined} */ error) =>
-  error ? `Did not load: ${error.replace(/\.$/u, "")}.` : "Did not load.";
+export const loadFailure = (
+  /** @type {string | undefined} */ error,
+  /** @type {import("./words.js").Say} */ t,
+) => (error ? t("load.failed", { error: error.replace(/\.$/u, "") }) : t("load.failedPlain"));
 
 /**
  * Why turning an app on or off did not go through, in a sentence (SH-17).
  * @param {string} name
  * @param {boolean} on
  * @param {unknown} error
+ * @param {import("./words.js").Say} t
  */
-export function toggleFailure(name, on, error) {
+export function toggleFailure(name, on, error, t) {
   const code = /** @type {{ code?: string }} */ (error)?.code;
-  const why =
-    code === "permission_denied"
-      ? "this list may not manage apps"
-      : (error instanceof Error && error.message) || code || "the desk did not answer";
-  return `Could not turn ${name} ${on ? "on" : "off"}: ${why.replace(/\.$/u, "")}.`;
+  const turn = on ? "on" : "off";
+  const said = (error instanceof Error && error.message) || code;
+  if (code === "permission_denied") return t(`toggle.${turn}Denied`, { name });
+  if (!said) return t(`toggle.${turn}Silent`, { name });
+  return t(`toggle.${turn}Error`, { name, error: said.replace(/\.$/u, "") });
 }
 
 /**
@@ -73,8 +76,9 @@ export function toggleFailure(name, on, error) {
  * with the dock and the palette off too (packages/runtime/src/core/keys.ts).
  * @param {number} count
  * @param {"mac" | "other"} platform
+ * @param {import("./words.js").Say} t
  */
-export function status(count, platform) {
+export function status(count, platform, t) {
   const key = platform === "mac" ? "⇧⌘X" : "Ctrl+Shift+X";
-  return `${count} installed · ${key} opens this list`;
+  return t("status", { count, key });
 }

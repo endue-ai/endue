@@ -44,6 +44,7 @@ describe("app.json", () => {
       {
         id: "main",
         title: "Mail",
+        titleMessage: "title",
         placement: "center",
         window: { size: { width: 1080, height: 720 } },
       },

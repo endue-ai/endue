@@ -4,6 +4,8 @@ import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Section } from "../ui/sections.js";
 import { createView } from "../ui/view.js";
+import { label } from "../ui/words.js";
+import { say } from "./say";
 
 const SECTIONS: Array<{ id: Section; label: string }> = [
   { id: "tree", label: "Render tree" },
@@ -20,6 +22,7 @@ function page() {
   const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
   const body = /<body>([\s\S]*)<\/body>/.exec(html)?.[1] ?? "";
   document.body.innerHTML = body.replace(/<script[\s\S]*?<\/script>/g, "");
+  label(document, say);
 }
 
 function setup() {
@@ -29,16 +32,20 @@ function setup() {
     filters: [],
     exports: 0,
   };
-  const view = createView(document, {
-    show: (id) => {
-      asked.shown.push(id);
-      view.sections(SECTIONS, id);
+  const view = createView(
+    document,
+    {
+      show: (id) => {
+        asked.shown.push(id);
+        view.sections(SECTIONS, id);
+      },
+      filter: (query) => void asked.filters.push(query),
+      exportJson: () => {
+        asked.exports++;
+      },
     },
-    filter: (query) => void asked.filters.push(query),
-    exportJson: () => {
-      asked.exports++;
-    },
-  });
+    say,
+  );
   view.sections(SECTIONS, "commands");
   return { view, asked };
 }

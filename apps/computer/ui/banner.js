@@ -5,6 +5,8 @@
 // and cancels. The app's page draws the same model.
 import { agentName } from "./invocations.js";
 
+/** @typedef {import("./words.js").Say} Say */
+
 /**
  * @typedef {{ visible: boolean, stopped: boolean, title: string, detail: string }} Banner
  * @typedef {{ state: string, caller: string, agent?: string, action?: string, app?: string }} Activity
@@ -19,34 +21,43 @@ export const HIDDEN = { visible: false, stopped: false, title: "", detail: "" };
  * and an app's own leave it as it is.
  * @param {Banner} before
  * @param {Activity} data
+ * @param {Say} t
  * @returns {Banner}
  */
-export function bannerModel(before, data) {
+export function bannerModel(before, data, t) {
   if (data.state === "stopped") {
     return {
       visible: true,
       stopped: true,
-      title: "Stopped",
-      detail: "Nothing acts on your computer until you resume.",
+      title: t("banner.stopped"),
+      detail: t("banner.stoppedDetail"),
     };
   }
   if (data.state === "resumed") return HIDDEN;
   if (!data.agent || before.stopped) return before;
-  const who = agentName(data.agent);
-  const where = data.app ? ` in ${data.app}` : "";
-  const what = data.action ? `${data.action}${where}` : "";
-  const detail = {
-    acting: what,
-    done: what ? `Did: ${what}` : "",
-    failed: what ? `Could not ${what}` : "",
-  }[data.state];
+  const who = agentName(data.agent, t);
+  const [plain, inApp] = ACTS[data.state] ?? [];
+  const detail =
+    data.action && plain && inApp
+      ? data.app
+        ? t(inApp, { what: data.action, app: data.app })
+        : t(plain, { what: data.action })
+      : "";
   return {
     visible: true,
     stopped: false,
-    title: `${who} is using your computer`,
-    detail: detail ?? "",
+    title: t("banner.using", { who }),
+    detail,
   };
 }
+
+/** The messages each state of an act is told in: without and with the app. */
+/** @type {Record<string, [string, string]>} */
+const ACTS = {
+  acting: ["banner.acting", "banner.actingIn"],
+  done: ["banner.did", "banner.didIn"],
+  failed: ["banner.failed", "banner.failedIn"],
+};
 
 /**
  * The activity the desk opened the banner with, in its URL's fragment; null without one.
@@ -63,11 +74,44 @@ export function firstActivity(hash) {
 }
 
 /**
+ * The banner's words: the catalogs beside the page (`../messages`), in the language its URL names
+ * (`?lang=`), else its `lang`. The desk gives no bridge to this page, so it reads them itself.
+ * @param {{ search: string }} where `window.location`
+ * @param {Document} [doc]
+ */
+export async function wordsOf(where, doc = document) {
+  /** @type {Record<string, any>} */
+  const catalogs = {};
+  const load = async (/** @type {string} */ language) => {
+    for (const name of new Set(["en", language]))
+      if (!catalogs[name])
+        catalogs[name] = await fetch(`../messages/${name}.json`)
+          .then((r) => r.json())
+          .catch(() => ({}));
+  };
+  let language = new URLSearchParams(where.search).get("lang") || doc.documentElement.lang || "en";
+  await load(language);
+  return {
+    load: async (/** @type {string} */ next) => {
+      await load(next);
+      language = next;
+    },
+    /** @type {Say} */
+    t: (id, params = {}) =>
+      String(catalogs[language]?.[id] ?? catalogs.en?.[id] ?? id).replace(/\{(\w+)\}/g, (_, key) =>
+        String(params[key] ?? ""),
+      ),
+  };
+}
+
+/**
  * Draw the banner in `doc` and answer `deskBanner.show(activity)`; Stop and Resume `navigate`.
+ * `words.t` says each text; `deskBanner.language(code)` changes the language while it is shown.
  * @param {Document} doc
  * @param {(to: string) => void} navigate
+ * @param {{ t: Say, load(language: string): Promise<void> }} words
  */
-export function mountBanner(doc, navigate) {
+export function mountBanner(doc, navigate, words) {
   const pick = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id));
   const root = pick("banner");
   const title = pick("banner-title");
@@ -75,25 +119,40 @@ export function mountBanner(doc, navigate) {
   const stop = /** @type {HTMLButtonElement} */ (pick("banner-stop"));
   const key = pick("banner-key");
   let banner = HIDDEN;
+  /** @type {Activity | undefined} */
+  let last;
+  let keyText = "";
   stop.addEventListener("click", () => navigate(banner.stopped ? "?resume" : "?stop"));
   const draw = () => {
     root.hidden = !banner.visible;
     root.dataset.stopped = String(banner.stopped);
     title.textContent = banner.title;
     detail.textContent = banner.detail;
-    stop.textContent = banner.stopped ? "Resume" : "Stop";
+    stop.textContent = words.t(banner.stopped ? "resume" : "stop");
+    key.textContent = keyText || words.t("banner.hold");
     key.hidden = banner.stopped;
+    doc.title = words.t("banner.window");
   };
   draw();
   return {
     /** @param {Activity} data */
     show(data) {
-      banner = bannerModel(banner, data);
+      if (data.agent) last = data;
+      banner = bannerModel(banner, data, words.t);
       draw();
     },
     /** The stop key in words, as the desk reads its setting: "Hold Esc to stop". */
     key(/** @type {string} */ text) {
-      key.textContent = text;
+      keyText = text;
+      draw();
+    },
+    /** The desk's language changed: say the banner again in it. */
+    async language(/** @type {string} */ code) {
+      await words.load(code);
+      if (banner.stopped)
+        banner = bannerModel(HIDDEN, { state: "stopped", caller: "core" }, words.t);
+      else if (banner.visible && last) banner = bannerModel(HIDDEN, last, words.t);
+      draw();
     },
     get banner() {
       return banner;

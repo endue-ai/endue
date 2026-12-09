@@ -61,6 +61,24 @@ describe("the message catalogs", () => {
     expect(missing).toEqual([]);
   });
 
+  it("give the window and every command a title in all six languages, English as in the manifest", () => {
+    const manifest = JSON.parse(readFileSync(join(root, "app.json"), "utf8")) as {
+      surfaces: { title: string; titleMessage?: string }[];
+      contributes: { commands: { title: string; titleMessage?: string }[] };
+    };
+    const named = [...manifest.surfaces, ...manifest.contributes.commands];
+    expect(named).toHaveLength(9);
+    for (const { title, titleMessage } of named) {
+      expect(titleMessage, title).toBeTypeOf("string");
+      expect(en[titleMessage ?? ""]).toBe(title);
+      for (const language of ["ko", "ja", "zh", "fr", "de"]) {
+        const text = read(language)[titleMessage ?? ""];
+        expect(text, `${language} ${titleMessage}`).toBeTypeOf("string");
+        expect(text).not.toBe(title);
+      }
+    }
+  });
+
   it("keep each text's parameters in both languages", () => {
     const params = (v: unknown) =>
       [

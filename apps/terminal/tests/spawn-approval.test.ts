@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { spawnProgram } from "../ui/spawn.js";
 
 const program = { command: "fixture-program", args: ["example"], cwd: "~" };
-const size = { env: {}, cols: 80, rows: 24 };
+const size = { env: {}, cols: 80, rows: 24, reason: "To run fixture-program in a terminal" };
 
 describe("an approved terminal invocation", () => {
   it("supplies the invocation only to the initial spawn", async () => {

@@ -3,12 +3,15 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { vi } from "vitest";
+import type { Language } from "../../../packages/bridge/src/index";
 import * as args from "../ui/args.js";
 import * as dom from "../ui/dom.js";
 import * as keys from "../ui/keys.js";
 import * as match from "../ui/match.js";
 import * as providers from "../ui/providers.js";
 import * as search from "../ui/search.js";
+import * as words from "../ui/words.js";
+import { sayIn } from "./say";
 
 export function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -38,6 +41,8 @@ export interface Options {
   commands?: Command[];
   /** The history the palette's store holds at start. */
   history?: string[];
+  /** The desk's language; English without it. */
+  language?: Language;
 }
 
 const TERMINALS: Command[] = [
@@ -49,9 +54,18 @@ const TERMINALS: Command[] = [
 export async function mount(options: Options = {}) {
   vi.useFakeTimers();
   document.body.innerHTML = `<div data-testid="scrim"></div><div data-testid="title"></div>
-    <input data-testid="query"><ul data-testid="results"></ul>
+    <input data-testid="query" data-label="search.label"><ul data-testid="results"></ul>
     <div data-testid="actions"></div><div data-testid="status"></div><footer data-testid="hints"></footer>`;
-  const { provider, appSearch, bindings = [], commands = TERMINALS, history } = options;
+  const {
+    provider,
+    appSearch,
+    bindings = [],
+    commands = TERMINALS,
+    history,
+    language = "en",
+  } = options;
+  let spoken: Language = language;
+  const listeners: Array<() => void> = [];
   const apps = deferred<{ hits: unknown[] }>();
   const system = deferred<{ hits: unknown[] }>();
   const callbacks = new Map<string, (args?: unknown) => Promise<unknown>>();
@@ -82,6 +96,16 @@ export async function mount(options: Options = {}) {
     },
     data: { query: vi.fn() },
     surface,
+    // The desk's messages as the SDK gives them: the catalogs, and a change of language told to
+    // whoever asked.
+    messages: {
+      ready: Promise.resolve(),
+      get language() {
+        return spoken;
+      },
+      t: (id: string, params?: Record<string, string | number>) => sayIn(spoken)(id, params),
+      onChange: (listener: () => void) => listeners.push(listener),
+    },
   };
   const source = readFileSync(join(import.meta.dirname, "../ui/main.js"), "utf8");
   const names = [...source.matchAll(/^import \{([^}]+)\} from .*;$/gm)].flatMap(([, list]) =>
@@ -95,6 +119,7 @@ export async function mount(options: Options = {}) {
     ...match,
     ...providers,
     ...search,
+    ...words,
     CommandFailed: Error,
     defineUiApp: (definition: typeof registered) => {
       registered = definition;
@@ -139,5 +164,10 @@ export async function mount(options: Options = {}) {
     sections,
     open,
     callbacks,
+    /** The person changes the desk's language while the palette is open. */
+    speak: (next: Language) => {
+      spoken = next;
+      for (const listener of listeners) listener();
+    },
   };
 }

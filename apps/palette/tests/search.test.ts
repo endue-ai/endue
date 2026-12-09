@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createSearch, FOLDER, folderOf, openSearchHit, searchEntry } from "../ui/search.js";
+import { say } from "./say";
 
 const deferred = () => {
   let resolve!: (v: unknown) => void;
@@ -66,15 +67,15 @@ describe("global search", () => {
     const list = vi.fn().mockResolvedValue([{ id: "notes.open", provider: "notes" }]);
     const ctx = { commands: { run, list }, bridge: { call: vi.fn() } };
     const hit = { kind: "document", app: "notes", command: "notes.open", args: { note: "7" } };
-    await openSearchHit(ctx, hit);
+    await openSearchHit(ctx, hit, say);
     expect(run.mock.calls).toEqual([
       ["desk.apps.open", { app: "notes", waitForReady: true }],
       ["notes.open", { note: "7" }],
     ]);
     list.mockResolvedValue([{ id: "notes.open", provider: "impostor" }]);
-    await expect(openSearchHit(ctx, hit)).rejects.toThrow("no longer available");
+    await expect(openSearchHit(ctx, hit, say)).rejects.toThrow("no longer available");
     expect(run.mock.calls.filter(([id]) => id === "notes.open")).toHaveLength(1);
-    await openSearchHit(ctx, { kind: "file", id: "os:1" });
+    await openSearchHit(ctx, { kind: "file", id: "os:1" }, say);
     expect(ctx.bridge.call).toHaveBeenCalledWith("search.open", {
       id: "os:1",
       scope: { permission: "search:system" },
@@ -84,11 +85,11 @@ describe("global search", () => {
 
 it("distinguishes a Desk app from a system app with the same name", () => {
   const title = "Terminal";
-  expect(searchEntry({ title, kind: "app", app: "endue.terminal" }).detail).toBe(
+  expect(searchEntry({ title, kind: "app", app: "endue.terminal" }, say).detail).toBe(
     "Desk app · endue.terminal",
   );
   expect(
-    searchEntry({ title, kind: "application", detail: "/Applications/Terminal.app" }).detail,
+    searchEntry({ title, kind: "application", detail: "/Applications/Terminal.app" }, say).detail,
   ).toBe("System app · /Applications");
 });
 
@@ -96,7 +97,8 @@ describe("an OS result's row", () => {
   it("shows the folder, home as ~, and a long one by its end, so files of one name differ", () => {
     const root = "/fixtures/long-workspace/examples/projects/endue";
     const details = [`${root}/docs/i18n/ko/README.md`, `${root}/docs/i18n/ja/README.md`].map(
-      (path) => searchEntry({ id: path, kind: "file", title: "README.md", detail: path }).detail,
+      (path) =>
+        searchEntry({ id: path, kind: "file", title: "README.md", detail: path }, say).detail,
     );
     expect(details).toEqual([
       "File · …/projects/endue/docs/i18n/ko",

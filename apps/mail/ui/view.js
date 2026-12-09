@@ -6,12 +6,14 @@
 import { createComposer } from "./composer.js";
 import { listTime } from "./format.js";
 import { createReader } from "./reader.js";
+import { label, wording } from "./words.js";
 
 /**
  * @typedef {import("./present.js").Row} Row
  * @typedef {import("./present.js").Nav} Nav
  * @typedef {import("./present.js").ReaderModel} ReaderModel
  * @typedef {import("./compose.js").Draft} Draft
+ * @typedef {import("./words.js").Say} Say
  * @typedef {{
  *   select(id: string): unknown, activate(id: string): unknown, key(name: string): unknown,
  *   more(): unknown, mailbox(id: string): unknown, account(key: string | null): unknown,
@@ -43,8 +45,9 @@ const LIST_KEYS = ["ArrowUp", "ArrowDown", "Home", "End", "Enter", "j", "k"];
 /**
  * @param {Document} doc
  * @param {Actions} actions
+ * @param {{ t: Say, language(): string }} words the page's words and the desk's language
  */
-export function createView(doc, actions) {
+export function createView(doc, actions, { t, language }) {
   const byId = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id));
   const navList = byId("mailboxes");
   const accounts = /** @type {HTMLSelectElement} */ (byId("account"));
@@ -62,16 +65,26 @@ export function createView(doc, actions) {
   let selected = null;
   let composing = false;
 
-  const reader = createReader(doc, byId("reader"), {
-    command: (id, args) => actions.command(id, args),
-    openMessage: (key) => actions.openMessage(key),
-  });
-  const composer = createComposer(doc, byId("composer"), {
-    edit: (fields) => actions.edit(fields),
-    send: () => actions.send(),
-    discard: () => actions.discard(),
-    close: () => actions.closeComposer(),
-  });
+  const reader = createReader(
+    doc,
+    byId("reader"),
+    {
+      command: (id, args) => actions.command(id, args),
+      openMessage: (key) => actions.openMessage(key),
+    },
+    { t, language },
+  );
+  const composer = createComposer(
+    doc,
+    byId("composer"),
+    {
+      edit: (fields) => actions.edit(fields),
+      send: () => actions.send(),
+      discard: () => actions.discard(),
+      close: () => actions.closeComposer(),
+    },
+    t,
+  );
 
   byId("compose").addEventListener("click", () => actions.command("endue.mail.compose"));
   byId("refresh").addEventListener("click", () => actions.command("endue.mail.refresh"));
@@ -156,8 +169,8 @@ export function createView(doc, actions) {
 
   /** The row of `model`: the one on screen when it says the same, else a new one. */
   const row = (/** @type {Row} */ model, /** @type {number} */ index, /** @type {number} */ of) => {
-    const when = listTime(model.time);
-    const says = JSON.stringify([model, when]);
+    const when = listTime(model.time, { locale: language() });
+    const says = JSON.stringify([model, when, language()]);
     const known = items.get(model.id);
     const item = known && drawn.get(known) === says ? known : draw(model, when);
     drawn.set(item, says);
@@ -177,7 +190,7 @@ export function createView(doc, actions) {
     top.className = "row-top";
     const people = doc.createElement("span");
     people.className = "people";
-    people.textContent = model.draft ? `Draft to ${model.people}` : model.people;
+    people.textContent = model.draft ? t("row.draftTo", { people: model.people }) : model.people;
     const time = doc.createElement("time");
     time.dateTime = model.time;
     time.textContent = when;
@@ -200,15 +213,23 @@ export function createView(doc, actions) {
     snippet.className = "snippet";
     snippet.textContent = model.snippet;
     item.append(top, title, snippet);
-    const words = [
-      model.unread ? `${model.unread} unread` : "",
-      model.flagged ? "flagged" : "",
-      model.attachments ? "with attachments" : "",
-      model.invitation ? "with an invitation" : "",
+    const details = [
+      model.unread ? t("row.unread", { count: model.unread }) : "",
+      model.flagged ? t("row.flagged") : "",
+      model.attachments ? t("row.attachments") : "",
+      model.invitation ? t("row.invitation") : "",
     ].filter(Boolean);
+    const params = { title: model.title, people: model.people };
     item.setAttribute(
       "aria-label",
-      `${model.title}, ${model.people}${words.length ? `, ${words.join(", ")}` : ""}`,
+      details.length
+        ? t("row.aria.details", {
+            ...params,
+            details: new Intl.ListFormat(language(), { type: "unit", style: "short" }).format(
+              details,
+            ),
+          })
+        : t("row.aria", params),
     );
     return item;
   };
@@ -229,7 +250,10 @@ export function createView(doc, actions) {
             const badge = doc.createElement("span");
             badge.className = "badge";
             badge.textContent = box.count;
-            badge.setAttribute("aria-label", `${box.count} unread`);
+            badge.setAttribute(
+              "aria-label",
+              t("badge.unread", { count: Number.parseInt(box.count, 10), shown: box.count }),
+            );
             button.append(badge);
           }
           li.append(button);
@@ -239,7 +263,7 @@ export function createView(doc, actions) {
       const options = ["", ...nav.accounts].map((key) => {
         const option = doc.createElement("option");
         option.value = key;
-        option.textContent = key === "" ? "All accounts" : key;
+        option.textContent = key === "" ? t("account.all") : key;
         return option;
       });
       accounts.replaceChildren(...options);
@@ -271,7 +295,7 @@ export function createView(doc, actions) {
         );
       const failed = rows.length === 0 && !state.loading && state.failed ? state.failed : null;
       failedBox.hidden = failed === null;
-      byId("failed-text").textContent = failed ? `Could not load the mail: ${failed}` : "";
+      byId("failed-text").textContent = failed ? t("list.failed", { why: wording(t, failed) }) : "";
       more.hidden = !state.more;
       empty.hidden = rows.length > 0 || state.loading || failed !== null;
       empty.textContent = state.empty;
@@ -283,7 +307,7 @@ export function createView(doc, actions) {
       pane.dataset.showing = composing ? "composer" : model ? "reader" : "none";
     },
 
-    /** @param {Draft | null} draft @param {string[]} problems */
+    /** @param {Draft | null} draft @param {Error[]} problems */
     composer(draft, problems) {
       // A composer put away with the keys in it gives them to what shows again (on a narrow page
       // it held the whole page), not to the page's body.
@@ -297,6 +321,25 @@ export function createView(doc, actions) {
     /** @param {string} words */
     status(words) {
       status.textContent = words;
+    },
+
+    /**
+     * The language changed: the fixed words again, then `redraw` draws what the app holds; the
+     * fields keep what was typed, and the lists keep their place and the focus.
+     * @param {() => void} redraw
+     */
+    speak(redraw) {
+      const inList = list.contains(doc.activeElement) && doc.activeElement !== list;
+      const inReader = byId("reader").contains(doc.activeElement);
+      const scrolled = [navList, list, pane].map((el) => el.scrollTop);
+      label(doc, t);
+      redraw();
+      composer.speak();
+      [navList, list, pane].forEach((el, i) => {
+        el.scrollTop = scrolled[i] ?? 0;
+      });
+      if (inList) focus("list");
+      else if (inReader && reader.showing()) focus("reader");
     },
 
     focus,
