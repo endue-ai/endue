@@ -59,6 +59,10 @@
         "irreversible": {
           "description": "The provider's manifest marks the command irreversible: an agent's call waits for the person's approval (ADR 0078). Absent means false.",
           "type": "boolean"
+        },
+        "risk": {
+          "description": "Why an irreversible command waits, as its provider says (ADR 0463): its manifest's, or the desk's for its own commands. Absent on an irreversible command: it waits at every approval level but never.",
+          "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandRisk"
         }
       },
       "required": ["id", "title", "provider"],
@@ -137,6 +141,10 @@
         "irreversible": {
           "description": "The desk provider may mark its own command for approval on each agent invocation. App commands use the manifest declaration. MCP commands use the server's read-only policy.",
           "type": "boolean"
+        },
+        "risk": {
+          "description": "Why the desk's own irreversible command waits (ADR 0463). App commands use the manifest declaration; MCP commands have none.",
+          "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandRisk"
         }
       },
       "required": ["id", "title"],

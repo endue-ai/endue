@@ -182,12 +182,19 @@ fn facts(core: &Core) -> Value {
     call(core, "desk", "memory.list", params).unwrap()["entries"].clone()
 }
 
+/// The person's approval level for Eris (ADR 0463), as the runtime writes it to the core.
+fn level(core: &Core, level: &str) {
+    let params = json!({ "key": "eris.approvals", "value": level });
+    call(core, "desk", "settings.set", params).unwrap();
+}
+
 #[test]
-fn eris_asks_before_she_remembers_a_fact() {
+fn at_the_level_every_eris_asks_before_she_remembers_a_fact() {
     let echo = Echo::start();
     let home = home("eris-remember");
     let brain = scripted(&echo);
     let (core, deliveries) = core_on(brain.clone(), &home);
+    level(&core, "every");
 
     let turn = say(&core, "remember that I prefer pnpm over npm");
     let approvals = finish(&core, &deliveries, &turn, "once");
@@ -217,6 +224,18 @@ fn eris_asks_before_she_remembers_a_fact() {
         "not-approved",
         "{results:?}"
     );
+}
+
+#[test]
+fn at_the_default_level_eris_remembers_without_a_card() {
+    let echo = Echo::start();
+    let home = home("eris-remember-level");
+    let (core, deliveries) = core_on(scripted(&echo), &home);
+
+    let turn = say(&core, "remember that I prefer pnpm over npm");
+    let approvals = finish(&core, &deliveries, &turn, "deny");
+    assert!(approvals.is_empty(), "{approvals:?}");
+    assert_eq!(facts(&core)[0]["text"], "I prefer pnpm over npm");
 }
 
 #[test]

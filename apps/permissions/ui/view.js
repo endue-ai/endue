@@ -352,7 +352,7 @@ export function createView(doc, actions, t, options = {}) {
         " ",
         el("code", {}, model.target),
       );
-      const { preview, size, task, app } = model;
+      const { preview, size, task, always, app } = model;
       const pre = pick("#approval-preview");
       pre.hidden = !preview;
       pre.replaceChildren(...(preview ? previewLines(preview) : []));
@@ -360,6 +360,8 @@ export function createView(doc, actions, t, options = {}) {
       pick("#approval-size").textContent = size ? t("approval.size", { size }) : "";
       pick("#approval-task").textContent = task ?? "";
       pick("[data-answer=task]").hidden = !task;
+      pick("#approval-always").textContent = always ?? "";
+      pick("[data-answer=always]").hidden = !always;
       const appButton = pick("[data-answer=app]");
       appButton.hidden = !app;
       appButton.textContent = app ?? "";

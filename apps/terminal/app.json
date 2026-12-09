@@ -310,7 +310,8 @@
           }
         },
         "agent": true,
-        "irreversible": true
+        "irreversible": true,
+        "risk": "runs"
       },
       {
         "id": "endue.terminal.sessions",
@@ -433,7 +434,8 @@
           "additionalProperties": false
         },
         "agent": true,
-        "irreversible": true
+        "irreversible": true,
+        "risk": "runs"
       }
     ],
     "keys": [

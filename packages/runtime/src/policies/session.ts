@@ -5,6 +5,7 @@
  * apps have mounted. The grid layout older records keep is read as nothing (ADR 0160). A record that cannot be put back is kept as
  * `session.broken` and the desk starts empty (ADR 0061); in safe mode the record waits untouched.
  */
+import type { CommandRisk } from "@endue-ai/bridge";
 import { WORKSPACE_TOOLS } from "../agent-specs";
 import { windowOf } from "../buffers";
 import type { AgentSpec, CommandHandler } from "../commands";
@@ -238,7 +239,7 @@ export function installSession(
     id: string,
     title: string,
     run: CommandHandler,
-    options: { irreversible?: boolean; agent?: AgentSpec } = {},
+    options: { irreversible?: boolean; risk?: CommandRisk; agent?: AgentSpec } = {},
   ) =>
     offs.add(
       commands.define(id, {
@@ -265,7 +266,7 @@ export function installSession(
     async () => {
       await bridge.call("store.set", { key: SESSION_KEY, value: null });
     },
-    { irreversible: true },
+    { irreversible: true, risk: "destructive" },
   );
 
   const keep = (name: string, part: SessionPart) => {

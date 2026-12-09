@@ -12,6 +12,7 @@ interface Command {
   agent?: boolean;
   irreversible?: boolean;
   readOnly?: boolean;
+  risk?: string;
 }
 interface Manifest {
   id: string;
@@ -64,11 +65,37 @@ const HELD = [
   "endue.api-studio.run",
 ];
 
+// What a held command risks (ADR 0463): Eris's default level lets `local` ones run without a card.
+const RISKS = new Set(["local", "send", "destructive", "runs"]);
+// What leaves the desk or runs code is never local: these still wait at the default level.
+const NEVER_LOCAL = [
+  "endue.chat.send",
+  "endue.mail.send",
+  "endue.git.push",
+  "endue.git-studio.push",
+  "endue.terminal.run",
+  "endue.terminal.send",
+  "endue.local-agents.work",
+  "endue.docker.run",
+  "endue.api-studio.send",
+];
+
 describe("commands that cannot be taken back", () => {
   it.each(HELD)("%s waits for the person when an agent runs it", (id) => {
     const command = commands.get(id);
     expect(command, `${id} is declared`).toBeDefined();
     expect(command?.irreversible).toBe(true);
+  });
+
+  it("every one says what it risks, so Eris's approval level can tell (ADR 0463)", () => {
+    const unsaid = [...commands.values()]
+      .filter((c) => c.irreversible && !RISKS.has(c.risk ?? ""))
+      .map((c) => c.id);
+    expect(unsaid).toEqual([]);
+  });
+
+  it.each(NEVER_LOCAL)("%s is not local: it still waits at the default level", (id) => {
+    expect(commands.get(id)?.risk).toMatch(/^(send|destructive|runs)$/);
   });
 
   it("no app that answers the person's questions offers agents a command", () => {

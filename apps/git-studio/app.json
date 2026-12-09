@@ -131,6 +131,7 @@
       {
         "id": "endue.git-studio.pull",
         "irreversible": true,
+        "risk": "local",
         "title": "Git Studio: pull",
         "titleMessage": "command.pull",
         "keywords": ["git", "remote", "fast-forward", "rebase"],
@@ -152,6 +153,7 @@
         "description": "Push the current branch to its configured upstream or the named configured remote. An agent names the remote for a new branch. Rejected agent pushes return an error.",
         "agent": true,
         "irreversible": true,
+        "risk": "send",
         "args": {
           "type": "object",
           "properties": { "remote": { "type": "string", "minLength": 1, "maxLength": 256 } },
@@ -180,6 +182,7 @@
       {
         "id": "endue.git-studio.commit",
         "irreversible": true,
+        "risk": "local",
         "title": "Git Studio: commit",
         "titleMessage": "command.commit",
         "keywords": ["git", "amend", "sign-off", "message"],
@@ -199,6 +202,7 @@
       {
         "id": "endue.git-studio.branch",
         "irreversible": true,
+        "risk": "local",
         "title": "Git Studio: create a branch",
         "titleMessage": "command.branch",
         "keywords": ["git", "branch", "new"],
@@ -217,6 +221,7 @@
       {
         "id": "endue.git-studio.switch",
         "irreversible": true,
+        "risk": "local",
         "title": "Git Studio: switch branch",
         "titleMessage": "command.switch",
         "keywords": ["git", "checkout", "branch"],
@@ -417,7 +422,8 @@
           "additionalProperties": false
         },
         "agent": true,
-        "irreversible": true
+        "irreversible": true,
+        "risk": "destructive"
       },
       {
         "id": "endue.git-studio.discard",
@@ -440,7 +446,8 @@
           "additionalProperties": false
         },
         "agent": true,
-        "irreversible": true
+        "irreversible": true,
+        "risk": "destructive"
       },
       {
         "id": "endue.git-studio.merge",
@@ -568,7 +575,8 @@
           "additionalProperties": false
         },
         "agent": true,
-        "irreversible": true
+        "irreversible": true,
+        "risk": "destructive"
       },
       {
         "id": "endue.git-studio.reset",
@@ -601,7 +609,8 @@
           "additionalProperties": false
         },
         "agent": true,
-        "irreversible": true
+        "irreversible": true,
+        "risk": "destructive"
       },
       {
         "id": "endue.git-studio.proceed",
@@ -619,7 +628,8 @@
           "additionalProperties": false
         },
         "agent": true,
-        "irreversible": true
+        "irreversible": true,
+        "risk": "destructive"
       },
       {
         "id": "endue.git-studio.undo",

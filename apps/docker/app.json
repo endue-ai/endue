@@ -299,6 +299,7 @@
         "titleMessage": "command.kill",
         "keywords": ["sigkill"],
         "irreversible": true,
+        "risk": "destructive",
         "description": "Kill a container's processes at once. Asks first.",
         "args": {
           "type": "object",
@@ -326,6 +327,7 @@
         "titleMessage": "command.remove",
         "keywords": ["rm", "delete"],
         "irreversible": true,
+        "risk": "destructive",
         "description": "Remove a container (or several), stopping it first when it runs. Asks first.",
         "args": {
           "type": "object",
@@ -447,6 +449,7 @@
       {
         "id": "endue.docker.shell",
         "irreversible": true,
+        "risk": "runs",
         "title": "Docker: open a shell in the container",
         "titleMessage": "command.shell",
         "keywords": ["exec", "attach", "terminal"],
@@ -476,6 +479,7 @@
         "titleMessage": "command.run",
         "keywords": ["create", "new"],
         "irreversible": true,
+        "risk": "runs",
         "description": "Start a new container in the background from an image.",
         "args": {
           "type": "object",
@@ -541,6 +545,7 @@
         "titleMessage": "command.removeImage",
         "keywords": ["rmi", "delete"],
         "irreversible": true,
+        "risk": "destructive",
         "description": "Remove an image no container uses. Asks first.",
         "args": {
           "type": "object",
@@ -559,6 +564,7 @@
         "titleMessage": "command.pruneImages",
         "keywords": ["prune", "clean"],
         "irreversible": true,
+        "risk": "destructive",
         "description": "Remove dangling images, or every unused one with all. Asks first.",
         "args": {
           "type": "object",
@@ -577,6 +583,7 @@
         "titleMessage": "command.removeVolume",
         "keywords": ["delete"],
         "irreversible": true,
+        "risk": "destructive",
         "description": "Remove a volume and its data. Asks first.",
         "args": {
           "type": "object",
@@ -595,6 +602,7 @@
         "titleMessage": "command.pruneVolumes",
         "keywords": ["prune", "clean"],
         "irreversible": true,
+        "risk": "destructive",
         "description": "Remove anonymous volumes no container uses, named ones too with all. Asks first.",
         "args": {
           "type": "object",
@@ -613,6 +621,7 @@
         "titleMessage": "command.removeNetwork",
         "keywords": ["delete"],
         "irreversible": true,
+        "risk": "destructive",
         "description": "Remove a network. Asks first.",
         "args": {
           "type": "object",
@@ -631,6 +640,7 @@
         "titleMessage": "command.pruneNetworks",
         "keywords": ["prune", "clean"],
         "irreversible": true,
+        "risk": "destructive",
         "description": "Remove every network no container uses. Asks first.",
         "args": {
           "type": "object",
@@ -642,6 +652,7 @@
       {
         "id": "endue.docker.up",
         "irreversible": true,
+        "risk": "runs",
         "title": "Docker: Compose up",
         "titleMessage": "command.up",
         "keywords": ["compose", "start", "deploy"],
@@ -668,6 +679,7 @@
         "titleMessage": "command.down",
         "keywords": ["compose", "teardown"],
         "irreversible": true,
+        "risk": "destructive",
         "description": "Stop and remove a project's containers and networks; its volumes too with volumes. Asks first.",
         "args": {
           "type": "object",
@@ -691,6 +703,7 @@
       {
         "id": "endue.docker.compose-start",
         "irreversible": true,
+        "risk": "runs",
         "title": "Docker: start the Compose project",
         "titleMessage": "command.composeStart",
         "keywords": ["compose"],
@@ -736,6 +749,7 @@
       {
         "id": "endue.docker.compose-restart",
         "irreversible": true,
+        "risk": "runs",
         "title": "Docker: restart the Compose project",
         "titleMessage": "command.composeRestart",
         "keywords": ["compose"],
@@ -802,6 +816,7 @@
         "titleMessage": "command.prune",
         "keywords": ["system", "prune", "disk"],
         "irreversible": true,
+        "risk": "destructive",
         "description": "Remove stopped containers, unused networks, dangling images and the build cache; unused images with all, anonymous volumes with volumes. Asks first.",
         "args": {
           "type": "object",
@@ -953,6 +968,7 @@
         "titleMessage": "command.build",
         "keywords": ["dockerfile", "image", "tag"],
         "irreversible": true,
+        "risk": "runs",
         "description": "Build an image from a Dockerfile (its folder the context unless one is named), showing BuildKit's steps as they run.",
         "args": {
           "type": "object",
@@ -1009,6 +1025,7 @@
         "titleMessage": "command.copyOut",
         "keywords": ["cp", "download", "export"],
         "irreversible": true,
+        "risk": "destructive",
         "description": "Copy a file or folder of a container into a folder of this computer (docker cp).",
         "args": {
           "type": "object",
@@ -1037,6 +1054,7 @@
         "titleMessage": "command.copyIn",
         "keywords": ["cp", "upload", "import"],
         "irreversible": true,
+        "risk": "destructive",
         "description": "Copy a file or folder of this computer into a folder of a container (docker cp); what a drop on a container or its Files tab runs.",
         "args": {
           "type": "object",

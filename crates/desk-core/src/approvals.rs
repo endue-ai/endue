@@ -3,14 +3,18 @@
 //! of a command its provider marks `irreversible`, and
 //! every act on the computer (`computer.*`, ADR 0123). The core holds the call after the cap and the permission check, sends `perm.approval` (with a
 //! preview, `approval_preview`) to the `perm:manage` holders and waits for `perm.approve`: `once`,
-//! `task` (this call and the agent's later calls of the same action the approved scope covers, until
-//! the desk's turn they belong to ends) or `deny`. With nobody to ask, the Prompter decides. Once an
+//! `task` (this call and the agent's later calls of the same action the approved scope covers,
+//! while the conversation the desk's turn belongs to goes on), `always` (an always grant the
+//! agent keeps) or `deny`. Eris's approval level and the always grants let some calls through
+//! without a card (`approval_level`, ADR 0463). With nobody to ask, the Prompter decides. Once an
 //! approved call ran, `perm.approval.done` says what came of it. A caller that is not an agent is
 //! never held. The turn a call belongs to, and what became of its approval, ride with the thread
 //! that makes the call (`in_task`, `Core::handle`).
 
 #[path = "approval_events.rs"]
 mod events;
+#[path = "approval_level.rs"]
+mod level;
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -36,6 +40,7 @@ enum Verdict {
     Once,
     Task,
     App,
+    Always,
     Deny,
     Stopped,
     Unheard,
@@ -44,6 +49,7 @@ enum Verdict {
 struct Choices<'a> {
     task: Option<&'a str>,
     app: Option<&'a str>,
+    always: Option<Permission>,
     computer_epoch: Option<u64>,
 }
 
@@ -54,10 +60,12 @@ struct Waiting {
     data: PermApprovalData,
 }
 
-/// What a `task` answer approved: `scope` for `caller` until `task` ends.
+/// What a `task` answer approved: `scope` for `caller` while the conversation `task` is part of
+/// goes on, or until `task` ends when it is part of none.
 struct ForTask {
     caller: String,
     task: String,
+    conversation: Option<u64>,
     scope: Permission,
     /// What else the approved action held to (`Action::context`): a spawn's folder and variables.
     context: Option<String>,
@@ -126,7 +134,7 @@ impl Core {
         held: bool,
     ) -> Result<(), BridgeError> {
         let task = current_task();
-        if !held {
+        if !held || self.pass_unasked(caller, scope, &action, task.as_deref()) {
             return Ok(());
         }
         let epoch =
@@ -164,6 +172,7 @@ impl Core {
         // A task answer is offered only for an act it can be narrowed to, and perm.approve takes
         // none for an approval that offers none (ADR 0367).
         let offered = task.as_deref().filter(|_| action.narrows());
+        let always = self.always_offer(caller, scope, &action);
         let (id, verdict) = self.ask_approval(
             caller,
             scope,
@@ -171,15 +180,20 @@ impl Core {
             Choices {
                 task: offered,
                 app: app.as_ref().map(|(_, name, _, _)| *name),
+                always: always.clone(),
                 computer_epoch: epoch,
             },
         );
         let given = match verdict {
             Verdict::Once => Some(ApprovalAnswer::Once),
             Verdict::Task => {
+                let conversation = task
+                    .as_deref()
+                    .and_then(|t| self.approvals().apps.conversation_of(t));
                 let approved = ForTask {
                     caller: caller.to_owned(),
                     task: task.clone().unwrap_or_default(),
+                    conversation,
                     scope: action.task_scope(scope),
                     context: action.context(),
                     approval_id: id.clone(),
@@ -193,6 +207,14 @@ impl Core {
                     Some(ApprovalAnswer::Task)
                 }
             }
+            // The person approved this call; the grant is kept unless the cap now refuses it.
+            Verdict::Always => Some(
+                if always.is_some_and(|kept| self.keep_always(caller, kept)) {
+                    ApprovalAnswer::Always
+                } else {
+                    ApprovalAnswer::Once
+                },
+            ),
             Verdict::App => app.and_then(|(app, _, generation, _)| {
                 self.approvals()
                     .apps
@@ -242,6 +264,7 @@ impl Core {
             };
             if (params.answer == ApprovalAnswer::Task && waiting.data.task.is_none())
                 || (params.answer == ApprovalAnswer::App && waiting.data.until_stop_app.is_none())
+                || (params.answer == ApprovalAnswer::Always && waiting.data.always.is_none())
             {
                 // The approval keeps waiting for an answer it can take.
                 approvals.waiting.insert(id.clone(), waiting);
@@ -255,6 +278,7 @@ impl Core {
             ApprovalAnswer::Once => Verdict::Once,
             ApprovalAnswer::Task => Verdict::Task,
             ApprovalAnswer::App => Verdict::App,
+            ApprovalAnswer::Always => Verdict::Always,
             ApprovalAnswer::Deny => Verdict::Deny,
         });
         answer(PermApproveResult {})
@@ -274,10 +298,17 @@ impl Core {
         waiting.is_some_and(|w| w.reply.send(verdict).is_ok())
     }
 
-    /// The desk's turn `task` ended: what was approved for it ends too.
+    /// The desk's turn `task` ended: what was approved for it ends too, unless it was approved
+    /// for the conversation still going on; what a closed conversation approved goes as well.
     pub(crate) fn end_task(&self, task: &str) {
         let mut approvals = self.approvals();
-        approvals.tasks.retain(|approved| approved.task != task);
+        let going_on = approvals.apps.conversation();
+        approvals
+            .tasks
+            .retain(|approved| match approved.conversation {
+                Some(conversation) => Some(conversation) == going_on,
+                None => approved.task != task,
+            });
         approvals.apps.end_turn(task);
     }
 
@@ -323,13 +354,17 @@ impl Core {
     ) -> Option<String> {
         let target = action.target();
         let context = action.context();
-        self.approvals()
+        let approvals = self.approvals();
+        let conversation = approvals.apps.conversation_of(task);
+        approvals
             .tasks
             .iter()
             .find(|a| {
                 let page = a.page.as_ref().map(|(v, s)| (v.as_str(), s.as_str()));
+                let same =
+                    a.task == task || (a.conversation.is_some() && a.conversation == conversation);
                 a.caller == caller
-                    && a.task == task
+                    && same
                     && page == action.page()
                     && std::mem::discriminant(&a.scope) == std::mem::discriminant(scope)
                     && a.context == context

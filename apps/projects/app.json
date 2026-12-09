@@ -222,6 +222,7 @@
         "keywords": ["projects", "status", "move", "transition", "done", "progress"],
         "description": "Move the named task to a new status in its tracker after review. Give source, id and a status listed by endue.projects.tasks. Answers the status it has now.",
         "irreversible": true,
+        "risk": "send",
         "args": {
           "type": "object",
           "properties": {
@@ -260,6 +261,7 @@
         "keywords": ["projects", "due", "start", "schedule", "priority", "assign"],
         "description": "After review, change the named task in its tracker. Give source and id from endue.projects.tasks. Set the due or start date (YYYY-MM-DD), priority (1 urgent to 4 low) or assignee (a name or address). Use null to clear a field. Answers the fields changed.",
         "irreversible": true,
+        "risk": "send",
         "args": {
           "type": "object",
           "properties": {

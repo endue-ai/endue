@@ -1,13 +1,14 @@
 //! What an approval is about (ADR 0078): the agent's call (`fs.write`, `proc.spawn`, `net.fetch`,
-//! `cmd.invoke`, `memory.remember`, `computer.*`), its target, what a `task` answer approves for the rest of the task, and the
-//! `perm.approval` it shows, with its preview (`approval_preview`).
+//! `cmd.invoke`, `memory.remember`, `computer.*`), its target, what a `task` answer approves for the
+//! rest of the conversation and what an `always` answer keeps (ADR 0463), and the `perm.approval` it
+//! shows, with its preview (`approval_preview`).
 
 use std::collections::BTreeMap;
 use std::path::Path;
 
 use desk_bridge::{
     ApprovalAction, ApprovalPreview, ApprovalPreviewKind, CmdInvokePermission, PermApprovalData,
-    Permission,
+    Permission, ProcSpawnPermission,
 };
 use serde_json::{Map, Value};
 
@@ -64,8 +65,16 @@ pub(crate) enum Action<'a> {
 impl<'a> Action<'a> {
     /// Whether a `task` answer can be narrowed to this act's one target (`task_scope`): a computer
     /// act that reaches no known app cannot, so it is offered and approved once at a time, and a
-    /// task answer never covers every app (ADR 0367).
+    /// task answer never covers every app (ADR 0367). A Terminal run narrows to its one program
+    /// (ADR 0463).
     pub(crate) fn narrows(&self) -> bool {
+        if let Self::Invoke {
+            id: TERMINAL_RUN,
+            args,
+        } = self
+        {
+            return terminal_program(*args).is_some();
+        }
         !matches!(
             self,
             Self::Computer { app: None, .. }
@@ -73,14 +82,35 @@ impl<'a> Action<'a> {
                     method: ApprovalAction::ComputerAppsQuit,
                     ..
                 }
-                | Self::Invoke {
-                    id: TERMINAL_RUN,
-                    ..
-                }
         ) && !matches!(
             self,
             Self::Web { site: "", .. } | Self::Web { once: true, .. }
         )
+    }
+
+    /// The scope an `always` answer keeps as an always grant of the agent, when this act can take
+    /// one (ADR 0463): what a task answer narrows to, a Terminal run's one program as a
+    /// `proc:spawn` scope. Never an act on the computer, a spawn that sets variables (they can make
+    /// the same program do something else) or a site the desk cannot name exactly.
+    pub(crate) fn always_scope(&self, scope: &Permission) -> Option<Permission> {
+        match self {
+            Self::Computer { .. } => None,
+            Self::Spawn { env: Some(env), .. } if !env.is_empty() => None,
+            Self::Invoke {
+                id: TERMINAL_RUN,
+                args,
+            } => terminal_program(*args).map(|program| {
+                Permission::ProcSpawn(ProcSpawnPermission {
+                    permission: Default::default(),
+                    commands: vec![program.to_owned()],
+                    pty: None,
+                })
+            }),
+            Self::Web { .. } if !matches!(scope, Permission::WebControl(w) if w.hosts.is_some()) => {
+                None
+            }
+            _ => self.narrows().then(|| self.task_scope(scope)),
+        }
     }
 
     pub(crate) fn page(&self) -> Option<(&'a str, &'a str)> {
@@ -169,6 +199,13 @@ impl<'a> Action<'a> {
     /// sets, so "Allow for this task" never covers a spawn in another folder or with other variables
     /// than the one the person saw.
     pub(crate) fn context(&self) -> Option<String> {
+        if let Self::Invoke {
+            id: TERMINAL_RUN,
+            args,
+        } = self
+        {
+            return terminal_program(*args).map(str::to_owned);
+        }
         let Self::Spawn { cwd, env, .. } = self else {
             return None;
         };
@@ -241,8 +278,17 @@ impl<'a> Action<'a> {
             size,
             task: task.map(str::to_owned),
             until_stop_app: None,
+            always: None,
         }
     }
+}
+
+/// The one program a Terminal run starts, as its args name it (`command`, without arguments).
+pub(crate) fn terminal_program(args: Option<&Map<String, Value>>) -> Option<&str> {
+    args?
+        .get("command")?
+        .as_str()
+        .filter(|program| !program.trim().is_empty())
 }
 
 #[cfg(test)]
@@ -270,5 +316,39 @@ mod tests {
         assert_ne!(spawn(Some("~/repo"), None).context(), seen);
         let write = Action::Remember { text: "x" };
         assert_eq!(write.context(), None);
+    }
+
+    #[test]
+    fn a_terminal_run_narrows_to_its_one_program() {
+        let run = |args: serde_json::Value| args.as_object().cloned();
+        let git = run(serde_json::json!({ "command": "git", "args": ["status"] }));
+        let other = run(serde_json::json!({ "command": "git", "args": ["log"], "cwd": "~/else" }));
+        let rm = run(serde_json::json!({ "command": "rm", "args": ["-rf", "x"] }));
+        let none = run(serde_json::json!({ "args": ["x"] }));
+        let invoke = |args| Action::Invoke {
+            id: super::TERMINAL_RUN,
+            args,
+        };
+        assert!(invoke(git.as_ref()).narrows());
+        assert!(!invoke(none.as_ref()).narrows());
+        // A task answer for git covers git with other args, in another folder; never rm.
+        assert_eq!(
+            invoke(git.as_ref()).context(),
+            invoke(other.as_ref()).context()
+        );
+        assert_ne!(
+            invoke(git.as_ref()).context(),
+            invoke(rm.as_ref()).context()
+        );
+        let scope = desk_bridge::Permission::CmdInvoke(desk_bridge::CmdInvokePermission {
+            permission: Default::default(),
+            ids: vec![super::TERMINAL_RUN.to_owned()],
+        });
+        let kept = invoke(git.as_ref()).always_scope(&scope).unwrap();
+        assert_eq!(
+            serde_json::to_value(kept).unwrap(),
+            serde_json::json!({ "permission": "proc:spawn", "commands": ["git"] })
+        );
+        assert!(invoke(none.as_ref()).always_scope(&scope).is_none());
     }
 }

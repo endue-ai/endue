@@ -65,6 +65,7 @@ export function installAliases(ctx: Pick<DeskContext, "hub">): Installed {
           ...(command.args ? { argsSchema: command.args } : {}),
           ...(command.result ? { resultSchema: command.result } : {}),
           ...(command.irreversible ? { irreversible: true } : {}),
+          ...(command.irreversible && command.risk ? { risk: command.risk } : {}),
           ...(command.agent
             ? {
                 agent: {

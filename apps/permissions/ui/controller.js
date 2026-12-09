@@ -35,7 +35,7 @@ const MANAGE = { permission: "perm:manage" };
 const APPS = { permission: "app:manage" };
 const CHANGES = { permission: "events:subscribe", names: ["perm.changed"] };
 const DURATIONS = new Set(["once", "session", "always"]);
-const APPROVALS = new Set(["once", "task", "app", "deny"]);
+const APPROVALS = new Set(["once", "task", "always", "app", "deny"]);
 /** How many answered cards are remembered, so one delivered again is not asked twice. */
 const SETTLED = 256;
 
@@ -315,6 +315,7 @@ export function createPermissions({ bridge, surface = NO_SURFACE, state, message
     if (
       !APPROVALS.has(choice) ||
       (choice === "task" && !data.task) ||
+      (choice === "always" && !data.always) ||
       (choice === "app" && !data.untilStopApp)
     )
       return;

@@ -259,6 +259,7 @@
       {
         "id": "endue.git.restore-patch",
         "irreversible": true,
+        "risk": "local",
         "title": "Git: put back a discarded part of a file",
         "titleMessage": "command.restorePatch",
         "keywords": ["undo", "hunk"]
@@ -266,6 +267,7 @@
       {
         "id": "endue.git.commit",
         "irreversible": true,
+        "risk": "local",
         "title": "Git: commit",
         "titleMessage": "command.commit",
         "keywords": ["amend", "sign-off"],
@@ -319,6 +321,7 @@
       {
         "id": "endue.git.pull",
         "irreversible": true,
+        "risk": "local",
         "title": "Git: pull",
         "titleMessage": "command.pull",
         "keywords": ["remote", "fast-forward"],
@@ -348,11 +351,13 @@
           }
         },
         "agent": true,
-        "irreversible": true
+        "irreversible": true,
+        "risk": "send"
       },
       {
         "id": "endue.git.checkout",
         "irreversible": true,
+        "risk": "local",
         "title": "Git: switch branch",
         "titleMessage": "command.checkout",
         "keywords": ["branch", "switch", "create"],
@@ -508,7 +513,8 @@
           "additionalProperties": false
         },
         "agent": true,
-        "irreversible": true
+        "irreversible": true,
+        "risk": "destructive"
       },
       {
         "id": "endue.git.discard-files",

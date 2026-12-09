@@ -69,7 +69,8 @@
           "additionalProperties": false
         },
         "agent": true,
-        "irreversible": true
+        "irreversible": true,
+        "risk": "destructive"
       }
     ]
   }

@@ -14,7 +14,7 @@
   "answer.session": "Für diese Sitzung erlauben",
   "answer.always": "Immer erlauben",
   "answer.refuse": "Nicht erlauben",
-  "answer.task": "Für diese Aufgabe erlauben",
+  "answer.task": "Für dieses Gespräch erlauben",
   "answer.deny": "Ablehnen",
   "preview.label": "Vorschau",
   "preview.more": "Weitere Änderungen werden nicht angezeigt.",
@@ -141,12 +141,13 @@
   "approval.what": "{action}:",
   "approval.size": "Größe: {size}",
   "approval.untilStop": "In {app} erlauben, bis ich stoppe",
-  "approval.task.fsWrite": "Für diese Aufgabe erlauben: weitere Schreibvorgänge in {scope} bis zum Ende dieses Durchgangs.",
-  "approval.task.netFetch": "Für diese Aufgabe erlauben: weitere Anfragen an {scope} bis zum Ende dieses Durchgangs.",
-  "approval.task.memory": "Für diese Aufgabe erlauben: weitere Informationen, die es speichert, bis zum Ende dieses Durchgangs.",
-  "approval.task.web": "Für diese Aufgabe erlauben: weitere Aktionen in dieser Ansicht bei {target} bis zum Ende dieses Durchgangs.",
-  "approval.task.computer": "Für diese Aufgabe erlauben: weitere Eingaben an {target} bis zum Ende dieses Durchgangs.",
-  "approval.task.again": "Für diese Aufgabe erlauben: {target} erneut ausführen bis zum Ende dieses Durchgangs.",
+  "approval.task.fsWrite": "Für dieses Gespräch erlauben: weitere Schreibvorgänge in {scope} bis zum Ende des Gesprächs.",
+  "approval.task.netFetch": "Für dieses Gespräch erlauben: weitere Anfragen an {scope} bis zum Ende des Gesprächs.",
+  "approval.task.memory": "Für dieses Gespräch erlauben: weitere Informationen, die es speichert, bis zum Ende des Gesprächs.",
+  "approval.task.web": "Für dieses Gespräch erlauben: weitere Aktionen in dieser Ansicht bei {target} bis zum Ende des Gesprächs.",
+  "approval.task.computer": "Für dieses Gespräch erlauben: weitere Eingaben an {target} bis zum Ende des Gesprächs.",
+  "approval.task.again": "Für dieses Gespräch erlauben: {target} erneut ausführen bis zum Ende des Gesprächs.",
+  "approval.always": "Immer erlauben: Hierfür wird nicht mehr gefragt ({what}: {scope}). Jederzeit in der Liste der Berechtigungen zurücknehmbar.",
   "size.bytes": {
     "one": "{count} Byte",
     "other": "{count} Bytes"
@@ -166,7 +167,8 @@
   "status.next": "Als Nächstes: {title}.",
   "status.saidNext": "{said} Als Nächstes: {title}.",
   "status.denied": "{name} abgelehnt: {action} {target}.",
-  "status.allowedTask": "{name} für diese Aufgabe erlaubt: {action} {target}.",
+  "status.allowedTask": "{name} für dieses Gespräch erlaubt: {action} {target}.",
+  "status.allowedAlways": "{name} immer erlaubt: {action} {target}. Zurücknehmen in der Liste der Berechtigungen.",
   "status.allowedApp": "{name} in {app} erlaubt, bis Sie stoppen.",
   "status.allowedOnce": "{name} einmal erlaubt: {action} {target}."
 }

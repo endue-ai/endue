@@ -1,4 +1,5 @@
-//! In-memory approval to operate one app for an agent in an active desk conversation.
+//! In-memory approval to operate one app for an agent in an active desk conversation, and which
+//! conversation a turn is part of, so a `task` answer lasts as long as it (ADR 0463).
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -10,6 +11,8 @@ pub(crate) struct AppApprovals {
     turns: BTreeSet<String>,
     grants: BTreeMap<String, BTreeMap<String, String>>,
     generation: u64,
+    /// Counts the conversations: a new one starts whenever the one going on closes or changes.
+    conversation: u64,
 }
 
 impl AppApprovals {
@@ -28,7 +31,18 @@ impl AppApprovals {
     pub(crate) fn close(&mut self) {
         self.session = None;
         self.turns.clear();
+        self.conversation += 1;
         self.clear();
+    }
+
+    /// The conversation `turn` is part of, while that conversation goes on.
+    pub(crate) fn conversation_of(&self, turn: &str) -> Option<u64> {
+        (self.session.is_some() && self.turns.contains(turn)).then_some(self.conversation)
+    }
+
+    /// The conversation going on, if any.
+    pub(crate) fn conversation(&self) -> Option<u64> {
+        self.session.is_some().then_some(self.conversation)
     }
 
     pub(crate) fn end_turn(&mut self, turn: &str) {

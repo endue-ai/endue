@@ -505,6 +505,7 @@
           }
         },
         "irreversible": true,
+        "risk": "local",
         "agent": true
       }
     ],

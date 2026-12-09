@@ -346,7 +346,10 @@ dans les tours du cerveau du bureau comme un outil nommé d'après son id (`exam
 `readOnly` dit que la commande répond des données et ne change rien de ce que la personne garde. Une
 commande s'exécute avec les autorisations de votre app, pas celles de l'agent : marquez donc
 `irreversible` tout ce qui lance des programmes, envoie, supprime ou publie ; l'appel d'un agent attend
-alors l'approbation de la personne, arguments affichés. N'exigez aucun argument qu'un lancement nu depuis
+alors l'approbation de la personne, arguments affichés.
+Dites ce qu'elle risque avec `risk` : `local` pour une modification qui reste sur le bureau et que votre
+app peut annuler, sinon `send`, `destructive` ou `runs`. À son niveau par défaut, Eris exécute une commande
+`local` sans demander, et une commande sans `risk` attend toujours (ADR 0463). N'exigez aucun argument qu'un lancement nu depuis
 la palette omettrait ; vérifiez-le plutôt dans le gestionnaire. Une commande enregistrée à l'exécution
 prend les mêmes champs (`description`, `argsSchema`, `resultSchema`, `agent`, `readOnly`) avec
 `cmd.register`, et `ctx.commands.tools()` liste les commandes pour agents que vos autorisations couvrent.

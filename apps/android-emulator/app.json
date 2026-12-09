@@ -45,6 +45,7 @@
         "description": "Run one operation on the exact connected session after review. A tap takes from; a swipe takes from, to and durationMs; key takes key; conditions takes values; app and snapshot operations take name. Read app and snapshot lists before naming them.",
         "agent": true,
         "irreversible": true,
+        "risk": "runs",
         "args": {
           "type": "object",
           "properties": {

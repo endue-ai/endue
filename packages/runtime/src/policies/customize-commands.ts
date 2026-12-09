@@ -4,6 +4,7 @@
  * app's page with the app's own permissions, so an agent's script waits for the person's
  * approval (irreversible, ADR 0078) and undo never brings one back.
  */
+import type { CommandRisk } from "@endue-ai/bridge";
 import type { AgentSpec, Commands } from "../commands";
 import { CommandError } from "../commands";
 import { bytes, type Custom, type CustomChange, isAppId, MAX_BYTES } from "./customize-store";
@@ -74,7 +75,7 @@ export function customizeCommands(commands: Commands, host: CustomizeHost): () =
     title: string,
     run: (args: unknown) => unknown,
     agent: AgentSpec,
-    more: { undo?: string; irreversible?: boolean } = {},
+    more: { undo?: string; irreversible?: boolean; risk?: CommandRisk } = {},
   ) =>
     commands.define(id, {
       title,
@@ -162,8 +163,9 @@ export function customizeCommands(commands: Commands, host: CustomizeHost): () =
         },
         result: ENTRY,
         irreversible: true,
+        risk: "runs",
       },
-      { irreversible: true },
+      { irreversible: true, risk: "runs" },
     ),
     define(
       "desk.customize.clear",

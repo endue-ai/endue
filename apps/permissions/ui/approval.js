@@ -10,8 +10,8 @@ import { describeCaller, describePermission } from "./describe.js";
  * @typedef {{ text: string, change: Change }} PreviewLine
  * @typedef {{ kind: string, lines: PreviewLine[], truncated: boolean }} Preview
  * @typedef {{ kind: "approval", approvalId: string, title: string, caller: Caller, action: string,
- *   target: string, preview: Preview | null, size: string, task: string | null, app: string | null,
- *   waiting: number }}
+ *   target: string, preview: Preview | null, size: string, task: string | null,
+ *   always: string | null, app: string | null, waiting: number }}
  *   ApprovalModel
  * @typedef {ApprovalModel} CardModel
  */
@@ -96,7 +96,8 @@ export function previewOf(preview) {
 }
 
 /**
- * What "Allow for this task" lets through, in words; null when the call belongs to no task.
+ * What "Allow for this conversation" lets through, in words; null when the call belongs to no
+ * conversation.
  * @param {PermApprovalData} data
  * @param {Say} t
  */
@@ -122,6 +123,17 @@ function taskLabel(data, t) {
 }
 
 /**
+ * What "Always allow" keeps (ADR 0463), in words; null when the call can take no always grant.
+ * @param {PermApprovalData} data
+ * @param {Say} t
+ */
+function alwaysLabel(data, t) {
+  if (!data.always) return null;
+  const { label, scope } = describePermission(data.always, t);
+  return t("approval.always", { what: label, scope });
+}
+
+/**
  * The card for an agent's call waiting for approval, with how many cards wait behind it.
  * @param {PermApprovalData} data
  * @param {AppInfo[]} apps
@@ -143,6 +155,7 @@ export function approvalModel(data, apps, waiting, t, locale) {
     preview: previewOf(data.preview),
     size: data.size === undefined ? "" : sizeLabel(data.size, t, locale),
     task: taskLabel(data, t),
+    always: alwaysLabel(data, t),
     app: data.untilStopApp ? t("approval.untilStop", { app: data.untilStopApp }) : null,
     waiting,
   };
@@ -160,6 +173,7 @@ export function answeredLabel(data, answer, apps, t) {
   const said = { name, action: actionOf(data.action, name, t).label, target: data.target };
   if (answer === "deny") return t("status.denied", said);
   if (answer === "task") return t("status.allowedTask", said);
+  if (answer === "always") return t("status.allowedAlways", said);
   if (answer === "app") return t("status.allowedApp", { name, app: data.untilStopApp ?? "" });
   return t("status.allowedOnce", said);
 }

@@ -48,6 +48,7 @@ impl Core {
                 agent: None,
                 read_only: None,
                 irreversible: None,
+                risk: None,
             };
             if let Err(why) = self.cmd_register(id, params) {
                 eprintln!(

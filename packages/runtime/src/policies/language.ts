@@ -52,19 +52,33 @@ export function mirrorLanguage(
   settings: Pick<Settings, "get" | "onChange">,
   bridge: Pick<BridgeClient, "call">,
 ): { synced: Promise<void>; stop(): void } {
+  return mirrorSetting(settings, bridge, LANGUAGE_SETTING, CORE_LANGUAGE, "system");
+}
+
+/**
+ * Write the value in force of the desk's setting `name` to the core as the runtime's own `key`, as
+ * mirrorLanguage does: when the core holds another, then after each change, in order.
+ */
+export function mirrorSetting(
+  settings: Pick<Settings, "get" | "onChange">,
+  bridge: Pick<BridgeClient, "call">,
+  name: string,
+  key: string,
+  fallback: string,
+): { synced: Promise<void>; stop(): void } {
   let held: unknown;
-  let queue: Promise<void> = bridge.call("settings.get", { key: CORE_LANGUAGE }).then(
+  let queue: Promise<void> = bridge.call("settings.get", { key }).then(
     (answer) => {
-      held = (answer as { value?: unknown }).value ?? "system";
+      held = (answer as { value?: unknown }).value ?? fallback;
     },
     () => undefined,
   );
   const write = () => {
     queue = queue
       .then(async () => {
-        const value = settings.get<string>(LANGUAGE_SETTING, "system");
+        const value = settings.get<string>(name, fallback);
         if (value === held) return;
-        await bridge.call("settings.set", { key: CORE_LANGUAGE, value });
+        await bridge.call("settings.set", { key, value });
         held = value;
       })
       .catch(() => undefined);
@@ -72,7 +86,7 @@ export function mirrorLanguage(
   };
   const synced = write();
   const stop = settings.onChange((keys) => {
-    if (keys.includes(LANGUAGE_SETTING)) void write();
+    if (keys.includes(name)) void write();
   });
   return { synced, stop };
 }

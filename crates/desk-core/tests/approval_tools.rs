@@ -1,6 +1,6 @@
 //! Approvals for the brain's tool calls (ADR 0078), against examples/brain-echo: a message of several
 //! `tool <name> as <agent>: <arguments>` lines makes one turn with one call per line, so "Allow for
-//! this task" can be seen letting the rest of the turn through. The writes replace existing files
+//! this task" can be seen letting the rest of the turn, and of the conversation, through. The writes replace existing files
 //! on a core without history, so they still wait under a grant (ADR 0373).
 
 mod common;
@@ -13,6 +13,7 @@ use std::sync::mpsc::Receiver;
 use std::time::Duration;
 
 use common::Echo;
+use desk_brain::{Brain, ClientInfo, CreateSessionRequest};
 use desk_brain_endue::HttpBrain;
 use desk_core::{BrainOptions, Core, Delivery};
 use serde_json::json;
@@ -99,7 +100,7 @@ fn answer(deliveries: &Receiver<Delivery>, turn: &str, seen: &mut Vec<Seen>) -> 
 }
 
 #[test]
-fn allow_for_this_task_lets_the_rest_of_the_turn_through() {
+fn allow_for_this_task_lets_the_rest_of_the_conversation_through() {
     let echo = Echo::start();
     let home = home("approve-task-turn");
     let (core, deliveries) = core(&echo, &home);
@@ -131,15 +132,38 @@ fn allow_for_this_task_lets_the_rest_of_the_turn_through() {
         "second"
     );
 
-    // The task ended with its turn: the next turn asks again.
+    // The answer lasts while the conversation goes on (ADR 0463): its next turn is not asked about.
     let next = say(&core, &write_line("c.md", "third"));
-    let approval = wait_for(&deliveries, "perm.approval");
-    assert_eq!(approval.data()["task"], next.as_str());
-    approve(&core, &approval, "once");
-    answer(&deliveries, &next, &mut Vec::new());
+    let mut seen = Vec::new();
+    answer(&deliveries, &next, &mut seen);
+    assert!(
+        seen.iter().all(|d| d.name() != "perm.approval"),
+        "the next turn of the conversation is not asked about: {seen:?}"
+    );
     assert_eq!(
         fs::read_to_string(home.join("Notes/c.md")).unwrap(),
         "third"
+    );
+
+    // Another conversation asks again.
+    let request = CreateSessionRequest {
+        title: None,
+        client: ClientInfo {
+            name: "test".to_owned(),
+            version: "0".to_owned(),
+        },
+    };
+    let brain = HttpBrain::new(echo.url()).unwrap();
+    let another = brain.create_session(&request).unwrap();
+    core.open_session(&another.id).unwrap();
+    let other = say(&core, &write_line("a.md", "fourth"));
+    let approval = wait_for(&deliveries, "perm.approval");
+    assert_eq!(approval.data()["task"], other.as_str());
+    approve(&core, &approval, "once");
+    answer(&deliveries, &other, &mut Vec::new());
+    assert_eq!(
+        fs::read_to_string(home.join("Notes/a.md")).unwrap(),
+        "fourth"
     );
 }
 

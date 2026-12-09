@@ -55,7 +55,7 @@ describe("the approval card (ADR 0078)", () => {
       action: "Write a file",
       target: "~/Notes/a.md",
       size: "21 bytes",
-      task: "Allow for this task: its other writes in ~/Notes/** until this turn ends.",
+      task: "Allow for this conversation: its other writes in ~/Notes/** until the conversation ends.",
       waiting: 0,
     });
     expect(view.approvals.at(-1)).toHaveProperty("preview", {
@@ -88,7 +88,7 @@ describe("the approval card (ADR 0078)", () => {
       approvalId: "a-7",
       action: "Remember",
       target: "Prefers pnpm over npm",
-      task: "Allow for this task: the other facts it keeps until this turn ends.",
+      task: "Allow for this conversation: the other facts it keeps until the conversation ends.",
     });
     expect(view.approvals.at(-1)?.title).toMatch(/wants to remember this$/);
     expect(view.approvals.at(-1)).toHaveProperty("preview", {
@@ -98,7 +98,7 @@ describe("the approval card (ADR 0078)", () => {
     });
   });
 
-  it("answers Allow once, Allow for this task and Deny with perm.approve", async () => {
+  it("answers Allow once, Allow for this conversation and Deny with perm.approve", async () => {
     const mounted = await held(core(), write("a-1"), write("a-2"), write("a-3"));
     const { app, host, view, params, settle } = mounted;
     for (const choice of ["once", "task", "deny"] as const) {
@@ -114,14 +114,16 @@ describe("the approval card (ADR 0078)", () => {
       expect.stringContaining("Allowed Agent mira once: Write a file ~/Notes/a.md."),
     );
     expect(view.statuses).toContainEqual(
-      expect.stringContaining("Allowed Agent mira for this task: Write a file ~/Notes/a.md."),
+      expect.stringContaining(
+        "Allowed Agent mira for this conversation: Write a file ~/Notes/a.md.",
+      ),
     );
     expect(view.statuses.at(-1)).toBe("Denied Agent mira: Write a file ~/Notes/a.md.");
     expect(view.approvals.at(-1)).toBeNull();
     expect(host.visible).toBe(false);
   });
 
-  it("offers Allow for this task only with a task, and Escape denies", async () => {
+  it("offers Allow for this conversation only with a task, and Escape denies", async () => {
     const { task: _none, ...bare } = write("a-1");
     const { app, view, params, settle } = await held(core(), bare);
     expect(view.approvals.at(-1)).toMatchObject({ approvalId: "a-1", task: null });
@@ -155,6 +157,37 @@ describe("the approval card (ADR 0078)", () => {
       answer: "app",
       scope: MANAGE,
     });
+  });
+
+  it("offers Always allow only when the core names what it keeps (ADR 0463)", async () => {
+    const terminal: PermApprovalData = {
+      approvalId: "a-run",
+      caller: "agent:eris",
+      action: "cmd.invoke",
+      permission: { permission: "cmd:invoke", ids: ["endue.terminal.run"] },
+      target: "git",
+      task: "t1",
+      always: { permission: "proc:spawn", commands: ["git"] },
+    };
+    const { app, view, params, settle } = await held(core(), write("a-file"), terminal);
+    expect(view.approvals.at(-1)).toMatchObject({ always: null });
+    await app.answer("always");
+    expect(params("perm.approve")).toEqual([]);
+    await app.answer("deny");
+    await settle();
+    expect(view.approvals.at(-1)).toMatchObject({
+      always: expect.stringContaining("Run programs: git"),
+    });
+    await app.answer("always");
+    await settle();
+    expect(params("perm.approve").at(-1)).toEqual({
+      approvalId: "a-run",
+      answer: "always",
+      scope: MANAGE,
+    });
+    expect(view.statuses.at(-1)).toBe(
+      "Always allowed Agent eris: Run a command git. It is in the list of grants.",
+    );
   });
 
   it("shows a spawn's command line", async () => {

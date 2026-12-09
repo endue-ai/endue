@@ -3,6 +3,7 @@
 use std::path::Path;
 use std::sync::mpsc::Receiver;
 
+use desk_brain::{Brain, ClientInfo, CreateSessionRequest};
 use desk_brain_endue::HttpBrain;
 use desk_core::{BrainOptions, Delivery};
 
@@ -152,10 +153,10 @@ fn a_task_covers_different_browser_acts_only_in_the_reviewed_view_and_site() {
         approve_as_desk(&core, &other_view, "task");
         complete(&deliveries, &turn);
 
+        // The task answer lasts while the conversation goes on (ADR 0463): its next turn's act
+        // in the reviewed view and site runs without a card.
         let next = say(&core, &calls[..1]);
-        run(&main, press, None);
-        let fresh = expect_card(&deliveries, &next, "https://example.org");
-        approve_as_desk(&core, &fresh, "once");
+        run(&main, press, None).join().unwrap();
         complete(&deliveries, &next);
 
         let quiet = say(
@@ -180,6 +181,18 @@ fn a_task_covers_different_browser_acts_only_in_the_reviewed_view_and_site() {
         .join()
         .unwrap();
         complete(&deliveries, &quiet);
+
+        // Another conversation: what the task answers approved is gone, so the submit asks.
+        let request = CreateSessionRequest {
+            title: None,
+            client: ClientInfo {
+                name: "test".to_owned(),
+                version: "0".to_owned(),
+            },
+        };
+        let brain = HttpBrain::new(echo.url()).unwrap();
+        core.open_session(&brain.create_session(&request).unwrap().id)
+            .unwrap();
 
         let submit = say(
             &core,

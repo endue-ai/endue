@@ -14,6 +14,7 @@
         "description": "Publish a post on one social account: text, title, media or a link, or a reply to a post.",
         "keywords": ["social", "post", "publish", "share"],
         "irreversible": true,
+        "risk": "send",
         "agent": true,
         "args": {
           "type": "object",
@@ -91,6 +92,7 @@
         "description": "Reply to a post or a reply on one social account.",
         "keywords": ["social", "reply", "comment"],
         "irreversible": true,
+        "risk": "send",
         "agent": true,
         "args": {
           "type": "object",
@@ -118,6 +120,7 @@
         "description": "Delete one of the account's posts on its network.",
         "keywords": ["social", "delete", "post"],
         "irreversible": true,
+        "risk": "destructive",
         "agent": true,
         "args": {
           "type": "object",
