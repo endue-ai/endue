@@ -5,6 +5,8 @@
 // read (several calls for one look, `read`) it goes to the call that asked, and the others go
 // without, not asking again; the person's next look asks again.
 
+import { t } from "./say.js";
+
 /** The scope every agents.* call carries. */
 export const AGENTS = /** @type {const} */ ({ permission: "agents:manage" });
 
@@ -68,7 +70,7 @@ export function createLocalApi({ bridge }) {
     asking ??= bridge
       .call("perm.request", {
         permission: AGENTS,
-        reason: "To show the agent programs on this computer as cards and chat with them",
+        reason: t("permission.reason"),
       })
       .then((/** @type {{ granted?: boolean, grant?: { duration?: string } }} */ decision) =>
         decision.granted === true ? (decision.grant?.duration ?? "session") : false,

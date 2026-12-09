@@ -1,3 +1,4 @@
+import "./english";
 import Ajv2020 from "ajv/dist/2020.js";
 import { expect, it } from "vitest";
 import permissionSchema from "../../../specs/app/v0/permission.schema.json";

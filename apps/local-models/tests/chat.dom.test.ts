@@ -3,6 +3,7 @@
 // whose files live in a temporary folder. The servers are found, a question is typed and sent, the
 // answer streams in as markdown with its stats, the thread is saved as a file, and asking again keeps
 // both versions.
+
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -10,6 +11,7 @@ import { startFakeLlm } from "../dev/fake-llm.mjs";
 import { createApp } from "../ui/app.js";
 import { parseBlocks, renderMarkdown } from "../ui/markdown.js";
 import { mountShell } from "../ui/view-shell.js";
+import { words } from "./english";
 import { type NodeBridge, nodeBridge, until } from "./node-bridge.js";
 
 let fake: Awaited<ReturnType<typeof startFakeLlm>>;
@@ -47,7 +49,7 @@ describe("the chat window", () => {
     ]);
     expect(app.S.get().selected).toBe("127.0.0.1:11434|qwen3:8b");
     expect($(".lm-model-pill").textContent).toContain("Qwen3 8B");
-    expect($(".lm-empty-title").textContent).toBe("What can I help with?");
+    expect($(".lm-empty-title").textContent).toBe(words["chat.empty.title"]);
 
     const field = $(".lm-input") as HTMLTextAreaElement;
     field.value = "Write a Python function to dedupe lines";
@@ -59,7 +61,9 @@ describe("the chat window", () => {
     const answer = $(".lm-msg[data-role='assistant']");
     expect(answer.querySelector(".lm-code-lang")?.textContent).toBe("python");
     expect(answer.querySelector(".lm-tk-keyword")?.textContent).toBe("from");
-    expect(answer.querySelector(".lm-reasoning summary")?.textContent).toMatch(/Thought for/);
+    expect(answer.querySelector(".lm-reasoning summary")?.textContent).toContain(
+      String(words["message.thought"]).split("{")[0],
+    );
     expect(answer.querySelector(".lm-stats")?.textContent).toMatch(/tok\/s/);
     expect($$("li[data-task='done']")).toHaveLength(2);
     expect($(".lm-thread-title").textContent).toContain("Write a Python function");
@@ -79,11 +83,11 @@ describe("the chat window", () => {
     );
     expect(index.threads[0]).toMatchObject({ id: thread.id, model: "127.0.0.1:11434|qwen3:8b" });
 
-    $(".lm-msg[data-role='assistant'] [aria-label='Ask again']").click();
+    $(`.lm-msg[data-role='assistant'] [aria-label='${words["message.again"]}']`).click();
     await until(() => app.S.get().generating !== null);
     await until(() => app.S.get().generating === null);
     expect($(".lm-branch-count").textContent).toBe("2 / 2");
-    $("[aria-label='Previous version']").click();
+    $(`[aria-label='${words["message.previous"]}']`).click();
     expect($(".lm-branch-count").textContent).toBe("1 / 2");
   });
 
@@ -118,7 +122,7 @@ describe("the chat window", () => {
     const app = createApp(b);
     mountShell(app, document.body);
     await app.start();
-    expect($(".lm-empty-title").textContent).toBe("No model server is running");
+    expect($(".lm-empty-title").textContent).toBe(words["chat.noServer.title"]);
     b.close();
   });
 });

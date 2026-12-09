@@ -1,0 +1,108 @@
+{
+  "title": "Mémoire",
+  "command.open": "Mémoire : ce qu’Eris sait",
+  "command.find": "Rechercher dans la mémoire",
+  "command.forget": "Oublier une entrée de la mémoire",
+  "page.title": "Ce qu’Eris sait",
+  "page.search": "Rechercher dans sa mémoire",
+  "page.where": "Conservé sur cet ordinateur uniquement. Modifiez un fait ou oubliez ce que vous voulez.",
+  "page.kinds": "Ce qu’il faut afficher",
+  "filter.all": "Tout",
+  "filter.fact": "Faits",
+  "filter.episode": "Conversations",
+  "forgetAll.button": "Tout oublier",
+  "add.placeholder": "Dites à Eris quelque chose à retenir",
+  "add.label": "Un nouveau fait",
+  "add.button": "Mémoriser",
+  "list.label": "Ce qu’Eris retient",
+  "list.more": "Seules les 200 entrées les plus récentes sont affichées. Utilisez la recherche pour retrouver les plus anciennes.",
+  "ask.cancel": "Annuler",
+  "ask.forget": "Oublier",
+  "row.edit": "Modifier",
+  "row.forget": "Oublier",
+  "row.save": "Enregistrer",
+  "row.cancel": "Annuler",
+  "row.showAll": "Tout afficher",
+  "row.showLess": "Réduire",
+  "row.editLabel": "Modifier : {text}",
+  "row.forgetLabel": "Oublier : {text}",
+  "row.editor": "Le fait",
+  "row.asked": "« {text} »",
+  "meta.you": "Retenu par vous",
+  "meta.eris": "Retenu par Eris",
+  "meta.agent": "Retenu par l’agent {name}",
+  "meta.app": "Retenu par l’app {name}",
+  "meta.other": "Retenu par {name}",
+  "meta.fact": "{kept} · {when}",
+  "meta.factEdited": "{kept} · {when} · modifié le {edited}",
+  "meta.episode": {
+    "one": "{when} · {count} tâche",
+    "many": "{when} · {count} de tâches",
+    "other": "{when} · {count} tâches"
+  },
+  "empty.search": "Rien de ce qu’Eris retient ne correspond à « {query} ».",
+  "empty.fact": "Eris ne retient encore aucun fait sur vous.",
+  "empty.episode": "Eris ne garde encore aucune conversation.",
+  "empty.all": "Eris ne retient encore rien. Ce qu’elle retient s’affiche ici, et vous pouvez le modifier ou le lui faire oublier.",
+  "ask.all.title": "Tout oublier ?",
+  "ask.all.known": {
+    "one": "Eris ne connaîtra plus l’unique entrée qu’elle retient, faits et conversations confondus.",
+    "many": "Eris ne connaîtra plus les {count} d’entrées qu’elle retient, faits et conversations confondus.",
+    "other": "Eris ne connaîtra plus les {count} entrées qu’elle retient, faits et conversations confondus."
+  },
+  "ask.all.unknown": "Eris ne connaîtra plus rien de ce qu’elle retient, faits et conversations confondus.",
+  "ask.all.yes": "Tout oublier",
+  "ask.fact.title": "Oublier tous les faits ?",
+  "ask.fact.known": {
+    "one": "Eris ne connaîtra plus l’unique fait qu’elle retient sur vous.",
+    "many": "Eris ne connaîtra plus les {count} de faits qu’elle retient sur vous.",
+    "other": "Eris ne connaîtra plus les {count} faits qu’elle retient sur vous."
+  },
+  "ask.fact.unknown": "Eris ne connaîtra plus aucun des faits qu’elle retient sur vous.",
+  "ask.fact.yesCount": {
+    "one": "Oublier {count} fait",
+    "many": "Oublier {count} de faits",
+    "other": "Oublier {count} faits"
+  },
+  "ask.fact.yes": "Oublier tous les faits",
+  "ask.episode.title": "Oublier toutes les conversations ?",
+  "ask.episode.known": {
+    "one": "Eris ne gardera plus l’unique conversation qu’elle conserve.",
+    "many": "Eris ne gardera plus les {count} de conversations qu’elle conserve.",
+    "other": "Eris ne gardera plus les {count} conversations qu’elle conserve."
+  },
+  "ask.episode.unknown": "Eris ne gardera plus aucune des conversations qu’elle conserve.",
+  "ask.episode.yesCount": {
+    "one": "Oublier {count} conversation",
+    "many": "Oublier {count} de conversations",
+    "other": "Oublier {count} conversations"
+  },
+  "ask.episode.yes": "Oublier toutes les conversations",
+  "ask.note": "Toutes, et pas seulement celles qui correspondent à « {query} ».",
+  "ask.text": "{sentence} Cette action est irréversible.",
+  "ask.textNote": "{sentence} {note} Cette action est irréversible.",
+  "forgot.none": "Il n’y avait rien à oublier.",
+  "forgot.all": {
+    "one": "{count} entrée oubliée.",
+    "many": "{count} d’entrées oubliées.",
+    "other": "{count} entrées oubliées."
+  },
+  "forgot.fact": {
+    "one": "{count} fait oublié.",
+    "many": "{count} de faits oubliés.",
+    "other": "{count} faits oubliés."
+  },
+  "forgot.episode": {
+    "one": "{count} conversation oubliée.",
+    "many": "{count} de conversations oubliées.",
+    "other": "{count} conversations oubliées."
+  },
+  "status.undo": "Annuler",
+  "status.kept": "Conservé.",
+  "status.forgotten": "Oublié.",
+  "status.saved": "Enregistré.",
+  "status.added": "Eris s’en souviendra.",
+  "status.needWords": "Un fait doit contenir du texte.",
+  "status.readFailed": "Impossible de lire la mémoire : {why}",
+  "status.failed": "L’opération a échoué : {why}"
+}

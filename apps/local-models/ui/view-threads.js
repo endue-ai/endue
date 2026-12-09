@@ -1,8 +1,9 @@
 // The thread list beside the chat: a new chat, a search through titles and last messages, and the
 // threads grouped by when they were last written to, pinned ones first. Right-click or the row's
 // menu renames, pins or removes one.
-import { fill, h, icon, iconButton } from "./dom.js";
+import { fill, h, icon, iconButton, relabel } from "./dom.js";
 import { openMenu } from "./menu.js";
+import { t } from "./say.js";
 import { groupThreads } from "./threads.js";
 
 /** @typedef {import("./app.js").App} App */
@@ -14,32 +15,37 @@ export function threadsView(app) {
   const search = /** @type {HTMLInputElement} */ (
     h("input.desk-field.lm-search", {
       type: "search",
-      placeholder: "Search chats",
-      "aria-label": "Search chats",
       onInput: (/** @type {Event} */ e) =>
         S.set({ search: /** @type {HTMLInputElement} */ (e.target).value }),
     })
   );
+  const heading = h("h2.lm-side-title");
+  const fresh = iconButton("newChat", "", () => app.newChat(), { class: "lm-new-chat" });
   const el = h(
     "aside.lm-side",
-    { "aria-label": "Chats" },
-    h(
-      "div.lm-side-head",
-      null,
-      h("h2.lm-side-title", null, "Chats"),
-      iconButton("newChat", "New chat (Mod+N)", () => app.newChat(), { class: "lm-new-chat" }),
-    ),
+    null,
+    h("div.lm-side-head", null, heading, fresh),
     h("label.lm-search-wrap", null, icon("search"), search),
     list,
   );
 
+  const words = () => {
+    el.setAttribute("aria-label", t("threads.title"));
+    heading.textContent = t("threads.title");
+    relabel(fresh, t("threads.new"));
+    search.placeholder = t("threads.search");
+    search.setAttribute("aria-label", t("threads.search"));
+  };
+  words();
+  S.on(["language"], words);
+
   /** @type {string | null} */
   let renaming = null;
 
-  /** The title as a field, saved on Enter or leaving it. @param {import("./threads.js").ThreadEntry} t */
-  function renameField(t) {
+  /** The title as a field, saved on Enter or leaving it. @param {import("./threads.js").ThreadEntry} th */
+  function renameField(th) {
     const input = /** @type {HTMLInputElement} */ (
-      h("input.desk-field.lm-rename", { value: t.title, "aria-label": "Chat title" })
+      h("input.desk-field.lm-rename", { value: th.title, "aria-label": t("threads.titleField") })
     );
     let done = false;
     const finish = (/** @type {boolean} */ save) => {
@@ -47,7 +53,7 @@ export function threadsView(app) {
       done = true;
       renaming = null;
       const title = input.value.trim();
-      if (save && title && title !== t.title) void app.updateThread(t.id, { title });
+      if (save && title && title !== th.title) void app.updateThread(th.id, { title });
       else draw();
     };
     input.addEventListener("keydown", (e) => {
@@ -70,7 +76,7 @@ export function threadsView(app) {
     event.stopPropagation();
     openMenu(event, [
       {
-        label: "Rename",
+        label: t("menu.rename"),
         icon: "edit",
         run: () => {
           renaming = entry.id;
@@ -78,13 +84,13 @@ export function threadsView(app) {
         },
       },
       {
-        label: entry.pinned ? "Unpin" : "Pin",
+        label: entry.pinned ? t("menu.unpin") : t("menu.pin"),
         icon: "pin",
         run: () => void app.updateThread(entry.id, { pinned: !entry.pinned }),
       },
       { separator: true },
       {
-        label: "Move to Trash",
+        label: t("menu.trash"),
         icon: "trash",
         danger: true,
         run: () => void app.deleteThread(entry.id),
@@ -97,9 +103,9 @@ export function threadsView(app) {
     const needle = q.trim().toLowerCase();
     const shown = needle
       ? threads.filter(
-          (t) =>
-            t.title.toLowerCase().includes(needle) ||
-            (t.preview ?? "").toLowerCase().includes(needle),
+          (x) =>
+            x.title.toLowerCase().includes(needle) ||
+            (x.preview ?? "").toLowerCase().includes(needle),
         )
       : threads;
     if (!shown.length) {
@@ -108,9 +114,7 @@ export function threadsView(app) {
         h(
           "div.lm-side-empty",
           null,
-          needle
-            ? `No chat matches “${q.trim()}”.`
-            : "Your chats show here. They are kept as files in ~/.endue/local-models.",
+          needle ? t("threads.noMatch", { query: q.trim() }) : t("threads.empty"),
         ),
       );
       return;
@@ -122,37 +126,39 @@ export function threadsView(app) {
           "section.lm-thread-group",
           null,
           h("h3.lm-group-title", null, group),
-          entries.map((t) =>
+          entries.map((th) =>
             h(
               "div.desk-row.lm-thread",
               {
                 role: "listitem",
                 tabindex: "0",
-                "aria-current": thread?.id === t.id ? "true" : undefined,
-                dataset: { active: thread?.id === t.id ? "1" : undefined, id: t.id },
-                onClick: () => void app.openThread(t.id),
+                "aria-current": thread?.id === th.id ? "true" : undefined,
+                dataset: { active: thread?.id === th.id ? "1" : undefined, id: th.id },
+                onClick: () => void app.openThread(th.id),
                 onKeydown: (/** @type {KeyboardEvent} */ e) => {
-                  if (e.key === "Enter") void app.openThread(t.id);
+                  if (e.key === "Enter") void app.openThread(th.id);
                 },
-                onContextmenu: (/** @type {MouseEvent} */ e) => menu(t, e),
+                onContextmenu: (/** @type {MouseEvent} */ e) => menu(th, e),
               },
-              renaming === t.id
-                ? renameField(t)
+              renaming === th.id
+                ? renameField(th)
                 : h(
                     "div.lm-thread-text",
                     null,
                     h(
                       "div.lm-thread-title",
                       null,
-                      t.pinned ? icon("pin", "lm-thread-pin") : null,
-                      generating?.threadId === t.id
-                        ? h("span.lm-live-dot", { title: "Writing" })
+                      th.pinned ? icon("pin", "lm-thread-pin") : null,
+                      generating?.threadId === th.id
+                        ? h("span.lm-live-dot", { title: t("threads.writing") })
                         : null,
-                      h("span", null, t.title),
+                      h("span", null, th.title),
                     ),
-                    t.preview ? h("div.lm-thread-preview", null, t.preview) : null,
+                    th.preview ? h("div.lm-thread-preview", null, th.preview) : null,
                   ),
-              iconButton("more", "More", (e) => menu(t, e), { class: "lm-thread-more" }),
+              iconButton("more", t("menu.more"), (e) => menu(thread, e), {
+                class: "lm-thread-more",
+              }),
             ),
           ),
         ),

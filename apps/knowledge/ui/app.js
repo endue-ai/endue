@@ -41,6 +41,8 @@ export function startApp(
   const state = {
     /** @type {Status} */ status: "loading",
     message: "",
+    /** The desk's own sentence for what went wrong (an id of the catalog), when no one else said it. */
+    problem: "",
     /** @type {Graph} */ graph: buildGraph([]),
     /** @type {Filters} */
     filters: {
@@ -94,6 +96,7 @@ export function startApp(
     view.render({
       status: state.status,
       message: state.message,
+      problem: state.problem,
       counts: counts(graph),
       repos: repositories(graph),
       filters: state.filters,
@@ -169,22 +172,28 @@ export function startApp(
     if (!connector)
       return {
         status: /** @type {Status} */ ("error"),
-        message: "This desk has no agent sessions connector.",
+        message: "",
+        problem: "error.noConnector",
       };
     const instance = connector.instances.find((/** @type {any} */ i) => i.instance === INSTANCE);
-    if (!instance) return { status: /** @type {Status} */ ("off"), message: "" };
+    if (!instance) return { status: /** @type {Status} */ ("off"), message: "", problem: "" };
     const { state: at, message } = instance.status;
     if (at === "error")
       return {
         status: /** @type {Status} */ ("error"),
-        message: message ?? "The last sync failed.",
+        message: message ?? "",
+        problem: message ? "" : "error.syncFailed",
       };
-    return { status: /** @type {Status} */ (at === "syncing" ? "reading" : "ready"), message: "" };
+    return {
+      status: /** @type {Status} */ (at === "syncing" ? "reading" : "ready"),
+      message: "",
+      problem: "",
+    };
   };
 
   /** Show the connector's state; read its items and fit the view to them once. */
   const check = async () => {
-    const before = { status: state.status, message: state.message };
+    const before = { status: state.status, message: state.message, problem: state.problem };
     try {
       const found = await connection();
       Object.assign(state, found);
@@ -197,10 +206,16 @@ export function startApp(
       if (!fitted) {
         fitted = found.status !== "reading";
         await rebuild(true);
-      } else if (state.status !== before.status || state.message !== before.message) show();
+      } else if (
+        state.status !== before.status ||
+        state.message !== before.message ||
+        state.problem !== before.problem
+      )
+        show();
     } catch (error) {
       state.status = "error";
       state.message = describe(error);
+      state.problem = "";
       show();
     }
   };
@@ -224,6 +239,7 @@ export function startApp(
     async connect() {
       state.status = "reading";
       state.message = "";
+      state.problem = "";
       show();
       try {
         await ctx.bridge.call("connector.connect", { connector: CONNECTOR, scope: MANAGE });
@@ -231,6 +247,7 @@ export function startApp(
         if (describe(error).includes("already has an instance")) return refresh();
         state.status = "error";
         state.message = describe(error);
+        state.problem = "";
         show();
       }
     },
@@ -327,6 +344,7 @@ export function startApp(
       live = true;
     } catch (error) {
       state.message = describe(error);
+      state.problem = "";
     }
     await refresh();
   };
@@ -334,6 +352,8 @@ export function startApp(
   return {
     start,
     actions,
+    /** The desk's language changed: the screen is made again in it. */
+    words: show,
     stop() {
       clearTimeout(pending);
       clearTimeout(searching);

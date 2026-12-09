@@ -3,6 +3,7 @@
 // foot) and what the inspector shows for each, read from studio.agents.facets. A facet endue AI did
 // not answer for says so in its cell and its inspector instead of looking empty.
 
+import { t } from "./say.js";
 import { NAME_MAX, PROMPT_MAX, ROLE_MAX } from "./studio.js";
 
 /**
@@ -11,12 +12,6 @@ import { NAME_MAX, PROMPT_MAX, ROLE_MAX } from "./studio.js";
  * @typedef {import("./studio.js").Entry} Entry
  * @typedef {import("./studio-api.js").EndueDetail} EndueDetail
  */
-
-const count = (
-  /** @type {number | undefined} */ n,
-  /** @type {string} */ one,
-  /** @type {string} */ many,
-) => (n === undefined ? "" : n === 1 ? `1 ${one}` : `${n} ${many}`);
 
 /** The facet's problem, when endue AI did not answer for it. */
 const problemOf = (/** @type {EndueDetail | undefined} */ detail, /** @type {string} */ facet) =>
@@ -36,78 +31,79 @@ export function endueFacets(detail) {
     /** @type {string} */ facet,
     /** @type {string} */ known,
     /** @type {string} */ fallback,
-  ) => (problemOf(detail, facet) ? "Could not be read" : detail ? known || fallback : fallback);
-  const on = detail?.traits.filter((t) => t.enabled).length;
+  ) => (problemOf(detail, facet) ? t("hint.unreadable") : detail ? known || fallback : fallback);
+  const on = detail?.traits.filter((trait) => trait.enabled).length;
+  const counted = (/** @type {string} */ id, /** @type {number | undefined} */ n) =>
+    n === undefined ? "" : t(id, { count: n });
   const settings = detail?.settings;
   return [
-    { id: "identity", label: "Identity", hint: "Name, role and languages", place: "head" },
+    { id: "identity", label: t("facet.identity"), hint: t("hint.identity"), place: "head" },
     {
       id: "prompt",
-      label: "Prompt",
+      label: t("facet.prompt"),
       hint: hint(
         "prompt",
-        detail?.prompt ? `Revision ${detail.prompt.rev}` : "",
-        "Role and responses",
+        detail?.prompt ? t("hint.revision", { rev: detail.prompt.rev }) : "",
+        t("hint.prompt"),
       ),
       place: "card",
-      caption: "Identity",
+      caption: t("facet.identity"),
     },
     {
       id: "traits",
-      label: "Traits",
-      hint: hint("traits", count(on, "trait on", "traits on"), "Loop behavior"),
+      label: t("facet.traits"),
+      hint: hint("traits", counted("hint.traitsOn", on), t("hint.traits")),
       place: "card",
-      caption: "Identity",
+      caption: t("facet.identity"),
     },
     {
       id: "skills",
-      label: "Skills",
-      hint: hint(
-        "skills",
-        count(detail?.skills.length, "skill", "skills"),
-        "Available capabilities",
-      ),
+      label: t("facet.skills"),
+      hint: hint("skills", counted("hint.skills", detail?.skills.length), t("hint.skillsAll")),
       place: "card",
-      caption: "Ability",
+      caption: t("caption.ability"),
     },
     {
       id: "connectors",
-      label: "Connectors",
+      label: t("facet.connectors"),
       hint: hint(
         "connectors",
-        count(detail?.connectors.length, "connector", "connectors"),
-        "The tools it works with",
+        counted("hint.connectors", detail?.connectors.length),
+        t("hint.connectorsAll"),
       ),
       place: "card",
-      caption: "Ability",
+      caption: t("caption.ability"),
     },
     {
       id: "channels",
-      label: "Channels",
-      hint: "Where people reach it",
+      label: t("facet.channels"),
+      hint: t("hint.channels"),
       place: "card",
-      caption: "Pairing",
+      caption: t("caption.pairing"),
     },
     {
       id: "status",
-      label: "Status",
+      label: t("facet.status"),
       hint: detail
         ? detail.agent.status === "active"
-          ? "Active"
-          : "Disabled"
-        : "Active or disabled",
+          ? t("status.active")
+          : t("status.disabled")
+        : t("hint.status"),
       place: "card",
-      caption: "Pairing",
+      caption: t("caption.pairing"),
     },
     {
       id: "settings",
-      label: "Settings",
+      label: t("facet.settings"),
       hint: hint(
         "settings",
         settings
-          ? `${settings.visibility[0]?.toUpperCase()}${settings.visibility.slice(1)} · ${shortModel(settings.model.default) || "endue AI's model"}`
+          ? t("hint.settings", {
+              visibility: t(`visibility.${settings.visibility}`),
+              model: shortModel(settings.model.default) || t("hint.settingsModel"),
+            })
           : "",
-        "Visibility and management",
+        t("hint.settingsAll"),
       ),
       place: "foot",
     },
@@ -123,70 +119,70 @@ export function endueFacets(detail) {
 export function endueInspector(detail, facet) {
   const { agent, identity, settings } = detail;
   const problem = problemOf(detail, facet === "prompt" ? "prompt" : facet);
-  const note = problem ? { problem: `endue AI did not answer for this: ${problem.message}` } : {};
+  const note = problem ? { problem: t("problem.unanswered", { message: problem.message }) } : {};
   const list = (
     /** @type {string} */ title,
     /** @type {string} */ intro,
     /** @type {Entry[]} */ entries,
     /** @type {string} */ empty,
   ) => ({ facet, title, intro, fields: [], entries, empty, ...note });
-  const onOff = (/** @type {boolean} */ enabled) => (enabled ? "On" : "Off");
+  const onOff = (/** @type {boolean} */ enabled) => (enabled ? t("state.on") : t("state.off"));
   switch (facet) {
     case "identity":
       return {
         facet,
-        title: "Identity",
-        intro: "The name people see in chats, mentions and lists, and the work it does by default.",
+        title: t("facet.identity"),
+        intro: t("identity.intro"),
         fields: [
           {
             id: "name",
-            label: "Display name",
+            label: t("field.displayName"),
             kind: "text",
             value: identity?.name ?? agent.name,
             max: NAME_MAX,
           },
           {
             id: "handle",
-            label: "Handle",
+            label: t("field.handle"),
             kind: "readonly",
             value: agent.slug ? `@${agent.slug}` : "",
           },
           {
             id: "role",
-            label: "Role",
+            label: t("field.role"),
             kind: "textarea",
             value: identity?.role ?? "",
             max: ROLE_MAX,
           },
           {
             id: "description",
-            label: "Description",
+            label: t("field.description"),
             kind: "textarea",
             value: identity?.description ?? "",
             max: ROLE_MAX,
           },
           {
             id: "languages",
-            label: "Languages",
+            label: t("field.languages"),
             kind: "text",
             value: (identity?.languages ?? []).join(", "),
             max: 100,
-            help: "Language tags separated by commas: ko, en, ja, zh.",
+            help: t("field.languagesHelp"),
           },
-          { id: "id", label: "Agent ID", kind: "readonly", value: agent.id },
+          { id: "id", label: t("field.agentId"), kind: "readonly", value: agent.id },
         ],
-        save: "Save",
+        save: t("action.save"),
         ...note,
       };
     case "prompt":
       return {
         facet,
-        title: "Prompt",
-        intro: "The instructions it follows in every conversation. Each save is a new revision.",
+        title: t("facet.prompt"),
+        intro: t("prompt.intro"),
         fields: [
           {
             id: "prompt",
-            label: "Instructions",
+            label: t("field.instructions"),
             kind: "textarea",
             value: detail.prompt?.content ?? "",
             max: PROMPT_MAX,
@@ -194,113 +190,112 @@ export function endueInspector(detail, facet) {
         ],
         entries: detail.revisions.map((r) => ({
           id: String(r.rev),
-          title: `Revision ${r.rev}${r.source === "restore" && r.restoredFromRev ? ` (from ${r.restoredFromRev})` : ""}`,
+          title:
+            r.source === "restore" && r.restoredFromRev
+              ? t("revision.restored", { rev: r.rev, from: r.restoredFromRev })
+              : t("hint.revision", { rev: r.rev }),
           detail: r.preview,
-          state: r.active ? "In force" : "",
-          ...(r.active ? {} : { action: "Restore" }),
+          state: r.active ? t("revision.inForce") : "",
+          ...(r.active ? {} : { action: t("action.restore") }),
         })),
-        empty: "No revisions yet.",
-        save: "Save prompt",
+        empty: t("prompt.empty"),
+        save: t("action.savePrompt"),
         ...note,
       };
     case "traits":
       return list(
-        "Traits",
-        "How it loops, remembers and reports. A trait never set is not listed.",
-        detail.traits.map((t) => ({
-          id: t.key,
-          title: t.key.replaceAll("_", " "),
+        t("facet.traits"),
+        t("traits.intro"),
+        detail.traits.map((trait) => ({
+          id: trait.key,
+          title: trait.key.replaceAll("_", " "),
           detail: "",
-          state: onOff(t.enabled),
+          state: onOff(trait.enabled),
         })),
-        "No traits set on this agent.",
+        t("traits.empty"),
       );
     case "skills":
       return list(
-        "Skills",
-        "What it can do beyond answering.",
+        t("facet.skills"),
+        t("skills.intro"),
         detail.skills.map((s) => ({
           id: s.id,
           title: s.name ?? s.slug ?? s.skillId,
           detail: s.slug ?? "",
           state: onOff(s.enabled),
         })),
-        "No skills yet.",
+        t("skills.empty"),
       );
     case "connectors":
       return list(
-        "Connectors",
-        "The services it works in, with how each connection stands.",
+        t("facet.connectors"),
+        t("connectors.intro"),
         detail.connectors.map((c) => ({
           id: c.id,
           title: c.name ?? c.type ?? c.connectionId,
           detail: [c.type, c.status].filter(Boolean).join(" · "),
           state: onOff(c.enabled),
         })),
-        "No connectors yet.",
+        t("connectors.empty"),
       );
     case "channels":
       return {
         facet,
-        title: "Channels",
-        intro:
-          "Where people reach it: Slack, Discord, KakaoTalk, NaverTalk, WhatsApp and Telegram.",
+        title: t("facet.channels"),
+        intro: t("channels.intro"),
         fields: [],
         actions: [],
       };
     case "status":
       return {
         facet,
-        title: "Status",
-        intro:
-          agent.status === "active"
-            ? "Active: it answers requests. Disable it to stop it in every channel and API."
-            : "Disabled: it answers nothing until you enable it again.",
+        title: t("facet.status"),
+        intro: agent.status === "active" ? t("status.introActive") : t("status.introDisabled"),
         fields: [],
         actions: [
           agent.status === "active"
-            ? { id: "disable", label: "Disable" }
-            : { id: "enable", label: "Enable", variant: "primary" },
+            ? { id: "disable", label: t("action.disable") }
+            : { id: "enable", label: t("action.enable"), variant: "primary" },
         ],
       };
     default:
       return {
         facet: "settings",
-        title: "Settings",
-        intro: "Who can find it, the model it thinks with, and managing it.",
+        title: t("facet.settings"),
+        intro: t("settings.intro"),
         fields: settings
           ? [
               {
                 id: "visibility",
-                label: "Visibility",
+                label: t("field.visibility"),
                 kind: "choice",
                 value: settings.visibility,
                 choices: [
-                  { value: "private", label: "Private: only you" },
-                  { value: "unlisted", label: "Unlisted: anyone with the link" },
-                  { value: "public", label: "Public: anyone" },
+                  { value: "private", label: t("visibility.privateWho") },
+                  { value: "unlisted", label: t("visibility.unlistedWho") },
+                  { value: "public", label: t("visibility.publicWho") },
                 ],
               },
               {
                 id: "model",
-                label: "Chat model",
+                label: t("field.chatModel"),
                 kind: "text",
                 value: settings.model.default ?? "",
                 max: 200,
-                help: "Empty: endue AI's default.",
+                help: t("settings.modelHelp"),
               },
               {
                 id: "retention",
-                label: "Chat history kept",
+                label: t("field.retention"),
                 kind: "readonly",
                 value: settings.chatHistoryRetention
-                  ? `${settings.chatHistoryRetention} days`
-                  : "As endue AI keeps it",
+                  ? t("retention.days", { count: settings.chatHistoryRetention })
+                  : t("retention.default"),
               },
             ]
           : [],
-        ...(settings ? { save: "Save" } : {}),
-        actions: [{ id: "delete", label: "Delete agent", variant: "danger" }],
+        ...(settings ? { save: t("action.save") } : {}),
+        actions: [{ id: "delete", label: t("action.deleteAgent"), variant: "danger" }],
         ...note,
       };
   }

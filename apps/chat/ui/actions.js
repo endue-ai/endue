@@ -4,8 +4,8 @@
 // provides `acme.slack.chat.send`, `.chat.react`, `.chat.read`, `.chat.edit` and `.chat.delete`;
 // views, Eris and agents run the same ids. Every failure is an Error whose message is the
 // sentence the person reads.
-import { anyOf } from "./format.js";
 import { safeHref } from "./markup.js";
+import { englishOr, Said, t } from "./say.js";
 import { NO_CONNECTOR } from "./state.js";
 
 /**
@@ -34,7 +34,6 @@ export const LINKS = /** @type {const} */ ({
 });
 /** The scope of connector.list: which connectors are installed, connected or not. */
 export const CONNECTORS = /** @type {const} */ ({ permission: "connector:manage" });
-const NAME = "the chat app";
 /** What each action is, in the sentence that says a connector lacks it. */
 const VERBS = /** @type {Record<Action, string>} */ ({
   send: "send messages",
@@ -46,9 +45,27 @@ const VERBS = /** @type {Record<Action, string>} */ ({
 
 const codeOf = (/** @type {unknown} */ error) =>
   /** @type {{ code?: string }} */ (error)?.code ?? "error";
+/** What a read is of, in the sentence that says it failed. */
+const WHAT = {
+  messages: { id: "messages", text: "messages" },
+  message: { id: "message", text: "the message" },
+  changes: { id: "changes", text: "changes to messages" },
+};
+
+/** The error of a connector that lacks an action. @param {string} connector @param {Action} action */
+export const cannot = (connector, action) =>
+  new Said(
+    `cannot.${action}`,
+    { connector, command: actionId(connector, action) },
+    `${connector} cannot ${VERBS[action]}: it provides no ${actionId(connector, action)}.`,
+  );
+
 /** A CommandFailed reads "acme.slack.chat.send: failed: <why>"; the person gets the why. */
 const whyOf = (/** @type {unknown} */ error) =>
   (error instanceof Error ? error.message : String(error)).replace(/^[a-z.*-]+: [a-z_]+: /, "");
+
+/** A failure's reason as a sentence's end: without its full stop. @param {unknown} error */
+const why = (error) => whyOf(error).replace(/\.$/, "");
 
 /** The command id of an action of the connector a source belongs to. */
 export const actionId = (/** @type {string} */ connector, /** @type {Action} */ action) =>
@@ -70,40 +87,43 @@ export function createActions({ bridge, commands, data }) {
   /**
    * A read under the data:read scope; a refusal is asked for once per session, then said.
    * @template T
-   * @param {string} what
+   * @param {{ id: string, text: string }} what
    * @param {() => Promise<T>} call
    * @returns {Promise<T>}
    */
   const read = async (what, call) => {
-    const refused = new Error(`Not allowed to read ${what}.`);
+    const refused = new Said(`denied.${what.id}`, {}, `Not allowed to read ${what.text}.`);
+    const failed = (/** @type {unknown} */ error) =>
+      new Said(
+        `read.${what.id}`,
+        { code: codeOf(error) },
+        `Could not read ${what.text}: ${codeOf(error)}.`,
+      );
     try {
       return await call();
     } catch (error) {
-      if (codeOf(error) !== "permission_denied")
-        throw new Error(`Could not read ${what}: ${codeOf(error)}.`);
+      if (codeOf(error) !== "permission_denied") throw failed(error);
       if (asked) throw refused;
     }
     asked = true;
     const decision = await bridge
-      .call("perm.request", { permission: READ, reason: `To show your chats in ${NAME}` })
+      .call("perm.request", { permission: READ, reason: t("reason.read") })
       .catch(() => ({ granted: false }));
     if (!decision.granted) throw refused;
     try {
       return await call();
     } catch (error) {
-      throw codeOf(error) === "permission_denied"
-        ? refused
-        : new Error(`Could not read ${what}: ${codeOf(error)}.`);
+      throw codeOf(error) === "permission_denied" ? refused : failed(error);
     }
   };
 
   return {
     /** One page of messages. @param {ItemQuery} query @returns {Promise<ItemPage>} */
-    query: (query) => read("messages", () => bridge.call("data.query", { query, scope: READ })),
+    query: (query) => read(WHAT.messages, () => bridge.call("data.query", { query, scope: READ })),
 
     /** One message by its source and id, or undefined. */
     get: async (/** @type {ItemSource} */ source, /** @type {string} */ id) =>
-      (await read("the message", () => bridge.call("data.get", { source, id, scope: READ }))).item,
+      (await read(WHAT.message, () => bridge.call("data.get", { source, id, scope: READ }))).item,
 
     /**
      * Hear the index change for chat messages; resolves with what ends that.
@@ -111,7 +131,7 @@ export function createActions({ bridge, commands, data }) {
      * @param {(changes: ItemChange[]) => void} listener
      */
     subscribe: (query, listener) =>
-      read("changes to messages", () => data.subscribe(query, listener, { scope: READ })),
+      read(WHAT.changes, () => data.subscribe(query, listener, { scope: READ })),
 
     /** The accounts that bring messages in, as `connector/instance`. */
     accounts: async () => {
@@ -130,15 +150,21 @@ export function createActions({ bridge, commands, data }) {
      */
     connect: async () => {
       const names = await installed();
-      if (names.length === 0) throw new Error(NO_CONNECTOR);
+      if (names.length === 0) throw new Said("noConnector", {}, NO_CONNECTOR);
       try {
         await commands.run("desk.connectors.open", { kinds: ["message"] });
       } catch (error) {
-        throw new Error(
-          codeOf(error) === "unknown_command"
-            ? `Connect ${anyOf(names)} from the desk's connectors first.`
-            : `Could not open the connectors: ${whyOf(error)}`.replace(/\.?$/, "."),
-        );
+        throw codeOf(error) === "unknown_command"
+          ? new Said(
+              "connectFirst",
+              { names },
+              `Connect ${englishOr(names)} from the desk's connectors first.`,
+            )
+          : new Said(
+              "connectorsFailed",
+              { why: why(error) },
+              `Could not open the connectors: ${why(error)}.`,
+            );
       }
     },
 
@@ -174,10 +200,14 @@ export function createActions({ bridge, commands, data }) {
         return await commands.run(id, args);
       } catch (error) {
         const code = codeOf(error);
-        if (code === "unknown_command")
-          throw new Error(`${connector} cannot ${VERBS[action]}: it provides no ${id}.`);
-        if (code === "permission_denied") throw new Error(`Not allowed to run ${id}.`);
-        throw new Error(`Could not ${action}: ${whyOf(error)}`.replace(/\.?$/, "."));
+        if (code === "unknown_command") throw cannot(connector, action);
+        if (code === "permission_denied")
+          throw new Said("deniedRun", { command: id }, `Not allowed to run ${id}.`);
+        throw new Said(
+          `couldNot.${action}`,
+          { why: why(error) },
+          `Could not ${action}: ${why(error)}.`,
+        );
       }
     },
 
@@ -196,7 +226,11 @@ export function createActions({ bridge, commands, data }) {
         return typeof answer === "string" && answer !== "" ? answer : undefined;
       } catch (error) {
         if (codeOf(error) !== "unknown_command") return undefined;
-        throw new Error(`${ask.title}: the palette is not available.`);
+        throw new Said(
+          "noPalette",
+          { title: ask.title },
+          `${ask.title}: the palette is not available.`,
+        );
       }
     },
 
@@ -209,15 +243,17 @@ export function createActions({ bridge, commands, data }) {
     /** Open a link of a message in the browser or the mail app; other schemes are refused. */
     open: async (/** @type {string} */ url) => {
       const href = safeHref(url);
-      if (!href) throw new Error("Only web and mail links open from a message.");
+      if (!href) throw new Said("onlyLinks", {}, "Only web and mail links open from a message.");
       try {
         await bridge.call("shell.open", { target: href, scope: LINKS });
       } catch (error) {
-        throw new Error(
-          codeOf(error) === "permission_denied"
-            ? "Not allowed to open links."
-            : `Could not open the link: ${codeOf(error)}.`,
-        );
+        throw codeOf(error) === "permission_denied"
+          ? new Said("deniedLinks", {}, "Not allowed to open links.")
+          : new Said(
+              "linkFailed",
+              { code: codeOf(error) },
+              `Could not open the link: ${codeOf(error)}.`,
+            );
       }
     },
   };

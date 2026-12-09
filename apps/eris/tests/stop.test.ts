@@ -3,6 +3,7 @@
 // shown once, in the history, not again as soul text in a strip of its own.
 import { describe, expect, it } from "vitest";
 import { mounted } from "./conversation-harness";
+import { say } from "./english";
 
 const button = (h: ReturnType<typeof mounted>, id: string) =>
   h.doc.getElementById(id) as HTMLButtonElement;
@@ -19,7 +20,7 @@ describe("stopping Eris while she answers", () => {
     expect(h.doc.querySelector<HTMLButtonElement>(".send")?.disabled).toBe(true);
     await h.click("stop");
     expect(h.text()).toContain("the first half");
-    expect(h.text()).toContain("Stopped.");
+    expect(h.text()).toContain(say("talk.stopped"));
     expect(button(h, "stop").hidden).toBe(true);
     expect(h.doc.querySelector<HTMLButtonElement>(".send")?.disabled).toBe(false);
     expect(h.doc.activeElement).toBe(h.input);
@@ -47,7 +48,7 @@ describe("stopping Eris while she answers", () => {
     h.emit("started");
     h.emit("delta", "partial ");
     h.input.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-    expect(h.text()).toContain("Stopped.");
+    expect(h.text()).toContain(say("talk.stopped"));
     await h.send("second");
     h.emit("started");
     h.emit("delta", "the second answer");

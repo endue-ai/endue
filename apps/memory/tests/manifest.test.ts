@@ -3,6 +3,7 @@ import { join } from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 import type { AppManifest } from "../../../packages/bridge/src/index";
+import { catalog } from "./english";
 
 const root = join(import.meta.dirname, "../../..");
 const readJson = (path: string): unknown => JSON.parse(readFileSync(path, "utf8"));
@@ -54,5 +55,18 @@ describe("app.json", () => {
         expect.objectContaining({ id: "endue.memory.forget", agent: true, irreversible: true }),
       ]),
     );
+  });
+
+  it("has its catalogs in the desk's six languages, and its titles are its English messages", () => {
+    expect(manifest.messages).toBe("messages");
+    expect(readdirSync(join(root, "apps/memory/messages")).sort()).toEqual(
+      ["de", "en", "fr", "ja", "ko", "zh"].map((l) => `${l}.json`),
+    );
+    const english = catalog("en");
+    const titled = [manifest.surfaces?.[0], ...(manifest.contributes?.commands ?? [])];
+    for (const entry of titled) {
+      expect(entry?.titleMessage).toBeTruthy();
+      expect(english[entry?.titleMessage as string]).toBe(entry?.title);
+    }
   });
 });

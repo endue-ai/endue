@@ -4,6 +4,8 @@
 // sort order: working first, then waiting for the person, online, paused, offline; then the most
 // recently active; then by name.
 
+import { language, t } from "./say.js";
+
 /**
  * @typedef {import("./studio-api.js").EndueAgent} EndueAgent
  * @typedef {import("./studio-api.js").EndueConversation} EndueConversation
@@ -36,15 +38,17 @@ export const PRESENCE_ORDER = /** @type {const} */ ([
   "offline",
 ]);
 
+/** The presences' message ids. */
 export const PRESENCE_LABEL = {
-  working: "Working",
-  waiting: "Needs you",
-  online: "Online",
-  paused: "Paused",
-  offline: "Offline",
+  working: "presence.working",
+  waiting: "presence.waiting",
+  online: "presence.online",
+  paused: "presence.paused",
+  offline: "presence.offline",
 };
 
-export const BADGE = { endue: "endue", local: "Local" };
+/** `endue` is a name, not a word; Local is a message id. */
+export const BADGE = { endue: "endue", local: "badge.local" };
 
 /** A stable 1–8 for `text`, so an agent keeps its colour. */
 export function hueOf(/** @type {string} */ text) {
@@ -79,7 +83,10 @@ export function endueCard(agent, conversations = []) {
   // Only an agent that is on works or waits: a disabled one stays paused whatever its conversations say.
   if (presence === "online" && running) presence = "working";
   else if (presence === "online" && waiting) presence = "waiting";
-  const doing = presence === "working" && running?.currentTool ? ` · ${running.currentTool}` : "";
+  const status =
+    presence === "working" && running?.currentTool
+      ? t("status.workingTool", { tool: running.currentTool })
+      : t(PRESENCE_LABEL[presence]);
   return {
     key: `endue:${agent.id}`,
     source: "endue",
@@ -91,7 +98,7 @@ export function endueCard(agent, conversations = []) {
     initial: initialOf(agent.name || agent.slug || agent.id),
     hue: hueOf(agent.id),
     presence,
-    status: `${PRESENCE_LABEL[presence]}${doing}`,
+    status,
     badge: BADGE.endue,
     ...withTime(newest([agent.updatedAt, ...own.map((c) => c.updatedAt)])),
     runnable: agent.status === "active",
@@ -112,22 +119,24 @@ export function localCard(agent, seen = {}) {
   const presence = running > 0 ? "working" : agent.program ? "online" : "offline";
   const status =
     presence === "working"
-      ? `Working · ${running === 1 ? "1 run" : `${running} runs`}`
+      ? t("status.runs", { count: running })
       : presence === "online"
-        ? `Online${agent.version ? ` · ${agent.version}` : ""}`
-        : "Offline · program not found";
+        ? agent.version
+          ? t("status.onlineVersion", { version: agent.version })
+          : t("presence.online")
+        : t("status.notFound");
   return {
     key: `local:${agent.id}`,
     source: "local",
     id: agent.id,
     name: agent.name,
-    role: `${agent.vendor} · on this computer`,
+    role: t("card.localRole", { vendor: agent.vendor }),
     ...(agent.program ? { handle: agent.program } : {}),
     initial: initialOf(agent.name),
     hue: hueOf(agent.id),
     presence,
     status,
-    badge: BADGE.local,
+    badge: t(BADGE.local),
     ...withTime(newest([seen.lastSession, ...runs.map((r) => r.endedAt ?? r.startedAt)])),
     runnable: Boolean(agent.program),
   };
@@ -143,7 +152,7 @@ export function compareCards(/** @type {Card} */ a, /** @type {Card} */ b) {
   const at = (/** @type {Card} */ c) => (c.lastActivity ? Date.parse(c.lastActivity) : -Infinity);
   const recent = at(b) - at(a);
   if (recent) return recent > 0 ? 1 : -1;
-  const named = a.name.localeCompare(b.name, "en", { sensitivity: "base" });
+  const named = a.name.localeCompare(b.name, language(), { sensitivity: "base" });
   return named || a.key.localeCompare(b.key);
 }
 
@@ -179,13 +188,14 @@ export function ago(
   const then = Date.parse(time);
   if (Number.isNaN(then)) return "";
   const minutes = Math.floor((now - then) / 60000);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 1) return t("time.now");
+  if (minutes < 60) return t("time.minutes", { count: minutes });
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours} h ago`;
+  if (hours < 24) return t("time.hours", { count: hours });
   const days = Math.floor(hours / 24);
-  if (days < 7) return `${days} d ago`;
-  return new Date(then).toLocaleDateString("en-GB", {
+  if (days < 7) return t("time.days", { count: days });
+  // English keeps its day-month-year order, as it always showed.
+  return new Date(then).toLocaleDateString(language() === "en" ? "en-GB" : language(), {
     day: "numeric",
     month: "short",
     year: "numeric",

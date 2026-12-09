@@ -4,6 +4,8 @@
 // version, model, working folder, sessions and its chat) and the delete check, which asks for the
 // agent's name typed exactly; studio-endue.js has an endue agent's.
 
+import { t } from "./say.js";
+
 /**
  * @typedef {import("./cards.js").Card} Card
  * @typedef {import("./local-api.js").LocalAgent} LocalAgent
@@ -40,13 +42,7 @@ export const NAME_MAX = 100;
 export const ROLE_MAX = 2000;
 export const PROMPT_MAX = 20000;
 /** What Version says before a session has recorded one: the desk never starts a program to ask. */
-export const NO_VERSION = "Known after its first session";
-
-const count = (
-  /** @type {number | undefined} */ n,
-  /** @type {string} */ one,
-  /** @type {string} */ many,
-) => (n === undefined ? "" : n === 1 ? `1 ${one}` : `${n} ${many}`);
+const noVersion = () => t("hint.noVersion");
 
 /**
  * The cells of a local agent's card.
@@ -57,46 +53,48 @@ const count = (
 export function localFacets(agent, chat = {}) {
   const total = chat.total ?? agent.sessions;
   return [
-    { id: "identity", label: "Identity", hint: agent.vendor, place: "head" },
+    { id: "identity", label: t("facet.identity"), hint: agent.vendor, place: "head" },
     {
       id: "program",
-      label: "Program",
-      hint: agent.program ? "Found on this computer" : "Not found: sessions only",
+      label: t("facet.program"),
+      hint: agent.program ? t("hint.found") : t("hint.notFoundSessions"),
       place: "card",
-      caption: "Program",
+      caption: t("facet.program"),
     },
     {
       id: "version",
-      label: "Version",
-      hint: agent.version ?? NO_VERSION,
+      label: t("facet.version"),
+      hint: agent.version ?? noVersion(),
       place: "card",
-      caption: "Program",
+      caption: t("facet.program"),
     },
     {
       id: "model",
-      label: "Model",
-      hint: chat.model || "The program's default",
+      label: t("facet.model"),
+      hint: chat.model || t("hint.programDefault"),
       place: "card",
-      caption: "Work",
+      caption: t("caption.work"),
     },
     {
       id: "folder",
-      label: "Working folder",
+      label: t("facet.folder"),
       hint: chat.folder || "~",
       place: "card",
-      caption: "Work",
+      caption: t("caption.work"),
     },
     {
       id: "sessions",
-      label: "Sessions",
-      hint: `${count(total, "session", "sessions")}${agent.archived ? ` · ${agent.archived} archived` : ""}`,
+      label: t("facet.sessions"),
+      hint: agent.archived
+        ? t("hint.sessionsArchived", { count: total, archived: agent.archived })
+        : t("hint.sessions", { count: total }),
       place: "card",
-      caption: "History",
+      caption: t("caption.history"),
     },
     {
       id: "chat",
-      label: "Chat",
-      hint: agent.program ? "Send it a message" : "Read its sessions",
+      label: t("facet.chat"),
+      hint: agent.program ? t("hint.chatSend") : t("hint.chatRead"),
       place: "foot",
     },
   ];
@@ -119,84 +117,80 @@ export function localInspector(agent, facet, chat = {}) {
     case "program":
       return {
         facet,
-        title: "Program",
-        intro: agent.program
-          ? "The program the desk runs, without a shell, in its non-interactive mode."
-          : "No program to run was found on PATH or where its installer puts it, so its sessions are read but it cannot be asked.",
+        title: t("facet.program"),
+        intro: agent.program ? t("program.intro") : t("program.introMissing"),
         fields: [
-          readonly("program", "Runs from", agent.program ?? "Not found"),
-          readonly("home", "Data folder", agent.home ?? ""),
-          readonly("vendor", "Made by", agent.vendor),
+          readonly("program", t("field.runsFrom"), agent.program ?? t("field.notFound")),
+          readonly("home", t("field.dataFolder"), agent.home ?? ""),
+          readonly("vendor", t("field.madeBy"), agent.vendor),
         ],
       };
     case "version":
       return {
         facet,
-        title: "Version",
-        intro:
-          "The version its newest session recorded. Finding an agent never starts it, so a program with no session yet has no version here.",
-        fields: [readonly("version", "Version", agent.version ?? NO_VERSION)],
+        title: t("facet.version"),
+        intro: t("version.intro"),
+        fields: [readonly("version", t("facet.version"), agent.version ?? noVersion())],
       };
     case "model":
       return {
         facet,
-        title: "Model",
-        intro: "The model the chat's next message asks the program to think with.",
+        title: t("facet.model"),
+        intro: t("model.intro"),
         fields: [
           {
             id: "model",
-            label: "Model",
+            label: t("facet.model"),
             kind: "text",
             value: chat.model ?? "",
             max: 128,
-            help: "Empty: the program's default.",
+            help: t("model.help"),
           },
         ],
-        save: "Use",
+        save: t("action.use"),
       };
     case "folder":
       return {
         facet,
-        title: "Working folder",
-        intro: "Where a new session works. A session you continue keeps its own folder.",
+        title: t("facet.folder"),
+        intro: t("folder.intro"),
         fields: [
           {
             id: "folder",
-            label: "Folder",
+            label: t("field.folder"),
             kind: "text",
             value: chat.folder ?? "~",
             max: 1024,
-            help: "~ is your home folder.",
+            help: t("folder.help"),
           },
         ],
-        save: "Use",
+        save: t("action.use"),
       };
     case "sessions":
       return {
         facet,
-        title: "Sessions",
-        intro:
-          "Its sessions as the program keeps them, the most recently active first. Open one to continue it.",
+        title: t("facet.sessions"),
+        intro: t("sessions.intro"),
         fields: [],
         entries: (chat.sessions ?? []).map((s) => ({
           id: s.id,
-          title: s.title || "Untitled session",
+          title: s.title || t("session.untitled"),
           detail: [s.cwd, s.branch].filter(Boolean).join(" · "),
           state: s.updatedAt,
-          action: "Open",
+          action: t("action.open"),
         })),
-        empty: "No sessions yet. Send a message to start one.",
-        actions: [{ id: "new-session", label: "New session" }],
+        empty: t("sessions.empty"),
+        actions: [{ id: "new-session", label: t("session.new") }],
       };
     default:
       return {
         facet: "identity",
-        title: "Identity",
-        intro: "An agent program on this computer, found by its own files.",
+        title: t("facet.identity"),
+        intro: t("identity.introLocal"),
         fields: [
-          readonly("name", "Name", agent.name),
-          readonly("vendor", "Made by", agent.vendor),
-          readonly("id", "Agent ID", agent.id),
+          readonly("name", t("field.name"), agent.name),
+          readonly("vendor", t("field.madeBy"), agent.vendor),
+          readonly("id", t("field.agentId"), agent.id),
         ],
       };
   }

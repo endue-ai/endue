@@ -13,7 +13,7 @@
  * @typedef {{ messages: ChatMessage[], cursor?: string, loading: boolean, firstUnread: string | null }} Stream
  * One conversation's loaded messages (replies included) and the page after them.
  * @typedef {{ root: ChatMessage, replies: ChatMessage[], loading: boolean }} Thread
- * @typedef {{ key: string, target: string, message: ChatMessage, state: PendingState, error?: string,
+ * @typedef {{ key: string, target: string, message: ChatMessage, state: PendingState, error?: string, failure?: unknown,
  *   text: string, sentAt: number }} Sending
  * A message the person sent that the index does not hold yet; `target` is a composer target.
  * @typedef {{ key: string, target: string, text: string }} Editing

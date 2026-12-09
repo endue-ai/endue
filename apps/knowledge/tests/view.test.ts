@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { buildGraph, repositories } from "../ui/graph.js";
 import { counts, panelFor, timeline } from "../ui/model.js";
 import { createView } from "../ui/view.js";
+import { say } from "./english";
 import { sample } from "./fixtures";
 
 const graph = buildGraph(sample(), { hub: 20 });
@@ -68,7 +69,7 @@ describe("the page", () => {
     const { root, view, calls } = mount();
     view.render(screen(null, "off"));
     const button = [...root.querySelectorAll("button")].find(
-      (b) => b.textContent === "Read agent sessions",
+      (b) => b.textContent === say("empty.connect"),
     );
     button?.click();
     expect(calls).toEqual(["connect()"]);

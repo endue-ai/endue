@@ -1,10 +1,11 @@
 // The chat section: the thread list, the conversation with its header (the model in use, the
 // title), the composer under it. While an answer streams only its message redraws, and the view
 // follows it down unless the person scrolled up to read.
-import { fill, h, icon, iconButton } from "./dom.js";
+import { fill, h, icon, iconButton, relabel } from "./dom.js";
 import { exportThread } from "./edit.js";
 import { openMenu } from "./menu.js";
 import { drawMessage, messageEl } from "./message.js";
+import { t, weave } from "./say.js";
 import { path } from "./threads.js";
 import { composerView } from "./view-composer.js";
 import { inspectorView } from "./view-inspector.js";
@@ -13,28 +14,12 @@ import { threadsView } from "./view-threads.js";
 
 /** @typedef {import("./app.js").App} App */
 
+/** The cards of an empty chat: a catalog id for the title and one for the prompt each. */
 const SUGGESTIONS = [
-  {
-    icon: "lightbulb",
-    title: "Explain a concept",
-    prompt: "Explain how a transformer language model works, in plain words, with a small example.",
-  },
-  {
-    icon: "code",
-    title: "Write some code",
-    prompt:
-      "Write a Python function that removes duplicate lines from a file while keeping their order, with tests.",
-  },
-  {
-    icon: "pen",
-    title: "Help me write",
-    prompt: "Draft a short, friendly email asking a colleague to review my pull request this week.",
-  },
-  {
-    icon: "book",
-    title: "Summarize",
-    prompt: "Summarize the key ideas of the Unix philosophy in five bullet points.",
-  },
+  { icon: "lightbulb", title: "suggest.explain.title", prompt: "suggest.explain.prompt" },
+  { icon: "code", title: "suggest.code.title", prompt: "suggest.code.prompt" },
+  { icon: "pen", title: "suggest.write.title", prompt: "suggest.write.prompt" },
+  { icon: "book", title: "suggest.summarize.title", prompt: "suggest.summarize.prompt" },
 ];
 
 /** The open chat's menu: rename, pin, export, remove. @param {App} app @param {MouseEvent} e */
@@ -44,33 +29,33 @@ function threadMenu(app, e) {
   if (!thread) return;
   openMenu(e, [
     {
-      label: "Rename",
+      label: t("menu.rename"),
       icon: "edit",
       disabled: !saved,
       run: () => app.S.signal("rename", thread.id),
     },
     {
-      label: thread.pinned ? "Unpin" : "Pin",
+      label: thread.pinned ? t("menu.unpin") : t("menu.pin"),
       icon: "pin",
       disabled: !saved,
       run: () => void app.updateThread(thread.id, { pinned: !thread.pinned }),
     },
     { separator: true },
     {
-      label: "Export as Markdown",
+      label: t("menu.exportMarkdown"),
       icon: "download",
       disabled: !saved,
       run: () => void exportThread(app, "md"),
     },
     {
-      label: "Export as JSON",
+      label: t("menu.exportJson"),
       icon: "code",
       disabled: !saved,
       run: () => void exportThread(app, "json"),
     },
     { separator: true },
     {
-      label: "Move to Trash",
+      label: t("menu.trash"),
       icon: "trash",
       danger: true,
       disabled: !saved,
@@ -92,31 +77,37 @@ export function chatView(app) {
     onClick: () => S.set({ picker: true }),
   });
   const title = h("div.lm-title");
+  const sidebarButton = iconButton("panelLeft", "", () => {
+    S.set({ sidebar: !S.get().sidebar });
+    app.savePrefs();
+  });
+  const moreButton = iconButton("more", "", (e) => threadMenu(app, e), {
+    class: "lm-head-more",
+  });
+  const settingsButton = iconButton(
+    "sliders",
+    "",
+    () => {
+      S.set({ inspector: !S.get().inspector });
+      app.savePrefs();
+    },
+    { class: "lm-head-insp" },
+  );
+  const newButton = iconButton("newChat", "", () => app.newChat(), { class: "lm-head-new" });
   const header = h(
     "header.lm-head",
     null,
-    iconButton("panelLeft", "Show or hide the chats (Mod+B)", () => {
-      S.set({ sidebar: !S.get().sidebar });
-      app.savePrefs();
-    }),
+    sidebarButton,
     pickerButton,
     title,
     h("div.lm-head-spacer"),
-    iconButton("more", "Chat options", (e) => threadMenu(app, e), { class: "lm-head-more" }),
-    iconButton(
-      "sliders",
-      "Chat settings (Mod+.)",
-      () => {
-        S.set({ inspector: !S.get().inspector });
-        app.savePrefs();
-      },
-      { class: "lm-head-insp" },
-    ),
-    iconButton("newChat", "New chat", () => app.newChat(), { class: "lm-head-new" }),
+    moreButton,
+    settingsButton,
+    newButton,
   );
   const jump = iconButton(
     "chevronDown",
-    "Scroll to the end",
+    t("chat.toEnd"),
     () => {
       follow = true;
       scroller.scrollTo({ top: scroller.scrollHeight, behavior: "smooth" });
@@ -137,6 +128,11 @@ export function chatView(app) {
   };
 
   function drawHeader() {
+    relabel(sidebarButton, t("chat.toggleChats"));
+    relabel(moreButton, t("chat.options"));
+    relabel(settingsButton, t("chat.settings"));
+    relabel(newButton, t("threads.newShort"));
+    relabel(jump, t("chat.toEnd"));
     const { thread, selected, models, servers } = S.get();
     const key = thread?.model ?? selected;
     const model = models.find((m) => `${m.serverId}|${m.id}` === key);
@@ -146,7 +142,11 @@ export function chatView(app) {
       h("span.lm-pill-dot", {
         dataset: { state: model ? (model.loaded ? "loaded" : "ready") : "none" },
       }),
-      h("span.lm-pill-name", null, model ? model.name : key ? modelLabel(key) : "Choose a model"),
+      h(
+        "span.lm-pill-name",
+        null,
+        model ? model.name : key ? modelLabel(key) : t("chat.chooseModel"),
+      ),
       model?.quant || model?.params
         ? h(
             "span.lm-pill-meta",
@@ -156,12 +156,12 @@ export function chatView(app) {
               .join(" · "),
           )
         : null,
-      server && !model ? h("span.lm-pill-meta", null, "not found") : null,
+      server && !model ? h("span.lm-pill-meta", null, t("chat.notFound")) : null,
       icon("chevronDown", "lm-caret"),
     );
     pickerButton.title = model
-      ? `${model.id} on ${server?.label ?? "?"} (Mod+L)`
-      : "Choose a model (Mod+L)";
+      ? t("chat.modelOn", { id: model.id, server: server?.label ?? "?" })
+      : t("chat.chooseModelHint");
     fill(title, thread && Object.keys(thread.nodes).length ? thread.title : "");
     el.dataset.sidebar = S.get().sidebar ? "1" : "0";
     el.dataset.inspector = S.get().inspector ? "1" : "0";
@@ -179,12 +179,8 @@ export function chatView(app) {
         "div.lm-empty",
         null,
         h("div.lm-empty-mark", null, icon("server")),
-        h("h1.lm-empty-title", null, "No model server is running"),
-        h(
-          "p.lm-empty-text",
-          null,
-          "Start Ollama, llama.cpp's server or any OpenAI-compatible server on this computer, and its models show here. Nothing is sent anywhere else.",
-        ),
+        h("h1.lm-empty-title", null, t("chat.noServer.title")),
+        h("p.lm-empty-text", null, t("chat.noServer.text")),
         h(
           "div.lm-empty-actions",
           null,
@@ -192,13 +188,13 @@ export function chatView(app) {
             "button.desk-btn.desk-btn-primary",
             { type: "button", onClick: () => void app.scan() },
             icon("refresh"),
-            "Look again",
+            t("action.lookAgain"),
           ),
           h(
             "button.desk-btn",
             { type: "button", onClick: () => S.set({ view: "models" }) },
             icon("server"),
-            "Add a server",
+            t("chat.addServer"),
           ),
         ),
       );
@@ -209,20 +205,21 @@ export function chatView(app) {
       "div.lm-empty",
       null,
       h("div.lm-empty-mark", null, icon("sparkle")),
-      h("h1.lm-empty-title", null, "What can I help with?"),
+      h("h1.lm-empty-title", null, t("chat.empty.title")),
       h(
         "p.lm-empty-text",
         null,
         model
-          ? [
-              h("strong", null, model.name),
-              ` on ${server?.label ?? "a local server"}. Everything stays on this computer.`,
-            ]
+          ? weave(
+              "chat.empty.on",
+              { server: server?.label ?? t("chat.localServer") },
+              { model: h("strong", null, model.name) },
+            )
           : chatModels.length
-            ? "Choose a model to start."
+            ? t("chat.empty.choose")
             : scanning
-              ? "Looking for model servers…"
-              : "The servers answering have no chat models yet.",
+              ? t("shell.scanning")
+              : t("chat.empty.noModels"),
       ),
       h(
         "div.lm-suggest",
@@ -233,11 +230,11 @@ export function chatView(app) {
             {
               type: "button",
               disabled: !model,
-              onClick: () => void app.send(s.prompt),
+              onClick: () => void app.send(t(s.prompt)),
             },
             icon(/** @type {any} */ (s.icon)),
-            h("span.lm-suggest-title", null, s.title),
-            h("span.lm-suggest-text", null, s.prompt),
+            h("span.lm-suggest-title", null, t(s.title)),
+            h("span.lm-suggest-text", null, t(s.prompt)),
           ),
         ),
       ),

@@ -5,7 +5,8 @@ import { StubError } from "../../../packages/bridge/src/index";
 import { AGENTS } from "../ui/catalog.js";
 import { detectOne, whereLooked } from "../ui/detect.js";
 import { AGENT_ENV, createRunner, FALLBACK_PATH, lines, SCOPE } from "../ui/run.js";
-import { fakePrograms, type Handlers, type Script } from "./harness";
+import "./english";
+import { fakePrograms, type Handlers, type Script, say } from "./harness";
 
 /** A runner on a test host whose programs are the scripted ones (or the handlers given). */
 async function runner(options: { script?: Script; handlers?: Handlers; path?: string } = {}) {
@@ -148,14 +149,14 @@ describe("the runner", () => {
     const looked = await missing();
     expect(looked).toMatchObject({ state: "missing", looked: FALLBACK_PATH.split(":") });
     expect(whereLooked(looked)).toBe(
-      `Looked on PATH and in ${FALLBACK_PATH.split(":").length} other folders`,
+      say("agents.looked", { count: FALLBACK_PATH.split(":").length }),
     );
     // The folders named under Settings › Local agents › Path are the ones looked in.
     const named = await missing("/opt/bin:~/bin");
     expect(named.looked).toEqual(["/opt/bin", "~/bin"]);
-    expect(whereLooked(named)).toBe("Looked on PATH and in 2 other folders");
+    expect(whereLooked(named)).toBe(say("agents.looked", { count: 2 }));
     expect(whereLooked({ ...named, looked: ["/opt/bin"] })).toBe(
-      "Looked on PATH and in 1 other folder",
+      say("agents.looked", { count: 1 }),
     );
   });
 

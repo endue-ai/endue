@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { mounted } from "./conversation-harness";
+import { say } from "./english";
 
 describe("readable Eris conversation", () => {
   it("keeps both exchanges and combines streamed deltas once without moving input focus", async () => {
@@ -43,7 +44,7 @@ describe("readable Eris conversation", () => {
     await h.send("keep my question");
     expect(h.input.value).toBe("keep my question");
     expect(h.text()).toContain("keep my question");
-    expect(h.text()).toContain("Something went wrong");
+    expect(h.text()).toContain(say("talk.failed"));
   });
 
   it("marks an interrupted turn after a reload without replaying the question", async () => {
@@ -52,7 +53,7 @@ describe("readable Eris conversation", () => {
     h.emit("offline", "Waiting for connection");
     const restored = mounted({ saved: h.saved() });
     expect(restored.text()).toContain("keep this pending question");
-    expect(restored.text()).toContain("Answer interrupted by a panel reload");
+    expect(restored.text()).toContain(say("conversation.interrupted"));
     expect(restored.calls).toHaveLength(0);
   });
 

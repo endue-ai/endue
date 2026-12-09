@@ -5,6 +5,7 @@
 // mentions are announced as the `notify` setting says.
 import { chatOf, isChat, isDirect, merged, messageKey } from "./model.js";
 import { CHAT, passes, recentQuery, says } from "./query.js";
+import { t, wording } from "./say.js";
 
 /**
  * @typedef {import("@endue-ai/bridge").ItemChange} ItemChange
@@ -122,7 +123,7 @@ export function createSync({ state: s, actions, load, surface, say, render }) {
     } catch (error) {
       for (const m of messages) apply(m.item);
       show();
-      say(error instanceof Error ? error.message : String(error));
+      say(wording(error));
       throw error;
     }
   };
@@ -135,7 +136,10 @@ export function createSync({ state: s, actions, load, surface, say, render }) {
   };
   const announce = (/** @type {ChatMessage} */ m) => {
     const where = isDirect(m) ? m.channelName : `#${m.channelName}`;
-    const title = isDirect(m) && m.channelKind === "dm" ? m.author : `${m.author} in ${where}`;
+    const title =
+      isDirect(m) && m.channelKind === "dm"
+        ? m.author
+        : t("notify.in", { author: m.author, where });
     void actions.notify(
       `${title} · ${m.platform.name}`,
       m.text.split("\n")[0]?.slice(0, 200) ?? "",

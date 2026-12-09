@@ -8,10 +8,12 @@ import { createBoard } from "./board.js";
 import { AGENTS, agentById } from "./catalog.js";
 import { createChats } from "./chat.js";
 import { detectAll, unknown } from "./detect.js";
+import { Failure } from "./fault.js";
 import { viewModel } from "./model.js";
 import { createReports } from "./report.js";
 import { createRunner, systemTimers } from "./run.js";
 import { createRuns } from "./runs.js";
+import { t } from "./say.js";
 import { DEFAULTS, inside, loadSettings } from "./settings.js";
 import { load, save } from "./store.js";
 import { createNativeHistory } from "./workspace-native.js";
@@ -22,7 +24,7 @@ import { createNativeHistory } from "./workspace-native.js";
  * @typedef {import("./catalog.js").Agent} Agent
  * @typedef {"agents" | "chat" | "compare" | "board" | "activity"} ViewName
  * @typedef {import("./model.js").ViewModel} ViewModel
- * @typedef {{ render(model: ViewModel): void, say(text: string): void }} View
+ * @typedef {{ render(model: ViewModel): void, say(text: string): void, words?(): void }} View
  * @typedef {{ id: string, label: string, detail?: string }} PickItem
  * @typedef {{ view: ViewName, chatAgent: string, compare: string[], compareRuns: string[],
  *   comparePrompt: string, card: string, run: string }} Ui
@@ -165,7 +167,7 @@ export function createApp(ctx, view, options = {}) {
       return typeof picked === "string" ? picked : undefined;
     } catch (error) {
       if (/** @type {{ code?: string }} */ (error)?.code === "cancelled") return undefined;
-      throw new Error("Cannot ask: the palette is off.");
+      throw new Failure("paletteOff", "Cannot ask: the palette is off.");
     }
   }
 
@@ -234,18 +236,26 @@ export function createApp(ctx, view, options = {}) {
     if (statuses.get(agent.id)?.state === "checking") await (detecting ?? detect());
     const status = statuses.get(agent.id);
     if (status?.state === "missing")
-      throw new Error(`${agent.name} is not installed. Install it with: ${agent.install}`);
+      throw new Failure(
+        "notInstalled",
+        `${agent.name} is not installed. Install it with: ${agent.install}`,
+        { name: agent.name, install: agent.install },
+      );
     if (status && status.state !== "ready")
-      throw new Error(status.problem || `${agent.name} cannot run.`);
+      throw new Failure(
+        status.fault?.code ?? "cannotRun",
+        status.problem || `${agent.name} cannot run.`,
+        status.fault ?? { name: agent.name },
+      );
     if (
       settings.access === "read-only" &&
       settings.confirm &&
       agent.guard === "none" &&
       !confirmed.has(agent.id)
     ) {
-      const picked = await pick(`${agent.name} cannot be held read-only. Run it anyway?`, [
-        { id: "run", label: `Run ${agent.name}`, detail: agent.guardNote },
-        { id: "cancel", label: "Do not run it" },
+      const picked = await pick(t("ask.readOnly", { name: agent.name }), [
+        { id: "run", label: t("ask.run", { name: agent.name }), detail: t(`note.${agent.id}`) },
+        { id: "cancel", label: t("ask.noRun") },
       ]);
       if (picked !== "run") throw cancelled(`${agent.name} was not run.`);
       confirmed.add(agent.id);

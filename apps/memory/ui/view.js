@@ -19,8 +19,11 @@ export const STATUS_MS = 6000;
 /**
  * @param {Document} doc
  * @param {Actions} actions
+ * @param {{ t(id: string, params?: Record<string, string | number>): string, language(): string }} messages
  */
-export function createView(doc, actions) {
+export function createView(doc, actions, messages) {
+  /** @type {(id: string, params?: Record<string, string | number>) => string} */
+  const t = (id, params) => messages.t(id, params);
   const pick = (selector) => /** @type {HTMLElement} */ (doc.querySelector(selector));
   const tabs = pick("#kinds");
   const list = pick("#entries");
@@ -64,7 +67,7 @@ export function createView(doc, actions) {
   });
 
   const editor = (row) => {
-    const field = el("textarea", { class: "desk-field", "aria-label": "The fact", rows: "2" });
+    const field = el("textarea", { class: "desk-field", "aria-label": t("row.editor"), rows: "2" });
     field.value = row.text;
     const form = el(
       "form",
@@ -79,8 +82,8 @@ export function createView(doc, actions) {
       el(
         "div",
         { class: "actions" },
-        button("Save", undefined, { type: "submit" }),
-        button("Cancel", () => actions.cancel()),
+        button(t("row.save"), undefined, { type: "submit" }),
+        button(t("row.cancel"), () => actions.cancel()),
       ),
     );
     field.addEventListener("keydown", (event) => {
@@ -96,7 +99,7 @@ export function createView(doc, actions) {
   /** "Show all" on a long row: its few lines, or all of it. */
   const toggle = (row) => {
     const shut = () => !whole.has(row.id);
-    const control = button(shut() ? "Show all" : "Show less", undefined, {
+    const control = button(shut() ? t("row.showAll") : t("row.showLess"), undefined, {
       class: "desk-btn desk-btn-quiet more",
       "aria-expanded": String(!shut()),
     });
@@ -104,7 +107,7 @@ export function createView(doc, actions) {
       if (shut()) whole.add(row.id);
       else whole.delete(row.id);
       control.closest("li")?.classList.toggle("clamped", shut());
-      control.textContent = shut() ? "Show all" : "Show less";
+      control.textContent = shut() ? t("row.showAll") : t("row.showLess");
       control.setAttribute("aria-expanded", String(!shut()));
     });
     return control;
@@ -122,7 +125,10 @@ export function createView(doc, actions) {
         : el(
             "div",
             { class: "body" },
-            el("p", { class: "text", text: row.kind === "episode" ? `“${row.text}”` : row.text }),
+            el("p", {
+              class: "text",
+              text: row.kind === "episode" ? t("row.asked", { text: row.text }) : row.text,
+            }),
             row.answer !== undefined ? el("p", { class: "answer", text: row.answer }) : null,
             row.snippet ? el("p", { class: "snippet", text: row.snippet }) : null,
             el(
@@ -139,15 +145,44 @@ export function createView(doc, actions) {
             "div",
             { class: "actions" },
             row.kind === "fact"
-              ? button("Edit", () => actions.edit(row.id), { "aria-label": `Edit: ${row.text}` })
+              ? button(t("row.edit"), () => actions.edit(row.id), {
+                  "aria-label": t("row.editLabel", { text: row.text }),
+                })
               : null,
-            button("Forget", () => actions.forget(row.id), { "aria-label": `Forget: ${row.text}` }),
+            button(t("row.forget"), () => actions.forget(row.id), {
+              "aria-label": t("row.forgetLabel", { text: row.text }),
+            }),
           ),
     );
 
+  /** Set when the language changed: the next drawing keeps what is typed in an open editor. */
+  let keep = false;
+
   return {
+    /** The page's own words, again, in the desk's language; what is typed stays. */
+    words() {
+      for (const [name, set] of /** @type {const} */ ([
+        ["t", (node, text) => (node.textContent = text)],
+        ["label", (node, text) => node.setAttribute("aria-label", text)],
+        ["placeholder", (node, text) => node.setAttribute("placeholder", text)],
+      ])) {
+        for (const node of doc.querySelectorAll(`[data-${name}]`))
+          set(node, t(/** @type {HTMLElement} */ (node).dataset[name] ?? ""));
+      }
+      doc.title = t("title");
+      doc.documentElement.lang = messages.language();
+      keep = true;
+    },
     /** @param {Shown} shown */
     show(shown) {
+      const draft = keep ? list.querySelector(".editor textarea") : null;
+      const typed = draft instanceof HTMLTextAreaElement ? draft : null;
+      const kept = typed && {
+        value: typed.value,
+        from: typed.selectionStart,
+        to: typed.selectionEnd,
+      };
+      keep = false;
       tabs.replaceChildren(
         ...FILTERS.map((f) =>
           el("button", {
@@ -157,7 +192,7 @@ export function createView(doc, actions) {
             "data-filter": f,
             "aria-selected": String(f === shown.filter),
             tabindex: f === shown.filter ? "0" : "-1",
-            text: LABELS[f],
+            text: t(LABELS[f]),
             onclick: () => actions.filter(f),
           }),
         ),
@@ -167,6 +202,11 @@ export function createView(doc, actions) {
           ? shown.rows.map((row) => item(row, row.id === shown.editing))
           : [el("li", { class: "empty", text: shown.empty })]),
       );
+      const field = list.querySelector(".editor textarea");
+      if (kept && field instanceof HTMLTextAreaElement) {
+        field.value = kept.value;
+        field.setSelectionRange(kept.from, kept.to);
+      }
       pick("#more").hidden = !shown.more;
       // Nothing of the kind shown to forget; a search may hide what there is.
       /** @type {HTMLButtonElement} */ (pick("#forget-all")).disabled =

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // The readings on screen: each one's source and time on hover and focus, the sentence of one that is
 // missing, the sparkline's colours, and numbers that ease only with full motion.
+import "./english";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { OPENAI_MODEL } from "../dev/fake-llm.mjs";
 import { createMotion } from "../ui/live/motion.js";

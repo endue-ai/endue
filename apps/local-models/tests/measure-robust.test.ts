@@ -1,5 +1,6 @@
 // A run that something gets in the way of: each ends with no server left, nothing kept that was not
 // measured, and a sentence that says what happened.
+import "./english";
 import { mkdirSync, readFileSync, renameSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";

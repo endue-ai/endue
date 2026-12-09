@@ -4,6 +4,7 @@
 // lets the agent change files waits for the person's yes first (ADR 0099); a read-only one does not.
 
 import { nativeSessionTurns, sessionTool } from "@endue-ai/ui/elements";
+import { t } from "./say.js";
 
 /**
  * @typedef {import("./local-api.js").LocalApi} LocalApi
@@ -120,7 +121,7 @@ export function createLocalChat({ api, agent, approve, changed = () => {}, ended
         reply.text = run.text;
       }
       reply.state = /** @type {"done" | "failed" | "stopped"} */ (kind);
-      if (kind === "failed") reply.error = run?.error ?? "The agent could not answer.";
+      if (kind === "failed") reply.error = run?.error ?? t("chat.noAnswer");
     }
     if (run?.sessionId) state.sessionId = run.sessionId;
     state.outcome = kind;
@@ -174,7 +175,9 @@ export function createLocalChat({ api, agent, approve, changed = () => {}, ended
         state.older = truncated ? "more" : undefined;
       } catch (error) {
         if (mine !== generation) return;
-        state.error = `The history could not be read: ${error instanceof Error ? error.message : error}`;
+        state.error = t("chat.historyFailed", {
+          why: error instanceof Error ? error.message : String(error),
+        });
       }
       state.phase = "idle";
       const heard = early ?? [];
@@ -274,7 +277,7 @@ export function createLocalChat({ api, agent, approve, changed = () => {}, ended
         if (mine !== generation) return false;
         if (!allowed) {
           state.phase = "idle";
-          state.error = "Not sent: changes were not allowed.";
+          state.error = t("chat.notAllowed");
           emit();
           return false;
         }
@@ -339,7 +342,9 @@ export function createLocalChat({ api, agent, approve, changed = () => {}, ended
         // not_found: it ended on its own first; its end step closes the reply.
         if (state.runId === runId && state.phase === "stopping") state.phase = "running";
         if (state.runId === runId && /** @type {{ kind?: string }} */ (error).kind !== "missing")
-          state.error = `Could not stop: ${error instanceof Error ? error.message : error}`;
+          state.error = t("notice.stopFailed", {
+            why: error instanceof Error ? error.message : String(error),
+          });
       }
       emit();
     },

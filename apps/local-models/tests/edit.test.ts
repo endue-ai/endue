@@ -1,6 +1,7 @@
 // What a person does to a conversation: edit a question (a new version, answered again), correct an
 // answer, let a cut-off answer go on, start a chat from a message, have the model name the chat, and
 // export it — against the made-up servers, with files in a temporary folder.
+
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -19,6 +20,7 @@ import {
 } from "../ui/edit.js";
 import { messagesFor } from "../ui/run.js";
 import { branchOf, path } from "../ui/threads.js";
+import { words } from "./english";
 import { type NodeBridge, nodeBridge, until } from "./node-bridge.js";
 
 let fake: Awaited<ReturnType<typeof startFakeLlm>>;
@@ -129,7 +131,7 @@ describe("editing a conversation", () => {
     await exportThread(app, "md");
     const md = readFileSync(join(bridge.root, "Downloads/Unix a talk.md"), "utf8");
     expect(md).toContain("# Unix: a talk");
-    expect(md).toContain("### You\n\nTell me about unix");
+    expect(md).toContain(`### ${words["edit.you"]}\n\nTell me about unix`);
     expect(md).toContain("### Llama3.2 3B");
     await exportThread(app, "json");
     expect(

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { rows } from "../ui/model.js";
 import { createView, STATUS_MS } from "../ui/view.js";
+import { english } from "./english";
 import { fixture, longEpisode } from "./fixtures";
 
 const page = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
@@ -24,7 +25,7 @@ describe("the memory inspector's page", () => {
 
   const show = (editing: string | null = null, filter: "all" | "fact" | "episode" = "all") =>
     view.show({
-      rows: rows(fixture().reverse()),
+      rows: rows(fixture().reverse(), english),
       filter,
       query: "",
       editing,
@@ -35,7 +36,7 @@ describe("the memory inspector's page", () => {
   beforeEach(() => {
     for (const spy of Object.values(actions)) spy.mockReset();
     document.body.innerHTML = body;
-    view = createView(document, actions);
+    view = createView(document, actions, english);
   });
 
   it("draws each entry with Edit on facts and Forget on all", () => {
@@ -65,7 +66,7 @@ describe("the memory inspector's page", () => {
       at: "2026-11-05T00:00:00Z",
     } as const;
     view.show({
-      rows: rows([fact]),
+      rows: rows([fact], english),
       filter: "all",
       query: "",
       editing: null,
@@ -129,7 +130,7 @@ describe("the memory inspector's page", () => {
 
   it("shows a long entry in a few lines until the person asks for all of it", () => {
     view.show({
-      rows: rows([longEpisode(), ...fixture()]),
+      rows: rows([longEpisode(), ...fixture()], english),
       filter: "all",
       query: "",
       editing: null,
@@ -152,7 +153,7 @@ describe("the memory inspector's page", () => {
     ]);
     // A redraw (memory.changed, a status) keeps it open.
     view.show({
-      rows: rows([longEpisode()]),
+      rows: rows([longEpisode()], english),
       filter: "all",
       query: "",
       editing: null,

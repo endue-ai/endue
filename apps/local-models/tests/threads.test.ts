@@ -1,4 +1,5 @@
 // Threads as trees of versions, their list's groups and titles, and model names made readable.
+import "./english";
 import { describe, expect, it } from "vitest";
 import {
   capsFromName,

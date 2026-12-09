@@ -3,6 +3,8 @@
 // while one is loading, signed out, unavailable, offline, refused or failed, and the runs folded
 // from each agents.run step as the core keeps them.
 
+import { t } from "./say.js";
+
 /** How many sessions of each local agent the board and Studio read. */
 export const SESSIONS = 20;
 const SIDE_STATES = ["signed-out", "unavailable", "offline", "forbidden", "denied"];
@@ -153,29 +155,33 @@ export function sidesOf(/** @type {Sides} */ sides) {
 function endueNote(/** @type {Sides["endue"]} */ side) {
   switch (side.state) {
     case "loading":
-      return { state: side.state, text: "Reading your endue agents…" };
+      return { state: side.state, text: t("side.endue.loading") };
     case "signed-out":
-      return { state: side.state, text: "Sign in to see your endue agents.", action: "sign-in" };
+      return { state: side.state, text: t("empty.signIn"), action: "sign-in" };
     case "unavailable":
-      return { state: side.state, text: "This desk does not reach endue agents yet." };
+      return { state: side.state, text: t("side.endue.unavailable") };
     case "offline":
       return {
         state: side.state,
-        text: `endue AI is out of reach: ${side.error} Your local agents still work.`,
+        text: t("side.endue.offline", { error: side.error ?? "" }),
         action: "retry",
       };
     case "forbidden":
-      return { state: side.state, text: `endue AI refused: ${side.error}`, action: "retry" };
+      return {
+        state: side.state,
+        text: t("side.endue.forbidden", { error: side.error ?? "" }),
+        action: "retry",
+      };
     case "denied":
       return {
         state: side.state,
-        text: "Not allowed to manage your endue agents.",
+        text: t("side.endue.denied"),
         action: "retry",
       };
     case "error":
       return {
         state: side.state,
-        text: `Your endue agents could not be read: ${side.error}`,
+        text: t("side.endue.error", { error: side.error ?? "" }),
         action: "retry",
       };
     default:
@@ -183,7 +189,7 @@ function endueNote(/** @type {Sides["endue"]} */ side) {
         ? { state: side.state, text: "" }
         : {
             state: side.state,
-            text: "You have no endue agents yet. Make your first one with New agent.",
+            text: t("empty.noEndue"),
           };
   }
 }
@@ -192,19 +198,19 @@ function endueNote(/** @type {Sides["endue"]} */ side) {
 function localNote(/** @type {Sides["local"]} */ side) {
   switch (side.state) {
     case "loading":
-      return { state: side.state, text: "Looking for agent programs on this computer…" };
+      return { state: side.state, text: t("side.local.loading") };
     case "unavailable":
-      return { state: side.state, text: "This desk does not look for agent programs." };
+      return { state: side.state, text: t("side.local.unavailable") };
     case "denied":
       return {
         state: side.state,
-        text: "Not allowed to see the agent programs on this computer.",
+        text: t("side.local.denied"),
         action: "retry",
       };
     case "error":
       return {
         state: side.state,
-        text: `The agent programs could not be read: ${side.error}`,
+        text: t("side.local.error", { error: side.error ?? "" }),
         action: "retry",
       };
     default:
@@ -212,7 +218,7 @@ function localNote(/** @type {Sides["local"]} */ side) {
         ? { state: side.state, text: "" }
         : {
             state: side.state,
-            text: "No agent programs on this computer yet. Claude Code and Codex show here once installed.",
+            text: t("empty.noPrograms"),
           };
   }
 }

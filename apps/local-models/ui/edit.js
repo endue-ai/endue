@@ -1,6 +1,7 @@
 // What a person does to a conversation beyond asking: edit a question (a new version, answered
 // again), correct an answer in place, let a stopped answer go on, start a new chat from a message,
 // have the model name the chat, and save it as Markdown or JSON.
+import { dateTimeOf, language, t } from "./say.js";
 import { splitThink } from "./think.js";
 import { addNode, createThread, path, pathTo } from "./threads.js";
 
@@ -12,6 +13,13 @@ import { addNode, createThread, path, pathTo } from "./threads.js";
 
 const TITLE_PROMPT =
   "Write a title of at most six words for this conversation. Answer with the title only: no quotes, no full stop.";
+
+/** The title is asked for in the desk's language when it is not English. */
+function titlePrompt() {
+  const lang = language();
+  if (lang === "en") return TITLE_PROMPT;
+  return `${TITLE_PROMPT} Write the title in ${new Intl.DisplayNames(["en"], { type: "language" }).of(lang)}.`;
+}
 
 /** A question edited: a sibling of it with the new words, then its answer. @param {App} app @param {string} nodeId @param {string} text */
 export async function editQuestion(app, nodeId, text) {
@@ -54,7 +62,7 @@ export function branchToNew(app, nodeId) {
   if (!thread?.nodes[nodeId]) return undefined;
   const fresh = createThread({ model: thread.model, system: thread.system });
   fresh.params = thread.params ? { ...thread.params } : undefined;
-  fresh.title = `${thread.title} (branch)`;
+  fresh.title = t("edit.branchTitle", { title: thread.title });
   fresh.titled = true;
   /** @type {string | null} */
   let parent = null;
@@ -64,7 +72,7 @@ export function branchToNew(app, nodeId) {
   }
   app.S.set({ thread: fresh, view: "chat" });
   app.persist(fresh, true);
-  app.toast("A new chat holds the conversation up to that message.", "success");
+  app.toast(t("edit.branched"), "success");
   return fresh;
 }
 
@@ -79,7 +87,7 @@ export async function nameThread(app, thread) {
     const result = await app.runner.complete(
       thread.model,
       [
-        { role: "system", content: TITLE_PROMPT },
+        { role: "system", content: titlePrompt() },
         {
           role: "user",
           content: `Question: ${question.content.slice(0, 600)}\n\nAnswer: ${splitThink(answer.content).content.slice(0, 600)}`,
@@ -115,16 +123,24 @@ export function cleanTitle(text) {
 /** The conversation shown, as Markdown. @param {Thread} thread @param {string} [modelName] */
 export function threadMarkdown(thread, modelName) {
   const lines = [`# ${thread.title}`, ""];
-  const when = new Date(thread.createdAt).toLocaleString();
+  const when = dateTimeOf(thread.createdAt);
   lines.push(`_${[modelName, when].filter(Boolean).join(" · ")}_`, "");
   if (thread.system?.trim())
-    lines.push(`> **System:** ${thread.system.trim().replace(/\n/g, "\n> ")}`, "");
+    lines.push(`> **${t("edit.system")}:** ${thread.system.trim().replace(/\n/g, "\n> ")}`, "");
   for (const node of path(thread)) {
     if (node.role === "tool") continue;
-    const who = node.role === "user" ? "You" : (node.modelName ?? node.model ?? "Model");
+    const who =
+      node.role === "user" ? t("edit.you") : (node.modelName ?? node.model ?? t("message.model"));
     lines.push(`### ${who}`, "");
     if (node.reasoning)
-      lines.push("<details><summary>Reasoning</summary>", "", node.reasoning, "", "</details>", "");
+      lines.push(
+        `<details><summary>${t("cap.reasoning")}</summary>`,
+        "",
+        node.reasoning,
+        "",
+        "</details>",
+        "",
+      );
     lines.push(node.role === "assistant" ? splitThink(node.content).content : node.content, "");
   }
   return `${lines.join("\n").trim()}\n`;
@@ -148,7 +164,7 @@ export async function exportThread(app, format) {
   const model = app.S.get().models.find((m) => `${m.serverId}|${m.id}` === thread.model);
   const answer = await app.store.bridge
     .call("dialog.save", {
-      title: "Export chat",
+      title: t("edit.export"),
       suggestedName: fileNameOf(thread.title, format),
       startIn: "~/Downloads",
       filters: [
@@ -162,5 +178,5 @@ export async function exportThread(app, format) {
   const content =
     format === "md" ? threadMarkdown(thread, model?.name) : `${JSON.stringify(thread, null, 2)}\n`;
   await app.store.bridge.call("fs.write", { path: answer.path, content, encoding: "utf8" });
-  app.toast(`Saved to ${answer.path}`, "success");
+  app.toast(t("edit.saved", { path: answer.path }), "success");
 }

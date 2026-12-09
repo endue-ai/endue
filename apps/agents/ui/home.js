@@ -4,6 +4,7 @@
 // and the core's runs are its conversations.
 
 import { BADGE, PRESENCE_LABEL, PRESENCE_ORDER } from "./cards.js";
+import { t } from "./say.js";
 
 /**
  * @typedef {import("./cards.js").Card} Card
@@ -32,11 +33,12 @@ import { BADGE, PRESENCE_LABEL, PRESENCE_ORDER } from "./cards.js";
  * @typedef {{ id: Column, label: string, rows: Row[], count: number, attention: boolean, groups?: Group[] }} BoardColumn
  */
 
+/** The board's columns, by their message ids. */
 export const COLUMNS = /** @type {const} */ ({
-  waiting: "Waiting",
-  active: "Active",
-  failed: "Failed",
-  done: "Done",
+  waiting: "column.waiting",
+  active: "column.active",
+  failed: "column.failed",
+  done: "column.done",
 });
 
 /** Lower-case words of `text`, for search. */
@@ -62,14 +64,6 @@ export function filterCards(/** @type {Card[]} */ cards, /** @type {Filters} */ 
   );
 }
 
-const STATUS_WORDS = {
-  working: "is working",
-  waiting: "needs you",
-  online: "is online",
-  paused: "is paused",
-  offline: "is offline",
-};
-
 /**
  * What the grid says when it shows no card, by why: no agent at all, a search, a source with none, a
  * status nobody has. Only a search is asked to be cleared.
@@ -78,35 +72,28 @@ const STATUS_WORDS = {
  * @param {{ endueSignedOut?: boolean }} [sides] whether the endue side is signed out
  */
 export function emptyText(cards, filters, sides = {}) {
-  if (cards.length === 0)
-    return "No agents yet. Make an endue agent, or install Claude Code or Codex on this computer.";
+  if (cards.length === 0) return t("empty.none");
   const query = filters.query.trim();
-  if (query) return `No agent matches “${query}”. Clear the search or pick another chip.`;
+  if (query) return t("empty.search", { query });
   const ofSource = cards.filter((c) => filters.source === "all" || c.source === filters.source);
   if (ofSource.length === 0) {
-    if (filters.source === "local")
-      return "No agent programs on this computer yet. Claude Code and Codex show here once installed.";
-    return sides.endueSignedOut
-      ? "Sign in to see your endue agents."
-      : "You have no endue agents yet. Make your first one with New agent.";
+    if (filters.source === "local") return t("empty.noPrograms");
+    return sides.endueSignedOut ? t("empty.signIn") : t("empty.noEndue");
   }
-  const who =
-    filters.source === "endue"
-      ? "No endue agent"
-      : filters.source === "local"
-        ? "No local agent"
-        : "No agent";
-  const status = filters.status === "all" ? "matches these chips" : STATUS_WORDS[filters.status];
-  return `${who} ${status}. Pick another chip.`;
+  return t(`empty.chips.${filters.source}.${filters.status}`);
 }
 
 /** All, endue and Local, each with how many cards it would show under the other filters. */
 export function sourceChips(/** @type {Card[]} */ cards, /** @type {Filters} */ filters) {
   const shown = filterCards(cards, { ...filters, source: "all" });
   return /** @type {Chip[]} */ ([
-    { id: "all", label: "All", count: shown.length },
+    { id: "all", label: t("chip.all"), count: shown.length },
     { id: "endue", label: BADGE.endue, count: shown.filter((c) => c.source === "endue").length },
-    { id: "local", label: BADGE.local, count: shown.filter((c) => c.source === "local").length },
+    {
+      id: "local",
+      label: t(BADGE.local),
+      count: shown.filter((c) => c.source === "local").length,
+    },
   ]);
 }
 
@@ -114,10 +101,10 @@ export function sourceChips(/** @type {Card[]} */ cards, /** @type {Filters} */ 
 export function statusChips(/** @type {Card[]} */ cards, /** @type {Filters} */ filters) {
   const shown = filterCards(cards, { ...filters, status: "all" });
   return /** @type {Chip[]} */ ([
-    { id: "all", label: "Any status", count: shown.length },
+    { id: "all", label: t("chip.anyStatus"), count: shown.length },
     ...PRESENCE_ORDER.map((p) => ({
       id: p,
-      label: PRESENCE_LABEL[p],
+      label: t(PRESENCE_LABEL[p]),
       count: shown.filter((c) => c.presence === p).length,
     })).filter((chip) => chip.count > 0 || chip.id === filters.status),
   ]);
@@ -138,9 +125,11 @@ export function endueRows(
     const column = c.activity;
     const preview =
       column === "active" && c.currentTool
-        ? `Using ${c.currentTool}`
+        ? t("row.using", { tool: c.currentTool })
         : column === "failed"
-          ? `Failed${c.errorCode ? `: ${c.errorCode}` : ""}`
+          ? c.errorCode
+            ? t("row.failedWhy", { why: c.errorCode })
+            : t("row.failed")
           : c.preview;
     return [
       /** @type {Row} */ ({
@@ -148,7 +137,7 @@ export function endueRows(
         source: "endue",
         agentKey: `endue:${c.agentId}`,
         agentName,
-        title: c.title || "New conversation",
+        title: c.title || t("row.newConversation"),
         preview,
         column,
         at: c.updatedAt,
@@ -186,10 +175,10 @@ export function localRows(sessions, runs, cards) {
         source: "local",
         agentKey: `local:${agent}`,
         agentName,
-        title: session.title || "Untitled session",
+        title: session.title || t("session.untitled"),
         preview:
           column === "failed"
-            ? `Failed: ${last?.error ?? "the program stopped"}`
+            ? t("row.failedWhy", { why: last?.error ?? t("row.programStopped") })
             : (running?.prompt ?? session.cwd ?? ""),
         column,
         at: newer(session.updatedAt, last?.endedAt ?? last?.startedAt),
@@ -207,7 +196,10 @@ export function localRows(sessions, runs, cards) {
       agentKey: `local:${run.agent}`,
       agentName,
       title: run.prompt,
-      preview: run.state === "failed" ? `Failed: ${run.error ?? "the program stopped"}` : run.text,
+      preview:
+        run.state === "failed"
+          ? t("row.failedWhy", { why: run.error ?? t("row.programStopped") })
+          : run.text,
       column: run.state === "running" ? "active" : run.state === "failed" ? "failed" : "done",
       at: run.endedAt ?? run.startedAt,
       ...(run.sessionId ? { sessionId: run.sessionId } : {}),
@@ -227,10 +219,10 @@ export function bucketOf(/** @type {string} */ at, /** @type {number} */ now) {
     return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   };
   const days = Math.round((day(now) - day(Date.parse(at))) / 86400000);
-  if (days <= 0) return "Today";
-  if (days === 1) return "Yesterday";
-  if (days < 7) return "This week";
-  return "Earlier";
+  if (days <= 0) return t("group.today");
+  if (days === 1) return t("group.yesterday");
+  if (days < 7) return t("group.week");
+  return t("group.earlier");
 }
 
 /**
@@ -250,7 +242,7 @@ export function board(rows, agents = [], now = Date.now()) {
     /** @type {BoardColumn} */
     const column = {
       id,
-      label: COLUMNS[id],
+      label: t(COLUMNS[id]),
       rows: mine,
       count: mine.length,
       attention: id === "waiting" && mine.length > 0,

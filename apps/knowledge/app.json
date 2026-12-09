@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "kind": "ui",
   "entry": "ui/index.html",
+  "messages": "messages",
   "autoload": true,
   "description": "A knowledge base from the sessions Claude Code and Codex keep on this computer: the built-in connector desk.agent-sessions reads them, read-only, and this app links them by the files, tickets, pull requests, ADRs and branches they share, as a graph with notes and tools agents can ask.",
   "permissions": [
@@ -28,6 +29,7 @@
     {
       "id": "main",
       "title": "Knowledge",
+      "titleMessage": "title",
       "placement": "center",
       "window": { "size": { "width": 1080, "height": 720 } }
     }
@@ -37,6 +39,7 @@
       {
         "id": "endue.knowledge.open",
         "title": "Knowledge: open",
+        "titleMessage": "command.open",
         "keywords": ["graph", "sessions", "claude", "codex", "kb"],
         "runs": {
           "command": "desk.apps.open",
@@ -48,16 +51,19 @@
       {
         "id": "endue.knowledge.connect",
         "title": "Knowledge: read agent sessions",
+        "titleMessage": "command.connect",
         "keywords": ["connect", "claude", "codex", "transcripts"]
       },
       {
         "id": "endue.knowledge.sync",
         "title": "Knowledge: sync agent sessions now",
+        "titleMessage": "command.sync",
         "keywords": ["refresh", "reload", "update"]
       },
       {
         "id": "endue.knowledge.search",
         "title": "Knowledge: search",
+        "titleMessage": "command.search",
         "keywords": ["find", "ticket", "file", "session"],
         "description": "Search the knowledge base built from this computer's Claude Code and Codex sessions: things by name (tickets such as ACME-868, file paths, pull requests, ADRs, branches) and sessions by title or by what the person asked in them (full text). Answers the matching things with how many sessions touched each, and the matching sessions.",
         "args": {
@@ -120,6 +126,7 @@
       {
         "id": "endue.knowledge.related",
         "title": "Knowledge: what is related",
+        "titleMessage": "command.related",
         "keywords": ["history", "who changed", "context"],
         "description": "What earlier Claude Code and Codex sessions on this computer did with one thing: the sessions that touched a file, a ticket, a pull request or an ADR (latest first), and the other things that came up with it, strongest first (weighed by how the sessions touched them and how rare each is). Given a session id, also the sessions most alike to it.",
         "args": {
@@ -168,6 +175,7 @@
       {
         "id": "endue.knowledge.note",
         "title": "Knowledge: the note of a thing",
+        "titleMessage": "command.note",
         "keywords": ["markdown", "summary", "page"],
         "description": "The knowledge base's Markdown note of one thing or session: what it is, the sessions that touched it with their dates and agents, the files, pull requests, branches and related tickets that came up with it. Made from the sessions, the same every time.",
         "args": {
@@ -202,11 +210,13 @@
       {
         "id": "endue.knowledge.focus",
         "title": "Knowledge: show a thing and what lies around it",
+        "titleMessage": "command.focus",
         "keywords": ["select", "local graph", "around"]
       },
       {
         "id": "endue.knowledge.write-notes",
         "title": "Knowledge: write notes",
+        "titleMessage": "command.writeNotes",
         "keywords": ["markdown", "wiki", "export", "folder"]
       }
     ],

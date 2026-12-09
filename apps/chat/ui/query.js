@@ -9,7 +9,7 @@ import { isDirect } from "./model.js";
  * @typedef {import("./model.js").ChatMessage} ChatMessage
  * @typedef {import("./model.js").Conversation} Conversation
  * @typedef {"all" | "unread" | "mentions" | "direct" | "saved"} FilterId
- * @typedef {{ id: FilterId, title: string, where: ItemCondition[] }} Filter
+ * @typedef {{ id: FilterId, where: ItemCondition[] }} Filter
  * @typedef {"conversation" | "inbox" | "timeline" | "columns"} LayoutId
  */
 
@@ -23,22 +23,22 @@ const DIRECT = /** @type {ItemCondition} */ ({
   value: ["dm", "group"],
 });
 
-/** The smart filters, in the order the navigation shows them. Saved is the app's own list. */
+/** The smart filters, in the order the navigation shows them (`filter.<id>` is each one's name). Saved is the app's own list. */
 export const FILTERS = /** @type {Filter[]} */ ([
-  { id: "all", title: "All", where: [] },
-  { id: "unread", title: "Unread", where: [UNREAD] },
-  { id: "mentions", title: "Mentions", where: [MENTIONED] },
-  { id: "direct", title: "Direct", where: [DIRECT] },
-  { id: "saved", title: "Saved", where: [] },
+  { id: "all", where: [] },
+  { id: "unread", where: [UNREAD] },
+  { id: "mentions", where: [MENTIONED] },
+  { id: "direct", where: [DIRECT] },
+  { id: "saved", where: [] },
 ]);
 export const filterOf = (/** @type {unknown} */ id) => FILTERS.find((f) => f.id === id);
 
-/** The layouts, by the digit that switches to each. */
-export const LAYOUTS = /** @type {Array<{ id: LayoutId, title: string, key: string }>} */ ([
-  { id: "conversation", title: "Conversation", key: "1" },
-  { id: "inbox", title: "Inbox", key: "2" },
-  { id: "timeline", title: "Timeline", key: "3" },
-  { id: "columns", title: "Columns", key: "4" },
+/** The layouts, by the digit that switches to each (`layout.<id>` is each one's name). */
+export const LAYOUTS = /** @type {Array<{ id: LayoutId, key: string }>} */ ([
+  { id: "conversation", key: "1" },
+  { id: "inbox", key: "2" },
+  { id: "timeline", key: "3" },
+  { id: "columns", key: "4" },
 ]);
 export const layoutOf = (/** @type {unknown} */ id) => LAYOUTS.find((l) => l.id === id);
 

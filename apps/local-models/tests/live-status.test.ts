@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // endue.local-models.status: the loaded models' readings with what gave each, the same ones the view
 // shows for that sample.
+import "./english";
 import { afterEach, expect, it } from "vitest";
 import { OPENAI_MODEL } from "../dev/fake-llm.mjs";
 import { wireCommands } from "../ui/commands.js";

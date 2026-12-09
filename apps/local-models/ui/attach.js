@@ -2,6 +2,7 @@
 // files (notes, code, data), whose words go in the message or, when they are long, are searched for
 // the passages the question needs (rag.js). Files come from the open dialog, a drop from the desk, or
 // a paste.
+import { Said } from "./say.js";
 
 /**
  * @typedef {import("./chat-types.js").Image} Image
@@ -68,21 +69,27 @@ export async function readAttachment(bridge, path) {
   const type = /** @type {Record<string, string>} */ (IMAGE_TYPES)[ext];
   if (type) {
     const answer = await bridge.call("fs.read", { path, encoding: "base64" });
-    if (answer.size > IMAGE_LIMIT) throw new Error(`${name} is larger than 12 MB`);
+    if (answer.size > IMAGE_LIMIT)
+      throw new Said("attach.imageLarge", { name }, `${name} is larger than 12 MB`);
     return { kind: "image", image: { name, type, data: answer.content }, path };
   }
   const head = await bridge.call("fs.read", { path, offset: 0, length: 0, encoding: "base64" });
-  if (head.size > TEXT_LIMIT) throw new Error(`${name} is larger than 2 MB of text`);
+  if (head.size > TEXT_LIMIT)
+    throw new Said("attach.textLarge", { name }, `${name} is larger than 2 MB of text`);
   let answer;
   try {
     answer = await bridge.call("fs.read", { path, encoding: "utf8" });
   } catch (e) {
     if (/** @type {{ code?: string }} */ (e)?.code === "invalid_params")
-      throw new Error(`${name} is not text: attach images, notes, code or data files`);
+      throw new Said(
+        "attach.notTextHint",
+        { name },
+        `${name} is not text: attach images, notes, code or data files`,
+      );
     throw e;
   }
   if (!TEXT_EXT.test(name) && answer.content.slice(0, 4096).includes("\u0000"))
-    throw new Error(`${name} is not text`);
+    throw new Said("attach.notText", { name }, `${name} is not text`);
   return { kind: "doc", doc: docOf(name, answer.content, path) };
 }
 

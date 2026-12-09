@@ -41,6 +41,7 @@
  *   measurements: import("./measure/records.js").Kept[],
  *   measuring: Measuring | null,
  *   measureError: { path: string, text: string } | null,
+ *   language: string,
  * }} State
  */
 
@@ -72,6 +73,7 @@ export function initialState() {
     measurements: [],
     measuring: null,
     measureError: null,
+    language: "en",
   };
 }
 
@@ -98,10 +100,14 @@ export function createState(initial = initialState()) {
         if (!l.keys || [...changed].some((k) => l.keys?.has(k))) l.fn(state, changed);
     },
     /**
+     * A change of the desk's language (`language`) reaches every listener of keys too.
      * @param {(keyof State)[] | null} keys @param {(s: State, changed: Set<string>) => void} fn
      */
     on(keys, fn) {
-      const entry = { keys: keys ? new Set(/** @type {string[]} */ (keys)) : null, fn };
+      const entry = {
+        keys: keys ? new Set(/** @type {string[]} */ ([...keys, "language"])) : null,
+        fn,
+      };
       listeners.add(entry);
       return () => listeners.delete(entry);
     },

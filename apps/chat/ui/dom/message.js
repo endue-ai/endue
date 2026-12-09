@@ -2,6 +2,7 @@
 // from the parsed blocks node by node, its files, reactions and replies, its state while it is
 // being sent, and the tools that appear on hover or focus. Buttons carry `data-act` and the
 // message's key; view.js answers them all with one listener.
+import { t } from "../say.js";
 import { h } from "./h.js";
 
 /**
@@ -96,20 +97,20 @@ function tools(
   return h(
     doc,
     "div",
-    { class: "tools", role: "toolbar", "aria-label": "Message actions" },
+    { class: "tools", role: "toolbar", "aria-label": t("msg.actions") },
     ...(m.can.react
-      ? quick.slice(0, 3).map((e) => tool("react", `React ${e}`, e, { "data-emoji": e }))
+      ? quick
+          .slice(0, 3)
+          .map((e) => tool("react", t("msg.react", { emoji: e }), e, { "data-emoji": e }))
       : []),
-    m.can.react ? tool("react-pick", "Add a reaction (+)", "☺") : null,
-    m.can.reply ? tool("reply", "Reply in thread (r)", "↩") : null,
-    tool("save", m.saved ? "Remove from Saved (s)" : "Save for later (s)", m.saved ? "★" : "☆", {
+    m.can.react ? tool("react-pick", t("msg.addReaction"), "☺") : null,
+    m.can.reply ? tool("reply", t("msg.reply"), "↩") : null,
+    tool("save", m.saved ? t("msg.unsave") : t("msg.save"), m.saved ? "★" : "☆", {
       "aria-pressed": String(m.saved),
     }),
-    m.can.edit ? tool("edit", "Edit (e)", "✎") : null,
-    m.can.delete ? tool("delete", "Delete (Delete)", "🗑") : null,
-    m.deepLink
-      ? tool("original", "Open in the app it came from", "↗", { "data-href": m.deepLink })
-      : null,
+    m.can.edit ? tool("edit", t("msg.edit"), "✎") : null,
+    m.can.delete ? tool("delete", t("msg.delete"), "🗑") : null,
+    m.deepLink ? tool("original", t("msg.original"), "↗", { "data-href": m.deepLink }) : null,
   );
 }
 
@@ -133,7 +134,10 @@ export function messageNode(doc, m, o) {
     m.selected ? "selected" : "",
     m.editing ? "editing" : "",
   ].filter(Boolean);
-  const label = `${m.author}, ${m.time}${m.mentioned ? ", mentions you" : ""}${m.unread ? ", unread" : ""}`;
+  const label = t(`msg.label${m.mentioned ? "Mention" : ""}${m.unread ? "Unread" : ""}`, {
+    author: m.author,
+    time: m.time,
+  });
   const head = continued
     ? null
     : h(
@@ -141,10 +145,10 @@ export function messageNode(doc, m, o) {
         "header",
         { class: "head" },
         h(doc, "span", { class: "author", text: m.author }),
-        m.bot ? h(doc, "span", { class: "tag", text: "Bot" }) : null,
-        m.pinned ? h(doc, "span", { class: "tag", text: "Pinned" }) : null,
+        m.bot ? h(doc, "span", { class: "tag", text: t("msg.bot") }) : null,
+        m.pinned ? h(doc, "span", { class: "tag", text: t("msg.pinned") }) : null,
         h(doc, "time", { datetime: m.at, title: m.full, text: m.time }),
-        m.edited ? h(doc, "span", { class: "muted", text: "(edited)" }) : null,
+        m.edited ? h(doc, "span", { class: "muted", text: t("msg.edited") }) : null,
         o.where
           ? h(doc, "button", {
               type: "button",
@@ -160,7 +164,7 @@ export function messageNode(doc, m, o) {
     ? h(
         doc,
         "div",
-        { class: "reactions", role: "group", "aria-label": "Reactions" },
+        { class: "reactions", role: "group", "aria-label": t("msg.reactions") },
         ...m.reactions.map((r) =>
           h(
             doc,
@@ -185,7 +189,7 @@ export function messageNode(doc, m, o) {
     ? h(
         doc,
         "ul",
-        { class: "files", "aria-label": "Files" },
+        { class: "files", "aria-label": t("msg.files") },
         ...m.attachments.map((a) =>
           h(
             doc,
@@ -207,7 +211,7 @@ export function messageNode(doc, m, o) {
           class: "replies",
           "data-act": "reply",
           "data-key": m.key,
-          text: `${m.replies} ${m.replies === 1 ? "reply" : "replies"}`,
+          text: t("msg.replies", { count: m.replies }),
         })
       : null;
   const failed =
@@ -216,22 +220,24 @@ export function messageNode(doc, m, o) {
           doc,
           "div",
           { class: "failed", role: "alert" },
-          h(doc, "span", { text: `Not sent. ${m.error ?? ""}`.trim() }),
+          h(doc, "span", {
+            text: m.error ? t("msg.notSent", { error: m.error }) : t("msg.notSentPlain"),
+          }),
           h(doc, "button", {
             type: "button",
             "data-act": "retry",
             "data-key": m.key,
-            text: "Retry",
+            text: t("msg.retry"),
           }),
           h(doc, "button", {
             type: "button",
             "data-act": "discard",
             "data-key": m.key,
-            text: "Discard",
+            text: t("msg.discard"),
           }),
         )
       : m.pending === "sending"
-        ? h(doc, "div", { class: "muted", text: "Sending…" })
+        ? h(doc, "div", { class: "muted", text: t("msg.sending") })
         : null;
   return h(
     doc,

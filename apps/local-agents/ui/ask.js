@@ -4,6 +4,7 @@
 // that does not know the structured output flags is asked again for plain text, and remembered.
 
 import { promptArg, withTranscript } from "./catalog.js";
+import { faultOf } from "./fault.js";
 import { answerOf, apply, emptyReply, reader } from "./parse.js";
 
 /**
@@ -13,7 +14,8 @@ import { answerOf, apply, emptyReply, reader } from "./parse.js";
  * @typedef {{ agent: Agent, prompt: string, session?: string, model?: string, readOnly: boolean,
  *   history?: Turn[], cwd?: string, timeoutMs?: number }} Question
  * @typedef {"done" | "failed" | "stopped"} Ending
- * @typedef {{ ending: Ending, reply: Reply, answer: string, error: string, line: string }} Result
+ * @typedef {{ ending: Ending, reply: Reply, answer: string, error: string, line: string,
+ *   fault?: import("./fault.js").Fault }} Result
  * @typedef {Pick<ReturnType<typeof import("./run.js").createRunner>, "start">} Runner
  */
 
@@ -84,17 +86,19 @@ export function ask(runner, question, options = {}) {
         ran = await once(attempt);
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
-        return result("failed", emptyReply(), message, agent.command);
+        return result("failed", emptyReply(), message, agent.command, faultOf(error));
       }
       const { outcome, reply, line } = ran;
       const answer = answerOf(reply);
-      if (stopped || outcome.stopped) return result("stopped", reply, "Stopped.", line);
+      if (stopped || outcome.stopped)
+        return result("stopped", reply, "Stopped.", line, { code: "stopped" });
       if (outcome.timedOut)
         return result(
           "failed",
           reply,
           `${agent.name} took longer than ${(question.timeoutMs ?? 0) / 1000} s.`,
           line,
+          { code: "tookLonger", name: agent.name, seconds: (question.timeoutMs ?? 0) / 1000 },
         );
       const failed = outcome.code !== 0 || reply.fatal !== "";
       if (!failed) return result("done", reply, "", line);
@@ -109,7 +113,8 @@ export function ask(runner, question, options = {}) {
           continue;
         }
       }
-      return result("failed", reply, failure(agent, outcome, reply), line);
+      const { text, fault } = failure(agent, outcome, reply);
+      return result("failed", reply, text, line, fault);
     }
   })();
 
@@ -127,10 +132,11 @@ export function ask(runner, question, options = {}) {
  * @param {Reply} reply
  * @param {string} error
  * @param {string} line
+ * @param {import("./fault.js").Fault} [fault]
  * @returns {Result}
  */
-function result(ending, reply, error, line) {
-  return { ending, reply, answer: answerOf(reply), error, line };
+function result(ending, reply, error, line, fault) {
+  return { ending, reply, answer: answerOf(reply), error, line, ...(fault ? { fault } : {}) };
 }
 
 /** The sentence a failed run ends with: the agent's own error, its last stderr line, the code. */
@@ -139,15 +145,24 @@ function failure(
   /** @type {import("./run.js").Outcome} */ outcome,
   /** @type {Reply} */ reply,
 ) {
-  if (reply.fatal) return reply.fatal;
+  if (reply.fatal) return { text: reply.fatal };
   const said = outcome.stderr
     .split("\n")
     .map((line) => line.trim())
     .filter(Boolean)
     .at(-1);
-  if (said) return `${agent.name}: ${said.length > 300 ? `${said.slice(0, 299)}…` : said}`;
-  if (outcome.signal) return `${agent.name} was ended by ${outcome.signal}.`;
-  return `${agent.name} exited with code ${outcome.code}.`;
+  if (said)
+    return { text: `${agent.name}: ${said.length > 300 ? `${said.slice(0, 299)}…` : said}` };
+  const { name } = agent;
+  if (outcome.signal)
+    return {
+      text: `${name} was ended by ${outcome.signal}.`,
+      fault: { code: "endedBy", name, signal: outcome.signal },
+    };
+  return {
+    text: `${name} exited with code ${outcome.code}.`,
+    fault: { code: "exitedWith", name, exit: String(outcome.code) },
+  };
 }
 
 /** The command as the activity shows it: the flags, with the prompt itself left out. */

@@ -4,6 +4,7 @@
 // the answer can cite them. Without an embedding model, passages are ranked by the question's words.
 // Vectors are kept per document in ~/.endue/local-models/rag/, so a file is embedded once.
 import { modelKey } from "./models.js";
+import { t } from "./say.js";
 import { clientOf } from "./servers.js";
 
 /**
@@ -119,7 +120,11 @@ export async function retrieve(app, docs, question, o = {}) {
         const mine = [];
         for (let i = 0; i < texts.length; i += BATCH) {
           o.onStage?.(
-            `Reading ${d.name}: ${Math.min(i + BATCH, texts.length)} of ${texts.length} passages`,
+            t("rag.reading", {
+              name: d.name,
+              done: Math.min(i + BATCH, texts.length),
+              count: texts.length,
+            }),
           );
           mine.push(
             ...(await client.embed(app.sockets, server, model.id, texts.slice(i, i + BATCH))),

@@ -8,11 +8,13 @@
       "children": [
         {
           "tag": "h2",
+          "data-t": "create.title",
           "text": "Create a new agent"
         },
         {
           "tag": "p",
           "class": "desk-muted",
+          "data-t": "create.lead",
           "text": "Start from an agent in the catalog, or build one from scratch."
         },
         {
@@ -20,6 +22,7 @@
           "class": "desk-tabs",
           "role": "tablist",
           "aria-label": "How to start",
+          "data-label": "create.modes",
           "children": [
             {
               "tag": "button",
@@ -27,6 +30,7 @@
               "type": "button",
               "role": "tab",
               "data-mode": "find",
+              "data-t": "create.find",
               "aria-selected": "true",
               "text": "Find an agent for me"
             },
@@ -36,6 +40,7 @@
               "type": "button",
               "role": "tab",
               "data-mode": "build",
+              "data-t": "create.build",
               "aria-selected": "false",
               "text": "Build from scratch"
             }
@@ -56,6 +61,7 @@
           "tag": "button",
           "class": "desk-btn desk-btn-primary",
           "type": "button",
+          "data-t": "account.signIn",
           "hidden": "",
           "text": "Sign in"
         }
@@ -72,17 +78,20 @@
           "children": [
             {
               "tag": "label",
+              "data-t": "find.label",
               "text": "What should your agent help you with?"
             },
             {
               "tag": "textarea",
               "class": "desk-field",
+              "data-example": "find.example",
               "value": "answer customer mail"
             },
             {
               "tag": "button",
               "class": "desk-btn desk-btn-primary",
               "type": "button",
+              "data-t": "find.go",
               "text": "Find"
             }
           ]
@@ -93,12 +102,14 @@
           "children": [
             {
               "tag": "h3",
+              "data-t": "find.heading",
               "text": "These look like a fit"
             },
             {
               "tag": "button",
               "class": "desk-btn desk-btn-quiet",
               "type": "button",
+              "data-t": "find.clear",
               "text": "Show the whole catalog"
             }
           ]
@@ -111,6 +122,7 @@
         {
           "tag": "desk-progress",
           "label": "Looking through the catalog",
+          "data-progress": "find.progress",
           "hidden": ""
         },
         {
@@ -127,12 +139,14 @@
               "tag": "button",
               "class": "desk-btn",
               "type": "button",
+              "data-t": "find.browse",
               "text": "Browse the whole catalog"
             },
             {
               "tag": "button",
               "class": "desk-btn",
               "type": "button",
+              "data-t": "create.build",
               "text": "Build from scratch"
             }
           ]
@@ -145,6 +159,7 @@
               "tag": "ul",
               "class": "catalog",
               "aria-label": "Catalog agents",
+              "data-label": "find.catalog",
               "aria-busy": "false",
               "children": [
                 {
@@ -225,6 +240,7 @@
               "tag": "aside",
               "class": "preview desk-card",
               "aria-label": "The catalog agent",
+              "data-label": "find.preview",
               "hidden": ""
             }
           ]
@@ -239,17 +255,20 @@
       "children": [
         {
           "tag": "label",
+          "data-t": "build.name",
           "text": "Name"
         },
         {
           "tag": "small",
           "class": "desk-muted",
+          "data-t": "build.nameHint",
           "text": "What people call it: chats, mentions and lists show it as it is."
         },
         {
           "tag": "input",
           "class": "desk-field",
           "type": "text",
+          "data-example": "build.nameExample",
           "aria-invalid": "false",
           "value": ""
         },
@@ -260,17 +279,20 @@
         },
         {
           "tag": "label",
+          "data-t": "build.role",
           "text": "Role"
         },
         {
           "tag": "small",
           "class": "desk-muted",
+          "data-t": "build.roleHint",
           "text": "The work it takes on by default."
         },
         {
           "tag": "input",
           "class": "desk-field",
           "type": "text",
+          "data-example": "build.roleExample",
           "aria-invalid": "false",
           "value": ""
         },
@@ -290,6 +312,7 @@
           "class": "desk-btn desk-btn-primary",
           "type": "button",
           "disabled": "",
+          "data-t": "build.go",
           "text": "Create agent"
         }
       ]

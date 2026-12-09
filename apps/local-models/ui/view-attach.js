@@ -3,8 +3,9 @@
 // A model that does not see images says so before the message is sent.
 
 import { pastedImages, readAttachment } from "./attach.js";
-import { fill, h, icon, iconButton } from "./dom.js";
+import { fill, h, icon, iconButton, relabel } from "./dom.js";
 import { modelKey } from "./models.js";
+import { number, said, t } from "./say.js";
 
 /** @typedef {import("./app.js").App} App @typedef {import("./attach.js").Attachment} Attachment */
 
@@ -21,7 +22,7 @@ export function attachView(app, o) {
       try {
         pending = [...pending, await readAttachment(bridge, path)];
       } catch (e) {
-        app.toast(e instanceof Error ? e.message : String(e), "error");
+        app.toast(said(e), "error");
       }
     }
     draw();
@@ -29,7 +30,7 @@ export function attachView(app, o) {
 
   async function pick() {
     const answer = await bridge
-      .call("dialog.open", { kind: "files", multiple: true, title: "Attach files" })
+      .call("dialog.open", { kind: "files", multiple: true, title: t("attach.dialog") })
       .catch(() => undefined);
     if (answer?.paths?.length) await addPaths(answer.paths);
   }
@@ -47,28 +48,30 @@ export function attachView(app, o) {
           "div.lm-chip-file",
           {
             dataset: { kind: a.kind },
-            title: a.kind === "doc" ? `${a.doc.chars.toLocaleString()} characters` : a.image.name,
+            title:
+              a.kind === "doc"
+                ? t("attach.characters", { count: a.doc.chars, shown: number(a.doc.chars) })
+                : a.image.name,
           },
           a.kind === "image"
             ? h("img", { src: `data:${a.image.type};base64,${a.image.data}`, alt: a.image.name })
             : h("span.lm-chip-file-icon", null, icon("file")),
           h("span.lm-chip-file-name", null, a.kind === "image" ? a.image.name : a.doc.name),
           a.kind === "doc"
-            ? h("span.lm-muted", null, `${Math.max(1, Math.round(a.doc.chars / 4000))}K tokens`)
+            ? h(
+                "span.lm-muted",
+                null,
+                t("attach.kTokens", { count: Math.max(1, Math.round(a.doc.chars / 4000)) }),
+              )
             : null,
-          iconButton("x", "Take it off", () => {
+          iconButton("x", t("attach.remove"), () => {
             pending = pending.filter((_, j) => j !== i);
             draw();
           }),
         ),
       ),
       blind
-        ? h(
-            "div.lm-tray-warn",
-            null,
-            icon("eye"),
-            `${model?.name} may not see images: pick a vision model.`,
-          )
+        ? h("div.lm-tray-warn", null, icon("eye"), t("attach.blind", { name: model?.name ?? "" }))
         : null,
     );
     o.onChange();
@@ -98,8 +101,12 @@ export function attachView(app, o) {
   );
   app.S.on(["selected", "thread"], () => pending.length && draw());
 
-  const button = iconButton("paperclip", "Attach images or files", () => void pick(), {
+  const button = iconButton("paperclip", t("attach.button"), () => void pick(), {
     class: "lm-attach",
+  });
+  app.S.on(["language"], () => {
+    relabel(button, t("attach.button"));
+    if (pending.length) draw();
   });
   return {
     tray,

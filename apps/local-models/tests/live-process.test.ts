@@ -1,5 +1,6 @@
 // The memory a server holds: the process the app started, else the one on the server's port; and
 // the OS programs, which run only once the person allowed them.
+import "./english";
 import { join } from "node:path";
 import { afterEach, expect, it } from "vitest";
 import { OPENAI_MODEL } from "../dev/fake-llm.mjs";

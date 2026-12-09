@@ -1,4 +1,5 @@
 // A model's process ends when it is ejected, however far its load came, and leaves nothing behind.
+import "./english";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createEngine, type Saved } from "../ui/engine.js";
 import { createSockets } from "../ui/net.js";

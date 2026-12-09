@@ -14,30 +14,30 @@
   </head>
   <body data-layout="conversation" data-density="comfortable" data-thread="closed">
     <header id="bar">
-      <h1 id="title">Chat</h1>
-      <div id="layouts" class="desk-tabs" role="tablist" aria-label="Layout"></div>
+      <h1 id="title" data-t="title"></h1>
+      <div id="layouts" class="desk-tabs" role="tablist" data-label="bar.layouts"></div>
       <input
         id="search"
         class="desk-field"
         type="search"
-        placeholder="Search every chat (/)"
-        aria-label="Search every chat"
+        data-example="bar.search"
+        data-label="bar.searchLabel"
         autocomplete="off"
       />
-      <div class="bar-tools" role="toolbar" aria-label="Chat tools">
-        <button id="read-all" class="desk-btn desk-btn-quiet" type="button" title="Mark everything read">Mark all read</button>
-        <button id="refresh" class="desk-icon-btn" type="button" title="Refresh" aria-label="Refresh">
+      <div class="bar-tools" role="toolbar" data-label="bar.tools">
+        <button id="read-all" class="desk-btn desk-btn-quiet" type="button" data-title="bar.readAllTitle" data-t="bar.readAll"></button>
+        <button id="refresh" class="desk-icon-btn" type="button" data-title="bar.refresh" data-label="bar.refresh">
           <span aria-hidden="true">↻</span>
         </button>
       </div>
     </header>
     <nav id="nav" aria-labelledby="title">
-      <div id="platforms" role="toolbar" aria-label="Services"></div>
-      <ul id="filters" aria-label="Filters"></ul>
-      <div id="groups" role="listbox" aria-label="Conversations" tabindex="0"></div>
+      <div id="platforms" role="toolbar" data-label="nav.services"></div>
+      <ul id="filters" data-label="nav.filters"></ul>
+      <div id="groups" role="listbox" data-label="nav.conversations" tabindex="0"></div>
     </nav>
     <main id="main" data-layout="conversation"></main>
-    <aside id="thread" aria-label="Thread" hidden></aside>
+    <aside id="thread" data-label="thread.title" hidden></aside>
     <p id="status" role="status"></p>
     <script type="module" src="./main.js"></script>
   </body>

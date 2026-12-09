@@ -2,8 +2,9 @@
 // chosen shows beside the results; Ollama models pull by name; the downloads run below. Nothing is
 // asked of the internet until the page opens or the person searches.
 import { ago, fill, h, icon } from "./dom.js";
-import { details, HubError, readme, repoCaps, SORTS, search } from "./hub.js";
+import { details, readme, repoCaps, SORTS, search } from "./hub.js";
 import { paramsOf } from "./models.js";
+import { said, t } from "./say.js";
 import { downloadsView } from "./view-downloads.js";
 import { count, errorView, hubModelView, loadingView } from "./view-hub-model.js";
 import { CAPS } from "./view-picker.js";
@@ -14,11 +15,11 @@ import { CAPS } from "./view-picker.js";
  */
 
 const KINDS = [
-  { id: "all", label: "All" },
-  { id: "vision", label: "Vision" },
-  { id: "reasoning", label: "Reasoning" },
-  { id: "code", label: "Code" },
-  { id: "embedding", label: "Embedding" },
+  { id: "all", label: "discover.all" },
+  { id: "vision", label: "cap.vision" },
+  { id: "reasoning", label: "cap.reasoning" },
+  { id: "code", label: "cap.code" },
+  { id: "embedding", label: "cap.embedding" },
 ];
 
 /** @param {App} app */
@@ -39,41 +40,28 @@ export function discoverView(app) {
   const field = /** @type {HTMLInputElement} */ (
     h("input.desk-field.lm-hub-search", {
       type: "search",
-      placeholder: "Search models on Hugging Face: qwen3, gemma 3, coder…",
-      "aria-label": "Search models",
     })
   );
   const sort = /** @type {HTMLSelectElement} */ (
     h(
       "select.desk-field.lm-hub-sort",
-      { "aria-label": "Sort" },
-      Object.entries(SORTS).map(([v, label]) => h("option", { value: v }, label)),
+      null,
+      Object.entries(SORTS).map(([v, label]) => h("option", { value: v, dataset: { label } })),
     )
   );
   const kinds = h("div.desk-tabs.lm-seg.lm-hub-kinds", { role: "radiogroup" });
   const list = h("div.lm-hub-list");
   const detail = h("div.lm-hub-detail");
   const pullField = /** @type {HTMLInputElement} */ (
-    h("input.desk-field", { placeholder: "llama3.2:3b", "aria-label": "Ollama model name" })
+    h("input.desk-field", { placeholder: "llama3.2:3b" })
   );
   const pullRow = h("div.lm-hub-pull");
+  const title = h("h1.lm-page-title");
+  const sub = h("p.lm-page-sub");
   const el = h(
     "section.lm-page.lm-discover",
     null,
-    h(
-      "header.lm-page-head",
-      null,
-      h(
-        "div",
-        null,
-        h("h1.lm-page-title", null, "Discover"),
-        h(
-          "p.lm-page-sub",
-          null,
-          "Models from Hugging Face, in GGUF files the built-in engine runs. Only searches and downloads go online; chats never do.",
-        ),
-      ),
-    ),
+    h("header.lm-page-head", null, h("div", null, title, sub)),
     h(
       "div.lm-hub-bar",
       null,
@@ -98,7 +86,7 @@ export function discoverView(app) {
       if (!chosen && results[0]) void open(results[0].id);
     } catch (e) {
       if (mine !== seq) return;
-      failure = e instanceof HubError ? e.message : String(e);
+      failure = said(e);
       results = [];
     }
     busy = false;
@@ -119,7 +107,7 @@ export function discoverView(app) {
         chosen === id ? paint() : off(),
       );
     } catch (e) {
-      if (chosen === id) errorView(detail, e instanceof Error ? e.message : String(e));
+      if (chosen === id) errorView(detail, said(e));
     }
   }
 
@@ -154,7 +142,7 @@ export function discoverView(app) {
         "span.lm-picker-caps",
         null,
         caps.map((c) =>
-          h("span.lm-cap", { title: CAPS[c].label, dataset: { cap: c } }, icon(CAPS[c].icon)),
+          h("span.lm-cap", { title: t(CAPS[c].label), dataset: { cap: c } }, icon(CAPS[c].icon)),
         ),
       ),
     );
@@ -176,7 +164,7 @@ export function discoverView(app) {
               draw();
             },
           },
-          k.label,
+          t(k.label),
         ),
       ),
     );
@@ -190,14 +178,10 @@ export function discoverView(app) {
       failure
         ? h("div.lm-msg-error", null, icon("x"), h("span", null, failure))
         : busy && !results.length
-          ? h("div.lm-hub-loading", null, h("span.lm-spinner"), "Searching…")
+          ? h("div.lm-hub-loading", null, h("span.lm-spinner"), t("discover.searching"))
           : shown.length
             ? shown.map(card)
-            : h(
-                "div.lm-side-empty",
-                null,
-                asked ? "No GGUF repositories match." : "Search to see models.",
-              ),
+            : h("div.lm-side-empty", null, asked ? t("discover.none") : t("discover.prompt")),
     );
     const ollama = S.get().servers.find((s) => s.kind === "ollama" && s.status === "online");
     pullRow.hidden = !ollama;
@@ -208,8 +192,8 @@ export function discoverView(app) {
         h(
           "span",
           null,
-          h("strong", null, "Pull into Ollama"),
-          h("span.lm-muted", null, " — any model from the Ollama library, by name"),
+          h("strong", null, t("discover.pull.title")),
+          h("span.lm-muted", null, ` ${t("discover.pull.hint")}`),
         ),
         pullField,
         h(
@@ -224,7 +208,7 @@ export function discoverView(app) {
             },
           },
           icon("download"),
-          "Pull",
+          t("discover.pull.button"),
         ),
       );
   }
@@ -247,6 +231,18 @@ export function discoverView(app) {
       void run();
     }
   });
+  const words = () => {
+    title.textContent = t("discover.title");
+    sub.textContent = t("discover.sub");
+    field.placeholder = t("discover.search");
+    field.setAttribute("aria-label", t("picker.search"));
+    sort.setAttribute("aria-label", t("discover.sort"));
+    for (const option of sort.querySelectorAll("option"))
+      option.textContent = t(/** @type {HTMLElement} */ (option).dataset.label ?? "");
+    pullField.setAttribute("aria-label", t("discover.pull.label"));
+  };
+  words();
+  S.on(["language"], words);
   sort.addEventListener("change", () => void run());
   S.on(["servers"], draw);
   S.on(["view"], (s) => {

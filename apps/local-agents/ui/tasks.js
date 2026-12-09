@@ -4,6 +4,7 @@
 
 import { COLUMNS, titleOf } from "./board.js";
 import { agentById } from "./catalog.js";
+import { Failure, faultOf } from "./fault.js";
 import { promptOf } from "./talk.js";
 
 /**
@@ -20,7 +21,9 @@ export function createTasks(app) {
   const cardOf = (/** @type {unknown} */ id) => {
     const card = board.find(id === undefined || id === "" ? ui.card : id);
     if (!card)
-      throw new Error(id === undefined ? "Select a card first." : `No card ${String(id)}.`);
+      throw id === undefined
+        ? new Failure("selectCard", "Select a card first.")
+        : new Error(`No card ${String(id)}.`);
     return card;
   };
 
@@ -48,7 +51,7 @@ export function createTasks(app) {
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       board.move(card.id, "failed");
-      board.update(card.id, { error: message });
+      board.update(card.id, { error: message, fault: faultOf(error) });
       app.paint();
       pump();
       return;
@@ -63,6 +66,7 @@ export function createTasks(app) {
         run: undefined,
         answer: result.answer,
         error: result.error || undefined,
+        fault: result.fault,
         ms: run.ended - run.started,
       };
       if (now.column === "running")
@@ -98,7 +102,11 @@ export function createTasks(app) {
     if (card.column === "running") return card;
     await app.usable(card.agent);
     board.move(card.id, "running");
-    board.update(card.id, { waiting: true, error: undefined, answer: undefined }, false);
+    board.update(
+      card.id,
+      { waiting: true, error: undefined, fault: undefined, answer: undefined },
+      false,
+    );
     ui.card = card.id;
     app.paint();
     pump();

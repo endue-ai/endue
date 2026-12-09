@@ -1,15 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { emptyText, forgetAllQuestion, forgotText, LONG, rows, writerName } from "../ui/model.js";
+import { emptyText, forgetAllQuestion, forgotText, keptBy, LONG, rows } from "../ui/model.js";
+import { english } from "./english";
 import { longEpisode } from "./fixtures";
 
 describe("the inspector's words", () => {
   it("names who kept an entry in words, never by an app id", () => {
-    expect(writerName("person")).toBe("you");
-    expect(writerName("endue.memory")).toBe("you");
-    expect(writerName("eris")).toBe("Eris");
-    expect(writerName("agent:ag_01")).toBe("agent ag_01");
-    expect(writerName("endue.notes")).toBe("the Notes app");
-    expect(writerName("acme.daily-notes")).toBe("the Daily notes app");
+    expect(keptBy("person", english)).toBe("Kept by you");
+    expect(keptBy("endue.memory", english)).toBe("Kept by you");
+    expect(keptBy("eris", english)).toBe("Kept by Eris");
+    expect(keptBy("agent:ag_01", english)).toBe("Kept by agent ag_01");
+    expect(keptBy("endue.notes", english)).toBe("Kept by the Notes app");
+    expect(keptBy("acme.daily-notes", english)).toBe("Kept by the Daily notes app");
   });
 
   it("keeps a search's snippet on its row and leaves the text as it was written", () => {
@@ -20,7 +21,7 @@ describe("the inspector's words", () => {
       by: "person",
       at: "2026-11-05T00:00:00Z",
     } as const;
-    expect(rows([fact], new Map([["fact_1", "[bold]"]]))).toEqual([
+    expect(rows([fact], english, new Map([["fact_1", "[bold]"]]))).toEqual([
       expect.objectContaining({ id: "fact_1", text: "<b>bold</b>", snippet: "[bold]", tags: [] }),
     ]);
   });
@@ -34,47 +35,52 @@ describe("the inspector's words", () => {
       at: "2026-11-05T00:00:00Z",
     } as const;
     const wordy = { ...short, id: "g", text: "a".repeat(LONG + 1) };
-    const [a, b, c] = rows([short, wordy, longEpisode()]);
+    const [a, b, c] = rows([short, wordy, longEpisode()], english);
     expect([a?.long, b?.long, c?.long]).toEqual([false, true, true]);
   });
 
   it("says what is empty", () => {
-    expect(emptyText("all", "")).toContain("remembers nothing yet");
-    expect(emptyText("fact", "")).toContain("no facts");
-    expect(emptyText("all", "tea")).toContain("“tea”");
+    expect(emptyText("all", "", english)).toContain("remembers nothing yet");
+    expect(emptyText("fact", "", english)).toContain("no facts");
+    expect(emptyText("all", "tea", english)).toContain("“tea”");
   });
 
   it("asks before forgetting everything, naming the kind and how many when all are shown", () => {
-    expect(forgetAllQuestion({ filter: "fact", count: 2, more: false, query: "" })).toEqual({
+    expect(
+      forgetAllQuestion({ filter: "fact", count: 2, more: false, query: "" }, english),
+    ).toEqual({
       title: "Forget every fact?",
       text: "Eris will no longer know the 2 facts she keeps about you. This cannot be undone.",
       yes: "Forget 2 facts",
     });
     expect(
-      forgetAllQuestion({ filter: "episode", count: 1, more: false, query: "" }),
+      forgetAllQuestion({ filter: "episode", count: 1, more: false, query: "" }, english),
     ).toMatchObject({
       title: "Forget every conversation?",
       text: expect.stringContaining("the one conversation"),
       yes: "Forget 1 conversation",
     });
-    const all = forgetAllQuestion({ filter: "all", count: 3, more: false, query: "" });
+    const all = forgetAllQuestion({ filter: "all", count: 3, more: false, query: "" }, english);
     expect(all).toMatchObject({ title: "Forget everything?", yes: "Forget everything" });
     expect(all.text).toContain("the 3 entries");
     // A page cut short or a search: the count shown is not all of them, so none is said.
-    const more = forgetAllQuestion({ filter: "fact", count: 200, more: true, query: "" });
+    const more = forgetAllQuestion({ filter: "fact", count: 200, more: true, query: "" }, english);
     expect(more).toMatchObject({
       yes: "Forget every fact",
       text: expect.not.stringContaining("200"),
     });
-    const search = forgetAllQuestion({ filter: "fact", count: 1, more: false, query: "pnpm" });
+    const search = forgetAllQuestion(
+      { filter: "fact", count: 1, more: false, query: "pnpm" },
+      english,
+    );
     expect(search.text).toContain("All of them, not only those that match “pnpm”.");
     expect(search.yes).toBe("Forget every fact");
   });
 
   it("says what was forgotten", () => {
-    expect(forgotText("fact", 2)).toBe("Forgot 2 facts.");
-    expect(forgotText("episode", 1)).toBe("Forgot 1 conversation.");
-    expect(forgotText("all", 3)).toBe("Forgot 3 entries.");
-    expect(forgotText("all", 0)).toBe("There was nothing to forget.");
+    expect(forgotText("fact", 2, english)).toBe("Forgot 2 facts.");
+    expect(forgotText("episode", 1, english)).toBe("Forgot 1 conversation.");
+    expect(forgotText("all", 3, english)).toBe("Forgot 3 entries.");
+    expect(forgotText("all", 0, english)).toBe("There was nothing to forget.");
   });
 });

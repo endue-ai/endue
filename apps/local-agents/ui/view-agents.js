@@ -5,6 +5,7 @@
 import { agentCard, installRow } from "./agent-rows.js";
 import { whereLooked } from "./detect.js";
 import { button, el, fill } from "./dom.js";
+import { t } from "./say.js";
 
 /**
  * @typedef {import("./dom.js").Act} Act
@@ -16,12 +17,9 @@ import { button, el, fill } from "./dom.js";
 const COPIED_MS = 2000;
 
 /** A section of the list: a heading with its count, and the rows under it. */
-function section(
-  /** @type {Document} */ doc,
-  /** @type {string} */ id,
-  /** @type {string} */ title,
-) {
+function section(/** @type {Document} */ doc, /** @type {string} */ id) {
   const count = el(doc, "span", { class: "desk-list-count" });
+  const title = doc.createTextNode("");
   const body = el(doc, "div", { class: "agents-rows" });
   const node = el(
     doc,
@@ -30,7 +28,7 @@ function section(
     el(doc, "h2", { class: "desk-list-header", id: `${id}-title` }, title, count),
     body,
   );
-  return { node, count, body };
+  return { node, count, body, title };
 }
 
 /**
@@ -41,18 +39,11 @@ function section(
 export function createAgentsView(doc, act, say) {
   const bar = /** @type {HTMLElement} */ (doc.getElementById("agents-bar"));
   const list = /** @type {HTMLElement} */ (doc.getElementById("agents-list"));
-  const again = button(doc, "Look again", act, "detect");
-  bar.append(
-    el(
-      doc,
-      "p",
-      { class: "note" },
-      "Agents work in the folder Settings › Local agents › Folder names, your home folder by default.",
-    ),
-    again,
-  );
-  const installed = section(doc, "agents-installed", "Installed");
-  const missing = section(doc, "agents-missing", "Ready to install");
+  const again = button(doc, "", act, "detect");
+  const folderNote = el(doc, "p", { class: "note" });
+  bar.append(folderNote, again);
+  const installed = section(doc, "agents-installed");
+  const missing = section(doc, "agents-missing");
   // Where the app looked for the programs it did not find, said once for them all, the whole list
   // in the title.
   const looked = el(doc, "p", { class: "looked" });
@@ -72,14 +63,14 @@ export function createAgentsView(doc, act, say) {
   const relabel = () => {
     for (const node of list.querySelectorAll("[data-copy]"))
       node.textContent =
-        /** @type {HTMLElement} */ (node).dataset.copy === copied ? "Copied" : "Copy";
+        /** @type {HTMLElement} */ (node).dataset.copy === copied ? t("act.copied") : t("act.copy");
   };
 
   const copy = async (/** @type {Status} */ agent) => {
     try {
       await navigator.clipboard.writeText(agent.install);
     } catch {
-      say(`Could not copy the command. It is: ${agent.install}`);
+      say(t("agents.copyFailed", { command: agent.install }));
       return;
     }
     copied = agent.id;
@@ -117,6 +108,10 @@ export function createAgentsView(doc, act, say) {
       return row;
     };
 
+    folderNote.textContent = t("agents.folder");
+    again.textContent = t("act.lookAgain");
+    installed.title.data = t("agents.installed");
+    missing.title.data = t("agents.missing");
     const empty = have.length === 0;
     again.hidden = empty && !checking;
     installed.count.textContent = String(have.length);
@@ -128,15 +123,8 @@ export function createAgentsView(doc, act, say) {
             doc,
             "div",
             { class: "agents-empty" },
-            el(
-              doc,
-              "p",
-              { class: "note" },
-              checking
-                ? "Looking for agent programs…"
-                : "No agent programs found on this computer yet.",
-            ),
-            checking ? undefined : button(doc, "Look again", act, "detect"),
+            el(doc, "p", { class: "note" }, checking ? t("found.checking") : t("agents.none")),
+            checking ? undefined : button(doc, t("act.lookAgain"), act, "detect"),
           )
         : undefined,
     );
@@ -147,7 +135,9 @@ export function createAgentsView(doc, act, say) {
     const where = want.find((a) => a.looked.length > 0);
     looked.hidden = !where;
     looked.title = where ? where.looked.join("\n") : "";
-    looked.textContent = where ? `${whereLooked(where)}: ${where.looked.join(", ")}` : "";
+    looked.textContent = where
+      ? t("agents.lookedList", { where: whereLooked(where), folders: where.looked.join(", ") })
+      : "";
     fill(
       missing.body,
       ...want.map((a) => pick(installRow(doc, a, a.id === cursor, a.id === copied, copy), a.id)),

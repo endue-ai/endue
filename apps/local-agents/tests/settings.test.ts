@@ -5,6 +5,8 @@ import { actionFor } from "../ui/keys.js";
 import { duration, metaOf } from "../ui/model.js";
 import { DEFAULTS, fromValues } from "../ui/settings.js";
 import { clip, fitList, sizeOf, VALUE_LIMIT } from "../ui/store.js";
+import "./english";
+import { say } from "./harness";
 
 describe("fromValues", () => {
   it("takes values of the right type, range and choice, and keeps the default otherwise", () => {
@@ -77,16 +79,20 @@ describe("keys and words", () => {
     expect(actionFor("chat", { key: "ArrowLeft" })).toBeUndefined();
     expect(actionFor("board", { key: "r", metaKey: true })).toBeUndefined();
     expect(actionFor("activity", { key: "X" })).toEqual({ action: "stopAll" });
-    expect(keyGroups("board").flatMap(([, keys]) => keys)).toContainEqual(["[ ]", "Move"]);
+    expect(keyGroups("board").flatMap(([, keys]) => keys)).toContainEqual(["[ ]", say("key.move")]);
   });
 
   it("say how long a run took and what it cost", () => {
     expect(duration(0)).toBe("");
-    expect(duration(12)).toBe("0.1 s");
-    expect(duration(3_240)).toBe("3.2 s");
-    expect(duration(95_000)).toBe("1 min 35 s");
+    expect(duration(12)).toBe(say("meta.seconds", { value: "0.1" }));
+    expect(duration(3_240)).toBe(say("meta.seconds", { value: "3.2" }));
+    expect(duration(95_000)).toBe(say("meta.minutes", { minutes: 1, seconds: 35 }));
     expect(metaOf(3_240, { input: 1_200, output: 34, cost: 0.0123 })).toBe(
-      "3.2 s · 1,234 tokens · $0.012",
+      [
+        say("meta.seconds", { value: "3.2" }),
+        say("meta.tokens", { count: 1_234, value: "1,234" }),
+        "$0.012",
+      ].join(" · "),
     );
   });
 });

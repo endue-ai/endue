@@ -1,6 +1,7 @@
 // What the live tests share: the committed answers, the catalogs, a clock that moves only when the
 // test moves it, a page put in and out of sight, and the window's app with its live readings on the
 // made-up servers and programs of dev/.
+import "./english";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { messagesFor } from "../../../packages/app-sdk/src/messages";

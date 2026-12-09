@@ -6,6 +6,7 @@ import type { AppManifest } from "../../../packages/bridge/src/index";
 import { lintApp } from "../../../scripts/ui-lint.mjs";
 import { COMMAND_IDS, SEARCH_KINDS } from "../ui/commands.js";
 import { DEFAULTS, MANAGE, READ, WRITE } from "../ui/kinds.js";
+import { catalog } from "./english";
 
 const root = join(import.meta.dirname, "../../..");
 const folder = join(root, "apps/knowledge");
@@ -70,5 +71,19 @@ describe("app.json", () => {
 
   it("uses theme tokens only", () => {
     expect(lintApp("knowledge")).toEqual([]);
+  });
+
+  it("has its catalogs in the desk's six languages, and its titles are its English messages", () => {
+    const app = manifest() as AppManifest & { messages?: string };
+    expect(app.messages).toBe("messages");
+    expect(readdirSync(join(folder, "messages")).sort()).toEqual(
+      ["de", "en", "fr", "ja", "ko", "zh"].map((l) => `${l}.json`),
+    );
+    const english = catalog("en");
+    const titled = [app.surfaces?.[0], ...(app.contributes?.commands ?? [])] as Array<{
+      title: string;
+      titleMessage?: string;
+    }>;
+    for (const entry of titled) expect(english[entry.titleMessage as string]).toBe(entry.title);
   });
 });

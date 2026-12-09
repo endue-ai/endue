@@ -3,6 +3,7 @@
 // their sizes and what its header says, and its model card. Files are grouped by quantization,
 // split files counted together, projectors set apart, and the best one that fits picked.
 import { quantOf } from "./models.js";
+import { Said } from "./say.js";
 
 export const HUB = "https://huggingface.co";
 export const HUB_SCOPE = Object.freeze({ permission: "net:fetch", hosts: ["huggingface.co"] });
@@ -14,7 +15,7 @@ export const HUB_SCOPE = Object.freeze({ permission: "net:fetch", hosts: ["huggi
  * @typedef {{ repo: HubRepo, quants: HubQuant[], projectors: { file: string, size: number }[], params?: number, arch?: string, ctx?: number, license?: string, base?: string }} HubDetails
  */
 
-export class HubError extends Error {}
+export class HubError extends Said {}
 
 /** @param {Bridge} bridge @param {string} path @param {{ json?: boolean }} [o] */
 async function get(bridge, path, o = { json: true }) {
@@ -30,24 +31,36 @@ async function get(bridge, path, o = { json: true }) {
     });
   } catch (e) {
     const code = /** @type {{ code?: string }} */ (e)?.code;
-    throw new HubError(
-      code === "permission_denied"
-        ? "Not allowed to reach huggingface.co."
-        : code === "timeout"
-          ? "huggingface.co did not answer in time."
-          : "Could not reach huggingface.co: is this computer online?",
-    );
+    throw code === "permission_denied"
+      ? new HubError("hub.denied", {}, "Not allowed to reach huggingface.co.")
+      : code === "timeout"
+        ? new HubError("hub.timeout", {}, "huggingface.co did not answer in time.")
+        : new HubError(
+            "download.offline",
+            {},
+            "Could not reach huggingface.co: is this computer online?",
+          );
   }
   const text =
     answer.bodyEncoding === "base64"
       ? new TextDecoder().decode(Uint8Array.from(atob(answer.body), (c) => c.charCodeAt(0)))
       : answer.body;
   if (answer.status === 401 || answer.status === 403)
-    throw new HubError("This repository needs a Hugging Face sign-in (it is gated).");
-  if (answer.status === 404) throw new HubError("No such repository on Hugging Face.");
+    throw new HubError(
+      "hub.gated",
+      {},
+      "This repository needs a Hugging Face sign-in (it is gated).",
+    );
+  if (answer.status === 404)
+    throw new HubError("hub.missing", {}, "No such repository on Hugging Face.");
   if (answer.status === 429)
-    throw new HubError("Hugging Face asks to slow down: try again in a minute.");
-  if (answer.status >= 400) throw new HubError(`Hugging Face answered ${answer.status}.`);
+    throw new HubError("hub.slow", {}, "Hugging Face asks to slow down: try again in a minute.");
+  if (answer.status >= 400)
+    throw new HubError(
+      "hub.status",
+      { status: answer.status },
+      `Hugging Face answered ${answer.status}.`,
+    );
   return o.json ? JSON.parse(text) : text;
 }
 
@@ -65,10 +78,10 @@ const repoOf = (m) => ({
 
 /** Sorts the hub knows. */
 export const SORTS = {
-  downloads: "Most downloads",
-  likes: "Most likes",
-  trendingScore: "Trending",
-  lastModified: "Recently updated",
+  downloads: "hub.sort.downloads",
+  likes: "hub.sort.likes",
+  trendingScore: "hub.sort.trending",
+  lastModified: "hub.sort.updated",
 };
 
 /**

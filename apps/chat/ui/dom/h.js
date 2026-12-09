@@ -2,6 +2,7 @@
 // nothing a message says is ever parsed as markup. And keyed lists: the children of a container
 // kept by key and redrawn only when what they show changed, so focus, scroll and a half-typed
 // reply survive a redraw.
+import { language } from "../say.js";
 
 /**
  * @typedef {Record<string, string | number | boolean | undefined | null>} Attrs
@@ -51,7 +52,7 @@ export function keyed(container, items, keyOf, signatureOf, make, held) {
   for (const item of items) {
     const key = keyOf(item);
     seen.add(key);
-    const signature = signatureOf(item);
+    const signature = `${language()}:${signatureOf(item)}`;
     const was = held.get(key);
     if (was && was.signature === signature) nodes.push(was.node);
     else {

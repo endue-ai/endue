@@ -6,12 +6,18 @@ import { wireCommands } from "./commands.js";
 import { createLive } from "./live/live.js";
 import { createPanels } from "./live/panel.js";
 import { createMeasure } from "./measure/measure.js";
+import { followLanguage, useMessages } from "./say.js";
 import { mountShell } from "./view-shell.js";
 
 defineUiApp({
   mount(ctx) {
     const { messages, settings, surface } = ctx;
+    useMessages(messages);
     const base = createApp(ctx.bridge, { state: ctx.state });
+    // The engines' servers are named in the window's language.
+    followLanguage(base.S, () => {
+      if (base.S.get().servers.some((s) => s.managed)) void base.scan();
+    });
     const live = createLive(base, { surface: "main", messages, settings });
     const panels = createPanels({ live, messages });
     const measure = createMeasure(base, { live, messages, show: () => surface?.show() });

@@ -40,6 +40,7 @@ const eris = app({
   version: "0.1.0",
   kind: "ui",
   entry: "ui/index.html",
+  messages: "messages",
   permissions: [{ permission: "brain:converse" }],
   surfaces: [{ id: "main", title: "Eris", placement: "right" }],
 });

@@ -3,6 +3,7 @@
 // Enter choose.
 import { fill, h, icon } from "./dom.js";
 import { formatBytes, formatContext, modelKey, prettyName, splitKey } from "./models.js";
+import { t, weave } from "./say.js";
 
 /**
  * @typedef {import("./app.js").App} App
@@ -12,13 +13,13 @@ import { formatBytes, formatContext, modelKey, prettyName, splitKey } from "./mo
 /** A name for a model key whose model is not listed now. @param {string} key */
 export const modelLabel = (key) => prettyName(splitKey(key).id);
 
-/** @type {Record<string, { icon: import("./dom.js").IconName, label: string }>} */
+/** @type {Record<string, { icon: import("./dom.js").IconName, label: string }>} What a model can do: the label is a catalog id. */
 export const CAPS = {
-  vision: { icon: "eye", label: "Vision" },
-  tools: { icon: "wrench", label: "Tools" },
-  reasoning: { icon: "lightbulb", label: "Reasoning" },
-  code: { icon: "code", label: "Code" },
-  embedding: { icon: "link", label: "Embedding" },
+  vision: { icon: "eye", label: "cap.vision" },
+  tools: { icon: "wrench", label: "cap.tools" },
+  reasoning: { icon: "lightbulb", label: "cap.reasoning" },
+  code: { icon: "code", label: "cap.code" },
+  embedding: { icon: "link", label: "cap.embedding" },
 };
 
 /** Badges for what a model can do. @param {Model} m */
@@ -26,7 +27,7 @@ export function capBadges(m) {
   return m.caps
     .filter((c) => CAPS[c])
     .map((c) =>
-      h("span.lm-cap", { title: CAPS[c].label, dataset: { cap: c } }, icon(CAPS[c].icon)),
+      h("span.lm-cap", { title: t(CAPS[c].label), dataset: { cap: c } }, icon(CAPS[c].icon)),
     );
 }
 
@@ -36,27 +37,20 @@ export function pickerView(app) {
   const input = /** @type {HTMLInputElement} */ (
     h("input.desk-field.lm-picker-input", {
       type: "search",
-      placeholder: "Search models",
-      "aria-label": "Search models",
     })
   );
   const list = h("div.lm-picker-list", { role: "listbox" });
+  const keys = h("span");
+  const manage = h("span");
   const panel = h(
     "div.desk-dialog.lm-picker",
-    { role: "dialog", "aria-label": "Choose a model" },
+    { role: "dialog" },
     h("div.lm-picker-head", null, icon("search"), input, h("kbd.lm-kbd", null, "Esc")),
     list,
     h(
       "div.lm-picker-foot",
       null,
-      h(
-        "span",
-        null,
-        h("kbd.lm-kbd", null, "↑↓"),
-        " to move, ",
-        h("kbd.lm-kbd", null, "Enter"),
-        " to choose",
-      ),
+      keys,
       h(
         "button.desk-btn.desk-btn-quiet",
         {
@@ -66,10 +60,26 @@ export function pickerView(app) {
           },
         },
         icon("cube"),
-        "Manage models",
+        manage,
       ),
     ),
   );
+  const words = () => {
+    input.placeholder = t("picker.search");
+    input.setAttribute("aria-label", t("picker.search"));
+    panel.setAttribute("aria-label", t("picker.title"));
+    fill(
+      keys,
+      weave(
+        "picker.keys",
+        {},
+        { move: h("kbd.lm-kbd", null, "↑↓"), choose: h("kbd.lm-kbd", null, "Enter") },
+      ),
+    );
+    fill(manage, t("picker.manage"));
+  };
+  words();
+  S.on(["language"], words);
   const el = h(
     "div.lm-scrim",
     {
@@ -97,9 +107,7 @@ export function pickerView(app) {
         h(
           "div.lm-picker-empty",
           null,
-          chat.length
-            ? `No model matches “${input.value.trim()}”.`
-            : "No chat model found on the servers answering.",
+          chat.length ? t("picker.noMatch", { query: input.value.trim() }) : t("picker.none"),
         ),
       );
       return;
@@ -138,7 +146,7 @@ export function pickerView(app) {
             },
             h("span.lm-pill-dot", {
               dataset: { state: m.loaded ? "loaded" : "ready" },
-              title: m.loaded ? "In memory" : "On disk",
+              title: m.loaded ? t("state.inMemory") : t("state.onDisk"),
             }),
             h(
               "span.lm-picker-main",
@@ -150,9 +158,14 @@ export function pickerView(app) {
             h(
               "span.lm-picker-meta",
               null,
-              [m.params, m.quant, formatBytes(m.size), m.ctx ? `${formatContext(m.ctx)} ctx` : ""]
+              [
+                m.params,
+                m.quant,
+                formatBytes(m.size),
+                m.ctx ? t("model.ctx", { value: formatContext(m.ctx) }) : "",
+              ]
                 .filter(Boolean)
-                .map((t) => h("span", null, t)),
+                .map((text) => h("span", null, text)),
             ),
             key === current ? icon("check", "lm-picker-check") : h("span.lm-picker-check"),
           ),
@@ -166,14 +179,7 @@ export function pickerView(app) {
         (!q || `${f.name} ${f.file}`.toLowerCase().includes(q)),
     );
     if (files.length) {
-      out.push(
-        h(
-          "div.lm-picker-group",
-          null,
-          icon("cpu"),
-          "On this computer · loads in the built-in engine",
-        ),
-      );
+      out.push(h("div.lm-picker-group", null, icon("cpu"), t("picker.files")));
       for (const f of files)
         out.push(
           h(
@@ -187,7 +193,7 @@ export function pickerView(app) {
                 void app.local.load(f);
               },
             },
-            h("span.lm-pill-dot", { dataset: { state: "ready" }, title: "On disk" }),
+            h("span.lm-pill-dot", { dataset: { state: "ready" }, title: t("state.onDisk") }),
             h(
               "span.lm-picker-main",
               null,
@@ -198,7 +204,11 @@ export function pickerView(app) {
               "span.lm-picker-caps",
               null,
               f.projector
-                ? h("span.lm-cap", { title: "Vision", dataset: { cap: "vision" } }, icon("eye"))
+                ? h(
+                    "span.lm-cap",
+                    { title: t("cap.vision"), dataset: { cap: "vision" } },
+                    icon("eye"),
+                  )
                 : null,
             ),
             h(
@@ -208,10 +218,10 @@ export function pickerView(app) {
                 f.info?.sizeLabel,
                 f.info?.quant,
                 formatBytes(f.size),
-                f.info?.ctx ? `${formatContext(f.info.ctx)} ctx` : "",
+                f.info?.ctx ? t("model.ctx", { value: formatContext(f.info.ctx) }) : "",
               ]
                 .filter(Boolean)
-                .map((t) => h("span", null, t)),
+                .map((text) => h("span", null, text)),
             ),
             h("span.lm-picker-load", null, icon("play")),
           ),

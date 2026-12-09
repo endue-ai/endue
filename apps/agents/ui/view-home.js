@@ -4,6 +4,7 @@
 
 import { ago } from "./cards.js";
 import { arrows, avatar, button, el, presence, sourceBadge } from "./dom.js";
+import { t } from "./say.js";
 
 /**
  * @typedef {import("./app.js").Shown} Shown
@@ -81,7 +82,7 @@ export function createHomeView(doc, actions) {
           {
             type: "button",
             class: "desk-row card-open",
-            "aria-label": `${c.name}, ${c.badge}, ${c.status}: open in Studio`,
+            "aria-label": t("card.open", { name: c.name, badge: c.badge, status: c.status }),
             onclick: () => actions.studio(c.key),
           },
           avatar(doc, c),
@@ -96,7 +97,7 @@ export function createHomeView(doc, actions) {
         ),
         el(doc, "p", {
           class: "role",
-          text: c.role || (c.source === "endue" ? "endue AI agent" : ""),
+          text: c.role || (c.source === "endue" ? t("card.endueRole") : ""),
         }),
         el(
           doc,
@@ -118,18 +119,20 @@ export function createHomeView(doc, actions) {
           c.source === "local"
             ? button(
                 doc,
-                c.runnable ? "Chat" : "Sessions",
+                c.runnable ? t("facet.chat") : t("facet.sessions"),
                 () => actions.studio(c.key, c.runnable ? "chat" : "sessions"),
                 {
                   variant: "quiet",
                   attrs: {
-                    "aria-label": `${c.runnable ? "Chat with" : "Read the sessions of"} ${c.name}`,
+                    "aria-label": t(c.runnable ? "card.chatWith" : "card.readSessions", {
+                      name: c.name,
+                    }),
                   },
                 },
               )
-            : button(doc, "Studio", () => actions.studio(c.key), {
+            : button(doc, t("page.studio"), () => actions.studio(c.key), {
                 variant: "quiet",
-                attrs: { "aria-label": `Open ${c.name} in Studio` },
+                attrs: { "aria-label": t("card.openStudio", { name: c.name }) },
               }),
         ),
       ),
@@ -150,7 +153,7 @@ export function createHomeView(doc, actions) {
         {
           type: "button",
           class: "desk-row row-open",
-          "aria-label": `${r.agentName}: ${r.title}`,
+          "aria-label": t("row.aria", { agent: r.agentName, title: r.title }),
           onclick: () => actions.openRow(r),
         },
         owner ? avatar(doc, owner, "sm") : null,
@@ -175,13 +178,13 @@ export function createHomeView(doc, actions) {
           "span",
           { class: "row-meta" },
           el(doc, "time", { datetime: r.at, text: ago(r.at, now) }),
-          r.count ? el(doc, "span", { text: `${r.count} msg` }) : null,
+          r.count ? el(doc, "span", { text: t("row.messages", { count: r.count }) }) : null,
         ),
       ),
       r.runId
-        ? button(doc, "Stop", () => actions.stopRun(/** @type {string} */ (r.runId)), {
+        ? button(doc, t("action.stop"), () => actions.stopRun(/** @type {string} */ (r.runId)), {
             variant: "danger",
-            attrs: { "aria-label": `Stop ${r.agentName}: ${r.title}` },
+            attrs: { "aria-label": t("row.stopAria", { agent: r.agentName, title: r.title }) },
           })
         : null,
     );
@@ -205,11 +208,15 @@ export function createHomeView(doc, actions) {
             ),
           )
         : [rows(col.rows)]
-      : [el(doc, "p", { class: "desk-muted column-empty", text: "No conversations" })];
+      : [el(doc, "p", { class: "desk-muted column-empty", text: t("column.empty") })];
     return el(
       doc,
       "section",
-      { class: "column", "data-column": col.id, "aria-label": `${col.label}, ${col.count}` },
+      {
+        class: "column",
+        "data-column": col.id,
+        "aria-label": t("column.aria", { label: col.label, count: col.count }),
+      },
       el(
         doc,
         "h3",

@@ -3,6 +3,7 @@
 
 import { dot, el, fill } from "./dom.js";
 import { AGENT_NAMES, AGENT_TOKENS, AGENTS, KINDS } from "./kinds.js";
+import { t } from "./say.js";
 
 /** @typedef {{ filter(name: string, value: any): void }} RailActions */
 
@@ -44,7 +45,7 @@ export function drawRail(
       `agent:${a}`,
       el("span", { class: "lbl" }, dot(AGENT_TOKENS[a]), AGENT_NAMES[a]),
       f.agents[a] !== false,
-      s.counts.agents[a] || "none",
+      s.counts.agents[a] || t("rail.none"),
       !s.counts.agents[a],
     ),
   );
@@ -54,7 +55,7 @@ export function drawRail(
       check(
         actions,
         `kind:${kind}`,
-        el("span", { class: "lbl" }, dot(k.token), k.label),
+        el("span", { class: "lbl" }, dot(k.token), t(`kind.${kind}`)),
         f.kinds[kind] !== false,
         s.counts.kinds[kind] ?? 0,
       ),
@@ -66,7 +67,7 @@ export function drawRail(
         type: "button",
         class: `desk-row facet${f.repo === key ? " is-selected" : ""}`,
         "aria-pressed": String(f.repo === key),
-        title: key || "Every repository",
+        title: key || t("rail.every"),
         onclick: () => actions.filter("repo", f.repo === key ? "" : key),
       },
       el("span", { class: "lbl" }, label),
@@ -87,26 +88,26 @@ export function drawRail(
     0,
   );
   fill(rail, [
-    el("section", {}, el("h2", {}, "Agents"), ...agents),
-    el("section", {}, el("h2", {}, "Things"), ...kinds),
+    el("section", {}, el("h2", {}, t("rail.agents")), ...agents),
+    el("section", {}, el("h2", {}, t("rail.things")), ...kinds),
     el(
       "section",
       {},
-      el("h2", {}, "Show"),
-      check(actions, "subagents", "Subagents", f.subagents, ""),
-      check(actions, "orphans", "Sessions sharing nothing", f.orphans, ""),
+      el("h2", {}, t("rail.show")),
+      check(actions, "subagents", t("rail.subagents"), f.subagents, ""),
+      check(actions, "orphans", t("rail.orphans"), f.orphans, ""),
       el(
         "label",
         { class: "check", for: "kb-shared" },
-        el("span", { class: "lbl" }, "Shared by"),
+        el("span", { class: "lbl" }, t("rail.shared")),
         shared,
       ),
     ),
     el(
       "section",
       {},
-      el("h2", {}, "Repositories"),
-      repo("", "All", total),
+      el("h2", {}, t("rail.repositories")),
+      repo("", t("rail.all"), total),
       ...s.repos.slice(0, 12).map((/** @type {any} */ r) => repo(r.key, r.label, r.sessions)),
     ),
   ]);

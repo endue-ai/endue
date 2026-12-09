@@ -1,5 +1,6 @@
 // The manifest is valid against specs/app/v0, connects only to this computer unless the person
 // adds another, and every command it declares is one the app answers.
+import "./english";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";

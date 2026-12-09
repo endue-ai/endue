@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // What a file says of its memory: measured, with the estimate beside it; estimated; and estimated
 // with the correction this computer's measurements give, in the library and in Discover.
+import "./english";
 import { afterEach, describe, expect, it } from "vitest";
 import { fitOf } from "../ui/memory.js";
 import { hubModelView } from "../ui/view-hub-model.js";

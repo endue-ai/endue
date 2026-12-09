@@ -7,6 +7,7 @@ import { createLibrary, MODELS_DIR } from "./library.js";
 import { fitOf, gpuLayersFor, needBytes, systemMemory } from "./memory.js";
 import * as ollama from "./ollama.js";
 import { createProcs } from "./proc.js";
+import { Said, said, t } from "./say.js";
 
 /**
  * @typedef {import("./app.js").App} App
@@ -55,7 +56,7 @@ export function createLocal(app, state) {
         host: "127.0.0.1",
         port: i.port,
         kind: /** @type {const} */ ("openai"),
-        label: `Built-in · ${i.alias}`,
+        label: t("local.builtIn", { name: i.alias }),
         managed: true,
       })),
   );
@@ -68,19 +69,16 @@ export function createLocal(app, state) {
     toast: app.toast,
     pull: async (d, onProgress, signal) => {
       const server = S.get().servers.find((s) => s.id === d.server && s.kind === "ollama");
-      if (!server) throw new Error("Ollama is not answering.");
+      if (!server) throw new Said("local.noOllama", {}, "Ollama is not answering.");
       await ollama.pull(app.sockets, server, d.name, onProgress, signal);
     },
     onDone: (d) => {
       if (d.kind === "ollama") {
         void app.refreshModels(/** @type {string} */ (d.server));
-        app.toast(`${d.name} is in Ollama.`, "success");
+        app.toast(t("local.inOllama", { name: d.name }), "success");
       } else {
         void scan();
-        app.toast(
-          `${d.name} is downloaded. Load it from My models or the model picker.`,
-          "success",
-        );
+        app.toast(t("local.downloaded", { name: d.name }), "success");
       }
     },
   });
@@ -95,10 +93,7 @@ export function createLocal(app, state) {
     S.set({ libraryScanning: true });
     const folders = [MODELS_DIR, ...S.get().folders.filter((f) => f !== MODELS_DIR)];
     const local = await library.scan(folders).catch((e) => {
-      app.toast(
-        `Could not read the models folders: ${e instanceof Error ? e.message : e}`,
-        "error",
-      );
+      app.toast(t("local.folderError", { why: said(e) }), "error");
       return S.get().local;
     });
     S.set({ local, libraryScanning: false });
@@ -167,11 +162,11 @@ export function createLocal(app, state) {
       return undefined;
     }
     if (!running) {
-      app.toast(`Loading ${m.name}…`);
+      app.toast(t("local.loading", { name: m.name }));
       try {
         await engine.load({ path: m.path, alias, config, projector: m.projector });
       } catch (e) {
-        app.toast(e instanceof Error ? e.message : String(e), "error");
+        app.toast(said(e), "error");
         return undefined;
       }
     }
@@ -180,7 +175,7 @@ export function createLocal(app, state) {
       (x) => x.id === alias && S.get().servers.find((s) => s.id === x.serverId)?.managed,
     );
     if (loaded && o.choose !== false) app.choose(`${loaded.serverId}|${loaded.id}`);
-    if (!running) app.toast(`${m.name} is ready.`, "success");
+    if (!running) app.toast(t("local.ready", { name: m.name }), "success");
     return loaded;
   }
 
@@ -212,7 +207,7 @@ export function createLocal(app, state) {
     if (running) await eject(running.id);
     await library.remove(m);
     await scan();
-    app.toast(`${m.name} is in the Trash.`, "success");
+    app.toast(t("local.trashed", { name: m.name }), "success");
   }
 
   /** @param {string} path */

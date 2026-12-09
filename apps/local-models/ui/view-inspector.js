@@ -2,10 +2,11 @@
 // reasoning, output format and stop strings. Changes apply to the next answer of the open chat;
 // "Use for new chats" keeps them as the defaults.
 import { chips, section, segmented, toggle } from "./controls.js";
-import { fill, h, icon, iconButton } from "./dom.js";
+import { fill, h, icon, iconButton, relabel } from "./dom.js";
 import { formatContext, modelKey } from "./models.js";
-import { clean, estimateTokens, matches, settingsOf } from "./presets.js";
+import { clean, estimateTokens, matches, presetName, presetNote, settingsOf } from "./presets.js";
 import { samplingSection } from "./sampling.js";
+import { number, said, t } from "./say.js";
 
 /**
  * @typedef {import("./app.js").App} App
@@ -18,100 +19,103 @@ const CONTEXTS = [2048, 4096, 8192, 16384, 32768, 65536, 131072];
 export function inspectorView(app) {
   const { S } = app;
   const body = h("div.lm-insp-body");
+  const heading = h("h2.lm-insp-title");
+  const hide = iconButton("x", "", () => {
+    S.set({ inspector: false });
+    app.savePrefs();
+  });
   const el = h(
     "aside.lm-insp",
-    { "aria-label": "Chat settings" },
-    h(
-      "header.lm-insp-head",
-      null,
-      icon("sliders"),
-      h("h2.lm-insp-title", null, "Chat settings"),
-      h("div.lm-head-spacer"),
-      iconButton("x", "Hide the settings (Mod+.)", () => {
-        S.set({ inspector: false });
-        app.savePrefs();
-      }),
-    ),
+    null,
+    h("header.lm-insp-head", null, icon("sliders"), heading, h("div.lm-head-spacer"), hide),
     body,
   );
 
   /** The open chat, made when there is none so settings can be set before the first message. */
   const thread = () => S.get().thread ?? app.newChat();
 
-  /** Change the chat's settings and save it. @param {(t: Thread) => void} change */
+  /** Change the chat's settings and save it. @param {(chat: Thread) => void} change */
   function edit(change, redraw = false) {
-    const t = thread();
-    change(t);
-    if (!matches({ system: t.system, params: t.params }, app.presets.get(t.preset)))
-      t.preset = undefined;
-    if (Object.keys(t.nodes).length) app.persist(t);
+    const chat = thread();
+    change(chat);
+    if (!matches({ system: chat.system, params: chat.params }, app.presets.get(chat.preset)))
+      chat.preset = undefined;
+    if (Object.keys(chat.nodes).length) app.persist(chat);
     if (redraw) draw();
     else drawHead();
-    S.signal("settings", t);
+    S.signal("settings", chat);
   }
 
   /** @param {keyof import("./chat-types.js").Sampling} key @param {unknown} value */
   const setParam = (key, value) =>
-    edit((t) => {
-      t.params = clean({ ...t.params, [key]: value });
+    edit((chat) => {
+      chat.params = clean({ ...chat.params, [key]: value });
     });
 
   const presetSelect = /** @type {HTMLSelectElement} */ (
-    h("select.desk-field.lm-preset", { "aria-label": "Preset" })
+    h("select.desk-field.lm-preset", { "aria-label": t("inspector.preset") })
   );
   presetSelect.addEventListener("change", () => {
     const preset = app.presets.get(presetSelect.value);
     if (!preset) return;
-    edit((t) => Object.assign(t, settingsOf(preset)), true);
+    edit((chat) => Object.assign(chat, settingsOf(preset)), true);
   });
 
   function drawHead() {
-    const t = S.get().thread;
-    const current = t?.preset;
+    presetSelect.setAttribute("aria-label", t("inspector.preset"));
+    const chat = S.get().thread;
+    const current = chat?.preset;
     fill(
       presetSelect,
-      h("option", { value: "", disabled: true, selected: !current }, current ? "" : "Custom"),
+      h(
+        "option",
+        { value: "", disabled: true, selected: !current },
+        current ? "" : t("inspector.custom"),
+      ),
       app.presets
         .all()
         .map((p) =>
           h(
             "option",
             { value: p.id, selected: p.id === current },
-            p.builtIn ? p.name : `${p.name} (yours)`,
+            p.builtIn ? presetName(p) : t("inspector.yours", { name: p.name }),
           ),
         ),
     );
   }
 
   async function savePreset() {
-    const t = S.get().thread;
-    if (!t) return;
+    const chat = S.get().thread;
+    if (!chat) return;
     const name = nameField.value.trim();
     if (!name) {
       nameField.focus();
       return;
     }
     const preset = await app.presets.save(name, {
-      system: t.system,
-      params: t.params,
-      think: t.think,
+      system: chat.system,
+      params: chat.params,
+      think: chat.think,
     });
-    t.preset = preset.id;
+    chat.preset = preset.id;
     nameField.value = "";
-    app.toast(`Saved the preset “${preset.name}”.`, "success");
+    app.toast(t("inspector.saved", { name: preset.name }), "success");
     draw();
   }
   const nameField = /** @type {HTMLInputElement} */ (
-    h("input.desk-field", { placeholder: "Name a new preset", "aria-label": "Preset name" })
+    h("input.desk-field", {
+      placeholder: t("inspector.nameNew"),
+      "aria-label": t("inspector.presetName"),
+    })
   );
   nameField.addEventListener("keydown", (e) => {
     if (e.key === "Enter") void savePreset();
   });
 
   function draw() {
-    const t = S.get().thread;
-    const p = t?.params ?? {};
-    const key = t?.model ?? S.get().selected;
+    const chat = S.get().thread;
+    const p = chat?.params ?? {};
+    const key = chat?.model ?? S.get().selected;
     const model = S.get().models.find((m) => modelKey(m) === key);
     const server = S.get().servers.find((s) => key?.startsWith(`${s.id}|`));
     const reasons = model?.caps.includes("reasoning");
@@ -119,30 +123,34 @@ export function inspectorView(app) {
     const system = /** @type {HTMLTextAreaElement} */ (
       h("textarea.desk-field.lm-system", {
         rows: 5,
-        placeholder: "You are a helpful assistant…",
-        "aria-label": "System prompt",
+        placeholder: t("inspector.systemPlaceholder"),
+        "aria-label": t("inspector.system"),
       })
     );
-    system.value = t?.system ?? "";
-    const sysCount = h("span.lm-ctl-value", null, `≈ ${estimateTokens(system.value)} tokens`);
+    system.value = chat?.system ?? "";
+    const sysCount = h(
+      "span.lm-ctl-value",
+      null,
+      t("inspector.approx", { value: number(estimateTokens(system.value)) }),
+    );
     system.addEventListener("input", () =>
-      fill(sysCount, `≈ ${estimateTokens(system.value)} tokens`),
+      fill(sysCount, t("inspector.approx", { value: number(estimateTokens(system.value)) })),
     );
     system.addEventListener("change", () =>
       edit((x) => {
         x.system = system.value;
       }),
     );
-    const formatMode = !t?.format ? "text" : t.format === "json" ? "json" : "schema";
+    const formatMode = !chat?.format ? "text" : chat.format === "json" ? "json" : "schema";
     const schema = /** @type {HTMLTextAreaElement} */ (
       h("textarea.desk-field.lm-schema", {
         rows: 6,
         spellcheck: "false",
-        "aria-label": "JSON schema",
+        "aria-label": t("inspector.schema"),
         placeholder: '{ "type": "object", "properties": { … } }',
       })
     );
-    schema.value = typeof t?.format === "object" ? JSON.stringify(t.format, null, 2) : "";
+    schema.value = typeof chat?.format === "object" ? JSON.stringify(chat.format, null, 2) : "";
     const schemaNote = h("div.lm-ctl-hint");
     schema.addEventListener("change", () => {
       try {
@@ -152,12 +160,12 @@ export function inspectorView(app) {
           x.format = parsed;
         });
       } catch (e) {
-        fill(schemaNote, h("span.lm-bad", null, `Not JSON: ${e instanceof Error ? e.message : e}`));
+        fill(schemaNote, h("span.lm-bad", null, t("inspector.notJson", { why: said(e) })));
       }
     });
     fill(
       body,
-      section("Preset", "bolt", [
+      section(t("inspector.preset"), "bolt", [
         h(
           "div.lm-ctl",
           null,
@@ -165,17 +173,21 @@ export function inspectorView(app) {
           h(
             "div.lm-ctl-hint",
             null,
-            app.presets.get(t?.preset)?.description ?? "These settings differ from every preset.",
+            presetNote(app.presets.get(chat?.preset)) ?? t("inspector.noPreset"),
           ),
         ),
         h(
           "div.lm-ctl-row.lm-save-preset",
           null,
           nameField,
-          h("button.desk-btn", { type: "button", onClick: () => void savePreset() }, "Save"),
+          h(
+            "button.desk-btn",
+            { type: "button", onClick: () => void savePreset() },
+            t("action.save"),
+          ),
         ),
       ]),
-      section("System prompt", "chat", [
+      section(t("inspector.system"), "chat", [
         h(
           "div.lm-ctl",
           null,
@@ -183,13 +195,13 @@ export function inspectorView(app) {
           h(
             "div.lm-ctl-row",
             null,
-            h("span.lm-ctl-hint", null, "Sent before every message of this chat"),
+            h("span.lm-ctl-hint", null, t("inspector.systemHint")),
             sysCount,
           ),
         ),
       ]),
       samplingSection(p, setParam),
-      section("Context", "book", [
+      section(t("inspector.context"), "book", [
         server?.kind === "ollama"
           ? h(
               "div.lm-ctl",
@@ -197,18 +209,18 @@ export function inspectorView(app) {
               h(
                 "div.lm-ctl-row",
                 null,
-                h("label.lm-ctl-label", null, "Context length"),
+                h("label.lm-ctl-label", null, t("ctl.contextLength")),
                 h(
                   "span.lm-ctl-value",
                   null,
-                  p.contextLength ? formatContext(p.contextLength) : "Default",
+                  p.contextLength ? formatContext(p.contextLength) : t("ctl.default"),
                 ),
               ),
               segmented({
-                label: "Context length",
+                label: t("ctl.contextLength"),
                 value: String(p.contextLength ?? ""),
                 options: [
-                  { value: "", label: "Auto" },
+                  { value: "", label: t("inspector.auto") },
                   ...CONTEXTS.filter((c) => c <= max).map((c) => ({
                     value: String(c),
                     label: formatContext(c),
@@ -223,22 +235,24 @@ export function inspectorView(app) {
                 "div.lm-ctl-hint",
                 null,
                 model?.ctx
-                  ? `The model was trained on ${formatContext(model.ctx)} tokens. A longer context needs more memory.`
-                  : "A longer context needs more memory.",
+                  ? t("inspector.trained", { value: formatContext(model.ctx) })
+                  : t("inspector.longer"),
               ),
             )
           : h(
               "div.lm-ctl-hint",
               null,
-              `This server sets the context length when it loads the model${server?.ctx ? `: ${formatContext(server.ctx)}` : ""}.`,
+              server?.ctx
+                ? t("inspector.serverSetsCtx", { value: formatContext(server.ctx) })
+                : t("inspector.serverSets"),
             ),
       ]),
       reasons
-        ? section("Reasoning", "lightbulb", [
+        ? section(t("cap.reasoning"), "lightbulb", [
             toggle({
-              label: "Let the model think",
-              hint: "Reasoning first, folded above the answer",
-              checked: t?.think !== false,
+              label: t("inspector.think"),
+              hint: t("inspector.thinkHint"),
+              checked: chat?.think !== false,
               onChange: (v) =>
                 edit((x) => {
                   x.think = v;
@@ -246,14 +260,14 @@ export function inspectorView(app) {
             }),
           ])
         : null,
-      section("Output", "code", [
+      section(t("inspector.output"), "code", [
         segmented({
-          label: "Output",
+          label: t("inspector.output"),
           value: formatMode,
           options: [
-            { value: "text", label: "Text" },
+            { value: "text", label: t("inspector.text") },
             { value: "json", label: "JSON" },
-            { value: "schema", label: "JSON schema" },
+            { value: "schema", label: t("inspector.schema") },
           ],
           onChange: (v) =>
             edit((x) => {
@@ -273,18 +287,16 @@ export function inspectorView(app) {
         h(
           "div.lm-ctl-hint",
           null,
-          formatMode === "text"
-            ? "Answers as the model writes them"
-            : "The server holds the model to valid JSON",
+          formatMode === "text" ? t("inspector.textHint") : t("inspector.jsonHint"),
         ),
       ]),
       section(
-        "Stop strings",
+        t("inspector.stop"),
         "stop",
         [
           chips({
-            label: "Stop at",
-            hint: "The answer ends where one of these appears (\\n for a new line)",
+            label: t("inspector.stopAt"),
+            hint: t("inspector.stopHint"),
             values: p.stop ?? [],
             onChange: (v) => setParam("stop", v),
           }),
@@ -298,7 +310,7 @@ export function inspectorView(app) {
           "button.desk-btn.desk-btn-quiet",
           { type: "button", onClick: () => void app.saveDefaults(thread()) },
           icon("check"),
-          "Use for new chats",
+          t("inspector.useForNew"),
         ),
         h(
           "button.desk-btn.desk-btn-quiet",
@@ -318,7 +330,7 @@ export function inspectorView(app) {
               ),
           },
           icon("refresh"),
-          "Reset",
+          t("inspector.reset"),
         ),
       ),
     );
@@ -327,10 +339,18 @@ export function inspectorView(app) {
 
   /** @type {string | undefined} */
   let drawnFor;
+  const words = () => {
+    el.setAttribute("aria-label", t("inspector.title"));
+    heading.textContent = t("inspector.title");
+    relabel(hide, t("inspector.hide"));
+  };
+  words();
+  S.on(["language"], words);
   S.on(["thread", "models", "selected"], (s, changed) => {
     if (!s.inspector) return;
     // A thread touched by its answer keeps the fields as they are; another thread redraws them.
     if (
+      !changed.has("language") &&
       changed.has("thread") &&
       s.thread?.id === drawnFor &&
       !changed.has("models") &&

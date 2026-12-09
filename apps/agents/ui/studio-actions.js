@@ -2,6 +2,7 @@
 // enable or disable it, delete it once its name is typed, and sign in to endue ID (desk.account.sign-in). Every change reads the detail again, as the web
 // refetches after each mutation; there is no Save-all.
 
+import { t } from "./say.js";
 import { deleteConfirmed, NAME_MAX } from "./studio.js";
 
 /**
@@ -67,7 +68,7 @@ export function createStudioActions({ ctx, studio, confirm, redraw, say, gone })
       await run();
       say(done);
     } catch (error) {
-      say(`That did not go through: ${why(error)}`);
+      say(t("notice.failed", { why: why(error) }));
     }
     state.saving = false;
     await read(id);
@@ -77,7 +78,7 @@ export function createStudioActions({ ctx, studio, confirm, redraw, say, gone })
     try {
       await ctx.bridge.call("shell.open", { target, scope: LINKS });
     } catch (error) {
-      say(`Could not open ${target}: ${why(error)}`);
+      say(t("notice.openFailed", { target, why: why(error) }));
     }
   };
 
@@ -96,7 +97,7 @@ export function createStudioActions({ ctx, studio, confirm, redraw, say, gone })
       if (facet === "identity") {
         const name = (values.name ?? "").trim();
         if (!name || [...name].length > NAME_MAX)
-          return Promise.resolve(say(`A name is 1 to ${NAME_MAX} characters.`));
+          return Promise.resolve(say(t("notice.nameLength", { max: NAME_MAX })));
         // At most eight language tags, each once; a role is kept only when it has words.
         const languages = [
           ...new Set(
@@ -113,31 +114,30 @@ export function createStudioActions({ ctx, studio, confirm, redraw, say, gone })
           description: (values.description ?? "").trim(),
           ...(languages.length ? { languages } : {}),
         };
-        return change(id, () => studio.update(id, edit), "Saved.");
+        return change(id, () => studio.update(id, edit), t("notice.saved"));
       }
       if (facet === "prompt") {
         const content = values.prompt ?? "";
-        if (!content.trim()) return Promise.resolve(say("A prompt needs at least one word."));
-        return change(id, () => studio.setPrompt(id, content), "The prompt is saved.");
+        if (!content.trim()) return Promise.resolve(say(t("notice.promptEmpty")));
+        return change(id, () => studio.setPrompt(id, content), t("notice.promptSaved"));
       }
       if (facet === "settings") {
         const visibility = values.visibility ?? "private";
         const model = (values.model ?? "").trim();
-        return change(id, () => studio.update(id, { visibility, model }), "Saved.");
+        return change(id, () => studio.update(id, { visibility, model }), t("notice.saved"));
       }
       return Promise.resolve();
     },
     /** Put an earlier prompt revision back in force. */
     restore: (/** @type {string} */ id, /** @type {number} */ rev) =>
-      change(id, () => studio.restorePrompt(id, rev), `Revision ${rev} is in force again.`),
+      change(id, () => studio.restorePrompt(id, rev), t("notice.restored", { rev })),
     /** An inspector's button: enable, disable, or start deleting. */
     async act(/** @type {string} */ id, /** @type {string} */ action) {
-      if (action === "enable") return change(id, () => studio.setStatus(id, "active"), "Enabled.");
+      if (action === "enable")
+        return change(id, () => studio.setStatus(id, "active"), t("notice.enabled"));
       if (action === "disable") {
-        const question =
-          "Disable this agent? It stops answering in every channel until you enable it.";
-        if (!(await confirm(question))) return;
-        return change(id, () => studio.setStatus(id, "inactive"), "Disabled.");
+        if (!(await confirm(t("confirm.disable")))) return;
+        return change(id, () => studio.setStatus(id, "inactive"), t("notice.disabled"));
       }
       if (action === "delete") {
         stateOf(id).deleting = true;
@@ -152,7 +152,7 @@ export function createStudioActions({ ctx, studio, confirm, redraw, say, gone })
     async confirmDelete(/** @type {string} */ id, /** @type {string} */ typed) {
       const name = details.get(id)?.agent.name ?? "";
       if (!deleteConfirmed(typed, name)) {
-        say("Type the agent's name exactly to delete it.");
+        say(t("notice.typeName"));
         return false;
       }
       const state = stateOf(id);
@@ -162,13 +162,13 @@ export function createStudioActions({ ctx, studio, confirm, redraw, say, gone })
         await studio.remove(id);
       } catch (error) {
         state.saving = false;
-        say(`The agent was not deleted: ${why(error)}`);
+        say(t("notice.notDeleted", { why: why(error) }));
         return false;
       }
       details.delete(id);
       states.delete(id);
       gone();
-      say("The agent is deleted.");
+      say(t("notice.deleted"));
       return true;
     },
     /** A web page in the person's browser: a link in an answer, the public catalog. */
@@ -183,7 +183,7 @@ export function createStudioActions({ ctx, studio, confirm, redraw, say, gone })
       try {
         await ctx.commands.run("desk.account.sign-in");
       } catch (error) {
-        say(`Could not start signing in: ${why(error)}`);
+        say(t("notice.signInFailed", { why: why(error) }));
       }
     },
   };

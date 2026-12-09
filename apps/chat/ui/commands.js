@@ -3,8 +3,10 @@
 // ends the command with the same words, which the desk shows in its notice. Agents name what they
 // act on: `{ source, channel }` a conversation, `{ source, id }` a message.
 import { QUICK_REACTIONS } from "./emoji.js";
+import { detailOf } from "./lookup.js";
 import { conversationKey, messageKey } from "./model.js";
 import { LAYOUTS } from "./query.js";
+import { Said, t, wording } from "./say.js";
 import { asArgs, asSource, asString, conversationTarget, threadTarget } from "./state.js";
 
 /**
@@ -51,7 +53,7 @@ export function registerCommands({ commands, surface, view, say, pick, writing, 
     try {
       return await handler(asArgs(raw), invocation);
     } catch (error) {
-      say(error instanceof Error ? error.message : String(error));
+      say(wording(error));
       throw error;
     }
   };
@@ -67,14 +69,16 @@ export function registerCommands({ commands, surface, view, say, pick, writing, 
     const channel = asString(a.channel);
     if (source && channel) return conversationKey(source, channel);
     const key = asString(a.conversation) ?? app.current();
-    if (!key) throw new Error("Open a conversation first.");
+    if (!key) throw new Said("openFirst", {}, "Open a conversation first.");
     return key;
   };
   /** The message a command names, or the selected one. */
   const messageOf = (/** @type {Record<string, unknown>} */ a, named = false) => {
     const key = writing.named(a, !named);
     if (!key)
-      throw new Error(named ? "Name the message by its source and id." : "Select a message first.");
+      throw named
+        ? new Error("Name the message by its source and id.")
+        : new Said("selectFirst", {}, "Select a message first.");
     return app.message(key);
   };
   const shown = (/** @type {string} */ where) => {
@@ -103,12 +107,12 @@ export function registerCommands({ commands, surface, view, say, pick, writing, 
     const key =
       named ??
       (await pick({
-        title: "Go to a conversation",
-        placeholder: "channel, person or workspace",
+        title: t("pick.conversation"),
+        placeholder: t("pick.conversationHint"),
         items: app.conversations().map((c) => ({
           id: c.key,
           label: c.kind === "dm" || c.kind === "group" ? c.name : `#${c.name}`,
-          detail: `${c.platform.name} · ${c.workspace}${c.unread ? ` · ${c.unread} unread` : ""}`,
+          detail: detailOf(c),
         })),
       }));
     if (!key) return app.current();
@@ -133,7 +137,7 @@ export function registerCommands({ commands, surface, view, say, pick, writing, 
     const text =
       typeof a.text === "string"
         ? a.text
-        : await pick({ title: "Search chats", placeholder: "words to find", free: true });
+        : await pick({ title: t("pick.search"), placeholder: t("pick.searchHint"), free: true });
     if (text === undefined) return "";
     const result = await app.setSearch(text);
     surface.show();
@@ -190,8 +194,8 @@ export function registerCommands({ commands, surface, view, say, pick, writing, 
     const emoji =
       asString(a.emoji) ??
       (await pick({
-        title: "React with",
-        placeholder: "an emoji or :name:",
+        title: t("pick.react"),
+        placeholder: t("pick.reactHint"),
         free: true,
         items: QUICK_REACTIONS.map((e) => ({ id: e, label: e })),
       }));
@@ -206,9 +210,9 @@ export function registerCommands({ commands, surface, view, say, pick, writing, 
     const key = !agent && a.last === true ? null : writing.named(a, !agent);
     if (agent && !key) throw new Error("Name the message by its source and id.");
     const message = key ? await app.message(key) : app.lastOwn(asString(a.target));
-    if (!message) throw new Error("You have no message here to edit.");
+    if (!message) throw new Said("noneToEdit", {}, "You have no message here to edit.");
     if (text !== undefined) {
-      if (!message.self) throw new Error("Only your own messages can be edited.");
+      if (!message.self) throw new Said("onlyOwnEdit", {}, "Only your own messages can be edited.");
       await writing.edit(message, text);
       return message.key;
     }
@@ -219,17 +223,18 @@ export function registerCommands({ commands, surface, view, say, pick, writing, 
   answer("endue.chat.delete", async (a, invocation) => {
     const agent = fromAgent(invocation);
     const message = await messageOf(a, agent);
-    if (!message.self) throw new Error("Only your own messages can be deleted.");
+    if (!message.self)
+      throw new Said("onlyOwnDelete", {}, "Only your own messages can be deleted.");
     if (!agent && a.confirmed !== true) {
       const sure = await pick({
-        title: "Delete this message?",
+        title: t("pick.deleteTitle"),
         items: [
           {
             id: "delete",
-            label: "Delete",
+            label: t("pick.delete"),
             detail: message.text.split("\n")[0]?.slice(0, 80) ?? "",
           },
-          { id: "keep", label: "Keep it" },
+          { id: "keep", label: t("pick.keep") },
         ],
       });
       if (sure !== "delete") return false;
@@ -242,19 +247,19 @@ export function registerCommands({ commands, surface, view, say, pick, writing, 
     let n = 0;
     for (const c of app.conversations(asString(a.platform)).filter((x) => x.unread > 0))
       n += await writing.markRead(c.key);
-    say(n ? `Marked ${n} ${n === 1 ? "message" : "messages"} read.` : "Nothing unread.");
+    say(n ? t("said.markedMany", { count: n }) : t("said.nothingUnread"));
     return n;
   });
   answer("endue.chat.save", async (a) => {
     const message = await messageOf(a);
     const saved = app.toggleSave(message);
-    say(saved ? "Saved." : "Removed from Saved.");
+    say(saved ? t("said.saved") : t("said.unsaved"));
     return saved;
   });
   answer("endue.chat.pin", (a) => {
     const key = conversationOf(a);
     const pinned = app.togglePin(key);
-    say(pinned ? "Pinned as a column." : "Unpinned.");
+    say(pinned ? t("said.pinned") : t("said.unpinned"));
     return pinned;
   });
   answer("endue.chat.find", (a) => app.find(asString(a.query) ?? "", Number(a.limit) || 8));

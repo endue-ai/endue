@@ -1,0 +1,99 @@
+{
+  "title": "Gedächtnis",
+  "command.open": "Gedächtnis: Was Eris weiß",
+  "command.find": "Einträge im Gedächtnis suchen",
+  "command.forget": "Einen Gedächtniseintrag vergessen",
+  "page.title": "Was Eris weiß",
+  "page.search": "Ihr Gedächtnis durchsuchen",
+  "page.where": "Nur auf diesem Computer gespeichert. Ändern Sie einen Fakt oder vergessen Sie, was Sie möchten.",
+  "page.kinds": "Anzeige",
+  "filter.all": "Alle",
+  "filter.fact": "Fakten",
+  "filter.episode": "Unterhaltungen",
+  "forgetAll.button": "Alles vergessen",
+  "add.placeholder": "Sagen Sie Eris, was sie sich merken soll",
+  "add.label": "Ein neuer Fakt",
+  "add.button": "Merken",
+  "list.label": "Was Eris sich merkt",
+  "list.more": "Nur die neuesten 200 werden angezeigt. Suchen Sie, um ältere zu finden.",
+  "ask.cancel": "Abbrechen",
+  "ask.forget": "Vergessen",
+  "row.edit": "Ändern",
+  "row.forget": "Vergessen",
+  "row.save": "Sichern",
+  "row.cancel": "Abbrechen",
+  "row.showAll": "Alles zeigen",
+  "row.showLess": "Weniger zeigen",
+  "row.editLabel": "Ändern: {text}",
+  "row.forgetLabel": "Vergessen: {text}",
+  "row.editor": "Der Fakt",
+  "row.asked": "„{text}“",
+  "meta.you": "Von Ihnen gemerkt",
+  "meta.eris": "Von Eris gemerkt",
+  "meta.agent": "Vom Agent {name} gemerkt",
+  "meta.app": "Von der App {name} gemerkt",
+  "meta.other": "Von {name} gemerkt",
+  "meta.fact": "{kept} · {when}",
+  "meta.factEdited": "{kept} · {when} · geändert {edited}",
+  "meta.episode": {
+    "one": "{when} · {count} Aufgabe",
+    "other": "{when} · {count} Aufgaben"
+  },
+  "empty.search": "Nichts, was Eris sich merkt, passt zu „{query}“.",
+  "empty.fact": "Eris kennt noch keine Fakten über Sie.",
+  "empty.episode": "Eris hat noch keine Unterhaltungen gespeichert.",
+  "empty.all": "Eris merkt sich noch nichts. Was sie behält, erscheint hier, und Sie können es ändern oder vergessen lassen.",
+  "ask.all.title": "Alles vergessen?",
+  "ask.all.known": {
+    "one": "Eris wird den einen Eintrag, den sie sich merkt, nicht mehr kennen, Fakten und Unterhaltungen gleichermaßen.",
+    "other": "Eris wird die {count} Einträge, die sie sich merkt, nicht mehr kennen, Fakten und Unterhaltungen gleichermaßen."
+  },
+  "ask.all.unknown": "Eris wird nichts von dem, was sie sich merkt, mehr kennen, Fakten und Unterhaltungen gleichermaßen.",
+  "ask.all.yes": "Alles vergessen",
+  "ask.fact.title": "Alle Fakten vergessen?",
+  "ask.fact.known": {
+    "one": "Eris wird den einen Fakt über Sie nicht mehr kennen.",
+    "other": "Eris wird die {count} Fakten über Sie nicht mehr kennen."
+  },
+  "ask.fact.unknown": "Eris wird keinen der Fakten über Sie mehr kennen.",
+  "ask.fact.yesCount": {
+    "one": "{count} Fakt vergessen",
+    "other": "{count} Fakten vergessen"
+  },
+  "ask.fact.yes": "Alle Fakten vergessen",
+  "ask.episode.title": "Alle Unterhaltungen vergessen?",
+  "ask.episode.known": {
+    "one": "Eris wird die eine Unterhaltung, die sie aufbewahrt, nicht mehr haben.",
+    "other": "Eris wird die {count} Unterhaltungen, die sie aufbewahrt, nicht mehr haben."
+  },
+  "ask.episode.unknown": "Eris wird keine der Unterhaltungen, die sie aufbewahrt, mehr haben.",
+  "ask.episode.yesCount": {
+    "one": "{count} Unterhaltung vergessen",
+    "other": "{count} Unterhaltungen vergessen"
+  },
+  "ask.episode.yes": "Alle Unterhaltungen vergessen",
+  "ask.note": "Alle, nicht nur die, die zu „{query}“ passen.",
+  "ask.text": "{sentence} Das lässt sich nicht widerrufen.",
+  "ask.textNote": "{sentence} {note} Das lässt sich nicht widerrufen.",
+  "forgot.none": "Es gab nichts zu vergessen.",
+  "forgot.all": {
+    "one": "{count} Eintrag vergessen.",
+    "other": "{count} Einträge vergessen."
+  },
+  "forgot.fact": {
+    "one": "{count} Fakt vergessen.",
+    "other": "{count} Fakten vergessen."
+  },
+  "forgot.episode": {
+    "one": "{count} Unterhaltung vergessen.",
+    "other": "{count} Unterhaltungen vergessen."
+  },
+  "status.undo": "Widerrufen",
+  "status.kept": "Behalten.",
+  "status.forgotten": "Vergessen.",
+  "status.saved": "Gesichert.",
+  "status.added": "Eris wird sich das merken.",
+  "status.needWords": "Ein Fakt braucht Text.",
+  "status.readFailed": "Das Gedächtnis ließ sich nicht lesen: {why}",
+  "status.failed": "Das hat nicht geklappt: {why}"
+}

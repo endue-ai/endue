@@ -45,11 +45,13 @@ describe("app.json", () => {
       name: "Local agents",
       kind: "ui",
       autoload: true,
+      messages: "messages",
     });
     expect(app.surfaces).toEqual([
       {
         id: "main",
         title: "Local agents",
+        titleMessage: "title",
         placement: "center",
         window: { size: { width: 1120, height: 720 } },
       },
@@ -67,6 +69,7 @@ describe("app.json", () => {
       COMMANDS.map(({ id, title, keywords, description, args, agent, readOnly, irreversible }) => ({
         id,
         title,
+        titleMessage: `command.${id.replace("endue.local-agents.", "").replace(/-(\w)/g, (_, c) => c.toUpperCase())}`,
         ...(keywords ? { keywords } : {}),
         ...(agent ? { description, ...(args ? { args } : {}), agent } : {}),
         ...(readOnly ? { readOnly } : {}),

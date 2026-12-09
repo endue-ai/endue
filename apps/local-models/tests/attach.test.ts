@@ -1,6 +1,7 @@
 // Attachments and documents: files read as images or text, short files sent whole, long ones cut
 // into passages and searched (by an embedding model on Ollama, else by words), the passages sent
 // with the question and shown as its sources, vectors kept so a file is embedded once.
+import "./english";
 import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";

@@ -3,6 +3,8 @@
 // room for the runtime, against this computer's memory: on Apple silicon the GPU shares it, about
 // three quarters of it usable for a model.
 
+import { t } from "./say.js";
+
 /** Bytes per cache element for each cache type. */
 export const CACHE_BYTES = { f16: 2, q8_0: 1.0625, q4_0: 0.5625 };
 const OVERHEAD = 600_000_000;
@@ -34,12 +36,20 @@ export function fitOf(need, mem) {
   return "too-big";
 }
 
-/** @type {Record<Fit, string>} */
+/** What each fit says, in the window's language when it is read. @type {Record<Fit, string>} */
 export const FIT_WORDS = {
-  fits: "Fits in memory",
-  tight: "Fits, with little room",
-  partial: "Partly on the CPU: slower",
-  "too-big": "Likely too large",
+  get fits() {
+    return t("fit.fits");
+  },
+  get tight() {
+    return t("fit.tight");
+  },
+  get partial() {
+    return t("fit.partial");
+  },
+  get "too-big"() {
+    return t("fit.tooBig");
+  },
   unknown: "",
 };
 

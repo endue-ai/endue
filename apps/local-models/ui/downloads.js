@@ -4,6 +4,7 @@
 // Ollama's own stream. Two run at once; the list survives restarts.
 import { fileUrl } from "./hub.js";
 import { MODELS_DIR } from "./library.js";
+import { Said, said, t } from "./say.js";
 
 /**
  * @typedef {{
@@ -19,6 +20,8 @@ import { MODELS_DIR } from "./library.js";
  *   speed?: number,
  *   state: "queued" | "running" | "paused" | "done" | "failed",
  *   error?: string,
+ *   errorId?: string,
+ *   errorParams?: Record<string, string | number>,
  *   startedAt: number,
  *   path?: string,
  *   status?: string,
@@ -35,18 +38,36 @@ export const targetOf = (repo, file) => `${MODELS_DIR}/${repo}/${file.split("/")
 /** A home path as curl sees it from the home folder. @param {string} p */
 const fromHome = (p) => (p.startsWith("~/") ? p.slice(2) : p);
 
-/** curl's words for why it stopped. @param {number | undefined} code @param {string} err */
-export function curlError(code, err) {
+/** Why curl stopped, as an error the window words itself. @param {number | undefined} code @param {string} err */
+export function curlFailure(code, err) {
+  const last = err.split("\n").pop()?.trim() ?? "";
   if (code === 22)
     return /401|403/.test(err)
-      ? "Hugging Face refused: the repository may need a sign-in."
-      : `The download failed: ${err.split("\n").pop()?.trim() || "an error status"}`;
-  if (code === 6 || code === 7) return "Could not reach huggingface.co: is this computer online?";
-  if (code === 23) return "Could not write the file: is the disk full?";
-  if (code === 28) return "The download stalled.";
-  if (code === 56 || code === 18) return "The connection dropped; resume to go on.";
-  return err.trim().split("\n").pop() || `curl ended (${code})`;
+      ? new Said("download.refused", {}, "Hugging Face refused: the repository may need a sign-in.")
+      : new Said(
+          "download.failed",
+          { why: last },
+          `The download failed: ${last || "an error status"}`,
+        );
+  if (code === 6 || code === 7)
+    return new Said(
+      "download.offline",
+      {},
+      "Could not reach huggingface.co: is this computer online?",
+    );
+  if (code === 23)
+    return new Said("download.disk", {}, "Could not write the file: is the disk full?");
+  if (code === 28) return new Said("download.stalled", {}, "The download stalled.");
+  if (code === 56 || code === 18)
+    return new Said("download.dropped", {}, "The connection dropped; resume to go on.");
+  const line = err.trim().split("\n").pop();
+  return line
+    ? new Error(line)
+    : new Said("download.ended", { code: code ?? "" }, `curl ended (${code})`);
 }
+
+/** curl's words for why it stopped. @param {number | undefined} code @param {string} err */
+export const curlError = (code, err) => curlFailure(code, err).message;
 
 /**
  * @param {{
@@ -142,7 +163,7 @@ export function createDownloads({ S, bridge, procs, store, pull, onDone, toast }
               if (code === 0 || code === 33) {
                 await bridge.call("fs.rename", { from: `${path}.part`, to: path }).catch(() => {});
                 resolve(size);
-              } else reject(new Error(curlError(code, err.join("\n"))));
+              } else reject(curlFailure(code, err.join("\n")));
             },
           },
         )
@@ -158,11 +179,9 @@ export function createDownloads({ S, bridge, procs, store, pull, onDone, toast }
           clearInterval(timer);
           const code = /** @type {{ code?: string }} */ (e)?.code;
           reject(
-            new Error(
-              code === "not_found"
-                ? "curl is not installed, and downloads need it."
-                : String(e instanceof Error ? e.message : e),
-            ),
+            code === "not_found"
+              ? new Said("download.noCurl", {}, "curl is not installed, and downloads need it.")
+              : new Error(String(e instanceof Error ? e.message : e)),
           );
         });
     });
@@ -173,7 +192,7 @@ export function createDownloads({ S, bridge, procs, store, pull, onDone, toast }
     patch(d.id, { state: "running", error: undefined, startedAt: Date.now() });
     try {
       if (d.kind === "ollama") {
-        if (!pull) throw new Error("No Ollama to pull into.");
+        if (!pull) throw new Said("download.noOllama", {}, "No Ollama to pull into.");
         const controller = new AbortController();
         live.set(d.id, { stop: () => controller.abort() });
         await pull(
@@ -223,10 +242,11 @@ export function createDownloads({ S, bridge, procs, store, pull, onDone, toast }
           : {
               state: "failed",
               error: e instanceof Error ? e.message : String(e),
+              ...(e instanceof Said ? { errorId: e.id, errorParams: e.params } : {}),
               speed: undefined,
             },
       );
-      if (!paused) toast(`${d.name}: ${e instanceof Error ? e.message : e}`, "error");
+      if (!paused) toast(t("download.toast", { name: d.name, why: said(e) }), "error");
     }
     next();
   }

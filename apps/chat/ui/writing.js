@@ -2,8 +2,10 @@
 // store 300 ms after the last key), sending with the message on screen at once and Retry when it
 // fails, editing and deleting their own messages, reactions, and marking conversations read. Every
 // change runs the connector's command through sync.js, which undoes it when refused.
+import { cannot } from "./actions.js";
 import { emojiOf, sameEmoji } from "./emoji.js";
 import { chatOf, conversationRef, messageKey, messageRef } from "./model.js";
+import { Said, t, wording } from "./say.js";
 import { asSource, asString, conversationTarget, threadTarget } from "./state.js";
 
 /**
@@ -66,7 +68,7 @@ export function createWriting({
     if (target.startsWith("thread:")) {
       const rootKey = target.slice("thread:".length);
       const root = s.thread?.root.key === rootKey ? s.thread.root : s.recent.get(rootKey);
-      if (!root) throw new Error("That thread is not open any more.");
+      if (!root) throw new Said("threadGone", {}, "That thread is not open any more.");
       return { conversation: root.conversation, thread: root.thread ?? root.id, root };
     }
     return { conversation: target.slice("conversation:".length) };
@@ -79,7 +81,7 @@ export function createWriting({
     /** @type {string | undefined} */ thread,
   ) => {
     const ref = load.refOf(conversation) ?? conversationRef(conversation);
-    if (!ref) throw new Error("Open a conversation first.");
+    if (!ref) throw new Said("openFirst", {}, "Open a conversation first.");
     const c = s.byKey.get(conversation);
     sent += 1;
     return chatOf({
@@ -88,7 +90,7 @@ export function createWriting({
       id: `pending:${now()}:${sent}`,
       title: text.split("\n")[0] ?? "",
       updatedAt: iso(),
-      from: { name: "You" },
+      from: { name: t("you") },
       receivedAt: iso(),
       unread: false,
       body: text,
@@ -109,6 +111,7 @@ export function createWriting({
     const { message } = p;
     p.state = "sending";
     delete p.error;
+    delete p.failure;
     render();
     try {
       const result = /** @type {{ id?: unknown } | undefined} */ (
@@ -130,7 +133,8 @@ export function createWriting({
     } catch (error) {
       p.state = "failed";
       p.error = error instanceof Error ? error.message : String(error);
-      say(p.error);
+      p.failure = error;
+      say(wording(error));
     } finally {
       render();
     }
@@ -140,7 +144,11 @@ export function createWriting({
     /** Fill a composer while keeping any different text already there. */
     draft(/** @type {string} */ target, /** @type {string} */ text) {
       if (s.editing?.target === target || (s.drafts[target] && s.drafts[target] !== text))
-        throw new Error("This composer already has a draft. Finish it before starting another.");
+        throw new Said(
+          "hasDraft",
+          {},
+          "This composer already has a draft. Finish it before starting another.",
+        );
       setDraft(target, text);
       render();
     },
@@ -164,7 +172,7 @@ export function createWriting({
      */
     async send(target, given) {
       const text = (given ?? s.drafts[target] ?? "").trim();
-      if (!text) throw new Error("Write something first.");
+      if (!text) throw new Said("writeFirst", {}, "Write something first.");
       if (given === undefined && s.editing?.target === target) {
         const editing = s.editing;
         const message =
@@ -174,32 +182,29 @@ export function createWriting({
           );
         s.editing = null;
         setDraft(target, "");
-        if (!message) throw new Error("That message is not here any more.");
+        if (!message) throw new Said("messageGone", {}, "That message is not here any more.");
         if (message.text.trim() === text) return message.key;
         await this.edit(message, text);
         return message.key;
       }
       const { conversation, thread } = destination(target);
       const message = pendingOf(conversation, text, thread);
-      if (!can(message.source.connector, "send"))
-        throw new Error(
-          `${message.source.connector} cannot send messages: it provides no ${message.source.connector}.chat.send.`,
-        );
+      if (!can(message.source.connector, "send")) throw cannot(message.source.connector, "send");
       /** @type {import("./state.js").Sending} */
       const p = { key: message.key, target, message, state: "sending", text, sentAt: now() };
       s.sending = [...s.sending, p];
       if (given === undefined) setDraft(target, "");
       await deliver(p);
-      if (p.state === "failed") throw new Error(p.error);
+      if (p.state === "failed") throw p.failure ?? new Error(p.error);
       return p.message.id;
     },
 
     /** Send a failed message again. */
     async retry(/** @type {string} */ key) {
       const p = s.sending.find((x) => x.key === key);
-      if (!p) throw new Error("That message is not waiting to be sent.");
+      if (!p) throw new Said("notWaiting", {}, "That message is not waiting to be sent.");
       await deliver(p);
-      if (p.state === "failed") throw new Error(p.error);
+      if (p.state === "failed") throw p.failure ?? new Error(p.error);
     },
 
     /** Forget a failed message; its text goes back into its composer when that is empty. */
@@ -213,11 +218,8 @@ export function createWriting({
 
     /** Put one of the person's messages in its composer to edit; Escape cancels. */
     startEdit(/** @type {ChatMessage} */ message) {
-      if (!message.self) throw new Error("Only your own messages can be edited.");
-      if (!can(message.source.connector, "edit"))
-        throw new Error(
-          `${message.source.connector} cannot edit messages: it provides no ${message.source.connector}.chat.edit.`,
-        );
+      if (!message.self) throw new Said("onlyOwnEdit", {}, "Only your own messages can be edited.");
+      if (!can(message.source.connector, "edit")) throw cannot(message.source.connector, "edit");
       const target =
         message.isReply && message.thread
           ? threadTarget(`${message.source.connector}/${message.source.instance}#${message.thread}`)
@@ -240,12 +242,12 @@ export function createWriting({
     edit: (/** @type {ChatMessage} */ message, /** @type {string} */ text) => {
       const raw = { ...(message.item.raw ?? {}), editedAt: iso() };
       const after = { ...message.item, body: text, title: text.split("\n")[0] ?? "", raw };
-      return sync.change([message], [after], "edit", { id: message.id, text }, "Edited.");
+      return sync.change([message], [after], "edit", { id: message.id, text }, t("said.edited"));
     },
 
     /** Delete a message. */
     remove: (/** @type {ChatMessage} */ message) =>
-      sync.change([message], [], "delete", { id: message.id }, "Deleted."),
+      sync.change([message], [], "delete", { id: message.id }, t("said.deleted")),
 
     /** Add the person's reaction, or take it back when it is there. */
     react: async (
@@ -274,14 +276,12 @@ export function createWriting({
      */
     markRead: async (/** @type {string} */ key, quiet = false) => {
       const ref = load.refOf(key);
-      if (!ref) throw new Error(`${key} is not a conversation.`);
+      if (!ref) throw new Said("notConversation", { key }, `${key} is not a conversation.`);
       const unread = [...s.unread.values()].filter((m) => m.conversation === key);
       if (unread.length === 0) return 0;
       if (!can(ref.source.connector, "read")) {
         if (quiet) return 0;
-        throw new Error(
-          `${ref.source.connector} cannot mark messages read: it provides no ${ref.source.connector}.chat.read.`,
-        );
+        throw cannot(ref.source.connector, "read");
       }
       const latest = s.byKey.get(key)?.latest;
       const held = s.open && s.current === key ? s.open.messages : [];
@@ -289,7 +289,13 @@ export function createWriting({
         .filter((m) => !m.id.startsWith("pending:"))
         .sort((a, b) => b.time - a.time)[0];
       const after = unread.map((m) => ({ ...m.item, unread: false }));
-      await sync.change(unread, after, "read", { id: newest?.id }, quiet ? "" : "Marked read.");
+      await sync.change(
+        unread,
+        after,
+        "read",
+        { id: newest?.id },
+        quiet ? "" : t("said.markedRead"),
+      );
       return unread.length;
     },
 

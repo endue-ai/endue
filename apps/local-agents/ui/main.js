@@ -10,7 +10,8 @@ import { createView } from "./view.js";
 defineElements();
 
 defineUiApp({
-  mount(ctx) {
+  async mount(ctx) {
+    await ctx.messages.ready;
     /** @type {Record<string, (...args: unknown[]) => unknown>} */
     let actions = {};
     const view = createView(document, (action, ...args) => actions[action]?.(...args));

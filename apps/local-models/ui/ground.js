@@ -3,6 +3,7 @@
 import { inlineDocs } from "./attach.js";
 import { contextUse } from "./context.js";
 import { excerptOf, passagesText, retrieve } from "./rag.js";
+import { t } from "./say.js";
 
 /**
  * What a question sends with it from the chat's files: new short files whole, and once the files
@@ -21,9 +22,16 @@ export async function groundFor(app, thread, docs, question) {
   const limit = contextUse(S.get()).limit ?? 8192;
   if (tokens <= Math.min(6000, limit * 0.4))
     return docs.length ? { context: inlineDocs(docs) } : {};
-  S.set({ preparing: `Searching ${all.length === 1 ? all[0].name : `${all.length} files`}…` });
+  S.set({
+    preparing:
+      all.length === 1
+        ? t("rag.searchingOne", { name: all[0].name })
+        : t("rag.searching", { count: all.length }),
+  });
   try {
-    const found = await retrieve(app, all, question, { onStage: (t) => S.set({ preparing: t }) });
+    const found = await retrieve(app, all, question, {
+      onStage: (text) => S.set({ preparing: text }),
+    });
     return {
       context: passagesText(found.passages),
       sources: found.passages.map((p) => ({

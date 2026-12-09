@@ -5,6 +5,7 @@
 // sentence the person reads.
 
 import { COMMANDS } from "./catalog.js";
+import { t } from "./say.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppBridge} AppBridge
@@ -51,8 +52,8 @@ export class AgentError extends Error {
   /**
    * @param {string} message
    * @param {{ kind?: "missing" | "unsupported" | "denied" | "failed" | "timeout" | "stopped", outcome?: Outcome,
-   *   looked?: string[] }} [options] `looked`: for a missing program, the folders looked in
-   *   besides the desk's PATH.
+   *   looked?: string[], fault?: import("./fault.js").Fault }} [options] `looked`: for a missing
+   *   program, the folders looked in besides the desk's PATH; `fault`: the message in words.
    */
   constructor(message, options = {}) {
     super(message);
@@ -60,6 +61,7 @@ export class AgentError extends Error {
     this.kind = options.kind ?? "failed";
     this.outcome = options.outcome;
     this.looked = options.looked ?? [];
+    this.fault = options.fault;
   }
 }
 
@@ -123,16 +125,27 @@ export function createRunner(bridge, options = {}) {
       if (code === "unsupported")
         return new AgentError("This desk cannot start programs here.", {
           kind: "unsupported",
+          fault: { code: "unsupported" },
         });
       if (code === "not_found")
         return new AgentError(
           `${command} is not on PATH: install it, or name the folders it is in under Settings › Local agents › Path.`,
           // Without a PATH of its own the spawn tried the install folders once more.
-          { kind: "missing", looked: foldersOf(chosen || FALLBACK_PATH) },
+          {
+            kind: "missing",
+            looked: foldersOf(chosen || FALLBACK_PATH),
+            fault: { code: "notOnPath", command },
+          },
         );
       if (code === "permission_denied")
-        return new AgentError(`Not allowed to run ${command}.`, { kind: "denied" });
-      return new AgentError(`Could not run ${command}: ${messageOf(error) || code}.`);
+        return new AgentError(`Not allowed to run ${command}.`, {
+          kind: "denied",
+          fault: { code: "notAllowed", command },
+        });
+      const why = messageOf(error) || code;
+      return new AgentError(`Could not run ${command}: ${why}.`, {
+        fault: { code: "couldNotRun", command, why },
+      });
     };
     try {
       return await bridge.call("proc.spawn", params);
@@ -151,7 +164,7 @@ export function createRunner(bridge, options = {}) {
     asking ??= bridge
       .call("perm.request", {
         permission: scope(),
-        reason: `To find and run the agent programs on this computer (${COMMANDS.join(", ")})`,
+        reason: t("run.reason", { programs: COMMANDS.join(", ") }),
       })
       .then((decision) => decision.granted === true)
       .catch(() => false)
@@ -159,7 +172,10 @@ export function createRunner(bridge, options = {}) {
         asking = undefined;
       });
     if (!(await asking))
-      throw new AgentError("Not allowed to run agent programs.", { kind: "denied" });
+      throw new AgentError("Not allowed to run agent programs.", {
+        kind: "denied",
+        fault: { code: "notAllowedAny" },
+      });
     try {
       return await bridge.call("proc.spawn", params);
     } catch (error) {

@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { mounted } from "./conversation-harness";
+import { say } from "./english";
 
 describe("explicit Eris file context", () => {
   it("reads only a chosen open file under its exact scope and sends visible context only on Send", async () => {
@@ -60,8 +61,11 @@ describe("explicit Eris file context", () => {
       read: () => ({ content: "a".repeat(16384), size: 32000, encoding: "utf8" }),
     });
     await h.click("attach-file");
-    expect(h.doc.getElementById("attachment")?.textContent).toContain("excerpt");
+    expect(h.doc.getElementById("attachment")?.textContent).toContain(
+      say("context.nameExcerpt", { path: "" }).replace(/^\s+/, ""),
+    );
     await h.send("q".repeat(7900));
+    expect(h.doc.getElementById("context-notice")?.textContent).toBe(say("context.error.long"));
     expect(h.calls.some((c) => c.method === "brain.say")).toBe(false);
     expect(h.input.value).toBe("q".repeat(7900));
     await h.send("Summarize");
@@ -99,8 +103,6 @@ describe("explicit Eris file context", () => {
     await h.click("attach-file");
     expect(h.doc.getElementById("attachment")?.hidden).toBe(false);
     expect(h.doc.getElementById("attachment-excerpt")?.textContent).toHaveLength(3000);
-    expect(h.doc.getElementById("context-notice")?.textContent).toContain(
-      "Unsaved changes are excluded",
-    );
+    expect(h.doc.getElementById("context-notice")?.textContent).toContain(say("context.attached"));
   });
 });

@@ -4,7 +4,11 @@
 // Each loaded model is one process; ejecting it ends the process. Its log is kept for the window. The
 // core keeps the process when the window sleeps or closes, so the next page takes the model up again,
 // or ends it when it was loaded only to be measured.
+import { faultOf } from "./engine-fault.js";
 import { fetchJson } from "./http.js";
+import { Said } from "./say.js";
+
+export { failureOf } from "./engine-fault.js";
 
 /**
  * @typedef {{
@@ -28,6 +32,8 @@ import { fetchJson } from "./http.js";
  *   state: "starting" | "ready" | "failed" | "stopped",
  *   startedAt: number,
  *   error?: string,
+ *   errorId?: string,
+ *   errorParams?: Record<string, string | number>,
  *   progress?: number,
  *   gpu?: { layers: number, of: number },
  *   measuring?: boolean,
@@ -110,24 +116,11 @@ export function progressOf(line, was) {
   return was;
 }
 
-/** Words for why llama-server stopped, from its last lines. @param {string[]} log @param {number | undefined} code */
-export function failureOf(log, code) {
-  const text = log.slice(-40).join("\n");
-  if (/address already in use|bind.*failed/i.test(text)) return "The port was taken; try again.";
-  if (
-    /failed to (allocate|create).*buffer|out of memory|ggml_metal.*error|insufficient memory/i.test(
-      text,
-    )
-  )
-    return "Not enough memory for this model with these settings: lower the context or the GPU layers.";
-  if (/(invalid|unknown|unsupported) model architecture|unknown model architecture/i.test(text))
-    return "This engine does not know the model's architecture: update llama.cpp.";
-  if (/failed to (open|read|load).*(model|gguf)|gguf_init_from_file/i.test(text))
-    return "The model file could not be read.";
-  const last = log.findLast((l) => /error|failed/i.test(l));
-  return last
-    ? last.replace(/^.*?(error|failed)/i, "$1").slice(0, 200)
-    : `llama-server ended${code === undefined ? "" : ` (${code})`}.`;
+/** Mark an instance as failed for `fault`. @param {{ error?: string, errorId?: string, errorParams?: Record<string, string | number> }} inst @param {import("./engine-fault.js").Fault} fault */
+function blame(inst, fault) {
+  inst.error = fault.english;
+  inst.errorId = fault.id;
+  inst.errorParams = fault.params;
 }
 
 /**
@@ -161,7 +154,7 @@ export function createEngine(deps) {
     const taken = new Set([...instances.values()].map((i) => i.port));
     for (let port = FIRST_PORT; port < FIRST_PORT + 64; port++)
       if (!taken.has(port) && !(await answers(port))) return port;
-    throw new Error("No free port from 39281 to 39344");
+    throw new Said("engine.error.noPort", {}, "No free port from 39281 to 39344");
   }
 
   /** End an instance's process: ask it to, then kill it. @param {Instance} inst */
@@ -191,7 +184,10 @@ export function createEngine(deps) {
     }
     if (inst.state === "starting") {
       inst.state = "failed";
-      inst.error = "The model did not finish loading in time.";
+      blame(inst, {
+        id: "engine.error.timeout",
+        english: "The model did not finish loading in time.",
+      });
       await end(inst);
       changed();
     }
@@ -223,10 +219,18 @@ export function createEngine(deps) {
       onExit: (code) => {
         gone();
         if (inst.state === "stopped" || inst.state === "failed") return;
-        inst.error =
+        blame(
+          inst,
           inst.state === "ready"
-            ? `The engine stopped${code ? ` (${code})` : ""}.`
-            : failureOf(log, code);
+            ? code
+              ? {
+                  id: "engine.error.stoppedCode",
+                  params: { code },
+                  english: `The engine stopped (${code}).`,
+                }
+              : { id: "engine.error.stopped", english: "The engine stopped." }
+            : faultOf(log, code),
+        );
         inst.state = "failed";
         changed();
       },
@@ -263,7 +267,7 @@ export function createEngine(deps) {
    */
   async function load(o) {
     const port = await freePort();
-    if (o.signal?.aborted) throw new Error("The model did not load.");
+    if (o.signal?.aborted) throw new Said("engine.error.notLoaded", {}, "The model did not load.");
     const id = `127.0.0.1:${port}`;
     const command = program();
     /** @type {Instance} */
@@ -305,18 +309,33 @@ export function createEngine(deps) {
       await untilReady(inst, o.pollMs);
     } catch (error) {
       const code = /** @type {{ code?: string }} */ (error)?.code;
-      inst.error =
+      const why = error instanceof Error ? error.message : String(error);
+      blame(
+        inst,
         code === "not_found"
-          ? "llama-server is not installed: install llama.cpp (for example `brew install llama.cpp`), or set where it is in Settings."
-          : `Could not start llama-server: ${error instanceof Error ? error.message : error}`;
+          ? {
+              id: "engine.error.missing",
+              english:
+                "llama-server is not installed: install llama.cpp (for example `brew install llama.cpp`), or set where it is in Settings.",
+            }
+          : {
+              id: "engine.error.start",
+              params: { why },
+              english: `Could not start llama-server: ${why}`,
+            },
+      );
       if (inst.state !== "stopped") inst.state = "failed";
       changed();
     } finally {
       o.signal?.removeEventListener("abort", giveUp);
     }
     await inst.own.ending;
-    if (inst.state === "stopped") throw new Error("The model was ejected before it was ready.");
-    if (inst.state !== "ready") throw new Error(inst.error ?? "The model did not load.");
+    if (inst.state === "stopped")
+      throw new Said("engine.error.ejected", {}, "The model was ejected before it was ready.");
+    if (inst.state !== "ready")
+      throw inst.errorId
+        ? new Said(inst.errorId, inst.errorParams ?? {}, inst.error ?? "")
+        : new Error(inst.error ?? "The model did not load.");
     return inst;
   }
 

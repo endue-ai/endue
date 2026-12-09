@@ -1,4 +1,5 @@
 // The words the live readings add, in both languages, and the size of the app's files.
+import "./english";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
@@ -43,7 +44,9 @@ describe("the live readings' words and files", () => {
     const source = files("ui")
       .filter((name) => name.endsWith(".js"))
       .map((name) => readFileSync(join(folder, name), "utf8"))
-      .join("\n");
+      .join("\n")
+      // The titles of the window and its commands are read from the manifest.
+      .concat(readFileSync(join(folder, "app.json"), "utf8"));
     expect(source).not.toMatch(/missing: "(?!live\.missing\.)/);
     const read = new Set<string>([...Object.values(REASONS), ...NAMES, ...UNITS, ...STATES]);
     for (const id of Object.keys(en))

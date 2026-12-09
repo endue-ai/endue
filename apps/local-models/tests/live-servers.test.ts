@@ -1,5 +1,6 @@
 // Each server kind's status answers, from the committed ones: what every reading is, and what a field
 // that is not there, is not a number or is in a body cut short becomes.
+import "./english";
 import { describe, expect, it } from "vitest";
 import { metricsOf, ollamaOf, openaiOf } from "../ui/live/answers.js";
 import { REASONS, type Reading } from "../ui/live/reading.js";

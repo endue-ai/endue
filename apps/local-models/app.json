@@ -52,6 +52,7 @@
     {
       "id": "main",
       "title": "Local models",
+      "titleMessage": "title",
       "placement": "center",
       "window": { "size": { "width": 1160, "height": 740 } }
     }
@@ -61,12 +62,14 @@
       {
         "id": "endue.local-models.open",
         "title": "Local models: open",
+        "titleMessage": "command.open",
         "keywords": ["llm", "ai", "chat", "ollama", "llama", "offline", "local"],
         "description": "Open Local models, on a thread when one is named."
       },
       {
         "id": "endue.local-models.new-chat",
         "title": "Local models: new chat",
+        "titleMessage": "command.newChat",
         "keywords": ["llm", "chat", "new", "thread"],
         "description": "Start a new chat, with a model when one is named.",
         "args": {
@@ -88,6 +91,7 @@
       {
         "id": "endue.local-models.models",
         "title": "Local models: Read answering servers and models",
+        "titleMessage": "command.models",
         "description": "List known model servers and the models they answer.",
         "args": {
           "type": "object",
@@ -100,6 +104,7 @@
       {
         "id": "endue.local-models.status",
         "title": "Local models: Read live readings of loaded models",
+        "titleMessage": "command.status",
         "description": "Read each loaded model's speed, context use, queue and server memory, and the computer's memory, GPU, power and thermal state, each with its source and time, or why it is missing.",
         "args": {
           "type": "object",
@@ -112,6 +117,7 @@
       {
         "id": "endue.local-models.library",
         "title": "Local models: Read the local model library",
+        "titleMessage": "command.library",
         "description": "Read local model files and the built-in engine instances.",
         "args": {
           "type": "object",
@@ -124,6 +130,7 @@
       {
         "id": "endue.local-models.threads",
         "title": "Local models: Read saved thread summaries",
+        "titleMessage": "command.threads",
         "description": "List the saved conversation ids, names and models.",
         "args": {
           "type": "object",
@@ -136,6 +143,7 @@
       {
         "id": "endue.local-models.thread",
         "title": "Local models: Read a saved thread",
+        "titleMessage": "command.thread",
         "description": "Read the bounded active branch of the saved thread.",
         "args": {
           "type": "object",
@@ -155,6 +163,7 @@
       {
         "id": "endue.local-models.search",
         "title": "Local models: Search the model catalog",
+        "titleMessage": "command.search",
         "description": "Search the GGUF model catalog by name.",
         "args": {
           "type": "object",
@@ -174,6 +183,7 @@
       {
         "id": "endue.local-models.ask",
         "title": "Local models: Ask a named model",
+        "titleMessage": "command.ask",
         "description": "Ask a named answering chat model and return its answer and saved thread id.",
         "args": {
           "type": "object",
@@ -197,6 +207,7 @@
       {
         "id": "endue.local-models.load",
         "title": "Local models: Load a model",
+        "titleMessage": "command.load",
         "description": "Load a named model from the local library or an answering Ollama server.",
         "args": {
           "type": "object",
@@ -215,6 +226,7 @@
       {
         "id": "endue.local-models.eject",
         "title": "Local models: Eject a model",
+        "titleMessage": "command.eject",
         "description": "Eject a loaded model by its library engine id or answering Ollama model key.",
         "args": {
           "type": "object",
@@ -233,6 +245,7 @@
       {
         "id": "endue.local-models.download",
         "title": "Local models: Download a model",
+        "titleMessage": "command.download",
         "description": "Queue an Ollama model (model and optional server), or a catalog GGUF variant (repo and quant).",
         "args": {
           "type": "object",
@@ -265,6 +278,7 @@
       {
         "id": "endue.local-models.measurements",
         "title": "Local models: Read the measurements kept",
+        "titleMessage": "command.measurements",
         "description": "Read what Measure found of model files on this computer, newest first: load time, speeds, peak memory and the conditions of each run, of every file or of the one named. Loads nothing.",
         "args": {
           "type": "object",
@@ -283,6 +297,7 @@
       {
         "id": "endue.local-models.measure",
         "title": "Local models: Measure a model file",
+        "titleMessage": "command.measure",
         "description": "Load a library file cold with its load settings, time two fixed prompts three times each, keep the record and unload it. It takes minutes, and an answer that comes too late is in measurements.",
         "args": {
           "type": "object",
@@ -302,6 +317,7 @@
       {
         "id": "endue.local-models.delete-model",
         "title": "Local models: Delete a model",
+        "titleMessage": "command.deleteModel",
         "description": "Move a named local model to the Trash or delete the named model from its Ollama library.",
         "args": {
           "type": "object",

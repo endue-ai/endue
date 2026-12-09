@@ -4,18 +4,13 @@
 // under the section's heading (view-agents.js).
 
 import { badge, button, el } from "./dom.js";
+import { t } from "./say.js";
 
 /**
  * @typedef {import("./dom.js").Act} Act
  * @typedef {import("./detect.js").Status} Status
  * @typedef {import("./model.js").ViewModel} ViewModel
  */
-
-const GUARDS = {
-  flag: "Kept read-only by a flag",
-  default: "Read-only by its own default",
-  none: "Not held read-only",
-};
 
 /** An option of the list: the cursor's row is the one selected and the one Tab reaches. */
 const option = (/** @type {Status} */ agent, /** @type {boolean} */ selected) => ({
@@ -54,8 +49,8 @@ export function agentCard(doc, act, a, access, selected) {
           "p",
           { class: `guard ${access === "read-only" ? a.guard : "agent"}` },
           access === "read-only"
-            ? `${GUARDS[a.guard]}. ${a.guardNote}`
-            : "Runs with its own permission settings: Settings › Local agents › Access is agent.",
+            ? t(`guard.${a.guard}`, { note: t(`note.${a.id}`) })
+            : t("guard.agent"),
         )
       : undefined,
     a.problem ? el(doc, "p", { class: "problem" }, a.problem) : undefined,
@@ -64,8 +59,8 @@ export function agentCard(doc, act, a, access, selected) {
           doc,
           "p",
           { class: "actions" },
-          button(doc, "Chat", act, "useAgent", [a.id]),
-          a.resumes ? el(doc, "span", { class: "note" }, "Resumes its sessions") : undefined,
+          button(doc, t("act.chat"), act, "useAgent", [a.id]),
+          a.resumes ? el(doc, "span", { class: "note" }, t("agent.resumes")) : undefined,
         )
       : undefined,
   );
@@ -85,7 +80,7 @@ export function installRow(doc, a, selected, copied, copy) {
     doc,
     "button",
     { type: "button", class: "desk-btn desk-btn-quiet", "data-copy": a.id },
-    copied ? "Copied" : "Copy",
+    copied ? t("act.copied") : t("act.copy"),
   );
   copyButton.addEventListener("click", (event) => {
     event.stopPropagation();

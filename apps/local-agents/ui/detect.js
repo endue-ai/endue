@@ -4,13 +4,15 @@
 
 import { AGENTS, VERSION_ARGS, versionOf } from "./catalog.js";
 import { AgentError } from "./run.js";
+import { t } from "./say.js";
 
 /**
  * @typedef {import("./catalog.js").Agent} Agent
  * @typedef {"checking" | "ready" | "missing" | "broken" | "denied" | "unsupported"} State
  * @typedef {{ id: string, name: string, vendor: string, command: string, install: string,
  *   guard: import("./catalog.js").Guard, guardNote: string, resumes: boolean,
- *   state: State, version: string, problem: string, looked: string[] }} Status
+ *   state: State, version: string, problem: string, fault?: import("./fault.js").Fault,
+ *   looked: string[] }} Status
  *   `looked`: for a missing program, the folders looked in besides the desk's PATH.
  * @typedef {Pick<ReturnType<typeof import("./run.js").createRunner>, "run">} Runner
  */
@@ -38,8 +40,7 @@ export function unknown(agent) {
 
 /** Where the app looked for a missing program, in words: the list itself goes beside it. */
 export function whereLooked(/** @type {Pick<Status, "looked">} */ status) {
-  const n = status.looked.length;
-  return `Looked on PATH and in ${n} other folder${n === 1 ? "" : "s"}`;
+  return t("agents.looked", { count: status.looked.length });
 }
 
 /**
@@ -59,6 +60,11 @@ export async function detectOne(runner, agent) {
         ...base,
         state: "broken",
         problem: `${agent.command} --version did not answer in ${DETECT_TIMEOUT_MS / 1000} s.`,
+        fault: {
+          code: "versionSilent",
+          command: agent.command,
+          seconds: DETECT_TIMEOUT_MS / 1000,
+        },
       };
     if (outcome.code !== 0) {
       const said = lastLine(outcome.stderr) || lastLine(outcome.stdout);
@@ -66,6 +72,9 @@ export async function detectOne(runner, agent) {
         ...base,
         state: "broken",
         problem: `${agent.command} --version failed${said ? `: ${said}` : ` with code ${outcome.code}`}.`,
+        fault: said
+          ? { code: "versionFailed", command: agent.command, said }
+          : { code: "versionExit", command: agent.command, exit: String(outcome.code) },
       };
     }
     return { ...base, state: "ready", version: versionOf(outcome.stdout || outcome.stderr) };
@@ -83,6 +92,7 @@ export async function detectOne(runner, agent) {
         ...base,
         state,
         problem: error.message,
+        ...(error.fault ? { fault: error.fault } : {}),
         ...(state === "missing" ? { looked: error.looked } : {}),
       };
     }

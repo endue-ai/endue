@@ -1,5 +1,6 @@
 // Emoji by the short names chat services write (`:tada:`), the quick reactions the app offers,
 // and how one reaction reads aloud. A name the table does not hold stays as written.
+import { t } from "./say.js";
 
 /** The short names the services share most, as Unicode. */
 export const SHORTCODES = /** @type {Record<string, string>} */ ({
@@ -100,8 +101,9 @@ export const sameEmoji = (/** @type {string} */ a, /** @type {string} */ b) =>
 
 /** How a reaction reads aloud: "👍 3, including you". */
 export function reactionLabel(/** @type {{ emoji: string, count: number, self: boolean }} */ r) {
-  const who = r.self ? (r.count > 1 ? `, including you` : ", you") : "";
-  return `${emojiOf(r.emoji)} ${r.count}${who}`;
+  const emoji = emojiOf(r.emoji);
+  if (!r.self) return t("reaction.label", { emoji, count: r.count });
+  return t(r.count > 1 ? "reaction.including" : "reaction.you", { emoji, count: r.count });
 }
 
 /** The person's quick reactions from the setting: emoji or `:name:` strings, six at most. */

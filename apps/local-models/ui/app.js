@@ -9,6 +9,7 @@ import { modelKey, splitKey } from "./models.js";
 import { createSockets, isLocalHost, scopeFor } from "./net.js";
 import { createPresets, settingsOf } from "./presets.js";
 import { createRunner } from "./run.js";
+import { said, t } from "./say.js";
 import { clientOf, discover } from "./servers.js";
 import { createState } from "./state.js";
 import { createStore } from "./store.js";
@@ -22,8 +23,6 @@ import { addNode, createThread, entryOf, leaf, removeNode, titleFrom } from "./t
  * @typedef {import("./chat-types.js").ChatMessage} ChatMessage
  * @typedef {import("./chat-types.js").Image} Image
  */
-
-const message = (/** @type {unknown} */ e) => (e instanceof Error ? e.message : String(e));
 
 /** @param {Bridge} bridge @param {{ storeDelayMs?: number, autoTitle?: boolean, state?: Parameters<typeof createLocal>[1] }} [options] */
 export function createApp(bridge, options = {}) {
@@ -63,7 +62,7 @@ export function createApp(bridge, options = {}) {
     const answer = await bridge
       .call("perm.request", {
         permission: scopeFor(host, port),
-        reason: `To talk to the model server on ${host}:${port}`,
+        reason: t("app.talkTo", { host, port }),
         duration: "always",
         again: true,
       })
@@ -87,7 +86,7 @@ export function createApp(bridge, options = {}) {
             clientOf(s.kind)
               .listModels(sockets, s)
               .catch((e) => {
-                s.error = message(e);
+                s.error = said(e);
                 return /** @type {Model[]} */ ([]);
               }),
           ),
@@ -105,7 +104,7 @@ export function createApp(bridge, options = {}) {
       });
     } catch (e) {
       S.set({ scanning: false });
-      toast(`Could not look for servers: ${message(e)}`, "error");
+      toast(t("app.scanError", { why: said(e) }), "error");
     }
   }
 
@@ -144,7 +143,7 @@ export function createApp(bridge, options = {}) {
     indexThread(thread);
     void store
       .saveThread(thread, { now })
-      .catch((e) => toast(`Could not save: ${message(e)}`, "error"));
+      .catch((e) => toast(t("app.saveError", { why: said(e) }), "error"));
   }
 
   const runner = createRunner({ S, sockets, resolve, toast, persist });
@@ -164,7 +163,7 @@ export function createApp(bridge, options = {}) {
     if (S.get().thread?.id === id) return S.get().thread;
     const thread = await store.thread(id).catch(() => undefined);
     if (!thread) {
-      toast("That thread's file is gone.", "error");
+      toast(t("app.gone"), "error");
       S.set({ threads: S.get().threads.filter((t) => t.id !== id) });
       saveIndex();
       return null;
@@ -186,8 +185,8 @@ export function createApp(bridge, options = {}) {
     const thread = S.get().thread ?? newChat();
     if (!thread.model) thread.model = S.get().selected || undefined;
     const fresh = !Object.keys(thread.nodes).length;
-    if (fresh) thread.title = titleFrom(body || docs[0]?.name || "Image");
-    const question = body || (docs.length ? "Summarize the attached files." : "");
+    if (fresh) thread.title = titleFrom(body || docs[0]?.name || t("app.image"));
+    const question = body || (docs.length ? t("app.summarize") : "");
     const grounding = await groundFor(api, thread, docs, question);
     const parent = leaf(thread);
     const user = addNode(thread, parent?.id ?? null, {
@@ -225,7 +224,9 @@ export function createApp(bridge, options = {}) {
 
   /** @param {string} id */
   async function deleteThread(id) {
-    await store.removeThread(id).catch((e) => toast(`Could not remove: ${message(e)}`, "error"));
+    await store
+      .removeThread(id)
+      .catch((e) => toast(t("app.removeError", { why: said(e) }), "error"));
     const threads = S.get().threads.filter((t) => t.id !== id);
     S.set({ threads, ...(S.get().thread?.id === id ? { thread: null } : {}) });
     saveIndex();
@@ -303,7 +304,7 @@ export function createApp(bridge, options = {}) {
       format: thread.format,
     });
     await store.set("defaults", defaults);
-    toast("New chats start with these settings.", "success");
+    toast(t("app.defaults"), "success");
   }
 
   /** What the server says about a model it lists by name only: its context length and abilities. @param {string} key */
@@ -324,9 +325,7 @@ export function createApp(bridge, options = {}) {
 
   /** Open a link from an answer in the browser. @param {string} url */
   async function openLink(url) {
-    await bridge
-      .call("shell.open", { target: url })
-      .catch(() => toast("The desk did not open the link.", "error"));
+    await bridge.call("shell.open", { target: url }).catch(() => toast(t("app.link"), "error"));
   }
 
   /** Remember the window's layout. */

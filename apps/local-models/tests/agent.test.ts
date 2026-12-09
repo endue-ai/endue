@@ -1,3 +1,4 @@
+import "./english";
 import { describe, expect, it, vi } from "vitest";
 import manifest from "../app.json";
 import { createApp } from "../ui/app.js";

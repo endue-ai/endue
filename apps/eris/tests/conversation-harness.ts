@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { vi } from "vitest";
 import { REDUCED } from "../ui/soul-text.js";
 import { Talk } from "../ui/talk.js";
+import "./english";
 
 export function mounted(
   options: {

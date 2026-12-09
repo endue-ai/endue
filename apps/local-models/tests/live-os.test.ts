@@ -1,4 +1,5 @@
 // The OS programs' outputs, from the committed ones, and the proc.spawn each reader makes.
+import "./english";
 import { afterEach, describe, expect, it } from "vitest";
 import { readMachine } from "../ui/live/machine.js";
 import { READERS } from "../ui/live/os.js";

@@ -2,6 +2,7 @@
 // and the conversations grouped by workspace with direct messages last, as one listbox whose
 // options move with the arrow keys (roving tabindex) and open with Enter or a click.
 import { badge } from "../format.js";
+import { t } from "../say.js";
 import { h, keyed } from "./h.js";
 
 /**
@@ -59,7 +60,7 @@ export function createNav(doc) {
       `${r.kind === "dm" || r.kind === "group" ? "" : "#"}${r.name}`,
       `${r.platform.name} · ${r.workspace}`,
       r.label,
-      r.pinned ? "pinned" : "",
+      r.pinned ? t("nav.pinned") : "",
     ]
       .filter(Boolean)
       .join(", ");
@@ -108,12 +109,12 @@ export function createNav(doc) {
       platforms.replaceChildren(
         chip(
           "all",
-          "All",
+          t("nav.all"),
           "∗",
           8,
           total,
           c.platform === null,
-          total ? `All services, ${total} unread` : "All services",
+          total ? t("nav.allUnread", { count: total }) : t("nav.allServices"),
         ),
         ...c.platforms.map((p) =>
           chip(p.id, p.name, p.mark, p.hue, p.unread, c.platform === p.id, p.label),
@@ -133,7 +134,9 @@ export function createNav(doc) {
                 type: "button",
                 "data-filter": f.id,
                 "aria-pressed": String(c.filter === f.id),
-                "aria-label": f.count ? `${f.title}, ${f.count}` : f.title,
+                "aria-label": f.count
+                  ? t("nav.filterCount", { title: f.title, count: f.count })
+                  : f.title,
               },
               h(doc, "span", { text: f.title }),
               f.count

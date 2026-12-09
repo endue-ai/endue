@@ -3,21 +3,24 @@
 // board's columns and the activity. Plain data, so a recording view in tests holds it as it is.
 
 import { sessionKey } from "@endue-ai/ui/elements";
-import { COLUMN_TITLES, COLUMNS } from "./board.js";
+import { COLUMNS } from "./board.js";
 import { agentById } from "./catalog.js";
+import { number, t } from "./say.js";
 
 /**
  * @typedef {import("./agents.js").App} App
  * @typedef {import("./runs.js").Run} Run
  * @typedef {{ name: string, detail: string }} Tool
  * @typedef {{ id: string, role: "user" | "agent", text: string, status: string, error: string,
- *   tools: Tool[], meta: string, at: number, parts?: import("./parse.js").Reply["parts"] }} MessageModel
+ *   fault?: import("./fault.js").Fault, tools: Tool[], meta: string, at: number, parts?: import("./parse.js").Reply["parts"] }} MessageModel
  * @typedef {{ agent: string, name: string, status: string, text: string, error: string,
- *   tools: Tool[], meta: string }} PaneModel
+ *   fault?: import("./fault.js").Fault, tools: Tool[], meta: string }} PaneModel
  * @typedef {{ id: string, title: string, prompt: string, agent: string, agentName: string,
- *   state: string, answer: string, error: string, meta: string }} CardModel
+ *   state: string, answer: string, error: string, fault?: import("./fault.js").Fault,
+ *   meta: string }} CardModel
  * @typedef {{ id: string, agent: string, name: string, origin: string, prompt: string,
- *   status: string, answer: string, error: string, line: string, tools: Tool[], meta: string }} RunModel
+ *   status: string, answer: string, error: string, fault?: import("./fault.js").Fault,
+ *   line: string, tools: Tool[], meta: string }} RunModel
  * @typedef {{
  *   view: import("./agents.js").ViewName, locked: import("./agents.js").ViewName[],
  *   access: "read-only" | "agent", folder: string, busy: number,
@@ -32,12 +35,18 @@ import { agentById } from "./catalog.js";
  * }} ViewModel
  */
 
-/** Seconds, or minutes and seconds, from milliseconds. */
+/** Seconds, or minutes and seconds, from milliseconds, as the language writes them. */
 export function duration(/** @type {number} */ ms) {
   if (!(ms > 0)) return "";
   const s = ms / 1000;
-  if (s < 60) return `${s < 10 ? Math.max(0.1, s).toFixed(1) : Math.round(s)} s`;
-  return `${Math.floor(s / 60)} min ${Math.round(s % 60)} s`;
+  if (s < 60) {
+    const value = s < 10 ? Math.max(0.1, s) : Math.round(s);
+    const digits = s < 10 ? 1 : 0;
+    return t("meta.seconds", {
+      value: number(value, { minimumFractionDigits: digits, maximumFractionDigits: digits }),
+    });
+  }
+  return t("meta.minutes", { minutes: Math.floor(s / 60), seconds: Math.round(s % 60) });
 }
 
 /** What a run cost and took, in a few words: "3.2 s · 1,204 tokens · $0.012". */
@@ -48,7 +57,7 @@ export function metaOf(
   const tokens = (usage.input ?? 0) + (usage.output ?? 0);
   return [
     duration(ms),
-    tokens > 0 ? `${tokens.toLocaleString("en-US")} tokens` : "",
+    tokens > 0 ? t("meta.tokens", { count: tokens, value: number(tokens) }) : "",
     usage.cost !== undefined && usage.cost > 0 ? `$${usage.cost.toFixed(3)}` : "",
   ]
     .filter(Boolean)
@@ -70,6 +79,7 @@ export function runModel(app, run) {
     status: run.ending,
     answer: run.answer,
     error: run.error,
+    ...(run.fault ? { fault: run.fault } : {}),
     line: run.line,
     tools: run.tools.slice(-10),
     meta: metaOf(elapsed(app, run), run.usage),
@@ -91,6 +101,7 @@ export function chatModel(app, id = app.ui.chatAgent) {
       parts: live ? run.parts : m.parts,
       status: m.status ?? "done",
       error: m.error ?? "",
+      ...(m.fault ? { fault: m.fault } : {}),
       tools: (live ? run.tools : (m.tools ?? [])).slice(-10),
       meta:
         m.role === "agent"
@@ -144,8 +155,8 @@ function compareModel(app) {
   const panes = app.ui.compareRuns.flatMap((id) => {
     const run = app.runs.find(id);
     if (!run) return [];
-    const { name, status, answer, error, tools, meta, agent } = runModel(app, run);
-    return [{ agent, name, status, text: answer, error, tools, meta }];
+    const { name, status, answer, error, fault, tools, meta, agent } = runModel(app, run);
+    return [{ agent, name, status, text: answer, error, ...(fault ? { fault } : {}), tools, meta }];
   });
   return {
     prompt: app.ui.comparePrompt,
@@ -168,6 +179,7 @@ function cardModel(app, card) {
     state,
     answer: run ? run.answer : (card.answer ?? ""),
     error: card.error ?? "",
+    ...(card.fault ? { fault: card.fault } : {}),
     meta: run ? metaOf(elapsed(app, run), run.usage) : duration(card.ms ?? 0),
   };
 }
@@ -197,7 +209,7 @@ export function viewModel(app) {
   const locked = lockedViews(app, agents);
   const cards = COLUMNS.map((id) => ({
     id,
-    title: COLUMN_TITLES[id],
+    title: t(`column.${id}`),
     cards: app.board.column(id).map((card) => cardModel(app, card)),
   }));
   const selected = app.board.find(app.ui.card);
