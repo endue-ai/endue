@@ -203,9 +203,12 @@ export function createTalk(app) {
    * shows it. `ask` is read-only whatever the access setting; `work` runs with agent access, so
    * the program may act (an agent's call of it waits for the person's approval, ADR 0078).
    * @param {boolean} readOnly
-   * @returns {(text: unknown, agentId?: unknown, model?: unknown, folder?: unknown, owner?: string) => Promise<Answer>}
+   * An agent that asked owns the run and may stop it, by the run's id or by `invocation`, the id
+   * of its call that started it.
+   * @param {boolean} readOnly
+   * @returns {(text: unknown, agentId?: unknown, model?: unknown, folder?: unknown, owner?: string, invocation?: string) => Promise<Answer>}
    */
-  const once = (readOnly) => async (text, agentId, model, folder, owner) => {
+  const once = (readOnly) => async (text, agentId, model, folder, owner, invocation) => {
     const prompt = promptOf(text);
     const agent = await app.usable(agentId === undefined ? chatAgentOf(undefined) : agentId);
     if (model !== undefined && !isValue(model)) throw new Error("model is a name with no spaces.");
@@ -213,7 +216,8 @@ export function createTalk(app) {
     const { run, done } = runs.start(
       app.question(agent, prompt, folder === undefined ? extra : { ...extra, folder }),
       "command",
-      readOnly ? undefined : owner,
+      owner,
+      invocation,
     );
     ui.run = run.id;
     const result = await done;

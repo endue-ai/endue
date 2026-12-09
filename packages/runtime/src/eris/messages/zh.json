@@ -63,6 +63,7 @@
   "eris.helpers.show": "显示 Eris 的智能体",
   "eris.helpers.title": "Eris 的智能体",
   "eris.helpers.delegate": "委派工作",
+  "eris.helpers.stopTask": "停止委派的工作",
   "eris.helpers.none": "还没有委派任何任务。",
   "eris.helpers.local": "在这台电脑上",
   "eris.helpers.cloud": "endue AI",

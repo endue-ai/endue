@@ -63,6 +63,7 @@
   "eris.helpers.show": "Eris のエージェントを表示",
   "eris.helpers.title": "Eris のエージェント",
   "eris.helpers.delegate": "作業を任せる",
+  "eris.helpers.stopTask": "任せた作業を止める",
   "eris.helpers.none": "任せたタスクはまだありません。",
   "eris.helpers.local": "このコンピュータ",
   "eris.helpers.cloud": "endue AI",

@@ -27,15 +27,19 @@ export function createRuns(runner, env) {
   const stops = new Map();
   /** @type {WeakMap<Run, string>} */
   const owners = new WeakMap();
+  /** The command invocation that started a run, so its caller can stop it by that id. */
+  /** @type {WeakMap<Run, string>} */
+  const invocations = new WeakMap();
 
   /**
    * Ask, as a run of `origin`.
    * @param {Question} question
    * @param {Origin} origin
-   * @param {string} [owner] authenticated caller of an agent-owned work run
+   * @param {string} [owner] authenticated caller of an agent-owned run
+   * @param {string} [invocation] the command invocation that started it
    * @returns {{ run: Run, done: Promise<Result> }}
    */
-  const start = (question, origin, owner) => {
+  const start = (question, origin, owner, invocation) => {
     /** @type {Run} */
     const run = {
       id: env.id(),
@@ -58,6 +62,7 @@ export function createRuns(runner, env) {
     };
     runs.push(run);
     if (owner) owners.set(run, owner);
+    if (invocation) invocations.set(run, invocation);
     const finished = runs.filter((r) => r.ending !== "running");
     if (runs.length > RUNS_KEPT && finished[0]) runs = runs.filter((r) => r !== finished[0]);
     const asked = ask(runner, question, {
@@ -116,6 +121,9 @@ export function createRuns(runner, env) {
     stop,
     stopAll,
     find: (/** @type {unknown} */ id) => runs.find((r) => r.id === id),
+    /** The run a command invocation started. */
+    started: (/** @type {unknown} */ invocation) =>
+      runs.find((r) => invocations.get(r) === invocation),
     owns: (/** @type {Run} */ run, /** @type {string} */ caller) => owners.get(run) === caller,
     /** Newest first. */
     list: () => [...runs].reverse(),

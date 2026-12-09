@@ -113,7 +113,8 @@ pub(crate) fn orchestration(tools: &[Value]) -> &'static str {
      for tasks that need an earlier result. After the receipt, briefly acknowledge the \
      assignment and end this turn. Never claim a queued task has finished. Read desk.eris.helpers \
      for follow-up, combine the actual replies and identify any failures. Use show:true when asked \
-     to show the agents."
+     to show the agents. To hand a task to another agent, first stop it with desk.eris.stop-task \
+     and the id the receipt gave."
 }
 
 fn system(text: &str) -> Value {
@@ -299,6 +300,7 @@ mod tests {
         ] {
             assert!(prompt.contains("desk.eris.delegate"));
             assert!(prompt.contains("desk.eris.helpers"));
+            assert!(prompt.contains("desk.eris.stop-task"));
         }
         assert!(!crate::claude_prompt::system(&app.tools).contains("desk.eris.delegate"));
     }
