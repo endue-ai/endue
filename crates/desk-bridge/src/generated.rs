@@ -5321,6 +5321,67 @@ pub struct CallerStats {
     pub failed: u64,
 }
 
+/// List the desk's own processes, with the memory and CPU each uses, for an inspector and for Eris. Read-only.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AppProcessesRequest {
+    pub id: RequestId,
+    pub method: AppProcessesRequestMethod,
+    pub params: AppProcessesParams,
+}
+
+/// Parameters of app.processes.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AppProcessesParams {
+    pub scope: PermManagePermission,
+}
+
+/// Result of app.processes: the desk's own process first, then every process it started and theirs, each once, as the system's process list shows them now. A sum of rssBytes counts memory the processes share once for each of them.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AppProcessesResult {
+    pub processes: Vec<DeskProcess>,
+}
+
+/// One process of the desk.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct DeskProcess {
+    pub pid: u64,
+    #[serde(rename = "parentPid")]
+    pub parent_pid: u64,
+    pub kind: DeskProcessKind,
+    /// The program's file name; for a utility process, the service it runs. Never its arguments.
+    pub name: String,
+    /// For a program, the caller that started it (an app id).
+    #[serde(rename = "startedBy", default, skip_serializing_if = "Option::is_none")]
+    pub started_by: Option<CallerId>,
+    /// Resident memory, the pages it shares with other processes included.
+    #[serde(rename = "rssBytes")]
+    pub rss_bytes: u64,
+    /// CPU as the system's process list reports it, in percent of one core: on macOS its recent use, on Linux its average since it started.
+    #[serde(rename = "cpuPercent")]
+    pub cpu_percent: f64,
+}
+
+/// desk: the app itself; gpu: its GPU process; page: a process that draws pages (the desk's, its apps' and its windows'); utility: a utility process, such as the network service; helper: another process the desk started itself, such as the voice helper; program: a program an app started (proc.spawn), or one of its children.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum DeskProcessKind {
+    #[serde(rename = "desk")]
+    Desk,
+    #[serde(rename = "gpu")]
+    Gpu,
+    #[serde(rename = "page")]
+    Page,
+    #[serde(rename = "utility")]
+    Utility,
+    #[serde(rename = "helper")]
+    Helper,
+    #[serde(rename = "program")]
+    Program,
+}
+
 /// An app was installed, updated on disk, removed, enabled or disabled.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -6210,6 +6271,7 @@ pub enum BridgeRequest {
     AppList(AppListRequest),
     AppSetEnabled(AppSetEnabledRequest),
     AppStats(AppStatsRequest),
+    AppProcesses(AppProcessesRequest),
     MarketList(MarketListRequest),
     AppInstall(AppInstallRequest),
     AppRemove(AppRemoveRequest),
@@ -17773,6 +17835,14 @@ pub enum AppStatsRequestMethod {
     #[default]
     #[serde(rename = "app.stats")]
     AppStats,
+}
+
+/// The `method` of [`AppProcessesRequest`]: always `"app.processes"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AppProcessesRequestMethod {
+    #[default]
+    #[serde(rename = "app.processes")]
+    AppProcesses,
 }
 
 /// The `event` of [`AppChangedEvent`]: always `"app.changed"`.

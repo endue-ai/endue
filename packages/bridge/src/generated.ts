@@ -3238,6 +3238,41 @@ export interface CallerStats {
   failed: number;
 }
 
+/** List the desk's own processes, with the memory and CPU each uses, for an inspector and for Eris. Read-only. */
+export interface AppProcessesRequest {
+  id: RequestId;
+  method: "app.processes";
+  params: AppProcessesParams;
+}
+
+/** Parameters of app.processes. */
+export interface AppProcessesParams {
+  scope: PermManagePermission;
+}
+
+/** Result of app.processes: the desk's own process first, then every process it started and theirs, each once, as the system's process list shows them now. A sum of rssBytes counts memory the processes share once for each of them. */
+export interface AppProcessesResult {
+  processes: DeskProcess[];
+}
+
+/** One process of the desk. */
+export interface DeskProcess {
+  pid: number;
+  parentPid: number;
+  kind: DeskProcessKind;
+  /** The program's file name; for a utility process, the service it runs. Never its arguments. */
+  name: string;
+  /** For a program, the caller that started it (an app id). */
+  startedBy?: CallerId;
+  /** Resident memory, the pages it shares with other processes included. */
+  rssBytes: number;
+  /** CPU as the system's process list reports it, in percent of one core: on macOS its recent use, on Linux its average since it started. */
+  cpuPercent: number;
+}
+
+/** desk: the app itself; gpu: its GPU process; page: a process that draws pages (the desk's, its apps' and its windows'); utility: a utility process, such as the network service; helper: another process the desk started itself, such as the voice helper; program: a program an app started (proc.spawn), or one of its children. */
+export type DeskProcessKind = "desk" | "gpu" | "page" | "utility" | "helper" | "program";
+
 /** An app was installed, updated on disk, removed, enabled or disabled. */
 export interface AppChangedEvent {
   event: "app.changed";
@@ -3834,6 +3869,7 @@ export type BridgeRequest =
   | AppListRequest
   | AppSetEnabledRequest
   | AppStatsRequest
+  | AppProcessesRequest
   | MarketListRequest
   | AppInstallRequest
   | AppRemoveRequest
@@ -10973,6 +11009,7 @@ export interface BridgeMethodMap {
   "app.list": { params: AppListParams; result: AppListResult };
   "app.setEnabled": { params: AppSetEnabledParams; result: AppSetEnabledResult };
   "app.stats": { params: AppStatsParams; result: AppStatsResult };
+  "app.processes": { params: AppProcessesParams; result: AppProcessesResult };
   "market.list": { params: MarketListParams; result: MarketListResult };
   "app.install": { params: AppInstallParams; result: AppInstallResult };
   "app.remove": { params: AppRemoveParams; result: AppRemoveResult };
@@ -11318,6 +11355,7 @@ export const BRIDGE_METHODS = [
   "app.list",
   "app.setEnabled",
   "app.stats",
+  "app.processes",
   "market.list",
   "app.install",
   "app.remove",

@@ -22,13 +22,13 @@ use crate::events::EventBus;
 use crate::handler::{Answer, Core, denied, error, json, sys_error};
 use crate::perm::{Denied, Target, scope_allows};
 
-struct ProcEntry {
-    caller: String,
+pub(crate) struct ProcEntry {
+    pub(crate) caller: String,
     scope: Permission,
     command: String,
     approved: bool,
     /// None until it has started.
-    process: Option<Arc<Process>>,
+    pub(crate) process: Option<Arc<Process>>,
 }
 
 /// The processes callers started, by id. Shared with each process's reporter, which removes the
@@ -36,7 +36,7 @@ struct ProcEntry {
 #[derive(Default)]
 pub(crate) struct Processes {
     next: u64,
-    entries: BTreeMap<String, ProcEntry>,
+    pub(crate) entries: BTreeMap<String, ProcEntry>,
 }
 
 impl Core {

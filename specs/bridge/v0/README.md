@@ -437,6 +437,13 @@ updated, removed, enabled, disabled) go to callers that hold `app:manage`.
 call the core answered, an app's, the runtime's (`desk`) and the CLI's (`cli`), and how many of them
 failed, most calls first. It needs `perm:manage`.
 
+**app.processes** lists the desk's own processes as the system's process list shows them now: the
+desk's process first, then every process under it, each once, with its `kind` (`desk`, `gpu`,
+`page`, `utility`, `helper`, or `program` for one an app started with proc.spawn and its children,
+with `startedBy`), its program's file name (a utility's service), its resident memory (`rssBytes`,
+shared pages included, so a sum counts them once for each process) and its CPU. Command lines never
+come back. It needs `perm:manage` (ADR 0464).
+
 **store.get** reads a value the caller stored earlier; `value` is absent for a key that was never
 set. Every caller (the runtime and each app) has its own namespace in desk-core storage, so the
 store needs no scope.

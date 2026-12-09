@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "app.processes under a perm:manage scope",
+  "instance": {
+    "id": 43,
+    "method": "app.processes",
+    "params": {
+      "scope": {
+        "permission": "perm:manage"
+      }
+    }
+  }
+}

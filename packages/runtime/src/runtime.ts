@@ -32,6 +32,7 @@ import { installKeysFile } from "./policies/keys-file";
 import { installLanguage } from "./policies/language";
 import { installNotify } from "./policies/notify";
 import { installPalette } from "./policies/palette";
+import { installProcessTools } from "./policies/process-tools";
 import { installProfiles } from "./policies/profiles";
 import { installSession } from "./policies/session";
 import { installSettingCommands } from "./policies/settings-commands";
@@ -177,6 +178,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const aliases = installAliases(ctx);
   const palette = installPalette(ctx);
   installWorkspaceTools(commands, bridge);
+  installProcessTools(commands, bridge, clock);
   installGithubWork(commands, bridge);
   const show = (id: string) => options.windows?.show?.(id) ?? undefined;
   const moved = (id: string | null) => focusMoved(id);

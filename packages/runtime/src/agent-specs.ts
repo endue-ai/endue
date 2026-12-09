@@ -201,3 +201,12 @@ export const WORKSPACE_TOOLS = {
     readOnly: true,
   },
 } satisfies Record<string, AgentSpec>;
+
+export const PROCESS_TOOLS = {
+  processes: {
+    description:
+      "List the desk's own processes: the app, its GPU process, the processes that draw pages, utility processes, helpers such as the voice helper, and programs apps started, each with its memory and CPU, with totals by kind and in all. A sum of memory counts what processes share once for each. With sampleSeconds, read twice that many seconds apart and give each process's change in memory, to tell whether the desk's memory grows. Use it, not the Terminal, when the person asks how much memory or CPU the desk uses, what uses it, or whether it leaks.",
+    args: objectArgs({ sampleSeconds: { type: "integer", minimum: 1, maximum: 60 } }),
+    readOnly: true,
+  },
+} satisfies Record<string, AgentSpec>;
