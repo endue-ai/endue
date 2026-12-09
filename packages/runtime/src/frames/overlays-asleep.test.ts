@@ -10,6 +10,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import display from "../../../../apps/display/app.json";
 import { browserCore } from "../bridge/core";
 import { createRuntime, type WindowHost } from "../runtime";
+import { LOADING_MS } from "./install";
 import { openApps } from "./testing";
 
 type Message = { type: string; name?: string; call?: number; [field: string]: unknown };
@@ -102,7 +103,10 @@ async function desk(overlays: string[], windows: string[]) {
   for (const app of Object.values(apps)) if (app.frame()) app.connect();
   await flush();
   const asleep = (id: string) => apps[id]?.frame() === null;
-  /** Overlay `id` shows, as one a command summoned: the keys wake it, and it says it is visible. */
+  /**
+   * Overlay `id` shows, as one a command summoned: the keys wake it, it says it is visible, and the
+   * time a frame loading again is kept for passes.
+   */
   const show = async (id: string) => {
     const app = apps[id];
     if (!app) throw new Error(`no ${id}`);
@@ -111,7 +115,7 @@ async function desk(overlays: string[], windows: string[]) {
     await flush();
     if (woke) app.connect();
     app.send({ type: "desk:visible", visible: true });
-    await flush();
+    await flush(woke ? LOADING_MS : 0);
   };
   /** It hides again, the keys back with window `to`. */
   const hide = async (id: string, to: string) => {
