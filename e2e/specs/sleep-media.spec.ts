@@ -67,7 +67,8 @@ describe("media openers: an image or a video that slept comes back as it was (#1
       }),
     );
     const seen = await view();
-    expect(seen).toMatch(/^\d+% translate\(-[\d.]+px, -[\d.]+px\)/);
+    // The zoom is a percent in the desk's language, grouped past a thousand (6,400%).
+    expect(seen).toMatch(/^[\d,]+% translate\(-[\d.]+px, -[\d.]+px\)/);
     await mark(IMAGES);
 
     await sleepOn(IMAGES, 4);
