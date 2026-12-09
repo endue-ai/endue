@@ -2,7 +2,7 @@
   "title": "権限",
   "command.approve": "権限: 実行を承認",
   "command.deny": "権限: 実行を拒否",
-  "command.cancel-run": "権限: 実行を停止",
+  "command.cancelRun": "権限: 実行を停止",
   "close": "閉じる",
   "filter.label": "アプリ、エージェント、権限で絞り込む",
   "filter.example": "ターミナル、ファイル",

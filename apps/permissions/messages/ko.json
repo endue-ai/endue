@@ -2,7 +2,7 @@
   "title": "권한",
   "command.approve": "권한: 실행 승인",
   "command.deny": "권한: 실행 거부",
-  "command.cancel-run": "권한: 실행 중단",
+  "command.cancelRun": "권한: 실행 중단",
   "close": "닫기",
   "filter.label": "앱, 에이전트 또는 권한으로 필터링",
   "filter.example": "터미널, 파일",

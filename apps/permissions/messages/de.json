@@ -2,7 +2,7 @@
   "title": "Berechtigungen",
   "command.approve": "Berechtigungen: Lauf genehmigen",
   "command.deny": "Berechtigungen: Lauf ablehnen",
-  "command.cancel-run": "Berechtigungen: Lauf stoppen",
+  "command.cancelRun": "Berechtigungen: Lauf stoppen",
   "close": "Schließen",
   "filter.label": "Nach App, Agent oder Berechtigung filtern",
   "filter.example": "Terminal, Dateien",

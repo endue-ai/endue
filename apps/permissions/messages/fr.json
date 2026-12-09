@@ -2,7 +2,7 @@
   "title": "Autorisations",
   "command.approve": "Autorisations : approuver l’exécution",
   "command.deny": "Autorisations : refuser l’exécution",
-  "command.cancel-run": "Autorisations : arrêter l’exécution",
+  "command.cancelRun": "Autorisations : arrêter l’exécution",
   "close": "Fermer",
   "filter.label": "Filtrer par app, agent ou autorisation",
   "filter.example": "Terminal, fichiers",

@@ -2,7 +2,7 @@
   "title": "权限",
   "command.approve": "权限：批准运行",
   "command.deny": "权限：拒绝运行",
-  "command.cancel-run": "权限：停止运行",
+  "command.cancelRun": "权限：停止运行",
   "close": "关闭",
   "filter.label": "按应用、智能体或权限筛选",
   "filter.example": "终端、文件",

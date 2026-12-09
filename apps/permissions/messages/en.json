@@ -2,7 +2,7 @@
   "title": "Permissions",
   "command.approve": "Permissions: approve the run",
   "command.deny": "Permissions: deny the run",
-  "command.cancel-run": "Permissions: stop the run",
+  "command.cancelRun": "Permissions: stop the run",
   "close": "Close",
   "filter.label": "Filter by app, agent or permission",
   "filter.example": "Terminal, files",

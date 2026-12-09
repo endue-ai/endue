@@ -60,7 +60,7 @@
       {
         "id": "endue.permissions.cancel-run",
         "title": "Permissions: stop the run",
-        "titleMessage": "command.cancel-run",
+        "titleMessage": "command.cancelRun",
         "keywords": ["agents", "stop", "cancel", "fleet"],
         "description": "Stop an agent's run by its item id (run) and source: a waiting run is denied, a running command is answered cancelled, an app's run is stopped by the app.",
         "args": {
