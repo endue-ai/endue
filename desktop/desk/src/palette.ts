@@ -3,6 +3,7 @@
 import type { BridgeEvent, BridgeRequest, BridgeResponse } from "@endue-ai/bridge";
 import { invoke, listen } from "./host";
 import "./palette.css";
+import { CATALOGS, followDeskLanguage } from "./palette-language";
 import { followDeskTheme } from "./palette-theme";
 
 const root = document.getElementById("desk");
@@ -27,6 +28,7 @@ const open = () => {
 // Register listeners before loading the frame, including before its first command invocation.
 // The theme the main window keeps styles this window's root now and its frame from desk:hello on.
 const theme = followDeskTheme({ root: document.documentElement, post });
+const language = followDeskLanguage(post);
 await listen("palette://open", () => {
   presented = true;
   theme.refresh();
@@ -42,7 +44,12 @@ window.addEventListener("message", (event: MessageEvent) => {
   const message = event.data;
   if (message?.type === "desk:hello") {
     ready = true;
-    post({ type: "desk:init", appId: "palette" });
+    post({
+      type: "desk:init",
+      appId: "palette",
+      language: language.current(),
+      messages: CATALOGS,
+    });
     theme.hello();
     if (pendingOpen) {
       pendingOpen = false;
