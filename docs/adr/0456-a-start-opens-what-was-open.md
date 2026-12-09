@@ -6,8 +6,8 @@ decision-makers: Team endue
 
 # A start opens what was open
 
-Amends ADR 0070 and ADR 0189 (which windows start asleep). Keeps ADR 0046 (an autoload app is off until a
-file needs it), ADR 0061 (safe mode) and ADR 0212 (an app's second and later windows do not come back).
+Amends ADR 0070 and ADR 0189 (which windows start asleep), and ADR 0212 and ADR 0270 (an app's later windows
+now come back). Keeps ADR 0046 (an autoload app is off until a file needs it) and ADR 0061 (safe mode).
 
 ## Context and Problem Statement
 
@@ -43,6 +43,10 @@ start of a desk with a session went by it already.
 * **What still starts.** Overlays, the bottom bar and the apps `desk.roles` names are parts of the desk, not
   windows. The first run is an overlay and Eris is drawn by the shell, so a first start needs no window.
   Safe mode goes by nothing and stays as it was.
+* **An app's later windows** (ADR 0212) start as its first does: open when the session shows them, asleep when
+  they are in the drawer. Each keeps its key, so it takes the slot, the place or the tab it had, and the next
+  new window takes a higher number. An app that was open in its second window alone comes back so. The session
+  says which window each file was in; a window of a per-file opener goes if its file no longer opens.
 * **Closed stays closed.** The shell keeps in its part of the session the apps it saw close while a layout
   still placed them (`closed`), and after a restored session nothing wakes because it is placed. Opening the
   app takes it off the list.
@@ -62,14 +66,17 @@ start of a desk with a session went by it already.
   of Mail, Chat and Docker, the results of those five apps in the palette. It was so for a closed app and for
   every start but the first.
 * Bad, because a person who turned `desk.session.restore` off had every app open at a start, and now has none.
-* Neutral: an app that was open only in its second window comes back in its first.
+* Bad, because an app has one store for all its windows: one that keeps what it shows there shows the same in
+  each. The Terminal, whose tabs are what a person comes back to, now keeps them for each window.
+* Neutral: going back to a profile that places no window opens the first window of each app, not its later ones.
 
 ## More Information
 
 Code: `packages/runtime/src/frames/start-asleep.ts` (the rule), `policies/session.ts` (`shows`),
-`surface/placed.ts` (closed and last open), `policies/profiles.ts`, `policies/palette.ts`. Tests:
-`frames/start-asleep.test.ts`, `frames/start-asleep-desk.test.ts`, `policies/session-shows.test.ts`,
+`policies/files-windows.ts` (a file's window), `surface/placed.ts` (closed and last open),
+`policies/profiles.ts`, `policies/palette.ts`. Tests: `frames/start-asleep.test.ts`,
+`frames/start-asleep-desk.test.ts`, `policies/session-shows.test.ts`, `policies/files-windows.test.ts`,
 `surface/placed.test.ts`, `policies/palette.test.ts`, `packages/runtime/e2e/start-opens.spec.ts`,
-`e2e/specs/session-keeps.spec.ts`. A test that needs an app's window opens it: `openApps` in
+`packages/runtime/e2e/image-windows.spec.ts`, `e2e/specs/session-keeps.spec.ts`. A test that needs an app's window opens it: `openApps` in
 `packages/runtime/e2e/shell-helpers.ts`, in `frames/testing.ts` for a page or a unit test, and in
 `e2e/support/windows.ts` for the app.

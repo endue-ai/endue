@@ -237,8 +237,9 @@ ein weiteres Fenster öffnen. Dafür braucht sie die Berechtigung `cmd:invoke` f
 Mit `{ app: ctx.appId, count: 10 }` öffnet sie zehn Fenster. Die Antwort enthält deren IDs in `windows`.
 Jedes ist eine eigene Seite, wie die Fenster eines Datei-Öffners
 (siehe `per-file` unter Beiträge): Es ruft als Ihr App auf, behält seinen eigenen `state`, liest
-seinen Namen in `ctx.instance` und schließt für sich. Nach einem Neustart öffnet der Desktop sie nicht
-wieder.
+seinen Namen in `ctx.instance` und schließt für sich. Nach einem Neustart öffnet der Desktop
+die Fenster, die offen waren, an ihrem Platz und unter demselben Namen wieder. Sie teilen sich den
+Speicher Ihrer App: Was ein Fenster zeigt, gehört unter einen eigenen Schlüssel.
 
 ## Berechtigungen
 

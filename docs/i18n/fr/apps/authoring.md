@@ -234,8 +234,9 @@ Toute application dotée d’une fenêtre peut en ouvrir une autre en appelant `
 Pour ouvrir dix fenêtres, passez `{ app: ctx.appId, count: 10 }`. Le champ `windows` contient leurs identifiants.
 Chacune est une page à part, comme les fenêtres
 d'un ouvreur de fichiers (voir `per-file` sous Contributions) : elle appelle en tant que votre app,
-garde son propre `state`, lit son nom dans `ctx.instance` et se ferme seule. Le bureau ne les rouvre
-pas après un redémarrage.
+garde son propre `state`, lit son nom dans `ctx.instance` et se ferme seule. Après un
+redémarrage, le bureau rouvre celles qui étaient ouvertes, à leur place et sous le même nom. Elles
+partagent le stockage de votre app : ce qu'une fenêtre affiche va sous une clé à elle.
 
 ## Permissions
 
