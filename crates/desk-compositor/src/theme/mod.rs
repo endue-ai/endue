@@ -205,7 +205,7 @@ impl ChromeTheme {
             .unwrap_or_else(|| FontStack::new(endue::FONT));
         let text = |size: &str, fallback: f32, weight: u16, colour: Color| TextStyle {
             font: font.clone(),
-            size: length(size, fallback),
+            size: length(size, fallback).clamp(1.0, 256.0),
             weight,
             color: colour,
             line_height: 1.4,
