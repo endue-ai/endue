@@ -15,7 +15,7 @@ mod steps;
 use std::collections::{BTreeMap, BTreeSet};
 
 use desk_wm::*;
-use places::{DRAWER, SLOT, apps, is_away, places, showing, slots};
+use places::{DRAWER, SLOT, apps, drawn, is_away, places, showing, slots};
 use proptest::prelude::*;
 use proptest::strategy::ValueTree;
 use proptest::test_runner::{RngSeed, TestCaseError, TestRunner};
@@ -192,6 +192,28 @@ proptest! {
                 prop_assert_eq!(slots(desk, &d.id), slots(desk, &desk.here()), "after {:?}", step);
             }
             there = now.into_keys().collect();
+        }
+    }
+
+    /// And a window stays where the person puts it, though a layout names its app for a window of
+    /// another name: of those drawn at once, one shows the app (#1049).
+    #[test]
+    fn a_window_stays_where_it_is_put(steps in steps()) {
+        let mut run = Run::new();
+        run.adopt("endue.calendar");
+        for step in steps {
+            let did = run.take(step);
+            let desk = run.wm.desk();
+            let now = places(desk);
+            for id in did.put {
+                let placed = now.get(&id).is_some_and(|at| at[0] != SLOT);
+                prop_assert!(placed, "after {step:?}, {id} is not there: {now:?}");
+            }
+            for d in desk.desktops() {
+                for (app, windows) in drawn(desk, &d.id) {
+                    prop_assert!(windows.len() < 2, "after {step:?}, {app} is in {windows:?}");
+                }
+            }
         }
     }
 

@@ -1,9 +1,13 @@
-//! An app's window is shown in one window of the desk (#1049). A tab can hold it (ADR 0270) while a
-//! layout places it under its own name again: a profile switched to, or reverted. It is in the
-//! window named after it then, and the tab goes, with its window when it was the last one. A window
-//! in the drawer gives way to one on a desktop.
+//! An app's window is shown in one window of those drawn at once (#1049): the desktop in front's
+//! and those out of the canvas. Windows of different desktops may both name it, as a profile's
+//! window does while the app's own is on another desktop: one of them is drawn. Two of one desktop
+//! are two, and the one placed last keeps it: the person just put it there.
+//!
+//! A tab names an app outright (`app:endue.eris`, `endue.eris`), or it is a view named after its
+//! window that shows that window's app (`tomorrow`, `recent:…`). Two such views of one app both
+//! stay.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use crate::layout::DesktopLayout;
 use crate::placed::APP_VIEW;
@@ -11,27 +15,31 @@ use crate::types::{Placement, Tab};
 
 use super::Desk;
 
+/// The apps windows show, and whether a tab names each outright.
+pub(super) type Seen = BTreeMap<String, bool>;
+
 /// `p` with the tabs to `keep`; `None` with none.
-fn only(mut p: Placement, keep: impl FnMut(&Tab) -> bool) -> Option<Placement> {
+fn only(p: &Placement, keep: impl FnMut(&Tab) -> bool) -> Option<Placement> {
     let all = p.tabs();
     let count = all.len();
     let kept: Vec<Tab> = all.into_iter().filter(keep).collect();
     if kept.is_empty() {
         return None;
     }
+    let mut p = p.clone();
     if kept.len() < count {
         p.tabs = Some(kept);
     }
     Some(p)
 }
 
-impl Desk {
-    /// The app window `p` shows under its own name.
-    fn own_app<'a>(&self, p: &'a Placement) -> Option<&'a str> {
-        let own = p.tabs().iter().any(|tab| tab.view == p.id);
-        (own && (p.id == p.app || self.holds(&p.app))).then_some(p.app.as_str())
-    }
+/// The app a tab of `p` names, running or not.
+fn named<'a>(p: &'a Placement, tab: &'a Tab) -> Option<&'a str> {
+    let own = || (tab.view == p.id).then_some(p.app.as_str());
+    tab.view.strip_prefix(APP_VIEW).or_else(own)
+}
 
+impl Desk {
     /// Whether a window other than `window`, on a desktop or in the drawer, has a tab of `view`,
     /// drawn or not.
     pub(super) fn held_elsewhere(&self, window: &str, view: &str) -> bool {
@@ -46,34 +54,75 @@ impl Desk {
             })
     }
 
-    /// Each app's window in one window.
-    pub(super) fn keep_once(&mut self) {
-        let layouts: Vec<(String, DesktopLayout)> = (self.desktops().iter())
-            .map(|d| (d.id.clone(), self.layout_of(d.id.as_str())))
-            .collect();
-        let mut seen: BTreeSet<String> = (layouts.iter())
-            .flat_map(|(_, l)| l.surfaces.iter().filter_map(|p| self.own_app(p)))
-            .map(String::from)
-            .collect();
-        let mut first = |app: Option<&str>| app.is_none_or(|app| seen.insert(app.to_string()));
-        for (id, layout) in layouts {
-            let windows = layout.surfaces.iter().cloned();
-            let surfaces: Vec<Placement> = windows
-                .filter_map(|p| only(p, |tab| first(tab.view.strip_prefix(APP_VIEW))))
-                .collect();
-            if surfaces != layout.surfaces {
-                self.session
-                    .insert(id, DesktopLayout { surfaces, ..layout });
-            }
-        }
-        self.drawer.retain_mut(|d| {
-            let Some(p) = d.placement.take() else {
+    /// The running app tab `tab` of `p` shows, and whether it names it outright.
+    fn shows(&self, p: &Placement, tab: &Tab) -> Option<(String, bool)> {
+        let view = self.resolve(p, &tab.view);
+        let app = view.strip_prefix(APP_VIEW).filter(|app| self.holds(app))?;
+        Some((app.to_string(), tab.view == view || tab.view == app))
+    }
+
+    /// The running apps `p`'s tabs show.
+    pub(super) fn seen_in(&self, p: &Placement) -> Seen {
+        let tabs = p.tabs();
+        tabs.iter().filter_map(|tab| self.shows(p, tab)).collect()
+    }
+
+    /// `p` without the tabs of apps that are in sight already; `None` with no other.
+    pub(super) fn beside(&self, seen: &Seen, p: &Placement) -> Option<Placement> {
+        only(p, |tab| {
+            let Some((app, named)) = self.shows(p, tab) else {
                 return true;
             };
-            let own = (p.id == p.app).then(|| p.id.clone());
+            seen.get(&app).is_none_or(|other| !named && !other)
+        })
+    }
+
+    /// Each app's window in one window of a desktop: the one out of the canvas, else the one placed
+    /// last. Another's tab of it goes, and the window with it when it was the last one.
+    pub(super) fn keep_once(&mut self) {
+        for d in self.desktops().to_vec() {
+            let layout = self.layout_of(d.id.as_str());
+            let is_out = |p: &&Placement| p.out.is_some();
+            let out = layout.surfaces.iter().filter(is_out);
+            let mut seen: Seen = out.flat_map(|p| self.seen_in(p)).collect();
+            let mut surfaces: Vec<Placement> = Vec::new();
+            for p in layout.surfaces.iter().rev() {
+                let kept = if is_out(&p) {
+                    Some(p.clone())
+                } else {
+                    self.beside(&seen, p)
+                };
+                if let Some(p) = kept {
+                    seen.extend(self.seen_in(&p));
+                    surfaces.push(p);
+                }
+            }
+            surfaces.reverse();
+            if surfaces != layout.surfaces {
+                let layout = DesktopLayout { surfaces, ..layout };
+                self.session.insert(d.id, layout);
+            }
+        }
+    }
+
+    /// A profile laid its windows out: the apps they name are there, and no longer tabs in the
+    /// drawer. A window goes with its last tab, but an app's own waits where the person put it.
+    pub(super) fn give_way(&mut self) {
+        let windows = (self.desktops().iter()).flat_map(|d| self.layout_of(d.id.as_str()).surfaces);
+        let placed: BTreeSet<String> = windows
+            .flat_map(|p| {
+                let tabs = p.tabs();
+                let apps = tabs.iter().filter_map(|tab| named(&p, tab));
+                apps.map(String::from).collect::<Vec<_>>()
+            })
+            .collect();
+        self.drawer.retain_mut(|d| {
+            let Some(p) = &d.placement else {
+                return true;
+            };
             d.placement = only(p, |tab| {
                 let app = tab.view.strip_prefix(APP_VIEW);
-                first(app.or(own.as_deref().filter(|own| tab.view == *own)))
+                app.is_none_or(|app| app == p.id || !placed.contains(app))
             });
             d.placement.is_some()
         });

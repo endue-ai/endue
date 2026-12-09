@@ -16,7 +16,7 @@ use super::Desk;
 
 impl Desk {
     /// The drawer without the windows some desktop places (`keepAway`), and no app's window in two
-    /// windows (`once.rs`).
+    /// windows of a desktop (`once.rs`).
     pub(crate) fn keep_away(&mut self) {
         self.keep_once();
         if !self.drawer.iter().any(|d| d.placement.is_some()) {
@@ -119,6 +119,7 @@ impl Desk {
         self.desktops = None;
         self.desktop = desktop;
         self.drawer = drawer;
+        self.give_way();
         self.keep_away();
         self.use_arrived();
     }
