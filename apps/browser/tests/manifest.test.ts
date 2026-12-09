@@ -93,8 +93,8 @@ describe("app.json", () => {
     ]);
     for (const tool of tools) expect(tool.description, tool.id).toBeTruthy();
     // Reading changes nothing; what may send something off waits for the person (ADR 0078). Going
-    // to an address sends what the address holds, so it waits too ("Allow for this task" covers the
-    // rest of an errand's pages).
+    // to an address sends what the address holds, so it waits too ("Allow for this conversation"
+    // covers the rest of an errand's pages).
     const flagged = (flag: "readOnly" | "irreversible") =>
       tools.filter((c) => c[flag]).map((c) => c.id.replace("endue.browser.", ""));
     expect(flagged("readOnly")).toEqual(["read"]);

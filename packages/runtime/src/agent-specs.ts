@@ -96,6 +96,7 @@ export const NOTIFY_TOOLS = {
     description: "Erase the desk's entire notification history. The person approves the operation.",
     args: objectArgs(),
     irreversible: true,
+    risk: "destructive",
   },
 } satisfies Record<string, AgentSpec>;
 
@@ -117,6 +118,7 @@ export const PROFILE_TOOLS = {
     description: "Remove a saved profile by its ID. The person approves the operation.",
     args: idArgs,
     irreversible: true,
+    risk: "destructive",
   },
 } satisfies Record<string, AgentSpec>;
 

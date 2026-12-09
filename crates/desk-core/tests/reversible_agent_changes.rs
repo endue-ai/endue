@@ -180,6 +180,9 @@ fn append_unversioned_overwrite_and_fetch_still_wait_under_always_grants() {
     let root = home("irreversible-under-grant");
     let core = Core::new(roots(&root)).with_prompter(NeverAsk);
     grant(&core, "desk", manage());
+    // At the level every, as at important for the writes: a GET that only reads waits too.
+    let every = json!({ "key": "eris.approvals", "value": "every" });
+    call(&core, "desk", "settings.set", every).unwrap();
     set_grant(&core, folder_write(), "always");
     let hosts = json!({ "permission": "net:fetch", "hosts": ["example.test"] });
     set_grant(&core, hosts.clone(), "always");

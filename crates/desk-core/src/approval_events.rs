@@ -95,6 +95,7 @@ impl Core {
         // The preview may read a file: made before the approval waits, outside the lock.
         let mut data = action.data(caller, scope, &id, choices.task);
         data.until_stop_app = choices.app.map(str::to_owned);
+        data.always = choices.always;
         let (reply, answered) = mpsc::channel();
         let waiting = Waiting {
             reply,

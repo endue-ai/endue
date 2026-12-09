@@ -14,7 +14,7 @@
   "answer.session": "Allow this session",
   "answer.always": "Always allow",
   "answer.refuse": "Don't allow",
-  "answer.task": "Allow for this task",
+  "answer.task": "Allow for this conversation",
   "answer.deny": "Deny",
   "preview.label": "Preview",
   "preview.more": "More changes are not shown.",
@@ -141,12 +141,13 @@
   "approval.what": "{action}:",
   "approval.size": "Size: {size}",
   "approval.untilStop": "Allow in {app} until I stop",
-  "approval.task.fsWrite": "Allow for this task: its other writes in {scope} until this turn ends.",
-  "approval.task.netFetch": "Allow for this task: its other requests to {scope} until this turn ends.",
-  "approval.task.memory": "Allow for this task: the other facts it keeps until this turn ends.",
-  "approval.task.web": "Allow for this task: its other actions in this view at {target} until this turn ends.",
-  "approval.task.computer": "Allow for this task: its other input to {target} until this turn ends.",
-  "approval.task.again": "Allow for this task: running {target} again until this turn ends.",
+  "approval.task.fsWrite": "Allow for this conversation: its other writes in {scope} until the conversation ends.",
+  "approval.task.netFetch": "Allow for this conversation: its other requests to {scope} until the conversation ends.",
+  "approval.task.memory": "Allow for this conversation: the other facts it keeps until the conversation ends.",
+  "approval.task.web": "Allow for this conversation: its other actions in this view at {target} until the conversation ends.",
+  "approval.task.computer": "Allow for this conversation: its other input to {target} until the conversation ends.",
+  "approval.task.again": "Allow for this conversation: running {target} again until the conversation ends.",
+  "approval.always": "Always allow: it no longer asks before this ({what}: {scope}). Take it back any time in the list of grants.",
   "size.bytes": {
     "one": "{count} byte",
     "other": "{count} bytes"
@@ -166,7 +167,8 @@
   "status.next": "Next: {title}.",
   "status.saidNext": "{said} Next: {title}.",
   "status.denied": "Denied {name}: {action} {target}.",
-  "status.allowedTask": "Allowed {name} for this task: {action} {target}.",
+  "status.allowedTask": "Allowed {name} for this conversation: {action} {target}.",
+  "status.allowedAlways": "Always allowed {name}: {action} {target}. It is in the list of grants.",
   "status.allowedApp": "Allowed {name} in {app} until you stop.",
   "status.allowedOnce": "Allowed {name} once: {action} {target}."
 }

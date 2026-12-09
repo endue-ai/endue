@@ -97,7 +97,8 @@
         "titleMessage": "command.clear",
         "keywords": ["traffic", "journal", "history", "트래픽", "기록"],
         "description": "Move all of Traffic's journal to the Trash.",
-        "irreversible": true
+        "irreversible": true,
+        "risk": "local"
       }
     ]
   }

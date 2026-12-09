@@ -73,7 +73,11 @@ An agent's irreversible call waits for the person's approval even when a grant c
 `fs.write` to a path, and `net.fetch` to a host, that no `always` grant of the agent allows;
 `proc.spawn`; and `cmd.invoke` of a command whose provider's manifest marks it `irreversible`. The core
 holds the call after the cap and the permission check and sends `perm.approval` (see **perm.approve**).
-A caller that is not an agent is never held.
+A caller that is not an agent is never held. How often Eris's calls wait is the person's approval level,
+the desk setting `eris.approvals` (ADR 0464): `every` holds every irreversible call; `important`, the
+default, holds what sends, destroys or runs code (a command's `risk` other than `local`, a `net.fetch`
+other than GET or HEAD, any `fs.write`, `proc.spawn`, web or computer act) and lets the rest run; `never`
+holds nothing. A call that an `always` grant the agent got from an `always` answer names never waits.
 
 An event about the caller's own work reaches it without asking: `fs.changed` for its watches, `proc.*` for
 its processes, `net.data` and `net.closed` for its sockets, `db.notice`, `db.call.notice`, `db.notification`, `db.parameter` and `db.closed` for its database sessions, `audio.frame`, `audio.heard`, `audio.ended` and `audio.wake` for its captures, `brain.turn` for its turns, `perm.changed` for its grants,
@@ -404,10 +408,12 @@ file is all additions) when both are UTF-8 text and the file is at most 1 MiB, t
 lines, with `size`, the bytes it writes; for a spawn its command line, for a fetch the method and the
 URL, for a command its args as JSON. `task` is the desk's brain turn the call belongs to, when there is
 one. The first `perm.approve` decides: `once` runs this call; `task` runs it and lets the agent's later
-calls of the same action through, without asking, for the rest of that turn when the approved scope
-covers their target (a write's `fs:write` scope, a fetch's `net:fetch` scope, the spawn's command, the
-command's id), and is `invalid_params` without a task; `deny` refuses the call `permission_denied` and is
-not remembered. An approval that is already decided is `not_found`. Without a `perm:manage` holder the
+calls of the same action through, without asking, while the conversation that turn is part of goes on,
+when the approved scope covers their target (a write's `fs:write` scope, a fetch's `net:fetch` scope, the
+spawn's command, the command's id, a Terminal run's program), and is `invalid_params` without a task;
+`always` runs it and keeps the scope the event's `always` names as an `always` grant of the agent, so
+those calls never wait again until the person revokes it, and is `invalid_params` without `always`;
+`deny` refuses the call `permission_denied` and is not remembered. An approval that is already decided is `not_found`. Without a `perm:manage` holder the
 core's own prompt decides, and refuses by default. Once an approved call ran, `perm.approval.done` says
 whether it succeeded, with `bytesWritten` for a write and the `error` when it failed; `undoable` will
 say when `cmd.undo` (#276) can take a write back.

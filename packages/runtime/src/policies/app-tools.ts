@@ -211,6 +211,7 @@ export function installMarketTools(
           "Install an exact market ID and kind from desk.market.search after the person reviews its permissions.",
         args: schema({ kind, id: NAME }, ["kind", "id"]),
         irreversible: true,
+        risk: "runs",
       },
       run: (args) => review(args as MarketChoice),
     }),

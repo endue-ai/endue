@@ -9,9 +9,10 @@ import { AGENT_IDS } from "./catalog.js";
 /**
  * A command and what agents see of it (ADR 0088): `agent` offers it as a tool, `readOnly` says it
  * changes nothing the person keeps, `irreversible` (the manifest's alone) makes an agent's call
- * wait for the person's approval (ADR 0078).
+ * wait for the person's approval (ADR 0078), and `risk` says what it risks (ADR 0464).
  * @typedef {{ id: string, title: string, keywords?: string[], description: string, args?: object,
- *   agent?: boolean, readOnly?: boolean, irreversible?: boolean }} CommandSpec
+ *   agent?: boolean, readOnly?: boolean, irreversible?: boolean,
+ *   risk?: "local" | "send" | "destructive" | "runs" }} CommandSpec
  */
 
 const AGENT = { enum: [...AGENT_IDS], description: "An agent's id" };
@@ -81,6 +82,7 @@ export const COMMANDS = [
     args: object({ prompt: PROMPT, agent: AGENT, model: MODEL, folder: FOLDER }),
     agent: true,
     irreversible: true,
+    risk: "runs",
   },
   {
     id: "endue.local-agents.chat",

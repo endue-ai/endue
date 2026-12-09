@@ -35,6 +35,7 @@ const DRAWN = new Set([
   "desk.theme.motion",
   "desk.notify.dnd",
   "desk.wallpaper.scene",
+  "desk.eris.approvals",
 ]);
 const SHOWN = new Set(["boolean", "string", "integer", "number"]);
 

@@ -1,5 +1,5 @@
 // The card an agent's act waits on (ADR 0078, ADR 0123), as the permissions app draws it: what
-// she wants to do, in which app, the act in words, and that "Allow for this task" covers that app.
+// she wants to do, in which app, the act in words, and that "Allow for this conversation" covers that app.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -15,7 +15,7 @@ const vector = JSON.parse(
 );
 
 describe("the approval card for an act on the computer", () => {
-  it("names the act and the app, and what Allow for this task lets through", () => {
+  it("names the act and the app, and what Allow for this conversation lets through", () => {
     const card = approvalModel(vector.instance.data, [], 0, say);
     expect(card.title).toBe("Agent eris wants to click");
     expect(card.action).toBe("Click in");
@@ -24,7 +24,7 @@ describe("the approval card for an act on the computer", () => {
       "double-click left at (120, 340) in Safari",
     ]);
     expect(card.task).toBe(
-      "Allow for this task: its other input to Safari (com.apple.Safari) until this turn ends.",
+      "Allow for this conversation: its other input to Safari (com.apple.Safari) until the conversation ends.",
     );
   });
 

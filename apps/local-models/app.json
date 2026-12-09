@@ -312,7 +312,8 @@
           "additionalProperties": false
         },
         "agent": true,
-        "irreversible": true
+        "irreversible": true,
+        "risk": "local"
       },
       {
         "id": "endue.local-models.delete-model",
@@ -332,7 +333,8 @@
           "additionalProperties": false
         },
         "agent": true,
-        "irreversible": true
+        "irreversible": true,
+        "risk": "destructive"
       }
     ],
     "keys": [

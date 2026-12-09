@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { browserCore } from "../bridge/core";
 import { ManualClock } from "../clock";
 import { createRuntime } from "../runtime";
@@ -112,5 +112,25 @@ it("an agent cannot change Traffic's lookup-names or keep", async () => {
   }
   // How often it looks is not one of them.
   expect(await set("endue.traffic.interval", 5)).toMatchObject({ value: 5, layer: "session" });
+  hub.dispose();
+});
+
+it("Eris cannot change how often she asks, and the person's choice reaches the core (ADR 0464)", async () => {
+  const root = document.createElement("div");
+  const core = browserCore({ manifests: [] });
+  const hub = createRuntime({ root, bridge: core.client, clock: new ManualClock() });
+  await hub.ready;
+  const inCore = async () =>
+    ((await core.client.call("settings.get", { key: "eris.approvals" })) as { value?: unknown })
+      .value;
+  expect(hub.settings.get("desk.eris.approvals")).toBe("important");
+  await expect(
+    hub.commands.run("desk.settings.set", { key: "desk.eris.approvals", value: "never" }),
+  ).rejects.toThrow("Use Settings to change desk.eris.approvals");
+  expect(hub.settings.get("desk.eris.approvals")).toBe("important");
+  // The core reads no value as `important` too, so the default is not written.
+  expect(await inCore()).toBeUndefined();
+  hub.settings.set("desk.eris.approvals", "every");
+  await vi.waitFor(async () => expect(await inCore()).toBe("every"));
   hub.dispose();
 });

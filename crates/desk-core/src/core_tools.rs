@@ -35,7 +35,7 @@ const LIMIT: u64 = 50;
 
 impl Core {
     /// The command a cmd.register of `caller` makes: the call's fields, else what the caller's
-    /// manifest declares for the id. The desk supplies its own `irreversible` marker.
+    /// manifest declares for the id. The desk supplies its own `irreversible` marker and `risk`.
     /// An agent command needs a description, and an irreversible one is never read-only.
     pub(crate) fn described(
         &self,
@@ -62,6 +62,13 @@ impl Core {
             None if caller == DESK => params.irreversible == Some(true),
             None => field(|c| c.irreversible) == Some(true),
         };
+        // Why it waits (ADR 0464): an MCP server says nothing of it, so its commands always wait.
+        let risk = match mcp_server_of(caller) {
+            Some(_) => None,
+            None if caller == DESK => params.risk,
+            None => declared.and_then(|c| c.risk),
+        }
+        .filter(|_| irreversible);
         let info = CommandInfo {
             description: params
                 .description
@@ -79,6 +86,7 @@ impl Core {
             agent: params.agent.or(field(|c| c.agent)).filter(|on| *on),
             read_only: params.read_only.or(field(|c| c.read_only)).filter(|on| *on),
             irreversible: irreversible.then_some(true),
+            risk,
             id: params.id,
             title: params.title,
             keywords: params.keywords,
@@ -302,7 +310,8 @@ fn direct(info: &CommandInfo) -> Option<ToolDefinition> {
         description.push_str(" It only reads.");
     }
     if info.irreversible == Some(true) {
-        description.push_str(" The person approves every call.");
+        // Whether this call waits depends on the person's level and answers (ADR 0464).
+        description.push_str(" A call may wait for the person's approval.");
     }
     Some(ToolDefinition {
         name,
@@ -316,8 +325,8 @@ fn desk_tools() -> ToolDefinition {
         name: DESK_TOOLS.to_owned(),
         description: "List the commands of the desk's apps you can run as tools: what each \
             does, its args (argsSchema), what it answers (resultSchema), whether it only reads, \
-            whether the person approves every call (irreversible) and whether a grant of yours \
-            covers it already (granted). Words in query narrow the list."
+            whether a call may wait for the person's approval (irreversible) and whether a grant \
+            of yours covers it already (granted). Words in query narrow the list."
             .to_owned(),
         schema: object(json!({
             "type": "object",
@@ -355,54 +364,5 @@ fn object(value: Value) -> Map<String, Value> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn info(id: &str, args: Option<Value>) -> CommandInfo {
-        CommandInfo {
-            id: id.to_owned(),
-            title: "Title".to_owned(),
-            description: Some("Does it.".to_owned()),
-            keywords: Some(vec!["Branch".to_owned()]),
-            args_schema: args.and_then(|a| a.as_object().cloned()),
-            when: None,
-            provider: "endue.git".to_owned(),
-            undo: None,
-            result_schema: None,
-            agent: Some(true),
-            read_only: Some(true),
-            irreversible: None,
-        }
-    }
-
-    #[test]
-    fn a_tool_name_is_the_id_with_underscores_and_fits_a_turn() {
-        assert_eq!(
-            tool_name("endue.git.state").as_deref(),
-            Some("endue_git_state")
-        );
-        assert_eq!(tool_name("a.b-c").as_deref(), Some("a_b-c"));
-        let long = format!("example.{}", "x".repeat(60));
-        assert_eq!(tool_name(&long), None);
-    }
-
-    #[test]
-    fn every_word_of_a_query_must_appear() {
-        let state = info("endue.git.state", None);
-        assert!(matches(&state, &[]));
-        assert!(matches(&state, &["git", "branch"]));
-        assert!(matches(&state, &["does"]));
-        assert!(!matches(&state, &["git", "push"]));
-    }
-
-    #[test]
-    fn a_direct_tool_takes_an_object_schema_and_says_it_only_reads() {
-        let tool = direct(&info("endue.git.state", None)).unwrap();
-        assert_eq!(tool.name, "endue_git_state");
-        assert_eq!(tool.schema["type"], "object");
-        assert!(tool.description.ends_with("It only reads."));
-        let typed = direct(&info("endue.git.diff", Some(json!({ "properties": {} })))).unwrap();
-        assert_eq!(typed.schema["type"], "object");
-        assert!(direct(&info("endue.git.log", Some(json!({ "type": "array" })))).is_none());
-    }
-}
+#[path = "core_tools_tests.rs"]
+mod tests;

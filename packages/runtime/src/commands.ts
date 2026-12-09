@@ -4,7 +4,7 @@
  * is on, answers their cmd.invoked events, and runs every command, its own or an app's, with
  * cmd.invoke. Keys and the palette read a mirror of the registry kept current from cmd.changed.
  */
-import type { BridgeClient, BridgeEvent, CmdAnsweredData } from "@endue-ai/bridge";
+import type { BridgeClient, BridgeEvent, CmdAnsweredData, CommandRisk } from "@endue-ai/bridge";
 
 /** Who runs a command: an app by id, or the person (keys, the palette's runs for them) when absent. */
 export interface CommandCaller {
@@ -29,6 +29,8 @@ export interface CommandSpec {
   resultSchema?: Record<string, unknown>;
   /** Marks an irreversible command independently of whether it is offered to agents. */
   irreversible?: boolean;
+  /** What an irreversible command risks; the core ignores it on any other (ADR 0464). */
+  risk?: CommandRisk;
   /**
    * The built-in that undoes this one (ADR 0077): an ok answer lands on the desk's undo stack, and
    * cmd.undo runs it with `{ args, result }`.
@@ -43,6 +45,7 @@ export interface AgentSpec {
   result?: Record<string, unknown>;
   readOnly?: boolean;
   irreversible?: boolean;
+  risk?: CommandRisk;
 }
 
 export interface CommandInfo {
@@ -369,6 +372,7 @@ export class Commands {
           ...(resultSchema ? { resultSchema } : {}),
           ...(agent?.readOnly ? { readOnly: true } : {}),
           ...(spec.irreversible || agent?.irreversible ? { irreversible: true } : {}),
+          ...((agent?.risk ?? spec.risk) ? { risk: agent?.risk ?? spec.risk } : {}),
           ...(spec.undo ? { undo: spec.undo } : {}),
         };
         const signature = JSON.stringify(params);

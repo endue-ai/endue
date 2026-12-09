@@ -228,6 +228,7 @@
         "titleMessage": "command.send",
         "keywords": ["chat", "send", "message", "post"],
         "irreversible": true,
+        "risk": "send",
         "description": "Send text to a conversation, or as a reply in the thread whose root id is thread, after the person says yes. The conversation is { source, channel } as endue.chat.conversations answers them. Answers the sent message's id.",
         "args": {
           "type": "object",
@@ -283,6 +284,7 @@
         "keywords": ["chat", "react", "emoji", "reaction"],
         "description": "React to the message { source, id } with emoji (the character or :name:). Set on true to add the reaction or false to remove it. Omit on to toggle. Answers whether the reaction is present.",
         "irreversible": true,
+        "risk": "send",
         "args": {
           "type": "object",
           "properties": {
@@ -321,6 +323,7 @@
         "titleMessage": "command.edit",
         "keywords": ["chat", "edit", "change"],
         "irreversible": true,
+        "risk": "send",
         "description": "Change the text of one of the person's own messages to text. The message is { source, id } as endue.chat.messages and find-messages answer them.",
         "args": {
           "type": "object",
@@ -359,6 +362,7 @@
         "titleMessage": "command.delete",
         "keywords": ["chat", "delete", "remove"],
         "irreversible": true,
+        "risk": "destructive",
         "description": "Delete one of the person's own messages after the desk asks for approval. Name the message by { source, id } as endue.chat.messages and find-messages answer them.",
         "args": {
           "type": "object",

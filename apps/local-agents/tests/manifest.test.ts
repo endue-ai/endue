@@ -66,14 +66,14 @@ describe("app.json", () => {
   it("contributes the commands the app registers, with the same titles and keywords", () => {
     const { contributes } = manifest();
     expect(contributes?.commands).toEqual(
-      COMMANDS.map(({ id, title, keywords, description, args, agent, readOnly, irreversible }) => ({
+      COMMANDS.map(({ id, title, keywords, description, args, agent, readOnly, ...held }) => ({
         id,
         title,
         titleMessage: `command.${id.replace("endue.local-agents.", "").replace(/-(\w)/g, (_, c) => c.toUpperCase())}`,
         ...(keywords ? { keywords } : {}),
         ...(agent ? { description, ...(args ? { args } : {}), agent } : {}),
         ...(readOnly ? { readOnly } : {}),
-        ...(irreversible ? { irreversible } : {}),
+        ...(held.irreversible ? { irreversible: true, risk: held.risk } : {}),
       })),
     );
     for (const command of COMMANDS) {

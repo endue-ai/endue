@@ -1,12 +1,12 @@
 {
   "target": "BridgeRequest",
-  "description": "perm.approve answers once, task or deny, never a grant's duration",
+  "description": "perm.approve answers once, task, app, always or deny, never a grant's session",
   "instance": {
     "id": 82,
     "method": "perm.approve",
     "params": {
       "approvalId": "a-1",
-      "answer": "always",
+      "answer": "session",
       "scope": {
         "permission": "perm:manage"
       }

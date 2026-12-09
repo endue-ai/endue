@@ -892,7 +892,8 @@
           "additionalProperties": false
         },
         "agent": true,
-        "irreversible": true
+        "irreversible": true,
+        "risk": "destructive"
       },
       {
         "id": "endue.database.truncate-table",
@@ -940,7 +941,8 @@
           "additionalProperties": false
         },
         "agent": true,
-        "irreversible": true
+        "irreversible": true,
+        "risk": "destructive"
       },
       {
         "id": "endue.database.refresh-materialized-view",
@@ -1217,7 +1219,8 @@
           "additionalProperties": false
         },
         "agent": true,
-        "irreversible": true
+        "irreversible": true,
+        "risk": "destructive"
       },
       {
         "id": "endue.database.explain-statement",
@@ -3182,7 +3185,8 @@
           "additionalProperties": false
         },
         "agent": true,
-        "irreversible": true
+        "irreversible": true,
+        "risk": "destructive"
       },
       {
         "id": "endue.database.row-security",

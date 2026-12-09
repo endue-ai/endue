@@ -263,7 +263,8 @@ endue AI 的代理或本地大脑，通过人所运行的同一套命令操作�
 
 `readOnly` 表示该命令只返回数据，不改变人所保有的任何东西。命令以你的应用的权限运行，而不是代理的权限，
 所以凡是运行程序、发送、删除或发布的命令，都要标上 `irreversible`：这样代理的调用会先展示参数，再等待人的
-批准。不要把人从命令面板直接运行时会缺少的参数设为必需，改在处理函数中检查。运行时注册的命令可通过
+批准。用 `risk` 说明它的风险：留在桌面上且你的应用能撤回的更改是 `local`，其余是 `send`、`destructive`
+或 `runs`。在默认级别下，Eris 不询问就运行 `local` 命令，而没有 `risk` 的命令总是等待批准（ADR 0464）。不要把人从命令面板直接运行时会缺少的参数设为必需，改在处理函数中检查。运行时注册的命令可通过
 `cmd.register` 使用相同的字段（`description`、`argsSchema`、`resultSchema`、`agent`、`readOnly`），
 `ctx.commands.tools()` 会列出你的权限覆盖到的代理命令。内置的 git、terminal、docker、calendar 和
 database 应用就是示例。

@@ -298,6 +298,19 @@ pub struct AppContributes {
 /// A command id: lowercase and dotted, with at least two segments, for example eris.say or desk.palette.open. Unique across callers (bridge cmd.*); an app's contributed commands start with its own id.
 pub type CommandId = String;
 
+/// Why an irreversible command waits for the person (ADR 0464). local: it changes only what the person keeps, on this computer or in their own account, and nothing is lost (a commit, a container started, a question to their own agent). send: someone else sees it or it leaves for good (a message, a post, a push, a request to another service). destructive: it deletes or overwrites what cannot be put back. runs: it runs a program or code that may do anything. At the approval level important, an agent's call of a local command runs without a card and the others wait; an irreversible command without a risk waits at every level but never.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum CommandRisk {
+    #[serde(rename = "local")]
+    Local,
+    #[serde(rename = "send")]
+    Send,
+    #[serde(rename = "destructive")]
+    Destructive,
+    #[serde(rename = "runs")]
+    Runs,
+}
+
 /// A command the palette lists, keys can run and, marked agent, agents are offered as a tool.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -318,9 +331,11 @@ pub struct CommandContribution {
     /// Makes the command an alias the desk answers while the app is on: it runs this command with these args, the caller's object args merged over them key by key. Data-only apps (view, policy) offer commands this way.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub runs: Option<CommandCall>,
-    /// The command does something that cannot be taken back (sends, deletes, pays, pushes). An agent's call of it (agent:<id>) waits for the person's approval every time, even with a cmd:invoke grant; a person's own calls never wait (ADR 0078).
+    /// The command does something that cannot be taken back (sends, deletes, pays, pushes). An agent's call of it (agent:<id>) waits for the person's approval, even with a cmd:invoke grant, as often as the person's approval level says; a person's own calls never wait (ADR 0078, ADR 0464).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub irreversible: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub risk: Option<CommandRisk>,
     /// The command that undoes this one, which this app provides too. After each invocation the app answers ok, the desk keeps it on its undo stack, and cmd.undo runs this command with { args, result } of that invocation (ADR 0077).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub undo: Option<CommandId>,
@@ -6598,6 +6613,9 @@ pub struct CommandInfo {
     /// The provider's manifest marks the command irreversible: an agent's call waits for the person's approval (ADR 0078). Absent means false.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub irreversible: Option<bool>,
+    /// Why an irreversible command waits, as its provider says (ADR 0464): its manifest's, or the desk's for its own commands. Absent on an irreversible command: it waits at every approval level but never.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub risk: Option<CommandRisk>,
 }
 
 /// Register one of the caller's commands, or update it.
@@ -6650,6 +6668,9 @@ pub struct CmdRegisterParams {
     /// The desk provider may mark its own command for approval on each agent invocation. App commands use the manifest declaration. MCP commands use the server's read-only policy.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub irreversible: Option<bool>,
+    /// Why the desk's own irreversible command waits (ADR 0464). App commands use the manifest declaration; MCP commands have none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub risk: Option<CommandRisk>,
 }
 
 /// Result of cmd.register.
@@ -9722,7 +9743,7 @@ pub enum LogLevel {
     Error,
 }
 
-/// One log entry. channel is the caller that wrote it, core for desk-core, or perm for the permission log the core keeps: every grant, every refusal and every call of an agent, with fields caller, permission, scope, decision (granted, allowed, approved, refused or denied), and target, reason, duration and grantId where they apply (ADR 0072). An approved irreversible call of an agent (approved) carries approval (once or task), approvalId and task where there is one; a call the person denied is refused with reason not-approved (ADR 0078).
+/// One log entry. channel is the caller that wrote it, core for desk-core, or perm for the permission log the core keeps: every grant, every refusal and every call of an agent, with fields caller, permission, scope, decision (granted, allowed, approved, refused or denied), and target, reason, duration and grantId where they apply (ADR 0072). An approved irreversible call of an agent (approved) carries approval (once, task, app or always), approvalId and task where there is one; a call the person denied is refused with reason not-approved (ADR 0078). An irreversible call the approval level lets through without a card is allowed with reason level (ADR 0464).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LogEntry {
@@ -10425,6 +10446,9 @@ pub struct Grant {
     /// RFC 3339 timestamp; absent means for as long as the duration allows.
     #[serde(rename = "expiresAt", default, skip_serializing_if = "Option::is_none")]
     pub expires_at: Option<String>,
+    /// An always answer to an approval made the grant (ADR 0464): the agent's irreversible calls it names run without a card. A grant without it, made through a prompt, lets calls in but never stands for the person's review. Absent means false.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub approves: Option<bool>,
 }
 
 /// List every caller's grants, for the person's permissions view.
@@ -10514,7 +10538,7 @@ pub struct PermPromptData {
     pub parent: Option<Permission>,
 }
 
-/// An agent's irreversible call waits for the person's approval, even when a grant covers it (ADR 0078): an fs.write or a net.fetch whose target no always grant of the agent allows, a proc.spawn, or a cmd.invoke of a command its provider's manifest marks irreversible. Sent to callers that hold perm:manage; the first perm.approve decides. A caller that is not an agent is never held.
+/// An agent's irreversible call waits for the person's approval, even when a grant covers it (ADR 0078): an fs.write or a net.fetch whose target no always grant of the agent allows, a proc.spawn, or a cmd.invoke of a command its provider's manifest marks irreversible. Eris's calls wait only as the person's approval level says (desk.eris.approvals), and no agent's call waits that an always grant it got from an always answer names (ADR 0464). Sent to callers that hold perm:manage; the first perm.approve decides. A caller that is not an agent is never held.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct PermApprovalEvent {
@@ -10539,9 +10563,12 @@ pub struct PermApprovalData {
     /// fs.write: the bytes it would write.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub size: Option<u64>,
-    /// The task the call belongs to: the desk's brain turn (brain.turn's turnId) whose tool call it is. Present only when there is one; only then may perm.approve answer task.
+    /// The task the call belongs to: the desk's brain turn (brain.turn's turnId) whose tool call it is. Present only when there is one; only then may perm.approve answer task. A task answer lasts while the conversation that turn is part of goes on (ADR 0464).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub task: Option<String>,
+    /// The scope an always answer keeps as an always grant of the agent, marked approves (ADR 0464): the command's one id, the one program of a Terminal run or a spawn, a write's or a fetch's scope, the memory, the site. The agent's later calls that grant names run without a card, in every conversation and after a restart, until the person revokes the grant. Present only when the approval can take an always answer: never for an act on the computer, a spawn that sets variables, or a scope the agent's allowlist caps.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub always: Option<Permission>,
     /// The app whose use the person may allow until computer use stops or the conversation changes. Present only when the approval can take an app answer.
     #[serde(
         rename = "untilStopApp",
@@ -10634,7 +10661,7 @@ pub struct PermApproveParams {
     pub scope: PermManagePermission,
 }
 
-/// once: this call runs. task: this call runs, and so do the agent's later calls of the same action whose target the approved scope covers, until the task ends (invalid_params on an approval without a task). app: this call runs and the agent may act in the named app until computer use stops or the conversation changes (invalid_params without untilStopApp). deny: this call is refused with permission_denied; the next one asks again.
+/// once: this call runs. task: this call runs, and so do the agent's later calls of the same action whose target the approved scope covers, while the conversation the task belongs to goes on (invalid_params on an approval without a task). app: this call runs and the agent may act in the named app until computer use stops or the conversation changes (invalid_params without untilStopApp). always: this call runs and the agent keeps the always grant the approval names, so its later calls under it never wait (invalid_params without always). deny: this call is refused with permission_denied; the next one asks again.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum ApprovalAnswer {
     #[serde(rename = "once")]
@@ -10643,6 +10670,8 @@ pub enum ApprovalAnswer {
     Task,
     #[serde(rename = "app")]
     App,
+    #[serde(rename = "always")]
+    Always,
     #[serde(rename = "deny")]
     Deny,
 }

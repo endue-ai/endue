@@ -386,7 +386,8 @@
           }
         },
         "agent": true,
-        "irreversible": true
+        "irreversible": true,
+        "risk": "send"
       },
       {
         "id": "endue.mail.compose",
@@ -509,14 +510,16 @@
         "title": "Send the message being written",
         "titleMessage": "command.send",
         "keywords": ["mail", "send"],
-        "irreversible": true
+        "irreversible": true,
+        "risk": "send"
       },
       {
         "id": "endue.mail.discard",
         "title": "Discard the message being written",
         "titleMessage": "command.discard",
         "keywords": ["mail", "discard", "draft", "cancel"],
-        "irreversible": true
+        "irreversible": true,
+        "risk": "destructive"
       },
       {
         "id": "endue.mail.move",
@@ -722,6 +725,7 @@
           "additionalProperties": false
         },
         "irreversible": true,
+        "risk": "send",
         "agent": true
       }
     ],

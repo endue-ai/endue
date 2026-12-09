@@ -269,7 +269,8 @@
           "additionalProperties": false
         },
         "agent": true,
-        "irreversible": true
+        "irreversible": true,
+        "risk": "runs"
       },
       {
         "id": "endue.docker-studio.stacks",
@@ -288,6 +289,7 @@
       {
         "id": "endue.docker-studio.compose",
         "irreversible": true,
+        "risk": "runs",
         "title": "Docker Studio: up, start, stop, restart or pull a stack",
         "titleMessage": "command.compose",
         "keywords": ["docker", "compose", "up"],
@@ -327,7 +329,8 @@
           "additionalProperties": false
         },
         "agent": true,
-        "irreversible": true
+        "irreversible": true,
+        "risk": "destructive"
       },
       {
         "id": "endue.docker-studio.diagnose",
@@ -540,7 +543,8 @@
           "additionalProperties": false
         },
         "agent": true,
-        "irreversible": true
+        "irreversible": true,
+        "risk": "destructive"
       },
       {
         "id": "endue.docker-studio.remove",
@@ -566,7 +570,8 @@
           "additionalProperties": false
         },
         "agent": true,
-        "irreversible": true
+        "irreversible": true,
+        "risk": "destructive"
       },
       {
         "id": "endue.docker-studio.volumes",
@@ -741,7 +746,8 @@
           "additionalProperties": false
         },
         "agent": true,
-        "irreversible": true
+        "irreversible": true,
+        "risk": "destructive"
       },
       {
         "id": "endue.docker-studio.network-create",
@@ -818,7 +824,8 @@
           "additionalProperties": false
         },
         "agent": true,
-        "irreversible": true
+        "irreversible": true,
+        "risk": "destructive"
       },
       {
         "id": "endue.docker-studio.tag",
@@ -859,7 +866,8 @@
           "additionalProperties": false
         },
         "agent": true,
-        "irreversible": true
+        "irreversible": true,
+        "risk": "destructive"
       },
       {
         "id": "endue.docker-studio.push",
@@ -878,7 +886,8 @@
           "additionalProperties": false
         },
         "agent": true,
-        "irreversible": true
+        "irreversible": true,
+        "risk": "send"
       },
       {
         "id": "endue.docker-studio.use-context",
@@ -944,7 +953,8 @@
           "additionalProperties": false
         },
         "agent": true,
-        "irreversible": true
+        "irreversible": true,
+        "risk": "destructive"
       }
     ],
     "keys": [
