@@ -244,14 +244,16 @@ describe("budgets", () => {
     });
     // Idle memory's baseline is the Default profile's in sight (#312, ADR 0246).
     expect(committed.idleMemory).toMatchObject({ rssMb: 3560.3, platform: "darwin-arm64" });
-    // Start-up's is the median of two runs' medians on the reference machine (#370, ADR 0261).
+    // Start-up's is the median of three runs' medians on a release bundle (#933, ADR 0454).
     expect(committed.startup).toMatchObject({
-      readyMs: 1839.5,
-      firstFrameMs: 1856,
+      readyMs: 1023.3,
+      firstFrameMs: 1044.7,
       platform: "darwin-arm64",
       allowedRegression: 0.25,
     });
-    const verdicts = compare(committed, measured);
+    // A start within the target, as the desk's are now.
+    const startup = { readyMs: 1100, firstFrameMs: 1120, runs: [] };
+    const verdicts = compare(committed, { ...measured, startup });
     expect(verdicts.map((v) => v.status)).toEqual(COMMITTED);
     expect(verdicts.map((v) => v.target)).toEqual(TARGETS);
   });
