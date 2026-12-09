@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="/_desk/base.css" />
     <link rel="stylesheet" href="./style.css" />
     <link rel="stylesheet" href="./small.css" />
+    <link rel="stylesheet" href="./empty.css" />
   </head>
   <body>
     <main aria-labelledby="title">
@@ -23,6 +24,10 @@
         <p id="detail"></p>
       </header>
       <div id="body">
+        <div id="empty" class="desk-empty">
+          <p class="desk-empty-title">Player opens video, audio, subtitles and playlists.</p>
+          <button type="button" id="open-file" class="desk-btn desk-btn-primary">Open file…</button>
+        </div>
         <section id="stage" aria-label="Player" tabindex="-1" hidden>
           <video id="video" playsinline preload="metadata" hidden></video>
           <canvas id="screen" role="img" aria-label="Video" hidden></canvas>

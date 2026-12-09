@@ -4,6 +4,7 @@
 import { byteSource, defineUiApp, keepFiles, startWorker } from "@endue-ai/app-sdk";
 import { defineElements } from "@endue-ai/ui";
 import { createArchives } from "./archives.js";
+import { offerFile } from "./empty.js";
 import { createView } from "./view.js";
 
 defineElements();
@@ -23,6 +24,7 @@ defineUiApp({
       extract: (which) => app?.extract(which),
       stop: () => app?.stop(),
     });
+    offerFile(document, ctx, view.status);
     app = createArchives(ctx, view, { byteSource, startWorker, keepFiles });
   },
 });

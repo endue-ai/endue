@@ -5,6 +5,7 @@
 // (click, or Enter on it) jumps to its slide or goes to `actions.external`; the opening's progress
 // is the page's <desk-progress>.
 import { renderDetails } from "./details.js";
+import { createEmpty } from "./empty.js";
 import { scaleToFit } from "./fit.js";
 import { createPlayer } from "./play.js";
 import { createRail } from "./rail.js";
@@ -61,6 +62,7 @@ export function createView(doc, actions = {}) {
   const frame = byId("slide-frame");
   const notes = byId("notes-text");
   const details = byId("details");
+  const empty = createEmpty(doc);
   const status = byId("status");
   /** @type {Deck | null} */
   let deck = null;
@@ -203,6 +205,7 @@ export function createView(doc, actions = {}) {
       play.hidden = !deck || deck.slides.length === 0;
       main.hidden = !deck;
       details.hidden = !model || Boolean(deck);
+      empty.show(!model);
       rail.build(deck);
       frame.replaceChildren();
       notes.textContent = "";
@@ -219,6 +222,7 @@ export function createView(doc, actions = {}) {
     focus() {
       if (deck) stage.focus();
       else if (!details.hidden) details.focus();
+      else empty.focus();
     },
   };
 }

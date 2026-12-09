@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="/_desk/tokens.css" />
     <link rel="stylesheet" href="/_desk/base.css" />
     <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./empty.css" />
   </head>
   <body>
     <header>
@@ -23,6 +24,10 @@
     <desk-progress id="opening" hidden></desk-progress>
     <p id="bar" role="status" hidden></p>
     <main id="body" tabindex="-1" aria-labelledby="file-name">
+      <div id="empty" class="desk-empty">
+        <p class="desk-empty-title">Web opens saved pages, web archives, link files and feeds.</p>
+        <button type="button" id="open-file" class="desk-btn desk-btn-primary">Open file…</button>
+      </div>
       <nav id="entries" aria-label="Entries" hidden><ul id="entry-list"></ul></nav>
       <div id="page" tabindex="0" role="document" aria-label="Page" hidden></div>
       <pre id="text" tabindex="0" aria-label="Record" hidden></pre>

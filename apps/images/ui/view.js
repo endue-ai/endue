@@ -4,6 +4,7 @@
 // the desk binds (Mod+S, Mod+O, Mod+W, Mod+K ...) are never prevented.
 import { notice, rows } from "./cards.js";
 import { createChooser } from "./compare.js";
+import { createEmpty } from "./empty.js";
 import { createStrip } from "./strip.js";
 import { createViewer, fitOf, fromOrientation, PAN, transform, turned } from "./viewer.js";
 
@@ -66,6 +67,7 @@ export function createView(doc, act, options = {}) {
   const comparing = () => !!state.partner && !!state.image;
   const chooser = createChooser(doc, { act, comparing, stage });
   const strip = createStrip(byId("toolbar"));
+  const empty = createEmpty(doc);
 
   /** Each shown pane's size, its image's turned size and the scale that fits it. */
   const geometry = () => {
@@ -331,6 +333,8 @@ export function createView(doc, act, options = {}) {
         path = image?.path ?? null;
         viewer.reset(image?.orientation ?? 1);
       }
+      empty.show(!image);
+      stage.hidden = !image;
       byId("name").textContent = image?.name ?? "No image open";
       const size = image?.pixels ?? (image?.width ? image : null);
       byId("format").textContent = image
@@ -370,7 +374,8 @@ export function createView(doc, act, options = {}) {
       Object.assign(progress, { detail: value.detail, cancelable: true });
     },
     focus() {
-      stage.focus();
+      if (state.image) stage.focus();
+      else empty.focus();
     },
     /** The zoom, pan and turn of the image on screen, as a sleep keeps them (keep.js). */
     place: () => (state.image ? viewer.place() : null),
