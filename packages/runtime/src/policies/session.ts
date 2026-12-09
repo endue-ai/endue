@@ -110,6 +110,15 @@ export function installSession(
   let restored = false;
   const parts = new Map<string, SessionPart>();
 
+  // The surface in use under any overlay: one in use as the desk quits (a question, the palette) is
+  // gone by the next start.
+  let used: string | null = null;
+  const inUse = () => {
+    const id = actions.focused();
+    if (!id || !surfaces.overlay(id)) used = id;
+    return used;
+  };
+
   const on = () => hub.enabled("desk.session");
   const snapshot = (): SavedSession => ({
     version: 1,
@@ -122,7 +131,7 @@ export function installSession(
         window: windowOf(buffer),
       }))
       .reverse(),
-    focused: actions.focused(),
+    focused: inUse(),
     notices: settings.get("desk.session.save-history", true) ? actions.notices().reverse() : [],
     parts: Object.fromEntries([...parts].map(([name, part]) => [name, part.save()])),
   });
@@ -137,6 +146,7 @@ export function installSession(
     );
   };
   const changed = () => {
+    inUse();
     if (timer !== undefined || !restored) return;
     timer = win.setTimeout(() => void save(), SAVE_DELAY_MS);
   };
