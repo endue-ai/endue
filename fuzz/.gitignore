@@ -1,0 +1,2 @@
+# The repository's own, which scripts/fuzz.mjs copies here.
+Cargo.lock

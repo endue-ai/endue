@@ -34,8 +34,10 @@ function ran(args, { toolchains = [`${NIGHTLY}-aarch64-apple-darwin`], fails = f
   const printed = [];
   const commands = [];
   const written = [];
+  const copied = [];
   const code = fuzz(args, {
     installed: () => toolchains,
+    copy: (from, to) => copied.push([from, to]),
     write: (path) => written.push(path),
     run(command, words, env) {
       commands.push({ line: [command, ...words].join(" "), env });
@@ -43,7 +45,7 @@ function ran(args, { toolchains = [`${NIGHTLY}-aarch64-apple-darwin`], fails = f
     },
     print: (line) => printed.push(line),
   });
-  return { code, commands, written, printed: printed.join("\n") };
+  return { code, commands, written, copied, printed: printed.join("\n") };
 }
 
 test("every parser has a target, with seeds and a program that hands it the bytes", () => {
@@ -67,8 +69,9 @@ test("every parser has a target, with seeds and a program that hands it the byte
 });
 
 test("a target runs for its seconds from its seeds, with the one nightly", () => {
-  const { code, commands, written } = ran(["event_stream", "5"]);
+  const { code, commands, written, copied } = ran(["event_stream", "5"]);
   assert.equal(code, 0);
+  assert.deepEqual(copied, [["Cargo.lock", "fuzz/Cargo.lock"]], "the desk's own versions");
   assert.equal(written.length, SEEDS.event_stream.length);
   const [{ line, env }] = commands;
   assert.equal(commands.length, 1);

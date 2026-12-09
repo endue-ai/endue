@@ -71,6 +71,13 @@ test-sanitized *args:
 test-loom:
     RUSTFLAGS="--cfg loom" cargo test -p desk-handoff --test loom --test ranked --release --target-dir target/loom
 
+# For a change to a parser of bytes from outside the desk, a minute each (fuzz/README.md). It names the
+# nightly compiler it needs.
+# A search for bytes that break one parser (`just fuzz event_stream 60`); without a target, the list (#927)
+[positional-arguments]
+fuzz *args:
+    node scripts/fuzz.mjs "$@"
+
 # Runtime tests in headless Chromium on the browser bridge stub, four workers at most; Playwright
 # arguments pass through (`just test-e2e e2e/shell.spec.ts --update-snapshots`; ADR 0018, ADR 0144)
 [positional-arguments]
