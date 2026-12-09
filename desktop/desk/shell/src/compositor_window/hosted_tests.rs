@@ -1,3 +1,4 @@
+use super::super::steps::window_pages;
 use super::unseen::Unseen;
 use super::{Hosted, Outcome, look};
 use crate::compositor_window::report::DeskReport;
@@ -285,37 +286,32 @@ fn a_window_whose_title_bar_alone_is_in_sight_paints_nothing_and_counts_out_of_s
 }
 
 #[test]
-fn a_window_wholly_covered_is_unseen_and_its_own_page_may_stop_painting() {
+fn a_window_wholly_covered_keeps_its_own_page_shown_so_it_paints_again_when_uncovered() {
     let mut hosted = Hosted::new(1.0);
     let now = Instant::now();
     on(&mut hosted, now, 1, stacked(100.0), 8);
-    let unseen = hosted.unseen();
-    assert!(unseen.windows.contains("endue.notes"));
-    assert!(unseen.apps.contains("endue.notes"));
-    assert!(!unseen.windows.contains("endue.mail") && !unseen.apps.contains("endue.mail"));
-    // Its title bar in sight: its own page paints it, its app's surface paints nothing.
+    // Its app's surface paints nothing; its own page is never hidden for it (`popup_room.rs`).
+    assert!(hosted.unseen.apps.contains("endue.notes"));
+    let pages = window_pages(hosted.plan().expect("a plan"), 1.0);
+    let surfaces: Vec<&str> = pages.iter().map(|p| p.surface.as_str()).collect();
+    assert_eq!(surfaces, ["window:endue.notes", "window:endue.mail"]);
+    assert!(pages.iter().all(|p| !p.hidden), "{pages:?}");
+    // Its title bar in sight: still no app of it in sight.
     on(&mut hosted, now, 2, stacked(130.0), 8);
-    let unseen = hosted.unseen();
-    assert!(!unseen.windows.contains("endue.notes"));
-    assert!(unseen.apps.contains("endue.notes"));
+    assert!(hosted.unseen.apps.contains("endue.notes"));
+    assert!(!hosted.unseen.apps.contains("endue.mail"));
 }
 
 #[test]
 fn while_a_gesture_is_under_way_nothing_goes_out_of_sight_and_what_comes_in_does_at_once() {
     let set = |ids: &[&str]| ids.iter().map(|id| (*id).to_owned()).collect();
     let was = Unseen {
-        windows: set(&["a", "b"]),
         apps: set(&["x", "y"]),
     };
     let now = Unseen {
-        windows: set(&["b", "c"]),
         apps: set(&["y", "z"]),
     };
-    let kept = Unseen {
-        windows: set(&["b"]),
-        apps: set(&["y"]),
-    };
-    assert_eq!(was.within(&now), kept);
+    assert_eq!(was.within(&now), Unseen { apps: set(&["y"]) });
 }
 
 #[test]

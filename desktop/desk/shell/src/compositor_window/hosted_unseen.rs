@@ -1,10 +1,10 @@
-//! What nobody sees of the desktop in front (#932, ADR 0453): the windows wholly covered by the
-//! windows above them or off the screen, whose own pages stop painting, and the apps none of whose
-//! content is in sight, whose surfaces stop painting and which the live budget counts out of sight.
-//! A title bar in sight keeps its window's page painting, not its app; the window with the keys is
-//! always in sight. The compositor keeps each page's last picture, so one that comes into sight is
-//! drawn at once. While a window is held or glides, nothing goes out of sight: only what comes into
-//! sight changes, at once.
+//! What nobody sees of the desktop in front (#932, ADR 0453): the apps none of whose content is in
+//! sight, covered by the windows above them or off the screen, whose surfaces stop painting and
+//! which the live budget counts out of sight. A title bar alone in sight keeps no app in sight; the
+//! window with the keys is always in sight. A window's own page is not hidden for this: one hidden
+//! and shown again may never paint again (`steps.rs`). The compositor keeps each surface's last
+//! picture, so one that comes into sight is drawn at once. While a window is held or glides,
+//! nothing goes out of sight: only what comes into sight changes, at once.
 
 use std::collections::BTreeSet;
 
@@ -13,10 +13,9 @@ use desk_wm::host::{intersect, subtract};
 
 use super::Hosted;
 
-/// The windows and the apps nobody sees.
+/// The apps nobody sees.
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Unseen {
-    pub windows: BTreeSet<String>,
     pub apps: BTreeSet<String>,
 }
 
@@ -32,9 +31,6 @@ impl Unseen {
                 window.focused
                     || intersect(r, screen).is_some_and(|r| !subtract(r, &above).is_empty())
             };
-            if !open(window.rect) {
-                unseen.windows.insert(window.id.clone());
-            }
             for pane in &window.panes {
                 let Some(app) = &pane.app else { continue };
                 if open(pane.body) {
@@ -53,18 +49,12 @@ impl Unseen {
     /// What of this is still unseen in `now`: nothing else goes out of sight.
     pub fn within(&self, now: &Unseen) -> Unseen {
         Unseen {
-            windows: self.windows.intersection(&now.windows).cloned().collect(),
             apps: self.apps.intersection(&now.apps).cloned().collect(),
         }
     }
 }
 
 impl Hosted {
-    /// What nobody sees, as last looked at.
-    pub fn unseen(&self) -> &Unseen {
-        &self.unseen
-    }
-
     /// Look again at what nobody sees: at rest what the plan shows nothing of, while a window is
     /// held or glides only less, and nothing while the spread shows every window.
     pub(super) fn follow_unseen(&mut self) {

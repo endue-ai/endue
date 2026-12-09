@@ -388,7 +388,7 @@ use protocol::doc;
 pub use protocol::{message, owner};
 
 #[path = "hosted_unseen.rs"]
-pub mod unseen;
+mod unseen;
 
 #[cfg(test)]
 #[path = "hosted_tests.rs"]

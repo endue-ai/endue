@@ -5,7 +5,7 @@
 
 use desk_surface::generated::CompositorMessage;
 use desk_web::sender::Role;
-use desk_wm::Step;
+use desk_wm::{Plan, Step};
 use serde_json::json;
 
 use super::hosted::{Outcome, message};
@@ -62,12 +62,12 @@ impl CompositorWindow {
         self.a11y.changed();
     }
 
-    /// Every window's own page at its window's size, hidden while its window is not drawn (ADR
-    /// 0201) or nobody sees it, wholly covered or off the screen (#932, ADR 0453): a move changes
-    /// nothing it lays out, so it paints nothing for one. A page replaced (`popup_room.rs`) leaves
-    /// its last picture drawn until the next one paints over it, the pointer meanwhile to the
-    /// desk's page, which holds the window again (`register`); the texture of a window gone goes
-    /// with it, so a window opened again under its id never shows the last one's picture.
+    /// Every window's own page at its window's size (`window_pages`), hidden while its window is
+    /// not drawn (ADR 0201): a move changes nothing it lays out, so it paints nothing for one. A
+    /// page replaced (`popup_room.rs`) leaves its last picture drawn until the next one paints over
+    /// it, the pointer meanwhile to the desk's page, which holds the window again (`register`); the
+    /// texture of a window gone goes with it, so a window opened again under its id never shows the
+    /// last one's picture.
     pub(super) fn place_window_pages(&mut self) {
         let live: std::collections::BTreeSet<String> =
             (self.host.surfaces().into_iter())
@@ -92,19 +92,7 @@ impl CompositorWindow {
             }
         }
         let scale = self.window.scale_factor() as f32;
-        let px = |v: f64| v.round().max(1.0) as u32;
-        let unseen = &self.hosted.unseen().windows;
-        let placed: Vec<Placed> = self.hosted.plan().map_or_else(Vec::new, |plan| {
-            plan.windows
-                .iter()
-                .map(|w| Placed {
-                    surface: window_pages::surface_of(&w.id),
-                    size: (px(w.rect.w), px(w.rect.h)),
-                    scale,
-                    hidden: unseen.contains(&w.id),
-                })
-                .collect()
-        });
+        let placed = (self.hosted.plan()).map_or_else(Vec::new, |plan| window_pages(plan, scale));
         self.host.place_window_pages(&placed);
     }
 
@@ -123,4 +111,19 @@ impl CompositorWindow {
             self.shared.lock().dirty = true;
         }
     }
+}
+
+/// The own page of each window `plan` draws, at its window's size, shown: one wholly covered too.
+/// A window page hidden and shown again may never paint again (`popup_room.rs`), so the window
+/// manager's covering one keeps none from painting (#932, ADR 0453).
+pub(super) fn window_pages(plan: &Plan, scale: f32) -> Vec<Placed> {
+    let px = |v: f64| v.round().max(1.0) as u32;
+    (plan.windows.iter())
+        .map(|w| Placed {
+            surface: window_pages::surface_of(&w.id),
+            size: (px(w.rect.w), px(w.rect.h)),
+            scale,
+            hidden: false,
+        })
+        .collect()
 }

@@ -68,13 +68,15 @@ Which of these can the desk let go without a person noticing?
 
 ## Decision Outcome
 
-* **The GPU process: cut.** At rest, a window's own page is hidden while its window is wholly
-  covered or off the screen. An app's surface is hidden while none of its content is in sight
+* **The GPU process: cut in part.** At rest, an app's surface is hidden while none of its content is
+  in sight, its window wholly covered, off the screen or showing its title bar alone
   (`compositor_window/hosted_unseen.rs`). A hidden page makes no frames, and Chromium lets go of its
-  tiles. The compositor keeps its last picture, so a page that comes into sight is drawn at once and
-  paints again in its next frame. While a window is held or glides, what was shown stays shown, and
-  what comes into sight shows at once. The spread shows every window, and the window with the keys
-  is always in sight.
+  tiles. The compositor keeps its last picture, so a surface that comes into sight is drawn at once
+  and paints again in its next frame. While a window is held or glides, what was shown stays shown,
+  and what comes into sight shows at once. The spread shows every window, and the window with the
+  keys is always in sight. A window's own page stays shown, even wholly covered: one hidden and shown
+  again may never paint again (ADR 0201, `web_host/popup_room.rs`). Hidden while covered, five were
+  replaced in the 300 turns of the motion gate's loop, and none on `main`.
 * **The desk's own process: explained, kept.** Its copies are what a window that comes into sight is
   drawn from at once, and what a sleeping window shows. Without them a window uncovered would be drawn
   empty until its page paints. Fewer pages paint now, but every surface still has its picture.
@@ -89,13 +91,23 @@ Which of these can the desk let go without a person noticing?
   palette's app: Mod+K is the desk's most used key, and a first press that loaded its page first
   would take far longer than its budget. The permissions app: its question comes while the person
   waits on what they just did. Search endue's window: its key opens it over any app, where no desk
-  is in sight to load it first.
+  is in sight to load it first. An overlay that shows takes the keys at once, its page loading again
+  or not (`surfaces.ts`).
 
 The cut is what the run tells apart: three overlays, 109.2 MB of footprint and 359.0 MB of RSS, a
 renderer of about 41 MB footprint and 130 MB RSS for each window counted by its title bar alone, and
-the frames of the pages hidden. The three overlays mounted at every start, inside `profile start`
-(ADR 0454); asleep, they may leave the start sooner too. The main session measures the run again on the same machine and
-build kinds, and the PR shows both runs; `idleMemory` is recorded again from them.
+the frames of the surfaces hidden. The three overlays mounted at every start, inside `profile start`
+(ADR 0454); asleep, they may leave the start sooner too. The main session measures the run again on
+the same machine and build kinds, and the PR shows both runs; `idleMemory` is recorded again from
+them.
+
+### What was measured
+
+The same run on the same machine, with window pages still hidden while covered: a release bundle
+held 3,482.0 MB RSS, from 4,191.9 MB, in 22 renderers, from 27; a debug build 3,598.8 MB, from
+4,268.4 MB. Three overlays and two windows counted by their title bars left; the GPU process held
+619.7 MB of footprint, from 644.6 (debug 600.3, from 646.2), so window pages kept shown give back at
+most that much. A second start was ready in 1,083 ms (its limit 1,279 ms).
 
 ### Consequences
 
@@ -105,8 +117,8 @@ build kinds, and the PR shows both runs; `idleMemory` is recorded again from the
   after a desk out of sight (ADR 0246).
 * Bad, because a window brought forward by its title bar, past the budget, shows its last frame
   greyed until its first paint, where it showed at once before.
-* Bad, because a page shown again draws its tiles anew. A window uncovered shows its last picture
-  until then, one or two frames.
+* Bad, because a surface shown again draws its tiles anew. A window uncovered shows its app's last
+  picture until then, one or two frames.
 
 ## More Information
 
