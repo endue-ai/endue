@@ -2,8 +2,9 @@
 //! a window the window manager has out (`set_out`, from the compositor's plan) shows in an OS
 //! window of its own, a windowed browser, instead of an off-screen one. When a window pops out, its
 //! off-screen browser closes and the OS window opens at the same document; when it docks, the OS
-//! window closes and an off-screen browser opens again, as its `create` asked the first time. The
-//! new page says hello and the runtime answers with the state it kept, as after a wake.
+//! window closes and an off-screen browser opens again, as its `create` asked the first time but at
+//! the size the surface has now. The new page says hello and the runtime answers with the state it
+//! kept, as after a wake.
 //!
 //! While out, the surface's `destroy` closes the OS window and every other lifecycle message is
 //! dropped: the OS window keeps its own size, shows on its own Space and display, and never sleeps.
@@ -14,7 +15,7 @@ use std::collections::{BTreeMap, HashMap};
 
 use cef::*;
 use desk_boot::report::Channel;
-use desk_surface::generated::{CompositorMessage, SurfaceCreate};
+use desk_surface::generated::{CompositorMessage, SurfaceCreate, SurfaceResize, SurfaceWake};
 
 use super::WebHost;
 use crate::app_windows::{self, Open};
@@ -34,7 +35,8 @@ pub(super) struct Apps {
     open: HashMap<String, Option<Browser>>,
     /// The surfaces the window manager has out now, by host.
     out: BTreeMap<String, OutAsk>,
-    /// Each surface's last `create`, to make its off-screen browser again when it docks.
+    /// Each surface's `create`, at the size it has now, to make its off-screen browser again when
+    /// it docks.
     creates: HashMap<String, SurfaceCreate>,
 }
 
@@ -93,6 +95,14 @@ impl WebHost {
                 self.close_app(surface);
                 true
             }
+            CompositorMessage::SurfaceResize(SurfaceResize { size, scale, .. })
+            | CompositorMessage::SurfaceWake(SurfaceWake { size, scale, .. }) => {
+                if let Some(create) = inner.apps.creates.get_mut(surface) {
+                    create.size = size.clone();
+                    create.scale = *scale;
+                }
+                known
+            }
             _ => known,
         }
     }
@@ -143,8 +153,8 @@ impl WebHost {
         self.open_app(surface, ask);
     }
 
-    /// Surface `surface` docked: its OS window closes and an off-screen browser opens again, as
-    /// its last `create` asked (the compositor's next steps size and show it).
+    /// Surface `surface` docked: its OS window closes and an off-screen browser opens again, at the
+    /// size the compositor last gave it (which does not repeat it; its next steps show it).
     fn dock(&self, surface: &str) {
         let create = {
             let mut inner = self.inner();
@@ -261,3 +271,7 @@ impl WebHost {
         self.inner().apps.open.keys().cloned().collect()
     }
 }
+
+#[cfg(test)]
+#[path = "app_surfaces_tests.rs"]
+mod tests;
