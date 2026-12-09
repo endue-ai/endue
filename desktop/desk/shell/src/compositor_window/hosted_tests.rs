@@ -315,6 +315,25 @@ fn while_a_gesture_is_under_way_nothing_goes_out_of_sight_and_what_comes_in_does
 }
 
 #[test]
+fn a_window_restored_under_another_opens_its_surface_shown_and_kept() {
+    let mut hosted = Hosted::new(1.0);
+    // At the start Notes lies under Mail, its title bar alone in sight: its app opens the
+    // session's files with frames to do it with, and the compositor gets a picture of it.
+    let out = on(&mut hosted, Instant::now(), 1, stacked(130.0), 0);
+    let notes =
+        (out.steps.iter()).find(|s| matches!(s, Step::Create { .. }) && s.surface() == NOTES);
+    assert!(
+        matches!(notes, Some(Step::Create { hidden: false, .. })),
+        "{:?}",
+        out.steps
+    );
+    assert_eq!(
+        out.live,
+        Some(vec!["endue.mail".into(), "endue.notes".into()])
+    );
+}
+
+#[test]
 fn more_contrast_takes_the_blur_away() {
     let tokens = [("blur", "20px"), ("card", "rgba(20, 24, 40, 0.5)")];
     let table = |contrast: ThemeContrast, reduced_motion: bool| TokenTable {
