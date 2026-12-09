@@ -1,9 +1,10 @@
-// What the talk line's next line is about (FT-04, ADR 0407): the chip names the window in use, an
-// app's by its title and icon (ER-02), a press pins it and Backspace clears it; a link joins the
-// line to that window's edge and follows it; the line is one row at rest and under the pointer, two
-// open, every part of a row on its centre line; "who answers" opens the agents, the key is keycaps,
-// and the grip and the link show under the pointer (ER-03); reduced motion changes sizes at once, and
-// in the narrowest app nothing overflows.
+// Who the talk line's next line goes to (ADR 0460, after FT-04 and ADR 0407): Eris, whatever window
+// is in use, or the agent called up on the agent bar, whose profile then floats beside the bar; a
+// press on a profile sends the line there, Backspace sends it back to Eris. An agent at work is
+// joined to the window it looks at by a dashed link whose ring lies on that window's edge. The line
+// is one row at rest and under the pointer, two open, every part of a row on its centre line; "who
+// answers" opens the agents, the key is keycaps, and the grip shows under the pointer (ER-03);
+// reduced motion changes sizes at once, and in the narrowest app nothing overflows.
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
@@ -18,6 +19,8 @@ const SHOTS = process.env.TALK_SHOTS;
 async function shot(page: Page, name: string): Promise<void> {
   if (!SHOTS) return;
   mkdirSync(SHOTS, { recursive: true });
+  // Off the bar, whose tooltip would cover a profile floating beside it.
+  await page.mouse.move(720, 780);
   for (const scheme of ["dark", "light"]) {
     await page.evaluate(
       (s) => window.__shell.desk.runtime.settings.set("desk.theme.scheme", s),
@@ -75,36 +78,91 @@ function oneLine(ys: (number | null)[]) {
   for (const y of shown) expect(Math.abs(y - (shown[0] as number))).toBeLessThanOrEqual(1);
 }
 
-test("the chip names the window in use; a press pins it; Backspace clears it", async ({ page }) => {
-  await openShell(page, "?lang=en");
+const claude = (page: Page) => page.locator('.agent-float[data-view="local:claude"]');
+
+test("the line goes to Eris whatever window is in use, and to the agent called up on the bar", async ({
+  page,
+}) => {
+  await openShell(page, "?lang=en&local-agents=1");
   await seed(page);
-  await expect(chip(page)).toHaveAccessibleName("About Notes");
-  await chip(page).click();
-  await expect(chip(page)).toHaveAttribute("aria-pressed", "true");
-  await page.evaluate(() => window.__shell.wm.focus("calendar"));
-  await expect(chip(page)).toHaveAccessibleName("About Notes");
-  await page.getByRole("button", { name: "Talk to Eris", exact: true }).click();
+  // Notes in use names nothing: the line goes to Eris.
+  await expect(page.locator(".talk-chip")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Talk to Eris", exact: true })).toBeVisible();
+  // A press on Claude Code in the bar opens its screen and floats its profile, the one chosen.
+  await page.locator('.sidebar [data-local-agent="claude"]').click();
+  await expect(claude(page)).toBeVisible();
+  await expect(claude(page)).toHaveAttribute("data-chosen", "");
+  await expect(chip(page)).toHaveAccessibleName("To Claude Code");
+  await expect(page.locator('[data-local-view="claude"]')).toBeVisible();
+  // It floats beside its row on the bar, never over it.
+  const row = await page.locator('.sidebar [data-local-agent="claude"]').boundingBox();
+  const face = await claude(page).boundingBox();
+  expect(row && face && face.x >= row.x + row.width).toBe(true);
+  await shot(page, "talk-agent");
+  // Backspace in the empty field sends the line to Eris again; the profile keeps floating.
+  await page.getByRole("button", { name: "Talk to Claude Code", exact: true }).first().click();
   await page.keyboard.press("Backspace");
+  await expect(page.locator(".talk-chip")).toBeHidden();
+  await expect(claude(page)).not.toHaveAttribute("data-chosen", "");
+  // A press on the profile sends it there again, with the caret in the line.
+  await claude(page).locator(".agent-float-face").click();
+  await expect(chip(page)).toHaveAccessibleName("To Claude Code");
+  await expect(page.locator("#composer-input")).toBeFocused();
+  // Its close button puts it away, and the line goes to Eris.
+  await claude(page).hover();
+  await claude(page).getByRole("button", { name: "Put Claude Code's profile away" }).click();
+  await expect(claude(page)).toHaveCount(0);
   await expect(page.locator(".talk-chip")).toBeHidden();
 });
 
-test("the link's ring lies on the window's edge, and again after the window moves", async ({
+test("an agent at work links to the window it looks at, and again after the window moves", async ({
   page,
 }) => {
-  await openShell(page, "?lang=en");
+  await openShell(page, "?lang=en&local-agents=1");
   await seed(page);
-  // The link shows under the pointer, open or pinned (ER-03): pinned, it stays.
-  await chip(page).click();
+  await page.locator('.sidebar [data-local-agent="claude"]').click();
+  await expect(claude(page)).toBeVisible();
+  // Idle, no link.
+  await expect(page.locator(".talk-link")).toHaveCount(0);
+  await page.evaluate(() =>
+    window.__shell.desk.store.set((s) => ({
+      localRuns: [
+        {
+          runId: "e2e-run",
+          agent: "claude",
+          caller: "desk",
+          prompt: "Tidy the notes",
+          cwd: "/tmp",
+          access: "read-only",
+          state: "running",
+          startedAt: new Date(Date.now() - 65_000).toISOString(),
+          text: "",
+          tools: 0,
+        },
+        ...s.localRuns,
+      ],
+    })),
+  );
+  await expect(claude(page)).toHaveAttribute("data-presence", "working");
+  const screen = await page.evaluate(
+    () =>
+      Object.values(window.__shell.desk.store.get().wm.windows)
+        .flat()
+        .find((w) => w.id === "local:claude" || w.tabs?.some((t) => t.view === "local:claude"))?.id,
+  );
+  if (!screen) throw new Error("no screen for Claude Code");
   const ringOnEdge = async () => {
-    await step(page, 500);
-    const { ring, box } = await page.evaluate(() => {
+    await step(page, 700);
+    const { ring, box } = await page.evaluate((id) => {
       const r = document.querySelector(".talk-link-ring")?.getBoundingClientRect();
-      const w = document.querySelector('.surface[data-surface="notes"]')?.getBoundingClientRect();
+      const w = [...document.querySelectorAll<HTMLElement>(".surface[data-surface]")]
+        .find((el) => el.dataset.surface === id)
+        ?.getBoundingClientRect();
       return {
         ring: r && { x: r.left + r.width / 2, y: r.top + r.height / 2 },
         box: w && { l: w.left, t: w.top, r: w.right, b: w.bottom },
       };
-    });
+    }, screen);
     if (!ring || !box) throw new Error("no link or no window");
     const near = (a: number, b: number) => Math.abs(a - b) <= 1.5;
     const onEdge =
@@ -117,11 +175,19 @@ test("the link's ring lies on the window's edge, and again after the window move
     expect(onEdge, JSON.stringify({ ring, box })).toBe(true);
     return ring;
   };
-  await expect(page.locator(".talk-link")).toBeVisible();
+  await expect(page.locator(".talk-link")).toHaveCount(1);
   const before = await ringOnEdge();
-  await seed(page, { x: 900, y: 120 });
+  await shot(page, "talk-agent-link");
+  await page.evaluate((id) => window.__shell.wm.move(id, -240, 80), screen);
   const after = await ringOnEdge();
   expect(after).not.toEqual(before);
+  // Done, the link goes.
+  await page.evaluate(() =>
+    window.__shell.desk.store.set((s) => ({
+      localRuns: s.localRuns.map((r) => (r.runId === "e2e-run" ? { ...r, state: "done" } : r)),
+    })),
+  );
+  await expect(page.locator(".talk-link")).toHaveCount(0);
 });
 
 test("one row at rest and under the pointer, two open, each row on its centre line", async ({
@@ -129,7 +195,7 @@ test("one row at rest and under the pointer, two open, each row on its centre li
 }) => {
   await openShell(page, "?lang=en");
   await seed(page);
-  const row = [".talk-launch .talk-orb", ".talk-hint", ".talk-chip-pin", ".talk-shortcut"];
+  const row = [".talk-launch .talk-orb", ".talk-hint", ".talk-shortcut"];
   oneLine(await centres(page, row));
   // At rest the grip waits for the pointer.
   await expect(page.locator(".talk-grip")).toBeHidden();
@@ -154,7 +220,7 @@ test("one row at rest and under the pointer, two open, each row on its centre li
   await step(page, 400);
   const open = await pill(page).boundingBox();
   expect(open && [Math.round(open.width), Math.round(open.height)]).toEqual([640, 96]);
-  oneLine(await centres(page, [".talk-grip", ".talk-chip-pin", ".talk-who"]));
+  oneLine(await centres(page, [".talk-grip", ".talk-who"]));
   await shot(page, "talk-open");
   oneLine(
     await centres(page, [
@@ -199,30 +265,30 @@ test("in the narrowest app nothing overflows the open line", async ({ page }) =>
   await shot(page, "talk-narrow");
 });
 
-test("the answers button opens the agents, the key is keycaps, and the grip and link show under the pointer", async ({
+test("the answers button opens Eris and the agents, the key is keycaps, and the grip shows under the pointer", async ({
   page,
 }) => {
   await openShell(page, "?lang=en");
   await seed(page);
   await page.mouse.move(10, 10);
   const grip = page.locator(".talk-grip");
+  // No agent works: no link, under the pointer or not (ADR 0460).
   const link = page.locator(".talk-link");
   // The key: one keycap per key.
   await expect(page.locator(".talk-shortcut kbd.kbd")).toHaveText(["⌥", "Space"]);
-  // At rest, nothing stored: neither the grip nor the link.
+  // At rest, no grip.
   await expect(grip).toBeHidden();
-  await expect(link).toBeHidden();
-  // Under the pointer: both.
+  await expect(link).toHaveCount(0);
+  // Under the pointer: the grip.
   await pill(page).hover();
   await step(page, 400);
   await expect(grip).toBeVisible();
-  await expect(link).toBeVisible();
-  // The keyboard on the line lights the link; the grip waits for the pointer.
+  await expect(link).toHaveCount(0);
+  // The keyboard on the line widens it; the grip waits for the pointer.
   await page.mouse.move(10, 10);
   await page.locator(".talk-launch").focus();
   await step(page, 400);
   await expect(pill(page)).toHaveAttribute("data-state", "hover");
-  await expect(link).toBeVisible();
   await expect(grip).toBeHidden();
   // Open, the grip keeps its cell and shows under the pointer.
   await page.keyboard.press("Enter");
@@ -238,20 +304,16 @@ test("the answers button opens the agents, the key is keycaps, and the grip and 
   await expect(who).toHaveAttribute("aria-expanded", "false");
   await who.click();
   await expect(page.locator(".talk-agent-list")).toBeVisible();
+  await expect(page.locator(".talk-agent-list .talk-agent-name").first()).toHaveText("Eris");
   await expect(who).toHaveAttribute("aria-expanded", "true");
   await page.keyboard.press("Escape");
   await expect(page.locator(".talk-agent-list")).toBeHidden();
 });
 
-test("an app's window is named by the app's title, with its icon", async ({ page }) => {
+test("an app's window in use names nothing: the line goes to Eris", async ({ page }) => {
   await openShell(page, "?testApps=1&lang=en");
   await openApps(page);
   await page.evaluate(() => window.__shell.wm.focus("test.counter"));
-  await expect(chip(page)).toHaveAccessibleName("About Counter");
-  await expect(chip(page).locator(".talk-chip-text")).toHaveText("Counter");
-  await expect(chip(page).locator(".talk-chip-icon svg")).toBeVisible();
-  await expect(chip(page)).toHaveAttribute("title", "Counter · test.counter");
-  await pill(page).hover();
-  await step(page, 400);
-  await shot(page, "talk-app");
+  await expect(page.locator(".talk-chip")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Talk to Eris", exact: true })).toBeVisible();
 });

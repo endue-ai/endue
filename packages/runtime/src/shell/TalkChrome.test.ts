@@ -119,7 +119,7 @@ it("shows directory agents and closes its picker on Escape without submitting", 
   picker.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
   expect(picker.hidden).toBe(true);
 });
-it("opens the selected agent's existing screen and returns focus to the talk line", () => {
+it("a pick in the list floats the agent, sends the line there and returns focus to the talk line", () => {
   const { root, store, input } = setup();
   store.set({
     agents: [{ id: "mira", name: "Mira", slug: "mira", status: "active" } as never],
@@ -127,10 +127,22 @@ it("opens the selected agent's existing screen and returns focus to the talk lin
   });
   get<HTMLButtonElement>(root, ".talk-launch").click();
   get<HTMLButtonElement>(root, ".talk-agent-button").click();
-  get<HTMLButtonElement>(root, ".talk-agent-list button").click();
-  expect(store.get().agentId).toBe("mira");
-  expect(store.get().focused).toBe("agent:mira");
+  const list = get(root, ".talk-agent-list");
+  // Eris first, then every agent the line can go to.
+  expect([...list.querySelectorAll(".talk-agent-name")].map((b) => b.textContent)).toEqual([
+    "Eris",
+    "Mira",
+  ]);
+  get<HTMLButtonElement>(list, '[data-key="talk-agent:mira"]').click();
+  expect(store.get()).toMatchObject({
+    talkTo: "agent:mira",
+    floats: [{ view: "agent:mira" }],
+    agentId: "mira",
+    // Its window does not open: the line goes to the agent, not to a window (ADR 0460).
+    focused: null,
+  });
   expect(document.activeElement).toBe(input);
+  expect(get(root, ".talk-chip-text").textContent).toBe("Mira");
 });
 it("opens from an app's forwarded shortcut and honors a personal replacement binding", () => {
   const { root, input, shortcuts, keymap } = setup();
@@ -177,13 +189,16 @@ it("the_pill_widens_under_the_pointer", () => {
   expect(pill.dataset.state).toBe("hover");
 });
 it("the_open_line_is_two_rows", async () => {
-  const { root, store, wm } = setup();
-  await wm.edit([{ op: "adopt", id: "endue.notes", title: "Notes" }]);
-  store.set({ focused: "endue.notes" });
+  const { root, store } = setup();
+  store.set({
+    agents: [{ id: "mira", name: "Mira", slug: "mira", status: "active" } as never],
+    talkTo: "agent:mira",
+    floats: [{ view: "agent:mira" }],
+  });
   const chip = get(root, ".talk-chip");
-  // At rest too, the chip names the window in use.
+  // At rest too, the chip names the agent the line goes to.
   expect(chip.hidden).toBe(false);
-  expect(get(root, ".talk-chip-pin").getAttribute("aria-label")).toMatch(/^About /);
+  expect(get(root, ".talk-chip-pin").getAttribute("aria-label")).toBe("To Mira");
   get<HTMLButtonElement>(root, ".talk-launch").click();
   const pill = get(root, ".talk-pill");
   expect(pill.classList.contains("is-open")).toBe(true);
@@ -204,41 +219,53 @@ it("the_open_line_is_two_rows", async () => {
     ).toBeTruthy();
   }
 });
-it("the_chip_names_an_app_by_its_title_and_icon", async () => {
+it("the_chip_names_the_agent_with_its_face_and_never_a_window", async () => {
   const { root, store, wm } = setup();
   await wm.edit([{ op: "adopt", id: "endue.knowledge", title: "Knowledge" }]);
   store.set({ focused: "endue.knowledge" });
+  // A window in use is no address: the line goes to Eris and the chip hides.
+  expect(get(root, ".talk-chip").hidden).toBe(true);
+  store.set({
+    localAgents: [{ id: "claude", name: "Claude Code" } as never],
+    talkTo: "local:claude",
+    floats: [{ view: "local:claude" }],
+  });
   const pin = get<HTMLButtonElement>(root, ".talk-chip-pin");
   expect(get(root, ".talk-chip").hidden).toBe(false);
-  expect(get(pin, ".talk-chip-text").textContent).toBe("Knowledge");
-  // The app's icon, between the mark and the title.
-  const glyph = get(pin, ".talk-chip-icon");
-  expect(glyph.hidden).toBe(false);
-  expect(glyph.querySelector("svg")).not.toBeNull();
+  expect(get(pin, ".talk-chip-text").textContent).toBe("Claude Code");
+  // Its program's mark before its name.
+  const face = get(pin, ".talk-chip-face");
+  expect(face.querySelector("svg")).not.toBeNull();
   expect(
-    glyph.compareDocumentPosition(get(pin, ".talk-chip-text")) & Node.DOCUMENT_POSITION_FOLLOWING,
+    face.compareDocumentPosition(get(pin, ".talk-chip-text")) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
-  expect(pin.textContent).not.toContain("app:");
-  expect(pin.getAttribute("aria-label")).toMatch(/^About /);
-  expect(pin.getAttribute("aria-label")).not.toContain("app:");
-  expect(pin.title).toContain("endue.knowledge");
-  // Another app in use: its own title.
-  await wm.edit([{ op: "adopt", id: "endue.notes", title: "Notes" }]);
-  store.set({ focused: "endue.notes" });
-  expect(get(pin, ".talk-chip-text").textContent).toBe("Notes");
+  expect(pin.getAttribute("aria-label")).toBe("To Claude Code");
+  expect(get(root, ".talk-launch").textContent).toContain("Talk to Claude Code");
 });
-it("a press on the chip pins it, and Backspace in the empty field clears it", async () => {
-  const { root, store, wm, input } = setup();
-  await wm.edit([{ op: "adopt", id: "endue.notes", title: "Notes" }]);
-  store.set({ focused: "endue.notes" });
-  const pin = get<HTMLButtonElement>(root, ".talk-chip-pin");
-  pin.click();
-  expect(pin.getAttribute("aria-pressed")).toBe("true");
-  store.set({ focused: null });
-  expect(get(root, ".talk-chip").hidden).toBe(false);
+it("backspace in the empty field or the chips close sends the line to eris again, and alt_up goes through the floating agents", () => {
+  const { root, store, input } = setup();
+  store.set({
+    localAgents: [{ id: "claude", name: "Claude Code" } as never],
+    agents: [{ id: "mira", name: "Mira", slug: "mira", status: "active" } as never],
+    floats: [{ view: "local:claude" }, { view: "agent:mira" }],
+    talkTo: "local:claude",
+  });
   get<HTMLButtonElement>(root, ".talk-launch").click();
   input.dispatchEvent(new KeyboardEvent("keydown", { key: "Backspace", bubbles: true }));
+  expect(store.get().talkTo).toBeNull();
   expect(get(root, ".talk-chip").hidden).toBe(true);
+  const up = () =>
+    input.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "ArrowUp", altKey: true, bubbles: true }),
+    );
+  up();
+  expect(store.get().talkTo).toBe("local:claude");
+  up();
+  expect(store.get().talkTo).toBe("agent:mira");
+  get<HTMLButtonElement>(root, ".talk-chip-clear").click();
+  expect(store.get().talkTo).toBeNull();
+  // The profiles stay where they float.
+  expect(store.get().floats).toHaveLength(2);
 });
 it("the_answers_button_opens_the_agent_list_and_a_pick_changes_who_answers", () => {
   const { root, store } = setup();
@@ -260,7 +287,7 @@ it("the_answers_button_opens_the_agent_list_and_a_pick_changes_who_answers", () 
   expect(list.hidden).toBe(false);
   expect(who.getAttribute("aria-expanded")).toBe("true");
   expect(list.textContent).toContain("Mira");
-  get<HTMLButtonElement>(list, "button").click();
+  get<HTMLButtonElement>(list, '[data-key="talk-agent:mira"]').click();
   expect(list.hidden).toBe(true);
   expect(who.textContent).toBe("Mira answers");
   expect(who.getAttribute("aria-expanded")).toBe("false");

@@ -1,7 +1,9 @@
 /**
  * The agent bar's endue half while the desk is signed in (ADR 0129): the person's endue agents,
  * each with the face endue.ai shows (ADR 0232) or its initial until that is read, the ones that
- * work or wait for them first, and the spaces they can open. Choosing either opens its window. An agent's state is `data-presence` (the ring the stylesheet draws), and the bar's
+ * work or wait for them first, and the spaces they can open. Choosing either opens its window, and
+ * an agent is called up too: its profile floats and the talk line goes to it (ADR 0460). An
+ * agent's state is `data-presence` (the ring the stylesheet draws), and the bar's
  * tooltip names it with the conversation it works on (bar-tip.ts). Past six agents the last place
  * opens the rest in a popover, as the directory's does, and New agent, Browse spaces and New space
  * end the groups (bar-new.ts). Folded, none has a caption: the tooltip names each (issue 1017).
@@ -15,12 +17,12 @@ import {
   ENDUE_AGENT_VIEW,
   ENDUE_SPACE_VIEW,
   type EnduePresence,
-  enduePresence,
   facePicture,
   hexColour,
-  openEndueAgent,
+  listedAgents,
   openEndueSpace,
 } from "../system/endue";
+import { callAgent } from "./agent-floats";
 import { type BarEntry, barCaption, barControl, oneLine } from "./bar-list";
 import { browseSpacesControl, newAgentControl, newSpaceControl } from "./bar-new";
 import { workLine } from "./bar-tip";
@@ -30,17 +32,9 @@ import { icon } from "./icons";
 import type { DeskState } from "./state";
 
 const VISIBLE = 6;
-const ORDER: EnduePresence[] = ["working", "waiting", "online", "paused", "offline"];
 
 /** The agents the bar lists: not archived, working and waiting first, then as endue listed them. */
-export function barAgents(s: DeskState): { agent: StudioAgent; presence: EnduePresence }[] {
-  return s.endue.agents
-    .filter((agent) => agent.status === "active" || agent.status === "inactive")
-    .map((agent) => ({ agent, presence: enduePresence(agent, s.endue.conversations) }))
-    .map((row, i) => ({ row, i }))
-    .sort((a, b) => ORDER.indexOf(a.row.presence) - ORDER.indexOf(b.row.presence) || a.i - b.i)
-    .map(({ row }) => row);
-}
+export const barAgents = (s: DeskState) => listedAgents(s.endue.agents, s.endue.conversations);
 
 /** The dot beside a working or waiting agent in the list of the rest. */
 const DOT: Partial<Record<EnduePresence, string>> = {
@@ -99,7 +93,7 @@ function agentEntry(
       const now = running();
       return now ? [label, workLine(now.title, now.lastMessageAt ?? "", ctx.wall())] : [label];
     },
-    onClick: () => openEndueAgent(ctx, agent.id),
+    onClick: () => callAgent(ctx, `${ENDUE_AGENT_VIEW}${agent.id}`, { open: true }),
   };
 }
 
@@ -208,7 +202,7 @@ export function endueGroups(ctx: ShellCtx, s: DeskState, unfolded: boolean): Bar
               class: "menu-item agents-popover-item",
               type: "button",
               "data-endue-agent": agent.id,
-              onClick: () => openEndueAgent(ctx, agent.id),
+              onClick: () => callAgent(ctx, `${ENDUE_AGENT_VIEW}${agent.id}`, { open: true }),
             },
             h("span", { class: "run-avatar", "aria-hidden": "true" }, faceOf(s, agent)),
             agent.name,

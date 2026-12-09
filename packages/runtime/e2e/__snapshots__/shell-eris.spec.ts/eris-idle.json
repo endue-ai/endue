@@ -25,6 +25,14 @@
    }
   },
   {
+   "tag": "span",
+   "class": "eris-anchor",
+   "style": {
+    "color": "rgb(243, 241, 236)",
+    "transform": "matrix(1, 0, 0, 1, -52, -52)"
+   }
+  },
+  {
    "tag": "div",
    "class": "eris-body",
    "style": {

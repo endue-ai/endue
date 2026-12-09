@@ -23,6 +23,13 @@ import type { Lang } from "./copy";
 
 export type { DrawerItem };
 
+/** An agent's profile floating on the desk: the view that names it, and where the person put it. */
+export interface AgentFloat {
+  view: string;
+  /** Its top left in the shell, once dragged; else it takes its place in the row. */
+  at?: { x: number; y: number };
+}
+
 export type RailId = "brain" | "sees" | "tasks" | "desks" | "vm" | "listen" | "arrange";
 
 /** Something that needs the person, in the inbox; `action` is a button that runs a command. */
@@ -130,6 +137,13 @@ export interface DeskState {
   dialog: "new-mode" | null;
   eris: { state: ErisState; density: DensityName; soul: SoulStyle; saying: string };
   composer: { open: boolean; text: string; selected: number };
+  /**
+   * The agent the talk line goes to (`shell/talk-address.ts`): the view that opens its window
+   * (`local:<id>`, `agent:<id>`, `endue-agent:<id>`), or null for Eris.
+   */
+  talkTo: string | null;
+  /** The agents whose profiles float on the desk, in the order they were called up (`agent-floats.ts`). */
+  floats: AgentFloat[];
   /** Cmd+drag's sweep (ADR 0296): its mode, the windows it selected, what the next line to Eris carries. */
   sweep: SweepState;
   /** Surface id with keyboard/pointer focus; it draws on top. */
@@ -237,6 +251,8 @@ export function emptyState(lang: Lang): DeskState {
     dialog: null,
     eris: { state: "idle", density: "balanced", soul: "wisp", saying: "" },
     composer: { open: false, text: "", selected: 0 },
+    talkTo: null,
+    floats: [],
     sweep: { mode: "select", selected: [], context: null },
     focused: null,
     tab: null,

@@ -6,6 +6,16 @@ import { Dysnomia, helperPose, Slots } from "./satellites";
 import { coreBreath, type ErisState, floatOffset, type Look, LookTween } from "./states";
 import type { RingFrame } from "./voice";
 
+/**
+ * A sub-agent's moon: its id, and its face, made once when the moon first shows. `look` names the
+ * face; a moon whose look changes (its picture came) is made again.
+ */
+export interface MoonFace {
+  readonly id: string;
+  readonly look?: string;
+  face(): Element;
+}
+
 function palette(): Palette {
   const css = getComputedStyle(document.documentElement);
   const token = (key: string) => css.getPropertyValue(`--desk-${key}`).trim();
@@ -42,12 +52,11 @@ export function createScene(initial: ErisState, start: number) {
   let spin = 0;
   let last = start;
 
-  function moon(size: number, id?: string) {
+  function moon(size: number) {
     const pixels = Math.ceil(size * pixelRatio);
     const face = h("canvas", { class: "eris-moon", width: pixels, height: pixels });
     const box = h("span", { class: "eris-moon-box", "aria-hidden": "true" }, face);
     box.style.width = box.style.height = `${size}px`;
-    if (id) box.dataset.helper = id;
     body.append(box);
     const brush = face.getContext("2d");
     const redraw = () => {
@@ -57,19 +66,31 @@ export function createScene(initial: ErisState, start: number) {
     return { box, redraw };
   }
   const primary = moon(18);
-  const helpers = new Map<string, ReturnType<typeof moon>>();
-  function place(box: HTMLElement, p: ReturnType<typeof helperPose>) {
+  /** A sub-agent's moon: its face in a box, upright (fleet.css). */
+  function faceMoon(m: MoonFace) {
+    const box = h(
+      "span",
+      { class: "eris-moon-box eris-moon-face", "aria-hidden": "true" },
+      m.face(),
+    );
+    box.dataset.helper = m.id;
+    if (m.look) box.dataset.look = m.look;
+    body.append(box);
+    return box;
+  }
+  const helpers = new Map<string, HTMLElement>();
+  /** Dysnomia turns her lit side to the orb; a face is only carried round, so it stays upright. */
+  function place(box: HTMLElement, p: ReturnType<typeof helperPose>, upright = false) {
     box.style.left = `${(BODY.cx + p.x).toFixed(2)}px`;
     box.style.top = `${(BODY.cy + p.y).toFixed(2)}px`;
     box.style.zIndex = String(100 + Math.round(p.z * 0.9));
     box.style.opacity = p.z < 0 ? ".70" : "1";
-    const turn = Math.atan2(p.y, p.x) - Math.PI / 4;
-    box.style.transform = `translate(-50%, -50%) rotate(${turn.toFixed(3)}rad) scale(${p.scale.toFixed(3)})`;
+    const turn = upright ? "" : ` rotate(${(Math.atan2(p.y, p.x) - Math.PI / 4).toFixed(3)}rad)`;
+    box.style.transform = `translate(-50%, -50%)${turn} scale(${p.scale.toFixed(3)})`;
   }
   function restyle() {
     colors = palette();
     primary.redraw();
-    for (const m of helpers.values()) m.redraw();
     if (ctx && colors.frost && painted) paint(ctx, painted.model, painted.look, colors, BODY);
   }
   function update(
@@ -78,7 +99,7 @@ export function createScene(initial: ErisState, start: number) {
     rings: RingFrame,
     now: number,
     reduced: boolean,
-    ids: readonly string[] = [],
+    moons: readonly MoonFace[] = [],
   ) {
     const { look, breath, tremor } = tween.at(state, now, reduced);
     if (!reduced) spin += (look.spin * Math.min(100, Math.max(0, now - last))) / 1000;
@@ -111,18 +132,21 @@ export function createScene(initial: ErisState, start: number) {
     core.style.transform = `translate(-50%, -50%) scale(${(look.core.scale * rings.core).toFixed(3)})`;
     halo.hidden = !look.halo;
     place(primary.box, dysnomia.at(state === "thinking", now, reduced));
-    for (const [id, m] of helpers)
-      if (!ids.includes(id)) {
-        m.box.remove();
-        helpers.delete(id);
+    const wanted = new Map(moons.map((m) => [m.id, m]));
+    for (const [id, box] of helpers) {
+      const want = wanted.get(id);
+      if (want && want.look === box.dataset.look) continue;
+      box.remove();
+      helpers.delete(id);
+    }
+    for (const run of fleet.update([...wanted.keys()], now)) {
+      const want = wanted.get(run.id);
+      let box = helpers.get(run.id);
+      if (!box && want) {
+        box = faceMoon(want);
+        helpers.set(run.id, box);
       }
-    for (const run of fleet.update(ids, now)) {
-      let m = helpers.get(run.id);
-      if (!m) {
-        m = moon(11, run.id);
-        helpers.set(run.id, m);
-      }
-      place(m.box, helperPose(run, now, reduced));
+      if (box) place(box, helperPose(run, now, reduced), true);
     }
   }
   return { body, restyle, update };

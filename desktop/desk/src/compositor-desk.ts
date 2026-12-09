@@ -6,9 +6,9 @@
 // shell's own views, the top chips' edges and the live budget's settings, the words of what the
 // compositor draws itself (placeholders, the spread, the canvas map), whether the map is folded and
 // how wide (#54), each view's icon, which it draws in the map's windows (ADR 0273), the windows
-// Eris is at, which glow (ADR 0271), and the window manager's seam (ADR 0153): the last desk
-// desk-wm published that the page took and the window the page lays out where a gesture holds it
-// (`compositor-wm.ts`). The page
+// Eris is at, which glow (ADR 0271), each agent's links to the windows it looks at (ADR 0460), and
+// the window manager's seam (ADR 0153): the last desk desk-wm published that the page took and the
+// window the page lays out where a gesture holds it (`compositor-wm.ts`). The page
 // itself draws only its system layer and its own views; `compositor.css` leaves the rest to the
 // compositor. It looks on every frame while the desk changes, and stops after `QUIET` frames that
 // changed nothing (ADR 0164): a change to the page (`BRIEF` frames, unless the report shows it), a
@@ -84,8 +84,11 @@ export interface DeskReport {
    * compositor draws the glow around the window where it is (ADR 0271).
    */
   lit: { window: string; level: number }[];
-  /** The addressed window and the talk pill that points at it. */
-  talkLink?: TalkLinkReport;
+  /**
+   * Each agent at work's links to the windows it looks at, from its face (ADR 0460): the compositor
+   * draws each to its window where it draws it. None, while no agent looks at a window.
+   */
+  talkLinks?: TalkLinkReport[];
   /** The last desk desk-wm published that the page took. */
   applied: number;
   /** The window the page lays out where desk-wm's gesture holds it. */
@@ -248,11 +251,13 @@ export function startCompositorDesk(
     const right = inset(layer, "--chrome-right");
     const live = settings.get<unknown>("desk.surfaces.live", 8);
     const after = settings.get<unknown>("desk.display.unload-after", 300);
+    const { parts, talkLinks } = systemParts(doc);
     const body = {
       width: win.innerWidth,
       height: win.innerHeight,
       frames: reports,
-      ...systemParts(doc),
+      parts,
+      ...(talkLinks.length ? { talkLinks } : {}),
       titles: viewTitles(desk.store),
       icons: viewIcons(desk.store),
       top: { ...(left === undefined ? {} : { left }), ...(right === undefined ? {} : { right }) },

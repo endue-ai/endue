@@ -1,0 +1,64 @@
+/* Eris's sub-agents (fleet.ts). Each one's face rides a moon round her, and the card beside her
+   (fleet-card.ts) says who works with her and on what. A face is a round badge on the card surface
+   with a hairline edge and no shadow, upright; a program's mark is drawn in the text's colour. */
+.eris-moon-face { display: grid; place-items: center; }
+
+.eris-face {
+  display: grid;
+  flex: none;
+  place-items: center;
+  box-sizing: border-box;
+  width: 20px;
+  height: 20px;
+  overflow: hidden;
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-full);
+  background: var(--desk-card);
+  color: var(--desk-text);
+  font-size: var(--desk-text-2xs);
+  font-weight: 600;
+  line-height: 1;
+}
+.eris-face > svg { width: 12px; height: 12px; }
+.eris-fleet .eris-face { width: 24px; height: 24px; }
+.eris-fleet .eris-face > svg { width: 14px; height: 14px; }
+
+/* The card: one of the page's overlays (`popover`), beside her; it takes no pointer, so it never
+   stands between the person and what is under it. Hairline rows, nothing that moves. */
+.eris-fleet {
+  position: absolute;
+  box-sizing: border-box;
+  padding: var(--desk-space-1) 0;
+  pointer-events: none;
+}
+.eris-fleet[hidden] { display: none; }
+.eris-fleet-title { margin: 0; }
+.eris-fleet-list { margin: 0; padding: 0; list-style: none; }
+.eris-fleet-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--desk-space-2);
+  padding: var(--desk-space-2);
+}
+.eris-fleet-row + .eris-fleet-row { border-top: 1px solid var(--desk-border); }
+.eris-fleet-who { display: grid; min-width: 0; }
+.eris-fleet-name,
+.eris-fleet-task {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.eris-fleet-name { color: var(--desk-text); font-size: var(--desk-text-sm); font-weight: 600; }
+.eris-fleet-task,
+.eris-fleet-time {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+.eris-fleet-time { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.eris-fleet-more {
+  padding: var(--desk-space-1) var(--desk-space-2) 0;
+  border-top: 1px solid var(--desk-border);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}

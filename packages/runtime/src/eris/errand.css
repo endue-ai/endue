@@ -133,9 +133,9 @@
   .errand-thread-flow { animation: none; }
 }
 
-/* The talk line's link (shell/talk-link.ts, ADR 0407): from a dot on the line's edge to a ring on
-   the window its next line is about. Nobody is at work, so it is muted, not the star, and its
-   dashes stand still. 60% at rest; whole under the pointer, open or pinned. */
+/* An agent's link to a window it looks at (shell/agent-links.ts, ADR 0460, after ADR 0407): from a
+   dot on the rim of its face, Eris's or a floating profile's, to a ring on the window's edge. Muted,
+   not the star, and its dashes stand still. Shown while the agent works. */
 .talk-link {
   position: absolute;
   z-index: var(--z-float);
@@ -143,7 +143,6 @@
   pointer-events: none;
 }
 .talk-link[hidden] { display: none; }
-.talk-link[data-strength="rest"] { opacity: 0.6; }
 .talk-link-line {
   fill: none;
   stroke: var(--desk-text-muted);

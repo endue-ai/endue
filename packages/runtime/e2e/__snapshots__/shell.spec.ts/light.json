@@ -891,6 +891,14 @@
        }
       },
       {
+       "tag": "span",
+       "class": "eris-anchor",
+       "style": {
+        "color": "rgb(23, 21, 31)",
+        "transform": "matrix(1, 0, 0, 1, -52, -52)"
+       }
+      },
+      {
        "tag": "div",
        "class": "eris-body",
        "style": {
@@ -1057,6 +1065,44 @@
        ]
       }
      ]
+    },
+    {
+     "tag": "div",
+     "class": "popover eris-fleet",
+     "role": "tooltip",
+     "hidden": "",
+     "style": {
+      "display": "none",
+      "background": "rgb(255, 255, 255)",
+      "border": "solid rgb(233, 231, 237)"
+     },
+     "children": [
+      {
+       "tag": "p",
+       "class": "pop-title eris-fleet-title",
+       "style": {
+        "color": "rgb(105, 101, 115)"
+       }
+      },
+      {
+       "tag": "ul",
+       "class": "eris-fleet-list",
+       "style": {
+        "color": "rgb(23, 21, 31)"
+       }
+      }
+     ]
+    },
+    {
+     "tag": "div",
+     "class": "agent-floats",
+     "role": "group",
+     "aria-label": "데스크에 띄운 에이전트",
+     "hidden": "",
+     "style": {
+      "display": "none",
+      "color": "rgb(23, 21, 31)"
+     }
     },
     {
      "tag": "aside",
@@ -1373,30 +1419,14 @@
            "children": [
             {
              "tag": "span",
-             "class": "talk-chip-mark",
+             "class": "talk-chip-face",
              "style": {
-              "color": "rgb(105, 101, 115)"
-             }
-            },
-            {
-             "tag": "span",
-             "class": "talk-chip-icon",
-             "hidden": "",
-             "style": {
-              "display": "none",
               "color": "rgb(105, 101, 115)"
              }
             },
             {
              "tag": "span",
              "class": "talk-chip-text",
-             "style": {
-              "color": "rgb(105, 101, 115)"
-             }
-            },
-            {
-             "tag": "span",
-             "class": "talk-chip-where",
              "style": {
               "color": "rgb(105, 101, 115)"
              }
@@ -1581,27 +1611,116 @@
          "children": [
           {
            "tag": "button",
-           "class": "menu-item",
+           "class": "menu-item talk-agent-item",
+           "aria-pressed": "true",
            "style": {
-            "color": "rgb(23, 21, 31)"
+            "background": "rgb(239, 237, 242)"
            },
-           "text": "Mira"
+           "children": [
+            {
+             "tag": "span",
+             "class": "talk-agent-face",
+             "children": [
+              {
+               "tag": "svg",
+               "class": "talk-orb",
+               "icon": null
+              }
+             ]
+            },
+            {
+             "tag": "span",
+             "class": "talk-agent-name",
+             "style": {
+              "color": "rgb(23, 21, 31)"
+             },
+             "text": "Eris"
+            }
+           ]
           },
           {
            "tag": "button",
-           "class": "menu-item",
-           "style": {
-            "color": "rgb(23, 21, 31)"
-           },
-           "text": "Theo"
+           "class": "menu-item talk-agent-item",
+           "aria-pressed": "false",
+           "children": [
+            {
+             "tag": "span",
+             "class": "talk-agent-face",
+             "children": [
+              {
+               "tag": "span",
+               "style": {
+                "color": "rgb(23, 21, 31)"
+               },
+               "text": "M"
+              }
+             ]
+            },
+            {
+             "tag": "span",
+             "class": "talk-agent-name",
+             "style": {
+              "color": "rgb(23, 21, 31)"
+             },
+             "text": "Mira"
+            }
+           ]
           },
           {
            "tag": "button",
-           "class": "menu-item",
-           "style": {
-            "color": "rgb(23, 21, 31)"
-           },
-           "text": "Juno"
+           "class": "menu-item talk-agent-item",
+           "aria-pressed": "false",
+           "children": [
+            {
+             "tag": "span",
+             "class": "talk-agent-face",
+             "children": [
+              {
+               "tag": "span",
+               "style": {
+                "color": "rgb(23, 21, 31)"
+               },
+               "text": "T"
+              }
+             ]
+            },
+            {
+             "tag": "span",
+             "class": "talk-agent-name",
+             "style": {
+              "color": "rgb(23, 21, 31)"
+             },
+             "text": "Theo"
+            }
+           ]
+          },
+          {
+           "tag": "button",
+           "class": "menu-item talk-agent-item",
+           "aria-pressed": "false",
+           "children": [
+            {
+             "tag": "span",
+             "class": "talk-agent-face",
+             "children": [
+              {
+               "tag": "span",
+               "style": {
+                "color": "rgb(23, 21, 31)"
+               },
+               "text": "J"
+              }
+             ]
+            },
+            {
+             "tag": "span",
+             "class": "talk-agent-name",
+             "style": {
+              "color": "rgb(23, 21, 31)"
+             },
+             "text": "Juno"
+            }
+           ]
           }
          ]
         }
@@ -2430,12 +2549,6 @@
      ]
     }
    ]
-  },
-  {
-   "tag": "svg",
-   "class": "talk-link",
-   "hidden": "",
-   "icon": null
   }
  ]
 }

@@ -238,6 +238,8 @@
   white-space: nowrap;
 }
 .talk-hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* With an agent chosen its chip names it: the hint would say it twice (the button still does). */
+.talk-pill[data-address="agent"] .talk-hint { display: none; }
 .talk-orb {
   width: var(--talk-orb); height: var(--talk-orb); flex: none;
   fill: none; stroke: var(--desk-eris-frost); stroke-width: 0.22;
@@ -252,16 +254,13 @@
 @media (prefers-reduced-motion: reduce) { .talk-orb path { animation: none; } }
 .talk-field-orb { display: none; grid-area: orb; }
 .talk-pill.is-open .talk-field-orb { display: flex; }
-/* The chip: what the next line is about. Cut at 180 at rest; the whole title under the pointer
-   and open, as far as the row has room. */
+/* The chip: the agent the next line goes to (ADR 0460), with its face (floats.css). Cut at 180 at
+   rest; the whole name under the pointer and open, as far as the row has room. */
 .talk-chip { display: inline-flex; flex: 0 1 auto; align-items: center; min-width: 0; grid-area: chip; justify-self: start; }
 .talk-chip[hidden] { display: none; }
 .talk-chip-pin { min-width: 0; max-width: 180px; }
 .talk-pill:is([data-state="hover"], .is-open) .talk-chip-pin { max-width: 100%; }
 .talk-chip-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.talk-chip-where { flex: none; white-space: nowrap; }
-.talk-chip-mark,
-.talk-chip-icon { display: inline-flex; flex: none; }
 .talk-chip-clear { flex: none; width: var(--control-xs); height: var(--control-xs); border-color: transparent; background: transparent; }
 /* The key: the shell's keycaps (`.kbd`), one per key; a sequence's chords a little apart. */
 .talk-shortcut { display: inline-flex; flex: none; align-items: center; gap: var(--space-2); grid-area: key; margin-left: auto; }
