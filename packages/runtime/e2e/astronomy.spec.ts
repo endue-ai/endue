@@ -26,7 +26,7 @@ test("opens the solar system, explores a moon and carries one clock through Kore
   const frame = surface.locator("iframe").contentFrame();
   await expect(frame.locator("#body-name")).toHaveText("지구");
   await expect(frame.locator("#chart .target")).toHaveCount(9);
-  await frame.getByRole("button", { name: "일시정지", exact: true }).click();
+  await frame.getByRole("button", { name: "일시 정지", exact: true }).click();
   await frame.getByRole("button", { name: "재생", exact: true }).waitFor();
   const paused = await frame.locator("#current-time").getAttribute("datetime");
   await frame.locator("#rate").selectOption("86400");

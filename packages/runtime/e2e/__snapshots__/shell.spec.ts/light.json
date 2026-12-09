@@ -1107,7 +1107,7 @@
       {
        "tag": "button",
        "class": "icon-button rail-button",
-       "aria-label": "보는 것 · 3",
+       "aria-label": "Eris가 보는 것 · 3",
        "aria-expanded": "false",
        "data-rail": "sees",
        "box": [
@@ -1326,12 +1326,12 @@
           "display": "none",
           "color": "rgb(105, 101, 115)"
          },
-         "text": "Eris에게 입력하거나, 눌러서 말하세요"
+         "text": "Eris에게 글로 쓰거나, Eris를 눌러 말하세요"
         },
         {
          "tag": "button",
          "class": "talk-launch",
-         "aria-label": "Eris 에게 말하기",
+         "aria-label": "Eris에게 말하기",
          "aria-expanded": "false",
          "children": [
           {
@@ -1345,7 +1345,7 @@
            "style": {
             "color": "rgb(23, 21, 31)"
            },
-           "text": "Eris 에게 말하기"
+           "text": "Eris에게 말하기"
           }
          ]
         },
@@ -1369,7 +1369,7 @@
           {
            "tag": "button",
            "class": "desk-chip talk-chip-pin",
-           "aria-label": "Eris 에게 말하기",
+           "aria-label": "Eris에게 말하기",
            "children": [
             {
              "tag": "span",
@@ -1481,7 +1481,7 @@
            "tag": "input",
            "class": "composer-input",
            "role": "combobox",
-           "aria-label": "Eris 에게 말하기",
+           "aria-label": "Eris에게 말하기",
            "aria-expanded": "false",
            "style": {
             "color": "rgb(23, 21, 31)"
@@ -1790,7 +1790,7 @@
       {
        "tag": "button",
        "class": "canvas-reset icon-button",
-       "aria-label": "배경 위치 초기화",
+       "aria-label": "캔버스 위치 초기화",
        "disabled": "",
        "box": [
         1386,
@@ -1830,7 +1830,7 @@
        "style": {
         "color": "rgb(23, 21, 31)"
        },
-       "text": "Eris 에게 건네기"
+       "text": "Eris에게 건네기"
       }
      ]
     },
@@ -2132,7 +2132,7 @@
        "tag": "section",
        "class": "surface is-eris",
        "role": "region",
-       "aria-label": "Tomorrow",
+       "aria-label": "내일",
        "data-surface": "tomorrow",
        "box": [
         1000,
@@ -2163,7 +2163,7 @@
              "style": {
               "color": "rgb(105, 101, 115)"
              },
-             "text": "Tomorrow"
+             "text": "내일"
             },
             {
              "tag": "span",
@@ -2180,7 +2180,7 @@
               "background": "rgb(239, 237, 242)",
               "color": "rgb(23, 21, 31)"
              },
-             "text": "Eris 가 만듦"
+             "text": "Eris가 만듦"
             }
            ]
           },
@@ -2312,7 +2312,7 @@
                  "style": {
                   "color": "rgb(23, 21, 31)"
                  },
-                 "text": "Tomorrow",
+                 "text": "내일",
                  "children": [
                   {
                    "tag": "svg",
@@ -2323,7 +2323,7 @@
                 {
                  "tag": "button",
                  "class": "icon-button tool tab-close",
-                 "aria-label": "탭 닫기 · Tomorrow",
+                 "aria-label": "탭 닫기 · 내일",
                  "box": [
                   0,
                   0,
@@ -2348,7 +2348,7 @@
              "tag": "div",
              "class": "pane is-eris",
              "role": "group",
-             "aria-label": "Tomorrow",
+             "aria-label": "내일",
              "children": [
               {
                "tag": "div",

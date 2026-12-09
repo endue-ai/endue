@@ -62,6 +62,6 @@ describe("the endue cards' words (#361)", () => {
         (w) => w.meta,
       );
     expect(meta("en")).toEqual(["In progress", "Needs you", "Partly done", "Paused"]);
-    expect(meta("ko")).toEqual(["진행 중", "확인 필요", "일부 완료", "꺼짐"]);
+    expect(meta("ko")).toEqual(["진행 중", "확인 필요", "일부 완료", "일시 정지됨"]);
   });
 });

@@ -35,13 +35,13 @@ test("the first spoken reply asks before the voice is downloaded, and Settings s
   await expect(offer).toBeVisible();
   await expect(page.locator(".eris")).toHaveAttribute("data-talk", "speaking");
   await expect(offer).toContainText("약 2.5GB이며 Hugging Face에서");
-  await offer.getByRole("button", { name: "새 음성 모델에 대해 다시 묻지 않기" }).click();
+  await offer.getByRole("button", { name: "새 음성 모델이 나와도 다시 묻지 않기" }).click();
   await expect(offer).toHaveCount(0);
 
   await page.evaluate(() => window.__shell.desk.runtime.commands.run("desk.settings.open"));
   const settings = page.locator(".desk-settings");
   const voice = settings.getByRole("combobox", { name: "Eris 음성" });
-  const never = settings.getByRole("checkbox", { name: "새 음성 모델에 대해 다시 묻지 않기" });
+  const never = settings.getByRole("checkbox", { name: "새 음성 모델이 나와도 다시 묻지 않기" });
   await expect(voice).toHaveValue("system");
   await expect(never).toBeChecked();
   await expect(settings).toContainText("다운로드하지 않았습니다");

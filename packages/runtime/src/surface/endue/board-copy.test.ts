@@ -44,7 +44,7 @@ describe("the Studio board's words (#361)", () => {
       expect(boardText("en", key), id).toBe(fill(en[id] ?? ""));
       expect(boardText("ko", key), id).toBe(fill(ko[id] ?? ""));
     }
-    expect(boardText("ko", "opens", { name: "MCP" })).toBe("스튜디오에서 MCP 을 엽니다");
+    expect(boardText("ko", "opens", { name: "MCP" })).toBe("Studio에서 MCP 열기");
   });
 
   it("puts the sentence together from the catalog in both languages", () => {
@@ -62,8 +62,8 @@ describe("the Studio board's words (#361)", () => {
     expect(toned("en", facts(), "warn")).toEqual([" Needs reconnecting: Slack"]);
     const ko = facts({ inputs: ["콘솔 채팅", "라이브"] });
     expect(said("ko", ko)).toBe(
-      "콘솔 채팅 · 라이브 에서 요청을 받아 스킬 2개와 내장 도구 3개로 처리하고, " +
-        "결과를 Gmail · Notion 외 1 · 결과물에 남겨요. 다시 연결이 필요해요: Slack",
+      "콘솔 채팅 · 라이브에서 요청을 받아 스킬 2개와 내장 도구 3개로 처리하고, " +
+        "결과를 Gmail · Notion 외 1 · 결과물에 남깁니다. 다시 연결 필요: Slack",
     );
     expect(toned("ko", ko, "hl")).toEqual([
       "콘솔 채팅 · 라이브",
@@ -84,7 +84,7 @@ describe("the Studio board's words (#361)", () => {
       "handles them in conversation, and",
     );
     expect(said("ko", only({ tools: 0 }))).toBe(
-      "Console chat · Live 에서 요청을 받아 스킬 2개로 처리하고, 결과를 결과물에 남겨요.",
+      "Console chat · Live에서 요청을 받아 스킬 2개로 처리하고, 결과를 결과물에 남깁니다.",
     );
     expect(said("ko", only({ skills: 0 }))).toContain("내장 도구 3개로 처리하고, 결과를");
     expect(said("ko", only({ skills: 0, tools: 0 }))).toContain(

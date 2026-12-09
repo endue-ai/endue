@@ -45,7 +45,7 @@ test("the talk line shows delegated workers on request and their moons follow re
     await page.evaluate(() => window.__shell.desk.runtime.commands.run("desk.shell.talk"));
     await page.locator("#composer-input").fill("하위 에이전트를 보여줘");
     await page.keyboard.press("Enter");
-    const panel = page.getByRole("dialog", { name: "에리스의 하위 에이전트" });
+    const panel = page.getByRole("dialog", { name: "Eris의 에이전트" });
     await expect(panel).toBeVisible();
     await expect(panel.getByText("endue AI · 작업 중")).toHaveCount(2);
     const box = await panel.boundingBox();

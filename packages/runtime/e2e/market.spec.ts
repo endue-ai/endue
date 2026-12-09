@@ -26,7 +26,7 @@ test("Install asks first, saying what it would be allowed; Remove asks too", asy
   await expect(entry).toBeVisible();
   await entry.getByRole("button", { name: "설치", exact: true }).click();
   const asked = entry.getByRole("alertdialog");
-  await expect(asked).toContainText("허락할 권한이 없습니다.");
+  await expect(asked).toContainText("요청하는 권한이 없습니다.");
   expect(await installs(page)).toBe(0);
   await asked.getByRole("button", { name: "취소" }).click();
   await expect(asked).toHaveCount(0);

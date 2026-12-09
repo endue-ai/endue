@@ -207,11 +207,11 @@ test.describe("the agent bar reads the agent directory", () => {
     await expect(page.locator(".sidebar [data-agent]")).toHaveCount(5);
     const more = page.locator(".avatar-more");
     // Folded, it shows only the count (#1017), and the count is in its name (WCAG 2.5.3): "+3" in
-    // "에이전트 3명 더", which is also its tooltip.
+    // "에이전트 3개 더", which is also its tooltip.
     await expect(more).toHaveText("+3");
-    await expect(more).toHaveAttribute("aria-label", "에이전트 3명 더");
+    await expect(more).toHaveAttribute("aria-label", "에이전트 3개 더");
     await more.click();
-    const list = page.getByRole("dialog", { name: "에이전트 3명 더" });
+    const list = page.getByRole("dialog", { name: "에이전트 3개 더" });
     const named = await list
       .locator("[data-agent]")
       .evaluateAll((items) => items.map((i) => i.getAttribute("data-agent")));
@@ -247,7 +247,7 @@ test.describe("the agent bar reads the agent directory", () => {
     await page.click(`.sidebar [data-agent="${id(1)}"]`);
     const screen = page.locator(`[data-surface="agent:${id(1)}"]`);
     await expect(screen).toBeVisible();
-    await expect(screen.locator(".surface-name")).toHaveText("Mira 의 화면");
+    await expect(screen.locator(".surface-name")).toHaveText("Mira의 화면");
     await expect(screen.locator(".agent-desc")).toHaveText(
       "Keeps the inbox and the calendar in order.",
     );

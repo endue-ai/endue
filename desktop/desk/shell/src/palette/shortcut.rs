@@ -128,7 +128,7 @@ mod tests {
         assert!(body.starts_with("another app holds it."), "{body}");
         assert!(body.contains("Settings › Keyboard"), "{body}");
         let (title, body) = taken(Language::Ko, key, true, "another app holds it");
-        assert_eq!(title, "endue 검색에 ⌘⇧Space 를 쓸 수 없습니다");
+        assert_eq!(title, "endue 검색에 ⌘⇧Space 키를 쓸 수 없습니다");
         assert!(
             body.contains("설정 › 키보드") && body.contains("endue 검색"),
             "{body}"
