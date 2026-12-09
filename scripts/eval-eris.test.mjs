@@ -14,7 +14,13 @@ const report = (brain, startedAt, errands) => ({
 
 const before = report("local", "2026-12-09T10:00:00Z", [
   { id: "git-branch", status: "done", calls: 1, ms: 2400 },
-  { id: "files-read-todo", status: "failed", calls: 3, ms: 9100, reason: "the answer lacks [\"우유\"]" },
+  {
+    id: "files-read-todo",
+    status: "failed",
+    calls: 3,
+    ms: 9100,
+    reason: 'the answer lacks ["우유"]',
+  },
   { id: "terminal-run-tests", status: "stopped", calls: 50, ms: 180000, reason: "past 180 s" },
 ]);
 
@@ -23,8 +29,14 @@ describe("eval-eris", () => {
     for (const name of ["endue", "codex", "claude", "local", "echo"]) {
       assert.deepEqual(brainOf(name), { brain: name, value: name });
     }
-    assert.deepEqual(brainOf("local:small"), { brain: "local", model: "small", value: "local:small" });
-    for (const name of ["", "gpt", "codex:fast", "local:", "local:a:b", undefined]) {
+    assert.deepEqual(brainOf("local:small"), {
+      brain: "local",
+      model: "small",
+      value: "local:small",
+    });
+    const tagged = brainOf("local:small:7b");
+    assert.deepEqual(tagged, { brain: "local", model: "small:7b", value: "local:small:7b" });
+    for (const name of ["", "gpt", "codex:fast", "local:", ":small", undefined]) {
       assert.throws(() => brainOf(name), /no brain/, String(name));
     }
   });
@@ -33,7 +45,10 @@ describe("eval-eris", () => {
     const text = summary({ ...before, model: "small" });
     assert.match(text, /^local \(small\), started 2026-12-09T10:00:00Z/);
     assert.match(text, /\| git-branch \| done \| 1 \| 2\.4 \| {2}\|/);
-    assert.match(text, /\| files-read-todo \| failed \| 3 \| 9\.1 \| the answer lacks \["우유"\] \|/);
+    assert.match(
+      text,
+      /\| files-read-todo \| failed \| 3 \| 9\.1 \| the answer lacks \["우유"\] \|/,
+    );
     assert.match(text, /\| terminal-run-tests \| stopped \| 50 \| 180\.0 \| past 180 s \|/);
     assert.match(text, /1 done, 1 failed, 1 stopped of 3$/);
   });

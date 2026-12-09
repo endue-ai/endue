@@ -24,12 +24,15 @@ const ROOT = fileURLToPath(new URL("..", import.meta.url));
  * @returns {{ brain: string, model?: string, value: string }}
  */
 export function brainOf(name) {
-  const [brain, model, more] = (name ?? "").split(":");
-  const known = BRAINS.includes(brain) && more === undefined;
-  if (!known || (model !== undefined && (brain !== "local" || model === ""))) {
-    throw new Error(`no brain ${JSON.stringify(name ?? "")}: ${BRAINS.join(", ")} or local:<model>`);
+  const text = name ?? "";
+  const at = text.indexOf(":");
+  // A model's name may hold colons of its own (`name:tag`): only the first one splits.
+  const brain = at < 0 ? text : text.slice(0, at);
+  const model = at < 0 ? undefined : text.slice(at + 1);
+  if (!BRAINS.includes(brain) || (model !== undefined && (brain !== "local" || model === ""))) {
+    throw new Error(`no brain ${JSON.stringify(text)}: ${BRAINS.join(", ")} or local:<model>`);
   }
-  return model === undefined ? { brain, value: brain } : { brain, model, value: name };
+  return model === undefined ? { brain, value: brain } : { brain, model, value: text };
 }
 
 /**
@@ -92,7 +95,8 @@ function run(/** @type {string} */ name) {
   const { value } = brainOf(name);
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const dir = join(ROOT, "target", "eval-eris");
-  const file = process.env.DESK_EVAL_REPORT ?? join(dir, `${value.replace(":", "-")}-${stamp}.json`);
+  const file =
+    process.env.DESK_EVAL_REPORT ?? join(dir, `${value.replace(":", "-")}-${stamp}.json`);
   mkdirSync(dir, { recursive: true });
   const args = ["test", "-p", "desk-core", "--test", "errands", "--", "--ignored", "--exact"];
   const ran = spawnSync("cargo", [...args, "real_brain", "--nocapture"], {
