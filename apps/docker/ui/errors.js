@@ -16,22 +16,15 @@ export function errorText(error) {
   const e = /** @type {any} */ (error);
   if (typeof e?.said === "string") return e.said;
   if (typeof e?.fault !== "string") return String(e?.message ?? e);
-  const { what, kind, ...rest } = e.params ?? {};
-  return t(`error.${e.fault}`, {
-    ...rest,
-    ...(what ? { what: t(`error.what.${what}`) } : {}),
-    ...(kind ? { kind: t(`error.kind.${kind}`) } : {}),
-  });
+  const { kind, ...rest } = e.params ?? {};
+  return t(`error.${e.fault}`, kind ? { ...rest, kind: t(`error.kind.${kind}`) } : rest);
 }
 
-/** The labels callers name a value by, as ids of the `error.what.` messages. */
+/** The labels callers name a value by, as the last part of a fault: `badName.volume`. */
 const WHAT = /** @type {Record<string, string>} */ ({
   "The container": "container",
-  "The image": "image",
   "The volume": "volume",
   "The network": "network",
-  "The driver": "driver",
-  "The service": "service",
   "The container name": "containerName",
   "The path": "path",
   "The destination": "destination",

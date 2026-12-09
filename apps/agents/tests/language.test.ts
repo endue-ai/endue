@@ -2,18 +2,20 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
+import { StubError } from "../../../packages/bridge/src/index";
 import { follow } from "../ui/say.js";
 import { createView } from "../ui/view.js";
 import { catalog, app as folder } from "./english";
-import { mount, settle } from "./harness";
+import { type Handlers, mount, settle } from "./harness";
 
 // The page on its own markup (ui/index.html), drawn in another language, and drawn again when the
 // desk changes it: what the person typed stays where it was typed.
+const SESSION = join(folder, "../../packages/ui/src/elements/agent-session/messages");
 const PAGE = readFileSync(join(folder, "ui/index.html"), "utf8");
 const words = (language: string, id: string) => catalog(language)[id] as string;
 const byId = (id: string) => document.getElementById(id) as HTMLInputElement;
 
-async function page(language: string) {
+async function page(language: string, local?: Handlers) {
   const body = /<body>([\s\S]*)<\/body>/.exec(PAGE)?.[1] ?? "";
   document.body.innerHTML = body.replace(/<script[\s\S]*?<\/script>/g, "");
   const holder: { app?: Awaited<ReturnType<typeof mount>>["app"] } = {};
@@ -40,7 +42,7 @@ async function page(language: string) {
     flow: { mode: vi.fn(), find: vi.fn(), select: vi.fn(), use: vi.fn(), build: vi.fn() },
   };
   const view = createView(document, actions as never);
-  const mounted = await mount({ language, view });
+  const mounted = await mount({ language, view, ...(local ? { local } : {}) });
   holder.app = mounted.app;
   view.words();
   follow(
@@ -93,5 +95,24 @@ describe("the page in the desk's language", () => {
     );
     expect(byId("field-name").value).toBe("Miso the second");
     expect(byId("inspector-title").textContent).toBe(words("de", "facet.identity"));
+  });
+
+  it("shows a conversation, and a refusal to read it, in the desk's language", async () => {
+    const { app, host, messages } = await page("de", {
+      "agents.transcript": () => {
+        throw new StubError("permission_denied", "refused");
+      },
+      "perm.request": () => ({ granted: false }),
+    });
+    app.studio("local:claude");
+    await app.chat("claude").open("a-session");
+    await settle(host);
+    const read = () => byId("studio-reader").shadowRoot?.textContent ?? "";
+    const session = JSON.parse(readFileSync(join(SESSION, "de.json"), "utf8"));
+    expect(read()).toContain(session.details);
+    expect(read()).toContain(words("de", "side.local.denied"));
+    messages.set("ko");
+    await messages.ready;
+    expect(read()).not.toContain(session.details);
   });
 });

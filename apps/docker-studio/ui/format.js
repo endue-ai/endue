@@ -1,6 +1,6 @@
 // Numbers and times as people read them: sizes (docker's own "1.2GB" and "30MiB" read back into
 // bytes), percentages, "3 minutes ago", "2h 4m", short ids. Words and digits follow the desk's
-// language (words.js); units of size and time stay as docker writes them.
+// language (words.js); units of size stay as docker writes them.
 
 import { language, t } from "./words.js";
 
@@ -75,17 +75,17 @@ export function count(/** @type {number} */ n) {
   return Number.isFinite(n) ? Math.round(n).toLocaleString(language()) : "–";
 }
 
-/** Milliseconds as "2h 4m", "3m 20s", "12s", "850 ms". */
+/** Milliseconds as "2h 4m", "3m 20s", "12s", "850 ms", in the desk's language. */
 export function duration(/** @type {number} */ ms) {
   if (!Number.isFinite(ms) || ms < 0) return "–";
-  if (ms < 1000) return `${Math.round(ms)} ms`;
+  if (ms < 1000) return t("format.ms", { ms: Math.round(ms) });
   const s = Math.floor(ms / 1000);
-  if (s < 60) return `${s}s`;
+  if (s < 60) return t("format.s", { s });
   const m = Math.floor(s / 60);
-  if (m < 60) return `${m}m ${s % 60}s`;
+  if (m < 60) return t("format.m", { m, s: s % 60 });
   const h = Math.floor(m / 60);
-  if (h < 48) return `${h}h ${m % 60}m`;
-  return `${Math.floor(h / 24)}d ${h % 24}h`;
+  if (h < 48) return t("format.h", { h, m: m % 60 });
+  return t("format.d", { d: Math.floor(h / 24), h: h % 24 });
 }
 
 /** A time as "just now", "4 minutes ago", "3 days ago"; `now` in ms. */

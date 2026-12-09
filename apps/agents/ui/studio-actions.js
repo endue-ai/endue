@@ -2,7 +2,7 @@
 // enable or disable it, delete it once its name is typed, and sign in to endue ID (desk.account.sign-in). Every change reads the detail again, as the web
 // refetches after each mutation; there is no Save-all.
 
-import { t } from "./say.js";
+import { t, wording } from "./say.js";
 import { deleteConfirmed, NAME_MAX } from "./studio.js";
 
 /**
@@ -36,8 +36,6 @@ export function createStudioActions({ ctx, studio, confirm, redraw, say, gone })
     }
     return state;
   };
-  const why = (/** @type {unknown} */ error) =>
-    error instanceof Error ? error.message : String(error);
 
   /** Read one agent's detail; what was shown stays while it reads. */
   const read = async (/** @type {string} */ id) => {
@@ -48,7 +46,7 @@ export function createStudioActions({ ctx, studio, confirm, redraw, say, gone })
     try {
       details.set(id, await studio.detail(id));
     } catch (error) {
-      state.error = why(error);
+      state.error = wording(error);
     }
     state.loading = false;
     redraw();
@@ -68,7 +66,7 @@ export function createStudioActions({ ctx, studio, confirm, redraw, say, gone })
       await run();
       say(done);
     } catch (error) {
-      say(t("notice.failed", { why: why(error) }));
+      say(t("notice.failed", { why: wording(error) }));
     }
     state.saving = false;
     await read(id);
@@ -78,7 +76,7 @@ export function createStudioActions({ ctx, studio, confirm, redraw, say, gone })
     try {
       await ctx.bridge.call("shell.open", { target, scope: LINKS });
     } catch (error) {
-      say(t("notice.openFailed", { target, why: why(error) }));
+      say(t("notice.openFailed", { target, why: wording(error) }));
     }
   };
 
@@ -162,7 +160,7 @@ export function createStudioActions({ ctx, studio, confirm, redraw, say, gone })
         await studio.remove(id);
       } catch (error) {
         state.saving = false;
-        say(t("notice.notDeleted", { why: why(error) }));
+        say(t("notice.notDeleted", { why: wording(error) }));
         return false;
       }
       details.delete(id);
@@ -183,7 +181,7 @@ export function createStudioActions({ ctx, studio, confirm, redraw, say, gone })
       try {
         await ctx.commands.run("desk.account.sign-in");
       } catch (error) {
-        say(t("notice.signInFailed", { why: why(error) }));
+        say(t("notice.signInFailed", { why: wording(error) }));
       }
     },
   };

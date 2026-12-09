@@ -130,5 +130,21 @@ describe("the Computer page's language", () => {
     expect(text("live-title")).toBe(de("banner.using", { who: "Eris" }));
     expect(text("live-detail")).toBe(de("banner.failedIn", { what: "type", app: "Notes" }));
     expect(text("recent")).toContain(de("recent.failed"));
+    m.host.emit({
+      event: "computer.activity",
+      data: {
+        caller: "endue.computer",
+        agent: "eris",
+        action: 'type "hi"',
+        app: "Notes",
+        state: "done",
+      } as never,
+    });
+    await m.settle();
+    const typed = de("act.type", { text: '"hi"' });
+    expect(text("live-detail")).toBe(de("banner.didIn", { what: typed, app: "Notes" }));
+    expect(text("recent")).toContain(
+      de("recent.rowIn", { who: "Eris", what: typed, app: "Notes" }),
+    );
   });
 });

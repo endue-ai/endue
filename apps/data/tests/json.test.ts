@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
+import { LANGUAGES } from "../../../packages/bridge/src/index";
 import { parseJson } from "../ui/parse/json.js";
+import { Lexer } from "../ui/parse/json-lex.js";
 import { parseJsonLines } from "../ui/parse/jsonl.js";
 import { childrenOf, countOf, numberOf, plainOf } from "../ui/tree.js";
 import { at } from "./harness";
 import { kid, nth, nthRoot, rootOf, where } from "./nodes";
+import { say } from "./words";
 
 const STRICT = `{
   "name": "desk",
@@ -74,6 +77,29 @@ describe("JSON", () => {
     const doc = parseJson('{ "a": [1, 2', "json");
     expect(doc.errors[0]).toMatchObject({ line: 1, col: 13 });
     expect(plainOf(rootOf(doc))).toEqual({ a: [1, 2] });
+  });
+
+  it("says what it did not expect, in English as the catalog has it", () => {
+    const said = (doc: ReturnType<typeof parseJson>) => {
+      const { id = "", params, message } = doc.errors[0] ?? {};
+      expect(message).toBe(say(id, params));
+      for (const language of LANGUAGES)
+        expect(say(id, params, language), id).not.toMatch(/[{]\w|^json/);
+      return id;
+    };
+    const bad = ["[,", "{,", "[1 2", '{"a" 1', "[", "{", "[1", '{"a"', "[1]]"];
+    expect(bad.map((text) => said(parseJson(text, "json")))).toEqual([
+      ...["value", "key", "next", "colon"].map((wanted) => `json.${wanted}`),
+      ...["Value", "Key", "Next", "Colon"].map((wanted) => `json.end${wanted}`),
+      "json.after",
+    ]);
+    expect(bad.slice(4, 8).map((text) => said(parseJsonLines(`${text}\n1`)))).toEqual(
+      ["Value", "Key", "Next", "Colon"].map((wanted) => `json.line${wanted}`),
+    );
+    const cut = new Lexer("true", "json", 0, 2);
+    expect(() => cut.word()).toThrow(say("json.end"));
+    cut.last = "line";
+    expect(() => cut.word()).toThrow(say("json.line"));
   });
 
   it("flags a duplicate key", () => {

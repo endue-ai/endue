@@ -2,7 +2,7 @@
   "app.title": "Netzwerk",
   "tab.map": "Karte",
   "tab.checkup": "Check",
-  "tab.channels": "WLAN-Kanäle",
+  "tab.channels": "Kanäle",
   "tab.log": "Verlauf",
   "tabs.label": "Netzwerkansichten",
   "action.scan": "Jetzt scannen",
@@ -108,7 +108,7 @@
   "item.wifi": "Sicherheit meines WLANs",
   "item.points": "−{points} von {max}",
   "item.wifi.notWifi": "Nicht gezählt: Dieser Computer ist nicht per WLAN in diesem Netzwerk.",
-  "item.wifi.unknown": "Noch nicht gezählt: Öffnen Sie „WLAN-Kanäle“, um es zu lesen.",
+  "item.wifi.unknown": "Noch nicht gezählt: Öffnen Sie „Kanäle“, um es zu lesen.",
   "card.port": "{device}: Port {port} ({service}) ist offen.",
   "card.admin": "{device}: Auf Port {port} ({service}) ist eine Verwaltungsseite offen.",
   "card.unknown": {

@@ -8,7 +8,7 @@
   "empty.title": "Archives ouvre les archives ZIP, 7z, RAR et autres, les paquets et les images disque.",
   "empty.open": "Ouvrir un fichier…",
   "levels.label": "Niveaux de l’archive",
-  "filter.label": "Filtrer par nom",
+  "filter.label": "Filtrer",
   "up": "Niveau supérieur",
   "extract.selected": "Extraire la sélection",
   "extract.all": "Tout extraire",

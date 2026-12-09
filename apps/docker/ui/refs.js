@@ -16,10 +16,7 @@ import { faulty, whatOf } from "./errors.js";
  * @param {string} fault @param {string} what @param {unknown} value @param {string} why
  */
 const bad = (fault, what, value, why) =>
-  faulty(`${what} ${JSON.stringify(value)} ${why}`, fault, {
-    value: JSON.stringify(value),
-    ...(whatOf(what) ? { what: whatOf(what) } : {}),
-  });
+  faulty(`${what} ${JSON.stringify(value)} ${why}`, fault, { value: JSON.stringify(value) });
 
 const OBJECT_NAME = /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/;
 
@@ -30,9 +27,14 @@ const OBJECT_NAME = /^[a-zA-Z0-9][a-zA-Z0-9_.-]*$/;
  */
 export function objectRef(value, what = "The container") {
   if (typeof value !== "string" || value === "")
-    throw faulty(`${what} is not named.`, "notNamed", { what: whatOf(what) });
+    throw faulty(`${what} is not named.`, `notNamed.${whatOf(what)}`);
   if (value.length > 255 || !OBJECT_NAME.test(value))
-    throw bad("badName", what, value, "is not a name docker allows (letters, digits, _ . -).");
+    throw bad(
+      `badName.${whatOf(what)}`,
+      what,
+      value,
+      "is not a name docker allows (letters, digits, _ . -).",
+    );
   return value;
 }
 

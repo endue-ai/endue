@@ -3,6 +3,7 @@
 // window of its own above other apps and hands it computer.activity with `deskBanner.show`; Stop
 // and Resume go back to the desk as a navigation to `?stop` or `?resume`, which the desk answers
 // and cancels. The app's page draws the same model.
+import { actText } from "./acts.js";
 import { agentName } from "./invocations.js";
 
 /** @typedef {import("./words.js").Say} Say */
@@ -37,11 +38,12 @@ export function bannerModel(before, data, t) {
   if (!data.agent || before.stopped) return before;
   const who = agentName(data.agent, t);
   const [plain, inApp] = ACTS[data.state] ?? [];
+  const what = actText(data.action ?? "", t);
   const detail =
-    data.action && plain && inApp
+    what && plain && inApp
       ? data.app
-        ? t(inApp, { what: data.action, app: data.app })
-        : t(plain, { what: data.action })
+        ? t(inApp, { what, app: data.app })
+        : t(plain, { what })
       : "";
   return {
     visible: true,
@@ -97,10 +99,17 @@ export async function wordsOf(where, doc = document) {
       language = next;
     },
     /** @type {Say} */
-    t: (id, params = {}) =>
-      String(catalogs[language]?.[id] ?? catalogs.en?.[id] ?? id).replace(/\{(\w+)\}/g, (_, key) =>
+    t: (id, params = {}) => {
+      const from = catalogs[language]?.[id] === undefined ? "en" : language;
+      const message = catalogs[from]?.[id] ?? id;
+      const text =
+        typeof message === "string"
+          ? message
+          : (message[new Intl.PluralRules(from).select(Number(params.count))] ?? message.other);
+      return text.replace(/\{(\w+)\}/g, (/** @type {string} */ _, /** @type {string} */ key) =>
         String(params[key] ?? ""),
-      ),
+      );
+    },
   };
 }
 
@@ -121,7 +130,7 @@ export function mountBanner(doc, navigate, words) {
   let banner = HIDDEN;
   /** @type {Activity | undefined} */
   let last;
-  let keyText = "";
+  let chord = "";
   stop.addEventListener("click", () => navigate(banner.stopped ? "?resume" : "?stop"));
   const draw = () => {
     root.hidden = !banner.visible;
@@ -129,7 +138,7 @@ export function mountBanner(doc, navigate, words) {
     title.textContent = banner.title;
     detail.textContent = banner.detail;
     stop.textContent = words.t(banner.stopped ? "resume" : "stop");
-    key.textContent = keyText || words.t("banner.hold");
+    key.textContent = chord ? words.t("banner.key", { key: chord }) : words.t("banner.hold");
     key.hidden = banner.stopped;
     doc.title = words.t("banner.window");
   };
@@ -141,9 +150,9 @@ export function mountBanner(doc, navigate, words) {
       banner = bannerModel(banner, data, words.t);
       draw();
     },
-    /** The stop key in words, as the desk reads its setting: "Hold Esc to stop". */
-    key(/** @type {string} */ text) {
-      keyText = text;
+    /** The chord that stops, as the desk reads its setting; none is Escape, held. */
+    key(/** @type {string} */ stops) {
+      chord = stops;
       draw();
     },
     /** The desk's language changed: say the banner again in it. */

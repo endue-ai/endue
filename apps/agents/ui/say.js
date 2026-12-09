@@ -23,6 +23,12 @@ export const t = (id, params) => current?.t(id, params) ?? id;
 /** The desk's language, for Intl. */
 export const language = () => current?.language() ?? "en";
 
+/** An error as a person reads it: one that names a message in the desk's language, else as it came. */
+export const wording = (/** @type {unknown} */ error) => {
+  const id = /** @type {{ said?: string }} */ (error)?.said;
+  return id ? t(id) : error instanceof Error ? error.message : String(error);
+};
+
 /** Items in a row, joined as the language joins them. @param {string[]} items */
 export const list = (items) => items.join(t("list.join"));
 

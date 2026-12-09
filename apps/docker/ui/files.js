@@ -109,10 +109,11 @@ export function localPath(value, what = "The path") {
   if (typeof value === "string" && (value === "~" || value.startsWith("~/"))) {
     const rest = value.slice(2).replace(/\/+$/, "");
     if (value.includes("\0") || rest.split("/").includes(".."))
-      throw faulty(`${what} ${JSON.stringify(value)} is not a path on this computer.`, "notLocal", {
-        value: JSON.stringify(value),
-        ...(whatOf(what) ? { what: whatOf(what) } : {}),
-      });
+      throw faulty(
+        `${what} ${JSON.stringify(value)} is not a path on this computer.`,
+        `notLocal.${whatOf(what)}`,
+        { value: JSON.stringify(value) },
+      );
     return {
       arg: rest === "" ? "." : `./${rest}`,
       cwd: "~",

@@ -3,7 +3,7 @@
 // (studio.catalog.use). Build from scratch takes a name of 1–100 characters and a role. Either way
 // the new agent opens in Studio.
 
-import { language, t } from "./say.js";
+import { language, t, wording } from "./say.js";
 import { NAME_MAX, ROLE_MAX } from "./studio.js";
 
 /**
@@ -68,7 +68,7 @@ export function createFlow({ studio, open, changed = () => {}, locale = catalogL
   let generation = 0;
   const emit = () => changed({ ...state });
   const fail = (/** @type {unknown} */ error) => {
-    state.error = error instanceof Error ? error.message : String(error);
+    state.error = wording(error);
     state.phase = "idle";
   };
 

@@ -36,6 +36,13 @@ body {
   height: 100%;
 }
 
+/* The toolbar's words do not widen the page past the window: the search box gives way. */
+@media (min-width: 900px) {
+  .studio {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* ── toolbar ─────────────────────────────────────────────────────────────── */
 .toolbar {
   display: flex;
@@ -138,6 +145,7 @@ body {
 
 .tool-search-wrap {
   display: flex;
+  min-width: 0;
   align-items: center;
   gap: 4px;
   color: var(--desk-text-muted);
@@ -146,6 +154,8 @@ body {
 .tool-search-box {
   position: relative;
   display: flex;
+  flex: 0 1 240px;
+  min-width: 96px;
   align-items: center;
 }
 
@@ -155,13 +165,18 @@ body {
 }
 
 .desk-field.tool-search {
-  width: 240px;
+  width: 100%;
   padding-left: 30px;
   padding-right: 64px;
   height: var(--desk-control-sm);
 }
 
+.desk-field.tool-search:placeholder-shown {
+  padding-right: var(--desk-space-2);
+}
+
 .desk-field.tool-mode {
+  flex: none;
   height: var(--desk-control-sm);
   width: auto;
   font-size: var(--desk-text-xs);

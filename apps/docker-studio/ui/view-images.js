@@ -208,7 +208,7 @@ export function createImages(app) {
         onClick: () => void app.act.removeImages(marked).then((ok) => ok && table.clear()),
       }),
       h("span.grow"),
-      button({ label: t("common.clear"), kind: "desk-btn-quiet", onClick: () => table.clear() }),
+      button({ label: t("common.unmark"), kind: "desk-btn-quiet", onClick: () => table.clear() }),
     );
   };
 

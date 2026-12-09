@@ -53,6 +53,7 @@ h1 {
   font-size: calc(var(--desk-text-sm) - 1px);
   letter-spacing: 0.02em;
   text-transform: uppercase;
+  word-break: keep-all;
   color: var(--desk-text-muted);
 }
 
@@ -199,6 +200,7 @@ h3 {
   justify-content: space-between;
   gap: 8px;
   color: var(--desk-text-muted);
+  word-break: keep-all;
 }
 
 .row .people,

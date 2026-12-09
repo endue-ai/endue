@@ -38,7 +38,7 @@
   "stopped.on": "Arrêt effectué. Rien n’agit sur votre ordinateur tant que vous ne reprenez pas.",
   "stopped.off": "Eris peut utiliser l’ordinateur. Chaque action attend votre approbation.",
   "apps.title": "Apps qu’Eris peut utiliser",
-  "apps.example": "Un identifiant de bundle, comme com.apple.Safari",
+  "apps.example": "Par exemple com.apple.Safari",
   "apps.label": "Identifiant de bundle d’une app",
   "apps.add": "Ajouter",
   "apps.remove": "Retirer",
@@ -49,6 +49,50 @@
   "recent.row": "{who} : {what}",
   "recent.rowIn": "{who} : {what} dans {app}",
   "recent.failed": "n’a pas abouti",
+  "act.at": "{act} en {at}",
+  "act.then": "{first}, puis {then}",
+  "act.clickLeft": "clic gauche",
+  "act.clickRight": "clic droit",
+  "act.clickMiddle": "clic du milieu",
+  "act.doubleLeft": "double-clic gauche",
+  "act.doubleRight": "double-clic droit",
+  "act.doubleMiddle": "double-clic du milieu",
+  "act.tripleLeft": "triple-clic gauche",
+  "act.tripleRight": "triple-clic droit",
+  "act.tripleMiddle": "triple-clic du milieu",
+  "act.scrollDown": {
+    "one": "défilement de {count} ligne vers le bas",
+    "many": "défilement de {count} lignes vers le bas",
+    "other": "défilement de {count} lignes vers le bas"
+  },
+  "act.scrollUp": {
+    "one": "défilement de {count} ligne vers le haut",
+    "many": "défilement de {count} lignes vers le haut",
+    "other": "défilement de {count} lignes vers le haut"
+  },
+  "act.scrollLeft": {
+    "one": "défilement de {count} ligne vers la gauche",
+    "many": "défilement de {count} lignes vers la gauche",
+    "other": "défilement de {count} lignes vers la gauche"
+  },
+  "act.scrollRight": {
+    "one": "défilement de {count} ligne vers la droite",
+    "many": "défilement de {count} lignes vers la droite",
+    "other": "défilement de {count} lignes vers la droite"
+  },
+  "act.move": "déplacement du pointeur en {to}",
+  "act.drag": "glissement de {from} à {to}",
+  "act.press": "appui sur {keys}",
+  "act.type": "saisie de {text}",
+  "act.typeLong": "saisie de {text} ({count} caractères)",
+  "act.perform": "{action} sur l’élément {path} (PID {pid})",
+  "act.focus": "focus sur l’élément {path} (PID {pid})",
+  "act.unfocus": "retrait du focus de l’élément {path} (PID {pid})",
+  "act.set": "réglage de l’élément {path} (PID {pid}) sur {text}",
+  "act.launch": "ouverture de {app}",
+  "act.activate": "passage à l’app (PID {pid})",
+  "act.hide": "masquage de l’app (PID {pid})",
+  "act.quit": "fermeture de l’app (PID {pid})",
   "agent.some": "Un agent",
   "done.asked": "Demande envoyée à macOS.",
   "done.settings": "Réglages Système est ouvert. Activez-y endue, puis revenez.",
@@ -72,5 +116,6 @@
   "banner.didIn": "Fait : {what} dans {app}",
   "banner.failed": "Échec : {what}",
   "banner.failedIn": "Échec : {what} dans {app}",
-  "banner.hold": "Maintenez Esc pour arrêter"
+  "banner.hold": "Maintenez Esc pour arrêter",
+  "banner.key": "{key} pour arrêter"
 }

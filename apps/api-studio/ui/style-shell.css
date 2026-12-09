@@ -58,7 +58,20 @@
   background: var(--desk-primary);
   content: "";
 }
+/* English's labels fit the rail; a longer language's widen it. */
+.as-rail:not(:lang(en)) {
+  width: max-content;
+  min-width: 68px;
+  padding-right: 4px;
+  padding-left: 4px;
+}
+.as-rail:not(:lang(en)) .as-rail-btn.desk-icon-btn {
+  width: 100%;
+  min-width: 60px;
+  padding: 0 2px;
+}
 .as-rail-label {
+  white-space: nowrap;
   font-size: var(--desk-text-2xs);
   line-height: 1;
   font-weight: 500;

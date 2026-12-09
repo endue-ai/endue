@@ -49,6 +49,46 @@
   "recent.row": "{who}: {what}",
   "recent.rowIn": "{who}: {what} in {app}",
   "recent.failed": "did not go through",
+  "act.at": "{act} at {at}",
+  "act.then": "{first}, then {then}",
+  "act.clickLeft": "click left",
+  "act.clickRight": "click right",
+  "act.clickMiddle": "click middle",
+  "act.doubleLeft": "double-click left",
+  "act.doubleRight": "double-click right",
+  "act.doubleMiddle": "double-click middle",
+  "act.tripleLeft": "triple-click left",
+  "act.tripleRight": "triple-click right",
+  "act.tripleMiddle": "triple-click middle",
+  "act.scrollDown": {
+    "one": "scroll {count} line down",
+    "other": "scroll {count} lines down"
+  },
+  "act.scrollUp": {
+    "one": "scroll {count} line up",
+    "other": "scroll {count} lines up"
+  },
+  "act.scrollLeft": {
+    "one": "scroll {count} line left",
+    "other": "scroll {count} lines left"
+  },
+  "act.scrollRight": {
+    "one": "scroll {count} line right",
+    "other": "scroll {count} lines right"
+  },
+  "act.move": "move the pointer to {to}",
+  "act.drag": "drag from {from} to {to}",
+  "act.press": "press {keys}",
+  "act.type": "type {text}",
+  "act.typeLong": "type {text} ({count} characters)",
+  "act.perform": "{action} on element {path} of pid {pid}",
+  "act.focus": "focus element {path} of pid {pid}",
+  "act.unfocus": "unfocus element {path} of pid {pid}",
+  "act.set": "set element {path} of pid {pid} to {text}",
+  "act.launch": "launch {app}",
+  "act.activate": "activate the app of pid {pid}",
+  "act.hide": "hide the app of pid {pid}",
+  "act.quit": "quit the app of pid {pid}",
   "agent.some": "An agent",
   "done.asked": "Asked macOS.",
   "done.settings": "System Settings is open. Turn on endue there, then come back.",
@@ -71,5 +111,6 @@
   "banner.didIn": "Did: {what} in {app}",
   "banner.failed": "Could not {what}",
   "banner.failedIn": "Could not {what} in {app}",
-  "banner.hold": "Hold Esc to stop"
+  "banner.hold": "Hold Esc to stop",
+  "banner.key": "{key} stops"
 }

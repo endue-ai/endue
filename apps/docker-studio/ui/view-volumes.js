@@ -4,7 +4,7 @@
 
 import { button, dot, h, icon, pill } from "./dom.js";
 import { ago, bytes } from "./format.js";
-import { dotState, volumeUse } from "./model.js";
+import { dotState, stateLabel, volumeUse } from "./model.js";
 import { matches, parseQuery } from "./query.js";
 import { createTable } from "./table.js";
 import { t } from "./words.js";
@@ -87,7 +87,7 @@ export function createVolumes(app) {
                 h(
                   "button.desk-btn.desk-btn-quiet.user-chip",
                   { type: "button", onClick: () => app.open({ kind: "container", id: c.id }) },
-                  dot(dotState(c)),
+                  dot(dotState(c), stateLabel(c)),
                   c.name,
                 ),
               ),
@@ -218,7 +218,7 @@ export function createVolumes(app) {
         onClick: () => void app.objects.removeVolumes(marked).then((ok) => ok && table.clear()),
       }),
       h("span.grow"),
-      button({ label: t("common.clear"), kind: "desk-btn-quiet", onClick: () => table.clear() }),
+      button({ label: t("common.unmark"), kind: "desk-btn-quiet", onClick: () => table.clear() }),
     );
   };
 

@@ -3,7 +3,7 @@
 // while one is loading, signed out, unavailable, offline, refused or failed, and the runs folded
 // from each agents.run step as the core keeps them.
 
-import { t } from "./say.js";
+import { t, wording } from "./say.js";
 
 /** How many sessions of each local agent the board and Studio read. */
 export const SESSIONS = 20;
@@ -14,8 +14,6 @@ const SIDE_STATES = ["signed-out", "unavailable", "offline", "forbidden", "denie
  * @param {{ local: import("./local-api.js").LocalApi, studio: import("./studio-api.js").StudioApi, sides: Sides, draw: () => void }} deps
  */
 export function createReaders({ local, studio, sides, draw }) {
-  const why = (/** @type {unknown} */ error) =>
-    error instanceof Error ? error.message : String(error);
   /** @returns {SideState} */
   const stateOf = (/** @type {unknown} */ error) => {
     const kind = /** @type {{ kind?: string }} */ (error).kind ?? "";
@@ -50,7 +48,7 @@ export function createReaders({ local, studio, sides, draw }) {
           totals: Object.fromEntries(agents.map((a, i) => [a.id, read[i]?.total ?? a.sessions])),
         };
       } catch (error) {
-        sides.local = { ...sides.local, state: stateOf(error), error: why(error) };
+        sides.local = { ...sides.local, state: stateOf(error), error: wording(error) };
       }
       draw();
     },
@@ -93,7 +91,12 @@ export function createReaders({ local, studio, sides, draw }) {
         ]);
         sides.endue = { state: "ready", agents, conversations };
       } catch (error) {
-        sides.endue = { state: stateOf(error), agents: [], conversations: [], error: why(error) };
+        sides.endue = {
+          state: stateOf(error),
+          agents: [],
+          conversations: [],
+          error: wording(error),
+        };
       }
       draw();
     },

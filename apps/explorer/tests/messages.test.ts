@@ -106,7 +106,7 @@ it("shows the desk's language and follows a change without losing the selection,
   const text = (selector: string) => document.querySelector(selector)?.textContent;
   const attribute = (selector: string, name: string) =>
     document.querySelector(selector)?.getAttribute(name);
-  expect(text("#title")).toBe(de.title);
+  expect(text("#title")).toBe(de.heading);
   expect(attribute("#refresh", "aria-label")).toBe(de["tool.refresh"]);
   expect(attribute("#toggle-hidden", "title")).toBe(de["tool.showDotfiles"]);
   expect(text("#empty")).toBe(de["empty.nothing"]);
@@ -127,7 +127,7 @@ it("shows the desk's language and follows a change without losing the selection,
   host.language("ja");
   await settle();
   const ja = catalog("ja");
-  expect(text("#title")).toBe(ja.title);
+  expect(text("#title")).toBe(ja.heading);
   expect(document.title).toBe(ja.title);
   expect(attribute("#refresh", "aria-label")).toBe(ja["tool.refresh"]);
   expect(attribute("#toggle-hidden", "title")).toBe(ja["tool.showDotfiles"]);

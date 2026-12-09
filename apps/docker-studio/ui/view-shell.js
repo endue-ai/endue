@@ -238,7 +238,10 @@ export function createShell(doc, on) {
         h(
           "span.sb-item",
           null,
-          dot(e.status === "up" ? "running" : e.status === "down" ? "dead" : "created"),
+          dot(
+            e.status === "up" ? "running" : e.status === "down" ? "dead" : "created",
+            t(`shell.engine.${e.status}`),
+          ),
           e.status === "connecting" ? t("shell.connecting") : t(`shell.engineState.${e.status}`),
         ),
         info

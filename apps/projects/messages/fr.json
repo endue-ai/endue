@@ -102,8 +102,9 @@
     "many": "{count} tâches · estimation {estimate}",
     "other": "{count} tâches · estimation {estimate}"
   },
-  "detail.readOnly": "{source} ne fournit pas {actions} : les modifications se font dans {system}.",
-  "detail.or": "{first} ou {second}",
+  "detail.noMove": "{source} ne fournit pas task.move : les modifications se font dans {system}.",
+  "detail.noUpdate": "{source} ne fournit pas task.update : les modifications se font dans {system}.",
+  "detail.noMoveOrUpdate": "{source} ne fournit ni task.move ni task.update : les modifications se font dans {system}.",
   "detail.close": "Fermer",
   "detail.closeTitle": "Fermer (Échap)",
   "detail.originalTitle": "Ouvrir l’original (o)",

@@ -6,7 +6,7 @@ import {
   nativeSessionTurns,
   sessionKey,
 } from "@endue-ai/ui/elements";
-import { t } from "./say.js";
+import { language, t } from "./say.js";
 
 /** The open session can already contain some of the run this Studio has just joined. */
 export function chatTurns(messages) {
@@ -125,6 +125,7 @@ export function createChatView(doc, actions) {
       }
       selection = JSON.stringify([chat.agent, chat.selection]);
       reader.view = {
+        lang: language(),
         rows,
         selected,
         turns: chatTurns(chat.messages),

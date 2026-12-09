@@ -81,18 +81,17 @@ export function renderDetail(doc, aside, detail, actions) {
     );
     return input;
   };
+  const places = { source: detail.source, system: systemTitle(w.system, w.source.connector) };
   const why =
     detail.canMove && detail.canUpdate
       ? null
       : h(doc, "p", {
           class: "hint",
-          text: t("detail.readOnly", {
-            source: detail.source,
-            actions: [detail.canMove ? "" : "task.move", detail.canUpdate ? "" : "task.update"]
-              .filter(Boolean)
-              .reduce((first, second) => t("detail.or", { first, second })),
-            system: systemTitle(w.system, w.source.connector),
-          }),
+          text: detail.canMove
+            ? t("detail.noUpdate", places)
+            : detail.canUpdate
+              ? t("detail.noMove", places)
+              : t("detail.noMoveOrUpdate", places),
         });
   const close = h(doc, "button", {
     type: "button",

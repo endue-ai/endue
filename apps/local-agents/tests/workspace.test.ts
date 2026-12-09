@@ -354,3 +354,14 @@ it("starts a new conversation on its native source and continues the session the
   expect(writes[1]).toMatchObject({ agent, sessionId: next.id, prompt: "Continue" });
   expect(m.programs.calls.filter((c) => c.args[0] !== "--version")).toHaveLength(0);
 });
+
+it("says the reader's words in the desk's language", async () => {
+  const words = `${import.meta.dirname}/../../../packages/ui/src/elements/agent-session/messages`;
+  const copy = (language: string) =>
+    JSON.parse(readFileSync(`${words}/${language}.json`, "utf8")).details as string;
+  const m = await workspace({ language: "de" });
+  expect(m.root.textContent).toContain(copy("de"));
+  m.host.language("ja");
+  await m.settle();
+  expect(m.root.textContent).toContain(copy("ja"));
+});

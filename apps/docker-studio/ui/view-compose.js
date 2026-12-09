@@ -73,7 +73,7 @@ export function createCompose(app) {
                 title: `${c.name}: ${stateLabel(c)}`,
                 onClick: () => app.open({ kind: "container", id: c.id }),
               },
-              dot(dotState(c)),
+              dot(dotState(c), stateLabel(c)),
               h("span", null, c.service || c.name),
               h("small.muted", null, c.image.split("/").at(-1)),
             ),

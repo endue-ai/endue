@@ -9,11 +9,23 @@ export type UiWord = keyof typeof catalogs.en;
 
 /** `key` in the language of the nearest `[lang]` around `node`, or of the page. */
 export function uiWord(node: Element, key: UiWord): string {
+  return (WORDS[base(uiLanguage(node))] ?? catalogs.en)[key];
+}
+
+const base = (lang: string) => lang.toLowerCase().split("-")[0] as string;
+
+/** The language of the nearest `[lang]` around `node`, or of the page; "" when none is said. */
+function uiLanguage(node: Element): string {
   // Some hosts (and the elements' own test DOM) lack closest or a document: English then.
   const near = typeof node.closest === "function" ? node.closest("[lang]") : null;
-  const lang = near?.getAttribute("lang") ?? node.ownerDocument?.documentElement?.lang;
-  const base = (lang ?? "").toLowerCase().split("-")[0] as string;
-  return (WORDS[base] ?? catalogs.en)[key];
+  return near?.getAttribute("lang") ?? node.ownerDocument?.documentElement?.lang ?? "";
+}
+
+/** The locale of the dates and numbers beside the words: the system's where it speaks the language. */
+export function uiLocale(node: Element): string | undefined {
+  const lang = uiLanguage(node);
+  const system = typeof navigator === "undefined" ? "" : (navigator.language ?? "");
+  return base(lang) in WORDS && base(lang) !== base(system) ? lang : undefined;
 }
 
 /** The elements that follow the language, held weakly: one that is gone is dropped. */

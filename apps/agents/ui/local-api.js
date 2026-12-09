@@ -21,13 +21,14 @@ export const AGENTS = /** @type {const} */ ({ permission: "agents:manage" });
  * @typedef {"unavailable" | "denied" | "missing" | "failed"} LocalProblem
  */
 
-/** A failed agents.* call, said for people, with what kind of failure it was. */
+/** A failed agents.* call, with what kind of failure it was and the message that says it, if one does. */
 export class LocalError extends Error {
-  /** @param {string} message @param {LocalProblem} kind */
-  constructor(message, kind) {
+  /** @param {string} message @param {LocalProblem} kind @param {string} [said] */
+  constructor(message, kind, said) {
     super(message);
     this.name = "LocalError";
     this.kind = kind;
+    this.said = said;
   }
 }
 
@@ -42,9 +43,17 @@ export const whyOf = (/** @type {unknown} */ error) =>
 function said(error) {
   const code = codeOf(error);
   if (code === "unsupported")
-    return new LocalError("This desk does not look for agent programs.", "unavailable");
+    return new LocalError(
+      "This desk does not look for agent programs.",
+      "unavailable",
+      "side.local.unavailable",
+    );
   if (code === "permission_denied")
-    return new LocalError("Not allowed to see the agent programs on this computer.", "denied");
+    return new LocalError(
+      "Not allowed to see the agent programs on this computer.",
+      "denied",
+      "side.local.denied",
+    );
   if (code === "not_found") return new LocalError(whyOf(error), "missing");
   return new LocalError(whyOf(error) || code, "failed");
 }

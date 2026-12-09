@@ -194,7 +194,7 @@ export function createContainerPage(app, target, kept = null) {
                 ]
               : null,
             h("span.meta-sep", null, "·"),
-            h("span.muted", null, dot(dotState(x)), " ", since(x)),
+            h("span.muted", null, dot(dotState(x), stateLabel(x)), " ", since(x)),
           ),
           x.ports.length
             ? h(

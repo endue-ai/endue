@@ -1,7 +1,7 @@
 {
   "title": "Discussion",
   "bar.layouts": "Disposition",
-  "bar.search": "Rechercher dans toutes les discussions (/)",
+  "bar.search": "Rechercher (/)",
   "bar.searchLabel": "Rechercher dans toutes les discussions",
   "bar.tools": "Outils de discussion",
   "bar.readAllTitle": "Tout marquer comme lu",

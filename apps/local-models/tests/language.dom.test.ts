@@ -57,6 +57,7 @@ describe("the window in another language", () => {
     await useLanguage("de");
     expect($(".lm-empty-title").textContent).toBe(de["chat.empty.title"]);
     expect($(".lm-search").getAttribute("placeholder")).toBe(de["threads.search"]);
+    expect($(".lm-rail").getAttribute("aria-label")).toBe(de["shell.sections"]);
     expect($(".lm-rail-btn[aria-current]").getAttribute("aria-label")).toBe(de["section.chat"]);
     expect(($(".lm-input") as HTMLTextAreaElement).placeholder).toBe(de["composer.placeholder"]);
     // The same field, with its text and selection.
