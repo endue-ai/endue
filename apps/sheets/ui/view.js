@@ -4,6 +4,7 @@
 // average. Keys are the app's own only where the desk leaves them free (Mod+F, Mod+G, Mod+=,
 // Mod+-, Mod+0, the grid's arrows, F2 and typing); every other chord reaches the desk.
 import { createEditor } from "./editor.js";
+import { createEmpty } from "./empty.js";
 import { findAll, MATCH_LIMIT, nextMatch } from "./find.js";
 import { createGrid } from "./grid.js";
 import { addressOf } from "./model.js";
@@ -64,6 +65,7 @@ export function createView(doc, actions = { edit: () => false }) {
   /** `<desk-edit-tier>` of @endue-ai/ui: main.js defines it; here it only gets attributes. */
   const tier = /** @type {HTMLElement} */ (doc.querySelector("desk-edit-tier"));
   const root = byId("grid");
+  const empty = createEmpty(doc);
   const progress = /** @type {import("@endue-ai/ui").DeskProgress | null} */ (
     doc.querySelector("desk-progress")
   );
@@ -330,6 +332,7 @@ export function createView(doc, actions = { edit: () => false }) {
       root.setAttribute("aria-readonly", String(!model?.editable));
       details.hidden = kind !== "details";
       link.hidden = kind !== "link";
+      empty.show(!model);
       if (kind !== "sheets") {
         findForm.hidden = true;
         sums.clear();
@@ -389,6 +392,7 @@ export function createView(doc, actions = { edit: () => false }) {
       if (kind === "sheets") root.focus();
       else if (kind === "details") details.focus();
       else if (kind === "link") link.focus();
+      else empty.focus();
     },
   };
 }

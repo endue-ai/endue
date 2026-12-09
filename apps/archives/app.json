@@ -9,7 +9,7 @@
   "permissions": [
     {
       "permission": "cmd:invoke",
-      "ids": ["desk.files.changed", "desk.palette.pick"]
+      "ids": ["desk.files.open", "desk.files.changed", "desk.palette.pick"]
     },
     {
       "permission": "fs:read",

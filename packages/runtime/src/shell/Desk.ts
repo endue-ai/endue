@@ -15,6 +15,7 @@ import { type ErisHandle, mountEris } from "../eris/Eris";
 import { mountHelpers } from "../eris/helpers-panel";
 import { detectPlatform, type Platform } from "../input";
 import type { SurfacePages } from "../pages/types";
+import type { FileFilter } from "../policies/files-open";
 import { followLanguage, osLanguage } from "../policies/language";
 import { installProposals } from "../propose/install";
 import { createRuntime, type Runtime } from "../runtime";
@@ -62,7 +63,7 @@ export interface DeskOptions {
   /** Where app files are served from; the runtime mounts the enabled UI apps (the palette). */
   apps: AppHostOptions;
   /** Native hosts may pick a file; cancellation leaves the desk unchanged. */
-  pickFile?: () => Promise<string | null>;
+  pickFile?: (filter?: FileFilter) => Promise<string | null>;
   /** The host's name for a file, links followed and home as `~`, so one file is one buffer. */
   realPath?: (path: string) => Promise<string>;
   /** Let the native host reveal a shared picker opened by a background command. */

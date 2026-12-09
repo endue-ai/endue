@@ -6,6 +6,7 @@
 // Mod+K) are never prevented.
 
 import { createEditField, showTier } from "./edit/field.js";
+import { createEmpty } from "./empty.js";
 import { createPanel } from "./panel.js";
 import { createPanes } from "./panes.js";
 import { createPlaces, firstMode } from "./places.js";
@@ -69,6 +70,7 @@ export function createView(doc, actions) {
   /** @type {Record<Mode, HTMLElement>} */
   const modes = { tree: byId("mode-tree"), raw: byId("mode-raw"), both: byId("mode-both") };
 
+  const empty = createEmpty(doc);
   /** @type {Shown | null} */
   let model = null;
   let maskKeys = true;
@@ -327,6 +329,7 @@ export function createView(doc, actions) {
       $.note.hidden = !next?.opened.note;
       $.note.textContent = next?.opened.note ?? "";
       $.details.hidden = true;
+      empty.show(!next);
       if (!next) {
         tree.load(null, { expanded: new Set(), selected: null }, true);
         raw.load(null, [], []);
@@ -380,7 +383,7 @@ export function createView(doc, actions) {
     where: places.where,
     restore: places.restore,
     focus() {
-      if (!model) return;
+      if (!model) return empty.focus();
       if (!$.details.hidden) $.details.focus();
       else if (stateOf()?.mode === "raw") raw.focus();
       else tree.focus();

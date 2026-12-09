@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="/_desk/tokens.css" />
     <link rel="stylesheet" href="/_desk/base.css" />
     <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./empty.css" />
   </head>
   <body>
     <header>
@@ -64,6 +65,10 @@
       </dl>
       <p id="details-reason"></p>
     </section>
+    <div id="empty" class="desk-empty">
+      <p class="desk-empty-title">Data opens JSON, YAML, TOML, XML and other data files.</p>
+      <button type="button" id="open-file" class="desk-btn desk-btn-primary">Open file…</button>
+    </div>
     <footer>
       <div id="where" hidden>
         <span class="label">Pointer</span> <code id="pointer"></code>

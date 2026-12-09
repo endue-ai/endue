@@ -2,6 +2,7 @@
 // SDK and bridge API, exactly as a community app would; SheetJS is vendored in ./vendor (ADR 0043).
 import { defineUiApp, keepFiles, readBytes, startWorker } from "@endue-ai/app-sdk";
 import { defineElements } from "@endue-ai/ui";
+import { offerFile } from "./empty.js";
 import { parseInWorker } from "./parse.js";
 import { createSheets } from "./sheets.js";
 import { createView } from "./view.js";
@@ -53,6 +54,7 @@ defineUiApp({
         };
       },
     });
+    offerFile(document, ctx, view.status);
     app = createSheets(ctx, drawn, {
       read: readBytes,
       keepFiles,

@@ -2,6 +2,7 @@
 // sort buttons and a name filter, the preview, the extract buttons, the desk's progress element
 // (with Cancel) and a status live region. Chords the desk binds are never prevented; Mod+F and
 // Escape inside the surface are the app's (Escape only while long work runs: it cancels it).
+import { createEmpty } from "./empty.js";
 import { createPreview } from "./view-preview.js";
 import { createTree } from "./view-tree.js";
 
@@ -35,6 +36,7 @@ export function createView(doc, actions) {
   );
   const status = byId("status");
   const treeElement = byId("tree");
+  const empty = createEmpty(doc);
   /** @type {ArchiveModel | null} */
   let model = null;
   /** @type {Progress | null} */
@@ -114,6 +116,7 @@ export function createView(doc, actions) {
       );
       const listing = !!next && !next.note;
       browser.hidden = !listing;
+      empty.show(!next);
       filter.hidden = !listing;
       summary.textContent = listing ? (next?.summary ?? "") : "";
       if (next && filter.value !== next.filter) filter.value = next.filter;
@@ -162,6 +165,7 @@ export function createView(doc, actions) {
 
     focus() {
       if (!browser.hidden) treeElement.focus();
+      else empty.focus();
     },
   };
 }

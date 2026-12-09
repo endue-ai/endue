@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="/_desk/tokens.css" />
     <link rel="stylesheet" href="/_desk/base.css" />
     <link rel="stylesheet" href="./style.css" />
+    <link rel="stylesheet" href="./empty.css" />
   </head>
   <body>
     <header>
@@ -58,6 +59,10 @@
       <p>This file only points to a spreadsheet in Google Drive: its cells are not in the file.</p>
       <p>Document: <span id="link-url" class="selectable"></span></p>
     </section>
+    <div id="empty" class="desk-empty">
+      <p class="desk-empty-title">Sheets opens Excel, Numbers, OpenDocument and CSV spreadsheets.</p>
+      <button type="button" id="open-file" class="desk-btn desk-btn-primary">Open file…</button>
+    </div>
     <footer>
       <p id="status" role="status"></p>
       <output id="stats" aria-label="Selection"></output>

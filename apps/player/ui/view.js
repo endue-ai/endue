@@ -3,6 +3,7 @@
 // and a status live region. The view keeps the transport's state; the controller (player.js) says
 // what is open. Chords (Mod+S, Mod+O, Mod+W, Mod+K) are never prevented, so the desk gets them.
 
+import { createEmpty } from "./empty.js";
 import { createEngines } from "./engines.js";
 import { titleOf } from "./model.js";
 import { clock } from "./time.js";
@@ -43,6 +44,7 @@ export function createView(doc, act, deps = {}) {
   const stage = byId("stage");
   const message = byId("message");
   const status = byId("status");
+  const empty = createEmpty(doc);
   const engines = createEngines(doc.defaultView ?? globalThis, deps);
   const media = createMedia(doc, act, engines);
   const progress = byId("progress");
@@ -63,6 +65,7 @@ export function createView(doc, act, deps = {}) {
         title.textContent = titleOf(next);
         detail.textContent = detailOf(next);
       }
+      empty.show(!next);
       const playing = next?.mode === "media" || next?.mode === "loading";
       stage.hidden = !playing;
       message.hidden = !next?.message;
@@ -87,7 +90,8 @@ export function createView(doc, act, deps = {}) {
 
     focus() {
       if (model?.mode === "media") stage.focus();
-      else title.focus();
+      else if (model) title.focus();
+      else empty.focus();
     },
 
     loadVolume: media.loadVolume,

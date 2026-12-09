@@ -64,3 +64,7 @@ Writing is not covered: saving a file in another folder still asks the first tim
 
 Narrowed by ADR 0437: a file directly in the home folder or a root lends its opener that file
 alone, and another app's opener rule names that app itself.
+
+9 December 2026: a file the person picks in the host's own picker is their choice also when an app
+asked for the picker (`desk.files.open` with no path): the rules still name its opener. A pick in the
+palette's list, which answers to commands too, is not.
