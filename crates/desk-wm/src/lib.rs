@@ -116,7 +116,7 @@ pub use spread::slots::{
     DEPTH, SPREAD_INSET, Slot, TURN, fan_rows, flat_slots, spread_slots, spread_stage,
 };
 pub use spread::windows::{SpreadWindow, asleep, spread_order};
-pub use tiling::{CASCADE, GAP, free_slot, slot_rect, slot_rect_in, slot_windows};
+pub use tiling::{CASCADE, GAP, PAGE, free_slot, slot_rect, slot_rect_in, slot_size, slot_windows};
 pub use types::*;
 pub use view::{Shown, View};
 pub use window_key::app_of;

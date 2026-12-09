@@ -19,8 +19,9 @@ pub struct GridShape {
     pub rows: usize,
 }
 
-/// The area app windows open in (ADR 0040): the free area, under Eris while she sits in her default
-/// place at the top. What a window the desk adopts is placed in (`edits.rs`).
+/// The area app windows open in (ADR 0040): the free area, from under the top bars or, with
+/// `below_eris`, from under Eris's place at the top. What a window the desk adopts is placed in
+/// (`edits.rs`).
 pub fn arrange_area(vw: f64, vh: f64, below_eris: bool) -> Rect {
     free_area(vw, vh, free_top(below_eris))
 }

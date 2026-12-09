@@ -36,7 +36,14 @@ describe("app.json", () => {
     expect(validate(calendar), JSON.stringify(validate.errors)).toBe(true);
     expect(calendar).toMatchObject({ id: "endue.calendar", name: "Calendar", kind: "ui" });
     expect(existsSync(join(folder, calendar.entry ?? "missing"))).toBe(true);
-    expect(calendar.surfaces).toEqual([{ id: "main", title: "Calendar", placement: "center" }]);
+    expect(calendar.surfaces).toEqual([
+      {
+        id: "main",
+        title: "Calendar",
+        placement: "center",
+        window: { size: { width: 1080, height: 720 } },
+      },
+    ]);
     expect(calendar.permissions).toEqual([
       { permission: "fs:read", paths: [CALENDAR] },
       { permission: "fs:write", paths: [CALENDAR] },

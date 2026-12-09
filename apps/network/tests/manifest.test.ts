@@ -38,7 +38,14 @@ describe("app.json", () => {
       autoload: true,
       messages: "messages",
     });
-    expect(manifest.surfaces).toEqual([{ id: "main", title: "Network", placement: "center" }]);
+    expect(manifest.surfaces).toEqual([
+      {
+        id: "main",
+        title: "Network",
+        placement: "center",
+        window: { size: { width: 1040, height: 700 } },
+      },
+    ]);
     expect(existsSync(join(folder, manifest.entry))).toBe(true);
     expect(existsSync(join(folder, "messages/en.json"))).toBe(true);
     expect(existsSync(join(folder, "messages/ko.json"))).toBe(true);

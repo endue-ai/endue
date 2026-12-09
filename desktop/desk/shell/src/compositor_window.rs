@@ -57,6 +57,8 @@ mod snapshots;
 mod spread;
 mod steps;
 pub mod system;
+#[cfg(test)]
+mod test_windows;
 mod theme_fonts;
 mod tooltip;
 mod web;

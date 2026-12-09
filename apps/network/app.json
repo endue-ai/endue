@@ -38,7 +38,8 @@
     {
       "id": "main",
       "title": "Network",
-      "placement": "center"
+      "placement": "center",
+      "window": { "size": { "width": 1040, "height": 700 } }
     }
   ],
   "contributes": {

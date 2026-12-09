@@ -13,8 +13,8 @@ mod slots {
     use super::*;
 
     #[test]
-    fn lays_the_first_six_out_in_the_free_area_without_overlap_in_reading_order_one_size() {
-        let rects: Vec<Rect> = (0..6).map(slot_rect).collect();
+    fn lays_eighteen_out_in_the_free_area_one_size_each_at_a_place_of_its_own() {
+        let rects: Vec<Rect> = (0..18).map(slot_rect).collect();
         for r in &rects {
             assert!(r.x >= FREE.x);
             assert!(r.y >= FREE.y);
@@ -22,29 +22,13 @@ mod slots {
             assert!(r.y + r.h <= FREE.y + FREE.h);
             assert_eq!((r.w, r.h), (rects[0].w, rects[0].h));
         }
-        for i in 0..6 {
-            for j in i + 1..6 {
-                assert!(!rects[i].overlaps(&rects[j]), "{i} and {j}");
-            }
-        }
-        // Reading order: the second sits to the right of the first, the fourth under it.
-        assert!(rects[1].x > rects[0].x);
-        assert_eq!(rects[1].y, rects[0].y);
-        assert!(rects[3].y > rects[0].y);
-    }
-
-    #[test]
-    fn cascades_the_next_six_over_the_first() {
-        let first = slot_rect(0);
+        let corners: BTreeSet<(i64, i64)> =
+            rects.iter().map(|r| (r.x as i64, r.y as i64)).collect();
+        assert_eq!(corners.len(), 18);
+        // The second lies a step down and right of the first.
         assert_eq!(CASCADE, 32.0);
-        assert_eq!(
-            slot_rect(6),
-            Rect {
-                x: first.x + CASCADE,
-                y: first.y + CASCADE,
-                ..first
-            }
-        );
+        assert!(rects[1].x > rects[0].x);
+        assert_eq!(rects[1].y, rects[0].y + CASCADE);
     }
 
     #[test]

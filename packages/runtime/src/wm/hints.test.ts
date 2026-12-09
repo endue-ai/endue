@@ -13,12 +13,15 @@ const epoch = Date.parse("2026-11-15T09:00:00.000Z");
 /** A window on the canvas is its title bar (36 px) and border (1 px a side) larger than its page. */
 const framed = (w: number, h: number) => ({ w: w + 2, h: h + 38 });
 
-async function adopted(window: Parameters<typeof windowHints>[0]) {
+async function adopted(
+  window: Parameters<typeof windowHints>[0],
+  { placement = "center", desk = { w: 1440, h: 900 } } = {},
+) {
   const store = new Store(sampleState("en", epoch));
-  const wm = testWindowManager();
+  const wm = testWindowManager(desk);
   wm.connect((published) => takeDesk(store, published));
   const host = appWindows(store, () => wm);
-  host.adopt({ id: "example.app", title: "App", window }, {} as HTMLElement);
+  host.adopt({ id: "example.app", title: "App", placement, window }, {} as HTMLElement);
   await wm.edit([]);
   const size = () => {
     const p = windowsOf(store.get()).find((w) => w.id === "example.app");
@@ -61,5 +64,16 @@ describe("an app's window hints", () => {
     wm.run({ op: "resize", dw: 200, dh: 200 }, "example.app");
     await wm.edit([]);
     expect(size()).toEqual(framed(480, 360));
+  });
+
+  it("opens an app that asks for no size at a size to work in, and a side panel as a column", async () => {
+    const work = async (w: number, h: number) =>
+      (await adopted(undefined, { desk: { w, h } })).size();
+    expect(await work(1600, 1000)).toEqual(framed(960, 640));
+    expect(await work(1280, 800)).toEqual({ w: 942, h: 552 });
+    // The app's smallest: the free area but for the room the next windows step into.
+    expect(await work(1024, 500)).toEqual({ w: 716, h: 278 });
+    const side = await adopted(undefined, { placement: "left" });
+    expect(side.size()).toEqual(framed(400, 614));
   });
 });

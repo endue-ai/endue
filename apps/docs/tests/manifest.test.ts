@@ -60,7 +60,14 @@ describe("app.json", () => {
       entry: "ui/index.html",
     });
     expect(existsSync(join(folder, docs.entry ?? "missing"))).toBe(true);
-    expect(docs.surfaces).toEqual([{ id: "main", title: "Docs", placement: "center" }]);
+    expect(docs.surfaces).toEqual([
+      {
+        id: "main",
+        title: "Docs",
+        placement: "center",
+        window: { size: { width: 960, height: 760 } },
+      },
+    ]);
     expect(docs.contributes?.files).toEqual(
       EXTENSIONS.map((ext) => ({ pattern: `*.${ext}`, app: "endue.docs" })),
     );
