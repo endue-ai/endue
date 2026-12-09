@@ -8,8 +8,11 @@ mod support;
 
 use std::fs;
 use std::path::Path;
+use std::sync::Arc;
 use std::sync::mpsc::Receiver;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
+use desk_app_host::Clock;
 use desk_core::{Core, Delivery};
 use serde_json::{Value, json};
 use support::*;
@@ -23,14 +26,18 @@ const DROP: &str = "example.notes.drop";
 /// reading runs, a router listening, and example.notes providing a read-only and an irreversible
 /// command; mira may run both.
 fn core(tag: &str) -> (Core, Receiver<Delivery>) {
-    let home = home(tag);
+    core_in(&home(tag))
+}
+
+/// `core`, over the desk folder `home`: its index is kept there, as the app keeps it.
+fn core_in(home: &Path) -> (Core, Receiver<Delivery>) {
     let init = home.join("init.yaml");
     fs::write(&init, "agents:\n  mira: {}\n  theo:\n    allow:\n      - { permission: cmd:invoke, ids: [example.notes.search] }\n").unwrap();
-    let core = Core::new(roots(&home))
+    let core = Core::new(roots(home))
         .with_prompter(NeverAsk)
         .with_init_file(init)
         .with_index_file(home.join("index.sqlite"));
-    notes_app(&core, &home);
+    notes_app(&core, home);
     grant(&core, "desk", manage());
     grant(
         &core,
@@ -146,6 +153,47 @@ fn an_agents_command_call_is_a_run_from_start_to_answer() {
     assert_eq!(failed["state"], "failed");
     assert_eq!(failed["result"], "the index is gone");
     assert_eq!(agent(&core, "mira")["state"], "error");
+}
+
+/// A clock stopped at one time.
+struct At(SystemTime);
+
+impl Clock for At {
+    fn now(&self) -> SystemTime {
+        self.0
+    }
+}
+
+#[test]
+fn a_desk_started_again_keeps_the_runs_of_the_session_before() {
+    let home = home("runs-restart");
+    for hours in [0, 1] {
+        let (core, deliveries) = core_in(&home);
+        let at = UNIX_EPOCH + Duration::from_secs(1_793_610_000 + hours * 3_600);
+        let core = core.with_clock(Arc::new(At(at)));
+        invoke(&core, SEARCH, json!({ "prompt": "the launch plan" })).unwrap();
+        app_answers(
+            &core,
+            &deliveries,
+            json!({ "text": "Two notes match." }),
+            None,
+        );
+    }
+    let (core, _) = core_in(&home);
+    let kept = runs(&core);
+    let ids: Vec<&str> = kept.iter().map(|run| run["id"].as_str().unwrap()).collect();
+    assert_eq!(
+        ids.len(),
+        2,
+        "the first session's run is still there: {ids:?}"
+    );
+    assert_ne!(ids[0], ids[1]);
+    assert!(
+        ids.iter()
+            .all(|id| id.starts_with("run-") && id.ends_with("-1")),
+        "{ids:?}"
+    );
+    assert!(kept.iter().all(|run| run["state"] == "done"));
 }
 
 #[test]
