@@ -2,6 +2,7 @@
 // servers use when the chat leaves it unset, then the token limit and the seed.
 import { numberField, section, slider } from "./controls.js";
 import { iconButton } from "./dom.js";
+import { t } from "./say.js";
 
 /**
  * @typedef {import("./chat-types.js").Sampling} Sampling
@@ -12,8 +13,8 @@ import { iconButton } from "./dom.js";
 export const SLIDERS = [
   {
     key: "temperature",
-    label: "Temperature",
-    hint: "Higher is more varied, lower more focused",
+    label: "sampling.temperature",
+    hint: "sampling.temperature.hint",
     min: 0,
     max: 2,
     step: 0.05,
@@ -21,8 +22,8 @@ export const SLIDERS = [
   },
   {
     key: "topP",
-    label: "Top P",
-    hint: "Keep the likeliest tokens up to this share",
+    label: "sampling.topP",
+    hint: "sampling.topP.hint",
     min: 0,
     max: 1,
     step: 0.01,
@@ -30,8 +31,8 @@ export const SLIDERS = [
   },
   {
     key: "topK",
-    label: "Top K",
-    hint: "Keep only this many likeliest tokens",
+    label: "sampling.topK",
+    hint: "sampling.topK.hint",
     min: 1,
     max: 200,
     step: 1,
@@ -40,8 +41,8 @@ export const SLIDERS = [
   },
   {
     key: "minP",
-    label: "Min P",
-    hint: "Drop tokens far less likely than the best",
+    label: "sampling.minP",
+    hint: "sampling.minP.hint",
     min: 0,
     max: 0.5,
     step: 0.01,
@@ -49,8 +50,8 @@ export const SLIDERS = [
   },
   {
     key: "repeatPenalty",
-    label: "Repeat penalty",
-    hint: "Above 1 discourages repeating itself",
+    label: "sampling.repeatPenalty",
+    hint: "sampling.repeatPenalty.hint",
     min: 0.8,
     max: 2,
     step: 0.01,
@@ -60,28 +61,30 @@ export const SLIDERS = [
 
 /** @param {Sampling} p @param {(key: keyof Sampling, value: unknown) => void} setParam */
 export function samplingSection(p, setParam) {
-  return section("Sampling", "sliders", [
+  return section(t("sampling.title"), "sliders", [
     ...SLIDERS.map((s) =>
       slider({
         ...s,
+        label: t(s.label),
+        hint: t(s.hint),
         value: /** @type {number | undefined} */ (p[s.key]),
         onChange: (v) => setParam(s.key, v),
       }),
     ),
     numberField({
-      label: "Max tokens",
-      hint: "The longest answer; empty for no limit",
+      label: t("sampling.maxTokens"),
+      hint: t("sampling.maxTokens.hint"),
       value: p.maxTokens,
       min: 1,
       max: 1_000_000,
       onChange: (v) => setParam("maxTokens", v),
     }),
     numberField({
-      label: "Seed",
-      hint: "The same seed and settings give the same answer",
+      label: t("sampling.seed"),
+      hint: t("sampling.seed.hint"),
       value: p.seed,
-      placeholder: "Random",
-      extra: iconButton("refresh", "A new seed", () =>
+      placeholder: t("sampling.random"),
+      extra: iconButton("refresh", t("sampling.newSeed"), () =>
         setParam("seed", Math.floor(Math.random() * 2 ** 31)),
       ),
       onChange: (v) => setParam("seed", v),

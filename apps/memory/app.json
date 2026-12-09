@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "kind": "ui",
   "entry": "ui/index.html",
+  "messages": "messages",
   "autoload": true,
   "description": "What Eris knows about you, kept on this computer (ADR 0095): the facts and preferences she remembers and the turns she keeps. Search them, edit a fact, forget one, or forget everything.",
   "permissions": [
@@ -18,6 +19,7 @@
     {
       "id": "main",
       "title": "Memory",
+      "titleMessage": "title",
       "placement": "center"
     }
   ],
@@ -26,6 +28,7 @@
       {
         "id": "endue.memory.open",
         "title": "Memory: What Eris knows",
+        "titleMessage": "command.open",
         "keywords": ["memory", "remember", "forget", "facts", "eris"],
         "description": "Open the Memory window so the person can review what Eris keeps.",
         "agent": true,
@@ -39,6 +42,7 @@
       {
         "id": "endue.memory.find",
         "title": "Find entries in Memory",
+        "titleMessage": "command.find",
         "keywords": ["memory", "fact", "conversation", "find"],
         "description": "Find remembered facts or conversations by query and optional kind. Omit the query to list recent entries.",
         "args": {
@@ -55,6 +59,7 @@
       {
         "id": "endue.memory.forget",
         "title": "Forget a named Memory entry",
+        "titleMessage": "command.forget",
         "keywords": ["memory", "forget", "remove"],
         "description": "Forget one entry by its exact id from endue.memory.find after the person approves it. Answers how many entries were removed.",
         "args": {

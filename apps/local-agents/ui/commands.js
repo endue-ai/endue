@@ -3,7 +3,9 @@
 
 import { VIEWS } from "./agents.js";
 import { agentById } from "./catalog.js";
+import { explain, Failure } from "./fault.js";
 import { chatModel } from "./model.js";
+import { t } from "./say.js";
 import { registerSchemas } from "./schemas.js";
 
 /** Whether a command came from an agent or an MCP server, or was made for one (ADR 0433). */
@@ -36,7 +38,7 @@ export function wireCommands({ commands, bridge }, app, talk, tasks) {
   /** Ask for text when a command was run without it; a cancel ends the command quietly. */
   const textOr = async (/** @type {unknown} */ given, /** @type {string} */ title) => {
     if (given !== undefined) return given;
-    const text = await app.pick(title, [], true, "what to ask");
+    const text = await app.pick(title, [], true, t("palette.whatToAsk"));
     if (text === undefined || text === "") throw app.cancelled("Nothing was asked.");
     return text;
   };
@@ -44,12 +46,13 @@ export function wireCommands({ commands, bridge }, app, talk, tasks) {
   /** Ask which agent, among the ones found. */
   const pickAgent = async (/** @type {string} */ title) => {
     const found = app.found();
-    if (found.length === 0) throw new Error("No agent program is installed: see the Agents view.");
+    if (found.length === 0)
+      throw new Failure("noneInstalled", "No agent program is installed: see the Agents view.");
     const picked = await app.pick(
       title,
       found.map((s) => ({
         id: s.id,
-        label: s.id === app.ui.chatAgent ? `${s.name} (in the chat)` : s.name,
+        label: s.id === app.ui.chatAgent ? t("palette.inChat", { name: s.name }) : s.name,
         detail: `${s.vendor} · ${s.command} ${s.version}`,
       })),
     );
@@ -58,7 +61,7 @@ export function wireCommands({ commands, bridge }, app, talk, tasks) {
   };
 
   const nameOf = (/** @type {unknown} */ agent) =>
-    agentById(agent ?? app.ui.chatAgent)?.name ?? "the agent";
+    agentById(agent ?? app.ui.chatAgent)?.name ?? t("palette.agent");
 
   /**
    * Ask for a conversation's model: the program's default (""), the one in use, or a name typed.
@@ -69,13 +72,13 @@ export function wireCommands({ commands, bridge }, app, talk, tasks) {
     const id = agentById(agent ?? app.ui.chatAgent)?.id;
     const current = id ? app.chats.peek(id).model : "";
     return app.pick(
-      `Local agents: ${name}'s model`,
+      t("palette.modelTitle", { name }),
       [
-        { id: "", label: "Its default model", detail: `The model ${name} picks itself` },
-        ...(current ? [{ id: current, label: current, detail: "In use" }] : []),
+        { id: "", label: t("palette.default"), detail: t("palette.defaultDetail", { name }) },
+        ...(current ? [{ id: current, label: current, detail: t("palette.inUse") }] : []),
       ],
       true,
-      "Type a model name, or pick its default",
+      t("palette.modelHint"),
     );
   };
 
@@ -90,8 +93,7 @@ export function wireCommands({ commands, bridge }, app, talk, tasks) {
       try {
         return await handler(/** @type {Args} */ (args ?? {}), invocation);
       } catch (error) {
-        if (/** @type {{ code?: string }} */ (error)?.code !== "cancelled")
-          app.say(error instanceof Error ? error.message : String(error));
+        if (/** @type {{ code?: string }} */ (error)?.code !== "cancelled") app.say(explain(error));
         throw error;
       }
     });
@@ -114,7 +116,7 @@ export function wireCommands({ commands, bridge }, app, talk, tasks) {
         `${chosen.name} cannot be held read-only: ask it with ${p}.work, which the person approves, or ask an agent that can.`,
       );
     return talk.ask(
-      await textOr(prompt, `Local agents: ask ${nameOf(agent)}`),
+      await textOr(prompt, t("palette.ask", { name: nameOf(agent) })),
       agent,
       model,
       folder,
@@ -122,7 +124,7 @@ export function wireCommands({ commands, bridge }, app, talk, tasks) {
   });
   answer(`${p}.work`, async ({ prompt, agent, model, folder }, invocation) =>
     talk.work(
-      await textOr(prompt, `Local agents: a task for ${nameOf(agent)}`),
+      await textOr(prompt, t("palette.task", { name: nameOf(agent) })),
       agent,
       model,
       folder,
@@ -136,7 +138,7 @@ export function wireCommands({ commands, bridge }, app, talk, tasks) {
   });
   answer(`${p}.new-chat`, ({ agent }) => talk.newChat(agent));
   answer(`${p}.use`, async ({ agent }) =>
-    talk.useAgent(agent ?? (await pickAgent("Local agents: talk to which agent?"))),
+    talk.useAgent(agent ?? (await pickAgent(t("palette.which")))),
   );
   answer(`${p}.model`, async ({ model, agent }) => {
     const chosen = model ?? (await pickModel(agent));
@@ -144,7 +146,7 @@ export function wireCommands({ commands, bridge }, app, talk, tasks) {
     return talk.setModel(chosen, agent);
   });
   answer(`${p}.compare`, async ({ prompt, agents }) =>
-    talk.compare(await textOr(prompt, "Local agents: ask every agent"), agents),
+    talk.compare(await textOr(prompt, t("palette.askAll")), agents),
   );
   answer(`${p}.board`, (_args, invocation) => {
     if (!fromAgent(invocation)) app.show("board");
@@ -153,7 +155,7 @@ export function wireCommands({ commands, bridge }, app, talk, tasks) {
   // An agent may put a task on the board; running it stays the person's (ADR 0099).
   answer(`${p}.add-card`, async ({ prompt, title, agent }) =>
     tasks.addCard({
-      prompt: await textOr(prompt, "Local agents: a new card's prompt"),
+      prompt: await textOr(prompt, t("palette.card")),
       title,
       agent,
     }),
@@ -203,7 +205,7 @@ export function wireCommands({ commands, bridge }, app, talk, tasks) {
         return await fn(...args);
       } catch (error) {
         if (/** @type {{ code?: string }} */ (error)?.code === "cancelled") return undefined;
-        app.say(error instanceof Error ? error.message : String(error));
+        app.say(explain(error));
         return undefined;
       }
     };
@@ -235,14 +237,14 @@ export function wireCommands({ commands, bridge }, app, talk, tasks) {
         text,
         app.settings().access,
         async () =>
-          (await app.pick("Allow this message to change files?", [
-            { id: "send", label: "Allow and send" },
-            { id: "cancel", label: "Cancel" },
+          (await app.pick(t("palette.allowEdits"), [
+            { id: "send", label: t("palette.allowSend") },
+            { id: "cancel", label: t("act.cancel") },
           ])) === "send",
       ),
     newChat: () => talk.newChat(undefined),
     useAgent: (/** @type {string} */ id) => talk.useAgent(id),
-    pickAgent: async () => talk.useAgent(await pickAgent("Local agents: talk to which agent?")),
+    pickAgent: async () => talk.useAgent(await pickAgent(t("palette.which"))),
     stopChat: (agent) => talk.stopChat(agent),
     pickModel: async () => {
       const agent = app.ui.chatAgent;
@@ -253,8 +255,7 @@ export function wireCommands({ commands, bridge }, app, talk, tasks) {
     toggleCompared: (/** @type {string} */ id) => talk.toggleCompared(id),
     stopCompare: () => app.runs.stopAll("compare"),
     addCard: (/** @type {Args} */ spec) => tasks.addCard(spec),
-    newCard: async () =>
-      tasks.addCard({ prompt: await textOr(undefined, "Local agents: a new card's prompt") }),
+    newCard: async () => tasks.addCard({ prompt: await textOr(undefined, t("palette.card")) }),
     runCard: (/** @type {string} */ id) => tasks.runCard(id),
     moveCard: (/** @type {string} */ id, /** @type {string} */ column, /** @type {number} */ at) =>
       tasks.moveCard(id, column, at),
@@ -264,7 +265,7 @@ export function wireCommands({ commands, bridge }, app, talk, tasks) {
     selectCard: (/** @type {string} */ id) => tasks.select(id),
     clearDone: () => tasks.clearDone(),
     cardAgent: async (/** @type {string} */ id) =>
-      tasks.editCard(id, { agent: await pickAgent("Local agents: which agent takes the card?") }),
+      tasks.editCard(id, { agent: await pickAgent(t("palette.takes")) }),
     selectRun: (/** @type {string} */ id) => {
       app.ui.run = app.ui.run === id ? "" : id;
       app.paint();

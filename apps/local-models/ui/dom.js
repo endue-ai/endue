@@ -2,6 +2,7 @@
 // inline SVG from icons.js. Every view is drawn with these; nothing a model or server wrote is ever
 // put in as HTML.
 import { ICONS } from "./icons.js";
+import { dateOf, t } from "./say.js";
 
 /**
  * @typedef {string | number | Node | null | undefined | false} Child
@@ -98,6 +99,12 @@ export function iconButton(name, label, onClick, attrs = {}) {
   );
 }
 
+/** Name an element for the eye (its tooltip) and for a screen reader again. @param {Element} el @param {string} label */
+export function relabel(el, label) {
+  el.setAttribute("title", label);
+  el.setAttribute("aria-label", label);
+}
+
 /** Copy text to the clipboard; false when the page may not. @param {string} text */
 export async function copyText(text) {
   try {
@@ -117,9 +124,9 @@ export async function copyText(text) {
 /** "3 minutes ago", "Yesterday", a date. @param {number} at @param {number} [now] */
 export function ago(at, now = Date.now()) {
   const s = Math.round((now - at) / 1000);
-  if (s < 45) return "just now";
-  if (s < 3600) return `${Math.round(s / 60)} min ago`;
-  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
-  if (s < 172800) return "yesterday";
-  return new Date(at).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  if (s < 45) return t("ago.now");
+  if (s < 3600) return t("ago.minutes", { count: Math.round(s / 60) });
+  if (s < 86400) return t("ago.hours", { count: Math.round(s / 3600) });
+  if (s < 172800) return t("ago.yesterday");
+  return dateOf(at, { month: "short", day: "numeric" });
 }

@@ -1,6 +1,8 @@
 // The app's saved conversations and optional native sources share a reader and a single composer.
 import { defineElements, mergeSessionRows, sessionKey } from "@endue-ai/ui/elements";
 import { button } from "./dom.js";
+import { wording } from "./fault.js";
+import { t } from "./say.js";
 
 const savedKey = (id) => sessionKey(id, "app");
 function savedTurns(chat) {
@@ -13,12 +15,12 @@ function savedTurns(chat) {
     const turns = (
       parts.length
         ? parts
-        : [...(m.tools ?? []).map((t) => ({ role: "tool", name: t.name, text: t.detail }))]
+        : [...(m.tools ?? []).map((tool) => ({ role: "tool", name: tool.name, text: tool.detail }))]
     ).map((p, i) => ({ ...p, id: `${m.id}:${i}` }));
-    if (m.text && !turns.some((t) => t.role === "assistant"))
+    if (m.text && !turns.some((turn) => turn.role === "assistant"))
       turns.push({ id: m.id, role: "assistant", text: m.text });
-    if (m.error && !turns.some((t) => t.role === "failure" && t.text === m.error))
-      turns.push({ id: `${m.id}:error`, role: "failure", text: m.error });
+    if (m.error && !turns.some((turn) => turn.role === "failure" && turn.text === m.error))
+      turns.push({ id: `${m.id}:error`, role: "failure", text: wording(m.error, m.fault) });
     return turns;
   });
 }
@@ -93,45 +95,46 @@ export function createWorkspaceView(doc, act) {
       const ready = !!selected && (native ? selected.status !== "missing" : chat.ready);
       input.disabled = !ready;
       send.disabled = !ready;
-      send.textContent = busy ? "Stop" : "Send";
+      send.textContent = t(busy ? "act.stop" : "act.send");
       target.textContent = [
         selected?.agentName,
-        vm.access === "read-only" ? "Read only" : "Allow edits",
+        t(vm.access === "read-only" ? "chat.readOnly" : "chat.allowEdits"),
       ]
         .filter(Boolean)
         .join(" · ");
       history.disabled = n.loading;
-      history.textContent = n.loading
-        ? "Reading native history…"
-        : n.enabled
-          ? "Refresh native history"
-          : "Open native history";
+      history.textContent = t(
+        n.loading ? "chat.historyReading" : n.enabled ? "chat.historyRefresh" : "chat.historyOpen",
+      );
       const controls = [];
       if (native) {
         if (selected.nativeId && selected.sources.some((s) => s === "local" || s === "archive"))
           controls.push(
-            button(doc, "Import session", act, "nativeImport", [
+            button(doc, t("chat.import"), act, "nativeImport", [
               selected.sources.includes("archive") ? "archive" : "local",
             ]),
           );
-        controls.push(button(doc, "New conversation", act, "nativeFresh"));
+        controls.push(button(doc, t("key.newConversation"), act, "nativeFresh"));
       } else if (chat.agent) {
         controls.push(
-          button(doc, `Model: ${chat.model || "default"}`, act, "pickModel"),
-          button(doc, "New conversation", act, "newChat"),
+          button(
+            doc,
+            chat.model ? t("chat.model", { model: chat.model }) : t("chat.modelDefault"),
+            act,
+            "pickModel",
+          ),
+          button(doc, t("key.newConversation"), act, "newChat"),
         );
         const note = doc.createElement("small");
         note.className = "note";
-        note.textContent = chat.resumes
-          ? chat.session
-            ? "Goes on in its own session"
-            : "Opens its own session"
-          : "Earlier turns go in each prompt";
+        note.textContent = t(
+          chat.resumes ? (chat.session ? "chat.goesOn" : "chat.opensOwn") : "chat.earlierTurns",
+        );
         if (
           vm.access === "read-only" &&
           vm.agents.find((a) => a.id === chat.agent)?.guard === "none"
         )
-          note.textContent += " · Read-only access cannot be enforced.";
+          note.textContent += ` · ${t("chat.notEnforced")}`;
         controls.push(note);
       }
       bar.replaceChildren(...controls);
@@ -140,11 +143,9 @@ export function createWorkspaceView(doc, act) {
         selected,
         turns: native ? n.turns : savedTurns(chat),
         listNotice: n.problem,
-        notice: native ? n.error || (n.reading ? "Reading the session…" : "") : undefined,
+        notice: native ? n.error || (n.reading ? t("chat.sessionReading") : "") : undefined,
         older: native ? n.older : undefined,
-        empty: !ready
-          ? "Program unavailable. Saved messages can still be read."
-          : "No messages yet.",
+        empty: t(ready ? "chat.empty" : "chat.unavailable"),
         onSelect: (row, source) => {
           if (source === "app" || !row.nativeId || row.key === savedKey(row.agent))
             void act("useAgent", row.agent);
@@ -170,7 +171,7 @@ export function createWorkspaceView(doc, act) {
           if (row.key === savedKey(row.agent))
             return savedTurns(await act("savedPreview", row.agent));
           const turns = await act("nativePreview", row);
-          if (!turns) throw Error("Could not read the session.");
+          if (!turns) throw Error(t("chat.readFailed"));
           return turns;
         },
       };

@@ -12,6 +12,7 @@ import {
   timelineQuery,
   unreadQuery,
 } from "./query.js";
+import { Said, wording } from "./say.js";
 import { SAVED_MAX } from "./state.js";
 import { columnsOf, firstUnread } from "./timeline.js";
 
@@ -33,8 +34,7 @@ export const COLUMN_PAGE = 40;
 
 const chats = (/** @type {Item[]} */ items) =>
   /** @type {MessageItem[]} */ (items.filter((i) => isChat(i))).map((i) => chatOf(i));
-const why = (/** @type {unknown} */ error) =>
-  error instanceof Error ? error.message : String(error);
+const why = wording;
 
 /** @param {Deps} deps */
 export function createLoad({ state: s, actions, say, render }) {
@@ -99,7 +99,7 @@ export function createLoad({ state: s, actions, say, render }) {
    */
   const conversation = async (/** @type {string} */ key, more = false) => {
     const ref = refOf(key);
-    if (!ref) throw new Error(`${key} is not a conversation.`);
+    if (!ref) throw new Said("notConversation", { key }, `${key} is not a conversation.`);
     const held = s.open;
     if (more && !held?.cursor) return;
     s.open = {

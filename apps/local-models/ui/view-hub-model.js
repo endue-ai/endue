@@ -7,6 +7,7 @@ import { bestQuant, pageOf, repoCaps } from "./hub.js";
 import { renderMarkdown } from "./markdown.js";
 import { FIT_WORDS, fitOf, kvBytes } from "./memory.js";
 import { formatBytes, formatContext } from "./models.js";
+import { number, t } from "./say.js";
 import { CAPS } from "./view-picker.js";
 
 /**
@@ -16,7 +17,7 @@ import { CAPS } from "./view-picker.js";
 
 /** 1_234_567 → "1.2M". @param {number} n */
 export const count = (n) =>
-  n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}K` : String(n);
+  n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : n >= 1e3 ? `${(n / 1e3).toFixed(1)}K` : number(n);
 
 /** "4.0B parameters". @param {number | undefined} n */
 const paramWords = (n) =>
@@ -36,7 +37,7 @@ export function hubModelView(app, d, card) {
   const onDisk = new Set(S.get().local.map((m) => m.path));
   const caps = repoCaps(d.repo);
   const body = h("div.lm-card-body.lm-md");
-  renderMarkdown(body, card || "_This repository has no model card._", {
+  renderMarkdown(body, card || `_${t("hub.noCard")}_`, {
     onLink: (url) => void app.openLink(url),
   });
 
@@ -54,19 +55,14 @@ export function hubModelView(app, d, card) {
         null,
         h("span.desk-badge", null, q.quant),
         q === best
-          ? h(
-              "span.lm-best",
-              { title: "The best of these that fits this computer" },
-              icon("sparkle"),
-              "Suggested",
-            )
+          ? h("span.lm-best", { title: t("hub.bestHint") }, icon("sparkle"), t("hub.best"))
           : null,
       ),
       h(
         "td",
         null,
         formatBytes(q.size),
-        q.parts > 1 ? h("span.lm-muted", null, ` · ${q.parts} parts`) : null,
+        q.parts > 1 ? h("span.lm-muted", null, ` · ${t("hub.parts", { count: q.parts })}`) : null,
       ),
       h(
         "td",
@@ -77,12 +73,16 @@ export function hubModelView(app, d, card) {
         "td.lm-row-actions",
         null,
         have
-          ? h("span.lm-have", null, icon("check"), "Downloaded")
+          ? h("span.lm-have", null, icon("check"), t("hub.have"))
           : dl && dl.state !== "failed"
             ? h(
                 "span.lm-muted",
                 null,
-                dl.state === "done" ? "Done" : dl.state === "paused" ? "Paused" : "Downloading…",
+                dl.state === "done"
+                  ? t("downloads.done")
+                  : dl.state === "paused"
+                    ? t("downloads.paused")
+                    : t("hub.downloading"),
               )
             : h(
                 "button.desk-btn",
@@ -101,10 +101,10 @@ export function hubModelView(app, d, card) {
                     }),
                 },
                 icon("download"),
-                "Download",
+                t("hub.download"),
               ),
         ollama && q.parts === 1
-          ? iconButton("server", `Pull into Ollama as hf.co/${d.repo.id}:${q.quant}`, () =>
+          ? iconButton("server", t("hub.pullAs", { name: `hf.co/${d.repo.id}:${q.quant}` }), () =>
               app.local.downloads.add({
                 kind: "ollama",
                 name: `hf.co/${d.repo.id}:${q.quant}`,
@@ -142,33 +142,24 @@ export function hubModelView(app, d, card) {
       "div.lm-hub-facts",
       null,
       [
-        ["Parameters", paramWords(d.params)],
-        ["Architecture", d.arch],
-        ["Context", d.ctx ? formatContext(d.ctx) : undefined],
-        ["License", d.license],
-        ["Downloads", count(d.repo.downloads)],
-        ["Likes", count(d.repo.likes)],
+        [t("models.column.parameters"), paramWords(d.params)],
+        [t("library.fact.arch"), d.arch],
+        [t("models.column.context"), d.ctx ? formatContext(d.ctx) : undefined],
+        [t("library.fact.license"), d.license],
+        [t("hub.downloads"), count(d.repo.downloads)],
+        [t("hub.likes"), count(d.repo.likes)],
       ]
         .filter(([, v]) => v)
         .map(([k, v]) =>
           h("div.lm-hub-fact", null, h("span.lm-muted", null, k), h("strong", null, v)),
         ),
       caps.map((c) =>
-        h("span.lm-cap-word", { dataset: { cap: c } }, icon(CAPS[c].icon), CAPS[c].label),
+        h("span.lm-cap-word", { dataset: { cap: c } }, icon(CAPS[c].icon), t(CAPS[c].label)),
       ),
     ),
-    d.base ? h("p.lm-muted.lm-hub-base", null, `Made from ${d.base}`) : null,
+    d.base ? h("p.lm-muted.lm-hub-base", null, t("hub.base", { name: d.base })) : null,
     d.repo.gated
-      ? h(
-          "div.lm-msg-error",
-          null,
-          icon("x"),
-          h(
-            "span",
-            null,
-            "This repository is gated: its files need a Hugging Face sign-in to download.",
-          ),
-        )
+      ? h("div.lm-msg-error", null, icon("x"), h("span", null, t("hub.gatedFull")))
       : null,
     d.quants.length
       ? h(
@@ -183,13 +174,15 @@ export function hubModelView(app, d, card) {
               h(
                 "tr",
                 null,
-                ["Quantization", "Size", "This computer", ""].map((t) => h("th", null, t)),
+                ["models.column.quantization", "models.column.size", "hub.column.computer", ""].map(
+                  (id) => h("th", null, id && t(id)),
+                ),
               ),
             ),
             h("tbody", null, d.quants.map(row)),
           ),
         )
-      : h("p.lm-muted", null, "No .gguf files in this repository."),
+      : h("p.lm-muted", null, t("hub.noFiles")),
     d.quants.length && correction.factor !== 1
       ? h(
           "p.lm-muted.lm-hub-base",
@@ -202,16 +195,16 @@ export function hubModelView(app, d, card) {
           "p.lm-muted.lm-hub-base",
           null,
           icon("eye"),
-          ` A vision projector (${formatBytes(d.projectors[0].size)}) comes with each download, for images.`,
+          ` ${t("hub.projector", { size: formatBytes(d.projectors[0].size) })}`,
         )
       : null,
-    h("details.lm-hub-card", { open: true }, h("summary", null, icon("book"), "Model card"), body),
+    h("details.lm-hub-card", { open: true }, h("summary", null, icon("book"), t("hub.card")), body),
   );
 }
 
 /** Where a fresh repository view goes while its details load. */
 export const loadingView = () =>
-  h("div.lm-hub-loading", null, h("span.lm-spinner"), "Reading the repository…");
+  h("div.lm-hub-loading", null, h("span.lm-spinner"), t("hub.reading"));
 
 /** @param {HTMLElement} el @param {string} text */
 export const errorView = (el, text) =>

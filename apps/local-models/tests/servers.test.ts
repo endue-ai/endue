@@ -1,5 +1,6 @@
 // The servers found on the usual ports, their models, and chat streamed from each kind, against
 // the made-up Ollama and llama.cpp servers in dev/.
+import "./english";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startFakeLlm } from "../dev/fake-llm.mjs";
 import { createSockets } from "../ui/net.js";

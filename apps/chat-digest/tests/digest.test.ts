@@ -42,6 +42,17 @@ const answer = (s: UniversalView): Item[] => {
 };
 
 describe("endue.chat-digest", () => {
+  it("names its command in the desk's six languages, the English one as the manifest does", () => {
+    const folder = join(root, "apps/chat-digest/messages");
+    const [command] = manifest().contributes?.commands ?? [];
+    expect(readdirSync(folder).sort()).toEqual(
+      ["de", "en", "fr", "ja", "ko", "zh"].map((l) => `${l}.json`),
+    );
+    const words = (l: string) => readJson(join(folder, `${l}.json`)) as Record<string, string>;
+    expect(words("en")["command.open"]).toBe(command?.title);
+    for (const l of ["ko", "ja", "zh", "fr", "de"]) expect(words(l)["command.open"]).toBeTruthy();
+  });
+
   it("is a data-only view app with one inline page and an alias that opens it", () => {
     const validate = manifestValidator();
     const app = manifest();
@@ -54,6 +65,7 @@ describe("endue.chat-digest", () => {
     expect(app.contributes?.commands).toEqual([
       expect.objectContaining({
         id: "endue.chat-digest.open",
+        titleMessage: "command.open",
         runs: { command: "desk.views.open", args: { id: "endue.chat-digest" } },
       }),
     ]);

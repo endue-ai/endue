@@ -6,6 +6,7 @@ import { createComposers } from "./dom/composer.js";
 import { createNav } from "./dom/nav.js";
 import { createPanes } from "./dom/panes.js";
 import { LAYOUTS } from "./query.js";
+import { t } from "./say.js";
 
 /**
  * @typedef {import("./present.js").Chrome} Chrome
@@ -71,11 +72,35 @@ export function createView(doc, actions) {
       b.className = "desk-tab";
       b.dataset.layout = l.id;
       b.setAttribute("role", "tab");
-      b.title = `${l.title} (${l.key})`;
-      b.textContent = l.title;
       return b;
     }),
   );
+  /** The page's own words, as the language says them: set at the start and at each change. */
+  const words = () => {
+    const each = (
+      /** @type {string} */ name,
+      /** @type {(el: HTMLElement, text: string) => void} */ set,
+    ) => {
+      for (const el of doc.querySelectorAll(`[data-${name}]`))
+        set(
+          /** @type {HTMLElement} */ (el),
+          t(/** @type {HTMLElement} */ (el).dataset[name] ?? ""),
+        );
+    };
+    each("t", (el, text) => {
+      el.textContent = text;
+    });
+    each("label", (el, text) => el.setAttribute("aria-label", text));
+    each("title", (el, text) => el.setAttribute("title", text));
+    each("example", (el, text) => el.setAttribute("placeholder", text));
+    doc.title = t("title");
+    for (const l of LAYOUTS) {
+      const b = layouts.querySelector(`[data-layout="${l.id}"]`);
+      if (!b) continue;
+      b.setAttribute("title", `${t(`layout.${l.id}`)} (${l.key})`);
+      b.textContent = t(`layout.${l.id}`);
+    }
+  };
   layouts.addEventListener("click", (event) => {
     const b = /** @type {HTMLElement} */ (event.target).closest("[data-layout]");
     if (b instanceof HTMLElement && b.dataset.layout)
@@ -289,6 +314,7 @@ export function createView(doc, actions) {
       if (t?.root.selected) selected = t.root.key;
       panes.thread(t);
     },
+    words,
     /** @param {string} text */
     status(text) {
       status.textContent = text;

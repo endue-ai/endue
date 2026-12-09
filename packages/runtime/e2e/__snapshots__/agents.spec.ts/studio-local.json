@@ -229,6 +229,7 @@
           "tag": "section",
           "class": "chat",
           "aria-label": "Conversation",
+          "data-label": "chat.label",
           "children": [
             {
               "tag": "desk-agent-session",
@@ -237,6 +238,7 @@
                   "tag": "button",
                   "class": "desk-btn desk-btn-quiet",
                   "type": "button",
+                  "data-t": "session.new",
                   "text": "New session"
                 },
                 {
@@ -244,11 +246,13 @@
                   "class": "composer",
                   "role": "group",
                   "aria-label": "New message",
+                  "data-label": "composer.label",
                   "children": [
                     {
                       "tag": "textarea",
                       "class": "desk-field",
                       "aria-label": "Message",
+                      "data-label": "composer.message",
                       "value": ""
                     },
                     {
@@ -260,6 +264,7 @@
                           "class": "desk-tabs",
                           "role": "radiogroup",
                           "aria-label": "What it may do",
+                          "data-label": "access.label",
                           "children": [
                             {
                               "tag": "button",
@@ -267,6 +272,7 @@
                               "type": "button",
                               "role": "radio",
                               "data-access": "read-only",
+                              "data-t": "access.read",
                               "aria-checked": "true",
                               "text": "Read only"
                             },
@@ -276,6 +282,7 @@
                               "type": "button",
                               "role": "radio",
                               "data-access": "agent",
+                              "data-t": "access.write",
                               "aria-checked": "false",
                               "text": "May change files"
                             }
@@ -290,6 +297,7 @@
                           "tag": "button",
                           "class": "desk-btn desk-btn-danger",
                           "type": "button",
+                          "data-t": "action.stop",
                           "hidden": "",
                           "text": "Stop"
                         },
@@ -297,6 +305,7 @@
                           "tag": "button",
                           "class": "desk-btn desk-btn-primary",
                           "type": "button",
+                          "data-t": "chat.send",
                           "text": "Send"
                         }
                       ]

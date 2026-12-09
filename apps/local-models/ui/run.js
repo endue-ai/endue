@@ -2,6 +2,7 @@
 // a node), the tokens streamed into the node being written with its live speed, the stats kept with
 // it, reasoning taken out of the text, and a stop that keeps what came. complete() asks once with no
 // window, for titles and commands.
+import { said, t } from "./say.js";
 import { clientOf } from "./servers.js";
 import { splitThink } from "./think.js";
 import { addNode, pathTo } from "./threads.js";
@@ -15,8 +16,6 @@ import { addNode, pathTo } from "./threads.js";
  * @typedef {import("./models.js").Model} Model
  * @typedef {{ server?: Server, model?: Model, id: string }} Target
  */
-
-const message = (/** @type {unknown} */ e) => (e instanceof Error ? e.message : String(e));
 
 /** The messages a request sends: the system prompt, then the path up to a node. @param {Thread} thread @param {string} upTo */
 export function messagesFor(thread, upTo) {
@@ -64,7 +63,7 @@ export function createRunner({ S, sockets, resolve, toast, persist }) {
     if (target?.server?.status === "online")
       return /** @type {Target & { server: Server }} */ (target);
     toast(
-      target?.server ? `${target.server.label} is not answering.` : "Pick a model first.",
+      target?.server ? t("run.notAnswering", { server: target.server.label }) : t("run.pick"),
       "error",
     );
     return undefined;
@@ -159,7 +158,7 @@ export function createRunner({ S, sockets, resolve, toast, persist }) {
           stopReason: "stopped",
           totalMs: Date.now() - started,
         };
-      else node.error = message(e);
+      else node.error = said(e);
     } finally {
       if (!node.reasoning) {
         const split = splitThink(node.content);

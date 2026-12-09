@@ -4,6 +4,7 @@
 // conversation read top to bottom stays at its end when it was there, and keeps its place when
 // earlier messages load above.
 import { badge } from "../format.js";
+import { t } from "../say.js";
 import { atEnd, h, keyed } from "./h.js";
 import { messageNode } from "./message.js";
 
@@ -41,8 +42,8 @@ export function createPanes(doc, composers, quick) {
       return h(
         doc,
         "div",
-        { class: "new-line", role: "separator", "aria-label": "New messages" },
-        h(doc, "span", { text: "New" }),
+        { class: "new-line", role: "separator", "aria-label": t("row.newMessages") },
+        h(doc, "span", { text: t("row.new") }),
       );
     return messageNode(doc, row.message, {
       ...o,
@@ -161,18 +162,18 @@ export function createPanes(doc, composers, quick) {
       p.unread
         ? h(doc, "span", {
             class: "badge",
-            "aria-label": `${p.unread} unread`,
+            "aria-label": t("count.unread", { count: p.unread }),
             text: badge(p.unread),
           })
         : null,
       h(
         doc,
         "div",
-        { class: "pane-tools", role: "toolbar", "aria-label": `${name} actions` },
-        kind !== "conversation" ? tool("open-conversation", "Open", "↗") : null,
-        p.unread ? tool("mark-read", "Mark read", "✓") : null,
+        { class: "pane-tools", role: "toolbar", "aria-label": t("pane.actions", { name }) },
+        kind !== "conversation" ? tool("open-conversation", t("pane.open"), "↗") : null,
+        p.unread ? tool("mark-read", t("pane.markRead"), "✓") : null,
         kind !== "card"
-          ? tool("pin", p.pinned ? "Unpin" : "Pin as column", "▣", {
+          ? tool("pin", p.pinned ? t("pane.unpin") : t("pane.pin"), "▣", {
               "aria-pressed": String(p.pinned),
             })
           : null,
@@ -197,7 +198,7 @@ export function createPanes(doc, composers, quick) {
             class: "earlier",
             "data-act": "more",
             "data-conv": p.key,
-            text: p.loading ? "Loading…" : "Load earlier messages",
+            text: p.loading ? t("loading") : t("pane.earlier"),
           })
         : null;
     const empty = rows.length === 0 ? h(doc, "p", { class: "empty", text: p.empty }) : null;
@@ -221,7 +222,7 @@ export function createPanes(doc, composers, quick) {
             type: "button",
             class: "desk-btn desk-btn-primary",
             "data-act": "connect",
-            text: "Connect an account",
+            text: t("pane.connect"),
           })
         : null,
     );
@@ -229,7 +230,7 @@ export function createPanes(doc, composers, quick) {
   return {
     /** @param {Main} m */
     main(m) {
-      targets = new Set([...targets].filter((t) => t.startsWith("thread:")));
+      targets = new Set([...targets].filter((x) => x.startsWith("thread:")));
       main.dataset.layout = m.layout;
       if (m.layout === "conversation") {
         main.replaceChildren(m.pane ? pane(m.pane, "conversation") : emptyNode(m));
@@ -240,18 +241,18 @@ export function createPanes(doc, composers, quick) {
             doc,
             "header",
             { class: "layout-head" },
-            h(doc, "h2", { text: "Inbox" }),
+            h(doc, "h2", { text: t("layout.inbox") }),
             h(doc, "p", {
               class: "muted",
-              text: m.cards.length
-                ? `${m.cards.length} ${m.cards.length === 1 ? "conversation" : "conversations"} waiting`
-                : "",
+              text: m.cards.length ? t("pane.waiting", { count: m.cards.length }) : "",
             }),
           ),
           m.cards.length ? h(doc, "div", { class: "cards" }, ...cards) : emptyNode(m),
         );
       } else if (m.layout === "timeline") {
         const held = frame("timeline", "timeline", m.title);
+        held.node.setAttribute("aria-label", m.title);
+        held.log.setAttribute("aria-label", m.title);
         held.head.replaceChildren(h(doc, "h2", { text: m.title }));
         fill(held, m.rows, { where: true, stick: false });
         if (m.rows.length === 0)
@@ -264,7 +265,7 @@ export function createPanes(doc, composers, quick) {
                 type: "button",
                 class: "earlier",
                 "data-act": "more-timeline",
-                text: m.loading ? "Loading…" : "Show more",
+                text: m.loading ? t("loading") : t("pane.more"),
               })
             : "",
         );
@@ -287,49 +288,55 @@ export function createPanes(doc, composers, quick) {
     },
 
     /** @param {ThreadModel | null} t */
-    thread(t) {
-      aside.hidden = t === null;
-      doc.body.dataset.thread = t ? "open" : "closed";
-      if (!t) {
+    thread(model) {
+      aside.hidden = model === null;
+      doc.body.dataset.thread = model ? "open" : "closed";
+      if (!model) {
         aside.replaceChildren();
         panes.delete("thread");
         targets = new Set([...targets].filter((x) => !x.startsWith("thread:")));
         composers.keep(targets);
         return;
       }
-      const held = frame("thread", "thread", "Thread");
+      const held = frame("thread", "thread", t("thread.title"));
+      held.node.setAttribute("aria-label", t("thread.title"));
+      held.log.setAttribute("aria-label", t("thread.title"));
       held.head.replaceChildren(
         h(
           doc,
           "div",
           { class: "pane-title" },
-          h(doc, "h2", { text: "Thread" }),
-          h(doc, "p", { class: "muted", text: t.where }),
+          h(doc, "h2", { text: t("thread.title") }),
+          h(doc, "p", { class: "muted", text: model.where }),
         ),
         h(doc, "button", {
           type: "button",
           class: "pane-tool",
           "data-act": "close-thread",
-          "aria-label": "Close the thread (Escape)",
+          "aria-label": t("thread.close"),
           text: "✕",
         }),
       );
       const rows = [
-        { type: /** @type {const} */ ("message"), key: `root:${t.root.key}`, message: t.root },
-        ...(t.rows.length
+        {
+          type: /** @type {const} */ ("message"),
+          key: `root:${model.root.key}`,
+          message: model.root,
+        },
+        ...(model.rows.length
           ? []
           : [
               {
                 type: /** @type {const} */ ("day"),
                 key: "none",
-                label: t.loading ? "Loading replies…" : "No replies yet",
+                label: model.loading ? t("thread.loading") : t("thread.none"),
               },
             ]),
-        ...t.rows,
+        ...model.rows,
       ];
       fill(held, rows, { stick: true });
-      targets.add(t.composer.target);
-      held.foot.replaceChildren(composers.get(t.composer));
+      targets.add(model.composer.target);
+      held.foot.replaceChildren(composers.get(model.composer));
       if (!aside.contains(held.node)) aside.replaceChildren(held.node);
       composers.keep(targets);
     },

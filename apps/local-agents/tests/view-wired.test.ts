@@ -6,7 +6,8 @@ import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createView } from "../ui/view.js";
 import { CLAUDE_STREAM } from "./fixtures";
-import { computer, mount } from "./harness";
+import "./english";
+import { computer, mount, say } from "./harness";
 
 const page = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
 
@@ -92,7 +93,7 @@ describe("the page wired to the app", () => {
     const words = () => document.body.textContent ?? "";
     key("2");
     await m.settle();
-    expect($("#chat-bar").textContent).toContain("Opens its own session");
+    expect($("#chat-bar").textContent).toContain(say("chat.opensOwn"));
     expect(words()).not.toContain("undefined");
     key("3");
     await m.settle();
@@ -103,7 +104,7 @@ describe("the page wired to the app", () => {
     $("#card-add").click();
     await m.settle();
     expect($("#card-detail").hidden).toBe(false);
-    expect($("#card-detail").textContent).toContain("Not run yet.");
+    expect($("#card-detail").textContent).toContain(say("card.notRun"));
     expect(words()).not.toContain("undefined");
     // A command's question opens its run in Activity.
     await m.talk.ask("one", "codex");
@@ -121,21 +122,21 @@ describe("the page wired to the app", () => {
     key("2");
     await m.settle();
     $$("#chat-bar button")
-      .find((b) => b.textContent === "Model: default")
+      .find((b) => b.textContent === say("chat.modelDefault"))
       ?.click();
     await m.settle();
     expect(m.picked[0]).toMatchObject({
-      title: "Local agents: Claude Code's model",
+      title: say("palette.modelTitle", { name: "Claude Code" }),
       free: true,
-      items: [{ id: "", label: "Its default model" }],
+      items: [{ id: "", label: say("palette.default") }],
     });
-    expect($("#chat-bar").textContent).toContain("Model: opus");
+    expect($("#chat-bar").textContent).toContain(say("chat.model", { model: "opus" }));
     key("m");
     await m.settle();
     expect(m.picked[1]).toMatchObject({
-      items: [{ id: "" }, { id: "opus", label: "opus", detail: "In use" }],
+      items: [{ id: "" }, { id: "opus", label: "opus", detail: say("palette.inUse") }],
     });
-    expect($("#chat-bar").textContent).toContain("Model: default");
+    expect($("#chat-bar").textContent).toContain(say("chat.modelDefault"));
     expect($("#status").textContent).toBe("");
   });
 
@@ -148,12 +149,12 @@ describe("the page wired to the app", () => {
     key("?");
     expect($("#keys").hidden).toBe(false);
     expect($$("#keys dt").map((d) => d.textContent)).toContain("[ ]");
-    expect($("#keys").textContent).toContain("Clear Done");
+    expect($("#keys").textContent).toContain(say("key.clearDone"));
     expect($("#hints").textContent).toBe(hint);
     expect($("#status").textContent).toBe("");
     key("2");
     await m.settle();
-    expect($("#keys h2").textContent).toBe("Keys in Chat");
+    expect($("#keys h2").textContent).toBe(say("keys.heading", { view: say("tab.chat") }));
     key("Escape");
     expect($("#keys").hidden).toBe(true);
     key("?");
@@ -173,7 +174,8 @@ describe("the page wired to the app", () => {
       },
     });
     expect(name()).toBe("Claude Code");
-    expect(line()).toEqual(["cCopy", "rLook again"]);
+    const look = say("act.lookAgain");
+    expect(line()).toEqual([`c${say("act.copy")}`, `r${look}`]);
     for (const button of $$("#hints button")) {
       expect(button.querySelector("kbd.desk-kbd")).not.toBeNull();
       expect(button.classList.contains("desk-btn-quiet")).toBe(true);
@@ -186,16 +188,14 @@ describe("the page wired to the app", () => {
 
     // ? All keys opens the card, which groups the keys under headings; again closes it.
     const all = $("#keys-btn");
-    expect(all.textContent).toBe("?All keys");
+    expect(all.textContent).toBe(`?${say("keys.all")}`);
     expect($("#keys").hidden).toBe(true);
     all.click();
     expect($("#keys").hidden).toBe(false);
     expect(all.getAttribute("aria-expanded")).toBe("true");
-    expect($$("#keys h3").map((h) => h.textContent)).toEqual([
-      "This agent",
-      "Agents",
-      "Everywhere",
-    ]);
+    expect($$("#keys h3").map((h) => h.textContent)).toEqual(
+      ["thisAgent", "agents", "everywhere"].map((id) => say(`keys.${id}`)),
+    );
     expect($$("#keys dt").map((d) => d.textContent)).toEqual([
       "↵",
       "c",
@@ -211,23 +211,30 @@ describe("the page wired to the app", () => {
     // Installed: Chat on the line, and it opens the conversation; moving the cursor redraws it.
     const m = await wired();
     expect(name()).toBe("Claude Code");
-    expect(line()).toEqual(["↵Chat", "rLook again"]);
+    expect(line()).toEqual([`↵${say("act.chat")}`, `r${look}`]);
     key("ArrowDown", $("#agents-list"));
     key("ArrowDown", $("#agents-list"));
     expect(name()).toBe("Gemini CLI");
-    expect(line()).toEqual(["cCopy", "rLook again"]);
+    expect(line()).toEqual([`c${say("act.copy")}`, `r${look}`]);
     key("Home", $("#agents-list"));
     $$("#hints button")[0]?.click();
     await m.settle();
     expect(shown()).toEqual(["view-chat"]);
     expect(m.app.ui.chatAgent).toBe("claude");
     expect(name()).toBe("Claude Code");
-    expect(line()).toEqual(["iWrite", "nNew conversation", "aAgent", "mModel"]);
+    expect(line()).toEqual(
+      [
+        ["i", "write"],
+        ["n", "newConversation"],
+        ["a", "agent"],
+        ["m", "model"],
+      ].map(([cap, id]) => `${cap}${say(`key.${id}`)}`),
+    );
   });
 
   it("names settings as Settings shows them, never by their keys", async () => {
     await wired();
-    expect(document.body.textContent).toContain("Settings › Local agents › Folder");
+    expect(document.body.textContent).toContain(say("agents.folder"));
     expect(document.body.textContent).not.toMatch(/endue\.local-agents\.\w/);
   });
 });

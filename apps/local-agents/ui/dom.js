@@ -2,6 +2,8 @@
 // runs an action, a status badge, and markdown through @endue-ai/ui's <desk-markdown> (no raw
 // HTML), which falls back to plain text where the element is not defined.
 
+import { t } from "./say.js";
+
 /**
  * @typedef {(action: string, ...args: unknown[]) => unknown} Act
  */
@@ -58,29 +60,18 @@ export function button(doc, label, act, action, args = [], attrs = {}) {
   return node;
 }
 
-const BADGES = {
-  ready: "Ready",
-  checking: "Checking…",
-  missing: "Not installed",
-  broken: "Does not run",
-  denied: "Not allowed",
-  unsupported: "Cannot run here",
-  running: "Running",
-  waiting: "Waiting",
-  done: "Done",
-  failed: "Failed",
-  stopped: "Stopped",
-  todo: "To do",
-};
+const BADGES = [
+  ...["ready", "checking", "missing", "broken", "denied", "unsupported"],
+  ...["running", "waiting", "done", "failed", "stopped", "todo"],
+];
+
+/** A state in words (a badge's text, a card's label). */
+export const stateText = (/** @type {string} */ state) =>
+  BADGES.includes(state) ? t(`state.${state}`) : state;
 
 /** A badge whose class is the state, for the colour; its text says the state in words. */
 export function badge(/** @type {Document} */ doc, /** @type {string} */ state) {
-  return el(
-    doc,
-    "span",
-    { class: `badge ${state}` },
-    /** @type {Record<string, string>} */ (BADGES)[state] ?? state,
-  );
+  return el(doc, "span", { class: `badge ${state}` }, stateText(state));
 }
 
 /**
@@ -111,7 +102,7 @@ export function toolList(
   return el(
     doc,
     "ul",
-    { class: "tools", "aria-label": "What the agent used" },
+    { class: "tools", "aria-label": t("tools.label") },
     ...tools.map((t) =>
       el(
         doc,

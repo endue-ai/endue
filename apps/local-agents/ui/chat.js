@@ -9,7 +9,7 @@ import { clip, fitList, load, save, sizeOf, VALUE_LIMIT } from "./store.js";
  * @typedef {"running" | "done" | "failed" | "stopped"} Status
  * @typedef {{ name: string, detail: string }} Tool
  * @typedef {{ id: string, role: "user" | "agent", text: string, at: number, status?: Status,
- *   error?: string, run?: string, tools?: Tool[], parts?: import("./parse.js").Reply["parts"], ms?: number,
+ *   error?: string, fault?: import("./fault.js").Fault, run?: string, tools?: Tool[], parts?: import("./parse.js").Reply["parts"], ms?: number,
  *   usage?: import("./parse.js").Reply["usage"] }} Message
  * @typedef {{ agent: string, session: string, model: string, messages: Message[] }} Conversation
  * @typedef {Pick<import("@endue-ai/app-sdk").AppBridge, "call">} Bridge

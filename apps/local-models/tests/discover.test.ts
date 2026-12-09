@@ -1,6 +1,7 @@
 // Discover against the made-up Hugging Face: search and sort, a repository's files grouped by
 // quantization with the one that fits suggested, a model card without its front matter, a download
 // by curl into org/repo/file that the library then lists, pause and resume, and a pull into Ollama.
+
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -8,6 +9,7 @@ import { startFakeLlm } from "../dev/fake-llm.mjs";
 import { createApp } from "../ui/app.js";
 import { createDownloads, curlError, type Download, targetOf } from "../ui/downloads.js";
 import { bestQuant, details, fileUrl, groupFiles, readme, repoCaps, search } from "../ui/hub.js";
+import { words } from "./english";
 import { type NodeBridge, nodeBridge, until } from "./node-bridge.js";
 
 let fake: Awaited<ReturnType<typeof startFakeLlm>>;
@@ -117,7 +119,9 @@ describe("downloads", () => {
       size: 2_500_000_000,
       info: { arch: "qwen3", quant: "Q4_K_M" },
     });
-    expect(app.S.get().toast?.text).toContain("is downloaded");
+    expect(app.S.get().toast?.text).toBe(
+      String(words["local.downloaded"]).replace("{name}", "Q4_K_M"),
+    );
   });
 
   it("pauses, resumes where it stopped and finishes", async () => {

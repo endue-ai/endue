@@ -6,6 +6,8 @@ import { defineUiApp } from "../../../packages/app-sdk/src/index";
 import { createTestHost, type TestHost } from "../../../packages/app-sdk/src/testing/index";
 import { StubError } from "../../../packages/bridge/src/index";
 import { type App, createApp, type Shown } from "../ui/app.js";
+import { useMessages } from "../ui/say.js";
+import { words } from "./english";
 import {
   catalog,
   endueAgents,
@@ -133,6 +135,7 @@ export function studioHandlers(over: StudioHandlers = {}): StudioHandlers {
 type Part<K extends "home" | "studio" | "create"> = NonNullable<Shown[K]>;
 
 export interface Mounted {
+  messages: Awaited<ReturnType<typeof words>>;
   host: TestHost;
   app: App;
   shown: Shown[];
@@ -150,8 +153,17 @@ export interface Mounted {
 
 /** The controller on the test host; `answer` is the person's answer to every question. */
 export async function mount(
-  options: { local?: Handlers; studio?: StudioHandlers; answer?: boolean } = {},
+  options: {
+    local?: Handlers;
+    studio?: StudioHandlers;
+    answer?: boolean;
+    language?: string;
+    /** Draw into this view instead of recording the models. */
+    view?: { show(shown: Shown): void };
+  } = {},
 ): Promise<Mounted> {
+  const messages = await words(options.language);
+  useMessages(messages);
   const handlers = { ...localHandlers(options.local), ...studioHandlers(options.studio) };
   const host = createTestHost({ appId: "endue.agents", handlers: handlers as Handlers });
   const shown: Shown[] = [];
@@ -163,7 +175,12 @@ export async function mount(
       async mount(ctx) {
         app = createApp(
           ctx,
-          { show: (s) => shown.push(s) },
+          {
+            show: (s) => {
+              shown.push(s);
+              options.view?.show(s);
+            },
+          },
           {
             now: () => NOW,
             confirm: async (question: string) => {
@@ -194,6 +211,7 @@ export async function mount(
     return value as Part<K>;
   };
   return {
+    messages,
     host,
     app,
     shown,

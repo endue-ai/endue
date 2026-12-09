@@ -6,12 +6,14 @@ import { defineElements } from "@endue-ai/ui";
 import { installAgentCommands } from "./agent-commands.js";
 import { createApp } from "./app.js";
 import { createAsk } from "./ask.js";
+import { follow, t, useMessages } from "./say.js";
 import { createView } from "./view.js";
 
 defineElements();
 
 defineUiApp({
   async mount(ctx) {
+    useMessages(ctx.messages);
     const ask = createAsk(document);
     /** @type {import("./app.js").App | undefined} */
     let app;
@@ -72,15 +74,22 @@ defineUiApp({
       },
     });
     app = createApp(ctx, view, {
-      confirm: (text) => ask({ title: "Are you sure?", text, yes: "Disable", danger: true }),
+      confirm: (text) =>
+        ask({ title: t("ask.title"), text, yes: t("action.disable"), danger: true }),
       approve: ({ prompt, folder, agent }) =>
         ask({
-          title: "Let it change files?",
-          text: `${agent} may change files and run commands in ${folder || "the session's folder"}. Send this message?`,
+          title: t("approve.title"),
+          text: t("approve.text", { agent, folder: folder || t("approve.folder") }),
           detail: prompt,
-          yes: "Allow and send",
+          yes: t("approve.yes"),
         }),
     });
+    // A change of the desk's language: the page's words and the model's, drawn again.
+    follow(
+      ctx.messages,
+      () => view.words(),
+      () => on().redraw(),
+    );
     installAgentCommands(ctx, app);
     // Signing in happens in the desk's account menu: look again when the person comes back.
     window.addEventListener("focus", () => {

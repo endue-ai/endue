@@ -7,6 +7,7 @@ import { fill, h, icon } from "./dom.js";
 import { isMeasuring, measureButton, runStatus, verdictLines } from "./measure/panel.js";
 import { FIT_WORDS } from "./memory.js";
 import { formatBytes, formatContext } from "./models.js";
+import { t } from "./say.js";
 
 /**
  * @typedef {import("./app.js").App} App
@@ -36,12 +37,17 @@ export function fitBar(app, m, c) {
         "span.lm-fit-word",
         null,
         icon(fit === "fits" ? "check" : fit === "unknown" ? "cpu" : "bolt"),
-        FIT_WORDS[fit] || "Memory needed",
+        FIT_WORDS[fit] || t("load.memoryNeeded"),
       ),
       h(
         "span.lm-fit-num",
         null,
-        `${peak === null ? "≈ " : ""}${bytes(need)}${usable ? ` of ${bytes(usable)}` : ""}`,
+        usable
+          ? t(peak === null ? "load.needOfAbout" : "load.needOf", {
+              need: bytes(need),
+              usable: bytes(usable),
+            })
+          : t(peak === null ? "load.needAbout" : "load.need", { need: bytes(need) }),
       ),
     ),
     usable
@@ -77,14 +83,14 @@ export function loadPanel(app, m, o = {}) {
       disabled: isMeasuring(app, m.path),
       onClick: async () => {
         button.setAttribute("disabled", "");
-        fill(button, h("span.lm-spinner"), "Loading…");
+        fill(button, h("span.lm-spinner"), t("load.loading"));
         await app.local.saveConfig(m.path, c);
         await app.local.load(m, c);
         o.onDone?.();
       },
     },
     icon("play"),
-    "Load model",
+    t("load.button"),
   );
   /** Draw the panel again with the settings chosen (the segmented choices show their state). */
   const redraw = () => {
@@ -102,11 +108,15 @@ export function loadPanel(app, m, o = {}) {
       h(
         "div.lm-ctl-row",
         null,
-        h("label.lm-ctl-label", null, "Context length"),
-        h("span.lm-ctl-value", null, `${formatContext(c.ctx)} of ${formatContext(maxCtx)}`),
+        h("label.lm-ctl-label", null, t("ctl.contextLength")),
+        h(
+          "span.lm-ctl-value",
+          null,
+          t("load.ctxOf", { value: formatContext(c.ctx), max: formatContext(maxCtx) }),
+        ),
       ),
       segmented({
-        label: "Context length",
+        label: t("ctl.contextLength"),
         value: String(c.ctx),
         options: (ctxSteps.length ? ctxSteps : [maxCtx]).map((x) => ({
           value: String(x),
@@ -117,16 +127,12 @@ export function loadPanel(app, m, o = {}) {
           redraw();
         },
       }),
-      h(
-        "div.lm-ctl-hint",
-        null,
-        "How much of the conversation the model sees. Longer needs more memory.",
-      ),
+      h("div.lm-ctl-hint", null, t("load.ctxHint")),
     ),
     layers
       ? slider({
-          label: "GPU layers",
-          hint: `Layers run on the GPU, of ${layers}; the rest on the CPU, slower`,
+          label: t("load.gpuLayers"),
+          hint: t("load.gpuHint", { layers }),
           min: 0,
           max: layers,
           step: 1,
@@ -137,8 +143,8 @@ export function loadPanel(app, m, o = {}) {
         })
       : null,
     numberField({
-      label: "CPU threads",
-      hint: "Empty lets the engine choose",
+      label: t("load.threads"),
+      hint: t("load.threadsHint"),
       value: c.threads,
       min: 1,
       max: 256,
@@ -147,9 +153,9 @@ export function loadPanel(app, m, o = {}) {
     h(
       "div.lm-ctl",
       null,
-      h("div.lm-ctl-row", null, h("label.lm-ctl-label", null, "Cache type")),
+      h("div.lm-ctl-row", null, h("label.lm-ctl-label", null, t("load.cache"))),
       segmented({
-        label: "Cache type",
+        label: t("load.cache"),
         value: c.cacheType ?? "f16",
         options: [
           { value: "f16", label: "F16" },
@@ -161,34 +167,27 @@ export function loadPanel(app, m, o = {}) {
           redraw();
         },
       }),
-      h("div.lm-ctl-hint", null, "A smaller cache fits a longer context, at a little quality."),
+      h("div.lm-ctl-hint", null, t("load.cacheHint")),
     ),
     toggle({
-      label: "Flash attention",
-      hint: "Faster and leaner on most GPUs",
+      label: t("load.flash"),
+      hint: t("load.flashHint"),
       checked: c.flashAttention !== false,
       onChange: (v) => set({ flashAttention: v }),
     }),
     toggle({
-      label: "Keep in memory",
-      hint: "Never paged out (mlock)",
+      label: t("load.mlock"),
+      hint: t("load.mlockHint"),
       checked: Boolean(c.mlock),
       onChange: (v) => set({ mlock: v }),
     }),
     toggle({
-      label: "Map the file",
-      hint: "Starts faster; off reads it all in (mmap)",
+      label: t("load.mmap"),
+      hint: t("load.mmapHint"),
       checked: c.mmap !== false,
       onChange: (v) => set({ mmap: v }),
     }),
-    m.projector
-      ? h(
-          "div.lm-ctl-hint",
-          null,
-          icon("eye"),
-          " A vision projector beside it loads too, for images.",
-        )
-      : null,
+    m.projector ? h("div.lm-ctl-hint", null, icon("eye"), ` ${t("load.projector")}`) : null,
     fitHost,
     h("div.lm-load-actions", null, button, app.measure ? measureButton(app, m, () => c) : null),
     app.measure ? runStatus(app, m.path) : null,

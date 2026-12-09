@@ -12,9 +12,12 @@
  *   params: Sampling,
  *   think?: boolean,
  *   builtIn?: boolean,
+ *   words?: [string, string],
  * }} Preset
  * @typedef {{ system?: string, params?: Sampling, preset?: string, think?: boolean }} Settings
  */
+
+import { t } from "./say.js";
 
 export const PRESETS_FILE = "~/.endue/local-models/presets.json";
 
@@ -23,6 +26,7 @@ export const BUILT_IN = [
   {
     id: "balanced",
     name: "Balanced",
+    words: ["preset.balanced", "preset.balanced.note"],
     description: "The server's own defaults: good for most questions",
     params: {},
     builtIn: true,
@@ -30,6 +34,7 @@ export const BUILT_IN = [
   {
     id: "precise",
     name: "Precise",
+    words: ["preset.precise", "preset.precise.note"],
     description: "Low temperature: facts, maths, code",
     params: { temperature: 0.2, topP: 0.85, repeatPenalty: 1.05 },
     builtIn: true,
@@ -37,6 +42,7 @@ export const BUILT_IN = [
   {
     id: "creative",
     name: "Creative",
+    words: ["preset.creative", "preset.creative.note"],
     description: "More varied words: stories, ideas, names",
     params: { temperature: 1.0, topP: 0.95, minP: 0.05 },
     builtIn: true,
@@ -44,6 +50,7 @@ export const BUILT_IN = [
   {
     id: "coder",
     name: "Coding assistant",
+    words: ["preset.coder", "preset.coder.note"],
     description: "Careful, complete code with short explanations",
     system:
       "You are an expert software engineer. Write correct, complete, idiomatic code. Prefer small, clear functions. Explain briefly what the code does and why, then show it in fenced blocks with the language named.",
@@ -53,6 +60,7 @@ export const BUILT_IN = [
   {
     id: "concise",
     name: "Concise",
+    words: ["preset.concise", "preset.concise.note"],
     description: "Short, direct answers",
     system:
       "Answer as briefly as you can while staying accurate. Use bullet points for lists. No preamble.",
@@ -62,6 +70,7 @@ export const BUILT_IN = [
   {
     id: "editor",
     name: "Writing editor",
+    words: ["preset.editor", "preset.editor.note"],
     description: "Improves your text and says what changed",
     system:
       "You are a careful editor. Improve the clarity, grammar and flow of the text you are given while keeping the author's voice and meaning. Return the edited text first, then a short list of the main changes.",
@@ -69,6 +78,12 @@ export const BUILT_IN = [
     builtIn: true,
   },
 ];
+
+/** A preset's name: the ones that come with the window in the window's language. @param {Preset} p */
+export const presetName = (p) => (p.words ? t(p.words[0]) : p.name);
+
+/** What a preset is for, the same way. @param {Preset | undefined} p */
+export const presetNote = (p) => (p?.words ? t(p.words[1]) : p?.description);
 
 /** A preset's settings as a chat's. @param {Preset} preset @returns {Settings} */
 export const settingsOf = (preset) => ({

@@ -17,6 +17,7 @@ import {
 } from "./home.js";
 import { createLocalApi } from "./local-api.js";
 import { createLocalChat } from "./local-chat.js";
+import { t } from "./say.js";
 import { createReaders, foldRun, sidesOf } from "./sides.js";
 import { cardFor, localFacets, localInspector } from "./studio.js";
 import { createStudioActions } from "./studio-actions.js";
@@ -146,7 +147,7 @@ export function createApp(ctx, view, deps) {
       void readEndue().then(() => {
         go({ page: "studio", tab: route.tab, key: `endue:${agentId}` });
         const { warnings } = flow.state;
-        if (warnings.length) actions.say(`Some settings did not apply: ${warnings.join(", ")}.`);
+        if (warnings.length) actions.say(t("notice.warnings", { warnings: warnings.join(", ") }));
       });
     },
     changed: () => draw(),
@@ -331,7 +332,7 @@ export function createApp(ctx, view, deps) {
     stopRun: (/** @type {string} */ runId) =>
       local.stop(runId).then(
         () => undefined,
-        (error) => actions.say(`Could not stop: ${error.message}`),
+        (error) => actions.say(t("notice.stopFailed", { why: error.message })),
       ),
     /** Use a local inspector's fields: the chat's model or folder, a session to continue. */
     local(
@@ -351,6 +352,8 @@ export function createApp(ctx, view, deps) {
       }
       go({ ...route, facet: what === "model" || what === "folder" ? route.facet : "chat" });
     },
+    /** Draw the page again: the desk's language changed. */
+    redraw: draw,
     dispose() {
       offLocal();
       for (const chat of chats.values()) chat.dispose();

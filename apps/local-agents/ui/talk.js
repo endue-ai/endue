@@ -3,6 +3,7 @@
 // the Activity view lists it and it can be stopped.
 
 import { AGENT_IDS, agentById, isValue } from "./catalog.js";
+import { Failure } from "./fault.js";
 
 /**
  * @typedef {import("./agents.js").App} App
@@ -43,7 +44,8 @@ export function createTalk(app) {
     const id = agent === undefined || agent === "" ? ui.chatAgent : agent;
     if (id !== "" && !agentById(id))
       throw new Error(`No agent called ${String(id)}. The agents: ${AGENT_IDS.join(", ")}.`);
-    if (!agentById(id)) throw new Error("No agent is installed yet: install one, then Look again.");
+    if (!agentById(id))
+      throw new Failure("noAgent", "No agent is installed yet: install one, then Look again.");
     return /** @type {string} */ (id);
   };
 
@@ -68,7 +70,11 @@ export function createTalk(app) {
     const prompt = promptOf(text);
     const id = chatAgentOf(agentId);
     if (chatting.has(id))
-      throw new Error(`${agentById(id)?.name} is still answering: wait, or stop it first.`);
+      throw new Failure(
+        "stillAnswering",
+        `${agentById(id)?.name} is still answering: wait, or stop it first.`,
+        { name: agentById(id)?.name ?? "" },
+      );
     const flight = { run: "" };
     chatting.set(id, flight);
     const stillCurrent = () => {
@@ -103,6 +109,7 @@ export function createTalk(app) {
           text: result.answer,
           status: result.ending,
           ...(result.error ? { error: result.error } : {}),
+          ...(result.fault ? { fault: result.fault } : {}),
           tools: result.reply.tools.slice(-10),
           parts: result.reply.parts,
           ms: run.ended - run.started,
@@ -172,9 +179,10 @@ export function createTalk(app) {
     const prompt = promptOf(text);
     if (agents !== undefined) setCompared(agents);
     if (runs.running().some((r) => r.origin === "compare"))
-      throw new Error("A comparison is still running: wait, or stop it first.");
+      throw new Failure("compareRunning", "A comparison is still running: wait, or stop it first.");
     const ids = ui.compare.filter((a) => app.status(a)?.state === "ready");
-    if (ids.length === 0) throw new Error("None of the agents to compare is found.");
+    if (ids.length === 0)
+      throw new Failure("noneToCompare", "None of the agents to compare is found.");
     /** @type {import("./catalog.js").Agent[]} */
     const picked = [];
     for (const id of ids) picked.push(await app.usable(id));

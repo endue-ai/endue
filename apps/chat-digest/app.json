@@ -3,6 +3,7 @@
   "name": "Chat digest",
   "version": "0.1.0",
   "kind": "view",
+  "messages": "messages",
   "description": "Every chat at a glance: what is unread, who mentioned you, the direct messages waiting and the latest across every service, as a page of universal views.",
   "view": {
     "id": "endue.chat-digest",
@@ -241,6 +242,7 @@
       {
         "id": "endue.chat-digest.open",
         "title": "Open the chat digest",
+        "titleMessage": "command.open",
         "keywords": ["chat", "digest", "glance", "dashboard", "unread", "mentions"],
         "runs": {
           "command": "desk.views.open",

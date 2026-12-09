@@ -4,6 +4,8 @@
 // not redraw the whole conversation.
 
 import { badge, button, el, fill, markdown, toolList } from "./dom.js";
+import { wording } from "./fault.js";
+import { language, t } from "./say.js";
 
 /**
  * @typedef {import("./dom.js").Act} Act
@@ -91,9 +93,16 @@ export function createCompareView(doc, act) {
       ),
       p.text
         ? markdown(doc, p.text)
-        : el(doc, "p", { class: "note" }, p.status === "running" ? "Thinking…" : "No answer."),
+        : el(
+            doc,
+            "p",
+            { class: "note" },
+            t(p.status === "running" ? "detail.thinking" : "compare.noAnswer"),
+          ),
       toolList(doc, p.tools),
-      p.error && p.status !== "stopped" ? el(doc, "p", { class: "problem" }, p.error) : undefined,
+      p.error && p.status !== "stopped"
+        ? el(doc, "p", { class: "problem" }, wording(p.error, p.fault))
+        : undefined,
     );
 
   /** @param {ViewModel} model */
@@ -109,25 +118,40 @@ export function createCompareView(doc, act) {
         }),
       ),
       compare.running
-        ? button(doc, "Stop", act, "stopCompare", [], { class: "danger" })
+        ? button(doc, t("act.stop"), act, "stopCompare", [], { class: "danger" })
         : undefined,
-      found.length === 0
-        ? el(doc, "span", { class: "note" }, "No agent program is installed yet.")
-        : undefined,
+      found.length === 0 ? el(doc, "span", { class: "note" }, t("compare.noAgents")) : undefined,
     );
-    send.textContent = picked === 1 ? "Ask 1 agent" : `Ask ${picked} agents`;
+    send.textContent = t("compare.ask", { count: picked });
     send.disabled = picked === 0 || compare.running;
     const nodes = compare.panes.map((p) =>
       panes.get(
         p.agent,
-        [p.status, p.text.length, p.text.slice(-32), p.error, p.tools.length, p.meta].join("|"),
+        [
+          language(),
+          p.status,
+          p.text.length,
+          p.text.slice(-32),
+          p.error,
+          p.tools.length,
+          p.meta,
+        ].join("|"),
         () => draw(p),
       ),
     );
     panes.keep(new Set(compare.panes.map((p) => p.agent)));
     panesEl.replaceChildren(
       ...(compare.prompt
-        ? [el(doc, "p", { class: "asked" }, el(doc, "strong", {}, "Asked: "), compare.prompt)]
+        ? [
+            el(
+              doc,
+              "p",
+              { class: "asked" },
+              el(doc, "strong", {}, t("compare.asked")),
+              " ",
+              compare.prompt,
+            ),
+          ]
         : []),
       el(doc, "div", { class: "panes" }, ...nodes),
     );

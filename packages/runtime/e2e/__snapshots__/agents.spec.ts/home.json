@@ -7,6 +7,7 @@
       "class": "desk-tabs home-tabs",
       "role": "tablist",
       "aria-label": "Home",
+      "data-label": "tabs.label",
       "children": [
         {
           "tag": "button",
@@ -14,6 +15,7 @@
           "type": "button",
           "role": "tab",
           "data-tab": "agents",
+          "data-t": "tab.agents",
           "aria-selected": "true",
           "text": "Agents"
         },
@@ -23,6 +25,7 @@
           "type": "button",
           "role": "tab",
           "data-tab": "activity",
+          "data-t": "tab.activity",
           "aria-selected": "false",
           "text": "Activity"
         }
@@ -45,6 +48,8 @@
               "class": "desk-field",
               "type": "search",
               "aria-label": "Search agents",
+              "data-example": "search.example",
+              "data-label": "search.label",
               "value": ""
             },
             {
@@ -52,6 +57,7 @@
               "class": "desk-tabs chips",
               "role": "group",
               "aria-label": "Source",
+              "data-label": "filter.source",
               "children": [
                 {
                   "tag": "button",
@@ -105,6 +111,7 @@
               "class": "desk-tabs chips",
               "role": "group",
               "aria-label": "Status",
+              "data-label": "filter.status",
               "children": [
                 {
                   "tag": "button",
@@ -189,6 +196,7 @@
           "tag": "ul",
           "class": "grid",
           "aria-label": "Agents",
+          "data-label": "title",
           "aria-busy": "false",
           "children": [
             {
@@ -670,6 +678,7 @@
           "class": "desk-tabs chips",
           "role": "group",
           "aria-label": "Agents on the board",
+          "data-label": "board.agents",
           "children": [
             {
               "tag": "button",
@@ -1356,6 +1365,7 @@
           "children": [
             {
               "tag": "p",
+              "data-t": "board.empty",
               "text": "No conversations yet. Talk to one of your agents and it shows here."
             }
           ]

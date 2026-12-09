@@ -6,6 +6,7 @@ import { copyText, fill, h, icon, iconButton } from "./dom.js";
 import { branchToNew, continueAnswer, editAnswer, editQuestion } from "./edit.js";
 import { renderMarkdown } from "./markdown.js";
 import { openMenu } from "./menu.js";
+import { dateTimeOf, language, number, t } from "./say.js";
 import { splitThink } from "./think.js";
 import { branchOf, path, switchBranch } from "./threads.js";
 
@@ -18,6 +19,8 @@ import { branchOf, path, switchBranch } from "./threads.js";
 
 /** Messages being edited, with what the field holds, kept across redraws. @type {Map<string, string>} */
 const editing = new Map();
+/** The language the blocks were drawn in: another one draws them again. */
+let drawnIn = language();
 /** The blocks of each answer as last drawn, so a streaming answer redraws only its end. @type {Map<string, import("./markdown.js").BlockCache>} */
 const drawn = new Map();
 
@@ -28,22 +31,39 @@ export function statsLine(node) {
   /** @type {string[]} */
   const parts = [];
   if (s.tokPerSec)
-    parts.push(`${s.tokPerSec >= 100 ? Math.round(s.tokPerSec) : s.tokPerSec.toFixed(1)} tok/s`);
-  if (s.tokens) parts.push(`${s.tokens.toLocaleString()} tokens`);
-  if (s.ttftMs !== undefined) parts.push(`${(s.ttftMs / 1000).toFixed(2)} s to first token`);
-  if (s.stopReason === "stopped") parts.push("Stopped");
-  else if (s.stopReason === "length") parts.push("Hit the token limit");
-  if (node.edited) parts.push("Edited");
+    parts.push(
+      t("message.speed", {
+        value: number(s.tokPerSec >= 100 ? Math.round(s.tokPerSec) : s.tokPerSec, {
+          maximumFractionDigits: s.tokPerSec >= 100 ? 0 : 1,
+          minimumFractionDigits: s.tokPerSec >= 100 ? 0 : 1,
+        }),
+      }),
+    );
+  if (s.tokens) parts.push(t("message.tokens", { count: s.tokens, value: number(s.tokens) }));
+  if (s.ttftMs !== undefined)
+    parts.push(
+      t("message.first", {
+        value: number(s.ttftMs / 1000, { minimumFractionDigits: 2, maximumFractionDigits: 2 }),
+      }),
+    );
+  if (s.stopReason === "stopped") parts.push(t("message.stopped"));
+  else if (s.stopReason === "length") parts.push(t("message.length"));
+  if (node.edited) parts.push(t("message.edited"));
   return parts;
 }
 
 /** The reasoning, folded: "Thought for 4.2 s" or, while it runs, "Thinking…". @param {string} text @param {{ live: boolean, ms?: number }} o */
 function reasoningBlock(text, { live, ms }) {
   const summary = live
-    ? "Thinking…"
+    ? t("message.thinking")
     : ms
-      ? `Thought for ${ms < 10000 ? (ms / 1000).toFixed(1) : Math.round(ms / 1000)} s`
-      : "Reasoning";
+      ? t("message.thought", {
+          value:
+            ms < 10000
+              ? number(ms / 1000, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+              : number(Math.round(ms / 1000)),
+        })
+      : t("cap.reasoning");
   return h(
     "details.lm-reasoning",
     { open: live ? true : undefined, dataset: { live: live ? "1" : undefined } },
@@ -69,14 +89,14 @@ function sourcesBlock(node) {
       "summary",
       null,
       icon("search"),
-      h("span", null, `${sources.length} passages from ${files.join(", ")}`),
+      h("span", null, t("message.passages", { count: sources.length, files: files.join(", ") })),
       h(
         "span.lm-muted",
         null,
         node.searched === "words"
-          ? " · by its words"
+          ? ` · ${t("message.byWords")}`
           : node.searched
-            ? ` · by ${node.searched}`
+            ? ` · ${t("message.by", { how: node.searched })}`
             : "",
       ),
     ),
@@ -116,7 +136,7 @@ export function messageEl(app, thread, node, o = {}) {
 function editor(app, node) {
   const field = /** @type {HTMLTextAreaElement} */ (
     h("textarea.desk-field.lm-edit-field", {
-      "aria-label": node.role === "user" ? "Edit your message" : "Edit the answer",
+      "aria-label": node.role === "user" ? t("message.editMine") : t("message.editAnswer"),
     })
   );
   field.value = editing.get(node.id) ?? node.content;
@@ -161,15 +181,13 @@ function editor(app, node) {
       h(
         "span.lm-editor-hint",
         null,
-        node.role === "user"
-          ? "A new version of the question, answered again"
-          : "The model sees the corrected answer",
+        node.role === "user" ? t("message.editHintMine") : t("message.editHintAnswer"),
       ),
-      h("button.desk-btn.desk-btn-quiet", { type: "button", onClick: close }, "Cancel"),
+      h("button.desk-btn.desk-btn-quiet", { type: "button", onClick: close }, t("action.cancel")),
       h(
         "button.desk-btn.desk-btn-primary",
         { type: "button", onClick: save },
-        node.role === "user" ? "Save and send" : "Save",
+        node.role === "user" ? t("message.saveSend") : t("action.save"),
       ),
     ),
   );
@@ -177,9 +195,13 @@ function editor(app, node) {
 
 /** @param {App} app @param {Thread} thread @param {Node} node @param {HTMLElement} el @param {DrawOptions} [o] */
 export function drawMessage(app, thread, node, el, o = {}) {
+  if (drawnIn !== language()) {
+    drawn.clear();
+    drawnIn = language();
+  }
   const live = Boolean(o.live);
   el.dataset.live = live ? "1" : "";
-  el.title = new Date(node.createdAt).toLocaleString();
+  el.title = dateTimeOf(node.createdAt);
   if (editing.has(node.id) && !live) {
     fill(el, editor(app, node));
     el.dataset.editing = "1";
@@ -234,7 +256,7 @@ export function drawMessage(app, thread, node, el, o = {}) {
       onLink: (url) => void app.openLink(url),
     });
   else if (live && !split.reasoning)
-    body.append(h("div.lm-typing", { "aria-label": "Writing" }, h("i"), h("i"), h("i")));
+    body.append(h("div.lm-typing", { "aria-label": t("threads.writing") }, h("i"), h("i"), h("i")));
   fill(
     el,
     h(
@@ -244,9 +266,16 @@ export function drawMessage(app, thread, node, el, o = {}) {
         "div.lm-msg-head",
         null,
         h("span.lm-avatar", null, icon("sparkle")),
-        h("span.lm-msg-model", null, node.modelName ?? node.model ?? "Model"),
+        h("span.lm-msg-model", null, node.modelName ?? node.model ?? t("message.model")),
         live && o.speed
-          ? h("span.lm-live-speed", null, icon("bolt"), `${o.speed.toFixed(1)} tok/s`)
+          ? h(
+              "span.lm-live-speed",
+              null,
+              icon("bolt"),
+              t("message.speed", {
+                value: number(o.speed, { minimumFractionDigits: 1, maximumFractionDigits: 1 }),
+              }),
+            )
           : null,
       ),
       split.reasoning
@@ -265,17 +294,17 @@ export function drawMessage(app, thread, node, el, o = {}) {
 function actions(app, thread, node, live) {
   const { index, count } = branchOf(thread, node);
   const busy = Boolean(app.S.get().generating);
-  const copy = iconButton("copy", "Copy", async (e) => {
+  const copy = iconButton("copy", t("action.copy"), async (e) => {
     const button = /** @type {HTMLElement} */ (e.currentTarget);
     const text = node.role === "assistant" ? splitThink(node.content).content : node.content;
     if (await copyText(text)) {
       fill(button, icon("check"));
       setTimeout(() => fill(button, icon("copy")), 1200);
-    } else app.toast("The clipboard refused.", "error");
+    } else app.toast(t("message.clipboard"), "error");
   });
   const edit = iconButton(
     "edit",
-    node.role === "user" ? "Edit" : "Edit the answer",
+    node.role === "user" ? t("action.edit") : t("message.editAnswer"),
     () => {
       editing.set(node.id, node.content);
       app.S.touch("thread");
@@ -283,13 +312,13 @@ function actions(app, thread, node, live) {
     { disabled: busy },
   );
   const stopped = node.stats?.stopReason === "stopped" || node.stats?.stopReason === "length";
-  const more = iconButton("more", "More", (e) =>
+  const more = iconButton("more", t("menu.more"), (e) =>
     openMenu(e, [
-      { label: "New chat from here", icon: "newChat", run: () => branchToNew(app, node.id) },
-      { label: "Copy as Markdown", icon: "copy", run: () => void copyText(node.content) },
+      { label: t("message.branch"), icon: "newChat", run: () => branchToNew(app, node.id) },
+      { label: t("message.copyMarkdown"), icon: "copy", run: () => void copyText(node.content) },
       { separator: true },
       {
-        label: "Remove this and what follows",
+        label: t("message.remove"),
         icon: "trash",
         danger: true,
         disabled: busy || live,
@@ -309,12 +338,12 @@ function actions(app, thread, node, live) {
     count > 1
       ? h(
           "div.lm-branch",
-          { "aria-label": `Version ${index} of ${count}` },
-          iconButton("chevronLeft", "Previous version", () => shift(-1), {
+          { "aria-label": t("message.version", { index, count }) },
+          iconButton("chevronLeft", t("message.previous"), () => shift(-1), {
             disabled: index <= 1 || busy,
           }),
-          h("span.lm-branch-count", null, `${index} / ${count}`),
-          iconButton("chevronRight", "Next version", () => shift(1), {
+          h("span.lm-branch-count", null, `${number(index)} / ${number(count)}`),
+          iconButton("chevronRight", t("message.next"), () => shift(1), {
             disabled: index >= count || busy,
           }),
         )
@@ -325,7 +354,9 @@ function actions(app, thread, node, live) {
       copy,
       edit,
       node.role === "assistant"
-        ? iconButton("refresh", "Ask again", () => void app.regenerate(node.id), { disabled: busy })
+        ? iconButton("refresh", t("message.again"), () => void app.regenerate(node.id), {
+            disabled: busy,
+          })
         : null,
       more,
     ),
@@ -334,7 +365,7 @@ function actions(app, thread, node, live) {
           "button.desk-btn.desk-btn-quiet.lm-continue",
           { type: "button", disabled: busy, onClick: () => void continueAnswer(app, node.id) },
           icon("play"),
-          "Continue",
+          t("message.continue"),
         )
       : null,
     stats.length

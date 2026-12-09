@@ -4,7 +4,8 @@ import { expect, it } from "vitest";
 import { StubError } from "../../../packages/bridge/src";
 import { AGENTS } from "../ui/catalog.js";
 import { createView } from "../ui/view.js";
-import { mount } from "./harness";
+import "./english";
+import { mount, say } from "./harness";
 
 async function workspace(options: Parameters<typeof mount>[0] = {}) {
   const html = readFileSync(`${import.meta.dirname}/../ui/index.html`, "utf8");
@@ -313,12 +314,12 @@ it("starts a new conversation on its native source and continues the session the
   m.root.querySelector<HTMLButtonElement>("[data-native-id]")?.click();
   await m.settle();
   const fresh = [...document.querySelectorAll<HTMLButtonElement>("#chat-bar button")].find(
-    (b) => b.textContent === "New conversation",
+    (b) => b.textContent === say("key.newConversation"),
   );
   expect(fresh).toBeDefined();
   fresh?.click();
   await m.settle();
-  expect(m.root.querySelector("h2")?.textContent).toBe("New conversation");
+  expect(m.root.querySelector("h2")?.textContent).toBe(say("key.newConversation"));
   const input = document.querySelector<HTMLTextAreaElement>("#chat-input")!;
   input.value = next.title;
   const send = document.querySelector<HTMLButtonElement>("#chat-send")!;
@@ -326,7 +327,7 @@ it("starts a new conversation on its native source and continues the session the
   await m.settle();
   expect(writes[0]).toMatchObject({ agent, prompt: next.title, access: "read-only" });
   expect(writes[0]).not.toHaveProperty("sessionId");
-  expect(send.textContent).toBe("Stop");
+  expect(send.textContent).toBe(say("act.stop"));
   input.value = "Continue";
   finished = true;
   m.host.emit({

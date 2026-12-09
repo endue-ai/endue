@@ -1,5 +1,6 @@
 // The run: a file loaded cold, the two prompts sent three times each with the fixed sampling, the
 // readings taken throughout, and the model unloaded again.
+import "./english";
 import { afterEach, describe, expect, it } from "vitest";
 import prompts from "../ui/measure/prompts.json";
 import { fixture } from "./live-harness.js";

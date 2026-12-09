@@ -1,6 +1,7 @@
 // A chat's settings reach the server: presets fill them, the person's presets are kept as a file,
 // the defaults start new chats, Ollama's context length and reasoning switch, JSON output, and the
 // context meter's count.
+import "./english";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";

@@ -1,6 +1,7 @@
 // The inspector's controls: a slider with its value and a way back to the server's default, a
 // number field that may stay empty, a switch, segmented choices and a list of short strings as chips.
 import { fill, h, icon, iconButton } from "./dom.js";
+import { number, t } from "./say.js";
 
 /**
  * A setting on a slider; empty means the server's default, shown as such.
@@ -26,14 +27,22 @@ export function slider(o) {
     input.style.setProperty("--lm-fill", `${Math.max(0, Math.min(1, at)) * 100}%`);
     input.dataset.unset = v === undefined ? "1" : "";
     out.dataset.unset = v === undefined ? "1" : "";
-    fill(out, v === undefined ? "Default" : v.toFixed(o.digits ?? 2));
+    fill(
+      out,
+      v === undefined
+        ? t("ctl.default")
+        : number(v, { minimumFractionDigits: o.digits ?? 2, maximumFractionDigits: o.digits ?? 2 }),
+    );
   };
   paint(o.value);
   input.addEventListener("input", () => paint(Number(input.value)));
   input.addEventListener("change", () => o.onChange(Number(input.value)));
   const reset = iconButton(
     "x",
-    `Back to the default ${o.label.toLowerCase()}`,
+    t("ctl.reset", {
+      // A language that capitalizes its nouns says so in its catalog (`ctl.lower` is "no").
+      name: t("ctl.lower") === "yes" ? o.label.toLowerCase() : o.label,
+    }),
     () => {
       input.value = String(o.fallback ?? o.min);
       paint(undefined);
@@ -65,7 +74,7 @@ export function numberField(o) {
       min: o.min,
       max: o.max,
       value: o.value ?? "",
-      placeholder: o.placeholder ?? "Default",
+      placeholder: o.placeholder ?? t("ctl.default"),
       "aria-label": o.label,
     })
   );
@@ -143,7 +152,7 @@ export function chips(o) {
   let values = [...o.values];
   const input = /** @type {HTMLInputElement} */ (
     h("input.desk-field.lm-chip-input", {
-      placeholder: o.placeholder ?? "Add and press Enter",
+      placeholder: o.placeholder ?? t("ctl.chipHint"),
       "aria-label": o.label,
     })
   );
@@ -155,7 +164,7 @@ export function chips(o) {
           "span.lm-chip",
           null,
           h("code", null, JSON.stringify(v).slice(1, -1)),
-          iconButton("x", `Remove ${v}`, () => {
+          iconButton("x", t("ctl.remove", { value: v }), () => {
             values = values.filter((_, j) => j !== i);
             draw();
             o.onChange(values);

@@ -3,7 +3,8 @@ import manifest from "../app.json";
 import { wireCommands } from "../ui/commands.js";
 import { COMMANDS } from "../ui/schemas.js";
 import { CLAUDE_STREAM, CODEX_STREAM } from "./fixtures";
-import { computer, mount } from "./harness";
+import "./english";
+import { computer, mount, say } from "./harness";
 
 describe("compare", () => {
   it("asks every agent picked the same question at once and shows the answers side by side", async () => {
@@ -132,7 +133,7 @@ describe("the commands", () => {
     const m = await mount({ picks: ["What is up?"] });
     const answer = await m.host.invoke("endue.local-agents.ask", { agent: "codex" });
     expect(answer).toMatchObject({ agent: "codex", answer: "Three files.", ending: "done" });
-    expect(m.picked[0]).toMatchObject({ title: "Local agents: ask Codex", free: true });
+    expect(m.picked[0]).toMatchObject({ title: say("palette.ask", { name: "Codex" }), free: true });
     expect(m.programs.asked("codex")[0]?.args.at(-1)).toBe("What is up?");
     expect(m.view.latest().activity.runs[0]).toMatchObject({
       origin: "command",

@@ -8,16 +8,26 @@ import {
   sessionTool,
 } from "@endue-ai/ui/elements";
 
+import { Failure, faultOf, wording } from "./fault.js";
+import { t } from "./say.js";
+
 const scope = { permission: "agents:manage" };
 const sources = ["local", "archive", "desk"];
+/** Why native history is not there, as a text and the fault that words it. */
 const why = (error) =>
   error?.code === "permission_denied"
-    ? "Native history access was declined."
-    : error?.message || "Native history is unavailable.";
+    ? { text: "Native history access was declined.", fault: { code: "nativeDeclined" } }
+    : faultOf(error)
+      ? { text: error.message, fault: faultOf(error) }
+      : error?.message
+        ? { text: error.message }
+        : { text: "Native history is unavailable.", fault: { code: "nativeUnavailable" } };
+/** What the page says of one. */
+const said = (reason) => (reason ? wording(reason.text, reason.fault) : "");
 export function createNativeHistory(bridge, changed, streamed = changed) {
   let agents = [],
     pages = [],
-    problem = "",
+    problem,
     loading = false,
     enabled = false,
     selected,
@@ -46,7 +56,8 @@ export function createNativeHistory(bridge, changed, streamed = changed) {
     const epoch = accessEpoch;
     try {
       const result = await bridge.call(method, { ...params, scope });
-      if (epoch !== accessEpoch) throw Error("Native history access changed.");
+      if (epoch !== accessEpoch)
+        throw new Failure("nativeChanged", "Native history access changed.");
       return result;
     } catch (error) {
       if (epoch === accessEpoch && enabled && error?.code === "permission_denied") close(error);
@@ -55,7 +66,8 @@ export function createNativeHistory(bridge, changed, streamed = changed) {
   };
   const listed = (id) => agents.some((a) => a.id === id);
   const read = async (row, limit) => {
-    if (!listed(row.agent) || !row.nativeId) throw Error("This history source is unavailable.");
+    if (!listed(row.agent) || !row.nativeId)
+      throw new Failure("nativeSource", "This history source is unavailable.");
     return call("agents.transcript", { agent: row.agent, sessionId: row.nativeId, limit });
   };
   const page = async (p, more = false) => {
@@ -104,7 +116,7 @@ export function createNativeHistory(bridge, changed, streamed = changed) {
     if (loading) return;
     const gen = ++latest;
     loading = true;
-    problem = "";
+    problem = undefined;
     changed();
     try {
       let result;
@@ -115,7 +127,7 @@ export function createNativeHistory(bridge, changed, streamed = changed) {
         if (error?.code !== "permission_denied") throw error;
         const decision = await bridge.call("perm.request", {
           permission: scope,
-          reason: "Read local agent sessions and continue a selected conversation.",
+          reason: t("native.reason"),
         });
         if (!decision.granted) throw error;
         result = await list();
@@ -136,7 +148,11 @@ export function createNativeHistory(bridge, changed, streamed = changed) {
           if (r.state === "running" && listed(r.agent) && !active.has(r.runId))
             active.set(r.runId, { ...r, parts: [] });
       }
-      if (!agents.length) problem = "No native history sources are available.";
+      if (!agents.length)
+        problem = {
+          text: "No native history sources are available.",
+          fault: { code: "nativeNone" },
+        };
     } catch (err) {
       if (gen === latest) close(err);
     } finally {
@@ -158,7 +174,7 @@ export function createNativeHistory(bridge, changed, streamed = changed) {
       key: sessionKey(agent.id, "new", String(++nextDraft)),
       agent: agent.id,
       agentName: agent.name,
-      title: "New conversation",
+      title: t("key.newConversation"),
       sources: ["local"],
       status: agent.program ? undefined : "missing",
     };
@@ -325,13 +341,16 @@ export function createNativeHistory(bridge, changed, streamed = changed) {
         reading: history.loading,
         enabled,
         loading,
-        problem: problem || pages.find((p) => p.error)?.error || "",
+        problem: said(problem) || said(pages.find((p) => p.error)?.error),
         running: !!run,
         pages: pages
           .filter((p) => p.error || p.rows.length < p.total)
           .map((p) => ({
             id: p.id,
-            label: `${p.error ? "Retry" : "Show more"} · ${agents.find((a) => a.id === p.agent)?.name ?? p.agent} · ${p.source}`,
+            label: t(p.error ? "native.retry" : "native.more", {
+              agent: agents.find((a) => a.id === p.agent)?.name ?? p.agent,
+              source: p.source,
+            }),
           })),
       };
     },

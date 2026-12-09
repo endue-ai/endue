@@ -3,6 +3,7 @@
 // that name messages and conversations, and the conversations a set of messages makes. Pure
 // functions, so the tests run them in Node.
 import { detectPlatform } from "./platforms.js";
+import { t } from "./say.js";
 
 /**
  * @typedef {import("@endue-ai/bridge").MessageItem} MessageItem
@@ -116,7 +117,7 @@ export function chatOf(item) {
     ? /** @type {ChannelKind} */ (raw.channelKind)
     : "channel";
   const self = raw.self === true;
-  const author = item.from?.name?.trim() || item.from?.email || "Unknown";
+  const author = item.from?.name?.trim() || item.from?.email || t("unknown");
   const dmName = kind === "dm" && !self ? author : undefined;
   const text = item.body ?? item.snippet ?? item.title ?? "";
   const thread = string(item.thread);

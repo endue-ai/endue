@@ -3,6 +3,7 @@
 
 import { dot, el, fill } from "./dom.js";
 import { AGENT_NAMES, AGENT_TOKENS, AGENTS } from "./kinds.js";
+import { t } from "./say.js";
 
 /**
  * @typedef {{ select(id: string | null): void, mode(m: string): void,
@@ -17,13 +18,7 @@ export function drawPanel(
 ) {
   const p = s.panel;
   if (!p) {
-    fill(panel, [
-      el(
-        "p",
-        { class: "muted" },
-        "Pick a node to see the sessions behind it and what came up with it.",
-      ),
-    ]);
+    fill(panel, [el("p", { class: "muted" }, t("panel.empty"))]);
     return;
   }
   const total =
@@ -59,8 +54,8 @@ export function drawPanel(
         {
           type: "button",
           class: "desk-icon-btn close",
-          "aria-label": "Close the details",
-          title: "Close",
+          "aria-label": t("panel.closeLabel"),
+          title: t("panel.close"),
           onclick: () => actions.select(null),
         },
         "✕",
@@ -98,24 +93,24 @@ export function drawPanel(
           class: "desk-btn desk-btn-primary",
           onclick: () => actions.mode("local"),
         },
-        "Around",
+        t("mode.local"),
       ),
       el(
         "button",
         { type: "button", class: "desk-btn", onclick: () => actions.mode("note") },
-        "Note",
+        t("mode.note"),
       ),
       p.noted &&
         el(
           "button",
           { type: "button", class: "desk-btn", onclick: () => void actions.openNote(s.selectedId) },
-          "Open the note",
+          t("panel.openNote"),
         ),
     ),
-    p.parent && rows("Started by", [p.parent]),
-    rows("Came up with", p.together),
-    rows(p.kind.includes("session") ? "Subagents" : "Sessions", p.sessions),
-    rows("Alike", p.alike),
+    p.parent && rows(t("panel.startedBy"), [p.parent]),
+    rows(t("panel.cameUp"), p.together),
+    rows(t(p.isSession ? "panel.subagents" : "panel.sessions"), p.sessions),
+    rows(t("panel.alike"), p.alike),
   ]);
 }
 

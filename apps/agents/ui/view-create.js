@@ -5,6 +5,7 @@
 
 import { hueOf } from "./cards.js";
 import { avatar, button, el, fill } from "./dom.js";
+import { list as joined, t } from "./say.js";
 
 /**
  * @typedef {import("./create.js").CreateState} CreateState
@@ -117,7 +118,9 @@ export function createCreateView(doc, actions) {
               el(doc, "strong", { class: "name", text: c.name }),
               el(doc, "small", { text: c.role }),
             ),
-            c.featured ? el(doc, "span", { class: "desk-badge", text: "Featured" }) : null,
+            c.featured
+              ? el(doc, "span", { class: "desk-badge", text: t("catalog.featured") })
+              : null,
           ),
           c.reason ? el(doc, "span", { class: "reason", text: c.reason }) : null,
           el(doc, "span", { class: "tagline", text: c.tagline }),
@@ -150,7 +153,9 @@ export function createCreateView(doc, actions) {
           el(doc, "small", { text: c.role }),
         ),
       ),
-      c.reason ? el(doc, "p", { class: "reason", text: `Why it fits: ${c.reason}` }) : null,
+      c.reason
+        ? el(doc, "p", { class: "reason", text: t("catalog.why", { reason: c.reason }) })
+        : null,
       el(doc, "p", { text: c.description || c.tagline }),
       c.strengths.length
         ? el(
@@ -163,14 +168,23 @@ export function createCreateView(doc, actions) {
       c.connectors.length
         ? el(doc, "p", {
             class: "desk-muted",
-            text: `Works with ${c.connectors.map((k) => (k.required ? `${k.type} (needed)` : k.type)).join(", ")}`,
+            text: t("catalog.worksWith", {
+              list: joined(
+                c.connectors.map((k) =>
+                  k.required ? t("catalog.needed", { type: k.type }) : k.type,
+                ),
+              ),
+            }),
           })
         : null,
       c.channels.length
-        ? el(doc, "p", { class: "desk-muted", text: `Channels: ${c.channels.join(", ")}` })
+        ? el(doc, "p", {
+            class: "desk-muted",
+            text: t("catalog.channels", { list: joined(c.channels) }),
+          })
         : null,
       c.publisher
-        ? el(doc, "p", { class: "desk-muted", text: `Published by ${c.publisher}` })
+        ? el(doc, "p", { class: "desk-muted", text: t("catalog.publisher", { name: c.publisher }) })
         : null,
       el(
         doc,
@@ -178,14 +192,14 @@ export function createCreateView(doc, actions) {
         { class: "inspector-actions" },
         button(
           doc,
-          s.phase === "using" ? "Starting…" : "Start with this agent",
+          s.phase === "using" ? t("catalog.starting") : t("catalog.start"),
           () => actions.use(c.slug),
           {
             variant: "primary",
             attrs: { disabled: s.phase === "using" },
           },
         ),
-        button(doc, "Back", () => actions.select(undefined), { variant: "quiet" }),
+        button(doc, t("action.back"), () => actions.select(undefined), { variant: "quiet" }),
       ),
     );
   };
@@ -203,23 +217,17 @@ export function createCreateView(doc, actions) {
       signin.hidden = !blocked;
       signin
         .querySelector("p")
-        ?.replaceChildren(
-          side.signedOut
-            ? "Sign in to endue to make an agent."
-            : "This desk does not reach endue agents yet, so it cannot make one.",
-        );
+        ?.replaceChildren(side.signedOut ? t("create.signedOut") : t("create.unavailable"));
       pick("create-signin-btn").hidden = !side.signedOut;
       pick("create-find").hidden = blocked || s.mode !== "find";
       pick("create-build").hidden = blocked || s.mode !== "build";
 
       const shown = s.matches ?? s.catalog;
-      pick("find-heading").textContent = s.matches
-        ? "These look like a fit"
-        : "Pick one from the catalog";
+      pick("find-heading").textContent = s.matches ? t("find.fit") : t("find.heading");
       pick("find-clear").hidden = !s.matches;
       const note = pick("find-note");
       note.hidden = !(s.matches && s.source === "keyword");
-      note.textContent = "Shown by how much they overlap with what you wrote.";
+      note.textContent = t("find.keywordNote");
       const busy = s.phase === "finding" || s.phase === "browsing";
       pick("find-progress").hidden = !busy;
       /** @type {HTMLButtonElement} */ (pick("find-go")).disabled = s.phase === "finding";
@@ -229,7 +237,7 @@ export function createCreateView(doc, actions) {
         Boolean(s.error) || (!busy && s.matches !== undefined && s.matches.length === 0);
       const error = pick("find-error");
       error.hidden = !failed || s.mode !== "find";
-      error.querySelector("p")?.replaceChildren(s.error ?? "No catalog agent fits that yet.");
+      error.querySelector("p")?.replaceChildren(s.error ?? t("find.none"));
       drawPreview(
         shown.find((c) => c.slug === s.selected),
         s,
@@ -247,7 +255,7 @@ export function createCreateView(doc, actions) {
       const buildError = pick("build-error");
       buildError.textContent = s.mode === "build" ? (s.error ?? "") : "";
       buildError.hidden = !(s.mode === "build" && s.error);
-      go.textContent = s.phase === "creating" ? "Creating…" : "Create agent";
+      go.textContent = s.phase === "creating" ? t("build.creating") : t("build.go");
       if (s.phase === "creating") go.disabled = true;
       else ready();
     },

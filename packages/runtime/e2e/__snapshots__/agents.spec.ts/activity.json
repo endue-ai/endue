@@ -7,6 +7,7 @@
       "class": "desk-tabs chips",
       "role": "group",
       "aria-label": "Agents on the board",
+      "data-label": "board.agents",
       "children": [
         {
           "tag": "button",
@@ -693,6 +694,7 @@
       "children": [
         {
           "tag": "p",
+          "data-t": "board.empty",
           "text": "No conversations yet. Talk to one of your agents and it shows here."
         }
       ]

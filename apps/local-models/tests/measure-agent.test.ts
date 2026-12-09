@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 // The two commands: measurements reads what was kept, and measure runs only with the person's yes.
+import "./english";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { wireCommands } from "../ui/commands.js";
 import { manifest } from "./live-harness.js";

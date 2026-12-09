@@ -2,14 +2,32 @@
 // `proc.spawn` and a view that records every view model it was asked to draw. The SDK is imported
 // by its workspace path: app folders are not workspace packages yet.
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { CommandFailed, defineUiApp } from "../../../packages/app-sdk/src/index";
 import { createTestHost, type TestHost } from "../../../packages/app-sdk/src/testing/index";
-import { StubError } from "../../../packages/bridge/src/index";
+import { type Language, StubError } from "../../../packages/bridge/src/index";
 import { startApp } from "../ui/app.js";
 import type { ViewModel } from "../ui/model.js";
 import { CLAUDE_STREAM, CODEX_STREAM, VERSIONS } from "./fixtures";
 
 type Options = Parameters<typeof createTestHost>[0];
+
+const app = join(import.meta.dirname, "..");
+/** The words of the app's catalogs: every language, as its manifest's `messages` folder holds them. */
+export const catalogs = Object.fromEntries(
+  ["en", "ko", "ja", "zh", "fr", "de"].map((language) => [
+    language,
+    JSON.parse(readFileSync(join(app, `messages/${language}.json`), "utf8")),
+  ]),
+) as Record<Language, Record<string, unknown>>;
+/** A message in English, with its parameters filled in: what the tests read from the catalog. */
+export function say(id: string, params: Record<string, string | number> = {}): string {
+  const entry = catalogs.en[id] as string | { one: string; other: string };
+  const text =
+    typeof entry === "string" ? entry : Number(params.count) === 1 ? entry.one : entry.other;
+  return text.replace(/\{(\w+)\}/g, (_, name) => String(params[name]));
+}
 export type Handlers = NonNullable<Options["handlers"]>;
 
 export interface ProgramCall {
@@ -160,8 +178,10 @@ export async function mount(
     hidden?: () => boolean;
     /** What the window's last page left in ctx.state. */
     state?: unknown;
+    /** The desk's language; English by default. */
+    language?: Language;
     /** A second view drawn as the recording one is: the page's own, for the wired tests. */
-    also?: { render(model: ViewModel): void; say(text: string): void };
+    also?: { render(model: ViewModel): void; say(text: string): void; words?(): void };
   } = {},
 ) {
   const programs = fakePrograms(options.script ?? computer());
@@ -171,6 +191,8 @@ export async function mount(
   const host = createTestHost({
     appId: "endue.local-agents",
     state: options.state,
+    language: options.language ?? "en",
+    messages: { folder: "messages", catalogs: catalogs as never },
     handlers: {
       "store.get": ({ key }) => (key in store ? { value: store[key] } : {}),
       "store.set": ({ key, value }) => {
@@ -204,25 +226,30 @@ export async function mount(
           view.say(text);
           also.say(text);
         },
+        words: () => also.words?.(),
       }
     : view;
   let started: ReturnType<typeof startApp> | undefined;
+  let mounted: Promise<void> = Promise.resolve();
   await defineUiApp(
     {
       mount(ctx) {
         const cancelled = (message: string) =>
           new CommandFailed("endue.local-agents.ask", "cancelled", message);
-        started = startApp(ctx, drawn, {
-          flushMs: options.flushMs ?? 0,
-          cancelled,
-          plain: new Set(),
-          ...(options.now ? { now: options.now } : {}),
-          ...(options.hidden ? { hidden: options.hidden } : {}),
+        mounted = ctx.messages.ready.then(() => {
+          started = startApp(ctx, drawn, {
+            flushMs: options.flushMs ?? 0,
+            cancelled,
+            plain: new Set(),
+            ...(options.now ? { now: options.now } : {}),
+            ...(options.hidden ? { hidden: options.hidden } : {}),
+          });
         });
       },
     },
     host.transport,
   );
+  await mounted;
   const settle = async () => {
     for (let i = 0; i < 8; i++) {
       await host.settle();

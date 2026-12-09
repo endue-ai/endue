@@ -18,10 +18,11 @@
 
 export const FILTERS = /** @type {const} */ (["all", "fact", "episode"]);
 
+/** The messages that name each kind. */
 export const LABELS = {
-  all: "All",
-  fact: "Facts",
-  episode: "Conversations",
+  all: "filter.all",
+  fact: "filter.fact",
+  episode: "filter.episode",
 };
 
 /** This app's id: what the person keeps or edits in this page is written by it. */
@@ -30,23 +31,31 @@ export const SELF = "endue.memory";
 /** More characters than this (asked and answered together) and a row shows a few lines of them. */
 export const LONG = 200;
 
-/** Who wrote an entry, for people: another app by the last word of its id, never the id. */
-export function writerName(by) {
-  if (by === "person" || by === SELF) return "you";
-  if (by === "eris") return "Eris";
-  if (by.startsWith("agent:")) return `agent ${by.slice("agent:".length)}`;
+/**
+ * The words in the desk's language: `t` is ctx.messages.t, `language` its language.
+ * @typedef {{ t(id: string, params?: Record<string, string | number>): string, language(): string }} Words
+ */
+
+/** Who wrote an entry, for people: another app by the last word of its id, never the id. @param {string} by @param {Words} words */
+export function keptBy(by, { t }) {
+  if (by === "person" || by === SELF) return t("meta.you");
+  if (by === "eris") return t("meta.eris");
+  if (by.startsWith("agent:")) return t("meta.agent", { name: by.slice("agent:".length) });
   const word = by
     .slice(by.lastIndexOf(".") + 1)
     .replace(/[-_]+/g, " ")
     .trim();
-  return word ? `the ${word[0]?.toUpperCase()}${word.slice(1)} app` : by;
+  return word
+    ? t("meta.app", { name: `${word[0]?.toUpperCase()}${word.slice(1)}` })
+    : t("meta.other", { name: by });
 }
 
-/** A date for people: "5 Nov 2026, 09:12" in the local time zone. */
-export function when(at) {
+/** A date for people, in the local time zone and the desk's language. @param {string} at @param {Words} words */
+export function when(at, { language }) {
   const date = new Date(at);
   if (Number.isNaN(date.getTime())) return at;
-  return date.toLocaleString("en-GB", {
+  // English keeps its day-first dates.
+  return date.toLocaleString(language() === "en" ? "en-GB" : language(), {
     day: "numeric",
     month: "short",
     year: "numeric",
@@ -58,33 +67,37 @@ export function when(at) {
 /**
  * One row per entry, in the order given; `snippets` by id come from a search.
  * @param {Entry[]} entries
+ * @param {Words} words
  * @param {Map<string, string>} [snippets]
  * @returns {Row[]}
  */
-export function rows(entries, snippets = new Map()) {
+export function rows(entries, words, snippets = new Map()) {
+  const { t } = words;
   return entries.map((entry) => {
     const snippet = snippets.get(entry.id);
     if (entry.kind === "fact") {
-      const edited = entry.updated ? ` · edited ${when(entry.updated)}` : "";
+      const kept = keptBy(entry.by, words);
+      const at = when(entry.at, words);
       return {
         id: entry.id,
         kind: "fact",
         text: entry.text,
-        meta: `Kept by ${writerName(entry.by)} · ${when(entry.at)}${edited}`,
+        meta: entry.updated
+          ? t("meta.factEdited", { kept, when: at, edited: when(entry.updated, words) })
+          : t("meta.fact", { kept, when: at }),
         tags: entry.tags ?? [],
         long: entry.text.length > LONG,
         ...(snippet ? { snippet } : {}),
       };
     }
-    const steps = entry.steps?.length
-      ? ` · ${entry.steps.length} errand${entry.steps.length > 1 ? "s" : ""}`
-      : "";
+    const count = entry.steps?.length ?? 0;
+    const at = when(entry.at, words);
     return {
       id: entry.id,
       kind: "episode",
       text: entry.asked,
       answer: entry.answered,
-      meta: `${when(entry.at)}${steps}`,
+      meta: count ? t("meta.episode", { when: at, count }) : at,
       tags: [],
       long: entry.asked.length + entry.answered.length > LONG,
       ...(snippet ? { snippet } : {}),
@@ -92,58 +105,31 @@ export function rows(entries, snippets = new Map()) {
   });
 }
 
-/** What the list says when it is empty. */
-export function emptyText(filter, query) {
-  if (query) return `Nothing Eris remembers matches “${query}”.`;
-  if (filter === "fact") return "Eris keeps no facts about you yet.";
-  if (filter === "episode") return "Eris keeps no conversations yet.";
-  return "Eris remembers nothing yet. What she keeps shows here, and you can edit or forget it.";
-}
-
-const NOUNS = {
-  all: ["entry", "entries"],
-  fact: ["fact", "facts"],
-  episode: ["conversation", "conversations"],
-};
-
-/** `n` of what `filter` shows: "1 fact", "3 entries". */
-export function counted(filter, n) {
-  const [one, many] = NOUNS[/** @type {Filter} */ (filter)];
-  return `${n} ${n === 1 ? one : many}`;
+/** What the list says when it is empty. @param {Filter} filter @param {string} query @param {Words} words */
+export function emptyText(filter, query, { t }) {
+  if (query) return t("empty.search", { query });
+  return t(`empty.${filter}`);
 }
 
 /**
  * The question before forgetting everything of `filter`. `count` entries are shown; it is said only
  * when it is all of them (no search, no page cut short).
  * @param {{ filter: Filter, count: number, more: boolean, query: string }} shown
+ * @param {Words} words
  * @returns {import("./ask.js").Question}
  */
-export function forgetAllQuestion({ filter, count, more, query }) {
+export function forgetAllQuestion({ filter, count, more, query }, { t }) {
   const known = !query && !more && count > 0;
-  const one = NOUNS[filter][0];
-  const these = !known ? "" : count === 1 ? `the one ${one}` : `the ${counted(filter, count)}`;
-  const what = /** @type {Record<Filter, [string, string, string]>} */ ({
-    all: [
-      "Forget everything?",
-      `Eris will no longer know ${these || "anything"} she remembers, facts and conversations alike.`,
-      "Forget everything",
-    ],
-    fact: [
-      "Forget every fact?",
-      `Eris will no longer know ${these || "any of the facts"} she keeps about you.`,
-      known ? `Forget ${counted(filter, count)}` : "Forget every fact",
-    ],
-    episode: [
-      "Forget every conversation?",
-      `Eris will no longer have ${these || "any of the conversations"} she keeps.`,
-      known ? `Forget ${counted(filter, count)}` : "Forget every conversation",
-    ],
-  })[filter];
-  const all = query ? ` All of them, not only those that match “${query}”.` : "";
-  return { title: what[0], text: `${what[1]}${all} This cannot be undone.`, yes: what[2] };
+  const sentence = known ? t(`ask.${filter}.known`, { count }) : t(`ask.${filter}.unknown`);
+  const text = query
+    ? t("ask.textNote", { sentence, note: t("ask.note", { query }) })
+    : t("ask.text", { sentence });
+  const yes =
+    known && filter !== "all" ? t(`ask.${filter}.yesCount`, { count }) : t(`ask.${filter}.yes`);
+  return { title: t(`ask.${filter}.title`), text, yes };
 }
 
-/** What the status line says once everything of `filter` is forgotten. */
-export function forgotText(filter, n) {
-  return n === 0 ? "There was nothing to forget." : `Forgot ${counted(filter, n)}.`;
+/** What the status line says once everything of `filter` is forgotten. @param {Filter} filter @param {number} n @param {Words} words */
+export function forgotText(filter, n, { t }) {
+  return n === 0 ? t("forgot.none") : t(`forgot.${filter}`, { count: n });
 }

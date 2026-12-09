@@ -3,6 +3,7 @@
 // (studio.catalog.use). Build from scratch takes a name of 1–100 characters and a role. Either way
 // the new agent opens in Studio.
 
+import { language, t } from "./say.js";
 import { NAME_MAX, ROLE_MAX } from "./studio.js";
 
 /**
@@ -23,6 +24,10 @@ import { NAME_MAX, ROLE_MAX } from "./studio.js";
 
 export const QUERY_MAX = 500;
 
+/** The catalog is written in Korean and English: the others read the English one. */
+const CATALOG_LANGUAGES = /** @type {Record<string, string>} */ ({ ko: "ko" });
+const catalogLanguage = () => CATALOG_LANGUAGES[language()] ?? "en";
+
 /**
  * Check Build from scratch's fields as the platform does: a name of 1–100 characters and a role.
  * @param {{ name: string, role: string }} fields
@@ -31,12 +36,11 @@ export function validateBuild({ name, role }) {
   /** @type {{ name?: string, role?: string }} */
   const invalid = {};
   const n = [...name.trim()].length;
-  if (n === 0) invalid.name = "Give it a name.";
-  else if (n > NAME_MAX)
-    invalid.name = `A name is at most ${NAME_MAX} characters (this one is ${n}).`;
+  if (n === 0) invalid.name = t("invalid.nameEmpty");
+  else if (n > NAME_MAX) invalid.name = t("invalid.nameLong", { max: NAME_MAX, count: n });
   const r = [...role.trim()].length;
-  if (r === 0) invalid.role = "Say what it does.";
-  else if (r > ROLE_MAX) invalid.role = `A role is at most ${ROLE_MAX} characters.`;
+  if (r === 0) invalid.role = t("invalid.roleEmpty");
+  else if (r > ROLE_MAX) invalid.role = t("invalid.roleLong", { max: ROLE_MAX });
   return { ok: !invalid.name && !invalid.role, invalid };
 }
 
@@ -45,9 +49,9 @@ export function validateBuild({ name, role }) {
  * @param {StudioApi} options.studio
  * @param {(agentId: string) => void} options.open  show the new agent in Studio
  * @param {(state: CreateState) => void} [options.changed]
- * @param {string} [options.locale]
+ * @param {() => string} [options.locale]  the language the catalog is read in
  */
-export function createFlow({ studio, open, changed = () => {}, locale = "en" }) {
+export function createFlow({ studio, open, changed = () => {}, locale = catalogLanguage }) {
   /** @type {CreateState} */
   const state = {
     mode: "find",
@@ -85,7 +89,7 @@ export function createFlow({ studio, open, changed = () => {}, locale = "en" }) 
       state.error = undefined;
       emit();
       try {
-        const catalog = await studio.catalog(locale);
+        const catalog = await studio.catalog(locale());
         if (mine !== generation) return;
         state.catalog = catalog;
         state.phase = "idle";
@@ -111,7 +115,7 @@ export function createFlow({ studio, open, changed = () => {}, locale = "en" }) 
       state.selected = undefined;
       emit();
       try {
-        const { matches, source } = await studio.recommend(asked, locale);
+        const { matches, source } = await studio.recommend(asked, locale());
         if (mine !== generation) return;
         state.matches = matches;
         state.source = source;
@@ -135,7 +139,7 @@ export function createFlow({ studio, open, changed = () => {}, locale = "en" }) 
       state.warnings = [];
       emit();
       try {
-        const { agentId, warnings } = await studio.use(slug, locale);
+        const { agentId, warnings } = await studio.use(slug, locale());
         state.warnings = warnings;
         state.phase = "idle";
         emit();
@@ -161,7 +165,7 @@ export function createFlow({ studio, open, changed = () => {}, locale = "en" }) 
         const { agentId, warnings } = await studio.create({
           name: fields.name.trim(),
           role: fields.role.trim(),
-          locale,
+          locale: locale(),
         });
         state.warnings = warnings;
         state.phase = "idle";

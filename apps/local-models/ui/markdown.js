@@ -3,6 +3,7 @@
 // language, a copy button and colours. While an answer streams, an unclosed fence is drawn as code.
 import { copyText, h, icon } from "./dom.js";
 import { highlight } from "./highlight.js";
+import { t } from "./say.js";
 
 /**
  * @typedef {{ keys: string[], els: HTMLElement[] }} BlockCache
@@ -230,13 +231,13 @@ function codeBlock(b, o) {
       onClick: async (/** @type {MouseEvent} */ e) => {
         const button = /** @type {HTMLElement} */ (e.currentTarget);
         if (await copyText(b.text)) {
-          button.replaceChildren(icon("check"), "Copied");
-          setTimeout(() => button.replaceChildren(icon("copy"), "Copy"), 1400);
+          button.replaceChildren(icon("check"), t("action.copied"));
+          setTimeout(() => button.replaceChildren(icon("copy"), t("action.copy")), 1400);
         }
       },
     },
     icon("copy"),
-    "Copy",
+    t("action.copy"),
   );
   const code = h("code", { dataset: { lang: b.lang || undefined } });
   code.append(...highlight(b.text, b.lang));

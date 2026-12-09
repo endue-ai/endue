@@ -6,6 +6,7 @@ import {
   nativeSessionTurns,
   sessionKey,
 } from "@endue-ai/ui/elements";
+import { t } from "./say.js";
 
 /** The open session can already contain some of the run this Studio has just joined. */
 export function chatTurns(messages) {
@@ -29,7 +30,7 @@ export function chatTurns(messages) {
     const parts = m.parts?.length
       ? m.parts
       : [
-          ...(m.tools ?? []).map((t) => ({ role: "tool", name: t.name, text: t.detail })),
+          ...(m.tools ?? []).map((tool) => ({ role: "tool", name: tool.name, text: tool.detail })),
           ...(m.text ? [{ role: m.role, text: m.text, cut: m.cut, at: m.at }] : []),
         ];
     const events = parts.map((p, i) => ({ ...p, id: `${m.id}:${i}` }));
@@ -111,7 +112,7 @@ export function createChatView(doc, actions) {
         agent: chat.agent,
         agentName: s.card.name,
         sources: ["local"],
-        title: chat.title || `New session with ${s.card.name}`,
+        title: chat.title || t("chat.newSession", { name: s.card.name }),
       };
       if (!chat.runnable) selected.status = "missing";
       else if (chat.phase === "running" || chat.phase === "stopping") selected.status = "working";
@@ -129,26 +130,24 @@ export function createChatView(doc, actions) {
         turns: chatTurns(chat.messages),
         onNew: actions.fresh,
         older: chat.older,
-        notice: chat.error || (chat.phase === "loading" ? "Reading the session…" : undefined),
+        notice: chat.error || (chat.phase === "loading" ? t("chat.reading") : undefined),
         onOlder: () => actions.older?.(),
         pages:
           (s.sessionTotal ?? 0) > rows.length
-            ? [{ id: "local", label: `Show more (${s.sessionTotal - rows.length})` }]
+            ? [{ id: "local", label: t("chat.showMore", { count: s.sessionTotal - rows.length }) }]
             : [],
         onPage: () => actions.more?.(),
         onSelect: (r) => actions.open?.(r.nativeId),
         onPreview: async (r) => nativeSessionTurns((await actions.preview(r.nativeId)).messages),
         onRetry: chat.error && chat.sessionId ? () => actions.open?.(chat.sessionId) : undefined,
-        empty: chat.runnable
-          ? "No messages yet."
-          : "Program unavailable. Saved conversations can still be read.",
+        empty: chat.runnable ? t("chat.noMessages") : t("chat.unavailable"),
       };
       input.disabled = !chat.runnable;
-      input.placeholder = chat.sessionId
-        ? `Continue with ${s.card.name}`
-        : `Message ${s.card.name}`;
+      input.placeholder = t(chat.sessionId ? "chat.continue" : "chat.message", {
+        name: s.card.name,
+      });
       send.disabled = chat.phase !== "idle" || !chat.runnable;
-      send.textContent = chat.phase === "sending" ? "Sending…" : "Send";
+      send.textContent = chat.phase === "sending" ? t("chat.sending") : t("chat.send");
       stop.hidden = !(chat.phase === "running" || chat.phase === "stopping");
       stop.disabled = chat.phase === "stopping";
       send.hidden = !stop.hidden;
@@ -156,9 +155,7 @@ export function createChatView(doc, actions) {
       for (const choice of access.querySelectorAll("[data-access]"))
         choice.setAttribute("aria-checked", String(choice.dataset.access === chat.access));
       pick("chat-hint").textContent =
-        chat.access === "agent"
-          ? "Each message asks for permission to change files."
-          : `${s.card.name} · Read only`;
+        chat.access === "agent" ? t("chat.hintWrite") : t("chat.hintRead", { name: s.card.name });
     },
     focus: () => input.focus(),
   };

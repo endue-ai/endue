@@ -1,7 +1,10 @@
 // What the keys say on screen, without the DOM: the key line's few keys for the selected row (at
 // most five, those that act on it now, a keycap and a capitalised word each), and the card `?` or
 // All keys opens, every key of a view once, grouped under headings: the row's own keys, the list's,
-// then the keys that work everywhere.
+// then the keys that work everywhere. The tables hold message ids; the words are asked for as a
+// line or the card is drawn, in the language of the moment.
+
+import { t } from "./say.js";
 
 /**
  * @typedef {import("./agents.js").ViewName} ViewName
@@ -12,6 +15,7 @@
  * @typedef {{ key: string, cap: string, word: string }} LineKey
  * @typedef {{ name: string, keys: LineKey[] }} Line
  * @typedef {[title: string, keys: [cap: string, word: string][]]} KeyGroup
+ * @typedef {[title: string, keys: [cap: string, word: string][]]} Group Ids, not words.
  */
 
 /** The line holds at most this many keys. */
@@ -24,111 +28,119 @@ export const capOf = (/** @type {string} */ key) => (key === "Enter" ? "↵" : k
 export const shortcutOf = (/** @type {string} */ key) =>
   /^[A-Z]$/.test(key) ? `Shift+${key}` : key;
 
-/** @type {Record<ViewName, KeyGroup[]>} */
+/** @type {Record<ViewName, Group[]>} */
 const GROUPS = {
   agents: [
     [
-      "This agent",
+      "thisAgent",
       [
-        ["↵", "Chat with it"],
-        ["c", "Copy the install command"],
+        ["↵", "chatWith"],
+        ["c", "copyInstall"],
       ],
     ],
     [
-      "Agents",
+      "agents",
       [
-        ["↑↓", "Pick"],
-        ["r", "Look again"],
+        ["↑↓", "pick"],
+        ["r", "act.lookAgain"],
       ],
     ],
   ],
   chat: [
     [
-      "Writing",
+      "writing",
       [
-        ["i", "Write"],
-        ["↵", "Send"],
-        ["⇧↵", "New line"],
+        ["i", "write"],
+        ["↵", "send"],
+        ["⇧↵", "newLine"],
       ],
     ],
     [
-      "This conversation",
+      "thisConversation",
       [
-        ["n", "New conversation"],
-        ["a", "Agent"],
-        ["m", "Model"],
-        ["x", "Stop"],
+        ["n", "newConversation"],
+        ["a", "agent"],
+        ["m", "model"],
+        ["x", "act.stop"],
       ],
     ],
   ],
   compare: [
     [
-      "Writing",
+      "writing",
       [
-        ["i", "Write"],
-        ["↵", "Ask every agent picked"],
+        ["i", "write"],
+        ["↵", "askPicked"],
       ],
     ],
-    ["Answers", [["x", "Stop"]]],
+    ["answers", [["x", "act.stop"]]],
   ],
   board: [
     [
-      "This card",
+      "thisCard",
       [
-        ["r", "Run"],
-        ["x", "Stop"],
-        ["[ ]", "Move"],
-        ["a", "Agent"],
-        ["↵", "Open"],
-        ["D", "Remove"],
+        ["r", "act.run"],
+        ["x", "act.stop"],
+        ["[ ]", "move"],
+        ["a", "agent"],
+        ["↵", "act.open"],
+        ["D", "act.remove"],
       ],
     ],
     [
-      "Board",
+      "board",
       [
-        ["←→↑↓", "Pick"],
-        ["n", "New card"],
-        ["C", "Clear Done"],
+        ["←→↑↓", "pick"],
+        ["n", "newCard"],
+        ["C", "clearDone"],
       ],
     ],
   ],
   activity: [
     [
-      "This run",
+      "thisRun",
       [
-        ["↵", "Open"],
-        ["x", "Stop"],
+        ["↵", "act.open"],
+        ["x", "act.stop"],
       ],
     ],
     [
-      "Runs",
+      "runs",
       [
-        ["↑↓", "Pick"],
-        ["X", "Stop all"],
+        ["↑↓", "pick"],
+        ["X", "act.stopAll"],
       ],
     ],
   ],
 };
 
-/** @type {KeyGroup} */
+/** @type {Group} */
 const EVERYWHERE = [
-  "Everywhere",
+  "everywhere",
   [
-    ["1–5", "Views"],
-    ["Esc", "Leave a text field, or close this list"],
-    ["?", "Show or hide this list"],
+    ["1–5", "views"],
+    ["Esc", "leave"],
+    ["?", "toggle"],
   ],
 ];
 
+/** A key's word: `act.` ids are the words of buttons too, the others are the keys' own. */
+const word = (/** @type {string} */ id) => t(id.startsWith("act.") ? id : `key.${id}`);
+
 /** Every key of a view, once, under headings, for the keys card. */
 export function keyGroups(/** @type {ViewName} */ view) {
-  return [...GROUPS[view], EVERYWHERE];
+  return /** @type {KeyGroup[]} */ (
+    [...GROUPS[view], EVERYWHERE].map(([title, keys]) => [
+      t(`keys.${title}`),
+      keys.map(([cap, id]) => [cap, word(id)]),
+    ])
+  );
 }
 
-const k = (/** @type {string} */ key, /** @type {string} */ word) => ({
+const k = (/** @type {string} */ key, /** @type {string} */ id) => ({
   key,
   cap: capOf(key),
-  word,
+  word: word(id),
 });
 
 /** @type {Record<ViewName, (model: ViewModel, row: unknown) => { name: string, keys: (LineKey | false | undefined)[] }>} */
@@ -138,25 +150,25 @@ const LINES = {
     return {
       name: agent?.name ?? "",
       keys: [
-        agent?.state === "ready" && k("Enter", "Chat"),
-        agent?.state === "missing" && k("c", "Copy"),
-        k("r", "Look again"),
+        agent?.state === "ready" && k("Enter", "act.chat"),
+        agent?.state === "missing" && k("c", "act.copy"),
+        k("r", "act.lookAgain"),
       ],
     };
   },
   chat: ({ chat }) => ({
     name: chat.name,
     keys: [
-      chat.ready && k("i", "Write"),
-      k("n", "New conversation"),
-      k("a", "Agent"),
-      chat.ready && k("m", "Model"),
-      chat.running && k("x", "Stop"),
+      chat.ready && k("i", "write"),
+      k("n", "newConversation"),
+      k("a", "agent"),
+      chat.ready && k("m", "model"),
+      chat.running && k("x", "act.stop"),
     ],
   }),
   compare: ({ compare }) => ({
     name: "",
-    keys: [k("i", "Write"), compare.running && k("x", "Stop")],
+    keys: [k("i", "write"), compare.running && k("x", "act.stop")],
   }),
   board: ({ board }) => {
     const card = board.open;
@@ -165,11 +177,12 @@ const LINES = {
     return {
       name: card?.title ?? "",
       keys: [
-        card && (going ? k("x", "Stop") : k("r", card.state === "todo" ? "Run" : "Run again")),
-        card && k("a", "Agent"),
-        card && k("D", "Remove"),
-        k("n", "New card"),
-        done && k("C", "Clear Done"),
+        card &&
+          (going ? k("x", "act.stop") : k("r", card.state === "todo" ? "act.run" : "act.runAgain")),
+        card && k("a", "agent"),
+        card && k("D", "act.remove"),
+        k("n", "newCard"),
+        done && k("C", "clearDone"),
       ],
     };
   },
@@ -178,9 +191,9 @@ const LINES = {
     return {
       name: run?.name ?? "",
       keys: [
-        run && activity.open?.id !== run.id && k("Enter", "Open"),
-        run?.status === "running" && k("x", "Stop"),
-        busy > 0 && k("X", "Stop all"),
+        run && activity.open?.id !== run.id && k("Enter", "act.open"),
+        run?.status === "running" && k("x", "act.stop"),
+        busy > 0 && k("X", "act.stopAll"),
       ],
     };
   },

@@ -1,6 +1,7 @@
 // Model files on this computer and the built-in engine: GGUF headers read in ranges, the library's
 // split files and projectors, memory fits, and llama-server (the made-up one in dev/) loaded with the
 // person's settings, chatted with, ejected, and failing in words.
+import "./english";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { ggufBytes, modelMeta, writeGguf } from "../dev/gguf-write.mjs";

@@ -1,5 +1,7 @@
 // A readable, bounded log. Frame state keeps finished exchanges through a reload, without
 // replaying them to the brain. Only the current answer's text node changes while it streams.
+import { t } from "./say.js";
+
 const LIMIT = 50;
 const TEXT_LIMIT = 20000;
 
@@ -13,9 +15,7 @@ export function createConversation(doc, state) {
           .slice(-LIMIT)
           .map((m) => ({
             role: m.role,
-            text: m.pending
-              ? "Answer interrupted by a panel reload. Send your question again to continue."
-              : m.text.slice(0, TEXT_LIMIT),
+            text: m.pending ? t("conversation.interrupted") : m.text.slice(0, TEXT_LIMIT),
           }))
       : [];
   let current;
@@ -37,7 +37,7 @@ export function createConversation(doc, state) {
     const article = doc.createElement("article");
     article.dataset.role = message.role;
     const who = doc.createElement("strong");
-    who.textContent = message.role === "user" ? "You" : "Eris";
+    who.textContent = t(message.role === "user" ? "conversation.you" : "conversation.eris");
     const text = doc.createElement("p");
     text.textContent = message.text;
     article.append(who, text);
@@ -54,14 +54,24 @@ export function createConversation(doc, state) {
     return row(message);
   };
   return {
+    /** The desk's language changed: who spoke is worded again. */
+    words() {
+      for (const who of root.querySelectorAll("article > strong"))
+        who.textContent = t(
+          who.parentElement?.dataset.role === "user" ? "conversation.you" : "conversation.eris",
+        );
+    },
     begin(text, attachment) {
       const follow = follows();
-      add({ role: "user", text: attachment ? `${text}\nAttached: ${attachment}` : text });
+      add({
+        role: "user",
+        text: attachment ? t("conversation.attached", { text, path: attachment }) : text,
+      });
       current = { role: "assistant", text: "", pending: true };
       const made = add(current);
       paragraph = made.text;
       status = doc.createElement("small");
-      status.textContent = "Waiting for an answer…";
+      status.textContent = t("conversation.waiting");
       made.article.append(status);
       keep();
       down(follow);
@@ -70,9 +80,11 @@ export function createConversation(doc, state) {
       if (!current) return;
       const follow = follows();
       current.text =
-        text.length > TEXT_LIMIT ? `${text.slice(0, TEXT_LIMIT)}\n[Long answer excerpt]` : text;
+        text.length > TEXT_LIMIT
+          ? `${text.slice(0, TEXT_LIMIT)}\n${t("conversation.excerpt")}`
+          : text;
       paragraph.textContent = current.text;
-      status.textContent = final ? "" : "Answering…";
+      status.textContent = final ? "" : t("conversation.answering");
       if (final) {
         delete current.pending;
         keep();

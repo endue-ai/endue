@@ -4,6 +4,7 @@
 import { fill, h, icon, iconButton, keepFocus } from "./dom.js";
 import { measurementsView } from "./measure/view.js";
 import { formatBytes, formatContext, modelKey } from "./models.js";
+import { t } from "./say.js";
 import { libraryView } from "./view-library.js";
 import { capBadges } from "./view-picker.js";
 
@@ -22,8 +23,8 @@ export function modelsView(app) {
     fill(
       tabs,
       [
-        ["local", "On this computer", "cpu"],
-        ["servers", "Servers", "server"],
+        ["local", t("models.tab.local"), "cpu"],
+        ["servers", t("models.tab.servers"), "server"],
         ...(measurements ? [["measurements", app.measure.words.t("measure.tab"), "gauge"]] : []),
       ].map(([id, label, ic]) =>
         h(
@@ -46,22 +47,16 @@ export function modelsView(app) {
     body.hidden = tab !== "servers";
     if (measurements) measurements.el.hidden = tab !== "measurements";
   };
+  const title = h("h1.lm-page-title");
+  const sub = h("p.lm-page-sub");
+  const again = h("span");
   const el = h(
     "section.lm-page",
     null,
     h(
       "header.lm-page-head",
       null,
-      h(
-        "div",
-        null,
-        h("h1.lm-page-title", null, "My models"),
-        h(
-          "p.lm-page-sub",
-          null,
-          "Model files the built-in engine runs, and the models of every server answering.",
-        ),
-      ),
+      h("div", null, title, sub),
       h("div.lm-head-spacer"),
       h(
         "button.desk-btn",
@@ -73,7 +68,7 @@ export function modelsView(app) {
           },
         },
         icon("refresh"),
-        "Look again",
+        again,
       ),
     ),
     tabs,
@@ -82,7 +77,14 @@ export function modelsView(app) {
     measurements?.el,
   );
   const form = addServerForm(app);
-  drawTabs();
+  const words = () => {
+    title.textContent = t("models.title");
+    sub.textContent = t("models.sub");
+    again.textContent = t("action.lookAgain");
+    drawTabs();
+  };
+  words();
+  S.on(["language"], words);
 
   function draw() {
     const { servers, models, scanning, selected } = S.get();
@@ -101,25 +103,25 @@ export function modelsView(app) {
             null,
             String(servers.filter((s) => s.status === "online").length),
           ),
-          h("span.lm-stat-label", null, "Servers answering"),
+          h("span.lm-stat-label", null, t("models.stat.servers")),
         ),
         h(
           "div.desk-card.lm-stat",
           null,
           h("span.lm-stat-value", null, String(total)),
-          h("span.lm-stat-label", null, "Models"),
+          h("span.lm-stat-label", null, t("models.stat.models")),
         ),
         h(
           "div.desk-card.lm-stat",
           null,
           h("span.lm-stat-value", null, String(models.filter((m) => m.loaded).length)),
-          h("span.lm-stat-label", null, "In memory"),
+          h("span.lm-stat-label", null, t("state.inMemory")),
         ),
         h(
           "div.desk-card.lm-stat",
           null,
           h("span.lm-stat-value", null, formatBytes(bytes) || "—"),
-          h("span.lm-stat-label", null, "On disk"),
+          h("span.lm-stat-label", null, t("state.onDisk")),
         ),
       ),
       servers.length
@@ -141,21 +143,17 @@ export function modelsView(app) {
                 server.version ? h("span.desk-badge", null, server.version) : null,
                 h("div.lm-head-spacer"),
                 server.added && server.status !== "online"
-                  ? iconButton("refresh", "Retry this server", async () => {
+                  ? iconButton("refresh", t("models.retry"), async () => {
                       if (await app.allowServer(server)) await app.scan();
-                      else app.toast("Permission to reach this server was declined.", "error");
+                      else app.toast(t("models.declined"), "error");
                     })
                   : null,
                 server.added
-                  ? iconButton(
-                      "trash",
-                      "Forget this server",
-                      () => void removeServer(app, server.id),
-                    )
+                  ? iconButton("trash", t("models.forget"), () => void removeServer(app, server.id))
                   : null,
               ),
               server.status !== "online"
-                ? h("p.lm-muted.lm-server-note", null, "Not answering. Start it, then look again.")
+                ? h("p.lm-muted.lm-server-note", null, t("models.notAnswering"))
                 : mine.length
                   ? h(
                       "div.lm-table-scroll",
@@ -170,14 +168,14 @@ export function modelsView(app) {
                             "tr",
                             null,
                             [
-                              "Model",
-                              "Parameters",
-                              "Quantization",
-                              "Size",
-                              "Context",
-                              "Can",
+                              "models.column.model",
+                              "models.column.parameters",
+                              "models.column.quantization",
+                              "models.column.size",
+                              "models.column.context",
+                              "models.column.can",
                               "",
-                            ].map((t) => h("th", null, t)),
+                            ].map((id) => h("th", null, id && t(id))),
                           ),
                         ),
                         h(
@@ -195,7 +193,7 @@ export function modelsView(app) {
                                   null,
                                   h("span.lm-pill-dot", {
                                     dataset: { state: m.loaded ? "loaded" : "ready" },
-                                    title: m.loaded ? "In memory" : "On disk",
+                                    title: m.loaded ? t("state.inMemory") : t("state.onDisk"),
                                   }),
                                   h(
                                     "div",
@@ -225,7 +223,7 @@ export function modelsView(app) {
                                         },
                                       },
                                       icon("chat"),
-                                      "Chat",
+                                      t("action.chat"),
                                     ),
                               ),
                             ),
@@ -240,7 +238,7 @@ export function modelsView(app) {
                         ),
                       ),
                     )
-                  : h("p.lm-muted.lm-server-note", null, server.error ?? "No models yet."),
+                  : h("p.lm-muted.lm-server-note", null, server.error ?? t("models.noModels")),
             );
           })
         : h(
@@ -249,9 +247,7 @@ export function modelsView(app) {
             h(
               "p.lm-muted.lm-server-note",
               null,
-              scanning
-                ? "Looking for model servers…"
-                : "No model server answers on this computer's usual ports.",
+              scanning ? t("shell.scanning") : t("models.noServers"),
             ),
           ),
       form,
@@ -277,33 +273,45 @@ async function removeServer(app, id) {
 
 /** A server the window does not find by itself: an address, its kind, a key when it needs one. @param {App} app */
 function addServerForm(app) {
-  const address = /** @type {HTMLInputElement} */ (
-    h("input.desk-field", {
-      placeholder: "127.0.0.1:8081 or studio.local:11434",
-      "aria-label": "Address",
-    })
-  );
+  const address = /** @type {HTMLInputElement} */ (h("input.desk-field"));
+  const kindFindOut = h("option", { value: "" });
+  const kindOpenAI = h("option", { value: "openai" });
+  const addTitle = h("span");
+  const addHint = h("span");
+  const addLabel = h("span");
   const kind = /** @type {HTMLSelectElement} */ (
     h(
       "select.desk-field",
-      { "aria-label": "Kind" },
-      h("option", { value: "" }, "Find out"),
+      null,
+      kindFindOut,
       h("option", { value: "ollama" }, "Ollama"),
-      h("option", { value: "openai" }, "OpenAI-compatible"),
+      kindOpenAI,
     )
   );
   const key = /** @type {HTMLInputElement} */ (
     h("input.desk-field", {
       type: "password",
-      placeholder: "Key (optional)",
-      "aria-label": "API key",
     })
   );
   const note = h("span.lm-muted");
+  const words = () => {
+    address.placeholder = t("models.add.address");
+    address.setAttribute("aria-label", t("models.add.addressLabel"));
+    kind.setAttribute("aria-label", t("models.add.kind"));
+    kindFindOut.textContent = t("models.add.findOut");
+    kindOpenAI.textContent = t("models.add.openai");
+    key.placeholder = t("models.add.key");
+    key.setAttribute("aria-label", t("models.add.keyLabel"));
+    addTitle.textContent = t("models.add.title");
+    addHint.textContent = t("models.add.hint");
+    addLabel.textContent = t("action.add");
+  };
+  words();
+  app.S.on(["language"], words);
   const add = async () => {
     const m = /^(?:https?:\/\/)?([a-zA-Z0-9.-]+):(\d{1,5})\/?$/.exec(address.value.trim());
     if (!m) {
-      fill(note, "Write it as host:port.");
+      fill(note, t("models.add.format"));
       return;
     }
     const spec = {
@@ -322,28 +330,25 @@ function addServerForm(app) {
     ]);
     address.value = "";
     key.value = "";
-    fill(
-      note,
-      allowed ? "" : "Permission was declined. Use Retry on the saved server to ask again.",
-    );
+    fill(note, allowed ? "" : t("models.add.declined"));
     await app.reloadServers();
   };
   return h(
     "section.desk-card.lm-add-server",
     null,
-    h("h2.lm-card-title", null, icon("plus"), "Add a server"),
-    h(
-      "p.lm-muted",
-      null,
-      "For a server on another port or another computer. A computer on the network is asked for once.",
-    ),
+    h("h2.lm-card-title", null, icon("plus"), addTitle),
+    h("p.lm-muted", null, addHint),
     h(
       "div.lm-form-row",
       null,
       address,
       kind,
       key,
-      h("button.desk-btn.desk-btn-primary", { type: "button", onClick: () => void add() }, "Add"),
+      h(
+        "button.desk-btn.desk-btn-primary",
+        { type: "button", onClick: () => void add() },
+        addLabel,
+      ),
       note,
     ),
   );

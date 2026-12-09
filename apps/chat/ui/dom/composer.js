@@ -3,6 +3,7 @@
 // a new line; with `enter-sends` off, Mod+Enter sends), never while an IME is composing (Korean,
 // Japanese, Chinese input); ArrowUp in an empty composer edits the person's last message; Escape
 // cancels an edit.
+import { t } from "../say.js";
 import { h } from "./h.js";
 
 /**
@@ -33,7 +34,6 @@ export function createComposers(doc, actions) {
   const make = (/** @type {string} */ target) => {
     const box = h(doc, "textarea", {
       rows: 1,
-      "aria-label": "Message",
       spellcheck: "true",
       "data-target": target,
     });
@@ -41,11 +41,11 @@ export function createComposers(doc, actions) {
       doc,
       "div",
       { class: "editing-banner", hidden: true },
-      h(doc, "span", { text: "Editing your message" }),
-      h(doc, "button", { type: "button", "data-cancel": "", text: "Cancel (Escape)" }),
+      h(doc, "span", { "data-words": "editing" }),
+      h(doc, "button", { type: "button", "data-cancel": "", "data-words": "cancel" }),
     );
     const hint = h(doc, "span", { class: "hint" });
-    const send = h(doc, "button", { type: "submit", class: "send", text: "Send" });
+    const send = h(doc, "button", { type: "submit", class: "send" });
     const form = h(
       doc,
       "form",
@@ -102,13 +102,15 @@ export function createComposers(doc, actions) {
       entry.box.placeholder = model.disabled || model.placeholder;
       entry.box.disabled = model.disabled !== "";
       entry.send.disabled = model.disabled !== "";
-      entry.send.title = model.disabled || (model.editing ? "Save the edit" : "Send");
-      entry.send.textContent = model.editing ? "Save" : "Send";
+      entry.box.setAttribute("aria-label", t("composer.label"));
+      entry.send.title =
+        model.disabled || (model.editing ? t("composer.saveEdit") : t("composer.send"));
+      entry.send.textContent = model.editing ? t("composer.save") : t("composer.send");
+      for (const el of entry.banner.querySelectorAll("[data-words]"))
+        el.textContent = t(`composer.${el.getAttribute("data-words")}`);
       entry.banner.hidden = !model.editing;
       entry.form.classList.toggle("is-editing", model.editing);
-      entry.hint.textContent = model.enterSends
-        ? "Enter to send · Shift+Enter for a new line"
-        : "Mod+Enter to send";
+      entry.hint.textContent = model.enterSends ? t("composer.hintEnter") : t("composer.hintMod");
       return entry.form;
     },
     /** Put the caret in a composer. */

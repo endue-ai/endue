@@ -1,5 +1,6 @@
 // Line diffs for a model's proposed edits (M7, not drawn by the page yet): the edit script, hunks
 // with context, the counts and the unified form.
+import "./english";
 import { describe, expect, it } from "vitest";
 import { counts, diffLines, hunks, unified } from "../ui/diff.js";
 

@@ -2,7 +2,9 @@
 // column, or moved with [ and ]; Run puts it in Running, where its agent answers it; the selected
 // card opens beside the board with its prompt and answer.
 
-import { badge, button, el, fill, markdown } from "./dom.js";
+import { badge, button, el, fill, markdown, stateText } from "./dom.js";
+import { wording } from "./fault.js";
+import { t } from "./say.js";
 
 /**
  * @typedef {import("./dom.js").Act} Act
@@ -71,29 +73,35 @@ export function createBoardView(doc, act) {
         draggable: "true",
         tabindex: card.id === selected ? "0" : "-1",
         "aria-current": card.id === selected ? "true" : undefined,
-        "aria-label": `${card.title}, ${card.agentName}, ${card.state}`,
+        "aria-label": t("card.label", {
+          title: card.title,
+          agent: card.agentName,
+          state: stateText(card.state),
+        }),
       },
       el(doc, "header", {}, el(doc, "strong", {}, card.title), badge(doc, card.state)),
       el(doc, "p", { class: "facts" }, card.agentName, card.meta ? ` · ${card.meta}` : ""),
       card.error && card.state !== "done"
-        ? el(doc, "p", { class: "problem" }, card.error)
+        ? el(doc, "p", { class: "problem" }, wording(card.error, card.fault))
         : undefined,
       el(
         doc,
         "p",
         { class: "actions" },
         column === "running"
-          ? button(doc, "Stop", act, "stopCard", [card.id])
-          : button(doc, column === "todo" ? "Run" : "Run again", act, "runCard", [card.id]),
+          ? button(doc, t("act.stop"), act, "stopCard", [card.id])
+          : button(doc, t(column === "todo" ? "act.run" : "act.runAgain"), act, "runCard", [
+              card.id,
+            ]),
         button(doc, "◀", act, "shiftCard", [card.id, -1], {
-          "aria-label": "Move left",
+          "aria-label": t("card.left"),
           disabled: column === "todo",
         }),
         button(doc, "▶", act, "shiftCard", [card.id, 1], {
-          "aria-label": "Move right",
+          "aria-label": t("card.right"),
           disabled: column === "failed",
         }),
-        button(doc, "Remove", act, "removeCard", [card.id]),
+        button(doc, t("act.remove"), act, "removeCard", [card.id]),
       ),
     );
     node.addEventListener("click", () => void act("selectCard", card.id));
@@ -120,14 +128,24 @@ export function createBoardView(doc, act) {
         badge(doc, card.state),
         card.meta ? ` · ${card.meta}` : "",
       ),
-      el(doc, "h3", {}, "Prompt"),
+      el(doc, "h3", {}, t("detail.prompt")),
       el(doc, "pre", { class: "plain" }, card.prompt),
-      el(doc, "h3", {}, "Answer"),
+      el(doc, "h3", {}, t("detail.answer")),
       card.answer
         ? markdown(doc, card.answer)
-        : el(doc, "p", { class: "note" }, card.state === "running" ? "Thinking…" : "Not run yet."),
-      card.error ? el(doc, "p", { class: "problem" }, card.error) : undefined,
-      el(doc, "p", { class: "actions" }, button(doc, "Change agent", act, "cardAgent", [card.id])),
+        : el(
+            doc,
+            "p",
+            { class: "note" },
+            t(card.state === "running" ? "detail.thinking" : "card.notRun"),
+          ),
+      card.error ? el(doc, "p", { class: "problem" }, wording(card.error, card.fault)) : undefined,
+      el(
+        doc,
+        "p",
+        { class: "actions" },
+        button(doc, t("card.changeAgent"), act, "cardAgent", [card.id]),
+      ),
     );
   };
 
@@ -165,7 +183,7 @@ export function createBoardView(doc, act) {
             el(doc, "span", { class: "count" }, String(column.cards.length)),
           ),
           column.id === "running"
-            ? el(doc, "p", { class: "note" }, `${board.parallel} at a time`)
+            ? el(doc, "p", { class: "note" }, t("board.parallel", { count: board.parallel }))
             : undefined,
           list,
         );

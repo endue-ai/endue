@@ -17,6 +17,7 @@ import { plain } from "../ui/markup.js";
 import type { Chrome, Main, Row, ThreadModel } from "../ui/present.js";
 import { sample } from "./chat-fixtures";
 import { connectorActions, type Handlers, type Index, index, NOW } from "./chat-index";
+import { catalog } from "./english";
 
 export { type Handlers, type Index, index, NOW };
 
@@ -118,6 +119,8 @@ export interface MountOptions {
   init?: Record<string, unknown>;
   store?: Record<string, unknown>;
   pick?: (args: unknown) => string | undefined;
+  /** The desk's language at the start; English by default. */
+  language?: "en" | "ko" | "ja" | "zh" | "fr" | "de";
   /** A DOM view to draw into as well (view.js on jsdom), made with a handle on the app. */
   dom?: (app: () => ReturnType<typeof createChat> | undefined) => View;
 }
@@ -151,6 +154,9 @@ function tee(record: RecordingView, dom: View | undefined): View {
     focus(w) {
       record.focus(w);
       dom.focus(w);
+    },
+    words() {
+      dom.words?.();
     },
   };
 }
@@ -211,6 +217,13 @@ export async function mount(options: MountOptions = {}): Promise<Mounted> {
     settings: options.settings,
     grants: [READ, INVOKE, { permission: "ui:notify" }, { permission: "connector:manage" }],
     now: () => new Date(NOW).toISOString(),
+    language: options.language ?? "en",
+    messages: {
+      folder: "messages",
+      catalogs: Object.fromEntries(
+        ["en", "ko", "ja", "zh", "fr", "de"].map((l) => [l, catalog(l)]),
+      ),
+    },
   });
   data.attach(host);
   const view = recordingView();

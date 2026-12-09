@@ -4,6 +4,7 @@
 // redraws that runs and reads cause. Delete opens a <desk-dialog> that waits for the agent's name.
 
 import { avatar, button, el, fill, presence, sourceBadge } from "./dom.js";
+import { t } from "./say.js";
 import { deleteConfirmed } from "./studio.js";
 
 /**
@@ -33,6 +34,7 @@ export function createStudioView(doc, actions) {
   let drawn = "";
   /** @type {string} */
   let name = "";
+  let keep = false;
 
   // The frame may not submit forms (sandboxed with scripts only): the buttons and Enter do.
   const remove = () => {
@@ -95,7 +97,7 @@ export function createStudioView(doc, actions) {
             class: "desk-row studio-head",
             "data-facet": "identity",
             "aria-pressed": String(s.facet === "identity"),
-            "aria-label": `${s.card.name}: identity`,
+            "aria-label": t("studio.identity", { name: s.card.name }),
             onclick: () => actions.facet(s.facet === "identity" ? undefined : "identity"),
           },
           avatar(doc, s.card, "lg"),
@@ -105,7 +107,7 @@ export function createStudioView(doc, actions) {
             { class: "who" },
             el(doc, "small", {
               class: "eyebrow",
-              text: s.card.source === "endue" ? "endue agent" : "Local agent",
+              text: t(s.card.source === "endue" ? "studio.endueAgent" : "studio.localAgent"),
             }),
             el(doc, "strong", { class: "name", text: s.card.name }),
             head ? el(doc, "small", { class: "handle", text: s.card.handle ?? head.hint }) : null,
@@ -114,10 +116,10 @@ export function createStudioView(doc, actions) {
         ),
         el(doc, "p", {
           class: "description",
-          text: s.card.role || "Handles requests and works with your connected tools.",
+          text: s.card.role || t("studio.noRole"),
         }),
         el(doc, "p", { class: "meta" }, presence(doc, s.card)),
-        s.loading ? el(doc, "desk-progress", { label: "Reading the agent", delay: "0" }) : null,
+        s.loading ? el(doc, "desk-progress", { label: t("studio.reading"), delay: "0" }) : null,
         s.error ? el(doc, "p", { class: "desk-error", role: "alert", text: s.error }) : null,
         el(doc, "div", { class: "facets" }, ...body),
         foot ? cell(foot, s.facet, "studio-foot") : null,
@@ -163,6 +165,34 @@ export function createStudioView(doc, actions) {
     );
   };
 
+  /**
+   * Draw the inspector again in another language and put back what the person typed: the fields'
+   * values, the one with the focus and its selection.
+   * @param {() => void} draw
+   */
+  const again = (draw) => {
+    const fields = /** @type {HTMLInputElement[]} */ ([...panel.querySelectorAll("[name]")]);
+    const typed = fields.map((node) => [node.name, node.value]);
+    const at = /** @type {HTMLInputElement | null} */ (doc.activeElement);
+    const focus =
+      at && fields.includes(at)
+        ? { name: at.name, from: at.selectionStart, to: at.selectionEnd }
+        : undefined;
+    draw();
+    for (const [named, value] of typed) {
+      const node = /** @type {HTMLInputElement | null} */ (
+        panel.querySelector(`[name="${named}"]`)
+      );
+      if (node) node.value = value ?? "";
+    }
+    const back = /** @type {HTMLInputElement | null} */ (
+      focus?.name ? panel.querySelector(`[name="${focus.name}"]`) : null
+    );
+    back?.focus();
+    if (back && focus?.from != null && focus.to != null)
+      back.setSelectionRange(focus.from, focus.to);
+  };
+
   const drawInspector = (/** @type {Inspector} */ i, /** @type {boolean} */ saving) => {
     const form = el(doc, "div", {
       class: "inspector-form",
@@ -188,7 +218,7 @@ export function createStudioView(doc, actions) {
           doc,
           "button",
           { type: "button", class: "desk-btn desk-btn-primary", disabled: saving, onclick: save },
-          saving ? "Saving…" : i.save,
+          saving ? t("action.saving") : i.save,
         ),
       );
     const entries = i.entries
@@ -213,13 +243,15 @@ export function createStudioView(doc, actions) {
                 e.action
                   ? button(doc, e.action, () => actions.entry(e.id), {
                       variant: "quiet",
-                      attrs: { "aria-label": `${e.action}: ${e.title}` },
+                      attrs: {
+                        "aria-label": t("entry.aria", { action: e.action, title: e.title }),
+                      },
                     })
                   : null,
               ),
             ),
           )
-        : el(doc, "p", { class: "desk-empty", text: i.empty ?? "Nothing here yet." })
+        : el(doc, "p", { class: "desk-empty", text: i.empty ?? t("entry.empty") })
       : null;
     fill(
       panel,
@@ -228,9 +260,9 @@ export function createStudioView(doc, actions) {
         "header",
         { class: "inspector-head" },
         el(doc, "h2", { id: "inspector-title", text: i.title }),
-        button(doc, "Close", () => actions.facet(undefined), {
+        button(doc, t("action.close"), () => actions.facet(undefined), {
           variant: "quiet",
-          attrs: { "aria-label": `Close ${i.title}` },
+          attrs: { "aria-label": t("inspector.close", { title: i.title }) },
         }),
       ),
       el(doc, "p", { class: "desk-muted", text: i.intro }),
@@ -262,10 +294,13 @@ export function createStudioView(doc, actions) {
       const inspector = s.inspector;
       panel.hidden = !inspector;
       const key = inspector ? JSON.stringify([s.card.key, inspector, s.saving]) : "";
-      if (inspector && key !== drawn) drawInspector(inspector, Boolean(s.saving));
+      if (inspector && key !== drawn) {
+        if (keep) again(() => drawInspector(inspector, Boolean(s.saving)));
+        else drawInspector(inspector, Boolean(s.saving));
+      }
+      keep = false;
       drawn = key;
       name = s.card.name;
-      pick("delete-agent").textContent = s.card.name;
       // <desk-dialog> opens and closes with its open attribute, moving the focus in and back.
       const open = dialog.hasAttribute("open");
       if (s.deleting && !open) {
@@ -273,7 +308,14 @@ export function createStudioView(doc, actions) {
         confirm.disabled = true;
       }
       if (Boolean(s.deleting) !== open) dialog.toggleAttribute("open", Boolean(s.deleting));
-      confirm.textContent = s.deleting && s.saving ? "Deleting…" : "Delete";
+      confirm.textContent = s.deleting && s.saving ? t("delete.deleting") : t("delete.confirm");
+      // The sentence names the agent in bold, wherever the language puts the name.
+      const [before = "", after = ""] = t("delete.text", { name: "\u0000" }).split("\u0000");
+      pick("delete-text").replaceChildren(before, el(doc, "strong", { text: s.card.name }), after);
+    },
+    /** The next show follows a change of language: what was typed stays. */
+    keepTyped() {
+      keep = true;
     },
   };
 }

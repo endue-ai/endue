@@ -3,6 +3,7 @@
 
 import { AGENT_NAMES, AGENT_TOKENS, AGENTS, KINDS } from "./kinds.js";
 import { alike, sessionsOf, together } from "./query.js";
+import { t } from "./say.js";
 
 /**
  * @typedef {import("./graph.js").Graph} Graph
@@ -10,7 +11,7 @@ import { alike, sessionsOf, together } from "./query.js";
  * @typedef {{ id: string, label: string, token: string, note: string }} Row
  * @typedef {{ kind: string, title: string, subtitle: string, stats: Array<[string, string]>,
  *   agents: Record<string, number>, together: Row[], sessions: Row[], alike: Row[],
- *   parent?: Row, noted: boolean }} Panel
+ *   parent?: Row, noted: boolean, isSession: boolean }} Panel
  */
 
 const DAY = 86_400_000;
@@ -22,13 +23,16 @@ const day = (/** @type {number} */ d) =>
 const agentToken = (/** @type {string} */ agent) =>
   AGENT_TOKENS[/** @type {keyof typeof AGENT_TOKENS} */ (agent)] ?? "--desk-text-muted";
 
+/** What one thing of a kind is called ("Pull request"), in the desk's language. */
+export const kindOne = (/** @type {string} */ kind) => (KINDS[kind] ? t(`kind.${kind}.one`) : kind);
+
 /** A session as a row: its agent's colour, its title, its date. */
 function sessionRow(/** @type {Session} */ s) {
   return {
     id: s.id,
     label: s.title,
     token: agentToken(s.agent),
-    note: `${day(s.day)}${s.subagent ? " · sub" : ""}`,
+    note: s.subagent ? t("row.sub", { day: day(s.day) }) : day(s.day),
   };
 }
 
@@ -50,18 +54,18 @@ export function panelFor(/** @type {Graph} */ graph, /** @type {string | null} *
     id: e.id,
     label: e.kind === "file" ? e.key.replace(/^~\/[^/]+\/[^/]+\//, "") : e.label,
     token: KINDS[e.kind]?.token ?? "--desk-text-muted",
-    note: session ? (KINDS[e.kind]?.one ?? e.kind) : `${shared}×`,
+    note: session ? kindOne(e.kind) : `${shared}×`,
   }));
   if (entity) {
     const kind = KINDS[entity.kind];
     return {
-      kind: kind?.one ?? entity.kind,
+      kind: kindOne(entity.kind),
       title: entity.kind === "file" ? entity.key : entity.label,
       subtitle: [entity.label !== entity.key ? entity.key : "", span].filter(Boolean).join(" · "),
       stats: [
-        ["Sessions", String(sessions.length)],
-        ["Days", String(days.size)],
-        ["Linked", String(rows.length)],
+        [t("stat.sessions"), String(sessions.length)],
+        [t("stat.days"), String(days.size)],
+        [t("stat.linked"), String(rows.length)],
       ],
       agents,
       together: rows,
@@ -71,18 +75,21 @@ export function panelFor(/** @type {Graph} */ graph, /** @type {string | null} *
         .map(sessionRow),
       alike: [],
       noted: Boolean(kind?.notes),
+      isSession: false,
     };
   }
   const s = /** @type {Session} */ (session);
   const parent = s.parent ? graph.sessions.get(s.parent) : undefined;
   return {
-    kind: `${AGENT_NAMES[s.agent] ?? s.agent} session${s.subagent ? " · subagent" : ""}`,
+    kind: t(s.subagent ? "session.kindSub" : "session.kind", {
+      agent: AGENT_NAMES[s.agent] ?? s.agent,
+    }),
     title: s.title,
     subtitle: [day(s.day), s.repo, s.branch].filter(Boolean).join(" · "),
     stats: [
-      ["Prompts", String(s.turns)],
-      ["Tool calls", String(s.toolCalls)],
-      ["Subagents", String(s.children.length)],
+      [t("stat.prompts"), String(s.turns)],
+      [t("stat.toolCalls"), String(s.toolCalls)],
+      [t("stat.subagents"), String(s.children.length)],
     ],
     agents,
     together: rows,
@@ -94,6 +101,7 @@ export function panelFor(/** @type {Graph} */ graph, /** @type {string | null} *
     alike: alike(graph, s.id, 6).map(({ session: o }) => sessionRow(o)),
     parent: parent ? sessionRow(parent) : undefined,
     noted: true,
+    isSession: true,
   };
 }
 

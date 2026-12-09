@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 // Compare: the records as a table, as a chart, and as text on the clipboard.
+import "./english";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { modelsView } from "../ui/view-models.js";
 import { GB, type Measuring, mountMeasure, QWEN, sysctl } from "./measure-harness.js";

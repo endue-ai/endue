@@ -13,6 +13,7 @@ import { move } from "./model.js";
 import { platformOf } from "./platforms.js";
 import { chromeOf, mainOf, sidebarOf, threadOf, visible } from "./present.js";
 import { filterOf, layoutOf } from "./query.js";
+import { Said, useMessages, wording } from "./say.js";
 import {
   asArgs,
   asString,
@@ -42,6 +43,7 @@ import { createWriting, DRAFTS_KEY } from "./writing.js";
  * @typedef {{
  *   chrome(model: Chrome): void, sidebar(model: Sidebar): void, main(model: Main): void,
  *   thread(model: ThreadModel | null): void, status(text: string): void, focus(where: string): void,
+ *   words?(): void,
  * }} View
  */
 
@@ -49,11 +51,16 @@ const VIEW_KEY = "view";
 const SAVED_KEY = "saved";
 
 /**
- * @param {Pick<AppContext, "bridge" | "commands" | "data" | "settings" | "surface">} ctx
+ * @param {Pick<AppContext, "bridge" | "commands" | "data" | "settings" | "surface" | "messages">} ctx
  * @param {View} view
  * @param {{ now?: () => number, zone?: string, locale?: string, saveMs?: number }} [options]
  */
-export function createChat({ bridge, commands, data, settings, surface }, view, options = {}) {
+export function createChat(
+  { bridge, commands, data, settings, surface, messages },
+  view,
+  options = {},
+) {
+  useMessages(messages);
   const now = options.now ?? (() => Date.now());
   const s = initialState(now());
   const actions = createActions({ bridge, commands, data });
@@ -88,6 +95,13 @@ export function createChat({ bridge, commands, data, settings, surface }, view, 
     view.thread(s.layout === "conversation" ? threadOf(s, c) : null);
   };
 
+  // A change of language words the page again; the drafts, the selection and the scroll stay.
+  messages.onChange(() => {
+    view.words?.();
+    say("");
+    render();
+  });
+
   const load = createLoad({ state: s, actions, say, render });
   const sync = createSync({ state: s, actions, load, surface, say, render });
   const writing = createWriting({
@@ -105,7 +119,8 @@ export function createChat({ bridge, commands, data, settings, surface }, view, 
 
   /** Open a conversation, with one of its messages selected. @param {string} key @param {string} [select] */
   const openConversation = async (key, select, markRead = true) => {
-    if (!load.refOf(key)) throw new Error(`${key} is not a conversation.`);
+    if (!load.refOf(key))
+      throw new Said("notConversation", { key }, `${key} is not a conversation.`);
     const changed = s.current !== key;
     s.current = key;
     if (changed) s.thread = null;
@@ -129,14 +144,15 @@ export function createChat({ bridge, commands, data, settings, surface }, view, 
     /** @type {ChatMessage | undefined} */ root,
     /** @type {string} */ text,
   ) => {
-    if (!root && !s.byKey.has(key)) throw new Error("There is no such conversation to draft in.");
+    if (!root && !s.byKey.has(key))
+      throw new Said("noDraftConversation", {}, "There is no such conversation to draft in.");
     await openConversation(key, root?.key, false);
     if (s.current !== key || s.layout !== "conversation")
-      throw new Error("The open conversation changed.");
+      throw new Said("conversationChanged", {}, "The open conversation changed.");
     if (root) {
       await openThread(root);
       if (s.thread?.root.key !== root.key || s.layout !== "conversation")
-        throw new Error("The open thread changed.");
+        throw new Said("threadChanged", {}, "The open thread changed.");
     }
     const target = root ? threadTarget(root.key) : conversationTarget(key);
     writing.draft(target, text);
@@ -146,7 +162,11 @@ export function createChat({ bridge, commands, data, settings, surface }, view, 
   const setLayout = async (/** @type {string} */ id) => {
     const layout = layoutOf(id);
     if (!layout)
-      throw new Error(`${id} is not a layout: conversation, inbox, timeline or columns.`);
+      throw new Said(
+        "notLayout",
+        { id },
+        `${id} is not a layout: conversation, inbox, timeline or columns.`,
+      );
     s.layout = layout.id;
     saveView();
     await load.layout();
@@ -154,7 +174,12 @@ export function createChat({ bridge, commands, data, settings, surface }, view, 
   };
   const setFilter = async (/** @type {string} */ id) => {
     const filter = filterOf(id);
-    if (!filter) throw new Error(`${id} is not a filter: all, unread, mentions, direct or saved.`);
+    if (!filter)
+      throw new Said(
+        "notFilter",
+        { id },
+        `${id} is not a filter: all, unread, mentions, direct or saved.`,
+      );
     s.filter = filter.id;
     saveView();
     if (s.layout === "timeline") await load.timeline();
@@ -189,7 +214,7 @@ export function createChat({ bridge, commands, data, settings, surface }, view, 
   const nextUnread = async () => {
     const order = sidebarOf(s).groups.flatMap((g) => g.rows.map((r) => r.key));
     const unread = order.filter((key) => (s.byKey.get(key)?.unread ?? 0) > 0);
-    if (unread.length === 0) throw new Error("Nothing unread.");
+    if (unread.length === 0) throw new Said("nothingUnread", {}, "Nothing unread.");
     const at = s.current ? order.indexOf(s.current) : -1;
     const next = unread.find((key) => order.indexOf(key) > at) ?? unread[0];
     return openConversation(/** @type {string} */ (next));
@@ -203,10 +228,15 @@ export function createChat({ bridge, commands, data, settings, surface }, view, 
     return saved;
   };
   const togglePin = (/** @type {string} */ key) => {
-    if (!load.refOf(key)) throw new Error(`${key} is not a conversation.`);
+    if (!load.refOf(key))
+      throw new Said("notConversation", { key }, `${key} is not a conversation.`);
     const pinned = !s.pinned.includes(key);
     if (pinned && s.pinned.length >= MAX_COLUMNS)
-      throw new Error(`At most ${MAX_COLUMNS} columns can be pinned.`);
+      throw new Said(
+        "tooManyColumns",
+        { count: MAX_COLUMNS },
+        `At most ${MAX_COLUMNS} columns can be pinned.`,
+      );
     s.pinned = pinned ? [...s.pinned, key] : s.pinned.filter((k) => k !== key);
     saveView();
     if (s.layout === "columns") void load.columns();
@@ -262,6 +292,7 @@ export function createChat({ bridge, commands, data, settings, surface }, view, 
   /** Read the settings and the saved state, show the chats, and follow the index. */
   const start = async () => {
     s.startedAt = now();
+    view.words?.();
     const init = await bridge.call("init.get", {}).catch(() => ({ settings: {} }));
     const setting = async (/** @type {keyof typeof DEFAULTS} */ name) =>
       (await settings.get(name).catch(() => undefined)) ??
@@ -355,7 +386,7 @@ export function createChat({ bridge, commands, data, settings, surface }, view, 
     retry: (/** @type {string} */ key) => writing.retry(key).catch(() => {}),
     discard: (/** @type {string} */ key) => writing.discard(key),
     cancelEdit: () => writing.cancelEdit(),
-    link: (/** @type {string} */ url) => actions.open(url).catch((error) => say(error.message)),
+    link: (/** @type {string} */ url) => actions.open(url).catch((error) => say(wording(error))),
     /** For tests: the app's state. */
     state: () => s,
   };

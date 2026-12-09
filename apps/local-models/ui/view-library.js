@@ -5,6 +5,7 @@ import { fill, h, icon, iconButton, keepFocus } from "./dom.js";
 import { isMeasuring, stopButton, verdictCell } from "./measure/panel.js";
 import { FIT_WORDS } from "./memory.js";
 import { formatBytes, formatContext } from "./models.js";
+import { number, t } from "./say.js";
 import { loadPanel } from "./view-load.js";
 
 /**
@@ -14,13 +15,16 @@ import { loadPanel } from "./view-load.js";
 
 /** "24 GB unified memory". @param {import("./memory.js").Memory | undefined} m */
 const memoryWords = (m) => {
-  if (!m) return "Memory not known here";
+  if (!m) return t("memory.unknown");
   // Memory is sold in binary gigabytes: 24 GB, not 25.8.
   const gb = (/** @type {number} */ n) => `${Math.round(n / 1024 ** 3)} GB`;
   return m.kind === "unified"
-    ? `${gb(m.total)} unified memory`
-    : `${gb(m.gpu ?? m.total)} GPU memory`;
+    ? t("memory.unified", { size: gb(m.total) })
+    : t("memory.gpu", { size: gb(m.gpu ?? m.total) });
 };
+
+/** What an engine says went wrong: ours in the window's language, else as it was said. @param {import("./local.js").EngineView} e */
+const engineError = (e) => (e.errorId ? t(e.errorId, e.errorParams ?? {}) : e.error);
 
 /** @param {App} app */
 export function libraryView(app) {
@@ -55,7 +59,10 @@ export function libraryView(app) {
           h(
             "span.lm-muted",
             null,
-            `${e.measuring ? `${app.measure.words.t("measure.running")} · ` : ""}:${e.port} · ${formatContext(e.config.ctx)} context${e.config.gpuLayers !== undefined ? ` · ${e.config.gpuLayers} GPU layers` : ""}`,
+            `${e.measuring ? `${app.measure.words.t("measure.running")} · ` : ""}${t(
+              e.config.gpuLayers !== undefined ? "engine.lineGpu" : "engine.line",
+              { port: e.port, ctx: formatContext(e.config.ctx), layers: e.config.gpuLayers ?? 0 },
+            )}`,
           ),
         ),
         h("div.lm-head-spacer"),
@@ -64,23 +71,27 @@ export function libraryView(app) {
               "button.desk-btn.desk-btn-quiet",
               { type: "button", onClick: () => model && void app.local.load(model) },
               icon("chat"),
-              "Chat",
+              t("action.chat"),
             )
           : null,
-        iconButton("terminal", openLogs.has(e.id) ? "Hide the log" : "Show the log", () => {
-          if (openLogs.has(e.id)) openLogs.delete(e.id);
-          else openLogs.add(e.id);
-          draw();
-        }),
+        iconButton(
+          "terminal",
+          openLogs.has(e.id) ? t("engine.hideLog") : t("engine.showLog"),
+          () => {
+            if (openLogs.has(e.id)) openLogs.delete(e.id);
+            else openLogs.add(e.id);
+            draw();
+          },
+        ),
         e.state === "failed"
-          ? iconButton("x", "Dismiss", () => app.local.dismiss(e.id))
+          ? iconButton("x", t("action.dismiss"), () => app.local.dismiss(e.id))
           : e.measuring
             ? stopButton(app)
             : h(
                 "button.desk-btn",
                 { type: "button", onClick: () => void app.local.eject(e.id) },
                 icon("eject"),
-                "Eject",
+                t("action.eject"),
               ),
       ),
       e.state === "starting"
@@ -90,7 +101,7 @@ export function libraryView(app) {
             h("span", { style: { width: `${Math.round((e.progress ?? 0) * 100)}%` } }),
           )
         : null,
-      e.error ? h("div.lm-msg-error", null, icon("x"), h("span", null, e.error)) : null,
+      e.error ? h("div.lm-msg-error", null, icon("x"), h("span", null, engineError(e))) : null,
       e.state === "ready" ? app.panels?.of("engine", `${e.id}|${e.alias}`) : null,
       log.length ? h("pre.lm-log", null, log.join("\n")) : null,
     );
@@ -147,7 +158,7 @@ export function libraryView(app) {
         "td.lm-row-actions",
         null,
         m.error
-          ? h("span.lm-bad", { title: m.error }, "Unreadable")
+          ? h("span.lm-bad", { title: m.error }, t("library.unreadable"))
           : isMeasuring(app, m.path)
             ? h("span.lm-muted", null, app.measure.words.t("measure.running"))
             : inst
@@ -161,7 +172,7 @@ export function libraryView(app) {
                     },
                   },
                   icon("eject"),
-                  "Eject",
+                  t("action.eject"),
                 )
               : h(
                   "button.desk-btn",
@@ -173,7 +184,7 @@ export function libraryView(app) {
                     },
                   },
                   icon("play"),
-                  "Load",
+                  t("action.load"),
                 ),
       ),
     );
@@ -183,21 +194,29 @@ export function libraryView(app) {
   function drawDetail(m) {
     const i = m.info;
     const facts = [
-      ["Architecture", i?.arch],
-      ["Parameters", i?.sizeLabel],
-      ["Quantization", i?.quant],
-      ["Trained context", i?.ctx ? `${formatContext(i.ctx)} tokens` : undefined],
-      ["Layers", i?.layers],
+      [t("library.fact.arch"), i?.arch],
+      [t("models.column.parameters"), i?.sizeLabel],
+      [t("models.column.quantization"), i?.quant],
       [
-        "Attention heads",
-        i?.heads && i.kvHeads ? `${i.heads} (${i.kvHeads} for keys and values)` : i?.heads,
+        t("library.fact.trained"),
+        i?.ctx ? t("library.fact.tokens", { value: formatContext(i.ctx) }) : undefined,
       ],
-      ["Experts", i?.experts],
-      ["Vocabulary", i?.vocab?.toLocaleString()],
-      ["License", i?.license],
-      ["By", i?.author],
-      ["File", m.parts ? `${m.file} (${m.parts} parts)` : m.file],
-      ["Folder", m.folder],
+      [t("library.fact.layers"), i?.layers],
+      [
+        t("library.fact.heads"),
+        i?.heads && i.kvHeads
+          ? t("library.fact.kvHeads", { heads: i.heads, kv: i.kvHeads })
+          : i?.heads,
+      ],
+      [t("library.fact.experts"), i?.experts],
+      [t("library.fact.vocab"), i?.vocab ? number(i.vocab) : undefined],
+      [t("library.fact.license"), i?.license],
+      [t("library.fact.by"), i?.author],
+      [
+        t("library.fact.file"),
+        m.parts ? t("library.fact.parts", { file: m.file, count: m.parts }) : m.file,
+      ],
+      [t("library.fact.folder"), m.folder],
     ].filter(([, v]) => v !== undefined && v !== "");
     fill(
       detail,
@@ -211,12 +230,12 @@ export function libraryView(app) {
           h("div.lm-muted", null, formatBytes(m.size)),
         ),
         h("div.lm-head-spacer"),
-        iconButton("trash", "Move to the Trash", async () => {
+        iconButton("trash", t("library.trash"), async () => {
           await app.local.remove(m);
           chosen = null;
           draw();
         }),
-        iconButton("x", "Close", () => {
+        iconButton("x", t("action.close"), () => {
           chosen = null;
           draw();
         }),
@@ -230,18 +249,18 @@ export function libraryView(app) {
         ? h(
             "details.lm-template",
             null,
-            h("summary", null, "Chat template"),
+            h("summary", null, t("library.template")),
             h("pre", null, i.chatTemplate),
           )
         : null,
-      h("h3.lm-sub", null, "Load settings"),
+      h("h3.lm-sub", null, t("library.loadSettings")),
       h("div", null, loadPanel(app, m, { onDone: draw })),
     );
   }
 
   async function pickFolder() {
     const answer = await app.store.bridge
-      .call("dialog.open", { kind: "folders", title: "A folder of .gguf models" })
+      .call("dialog.open", { kind: "folders", title: t("library.folderDialog") })
       .catch(() => undefined);
     const path = answer?.paths?.[0];
     if (path) await app.local.addFolder(path);
@@ -262,32 +281,34 @@ export function libraryView(app) {
           h(
             "span.lm-stat-label",
             null,
-            memory?.kind === "unified"
-              ? "About three quarters of it can hold a model"
-              : "What a model must fit in to run fast",
+            memory?.kind === "unified" ? t("library.stat.unified") : t("library.stat.gpu"),
           ),
         ),
         h(
           "div.desk-card.lm-stat",
           null,
           h("span.lm-stat-value", null, String(local.length)),
-          h("span.lm-stat-label", null, `Model files · ${formatBytes(total) || "0 B"}`),
+          h(
+            "span.lm-stat-label",
+            null,
+            t("library.stat.files", { size: formatBytes(total) || "0 B" }),
+          ),
         ),
         h(
           "div.desk-card.lm-stat",
           null,
           h("span.lm-stat-value", null, String(engines.filter((e) => e.state === "ready").length)),
-          h("span.lm-stat-label", null, "Loaded in the built-in engine"),
+          h("span.lm-stat-label", null, t("library.stat.loaded")),
         ),
       ),
       engines.length ? h("section.lm-engines", null, engines.map(engineCard)) : null,
       h(
         "div.lm-folders",
         null,
-        h("span.lm-muted", null, "Folders"),
+        h("span.lm-muted", null, t("library.folders")),
         h(
           "span.lm-folder-chip",
-          { title: "The window's own folder: downloads go here" },
+          { title: t("library.ownFolder") },
           icon("folder"),
           "~/.endue/local-models/models",
         ),
@@ -297,21 +318,25 @@ export function libraryView(app) {
             null,
             icon("folder"),
             f,
-            iconButton("x", `Stop looking in ${f}`, () => void app.local.removeFolder(f)),
+            iconButton(
+              "x",
+              t("library.stopLooking", { folder: f }),
+              () => void app.local.removeFolder(f),
+            ),
           ),
         ),
         h(
           "button.desk-btn.desk-btn-quiet",
           { type: "button", onClick: () => void pickFolder() },
           icon("plus"),
-          "Add a folder",
+          t("library.addFolder"),
         ),
         h("div.lm-head-spacer"),
         h(
           "button.desk-btn.desk-btn-quiet",
           { type: "button", disabled: libraryScanning, onClick: () => void app.local.scan() },
           icon("refresh"),
-          libraryScanning ? "Looking…" : "Look again",
+          libraryScanning ? t("library.looking") : t("action.lookAgain"),
         ),
       ),
       local.length
@@ -327,9 +352,15 @@ export function libraryView(app) {
                 h(
                   "tr",
                   null,
-                  ["Model", "Size", "Quantization", "On disk", "Context", "Memory", ""].map((t) =>
-                    h("th", null, t),
-                  ),
+                  [
+                    "models.column.model",
+                    "models.column.size",
+                    "models.column.quantization",
+                    "library.column.disk",
+                    "models.column.context",
+                    "library.column.memory",
+                    "",
+                  ].map((id) => h("th", null, id && t(id))),
                 ),
               ),
               h("tbody", null, local.map(row)),
@@ -342,13 +373,9 @@ export function libraryView(app) {
             h(
               "h2.lm-card-title",
               null,
-              libraryScanning ? "Looking for model files…" : "No model files yet",
+              libraryScanning ? t("library.scanning") : t("library.none"),
             ),
-            h(
-              "p.lm-muted",
-              null,
-              "Download a model in Discover, or add a folder that holds .gguf files. The built-in engine runs them with llama.cpp.",
-            ),
+            h("p.lm-muted", null, t("library.noneHint")),
           ),
     );
     const m = local.find((x) => x.path === chosen);

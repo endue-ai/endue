@@ -8,6 +8,7 @@ import { el } from "./dom.js";
 import { keyGroups, lineOf } from "./key-help.js";
 import { createKeyLine } from "./key-line.js";
 import { actionFor, VIEW_KEYS } from "./keys.js";
+import { t } from "./say.js";
 import { createActivityView } from "./view-activity.js";
 import { createAgentsView } from "./view-agents.js";
 import { createBoardView } from "./view-board.js";
@@ -23,13 +24,8 @@ import { createChatView, createCompareView } from "./view-chat.js";
  * @typedef {{ key: string, metaKey?: boolean, ctrlKey?: boolean, altKey?: boolean }} Key
  */
 
-const TITLES = {
-  agents: "Agents",
-  chat: "Chat",
-  compare: "Compare",
-  board: "Board",
-  activity: "Activity",
-};
+/** The text of a tab, and the heading of its keys. @param {string} name */
+const titleOf = (name) => t(`tab.${name}`);
 
 /**
  * @param {Document} doc
@@ -76,6 +72,8 @@ export function createView(doc, act) {
 
   /** A tab's hover title: its name, then the key that opens it. @type {Record<string, string>} */
   const named = {};
+  /** @type {Record<string, HTMLElement>} */
+  const tabEls = {};
   // A tab reads as its name; the digit that opens it is its shortcut, in its title too.
   for (const [key, name] of Object.entries(VIEW_KEYS)) {
     const tab = doc.createElement("button");
@@ -85,13 +83,38 @@ export function createView(doc, act) {
     tab.setAttribute("role", "tab");
     tab.setAttribute("aria-controls", `view-${name}`);
     tab.setAttribute("aria-keyshortcuts", key);
-    named[name] = `${TITLES[name]} (${key})`;
-    tab.title = named[name];
-    tab.textContent = TITLES[name];
+    tabEls[name] = tab;
     tab.addEventListener("click", () => {
       if (!locked.includes(name)) void act("show", name);
     });
     tabs.append(tab);
+  }
+
+  /** The page's own words: the texts of the HTML, the tabs' names, the title of the window. */
+  function words() {
+    const each = (
+      /** @type {string} */ name,
+      /** @type {(el: HTMLElement, text: string) => void} */ set,
+    ) => {
+      for (const node of doc.querySelectorAll(`[data-${name}]`))
+        set(
+          /** @type {HTMLElement} */ (node),
+          t(/** @type {HTMLElement} */ (node).dataset[name] ?? ""),
+        );
+    };
+    each("t", (node, text) => {
+      node.textContent = text;
+    });
+    each("label", (node, text) => node.setAttribute("aria-label", text));
+    each("example", (node, text) => node.setAttribute("placeholder", text));
+    doc.title = t("title");
+    for (const [key, name] of Object.entries(VIEW_KEYS)) {
+      named[name] = t("tab.hint", { name: titleOf(name), key });
+      const tab = /** @type {HTMLElement} */ (tabEls[name]);
+      tab.textContent = titleOf(name);
+      tab.title = locked.includes(name) ? t("tab.locked") : named[name];
+    }
+    if (!keysEl.hidden) showKeys(true);
   }
 
   /** Show every key of the view in words, under headings, or hide the card. */
@@ -100,7 +123,7 @@ export function createView(doc, act) {
     keysBtn.setAttribute("aria-expanded", String(on));
     if (!on) return keysEl.replaceChildren();
     keysEl.replaceChildren(
-      el(doc, "h2", {}, `Keys in ${TITLES[current]}`),
+      el(doc, "h2", {}, t("keys.heading", { view: titleOf(current) })),
       ...keyGroups(current).flatMap(([title, keys]) => [
         el(doc, "h3", {}, title),
         el(
@@ -148,7 +171,7 @@ export function createView(doc, act) {
       // A locked tab's key does nothing, so its title says why instead of naming the key.
       if (locked.includes(name)) {
         tab.setAttribute("aria-disabled", "true");
-        tab.title = "Install an agent to open this view.";
+        tab.title = t("tab.locked");
       } else {
         tab.removeAttribute("aria-disabled");
         tab.title = named[name] ?? "";
@@ -157,12 +180,12 @@ export function createView(doc, act) {
     // One sentence at the end of the tab row: "2 of 8 installed · read-only · 1 running".
     const checking = model.agents.some((a) => a.state === "checking");
     foundEl.textContent = checking
-      ? "Looking for agent programs…"
-      : `${model.found} of ${model.agents.length} installed`;
-    accessEl.textContent = model.access === "read-only" ? " · read-only" : " · own permissions";
+      ? t("found.checking")
+      : t("found.count", { found: model.found, total: model.agents.length });
+    accessEl.textContent = ` · ${t(model.access === "read-only" ? "access.readOnly" : "access.agent")}`;
     accessEl.className = model.access === "read-only" ? "safe" : "open";
     busyEl.hidden = model.busy === 0;
-    busyEl.textContent = model.busy === 0 ? "" : ` · ${model.busy} running`;
+    busyEl.textContent = model.busy === 0 ? "" : ` · ${t("found.busy", { count: model.busy })}`;
     sections[current].render(model);
     if (changed && !keysEl.hidden) showKeys(true);
     drawn = model;
@@ -186,9 +209,11 @@ export function createView(doc, act) {
     if (press(event)) event.preventDefault();
   });
 
+  words();
   return {
     render,
     say,
+    words,
     current: () => current,
   };
 }

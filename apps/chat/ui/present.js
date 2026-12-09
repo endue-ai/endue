@@ -3,12 +3,13 @@
 // each message as the view shows it (its text parsed once, its avatar, actions and reactions).
 // Pure functions over state.js.
 import { emojiOf, reactionLabel } from "./emoji.js";
-import { anyOf, badge, clockTime, countsLabel, fullTime, initials, sizeText } from "./format.js";
+import { badge, clockTime, countsLabel, fullTime, initials, sizeText } from "./format.js";
 import { parse } from "./markup.js";
 import { isDirect } from "./model.js";
 import { detectPlatform, hueOf } from "./platforms.js";
-import { FILTERS, filterOf, LAYOUTS, listed } from "./query.js";
-import { conversationTarget, NO_CONNECTOR, threadTarget } from "./state.js";
+import { FILTERS, LAYOUTS, listed } from "./query.js";
+import { anyOf, t, wording } from "./say.js";
+import { conversationTarget, threadTarget } from "./state.js";
 import { cardsOf, columnsOf, entriesOf, mainline, replyCounts, streamOf } from "./timeline.js";
 
 /**
@@ -66,9 +67,7 @@ const blocksOf = (/** @type {ChatMessage} */ m) => {
 
 /** With no account connected: the installed message connectors to connect, or that none exists. */
 const noAccount = (/** @type {State} */ s) =>
-  s.installed.length
-    ? `No chat account is connected yet. Connect ${anyOf(s.installed)} and your conversations show here.`
-    : NO_CONNECTOR;
+  s.installed.length ? t("empty.connect", { names: anyOf(s.installed) }) : t("empty.noConnector");
 const can = (
   /** @type {State} */ s,
   /** @type {string} */ connector,
@@ -176,7 +175,7 @@ function composerOf(
     rev: s.revs[target] ?? 0,
     placeholder,
     editing: s.editing?.target === target,
-    disabled: sends ? "" : `${connector} cannot send messages.`,
+    disabled: sends ? "" : t("composer.cannotSend", { connector }),
     enterSends: s.conf.enterSends,
   };
 }
@@ -184,7 +183,11 @@ function composerOf(
 const pendingFor = (/** @type {State} */ s, /** @type {string} */ target) =>
   s.sending
     .filter((p) => p.target === target)
-    .map((p) => ({ message: p.message, state: p.state, ...(p.error ? { error: p.error } : {}) }));
+    .map((p) => ({
+      message: p.message,
+      state: p.state,
+      ...(p.failure ? { error: wording(p.failure) } : p.error ? { error: p.error } : {}),
+    }));
 
 /** A conversation as one pane: the open one, an Inbox card or a Column. */
 function paneOf(
@@ -213,10 +216,10 @@ function paneOf(
     rows: rowsOf(s, entries, clock),
     more: !only && stream?.cursor !== undefined,
     loading: stream?.loading ?? false,
-    composer: composerOf(s, target, c.source.connector, `Message ${name}`),
+    composer: composerOf(s, target, c.source.connector, t("composer.placeholder", { name })),
     pinned: s.pinned.includes(c.key),
     unread: c.unread,
-    empty: stream?.loading ? "Loading…" : `No messages in ${name} yet.`,
+    empty: stream?.loading ? t("loading") : t("pane.empty", { name }),
   };
 }
 
@@ -233,7 +236,7 @@ export function sidebarOf(/** @type {State} */ s, /** @type {Clock} */ clock = {
   /** @type {Map<string, Group>} */
   const groups = new Map();
   /** @type {Group} */
-  const direct = { id: "direct", title: "Direct messages", rows: [] };
+  const direct = { id: "direct", title: t("nav.direct"), rows: [] };
   for (const c of visible(s)) {
     const row = {
       key: c.key,
@@ -246,7 +249,10 @@ export function sidebarOf(/** @type {State} */ s, /** @type {Clock} */ clock = {
       label: countsLabel(c.unread, c.mentions),
       active: s.current === c.key,
       pinned: s.pinned.includes(c.key),
-      preview: `${c.latest.self ? "You" : c.latest.author}: ${c.latest.text.split("\n")[0] ?? ""}`,
+      preview: t("nav.preview", {
+        author: c.latest.self ? t("you") : c.latest.author,
+        text: c.latest.text.split("\n")[0] ?? "",
+      }),
       time: clockTime(c.latest.at, clock),
     };
     if (c.kind === "dm" || c.kind === "group") {
@@ -285,7 +291,11 @@ export function chromeOf(s) {
     .sort((a, b) => a.name.localeCompare(b.name))
     .map((p) => {
       const n = count((m) => m.platform.id === p.id);
-      return { ...p, unread: n, label: n ? `${p.name}, ${n} unread` : p.name };
+      return {
+        ...p,
+        unread: n,
+        label: n ? t("platform.unread", { name: p.name, count: n }) : p.name,
+      };
     });
   return {
     layout: s.layout,
@@ -293,7 +303,7 @@ export function chromeOf(s) {
     filter: s.filter,
     filters: FILTERS.map((f) => ({
       id: f.id,
-      title: f.title,
+      title: t(`filter.${f.id}`),
       count: counts[f.id] ? badge(counts[f.id]) : "",
     })),
     platforms,
@@ -314,22 +324,25 @@ export function mainOf(s, clock = {}) {
     const cards = cardsOf([...s.unread.values()], s.byKey)
       .filter((card) => shown.has(card.conversation.key))
       .map((card) => paneOf(s, card.conversation, undefined, card.messages, clock));
-    const empty = connected ? "You are all caught up." : noAccount(s);
+    const empty = connected ? t("empty.inbox") : noAccount(s);
     return { layout: "inbox", cards, empty, connect };
   }
   if (s.layout === "timeline") {
-    const filter = filterOf(s.filter)?.title ?? "All";
-    const title = s.search ? `Results for "${s.search}"` : filter === "All" ? "Everything" : filter;
+    const title = s.search
+      ? t("timeline.results", { search: s.search })
+      : s.filter === "all"
+        ? t("timeline.everything")
+        : t(`filter.${s.filter}`);
     const rows = rowsOf(s, streamOf(s.timeline.messages, clock), clock);
     const empty = !connected
       ? noAccount(s)
       : s.timeline.loading
-        ? "Loading…"
+        ? t("loading")
         : s.search
-          ? `Nothing matches "${s.search}".`
+          ? t("timeline.nothingMatches", { search: s.search })
           : s.filter === "saved"
-            ? "Nothing saved yet. Press s on a message to save it."
-            : "Nothing here.";
+            ? t("timeline.nothingSaved")
+            : t("timeline.nothing");
     return {
       layout: "timeline",
       title,
@@ -346,7 +359,7 @@ export function mainOf(s, clock = {}) {
     return {
       layout: "columns",
       columns,
-      empty: connected ? "No conversations yet." : noAccount(s),
+      empty: connected ? t("empty.none") : noAccount(s),
       connect,
     };
   }
@@ -355,25 +368,25 @@ export function mainOf(s, clock = {}) {
   const empty = !connected
     ? noAccount(s)
     : s.conversations.length === 0
-      ? "No conversations yet."
-      : "Pick a conversation.";
+      ? t("empty.none")
+      : t("empty.pick");
   return { layout: "conversation", pane, empty, connect };
 }
 
 /** The thread beside the conversation. @param {State} s @param {Clock} [clock] @returns {ThreadModel | null} */
 export function threadOf(s, clock = {}) {
-  const t = s.thread;
-  if (!t) return null;
-  const target = threadTarget(t.root.key);
-  const entries = entriesOf(t.replies, {
+  const open = s.thread;
+  if (!open) return null;
+  const target = threadTarget(open.root.key);
+  const entries = entriesOf(open.replies, {
     pending: pendingFor(s, target),
     ...(clock ? { clock } : {}),
   });
   return {
-    root: messageModel(s, t.root, { replies: t.replies.length, clock }),
+    root: messageModel(s, open.root, { replies: open.replies.length, clock }),
     rows: rowsOf(s, entries, clock),
-    loading: t.loading,
-    composer: composerOf(s, target, t.root.source.connector, "Reply in thread"),
-    where: whereOf(t.root),
+    loading: open.loading,
+    composer: composerOf(s, target, open.root.source.connector, t("composer.reply")),
+    where: whereOf(open.root),
   };
 }

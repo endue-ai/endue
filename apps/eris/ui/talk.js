@@ -3,15 +3,14 @@
 // A long answer is read in the history alone, so it is never shown twice (#161, finding 12); Stop,
 // or Escape in the field, stops her turn in the core (brain.stop) and ends the wait for it.
 
-import { createContext } from "./context.js";
+import { createContext, wording } from "./context.js";
 import { createConversation } from "./conversation.js";
+import { t } from "./say.js";
 import { leave, renderLine, wordsFromText } from "./soul-text.js";
 
 const CONVERSE = { permission: "brain:converse" };
 /** The smallest gap between two words appearing, when deltas arrive faster than that. */
 const WORD_GAP = 90;
-const FAILED = "Something went wrong on my side. Try that again in a moment.";
-const STOPPED = "Stopped.";
 /** An answer longer than this, or of more than one line, is read in the history alone. */
 export const SOUL_CHARS = 120;
 
@@ -70,6 +69,11 @@ export class Talk {
     this.#context = createContext(doc, bridge, commands);
   }
 
+  /** The desk's language changed: the history's names are worded again. */
+  words() {
+    this.#conversation.words();
+  }
+
   start() {
     this.#el("say").addEventListener("submit", (event) => {
       event.preventDefault();
@@ -96,12 +100,12 @@ export class Talk {
       this.#halt(this.#turn);
     }
     this.#turn = null;
-    this.#conversation.notice(STOPPED, true);
+    this.#conversation.notice(t("talk.stopped"), true);
     this.#drop(this.#line);
     this.#drop(this.#notice);
     this.#line = null;
     this.#notice = null;
-    this.#announce(STOPPED);
+    this.#announce(t("talk.stopped"));
     this.#show("idle");
     this.#setBusy(false);
     this.#el("say-text").focus();
@@ -114,7 +118,7 @@ export class Talk {
     try {
       message = this.#context.message(text);
     } catch (error) {
-      this.#context.report(error.message);
+      this.#context.report(wording(error));
       return;
     }
     this.#question = text;
@@ -139,7 +143,7 @@ export class Talk {
       }
       this.#turn ??= turnId;
     } catch {
-      if (ticket === this.#ticket) this.#fail(FAILED);
+      if (ticket === this.#ticket) this.#fail(t("talk.failed"));
     }
   }
 
@@ -203,7 +207,7 @@ export class Talk {
       case "offline":
         this.#show("heads-up");
         this.#notice = this.#say(text ?? "");
-        this.#conversation.notice(text ?? "Waiting for connection…");
+        this.#conversation.notice(text ?? t("talk.offline"));
         break;
       case "online":
         this.#drop(this.#notice);
@@ -211,7 +215,7 @@ export class Talk {
         this.#show("thinking");
         break;
       case "error":
-        this.#fail(text ?? FAILED);
+        this.#fail(text ?? t("talk.failed"));
         break;
     }
   }

@@ -8,6 +8,7 @@ import { createTestHost } from "../../../packages/app-sdk/src/testing/index";
 import type { Permission } from "../../../packages/bridge/src/index";
 import { startApp } from "../ui/app.js";
 import { MANAGE, READ, WRITE } from "../ui/kinds.js";
+import "./english";
 import { SOURCE, sample, session } from "./fixtures";
 
 const INVOKE: Permission = { permission: "cmd:invoke", ids: ["desk.files.open"] };

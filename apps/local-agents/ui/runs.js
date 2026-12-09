@@ -9,7 +9,7 @@ import { ask } from "./ask.js";
  * @typedef {"chat" | "compare" | "board" | "command"} Origin
  * @typedef {{ id: string, agent: string, name: string, origin: Origin, prompt: string,
  *   started: number, ended: number, ending: "running" | import("./ask.js").Ending,
- *   answer: string, error: string, line: string, problems: string[],
+ *   answer: string, error: string, fault?: import("./fault.js").Fault, line: string, problems: string[],
  *   tools: import("./parse.js").Reply["tools"], usage: import("./parse.js").Reply["usage"],
  *   parts: import("./parse.js").Reply["parts"], session: string, model: string }} Run
  */
@@ -82,6 +82,7 @@ export function createRuns(runner, env) {
         ended: env.now(),
         answer: result.answer,
         error: result.error,
+        fault: result.fault,
         line: result.line,
         tools: [...result.reply.tools],
         usage: { ...result.reply.usage },

@@ -14,58 +14,58 @@
   </head>
   <body>
     <header>
-      <h1 class="sr-only">Local agents</h1>
-      <nav id="tabs" class="desk-tabs" role="tablist" aria-label="Local agents views"></nav>
+      <h1 class="sr-only" data-t="title"></h1>
+      <nav id="tabs" class="desk-tabs" role="tablist" data-label="views.label"></nav>
       <p id="head"><span id="found"></span><span id="access"></span><span id="busy" hidden></span></p>
-      <p id="locked" class="note" hidden>Install an agent to open the other views.</p>
+      <p id="locked" class="note" data-t="locked.note" hidden></p>
     </header>
     <main>
       <section id="view-agents" class="view" role="tabpanel" aria-labelledby="tab-agents">
         <div id="agents-bar" class="bar"></div>
-        <div id="agents-list" role="listbox" aria-label="Agent programs" tabindex="0"></div>
+        <div id="agents-list" role="listbox" data-label="agents.listLabel" tabindex="0"></div>
       </section>
       <section id="view-chat" class="view" role="tabpanel" aria-labelledby="tab-chat" hidden>
         <desk-agent-session id="workspace">
-          <button slot="navigation" type="button" class="desk-btn desk-btn-quiet" data-native-history>Open native history</button>
+          <button slot="navigation" type="button" class="desk-btn desk-btn-quiet" data-native-history></button>
           <div id="chat-bar" class="bar" slot="actions"></div>
           <form id="chat-form" class="composer" slot="composer">
-            <textarea id="chat-input" rows="2" aria-label="Message" placeholder="Message this session" class="desk-field"></textarea>
-            <div class="send-row"><span id="chat-target" class="desk-muted"></span><button type="button" id="chat-send" class="desk-btn desk-btn-primary">Send</button></div>
+            <textarea id="chat-input" rows="2" data-label="chat.message" data-example="chat.example" class="desk-field"></textarea>
+            <div class="send-row"><span id="chat-target" class="desk-muted"></span><button type="button" id="chat-send" class="desk-btn desk-btn-primary"></button></div>
           </form>
         </desk-agent-session>
       </section>
       <section id="view-compare" class="view" role="tabpanel" aria-labelledby="tab-compare" hidden>
-        <div id="compare-bar" class="bar" role="group" aria-label="Agents to ask"></div>
+        <div id="compare-bar" class="bar" role="group" data-label="compare.agents"></div>
         <form id="compare-form" class="composer">
-          <textarea id="compare-input" rows="2" aria-label="Question for every agent" placeholder="One question for every agent picked" class="desk-field"></textarea>
-          <button type="submit" id="compare-send" class="desk-btn desk-btn-primary">Ask</button>
+          <textarea id="compare-input" rows="2" data-label="compare.question" data-example="compare.example" class="desk-field"></textarea>
+          <button type="submit" id="compare-send" class="desk-btn desk-btn-primary"></button>
         </form>
-        <div id="compare-panes" aria-label="Answers side by side"></div>
+        <div id="compare-panes" data-label="compare.panes"></div>
       </section>
       <section id="view-board" class="view" role="tabpanel" aria-labelledby="tab-board" hidden>
         <form id="card-form" class="composer">
-          <input id="card-title" type="text" aria-label="Card title" placeholder="Title (optional)" class="desk-field" />
-          <textarea id="card-prompt" rows="2" aria-label="Card prompt" placeholder="What the agent should do" class="desk-field"></textarea>
-          <select id="card-agent" aria-label="Agent for the card" class="desk-field"></select>
-          <button type="submit" id="card-add" class="desk-btn desk-btn-primary">Add</button>
-          <button type="button" id="card-add-run" class="desk-btn">Add and run</button>
+          <input id="card-title" type="text" data-label="card.titleLabel" data-example="card.titleExample" class="desk-field" />
+          <textarea id="card-prompt" rows="2" data-label="card.promptLabel" data-example="card.promptExample" class="desk-field"></textarea>
+          <select id="card-agent" data-label="card.agentLabel" class="desk-field"></select>
+          <button type="submit" id="card-add" class="desk-btn desk-btn-primary" data-t="card.add"></button>
+          <button type="button" id="card-add-run" class="desk-btn" data-t="card.addRun"></button>
         </form>
         <div id="board-body">
           <div id="board-columns"></div>
-          <aside id="card-detail" aria-label="The selected card" hidden></aside>
+          <aside id="card-detail" data-label="card.detailLabel" hidden></aside>
         </div>
       </section>
       <section id="view-activity" class="view" role="tabpanel" aria-labelledby="tab-activity" hidden>
         <div id="activity-body">
-          <div id="activity-list" role="listbox" aria-label="Runs, newest first" tabindex="0"></div>
-          <aside id="run-detail" aria-label="The selected run" hidden></aside>
+          <div id="activity-list" role="listbox" data-label="activity.listLabel" tabindex="0"></div>
+          <aside id="run-detail" data-label="activity.detailLabel" hidden></aside>
         </div>
       </section>
     </main>
-    <aside id="keys" aria-label="Keys" hidden></aside>
+    <aside id="keys" data-label="keys.label" hidden></aside>
     <footer>
-      <div id="hints" class="keyline" role="group" aria-label="Keys for the selected row"></div>
-      <button type="button" id="keys-btn" class="desk-btn desk-btn-quiet" aria-keyshortcuts="?" aria-expanded="false" aria-controls="keys"><kbd class="desk-kbd">?</kbd>All keys</button>
+      <div id="hints" class="keyline" role="group" data-label="keys.line"></div>
+      <button type="button" id="keys-btn" class="desk-btn desk-btn-quiet" aria-keyshortcuts="?" aria-expanded="false" aria-controls="keys"><kbd class="desk-kbd">?</kbd><span data-t="keys.all"></span></button>
       <p id="status" role="status"></p>
     </footer>
     <script type="module" src="./main.js"></script>

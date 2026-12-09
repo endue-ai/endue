@@ -5,6 +5,7 @@ import { defineUiApp } from "../../../packages/app-sdk/src/index";
 import { createTestHost, type TestHost } from "../../../packages/app-sdk/src/testing/index";
 import type { Question } from "../ui/ask.js";
 import { createMemory, type Shown } from "../ui/controller.js";
+import { catalogs } from "./english";
 import { fixture, memoryHandlers } from "./fixtures";
 
 export { type Entry, fixture } from "./fixtures";
@@ -31,6 +32,7 @@ export async function mount(
     appId: "endue.memory",
     handlers: memoryHandlers(entries),
     refuse,
+    messages: { folder: "messages", catalogs },
   });
   const shown: Shown[] = [];
   const statuses: string[] = [];

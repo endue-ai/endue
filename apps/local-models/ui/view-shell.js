@@ -1,6 +1,7 @@
 // The window's frame: the rail of sections on the left, the section in front, and the toast. Each
 // section draws itself into its own element and redraws on the state keys it reads.
 import { fill, h, icon, iconButton } from "./dom.js";
+import { t } from "./say.js";
 import { chatView } from "./view-chat.js";
 import { discoverView } from "./view-discover.js";
 import { modelsView } from "./view-models.js";
@@ -13,15 +14,15 @@ import { pickerView } from "./view-picker.js";
 
 /** @type {{ id: ViewName, label: string, short: string, icon: import("./dom.js").IconName }[]} */
 export const SECTIONS = [
-  { id: "chat", label: "Chat", short: "Chat", icon: "chat" },
-  { id: "models", label: "My models", short: "Models", icon: "cube" },
-  { id: "discover", label: "Discover", short: "Discover", icon: "compass" },
+  { id: "chat", label: "section.chat", short: "section.chat.short", icon: "chat" },
+  { id: "models", label: "section.models", short: "section.models.short", icon: "cube" },
+  { id: "discover", label: "section.discover", short: "section.discover.short", icon: "compass" },
 ];
 
 /** @param {App} app @param {HTMLElement} root */
 export function mountShell(app, root) {
   const { S } = app;
-  const rail = h("nav.lm-rail", { "aria-label": "Sections" });
+  const rail = h("nav.lm-rail", { "aria-label": t("shell.sections") });
   const stage = h("div.lm-stage");
   const toastHost = h("div.lm-toasts", { role: "status", "aria-live": "polite" });
   const shell = h("div.lm-app", null, rail, stage, toastHost);
@@ -43,7 +44,7 @@ export function mountShell(app, root) {
     const online = servers.filter((s) => s.status === "online").length;
     fill(
       rail,
-      h("div.lm-mark", { title: "Local models" }, icon("sparkle")),
+      h("div.lm-mark", { title: t("shell.title") }, icon("sparkle")),
       h(
         "div.lm-rail-list",
         null,
@@ -52,8 +53,8 @@ export function mountShell(app, root) {
             "button.desk-icon-btn.lm-rail-btn",
             {
               type: "button",
-              title: s.label,
-              "aria-label": s.label,
+              title: t(s.label),
+              "aria-label": t(s.label),
               "aria-current": view === s.id ? "page" : undefined,
               onClick: () => S.set({ view: s.id }),
             },
@@ -61,11 +62,11 @@ export function mountShell(app, root) {
             s.id === "discover" && downloading
               ? h(
                   "span.lm-rail-badge",
-                  { title: `${downloading} downloading` },
+                  { title: t("shell.downloading", { count: downloading }) },
                   String(downloading),
                 )
               : null,
-            h("span.lm-rail-label", null, s.short),
+            h("span.lm-rail-label", null, t(s.short)),
           ),
         ),
       ),
@@ -75,11 +76,11 @@ export function mountShell(app, root) {
         {
           type: "button",
           title: scanning
-            ? "Looking for model servers…"
+            ? t("shell.scanning")
             : online
-              ? `${online} model server${online === 1 ? "" : "s"} answering. Look again`
-              : "No model server answering. Look again",
-          "aria-label": "Look for model servers again",
+              ? t("shell.online", { count: online })
+              : t("shell.offline"),
+          "aria-label": t("shell.scanAgain"),
           onClick: () => void app.scan(),
           dataset: { state: scanning ? "checking" : online ? "online" : "offline" },
         },
@@ -117,7 +118,7 @@ export function mountShell(app, root) {
         { dataset: { level: toast.level } },
         icon(toast.level === "error" ? "x" : toast.level === "success" ? "check" : "sparkle"),
         h("span", null, toast.text),
-        iconButton("x", "Dismiss", () => S.set({ toast: null })),
+        iconButton("x", t("shell.dismiss"), () => S.set({ toast: null })),
       ),
     );
     toastTimer = setTimeout(() => S.set({ toast: null }), toast.level === "error" ? 7000 : 3500);

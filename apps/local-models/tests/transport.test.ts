@@ -1,5 +1,6 @@
 // HTTP over bridge sockets against a real server: chunked, sized and until-close bodies, errors in
 // words, aborts; the line, event-stream and NDJSON readers; and the socket limit.
+import "./english";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";

@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "kind": "ui",
   "entry": "ui/index.html",
+  "messages": "messages",
   "description": "Eris, the secretary: her status poses, a conversation typed to her, and the soul text and orb other apps reuse.",
   "permissions": [
     { "permission": "brain:converse" },
@@ -11,9 +12,15 @@
     { "permission": "fs:read", "paths": ["${home}/**"] },
     { "permission": "fs:read", "paths": ["/**"] }
   ],
-  "surfaces": [{ "id": "main", "title": "Eris", "placement": "right" }],
+  "surfaces": [{ "id": "main", "title": "Eris", "titleMessage": "title", "placement": "right" }],
   "contributes": {
-    "commands": [{ "id": "endue.eris.search-open", "title": "Open a conversation from search" }],
+    "commands": [
+      {
+        "id": "endue.eris.search-open",
+        "title": "Open a conversation from search",
+        "titleMessage": "command.searchOpen"
+      }
+    ],
     "settings": {
       "endue.eris.shortcut": {
         "kind": "string",

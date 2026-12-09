@@ -1,3 +1,4 @@
+import "./english";
 import { describe, expect, it } from "vitest";
 import { emojiOf, quickReactions, reactionLabel, sameEmoji } from "../ui/emoji.js";
 import { inline, parse, plain, safeHref } from "../ui/markup.js";

@@ -1,6 +1,7 @@
 // What the Measure tests share: model files of the library, the window's app with its readings and
 // Measure on the made-up engine and programs of dev/, and a clock that the engine alone moves: a load
 // takes LOAD_MS and the first token of an answer FIRST_MS, so that two runs take the same time.
+import "./english";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { LoadConfig } from "../ui/engine.js";

@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "kind": "ui",
   "entry": "ui/index.html",
+  "messages": "messages",
   "autoload": true,
   "description": "The agent programs installed on this computer (Claude Code, Codex, Gemini CLI, Grok CLI, Qwen Code, Copilot CLI, Cursor Agent, OpenCode), found by their versions and asked through their non-interactive modes, read-only by default: a chat with one, answers compared side by side, a board of tasks they work through, and the activity. Every agent as a card: endue.agents.",
   "permissions": [
@@ -32,6 +33,7 @@
     {
       "id": "main",
       "title": "Local agents",
+      "titleMessage": "title",
       "placement": "center",
       "window": {
         "size": {
@@ -46,11 +48,13 @@
       {
         "id": "endue.local-agents.open",
         "title": "Local agents: open",
+        "titleMessage": "command.open",
         "keywords": ["claude", "codex", "gemini", "grok", "ai"]
       },
       {
         "id": "endue.local-agents.detect",
         "title": "Local agents: look for agent programs",
+        "titleMessage": "command.detect",
         "keywords": ["detect", "scan", "installed"],
         "agent": true,
         "readOnly": true,
@@ -59,6 +63,7 @@
       {
         "id": "endue.local-agents.list",
         "title": "Local agents: list the agents",
+        "titleMessage": "command.list",
         "keywords": ["installed", "versions"],
         "description": "Return every known agent with its state (ready, missing, broken), version and how it is kept read-only.",
         "args": {
@@ -72,6 +77,7 @@
       {
         "id": "endue.local-agents.ask",
         "title": "Local agents: ask an agent",
+        "titleMessage": "command.ask",
         "keywords": ["query", "question", "prompt"],
         "description": "Ask one agent program on this computer (Claude Code, Codex, Gemini CLI and others) one question with no conversation, read-only whatever the access setting, in the work folder or a folder inside it, and return its answer. Asks for the prompt when absent; the chat's agent when agent is absent.",
         "args": {
@@ -113,6 +119,7 @@
       {
         "id": "endue.local-agents.work",
         "title": "Local agents: hand an agent a task",
+        "titleMessage": "command.work",
         "keywords": ["delegate", "task", "edit", "run"],
         "description": "Hand one agent program a task it may act on: it runs with its own permission settings (agent access) in the work folder or a folder inside it, may change files there and run commands, and returns its answer. Asks for the prompt when absent; the chat's agent when agent is absent.",
         "args": {
@@ -154,31 +161,37 @@
       {
         "id": "endue.local-agents.chat",
         "title": "Local agents: chat",
+        "titleMessage": "command.chat",
         "keywords": ["conversation", "talk", "message"]
       },
       {
         "id": "endue.local-agents.new-chat",
         "title": "Local agents: new conversation",
+        "titleMessage": "command.newChat",
         "keywords": ["clear", "reset", "start over"]
       },
       {
         "id": "endue.local-agents.use",
         "title": "Local agents: talk to another agent",
+        "titleMessage": "command.use",
         "keywords": ["switch", "pick", "agent"]
       },
       {
         "id": "endue.local-agents.model",
         "title": "Local agents: set the conversation's model",
+        "titleMessage": "command.model",
         "keywords": ["model", "opus", "gpt", "flash"]
       },
       {
         "id": "endue.local-agents.compare",
         "title": "Local agents: compare answers",
+        "titleMessage": "command.compare",
         "keywords": ["side by side", "all", "fan out"]
       },
       {
         "id": "endue.local-agents.board",
         "title": "Local agents: board",
+        "titleMessage": "command.board",
         "keywords": ["kanban", "tasks", "cards"],
         "agent": true,
         "readOnly": true,
@@ -187,6 +200,7 @@
       {
         "id": "endue.local-agents.add-card",
         "title": "Local agents: add a card",
+        "titleMessage": "command.addCard",
         "keywords": ["task", "new", "kanban"],
         "description": "Add a card to the board's To do and return it: a prompt for one agent, which runs when the person moves it to Running. Asks for the prompt when absent.",
         "args": {
@@ -221,26 +235,31 @@
       {
         "id": "endue.local-agents.run-card",
         "title": "Local agents: run the card",
+        "titleMessage": "command.runCard",
         "keywords": ["start", "task"]
       },
       {
         "id": "endue.local-agents.move-card",
         "title": "Local agents: move the card",
+        "titleMessage": "command.moveCard",
         "keywords": ["column", "kanban"]
       },
       {
         "id": "endue.local-agents.remove-card",
         "title": "Local agents: remove the card",
+        "titleMessage": "command.removeCard",
         "keywords": ["delete", "task"]
       },
       {
         "id": "endue.local-agents.clear-done",
         "title": "Local agents: clear Done",
+        "titleMessage": "command.clearDone",
         "keywords": ["archive", "clean"]
       },
       {
         "id": "endue.local-agents.activity",
         "title": "Local agents: activity",
+        "titleMessage": "command.activity",
         "keywords": ["runs", "history", "log"],
         "agent": true,
         "readOnly": true,
@@ -249,6 +268,7 @@
       {
         "id": "endue.local-agents.stop",
         "title": "Local agents: stop",
+        "titleMessage": "command.stop",
         "keywords": ["cancel", "abort", "kill"],
         "agent": true,
         "description": "Stop a named work run you started. Without a run id, only the desk can stop all runs.",
@@ -265,6 +285,7 @@
       {
         "id": "endue.local-agents.transcript",
         "title": "Local agents: read a transcript",
+        "titleMessage": "command.transcript",
         "keywords": ["history", "chat", "conversation"],
         "description": "Read the latest text messages in the named agent's saved conversation.",
         "args": {

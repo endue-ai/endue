@@ -2,6 +2,8 @@
 // its prompt, the command that ran (the prompt left out), the answer and what the agent used.
 
 import { badge, button, el, fill, markdown, toolList } from "./dom.js";
+import { wording } from "./fault.js";
+import { language, t } from "./say.js";
 
 /**
  * @typedef {import("./dom.js").Act} Act
@@ -9,7 +11,7 @@ import { badge, button, el, fill, markdown, toolList } from "./dom.js";
  * @typedef {import("./model.js").RunModel} RunModel
  */
 
-const ORIGINS = { chat: "Chat", compare: "Compare", board: "Board", command: "Command" };
+const ORIGINS = ["chat", "compare", "board", "command"];
 
 /**
  * @param {Document} doc
@@ -42,11 +44,11 @@ export function createActivityView(doc, act) {
         doc,
         "span",
         { class: "origin" },
-        /** @type {Record<string, string>} */ (ORIGINS)[run.origin] ?? run.origin,
+        ORIGINS.includes(run.origin) ? t(`origin.${run.origin}`) : run.origin,
       ),
       el(doc, "span", { class: "prompt" }, run.prompt.split("\n")[0] ?? ""),
       el(doc, "span", { class: "meta" }, run.meta),
-      run.status === "running" ? button(doc, "Stop", act, "stopRun", [run.id]) : undefined,
+      run.status === "running" ? button(doc, t("act.stop"), act, "stopRun", [run.id]) : undefined,
     );
     node.addEventListener("click", () => {
       cursor = index;
@@ -57,7 +59,7 @@ export function createActivityView(doc, act) {
 
   /** @param {RunModel | undefined} run */
   const drawDetail = (run) => {
-    const sig = JSON.stringify(run ?? null);
+    const sig = JSON.stringify([language(), run ?? null]);
     if (sig === detailed) return;
     detailed = sig;
     detail.hidden = !run;
@@ -66,14 +68,16 @@ export function createActivityView(doc, act) {
       detail,
       el(doc, "h2", {}, `${run.name}: `, badge(doc, run.status)),
       el(doc, "p", { class: "meta" }, run.meta),
-      el(doc, "h3", {}, "Prompt"),
+      el(doc, "h3", {}, t("detail.prompt")),
       el(doc, "pre", { class: "plain" }, run.prompt),
-      el(doc, "h3", {}, "Command"),
+      el(doc, "h3", {}, t("detail.command")),
       el(doc, "pre", { class: "plain command" }, run.line),
-      el(doc, "h3", {}, "Answer"),
-      run.answer ? markdown(doc, run.answer) : el(doc, "p", { class: "note" }, "No answer yet."),
+      el(doc, "h3", {}, t("detail.answer")),
+      run.answer
+        ? markdown(doc, run.answer)
+        : el(doc, "p", { class: "note" }, t("detail.noAnswerYet")),
       toolList(doc, run.tools),
-      run.error ? el(doc, "p", { class: "problem" }, run.error) : undefined,
+      run.error ? el(doc, "p", { class: "problem" }, wording(run.error, run.fault)) : undefined,
     );
   };
 
@@ -82,15 +86,13 @@ export function createActivityView(doc, act) {
     runs = model.activity.runs;
     cursor = Math.min(cursor, Math.max(0, runs.length - 1));
     drawDetail(model.activity.open);
-    const sig = JSON.stringify([cursor, runs.map((r) => [r.id, r.status, r.meta])]);
+    const sig = JSON.stringify([language(), cursor, runs.map((r) => [r.id, r.status, r.meta])]);
     if (sig === listed) return;
     listed = sig;
     const focused = list.contains(doc.activeElement);
     const rows = runs.map(row);
     list.replaceChildren(
-      ...(rows.length
-        ? rows
-        : [el(doc, "p", { class: "note" }, "Nothing asked yet: chat, compare or run a card.")]),
+      ...(rows.length ? rows : [el(doc, "p", { class: "note" }, t("activity.none"))]),
     );
     if (focused) /** @type {HTMLElement | undefined} */ (rows[cursor])?.focus();
   };

@@ -3,6 +3,7 @@
 // the palette's typed words name, and the message keys the main area shows in order (j and k).
 import { chatOf, isChat, messageRef } from "./model.js";
 import { mainOf, threadOf } from "./present.js";
+import { Said, t } from "./say.js";
 
 /**
  * @typedef {import("@endue-ai/bridge").MessageItem} MessageItem
@@ -10,11 +11,17 @@ import { mainOf, threadOf } from "./present.js";
  * @typedef {{ state: State, actions: ReturnType<typeof import("./actions.js").createActions> }} Deps
  */
 
+/** Where a conversation lives, as the palette lists it: "Slack · Acme · 3 unread". @param {import("./model.js").Conversation} c */
+export const detailOf = (c) =>
+  c.unread
+    ? t("pick.detailUnread", { platform: c.platform.name, workspace: c.workspace, count: c.unread })
+    : t("pick.detail", { platform: c.platform.name, workspace: c.workspace });
+
 /** @param {Deps} deps */
 export function createLookup({ state: s, actions }) {
   /** A message by key: one on screen or held, else read from the index. */
   const message = async (/** @type {string | null} */ key) => {
-    if (!key) throw new Error("Select a message first.");
+    if (!key) throw new Said("selectFirst", {}, "Select a message first.");
     const held =
       [
         ...(s.open?.messages ?? []),
@@ -25,9 +32,10 @@ export function createLookup({ state: s, actions }) {
       ].find((m) => m.key === key) ?? s.recent.get(key);
     if (held) return held;
     const ref = messageRef(key);
-    if (!ref) throw new Error(`${key} is not a message.`);
+    if (!ref) throw new Said("notMessage", { key }, `${key} is not a message.`);
     const item = await actions.get(ref.source, ref.id);
-    if (!item || !isChat(item)) throw new Error(`There is no chat message ${ref.id}.`);
+    if (!item || !isChat(item))
+      throw new Said("noMessage", { id: ref.id }, `There is no chat message ${ref.id}.`);
     return chatOf(/** @type {MessageItem} */ (item));
   };
   /** The person's newest message in a thread's composer target, or in the open conversation. */
@@ -50,15 +58,19 @@ export function createLookup({ state: s, actions }) {
       .map((c) => ({
         id: c.key,
         title: c.kind === "dm" || c.kind === "group" ? c.name : `#${c.name}`,
-        detail: `${c.platform.name} · ${c.workspace}${c.unread ? ` · ${c.unread} unread` : ""}`,
+        detail: detailOf(c),
         kind: "chat",
         actions: [
           {
             command: "endue.chat.conversation",
-            title: "Open in Chat",
+            title: t("find.open"),
             args: { conversation: c.key },
           },
-          { command: "endue.chat.mark-read", title: "Mark read", args: { conversation: c.key } },
+          {
+            command: "endue.chat.mark-read",
+            title: t("pane.markRead"),
+            args: { conversation: c.key },
+          },
         ],
       }));
     return { results };
@@ -67,8 +79,10 @@ export function createLookup({ state: s, actions }) {
   /** The message keys of the main area in the order they show, for j and k. */
   const keysOnScreen = (/** @type {string} */ where) => {
     if (where === "thread") {
-      const t = threadOf(s);
-      return t ? [t.root.key, ...t.rows.flatMap((r) => (r.type === "message" ? [r.key] : []))] : [];
+      const open = threadOf(s);
+      return open
+        ? [open.root.key, ...open.rows.flatMap((r) => (r.type === "message" ? [r.key] : []))]
+        : [];
     }
     const main = mainOf(s);
     const panes =

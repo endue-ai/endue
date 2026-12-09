@@ -1,0 +1,99 @@
+{
+  "title": "Memory",
+  "command.open": "Memory: What Eris knows",
+  "command.find": "Find entries in Memory",
+  "command.forget": "Forget a named Memory entry",
+  "page.title": "What Eris knows",
+  "page.search": "Search her memory",
+  "page.where": "Kept on this computer only. Edit a fact, or forget anything.",
+  "page.kinds": "What to show",
+  "filter.all": "All",
+  "filter.fact": "Facts",
+  "filter.episode": "Conversations",
+  "forgetAll.button": "Forget everything",
+  "add.placeholder": "Tell Eris something to remember",
+  "add.label": "A new fact",
+  "add.button": "Remember",
+  "list.label": "What Eris remembers",
+  "list.more": "Only the newest 200 are shown. Search to find older ones.",
+  "ask.cancel": "Cancel",
+  "ask.forget": "Forget",
+  "row.edit": "Edit",
+  "row.forget": "Forget",
+  "row.save": "Save",
+  "row.cancel": "Cancel",
+  "row.showAll": "Show all",
+  "row.showLess": "Show less",
+  "row.editLabel": "Edit: {text}",
+  "row.forgetLabel": "Forget: {text}",
+  "row.editor": "The fact",
+  "row.asked": "“{text}”",
+  "meta.you": "Kept by you",
+  "meta.eris": "Kept by Eris",
+  "meta.agent": "Kept by agent {name}",
+  "meta.app": "Kept by the {name} app",
+  "meta.other": "Kept by {name}",
+  "meta.fact": "{kept} · {when}",
+  "meta.factEdited": "{kept} · {when} · edited {edited}",
+  "meta.episode": {
+    "one": "{when} · {count} errand",
+    "other": "{when} · {count} errands"
+  },
+  "empty.search": "Nothing Eris remembers matches “{query}”.",
+  "empty.fact": "Eris keeps no facts about you yet.",
+  "empty.episode": "Eris keeps no conversations yet.",
+  "empty.all": "Eris remembers nothing yet. What she keeps shows here, and you can edit or forget it.",
+  "ask.all.title": "Forget everything?",
+  "ask.all.known": {
+    "one": "Eris will no longer know the one entry she remembers, facts and conversations alike.",
+    "other": "Eris will no longer know the {count} entries she remembers, facts and conversations alike."
+  },
+  "ask.all.unknown": "Eris will no longer know anything she remembers, facts and conversations alike.",
+  "ask.all.yes": "Forget everything",
+  "ask.fact.title": "Forget every fact?",
+  "ask.fact.known": {
+    "one": "Eris will no longer know the one fact she keeps about you.",
+    "other": "Eris will no longer know the {count} facts she keeps about you."
+  },
+  "ask.fact.unknown": "Eris will no longer know any of the facts she keeps about you.",
+  "ask.fact.yesCount": {
+    "one": "Forget {count} fact",
+    "other": "Forget {count} facts"
+  },
+  "ask.fact.yes": "Forget every fact",
+  "ask.episode.title": "Forget every conversation?",
+  "ask.episode.known": {
+    "one": "Eris will no longer have the one conversation she keeps.",
+    "other": "Eris will no longer have the {count} conversations she keeps."
+  },
+  "ask.episode.unknown": "Eris will no longer have any of the conversations she keeps.",
+  "ask.episode.yesCount": {
+    "one": "Forget {count} conversation",
+    "other": "Forget {count} conversations"
+  },
+  "ask.episode.yes": "Forget every conversation",
+  "ask.note": "All of them, not only those that match “{query}”.",
+  "ask.text": "{sentence} This cannot be undone.",
+  "ask.textNote": "{sentence} {note} This cannot be undone.",
+  "forgot.none": "There was nothing to forget.",
+  "forgot.all": {
+    "one": "Forgot {count} entry.",
+    "other": "Forgot {count} entries."
+  },
+  "forgot.fact": {
+    "one": "Forgot {count} fact.",
+    "other": "Forgot {count} facts."
+  },
+  "forgot.episode": {
+    "one": "Forgot {count} conversation.",
+    "other": "Forgot {count} conversations."
+  },
+  "status.undo": "Undo",
+  "status.kept": "Kept.",
+  "status.forgotten": "Forgotten.",
+  "status.saved": "Saved.",
+  "status.added": "Eris will remember that.",
+  "status.needWords": "A fact needs words.",
+  "status.readFailed": "Memory could not be read: {why}",
+  "status.failed": "That did not go through: {why}"
+}

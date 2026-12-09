@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // What Measure asks before it starts: on battery, while a model answers, and for a file the estimate
 // says is too large.
+import "./english";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { OPENAI_MODEL } from "../dev/fake-llm.mjs";
 import { loadPanel } from "../ui/view-load.js";

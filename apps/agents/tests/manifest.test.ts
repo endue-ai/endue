@@ -35,6 +35,25 @@ describe("app.json", () => {
     });
   });
 
+  it("ships catalogs in the desk's six languages, and its window and commands are titled from them", () => {
+    expect(manifest.messages).toBe("messages");
+    expect(readdirSync(join(root, "apps/agents/messages")).sort()).toEqual([
+      "de.json",
+      "en.json",
+      "fr.json",
+      "ja.json",
+      "ko.json",
+      "zh.json",
+    ]);
+    const en = readJson(join(root, "apps/agents/messages/en.json")) as Record<string, string>;
+    const ko = readJson(join(root, "apps/agents/messages/ko.json")) as Record<string, string>;
+    for (const one of [...(manifest.surfaces ?? []), ...(manifest.contributes?.commands ?? [])]) {
+      const id = one.titleMessage as string;
+      expect(en[id], one.id).toBe(one.title);
+    }
+    expect(ko["command.studio"]).toBe("에이전트: Studio");
+  });
+
   it("asks for endue agents, local agents, links in answers and signing in, and nothing more", () => {
     expect(manifest.permissions).toEqual([
       { permission: "studio:manage" },

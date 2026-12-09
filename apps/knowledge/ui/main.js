@@ -4,12 +4,15 @@
 import { CommandFailed, defineUiApp, startWorker } from "@endue-ai/app-sdk";
 import { defineElements } from "@endue-ai/ui";
 import { startApp } from "./app.js";
+import { useMessages } from "./say.js";
 import { createView } from "./view.js";
 
 defineElements();
 
 defineUiApp({
   async mount(ctx) {
+    useMessages(ctx.messages);
+    await ctx.messages.ready;
     /** @type {ReturnType<typeof createView> | undefined} */
     let view;
     const app = startApp(
@@ -19,6 +22,10 @@ defineUiApp({
     );
     view = createView(/** @type {HTMLElement} */ (document.getElementById("app")), app.actions);
     ctx.theme.on(() => view?.retheme());
+    ctx.messages.onChange(() => {
+      view?.words();
+      app.words();
+    });
     await app.start();
   },
 });

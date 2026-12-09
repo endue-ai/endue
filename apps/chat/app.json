@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "kind": "ui",
   "entry": "ui/index.html",
+  "messages": "messages",
   "description": "Every chat service the desk's connectors bring in (Slack, Discord, Microsoft Teams, Telegram, Matrix and others) in one interface: conversations by service and workspace, threads, reactions and replies, in four layouts (Conversation, Inbox, Timeline, Columns), acting through each connector's commands.",
   "permissions": [
     {
@@ -37,6 +38,7 @@
     {
       "id": "main",
       "title": "Chat",
+      "titleMessage": "title",
       "placement": "center",
       "window": { "size": { "width": 1080, "height": 720 } }
     }
@@ -46,11 +48,13 @@
       {
         "id": "endue.chat.open",
         "title": "Show chats",
+        "titleMessage": "command.open",
         "keywords": ["chat", "slack", "discord", "teams", "messages", "dm"]
       },
       {
         "id": "endue.chat.show",
         "title": "Show a chat message in its conversation",
+        "titleMessage": "command.show",
         "keywords": ["chat", "message", "open"],
         "description": "Open a message in the chat app, in its conversation or thread, and bring the window up. The message is { source, id } as endue.chat.messages and find-messages answer them.",
         "args": {
@@ -82,6 +86,7 @@
       {
         "id": "endue.chat.conversation",
         "title": "Go to a chat conversation",
+        "titleMessage": "command.conversation",
         "keywords": ["chat", "channel", "dm", "conversation", "switch"],
         "description": "Open a conversation in the chat app and bring the window up with its composer. The conversation is { source, channel } as endue.chat.conversations answers them.",
         "args": {
@@ -118,6 +123,7 @@
       {
         "id": "endue.chat.layout",
         "title": "Switch the chat layout",
+        "titleMessage": "command.layout",
         "keywords": ["chat", "view", "layout", "inbox", "timeline", "columns"],
         "description": "Show the conversation, inbox, timeline or columns layout. Omit layout to cycle.",
         "args": {
@@ -132,6 +138,7 @@
       {
         "id": "endue.chat.filter",
         "title": "Filter chats",
+        "titleMessage": "command.filter",
         "keywords": ["chat", "unread", "mentions", "direct", "saved"],
         "description": "Show all chats, unread, mentions, direct messages or saved messages.",
         "args": {
@@ -146,6 +153,7 @@
       {
         "id": "endue.chat.platform",
         "title": "Show one chat service",
+        "titleMessage": "command.platform",
         "keywords": ["chat", "slack", "discord", "teams", "service"],
         "description": "Show a chat service by id, such as slack or discord. Use all to clear the service filter.",
         "args": {
@@ -158,6 +166,7 @@
       {
         "id": "endue.chat.search",
         "title": "Search every chat",
+        "titleMessage": "command.search",
         "keywords": ["chat", "find", "search"],
         "description": "Show matching chats in the timeline. Pass empty text to clear the search.",
         "args": {
@@ -170,6 +179,7 @@
       {
         "id": "endue.chat.refresh",
         "title": "Refresh chats",
+        "titleMessage": "command.refresh",
         "keywords": ["chat", "reload", "sync"],
         "description": "Read the chat accounts' conversations again from the index.",
         "args": {
@@ -182,6 +192,7 @@
       {
         "id": "endue.chat.next-unread",
         "title": "Go to the next unread conversation",
+        "titleMessage": "command.nextUnread",
         "keywords": ["chat", "unread", "next"],
         "description": "Open the next unread conversation in the current chat view, wrapping at the end.",
         "args": { "type": "object", "properties": {}, "additionalProperties": false },
@@ -190,6 +201,7 @@
       {
         "id": "endue.chat.draft",
         "title": "Prepare a chat draft",
+        "titleMessage": "command.draft",
         "keywords": ["chat", "draft", "write", "composer"],
         "description": "Prepare text in the named conversation's composer for the person to review and send. Name source and channel as conversations answers them, and optionally a thread root id in that conversation. An existing draft with different text stays in the composer.",
         "args": {
@@ -213,6 +225,7 @@
       {
         "id": "endue.chat.send",
         "title": "Send a chat message",
+        "titleMessage": "command.send",
         "keywords": ["chat", "send", "message", "post"],
         "irreversible": true,
         "description": "Send text to a conversation, or as a reply in the thread whose root id is thread, after the person says yes. The conversation is { source, channel } as endue.chat.conversations answers them. Answers the sent message's id.",
@@ -260,11 +273,13 @@
       {
         "id": "endue.chat.reply",
         "title": "Reply in the selected message's thread",
+        "titleMessage": "command.reply",
         "keywords": ["chat", "reply", "thread"]
       },
       {
         "id": "endue.chat.react",
         "title": "React to the selected message",
+        "titleMessage": "command.react",
         "keywords": ["chat", "react", "emoji", "reaction"],
         "description": "React to the message { source, id } with emoji (the character or :name:). Set on true to add the reaction or false to remove it. Omit on to toggle. Answers whether the reaction is present.",
         "irreversible": true,
@@ -303,6 +318,7 @@
       {
         "id": "endue.chat.edit",
         "title": "Edit your chat message",
+        "titleMessage": "command.edit",
         "keywords": ["chat", "edit", "change"],
         "irreversible": true,
         "description": "Change the text of one of the person's own messages to text. The message is { source, id } as endue.chat.messages and find-messages answer them.",
@@ -340,6 +356,7 @@
       {
         "id": "endue.chat.delete",
         "title": "Delete your chat message",
+        "titleMessage": "command.delete",
         "keywords": ["chat", "delete", "remove"],
         "irreversible": true,
         "description": "Delete one of the person's own messages after the desk asks for approval. Name the message by { source, id } as endue.chat.messages and find-messages answer them.",
@@ -375,6 +392,7 @@
       {
         "id": "endue.chat.mark-read",
         "title": "Mark the conversation read",
+        "titleMessage": "command.markRead",
         "keywords": ["chat", "read", "seen"],
         "description": "Mark every message of a conversation read. The conversation is { source, channel } as endue.chat.conversations answers them. Answers how many were unread.",
         "args": {
@@ -411,6 +429,7 @@
       {
         "id": "endue.chat.mark-all-read",
         "title": "Mark every chat read",
+        "titleMessage": "command.markAllRead",
         "keywords": ["chat", "read", "all", "clear"],
         "description": "Mark every unread conversation in the current view read. Give a platform id to cover that service, or all to cover every service. Answers how many messages changed.",
         "args": {
@@ -423,6 +442,7 @@
       {
         "id": "endue.chat.save",
         "title": "Save the selected message for later",
+        "titleMessage": "command.save",
         "keywords": ["chat", "save", "bookmark", "later", "star"],
         "description": "Save a message to the person's Saved list, or take it off when it is there. The message is { source, id } as endue.chat.messages and find-messages answer them. Answers whether it is saved now.",
         "args": {
@@ -454,6 +474,7 @@
       {
         "id": "endue.chat.pin",
         "title": "Pin the conversation as a column",
+        "titleMessage": "command.pin",
         "keywords": ["chat", "pin", "column", "deck"],
         "description": "Pin a conversation as a column in the Columns layout, or unpin it. The conversation is { source, channel } as endue.chat.conversations answers them. Answers whether it is pinned now.",
         "args": {
@@ -490,11 +511,13 @@
       {
         "id": "endue.chat.find",
         "title": "Find chat conversations",
+        "titleMessage": "command.find",
         "keywords": ["chat", "find"]
       },
       {
         "id": "endue.chat.conversations",
         "title": "Chat: conversations as data",
+        "titleMessage": "command.conversations",
         "keywords": ["chat", "conversations", "channels", "unread", "dm"],
         "description": "The chat accounts' conversations, newest activity first, as data, leaving the screen as it is: each with source and channel (to read, open or send to it), name, kind (channel, private, dm or group), platform, workspace, unread, mentions and its latest message. platform narrows to one service (slack, discord, teams…), unread true to those with unread messages, query to names holding the words. Up to limit (30, at most 200); unread counts them all.",
         "args": {
@@ -539,6 +562,7 @@
       {
         "id": "endue.chat.current",
         "title": "Chat: read the open view",
+        "titleMessage": "command.current",
         "keywords": ["chat", "current", "layout", "selection", "thread"],
         "description": "Read the layout, filter, platform, search, open conversation, thread root and message selection. Unset targets are null.",
         "args": { "type": "object", "properties": {}, "additionalProperties": false },
@@ -548,6 +572,7 @@
       {
         "id": "endue.chat.messages",
         "title": "Chat: a conversation's messages as data",
+        "titleMessage": "command.messages",
         "keywords": ["chat", "messages", "read", "history", "thread"],
         "description": "A conversation's newest messages, oldest first, as data, leaving the screen as it is and marking nothing read: each with source and id, author, self (the person's own), at, text (to 4000 characters), unread, thread, isReply, replyCount, reactions and attachments. thread, a root message's id, answers that thread's root and its replies instead. Use { source, channel } as endue.chat.conversations answers them, or omit the target for the open conversation. Up to limit (20, at most 100).",
         "args": {
@@ -651,6 +676,7 @@
       {
         "id": "endue.chat.find-messages",
         "title": "Chat: find messages as data",
+        "titleMessage": "command.findMessages",
         "keywords": ["chat", "find", "search", "messages"],
         "description": "Find chat messages by text across accounts, newest first, as data, up to limit (20, at most 100). Use saved true for the person's saved messages, with optional text to filter them. Leaves the screen as it is.",
         "args": {
@@ -735,6 +761,7 @@
       {
         "id": "endue.chat.connect",
         "title": "Connect a chat account",
+        "titleMessage": "command.connect",
         "keywords": ["chat", "connect", "account", "slack", "discord", "connector"]
       }
     ],

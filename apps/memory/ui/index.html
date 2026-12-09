@@ -13,19 +13,23 @@
   <body>
     <header id="bar">
       <div class="row">
-        <h1>What Eris knows</h1>
+        <h1 data-t="page.title">What Eris knows</h1>
         <input
           id="search"
           class="desk-field"
           type="search"
           placeholder="Search her memory"
           aria-label="Search her memory"
+          data-placeholder="page.search"
+          data-label="page.search"
         />
       </div>
-      <p id="where">Kept on this computer only. Edit a fact, or forget anything.</p>
+      <p id="where" data-t="page.where">Kept on this computer only. Edit a fact, or forget anything.</p>
       <div class="row">
-        <div id="kinds" role="tablist" aria-label="What to show"></div>
-        <button id="forget-all" class="desk-btn desk-btn-quiet" type="button">Forget everything</button>
+        <div id="kinds" role="tablist" aria-label="What to show" data-label="page.kinds"></div>
+        <button id="forget-all" class="desk-btn desk-btn-quiet" type="button" data-t="forgetAll.button">
+          Forget everything
+        </button>
       </div>
     </header>
     <main>
@@ -37,21 +41,25 @@
           maxlength="2000"
           placeholder="Tell Eris something to remember"
           aria-label="A new fact"
+          data-placeholder="add.placeholder"
+          data-label="add.label"
         />
-        <button class="desk-btn" type="submit">Remember</button>
+        <button class="desk-btn" type="submit" data-t="add.button">Remember</button>
       </form>
-      <ul id="entries" aria-label="What Eris remembers"></ul>
-      <p id="more" hidden>Only the newest 200 are shown. Search to find older ones.</p>
+      <ul id="entries" aria-label="What Eris remembers" data-label="list.label"></ul>
+      <p id="more" hidden data-t="list.more">Only the newest 200 are shown. Search to find older ones.</p>
     </main>
     <footer>
       <p id="status" role="status"></p>
     </footer>
-    <desk-dialog id="ask-dialog" label="Forget everything?">
+    <desk-dialog id="ask-dialog">
       <h2 id="ask-title"></h2>
       <p id="ask-text"></p>
       <div class="dialog-actions">
-        <button id="ask-no" class="desk-btn" type="button">Cancel</button>
-        <button id="ask-yes" class="desk-btn desk-btn-danger" type="button">Forget</button>
+        <button id="ask-no" class="desk-btn" type="button" data-t="ask.cancel">Cancel</button>
+        <button id="ask-yes" class="desk-btn desk-btn-danger" type="button" data-t="ask.forget">
+          Forget
+        </button>
       </div>
     </desk-dialog>
     <script type="module" src="./main.js"></script>

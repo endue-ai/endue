@@ -1,3 +1,5 @@
+import { t } from "./say.js";
+
 // Completed exchanges are searchable and can be shown again without sending another brain turn.
 export async function conversationSearch({ bridge, commands }, show) {
   const saved = await bridge.call("store.get", { key: "search-history" }).catch(() => ({}));
@@ -8,7 +10,7 @@ export async function conversationSearch({ bridge, commands }, show) {
       documents: history.map((turn) => ({
         id: turn.id,
         title: turn.prompt.slice(0, 120),
-        detail: "Conversation with Eris",
+        detail: t("search.detail"),
         text: `${turn.prompt}\n${turn.answer}`.slice(0, 16384),
         command: "endue.eris.search-open",
         args: { turn: turn.id },
@@ -21,6 +23,8 @@ export async function conversationSearch({ bridge, commands }, show) {
   });
   await publish().catch(() => {});
   return {
+    /** The desk's language changed: the search documents say their kind in it. */
+    words: () => publish().catch(() => {}),
     add(turn) {
       history = [
         ...history.filter((entry) => entry.id !== turn.id),

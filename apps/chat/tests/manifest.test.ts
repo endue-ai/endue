@@ -41,6 +41,7 @@ describe("app.json", () => {
       {
         id: "main",
         title: "Chat",
+        titleMessage: "title",
         placement: "center",
         window: { size: { width: 1080, height: 720 } },
       },
@@ -58,6 +59,24 @@ describe("app.json", () => {
       { permission: "connector:manage" },
     ]);
     expect(chat.contributes?.files).toBeUndefined();
+  });
+
+  it("has its catalogs in the desk's languages, and a title message for every command", () => {
+    const chat = manifest() as AppManifest & { messages?: string };
+    expect(chat.messages).toBe("messages");
+    expect(readdirSync(join(folder, "messages")).sort()).toEqual([
+      "de.json",
+      "en.json",
+      "fr.json",
+      "ja.json",
+      "ko.json",
+      "zh.json",
+    ]);
+    const en = readJson(join(folder, "messages/en.json")) as Record<string, string>;
+    for (const command of chat.contributes?.commands ?? []) {
+      const named = command as { title: string; titleMessage?: string };
+      expect(en[named.titleMessage ?? ""], command.id).toBe(named.title);
+    }
   });
 
   it("contributes its commands, one key, a palette provider and settings under its own id", () => {

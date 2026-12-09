@@ -1,6 +1,7 @@
 // A thread is a tree of messages: editing a question or asking again adds a sibling, and each node
 // remembers which child is shown, so every version stays and the conversation is the path through
 // the chosen ones.
+import { dateOf, t } from "./say.js";
 
 /**
  * @typedef {import("./chat-types.js").Image} Image
@@ -65,7 +66,7 @@ export function createThread(options = {}) {
   const now = options.now ?? Date.now();
   return {
     id: `${now.toString(36)}-${newId().slice(0, 6)}`,
-    title: "New chat",
+    title: t("thread.new"),
     createdAt: now,
     updatedAt: now,
     model: options.model,
@@ -202,7 +203,7 @@ export function titleFrom(text) {
     .replace(/```[\s\S]*?```/g, " ")
     .replace(/\s+/g, " ")
     .trim();
-  if (line.length <= 48) return line || "New chat";
+  if (line.length <= 48) return line || t("thread.new");
   const cut = line.slice(0, 48);
   return `${cut.slice(0, Math.max(cut.lastIndexOf(" "), 24))}…`;
 }
@@ -226,18 +227,14 @@ export function groupThreads(entries, now = Date.now()) {
     groups.set(name, list);
   };
   for (const e of [...entries].sort((a, b) => b.updatedAt - a.updatedAt)) {
-    if (e.pinned) put("Pinned", e);
-    else if (e.updatedAt >= today) put("Today", e);
-    else if (e.updatedAt >= today - DAY) put("Yesterday", e);
-    else if (e.updatedAt >= today - 7 * DAY) put("Previous 7 days", e);
-    else if (e.updatedAt >= today - 30 * DAY) put("Previous 30 days", e);
-    else
-      put(
-        new Date(e.updatedAt).toLocaleDateString(undefined, { year: "numeric", month: "long" }),
-        e,
-      );
+    if (e.pinned) put(t("threads.pinned"), e);
+    else if (e.updatedAt >= today) put(t("threads.today"), e);
+    else if (e.updatedAt >= today - DAY) put(t("threads.yesterday"), e);
+    else if (e.updatedAt >= today - 7 * DAY) put(t("threads.week"), e);
+    else if (e.updatedAt >= today - 30 * DAY) put(t("threads.month"), e);
+    else put(dateOf(e.updatedAt, { year: "numeric", month: "long" }), e);
   }
-  const order = ["Pinned", "Today", "Yesterday", "Previous 7 days", "Previous 30 days"];
+  const order = ["pinned", "today", "yesterday", "week", "month"].map((id) => t(`threads.${id}`));
   return [...groups.entries()].sort(
     ([a], [b]) =>
       (order.includes(a) ? order.indexOf(a) : 99) - (order.includes(b) ? order.indexOf(b) : 99),

@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ViewModel } from "../ui/model.js";
 import { createView } from "../ui/view.js";
-import { computer, mount } from "./harness";
+import "./english";
+import { computer, mount, say } from "./harness";
 
 const page = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
 
@@ -58,7 +59,7 @@ describe("the view", () => {
   it("tabs carry their names, with the key in the title and aria-keyshortcuts", async () => {
     const { view, acts } = dom();
     view.render(await model());
-    const names = ["Agents", "Chat", "Compare", "Board", "Activity"];
+    const names = ["agents", "chat", "compare", "board", "activity"].map((n) => say(`tab.${n}`));
     const tabs = $$("#tabs button");
     expect(tabs.map((b) => b.textContent)).toEqual(names);
     expect(tabs.map((b) => b.getAttribute("aria-keyshortcuts"))).toEqual(["1", "2", "3", "4", "5"]);
@@ -71,25 +72,27 @@ describe("the view", () => {
     const { view } = dom();
     const head = () => $("#head").textContent;
     view.render((await mount({ script: computer({}) })).view.latest());
-    expect(head()).toBe("0 of 8 installed · read-only");
+    const read = say("access.readOnly");
+    expect(head()).toBe(`${say("found.count", { found: 0, total: 8 })} · ${read}`);
     // Two installed, one of them answering now.
     const m = await mount({ script: computer({ claude: { hang: true }, codex: {} }) });
     void m.talk.send("slow");
     await m.settle();
     view.render(m.view.latest());
-    expect(head()).toBe("2 of 8 installed · read-only · 1 running");
+    const two = say("found.count", { found: 2, total: 8 });
+    expect(head()).toBe(`${two} · ${read} · ${say("found.busy", { count: 1 })}`);
     const open = await mount({ init: { "endue.local-agents.access": "agent" } });
     view.render(open.view.latest());
-    expect(head()).toBe("2 of 8 installed · own permissions");
+    expect(head()).toBe(`${two} · ${say("access.agent")}`);
     // The sentence shares the tabs' row; the app's name is only the h1, for assistive technology.
     expect($("body > header > #tabs + #head")).not.toBeNull();
     const h1 = $("h1");
-    expect(h1.textContent).toBe("Local agents");
+    expect(h1.textContent).toBe(say("title"));
     expect(h1.classList.contains("sr-only")).toBe(true);
     const shown = [...document.body.querySelectorAll("header > :not(h1)")].map(
       (node) => node.textContent,
     );
-    expect(shown.join(" ")).not.toContain("Local agents");
+    expect(shown.join(" ")).not.toContain(say("title"));
   });
 
   it("installed and ready to install are two sections", async () => {
@@ -100,14 +103,14 @@ describe("the view", () => {
         .map((h) => h.textContent);
     // Two installed: their cards, then a one-line row for each of the other six.
     view.render(await model());
-    expect(heads()).toEqual(["Installed2", "Ready to install6"]);
+    expect(heads()).toEqual([`${say("agents.installed")}2`, `${say("agents.missing")}6`]);
     const cards = $$("#agents-list .agent");
     expect(cards.map((c) => c.querySelector("strong")?.textContent)).toEqual([
       "Claude Code",
       "Codex",
     ]);
     expect(cards[0]?.textContent).toContain("2.0.14");
-    expect(cards[0]?.textContent).toContain("Kept read-only by a flag");
+    expect(cards[0]?.textContent).toContain(say("guard.flag", { note: say("note.claude") }));
     const rows = $$("#agents-list .install-row");
     expect(rows.map((r) => r.querySelector("strong")?.textContent)).toEqual([
       "Gemini CLI",
@@ -122,19 +125,19 @@ describe("the view", () => {
     expect(command.textContent).toBe("npm install -g @google/gemini-cli");
     expect(command.title).toBe("npm install -g @google/gemini-cli");
     expect(gemini.querySelector(".vendor")?.textContent).toBe("Google");
-    expect(gemini.querySelector("button")?.textContent).toBe("Copy");
+    expect(gemini.querySelector("button")?.textContent).toBe(say("act.copy"));
     expect(rows.every((r) => !r.querySelector(".badge"))).toBe(true);
     // Where the app looked is said once, under the heading, not on every row.
     expect(rows.every((r) => !r.querySelector(".looked"))).toBe(true);
     const looked = $$("#agents-missing .looked");
     expect(looked).toHaveLength(1);
-    expect(looked[0]?.textContent).toMatch(
-      /^Looked on PATH and in 11 other folders: ~\/\.local\/bin, ~\/\.claude\/local, /,
-    );
+    expect(
+      looked[0]?.textContent?.startsWith(
+        `${say("agents.looked", { count: 11 })}: ~/.local/bin, ~/.claude/local, `,
+      ),
+    ).toBe(true);
     expect((looked[0] as HTMLElement).title.split("\n")).toHaveLength(11);
-    expect($("#agents-bar").textContent).toContain(
-      "Agents work in the folder Settings › Local agents › Folder names, your home folder by default.",
-    );
+    expect($("#agents-bar").textContent).toContain(say("agents.folder"));
     cards[1]?.querySelector<HTMLElement>(".actions button")?.click();
     key("ArrowDown", $("#agents-list"));
     key("Enter", $("#agents-list"));
@@ -149,11 +152,9 @@ describe("the view", () => {
     // None installed: the empty section says so beside Look again.
     const none = await mount({ script: computer({}) });
     view.render(none.view.latest());
-    expect(heads()).toEqual(["Installed0", "Ready to install8"]);
-    expect($("#agents-installed").textContent).toContain(
-      "No agent programs found on this computer yet.",
-    );
-    const again = $$("#agents-list button").filter((b) => b.textContent === "Look again");
+    expect(heads()).toEqual([`${say("agents.installed")}0`, `${say("agents.missing")}8`]);
+    expect($("#agents-installed").textContent).toContain(say("agents.none"));
+    const again = $$("#agents-list button").filter((b) => b.textContent === say("act.lookAgain"));
     expect(again).toHaveLength(1);
     expect($$("#agents-bar button").filter((b) => !b.hidden)).toHaveLength(0);
     again[0]?.click();
@@ -192,19 +193,19 @@ describe("the view", () => {
       $("#agent-grok button").click();
       await ticks();
       expect(copied).toEqual(["npm install -g @vibe-kit/grok-cli"]);
-      expect($("#agent-grok button").textContent).toBe("Copied");
+      expect($("#agent-grok button").textContent).toBe(say("act.copied"));
       // It still says so after a paint, then goes back after two seconds.
       view.render(structuredClone(vm));
-      expect($("#agent-grok button").textContent).toBe("Copied");
+      expect($("#agent-grok button").textContent).toBe(say("act.copied"));
       vi.advanceTimersByTime(2000);
-      expect($("#agent-grok button").textContent).toBe("Copy");
+      expect($("#agent-grok button").textContent).toBe(say("act.copy"));
       // c copies the selected row's: Claude Code, Codex, then Gemini CLI.
       key("ArrowDown", $("#agents-list"));
       key("ArrowDown", $("#agents-list"));
       key("c", $("#agents-list"));
       await ticks();
       expect(copied.at(-1)).toBe("npm install -g @google/gemini-cli");
-      expect($("#agent-gemini button").textContent).toBe("Copied");
+      expect($("#agent-gemini button").textContent).toBe(say("act.copied"));
       // An installed program has nothing to copy. (The earlier tests' views still hear keys on
       // the document, so this view's own buttons are what is looked at.)
       vi.advanceTimersByTime(2000);
@@ -212,7 +213,9 @@ describe("the view", () => {
       key("c", $("#agents-list"));
       await ticks();
       expect($("#agent-claude").getAttribute("aria-selected")).toBe("true");
-      expect($$("#agents-list [data-copy]").map((b) => b.textContent)).not.toContain("Copied");
+      expect($$("#agents-list [data-copy]").map((b) => b.textContent)).not.toContain(
+        say("act.copied"),
+      );
     } finally {
       vi.useRealTimers();
       Reflect.deleteProperty(navigator, "clipboard");
@@ -221,9 +224,9 @@ describe("the view", () => {
     $("#agent-qwen button").click();
     await new Promise((resolve) => setTimeout(resolve, 0));
     expect($("#status").textContent).toBe(
-      "Could not copy the command. It is: npm install -g @qwen-code/qwen-code",
+      say("agents.copyFailed", { command: "npm install -g @qwen-code/qwen-code" }),
     );
-    expect($("#agent-qwen button").textContent).toBe("Copy");
+    expect($("#agent-qwen button").textContent).toBe(say("act.copy"));
   });
 
   it("views that need an agent are locked while none is installed", async () => {
@@ -240,12 +243,12 @@ describe("the view", () => {
     view.render(vm);
     expect(locked()).toEqual(tabs);
     // A locked tab says why on hover instead of naming its key, which does nothing; it keeps the key.
-    expect($("#tab-chat").title).toBe("Install an agent to open this view.");
+    expect($("#tab-chat").title).toBe(say("tab.locked"));
     expect($("#tab-chat").getAttribute("aria-keyshortcuts")).toBe("2");
     expect($("#tab-agents").getAttribute("aria-disabled")).toBeNull();
-    expect($("#tab-agents").title).toBe("Agents (1)");
+    expect($("#tab-agents").title).toBe(say("tab.hint", { name: say("tab.agents"), key: 1 }));
     expect($("#locked").hidden).toBe(false);
-    expect($("#locked").textContent).toBe("Install an agent to open the other views.");
+    expect($("#locked").textContent).toBe(say("locked.note"));
     expect($("#view-agents").hidden).toBe(false);
     for (const k of ["2", "3", "4", "5"]) key(k);
     for (const t of tabs) $(`#tab-${t}`).click();
@@ -272,7 +275,7 @@ describe("the view", () => {
     // With one installed every view opens.
     view.render(await model());
     expect(locked()).toEqual([]);
-    expect($("#tab-chat").title).toBe("Chat (2)");
+    expect($("#tab-chat").title).toBe(say("tab.hint", { name: say("tab.chat"), key: 2 }));
     expect($("#locked").hidden).toBe(true);
     key("4");
     expect(acts.at(-1)).toEqual(["show", "board"]);
@@ -336,7 +339,7 @@ describe("the view", () => {
       "Claude Code",
       "Codex",
     ]);
-    expect($("#compare-send").textContent).toBe("Ask 2 agents");
+    expect($("#compare-send").textContent).toBe(say("compare.ask", { count: 2 }));
   });
 
   it("draws the board's columns, and a drop moves the card there", async () => {
@@ -346,12 +349,9 @@ describe("the view", () => {
       await m.tasks.addCard({ title: "Notes", prompt: "Write them" });
     });
     view.render(vm);
-    expect($$(".column h2").map((h) => h.textContent)).toEqual([
-      "To do1",
-      "Running0",
-      "Done0",
-      "Failed0",
-    ]);
+    expect($$(".column h2").map((h) => h.textContent)).toEqual(
+      ["todo", "running", "done", "failed"].map((c, i) => `${say(`column.${c}`)}${i ? 0 : 1}`),
+    );
     const card = $(".card");
     expect(card.getAttribute("draggable")).toBe("true");
     expect($("#card-detail").hidden).toBe(false);

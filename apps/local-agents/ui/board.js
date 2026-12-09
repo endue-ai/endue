@@ -8,20 +8,13 @@ import { clip, fitList, load, save } from "./store.js";
 /**
  * @typedef {"todo" | "running" | "done" | "failed"} Column
  * @typedef {{ id: string, title: string, prompt: string, agent: string, column: Column,
- *   created: number, updated: number, answer?: string, error?: string, run?: string,
+ *   created: number, updated: number, answer?: string, error?: string, fault?: import("./fault.js").Fault, run?: string,
  *   waiting?: boolean, ms?: number }} Card
  * @typedef {Pick<import("@endue-ai/app-sdk").AppBridge, "call">} Bridge
  */
 
 /** @type {readonly Column[]} */
 export const COLUMNS = Object.freeze(["todo", "running", "done", "failed"]);
-
-export const COLUMN_TITLES = Object.freeze({
-  todo: "To do",
-  running: "Running",
-  done: "Done",
-  failed: "Failed",
-});
 
 export const BOARD_KEY = "board";
 const CARDS_KEPT = 300;
@@ -55,6 +48,7 @@ export function readCards(/** @type {unknown} */ value) {
             ...card,
             column: /** @type {Column} */ ("todo"),
             error: "Stopped when the desk closed.",
+            fault: { code: "closed" },
           }
         : card;
     });

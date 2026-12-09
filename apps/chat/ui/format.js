@@ -1,7 +1,9 @@
 // Words and times for the screen: a message's clock time, a day's heading ("Today", "Yesterday",
 // "Thursday, October 29"), a short time for lists, the size of a file and a badge. Formatters
 // are cached per locale, zone and options, since ICU construction is slow (as in the mail app);
-// the zone of the person is read at each call, never cached. Pure functions over Intl.
+// the zone of the person is read at each call, never cached. Pure functions over Intl, in the
+// desk's language unless a clock names a locale.
+import { language, t } from "./say.js";
 
 /**
  * @typedef {{ locale?: string, zone?: string, now?: number }} Clock
@@ -42,7 +44,7 @@ export function dayOf(/** @type {number} */ time, /** @type {string} */ zone) {
 export function clockTime(/** @type {string} */ iso, /** @type {Clock} */ clock = {}) {
   const at = Date.parse(iso);
   if (Number.isNaN(at)) return "";
-  return format(clock.locale ?? "en-US", {
+  return format(clock.locale ?? language(), {
     timeZone: clock.zone ?? localZone(),
     hour: "2-digit",
     minute: "2-digit",
@@ -53,7 +55,7 @@ export function clockTime(/** @type {string} */ iso, /** @type {Clock} */ clock 
 export function fullTime(/** @type {string} */ iso, /** @type {Clock} */ clock = {}) {
   const at = Date.parse(iso);
   if (Number.isNaN(at)) return iso;
-  return format(clock.locale ?? "en-US", {
+  return format(clock.locale ?? language(), {
     timeZone: clock.zone ?? localZone(),
     weekday: "short",
     year: "numeric",
@@ -69,10 +71,10 @@ export function dayLabel(/** @type {number} */ time, /** @type {Clock} */ clock 
   const zone = clock.zone ?? localZone();
   const now = clock.now ?? Date.now();
   const day = dayOf(time, zone);
-  if (day === dayOf(now, zone)) return "Today";
-  if (day === dayOf(now - 86_400_000, zone)) return "Yesterday";
+  if (day === dayOf(now, zone)) return t("day.today");
+  if (day === dayOf(now - 86_400_000, zone)) return t("day.yesterday");
   const year = day.slice(0, 4) === dayOf(now, zone).slice(0, 4) ? {} : { year: "numeric" };
-  return format(clock.locale ?? "en-US", {
+  return format(clock.locale ?? language(), {
     timeZone: zone,
     weekday: "long",
     month: "long",
@@ -87,7 +89,7 @@ export function shortTime(/** @type {string} */ iso, /** @type {Clock} */ clock 
   if (Number.isNaN(at)) return "";
   const zone = clock.zone ?? localZone();
   const now = clock.now ?? Date.now();
-  const locale = clock.locale ?? "en-US";
+  const locale = clock.locale ?? language();
   if (dayOf(at, zone) === dayOf(now, zone)) return clockTime(iso, clock);
   if (now - at < 6 * 86_400_000 && at <= now)
     return format(locale, { timeZone: zone, weekday: "short" }).format(at);
@@ -114,9 +116,9 @@ export const badge = (/** @type {number} */ n) => (n > 99 ? "99+" : String(n));
 /** How unread and mentions read aloud: "3 unread, 1 mention". */
 export function countsLabel(/** @type {number} */ unread, /** @type {number} */ mentions) {
   const parts = [];
-  if (unread > 0) parts.push(`${unread} unread`);
-  if (mentions > 0) parts.push(`${mentions} ${mentions === 1 ? "mention" : "mentions"}`);
-  return parts.join(", ");
+  if (unread > 0) parts.push(t("count.unread", { count: unread }));
+  if (mentions > 0) parts.push(t("count.mentions", { count: mentions }));
+  return new Intl.ListFormat(language(), { type: "unit", style: "short" }).format(parts);
 }
 
 /** The two letters an avatar shows: the initials of the first two words, else two letters. */
@@ -133,7 +135,3 @@ export function initials(/** @type {string} */ name) {
       : [...(words[0] ?? "")].slice(0, 2).join("");
   return letters.toUpperCase();
 }
-
-/** Names as a sentence lists them: "Slack", "Slack or Discord", "Discord, Matrix or Slack". */
-export const anyOf = (/** @type {string[]} */ names) =>
-  names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`;
