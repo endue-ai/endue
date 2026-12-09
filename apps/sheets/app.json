@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "kind": "ui",
   "entry": "ui/index.html",
+  "messages": "messages",
   "autoload": true,
   "description": "Opens every spreadsheet in one grid: Excel, Numbers, OpenDocument, CSV and the older formats, with sheet tabs, a formula bar, find and the selection's sum. Edits CSV and TSV cells and saves only their bytes; the rest it reads.",
   "permissions": [
@@ -24,6 +25,7 @@
     {
       "id": "main",
       "title": "Sheets",
+      "titleMessage": "title",
       "placement": "center",
       "window": { "size": { "width": 1080, "height": 720 } }
     }
@@ -135,6 +137,7 @@
       {
         "id": "endue.sheets.select",
         "title": "Sheets: Select a range",
+        "titleMessage": "command.select",
         "description": "Select an A1 range in the active worksheet or in a named worksheet of the open file.",
         "args": {
           "type": "object",
@@ -158,6 +161,7 @@
       {
         "id": "endue.sheets.find",
         "title": "Sheets: Find cells",
+        "titleMessage": "command.find",
         "description": "Find a cell in the current worksheet and move the active cell to it. Repeat the same text to advance to its next match.",
         "args": {
           "type": "object",
@@ -176,6 +180,7 @@
       {
         "id": "endue.sheets.edit",
         "title": "Sheets: Edit cells",
+        "titleMessage": "command.edit",
         "description": "Set a rectangular A1 range in the current worksheet using exact cell text. Every value must fit the range and the file format. The edits stay unsaved until Save.",
         "args": {
           "type": "object",
@@ -208,6 +213,7 @@
       {
         "id": "endue.sheets.save",
         "title": "Sheets: Save edits",
+        "titleMessage": "command.save",
         "description": "Save the edits in the open worksheet at its exact path from endue.sheets.read. The desk uses the file's write grant and version history to decide whether review is needed.",
         "args": {
           "type": "object",
@@ -226,6 +232,7 @@
       {
         "id": "endue.sheets.read",
         "title": "Sheets: a range of the open spreadsheet as data",
+        "titleMessage": "command.read",
         "keywords": ["sheets", "spreadsheet", "excel", "csv", "cells", "read", "range"],
         "description": "Read cell text in the open workbook, defaulting to the worksheet on screen. Give sheet to read another worksheet, path for another open workbook, or range for an A1 range. The answer includes selection, active cell, unsaved changes and available sheets. Use formulas true to include formulas by address.",
         "args": {

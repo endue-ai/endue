@@ -22,8 +22,8 @@ export async function readPages(zip) {
         kind: "details",
         format: "pages",
         formatName: "Pages document",
-        reason: "Pages documents show their preview image.",
-        preview: { src, alt: "The document's preview image" },
+        reason: { id: "reason.pagesPreview" },
+        preview: { src, alt: "preview.document" },
       };
   }
   if (names.some((n) => /\.iwp[hv]/.test(n))) throw new DocError(ENCRYPTED);
@@ -32,7 +32,7 @@ export async function readPages(zip) {
     if (head && head[0] !== 0x3c && head[0] !== 0x1f && head[0] !== 0xef)
       throw new DocError(ENCRYPTED);
   }
-  throw new DocError("This Pages document holds no preview image.");
+  throw new DocError("reason.pagesNone");
 }
 
 /**
@@ -47,17 +47,17 @@ export function readGdoc(text) {
   try {
     json = JSON.parse(text);
   } catch {
-    throw new DocError("This Google Drive shortcut is damaged: it is not JSON.");
+    throw new DocError("reason.gdocJson");
   }
   const id = typeof json.doc_id === "string" ? json.doc_id : "";
   const given = typeof json.url === "string" && /^https:\/\//.test(json.url) ? json.url : "";
   const url = given || (/^[\w-]+$/.test(id) ? `https://docs.google.com/document/d/${id}/edit` : "");
-  if (!url) throw new DocError("This Google Drive shortcut names no document.");
+  if (!url) throw new DocError("reason.gdocNone");
   return {
     kind: "details",
     format: "gdoc",
     formatName: "Google Docs shortcut",
-    reason: "This is a Google Drive shortcut: the document itself lives in Google Docs.",
+    reason: { id: "reason.gdocShortcut" },
     url,
   };
 }

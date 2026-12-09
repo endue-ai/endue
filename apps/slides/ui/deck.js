@@ -45,7 +45,7 @@
  *   line: Line | null, text: TextBody | null, placeholder: string }} ShapeElement
  *   placeholder is the placeholder's type (title, body, ...) or "".
  * @typedef {{ type: "picture", name: string, box: Box, image: string | null, crop: Crop,
- *   line: Line | null, geometry: Geometry, label: string }} PictureElement
+ *   line: Line | null, geometry: Geometry, label: string, what: string }} PictureElement
  *   image is null when the picture is in a format the webview cannot draw; label names it.
  * @typedef {{ left: Line | null, top: Line | null, right: Line | null, bottom: Line | null }} Borders
  * @typedef {{ text: TextBody, fill: Fill, borders: Borders, colSpan: number, rowSpan: number,
@@ -54,7 +54,7 @@
  * @typedef {{ type: "table", name: string, box: Box, columns: number[], rows: Row[] }} TableElement
  * @typedef {{ type: "group", name: string, box: Box, children: Element[] }} GroupElement
  *   Children's boxes are in the group's frame: 0,0 is the group's top left, in points.
- * @typedef {{ type: "placeholder", name: string, box: Box, label: string }} PlaceholderElement
+ * @typedef {{ type: "placeholder", name: string, box: Box, label: string, what: string }} PlaceholderElement
  *   Something it does not draw (a chart, a video without a poster): a labelled box.
  * @typedef {ShapeElement | PictureElement | TableElement | GroupElement | PlaceholderElement} Element
  *

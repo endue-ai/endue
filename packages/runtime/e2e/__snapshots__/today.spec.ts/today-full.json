@@ -119,72 +119,90 @@
                         {
                           "tag": "label",
                           "class": "build-kind",
-                          "text": "task",
                           "children": [
                             {
                               "tag": "input",
                               "class": "desk-check",
                               "value": "task"
+                            },
+                            {
+                              "tag": "span",
+                              "text": "task"
                             }
                           ]
                         },
                         {
                           "tag": "label",
                           "class": "build-kind",
-                          "text": "event",
                           "children": [
                             {
                               "tag": "input",
                               "class": "desk-check",
                               "value": "event"
+                            },
+                            {
+                              "tag": "span",
+                              "text": "event"
                             }
                           ]
                         },
                         {
                           "tag": "label",
                           "class": "build-kind",
-                          "text": "note",
                           "children": [
                             {
                               "tag": "input",
                               "class": "desk-check",
                               "value": "note"
+                            },
+                            {
+                              "tag": "span",
+                              "text": "note"
                             }
                           ]
                         },
                         {
                           "tag": "label",
                           "class": "build-kind",
-                          "text": "message",
                           "children": [
                             {
                               "tag": "input",
                               "class": "desk-check",
                               "value": "message"
+                            },
+                            {
+                              "tag": "span",
+                              "text": "message"
                             }
                           ]
                         },
                         {
                           "tag": "label",
                           "class": "build-kind",
-                          "text": "file",
                           "children": [
                             {
                               "tag": "input",
                               "class": "desk-check",
                               "value": "file"
+                            },
+                            {
+                              "tag": "span",
+                              "text": "file"
                             }
                           ]
                         },
                         {
                           "tag": "label",
                           "class": "build-kind",
-                          "text": "person",
                           "children": [
                             {
                               "tag": "input",
                               "class": "desk-check",
                               "value": "person"
+                            },
+                            {
+                              "tag": "span",
+                              "text": "person"
                             }
                           ]
                         }

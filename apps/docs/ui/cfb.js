@@ -15,14 +15,13 @@ export const isCfb = (/** @type {Uint8Array} */ bytes) => startsWith(bytes, MAGI
 export class Cfb {
   /** @param {Uint8Array} bytes */
   constructor(bytes) {
-    if (!isCfb(bytes)) throw new DocError("This file is not a compound file.");
+    if (!isCfb(bytes)) throw new DocError("reason.notCfb");
     this.bytes = bytes;
     const r = new Reader(bytes);
     this.r = r;
     this.sector = 1 << r.u16(30);
     this.mini = 1 << r.u16(32);
-    if (this.sector !== 512 && this.sector !== 4096)
-      throw new DocError("This file is damaged: its compound file header is broken.");
+    if (this.sector !== 512 && this.sector !== 4096) throw new DocError("reason.cfbHeader");
     this.cutoff = r.u32(56) || 4096;
     this.count = Math.ceil((bytes.length - this.sector) / this.sector);
 
@@ -64,7 +63,7 @@ export class Cfb {
       });
     }
     const root = this.dir[0];
-    if (root?.type !== 5) throw new DocError("This file is damaged: its directory is broken.");
+    if (root?.type !== 5) throw new DocError("reason.cfbDirectory");
     this.miniStream = this.chainBytes(root.start).subarray(0, root.size);
     const miniFat = this.chainBytes(r.u32(60));
     const mr = new Reader(miniFat);

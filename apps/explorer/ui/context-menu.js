@@ -3,21 +3,23 @@
 // keys on the tree too. Its rows are compact (style.css), so all nine fit the window's first size
 // (402×305, a 263 px page); it opens beside the press where it fits, else on the other side, else as
 // close as the page allows, and scrolls only in a window too small for nine rows.
+import { t } from "./words.js";
+
 const RENAME = "endue.explorer.rename";
 const TRASH = "endue.explorer.trash";
 /** The gap the menu keeps from the page's edges. */
 const MARGIN = 6;
-/** @type {Array<[string, string, string?]>} title, command, aria-keyshortcuts */
+/** @type {Array<[string, string, string?]>} the id of the title, command, aria-keyshortcuts */
 const ITEMS = [
-  ["Open", "endue.explorer.open-selected"],
-  ["Open terminal here", "endue.explorer.terminal-here"],
-  ["Git status here", "endue.explorer.git-here"],
-  ["Show in system file manager", "endue.explorer.show-in-file-manager"],
-  ["Copy path", "endue.explorer.copy-path"],
-  ["New file", "endue.explorer.new-file"],
-  ["New folder", "endue.explorer.new-folder"],
-  ["Rename", RENAME, "F2"],
-  ["Move to Trash", TRASH, "Delete Meta+Backspace"],
+  ["menu.open", "endue.explorer.open-selected"],
+  ["menu.terminal", "endue.explorer.terminal-here"],
+  ["menu.git", "endue.explorer.git-here"],
+  ["menu.reveal", "endue.explorer.show-in-file-manager"],
+  ["menu.copyPath", "endue.explorer.copy-path"],
+  ["menu.newFile", "endue.explorer.new-file"],
+  ["menu.newFolder", "endue.explorer.new-folder"],
+  ["menu.rename", RENAME, "F2"],
+  ["menu.trash", TRASH, "Delete Meta+Backspace"],
 ];
 
 /**
@@ -62,21 +64,19 @@ export function contextMenu(doc, run, restore) {
   const menu = doc.createElement("div");
   menu.className = "context-menu";
   menu.setAttribute("role", "menu");
-  menu.setAttribute("aria-label", "Selection actions");
   menu.hidden = true;
   const close = (focus = false) => {
     if (menu.hidden) return;
     menu.hidden = true;
     if (focus) restore();
   };
-  const buttons = ITEMS.map(([title, command, keys]) => {
+  const buttons = ITEMS.map(([, command, keys]) => {
     const button = doc.createElement("button");
     button.type = "button";
     button.className = "desk-row";
     button.setAttribute("role", "menuitem");
     if (keys) button.setAttribute("aria-keyshortcuts", keys);
     button.tabIndex = -1;
-    button.textContent = title;
     button.addEventListener("click", () => {
       close(true);
       void run(command);
@@ -84,6 +84,14 @@ export function contextMenu(doc, run, restore) {
     menu.append(button);
     return button;
   });
+  /** The menu's words, in the desk's language. */
+  const relabel = () => {
+    menu.setAttribute("aria-label", t("menu.label"));
+    buttons.forEach((button, index) => {
+      button.textContent = t(ITEMS[index]?.[0] ?? "");
+    });
+  };
+  relabel();
   menu.addEventListener("keydown", (event) => {
     if (event.metaKey || event.ctrlKey || event.altKey) return;
     const index = buttons.indexOf(/** @type {HTMLButtonElement} */ (doc.activeElement));
@@ -108,6 +116,7 @@ export function contextMenu(doc, run, restore) {
   doc.body.append(menu);
   return {
     close,
+    relabel,
     /**
      * Open for a press at `x, y`; `top` is where a menu that opens upward ends (a row's top edge).
      * @param {number} x @param {number} y @param {number} [top]

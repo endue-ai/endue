@@ -257,5 +257,8 @@ export function readCsv(bytes, { name, encoding = "auto" }) {
   const named = DELIMITER_NAMES[/** @type {keyof typeof DELIMITER_NAMES} */ (delimiter)];
   // The model's bytes are the file's: the grammar's ASCII bytes are never inside a UTF-8 sequence.
   const syntax = decoded.encoding === "UTF-8" ? parseSyntax(bytes, delimiter) : undefined;
-  return { sheet, detail: `${decoded.encoding}, ${named}`, encoding: decoded.encoding, syntax };
+  return {
+    ...{ sheet, detail: `${decoded.encoding}, ${named}`, delimiter: named },
+    ...{ encoding: decoded.encoding, syntax },
+  };
 }

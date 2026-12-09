@@ -25,7 +25,7 @@ export async function readOoxml(zip, format) {
   const main = [...rootRels.values()].find((r) => r.type.endsWith("/officeDocument"))?.target;
   const mainPath = main ? resolvePath("", main) : "word/document.xml";
   const document = await loadPart(zip, mainPath);
-  if (!document) throw new DocError("This file is damaged: it has no document part.");
+  if (!document) throw new DocError("reason.noDocumentPart");
   const related = async (/** @type {string} */ kind) => {
     const rel = [...document.rels.values()].find((r) => r.type.endsWith(`/${kind}`));
     return rel ? loadPart(zip, rel.target) : undefined;
@@ -146,7 +146,7 @@ export async function readOoxml(zip, format) {
     );
   };
   const body = find(document.doc, "body");
-  if (!body) throw new DocError("This file is damaged: its document has no body.");
+  if (!body) throw new DocError("reason.noBody");
   const rest = blocks(body, ctxFor(document), (sectPr, done) => close(sectPr, done));
   close(kid(body, "sectPr"), rest);
   if (sections[0]) sections[0].continuous = false;

@@ -219,11 +219,17 @@ function readShape(el, ctx) {
           crop: { left: 0, top: 0, right: 0, bottom: 0 },
           line: lineFrom(props),
           geometry: rect(),
-          label: label || "Picture",
+          label,
+          what: "picture",
         },
       ];
-    const what = placeholder === "chart" ? "Chart" : kid(el, "app") ? "Media" : "Embedded object";
-    return [{ type: "placeholder", name: attr(el, "name") ?? what, box: box0, label: what }];
+    const [what, title] =
+      placeholder === "chart"
+        ? ["chart", "Chart"]
+        : kid(el, "app")
+          ? ["media", "Media"]
+          : ["object", "Embedded object"];
+    return [{ type: "placeholder", name: attr(el, "name") ?? title, box: box0, label: "", what }];
   }
   if (name === "custom-shape") {
     const geo = kid(el, "enhanced-geometry");

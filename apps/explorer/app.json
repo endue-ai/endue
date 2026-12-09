@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "kind": "ui",
   "entry": "ui/index.html",
+  "messages": "messages",
   "description": "Shows the folders the person allows as a tree, opens files in the app the desk names, and follows changes on disk.",
   "permissions": [
     {
@@ -46,6 +47,7 @@
     {
       "id": "main",
       "title": "Explorer",
+      "titleMessage": "title",
       "placement": "left"
     }
   ],
@@ -54,11 +56,13 @@
       {
         "id": "endue.explorer.open",
         "title": "Show the explorer",
+        "titleMessage": "command.open",
         "keywords": ["files", "folders", "tree", "dired", "explorer"]
       },
       {
         "id": "endue.explorer.reveal",
         "title": "Reveal the file in use in the explorer",
+        "titleMessage": "command.reveal",
         "keywords": ["files", "reveal", "locate", "find"],
         "description": "Show a file or folder in the explorer: expand the folders down to it, select it and bring the explorer up. path is an absolute path or one under ~, inside one of the explorer's folders (endue.explorer.folders); without it, the file in use. Answers the path, or null when a folder on the way could not be listed.",
         "args": {
@@ -78,6 +82,7 @@
       {
         "id": "endue.explorer.refresh",
         "title": "Refresh the explorer",
+        "titleMessage": "command.refresh",
         "keywords": ["files", "reload", "revert"],
         "description": "List a folder of the explorer again from disk, or every open folder without path.",
         "args": {
@@ -97,6 +102,7 @@
       {
         "id": "endue.explorer.toggle-hidden",
         "title": "Show or hide dotfiles in the explorer",
+        "titleMessage": "command.toggleHidden",
         "keywords": ["files", "hidden", "dotfiles"],
         "description": "Show or hide dotfiles in the explorer's tree; show true or false sets it, without show it flips. Answers whether they show now.",
         "args": {
@@ -113,6 +119,7 @@
       {
         "id": "endue.explorer.add-folder",
         "title": "Add a folder to the explorer",
+        "titleMessage": "command.addFolder",
         "keywords": ["files", "folder", "root", "workspace"],
         "description": "Add a folder to the explorer's folders, the roots its tree starts from, and show it. path is an absolute path or one under ~; one outside the home folder asks the person first. Answers the path.",
         "args": {
@@ -132,6 +139,7 @@
       {
         "id": "endue.explorer.remove-folder",
         "title": "Remove a folder from the explorer",
+        "titleMessage": "command.removeFolder",
         "keywords": ["files", "folder", "root"],
         "description": "Take a folder out of the explorer's folders; nothing on disk changes. Answers the folders left.",
         "args": {
@@ -151,6 +159,7 @@
       {
         "id": "endue.explorer.new-file",
         "title": "New file in the explorer's folder",
+        "titleMessage": "command.newFile",
         "keywords": ["files", "create", "new"],
         "description": "Make an empty file named name in folder (an absolute path or one under ~), never over one already there, select it and open it in the app that opens its type. Answers its path. Without name the person is asked for one.",
         "args": {
@@ -176,6 +185,7 @@
       {
         "id": "endue.explorer.open-selected",
         "title": "Open the Explorer selection",
+        "titleMessage": "command.openSelected",
         "keywords": ["files", "selection", "explorer"],
         "description": "Open the file at path (an absolute path or one under ~, inside the explorer's folders) in the app that opens its type, or expand the folder there; without path, the selection.",
         "args": {
@@ -195,6 +205,7 @@
       {
         "id": "endue.explorer.terminal-here",
         "title": "Open terminal in the Explorer folder",
+        "titleMessage": "command.terminalHere",
         "keywords": ["files", "selection", "explorer"],
         "description": "Open a terminal in the folder of path (a file's folder, or the folder itself), inside the explorer's folders; without path, the selection's.",
         "args": {
@@ -214,6 +225,7 @@
       {
         "id": "endue.explorer.git-here",
         "title": "Git status in the Explorer folder",
+        "titleMessage": "command.gitHere",
         "keywords": ["files", "selection", "explorer"],
         "description": "Show Git's status for the repository holding path, inside the explorer's folders; without path, the selection's.",
         "args": {
@@ -233,6 +245,7 @@
       {
         "id": "endue.explorer.show-in-file-manager",
         "title": "Show Explorer selection in the system file manager",
+        "titleMessage": "command.showInFileManager",
         "keywords": ["files", "selection", "explorer"],
         "description": "Show the file or folder at path in the system file manager (Finder on macOS), inside the explorer's folders; without path, the selection.",
         "args": {
@@ -252,11 +265,13 @@
       {
         "id": "endue.explorer.copy-path",
         "title": "Copy Explorer selection path",
+        "titleMessage": "command.copyPath",
         "keywords": ["files", "selection", "explorer", "clipboard"]
       },
       {
         "id": "endue.explorer.new-folder",
         "title": "New folder in the explorer's folder",
+        "titleMessage": "command.newFolder",
         "keywords": ["files", "folder", "create", "new", "mkdir"],
         "description": "Make a folder named name in folder (an absolute path or one under ~), never over one already there, and select it. Answers its path. Without name the person is asked for one.",
         "args": {
@@ -282,6 +297,7 @@
       {
         "id": "endue.explorer.rename",
         "title": "Rename the Explorer selection",
+        "titleMessage": "command.rename",
         "keywords": ["files", "selection", "explorer", "rename", "name"],
         "description": "Give the file or folder at path (an absolute path or one under ~, inside the explorer's folders) the new name in the same folder, never over one already there; the desk's undo reverses it. To move it to another folder use endue.explorer.move. Answers the new path.",
         "args": {
@@ -307,6 +323,7 @@
       {
         "id": "endue.explorer.trash",
         "title": "Move the Explorer selection to the Trash",
+        "titleMessage": "command.trash",
         "keywords": ["files", "selection", "explorer", "delete", "remove", "trash", "bin"],
         "description": "Move the file or folder at path (an absolute path or one under ~, inside the explorer's folders) to the OS Trash, after the person says yes. Answers the path, or null when they kept it.",
         "args": {
@@ -326,36 +343,43 @@
       {
         "id": "endue.explorer.select-all",
         "title": "Select every row in the explorer",
+        "titleMessage": "command.selectAll",
         "keywords": ["files", "selection", "explorer", "all"]
       },
       {
         "id": "endue.explorer.copy",
         "title": "Copy the Explorer selection to paste in a folder",
+        "titleMessage": "command.copy",
         "keywords": ["files", "selection", "explorer", "copy", "duplicate"]
       },
       {
         "id": "endue.explorer.cut",
         "title": "Cut the Explorer selection to paste in a folder",
+        "titleMessage": "command.cut",
         "keywords": ["files", "selection", "explorer", "cut", "move"]
       },
       {
         "id": "endue.explorer.paste",
         "title": "Paste what was copied or cut into the Explorer folder",
+        "titleMessage": "command.paste",
         "keywords": ["files", "explorer", "paste", "move", "copy"]
       },
       {
         "id": "endue.explorer.find",
         "title": "Filter the Explorer folder by name",
+        "titleMessage": "command.find",
         "keywords": ["files", "explorer", "find", "filter", "search", "name"]
       },
       {
         "id": "endue.explorer.find-below",
         "title": "Find files by name in the Explorer folder and below",
+        "titleMessage": "command.findBelow",
         "keywords": ["files", "explorer", "find", "search", "name", "recursive"]
       },
       {
         "id": "endue.explorer.folders",
         "title": "Explorer: its folders as data",
+        "titleMessage": "command.folders",
         "keywords": ["explorer", "folders", "roots"],
         "description": "The explorer's folders (the roots its tree starts from, which reveal, rename, trash and the selection commands work inside), whether dotfiles show, the selected path and the paths selected together.",
         "args": {
@@ -392,6 +416,7 @@
       {
         "id": "endue.explorer.list",
         "title": "Explorer: a folder's entries as data",
+        "titleMessage": "command.list",
         "keywords": ["explorer", "list", "folder", "files", "ls"],
         "description": "The entries of the folder at path (an absolute path or one under ~; the explorer's first folder without it), folders first, each with name, path, kind (file, dir or symlink), size in bytes for files and modifiedAt. Dotfiles only when hidden is true, or when the explorer shows them. Answers up to limit entries (200, at most 1000), total, and more when there were more. A folder outside the home folder asks the person first.",
         "args": {
@@ -458,6 +483,7 @@
       {
         "id": "endue.explorer.search",
         "title": "Explorer: find files by name as data",
+        "titleMessage": "command.search",
         "keywords": ["explorer", "find", "search", "files", "name"],
         "description": "Files and folders whose name holds query (plain text, any case) in folder (an absolute path or one under ~; the explorer's first folder without it) and every folder below it, nearest first. Names only: contents are not read. Answers up to limit results (50, at most 500), each with path, name and kind, and stopped (limit, folders or null) when the walk ended early.",
         "args": {
@@ -509,6 +535,7 @@
       {
         "id": "endue.explorer.read",
         "title": "Explorer: a file's text as data",
+        "titleMessage": "command.read",
         "keywords": ["explorer", "read", "file", "text", "contents", "cat"],
         "description": "The text of the file at path (an absolute path or one under ~), from its start, up to maxBytes bytes (16384, at most 262144): size in bytes, text (null for a binary file) and truncated when the file is longer. A file outside the home folder asks the person first.",
         "args": {
@@ -555,6 +582,7 @@
       {
         "id": "endue.explorer.move",
         "title": "Explorer: move or copy files into a folder",
+        "titleMessage": "command.move",
         "keywords": ["explorer", "move", "copy", "mv", "cp"],
         "description": "Move the files and folders at paths (each an absolute path or one under ~) into folder, or copy them with copy true, as a drop in the explorer does: one step the desk's undo reverses. A name already in folder is asked of the person (keep both, replace or skip), never overwritten unasked. Answers done, effect (move, copy or none) and folder.",
         "args": {

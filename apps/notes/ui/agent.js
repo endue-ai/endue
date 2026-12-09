@@ -40,12 +40,17 @@ const nameFor = (/** @type {unknown} */ name, /** @type {Date} */ now) => {
 /**
  * @param {{ bridge: AppContext["bridge"], commands: AppContext["commands"], grants: ReturnType<typeof import("./grants.js").createGrants>,
  *   open(): Open[], all(): Promise<Array<{ path: string, name: string, size?: number,
- *   modifiedAt?: string, text: string }>>, now(): Date }} deps
+ *   modifiedAt?: string, text: string }>>, now(): Date, t: import("@endue-ai/app-sdk").AppMessages["t"] }} deps
+ *   t: the words of a permission's reason, which the person reads; an agent's answers stay English
  * @returns {Record<string, (args: Record<string, unknown>) => Promise<unknown>>}
  */
 export function agentCommands(deps) {
   const { bridge } = deps;
-  const actions = createNoteActions(deps, deps.grants);
+  const english = (
+    /** @type {string} */ id,
+    /** @type {Record<string, string | number>} */ params,
+  ) => (id === "error.emptyName" ? "A note's name cannot be empty." : deps.t(id, params));
+  const actions = createNoteActions(deps, deps.grants, english);
   const openAt = (/** @type {string} */ path) => deps.open().find((note) => note.path === path);
   // The library is the default scope. An already open note has an exact path of its own.
   const shownPath = (/** @type {unknown} */ value) =>

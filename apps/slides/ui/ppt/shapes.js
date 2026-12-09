@@ -270,16 +270,15 @@ export function shapeOf(sp, frame, scope) {
   const pib = value(opts, 0x0104);
   if (pib) {
     const kind = scope.blipKind(pib);
-    const label =
-      stringOf(opts, 0x0381) ||
-      name ||
-      (flags & 0x10
-        ? "Embedded object"
+    const label = stringOf(opts, 0x0381) || name || "";
+    const what =
+      flags & 0x10
+        ? "object"
         : kind === "emf" || kind === "wmf"
-          ? "Windows Metafile picture"
+          ? "wmf"
           : kind === "pict"
-            ? "Macintosh PICT picture"
-            : "Picture");
+            ? "pict"
+            : "picture";
     return /** @type {SlideElement} */ ({
       type: "picture",
       name: name || "Picture",
@@ -294,6 +293,7 @@ export function shapeOf(sp, frame, scope) {
       line: flag(opts, 0x01ff, 3) ? line : null,
       geometry: rect(),
       label,
+      what,
     });
   }
   const text = readText(b, find(T.clientTextbox), data, scope.outline);

@@ -2,6 +2,7 @@
 // one row toggled, every row on screen, what the status line says of the count, and the entries a
 // change acts on (a folder and something inside it go as the folder). Pure functions over the rows.
 import { isUnder } from "./tree.js";
+import { note } from "./words.js";
 
 /** @typedef {import("./tree.js").Row} Row */
 
@@ -36,7 +37,8 @@ export function toggle(/** @type {ReadonlySet<string>} */ marks, /** @type {stri
 export const all = (list) => new Set(list.filter(pickable).map((row) => row.id));
 
 /** What the status line says of a selection of `count` rows: nothing for one. */
-export const spoken = (/** @type {number} */ count) => (count > 1 ? `${count} selected` : "");
+export const spoken = (/** @type {number} */ count) =>
+  count > 1 ? note("said.selected", { count }, `${count} selected`) : "";
 
 /** The paths of `rows` without those inside another of them, in the order given. */
 export function outermost(/** @type {string[]} */ paths) {
@@ -46,7 +48,7 @@ export function outermost(/** @type {string[]} */ paths) {
 /**
  * The rows selected together and the anchor a range runs from, over the rows on screen. Every change
  * says the count on the status line (`say`), a live region a screen reader hears.
- * @param {{ rows(): Row[], say(text: string): void }} deps
+ * @param {{ rows(): Row[], say(text: string | Error): void }} deps
  */
 export function createPicking({ rows, say }) {
   /** @type {Set<string>} */

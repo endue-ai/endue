@@ -26,9 +26,10 @@ import { failureText } from "./words.js";
  *   open(view: UniversalView | UniversalPage,
  *     options?: { notice?: Notice, params?: Record<string, unknown>, ask?: boolean,
  *       onBehalfOf?: string }): UniversalHandle,
- *   drafting(note: string): void,
- *   preview(view: UniversalView | UniversalPage, note: string, onBehalfOf?: string): Promise<Choice>,
- *   allow(): Promise<{ granted: boolean }>, close(id?: string): boolean }} Screen
+ *   drafting(note?: import("./bar.js").Said): void,
+ *   preview(view: UniversalView | UniversalPage, note: import("./bar.js").Said,
+ *     onBehalfOf?: string): Promise<Choice>,
+ *   allow(): Promise<{ granted: boolean }>, close(id?: string): boolean, label(): void }} Screen
  */
 
 /**
@@ -53,6 +54,7 @@ export function canonical(value) {
  * @returns {Screen}
  */
 export function createScreen(host, ctx, options = {}) {
+  const { t } = ctx.messages;
   const doc = host.ownerDocument ?? document;
   const notice = doc.createElement("div");
   notice.setAttribute("class", "notice");
@@ -65,18 +67,24 @@ export function createScreen(host, ctx, options = {}) {
     return node;
   };
   const allow = el("button", { class: "desk-btn", type: "button" });
-  allow.textContent = "Allow";
   notice.append(text, allow);
   /** The caller the drawn view was opened for, when that was not the desk (ADR 0432). */
   /** @type {string | undefined} */
   let made;
-  const bar = createBar(doc, (action) => {
-    const args = action.args && typeof action.args === "object" ? action.args : {};
-    const given = /** @type {Record<string, unknown>} */ (args);
-    void (made
-      ? ctx.commands.run(action.command, given, { onBehalfOf: made })
-      : ctx.commands.run(action.command, given));
-  });
+  const bar = createBar(
+    doc,
+    (action) => {
+      const args = action.args && typeof action.args === "object" ? action.args : {};
+      const given = /** @type {Record<string, unknown>} */ (args);
+      void (made
+        ? ctx.commands.run(action.command, given, { onBehalfOf: made })
+        : ctx.commands.run(action.command, given));
+    },
+    t,
+  );
+  /** The notice's sentence and the failures worded for the views drawn: said again on a change. */
+  let noticeId = "";
+  const worded = new WeakMap();
   // What shows while Eris drafts and nothing is drawn yet: rows of the shape to come.
   const ghost = doc.createElement("div");
   ghost.className = "ghost";
@@ -123,7 +131,7 @@ export function createScreen(host, ctx, options = {}) {
       .then(async () => {
         if (generation !== mine) return;
         const answer = await ctx.perm
-          .request(permission, "Show the entries of this universal view")
+          .request(permission, t("screen.reason"))
           .catch(() => ({ granted: false }));
         if (generation !== mine) return;
         attempts.set(key, null);
@@ -144,8 +152,10 @@ export function createScreen(host, ctx, options = {}) {
       // The view shows the load's own message: say it in words instead.
       const raw = error instanceof Error ? error.message : undefined;
       for (const { element, source } of drawn())
-        if (raw !== undefined && element.getAttribute("message") === raw)
-          element.setAttribute("message", failureText(error, source));
+        if (raw !== undefined && element.getAttribute("message") === raw) {
+          worded.set(element, { error, source });
+          element.setAttribute("message", failureText(error, source, t));
+        }
       return;
     }
     const permission = missingAccess(error, source ?? mainSource());
@@ -158,10 +168,8 @@ export function createScreen(host, ctx, options = {}) {
       requestPreview(permission, retry);
       return;
     }
-    text.textContent =
-      made === undefined
-        ? "endue needs your permission to read this view's source."
-        : `${made} may not read this view's source.`;
+    noticeId = made === undefined ? "screen.needs" : "screen.mayNot";
+    text.textContent = t(noticeId, { caller: made ?? "" });
     notice.hidden = false;
   };
   const settled = () => {
@@ -178,6 +186,16 @@ export function createScreen(host, ctx, options = {}) {
       return view;
     },
     bar,
+    /** The words of the page, again when the language changes. */
+    label() {
+      allow.textContent = t("screen.allow");
+      if (noticeId) text.textContent = t(noticeId, { caller: made ?? "" });
+      bar.label();
+      for (const { element } of drawn()) {
+        const again = worded.get(element);
+        if (again) element.setAttribute("message", failureText(again.error, again.source, t));
+      }
+    },
     open(next, options = {}) {
       settled();
       const same =
@@ -204,6 +222,7 @@ export function createScreen(host, ctx, options = {}) {
       needed = undefined;
       retryNeeded = undefined;
       notice.hidden = true;
+      noticeId = "";
       clock.reset();
       made = options.onBehalfOf;
       handle = ctx.universal.open(host, next, {
@@ -221,7 +240,7 @@ export function createScreen(host, ctx, options = {}) {
     drafting(note) {
       host.setAttribute("data-drafting", "");
       ghost.hidden = handle !== undefined;
-      bar.drafting(note);
+      bar.drafting(note ?? (() => t("bar.drafting")));
     },
     preview(next, note, onBehalfOf) {
       screen.open(next, { ask: true, ...(onBehalfOf ? { onBehalfOf } : {}) });
@@ -232,7 +251,7 @@ export function createScreen(host, ctx, options = {}) {
       if (!permission) return { granted: false };
       const mine = generation;
       const retry = retryNeeded ?? handle?.reload;
-      const answer = await ctx.perm.request(permission, "Show the entries of this universal view");
+      const answer = await ctx.perm.request(permission, t("screen.reason"));
       if (answer.granted && mine === generation) {
         notice.hidden = true;
         needed = undefined;
@@ -250,11 +269,13 @@ export function createScreen(host, ctx, options = {}) {
       handle = undefined;
       view = undefined;
       notice.hidden = true;
+      noticeId = "";
       bar.hide();
       return true;
     },
   };
   allow.addEventListener("click", () => void screen.allow());
+  screen.label();
   // A calendar paged to another day: the queries of its view (or page) read that day's clock.
   host.addEventListener("desk-range", (event) => {
     const { anchor } = /** @type {CustomEvent<{ anchor?: string }>} */ (event).detail ?? {};

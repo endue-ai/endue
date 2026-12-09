@@ -10,7 +10,7 @@ import { DocError } from "./model.js";
 export function parseXml(text, what) {
   const doc = new DOMParser().parseFromString(text, "application/xml");
   if (doc.getElementsByTagName("parsererror").length > 0 || !doc.documentElement)
-    throw new DocError(`This file is damaged: ${what} is not well-formed XML.`);
+    throw new DocError("reason.notXml", { part: what });
   return doc;
 }
 

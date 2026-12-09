@@ -8,10 +8,10 @@
  */
 
 /** Says when a note changed: "09:30" today, "Mon 14:02" this week, else the date. */
-const whenFrom = (/** @type {Date} */ now) => {
-  const clock = new Intl.DateTimeFormat([], { hour: "2-digit", minute: "2-digit" });
-  const weekday = new Intl.DateTimeFormat([], { weekday: "short" });
-  const date = new Intl.DateTimeFormat();
+const whenFrom = (/** @type {Date} */ now, /** @type {string} */ language) => {
+  const clock = new Intl.DateTimeFormat(language, { hour: "2-digit", minute: "2-digit" });
+  const weekday = new Intl.DateTimeFormat(language, { weekday: "short" });
+  const date = new Intl.DateTimeFormat(language);
   const today = now.toDateString();
   return (/** @type {string | undefined} */ at) => {
     const time = Date.parse(at ?? "");
@@ -27,8 +27,10 @@ const whenFrom = (/** @type {Date} */ now) => {
  * @param {Document} doc
  * @param {ShelfActions} actions
  * @param {{ text: () => string, editor: HTMLElement }} note what the preview shows, and the text area it stands in for
+ * @param {import("@endue-ai/app-sdk").AppMessages} messages the page's words, in the desk's language
  */
-export function createShelfView(doc, actions, note) {
+export function createShelfView(doc, actions, note, messages) {
+  const { t } = messages;
   const byId = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id));
   const list = byId("shelf-list");
   const empty = byId("shelf-empty");
@@ -118,7 +120,10 @@ export function createShelfView(doc, actions, note) {
     row?.setAttribute("data-active", "");
   };
 
-  return {
+  /** @type {Parameters<typeof api.list> | undefined} */
+  let listed;
+  let confirming = false;
+  const api = {
     mark,
     /**
      * @param {Shelved[]} items
@@ -126,11 +131,12 @@ export function createShelfView(doc, actions, note) {
      * @param {string} filtering
      */
     list(items, current, filtering) {
-      const when = whenFrom(new Date());
+      listed = [items, current, filtering];
+      const when = whenFrom(new Date(), messages.language());
       const before = rows;
       rows = new Map(
         items.map(({ path, name, title, modifiedAt }) => {
-          const parts = [title || name, title ? name : "Empty", when(modifiedAt)];
+          const parts = [title || name, title ? name : t("shelf.untitled"), when(modifiedAt)];
           const says = parts.join("\n");
           const held = before.get(path);
           return [path, held?.says === says ? held : rowOf(path, says, parts)];
@@ -144,7 +150,7 @@ export function createShelfView(doc, actions, note) {
       }
       mark(current);
       empty.hidden = items.length > 0;
-      empty.textContent = filtering ? "No note matches." : "No notes in ~/Notes yet.";
+      empty.textContent = t(filtering ? "shelf.noMatch" : "shelf.empty");
     },
 
     /** The note on screen came or went: its tools, and the preview of its text. */
@@ -156,7 +162,13 @@ export function createShelfView(doc, actions, note) {
 
     confirming(/** @type {boolean} */ on) {
       // Delete looks destructive from the start; the second press is the confirmation (CT-22).
-      remove.textContent = on ? "Confirm delete" : "Delete";
+      confirming = on;
+      remove.textContent = t(on ? "note.confirmDelete" : "note.delete");
     },
   };
+  messages.onChange(() => {
+    if (listed) api.list(...listed);
+    remove.textContent = t(confirming ? "note.confirmDelete" : "note.delete");
+  });
+  return api;
 }

@@ -23,7 +23,7 @@ export function markLink(el, link) {
   el.classList.add("link");
   el.setAttribute("role", "link");
   el.tabIndex = -1;
-  el.title = slide === null ? link : `Slide ${slide + 1}`;
+  if (slide === null) el.title = link;
 }
 
 /**

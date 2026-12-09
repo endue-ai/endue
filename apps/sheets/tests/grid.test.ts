@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createSheet } from "../ui/model.js";
 import { createView } from "../ui/view.js";
+import { words } from "./harness";
 
 const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
 const ROWS = 100_000;
@@ -44,7 +45,7 @@ function page() {
   const scroller = document.getElementById("grid-scroll") as HTMLElement;
   Object.defineProperty(scroller, "clientWidth", { value: 800, configurable: true });
   Object.defineProperty(scroller, "clientHeight", { value: 600, configurable: true });
-  const view = createView(document);
+  const view = createView(document, undefined, words());
   view.show({
     buffer: "file:~/big.xlsx",
     path: "~/big.xlsx",

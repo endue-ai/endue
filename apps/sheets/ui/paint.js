@@ -116,7 +116,6 @@ export function createPool(doc, layer) {
   headRow.setAttribute("aria-rowindex", "1");
   const corner = make("columnheader", "corner", headRow);
   corner.setAttribute("aria-colindex", "1");
-  corner.setAttribute("aria-label", "Rows and columns");
   /** @type {Map<number, HTMLElement>} */
   const heads = new Map();
   /** @type {Set<HTMLElement>} */

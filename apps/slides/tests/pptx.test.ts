@@ -223,7 +223,7 @@ describe("PresentationML drawings and templates", () => {
       fill: { color: "#00aa00" },
       box: { x: 0, y: 0, w: 100, h: 50 },
     });
-    expect(box).toMatchObject({ type: "placeholder", label: "Chart" });
+    expect(box).toMatchObject({ type: "placeholder", label: "", what: "chart" });
   });
 
   it("a template without slides shows its layouts", async () => {

@@ -11,9 +11,11 @@ import { contextMenu, keyCommand } from "./context-menu.js";
 import { iconOf } from "./file-icons.js";
 import { findView } from "./find-view.js";
 import { drawIcon } from "./glyphs.js";
+import { label } from "./label.js";
 import { previewView } from "./preview-view.js";
 import { sizeOf } from "./size.js";
 import { parentOf } from "./tree.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./tree.js").Row} Row
@@ -48,6 +50,8 @@ export function createView(doc, actions, dnd) {
   const status = byId("status");
   const hidden = /** @type {HTMLButtonElement} */ (byId("toggle-hidden"));
   const empty = byId("empty");
+  /** @type {Header | undefined} */
+  let heading;
   /** @type {Map<string, HTMLElement>} */
   const items = new Map();
   /** @type {string | null} */
@@ -59,6 +63,8 @@ export function createView(doc, actions, dnd) {
     (id) => actions.context?.(id),
     () => focus(selected),
   );
+
+  label(doc);
 
   tree.addEventListener("contextmenu", (event) => {
     const item = /** @type {HTMLElement} */ (event.target).closest("[role=treeitem]");
@@ -217,10 +223,15 @@ export function createView(doc, actions, dnd) {
     twisty.textContent = model.kind === "dir" ? (model.expanded ? "▾" : "▸") : "";
     const name = doc.createElement("span");
     name.className = "name";
-    name.textContent = model.kind === "more" ? `Show ${model.name}` : model.name;
+    name.textContent =
+      model.kind === "more" ? t("row.more", { count: model.more ?? 0 }) : model.name;
     item.append(twisty, drawIcon(doc, iconOf(model)), name);
 
-    const detail = model.error ?? (model.kind === "symlink" ? "link" : undefined);
+    const detail = model.error
+      ? t(model.error)
+      : model.kind === "symlink"
+        ? t("row.link")
+        : undefined;
     const side = detail ?? (model.size === undefined ? undefined : sizeOf(model.size));
     if (side !== undefined) {
       const span = doc.createElement("span");
@@ -244,7 +255,15 @@ export function createView(doc, actions, dnd) {
     }
     tree.tabIndex = id === null || !items.has(id) ? 0 : -1;
   };
+  /** @param {Header} header */
+  const drawHeader = (header) => {
+    heading = header;
+    hidden.setAttribute("aria-pressed", String(header.showHidden));
+    hidden.title = header.showHidden ? t("tool.hideDotfiles") : t("tool.showDotfiles");
+    empty.textContent = header.folders.length === 0 ? t("empty.noFolders") : t("empty.nothing");
+  };
   return {
+    header: drawHeader,
     selection,
     /** @param {Row[]} rows @param {string | null} picked @param {ReadonlySet<string>} [together] */
     tree(rows, picked, together) {
@@ -264,14 +283,13 @@ export function createView(doc, actions, dnd) {
       if (heldFocus) focus(selected);
     },
 
-    /** @param {Header} header */
-    header(header) {
-      hidden.setAttribute("aria-pressed", String(header.showHidden));
-      hidden.title = header.showHidden ? "Hide dotfiles" : "Show dotfiles";
-      empty.textContent =
-        header.folders.length === 0
-          ? "No folders yet. Add one to see its files here."
-          : "Nothing to show.";
+    /** The desk's language changed: every text the view holds, in the new one. The rows are drawn by `tree`. */
+    relabel() {
+      label(doc);
+      if (heading) drawHeader(heading);
+      menu.relabel();
+      finder?.relabel();
+      preview.reword();
     },
 
     /** @param {string} words */

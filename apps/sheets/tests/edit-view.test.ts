@@ -10,7 +10,7 @@ import { defineElements } from "../../../packages/ui/src/elements/index";
 import { openBook } from "../ui/book.js";
 import { createSheets, type Sheets } from "../ui/sheets.js";
 import { createView } from "../ui/view.js";
-import { disk, file, fixture } from "./harness";
+import { disk, file, fixture, hostMessages, words } from "./harness";
 
 defineElements();
 
@@ -35,13 +35,18 @@ async function page(files: Record<string, Uint8Array>, restored?: unknown) {
     appId: "endue.sheets",
     handlers: { "init.get": () => ({ profile: "default", settings: {} }), ...disk(files) },
     commands: { "desk.files.changed": () => "", "desk.buffers.update": () => ({}) },
+    messages: hostMessages,
     ...(restored === undefined ? {} : { restored }),
   });
   let app: Sheets | undefined;
-  const view = createView(document, {
-    edit: (r, c, text) => app?.edit(r, c, text) ?? false,
-    refused: (buffer, r, c) => app?.refused(buffer, r, c),
-  });
+  const view = createView(
+    document,
+    {
+      edit: (r, c, text) => app?.edit(r, c, text) ?? false,
+      refused: (buffer, r, c) => app?.refused(buffer, r, c),
+    },
+    words(),
+  );
   await defineUiApp(
     {
       mount(ctx) {

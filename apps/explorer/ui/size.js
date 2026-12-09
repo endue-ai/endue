@@ -1,6 +1,15 @@
-// Shared file size formatting for the tree and preview.
+// Shared file size formatting for the tree and preview: the number in the desk's language, the unit as is.
+import { lang } from "./words.js";
+
+const number = (/** @type {number} */ value, /** @type {number} */ digits) =>
+  new Intl.NumberFormat(lang(), {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+    useGrouping: false,
+  }).format(value);
+
 export const sizeOf = (/** @type {number} */ bytes) => {
-  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024) return `${number(bytes, 0)} B`;
   const units = ["KB", "MB", "GB", "TB"];
   let value = bytes / 1024;
   let unit = 0;
@@ -8,5 +17,5 @@ export const sizeOf = (/** @type {number} */ bytes) => {
     value /= 1024;
     unit++;
   }
-  return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${units[unit]}`;
+  return `${number(value, value < 10 ? 1 : 0)} ${units[unit]}`;
 };

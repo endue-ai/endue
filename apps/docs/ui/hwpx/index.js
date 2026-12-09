@@ -35,7 +35,7 @@ export async function readHwpx(zip) {
         .filter((n) => /^Contents\/section\d+\.xml$/i.test(n))
         .sort((a, b) => sectionNumber(a) - sectionNumber(b)),
     );
-  if (sectionPaths.length === 0) throw new DocError("This file is damaged: it has no sections.");
+  if (sectionPaths.length === 0) throw new DocError("reason.noSections");
   const headerText = await zip.text(items.get("header") ?? "Contents/header.xml");
   const header = readHeader(headerText ? parseXml(headerText, "header.xml") : undefined);
   /** @type {Map<string, string | null>} */
@@ -249,7 +249,8 @@ function picture(el, ctx) {
     src,
     width: unit(num(size, "width")),
     height: unit(num(size, "height")),
-    alt: comment || (src ? "Picture" : "Picture (not shown)"),
+    alt: comment || "",
+    ...(src ? {} : { missing: { what: "picture" } }),
   };
 }
 

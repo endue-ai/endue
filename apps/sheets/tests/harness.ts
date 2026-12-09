@@ -4,10 +4,49 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { defineUiApp, keepFiles, readBytes } from "../../../packages/app-sdk/src/index";
 import { createTestHost, type TestHost } from "../../../packages/app-sdk/src/testing/index";
-import { StubError } from "../../../packages/bridge/src/index";
+import {
+  type Catalogs,
+  LANGUAGES,
+  type Language,
+  type MessageParams,
+  messageText,
+  StubError,
+} from "../../../packages/bridge/src/index";
 import { openBook } from "../ui/book.js";
 import type { Where } from "../ui/keep.js";
 import { createSheets, type Open, type Sheets, type Shown } from "../ui/sheets.js";
+
+/** The app's six catalogs, as its manifest's `messages` folder holds them. */
+export const catalogs: Catalogs = Object.fromEntries(
+  LANGUAGES.map((language) => [
+    language,
+    JSON.parse(readFileSync(join(import.meta.dirname, `../messages/${language}.json`), "utf8")),
+  ]),
+);
+/** What createTestHost takes to give the app its words. */
+export const hostMessages = { folder: "messages", catalogs };
+
+/** `ctx.messages` over the catalogs, in one language: `set` changes it as the desk does. */
+export function words(start: Language = "en") {
+  let current = start;
+  const listeners = new Set<(language: Language) => void>();
+  return {
+    ready: Promise.resolve(),
+    t: (id: string, params?: MessageParams) => messageText(catalogs, current, id, params),
+    language: () => current,
+    onChange(listener: (language: Language) => void) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    set(language: Language) {
+      current = language;
+      for (const listener of [...listeners]) listener(language);
+    },
+  };
+}
+
+/** One English message, as the page says it. */
+export const en = (id: string, params?: MessageParams) => messageText(catalogs, "en", id, params);
 
 type Options = Parameters<typeof createTestHost>[0];
 export type Handlers = NonNullable<Options["handlers"]>;
@@ -85,6 +124,7 @@ export async function mount(
     handlers: { "init.get": () => ({ profile: "default", settings: {} }), ...options.handlers },
     commands: { ...DESK, ...options.commands },
     settings: options.settings,
+    messages: hostMessages,
     ...(options.restored === undefined ? {} : { restored: options.restored }),
   });
   const view = recordingView();

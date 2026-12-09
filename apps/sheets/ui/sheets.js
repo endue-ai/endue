@@ -10,12 +10,10 @@
 import { answerAgents } from "./agent.js";
 import { ENCODINGS } from "./csv.js";
 import { extensionOf } from "./detect.js";
-import { createLoading, NAME, scopeOf } from "./loading.js";
-import { addressOf } from "./model.js";
+import { createLoading, scopeOf } from "./loading.js";
 import { editing, writeFile } from "./save.js";
+import { refusal, summary, tierWords } from "./say.js";
 import { createWake } from "./wake.js";
-
-export { NAME } from "./loading.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppContext} AppContext
@@ -37,7 +35,7 @@ export { NAME } from "./loading.js";
  *   find?(text: string): string | undefined,
  * }} View commit: the edit in progress on screen becomes an edit before a save; where and
  *   restore: the place in a file, kept across a sleep
- * @typedef {Shown & import("./save.js").Editing & { watchId?: string, notice?: string, saving?: boolean }} Held
+ * @typedef {Shown & import("./save.js").Editing & { watchId?: string, notice?: { id: string, name: string }, saving?: boolean }} Held
  *   notice: what the status line says of it until the person edits it (an edit a sleep lost)
  * @typedef {{ edit(r: number, c: number, text: string): boolean, refused(buffer: string, r: number, c: number): void,
  *   undo(): boolean, redo(): boolean, history(): { undo: boolean, redo: boolean } }} Sheets
@@ -69,28 +67,14 @@ export function bytesOf(/** @type {string} */ base64) {
 const encodingOf = (/** @type {unknown} */ value) =>
   typeof value === "string" && value in ENCODINGS ? value : "auto";
 
-/** What the status line says once a file is open. */
-export function summary(/** @type {Shown & { notice?: string }} */ { name, book, notice }) {
-  if (notice) return notice;
-  if (book.kind === "details") return book.reason;
-  if (book.kind === "link") return `${name} is a Google Sheets shortcut.`;
-  const n = book.sheets.length;
-  return `Opened ${name}: ${n} sheet${n === 1 ? "" : "s"}.`;
-}
-
-/** Why a cell of an open file cannot be edited. */
-function refusal(/** @type {Held} */ file, /** @type {number} */ r, /** @type {number} */ c) {
-  if (file.doc) return `${addressOf(r, c)} is not in ${file.name}: only its own cells are edited.`;
-  return file.tier.detail ?? file.tier.refusal ?? `${NAME} opens ${file.name} read-only.`;
-}
-
 /**
- * @param {Pick<AppContext, "bridge" | "commands" | "settings" | "surface">} ctx
+ * @param {Pick<AppContext, "bridge" | "commands" | "settings" | "surface" | "messages">} ctx
  * @param {View} view
  * @param {{ open: Open, read: typeof import("@endue-ai/app-sdk").readBytes,
  *   keepFiles: typeof import("@endue-ai/app-sdk").keepFiles }} options
  */
-export function createSheets({ bridge, commands, settings, surface }, view, options) {
+export function createSheets({ bridge, commands, settings, surface, messages }, view, options) {
+  const { t } = messages;
   /** Open files by the buffer the desk named them with. @type {Map<string, Held>} */
   const files = new Map();
   /** Watch id -> the buffer it follows. @type {Map<string, string>} */
@@ -99,11 +83,18 @@ export function createSheets({ bridge, commands, settings, surface }, view, opti
   let shown = null;
   let encoding = "auto";
   let said = "";
+  /** The file whose summary the status line says, to say it again in another language. */
+  /** @type {{ file: Held, text: string } | undefined} */
+  let told;
 
   const say = (/** @type {string} */ text) => {
     if (text === said) return;
     said = text;
     view.status(text);
+  };
+  const tell = (/** @type {Held} */ file) => {
+    told = { file, text: summary(t, file) };
+    return told.text;
   };
 
   /** @returns {Shown | null} */
@@ -178,6 +169,7 @@ export function createSheets({ bridge, commands, settings, surface }, view, opti
     onScreen,
     ready,
     encoding: () => encoding,
+    messages,
   });
   const { load } = loading;
 
@@ -217,7 +209,7 @@ export function createSheets({ bridge, commands, settings, surface }, view, opti
       commands.run("desk.buffers.update", { id: buffer, modified: false }).catch(() => {});
     },
     say,
-    summary,
+    summary: tell,
     busy: () => loading.opening() !== undefined,
   });
 
@@ -233,34 +225,34 @@ export function createSheets({ bridge, commands, settings, surface }, view, opti
     render();
     if (!loaded.focused) view.focus();
     await watching;
-    return summary(file);
+    return tell(file);
   });
 
   answer("desk.files.revert", async (args) => {
     const { buffer, path } = requested(args);
     // A file the frame lost opens from disk, where it was; what the sleep kept unsaved is gone.
     const reopened = await wake.lost(buffer, path, { edits: false });
-    if (reopened) return summary(reopened);
+    if (reopened) return tell(reopened);
     const before = held(buffer);
     const file = await load(buffer, path ?? before.path, { preview: shown === buffer });
     if (files.get(buffer) !== before) return "";
     Object.assign(before, { ...file, ...editing(file), watchId: before.watchId });
     delete before.notice;
     if (shown === buffer) render();
-    return summary(before);
+    return tell(before);
   });
 
   /** @param {Held} file @param {string} path @param {string} [invocationId] */
   const save = async (file, path, invocationId) => {
     const doc = file.doc;
-    if (!doc) throw new Error(file.tier.refusal ?? `${NAME} opens files read-only.`);
-    if (file.saving) throw new Error("This worksheet is already being saved.");
+    if (!doc) throw new Error(tierWords(t, file.name, file.tier).refusal);
+    if (file.saving) throw new Error(t("error.saving"));
     if (invocationId && !doc.modified) return null;
     if (!invocationId && shown === file.buffer) view.commit?.();
     const saving = doc.save();
     file.saving = true;
     try {
-      const result = await writeFile(bridge, path, saving.bytes, invocationId);
+      const result = await writeFile(t, bridge, path, saving.bytes, invocationId);
       saving.commit();
       if (file.doc !== doc || files.get(file.buffer) !== file) return result;
       delete file.notice;
@@ -281,7 +273,7 @@ export function createSheets({ bridge, commands, settings, surface }, view, opti
     const { buffer, path } = requested(args);
     const file = (await wake.lost(buffer, undefined)) ?? held(buffer);
     await save(file, path ?? file.path);
-    return `Saved ${file.name}.`;
+    return t("saved", { name: file.name });
   });
   commands.on("endue.sheets.save", async (raw, invocation) => {
     const path = requested(raw).path;
@@ -301,7 +293,7 @@ export function createSheets({ bridge, commands, settings, surface }, view, opti
     const file = held(buffer);
     present(file.buffer);
     // The desk shows a file right after its visit: the status line keeps saying what it is.
-    return summary(file);
+    return tell(file);
   });
 
   answer("desk.buffers.closed", (args) => {
@@ -364,6 +356,14 @@ export function createSheets({ bridge, commands, settings, surface }, view, opti
     reload().catch((error) => say(error instanceof Error ? error.message : String(error)));
   });
 
+  messages.onChange(() => {
+    render();
+    // The status line says what it said, in the new language: a summary of the file on screen.
+    if (told && said === told.text && files.get(told.file.buffer) === told.file) {
+      said = "";
+      say(tell(told.file));
+    }
+  });
   render();
   wake.start();
   /** A file's cells changed: its notice goes, the desk hears, and the grid draws again. */
@@ -390,7 +390,7 @@ export function createSheets({ bridge, commands, settings, surface }, view, opti
     },
     refused(buffer, r, c) {
       const file = files.get(buffer);
-      say(file ? refusal(file, r, c) : `${NAME} is still opening this file.`);
+      say(file ? refusal(t, file, r, c) : t("error.stillOpening"));
     },
     undo: () => step("undo"),
     redo: () => step("redo"),

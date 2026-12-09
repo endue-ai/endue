@@ -1,3 +1,5 @@
+import { Failure } from "./words.js";
+
 const packageName = /^[A-Za-z][A-Za-z0-9_]*(?:\.[A-Za-z][A-Za-z0-9_]*)+$/;
 
 // Each command takes a package returned by Android's package manager. am -W reports the
@@ -15,7 +17,7 @@ export function appTools(device) {
     },
     async inspectApp(serial, id, action, signal) {
       if (typeof id !== "string" || !packageName.test(id))
-        throw new Error("Select an installed app first.");
+        throw new Failure("error.pickApp", {}, "Select an installed app first.");
       if (action === "launch") {
         const reply = await device(
           serial,
@@ -41,7 +43,8 @@ export function appTools(device) {
             (line) =>
               line.startsWith(`${id}/`) && /^\.?[A-Za-z_$][\w.$]*$/.test(line.slice(id.length + 1)),
           );
-        if (!component) throw new Error("This app has no launcher activity.");
+        if (!component)
+          throw new Failure("error.noLauncher", {}, "This app has no launcher activity.");
         return (
           await device(serial, ["shell", "am", "start", "-W", "-n", `'${component}'`], {
             signal,
@@ -53,12 +56,13 @@ export function appTools(device) {
         memory: ["dumpsys", "meminfo", "-s", id],
         frames: ["dumpsys", "gfxinfo", id],
       };
-      if (!Object.hasOwn(query, action)) throw new Error("Choose an app diagnostic.");
+      if (!Object.hasOwn(query, action))
+        throw new Failure("error.pickDiagnostic", {}, "Choose an app diagnostic.");
       const text = (
         await device(serial, ["shell", ...query[action]], { signal, timeout: 30000 })
       ).trim();
       if (!text || /^No process found/m.test(text))
-        throw new Error("Start the app on the emulator and try again.");
+        throw new Failure("error.startApp", {}, "Start the app on the emulator and try again.");
       if (action === "frames") {
         const summary = text
           .split(/\r?\n/)
@@ -68,7 +72,11 @@ export function appTools(device) {
             ),
           );
         if (!summary.some((line) => line.startsWith("Total frames rendered")))
-          throw new Error("No frame statistics yet. Open the app and interact with it first.");
+          throw new Failure(
+            "error.noFrames",
+            {},
+            "No frame statistics yet. Open the app and interact with it first.",
+          );
         return summary.join("\n");
       }
       return text;

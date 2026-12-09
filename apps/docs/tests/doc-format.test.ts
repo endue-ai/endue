@@ -206,7 +206,7 @@ describe("Word 97-2003 from LibreOffice", () => {
       ["data:image/jpeg;base64", 64.1, 31.7],
       [null, 100.1, 49.7],
     ]);
-    expect(shown[2]?.alt).toMatch(/WMF, not shown/);
+    expect(shown[2]?.missing).toEqual({ what: "picture", kind: "WMF" });
   });
 
   it("a tracked deletion is left out, an insertion kept, a text box follows its anchor", async () => {

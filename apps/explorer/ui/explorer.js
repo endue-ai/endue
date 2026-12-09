@@ -16,6 +16,7 @@ import { createPicking, createTypeAhead, pickable } from "./selection.js";
 import { statusLine } from "./status.js";
 import { answerTogether } from "./together.js";
 import { rows as flatten, folderList, isUnder, jump, move, nameOf } from "./tree.js";
+import { Failure, note, useMessages } from "./words.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppContext} AppContext
@@ -24,6 +25,7 @@ import { rows as flatten, folderList, isUnder, jump, move, nameOf } from "./tree
  * @typedef {{ showHidden: boolean, folders: string[] }} Header
  * @typedef {{ tree(rows: Row[], selected: string | null, marks?: ReadonlySet<string>): void,
  *   header(header: Header): void, status(text: string): void, focus(id: string | null): void,
+ *   relabel?(): void,
  *   selection?(id: string | null, marks?: ReadonlySet<string>): void,
  *   preview?(model: import("./preview.js").Preview | null): void,
  *   find?(model: import("./finding.js").FindModel | null): void }
@@ -40,11 +42,17 @@ const args = (/** @type {unknown} */ value) =>
   /** @type {Record<string, unknown>} */ (value && typeof value === "object" ? value : {});
 
 /**
- * @param {Pick<AppContext, "bridge" | "commands" | "settings" | "surface"> & { dnd?: AppContext["dnd"] }} ctx
+ * @param {Pick<AppContext, "bridge" | "commands" | "settings" | "surface"> & { dnd?: AppContext["dnd"],
+ *   messages?: AppContext["messages"] }} ctx
  * @param {View} view
  * @param {{ debounceMs?: number }} [options]
  */
-export function createExplorer({ bridge, commands, settings, surface, dnd }, view, options = {}) {
+export function createExplorer(
+  { bridge, commands, settings, surface, dnd, messages },
+  view,
+  options = {},
+) {
+  if (messages) useMessages(messages);
   const debounceMs = options.debounceMs ?? 100;
   /** @type {string[]} */
   let roots = [];
@@ -147,8 +155,14 @@ export function createExplorer({ bridge, commands, settings, surface, dnd }, vie
     } catch (error) {
       const row = rowOf(path);
       if (/** @type {{ code?: string }} */ (error)?.code !== "no_opener" || !row)
-        return say(error instanceof Error ? error.message : String(error));
-      say(`No app opens ${nameOf(path)}: its preview is below.`);
+        return say(error instanceof Error ? error : String(error));
+      say(
+        note(
+          "said.noOpener",
+          { name: nameOf(path) },
+          `No app opens ${nameOf(path)}: its preview is below.`,
+        ),
+      );
       await preview.open(row);
     }
   };
@@ -264,7 +278,7 @@ export function createExplorer({ bridge, commands, settings, surface, dnd }, vie
   answer("endue.explorer.add-folder", (a) => addFolder(asString(a.path)));
   answer("endue.explorer.remove-folder", (a) => {
     const path = asString(a.path) ?? rowOf(selected)?.root;
-    if (!path) throw new Error("Select a folder to remove.");
+    if (!path) throw new Failure("error.removeSelect", {}, "Select a folder to remove.");
     return removeFolder(path);
   });
   const edits = createEdits(
@@ -335,7 +349,14 @@ export function createExplorer({ bridge, commands, settings, surface, dnd }, vie
   surface.onUnload(async () => {
     await place.flush();
   });
+  // A change of language words again what the page holds: its texts, the rows, the status line.
+  const unlisten = messages?.onChange(() => {
+    view.relabel?.();
+    status.again();
+    render();
+  });
   const dispose = () => {
+    unlisten?.();
     preview.close();
     listing.dispose();
     void place.flush();

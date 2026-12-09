@@ -35,8 +35,11 @@ export const scopeOf = (permission, path) => {
 const codeOf = (/** @type {unknown} */ error) =>
   /** @type {{ code?: string }} */ (error)?.code ?? "error";
 
-/** @param {AppContext["bridge"]} bridge */
-export function createGrants(bridge) {
+/**
+ * @param {AppContext["bridge"]} bridge
+ * @param {(id: string, params?: Record<string, string | number>) => string} t the words of an error
+ */
+export function createGrants(bridge, t) {
   /** Files a dialog granted, with what it granted. @type {Map<string, Set<FsPermission>>} */
   const chosen = new Map();
   /**
@@ -74,17 +77,17 @@ export function createGrants(bridge) {
     const verb = permission === "fs:read" ? "read" : "write";
     const scope =
       exact && !/[*?]/u.test(path) ? { permission, paths: [path] } : scopeFor(permission, path);
-    const refused = new Error(`Not allowed to ${verb} ${path}.`);
+    const refused = new Error(t(`error.${verb}Denied`, { path }));
     const failed = (/** @type {unknown} */ error) =>
       codeOf(error) === "permission_denied"
         ? refused
-        : new Error(`Could not ${verb} ${path}: ${codeOf(error)}.`);
+        : new Error(t(`error.${verb}Failed`, { path, code: codeOf(error) }));
     try {
       return await call(scope);
     } catch (error) {
       if (!ask || codeOf(error) !== "permission_denied") throw failed(error);
     }
-    const reason = why ?? (verb === "read" ? `To open ${path} in Notes` : `To save ${path}`);
+    const reason = why ?? t(verb === "read" ? "perm.open" : "perm.save", { path });
     // perm.request answers a refusal as a result; a failed ask counts as one.
     const decision = await bridge
       .call("perm.request", { permission: /** @type {Permission} */ (scope), reason })

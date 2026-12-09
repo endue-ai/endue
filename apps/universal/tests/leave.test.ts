@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createLeave } from "../ui/leave.js";
+import { say } from "./harness";
 
 // The way out of desk.universal's overlay, which covers the whole desk (07 #16): a Close button in
 // sight that says Escape does the same, and a press on the margin beside a drawn view.
@@ -11,7 +12,7 @@ function mount(beside = true) {
   root.append(view);
   document.body.append(root);
   const close = vi.fn();
-  const button = createLeave(root, { close, beside: () => beside });
+  const button = createLeave(root, { close, beside: () => beside }, say);
   /** A press as a pointer makes it: down, then the click, on `target`. */
   const press = (target: Element) => {
     target.dispatchEvent(new Event("pointerdown", { bubbles: true }));
@@ -28,7 +29,8 @@ describe("leaving the universal overlay", () => {
   it("shows Close first in the page, saying Escape does the same, and Close closes", () => {
     const m = mount();
     expect(m.root.firstElementChild).toBe(m.button);
-    expect(m.button.textContent).toBe("CloseEsc");
+    expect(m.button.textContent).toBe(`${say("leave.close")}Esc`);
+    expect(m.button.getAttribute("aria-label")).toBe(say("leave.label"));
     expect(m.button.querySelector("kbd")?.textContent).toBe("Esc");
     expect(m.button.getAttribute("aria-keyshortcuts")).toBe("Escape");
     expect(m.button.className).toContain("desk-btn");

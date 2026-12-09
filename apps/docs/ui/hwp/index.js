@@ -16,8 +16,8 @@ import { TAG, tree } from "./records.js";
  * @typedef {import("../model.js").Block} Block
  */
 
-const DISTRIBUTION = "This Hangul document is a distribution copy, whose text is encrypted.";
-const DRM = "This Hangul document is protected by DRM, which Docs cannot open.";
+const DISTRIBUTION = "reason.hwpDistribution";
+const DRM = "reason.hwpDrm";
 
 /**
  * @param {import("../cfb.js").Cfb} cfb
@@ -26,10 +26,9 @@ const DRM = "This Hangul document is protected by DRM, which Docs cannot open.";
 export async function readHwp(cfb) {
   const header = cfb.read("FileHeader");
   if (!header || !startsWithText(header, "HWP Document File"))
-    throw new DocError("This file is damaged: its HWP file header is missing.");
+    throw new DocError("reason.hwpHeader");
   const hr = new Reader(header);
-  if (hr.u8(35) !== 5)
-    throw new DocError(`HWP ${hr.u8(35)}.x documents are not read in this version.`);
+  if (hr.u8(35) !== 5) throw new DocError("reason.hwpVersion", { version: hr.u8(35) });
   const props = hr.u32(36);
   if (props & 2) return refuse(cfb, ENCRYPTED);
   if (props & 4) return refuse(cfb, DISTRIBUTION);
@@ -41,7 +40,7 @@ export async function readHwp(cfb) {
     .list()
     .filter((p) => /^BodyText\/Section\d+$/i.test(p))
     .sort((a, b) => Number(/\d+$/.exec(a)?.[0]) - Number(/\d+$/.exec(b)?.[0]));
-  if (paths.length === 0) throw new DocError("This file is damaged: it has no BodyText sections.");
+  if (paths.length === 0) throw new DocError("reason.hwpNoBody");
   /** @type {Ctx} */
   const ctx = {
     info,
@@ -87,20 +86,20 @@ async function unpack(/** @type {Uint8Array} */ bytes, /** @type {boolean} */ co
   return inflate(bytes)
     .catch(() => inflate(bytes.subarray(0, Math.max(0, bytes.length - 8))))
     .catch(() => {
-      throw new DocError("This file is damaged: a section does not decompress.");
+      throw new DocError("reason.hwpSection");
     });
 }
 
 /** The details view for a file whose body cannot be read, with the first-page preview it keeps. */
-function refuse(/** @type {import("../cfb.js").Cfb} */ cfb, /** @type {string} */ reason) {
+function refuse(/** @type {import("../cfb.js").Cfb} */ cfb, /** @type {string} */ id) {
   const image = cfb.read("PrvImage");
   const src = image ? pictureUrl(image) : null;
   return {
     kind: /** @type {const} */ ("details"),
     format: "hwp",
     formatName: formatName("hwp"),
-    reason,
-    ...(src ? { preview: { src, alt: "Preview of the first page" } } : {}),
+    reason: { id },
+    ...(src ? { preview: { src, alt: "preview.firstPage" } } : {}),
   };
 }
 

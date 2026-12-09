@@ -8,6 +8,7 @@ defineElements();
 
 import type { DeskProgress } from "../../../packages/ui/src/elements/progress";
 import { createView } from "../ui/view.js";
+import { words } from "./harness";
 
 afterEach(() => {
   document.body.replaceChildren();
@@ -17,7 +18,7 @@ it("shows Reading after 300 ms, updates Parsing and hides on the first sheet", a
   vi.useFakeTimers();
   const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
   document.body.innerHTML = new DOMParser().parseFromString(html, "text/html").body.innerHTML;
-  const view = createView(document);
+  const view = createView(document, undefined, words());
   const progress = document.querySelector("desk-progress") as DeskProgress;
   expect(progress, "the surface includes the shared progress component").not.toBeNull();
   const cancel = vi.fn();

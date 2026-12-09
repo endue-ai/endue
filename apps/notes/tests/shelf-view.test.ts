@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it, vi } from "vitest";
 import { createShelfView } from "../ui/shelf-view.js";
+import { words } from "./harness";
 
 function shelf() {
   const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
@@ -17,7 +18,7 @@ function shelf() {
     filter: nothing,
   };
   const editor = page.getElementById("note-text") as HTMLElement;
-  const view = createShelfView(page, actions, { text: () => "", editor });
+  const view = createShelfView(page, actions, { text: () => "", editor }, words());
   const rows = () => [...page.querySelectorAll<HTMLElement>("#shelf-list > li > [data-path]")];
   return { page, view, rows };
 }

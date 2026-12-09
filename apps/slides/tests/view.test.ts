@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { scaleToFit } from "../ui/fit.js";
 import { createView } from "../ui/view.js";
 import { deck, key, loadPage } from "./page";
+import { en } from "./words";
 
 const shown = (d = deck()) => ({
   buffer: "file:~/a.pptx",
@@ -42,7 +43,7 @@ describe("the slides view", () => {
     const many = deck();
     many.slides = Array.from({ length: 40 }, () => many.slides[0] as (typeof many.slides)[0]);
     const drawn = () => document.querySelectorAll("#rail .slide").length;
-    const view = createView(document);
+    const view = createView(document, en);
     view.show(shown(many));
     const thumbs = [...document.querySelectorAll("#rail .thumb")];
     report(thumbs.map((target, i) => ({ target, isIntersecting: i < 6 })));
@@ -58,7 +59,7 @@ describe("the slides view", () => {
   });
 
   it("the rail lists every slide with its number and the notes follow the slide", () => {
-    const view = createView(document);
+    const view = createView(document, en);
     view.show(shown());
     expect(text("#deck-name")).toBe("a.pptx");
     expect(rail()).toHaveLength(3);
@@ -79,7 +80,7 @@ describe("the slides view", () => {
   });
 
   it("arrows, Page Up/Down, Home and End move between slides; chords are left alone", () => {
-    const view = createView(document);
+    const view = createView(document, en);
     view.show(shown());
     expect(key("ArrowRight").defaultPrevented).toBe(true);
     expect(current()).toBe(2);
@@ -103,7 +104,7 @@ describe("the slides view", () => {
   });
 
   it("play mode advances, jumps by number and leaves on Escape", () => {
-    const view = createView(document);
+    const view = createView(document, en);
     view.show(shown());
     key("ArrowRight");
     expect(player()?.hidden).toBe(true);
@@ -137,7 +138,7 @@ describe("the slides view", () => {
   });
 
   it("shows the same visible slide to commands inside and outside play mode", () => {
-    const view = createView(document);
+    const view = createView(document, en);
     const file = shown();
     view.show(file);
     view.showSlide(1);
@@ -153,7 +154,7 @@ describe("the slides view", () => {
   });
 
   it("play mode skips hidden slides", () => {
-    const view = createView(document);
+    const view = createView(document, en);
     view.show(shown(deck(true)));
     key("F5");
     key(" ");
@@ -163,7 +164,7 @@ describe("the slides view", () => {
   });
 
   it("the slide box keeps the slide's aspect ratio", () => {
-    const view = createView(document);
+    const view = createView(document, en);
     view.show(shown());
     const slide = document.querySelector<HTMLElement>("#stage .slide");
     expect(slide?.style.width).toBe("960px");
@@ -184,7 +185,7 @@ describe("the slides view", () => {
   });
 
   it("shows a deck on the slide a sleep kept, and says which slide it last showed of each (#162)", () => {
-    const view = createView(document);
+    const view = createView(document, en);
     expect(view.slideOf("file:~/a.pptx")).toBeUndefined();
     view.show(shown(), 2);
     expect(current()).toBe(3);
@@ -199,7 +200,7 @@ describe("the slides view", () => {
   });
 
   it("show(null) says no presentation is open", () => {
-    const view = createView(document);
+    const view = createView(document, en);
     view.show(shown());
     // An open deck says it is read-only (CT-21); with none open, the tier goes too.
     expect(document.querySelector<HTMLElement>("#deck-tier")?.hidden).toBe(false);

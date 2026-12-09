@@ -51,15 +51,15 @@ export function createListing({ bridge, rootOf, folders, expanded, status, rende
       }
       return true;
     } catch (error) {
-      const message = error instanceof Error ? error.message : String(error);
-      const brief = /** @type {{ brief?: string }} */ (error)?.brief ?? "could not list";
+      const why = error instanceof Error ? error : new Error(String(error));
+      const brief = /** @type {{ brief?: string }} */ (error)?.brief ?? "brief.list";
       const before = folders.get(path);
       folders.set(path, {
         ...(before?.entries ? { entries: before.entries } : {}),
         error: brief,
-        reason: message,
+        reason: why,
       });
-      status.failed(path, message);
+      status.failed(path, why);
       draw();
       return false;
     }

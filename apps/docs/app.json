@@ -5,6 +5,7 @@
   "kind": "ui",
   "entry": "ui/index.html",
   "autoload": true,
+  "messages": "messages",
   "description": "Opens word-processor documents (Word, Pages, OpenDocument, RTF, Hangul, AbiWord, WordPerfect, Works) in one page view with an outline, comments and find. It reads; it does not edit.",
   "permissions": [
     {
@@ -24,6 +25,7 @@
     {
       "id": "main",
       "title": "Docs",
+      "titleMessage": "title",
       "placement": "center",
       "window": { "size": { "width": 960, "height": 760 } }
     }
@@ -107,6 +109,7 @@
       {
         "id": "endue.docs.show",
         "title": "Docs: Show a part of the document",
+        "titleMessage": "command.show",
         "description": "Move in the open document by exactly one heading name, text to find or one-based page.",
         "args": {
           "type": "object",
@@ -144,6 +147,7 @@
       {
         "id": "endue.docs.zoom",
         "title": "Docs: Set document zoom",
+        "titleMessage": "command.zoom",
         "description": "Set the magnification of the open document, where 1 is 100%. Use fit to fit the page width.",
         "args": {
           "type": "object",
@@ -169,6 +173,7 @@
       {
         "id": "endue.docs.read",
         "title": "Docs: the open document as text",
+        "titleMessage": "command.read",
         "keywords": ["docs", "document", "read", "word", "docx", "odt", "rtf", "text"],
         "description": "Read the open document as text, with headings, list markers, tables, notes and comments. The document on screen also reports its page number and text, visible heading, selected text and zoom. Give path to read another open document. Use from and chars for a part of a long one. Open files with desk.files.open.",
         "args": {

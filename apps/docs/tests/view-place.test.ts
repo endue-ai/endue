@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Block, DocModel, Paragraph } from "../ui/model.js";
 import { NARROW } from "../ui/view/panels.js";
 import { createView } from "../ui/view/view.js";
+import { en } from "./words";
 
 const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
 
@@ -89,7 +90,7 @@ afterEach(() => {
 
 describe("where the person is in the pages", () => {
   it("reads the page at the top of the view and how far down it, and the zoom they chose", async () => {
-    const view = createView(document);
+    const view = createView(document, en);
     await view.show(shown(DOC));
     const desk = layOut();
     expect(view.where()).toEqual({ at: { page: 0, down: 0, across: 0 }, zoom: null });
@@ -100,7 +101,7 @@ describe("where the person is in the pages", () => {
   });
 
   it("goes back there with the zoom, and another document starts at its first page", async () => {
-    const view = createView(document);
+    const view = createView(document, en);
     const desk = layOut();
     await view.show(shown(DOC), { at: { page: 2, down: 0.5, across: 0 }, zoom: 1.5 });
     expect($("#sheet").style.zoom).toBe("1.5");
@@ -117,7 +118,7 @@ describe("where the person is in the pages", () => {
   });
 
   it("has no place without a document", async () => {
-    const view = createView(document);
+    const view = createView(document, en);
     expect(view.where()).toEqual({ at: null, zoom: null });
     await view.show(null);
     expect(view.where().at).toBeNull();
@@ -128,7 +129,7 @@ describe("a narrow page", () => {
   it("folds the outline and the comments, and opens one at a time over the pages", async () => {
     media(true);
     Element.prototype.scrollIntoView = vi.fn();
-    const view = createView(document);
+    const view = createView(document, en);
     await view.show(shown(DOC));
     const outline = $("#outline");
     const comments = $("#comments");
@@ -156,7 +157,7 @@ describe("a narrow page", () => {
 
   it("a wide page keeps them beside the pages, closed only when the person closes them", async () => {
     media(false);
-    const view = createView(document);
+    const view = createView(document, en);
     await view.show(shown(DOC));
     expect([$("#outline").hidden, $("#comments").hidden]).toEqual([false, false]);
     $("#outline-toggle").click();

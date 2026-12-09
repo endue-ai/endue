@@ -1,6 +1,8 @@
 // Mounts the notes app on the SDK's test host with a view that records what it was asked to show.
 // The SDK is imported by its workspace path: app folders are not workspace packages yet.
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   type AppContext,
   applyTextChange,
@@ -10,8 +12,45 @@ import {
   textChange,
 } from "../../../packages/app-sdk/src/index";
 import { createTestHost, type TestHost } from "../../../packages/app-sdk/src/testing/index";
-import { type DirEntry, StubError } from "../../../packages/bridge/src/index";
+import {
+  type Catalogs,
+  type DirEntry,
+  LANGUAGES,
+  type Language,
+  type MessageParams,
+  messageText,
+  StubError,
+} from "../../../packages/bridge/src/index";
 import { createNotes, type NoteModel } from "../ui/notes.js";
+
+/** The app's six catalogs, as its manifest's `messages` folder holds them. */
+export const catalogs: Catalogs = Object.fromEntries(
+  LANGUAGES.map((language) => [
+    language,
+    JSON.parse(readFileSync(join(import.meta.dirname, `../messages/${language}.json`), "utf8")),
+  ]),
+);
+/** What createTestHost takes to give the app its words. */
+export const hostMessages = { folder: "messages", catalogs };
+
+/** `ctx.messages` over the catalogs, in one language, for what is built without a host. */
+export function words(start: Language = "en") {
+  let current = start;
+  const listeners = new Set<(language: Language) => void>();
+  return {
+    ready: Promise.resolve(),
+    t: (id: string, params?: MessageParams) => messageText(catalogs, current, id, params),
+    language: () => current,
+    onChange(listener: (language: Language) => void) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    set(language: Language) {
+      current = language;
+      for (const listener of [...listeners]) listener(language);
+    },
+  };
+}
 
 type Options = Parameters<typeof createTestHost>[0];
 export type Handlers = NonNullable<Options["handlers"]>;
@@ -104,6 +143,7 @@ export async function mount(
     appId: "endue.notes",
     handlers: options.handlers ?? {},
     commands: { ...DESK, ...options.commands },
+    messages: hostMessages,
     ...(options.restored === undefined ? {} : { restored: options.restored }),
   });
   const view = recordingView();

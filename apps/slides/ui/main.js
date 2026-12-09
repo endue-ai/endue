@@ -9,11 +9,12 @@ import { createView } from "./view.js";
 defineElements();
 
 defineUiApp({
-  mount(ctx) {
+  async mount(ctx) {
+    await ctx.messages.ready;
     /** @type {ReturnType<typeof createSlides> | undefined} */
     let app;
-    const view = createView(document, { external: (url) => app?.external(url) });
-    offerFile(document, ctx, view.status);
+    const view = createView(document, ctx.messages, { external: (url) => app?.external(url) });
+    offerFile(document, ctx, view.status, ctx.messages.t);
     app = createSlides(ctx, view, { read: readBytes, startWorker, keepFiles });
   },
 });

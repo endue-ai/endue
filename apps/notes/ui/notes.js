@@ -26,7 +26,7 @@ const asArgs = (/** @type {unknown} */ value) =>
  * @typedef {{ buffer: string, path: string, name: string, text: string, modified: boolean }} NoteModel
  * @typedef {{ note(model: NoteModel | null): void, status(text: string, act?: { label: string, run(): void }): void, focus(): void, where(): Place, place(at: Place): void } & import("./drops.js").DropView} View
  * @typedef {NoteModel & { reported: boolean, saved?: string, watchId?: string }} Note
- * @typedef {Pick<AppContext, "bridge" | "commands"> & { surface: Pick<AppContext["surface"], "onUnload" | "restored">, dnd?: AppContext["dnd"] }} NotesContext
+ * @typedef {Pick<AppContext, "bridge" | "commands" | "messages"> & { surface: Pick<AppContext["surface"], "onUnload" | "restored">, dnd?: AppContext["dnd"] }} NotesContext
  */
 
 const nameOf = (/** @type {string} */ path) => path.slice(path.lastIndexOf("/") + 1);
@@ -45,7 +45,8 @@ const requested = (/** @type {unknown} */ args) => {
  * @param {View} view
  * @param {KeepSdk} sdk the SDK's keepFiles and text changes, which main.js imports
  */
-export function createNotes({ bridge, commands, surface, dnd }, view, sdk) {
+export function createNotes({ bridge, commands, surface, dnd, messages }, view, sdk) {
+  const { t } = messages;
   /** Open notes by the buffer the desk named them with. @type {Map<string, Note>} */
   const notes = new Map();
   const { publish, publishAfterTyping, published } = createSearch({ bridge, commands }, () => [
@@ -102,7 +103,7 @@ export function createNotes({ bridge, commands, surface, dnd }, view, sdk) {
   });
   /** Buffers this frame closed: a show of one does not open it again. @type {Set<string>} */
   const closed = new Set();
-  const grants = createGrants(bridge);
+  const grants = createGrants(bridge, t);
   const { withGrant, read, quietly, scopeFor } = grants;
 
   /** Follow the file on disk. Without a watch the note still works; changes just go unnoticed. */
@@ -258,6 +259,7 @@ export function createNotes({ bridge, commands, surface, dnd }, view, sdk) {
     open: () => [...notes.values()],
     all: library.notes,
     now: () => new Date(),
+    t,
   });
   for (const [id, run] of Object.entries(agent))
     if (id !== "endue.notes.new") answer(id, (args) => run(asArgs(args)));
@@ -272,12 +274,12 @@ export function createNotes({ bridge, commands, surface, dnd }, view, sdk) {
       path,
       (scope) =>
         bridge.call("fs.write", { path, content, encoding: "utf8", createDirs: true, scope }),
-      `To make the new note ${path}`,
+      t("perm.new", { path }),
     );
     await commands.run("desk.files.open", { path });
   });
   // Open… and Save as…, through the OS's own dialogs.
-  createDialogs({ bridge, commands }, grants, {
+  createDialogs({ bridge, commands, messages }, grants, {
     answer,
     shown: () => (shown === null ? undefined : notes.get(shown)),
   });
@@ -329,9 +331,7 @@ export function createNotes({ bridge, commands, surface, dnd }, view, sdk) {
     if (lost || !found) {
       // What the desk marks unsaved is not here any more: the note is as it is on disk.
       commands.run("desk.buffers.update", { id: buffer, modified: false }).catch(() => {});
-      notice = lost
-        ? `The unsaved changes to ${name} could not be kept while its window slept.`
-        : `${name} was opened again from disk.`;
+      notice = t(lost ? "notice.lost" : "notice.reopened", { name });
       say(notice);
     }
     return file.place ?? {};

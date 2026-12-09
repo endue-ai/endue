@@ -8,8 +8,10 @@ import {
   type startWorker,
 } from "../../../packages/app-sdk/src/index";
 import { createTestHost, type TestHost } from "../../../packages/app-sdk/src/testing/index";
+import type { Language } from "../../../packages/bridge/src/index";
 import { StubError } from "../../../packages/bridge/src/index";
 import { createSlides, type Progress, type Shown } from "../ui/slides.js";
+import { catalogs } from "./words";
 
 type Options = Parameters<typeof createTestHost>[0];
 export type Handlers = NonNullable<Options["handlers"]>;
@@ -85,6 +87,7 @@ export async function mount(
     restored?: unknown;
     /** False: resolve once mounted, without waiting for its calls (a test holds one back). */
     settled?: boolean;
+    language?: Language;
   } = {},
 ): Promise<Mounted> {
   const host = createTestHost({
@@ -92,13 +95,16 @@ export async function mount(
     handlers: options.handlers ?? {},
     commands: { ...DESK, ...options.commands },
     prompt: options.prompt,
+    language: options.language,
+    messages: { folder: "messages", catalogs },
     ...(options.restored === undefined ? {} : { restored: options.restored }),
   });
   const view = recordingView();
   let app: ReturnType<typeof createSlides> | undefined;
   await defineUiApp(
     {
-      mount(ctx) {
+      async mount(ctx) {
+        await ctx.messages.ready;
         app = createSlides(ctx, view, {
           read: readBytes,
           startWorker: options.startWorker,

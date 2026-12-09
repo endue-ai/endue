@@ -7,8 +7,18 @@ import { renderSlide } from "./render/slide.js";
 
 const THUMB_WIDTH = 132;
 
-/** @param {Document} doc @param {HTMLElement} list @param {(index: number) => void} pick */
-export function createRail(doc, list, pick) {
+/**
+ * @param {Document} doc @param {HTMLElement} list @param {(index: number) => void} pick
+ * @param {import("@endue-ai/app-sdk").AppMessages["t"]} t
+ */
+export function createRail(doc, list, pick, t) {
+  /** @type {Deck | null} */
+  let built = null;
+  const nameOf = (/** @type {number} */ i) => {
+    const slide = built?.slides[i];
+    const title = slide?.title || t("rail.untitled");
+    return t(slide?.hidden ? "rail.hidden" : "rail.slide", { slide: i + 1, title });
+  };
   /** @type {HTMLButtonElement[]} */
   let buttons = [];
   const Observer = doc.defaultView?.IntersectionObserver;
@@ -30,6 +40,10 @@ export function createRail(doc, list, pick) {
   };
 
   return {
+    /** Name the buttons again, in the desk's new language. */
+    relabel() {
+      for (const [i, button] of buttons.entries()) button.setAttribute("aria-label", nameOf(i));
+    },
     /** @param {Deck | null} deck */
     build(deck) {
       observer?.disconnect();
@@ -37,6 +51,7 @@ export function createRail(doc, list, pick) {
       pending.clear();
       list.replaceChildren();
       buttons = [];
+      built = deck;
       if (!deck) return;
       const scale = THUMB_WIDTH / (deck.size.width || 1);
       if (Observer) {
@@ -59,11 +74,7 @@ export function createRail(doc, list, pick) {
         const button = doc.createElement("button");
         button.type = "button";
         button.tabIndex = -1;
-        const title = slide.title || "untitled";
-        button.setAttribute(
-          "aria-label",
-          `Slide ${i + 1}: ${title}${slide.hidden ? ", hidden" : ""}`,
-        );
+        button.setAttribute("aria-label", nameOf(i));
         if (slide.hidden) button.classList.add("is-hidden");
         const number = doc.createElement("span");
         number.className = "number";
@@ -74,7 +85,7 @@ export function createRail(doc, list, pick) {
         thumb.style.width = `${THUMB_WIDTH}px`;
         thumb.style.height = `${deck.size.height * scale}px`;
         const draw = () => {
-          const drawn = renderSlide(doc, deck, slide);
+          const drawn = renderSlide(doc, deck, slide, t);
           drawn.style.transform = `scale(${scale})`;
           thumb.replaceChildren(drawn);
         };

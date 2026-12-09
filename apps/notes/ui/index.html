@@ -11,38 +11,36 @@
     <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <nav id="shelf" aria-label="Notes in ~/Notes">
+    <nav id="shelf" data-label="shelf.label">
       <div id="shelf-head">
         <input
           id="shelf-filter"
           class="desk-field"
           type="search"
-          aria-label="Filter notes"
-          placeholder="meeting"
+          data-label="shelf.filter"
+          data-example="shelf.filterExample"
         />
-        <button id="shelf-new" class="desk-btn desk-btn-primary" type="button">New</button>
+        <button id="shelf-new" class="desk-btn desk-btn-primary" type="button" data-t="shelf.new"></button>
       </div>
       <ul id="shelf-list" class="desk-list"></ul>
       <p id="shelf-empty" class="desk-muted" hidden></p>
     </nav>
     <main aria-labelledby="note-name">
       <div id="note-head">
-        <h1 id="note-name">No note open</h1>
-        <div id="note-tools" role="toolbar" aria-label="Note" hidden>
-          <button id="note-preview" class="desk-btn desk-btn-quiet" type="button" aria-pressed="false">
-            Preview
-          </button>
-          <button id="note-rename" class="desk-btn desk-btn-quiet" type="button">Rename</button>
-          <button id="note-delete" class="desk-btn desk-btn-danger" type="button">Delete</button>
+        <h1 id="note-name"></h1>
+        <div id="note-tools" role="toolbar" data-label="note.tools" hidden>
+          <button id="note-preview" class="desk-btn desk-btn-quiet" type="button" aria-pressed="false" data-t="note.preview"></button>
+          <button id="note-rename" class="desk-btn desk-btn-quiet" type="button" data-t="note.rename"></button>
+          <button id="note-delete" class="desk-btn desk-btn-danger" type="button" data-t="note.delete"></button>
         </div>
       </div>
       <form id="note-naming" hidden>
-        <input id="note-new-name" class="desk-field" aria-label="New name" placeholder="ideas.md" />
-        <button class="desk-btn" type="submit">Rename</button>
+        <input id="note-new-name" class="desk-field" data-label="note.newName" data-example="note.newNameExample" />
+        <button class="desk-btn" type="submit" data-t="note.rename"></button>
       </form>
       <p id="note-detail">
         <span id="note-path"></span>
-        <span id="note-mark" hidden><span aria-hidden="true">● </span>Unsaved changes</span>
+        <span id="note-mark" hidden><span aria-hidden="true">● </span><span data-t="mark.unsaved"></span></span>
         <span id="note-count"></span>
       </p>
       <!-- ds: own (the note's own text, edited in place) -->

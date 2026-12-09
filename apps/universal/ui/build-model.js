@@ -15,18 +15,18 @@
  *   map: Record<string, string> }} BuildState
  */
 
-/** The shapes, in the builder's order, with what the person reads. */
+/** The shapes, in the builder's order (`shape.<type>` is what the person reads). */
 export const SHAPES = /** @type {const} */ ([
-  { type: "list", label: "List" },
-  { type: "kanban", label: "Board" },
-  { type: "timeline", label: "Timeline" },
-  { type: "calendar", label: "Calendar" },
-  { type: "text", label: "Document" },
-  { type: "chat", label: "Chat" },
-  { type: "agent", label: "Run" },
-  { type: "chart", label: "Chart" },
-  { type: "stat", label: "Stat" },
-  { type: "detail", label: "Detail" },
+  { type: "list" },
+  { type: "kanban" },
+  { type: "timeline" },
+  { type: "calendar" },
+  { type: "text" },
+  { type: "chat" },
+  { type: "agent" },
+  { type: "chart" },
+  { type: "stat" },
+  { type: "detail" },
 ]);
 
 /** The roles each shape draws, the most telling first. */
@@ -106,7 +106,7 @@ export function suggestMap(data) {
 }
 
 /**
- * The source the builder's inputs name, or why they name none.
+ * The source the builder's inputs name, or why they name none: `problem` is the id of the message.
  * @param {SourceInput} input
  * @returns {{ source: UniversalSource } | { problem: string }}
  */
@@ -114,28 +114,27 @@ export function sourceOf(input) {
   if (input.kind === "file") {
     const path = (input.path ?? "").trim();
     if (!/^(\/|~(\/|$)|[A-Za-z]:\/|\$\{(workspace|home)\}(\/|$))/.test(path))
-      return { problem: "Give a path that starts with ~/ or /." };
+      return { problem: "problem.path" };
     return { source: { file: path } };
   }
   if (input.kind === "url") {
     const url = (input.url ?? "").trim();
-    if (!/^https?:\/\/[^\s/?#]+([/?#]\S*)?$/.test(url))
-      return { problem: "Give an http or https address." };
+    if (!/^https?:\/\/[^\s/?#]+([/?#]\S*)?$/.test(url)) return { problem: "problem.url" };
     return { source: { url } };
   }
   if (input.kind === "command") {
     const command = (input.command ?? "").trim();
     if (!/^[a-z][a-z0-9-]*(\.[a-z][a-z0-9-]*)+$/.test(command))
-      return { problem: "Give a command id like example.feed.get." };
+      return { problem: "problem.command" };
     const text = (input.args ?? "").trim();
     if (!text) return { source: { command } };
     try {
       const args = JSON.parse(text);
       if (!args || typeof args !== "object" || Array.isArray(args))
-        return { problem: "The arguments are a JSON object." };
+        return { problem: "problem.argsObject" };
       return { source: { command, args } };
     } catch {
-      return { problem: "The arguments are not JSON." };
+      return { problem: "problem.argsJson" };
     }
   }
   const kinds = (input.kinds ?? []).filter((k) => KINDS.includes(k));
@@ -194,4 +193,22 @@ export function idFor(title) {
     .replace(/-+$/, "");
   if (!slug) return "my.view";
   return `my.${/^[a-z]/.test(slug) ? slug : `view-${slug}`}`;
+}
+
+/**
+ * A view id nobody has taken yet: `my.<slug>`, then `my.<slug>-2` and on.
+ * @param {{ get(id: string): Promise<unknown> }} views
+ * @param {string} title
+ */
+export async function freeId(views, title) {
+  const base = idFor(title);
+  for (let n = 1; n < 100; n++) {
+    const id = n === 1 ? base : `${base}-${n}`;
+    const taken = await views.get(id).then(
+      () => true,
+      (/** @type {{ code?: string }} */ e) => e?.code !== "not_found",
+    );
+    if (!taken) return id;
+  }
+  return `${base}-${Date.now()}`;
 }

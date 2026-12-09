@@ -3,6 +3,7 @@
 // search found or why it stopped is said on the status line.
 import { FOLDERS, searchBelow } from "./find.js";
 import { nameOf } from "./tree.js";
+import { Failure, note } from "./words.js";
 
 /**
  * @typedef {import("./find.js").Found} Found
@@ -10,7 +11,7 @@ import { nameOf } from "./tree.js";
  */
 
 /**
- * @param {{ list(folder: string): Promise<import("@endue-ai/bridge").DirEntry[]>, say(text: string): void,
+ * @param {{ list(folder: string): Promise<import("@endue-ai/bridge").DirEntry[]>, say(text: string | Error): void,
  *   render(): void, open(path: string): Promise<unknown>, reveal(path: string): Promise<unknown>,
  *   show?(model: FindModel | null): void }} act
  * @param {{ folder(): string | undefined, showHidden(): boolean }} state
@@ -24,7 +25,7 @@ export function createFinding(act, state) {
   const shown = () => act.show?.(model && { ...model });
   const start = (/** @type {string | undefined} */ folder) => {
     const at = folder ?? model?.folder ?? state.folder();
-    if (!at) throw new Error("Add a folder to the explorer first.");
+    if (!at) throw new Failure("error.addFolderFirst", {}, "Add a folder to the explorer first.");
     model = { folder: at, query: model?.query ?? "", below: model?.below ?? false };
     return model;
   };
@@ -59,14 +60,20 @@ export function createFinding(act, state) {
     shown();
     const count = found.results.length;
     const where = nameOf(at.folder);
-    if (found.stopped === "cancelled") act.say("Search stopped.");
-    else if (found.stopped === "limit") act.say(`Stopped at ${count} found below ${where}.`);
+    if (found.stopped === "cancelled") act.say(note("said.searchStopped", {}, "Search stopped."));
+    else if (found.stopped === "limit")
+      act.say(note("said.limit", { count, where }, `Stopped at ${count} found below ${where}.`));
     else if (found.stopped === "folders")
-      act.say(`Stopped after ${FOLDERS} folders: ${count} found below ${where}.`);
-    else
       act.say(
-        count === 0 ? `Nothing is named so below ${where}.` : `${count} found below ${where}.`,
+        note(
+          "said.folders",
+          { folders: FOLDERS, count, where },
+          `Stopped after ${FOLDERS} folders: ${count} found below ${where}.`,
+        ),
       );
+    else if (count === 0)
+      act.say(note("said.none", { where }, `Nothing is named so below ${where}.`));
+    else act.say(note("said.found", { count, where }, `${count} found below ${where}.`));
     return found.results;
   };
 

@@ -3,6 +3,7 @@
 // in the palette, and the file the person works in. Every failure is an Error whose message is the
 // sentence the person reads.
 import { nameOf } from "./tree.js";
+import { Failure, note } from "./words.js";
 
 const codeOf = (/** @type {unknown} */ error) =>
   /** @type {{ code?: string }} */ (error)?.code ?? "error";
@@ -23,11 +24,16 @@ export function createDeskLink(commands) {
         // A CommandFailed reads "desk.files.open: <code>: <why>"; the person gets the why. The desk
         // says a file no rule names with the code `failed` and "no app opens <path>".
         const text = error instanceof Error ? error.message : String(error);
-        const why =
-          codeOf(error) === "unknown_command"
-            ? "the desk's file commands are off"
-            : text.replace(/^[a-z.-]+: [a-z_]+: /, "");
-        const failed = new Error(`Could not open ${nameOf(path)}: ${why}`.replace(/\.?$/, "."));
+        const off = codeOf(error) === "unknown_command";
+        const why = off
+          ? "the desk's file commands are off"
+          : text.replace(/^[a-z.-]+: [a-z_]+: /, "");
+        const said = why.replace(/\.$/, "");
+        const failed = new Failure(
+          "error.open",
+          { name: nameOf(path), why: off ? note("error.openOff", {}, why) : said },
+          `Could not open ${nameOf(path)}: ${said}.`,
+        );
         throw Object.assign(failed, {
           code: why.startsWith("no app opens ") ? "no_opener" : codeOf(error),
         });
@@ -48,7 +54,7 @@ export function createDeskLink(commands) {
         return asString(await commands.run("desk.palette.pick", args));
       } catch (error) {
         if (codeOf(error) !== "unknown_command") return undefined;
-        throw new Error(`${title}: the palette is not available.`);
+        throw new Failure("error.noPalette", { title }, `${title}: the palette is not available.`);
       }
     },
 
@@ -65,7 +71,12 @@ export function createDeskLink(commands) {
         return (await commands.run("desk.palette.pick", { title, items })) === yes;
       } catch (error) {
         if (codeOf(error) !== "unknown_command") return false;
-        throw new Error(`${title.replace(/\?$/, "")}: the palette is not available to ask.`);
+        const asked = title.replace(/[?？]$/, "");
+        throw new Failure(
+          "error.noAsk",
+          { title: asked },
+          `${asked}: the palette is not available to ask.`,
+        );
       }
     },
 

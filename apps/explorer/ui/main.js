@@ -3,9 +3,12 @@
 import { defineUiApp } from "@endue-ai/app-sdk";
 import { createExplorer } from "./explorer.js";
 import { createView } from "./view.js";
+import { useMessages } from "./words.js";
 
 defineUiApp({
   async mount(ctx) {
+    await ctx.messages.ready;
+    useMessages(ctx.messages);
     /** @type {ReturnType<typeof createExplorer> | undefined} */
     let app;
     // The tools run the app's own commands, as a key or the palette would; a failure is said

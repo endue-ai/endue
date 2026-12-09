@@ -15,46 +15,42 @@
   <body>
     <header id="bar">
       <div id="title">
-        <h1 id="doc-name">No document open</h1>
+        <h1 id="doc-name" data-t="header.none"></h1>
         <p id="doc-detail">
           <span id="doc-format"></span>
-          <span id="doc-badge" hidden>Text only</span>
+          <span id="doc-badge" data-t="header.textOnly" hidden></span>
           <desk-edit-tier id="doc-tier" tier="read-only" hidden></desk-edit-tier>
         </p>
       </div>
-      <div id="tools" role="toolbar" aria-label="Document" hidden>
-        <button type="button" id="outline-toggle" class="desk-btn desk-btn-quiet" aria-pressed="true" aria-controls="outline">
-          Outline
-        </button>
-        <button type="button" id="comments-toggle" class="desk-btn desk-btn-quiet" aria-pressed="false" aria-controls="comments">
-          Comments
-        </button>
-        <button type="button" id="find-open" class="desk-btn desk-btn-quiet" aria-controls="find">Find</button>
-        <button type="button" id="zoom-out" class="desk-icon-btn" aria-label="Zoom out">−</button>
-        <span id="zoom-level" aria-label="Zoom">100%</span>
-        <button type="button" id="zoom-in" class="desk-icon-btn" aria-label="Zoom in">+</button>
-        <button type="button" id="zoom-fit" class="desk-btn desk-btn-quiet">Fit width</button>
+      <div id="tools" role="toolbar" data-label="toolbar.label" hidden>
+        <button type="button" id="outline-toggle" class="desk-btn desk-btn-quiet" aria-pressed="true" aria-controls="outline" data-t="toolbar.outline"></button>
+        <button type="button" id="comments-toggle" class="desk-btn desk-btn-quiet" aria-pressed="false" aria-controls="comments"></button>
+        <button type="button" id="find-open" class="desk-btn desk-btn-quiet" aria-controls="find" data-t="toolbar.find"></button>
+        <button type="button" id="zoom-out" class="desk-icon-btn" data-label="toolbar.zoomOut">−</button>
+        <span id="zoom-level" data-label="toolbar.zoom">100%</span>
+        <button type="button" id="zoom-in" class="desk-icon-btn" data-label="toolbar.zoomIn">+</button>
+        <button type="button" id="zoom-fit" class="desk-btn desk-btn-quiet" data-t="toolbar.fit"></button>
       </div>
     </header>
     <desk-progress id="opening" hidden></desk-progress>
-    <div id="find" role="search" aria-label="Find in document" hidden>
-      <input id="find-text" class="desk-field" type="search" aria-label="Find in document" autocomplete="off" />
-      <button type="button" id="find-prev" class="desk-icon-btn" aria-label="Previous match">↑</button>
-      <button type="button" id="find-next" class="desk-icon-btn" aria-label="Next match">↓</button>
+    <div id="find" role="search" data-label="find.label" hidden>
+      <input id="find-text" class="desk-field" type="search" data-label="find.label" autocomplete="off" />
+      <button type="button" id="find-prev" class="desk-icon-btn" data-label="find.previous">↑</button>
+      <button type="button" id="find-next" class="desk-icon-btn" data-label="find.next">↓</button>
       <span id="find-count"></span>
-      <button type="button" id="find-close" class="desk-icon-btn" aria-label="Close find">×</button>
+      <button type="button" id="find-close" class="desk-icon-btn" data-label="find.close">×</button>
     </div>
     <div id="layout" hidden>
-      <nav id="outline" aria-label="Outline">
-        <h2>Outline</h2>
-        <p id="outline-empty">No headings.</p>
+      <nav id="outline" data-label="outline.label">
+        <h2 data-t="outline.label"></h2>
+        <p id="outline-empty" data-t="outline.empty"></p>
         <ol id="outline-list"></ol>
       </nav>
       <div id="desk" tabindex="0" role="document" aria-labelledby="doc-name">
         <div id="sheet"></div>
       </div>
-      <aside id="comments" aria-label="Comments" hidden>
-        <h2>Comments</h2>
+      <aside id="comments" data-label="comments.label" hidden>
+        <h2 data-t="comments.label"></h2>
         <ol id="comment-list"></ol>
       </aside>
     </div>
@@ -65,8 +61,8 @@
       <dl id="details-facts"></dl>
     </section>
     <div id="empty" class="desk-empty">
-      <p class="desk-empty-title">Docs opens Word, Pages, OpenDocument, RTF and Hangul documents.</p>
-      <button type="button" id="open-file" class="desk-btn desk-btn-primary">Open file…</button>
+      <p class="desk-empty-title" data-t="empty.title"></p>
+      <button type="button" id="open-file" class="desk-btn desk-btn-primary" data-t="empty.open"></button>
     </div>
     <p id="status" role="status"></p>
     <script type="module" src="./main.js"></script>

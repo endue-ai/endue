@@ -5,6 +5,7 @@
   "kind": "ui",
   "entry": "ui/index.html",
   "autoload": true,
+  "messages": "messages",
   "description": "Use a local Android virtual device on the desk. Test repeatable device conditions, install APKs, read logcat and restore snapshots.",
   "permissions": [
     {
@@ -23,12 +24,15 @@
     { "permission": "fs:read", "paths": ["/**"] },
     { "permission": "fs:write", "paths": ["/**"] }
   ],
-  "surfaces": [{ "id": "main", "title": "Android Emulator", "placement": "center" }],
+  "surfaces": [
+    { "id": "main", "title": "Android Emulator", "titleMessage": "title", "placement": "center" }
+  ],
   "contributes": {
     "commands": [
       {
         "id": "endue.android-emulator.state",
         "title": "Android Emulator: Read the selected device",
+        "titleMessage": "command.state",
         "description": "Read the last discovered devices, exact connected session, preview geometry, installed app and snapshot lists, saved presets and condition fields. The command only reads values already held by the emulator window.",
         "agent": true,
         "readOnly": true,
@@ -37,6 +41,7 @@
       {
         "id": "endue.android-emulator.operate",
         "title": "Android Emulator: Operate the connected device",
+        "titleMessage": "command.operate",
         "description": "Run one operation on the exact connected session after review. A tap takes from; a swipe takes from, to and durationMs; key takes key; conditions takes values; app and snapshot operations take name. Read app and snapshot lists before naming them.",
         "agent": true,
         "irreversible": true,
@@ -105,6 +110,7 @@
       {
         "id": "endue.android-emulator.pause-preview",
         "title": "Android Emulator: Pause the preview",
+        "titleMessage": "command.pausePreview",
         "description": "Pause capture in the exact connected emulator session.",
         "agent": true,
         "args": {
@@ -117,6 +123,7 @@
       {
         "id": "endue.android-emulator.disconnect",
         "title": "Android Emulator: Leave the connected device",
+        "titleMessage": "command.disconnect",
         "description": "Disconnect the exact active Desk emulator session. The emulator stays running.",
         "agent": true,
         "args": {
@@ -129,6 +136,7 @@
       {
         "id": "endue.android-emulator.open",
         "title": "Android Emulator: Open a virtual device",
+        "titleMessage": "command.open",
         "keywords": ["android", "emulator", "avd", "adb", "logcat", "안드로이드", "에뮬레이터"],
         "runs": { "command": "desk.apps.open", "args": { "app": "endue.android-emulator" } }
       }

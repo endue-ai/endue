@@ -47,7 +47,9 @@ describe("app.json", () => {
       entry: "ui/index.html",
     });
     expect(existsSync(join(folder, explorer.entry ?? "missing"))).toBe(true);
-    expect(explorer.surfaces).toEqual([{ id: "main", title: "Explorer", placement: "left" }]);
+    expect(explorer.surfaces).toEqual([
+      { id: "main", title: "Explorer", titleMessage: "title", placement: "left" },
+    ]);
     expect(explorer.permissions).toEqual([
       { permission: "fs:read", paths: [HOME] },
       { permission: "fs:write", paths: [HOME] },

@@ -7,21 +7,23 @@
  * @typedef {{ path: string, name: string, text: string }} Shown
  */
 
-const FILTERS = [
+/** The dialog's file kinds, named in the desk's language. */
+const filters = (/** @type {AppContext["messages"]["t"]} */ t) => [
   { name: "Markdown", extensions: ["md"] },
-  { name: "Text", extensions: ["txt"] },
+  { name: t("dialog.text"), extensions: ["txt"] },
 ];
 
 /**
- * @param {Pick<AppContext, "bridge" | "commands">} ctx
+ * @param {Pick<AppContext, "bridge" | "commands" | "messages">} ctx
  * @param {Grants} grants
  * @param {{ answer(name: string, handler: (args: unknown) => unknown): unknown, shown(): Shown | undefined }} notes
  */
-export function createDialogs({ bridge, commands }, grants, { answer, shown }) {
+export function createDialogs({ bridge, commands, messages }, grants, { answer, shown }) {
+  const { t } = messages;
   answer("endue.notes.open", async () => {
     const { cancelled, paths } = await bridge.call("dialog.open", {
-      title: "Open a note",
-      filters: FILTERS,
+      title: t("dialog.open"),
+      filters: filters(t),
     });
     if (cancelled) return;
     for (const path of paths) {
@@ -32,11 +34,11 @@ export function createDialogs({ bridge, commands }, grants, { answer, shown }) {
 
   answer("endue.notes.save-as", async () => {
     const note = shown();
-    if (!note) throw new Error("No note open to save.");
+    if (!note) throw new Error(t("error.noNote"));
     const { cancelled, path } = await bridge.call("dialog.save", {
-      title: "Save the note as",
+      title: t("dialog.save"),
       suggestedName: note.name,
-      filters: FILTERS,
+      filters: filters(t),
     });
     if (cancelled || !path) return;
     grants.chose("fs:write", path);

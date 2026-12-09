@@ -15,6 +15,7 @@ import { disk, file, type Handlers, mount } from "./harness";
 import { odp, page } from "./odp";
 import { loadPage } from "./page";
 import { pptx, title } from "./pptx";
+import { en } from "./words";
 
 defineElements();
 afterEach(() => {
@@ -203,7 +204,7 @@ describe("the bar", () => {
   it("shows after 300 ms, follows the phases, offers Cancel and hides at the end", async () => {
     vi.useFakeTimers();
     loadPage();
-    const view = createView(document);
+    const view = createView(document, en);
     const bar = document.querySelector("desk-progress") as DeskProgress;
     expect(bar.hidden).toBe(true);
     const cancel = vi.fn();

@@ -30,7 +30,13 @@ describe("app.json", () => {
     expect(manifest).toMatchObject({ id: "desk.universal", name: "Universal View", kind: "ui" });
     expect(existsSync(join(folder, manifest.entry ?? "missing"))).toBe(true);
     expect(manifest.surfaces).toEqual([
-      { id: "main", title: "Universal View", placement: "overlay", hidden: true },
+      {
+        id: "main",
+        title: "Universal View",
+        titleMessage: "title",
+        placement: "overlay",
+        hidden: true,
+      },
     ]);
     expect(manifest.permissions).toEqual([
       { permission: "data:read" },

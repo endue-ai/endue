@@ -170,7 +170,7 @@ describe("files Sheets does not save", () => {
     await host.command("desk.files.visit", K);
     const tier = view.shown.at(-1)?.tier;
     expect(tier).toMatchObject({ tier: "read-only", format: "CSV" });
-    expect(tier?.detail).toContain("EUC-KR");
+    expect(tier).toMatchObject({ why: "encoding", encoding: "EUC-KR" });
     expect(app.edit(0, 0, "x")).toBe(false);
     await expect(host.command("desk.files.save", K)).rejects.toThrow(
       "Sheets saves CSV and TSV files in UTF-8 only; notes-euc-kr.csv is EUC-KR.",

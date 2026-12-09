@@ -7,6 +7,7 @@ import { defineElements } from "../../../packages/ui/src/elements/index";
 import { reset } from "../../../packages/ui/src/elements/test-dom";
 import { ALL, scopeOf, viewOf } from "../ui/open.js";
 import { createScreen } from "../ui/screen.js";
+import { messages, say } from "./harness";
 
 defineElements();
 
@@ -93,8 +94,10 @@ describe("the screen", () => {
     const host = createTestHost({
       appId: "desk.universal",
       files: { "~/boards/launch.yaml": DATA },
+      messages: messages(),
     });
     const ctx = await defineUiApp({ mount() {} }, host.transport);
+    await ctx.messages.ready;
     const page = document.createElement("main");
     document.body.append(page);
     const screen = createScreen(page, ctx);
@@ -103,7 +106,7 @@ describe("the screen", () => {
     expect(handle.element.getAttribute("state")).toBe("denied");
     const notice = page.children[0] as HTMLElement;
     expect(notice.hidden).toBe(false);
-    expect(notice.textContent).toContain("permission");
+    expect(notice.textContent).toContain(say("screen.needs"));
 
     expect(await screen.allow()).toEqual({ granted: true });
     await flush(host);

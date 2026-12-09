@@ -66,16 +66,3 @@ export function imageUrl(b) {
   const type = imageType(b);
   return type ? `data:${type};base64,${toBase64(b)}` : null;
 }
-
-/** A size in words: 512 bytes, 1.2 KB, 3.4 MB. @param {number} n */
-export function sizeText(n) {
-  if (n < 1024) return `${n} bytes`;
-  const units = ["KB", "MB", "GB"];
-  let value = n / 1024;
-  let unit = 0;
-  while (value >= 1024 && unit < units.length - 1) {
-    value /= 1024;
-    unit++;
-  }
-  return `${value.toFixed(1)} ${units[unit]} (${n} bytes)`;
-}

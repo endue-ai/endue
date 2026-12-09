@@ -6,6 +6,7 @@ import type { ItemQuery, UniversalPage } from "../../../packages/bridge/src/inde
 import { createClock, readsClock } from "../ui/clock.js";
 import { createScreen } from "../ui/screen.js";
 import { failureText } from "../ui/words.js";
+import { messages, say } from "./harness";
 
 // What desk.universal's page says when a source fails (07 #16: words, not "fs.read: not_found: …"),
 // and a calendar paged to another day reading that day's entries, not today's.
@@ -42,6 +43,7 @@ async function mount() {
     appId: "desk.universal",
     grants: [FILES, EVENTS],
     files: {},
+    messages: messages(),
     handlers: {
       "data.query": ({ query }) => {
         queries.push(query);
@@ -50,6 +52,7 @@ async function mount() {
     },
   });
   const ctx = await defineUiApp({ mount() {} }, host.transport);
+  await ctx.messages.ready;
   const page = document.createElement("main");
   document.body.append(page);
   const screen = createScreen(page, ctx, { now: () => NOW });
@@ -83,7 +86,9 @@ describe("desk.universal's page", () => {
     await m.settle();
     const missing = m.sections()[1];
     expect(missing?.getAttribute("state")).toBe("error");
-    expect(missing?.getAttribute("message")).toBe("There is no file at ~/nope/missing.yaml.");
+    expect(missing?.getAttribute("message")).toBe(
+      say("failure.noFile", { where: "~/nope/missing.yaml" }),
+    );
   });
 
   it("a calendar paged to another day reads that day; Today reads the live clock again", async () => {
@@ -126,6 +131,8 @@ describe("desk.universal's page", () => {
   });
 
   it("says each kind of failure for a person", () => {
+    const said = (error: unknown, source: Parameters<typeof failureText>[1]) =>
+      failureText(error, source, say);
     const file = { file: "~/boards/launch.yaml" };
     const url = { url: "https://example.com/feed.yaml" };
     const bridge = (code: string) =>
@@ -134,29 +141,29 @@ describe("desk.universal's page", () => {
       });
     const universal = (message: string) =>
       Object.assign(new Error(message), { name: "UniversalError" });
-    expect(failureText(bridge("not_found"), file)).toBe(
-      "There is no file at ~/boards/launch.yaml.",
+    expect(said(bridge("not_found"), file)).toBe(
+      say("failure.noFile", { where: "~/boards/launch.yaml" }),
     );
-    expect(failureText(bridge("io_error"), file)).toBe("~/boards/launch.yaml could not be read.");
-    expect(failureText(bridge("timeout"), url)).toBe("example.com took too long to answer.");
-    expect(failureText(bridge("offline"), url)).toBe(
-      "example.com cannot be reached: this computer is offline.",
+    expect(said(bridge("io_error"), file)).toBe(
+      say("failure.fileFailed", { where: "~/boards/launch.yaml" }),
     );
-    expect(failureText(universal("404 from example.com"), url)).toBe(
-      "example.com answered 404: there is nothing to show.",
+    expect(said(bridge("timeout"), url)).toBe(say("failure.timeout", { where: "example.com" }));
+    expect(said(bridge("offline"), url)).toBe(say("failure.offline", { where: "example.com" }));
+    expect(said(universal("404 from example.com"), url)).toBe(
+      say("failure.status", { where: "example.com", status: "404" }),
     );
-    expect(failureText(universal("Not YAML: bad indentation"), file)).toBe(
-      "~/boards/launch.yaml is not YAML or JSON.",
+    expect(said(universal("Not YAML: bad indentation"), file)).toBe(
+      say("failure.notYaml", { where: "~/boards/launch.yaml" }),
     );
-    expect(failureText(universal("Not a universal data document: entries: missing"), file)).toBe(
-      "~/boards/launch.yaml holds no entries a view can show.",
+    expect(said(universal("Not a universal data document: entries: missing"), file)).toBe(
+      say("failure.noEntries", { where: "~/boards/launch.yaml" }),
     );
-    expect(failureText(bridge("not_found"), { command: "example.feed.get" })).toBe(
-      "No app answers for this view any more.",
+    expect(said(bridge("not_found"), { command: "example.feed.get" })).toBe(
+      say("failure.appMissing"),
     );
     // No sentence carries a method, a code or the system's own words.
     for (const code of ["not_found", "io_error", "internal", "invalid_params"])
-      expect(failureText(bridge(code), file)).not.toMatch(/fs\.read|_|os error/);
+      expect(said(bridge(code), file)).not.toMatch(/fs\.read|_|os error/);
   });
 });
 

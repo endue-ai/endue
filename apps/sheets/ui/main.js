@@ -10,13 +10,18 @@ import { createView } from "./view.js";
 defineElements();
 
 defineUiApp({
-  mount(ctx) {
+  async mount(ctx) {
+    await ctx.messages.ready;
     /** @type {import("./sheets.js").Sheets | undefined} */
     let app;
-    const view = createView(document, {
-      edit: (r, c, text) => app?.edit(r, c, text) ?? false,
-      refused: (buffer, r, c) => app?.refused(buffer, r, c),
-    });
+    const view = createView(
+      document,
+      {
+        edit: (r, c, text) => app?.edit(r, c, text) ?? false,
+        refused: (buffer, r, c) => app?.refused(buffer, r, c),
+      },
+      ctx.messages,
+    );
     // Undo and Redo (CT-03): the header's buttons and Mod+Z / Mod+Shift+Z outside a field being typed in.
     const [undo, redo] = ["undo", "redo"].map(
       (id) => /** @type {HTMLButtonElement} */ (document.getElementById(id)),

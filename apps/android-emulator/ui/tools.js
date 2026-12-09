@@ -1,7 +1,5 @@
 import { builtins, environmentSteps, savedPresets } from "./environment.js";
-
-const png = [{ name: "PNG image", extensions: ["png"] }];
-const apk = [{ name: "Android application", extensions: ["apk"] }];
+import { Failure, note, t } from "./words.js";
 
 function asBase64(blob) {
   return new Promise((resolve, reject) => {
@@ -11,6 +9,9 @@ function asBase64(blob) {
     reader.readAsDataURL(blob);
   });
 }
+
+const png = () => [{ name: t("dialog.png"), extensions: ["png"] }];
+const apk = () => [{ name: t("dialog.apk"), extensions: ["apk"] }];
 
 export async function wireTools(doc, bridge, android, { operate, report, disconnect }) {
   const el = (id) => doc.getElementById(id);
@@ -39,17 +40,19 @@ export async function wireTools(doc, bridge, android, { operate, report, disconn
     const lines = log
       .split(/\r?\n/)
       .filter((line) => line.length > 0 && line.toLowerCase().includes(query));
-    el("log-output").textContent = lines.join("\n") || (log ? "No matching lines." : "");
+    el("log-output").textContent = lines.join("\n") || (log ? t("logs.none") : "");
   };
   el("log-filter").addEventListener("input", filterLogs);
 
-  const snapshotList = (names) => {
+  let snapshotNames = [];
+  const snapshotList = (names = snapshotNames) => {
+    snapshotNames = names;
     const select = el("snapshots");
     const selected = select.value;
     select.replaceChildren(
       ...(names.length
         ? names.map((n) => new Option(n, n))
-        : [new Option("No snapshots listed", "")]),
+        : [new Option(t("snapshots.none"), "")]),
     );
     if (names.includes(selected)) select.value = selected;
   };
@@ -64,7 +67,7 @@ export async function wireTools(doc, bridge, android, { operate, report, disconn
     const select = el("packages");
     const previous = select.value;
     select.replaceChildren(...packages.map((id) => new Option(id, id)));
-    if (!packages.length) select.add(new Option("No user apps installed", ""));
+    if (!packages.length) select.add(new Option(t("apps.none"), ""));
     if (packages.includes(previous)) select.value = previous;
     if (select.value !== previous) el("app-output").textContent = "";
     return packages;
@@ -112,18 +115,14 @@ export async function wireTools(doc, bridge, android, { operate, report, disconn
   });
   click("restore", async ({ serial, signal }) => {
     const tag = el("snapshots").value;
-    if (!tag) throw new Error("Choose a saved snapshot first.");
+    if (!tag) throw new Failure("error.pickSnapshot", {}, "Choose a saved snapshot first.");
     if (
-      !(await confirm(
-        `Restore ${tag}?`,
-        "The device will return to the apps, files and settings in this snapshot.",
-        "Restore snapshot",
-      )) ||
+      !(await confirm(t("restore.title", { tag }), t("restore.message"), t("restore.action"))) ||
       signal.aborted
     )
       return;
     await android.snapshot(serial, "load", tag, signal);
-    return `Restored ${tag}.`;
+    return note("status.restored", { tag }, `Restored ${tag}.`);
   });
   el("save-snapshot").addEventListener("submit", (event) => {
     event.preventDefault();
@@ -133,37 +132,33 @@ export async function wireTools(doc, bridge, android, { operate, report, disconn
       if (session.signal.aborted) return;
       if (
         names.includes(tag) &&
-        !(await confirm(
-          `Replace ${tag}?`,
-          "Saving here replaces the previous device state in this snapshot.",
-          "Replace snapshot",
-        ))
+        !(await confirm(t("replace.title", { tag }), t("replace.message"), t("replace.action")))
       )
         return;
       await android.snapshot(session.serial, "save", tag, session.signal);
       await loadSnapshots(session);
       if (!session.signal.aborted) el("snapshots").value = tag;
-      return `Saved ${tag}.`;
+      return note("status.saved", { tag }, `Saved ${tag}.`);
     });
   });
   click("install", async ({ serial, signal }) => {
     const file = await bridge.call("dialog.open", {
       kind: "files",
-      title: "Install an APK",
-      filters: apk,
+      title: t("install.title"),
+      filters: apk(),
     });
     if (file.cancelled || signal.aborted) return;
     await android.install(serial, file.paths[0], signal);
     await loadApps({ serial, signal });
-    return "Android installed the APK.";
+    return note("status.installed", {}, "Android installed the APK.");
   });
   click("screenshot", async ({ serial, signal }) => {
     const blob = await android.capture(serial, signal);
     if (signal.aborted) return;
     const file = await bridge.call("dialog.save", {
-      title: "Save device screenshot",
+      title: t("screenshot.title"),
       suggestedName: `${serial}.png`,
-      filters: png,
+      filters: png(),
     });
     if (file.cancelled || signal.aborted) return;
     const content = await asBase64(blob);
@@ -174,7 +169,7 @@ export async function wireTools(doc, bridge, android, { operate, report, disconn
       content,
       scope: { permission: "fs:write", paths: [file.path] },
     });
-    return `Saved the screenshot to ${file.path}.`;
+    return note("status.screenshot", { path: file.path }, `Saved the screenshot to ${file.path}.`);
   });
   click("read-logs", async ({ serial, signal }) => {
     const text = await android.logs(serial, el("priority").value, signal);
@@ -182,20 +177,23 @@ export async function wireTools(doc, bridge, android, { operate, report, disconn
       log = text;
       filterLogs();
     }
-    return "Logcat refreshed.";
+    return note("status.logs", {}, "Logcat refreshed.");
   });
   click("power", async ({ serial, label, signal }) => {
     if (
-      !(await confirm(
-        `Shut down ${label}?`,
-        "Android and its running apps will stop.",
-        "Shut down",
-      )) ||
+      !(await confirm(t("power.title", { label }), t("power.message"), t("power.action"))) ||
       signal.aborted
     )
       return;
     await android.powerOff(serial, signal);
-    if (!signal.aborted) disconnect(`Shut down ${label}. Refresh the devices to start it again.`);
+    if (!signal.aborted)
+      disconnect(
+        note(
+          "status.shutDown",
+          { label },
+          `Shut down ${label}. Refresh the devices to start it again.`,
+        ),
+      );
   });
 
   const form = el("environment");
@@ -204,10 +202,10 @@ export async function wireTools(doc, bridge, android, { operate, report, disconn
     (await bridge.call("store.get", { key: "presets" }).catch(() => ({}))).value,
   );
   const all = () => [...builtins, ...saved];
-  function drawPresets(selected = "") {
+  function drawPresets(selected = presets.value) {
     presets.replaceChildren(
-      new Option("Custom conditions", ""),
-      ...all().map((p) => new Option(p.name, p.name)),
+      new Option(t("preset.custom"), ""),
+      ...all().map((p) => new Option(p.id ? t(`preset.${p.id}`) : p.name, p.name)),
     );
     presets.value = selected;
   }
@@ -225,7 +223,7 @@ export async function wireTools(doc, bridge, android, { operate, report, disconn
     event.preventDefault();
     void operate(async ({ serial, signal }) => {
       const count = await android.apply(serial, values(), signal);
-      return `Applied ${count} device changes.`;
+      return note("status.applied", { count }, `Applied ${count} device changes.`);
     });
   });
   el("save-preset").addEventListener("submit", async (event) => {
@@ -239,16 +237,20 @@ export async function wireTools(doc, bridge, android, { operate, report, disconn
       const v = values();
       environmentSteps(v);
       if (!name || builtins.some((p) => p.name === name))
-        throw new Error("Choose a name for your own preset.");
+        throw new Failure("error.presetName", {}, "Choose a name for your own preset.");
       const next = [...saved.filter((p) => p.name !== name), { name, values: v }];
       if (next.length > 24)
-        throw new Error("Choose an existing preset name to replace one of your 24 presets.");
+        throw new Failure(
+          "error.presetFull",
+          {},
+          "Choose an existing preset name to replace one of your 24 presets.",
+        );
       await bridge.call("store.set", { key: "presets", value: next });
       saved = next;
       drawPresets(name);
-      report(`Saved preset ${name}.`);
+      report(note("status.preset", { name }, `Saved preset ${name}.`));
     } catch (error) {
-      report(error.message);
+      report(error);
     } finally {
       button.disabled = false;
     }
@@ -262,6 +264,12 @@ export async function wireTools(doc, bridge, android, { operate, report, disconn
     }),
     inspect,
     loadApps,
+    redraw() {
+      drawPresets();
+      snapshotList();
+      for (const o of el("packages").options) if (!o.value) o.textContent = t("apps.none");
+      filterLogs();
+    },
     loadSnapshots,
     reset() {
       if (dialog.open) dialog.close("cancel");

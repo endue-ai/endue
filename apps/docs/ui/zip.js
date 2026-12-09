@@ -25,7 +25,7 @@ export class Zip {
         break;
       }
     }
-    if (end < 0) throw new DocError("This file is damaged: its ZIP directory is missing.");
+    if (end < 0) throw new DocError("reason.zipMissing");
     const count = r.u16(end + 10);
     let at = r.u32(end + 16);
     /** @type {Map<string, ZipEntry>} */
@@ -33,8 +33,7 @@ export class Zip {
     /** @type {Map<string, string>} */
     this.folded = new Map();
     for (let i = 0; i < count; i++) {
-      if (r.u32(at) !== CENTRAL)
-        throw new DocError("This file is damaged: its ZIP directory is broken.");
+      if (r.u32(at) !== CENTRAL) throw new DocError("reason.zipBroken");
       const nameLength = r.u16(at + 28);
       const flags = r.u16(at + 8);
       const raw = bytes.subarray(at + 46, at + 46 + nameLength);
@@ -80,20 +79,16 @@ export class Zip {
     if (entry.flags & 1) throw new DocError(ENCRYPTED);
     const r = new Reader(this.bytes);
     if (r.u32(entry.offset) !== LOCAL)
-      throw new DocError(`This file is damaged: ${entry.name} is missing.`);
+      throw new DocError("reason.entryMissing", { name: entry.name });
     const start = entry.offset + 30 + r.u16(entry.offset + 26) + r.u16(entry.offset + 28);
     const data = this.bytes.subarray(start, start + entry.compressed);
-    if (data.length < entry.compressed)
-      throw new DocError("This file is damaged: it ends too early.");
+    if (data.length < entry.compressed) throw new DocError("reason.endsEarly");
     if (entry.method === 0) return data;
-    if (entry.method !== 8)
-      throw new DocError(
-        `This file uses a ZIP compression method (${entry.method}) Docs does not read.`,
-      );
+    if (entry.method !== 8) throw new DocError("reason.zipMethod", { method: entry.method });
     try {
       return await inflate(data, "deflate-raw");
     } catch {
-      throw new DocError(`This file is damaged: ${entry.name} does not decompress.`);
+      throw new DocError("reason.entryInflate", { name: entry.name });
     }
   }
 

@@ -50,11 +50,10 @@ const safely = (read, fallback) => {
  */
 export function readDoc(cfb, format) {
   const wd = cfb.read("WordDocument");
-  if (!wd || wd.length < 0x200)
-    throw new DocError("This file is damaged: its WordDocument stream is missing.");
+  if (!wd || wd.length < 0x200) throw new DocError("reason.noWordStream");
   const fib = readFib(wd);
   const table = cfb.read(fib.tableName);
-  if (!table) throw new DocError("This file is damaged: its table stream is missing.");
+  if (!table) throw new DocError("reason.noTableStream");
   const data = cfb.read("Data");
   const text = readText(wd, table, fib);
   const fonts = safely(() => readFonts(table, fib.pair(PAIR.sttbfFfn)), []);
@@ -147,7 +146,7 @@ export function readDoc(cfb, format) {
         const shape = drawings.shape(spid);
         if (!shape || depth > 8) return;
         if (shape.pib && shape.children.length === 0) {
-          const alt = shape.description || shape.name || "Picture";
+          const alt = shape.description || shape.name || "";
           out.images.push(imageOf(drawings.blip(shape.pib), alt, width, height));
         }
         const txid = shape.txid ?? 0;

@@ -3,6 +3,7 @@
 // hidden mark. Parts are read once; images are decoded when the renderer asks for them.
 import { imageUrl } from "../bytes.js";
 import { imageCache, NO_FILL, plainText } from "../deck.js";
+import { Problem } from "../problem.js";
 import { attr, bool, find, kid, kids, num, parseXml, path, relAttr } from "../xml.js";
 import { backgroundOf } from "./fill.js";
 import { readTree } from "./shapes.js";
@@ -159,7 +160,7 @@ export async function readPptx(zip, format = "PowerPoint presentation") {
       found = (async () => {
         const p = await part(name);
         const masterRel = relOfType(p, "slideMaster");
-        if (!masterRel) throw new Error(`${name} has no master`);
+        if (!masterRel) throw new Problem("noMaster", { name });
         const master = await masterOf(masterRel.target);
         const ctx = contextOf(
           p,

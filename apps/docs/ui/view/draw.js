@@ -23,10 +23,11 @@ const pause = () =>
 /**
  * @param {Document} doc
  * @param {HTMLElement} sheet
+ * @param {import("@endue-ai/app-sdk").AppMessages["t"]} t
  * @returns {(model: DocModel, current: () => boolean) => Promise<void>} draws every page of a
  *   model, and stops between batches once `current` answers false
  */
-export function createDraw(doc, sheet) {
+export function createDraw(doc, sheet, t) {
   /** @type {WeakMap<DocModel, HTMLElement[]>} */
   const cache = new WeakMap();
 
@@ -73,13 +74,15 @@ export function createDraw(doc, sheet) {
       const footer = m.footer ?? m.bottom / 2;
       const article = doc.createElement("article");
       article.className = "page";
-      article.setAttribute("aria-label", `Page ${index + 1} of ${pages.length}`);
+      article.dataset.page = String(index + 1);
+      article.dataset.pages = String(pages.length);
+      article.setAttribute("aria-label", t("page.label", { page: index + 1, pages: pages.length }));
       article.style.width = `${section.width}pt`;
       article.style.minHeight = `${section.height}pt`;
       // Pages off screen skip layout and paint until they come near, so a long document stays light.
       article.style.containIntrinsicSize = `auto ${section.width}pt auto ${section.height}pt`;
       article.style.padding = `${header}pt ${m.right}pt ${footer}pt ${m.left}pt`;
-      const ctx = { doc, page: index + 1, pages: pages.length, headings: ids, notes: new Set() };
+      const ctx = { doc, t, page: index + 1, pages: pages.length, headings: ids, notes: new Set() };
       const top = part("page-header", Math.max(0, m.top - header));
       renderBlocks(section.header, ctx, top);
       const body = part("page-body", 0);

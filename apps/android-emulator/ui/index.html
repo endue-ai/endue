@@ -15,88 +15,79 @@
   </head>
   <body>
     <header class="desk-bar">
-      <h1 class="desk-bar-title">Android Emulator</h1>
+      <h1 class="desk-bar-title" data-t="title"></h1>
       <span class="desk-bar-spacer"></span>
-      <button class="desk-btn desk-btn-quiet" id="refresh">Refresh devices</button>
+      <button class="desk-btn desk-btn-quiet" id="refresh" data-t="refresh"></button>
     </header>
     <main>
-      <section class="device-view" aria-label="Virtual device">
+      <section class="device-view" data-label="device.label">
         <div class="device-picker">
-          <label for="device">Local device</label>
+          <label for="device" data-t="device.local"></label>
           <div class="line">
             <select class="desk-field" id="device"></select>
-            <button class="desk-btn desk-btn-primary" id="connect" disabled>Connect</button>
+            <button class="desk-btn desk-btn-primary" id="connect" disabled></button>
           </div>
-          <p id="connection" role="status">Refresh devices to find local emulators.</p>
+          <p id="connection" role="status"></p>
           <p id="discovery-error" class="desk-error" hidden></p>
         </div>
         <div class="stage">
-          <p class="desk-empty" id="display-message">
-            The device screen appears here when connected.
-          </p>
+          <p class="desk-empty" id="display-message"></p>
           <canvas
             id="display"
             role="group"
-            aria-label="Android screen. Tap or drag to touch. Focus to send keys."
+            data-label="display.label"
             tabindex="0"
             hidden
           ></canvas>
         </div>
-        <fieldset class="navigation" id="navigation" aria-label="Android controls" disabled>
-          <button class="desk-btn desk-btn-quiet" data-key="Back">Back</button>
-          <button class="desk-btn desk-btn-quiet" data-key="Home">Home</button>
-          <button class="desk-btn desk-btn-quiet" data-key="Recents">Recent apps</button>
-          <button class="desk-btn desk-btn-quiet" id="rotate">Rotate</button>
-          <button class="desk-btn desk-btn-quiet" id="pause">Pause preview</button>
+        <fieldset class="navigation" id="navigation" data-label="nav.label" disabled>
+          <button class="desk-btn desk-btn-quiet" data-key="Back" data-t="nav.back"></button>
+          <button class="desk-btn desk-btn-quiet" data-key="Home" data-t="nav.home"></button>
+          <button class="desk-btn desk-btn-quiet" data-key="Recents" data-t="nav.recents"></button>
+          <button class="desk-btn desk-btn-quiet" id="rotate" data-t="nav.rotate"></button>
+          <button class="desk-btn desk-btn-quiet" id="pause"></button>
         </fieldset>
       </section>
-      <aside aria-label="Emulator tools">
-        <div class="desk-tabs" aria-label="Tools" role="group">
+      <aside data-label="tools.label">
+        <div class="desk-tabs" data-label="tools.tabs" role="group">
           <button
             class="desk-tab"
             data-panel="conditions"
             aria-controls="conditions"
             aria-pressed="true"
-          >
-            Conditions
-          </button>
-          <button class="desk-tab" data-panel="apps" aria-controls="apps" aria-pressed="false">
-            Apps
-          </button>
-          <button class="desk-tab" data-panel="tools" aria-controls="tools" aria-pressed="false">
-            Device
-          </button>
-          <button class="desk-tab" data-panel="logs" aria-controls="logs" aria-pressed="false">
-            Logcat
-          </button>
+            data-t="tab.conditions"
+          ></button>
+          <button class="desk-tab" data-panel="apps" aria-controls="apps" aria-pressed="false" data-t="tab.apps"></button>
+          <button class="desk-tab" data-panel="tools" aria-controls="tools" aria-pressed="false" data-t="tab.device"></button>
+          <button class="desk-tab" data-panel="logs" aria-controls="logs" aria-pressed="false" data-t="tab.logs"></button>
         </div>
         <section id="conditions">
           <form id="environment">
-            <h2>Test conditions</h2>
-            <label>Preset<select class="desk-field" id="preset"></select></label>
+            <h2 data-t="cond.title"></h2>
+            <label><span data-t="cond.preset"></span><select class="desk-field" id="preset"></select></label>
             <div class="pair">
               <label
-                >Battery (%)<input
+                ><span data-t="cond.battery"></span><input
                   class="desk-field"
                   name="battery"
                   type="number"
                   min="0"
                   max="100"
-                  placeholder="Unchanged"
+                  data-example="cond.unchanged"
                 ></label
               >
               <label
-                >Charger<select class="desk-field" name="charging">
-                  <option value="">Unchanged</option>
-                  <option value="on">Connected</option>
-                  <option value="off">Unplugged</option>
+                ><span data-t="cond.charger"></span><select class="desk-field" name="charging">
+                  <option value="" data-t="cond.unchanged"></option>
+                  <option value="on" data-t="cond.connected"></option>
+                  <option value="off" data-t="cond.unplugged"></option>
                 </select></label
               >
             </div>
             <label
-              >Mobile network<select class="desk-field" name="network">
-                <option value="">Unchanged</option>
-                <option value="full">Full speed</option>
+              ><span data-t="cond.network"></span><select class="desk-field" name="network">
+                <option value="" data-t="cond.unchanged"></option>
+                <option value="full" data-t="cond.full"></option>
                 <option value="lte">LTE</option>
                 <option value="umts">3G (UMTS)</option>
                 <option value="edge">EDGE</option>
@@ -105,7 +96,7 @@
             >
             <div class="pair">
               <label
-                >Latitude<input
+                ><span data-t="cond.latitude"></span><input
                   class="desk-field"
                   name="latitude"
                   type="number"
@@ -116,7 +107,7 @@
                 ></label
               >
               <label
-                >Longitude<input
+                ><span data-t="cond.longitude"></span><input
                   class="desk-field"
                   name="longitude"
                   type="number"
@@ -129,16 +120,16 @@
             </div>
             <div class="pair">
               <label
-                >Appearance<select class="desk-field" name="appearance">
-                  <option value="">Unchanged</option>
-                  <option value="yes">Dark</option>
-                  <option value="no">Light</option>
-                  <option value="auto">Automatic</option>
+                ><span data-t="cond.appearance"></span><select class="desk-field" name="appearance">
+                  <option value="" data-t="cond.unchanged"></option>
+                  <option value="yes" data-t="cond.dark"></option>
+                  <option value="no" data-t="cond.light"></option>
+                  <option value="auto" data-t="cond.auto"></option>
                 </select></label
               >
               <label
-                >Font scale<select class="desk-field" name="font">
-                  <option value="">Unchanged</option>
+                ><span data-t="cond.font"></span><select class="desk-field" name="font">
+                  <option value="" data-t="cond.unchanged"></option>
                   <option value="1.0">100%</option>
                   <option value="1.3">130%</option>
                   <option value="1.5">150%</option>
@@ -146,50 +137,44 @@
                 </select></label
               >
             </div>
-            <button class="desk-btn desk-btn-primary" data-online type="submit" disabled>
-              Apply conditions
-            </button>
+            <button class="desk-btn desk-btn-primary" data-online type="submit" data-t="cond.apply" disabled></button>
           </form>
           <form id="save-preset">
             <label
-              >Preset name<input
+              ><span data-t="preset.name"></span><input
                 class="desk-field"
                 name="name"
                 maxlength="60"
-                placeholder="Commute test"
+                data-example="preset.example"
                 required
               ></label
             >
-            <button class="desk-btn" type="submit">Save preset</button>
+            <button class="desk-btn" type="submit" data-t="preset.save"></button>
           </form>
         </section>
         <section id="apps" hidden>
-          <h2>App testing</h2>
+          <h2 data-t="apps.title"></h2>
           <div class="actions">
-            <button class="desk-btn" id="install" data-online disabled>Install APK…</button>
-            <button class="desk-btn" id="list-apps" data-online disabled>Refresh apps</button>
+            <button class="desk-btn" id="install" data-online data-t="apps.install" disabled></button>
+            <button class="desk-btn" id="list-apps" data-online data-t="apps.refresh" disabled></button>
           </div>
-          <label>Installed user apps<select class="desk-field" id="packages"></select></label>
+          <label><span data-t="apps.installed"></span><select class="desk-field" id="packages"></select></label>
           <div class="actions">
-            <button class="desk-btn" data-inspect="launch" data-online disabled>
-              Launch and time
-            </button>
-            <button class="desk-btn" data-inspect="memory" data-online disabled>Read memory</button>
-            <button class="desk-btn" data-inspect="frames" data-online disabled>
-              Read frame timing
-            </button>
+            <button class="desk-btn" data-inspect="launch" data-online data-t="apps.launch" disabled></button>
+            <button class="desk-btn" data-inspect="memory" data-online data-t="apps.memory" disabled></button>
+            <button class="desk-btn" data-inspect="frames" data-online data-t="apps.frames" disabled></button>
           </div>
-          <pre id="app-output" tabindex="0" aria-label="App diagnostics"></pre>
+          <pre id="app-output" tabindex="0" data-label="apps.output"></pre>
         </section>
         <section id="tools" hidden>
-          <h2>Screen capture</h2>
+          <h2 data-t="capture.title"></h2>
           <div class="actions">
-            <button class="desk-btn" id="screenshot" data-online disabled>Save screenshot…</button>
+            <button class="desk-btn" id="screenshot" data-online data-t="capture.save" disabled></button>
           </div>
-          <h2>Snapshots</h2>
+          <h2 data-t="snapshots.title"></h2>
           <form id="save-snapshot">
             <label
-              >New snapshot<input
+              ><span data-t="snapshots.new"></span><input
                 class="desk-field"
                 name="name"
                 placeholder="clean-install"
@@ -197,35 +182,31 @@
                 required
               ></label
             >
-            <button class="desk-btn" type="submit" data-online disabled>Save snapshot</button>
+            <button class="desk-btn" type="submit" data-online data-t="snapshots.save" disabled></button>
           </form>
-          <label>Saved snapshots<select class="desk-field" id="snapshots"></select></label>
+          <label><span data-t="snapshots.saved"></span><select class="desk-field" id="snapshots"></select></label>
           <div class="actions">
-            <button class="desk-btn" id="list-snapshots" data-online disabled>
-              Refresh snapshots
-            </button>
-            <button class="desk-btn" id="restore" data-online disabled>Restore…</button>
+            <button class="desk-btn" id="list-snapshots" data-online data-t="snapshots.refresh" disabled></button>
+            <button class="desk-btn" id="restore" data-online data-t="snapshots.restore" disabled></button>
           </div>
-          <h2>Power</h2>
-          <button class="desk-btn desk-btn-danger" id="power" data-online disabled>
-            Shut down…
-          </button>
+          <h2 data-t="power.heading"></h2>
+          <button class="desk-btn desk-btn-danger" id="power" data-online data-t="power.button" disabled></button>
         </section>
         <section id="logs" hidden>
-          <h2>Recent device logs</h2>
+          <h2 data-t="logs.title"></h2>
           <div class="pair">
             <label
-              >Minimum priority<select class="desk-field" id="priority">
-                <option value="V">Verbose</option>
-                <option value="D">Debug</option>
-                <option value="I" selected>Info</option>
-                <option value="W">Warning</option>
-                <option value="E">Error</option>
-                <option value="F">Fatal</option>
+              ><span data-t="logs.priority"></span><select class="desk-field" id="priority">
+                <option value="V" data-t="logs.verbose"></option>
+                <option value="D" data-t="logs.debug"></option>
+                <option value="I" selected data-t="logs.info"></option>
+                <option value="W" data-t="logs.warning"></option>
+                <option value="E" data-t="logs.error"></option>
+                <option value="F" data-t="logs.fatal"></option>
               </select></label
             >
             <label
-              >Filter text<input
+              ><span data-t="logs.filter"></span><input
                 class="desk-field"
                 id="log-filter"
                 type="search"
@@ -233,21 +214,21 @@
               ></label
             >
           </div>
-          <button class="desk-btn" id="read-logs" data-online disabled>Read logcat</button>
-          <pre id="log-output" tabindex="0" aria-label="Logcat output"></pre>
+          <button class="desk-btn" id="read-logs" data-online data-t="logs.read" disabled></button>
+          <pre id="log-output" tabindex="0" data-label="logs.output"></pre>
         </section>
         <p class="feedback" id="feedback" role="status"></p>
         <details>
-          <summary>SDK directory</summary>
+          <summary data-t="sdk.title"></summary>
           <form id="sdk">
             <label
-              >Absolute path<input
+              ><span data-t="sdk.path"></span><input
                 class="desk-field"
                 name="root"
-                placeholder="Use the installed SDK"
+                data-example="sdk.example"
               ></label
             >
-            <button class="desk-btn" type="submit">Use directory</button>
+            <button class="desk-btn" type="submit" data-t="sdk.use"></button>
           </form>
         </details>
       </aside>
@@ -261,7 +242,7 @@
       <h2 id="confirm-title"></h2>
       <p id="confirm-message"></p>
       <div class="actions">
-        <button class="desk-btn" type="button" id="confirm-cancel">Cancel</button>
+        <button class="desk-btn" type="button" id="confirm-cancel" data-t="cancel"></button>
         <button class="desk-btn desk-btn-danger" type="button" id="confirm-action"></button>
       </div>
     </dialog>

@@ -13,59 +13,59 @@
   </head>
   <body>
     <header>
-      <h1 id="book-name">No spreadsheet open</h1>
+      <h1 id="book-name"></h1>
       <p id="book-detail"></p>
       <desk-edit-tier hidden></desk-edit-tier>
-      <p id="book-mark" class="muted" hidden><span aria-hidden="true">● </span>Unsaved changes</p>
-      <div class="history" role="toolbar" aria-label="Edit history">
-        <button id="undo" class="desk-btn desk-btn-quiet" type="button" title="Undo (Mod+Z)" disabled>Undo</button>
-        <button id="redo" class="desk-btn desk-btn-quiet" type="button" title="Redo (Mod+Shift+Z)" disabled>Redo</button>
+      <p id="book-mark" class="muted" hidden><span aria-hidden="true">● </span><span data-t="mark.unsaved"></span></p>
+      <div class="history" role="toolbar" data-label="history.label">
+        <button id="undo" class="desk-btn desk-btn-quiet" type="button" data-title="history.undoTitle" data-t="history.undo" disabled></button>
+        <button id="redo" class="desk-btn desk-btn-quiet" type="button" data-title="history.redoTitle" data-t="history.redo" disabled></button>
       </div>
     </header>
     <desk-progress id="opening" hidden></desk-progress>
     <div id="formula" class="formula" hidden>
-      <output id="cell-address" aria-label="Selected cell"></output>
-      <input id="cell-content" class="desk-field" aria-label="Cell content" readonly spellcheck="false" />
+      <output id="cell-address" data-label="cell.address"></output>
+      <input id="cell-content" class="desk-field" data-label="cell.content" readonly spellcheck="false" />
     </div>
-    <form id="find" class="find" role="search" aria-label="Find in this sheet" hidden>
-      <input id="find-text" class="desk-field" type="search" aria-label="Find" placeholder="Find" autocomplete="off" />
-      <button id="find-previous" class="desk-icon-btn" type="button" aria-label="Previous match">&#x2191;</button>
-      <button id="find-next" class="desk-icon-btn" type="button" aria-label="Next match">&#x2193;</button>
+    <form id="find" class="find" role="search" data-label="find.form" hidden>
+      <input id="find-text" class="desk-field" type="search" data-label="find.text" data-example="find.text" autocomplete="off" />
+      <button id="find-previous" class="desk-icon-btn" type="button" data-label="find.previous">&#x2191;</button>
+      <button id="find-next" class="desk-icon-btn" type="button" data-label="find.next">&#x2193;</button>
       <span id="find-count" role="status"></span>
-      <button id="find-close" class="desk-icon-btn" type="button" aria-label="Close find">&#x2715;</button>
+      <button id="find-close" class="desk-icon-btn" type="button" data-label="find.close">&#x2715;</button>
     </form>
     <main id="sheet" hidden>
       <div id="grid" class="grid" role="grid" tabindex="0" aria-multiselectable="true" aria-readonly="true">
         <div id="grid-scroll" class="scroll" tabindex="-1"><div id="grid-size"></div></div>
         <div id="grid-layer" class="layer"></div>
       </div>
-      <div id="tabs" class="tabs" role="tablist" aria-label="Sheets"></div>
+      <div id="tabs" class="tabs" role="tablist" data-label="tabs.label"></div>
     </main>
     <section id="details" class="card" tabindex="-1" aria-labelledby="details-title" hidden>
-      <h2 id="details-title">This file does not open as a sheet</h2>
+      <h2 id="details-title" data-t="details.title"></h2>
       <p id="details-reason"></p>
       <dl>
-        <dt>Name</dt>
+        <dt data-t="details.name"></dt>
         <dd id="details-name"></dd>
-        <dt>Size</dt>
+        <dt data-t="details.size"></dt>
         <dd id="details-size"></dd>
-        <dt>Format</dt>
+        <dt data-t="details.format"></dt>
         <dd id="details-format"></dd>
       </dl>
       <p id="details-cause" class="muted"></p>
     </section>
     <section id="link" class="card" tabindex="-1" aria-labelledby="link-title" hidden>
-      <h2 id="link-title">A Google Sheets shortcut</h2>
-      <p>This file only points to a spreadsheet in Google Drive: its cells are not in the file.</p>
-      <p>Document: <span id="link-url" class="selectable"></span></p>
+      <h2 id="link-title" data-t="link.title"></h2>
+      <p data-t="link.about"></p>
+      <p><span data-t="link.document"></span> <span id="link-url" class="selectable"></span></p>
     </section>
     <div id="empty" class="desk-empty">
-      <p class="desk-empty-title">Sheets opens Excel, Numbers, OpenDocument and CSV spreadsheets.</p>
-      <button type="button" id="open-file" class="desk-btn desk-btn-primary">Open file…</button>
+      <p class="desk-empty-title" data-t="empty.title"></p>
+      <button type="button" id="open-file" class="desk-btn desk-btn-primary" data-t="empty.open"></button>
     </div>
     <footer>
       <p id="status" role="status"></p>
-      <output id="stats" aria-label="Selection"></output>
+      <output id="stats" data-label="selection.label"></output>
     </footer>
     <script type="module" src="./main.js"></script>
   </body>

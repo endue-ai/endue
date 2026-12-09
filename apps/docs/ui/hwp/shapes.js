@@ -73,18 +73,26 @@ function component(rec, common, ctx, sink, out, outer) {
     const pic = kids.find((k) => k.tag === TAG.SHAPE_PICTURE);
     const item = pic ? ctx.pictures.get(new Reader(pic.data).u16(71)) : undefined;
     const src = item?.src ?? null;
-    const shown = src ? alt || "Picture" : `Picture (${item?.kind ?? "missing"}, not shown)`;
-    out.push({ type: "image", src, width, height, alt: shown });
+    const kind = item?.kind;
+    out.push({
+      type: "image",
+      src,
+      width,
+      height,
+      alt,
+      ...(src ? {} : { missing: { what: "picture", ...(kind ? { kind } : {}) } }),
+    });
   } else if (id === "$ole" || kids.some((k) => k.tag === TAG.SHAPE_OLE)) {
     out.push({
       type: "image",
       src: null,
       width,
       height,
-      alt: alt || "Embedded object (not shown)",
+      alt,
+      missing: { what: "object" },
     });
   } else if (kids.some((k) => k.tag === TAG.VIDEO_DATA)) {
-    out.push({ type: "image", src: null, width, height, alt: alt || "Video (not shown)" });
+    out.push({ type: "image", src: null, width, height, alt, missing: { what: "video" } });
   }
   // A text box's list, or a group's components, in the order Hangul keeps them.
   kids.forEach((kid, i) => {

@@ -16,61 +16,57 @@ const hostOf = (url) => {
 };
 
 /**
- * The source as a person names it, and how its failures are said.
+ * The source as a person names it, and the messages that say how it failed.
  * @param {UniversalSource | undefined} source
+ * @param {(id: string) => string} t
  */
-function placeOf(source) {
+function placeOf(source, t) {
   if (source && "file" in source)
+    return { where: source.file, missing: "failure.noFile", failed: "failure.fileFailed" };
+  if (source && "url" in source)
     return {
-      where: source.file,
-      missing: `There is no file at ${source.file}.`,
-      failed: `${source.file} could not be read.`,
+      where: hostOf(source.url),
+      missing: "failure.urlMissing",
+      failed: "failure.urlFailed",
     };
-  if (source && "url" in source) {
-    const host = hostOf(source.url);
-    return {
-      where: host,
-      missing: `${host} has nothing at that address.`,
-      failed: `${host} could not be reached.`,
-    };
-  }
   if (source && "command" in source)
     return {
-      where: "The app behind this view",
-      missing: "No app answers for this view any more.",
-      failed: "The app behind this view did not answer.",
+      where: t("failure.where.app"),
+      missing: "failure.appMissing",
+      failed: "failure.appFailed",
     };
-  const where = source && "items" in source ? "Your items" : "This view's data";
-  return { where, missing: `${where} could not be found.`, failed: `${where} could not be read.` };
+  const where = t(source && "items" in source ? "failure.where.items" : "failure.where.data");
+  return { where, missing: "failure.dataMissing", failed: "failure.dataFailed" };
 }
 
 /**
- * Why a source could not be read, for the person.
+ * Why a source could not be read, for the person, in the desk's language.
  * @param {unknown} error what the load threw
  * @param {UniversalSource | undefined} source
+ * @param {(id: string, params?: Record<string, string | number>) => string} t
  */
-export function failureText(error, source) {
+export function failureText(error, source, t) {
   const failure = /** @type {Failure} */ (error ?? {});
-  const { where, missing, failed } = placeOf(source);
+  const { where, missing, failed } = placeOf(source, t);
   switch (failure.code) {
     case "permission_denied":
-      return "endue needs your permission to read this source.";
+      return t("failure.permission");
     case "not_found":
-      return missing;
+      return t(missing, { where });
     case "timeout":
-      return `${where} took too long to answer.`;
+      return t("failure.timeout", { where });
     case "offline":
-      return `${where} cannot be reached: this computer is offline.`;
+      return t("failure.offline", { where });
     case "unsupported":
-      return "This desk cannot read this kind of source.";
+      return t("failure.unsupported");
     default:
       break;
   }
-  if (failure.name !== "UniversalError") return failed;
+  if (failure.name !== "UniversalError") return t(failed, { where });
   const said = String(failure.message ?? "");
   const status = /^(\d{3}) /.exec(said);
-  if (status) return `${where} answered ${status[1]}: there is nothing to show.`;
-  if (said.startsWith("Not YAML")) return `${where} is not YAML or JSON.`;
-  if (said.includes("larger than")) return `${where} is larger than 8 MiB, more than a view reads.`;
-  return `${where} holds no entries a view can show.`;
+  if (status) return t("failure.status", { where, status: status[1] ?? "" });
+  if (said.startsWith("Not YAML")) return t("failure.notYaml", { where });
+  if (said.includes("larger than")) return t("failure.tooLarge", { where });
+  return t("failure.noEntries", { where });
 }

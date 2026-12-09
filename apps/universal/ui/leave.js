@@ -4,17 +4,24 @@
 /**
  * @param {HTMLElement} root the page's root: the margin is its own area, outside every child
  * @param {{ close(): void, beside(): boolean }} hooks `beside`: whether a press beside closes now
+ * @param {(id: string) => string} t
  */
-export function createLeave(root, hooks) {
+export function createLeave(root, hooks, t) {
   const doc = root.ownerDocument ?? document;
   const button = doc.createElement("button");
   button.className = "desk-btn leave";
   button.setAttribute("type", "button");
   button.setAttribute("aria-keyshortcuts", "Escape");
-  button.setAttribute("aria-label", "Close (Escape)");
   const key = doc.createElement("kbd");
   key.textContent = "Esc";
-  button.append("Close", key);
+  const word = doc.createTextNode("");
+  button.append(word, key);
+  /** The button's words, again when the language changes. */
+  const label = () => {
+    button.setAttribute("aria-label", t("leave.label"));
+    word.data = t("leave.close");
+  };
+  label();
   button.addEventListener("click", () => hooks.close());
   // Only a press that starts and ends on the margin: a selection dragged out of a view is not one.
   let onMargin = false;
@@ -27,5 +34,5 @@ export function createLeave(root, hooks) {
     if (beside && hooks.beside()) hooks.close();
   });
   root.prepend(button);
-  return button;
+  return Object.assign(button, { label });
 }

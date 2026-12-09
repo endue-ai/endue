@@ -24,6 +24,7 @@ defineUiApp({
     /** @type {ReturnType<typeof createShelf> | undefined} */
     let shelf;
     const editor = /** @type {HTMLTextAreaElement} */ (document.getElementById("note-text"));
+    await ctx.messages.ready;
     const tools = createShelfView(
       document,
       {
@@ -34,6 +35,7 @@ defineUiApp({
         filter: (text) => shelf?.filter(text),
       },
       { text: () => editor.value, editor },
+      ctx.messages,
     );
     const base = createView(
       document,
@@ -44,6 +46,7 @@ defineUiApp({
         },
       },
       createCounter(startWorker),
+      ctx.messages,
     );
     // The note on screen also shows its tools and its place on the shelf.
     const view = {

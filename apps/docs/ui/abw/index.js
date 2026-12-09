@@ -256,7 +256,8 @@ export function readAbw(text) {
           src,
           width: length(props.get("width")),
           height: length(props.get("height")),
-          alt: attr(el, "alt") || attr(el, "title") || (src ? "Picture" : "Picture (not shown)"),
+          alt: attr(el, "alt") || attr(el, "title") || "",
+          ...(src ? {} : { missing: { what: "picture" } }),
         });
       } else if (name === "field") {
         const type = attr(el, "type");

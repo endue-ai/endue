@@ -2,7 +2,7 @@
 // next action: it starts from a clear line, and says what it did or why it failed.
 /** @typedef {import("@endue-ai/app-sdk").AppContext} AppContext */
 
-/** @param {AppContext["commands"]} commands @param {(text: string) => void} say */
+/** @param {AppContext["commands"]} commands @param {(text: string | Error) => void} say */
 export function commandRegistry(commands, say) {
   /** @type {Map<string, (args: Record<string, unknown>) => unknown>} */
   const own = new Map();
@@ -17,7 +17,7 @@ export function commandRegistry(commands, say) {
       );
       return await handler(args);
     } catch (error) {
-      say(error instanceof Error ? error.message : String(error));
+      say(error instanceof Error ? error : String(error));
       throw error;
     }
   };

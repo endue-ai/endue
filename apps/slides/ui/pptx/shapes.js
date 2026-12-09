@@ -255,6 +255,7 @@ function readPicture(pic, scope, /** @type {Box | null} */ frame = null) {
     line: lineOf([{ el: path(pic, "spPr", "ln"), ctx: scope.ctx }]),
     geometry: geometryOf(kid(pic, "spPr")) ?? rect(),
     label: attr(cNvPr, "descr") || name,
+    what: "picture",
   });
 }
 
@@ -307,14 +308,20 @@ async function readFrame(/** @type {Element} */ frame, /** @type {Scope} */ scop
   }
   const pic = [...(data?.getElementsByTagNameNS("*", "pic") ?? [])][0];
   if (pic) return readPicture(pic, { ...scope, place: undefined }, place(box, scope));
-  const label = uri.endsWith("/chart")
-    ? "Chart"
+  const [what, label] = uri.endsWith("/chart")
+    ? ["chart", ""]
     : uri.endsWith("/diagram")
-      ? "SmartArt"
+      ? ["smartart", ""]
       : uri.includes("ole")
-        ? "Embedded object"
-        : name || "Object";
-  return /** @type {SlideElement} */ ({ type: "placeholder", name, box: place(box, scope), label });
+        ? ["object", ""]
+        : ["object", name];
+  return /** @type {SlideElement} */ ({
+    type: "placeholder",
+    name,
+    box: place(box, scope),
+    label,
+    what,
+  });
 }
 
 /**

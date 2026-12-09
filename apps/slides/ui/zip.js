@@ -1,6 +1,7 @@
 // A ZIP reader: the central directory, stored and deflated entries (inflated with the platform's
 // DecompressionStream), names compared without case as OPC does. Entries are read when asked for.
 import { u16, u32, utf8 } from "./bytes.js";
+import { Problem } from "./problem.js";
 
 /**
  * @typedef {{ name: string, method: number, flags: number, compressed: number, size: number, offset: number }} ZipEntry
@@ -60,7 +61,7 @@ export function readZip(bytes) {
       break;
     }
   }
-  if (end < 0) throw new Error("its ZIP directory is missing");
+  if (end < 0) throw new Problem("zipMissing");
   let count = u16(bytes, end + 10);
   let at = u32(bytes, end + 16);
   // ZIP64: the locator just before the end record points at the larger record.
@@ -72,7 +73,7 @@ export function readZip(bytes) {
   /** @type {Map<string, ZipEntry>} */
   const entries = new Map();
   for (let i = 0; i < count; i++) {
-    if (u32(bytes, at) !== 0x02014b50) throw new Error("its ZIP directory is broken");
+    if (u32(bytes, at) !== 0x02014b50) throw new Problem("zipBroken");
     const nameLength = u16(bytes, at + 28);
     const extraLength = u16(bytes, at + 30);
     const commentLength = u16(bytes, at + 32);
@@ -112,20 +113,20 @@ export function readZip(bytes) {
   const names = [...entries.values()].map((e) => e.name);
   const entryOf = (/** @type {string} */ name) => {
     const entry = entries.get(name.replace(/^\//, "").toLowerCase());
-    if (!entry) throw new Error(`no ${name} in the package`);
+    if (!entry) throw new Problem("noEntry", { name });
     return entry;
   };
   const read = async (/** @type {string} */ name) => {
     const entry = entryOf(name);
-    if (entry.flags & 1) throw new Error(`${name} is encrypted`);
+    if (entry.flags & 1) throw new Problem("entryEncrypted", { name });
     const local = entry.offset;
-    if (u32(bytes, local) !== 0x04034b50) throw new Error(`damaged ZIP entry ${name}`);
+    if (u32(bytes, local) !== 0x04034b50) throw new Problem("entryDamaged", { name });
     const start = local + 30 + u16(bytes, local + 26) + u16(bytes, local + 28);
     const data = bytes.subarray(start, start + entry.compressed);
-    if (data.length < entry.compressed) throw new Error(`${name} is cut short`);
+    if (data.length < entry.compressed) throw new Problem("entryCut", { name });
     if (entry.method === 0) return data;
     if (entry.method === 8) return inflate(data, entry.size);
-    throw new Error(`${name} uses compression method ${entry.method}`);
+    throw new Problem("entryMethod", { name, method: entry.method });
   };
   return {
     names,

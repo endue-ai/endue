@@ -4,7 +4,7 @@ import { imageUrl, utf8 } from "./bytes.js";
 
 /** @typedef {import("./open.js").Opened} Opened */
 
-export const KEYNOTE = "Keynote presentations show their preview image.";
+export const KEYNOTE = { id: "reason.keynotePreview" };
 const PREVIEWS = [
   "preview.jpg",
   "preview-web.jpg",
@@ -32,7 +32,7 @@ export async function keynotePreview(zip) {
   return {
     kind: "details",
     format,
-    reason: "This Keynote package has no preview image, and Keynote's own format is not read here.",
+    reason: { id: "reason.keynoteNone" },
   };
 }
 
@@ -47,7 +47,7 @@ export function shortcutCard(bytes) {
     return {
       kind: "details",
       format,
-      reason: "This Google Drive shortcut is damaged: it is not JSON.",
+      reason: { id: "reason.gdocJson" },
     };
   }
   const { url, doc_id: docId } = /** @type {{ url?: unknown, doc_id?: unknown }} */ (data ?? {});
@@ -57,13 +57,11 @@ export function shortcutCard(bytes) {
       : typeof docId === "string" && /^[\w-]+$/.test(docId)
         ? `https://docs.google.com/presentation/d/${docId}/edit`
         : "";
-  if (!link)
-    return { kind: "details", format, reason: "This Google Drive shortcut names no presentation." };
+  if (!link) return { kind: "details", format, reason: { id: "reason.gdocNone" } };
   return {
     kind: "card",
     format,
     url: link,
-    sentence:
-      "This file is a Google Drive shortcut: the presentation itself lives in Google Slides. Open the address below in a browser.",
+    sentence: { id: "reason.gdocCard" },
   };
 }

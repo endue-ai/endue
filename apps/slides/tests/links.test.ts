@@ -9,6 +9,7 @@ import { disk, mount } from "./harness";
 import { odp, page } from "./odp";
 import { loadPage } from "./page";
 import { pptx, title, xfrm } from "./pptx";
+import { en } from "./words";
 
 const SCOPE = { permission: "shell:open", schemes: ["http", "https", "mailto"] };
 const PKG = "http://schemas.openxmlformats.org/package/2006/relationships";
@@ -89,7 +90,7 @@ describe("following a link on screen", () => {
   async function shown() {
     loadPage();
     const external = vi.fn();
-    const view = createView(document, { external });
+    const view = createView(document, en, { external });
     const opened = {
       kind: "deck" as const,
       format: "PowerPoint",

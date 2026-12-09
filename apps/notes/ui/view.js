@@ -2,6 +2,7 @@
 // The large-note viewport exposes the same text, selection and shell shortcuts.
 
 import { createNoteEditor } from "./editor.js";
+import { fill } from "./words.js";
 
 /**
  * @typedef {import("./notes.js").NoteModel} NoteModel
@@ -18,8 +19,10 @@ const TYPING_PAUSE_MS = 200;
  * @param {Document} doc
  * @param {Actions} actions
  * @param {Counter} counter counts in a worker (counter.js), never on this thread
+ * @param {import("@endue-ai/app-sdk").AppMessages} messages the page's words, in the desk's language
  */
-export function createView(doc, actions, counter) {
+export function createView(doc, actions, counter, messages) {
+  const { t } = messages;
   const byId = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id));
   const name = byId("note-name");
   const path = byId("note-path");
@@ -35,6 +38,23 @@ export function createView(doc, actions, counter) {
   let slow;
   /** @type {ReturnType<typeof setTimeout> | undefined} */
   let typed;
+  /** The note's name, and the counts the label shows, to say them again in another language. */
+  let named = "";
+  /** @type {{ words: number, characters: number } | undefined} */
+  let counts;
+  const showCounts = () => {
+    if (counts) count.textContent = t("count.summary", counts);
+  };
+  const showName = () => {
+    name.textContent = named || t("note.none");
+  };
+  fill(doc, t);
+  showName();
+  messages.onChange(() => {
+    fill(doc, t);
+    showName();
+    showCounts();
+  });
 
   /**
    * Count a text in the worker. While typing, the label keeps the last counts until the new ones
@@ -48,8 +68,9 @@ export function createView(doc, actions, counter) {
     clearTimeout(slow);
     if (fresh) {
       count.textContent = "";
+      counts = undefined;
       slow = setTimeout(() => {
-        if (asked === value) count.textContent = "Counting…";
+        if (asked === value) count.textContent = t("count.counting");
       }, COUNTING_AFTER_MS);
     }
     counter.count(value).then(
@@ -58,13 +79,14 @@ export function createView(doc, actions, counter) {
         clearTimeout(slow);
         asked = undefined;
         counted = value;
-        count.textContent = `${words} words · ${characters} characters`;
+        counts = { words, characters };
+        showCounts();
       },
       () => {
         // Cancelled for a newer text, which shows its own counts; or the worker stopped.
         if (asked !== value) return;
         clearTimeout(slow);
-        asked = counted = undefined;
+        asked = counted = counts = undefined;
         count.textContent = "";
       },
     );
@@ -82,7 +104,8 @@ export function createView(doc, actions, counter) {
   return {
     /** @param {NoteModel | null} model */
     note(model) {
-      name.textContent = model ? model.name : "No note open";
+      named = model ? model.name : "";
+      showName();
       path.textContent = model ? model.path : "";
       mark.hidden = !model?.modified;
       text.hidden = !model;
@@ -94,7 +117,7 @@ export function createView(doc, actions, counter) {
       else {
         counter.cancel();
         clearTimeout(slow);
-        asked = counted = undefined;
+        asked = counted = counts = undefined;
         count.textContent = "";
       }
     },
