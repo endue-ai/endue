@@ -45,6 +45,8 @@
     "onlyBuiltDependencies": [],
     "overrides": {
       "@lezer/common": "1.5.5",
+      "glob": "14.0.6",
+      "minimatch@>=7": "11.0.10",
       "style-mod": "4.1.4"
     }
   },
