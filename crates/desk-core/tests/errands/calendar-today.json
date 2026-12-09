@@ -1,0 +1,53 @@
+{
+  "id": "calendar-today",
+  "lang": "en",
+  "line": "What's on my calendar today?",
+  "desk": {
+    "windows": [
+      "endue.calendar"
+    ],
+    "focused": "endue.calendar"
+  },
+  "answers": {
+    "endue.calendar.events": {
+      "timeZone": "Asia/Seoul",
+      "items": [
+        {
+          "id": "ev-1",
+          "title": "Standup",
+          "start": "2026-12-09T10:00:00+09:00",
+          "end": "2026-12-09T10:15:00+09:00"
+        },
+        {
+          "id": "ev-2",
+          "title": "Dentist",
+          "start": "2026-12-09T16:30:00+09:00",
+          "end": "2026-12-09T17:30:00+09:00"
+        }
+      ]
+    }
+  },
+  "checks": [
+    {
+      "ran": "endue.calendar.events"
+    },
+    {
+      "answer-has": [
+        "standup",
+        "dentist"
+      ]
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.calendar.events",
+        "args": {
+          "from": "2026-12-09",
+          "to": "2026-12-10"
+        }
+      }
+    ],
+    "say": "Standup at 10:00 and the dentist at 16:30."
+  }
+}

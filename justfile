@@ -42,6 +42,12 @@ example name: build-shell
 brain-echo port="8787":
     node examples/brain-echo/server.mjs --port {{port}}
 
+# `summary <report>` prints a kept report again, `compare <a> <b>` what changed (docs/qa/eris-errands.md)
+# Run Eris's errands against a real brain (endue, codex, claude, local[:model], echo) and print how she did
+[positional-arguments]
+eval-eris *args:
+    node scripts/eval-eris.mjs "$@"
+
 # All tests: unit and runtime e2e
 test: test-unit test-e2e
 

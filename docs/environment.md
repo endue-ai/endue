@@ -26,8 +26,8 @@ read counts as unset, and one line in the log says so.
 | `DESK_SAFE` | flag | off | Starts endue in safe mode, with its own policy apps alone. |
 | `DESK_SOCKET` | path | desk.sock in the data folder | The socket that the desk and the `desk` command talk over. |
 | `DESK_TRACE` | flag | off | Writes how long each part of the start took to `trace.json` in the data folder, for `desk doctor --trace`. |
-| `ENDUE_BRAIN_TOKEN` | text | none | The token `endue run` signs in with. |
-| `ENDUE_BRAIN_URL` | text | that of DESK_BRAIN_URL | The address of the brain that `endue run` asks. |
+| `ENDUE_BRAIN_TOKEN` | text | none | The token `endue run` and `just eval-eris endue` sign in with. |
+| `ENDUE_BRAIN_URL` | text | that of DESK_BRAIN_URL | The address of the brain that `endue run` and `just eval-eris endue` ask. |
 
 ## For development
 

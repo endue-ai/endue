@@ -1,0 +1,39 @@
+{
+  "id": "files-new-folder",
+  "lang": "en",
+  "line": "Make a folder called Receipts in my Documents.",
+  "desk": {
+    "windows": [
+      "endue.explorer"
+    ],
+    "focused": "endue.explorer"
+  },
+  "answers": {
+    "endue.explorer.new-folder": {
+      "path": "~/Documents/Receipts"
+    }
+  },
+  "checks": [
+    {
+      "ran": {
+        "command": "endue.explorer.new-folder",
+        "with": {
+          "folder": "Documents",
+          "name": "Receipts"
+        }
+      }
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.explorer.new-folder",
+        "args": {
+          "folder": "~/Documents",
+          "name": "Receipts"
+        }
+      }
+    ],
+    "say": "Made ~/Documents/Receipts."
+  }
+}

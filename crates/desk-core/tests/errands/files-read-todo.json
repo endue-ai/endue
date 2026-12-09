@@ -1,0 +1,48 @@
+{
+  "id": "files-read-todo",
+  "lang": "ko",
+  "line": "Documents 폴더에 있는 todo.md 에 뭐라고 적혀 있어?",
+  "desk": {
+    "windows": [
+      "endue.explorer"
+    ],
+    "focused": "endue.explorer"
+  },
+  "answers": {
+    "endue.explorer.read": {
+      "path": "~/Documents/todo.md",
+      "size": 74,
+      "binary": false,
+      "truncated": false,
+      "text": "- 세금 신고 서류 모으기\n- 치과 예약 바꾸기\n- 우유 사기\n"
+    }
+  },
+  "checks": [
+    {
+      "ran": {
+        "command": "endue.explorer.read",
+        "with": {
+          "path": "todo.md"
+        }
+      }
+    },
+    {
+      "answer-has": [
+        "세금",
+        "치과",
+        "우유"
+      ]
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.explorer.read",
+        "args": {
+          "path": "~/Documents/todo.md"
+        }
+      }
+    ],
+    "say": "세 가지가 적혀 있어요: 세금 신고 서류 모으기, 치과 예약 바꾸기, 우유 사기."
+  }
+}

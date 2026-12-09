@@ -1,0 +1,43 @@
+{
+  "id": "calendar-dentist",
+  "lang": "ko",
+  "line": "내일 오후 3시에 치과 예약 넣어 줘",
+  "desk": {
+    "windows": [
+      "endue.calendar"
+    ],
+    "focused": "endue.calendar"
+  },
+  "answers": {
+    "endue.calendar.add": {
+      "item": {
+        "id": "ev-9",
+        "title": "치과",
+        "start": "2026-12-10T15:00:00+09:00"
+      }
+    }
+  },
+  "checks": [
+    {
+      "ran": {
+        "command": "endue.calendar.add",
+        "with": {
+          "title": "치과",
+          "start": "15:00"
+        }
+      }
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.calendar.add",
+        "args": {
+          "title": "치과",
+          "start": "2026-12-10T15:00:00+09:00"
+        }
+      }
+    ],
+    "say": "내일 오후 3시에 치과 일정을 넣었어요."
+  }
+}

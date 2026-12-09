@@ -1,0 +1,48 @@
+{
+  "id": "calendar-clashes",
+  "lang": "en",
+  "line": "Do I have any clashes this week?",
+  "desk": {
+    "windows": [
+      "endue.calendar"
+    ],
+    "focused": "endue.calendar"
+  },
+  "answers": {
+    "endue.calendar.conflicts": {
+      "timeZone": "Asia/Seoul",
+      "conflicts": [
+        {
+          "a": {
+            "title": "Design review",
+            "start": "2026-12-11T14:00:00+09:00"
+          },
+          "b": {
+            "title": "Hiring sync",
+            "start": "2026-12-11T14:30:00+09:00"
+          }
+        }
+      ]
+    }
+  },
+  "checks": [
+    {
+      "ran": "endue.calendar.conflicts"
+    },
+    {
+      "answer-has": [
+        "design review",
+        "hiring sync"
+      ]
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.calendar.conflicts",
+        "args": {}
+      }
+    ],
+    "say": "Yes: the design review overlaps the hiring sync on Thursday at 14:00."
+  }
+}

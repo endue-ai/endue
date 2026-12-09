@@ -1,0 +1,33 @@
+{
+  "id": "settings-dark",
+  "lang": "ko",
+  "line": "다크 모드로 바꿔 줘",
+  "answers": {
+    "desk.theme.set": {
+      "scheme": "dark",
+      "contrast": "system",
+      "motion": "system"
+    }
+  },
+  "checks": [
+    {
+      "ran": {
+        "command": "desk.theme.set",
+        "with": {
+          "scheme": "dark"
+        }
+      }
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "desk.theme.set",
+        "args": {
+          "scheme": "dark"
+        }
+      }
+    ],
+    "say": "다크 모드로 바꿨어요."
+  }
+}

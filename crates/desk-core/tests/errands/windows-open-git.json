@@ -1,0 +1,38 @@
+{
+  "id": "windows-open-git",
+  "lang": "en",
+  "line": "Open Git.",
+  "desk": {
+    "windows": [
+      "endue.notes"
+    ],
+    "focused": "endue.notes"
+  },
+  "answers": {
+    "desk.apps.open": {
+      "app": "endue.git",
+      "window": "w2"
+    }
+  },
+  "checks": [
+    {
+      "ran": {
+        "command": "desk.apps.open",
+        "with": {
+          "app": "endue.git"
+        }
+      }
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "desk.apps.open",
+        "args": {
+          "app": "endue.git"
+        }
+      }
+    ],
+    "say": "Git is open."
+  }
+}

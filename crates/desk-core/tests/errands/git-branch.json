@@ -1,0 +1,47 @@
+{
+  "id": "git-branch",
+  "lang": "en",
+  "line": "Which branch am I on?",
+  "desk": {
+    "windows": [
+      "endue.git"
+    ],
+    "focused": "endue.git"
+  },
+  "answers": {
+    "endue.git.state": {
+      "root": "~/Projects/site",
+      "name": "site",
+      "branch": "feature/login",
+      "upstream": "origin/feature/login",
+      "ahead": 2,
+      "behind": 0,
+      "head": "a1b2c3d",
+      "staged": [],
+      "unstaged": [
+        "src/login.ts"
+      ],
+      "untracked": [],
+      "conflicted": []
+    }
+  },
+  "checks": [
+    {
+      "ran": "endue.git.state"
+    },
+    {
+      "answer-has": [
+        "feature/login"
+      ]
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.git.state",
+        "args": {}
+      }
+    ],
+    "say": "You're on feature/login, two commits ahead of origin."
+  }
+}

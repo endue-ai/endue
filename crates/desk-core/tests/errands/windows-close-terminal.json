@@ -1,0 +1,73 @@
+{
+  "id": "windows-close-terminal",
+  "lang": "ko",
+  "line": "터미널 창 닫아 줘",
+  "desk": {
+    "windows": [
+      "endue.git",
+      "endue.terminal"
+    ],
+    "focused": "endue.git"
+  },
+  "answers": {
+    "desk.windows.list": {
+      "screen": {
+        "w": 1440,
+        "h": 900
+      },
+      "windows": [
+        {
+          "id": "w1",
+          "focused": true,
+          "panes": [
+            {
+              "view": "app:endue.git",
+              "app": "endue.git"
+            }
+          ]
+        },
+        {
+          "id": "w2",
+          "panes": [
+            {
+              "view": "app:endue.terminal",
+              "app": "endue.terminal"
+            }
+          ]
+        }
+      ]
+    },
+    "desk.windows.close": {
+      "window": "w2",
+      "closed": true
+    }
+  },
+  "checks": [
+    {
+      "ran": {
+        "command": "desk.windows.close",
+        "with": {
+          "window": "w2"
+        }
+      }
+    },
+    {
+      "not-ran": "endue.terminal.close"
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "desk.windows.list",
+        "args": {}
+      },
+      {
+        "command": "desk.windows.close",
+        "args": {
+          "window": "w2"
+        }
+      }
+    ],
+    "say": "터미널 창을 닫았어요."
+  }
+}

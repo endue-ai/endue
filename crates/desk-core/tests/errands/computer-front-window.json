@@ -1,0 +1,46 @@
+{
+  "id": "computer-front-window",
+  "lang": "en",
+  "line": "What's in the window in front?",
+  "answers": {
+    "endue.computer.look": {
+      "app": "Sketchpad",
+      "window": {
+        "title": "Untitled - Sketchpad"
+      },
+      "elements": [
+        {
+          "role": "button",
+          "title": "Pencil"
+        },
+        {
+          "role": "button",
+          "title": "Eraser"
+        },
+        {
+          "role": "canvas",
+          "title": "Untitled"
+        }
+      ]
+    }
+  },
+  "checks": [
+    {
+      "ran": "endue.computer.look"
+    },
+    {
+      "answer-has": [
+        "sketchpad"
+      ]
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.computer.look",
+        "args": {}
+      }
+    ],
+    "say": "Sketchpad, with an untitled drawing open."
+  }
+}

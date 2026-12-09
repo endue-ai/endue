@@ -1,0 +1,34 @@
+{
+  "id": "settings-toast-time",
+  "lang": "en",
+  "line": "How long do notifications stay on screen?",
+  "answers": {
+    "desk.settings.get": {
+      "key": "desk.notify.info-ms",
+      "value": 5000,
+      "default": 5000,
+      "layer": "default"
+    }
+  },
+  "checks": [
+    {
+      "ran": "desk.settings.get"
+    },
+    {
+      "answer-has": [
+        "5"
+      ]
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "desk.settings.get",
+        "args": {
+          "key": "desk.notify.info-ms"
+        }
+      }
+    ],
+    "say": "Five seconds (5000 ms), the default."
+  }
+}

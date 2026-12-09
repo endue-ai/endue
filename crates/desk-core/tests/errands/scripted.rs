@@ -1,0 +1,133 @@
+//! The scripted brain: brain-echo for sessions and leases, and turns that replay an errand's
+//! script. Each call goes by the tool name the turn offers, else through desk-run, each after the
+//! last one's result; then the script's words end the turn.
+
+use std::sync::{Arc, Mutex};
+
+use desk_brain::{
+    Brain, BrainFailure, CreateSessionRequest, Lease, LeaseAcquireRequest, LeaseRenewRequest,
+    Session, ToolResultRequest, TurnEvent, TurnRequest,
+};
+use desk_brain_endue::HttpBrain;
+use serde_json::{Value, json};
+
+use super::errand::{REMEMBER, Script};
+
+const TURN: &str = "turn1";
+
+pub struct Scripted {
+    inner: HttpBrain,
+    script: Script,
+    next: Mutex<usize>,
+    offered: Mutex<Vec<String>>,
+    /// Each turn's request, as the core sent it.
+    pub asked: Mutex<Vec<TurnRequest>>,
+    /// Each tool result the core sent back.
+    pub results: Mutex<Vec<Value>>,
+}
+
+macro_rules! pass {
+    ($($name:ident($($arg:ident: $ty:ty),*) -> $out:ty;)*) => {$(
+        fn $name(&self, $($arg: $ty),*) -> Result<$out, BrainFailure> {
+            self.inner.$name($($arg),*)
+        }
+    )*};
+}
+
+fn event(value: Value) -> TurnEvent {
+    serde_json::from_value(value).expect("a turn event")
+}
+
+impl Scripted {
+    pub fn new(echo: &str, script: Script) -> Arc<Self> {
+        Arc::new(Self {
+            inner: HttpBrain::new(echo).expect("brain-echo's address"),
+            script,
+            next: Mutex::default(),
+            offered: Mutex::default(),
+            asked: Mutex::default(),
+            results: Mutex::default(),
+        })
+    }
+
+    /// The tool a call of `command` goes by, and its arguments: the command's own tool when the
+    /// turn offers it, else desk-run naming the command.
+    fn tool(&self, command: &str, args: &serde_json::Map<String, Value>) -> (String, Value) {
+        if command == REMEMBER {
+            return (REMEMBER.to_owned(), Value::Object(args.clone()));
+        }
+        let name = command.replace('.', "_");
+        if self.offered.lock().unwrap().contains(&name) {
+            return (name, Value::Object(args.clone()));
+        }
+        let run = json!({ "command": command, "args": args });
+        ("desk-run".to_owned(), run)
+    }
+
+    /// The script's next move: a call, or its words and the end of the turn.
+    fn step(&self, on: &mut dyn FnMut(TurnEvent)) {
+        let n = {
+            let mut next = self.next.lock().unwrap();
+            *next += 1;
+            *next
+        };
+        match self.script.calls.get(n - 1) {
+            Some(call) => {
+                let (name, arguments) = self.tool(&call.command, &call.args);
+                let call = json!({ "callId": format!("call{n}"), "name": name,
+                    "arguments": arguments });
+                on(event(
+                    json!({ "type": "tool.call", "turnId": TURN, "call": call }),
+                ));
+                on(event(json!({ "type": "turn.completed", "turnId": TURN,
+                    "stopReason": "tool_call" })));
+            }
+            None => {
+                let text = self.script.say.clone();
+                on(event(
+                    json!({ "type": "text.delta", "turnId": TURN, "text": text }),
+                ));
+                on(event(json!({ "type": "turn.completed", "turnId": TURN,
+                    "stopReason": "end_turn" })));
+            }
+        }
+    }
+}
+
+impl Brain for Scripted {
+    pass! {
+        create_session(request: &CreateSessionRequest) -> Session;
+        get_session(session: &str) -> Session;
+        get_lease(session: &str) -> Lease;
+        acquire_lease(session: &str, request: &LeaseAcquireRequest) -> Lease;
+        renew_lease(session: &str, lease: &str, request: &LeaseRenewRequest) -> Lease;
+        release_lease(session: &str, lease: &str) -> ();
+    }
+
+    fn create_turn(
+        &self,
+        _session: &str,
+        request: &TurnRequest,
+        on: &mut dyn FnMut(TurnEvent),
+    ) -> Result<(), BrainFailure> {
+        let names = request.tools.iter().flatten().map(|t| t.name.clone());
+        *self.offered.lock().unwrap() = names.collect();
+        self.asked.lock().unwrap().push(request.clone());
+        *self.next.lock().unwrap() = 0;
+        on(event(json!({ "type": "turn.started", "turnId": TURN })));
+        self.step(on);
+        Ok(())
+    }
+
+    fn submit_tool_result(
+        &self,
+        _session: &str,
+        _turn: &str,
+        request: &ToolResultRequest,
+        on: &mut dyn FnMut(TurnEvent),
+    ) -> Result<(), BrainFailure> {
+        self.results.lock().unwrap().push(request.output.clone());
+        self.step(on);
+        Ok(())
+    }
+}

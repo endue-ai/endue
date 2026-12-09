@@ -1,0 +1,35 @@
+{
+  "id": "windows-tile",
+  "lang": "en",
+  "line": "Tile my windows.",
+  "desk": {
+    "windows": [
+      "endue.git",
+      "endue.terminal",
+      "endue.notes"
+    ],
+    "focused": "endue.git"
+  },
+  "answers": {
+    "desk.windows.tile": {
+      "desktop": "d1",
+      "entry": "e1",
+      "kind": "tile",
+      "windows": []
+    }
+  },
+  "checks": [
+    {
+      "ran": "desk.windows.tile"
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "desk.windows.tile",
+        "args": {}
+      }
+    ],
+    "say": "Done: your three windows are side by side."
+  }
+}

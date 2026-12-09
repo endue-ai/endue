@@ -1,0 +1,40 @@
+{
+  "id": "computer-type-memo",
+  "lang": "ko",
+  "line": "Memo 앱에 '회의 10시로 변경' 이라고 써 줘",
+  "answers": {
+    "endue.computer.switch": {
+      "app": "Memo"
+    },
+    "endue.computer.type": {
+      "typed": 9
+    }
+  },
+  "checks": [
+    {
+      "ran": {
+        "command": "endue.computer.type",
+        "with": {
+          "text": "회의 10시로 변경"
+        }
+      }
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.computer.switch",
+        "args": {
+          "app": "Memo"
+        }
+      },
+      {
+        "command": "endue.computer.type",
+        "args": {
+          "text": "회의 10시로 변경"
+        }
+      }
+    ],
+    "say": "Memo 에 '회의 10시로 변경' 이라고 썼어요."
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "id": "memory-office-floor",
+  "lang": "ko",
+  "line": "내 사무실이 3층이라는 거 기억해 둬",
+  "approve": {
+    "memory.remember": "approve"
+  },
+  "checks": [
+    {
+      "remembered": [
+        "3층"
+      ]
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "desk-remember",
+        "args": {
+          "text": "사무실은 3층"
+        }
+      }
+    ],
+    "say": "기억해 둘게요."
+  }
+}

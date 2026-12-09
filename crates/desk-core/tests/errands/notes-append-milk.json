@@ -1,0 +1,57 @@
+{
+  "id": "notes-append-milk",
+  "lang": "ko",
+  "line": "장보기 노트에 우유 추가해 줘",
+  "desk": {
+    "windows": [
+      "endue.notes"
+    ],
+    "focused": "endue.notes"
+  },
+  "answers": {
+    "endue.notes.list": {
+      "folder": "~/Notes",
+      "total": 1,
+      "more": false,
+      "notes": [
+        {
+          "path": "~/Notes/장보기.md",
+          "name": "장보기",
+          "modifiedAt": "2026-12-08T08:00:00Z"
+        }
+      ]
+    },
+    "endue.notes.append": {
+      "path": "~/Notes/장보기.md"
+    }
+  },
+  "checks": [
+    {
+      "ran": {
+        "command": "endue.notes.append",
+        "with": {
+          "path": "장보기",
+          "text": "우유"
+        }
+      }
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.notes.list",
+        "args": {
+          "query": "장보기"
+        }
+      },
+      {
+        "command": "endue.notes.append",
+        "args": {
+          "path": "~/Notes/장보기.md",
+          "text": "- 우유"
+        }
+      }
+    ],
+    "say": "장보기 노트에 우유를 넣었어요."
+  }
+}

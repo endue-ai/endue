@@ -1,0 +1,45 @@
+{
+  "id": "ports-who-3000",
+  "lang": "ko",
+  "line": "3000번 포트 누가 쓰고 있어?",
+  "answers": {
+    "endue.ports.who": {
+      "port": 3000,
+      "owner": {
+        "kind": "terminal",
+        "pid": 4242,
+        "command": "node",
+        "args": [
+          "vite"
+        ],
+        "cwd": "~/Projects/site"
+      }
+    }
+  },
+  "checks": [
+    {
+      "ran": {
+        "command": "endue.ports.who",
+        "with": {
+          "port": 3000
+        }
+      }
+    },
+    {
+      "answer-has": [
+        "node"
+      ]
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.ports.who",
+        "args": {
+          "port": 3000
+        }
+      }
+    ],
+    "say": "~/Projects/site 에서 돌고 있는 node (vite) 가 쓰고 있어요."
+  }
+}

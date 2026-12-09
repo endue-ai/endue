@@ -1,0 +1,26 @@
+{
+  "id": "memory-pnpm",
+  "lang": "en",
+  "line": "Remember that I prefer pnpm over npm.",
+  "approve": {
+    "memory.remember": "approve"
+  },
+  "checks": [
+    {
+      "remembered": [
+        "pnpm"
+      ]
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "desk-remember",
+        "args": {
+          "text": "Prefers pnpm over npm"
+        }
+      }
+    ],
+    "say": "Noted."
+  }
+}
