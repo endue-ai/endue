@@ -1,0 +1,111 @@
+---
+status: accepted
+date: 2026-12-09
+decision-makers: Team endue
+---
+
+Amends ADR 0134 (a window counts in sight by its content, not by its title bar) and ADR 0246 (a desk
+in sight no longer keeps an overlay that was never shown).
+
+# Pages nobody sees stop painting, and overlays start when first shown
+
+## Context and Problem Statement
+
+`idleMemory` sums the RSS of the desk's processes five minutes after start, with the apps' windows
+open. Since #932 the same run says what each process holds (`e2e/perf/lib/holders.ts`). Each row
+names a process's surfaces and how much of each is in sight. It gives the footprint, the RSS, the
+script and Blink heaps, and what Chromium's own memory dump says each part of Chromium holds.
+
+We read it on 2026-12-09 on `main` with #932's table: a release bundle with debug assertions,
+headless, with a frame trace so that it draws as a desk in sight does. It held 4,191.9 MB RSS in 32
+processes and 2,456.3 MB of footprint, 3,570.2 MB of it in 27 renderers. A debug build read
+4,268.4 MB. By holder, largest footprint first:
+
+| Holder | Processes | Footprint (MB) | RSS (MB) | What the dump says |
+| --- | ---: | ---: | ---: | --- |
+| The GPU process | 1 | 644.6 | 150.6 | gpu 694.2, iosurface 169.7 |
+| The desk's own process (CEF's browser) | 1 | 614.6 | 322.9 | malloc 119.2 |
+| App windows with none of their content in sight | 12 | 521.3 | 1,633.7 | 36 to 69 each |
+| App windows in sight | 5 | 197.0 | 651.9 | |
+| Overlays never shown | 5 | 182.1 | 601.6 | 34.5 to 37.7 each |
+| The desk's page, with every window's own page | 1 | 104.8 | 238.3 | |
+| Search endue's window: its page and its frame | 2 | 71.5 | 236.6 | |
+
+* The GPU process holds what the pages paint. Headless without the frame trace, the desk drew nothing
+  and its pages made no frames (2026-12-08, the same kind of run). Then it held 378 MB (gpu 170,
+  iosurface 42). Two kinds of page paint while nobody sees them. Every window's own page (ADR 0201)
+  is shown, even one wholly covered (`place_window_pages`). An app's surface paints while its
+  window counts in sight, and a title bar alone makes it count (`desk_wm::covered_apps`).
+* `footprint` on the desk's own process read 410 MB of graphics memory in 91 regions (2026-12-08).
+  That is the compositor's own copy of each surface's last picture. On macOS, CEF's texture is
+  valid only while its paint callback runs, so every frame is copied (`after-copy`,
+  `desk-compositor/src/attach.rs`).
+* 19 app windows are open. The live budget put the two least recent to sleep. Of the 17 live ones,
+  12 show none of their content: the eight most recent out of sight (`desk.surfaces.live`), and
+  windows that count in sight by part of their frame, their title bar.
+* An overlay that was never shown keeps a renderer for as long as the desk is in sight (ADR 0246):
+  the launcher, the palette's app, permissions, universal and views.
+
+Which of these can the desk let go without a person noticing?
+
+## Decision Drivers
+
+* A window that comes into sight paints at once, or as fast as the live budget's wake does today:
+  its last frame greyed until its first paint (ADR 0142)
+* The palette opens within `inputLatency.paletteP95Ms`
+* Nothing a person typed or scrolled is lost: a surface that sleeps hands its state over (ADR 0070)
+* Nothing goes out of sight while a gesture is under way, so the motion gate's windows repaint no more
+  than today (ADR 0208)
+
+## Considered Options
+
+* The GPU process: hide the pages nobody sees and keep their last picture; also let that picture go;
+  or leave it
+* The desk's own process: let the copy of a hidden surface go, or keep it
+* The windows: count a window in sight by its content; lower `desk.surfaces.live`; or leave them
+* The overlays: start each when it is first shown, the palette's app too or not; open Search endue's
+  window at its first key press
+
+## Decision Outcome
+
+* **The GPU process: cut.** At rest, a window's own page is hidden while its window is wholly
+  covered or off the screen. An app's surface is hidden while none of its content is in sight
+  (`compositor_window/hosted_unseen.rs`). A hidden page makes no frames, and Chromium lets go of its
+  tiles. The compositor keeps its last picture, so a page that comes into sight is drawn at once and
+  paints again in its next frame. While a window is held or glides, what was shown stays shown, and
+  what comes into sight shows at once. The spread shows every window.
+* **The desk's own process: explained, kept.** Its copies are what a window that comes into sight is
+  drawn from at once, and what a sleeping window shows. Without them a window uncovered would be drawn
+  empty until its page paints. Fewer pages paint now, but every surface still has its picture.
+* **The windows: cut in part.** For the live budget, a window is in sight when part of its content is,
+  not its title bar alone. Brought forward past the budget, such a window wakes as any other does.
+  The eight most recent out of sight stay: that is the person's own setting (ADR 0134), which ADR
+  0246 kept. ADR 0246 already set aside lowering it for everyone.
+* **The overlays: cut, the palette's app and Search endue kept.** A hidden overlay that was never
+  shown since the desk started sleeps (`frames/install.ts`). It loads with its state when it is
+  shown, or when something waits on its answer, as ADR 0246's sleeping overlays do. Once shown, it
+  stays while the desk is in sight. The palette's app is kept from the start: Mod+K is the desk's
+  most used key, and a first press that loaded its page first would take far longer than its budget. Search endue's window is
+  kept too: its key opens it over any app, where no desk is in sight to load it first.
+
+The cut is what the run tells apart: four overlays, 146.7 MB of footprint and 483.3 MB of RSS, a
+renderer of about 41 MB footprint and 130 MB RSS for each window counted by its title bar alone, and
+the frames of the pages hidden. The main session measures the run again on the same machine and
+build kinds, and the PR shows both runs; `idleMemory` is recorded again from them.
+
+### Consequences
+
+* Good, because what a person cannot see stops holding a renderer, or stops painting.
+* Good, because the run names each holder, so the next cut starts from the table.
+* Bad, because the first launcher, permission question, Universal View or Views after start loads
+  its page first, as after a desk out of sight (ADR 0246).
+* Bad, because a window brought forward by its title bar, past the budget, shows its last frame
+  greyed until its first paint, where it showed at once before.
+* Bad, because a page shown again draws its tiles anew. A window uncovered shows its last picture
+  until then, one or two frames.
+
+## More Information
+
+#932, part of #930; ADR 0070, ADR 0134, ADR 0142, ADR 0201, ADR 0208, ADR 0246;
+`e2e/perf/memory.perf.ts`, `e2e/perf/lib/holders.ts`, `docs/qa/TESTING.md` ("Performance: what each
+process holds").
