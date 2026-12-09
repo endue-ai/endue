@@ -29,6 +29,7 @@ pub mod key_codes;
 pub mod lifecycle;
 pub mod paint;
 mod post;
+mod quit;
 pub mod relay;
 pub mod render;
 pub mod repaint;
@@ -100,6 +101,8 @@ struct Inner {
     apps: app_surfaces::Apps,
     /// The web views apps opened in their windows (#273, `web_views.rs`).
     web: web_views::Views,
+    /// The desk quits (`quit.rs`).
+    quits: bool,
 }
 
 /// The web host. Cheap to clone; every clone is the same host. Call it on CEF's UI thread.
@@ -246,6 +249,7 @@ impl WebHost {
     ) {
         let host = browser.and_then(|b| b.host());
         match action {
+            Action::Open { .. } if self.quits() => {}
             Action::Open { hidden } => self.open(surface, view, hidden, pace),
             Action::Resize => {
                 if let Some(host) = host {
@@ -351,33 +355,6 @@ impl WebHost {
         if record.state == State::Gone && record.browser.is_none() {
             inner.records.remove(surface);
         }
-    }
-
-    /// Close every browser (the desk quits); `browsers` says how many are still open.
-    pub fn close_all(&self) {
-        let hosts: Vec<BrowserHost> = {
-            let mut inner = self.inner();
-            for record in inner.records.values_mut() {
-                record.state = State::Gone;
-            }
-            inner
-                .records
-                .values()
-                .filter_map(|r| r.browser.as_ref()?.host())
-                .collect()
-        };
-        for host in hosts {
-            host.close_browser(1);
-        }
-    }
-
-    /// How many browsers are open.
-    pub fn browsers(&self) -> usize {
-        self.inner()
-            .records
-            .values()
-            .filter(|r| r.browser.is_some())
-            .count()
     }
 
     /// What surface `surface` painted, its state and its app, for stats and probes.

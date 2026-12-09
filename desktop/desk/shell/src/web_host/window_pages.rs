@@ -94,7 +94,7 @@ impl WebHost {
     /// The client of the page the desk's page opens for window `window` at `size`, which the host
     /// keeps from now on; the settings and window info of its browser are set here too. A page the
     /// window had still (the runtime opens one only once it lost the last, which may still be
-    /// closing) closes: the new one takes the surface.
+    /// closing) closes: the new one takes the surface. None opens as the desk quits (`quit.rs`).
     pub fn window_page(
         &self,
         window: &str,
@@ -102,6 +102,9 @@ impl WebHost {
         info: &mut WindowInfo,
         settings: &mut BrowserSettings,
     ) -> Option<Client> {
+        if self.quits() {
+            return None;
+        }
         let surface = surface_of(window);
         let scale = self
             .inner()
@@ -150,7 +153,12 @@ impl WebHost {
         {
             record.browser = Some(browser.clone());
         }
-        if let Some(host) = browser.host() {
+        let Some(host) = browser.host() else {
+            return;
+        };
+        if self.quits() {
+            host.close_browser(1);
+        } else {
             host.send_dev_tools_message(Some(CLEAR_BASE));
         }
     }
