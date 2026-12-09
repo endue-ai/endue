@@ -340,6 +340,7 @@ fn valid_vectors_roundtrip_through_generated_types() {
                 "PermRequestResult" => roundtrip::<PermRequestResult>(vector),
                 "AppListResult" => roundtrip::<AppListResult>(vector),
                 "AppStatsResult" => roundtrip::<AppStatsResult>(vector),
+                "AppProcessesResult" => roundtrip::<desk_bridge::AppProcessesResult>(vector),
                 "CmdRecentResult" => roundtrip::<CmdRecentResult>(vector),
                 "StoreGetResult" => roundtrip::<StoreGetResult>(vector),
                 "SettingsListResult" => roundtrip::<SettingsListResult>(vector),

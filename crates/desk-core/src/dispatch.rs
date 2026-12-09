@@ -48,6 +48,7 @@ impl Core {
             R::AppInstall(r) => (r.id, self.app_install(caller, r.params)),
             R::AppRemove(r) => (r.id, self.app_remove(caller, r.params)),
             R::AppStats(r) => (r.id, self.app_stats(caller, r.params)),
+            R::AppProcesses(r) => (r.id, self.app_processes(caller, r.params)),
             R::SearchReplace(r) => (r.id, self.search_replace(caller, r.params)),
             R::SearchQuery(r) => (r.id, self.search_query(caller, r.params)),
             R::SearchSystem(r) => (r.id, self.search_system(caller, r.params)),

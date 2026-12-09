@@ -178,6 +178,92 @@
       "required": ["caller", "calls", "failed"],
       "additionalProperties": false
     },
+    "AppProcessesRequest": {
+      "description": "List the desk's own processes, with the memory and CPU each uses, for an inspector and for Eris. Read-only.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "app.processes"
+        },
+        "params": {
+          "$ref": "#/$defs/AppProcessesParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AppProcessesParams": {
+      "description": "Parameters of app.processes.",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/PermManagePermission"
+        }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "AppProcessesResult": {
+      "description": "Result of app.processes: the desk's own process first, then every process it started and theirs, each once, as the system's process list shows them now. A sum of rssBytes counts memory the processes share once for each of them.",
+      "type": "object",
+      "properties": {
+        "processes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/DeskProcess"
+          }
+        }
+      },
+      "required": ["processes"],
+      "additionalProperties": false
+    },
+    "DeskProcess": {
+      "description": "One process of the desk.",
+      "type": "object",
+      "properties": {
+        "pid": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "parentPid": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "kind": {
+          "$ref": "#/$defs/DeskProcessKind"
+        },
+        "name": {
+          "description": "The program's file name; for a utility process, the service it runs. Never its arguments.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "startedBy": {
+          "description": "For a program, the caller that started it (an app id).",
+          "$ref": "bridge.schema.json#/$defs/CallerId"
+        },
+        "rssBytes": {
+          "description": "Resident memory, the pages it shares with other processes included.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "cpuPercent": {
+          "description": "CPU as the system's process list reports it, in percent of one core: on macOS its recent use, on Linux its average since it started.",
+          "type": "number",
+          "minimum": 0
+        }
+      },
+      "required": ["pid", "parentPid", "kind", "name", "rssBytes", "cpuPercent"],
+      "additionalProperties": false
+    },
+    "DeskProcessKind": {
+      "description": "desk: the app itself; gpu: its GPU process; page: a process that draws pages (the desk's, its apps' and its windows'); utility: a utility process, such as the network service; helper: another process the desk started itself, such as the voice helper; program: a program an app started (proc.spawn), or one of its children.",
+      "type": "string",
+      "enum": ["desk", "gpu", "page", "utility", "helper", "program"]
+    },
     "AppChangedEvent": {
       "description": "An app was installed, updated on disk, removed, enabled or disabled.",
       "type": "object",

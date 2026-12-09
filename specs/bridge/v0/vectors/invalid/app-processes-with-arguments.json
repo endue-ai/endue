@@ -1,0 +1,13 @@
+{
+  "target": "DeskProcess",
+  "description": "a process never carries its arguments",
+  "instance": {
+    "pid": 505,
+    "parentPid": 501,
+    "kind": "helper",
+    "name": "eris-voice",
+    "args": ["--token", "x"],
+    "rssBytes": 1,
+    "cpuPercent": 0
+  }
+}

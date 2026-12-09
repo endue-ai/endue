@@ -84,6 +84,7 @@
         { "$ref": "apps.schema.json#/$defs/AppListRequest" },
         { "$ref": "apps.schema.json#/$defs/AppSetEnabledRequest" },
         { "$ref": "apps.schema.json#/$defs/AppStatsRequest" },
+        { "$ref": "apps.schema.json#/$defs/AppProcessesRequest" },
         { "$ref": "market.schema.json#/$defs/MarketListRequest" },
         { "$ref": "market.schema.json#/$defs/AppInstallRequest" },
         { "$ref": "market.schema.json#/$defs/AppRemoveRequest" },

@@ -90,6 +90,7 @@ mod core_net;
 mod core_packs;
 mod core_perm;
 mod core_proc;
+mod core_processes;
 mod core_prompts;
 mod core_recent;
 mod core_search;
