@@ -19,7 +19,7 @@ function desk() {
     shortcuts.focused = id;
   });
   const surfaces = { focus: vi.fn(() => place.focus()) };
-  const show = vi.fn(() => Promise.resolve(["shown"]));
+  const show = vi.fn((_id: string) => Promise.resolve(["shown"]));
   const moved = vi.fn();
   const uncover = vi.fn();
   const focus = surfaceFocus({
@@ -32,6 +32,60 @@ function desk() {
   });
   return { root, place, shortcuts, surfaces, show, uncover, moved, focus };
 }
+
+describe("a surface given the focus as its window opens", () => {
+  /** Ask for p.a, whose window joins the page as `placed` is called, which the desk says then. */
+  function opening() {
+    const d = desk();
+    d.place.remove();
+    let placed = () => {};
+    const said = new Promise<string[]>((resolve) => {
+      placed = () => {
+        d.root.append(d.place);
+        resolve(["shown"]);
+      };
+    });
+    d.show.mockReturnValueOnce(said);
+    return { ...d, placed, asked: d.focus.focus("p.a") };
+  }
+
+  it("has the page's focus once its window is in the page", async () => {
+    const d = opening();
+    expect(document.activeElement).toBe(document.body);
+    d.placed();
+    expect(await d.asked).toEqual(["shown"]);
+    expect(document.activeElement).toBe(d.place);
+  });
+
+  it("takes it from the window used before", async () => {
+    const d = opening();
+    const other = document.createElement("section");
+    other.className = "desk-surface desk-surface--windowed";
+    other.tabIndex = -1;
+    d.root.append(other);
+    other.focus();
+    d.placed();
+    await d.asked;
+    expect(document.activeElement).toBe(d.place);
+  });
+
+  it("leaves it to a field that took it meanwhile, and to a surface asked for after it", async () => {
+    const first = opening();
+    const field = document.createElement("input");
+    first.root.append(field);
+    field.focus();
+    first.placed();
+    await first.asked;
+    expect(document.activeElement).toBe(field);
+    field.remove();
+
+    const second = opening();
+    second.shortcuts.focus("p.b");
+    second.placed();
+    await second.asked;
+    expect(document.activeElement).toBe(document.body);
+  });
+});
 
 describe("giving a surface the focus", () => {
   it("asking reaches the window host, and settles when it says", async () => {

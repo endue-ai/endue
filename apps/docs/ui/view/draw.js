@@ -80,7 +80,9 @@ export function createDraw(doc, sheet, t) {
       article.style.width = `${section.width}pt`;
       article.style.minHeight = `${section.height}pt`;
       // Pages off screen skip layout and paint until they come near, so a long document stays light.
-      article.style.containIntrinsicSize = `auto ${section.width}pt auto ${section.height}pt`;
+      // They are as large as drawn: the size is of what lies inside the padding.
+      const inside = [section.width - m.left - m.right, section.height - header - footer];
+      article.style.containIntrinsicSize = inside.map((n) => `auto ${Math.max(0, n)}pt`).join(" ");
       article.style.padding = `${header}pt ${m.right}pt ${footer}pt ${m.left}pt`;
       const ctx = { doc, t, page: index + 1, pages: pages.length, headings: ids, notes: new Set() };
       const top = part("page-header", Math.max(0, m.top - header));

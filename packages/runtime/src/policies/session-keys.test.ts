@@ -78,7 +78,13 @@ async function desk(saved: unknown) {
   const keys = () =>
     document.activeElement?.closest<HTMLElement>("[data-surface-host]")?.dataset.surfaceHost ??
     null;
-  return { session, place, keys, focus, sections };
+  /** The surface the session keeps as the one in use. */
+  const kept = async () => {
+    await session.save();
+    const { value } = await core.client.call("store.get", { key: SESSION_KEY });
+    return (value as { focused?: string | null } | undefined)?.focused;
+  };
+  return { session, surfaces, place, keys, focus, sections, kept };
 }
 
 describe("the surface in use has the keys at the end of a start", () => {
@@ -114,5 +120,24 @@ describe("the surface in use has the keys at the end of a start", () => {
     await d.session.restore();
     expect(d.keys()).toBeNull();
     expect(document.activeElement).toBe(document.body);
+  });
+});
+
+describe("the surface in use as the desk quits", () => {
+  it("is the one under an overlay: a question asked at the quit is gone at the next start", async () => {
+    const d = await desk(undefined);
+    const overlay = {
+      id: "desk.palette",
+      title: "Palette",
+      src: "",
+      placement: "overlay" as const,
+    };
+    d.surfaces.open(overlay);
+    await d.session.restore();
+    d.focus(NOTES);
+    d.session.changed();
+    d.focus("desk.palette");
+    d.session.changed();
+    expect(await d.kept()).toBe(NOTES);
   });
 });

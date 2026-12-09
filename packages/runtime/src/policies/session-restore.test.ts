@@ -77,7 +77,7 @@ async function desk() {
       addEventListener() {},
       removeEventListener() {},
     },
-    surfaces: { show: () => {}, get: () => ({}) },
+    surfaces: { show: () => {}, get: () => ({}), overlay: () => false },
     share: () => {},
     request,
     mounted: () => true,

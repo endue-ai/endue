@@ -4,6 +4,7 @@ import type { BridgeEvent, BridgeRequest, BridgeResponse } from "@endue-ai/bridg
 import { invoke, listen } from "./host";
 import "./palette.css";
 import { CATALOGS, followDeskLanguage } from "./palette-language";
+import { palettePresence } from "./palette-presence";
 import { followDeskTheme } from "./palette-theme";
 
 const root = document.getElementById("desk");
@@ -14,7 +15,7 @@ frame.setAttribute("sandbox", "allow-scripts");
 // The CEF shell serves desk-app-surface:// on every OS.
 const base = "desk-app-surface://localhost";
 let ready = false;
-let presented = false;
+const presence = palettePresence((command) => void invoke(command));
 let pendingOpen = true;
 const post = (message: unknown) => frame.contentWindow?.postMessage(message, "*");
 const open = () => {
@@ -30,7 +31,7 @@ const open = () => {
 const theme = followDeskTheme({ root: document.documentElement, post });
 const language = followDeskLanguage(post);
 await listen("palette://open", () => {
-  presented = true;
+  presence.opened();
   theme.refresh();
   open();
 });
@@ -61,8 +62,7 @@ window.addEventListener("message", (event: MessageEvent) => {
   } else if (message?.type === "desk:palette-activated") {
     void invoke("palette_reveal_main");
   } else if (message?.type === "desk:visible") {
-    if (message.visible === false) void invoke("palette_hide");
-    else if (presented) void invoke("palette_present");
+    presence.visible(message.visible !== false);
   } else if (message?.type === "desk:calls" && Array.isArray(message.calls)) {
     void Promise.all(
       message.calls.map(async (request: BridgeRequest) => {
