@@ -1,9 +1,10 @@
 // Local crash reports (#322). An uncaught error in the shell's window goes to the app's desk_crash
 // command, which writes a redacted report under the data folder's crashes/: the spec's HOME, which
-// the error's message names, is `~` there. The next start shows one card for it ("Desk crashed last
-// time."), and the start after that shows none. browser.reloadSession() quits the app and launches it
-// again with the same HOME (support/driver.ts). A kill lets nothing write: the next start finds the run
-// was never marked quit in last-start.json, writes an `exit` report for it and shows its card (ADR 0187).
+// the error's message names, is `~` there. The next start shows one card for it ("endue quit
+// unexpectedly last time."), and the start after that shows none. browser.reloadSession() quits the
+// app and launches it again with the same HOME (support/driver.ts). A kill lets nothing write: the
+// next start finds the run was never marked quit in last-start.json, writes an `exit` report for it
+// and shows its card (ADR 0187).
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { $, $$, browser, expect } from "@wdio/globals";
@@ -55,7 +56,7 @@ describe("crash: a webview error writes a redacted report, and the next start sh
     await shellReady();
     const card = $(".crash-card");
     await expect(card).toBeDisplayed({ wait: 10_000 });
-    await expect($(".crash-card .crash-title")).toHaveText("Desk crashed last time.");
+    await expect($(".crash-card .crash-title")).toHaveText("endue quit unexpectedly last time.");
     await expect($$(".crash-card")).toBeElementsArrayOfSize(1);
   });
 

@@ -10,8 +10,8 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
-import { APP_VAR, appPid, saveData } from "./driver";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { APP_VAR, appEnv, appPid, saveData } from "./driver";
 
 // The spec files load their own copy of driver.ts, apart from the one wdio.conf.ts starts the
 // app with: the pid reaches them through the environment, as the app's HOME and log do.
@@ -30,6 +30,20 @@ describe("the running app's pid", () => {
     }
     delete process.env[APP_VAR];
     expect(appPid()).toBeUndefined();
+  });
+});
+
+describe("the app's environment", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("takes nothing of the runner's desk but that it draws off screen", () => {
+    vi.stubEnv("DESK_PROFILE", "mine");
+    vi.stubEnv("XDG_DATA_HOME", "/mine");
+    vi.stubEnv("DESK_COMPOSITOR_HEADLESS", "1");
+    const env = appEnv("/repo", "/home", "init.yaml");
+    expect(env).toMatchObject({ HOME: "/home", DESK_COMPOSITOR_HEADLESS: "1" });
+    expect(env).not.toHaveProperty("DESK_PROFILE");
+    expect(env).not.toHaveProperty("XDG_DATA_HOME");
   });
 });
 

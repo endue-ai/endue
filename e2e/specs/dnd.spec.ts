@@ -7,10 +7,10 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { browser, expect } from "@wdio/globals";
-import { DRAG, feed, INPUT, inputState, inSurface, raise } from "../support/compositor";
+import { DRAG, feed, INPUT, inputState, inSurface, pointIn, raise } from "../support/compositor";
 import { shellReady } from "../support/desk";
 import { HOME_VAR } from "../support/driver";
-import { openApps } from "../support/windows";
+import { openApps, run } from "../support/windows";
 
 interface Dropped {
   text?: string;
@@ -30,6 +30,31 @@ const mounted = (host: string) =>
     },
   );
 
+/** Where each app's window goes: a window opens large enough to cover the other (#1066). */
+const PLACES = [
+  { window: "e2e.drag", host: DRAG, x: 150, y: 150 },
+  { window: "e2e.input", host: INPUT, x: 700, y: 150 },
+];
+
+/** The two apps beside each other, clear of the desk's bars, and drawn there. */
+async function besideEachOther(): Promise<void> {
+  for (const { window, x, y } of PLACES) {
+    await run("desk.windows.resize", { window, w: 400, h: 300 });
+    await run("desk.windows.move", { window, x, y });
+  }
+  await browser.waitUntil(
+    async () => {
+      for (const { host, x, y } of PLACES) {
+        const at = await pointIn(host, [0, 0]);
+        // Its page lies inside its border, under its title bar.
+        if (at?.[0] !== x + 1 || at[1] !== y + 37) return false;
+      }
+      return true;
+    },
+    { timeout: 10_000, timeoutMsg: "the two apps never lay beside each other" },
+  );
+}
+
 describe("dnd: between two apps and from the OS through the compositor's broker", () => {
   before(async () => {
     await shellReady();
@@ -37,12 +62,11 @@ describe("dnd: between two apps and from the OS through the compositor's broker"
     await mounted(INPUT);
     await mounted(DRAG);
     await feed([{ type: "windowFocused", focused: true }]);
+    await besideEachOther();
   });
 
   it("a row dragged from one app drops its text on the other's zone, and the source hears how", async () => {
-    await raise(INPUT, [20, 65]);
     const row = await raise(DRAG, [20, 20]);
-    // The zone may have gone under the drag fixture's window: it must still show.
     const target = await raise(INPUT, [20, 65]);
     await feed([
       { type: "pointerMoved", x: row[0], y: row[1] },

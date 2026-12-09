@@ -121,11 +121,18 @@ export function gripAt(w: Rect, grip: Grip): Point {
   return { x, y };
 }
 
-/** The drawer's button, bottom left of the desk (`shell/Drawer.ts`): it opens the drawer's list. */
-export const drawerButtonAt = (screen: { w: number; h: number }): Point => ({
-  x: 112,
-  y: screen.h - 40,
-});
+/**
+ * The drawer's button, in the strip under the canvas map (`shell/MapStrip.ts`, ADR 0253): it opens
+ * the drawer's list. The strip follows the map's width, so the desk's page says where it lies.
+ */
+export async function drawerButtonAt(): Promise<Point> {
+  const at = await browser.execute(() => {
+    const r = document.querySelector(".map-strip .drawer-button")?.getBoundingClientRect();
+    return r?.width ? { x: r.x + r.width / 2, y: r.y + r.height / 2 } : null;
+  });
+  if (!at) throw new Error("the desk has no drawer button");
+  return at;
+}
 
 /** The middle of a window's body, under its title bar. */
 export const bodyAt = (w: Rect): Point => ({

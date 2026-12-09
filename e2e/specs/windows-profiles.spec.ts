@@ -59,8 +59,9 @@ const listed = (desk: Desk) =>
 describe("profiles over the apps' windows in their slots (#158)", () => {
   before(async () => {
     await shellReady();
-    // The samples turn the last two off.
-    await openApps("endue.calendar", "endue.notes", "endue.sidebar", "endue.toolbar");
+    // The apps whose windows the samples place, and the two they turn off.
+    const placed = ["endue.calendar", "endue.notes", "endue.eris"];
+    await openApps(...placed, "endue.sidebar", "endue.toolbar");
     await run("desk.shell.desktop-1");
     await until((d) => front(d).id === "1" && onScreen(d).length > 0, "the apps' windows in");
   });

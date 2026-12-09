@@ -8,7 +8,9 @@ profile: default
 apps:
   disabled: [endue.onboarding]
 
-settings: {}
+settings:
+  # The specs read English, whatever the machine's language.
+  desk.language: en
 
 sync:
   enabled: false

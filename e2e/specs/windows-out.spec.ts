@@ -11,6 +11,7 @@
 import { $, browser, expect } from "@wdio/globals";
 import { shellCommand } from "../support/compositor";
 import { inFrame, press, shellReady, waitForData } from "../support/desk";
+import { HEADLESS_VAR } from "../support/driver";
 import {
   type AppWindow,
   appWindow,
@@ -215,7 +216,9 @@ const mac = process.platform === "darwin";
       expect((await appWindow(HELLO))?.frame).toEqual(PLACE);
     });
 
-    it("out, it is listed in the Window menu by its title, and no floating window is", async () => {
+    it("out, it is listed in the Window menu by its title, and no floating window is", async function () {
+      // AppKit lists the windows that show, and a headless desk shows none.
+      if (process.env[HEADLESS_VAR]) this.skip();
       await browser.waitUntil(async () => (await windowMenu())?.includes("E2E Hello") === true, {
         timeoutMsg: "the Window menu does not list the window out of the canvas",
       });

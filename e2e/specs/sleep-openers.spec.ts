@@ -26,10 +26,12 @@ import {
   startWithNoneLive,
   wakeOn,
 } from "../support/sleep";
-import { run, until } from "../support/windows";
+import { byId, run, until } from "../support/windows";
 
 /** A 114 KB note, as the QA pass edited one: its state no longer fit the desk's 64 KiB. */
 const LONG = `# Long note\n\n${"the desk keeps what a person was doing while a window sleeps\n".repeat(1900)}`;
+
+const SMALL_NOTE = "# Small note\n";
 
 describe("file openers: an edited file that slept comes back with its unsaved edits (#162)", () => {
   let files = "";
@@ -38,7 +40,7 @@ describe("file openers: an edited file that slept comes back with its unsaved ed
     this.timeout(180_000);
     files = filesFolder();
     writeFileSync(join(files, "long.md"), LONG);
-    writeFileSync(join(files, "small.md"), "# Small note\n");
+    writeFileSync(join(files, "small.md"), SMALL_NOTE);
     await startWithNoneLive();
   });
 
@@ -46,39 +48,50 @@ describe("file openers: an edited file that slept comes back with its unsaved ed
     this.timeout(120_000);
     const long = join(files, "long.md");
     const small = join(files, "small.md");
-    // The desk names each buffer as the OS names its file (`~/files/long.md` under the home folder).
+    // The desk names each buffer as the OS names its file (`~/files/long.md` under the home folder),
+    // and opens each in a window of its own (ADR 0212).
     const longId = await openFile(long);
+    await until((d) => byId(d, NOTES) !== undefined, "the long note's window");
     const smallId = await openFile(small);
-    await show(NOTES);
-    await inFrame(NOTES, () => browser.keys(" KEEP-SMALL".split("")));
-    await run("desk.buffers.switch", { id: longId });
-    await inFrame(NOTES, () => browser.keys(" UNSAVED-LONG".split("")));
-    const text = () => inFrame(NOTES, () => $("textarea").getValue());
-    await browser.waitUntil(async () => (await text()).includes("UNSAVED-LONG"), {
-      timeoutMsg: "the typed text is not in the note",
-    });
-    const typed = await text();
-    await mark(NOTES);
+    const SMALL = `${NOTES}@2`;
+    await until((d) => byId(d, SMALL) !== undefined, "the small note's window");
+    const text = (window: string) => inFrame(window, () => $("textarea").getValue());
+    /** Type `words` into `window`'s note; the note's text with them. */
+    const edit = async (window: string, words: string) => {
+      await show(window);
+      await browser.waitUntil(async () => (await text(window).catch(() => "")) !== "", {
+        timeoutMsg: `${window} shows no note`,
+      });
+      await inFrame(window, () => browser.keys(words.split("")));
+      await browser.waitUntil(async () => (await text(window)).includes(words), {
+        timeoutMsg: `the typed text is not in ${window}'s note`,
+      });
+      await mark(window);
+      return text(window);
+    };
+    const typed = [
+      { window: SMALL, words: await edit(SMALL, " KEEP-SMALL") },
+      { window: NOTES, words: await edit(NOTES, " UNSAVED-LONG") },
+    ];
 
-    await sleepOn(NOTES, 2);
+    for (const { window } of typed) await sleepOn(window, 2);
     await run("desk.shell.desktop-2");
-    await until((d) => !asleep(d, NOTES), "Notes awake on desktop 2", 20_000);
-    await browser.waitUntil(async () => (await text().catch(() => "")) === typed, {
-      timeoutMsg: "the long note did not come back with its unsaved text",
-    });
-    // A new page, not the old one kept: the text came back from what the sleep kept.
-    expect(await marked(NOTES)).toBe(false);
-    expect(await inFrame(NOTES, () => $("body").getText())).toContain("Unsaved changes");
-    await run("desk.buffers.switch", { id: smallId });
-    await browser.waitUntil(async () => (await text()).includes("KEEP-SMALL"), {
-      timeoutMsg: "the small note did not come back with its unsaved text",
-    });
+    for (const { window, words } of typed) {
+      await until((d) => !asleep(d, window), `${window} awake on desktop 2`, 20_000);
+      await browser.waitUntil(async () => (await text(window).catch(() => "")) === words, {
+        timeoutMsg: `${window}'s note did not come back with its unsaved text`,
+      });
+      // A new page, not the old one kept: the text came back from what the sleep kept.
+      expect(await marked(window)).toBe(false);
+      expect(await inFrame(window, () => $("body").getText())).toContain("Unsaved changes");
+    }
     const listed = (await run("desk.buffers.list")) as Buffers;
     expect(listed.filter((b) => b.app === NOTES && b.modified).map((b) => b.id)).toEqual(
       expect.arrayContaining([longId, smallId]),
     );
     // Nothing reached the disk.
     expect(readFileSync(long, "utf8")).toBe(LONG);
+    expect(readFileSync(small, "utf8")).toBe(SMALL_NOTE);
   });
 
   it("Sheets: a CSV with a cell typed and not saved comes back on the cell it was left at, the edit still there and marked", async function () {

@@ -1,14 +1,15 @@
 // Unsaved changes are asked about wherever they would go, as ⌘W asks (#160, #162, #163): closing the
 // window that shows them by its × and quitting the desk (desk.buffers' guard, `shell/windows.ts`,
 // `desktop/desk/src/quit.ts`, `desktop/desk/shell/src/quit.rs`). The case the person met: text typed into
-// a note. The question is the palette's pick, read and answered in its page. The quit is DevTools'
+// a note, here one outside ~/Notes, which waits for Save (ADR 0386: a note in there saves itself).
+// The question is the palette's pick, read and answered in its page. The quit is DevTools'
 // Browser.close, which reaches the shell's own Quit through `terminate:` on macOS (`run_event.rs`).
 // Chromium ends the renderers it may end before that (pages without an unload, pagehide or
 // visibilitychange handler), and a dead page's target holds chromedriver's calls: after the quit
 // the spec reads the desk's main page only and types through the compositor, as the keyboard does.
 
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { $, $$, browser, expect } from "@wdio/globals";
 import { closeBrowser } from "../support/cef";
 import { feed, keyPress } from "../support/compositor";
@@ -25,7 +26,7 @@ const SAVED = "# A note\n\nsaved line\n";
 const TYPED = "UNSAVED-EDIT";
 
 const home = () => process.env[HOME_VAR] ?? "";
-const notePath = () => join(home(), "Notes", NAME);
+const notePath = () => join(home(), "Papers", NAME);
 
 type Listed = Array<{ name: string; modified: boolean }>;
 const modified = async () =>
@@ -72,7 +73,7 @@ describe("unsaved changes: the window's × and the quit ask as ⌘W does", () =>
   before(async () => {
     await shellReady();
     await clearDesk([NOTES]);
-    mkdirSync(join(home(), "Notes"), { recursive: true });
+    mkdirSync(dirname(notePath()), { recursive: true });
     writeFileSync(notePath(), SAVED);
     await openFile(notePath());
     await browser.waitUntil(async () => (await noteText()) === SAVED, {

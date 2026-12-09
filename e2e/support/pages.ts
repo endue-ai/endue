@@ -47,14 +47,27 @@ export function inWindowPage<T>(id: string, body: () => Promise<T>): Promise<T |
   return inPages(pageTitle(id), (_, title) => title === pageTitle(id), body);
 }
 
-/** Whether `url` is a page of app `app` (`desk-app-surface://<host>/<app>/…`). */
-export function appPage(url: string, app: string): boolean {
+/** Whether `url` is a page of app `app` (`desk-app-surface://<host>/<app>/…`), in any window. */
+function ofApp(url: string, app: string): boolean {
   return url.startsWith("desk-app-surface://") && new URL(url).pathname.startsWith(`/${app}/`);
 }
 
-/** Run `body` in the app's page. For per-file surfaces, `matches` selects the open instance. */
+/**
+ * Whether `url` is the page of window `key`: an app's first window has the app's id, its n-th is
+ * `<app>@<n>` and its page's host `<surface>--<n>.<app label>` (ADR 0212).
+ */
+export function appPage(url: string, key: string): boolean {
+  const [app = "", n] = key.split("@");
+  const nth = /^desk-app-surface:\/\/[^./]*--(\d+)\./.exec(url)?.[1];
+  return ofApp(url, app) && nth === n;
+}
+
+/**
+ * Run `body` in the page of window `key`. With `matches`, `key` is an app, and `body` runs in the
+ * one of its windows' pages that `matches`.
+ */
 export async function inAppPage<T>(
-  app: string,
+  key: string,
   body: () => Promise<T>,
   matches?: () => Promise<boolean>,
 ): Promise<T> {
@@ -62,8 +75,8 @@ export async function inAppPage<T>(
   await browser.waitUntil(
     async () => {
       const ran = await inPages(
-        `app:${app}`,
-        (url) => appPage(url, app),
+        `app:${key}`,
+        (url) => (matches ? ofApp(url, key) : appPage(url, key)),
         async () => {
           if (matches && !(await matches())) return undefined;
           done.value = await body();
@@ -72,7 +85,7 @@ export async function inAppPage<T>(
       );
       return ran === true;
     },
-    { timeout: 15_000, timeoutMsg: `${app} has no matching page` },
+    { timeout: 15_000, timeoutMsg: `${key} has no matching page` },
   );
   return done.value as T;
 }

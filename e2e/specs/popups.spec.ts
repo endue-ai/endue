@@ -31,6 +31,8 @@ const POPUP = "main.e2e-popup";
 const WINDOW = "e2e.popup";
 /** The fixture window as the first layout gave it, before the first cases snap it. */
 let first: Rect | undefined;
+/** The windows on the right half: a start opens none (ADR 0456). */
+const BESIDE = ["endue.calendar", "endue.mail", "endue.notes", "endue.terminal"];
 /** A surface with its browser shown, as `compositor_stats` names its state. */
 const SHOWN = "Live { hidden: false }";
 
@@ -132,7 +134,11 @@ async function open(local: [number, number]): Promise<Box> {
 describe("popups: select lists and the date, time and colour pickers are drawn and usable", () => {
   before(async () => {
     await shellReady();
-    await openApps(WINDOW);
+    await openApps(...BESIDE, WINDOW);
+    for (const [i, window] of BESIDE.entries()) {
+      await run("desk.windows.resize", { window, w: 280, h: 260 });
+      await run("desk.windows.move", { window, x: i % 2 ? 930 : 645, y: i < 2 ? 90 : 360 });
+    }
     await browser.waitUntil(
       async () =>
         (await inSurface<string>(
@@ -159,11 +165,13 @@ describe("popups: select lists and the date, time and colour pickers are drawn a
       "taking the left half",
     );
     await inSurface<boolean>(POPUP, "(document.body.dataset.layout = 'middle', true)");
-    await browser.pause(500);
     // More browsers shown than Chromium keeps frames for (five): what made every popup paint
     // nothing.
-    const shown = Object.values((await stats()).surfaces).filter((s) => s.state === SHOWN).length;
-    expect(shown).toBeGreaterThan(5);
+    await browser.waitUntil(
+      async () =>
+        Object.values((await stats()).surfaces).filter((s) => s.state === SHOWN).length > 5,
+      { timeout: 10_000, timeoutMsg: "no more than five browsers are shown" },
+    );
   });
 
   it("a select's list opens under it and a click picks the third option", async () => {
@@ -225,7 +233,12 @@ describe("popups: select lists and the date, time and colour pickers are drawn a
     const [sx, sy] = await field("select");
     await clickAt([sx - 100, sy + 200]);
     await closed();
-    expect((await heard()).some((e) => e.type === "change" && e.field === "color")).toBe(true);
+    // The page hears of it once the picker told its renderer that it closed.
+    const changed = (e: { type: string; field: string }) =>
+      e.type === "change" && e.field === "color";
+    await browser.waitUntil(async () => (await heard()).some(changed), {
+      timeoutMsg: "the page heard no change of its colour",
+    });
   });
 });
 
@@ -256,17 +269,17 @@ describe("popups in a small window: drawn whole past the pane, and usable there"
     await browser.waitUntil(
       async () => {
         const { rect, screen: told } = (await stats()).surfaces[POPUP] ?? {};
-        const [x = 0, y = 0] = rect ?? [];
-        return `${told}` === `${[Math.round(x), Math.round(y), screen.w, screen.h]}`;
+        const at = (rect ?? []).slice(0, 2).map(Math.round);
+        const heard = await inSurface<string>(
+          POPUP,
+          "[screenX, screenY, screen.width, screen.height].join()",
+        );
+        const place = [...at, screen.w, screen.h].join();
+        return told?.join() === place && heard === place;
       },
-      { timeout: 10_000, timeoutMsg: "the page was never told where its window is" },
+      { timeout: 10_000, timeoutMsg: "the page never heard where its window is" },
     );
-    await browser.waitUntil(
-      async () =>
-        (await inSurface<number>(POPUP, "screen.availTop")) > 0 &&
-        (await inSurface<number>(POPUP, "screen.width")) === screen.w,
-      { timeout: 10_000, timeoutMsg: "the page never heard its screen" },
-    );
+    expect(await inSurface<number>(POPUP, "screen.availTop")).toBeGreaterThan(0);
   });
 
   it("the date picker opens whole under its field; a day of its last week and Today pick", async () => {

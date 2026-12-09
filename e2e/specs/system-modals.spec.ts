@@ -93,18 +93,15 @@ interface Map {
 
 const mapNow = async () => (await shellCommand<{ wm: { map: Map } }>("compositor_stats")).wm.map;
 
-/** An app window's middle outside `away`, where a press would raise it. */
+/** A point outside `away` of an app window not in use, no window over it: a press there raises it. */
 async function windowOutside(away: Rect): Promise<{ x: number; y: number }> {
-  const desk = await deskNow();
-  for (const w of onScreen(desk).filter((w) => w.panes.some((p) => p.app))) {
-    for (const [fx, fy] of [
-      [0.5, 0.6],
-      [0.2, 0.8],
-      [0.8, 0.8],
-    ] as const) {
-      const p = { x: Math.round(w.x + w.w * fx), y: Math.round(w.y + w.h * fy) };
-      const clear = p.x > 0 && p.y > 0 && p.x < desk.screen.w && p.y < desk.screen.h;
-      if (clear && !inside(grow(away, 8), p.x, p.y)) return p;
+  const windows = onScreen(await deskNow());
+  const over = (w: (typeof windows)[number], p: { x: number; y: number }) =>
+    windows.some((o) => (o.z ?? -1) > (w.z ?? -1) && inside(o, p.x, p.y));
+  for (const w of windows.filter((w) => !w.focused && w.panes.some((p) => p.app))) {
+    const y = Math.round(w.y + w.h / 2);
+    for (const x of [w.x + 12, w.x + w.w - 12]) {
+      if (!inside(grow(away, 8), x, y) && !over(w, { x, y })) return { x, y };
     }
   }
   throw new Error("no app window outside the dialog");

@@ -8,6 +8,7 @@
 import { expect } from "@wdio/globals";
 import { feed, inSurface, shellCommand } from "../support/compositor";
 import { shellReady } from "../support/desk";
+import { HEADLESS_VAR } from "../support/driver";
 import { difference, settled } from "../support/pixels";
 import { clearDesk, deskNow, onScreen, rectOf } from "../support/windows";
 
@@ -69,8 +70,10 @@ describe("gpu lost: the desk draws on another device (#896)", () => {
     expect(changed).toBeLessThan(0.02);
     const now = await stats();
     expect(now.gpu).toEqual({ ...now.gpu, made: 2, faults: 0 });
-    // The lost device's layer is taken out of the window once the new one's shows a frame.
-    if (process.platform === "darwin") expect(now.gpu.layers).toBe(1);
+    // The lost device's layer is taken out of the window once the new one's shows a frame. A headless
+    // desk has no surface in its window, so no layer.
+    if (process.platform === "darwin")
+      expect(now.gpu.layers).toBe(process.env[HEADLESS_VAR] ? 0 : 1);
     const kept = await browser.execute(() => (window as unknown as { __kept?: string }).__kept);
     expect(kept).toBe("desk");
     expect(await inSurface<string>(HOST, "globalThis.__kept")).toBe("terminal");

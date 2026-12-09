@@ -174,7 +174,7 @@ describe("one owner of focus", () => {
     inUseIs(await step(click(body.at)), body.id, `a press on ${body.id}'s surface`);
 
     // A press on a third window's title bar, which the desk's page hears.
-    const title = await pick([body.id], true);
+    const title = await pick([start.id, body.id], true);
     inUseIs(await step(click(title.at)), title.id, `a press on ${title.id}'s title bar`);
 
     // Ctrl+Tab: the next window in the focus order, whichever it is.
