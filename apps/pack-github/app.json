@@ -2,6 +2,7 @@
   "id": "desk.pack-github",
   "name": "GitHub",
   "version": "0.1.0",
+  "messages": "messages",
   "kind": "pack",
   "description": "Your GitHub work set up in one go: the GitHub connector, a board and a timeline of your issues and pull requests, and a Builder morning profile.",
   "pack": {
@@ -15,6 +16,7 @@
       {
         "id": "desk.pack-github.board",
         "title": "GitHub board",
+        "titleMessage": "command.board",
         "keywords": ["github", "board", "issues", "pull requests", "kanban"],
         "description": "Open the board of synced GitHub issues and pull requests.",
         "agent": true,
@@ -44,6 +46,7 @@
       {
         "id": "desk.pack-github.timeline",
         "title": "GitHub timeline",
+        "titleMessage": "command.timeline",
         "keywords": ["github", "timeline", "issues", "pull requests"],
         "description": "Open the timeline of synced GitHub issues and pull requests.",
         "agent": true,

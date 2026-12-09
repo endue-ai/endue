@@ -10,6 +10,7 @@ import {
   STASH_FORMAT,
 } from "./parse-status.js";
 import { nameOf } from "./recent.js";
+import { Said } from "./words.js";
 
 /**
  * @typedef {import("./parse-status.js").Entry} Entry
@@ -59,15 +60,17 @@ export function snapshot(repo, { status, stashes, recent }) {
 
 /** @param {Git} run @param {string} path */
 export async function repositoryAt(run, path) {
-  if (!path.trim() || path.includes("\0")) throw new Error("Give the repository's folder.");
+  if (!path.trim() || path.includes("\0"))
+    throw new Said("giveFolderOf", "Give the repository's folder.");
   const top = await run(["rev-parse", "--show-toplevel"], { cwd: path }).catch(
     (/** @type {Error & { outcome?: { code?: number | null } }} */ error) => {
-      if (error.outcome?.code === 128) throw new Error(`Not a Git repository: ${path}.`);
+      if (error.outcome?.code === 128)
+        throw new Said("notRepo", `Not a Git repository: ${path}.`, { path });
       throw error;
     },
   );
   const root = top.stdout.trim();
-  if (!root) throw new Error("Git did not return a repository folder.");
+  if (!root) throw new Said("noFolder", "Git did not return a repository folder.");
   return { root, name: nameOf(root) };
 }
 
@@ -108,7 +111,9 @@ export async function readCommits(git, { count, skip, all }, allowEmpty = false)
 /** @param {unknown} value @param {string} what */
 function stashRef(value, what) {
   if (typeof value !== "string" || !/^stash@\{[0-9]{1,9}\}$/u.test(value))
-    throw new Error(`Give the stash reference as stash@{0} to ${what}.`);
+    throw new Said(`stashRef.${what}`, `Give the stash reference as stash@{0} to ${what}.`, {
+      example: "stash@{0}",
+    });
   return value;
 }
 
@@ -116,10 +121,11 @@ function stashRef(value, what) {
  * @param {{
  *   answer: Answer, git: Git, run: Git, opened(): Repo, refresh(): Promise<void>,
  *   pick(title: string, items: Array<{id: string, label: string}>): Promise<unknown>,
+ *   t: import("./words.js").Say,
  *   cancelled(message: string): Error,
  * }} deps
  */
-export function wireRepositoryTools({ answer, git, run, opened, refresh, pick, cancelled }) {
+export function wireRepositoryTools({ answer, git, run, opened, refresh, pick, cancelled, t }) {
   const at =
     (/** @type {Repo} */ repo) =>
     (/** @type {string[]} */ args, /** @type {RunOptions} */ options = {}) =>
@@ -142,16 +148,19 @@ export function wireRepositoryTools({ answer, git, run, opened, refresh, pick, c
       skip < 0 ||
       skip > 1_000_000
     ) {
-      throw new Error("Use 1 to 200 commits and a nonnegative skip of at most 1000000.");
+      throw new Said(
+        "commitRange",
+        "Use 1 to 200 commits and a nonnegative skip of at most 1000000.",
+      );
     }
     return readCommits(git, { count, skip, all: all === true }, true);
   });
 
   answer("endue.git.diff-text", async ({ path, staged = false, sha }) => {
     if (path !== undefined && (typeof path !== "string" || path === "" || path.includes("\0")))
-      throw new Error("Give a file path relative to the repository.");
+      throw new Said("filePath", "Give a file path relative to the repository.");
     if (sha !== undefined && (typeof sha !== "string" || !/^[0-9a-f]{4,64}$/iu.test(sha)))
-      throw new Error("Give the commit's hexadecimal SHA.");
+      throw new Said("hexSha", "Give the commit's hexadecimal SHA.");
     const common = ["--no-ext-diff", "--no-textconv"];
     const args = sha
       ? ["--literal-pathspecs", "show", "--format=", ...common, sha, "--", ...(path ? [path] : [])]
@@ -172,7 +181,7 @@ export function wireRepositoryTools({ answer, git, run, opened, refresh, pick, c
       message !== undefined &&
       (typeof message !== "string" || message.length > 2_000 || message.includes("\0"))
     )
-      throw new Error("Give a stash message of at most 2000 characters.");
+      throw new Said("stashMessage", "Give a stash message of at most 2000 characters.");
     const scoped = at(opened());
     const read = async () =>
       (await scoped(["rev-parse", "--verify", "--quiet", "refs/stash"], { ok: [1] })).stdout.trim();
@@ -200,13 +209,13 @@ export function wireRepositoryTools({ answer, git, run, opened, refresh, pick, c
     if (!invocation?.caller.startsWith("agent:")) {
       const read = async () => (await scoped(["rev-parse", "--verify", named])).stdout.trim();
       const expected = await read();
-      const choice = await pick(`Delete ${named}?`, [
-        { id: "no", label: "Keep the stash" },
-        { id: "yes", label: "Delete it" },
+      const choice = await pick(t("stash.question", { ref: named }), [
+        { id: "no", label: t("stash.keep") },
+        { id: "yes", label: t("stash.delete") },
       ]);
       if (choice !== "yes") throw cancelled("Kept the stash.");
       if ((await read()) !== expected)
-        throw new Error("The stash changed during review. Look again.");
+        throw new Said("stashChanged", "The stash changed during review. Look again.");
     }
     await scoped(["stash", "drop", named]);
     await refresh().catch(() => {});

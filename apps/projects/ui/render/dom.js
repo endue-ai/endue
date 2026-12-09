@@ -1,8 +1,9 @@
 // Small DOM helpers the renderers share: an element maker that only ever sets text (a source's
 // words never become markup), a card for one piece of work, and a field's text for a cell.
-import { CATEGORY_TITLES } from "../adapters/common.js";
+import { categoryTitle } from "../adapters/common.js";
 import { shortDate } from "../layout/dates.js";
 import { assigneeTitle, priorityTitle, sourceTitle } from "../model.js";
+import { num, t } from "../words.js";
 
 /**
  * @typedef {import("../adapters/common.js").Work} Work
@@ -56,7 +57,7 @@ export function dueChip(
   const late = isLate(w, today);
   return h(doc, "span", {
     class: late ? "due late" : "due",
-    title: late ? `Late: due ${w.due}` : `Due ${w.due}`,
+    title: late ? t("card.late", { date: w.due }) : t("card.due", { date: w.due }),
     text: shortDate(w.due, today),
   });
 }
@@ -78,13 +79,13 @@ export function card(
     w.priority !== null
       ? h(doc, "span", {
           class: `priority p${w.priority}`,
-          title: `Priority: ${priority}`,
+          title: t("card.priority", { priority }),
           text: priority,
         })
       : null,
     dueChip(doc, w, c.today),
     w.estimate !== undefined
-      ? h(doc, "span", { class: "estimate", title: "Estimate", text: String(w.estimate) })
+      ? h(doc, "span", { class: "estimate", title: t("field.estimate"), text: num(w.estimate) })
       : null,
     who ? h(doc, "span", { class: "avatar", title: who, text: initials(who) }) : null,
   ]);
@@ -106,7 +107,10 @@ export function card(
       tabindex: "-1",
       draggable: c.draggable ? "true" : undefined,
       "aria-current": c.selected === w.key ? "true" : undefined,
-      "aria-label": `${w.ref ? `${w.ref} ` : ""}${w.title}, ${w.status}`,
+      "aria-label": t("card.label", {
+        name: `${w.ref ? `${w.ref} ` : ""}${w.title}`,
+        status: w.status,
+      }),
     },
     compact
       ? [h(doc, "span", { class: "card-title", text: w.ref ? `${w.ref} ${w.title}` : w.title })]
@@ -118,7 +122,7 @@ export function card(
 export const statusPill = (/** @type {Document} */ doc, /** @type {Work} */ w) =>
   h(doc, "span", {
     class: `pill ${w.category}`,
-    title: CATEGORY_TITLES[w.category],
+    title: categoryTitle(w.category),
     text: w.status,
   });
 
@@ -136,7 +140,7 @@ export function fieldText(
     case "status":
       return w.status;
     case "category":
-      return CATEGORY_TITLES[w.category];
+      return categoryTitle(w.category);
     case "assignee":
       return assigneeTitle(w);
     case "priority":
@@ -147,7 +151,7 @@ export function fieldText(
     case "due":
       return shortDate(w[name], today);
     case "estimate":
-      return w.estimate === undefined ? "" : String(w.estimate);
+      return w.estimate === undefined ? "" : num(w.estimate);
     case "source":
       return sourceTitle(w);
     case "updated":

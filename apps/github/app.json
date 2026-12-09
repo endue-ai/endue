@@ -2,6 +2,7 @@
   "id": "desk.github",
   "name": "GitHub",
   "version": "0.1.0",
+  "messages": "messages",
   "kind": "connector",
   "description": "Your GitHub work as tasks: the issues assigned to you, the pull requests waiting for your review and your own open pull requests.",
   "permissions": [{ "permission": "net:fetch", "hosts": ["api.github.com"] }],
@@ -10,6 +11,7 @@
       {
         "id": "desk.github.connect",
         "title": "Connect GitHub",
+        "titleMessage": "command.connect",
         "keywords": ["github", "issues", "pull requests", "token"],
         "runs": { "command": "desk.connectors.open", "args": { "connector": "desk.github" } }
       }

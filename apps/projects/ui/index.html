@@ -15,44 +15,80 @@
   </head>
   <body>
     <header id="bar">
-      <h1 id="title">Projects</h1>
+      <h1 id="title" data-t="title">Projects</h1>
       <div id="controls">
-        <div id="views" class="desk-tabs" role="tablist" aria-label="Views"></div>
+        <div id="views" class="desk-tabs" role="tablist" data-label="bar.views" aria-label="Views"></div>
         <div id="filters" class="tools">
           <input
             id="search"
             class="desk-field"
             type="search"
             placeholder="Search (/)"
+            data-example="bar.searchPlaceholder"
             aria-label="Search tasks"
+            data-label="bar.search"
             autocomplete="off"
           />
           <label id="group-control" class="control">
-            <span class="caption">Group</span>
-            <select id="group" class="desk-field" aria-label="Group by"></select>
+            <span class="caption" data-t="bar.group">Group</span>
+            <select id="group" class="desk-field" aria-label="Group by" data-label="bar.groupBy"></select>
           </label>
-          <select id="source" class="desk-field" aria-label="Source"></select>
+          <select id="source" class="desk-field" aria-label="Source" data-label="bar.source"></select>
           <label id="done-control" class="control">
-            <input id="done" class="desk-check" type="checkbox" /> Done
+            <input id="done" class="desk-check" type="checkbox" />
+            <span data-t="bar.done">Done</span>
           </label>
         </div>
-        <div id="period" class="tools" role="toolbar" aria-label="Period" hidden>
-          <button id="prev" class="desk-icon-btn" type="button" title="Previous ([)" aria-label="Previous">‹</button>
-          <button id="today" class="desk-btn desk-btn-quiet" type="button" title="Today (t)">Today</button>
-          <button id="next" class="desk-icon-btn" type="button" title="Next (])" aria-label="Next">›</button>
+        <div id="period" class="tools" role="toolbar" aria-label="Period" data-label="bar.period" hidden>
+          <button
+            id="prev"
+            class="desk-icon-btn"
+            type="button"
+            title="Previous ([)"
+            data-hint="bar.previousTitle"
+            aria-label="Previous"
+            data-label="bar.previous"
+          >‹</button>
+          <button
+            id="today"
+            class="desk-btn desk-btn-quiet"
+            type="button"
+            title="Today (t)"
+            data-hint="bar.todayTitle"
+            data-t="bar.today"
+          >
+            Today
+          </button>
+          <button
+            id="next"
+            class="desk-icon-btn"
+            type="button"
+            title="Next (])"
+            data-hint="bar.nextTitle"
+            aria-label="Next"
+            data-label="bar.next"
+          >›</button>
           <span id="period-title"></span>
-          <select id="zoom" class="desk-field" aria-label="Zoom">
-            <option value="week">2 weeks</option>
-            <option value="month">6 weeks</option>
-            <option value="quarter">Quarter</option>
+          <select id="zoom" class="desk-field" aria-label="Zoom" data-label="bar.zoom">
+            <option value="week" data-t="zoom.week">2 weeks</option>
+            <option value="month" data-t="zoom.month">6 weeks</option>
+            <option value="quarter" data-t="zoom.quarter">Quarter</option>
           </select>
         </div>
       </div>
-      <button id="refresh" class="desk-icon-btn" type="button" title="Refresh" aria-label="Refresh">
+      <button
+        id="refresh"
+        class="desk-icon-btn"
+        type="button"
+        title="Refresh"
+        data-hint="bar.refresh"
+        aria-label="Refresh"
+        data-label="bar.refresh"
+      >
         <span aria-hidden="true">↻</span>
       </button>
     </header>
-    <main id="body" tabindex="0" aria-label="Tasks" aria-busy="false"></main>
+    <main id="body" tabindex="0" aria-label="Tasks" data-label="bar.tasks" aria-busy="false"></main>
     <aside id="detail" tabindex="-1" aria-labelledby="detail-title" hidden></aside>
     <p id="status" role="status"></p>
     <script type="module" src="./main.js"></script>

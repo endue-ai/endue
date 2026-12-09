@@ -6,7 +6,7 @@ import {
   parseStatus,
   summary,
 } from "../ui/parse-status.js";
-import { CLEAN_STATUS, z } from "./harness";
+import { CLEAN_STATUS, english, words, z } from "./harness";
 
 const HEAD = [
   "# branch.oid 1111111111111111111111111111111111111111",
@@ -26,7 +26,7 @@ describe("parseStatus", () => {
       ahead: 2,
       behind: 1,
     });
-    expect(summary(parseStatus(CLEAN_STATUS))).toBe("nothing to commit, working tree clean");
+    expect(summary(parseStatus(CLEAN_STATUS), english.t)).toBe(words("summary.clean"));
   });
 
   it("a detached head and a repository without commits", () => {
@@ -62,7 +62,11 @@ describe("parseStatus", () => {
       ["vendor/sub", "modified", true],
     ]);
     expect(model.untracked).toEqual(["notes/draft.md"]);
-    expect(summary(model)).toBe("3 staged · 4 unstaged · 1 untracked");
+    expect(summary(model, english.t)).toBe(
+      [3, 4, 1]
+        .map((count, i) => words(`summary.${["staged", "unstaged", "untracked"][i]}`, { count }))
+        .join(" · "),
+    );
   });
 
   it("a rename carries both paths, from two NUL-separated fields", () => {
@@ -88,10 +92,10 @@ describe("parseStatus", () => {
     expect(model.conflicts).toEqual([
       { path: "src/clash.js", change: "unmerged", code: "UU", submodule: false },
     ]);
-    expect(conflictLabel("UU")).toBe("both modified");
-    expect(conflictLabel("DU")).toBe("deleted by us");
-    expect(conflictLabel("AA")).toBe("both added");
-    expect(summary(model)).toBe("1 unmerged");
+    expect(conflictLabel("UU", english.t)).toBe(words("conflict.UU"));
+    expect(conflictLabel("DU", english.t)).toBe(words("conflict.DU"));
+    expect(conflictLabel("AA", english.t)).toBe(words("conflict.AA"));
+    expect(summary(model, english.t)).toBe(words("summary.unmerged", { count: 1 }));
   });
 
   it("paths with newlines survive the NUL records", () => {

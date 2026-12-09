@@ -1,8 +1,9 @@
 // The open work's details beside the view: its key and source, its title, the status, priority and
 // dates the person can change when its connector provides task.move and task.update, the rest as
 // facts, its text, and a button to its original on the web.
-import { PRIORITY_TITLES } from "../adapters/common.js";
+import { rankTitle } from "../adapters/common.js";
 import { systemTitle } from "../adapters/index.js";
+import { t } from "../words.js";
 import { h } from "./dom.js";
 
 /**
@@ -52,7 +53,10 @@ export function renderDetail(doc, aside, detail, actions) {
   const priority = choice(
     doc,
     "priority",
-    PRIORITY_TITLES.map((t, i) => [String(i), i === 0 ? "None" : t]),
+    [0, 1, 2, 3, 4].map((rank) => [
+      String(rank),
+      rank === 0 ? t("priority.none") : rankTitle(rank),
+    ]),
     String(w.priority ?? 0),
     detail.canUpdate,
   );
@@ -82,13 +86,19 @@ export function renderDetail(doc, aside, detail, actions) {
       ? null
       : h(doc, "p", {
           class: "hint",
-          text: `${detail.source} provides no ${[detail.canMove ? "" : "task.move", detail.canUpdate ? "" : "task.update"].filter(Boolean).join(" or ")}: changes happen in ${systemTitle(w.system, w.source.connector)}.`,
+          text: t("detail.readOnly", {
+            source: detail.source,
+            actions: [detail.canMove ? "" : "task.move", detail.canUpdate ? "" : "task.update"]
+              .filter(Boolean)
+              .reduce((first, second) => t("detail.or", { first, second })),
+            system: systemTitle(w.system, w.source.connector),
+          }),
         });
   const close = h(doc, "button", {
     type: "button",
     class: "desk-icon-btn close",
-    "aria-label": "Close",
-    title: "Close (Escape)",
+    "aria-label": t("detail.close"),
+    title: t("detail.closeTitle"),
     text: "×",
   });
   close.addEventListener("click", () => actions.close());
@@ -96,8 +106,8 @@ export function renderDetail(doc, aside, detail, actions) {
     ? h(doc, "button", {
         type: "button",
         class: "desk-btn original",
-        title: "Open the original (o)",
-        text: `Open in ${systemTitle(w.system, w.source.connector)}`,
+        title: t("detail.originalTitle"),
+        text: t("detail.openIn", { system: systemTitle(w.system, w.source.connector) }),
       })
     : null;
   original?.addEventListener("click", () => actions.command("endue.projects.open-original", {}));
@@ -109,10 +119,10 @@ export function renderDetail(doc, aside, detail, actions) {
     ]),
     h(doc, "h2", { id: "detail-title", text: w.title }),
     h(doc, "div", { class: "edit" }, [
-      h(doc, "label", {}, ["Status", status]),
-      h(doc, "label", {}, ["Priority", priority]),
-      h(doc, "label", {}, ["Start", date("start")]),
-      h(doc, "label", {}, ["Due", date("due")]),
+      h(doc, "label", {}, [t("field.status"), status]),
+      h(doc, "label", {}, [t("field.priority"), priority]),
+      h(doc, "label", {}, [t("field.start"), date("start")]),
+      h(doc, "label", {}, [t("field.due"), date("due")]),
     ]),
     why ?? "",
     h(

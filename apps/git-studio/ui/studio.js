@@ -18,14 +18,16 @@ import { createGraphView } from "./view-graph.js";
 import { createOriginView } from "./view-origin.js";
 import { createSidebar } from "./view-sidebar.js";
 import { createWip } from "./view-wip.js";
+import { t, useMessages } from "./words.js";
 
 /**
- * @typedef {Pick<import("@endue-ai/app-sdk").AppContext, "bridge" | "state"> &
+ * @typedef {Pick<import("@endue-ai/app-sdk").AppContext, "bridge" | "state" | "messages"> &
  *   Partial<Pick<import("@endue-ai/app-sdk").AppContext, "commands">>} Ctx
  * @param {Ctx} ctx
  * @param {Document} doc
  */
 export function createStudio(ctx, doc) {
+  useMessages(ctx.messages);
   const app = createApp(ctx);
   const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id));
   const shell = $("studio");
@@ -34,17 +36,16 @@ export function createStudio(ctx, doc) {
   const wipPage = $("wip");
   app.trustWith((cwd, programs) =>
     confirm(layer, {
-      title: "Let this folder's git settings run their programs?",
+      title: t("trust.title"),
       icon: "alert",
       body: h(
         "span",
         null,
-        `The git settings in ${cwd} start programs of their own. Without them git still reads and `,
-        "changes the repository.",
+        t("trust.body", { cwd }),
         h("ul", null, ...programs.map((s) => h("li", null, h("code", null, shown(s))))),
       ),
-      confirm: "Trust this folder",
-      cancel: "Run git without them",
+      confirm: t("trust.confirm"),
+      cancel: t("trust.cancel"),
     }),
   );
   const actions = createActions(app, layer);
@@ -52,11 +53,11 @@ export function createStudio(ctx, doc) {
   const snap = () => app.get().snapshot;
   const copy = (/** @type {string} */ text) => {
     void navigator.clipboard?.writeText(text).catch(() => {});
-    app.say("Copied");
+    app.say(t("done.copied"));
   };
   /** Late-bound features (the conflict tool, history and blame, AI) fill these in. */
   const extra = {
-    explain: (/** @type {string} */ _sha) => app.say("AI is not available here."),
+    explain: (/** @type {string} */ _sha) => app.say(t("ai.unavailable")),
     history: (/** @type {string} */ _path) => {},
     blame: (/** @type {string} */ _path) => {},
     resolve: (/** @type {string} */ _path) => {},
@@ -81,7 +82,7 @@ export function createStudio(ctx, doc) {
       app.set({ query, searchMode: mode, deep: mode === "text" ? null : app.get().deep }),
     onJump: (step) => {
       const where = graph.jump(step);
-      if (where) toolbar.setCount(`${where.at} of ${where.total}`);
+      if (where) toolbar.setCount(t("search.position", where));
     },
   });
   createStatusbar(app, $("statusbar"));
@@ -247,7 +248,7 @@ export function createStudio(ctx, doc) {
       case "ai":
         return aiMenu(event);
       default:
-        app.say(`${action}: not available`);
+        app.say(t("tool.unavailable", { action }));
     }
   }
 
@@ -268,7 +269,7 @@ export function createStudio(ctx, doc) {
         run: () => void actions.checkout(ref),
       })),
       "-",
-      { label: "New branch…", icon: "plus", run: () => void history.createBranch(null) },
+      { label: t("menu.newBranch"), icon: "plus", run: () => void history.createBranch(null) },
     ]);
   }
 
@@ -280,7 +281,7 @@ export function createStudio(ctx, doc) {
     const selected = app.get().selected;
     menu(layer, { x: box.right - 260, y: box.bottom + 4 }, [
       {
-        label: "Write the commit message",
+        label: t("ai.writeMessage"),
         icon: "sparkle",
         disabled: !snap()?.status.staged.length,
         run: () => {
@@ -289,13 +290,13 @@ export function createStudio(ctx, doc) {
         },
       },
       {
-        label: "Explain the selected commit",
+        label: t("ai.explainSelected"),
         icon: "sparkle",
         disabled: !selected || selected === WIP,
         run: () => extra.explain(selected ?? ""),
       },
       {
-        label: "Describe this branch as a pull request",
+        label: t("ai.describeBranch"),
         icon: "sparkle",
         disabled: !snap()?.status.branch,
         run: () => void extra.describeBranch(),
@@ -312,11 +313,21 @@ export function createStudio(ctx, doc) {
     shell.classList.toggle("in-origin", center === "origin");
     shell.classList.toggle("no-repo", !repo);
     shell.classList.toggle("no-sidebar", !side);
-    if (!repo)
+    if (!repo) {
+      const typed = $("welcome").querySelector("input")?.value;
       fill(
         $("welcome"),
         welcome(app, (path) => void openRepo(path)),
       );
+      const field = $("welcome").querySelector("input");
+      if (typed && field) field.value = typed;
+    }
+  }
+  /** The page's own labels: the sidebar and the panel are named in the person's language. */
+  function labels() {
+    $("sidebar").setAttribute("aria-label", t("page.sidebar"));
+    detailPage.parentElement?.setAttribute("aria-label", t("page.details"));
+    doc.documentElement.lang = ctx.messages.language();
   }
   function panel() {
     const wip = app.get().selected === WIP;
@@ -328,9 +339,11 @@ export function createStudio(ctx, doc) {
       state.repo !== previous.repo ||
       state.sidebar !== previous.sidebar ||
       state.center !== previous.center ||
-      state.error !== previous.error
+      state.error !== previous.error ||
+      state.lang !== previous.lang
     )
       layout();
+    if (state.lang !== previous.lang) labels();
     if (state.selected !== previous.selected) {
       panel();
       if (state.selected !== WIP) detail.draw();
@@ -338,6 +351,8 @@ export function createStudio(ctx, doc) {
   });
   layout();
   panel();
+  labels();
+  ctx.messages.onChange(() => app.relabel());
 
   doc.addEventListener("keydown", (event) => {
     const target = /** @type {HTMLElement} */ (event.target);

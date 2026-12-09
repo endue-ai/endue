@@ -1,9 +1,10 @@
 // Runs the git program through the bridge: `proc.spawn` without a shell, output gathered from
 // `proc.output` events by process id until `proc.exit`, a timeout and a cancel that kill, and one
-// ask with `perm.request` when the grant is missing. Every failure is an Error whose message is the
-// sentence the person reads. Output that arrives before the spawn answer names its process is kept.
+// ask with `perm.request` when the grant is missing. Every failure is a Said: an English message, and an
+// id and values that word it for the person (words.js). Output that arrives before the spawn answer names its process is kept.
 
 import { foreignPrograms, LIST_SETTINGS, parseSettings, standIns } from "./own-settings.js";
+import { Said } from "./words.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppBridge} AppBridge
@@ -52,7 +53,9 @@ export const GIT_FLAGS = Object.freeze([
  */
 export function word(value, what) {
   if (typeof value !== "string" || value === "" || value.startsWith("-"))
-    throw new Error(`${JSON.stringify(value)} is not a ${what} git can take.`);
+    throw new Said(`notWord.${what}`, `${JSON.stringify(value)} is not a ${what} git can take.`, {
+      value: JSON.stringify(value),
+    });
   return value;
 }
 
@@ -63,13 +66,15 @@ const EARLY_PROCS = 32;
 const EARLY_EVENTS = 512;
 
 /** git ended with a failure, a timeout or a cancel; `outcome` holds what it said. */
-export class GitError extends Error {
+export class GitError extends Said {
   /**
-   * @param {string} message
+   * @param {string} message English; `id` and `params` word it for the person, as Said does.
    * @param {Partial<Outcome> & { cancelled?: boolean }} [outcome]
+   * @param {string} [id]
+   * @param {Record<string, string | number>} [params]
    */
-  constructor(message, outcome = {}) {
-    super(message);
+  constructor(message, outcome = {}, id = undefined, params = {}) {
+    super(id, message, params);
     this.name = "GitError";
     this.outcome = outcome;
     this.cancelled = outcome.cancelled === true;
@@ -112,7 +117,9 @@ export function createRunner(bridge, options = {}) {
       sink.chunks.push(bytes);
       sink.size += bytes.length;
       if (job.out.size + job.err.size > OUTPUT_LIMIT) {
-        job.fail(new GitError("git wrote more than 8 MiB; the output was dropped."));
+        job.fail(
+          new GitError("git wrote more than 8 MiB; the output was dropped.", {}, "tooMuchOutput"),
+        );
       }
     } else if (event.event === "proc.exit") {
       job.settle({
@@ -158,17 +165,24 @@ export function createRunner(bridge, options = {}) {
     } catch (error) {
       const code = codeOf(error);
       if (code === "unsupported")
-        throw new GitError("This desk cannot run programs yet: proc.spawn is unsupported.");
-      if (code !== "permission_denied") throw new GitError(`Could not run git: ${code}.`);
+        throw new GitError(
+          "This desk cannot run programs yet: proc.spawn is unsupported.",
+          {},
+          "noPrograms",
+        );
+      if (code !== "permission_denied")
+        throw new GitError(`Could not run git: ${code}.`, {}, "couldNotRun", { code });
     }
     const decision = await bridge
       .call("perm.request", { permission: params.scope, reason: reason(cwd) })
       .catch(() => ({ granted: false }));
-    if (!decision.granted) throw new GitError("Not allowed to run git.");
+    if (!decision.granted) throw new GitError("Not allowed to run git.", {}, "notAllowed");
     try {
       return await bridge.call("proc.spawn", params);
     } catch (error) {
-      throw new GitError(`Could not run git: ${codeOf(error)}.`);
+      throw new GitError(`Could not run git: ${codeOf(error)}.`, {}, "couldNotRun", {
+        code: codeOf(error),
+      });
     }
   };
 
@@ -257,7 +271,13 @@ export function createRunner(bridge, options = {}) {
       if (timeoutMs > 0) {
         job.timer = setTimeout(() => {
           const seconds = timeoutMs / 1000;
-          job.fail(new GitError(`git ${args[0] ?? ""} took longer than ${seconds} s.`), "term");
+          job.fail(
+            new GitError(`git ${args[0] ?? ""} took longer than ${seconds} s.`, {}, "tookLong", {
+              command: args[0] ?? "",
+              seconds,
+            }),
+            "term",
+          );
         }, timeoutMs);
       }
       for (const event of early.get(procId) ?? []) feed(job, event);
@@ -268,33 +288,57 @@ export function createRunner(bridge, options = {}) {
         bridge
           .call("proc.write", { procId, data: options.input, close: true, scope })
           .catch((error) =>
-            job.fail(new GitError(`Could not hand git its input: ${codeOf(error)}.`)),
+            job.fail(
+              new GitError(`Could not hand git its input: ${codeOf(error)}.`, {}, "noInput", {
+                code: codeOf(error),
+              }),
+            ),
           );
       }
     });
     if (outcome.code === 0 || (options.ok ?? []).includes(outcome.code ?? -1)) return outcome;
-    throw new GitError(explain([...args], outcome), outcome);
+    const { message, id, params } = explanation([...args], outcome);
+    throw new GitError(message, outcome, id, params);
   };
 
   /** Stop every running process (a fetch or push that takes too long). */
   const cancel = () => {
     for (const job of jobs.values())
-      job.fail(new GitError("Cancelled.", { cancelled: true }), "term");
+      job.fail(new GitError("Cancelled.", { cancelled: true }, "cancelled"), "term");
   };
 
   return { run, cancel, running: () => jobs.size };
 }
 
-/** What git said, without its `fatal:` and `error:` prefixes, or a plain line about the exit. */
-export function explain(/** @type {string[]} */ args, /** @type {Outcome} */ outcome) {
+/**
+ * What git said, without its `fatal:` and `error:` prefixes, or a plain line about the exit (which
+ * has an `id` and its values to word it in the person's language; what git said has none).
+ * @param {string[]} args
+ * @param {Outcome} outcome
+ * @returns {{ message: string, id?: string, params?: Record<string, string | number> }}
+ */
+function explanation(args, outcome) {
   const said = outcome.stderr
     .split("\n")
     .map((line) => line.replace(/^(fatal|error|warning): /, "").trim())
     .filter((line) => line !== "" && !line.startsWith("hint:"));
-  if (said.length > 0) return said.slice(0, 3).join(" ");
-  const how = outcome.signal ? `was ended by ${outcome.signal}` : `exited with ${outcome.code}`;
-  return `git ${args[0] ?? ""} ${how}.`;
+  if (said.length > 0) return { message: said.slice(0, 3).join(" ") };
+  const command = args[0] ?? "";
+  if (outcome.signal)
+    return {
+      message: `git ${command} was ended by ${outcome.signal}.`,
+      id: "ended",
+      params: { command, signal: outcome.signal },
+    };
+  return {
+    message: `git ${command} exited with ${outcome.code}.`,
+    id: "exited",
+    params: { command, code: outcome.code ?? "" },
+  };
 }
+
+export const explain = (/** @type {string[]} */ args, /** @type {Outcome} */ outcome) =>
+  explanation(args, outcome).message;
 
 const codeOf = (/** @type {unknown} */ error) =>
   /** @type {{ code?: string }} */ (error)?.code ?? "error";

@@ -2,17 +2,32 @@
 
 import { button, fill, h, icon } from "./dom.js";
 import { isOpen, stackRequests, statusTone } from "./origin-model.js";
+import { describe, lang, t } from "./words.js";
 
 /** @typedef {(url: string, label: string) => HTMLElement} Link */
 
+const STATUSES = new Set(
+  "open draft closed merged locked prerelease published upcoming success failure failed cancelled canceled skipped completed inProgress queued pending running waiting timedOut created manual scheduled preparing startupFailure actionRequired neutral stale".split(
+    " ",
+  ),
+);
+
+/** The status in words: the ones the desk knows in the person's language, the provider's own else. */
+function statusWord(/** @type {string} */ status) {
+  if (!status) return t("origin.status.unknown");
+  const key = status.toLowerCase().replace(/[_ ]+([a-z])/g, (_, c) => c.toUpperCase());
+  if (STATUSES.has(key)) return t(`origin.status.${key}`);
+  const text = status.replaceAll("_", " ");
+  return text[0]?.toUpperCase() + text.slice(1);
+}
+
 /** @param {string} status */
 export function originStatus(status) {
-  const text = status ? status.replaceAll("_", " ") : "Unknown";
   return h(
     "span.origin-status.desk-badge",
     null,
     h("span.desk-dot", { dataset: { tone: statusTone(status) }, "aria-hidden": "true" }),
-    text[0]?.toUpperCase() + text.slice(1),
+    statusWord(status),
   );
 }
 
@@ -58,20 +73,22 @@ export function requestRows(requests, github, link, manage) {
                 "span.origin-branches",
                 { title: fork && github ? sourceRepo : undefined },
                 h("span", null, fork && github ? `${sourceRepo}:${source}` : source),
-                h("span", { "aria-label": "merges into" }, "→"),
+                h("span", { "aria-label": t("origin.mergesInto") }, "→"),
                 h("span", null, target),
               ),
               h(
                 "span.origin-inline.desk-muted",
                 null,
-                fork && !github ? "Fork" : null,
+                fork && !github ? t("origin.fork") : null,
                 author,
                 date(updated),
-                parent ? `Before ${parent}` : null,
+                parent ? t("origin.before", { parent }) : null,
               ),
             ),
             isOpen(request) || state === "Closed"
-              ? manageButton(`Manage request ${label}`, (event) => manage(request, children, event))
+              ? manageButton(t("origin.manageRequest", { label }), (event) =>
+                  manage(request, children, event),
+                )
               : null,
           ),
           children.length
@@ -110,7 +127,9 @@ export function releaseRows(releases, link, manage) {
             date(release.date),
           ),
         ),
-        manageButton(`Manage release ${release.tag}`, (event) => manage(release, event)),
+        manageButton(t("origin.manageRelease", { tag: release.tag }), (event) =>
+          manage(release, event),
+        ),
       ),
     ),
   );
@@ -137,8 +156,8 @@ export function runRows(runs, link, getJobs) {
         "button.desk-icon-btn.desk-btn-quiet.origin-manage",
         {
           type: "button",
-          title: "Show jobs",
-          "aria-label": `Show jobs for ${run.name} #${run.id}`,
+          title: t("origin.showJobs"),
+          "aria-label": t("origin.showJobsFor", { name: run.name, id: run.id }),
           "aria-expanded": "false",
           "aria-controls": detail.id,
           onClick: () => {
@@ -159,7 +178,12 @@ export function runRows(runs, link, getJobs) {
         pending = true;
         fill(
           detail,
-          h("p.origin-message", { role: "status" }, h("span.desk-spinner"), "Loading jobs…"),
+          h(
+            "p.origin-message",
+            { role: "status" },
+            h("span.desk-spinner"),
+            t("origin.loadingJobs"),
+          ),
         );
         try {
           const { items, more } = await getJobs(run);
@@ -189,21 +213,21 @@ export function runRows(runs, link, getJobs) {
                     ),
                   ),
                 )
-              : h("p.origin-message.desk-muted", null, "No jobs have reported yet."),
+              : h("p.origin-message.desk-muted", null, t("origin.noJobs")),
             more
-              ? h("p.origin-message.desk-muted", null, link(run.url, "Open the run for all jobs"))
+              ? h("p.origin-message.desk-muted", null, link(run.url, t("origin.openRun")))
               : null,
           );
         } catch (error) {
           loaded = true;
           fill(
             detail,
-            h(
-              "p.origin-message",
-              { role: "alert" },
-              error instanceof Error ? error.message : String(error),
-            ),
-            button({ label: "Retry jobs", kind: "desk-btn-quiet", onClick: () => void load() }),
+            h("p.origin-message", { role: "alert" }, describe(error)),
+            button({
+              label: t("origin.retryJobs"),
+              kind: "desk-btn-quiet",
+              onClick: () => void load(),
+            }),
           );
         } finally {
           pending = false;
@@ -286,8 +310,8 @@ function date(value) {
   const when = new Date(timestamp);
   return h(
     "time",
-    { datetime: value, title: when.toLocaleString() },
-    when.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" }),
+    { datetime: value, title: when.toLocaleString(lang()) },
+    when.toLocaleDateString(lang(), { month: "short", day: "numeric", year: "numeric" }),
   );
 }
 

@@ -1,18 +1,17 @@
 // Reflog recovery shared by the keyboard and command registry.
-import { h } from "./dom.js";
 import { shortSha } from "./format.js";
 import { createHistoryOps } from "./ops-history.js";
 import { confirm } from "./overlay.js";
+import { marked, Said, t } from "./words.js";
 
 /** @param {import("./app.js").App} app @param {HTMLElement} layer */
 export function createUndoActions(app, layer) {
   /** @type {Map<string, { before: string, after: string }[]>} */
   const stack = new Map();
-  const code = (/** @type {string} */ text) => h("code", null, text);
   const checkIndex = async (/** @type {string} */ cwd) => {
     const staged = await app.git.run(["diff", "--cached", "--quiet", "--"], { cwd, ok: [1] });
     if (staged.code !== 0)
-      throw new Error("Unstage or commit the staged changes before moving HEAD.");
+      throw new Said("stagedMove", "Unstage or commit the staged changes before moving HEAD.");
   };
   const stackKey = async (/** @type {string} */ cwd) => {
     const ref = await app.git.run(["symbolic-ref", "--quiet", "HEAD"], { cwd, ok: [1] });
@@ -27,32 +26,24 @@ export function createUndoActions(app, layer) {
       const [now, before] = await ops.reflog(2).catch(() => []);
       if (!now || !before) {
         if (agent) throw new Error("Nothing to undo.");
-        return app.say("Nothing to undo.");
+        return app.say(t("undo.nothing"));
       }
       const moved = /^checkout: moving from (\S+) to (\S+)$/.exec(now.message);
       const back = moved?.[1];
       if (
         !agent &&
         !(await confirm(layer, {
-          title: back ? "Undo the switch?" : "Undo the last change?",
+          title: t(back ? "undo.switchTitle" : "undo.title"),
           icon: "undo",
           body: back
-            ? h("span", null, "Switch back to ", code(back), ".")
-            : h(
-                "span",
-                null,
-                "Last: ",
-                code(now.message),
-                ". HEAD goes back to ",
-                code(shortSha(before.sha)),
-                "; uncommitted changes stay.",
-              ),
-          confirm: "Undo",
+            ? marked("undo.switchBody", { branch: back })
+            : marked("undo.body", { message: now.message, sha: shortSha(before.sha) }),
+          confirm: t("tool.undo"),
         }))
       )
         return;
       return app.act(
-        back ? `Switched back to ${back}` : `Undid “${now.message}”`,
+        back ? t("done.switchedBack", { branch: back }) : t("done.undid", { message: now.message }),
         async () => {
           const [current, previous] = await ops.reflog(2);
           if (
@@ -61,7 +52,7 @@ export function createUndoActions(app, layer) {
             current.message !== now.message ||
             previous?.sha !== before.sha
           )
-            throw new Error("The repository's reflog changed.");
+            throw new Said("reflogChanged", "The repository's reflog changed.");
           if (back) {
             await ops.switchTo(back);
             const { stdout } = await app.git.run(["rev-parse", "HEAD"], { cwd });
@@ -85,13 +76,13 @@ export function createUndoActions(app, layer) {
       const entry = entries?.at(-1);
       if (!entry) {
         if (agent) throw new Error("Nothing to redo.");
-        return app.say("Nothing to redo.");
+        return app.say(t("redo.nothing"));
       }
       return app.act(
-        `Redid: HEAD is at ${shortSha(entry.after)} again`,
+        t("done.redid", { sha: shortSha(entry.after) }),
         async () => {
           const { stdout } = await app.git.run(["rev-parse", "HEAD"], { cwd });
-          if (stdout.trim() !== entry.before) throw new Error("HEAD moved after Undo.");
+          if (stdout.trim() !== entry.before) throw new Said("headMoved", "HEAD moved after Undo.");
           await checkIndex(cwd);
           await createHistoryOps(app.git, cwd).reset(entry.after, "keep");
           entries?.pop();

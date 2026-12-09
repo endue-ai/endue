@@ -7,7 +7,22 @@
  * @typedef {{ name: string, description: string, schema: Record<string, unknown> }} Tool
  */
 
+import { Said } from "./words.js";
+
 export const SCOPE = Object.freeze({ permission: "brain:ask" });
+const LANGUAGE_NAMES = Object.freeze({
+  ko: "Korean",
+  ja: "Japanese",
+  zh: "Simplified Chinese",
+  fr: "French",
+  de: "German",
+});
+
+/** A line that names the person's language for what they read (an explanation), none for English. */
+export const answerIn = (/** @type {string | undefined} */ language) => {
+  const name = LANGUAGE_NAMES[/** @type {keyof typeof LANGUAGE_NAMES} */ (language ?? "")];
+  return name ? `Write your answer in ${name}.` : null;
+};
 const PROMPT_MAX = 30_000;
 const WAIT_MS = 120_000;
 
@@ -29,7 +44,9 @@ export function createAsker(bridge) {
     if (!turn) return false;
     if (data.kind === "completed") turn.resolve(data.structured ?? null);
     else if (data.kind === "error")
-      turn.reject(new Error(data.text || "The brain could not answer."));
+      turn.reject(
+        data.text ? new Error(data.text) : new Said("brainFailed", "The brain could not answer."),
+      );
     else return true;
     clearTimeout(turn.timer);
     waiting.delete(data.turnId);
@@ -42,7 +59,9 @@ export function createAsker(bridge) {
       const turn = waiting.get(data.turnId);
       clearTimeout(turn?.timer);
       waiting.delete(data.turnId);
-      turn?.reject(new Error(data.text || "The brain is offline."));
+      turn?.reject(
+        data.text ? new Error(data.text) : new Said("brainOffline", "The brain is offline."),
+      );
       return;
     }
     if (
@@ -67,14 +86,19 @@ export function createAsker(bridge) {
     } catch (error) {
       const code = /** @type {{ code?: string }} */ (error)?.code;
       if (code === "permission_denied")
-        throw new Error("Git Studio may not ask the brain: allow it in the app's permissions.");
-      if (code === "unsupported") throw new Error("This desk has no brain to ask.");
-      throw new Error(`Could not ask the brain: ${code ?? "error"}.`);
+        throw new Said(
+          "brainDenied",
+          "Git Studio may not ask the brain: allow it in the app's permissions.",
+        );
+      if (code === "unsupported") throw new Said("brainNone", "This desk has no brain to ask.");
+      throw new Said("brainCode", `Could not ask the brain: ${code ?? "error"}.`, {
+        code: code ?? "error",
+      });
     }
     return new Promise((resolve, reject) => {
       const timer = setTimeout(() => {
         waiting.delete(turnId);
-        reject(new Error("The brain took too long to answer."));
+        reject(new Said("brainSlow", "The brain took too long to answer."));
       }, WAIT_MS);
       waiting.set(turnId, { resolve, reject, timer });
       const kept = early.get(turnId);
@@ -83,7 +107,9 @@ export function createAsker(bridge) {
         if (kept.kind === "offline") {
           clearTimeout(timer);
           waiting.delete(turnId);
-          reject(new Error(kept.text || "The brain is offline."));
+          reject(
+            kept.text ? new Error(kept.text) : new Said("brainOffline", "The brain is offline."),
+          );
         } else settle(kept);
       }
     });
@@ -159,14 +185,17 @@ export const EXPLAIN_TOOL = Object.freeze({
 });
 
 export function explainPrompt(
-  /** @type {{ message: string, author: string, show: string }} */ input,
+  /** @type {{ message: string, author: string, show: string, language?: string }} */ input,
 ) {
   return [
     "Explain this commit to someone reviewing the history. Be concrete and brief.",
+    answerIn(input.language),
     `Author: ${input.author}`,
     `Message:\n${input.message}`,
     `The change (git show):\n${clip(input.show)}`,
-  ].join("\n\n");
+  ]
+    .filter((part) => part !== null)
+    .join("\n\n");
 }
 
 export const RESOLVE_TOOL = Object.freeze({
@@ -190,17 +219,20 @@ export const RESOLVE_TOOL = Object.freeze({
   },
 });
 
-/** @param {{ path: string, before: string[], ours: string[], base: string[], theirs: string[], after: string[], labels: { ours: string, theirs: string } }} input */
+/** @param {{ path: string, before: string[], ours: string[], base: string[], theirs: string[], after: string[], labels: { ours: string, theirs: string }, language?: string }} input */
 export function resolvePrompt(input) {
   const block = (/** @type {string[]} */ lines) => (lines.length ? lines.join("\n") : "(nothing)");
   return [
     `Resolve one merge conflict in ${input.path}. Keep what both sides meant where they can live together; when they cannot, prefer the clearer intent and say why.`,
+    answerIn(input.language),
     `Lines before the conflict:\n${clip(block(input.before), 3000)}`,
     `Ours (${input.labels.ours}):\n${clip(block(input.ours), 6000)}`,
     `Common ancestor:\n${clip(block(input.base), 6000)}`,
     `Theirs (${input.labels.theirs}):\n${clip(block(input.theirs), 6000)}`,
     `Lines after the conflict:\n${clip(block(input.after), 3000)}`,
-  ].join("\n\n");
+  ]
+    .filter((part) => part !== null)
+    .join("\n\n");
 }
 
 export const BRANCH_TOOL = Object.freeze({
@@ -222,14 +254,17 @@ export const BRANCH_TOOL = Object.freeze({
 });
 
 export function branchPrompt(
-  /** @type {{ branch: string, base: string, log: string, stat: string, diff: string }} */ input,
+  /** @type {{ branch: string, base: string, log: string, stat: string, diff: string, language?: string }} */ input,
 ) {
   return [
     `Describe the branch ${input.branch} as a pull request into ${input.base}.`,
+    answerIn(input.language),
     `Commits:\n${clip(input.log, 6000)}`,
     `Files:\n${clip(input.stat, 4000)}`,
     `Diff:\n${clip(input.diff, 14_000)}`,
-  ].join("\n\n");
+  ]
+    .filter((part) => part !== null)
+    .join("\n\n");
 }
 
 /** The argument as a string, or "" when the brain left it out or gave something else. */

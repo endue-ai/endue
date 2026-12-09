@@ -25,29 +25,33 @@ const LETTERS = {
  * @param {Document} doc
  * @param {StatusView} model
  * @param {Set<string>} folded Section keys that show only their heading.
+ * @param {import("./words.js").Say} t
  * @returns {RowSpec[]}
  */
-export function renderStatus(doc, model, folded) {
+export function renderStatus(doc, model, folded, t) {
   const { repo, status, stashes, recent } = model;
-  if (!repo)
-    return [row(doc, "empty", undefined, 1, ["No repository open. Run Git: status in a folder."])];
+  if (!repo) return [row(doc, "empty", undefined, 1, [t("status.noRepo")])];
   /** @type {RowSpec[]} */
   const rows = [];
   const { head } = status;
   rows.push(
     row(doc, "head", undefined, 1, [
-      span(doc, "label", "Head:"),
-      span(doc, "branch", head.branch ?? (head.oid ? `detached at ${head.oid.slice(0, 7)}` : "")),
-      span(doc, "subject", recent[0]?.subject ?? (head.oid === null ? "no commits yet" : "")),
+      span(doc, "label", t("status.head")),
+      span(
+        doc,
+        "branch",
+        head.branch ?? (head.oid ? t("detached", { oid: head.oid.slice(0, 7) }) : ""),
+      ),
+      span(doc, "subject", recent[0]?.subject ?? (head.oid === null ? t("status.noCommits") : "")),
     ]),
   );
   if (head.upstream) {
     const counts = [head.ahead ? `↑${head.ahead}` : "", head.behind ? `↓${head.behind}` : ""];
     rows.push(
       row(doc, "head", undefined, 1, [
-        span(doc, "label", "Upstream:"),
+        span(doc, "label", t("status.upstream")),
         span(doc, "branch", head.upstream),
-        span(doc, "counts", counts.filter(Boolean).join(" ") || "up to date"),
+        span(doc, "counts", counts.filter(Boolean).join(" ") || t("status.upToDate")),
       ]),
     );
   }
@@ -82,18 +86,18 @@ export function renderStatus(doc, model, folded) {
     row(doc, `file ${entry.change}`, { kind: "file", section: key, path: entry.path }, 2, [
       span(doc, "change", LETTERS[entry.change] ?? "M"),
       span(doc, "path", entry.origPath ? `${entry.origPath} → ${entry.path}` : entry.path),
-      entry.change === "unmerged" ? span(doc, "detail", conflictLabel(entry.code)) : undefined,
-      entry.submodule ? span(doc, "detail", "submodule") : undefined,
+      entry.change === "unmerged" ? span(doc, "detail", conflictLabel(entry.code, t)) : undefined,
+      entry.submodule ? span(doc, "detail", t("status.submodule")) : undefined,
     ]);
 
   section(
     "conflicts",
-    "Unmerged",
+    t("section.conflicts"),
     status.conflicts.map((entry) => file("conflicts", entry)),
   );
   section(
     "untracked",
-    "Untracked files",
+    t("section.untracked"),
     status.untracked.map((path) =>
       row(doc, "file untracked", { kind: "file", section: "untracked", path }, 2, [
         span(doc, "change", "?"),
@@ -103,12 +107,12 @@ export function renderStatus(doc, model, folded) {
   );
   section(
     "unstaged",
-    "Unstaged changes",
+    t("section.unstaged"),
     status.unstaged.map((entry) => file("unstaged", entry)),
   );
   section(
     "staged",
-    "Staged changes",
+    t("section.staged"),
     status.staged.map((entry) => file("staged", entry)),
   );
   if (
@@ -116,11 +120,11 @@ export function renderStatus(doc, model, folded) {
       (files) => files.length === 0,
     )
   ) {
-    rows.push(row(doc, "empty", undefined, 1, [summary(status)]));
+    rows.push(row(doc, "empty", undefined, 1, [summary(status, t)]));
   }
   section(
     "stashes",
-    "Stashes",
+    t("section.stashes"),
     stashes.map((stash) =>
       row(doc, "stash", { kind: "stash", ref: stash.ref }, 2, [
         span(doc, "sha", stash.ref),
@@ -130,7 +134,7 @@ export function renderStatus(doc, model, folded) {
   );
   section(
     "recent",
-    "Recent commits",
+    t("section.recent"),
     recent.map((commit) =>
       row(doc, "commit", { kind: "commit", sha: commit.sha }, 2, [
         span(doc, "sha", commit.sha),

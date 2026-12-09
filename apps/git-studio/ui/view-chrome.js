@@ -3,6 +3,7 @@
 
 import { fill, h, icon } from "./dom.js";
 import { nameOf } from "./repo.js";
+import { operationName, t } from "./words.js";
 
 /**
  * @typedef {import("./app.js").App} App
@@ -13,27 +14,28 @@ import { nameOf } from "./repo.js";
  *   onSearch(query: string, mode: SearchMode): void, onJump?(step: number): void }} Hooks
  */
 
-const PLACEHOLDERS = Object.freeze({
-  text: "Search commits  ( / )",
-  code: "Text added or removed…",
-  path: "Part of a file path…",
-});
+const MODES = /** @type {const} */ (["text", "code", "path"]);
 
 /** @param {App} app @param {HTMLElement} host @param {Hooks} hooks */
 export function createToolbar(app, host, hooks) {
+  /** The tools' words, set again when the language changes: `[element, id, title id]`. @type {[HTMLElement, string, string | undefined][]} */
+  const worded = [];
   /** @param {ToolAction} action @param {keyof typeof import("./icons.js").ICONS} iconName @param {string} label @param {string} [title] */
-  const tool = (action, iconName, label, title) =>
-    h(
+  const tool = (action, iconName, label, title) => {
+    const text = h("span.tool-label");
+    const el = h(
       "button.desk-btn.desk-btn-quiet.tool",
       {
         type: "button",
-        title: title ?? label,
         dataset: { action },
         onClick: (/** @type {MouseEvent} */ e) => hooks.onTool(action, e),
       },
       icon(iconName, 18),
-      h("span.tool-label", null, label),
+      text,
     );
+    worded.push([text, label, undefined], [el, title ?? label, "title"]);
+    return el;
+  };
   const repoButton = h("button.desk-btn.desk-btn-quiet.picker", {
     type: "button",
     onClick: (/** @type {MouseEvent} */ e) => hooks.onTool("repo", e),
@@ -47,8 +49,6 @@ export function createToolbar(app, host, hooks) {
   const search = /** @type {HTMLInputElement} */ (
     h("input.desk-field.tool-search", {
       type: "search",
-      placeholder: "Search commits  ( / )",
-      "aria-label": "Search commits",
       onInput: () => hooks.onSearch(search.value, /** @type {SearchMode} */ (mode.value)),
       onKeydown: (/** @type {KeyboardEvent} */ e) => {
         if (e.key === "Enter") {
@@ -62,28 +62,20 @@ export function createToolbar(app, host, hooks) {
     h(
       "select.desk-field.tool-mode",
       {
-        "aria-label": "What to search",
         onChange: () => {
-          search.placeholder = PLACEHOLDERS[/** @type {SearchMode} */ (mode.value)];
+          words();
           hooks.onSearch(search.value, /** @type {SearchMode} */ (mode.value));
         },
       },
-      h("option", { value: "text" }, "Message, author, id"),
-      h("option", { value: "code" }, "Code changes"),
-      h("option", { value: "path" }, "File path"),
+      ...MODES.map((value) => h("option", { value })),
     )
   );
   const count = h("span.tool-count", { "aria-live": "polite" });
-  const pull = tool("pull", "pull", "Pull");
+  const pull = tool("pull", "pull", "tool.pull");
   pull.append(pullBadge);
-  const push = tool("push", "push", "Push");
+  const push = tool("push", "push", "tool.push");
   push.append(pushBadge);
-  const originButton = tool(
-    "origin",
-    "cloud",
-    "Origin",
-    "Show pull requests, CI and releases on origin",
-  );
+  const originButton = tool("origin", "cloud", "tool.origin", "tool.originTitle");
   originButton.setAttribute("aria-pressed", "false");
   host.replaceChildren(
     h(
@@ -97,16 +89,16 @@ export function createToolbar(app, host, hooks) {
     h(
       "div.tool-group",
       null,
-      tool("undo", "undo", "Undo", "Undo the last change to HEAD"),
-      tool("redo", "redo", "Redo"),
+      tool("undo", "undo", "tool.undo", "tool.undoTitle"),
+      tool("redo", "redo", "tool.redo"),
     ),
-    h("div.tool-group", null, tool("fetch", "fetch", "Fetch"), pull, push),
+    h("div.tool-group", null, tool("fetch", "fetch", "tool.fetch"), pull, push),
     h(
       "div.tool-group",
       null,
-      tool("new-branch", "branch", "Branch", "Create a branch here"),
-      tool("stash", "stash", "Stash"),
-      tool("pop", "pop", "Pop", "Apply the latest stash and drop it"),
+      tool("new-branch", "branch", "tool.branch", "tool.branchTitle"),
+      tool("stash", "stash", "tool.stash"),
+      tool("pop", "pop", "tool.pop", "tool.popTitle"),
     ),
     h("div.tool-spacer"),
     h(
@@ -118,37 +110,46 @@ export function createToolbar(app, host, hooks) {
     h(
       "div.tool-group",
       null,
-      tool("ai", "sparkle", "AI", "AI: commit message, explain, summarize"),
-      tool("refresh", "refresh", "Refresh"),
+      tool("ai", "sparkle", "tool.ai", "tool.aiTitle"),
+      tool("refresh", "refresh", "tool.refresh"),
     ),
   );
+
+  /** The words of what is built once: labels, titles, the search box. */
+  function words() {
+    for (const [el, id, attribute] of worded)
+      if (attribute) el.setAttribute(attribute, t(id));
+      else el.textContent = t(id);
+    search.placeholder = t(`search.placeholder.${mode.value}`);
+    search.setAttribute("aria-label", t("search.label"));
+    mode.setAttribute("aria-label", t("search.what"));
+    for (const option of mode.options) option.textContent = t(`search.mode.${option.value}`);
+  }
 
   function draw() {
     const { snapshot, repo, center } = app.get();
     const onOrigin = center === "origin";
     originButton.setAttribute("aria-pressed", String(onOrigin));
-    originButton.title = onOrigin
-      ? "Return to the commit graph"
-      : "Show pull requests, CI and releases on origin";
+    originButton.title = t(onOrigin ? "tool.originBack" : "tool.originTitle");
     fill(
       repoButton,
       icon("repo", 16),
       h(
         "span.picker-text",
         null,
-        h("small", null, "repository"),
-        h("b", null, repo ? nameOf(repo) : "Open…"),
+        h("small", null, t("tool.repository")),
+        h("b", null, repo ? nameOf(repo) : t("tool.open")),
       ),
       icon("chevronDown", 14),
     );
     const status = snapshot?.status;
     const branch = status
-      ? (status.branch ?? `detached at ${(status.oid ?? "").slice(0, 7)}`)
+      ? (status.branch ?? t("tool.detachedAt", { sha: (status.oid ?? "").slice(0, 7) }))
       : "—";
     fill(
       branchButton,
       icon("branch", 16),
-      h("span.picker-text", null, h("small", null, "branch"), h("b", null, branch)),
+      h("span.picker-text", null, h("small", null, t("tool.branchSmall")), h("b", null, branch)),
       icon("chevronDown", 14),
     );
     pullBadge.hidden = !status?.behind;
@@ -161,13 +162,16 @@ export function createToolbar(app, host, hooks) {
     }
   }
   app.subscribe((state, previous) => {
+    if (state.lang !== previous.lang) words();
     if (
       state.snapshot !== previous.snapshot ||
       state.repo !== previous.repo ||
-      state.center !== previous.center
+      state.center !== previous.center ||
+      state.lang !== previous.lang
     )
       draw();
   });
+  words();
   draw();
   return {
     focusSearch: () => search.focus(),
@@ -175,7 +179,7 @@ export function createToolbar(app, host, hooks) {
     setSearch: (/** @type {string} */ q) => {
       search.value = q;
     },
-    /** `3 of 12`, `none`, or nothing while there is no query. */
+    /** `3 of 12`, `none`, or nothing while there is no query: the text, as `t` made it. */
     setCount: (/** @type {string} */ text) => {
       count.textContent = text;
     },
@@ -189,20 +193,25 @@ export function createStatusbar(app, host) {
     const s = snapshot?.status;
     fill(
       host,
-      h("span.sb-item", null, icon("repo", 13), snapshot?.root ?? "No repository"),
+      h("span.sb-item", null, icon("repo", 13), snapshot?.root ?? t("status.noRepository")),
       s
         ? h(
             "span.sb-item",
             null,
             icon("branch", 13),
-            s.branch ?? "detached",
+            s.branch ?? t("status.detached"),
             s.upstream ? h("span.sb-dim", null, ` → ${s.upstream}`) : null,
             s.ahead ? h("span.sb-ahead", null, ` ↑${s.ahead}`) : null,
             s.behind ? h("span.sb-behind", null, ` ↓${s.behind}`) : null,
           )
         : null,
       snapshot?.operation
-        ? h("span.sb-item.sb-warn", null, icon("alert", 13), `${snapshot.operation} in progress`)
+        ? h(
+            "span.sb-item.sb-warn",
+            null,
+            icon("alert", 13),
+            t("status.inProgress", { operation: operationName(snapshot.operation) }),
+          )
         : null,
       h("span.sb-spacer"),
       error
@@ -215,14 +224,14 @@ export function createStatusbar(app, host) {
             "span.sb-item.sb-busy",
             null,
             h("span.spinner"),
-            busy ? "Running commands…" : "Reading…",
+            t(busy ? "status.busy" : "status.reading"),
           )
         : null,
       snapshot
         ? h(
             "span.sb-item.sb-dim",
             null,
-            `${snapshot.commits.length}${snapshot.more ? "+" : ""} commits`,
+            t("status.commits", { count: snapshot.commits.length, more: snapshot.more ? "+" : "" }),
           )
         : null,
     );
@@ -236,8 +245,8 @@ export function welcome(/** @type {App} */ app, /** @type {(path: string) => voi
   const { recent, error } = app.get();
   const field = h("input.desk-field.welcome-field", {
     type: "text",
-    placeholder: "/path/to/a/repository",
-    "aria-label": "Repository folder",
+    placeholder: t("welcome.path"),
+    "aria-label": t("welcome.pathLabel"),
     spellcheck: "false",
   });
   const form = h(
@@ -250,7 +259,12 @@ export function welcome(/** @type {App} */ app, /** @type {(path: string) => voi
       },
     },
     field,
-    h("button.desk-btn.desk-btn-primary", { type: "submit" }, icon("folderOpen", 16), "Open"),
+    h(
+      "button.desk-btn.desk-btn-primary",
+      { type: "submit" },
+      icon("folderOpen", 16),
+      t("welcome.open"),
+    ),
   );
   return h(
     "div.welcome",
@@ -260,18 +274,14 @@ export function welcome(/** @type {App} */ app, /** @type {(path: string) => voi
       null,
       h("div.welcome-mark", null, icon("merge", 34)),
       h("h1", null, "Git Studio"),
-      h(
-        "p.desk-muted",
-        null,
-        "The commit graph, staging, diffs, conflicts and history of a repository, in one window.",
-      ),
+      h("p.desk-muted", null, t("welcome.intro")),
       form,
       error ? h("p.welcome-error", { role: "alert" }, error) : null,
       recent.length
         ? h(
             "div.welcome-recent",
             null,
-            h("h2", null, "Recent"),
+            h("h2", null, t("welcome.recent")),
             ...recent.map((path) =>
               h(
                 "button.desk-row.welcome-repo",

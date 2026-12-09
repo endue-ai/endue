@@ -4,6 +4,7 @@
 import { spans, syntax, wordDiff } from "./diff-text.js";
 import { h, icon } from "./dom.js";
 import { hunkPatch, pairLines } from "./parse-diff.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./parse-diff.js").DiffFile} DiffFile
@@ -12,7 +13,7 @@ import { hunkPatch, pairLines } from "./parse-diff.js";
  * @typedef {"stage" | "unstage" | "discard"} PatchOp
  * @typedef {{ diff: DiffFile, hunk: Hunk, mode: "unified" | "split", kind: "unstaged" | "staged" | "commit",
  *   picked: Set<number>, onToggle(line: number): void, onClear(): void,
- *   onAct(op: PatchOp, patch: string, what: string): void }} HunkSpec
+ *   onAct(op: PatchOp, patch: string, lines: number): void }} HunkSpec
  */
 
 /** @param {HunkSpec} spec */
@@ -21,10 +22,12 @@ export function drawHunk({ diff, hunk, mode, kind, picked, onToggle, onClear, on
   const staged = kind === "staged";
   const words = wordsOf(hunk);
   const path = diff.path;
-  const what = picked.size ? `${picked.size} line${picked.size === 1 ? "" : "s"}` : "hunk";
+  /** The button's words for the hunk, or for the picked lines. */
+  const say = (/** @type {"discard" | "stage" | "unstage"} */ op) =>
+    picked.size ? t(`hunk.${op}Lines`, { count: picked.size }) : t(`hunk.${op}`);
   const act = (/** @type {PatchOp} */ op) => {
     const text = hunkPatch(diff, hunk, picked.size ? picked : null, { reverse: op !== "stage" });
-    if (text) onAct(op, text, what);
+    if (text) onAct(op, text, picked.size);
   };
   const toggle = (/** @type {number} */ i) => {
     const line = hunk.lines[i];
@@ -41,14 +44,18 @@ export function drawHunk({ diff, hunk, mode, kind, picked, onToggle, onClear, on
     h("span.hunk-section", null, hunk.section),
     h("span.desk-bar-spacer"),
     wip && picked.size
-      ? h("button.desk-btn.desk-btn-quiet.mini", { type: "button", onClick: onClear }, "Clear")
+      ? h(
+          "button.desk-btn.desk-btn-quiet.mini",
+          { type: "button", onClick: onClear },
+          t("hunk.clear"),
+        )
       : null,
     wip && !staged
       ? h(
           "button.desk-btn.desk-btn-quiet.mini",
           { type: "button", onClick: () => act("discard") },
           icon("trash", 12),
-          `Discard ${what}`,
+          say("discard"),
         )
       : null,
     wip
@@ -56,7 +63,7 @@ export function drawHunk({ diff, hunk, mode, kind, picked, onToggle, onClear, on
           "button.desk-btn.mini",
           { type: "button", onClick: () => act(staged ? "unstage" : "stage") },
           icon(staged ? "minus" : "plus", 12),
-          `${staged ? "Unstage" : "Stage"} ${what}`,
+          say(staged ? "unstage" : "stage"),
         )
       : null,
   );
@@ -91,7 +98,7 @@ export function drawHunk({ diff, hunk, mode, kind, picked, onToggle, onClear, on
           },
           h(
             "span.ln",
-            { title: wip && line.kind !== " " ? "Pick this line" : undefined },
+            { title: wip && line.kind !== " " ? t("hunk.pick") : undefined },
             line.old ?? "",
           ),
           h("span.ln", null, line.new ?? ""),

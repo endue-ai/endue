@@ -4,6 +4,8 @@
 // task.move, Asana and the rest nothing. The SDK is imported by its workspace path: app folders
 // are not workspace packages yet.
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { defineUiApp } from "../../../packages/app-sdk/src/index";
 import { createTestHost, type TestHost } from "../../../packages/app-sdk/src/testing/index";
 import {
@@ -13,6 +15,11 @@ import {
   type Item,
   type ItemKind,
   type ItemQuery,
+  LANGUAGES,
+  type Language,
+  type MessageCatalog,
+  type MessageParams,
+  messageText,
   type Permission,
   StubError,
   type TaskItem,
@@ -20,11 +27,30 @@ import {
 import { matches, page } from "../../../packages/bridge/src/stub-query";
 import { createProjects } from "../ui/app.js";
 import type { Screen } from "../ui/present.js";
+import { bind } from "../ui/words.js";
 import { JIRA, LINEAR, sample } from "./fixtures";
 
 type Options = Parameters<typeof createTestHost>[0];
 export type Handlers = NonNullable<Options["handlers"]>;
 export type Commands = NonNullable<Options["commands"]>;
+
+/** The app's catalogs, one per language, as its `messages` folder holds them. */
+export const catalogs = Object.fromEntries(
+  LANGUAGES.map((language) => [
+    language,
+    JSON.parse(
+      readFileSync(join(import.meta.dirname, `../messages/${language}.json`), "utf8"),
+    ) as MessageCatalog,
+  ]),
+) as Record<Language, MessageCatalog>;
+
+/** A message of the English catalog: what an English desk says. */
+export const say = (id: string, params?: MessageParams) => messageText(catalogs, "en", id, params);
+
+/** The words in English, for the tests that call the model or the layouts without an app. */
+export function speakEnglish() {
+  bind({ t: say, language: () => "en" });
+}
 
 /** The test's now: Friday 30 October 2026 at noon UTC, the same date in every zone CI runs in. */
 export const NOW = Date.parse("2026-10-30T12:00:00Z");
@@ -161,6 +187,7 @@ export interface MountOptions {
   store?: Record<string, unknown>;
   grants?: Permission[];
   pick?: (args: unknown) => string | undefined;
+  language?: Language;
 }
 
 export async function mount(options: MountOptions = {}) {
@@ -228,6 +255,8 @@ export async function mount(options: MountOptions = {}) {
       ...options.handlers,
     },
     commands,
+    language: options.language,
+    messages: { folder: "messages", catalogs },
     settings: options.settings,
     grants: options.grants ?? [READ, INVOKE, LINKS, CONNECTORS],
     now: () => new Date(NOW).toISOString(),

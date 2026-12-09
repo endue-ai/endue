@@ -8,12 +8,12 @@ import {
   chartColor,
   fullDate,
   initials,
-  plural,
   relativeTime,
   shortSha,
   splitPath,
 } from "./format.js";
 import { refPill, refsByCommit } from "./refs.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./app.js").App} App
@@ -25,10 +25,10 @@ import { refPill, refsByCommit } from "./refs.js";
  */
 
 /** `Authored 3 hours ago · Nov 17, 2026, 11:02`, or only the date when that is what "ago" says. */
-export function when(/** @type {string} */ role, /** @type {number} */ date) {
+export function when(/** @type {"authored" | "committed"} */ role, /** @type {number} */ date) {
   const relative = relativeTime(date);
   const full = fullDate(date);
-  return full.startsWith(relative) ? `${role} ${full}` : `${role} ${relative} · ${full}`;
+  return t(`detail.${role}`, { when: full.startsWith(relative) ? full : `${relative} · ${full}` });
 }
 
 /** @param {App} app @param {HTMLElement} host @param {Hooks} [hooks] */
@@ -40,15 +40,10 @@ export function createDetail(app, host, hooks = {}) {
     if (!snapshot || !selected)
       return fill(
         host,
-        h(
-          "div.panel-empty",
-          null,
-          icon("commit", 28),
-          h("p", null, "Select a commit to see it here"),
-        ),
+        h("div.panel-empty", null, icon("commit", 28), h("p", null, t("detail.select"))),
       );
     if (!detail || detail.sha !== selected)
-      return fill(host, h("div.panel-empty", null, h("p.desk-muted", null, "Loading…")));
+      return fill(host, h("div.panel-empty", null, h("p.desk-muted", null, t("loading"))));
     const refs = refsByCommit(snapshot.refs).get(detail.sha) ?? [];
     const added = detail.files.reduce((n, f) => n + (f.added ?? 0), 0);
     const removed = detail.files.reduce((n, f) => n + (f.removed ?? 0), 0);
@@ -66,13 +61,13 @@ export function createDetail(app, host, hooks = {}) {
             "span.detail-kind",
             null,
             icon(detail.parents.length > 1 ? "merge" : "commit", 14),
-            detail.parents.length > 1 ? "Merge commit" : "Commit",
+            t(detail.parents.length > 1 ? "detail.merge" : "detail.commit"),
           ),
           h(
             "button.desk-btn.desk-btn-quiet.sha-chip",
             {
               type: "button",
-              title: `Copy ${detail.sha}`,
+              title: t("detail.copy", { sha: detail.sha }),
               onClick: () => hooks.onCopy?.(detail.sha),
             },
             shortSha(detail.sha),
@@ -88,15 +83,19 @@ export function createDetail(app, host, hooks = {}) {
               refs.map((r) => refPill(r, 0)),
             )
           : null,
-        person("Authored", detail.author, detail.email, detail.date),
+        person("authored", detail.author, detail.email, detail.date),
         sameCommitter
           ? null
-          : person("Committed", detail.committer, detail.committerEmail, detail.committerDate),
+          : person("committed", detail.committer, detail.committerEmail, detail.committerDate),
         h(
           "div.detail-parents",
           null,
-          h("span.desk-muted", null, detail.parents.length > 1 ? "Parents" : "Parent"),
-          detail.parents.length === 0 ? h("span.desk-muted", null, "none (root commit)") : null,
+          h(
+            "span.desk-muted",
+            null,
+            t(detail.parents.length > 1 ? "detail.parents" : "detail.parent"),
+          ),
+          detail.parents.length === 0 ? h("span.desk-muted", null, t("detail.root")) : null,
           ...detail.parents.map((p) =>
             h(
               "button.desk-btn.desk-btn-quiet.sha-chip",
@@ -110,26 +109,26 @@ export function createDetail(app, host, hooks = {}) {
           "div.detail-actions",
           null,
           button({
-            label: "Explain",
+            label: t("detail.explain"),
             icon: "sparkle",
             kind: "desk-btn-quiet",
-            title: "Explain this commit with AI",
+            title: t("detail.explainTitle"),
             onClick: () => hooks.onAction?.("explain", detail),
           }),
           button({
-            label: "Cherry-pick",
+            label: t("menu.cherryPick"),
             icon: "cherry",
             kind: "desk-btn-quiet",
             onClick: () => hooks.onAction?.("cherry-pick", detail),
           }),
           button({
-            label: "Revert",
+            label: t("menu.revert"),
             icon: "revert",
             kind: "desk-btn-quiet",
             onClick: () => hooks.onAction?.("revert", detail),
           }),
           button({
-            label: "More",
+            label: t("detail.more"),
             icon: "more",
             kind: "desk-btn-quiet",
             hideLabel: true,
@@ -139,15 +138,15 @@ export function createDetail(app, host, hooks = {}) {
         h(
           "div.files-head",
           null,
-          h("span.files-title", null, plural(detail.files.length, "file"), " changed"),
+          h("span.files-title", null, t("detail.changed", { count: detail.files.length })),
           h("span.stat-add", null, `+${added}`),
           h("span.stat-del", null, `−${removed}`),
           h("span.desk-bar-spacer"),
           h(
             "div.desk-tabs.mini-tabs",
-            { role: "tablist", "aria-label": "File view" },
-            tab("list", "list", "As a list"),
-            tab("tree", "tree", "As a tree"),
+            { role: "tablist", "aria-label": t("detail.fileView") },
+            tab("list", "list", t("detail.asList")),
+            tab("tree", "tree", t("detail.asTree")),
           ),
         ),
         h(
@@ -178,7 +177,7 @@ export function createDetail(app, host, hooks = {}) {
     );
   }
 
-  /** @param {string} role @param {string} name @param {string} email @param {number} date */
+  /** @param {"authored" | "committed"} role @param {string} name @param {string} email @param {number} date */
   function person(role, name, email, date) {
     return h(
       "div.person",
@@ -221,7 +220,7 @@ export function createDetail(app, host, hooks = {}) {
         h("span.file-base", null, base),
       ),
       file.added === null
-        ? h("span.desk-muted.file-bin", null, "binary")
+        ? h("span.desk-muted.file-bin", null, t("detail.binary"))
         : h(
             "span.file-stat",
             { title: `+${file.added} −${file.removed}` },
@@ -284,9 +283,17 @@ export function createDetail(app, host, hooks = {}) {
     if (
       state.detail !== previous.detail ||
       state.selected !== previous.selected ||
-      state.snapshot !== previous.snapshot
+      state.snapshot !== previous.snapshot ||
+      state.lang !== previous.lang
     ) {
-      if (state.selected !== "~wip") draw();
+      if (state.selected === "~wip") return;
+      // A language change draws the same page again: keep where it was scrolled to.
+      const scrolled = [host, ...(host.parentElement ? [host.parentElement] : [])];
+      const tops = scrolled.map((el) => el.scrollTop);
+      draw();
+      scrolled.forEach((el, i) => {
+        el.scrollTop = tops[i] ?? 0;
+      });
     }
   });
   return { draw };

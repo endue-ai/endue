@@ -126,14 +126,15 @@ export function shown(/** @type {Setting} */ setting) {
  * `trust` for the runner, asked with the desk's pick: running git without them is the first row,
  * the one Enter takes.
  * @param {import("./actions.js").Deps["pick"]} pick
+ * @param {import("./words.js").Say} t
  */
 export const trustByPick =
-  (pick) => async (/** @type {string} */ cwd, /** @type {Setting[]} */ programs) =>
-    (await pick(`The git settings in ${cwd} start programs of their own. Let them run?`, [
+  (pick, t) => async (/** @type {string} */ cwd, /** @type {Setting[]} */ programs) =>
+    (await pick(t("trust.question", { folder: cwd }), [
       {
         id: "no",
-        label: "Run git without them",
-        detail: "Reading and changing the repository still work",
+        label: t("trust.no"),
+        detail: t("trust.noDetail"),
       },
-      { id: "yes", label: "Trust this folder's settings", detail: programs.map(shown).join(" · ") },
+      { id: "yes", label: t("trust.yes"), detail: programs.map(shown).join(" · ") },
     ]).catch(() => undefined)) === "yes";

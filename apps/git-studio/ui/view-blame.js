@@ -14,6 +14,7 @@ import {
   splitPath,
 } from "./format.js";
 import { blame } from "./history.js";
+import { describe, t } from "./words.js";
 
 const LIMIT = 6000;
 const NOT_COMMITTED = /^0+$/;
@@ -28,14 +29,18 @@ export function createBlameView(app, host, hooks) {
   const body = h("div.blame-body", { tabindex: 0 });
   host.replaceChildren(h("div.diff", null, head, body));
 
+  /** @type {{ path: string, rev: string | null } | null} */
+  let shown = null;
+
   async function open(/** @type {string} */ path, /** @type {string | null} */ rev = null) {
     const repo = app.get().repo;
     if (!repo) return;
+    shown = { path, rev };
     const { dir, base } = splitPath(path);
     fill(
       head,
       button({
-        label: "Back to the graph",
+        label: t("diff.back"),
         icon: "arrowLeft",
         kind: "desk-btn-quiet",
         hideLabel: true,
@@ -43,23 +48,27 @@ export function createBlameView(app, host, hooks) {
       }),
       h("span.hist-icon", null, icon("user", 16)),
       h("span.diff-path", null, h("span.file-dir", null, dir), h("b", null, base)),
-      h("span.diff-badge.is-commit", null, rev ? `at ${shortSha(rev)}` : "working copy"),
+      h(
+        "span.diff-badge.is-commit",
+        null,
+        rev ? t("blame.at", { sha: shortSha(rev) }) : t("blame.workingCopy"),
+      ),
       h("span.desk-bar-spacer"),
       button({
-        label: "History",
+        label: t("diff.history"),
         icon: "history",
         kind: "desk-btn-quiet",
         onClick: () => hooks.onHistory(path),
       }),
     );
-    fill(body, h("p.diff-empty", null, "Reading who changed what…"));
+    fill(body, h("p.diff-empty", null, t("blame.reading")));
     try {
       const { lines, commits } = await blame(app.git, repo, path, rev);
       const times = [...commits.values()].map((c) => c.time).filter(Boolean);
       const oldest = Math.min(...times);
       const newest = Math.max(...times);
-      const age = (/** @type {number} */ t) =>
-        newest === oldest ? 1 : (t - oldest) / (newest - oldest);
+      const age = (/** @type {number} */ time) =>
+        newest === oldest ? 1 : (time - oldest) / (newest - oldest);
       const rows = [];
       let previous = "";
       for (const line of lines.slice(0, LIMIT)) {
@@ -83,14 +92,14 @@ export function createBlameView(app, host, hooks) {
               first
                 ? {
                     title: pending
-                      ? "Not committed yet"
+                      ? t("blame.pending")
                       : `${commit?.summary}\n${commit?.author} · ${fullDate(commit?.time ?? 0)} · ${shortSha(line.sha)}`,
                     onClick: () => !pending && hooks.onReveal(line.sha),
                   }
                 : null,
               first
                 ? pending
-                  ? h("span.bl-pending", null, icon("edit", 12), "Not committed yet")
+                  ? h("span.bl-pending", null, icon("edit", 12), t("blame.pending"))
                   : [
                       h(
                         "span.avatar.tiny",
@@ -115,12 +124,20 @@ export function createBlameView(app, host, hooks) {
         );
       }
       if (lines.length > LIMIT)
-        rows.push(h("p.diff-empty", null, `${lines.length - LIMIT} more lines are not shown.`));
+        rows.push(h("p.diff-empty", null, t("diff.hidden", { count: lines.length - LIMIT })));
       fill(body, ...rows);
     } catch (error) {
-      fill(body, h("p.diff-empty", null, error instanceof Error ? error.message : String(error)));
+      fill(body, h("p.diff-empty", null, describe(error)));
     }
   }
+
+  app.subscribe((state, previous) => {
+    if (state.lang === previous.lang || !shown) return;
+    const top = body.scrollTop;
+    void open(shown.path, shown.rev).then(() => {
+      body.scrollTop = top;
+    });
+  });
 
   return { open };
 }

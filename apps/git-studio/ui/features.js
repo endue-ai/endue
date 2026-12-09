@@ -9,6 +9,7 @@ import { deepSearch } from "./history.js";
 import { createBlameView } from "./view-blame.js";
 import { createConflictView } from "./view-conflict.js";
 import { createHistoryView } from "./view-history.js";
+import { describe, t } from "./words.js";
 
 /**
  * @param {ReturnType<typeof import("./studio.js").createStudio>} studio
@@ -24,11 +25,11 @@ export function installFeatures(studio, ctx) {
     const branch = s?.status.branch ?? "HEAD";
     const head = s?.operationHead ?? null;
     const named = head ? s?.refs.find((r) => r.sha === head && r.kind !== "tag")?.name : undefined;
-    const incoming = named ?? (head ? shortSha(head) : "incoming");
+    const incoming = named ?? (head ? shortSha(head) : t("conflict.incoming"));
     if (s?.operation === "rebase")
       return {
-        ours: `${branch === "HEAD" ? "the branch rebased onto" : branch}`,
-        theirs: `your commit ${incoming}`,
+        ours: branch === "HEAD" ? t("conflict.rebaseOurs") : branch,
+        theirs: t("conflict.rebaseTheirs", { commit: incoming }),
       };
     return { ours: branch, theirs: incoming };
   }
@@ -54,8 +55,7 @@ export function installFeatures(studio, ctx) {
   const reveal = (/** @type {string} */ sha) => {
     center.back();
     void app.select(sha);
-    if (!studio.graph.reveal(sha))
-      app.say("That commit is older than the commits loaded: load more to see it.");
+    if (!studio.graph.reveal(sha)) app.say(t("graph.older"));
   };
   const fileLog = createHistoryView(app, center.page("history"), {
     onBack: () => center.back(),
@@ -93,7 +93,7 @@ export function installFeatures(studio, ctx) {
         const found = await deepSearch(app.git, root, mode, query);
         if (mine === seq) app.set({ deep: found });
       } catch (error) {
-        app.say(error instanceof Error ? error.message : String(error), "danger");
+        app.say(describe(error), "danger");
       }
     }, 350);
   }
@@ -108,10 +108,13 @@ export function installFeatures(studio, ctx) {
       state.query !== previous.query ||
       state.deep !== previous.deep ||
       state.snapshot !== previous.snapshot ||
-      state.searchMode !== previous.searchMode
+      state.searchMode !== previous.searchMode ||
+      state.lang !== previous.lang
     ) {
       const count = state.query.trim() ? studio.graph.matchCount() : null;
-      studio.toolbar.setCount(count === null ? "" : count === 0 ? "none" : `${count} found`);
+      studio.toolbar.setCount(
+        count === null ? "" : count === 0 ? t("search.none") : t("search.found", { count }),
+      );
     }
   });
 

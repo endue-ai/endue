@@ -2,6 +2,7 @@
 // run outside the checkout and carry only fixed API paths and JSON fields.
 
 import { readJob, readRelease, readRequest, readRun } from "./origin-model.js";
+import { Said } from "./words.js";
 
 export const REQUEST_PAGE = 50;
 const RUN_LIMIT = 12;
@@ -29,7 +30,11 @@ export function originApi(runner, origin) {
     try {
       return JSON.parse(stdout);
     } catch {
-      throw new Error(`${program} returned an unreadable response. Refresh to try again.`);
+      throw new Said(
+        "unreadable",
+        `${program} returned an unreadable response. Refresh to try again.`,
+        { program },
+      );
     }
   }
 
@@ -41,11 +46,16 @@ export function originApi(runner, origin) {
       const failed = /** @type {import("./run.js").GitError} */ (error);
       const detail = failed.outcome?.stderr ?? "";
       if (/\b401\b|(?:auth login|authentication required|not logged in)/i.test(detail)) {
-        throw new Error(`Sign in with ${program} auth login for ${host}, then refresh.`);
+        throw new Said("signIn", `Sign in with ${program} auth login for ${host}, then refresh.`, {
+          program,
+          host,
+        });
       }
       if (/\b403\b|\b404\b/.test(detail)) {
-        throw new Error(
+        throw new Said(
+          "denied",
           `${host} denied access or could not find this resource. Check the CLI account and repository permissions.`,
+          { host },
         );
       }
       throw error;
@@ -117,19 +127,26 @@ export function originApi(runner, origin) {
         current.targetRepo !== request.targetRepo ||
         (action === "merge" && current.sha !== request.sha)
       ) {
-        throw new Error("The request changed after it was shown. Refresh and review it again.");
+        throw new Said(
+          "requestChanged",
+          "The request changed after it was shown. Refresh and review it again.",
+        );
       }
       checkTarget();
       if (action === "merge") {
         if (current.state !== "Open" || !/^[0-9a-f]{40}(?:[0-9a-f]{24})?$/.test(current.sha))
-          throw new Error("The request must be open and have a source commit before it can merge.");
+          throw new Said(
+            "notOpen",
+            "The request must be open and have a source commit before it can merge.",
+          );
         const result = await api(
           `${endpoint}/merge`,
           "PUT",
           github ? { sha: current.sha, merge_method: method } : { sha: current.sha },
         );
         if (github && result?.merged !== true)
-          throw new Error(
+          throw new Said(
+            "notMerged",
             "GitHub did not merge the request. Check its branch rules and status checks.",
           );
         // GitLab can accept the merge before its worker changes the request state to merged.
@@ -183,6 +200,9 @@ export function originApi(runner, origin) {
 /** @param {unknown} payload @returns {any[]} */
 function list(payload) {
   if (!Array.isArray(payload))
-    throw new Error("The provider returned an unreadable list. Refresh to try again.");
+    throw new Said(
+      "unreadableList",
+      "The provider returned an unreadable list. Refresh to try again.",
+    );
   return payload;
 }

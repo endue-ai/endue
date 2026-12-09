@@ -1,7 +1,8 @@
 // The Kanban board and the swimlanes: a column per status, cards most urgent first, and for the
 // swimlanes a row per lane over the same columns. Every column (and cell) is a drop target that
 // names its column and lane; view.js turns a drop into a move.
-import { CATEGORY_TITLES } from "../adapters/common.js";
+import { categoryTitle } from "../adapters/common.js";
+import { t } from "../words.js";
 import { card, h } from "./dom.js";
 
 /**
@@ -17,7 +18,7 @@ function heading(
   /** @type {number} */ count,
 ) {
   return h(doc, "header", { class: "column-head" }, [
-    h(doc, "span", { class: `dot ${column.category}`, title: CATEGORY_TITLES[column.category] }),
+    h(doc, "span", { class: `dot ${column.category}`, title: categoryTitle(column.category) }),
     h(doc, "h2", { text: column.title }),
     h(doc, "span", { class: "count", text: String(count) }),
   ]);
@@ -28,7 +29,7 @@ export function renderKanban(doc, body, c) {
   return h(
     doc,
     "div",
-    { class: "board", role: "group", "aria-label": "Kanban board" },
+    { class: "board", role: "group", "aria-label": t("board.kanban") },
     body.columns.map((column, index) =>
       h(
         doc,
@@ -42,7 +43,7 @@ export function renderKanban(doc, body, c) {
             { class: "cards", "data-drop": "column", "data-column": index },
             column.works.length
               ? column.works.map((w) => card(doc, w, c))
-              : [h(doc, "p", { class: "placeholder", text: "Nothing here" })],
+              : [h(doc, "p", { class: "placeholder", text: t("board.empty") })],
           ),
         ],
       ),
@@ -52,34 +53,39 @@ export function renderKanban(doc, body, c) {
 
 /** @param {Document} doc @param {{ columns: Column[], lanes: Lane[] }} body @param {CardContext} c */
 export function renderSwimlane(doc, body, c) {
-  const grid = h(doc, "div", { class: "lanes", role: "group", "aria-label": "Swimlanes" }, [
-    h(doc, "div", { class: "lane-corner" }),
-    ...body.columns.map((column) =>
-      h(doc, "div", { class: "lane-column", "data-category": column.category }, [
-        heading(doc, column, column.works.length),
-      ]),
-    ),
-    ...body.lanes.flatMap((lane, row) => [
-      h(doc, "div", { class: "lane-title" }, [
-        h(doc, "h3", { text: lane.title }),
-        h(doc, "span", { class: "count", text: String(lane.count) }),
-      ]),
-      ...lane.cells.map((works, index) =>
-        h(
-          doc,
-          "div",
-          {
-            class: "cell cards",
-            "data-drop": "cell",
-            "data-column": index,
-            "data-lane": row,
-            "aria-label": `${lane.title}, ${body.columns[index]?.title ?? ""}`,
-          },
-          works.map((w) => card(doc, w, c)),
-        ),
+  const grid = h(
+    doc,
+    "div",
+    { class: "lanes", role: "group", "aria-label": t("board.swimlanes") },
+    [
+      h(doc, "div", { class: "lane-corner" }),
+      ...body.columns.map((column) =>
+        h(doc, "div", { class: "lane-column", "data-category": column.category }, [
+          heading(doc, column, column.works.length),
+        ]),
       ),
-    ]),
-  ]);
+      ...body.lanes.flatMap((lane, row) => [
+        h(doc, "div", { class: "lane-title" }, [
+          h(doc, "h3", { text: lane.title }),
+          h(doc, "span", { class: "count", text: String(lane.count) }),
+        ]),
+        ...lane.cells.map((works, index) =>
+          h(
+            doc,
+            "div",
+            {
+              class: "cell cards",
+              "data-drop": "cell",
+              "data-column": index,
+              "data-lane": row,
+              "aria-label": `${lane.title}, ${body.columns[index]?.title ?? ""}`,
+            },
+            works.map((w) => card(doc, w, c)),
+          ),
+        ),
+      ]),
+    ],
+  );
   grid.style.setProperty("--columns", String(Math.max(body.columns.length, 1)));
   return grid;
 }

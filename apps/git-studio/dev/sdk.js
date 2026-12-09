@@ -1,13 +1,17 @@
 // The preview's stand-in for /_desk/app-sdk.js: defineUiApp and the parts of the context Git
 // Studio uses, with proc.* answered by dev/serve.mjs (the real git) and everything the desk would
-// ask the person granted. `?scheme=dark|light` picks the theme; `?repo=` the repository; `?brain=demo`
-// answers brain.ask with the canned answers in window.__brainAnswers (screenshots only).
+// ask the person granted. `?scheme=dark|light` picks the theme; `?lang=en|ko|ja|zh|fr|de` the
+// language; `?repo=` the repository; `?brain=demo` answers brain.ask with the canned answers in
+// window.__brainAnswers (screenshots only).
 
 import { DEMO_ANSWERS } from "./brain-demo.js";
 
 const query = new URLSearchParams(location.search);
 const params = query;
+const asked = query.get("lang") ?? "";
+const language = ["ko", "ja", "zh", "fr", "de"].includes(asked) ? asked : "en";
 document.documentElement.dataset.scheme = query.get("scheme") ?? "dark";
+document.documentElement.lang = language;
 if (query.get("scheme") === "light") {
   const link = document.createElement("link");
   link.rel = "stylesheet";
@@ -99,6 +103,27 @@ async function call(method, params) {
 /** @type {Map<string, (args: unknown) => unknown>} */
 const handlers = new Map();
 
+/** The app's messages in the previewed language, looked up as the desk's SDK does. */
+async function messages() {
+  const load = async (/** @type {string} */ l) => (await fetch(`/_dev/messages/${l}.json`)).json();
+  const catalogs = { en: await load("en"), [language]: await load(language) };
+  const rules = new Intl.PluralRules(language);
+  return {
+    language: () => language,
+    onChange: () => () => {},
+    t: (/** @type {string} */ id, /** @type {any} */ values = {}) => {
+      const entry = catalogs[language][id] ?? catalogs.en[id] ?? id;
+      const text =
+        typeof entry === "string"
+          ? entry
+          : (entry[rules.select(Number(values.count))] ?? entry.other);
+      return text.replace(/\{(\w+)\}/g, (/** @type {string} */ _, /** @type {string} */ k) =>
+        String(values[k] ?? ""),
+      );
+    },
+  };
+}
+
 /** @param {{ mount(ctx: any): void }} app */
 export async function defineUiApp(app) {
   const config = await (await fetch("/_dev/config")).json();
@@ -112,6 +137,7 @@ export async function defineUiApp(app) {
   app.mount({
     appId: "endue.git-studio",
     instance: "endue.git-studio",
+    messages: await messages(),
     bridge: {
       call,
       onEvent: (/** @type {any} */ l) => {

@@ -7,6 +7,7 @@ import { button, fill, h, icon } from "./dom.js";
 import { splitPath } from "./format.js";
 import { parseDiff } from "./parse-diff.js";
 import { loadDiff } from "./repo.js";
+import { describe, t } from "./words.js";
 
 /**
  * @typedef {import("./app.js").App} App
@@ -14,7 +15,7 @@ import { loadDiff } from "./repo.js";
  * @typedef {import("./parse-diff.js").DiffFile} DiffFile
  * @typedef {import("./parse-diff.js").Hunk} Hunk
  * @typedef {"stage" | "unstage" | "discard"} PatchOp
- * @typedef {{ onBack(): void, onPatch(patch: string, op: PatchOp, what: string): Promise<void>,
+ * @typedef {{ onBack(): void, onPatch(patch: string, op: PatchOp, lines: number): Promise<void>,
  *   onFile(op: PatchOp, target: DiffTarget): Promise<void>, onHistory?(path: string): void,
  *   onBlame?(path: string): void }} Hooks
  */
@@ -58,7 +59,7 @@ export function createDiffView(app, host, hooks) {
     if (!target || !repo) return;
     const mine = ++seq;
     drawHead();
-    if (!file) fill(body, h("p.diff-empty", null, "Loading…"));
+    if (!file) fill(body, h("p.diff-empty", null, t("loading")));
     try {
       const text = await loadDiff(app.git, repo, target, { ignoreSpace });
       if (mine !== seq) return;
@@ -66,27 +67,27 @@ export function createDiffView(app, host, hooks) {
       drawHead();
       drawBody();
     } catch (error) {
-      fill(body, h("p.diff-empty", null, error instanceof Error ? error.message : String(error)));
+      fill(body, h("p.diff-empty", null, describe(error)));
     }
   }
 
   function drawHead() {
     if (!target) return;
     const { dir, base } = splitPath(target.path);
-    const at = siblings.findIndex((t) => t.path === target?.path && t.kind === target?.kind);
+    const at = siblings.findIndex((s) => s.path === target?.path && s.kind === target?.kind);
     const label =
       target.kind === "commit"
-        ? `in ${(target.sha ?? "").slice(0, 7)}`
+        ? t("diff.inCommit", { sha: (target.sha ?? "").slice(0, 7) })
         : target.kind === "staged"
-          ? "Staged"
+          ? t("diff.staged")
           : target.untracked
-            ? "Untracked"
-            : "Unstaged";
+            ? t("change.untracked")
+            : t("diff.unstaged");
     const wip = target.kind !== "commit";
     fill(
       head,
       button({
-        label: "Back to the graph",
+        label: t("diff.back"),
         icon: "arrowLeft",
         kind: "desk-btn-quiet",
         hideLabel: true,
@@ -119,7 +120,7 @@ export function createDiffView(app, host, hooks) {
             "span.diff-nav",
             null,
             button({
-              label: "Previous file",
+              label: t("diff.previous"),
               icon: "arrowUp",
               kind: "desk-btn-quiet",
               hideLabel: true,
@@ -128,7 +129,7 @@ export function createDiffView(app, host, hooks) {
             }),
             h("span.desk-muted", null, `${at + 1} / ${siblings.length}`),
             button({
-              label: "Next file",
+              label: t("diff.next"),
               icon: "arrowDown",
               kind: "desk-btn-quiet",
               hideLabel: true,
@@ -139,41 +140,41 @@ export function createDiffView(app, host, hooks) {
         : null,
       h(
         "div.desk-tabs.mini-tabs",
-        { role: "tablist", "aria-label": "Diff layout" },
-        modeTab("unified", "unified", "Unified"),
-        modeTab("split", "split", "Side by side"),
+        { role: "tablist", "aria-label": t("diff.layout") },
+        modeTab("unified", "unified", t("diff.unified")),
+        modeTab("split", "split", t("diff.split")),
       ),
       h(
         "button.desk-btn.desk-btn-quiet.mini",
         {
           type: "button",
           "aria-pressed": String(ignoreSpace),
-          title: "Ignore changes in white space",
+          title: t("diff.ignoreTitle"),
           onClick: () => {
             ignoreSpace = !ignoreSpace;
             void load();
           },
         },
         ignoreSpace ? icon("check", 12) : null,
-        "Ignore space",
+        t("diff.ignore"),
       ),
       hooks.onHistory && target.kind !== "staged"
         ? button({
-            label: "History",
+            label: t("diff.history"),
             icon: "history",
             kind: "desk-btn-quiet",
             hideLabel: true,
-            title: "The file's history",
+            title: t("diff.historyTitle"),
             onClick: () => hooks.onHistory?.(target?.path ?? ""),
           })
         : null,
       hooks.onBlame && !target.untracked
         ? button({
-            label: "Blame",
+            label: t("diff.blame"),
             icon: "user",
             kind: "desk-btn-quiet",
             hideLabel: true,
-            title: "Who changed each line",
+            title: t("diff.blameTitle"),
             onClick: () => hooks.onBlame?.(target?.path ?? ""),
           })
         : null,
@@ -182,7 +183,7 @@ export function createDiffView(app, host, hooks) {
             "button.desk-btn.desk-btn-quiet.mini.is-danger",
             { type: "button", onClick: () => void fileOp("discard") },
             icon("trash", 12),
-            "Discard file",
+            t("diff.discardFile"),
           )
         : null,
       wip
@@ -193,7 +194,7 @@ export function createDiffView(app, host, hooks) {
               onClick: () => void fileOp(target?.kind === "staged" ? "unstage" : "stage"),
             },
             icon(target.kind === "staged" ? "minus" : "plus", 12),
-            target.kind === "staged" ? "Unstage file" : "Stage file",
+            t(target.kind === "staged" ? "diff.unstageFile" : "diff.stageFile"),
           )
         : null,
     );
@@ -225,7 +226,7 @@ export function createDiffView(app, host, hooks) {
   }
 
   function go(/** @type {number} */ step) {
-    const at = siblings.findIndex((t) => t.path === target?.path && t.kind === target?.kind);
+    const at = siblings.findIndex((s) => s.path === target?.path && s.kind === target?.kind);
     const next = siblings[at + step];
     if (next) void show(next);
   }
@@ -235,21 +236,13 @@ export function createDiffView(app, host, hooks) {
     if (!file)
       return fill(
         body,
-        h("p.diff-empty", null, ignoreSpace ? "Only white space changed." : "No changes to show."),
+        h("p.diff-empty", null, t(ignoreSpace ? "diff.onlySpace" : "diff.nothing")),
       );
-    if (file.binary)
-      return fill(
-        body,
-        h("p.diff-empty", null, icon("file", 18), "A binary file: its bytes changed."),
-      );
+    if (file.binary) return fill(body, h("p.diff-empty", null, icon("file", 18), t("diff.binary")));
     if (file.hunks.length === 0)
       return fill(
         body,
-        h(
-          "p.diff-empty",
-          null,
-          file.status === "renamed" ? "Renamed without changes." : "Only the file's mode changed.",
-        ),
+        h("p.diff-empty", null, t(file.status === "renamed" ? "diff.renamed" : "diff.modeOnly")),
       );
     const total = file.hunks.reduce((n, hk) => n + hk.lines.length, 0);
     const out = [];
@@ -264,7 +257,7 @@ export function createDiffView(app, host, hooks) {
         h(
           "div.diff-more",
           null,
-          h("p.desk-muted", null, `${total - drawn} more lines are not shown.`),
+          h("p.desk-muted", null, t("diff.hidden", { count: total - drawn })),
           h(
             "button.desk-btn",
             {
@@ -274,7 +267,7 @@ export function createDiffView(app, host, hooks) {
                 drawBody();
               },
             },
-            "Show the whole diff",
+            t("diff.showAll"),
           ),
         ),
       );
@@ -301,14 +294,20 @@ export function createDiffView(app, host, hooks) {
         chosen.delete(index);
         drawBody();
       },
-      onAct: (op, patch, what) => {
+      onAct: (op, patch, lines) => {
         chosen.delete(index);
-        void hooks.onPatch(patch, op, what).then(load);
+        void hooks.onPatch(patch, op, lines).then(load);
       },
     });
   }
 
   app.subscribe((state, previous) => {
+    if (state.lang !== previous.lang && target) {
+      const top = body.scrollTop;
+      drawHead();
+      if (file) drawBody();
+      body.scrollTop = top;
+    }
     if (
       state.snapshot !== previous.snapshot &&
       target &&

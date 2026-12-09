@@ -4,6 +4,7 @@
 
 import { findRoot, loadCommit, loadSnapshot } from "./repo.js";
 import { createRunner } from "./run.js";
+import { describe } from "./words.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppContext} AppContext
@@ -49,6 +50,7 @@ export function createApp(ctx, options = {}) {
     scope: kept.scope ?? "all",
     sidebar: kept.sidebar ?? true,
     limit: PAGE,
+    lang: 0,
   };
   /** @type {Set<(state: State, previous: State) => void>} */
   const listeners = new Set();
@@ -146,6 +148,8 @@ export function createApp(ctx, options = {}) {
 
   return {
     git,
+    /** The desk's language changed: the views word themselves again. */
+    relabel: () => set({ lang: Number(state.lang) + 1 }),
     /** @param {typeof trust} ask */
     trustWith(ask) {
       trust = ask;
@@ -194,5 +198,4 @@ export function hasChanges(/** @type {Snapshot} */ snapshot) {
   return staged.length + unstaged.length + conflicts.length > 0;
 }
 
-export const messageOf = (/** @type {unknown} */ error) =>
-  error instanceof Error ? error.message : String(error);
+export const messageOf = describe;

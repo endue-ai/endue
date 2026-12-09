@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { actionFor, BINDINGS, hints, pressOf } from "../ui/keys.js";
+import { english, words } from "./harness";
 
 const press = (key: string, extra: Partial<ReturnType<typeof pressOf>> = {}) => ({
   key,
@@ -52,9 +53,17 @@ describe("the keys inside the Git surface", () => {
   it("hints list the labelled keys of a view and pressOf reads either modifier as Mod", () => {
     // `? keys` first: a narrow window cuts the line's end, never the way to the whole list.
     for (const view of ["status", "log", "diff"] as const)
-      expect(hints(view)).toMatch(/^\? keys · /);
-    expect(hints("status")).toMatch(/^\? keys · s stage · S stage all · u unstage/);
-    expect(hints("commit")).toBe("Mod+Enter commit · Escape cancel");
+      expect(hints(view, english.t)).toBe(
+        hints(view, english.t).replace(/^\? [^·]+ · /, `? ${words("key.keys")} · `),
+      );
+    expect(hints("status", english.t)).toMatch(
+      new RegExp(
+        `^\\? ${words("key.keys")} · s ${words("key.stage")} · S ${words("key.stageAll")} · u ${words("key.unstage")}`,
+      ),
+    );
+    expect(hints("commit", english.t)).toBe(
+      `Mod+Enter ${words("key.commit")} · Escape ${words("key.cancel")}`,
+    );
     for (const bindings of Object.values(BINDINGS))
       expect(new Set(bindings.map((b) => b.key)).size).toBe(bindings.length);
     expect(

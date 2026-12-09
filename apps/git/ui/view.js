@@ -26,9 +26,11 @@ const MOVES = new Set(["next", "previous", "first", "last"]);
 /**
  * @param {Document} doc
  * @param {Act} act Runs one of the controller's actions by name.
+ * @param {import("@endue-ai/app-sdk").AppMessages} messages The page draws again when the language changes.
  * @returns {View}
  */
-export function createView(doc, act) {
+export function createView(doc, act, messages) {
+  const { t } = messages;
   const byId = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id));
   const repoEl = byId("repo");
   const branchEl = byId("branch");
@@ -72,9 +74,9 @@ export function createView(doc, act) {
     const shown = listOf(current);
     const model = models[shown];
     if (shown === "status")
-      rows = model ? renderStatus(doc, /** @type {StatusView} */ (model), folded) : [];
-    else if (shown === "log") rows = model ? renderLog(doc, /** @type {LogView} */ (model)) : [];
-    else rows = model ? renderDiff(doc, /** @type {DiffView} */ (model), folded) : [];
+      rows = model ? renderStatus(doc, /** @type {StatusView} */ (model), folded, t) : [];
+    else if (shown === "log") rows = model ? renderLog(doc, /** @type {LogView} */ (model), t) : [];
+    else rows = model ? renderDiff(doc, /** @type {DiffView} */ (model), folded, t) : [];
     const found = rows.findIndex((spec) => keyOf(spec) === cursorKey && cursorKey !== "");
     cursor = found >= 0 ? found : Math.min(cursor, Math.max(0, rows.length - 1));
     rows.forEach((spec, index) => {
@@ -86,7 +88,7 @@ export function createView(doc, act) {
       spec.el.setAttribute("aria-selected", String(index === cursor));
     });
     tree.replaceChildren(...rows.map((spec) => spec.el));
-    tree.setAttribute("aria-label", `Git ${shown}`);
+    tree.setAttribute("aria-label", t(`tree.${shown}`));
     if (hadFocus) rows[cursor]?.el.focus();
     if (mark >= rows.length) mark = -1;
     paintMark();
@@ -221,18 +223,48 @@ export function createView(doc, act) {
   });
   form.addEventListener("submit", (event) => event.preventDefault());
 
+  /** @type {Parameters<View["header"]>[0] | undefined} */
+  let head;
+  /** @type {Parameters<View["commit"]>[0]} */
+  let editing = null;
+  const paintHeader = () => {
+    repoEl.textContent = head?.repo ? head.repo.name : t("repo.none");
+    repoEl.title = head?.repo?.root ?? "";
+    branchEl.textContent =
+      head?.branch ?? (head?.oid ? t("detached", { oid: head.oid.slice(0, 7) }) : "");
+    upstreamEl.textContent = head?.upstream ? `→ ${head.upstream}` : "";
+    const counts = [head?.ahead ? `↑${head.ahead}` : "", head?.behind ? `↓${head.behind}` : ""];
+    countsEl.textContent = counts.filter(Boolean).join(" ");
+  };
+  const paintSummary = () => {
+    if (editing)
+      summary.textContent = editing.amend
+        ? t("commit.amending")
+        : t("commit.staged", { count: editing.staged });
+  };
+  /** The page's own words, in the markup: `data-t` text, `data-label` aria-label, `data-example` placeholder. */
+  const label = () => {
+    for (const el of doc.querySelectorAll("[data-t]"))
+      el.textContent = t(/** @type {HTMLElement} */ (el).dataset.t ?? "");
+    for (const el of doc.querySelectorAll("[data-label]"))
+      el.setAttribute("aria-label", t(/** @type {HTMLElement} */ (el).dataset.label ?? ""));
+    for (const el of doc.querySelectorAll("[data-example]"))
+      el.setAttribute("placeholder", t(/** @type {HTMLElement} */ (el).dataset.example ?? ""));
+    doc.title = t("title");
+  };
+  label();
+  paintHeader();
+  messages.onChange(() => {
+    label();
+    paintHeader();
+    paintSummary();
+    render();
+  });
+
   return {
     header(header) {
-      repoEl.textContent = header.repo ? header.repo.name : "No repository";
-      repoEl.title = header.repo?.root ?? "";
-      branchEl.textContent =
-        header.branch ?? (header.oid ? `detached at ${header.oid.slice(0, 7)}` : "");
-      upstreamEl.textContent = header.upstream ? `→ ${header.upstream}` : "";
-      const counts = [
-        header.ahead ? `↑${header.ahead}` : "",
-        header.behind ? `↓${header.behind}` : "",
-      ];
-      countsEl.textContent = counts.filter(Boolean).join(" ");
+      head = header;
+      paintHeader();
     },
     show(name, hints) {
       const [from, to] = [listOf(current), listOf(name)];
@@ -263,13 +295,12 @@ export function createView(doc, act) {
       else places.diff = { at: 0, key: "" };
     },
     commit(editor) {
+      editing = editor;
       if (!editor) return;
       message.value = editor.message;
       amend.checked = editor.amend;
       signOff.checked = editor.signOff;
-      summary.textContent = editor.amend
-        ? "Amending the last commit"
-        : `${editor.staged} staged file${editor.staged === 1 ? "" : "s"}`;
+      paintSummary();
     },
     say(text) {
       statusEl.textContent = text;

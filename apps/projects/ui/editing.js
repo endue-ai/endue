@@ -8,7 +8,8 @@ import { actionId } from "./actions.js";
 import { categoryOfName } from "./adapters/common.js";
 import { laneChange, statusFor } from "./layout/board.js";
 import { dateOfDay, dayOf } from "./layout/dates.js";
-import { FIELDS, sourceTitle, statusKey } from "./model.js";
+import { sourceTitle, statusKey } from "./model.js";
+import { failure, t } from "./words.js";
 
 /**
  * @typedef {import("./adapters/common.js").Work} Work
@@ -89,9 +90,10 @@ export function createEditing({ actions, state: s, screen, put, draw, say, fail 
     (s.available[w.source.connector] ?? []).includes(action);
   const refuse = (/** @type {Work} */ w, /** @type {Action} */ action) => {
     if (!can(w, action))
-      throw new Error(
-        `${sourceTitle(w)} cannot ${action} tasks: it provides no ${actionId(w.source.connector, action)}.`,
-      );
+      throw failure(`error.no.${action}`, {
+        source: sourceTitle(w),
+        id: actionId(w.source.connector, action),
+      });
   };
 
   /**
@@ -139,7 +141,7 @@ export function createEditing({ actions, state: s, screen, put, draw, say, fail 
       status,
       category: category ?? categoryFor(status, work.source.connector),
     };
-    await change(work, after, "move", { status }, `Moved ${label(work)} to ${status}.`);
+    await change(work, after, "move", { status }, t("say.moved", { name: label(work), status }));
     return status;
   };
 
@@ -147,7 +149,13 @@ export function createEditing({ actions, state: s, screen, put, draw, say, fail 
   const update = async (/** @type {Work} */ work, /** @type {Record<string, unknown>} */ raw) => {
     const fields = checkFields(raw);
     refuse(work, "update");
-    await change(work, applied(work, fields), "update", fields, `Updated ${label(work)}.`);
+    await change(
+      work,
+      applied(work, fields),
+      "update",
+      fields,
+      t("say.updated", { name: label(work) }),
+    );
     return fields;
   };
 
@@ -182,10 +190,7 @@ export function createEditing({ actions, state: s, screen, put, draw, say, fail 
         );
         if (to && lane !== from) {
           const fields = laneChange(body.by, to.key, to.cells.flat());
-          if (!fields)
-            throw new Error(
-              `Moving between lanes cannot change the ${FIELDS[body.by]?.title.toLowerCase() ?? body.by}.`,
-            );
+          if (!fields) throw failure("error.lane", { field: t(`fieldLower.${body.by}`) });
           await update(work, fields);
         }
       }

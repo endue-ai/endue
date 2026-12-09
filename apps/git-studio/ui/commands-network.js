@@ -1,6 +1,7 @@
 // Agent push and pull take the configured destination and strategy without showing dialogs.
 import { argument, isAgent } from "./command-input.js";
 import { createOps } from "./ops.js";
+import { Said, t } from "./words.js";
 
 /** @param {import("./command-input.js").Register} on @param {ReturnType<typeof import("./studio.js").createStudio>} studio @param {() => string} need */
 export function registerNetwork(on, { app, actions }, need) {
@@ -13,9 +14,13 @@ export function registerNetwork(on, { app, actions }, need) {
     if (!["ff-only", "merge", "rebase"].includes(strategy))
       throw new Error("Give a pull strategy.");
     const ops = createOps(app.git, cwd);
-    await app.act("Pulled", () => ops.pull({ mode: strategy === "ff-only" ? "ff" : strategy }), {
-      propagate: true,
-    });
+    await app.act(
+      t("done.pulled"),
+      () => ops.pull({ mode: strategy === "ff-only" ? "ff" : strategy }),
+      {
+        propagate: true,
+      },
+    );
     return { ok: true };
   });
 
@@ -48,14 +53,14 @@ export function registerNetwork(on, { app, actions }, need) {
     const tracked = upstreamRemote === destination && upstreamRef?.startsWith("refs/heads/");
     const refspec = `${local}:${tracked ? upstreamRef : local}`;
     await app.act(
-      `Pushed to ${destination}`,
+      t("done.pushed", { upstream: destination }),
       async () => {
         try {
           await ops.push({ remote: destination, refspec, setUpstream: !upstreamRemote });
         } catch (error) {
           const message = error instanceof Error ? error.message : String(error);
           if (/rejected|non-fast-forward|fetch first/iu.test(message))
-            throw new Error("Push rejected. Pull first, then try again.");
+            throw new Said("pushRejected", "Push rejected. Pull first, then try again.");
           throw error;
         }
       },

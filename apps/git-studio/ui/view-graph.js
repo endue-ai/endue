@@ -8,6 +8,7 @@ import { authorColor, chartColor, fullDate, initials, relativeTime, shortSha } f
 import { layoutGraph, segmentPath } from "./graph.js";
 import { changeCount } from "./parse-status.js";
 import { refPill, refsByCommit } from "./refs.js";
+import { operationName, t } from "./words.js";
 
 export const ROW = 34;
 const LANE = 22;
@@ -28,23 +29,19 @@ export function createGraphView(app, host, hooks = {}) {
   const header = h(
     "div.graph-head",
     { role: "row" },
-    h("span.col-refs", { role: "columnheader" }, "Branch / Tag"),
-    h("span.col-graph", { role: "columnheader" }, "Graph"),
-    h("span.col-message", { role: "columnheader" }, "Commit message"),
-    h("span.col-author", { role: "columnheader" }, "Author"),
-    h("span.col-date", { role: "columnheader" }, "Date"),
-    h("span.col-sha", { role: "columnheader" }, "Commit"),
+    ...["refs", "graph", "message", "author", "date", "sha"].map((column) =>
+      h(`span.col-${column}`, { role: "columnheader" }),
+    ),
   );
   const spacer = h("div.graph-spacer");
   const rowsEl = h("div.graph-rows", { role: "presentation" });
-  const moreButton = h(
-    "button.desk-btn.desk-btn-quiet.graph-more",
-    { type: "button", onClick: () => app.more() },
-    "Load more commits",
-  );
+  const moreButton = h("button.desk-btn.desk-btn-quiet.graph-more", {
+    type: "button",
+    onClick: () => app.more(),
+  });
   const scroller = h(
     "div.graph-scroll",
-    { tabindex: 0, role: "grid", "aria-label": "Commit graph", "aria-rowcount": 0 },
+    { tabindex: 0, role: "grid", "aria-rowcount": 0 },
     spacer,
     rowsEl,
   );
@@ -60,6 +57,15 @@ export function createGraphView(app, host, hooks = {}) {
   /** @type {Set<string> | null} */
   let matches = null;
   let frame = 0;
+
+  /** The header's words, and the button's. */
+  function words() {
+    header.querySelectorAll("span").forEach((cell, i) => {
+      cell.textContent = t(`graph.${["refs", "graph", "message", "author", "date", "sha"][i]}`);
+    });
+    moreButton.textContent = t("graph.more");
+    scroller.setAttribute("aria-label", t("graph.label"));
+  }
 
   function rebuild() {
     const { snapshot, query } = app.get();
@@ -242,21 +248,28 @@ export function createGraphView(app, host, hooks = {}) {
         h(
           "span.wip-title",
           null,
-          snapshot.operation ? `${snapshot.operation} in progress` : "Work in progress",
+          snapshot.operation
+            ? t("status.inProgress", { operation: operationName(snapshot.operation) })
+            : t("graph.wip"),
         ),
         conflicts.length
           ? h(
               "span.wip-count.is-conflict",
-              { title: "Conflicts" },
+              { title: t("graph.conflicts") },
               icon("alert", 12),
               conflicts.length,
             )
           : null,
         unstaged.length
-          ? h("span.wip-count", { title: "Unstaged" }, icon("edit", 12), unstaged.length)
+          ? h("span.wip-count", { title: t("diff.unstaged") }, icon("edit", 12), unstaged.length)
           : null,
         staged.length
-          ? h("span.wip-count.is-staged", { title: "Staged" }, icon("check", 12), staged.length)
+          ? h(
+              "span.wip-count.is-staged",
+              { title: t("diff.staged") },
+              icon("check", 12),
+              staged.length,
+            )
           : null,
       );
     }
@@ -313,14 +326,17 @@ export function createGraphView(app, host, hooks = {}) {
   }
 
   app.subscribe((state, previous) => {
+    if (state.lang !== previous.lang) words();
     if (
       state.snapshot !== previous.snapshot ||
       state.query !== previous.query ||
-      state.deep !== previous.deep
+      state.deep !== previous.deep ||
+      state.lang !== previous.lang
     )
       rebuild();
     else if (state.selected !== previous.selected) schedule();
   });
+  words();
   rebuild();
   return {
     reveal,

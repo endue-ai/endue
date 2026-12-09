@@ -5,6 +5,7 @@
 // sentence the person reads. Output that arrives before the spawn answer names its process is kept.
 
 import { foreignPrograms, LIST_SETTINGS, parseSettings, standIns } from "./own-settings.js";
+import { Said, t } from "./words.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppBridge} AppBridge
@@ -79,13 +80,15 @@ const EARLY_PROCS = 32;
 const EARLY_EVENTS = 512;
 
 /** git ended with a failure, a timeout or a cancel; `outcome` holds what it said. */
-export class GitError extends Error {
+export class GitError extends Said {
   /**
-   * @param {string} message
+   * @param {string} message What an agent is answered, and what git itself said.
    * @param {Partial<Outcome> & { cancelled?: boolean }} [outcome]
+   * @param {string} [id] The catalog id after `error.`, for what the desk says in its own words.
+   * @param {Record<string, string | number>} [params]
    */
-  constructor(message, outcome = {}) {
-    super(message);
+  constructor(message, outcome = {}, id = undefined, params = {}) {
+    super(id, message, params);
     this.name = "GitError";
     this.outcome = outcome;
     this.cancelled = outcome.cancelled === true;
@@ -130,7 +133,12 @@ export function createRunner(bridge, options = {}) {
       sink.size += bytes.length;
       if (job.out.size + job.err.size > OUTPUT_LIMIT) {
         job.fail(
-          new GitError(`${job.program} wrote more than 8 MiB. Try again with a smaller result.`),
+          new GitError(
+            `${job.program} wrote more than 8 MiB. Try again with a smaller result.`,
+            {},
+            "tooLarge",
+            { program: job.program },
+          ),
         );
       }
     } else if (event.event === "proc.exit") {
@@ -194,22 +202,27 @@ export function createRunner(bridge, options = {}) {
     } catch (error) {
       const code = codeOf(error);
       if (code === "unsupported")
-        throw new GitError("This desk cannot run programs yet: proc.spawn is unsupported.");
+        throw new GitError(
+          "This desk cannot run programs yet: proc.spawn is unsupported.",
+          {},
+          "unsupported",
+        );
       if (code !== "permission_denied") throw spawnError(program, code);
     }
     let request = grants.get(program);
     if (!request) {
       const reason =
         program === "git"
-          ? (options.reason?.(cwd) ?? (cwd ? `To run git in ${cwd}` : "To run git"))
-          : `To access origin through the authenticated ${program} CLI`;
+          ? (options.reason?.(cwd) ?? (cwd ? t("perm.reasonIn", { cwd }) : t("perm.reason")))
+          : t("perm.origin", { program });
       request = bridge
         .call("perm.request", { permission: params.scope, reason })
         .catch(() => ({ granted: false }))
         .finally(() => grants.delete(program));
       grants.set(program, request);
     }
-    if (!(await request).granted) throw new GitError(`Not allowed to run ${program}.`);
+    if (!(await request).granted)
+      throw new GitError(`Not allowed to run ${program}.`, {}, "notAllowed", { program });
     try {
       return await start();
     } catch (error) {
@@ -309,8 +322,12 @@ export function createRunner(bridge, options = {}) {
       if (timeoutMs > 0) {
         job.timer = setTimeout(() => {
           const seconds = timeoutMs / 1000;
+          const command = `${program} ${args[0] ?? ""}`;
           job.fail(
-            new GitError(`${program} ${args[0] ?? ""} took longer than ${seconds} s.`),
+            new GitError(`${command} took longer than ${seconds} s.`, {}, "timeout", {
+              command,
+              seconds,
+            }),
             "term",
           );
         }, timeoutMs);
@@ -323,18 +340,29 @@ export function createRunner(bridge, options = {}) {
         bridge
           .call("proc.write", { procId, data: options.input, close: true, scope })
           .catch((error) =>
-            job.fail(new GitError(`Could not hand ${program} its input: ${codeOf(error)}.`)),
+            job.fail(
+              new GitError(
+                `Could not hand ${program} its input: ${codeOf(error)}.`,
+                {},
+                "handInput",
+                { program, code: codeOf(error) },
+              ),
+            ),
           );
       }
     });
     if (outcome.code === 0 || (options.ok ?? []).includes(outcome.code ?? -1)) return outcome;
-    throw new GitError(explain([...args], outcome, program), outcome);
+    throw new GitError(
+      explain([...args], outcome, program),
+      outcome,
+      ...exitWords(args, outcome, program),
+    );
   };
 
   /** Stop every running process (a fetch or push that takes too long). */
   const cancel = () => {
     for (const job of jobs.values())
-      job.fail(new GitError("Cancelled.", { cancelled: true }), "term");
+      job.fail(new GitError("Cancelled.", { cancelled: true }, "cancelled"), "term");
   };
 
   return { run, cancel, running: () => jobs.size };
@@ -357,13 +385,41 @@ export function explain(
   return `${program} ${args[0] ?? ""} ${how}.`;
 }
 
+/**
+ * The catalog id and values for the plain line `explain` falls back to; none when git said something.
+ * @returns {[string | undefined, Record<string, string | number>]}
+ */
+function exitWords(
+  /** @type {readonly string[]} */ args,
+  /** @type {Outcome} */ outcome,
+  /** @type {Program} */ program,
+) {
+  const said =
+    outcome.stdout.split("\n").some((line) => line.startsWith("CONFLICT ")) ||
+    outcome.stderr
+      .split("\n")
+      .some(
+        (line) =>
+          line.replace(/^(fatal|error|warning): /, "").trim() !== "" && !line.startsWith("hint:"),
+      );
+  if (said) return [undefined, {}];
+  const command = `${program} ${args[0] ?? ""}`;
+  return outcome.signal
+    ? ["ended", { command, signal: outcome.signal }]
+    : ["exited", { command, code: String(outcome.code) }];
+}
+
 const scopeOf = (/** @type {Program} */ program) => ({ ...GIT_SCOPE, commands: [program] });
 
 function spawnError(/** @type {Program} */ program, /** @type {string} */ code) {
+  const notFound = program !== "git" && code === "not_found";
   return new GitError(
-    program !== "git" && code === "not_found"
+    notFound
       ? `Could not find ${program}. Install it on Desk's PATH, sign in with ${program} auth login, and refresh.`
       : `Could not run ${program}: ${code}.`,
+    {},
+    notFound ? "notFound" : "couldNotRun",
+    notFound ? { program } : { program, code },
   );
 }
 

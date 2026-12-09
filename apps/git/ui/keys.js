@@ -7,6 +7,7 @@
  * @typedef {"status" | "log" | "diff" | "commit"} ViewName
  * @typedef {{ key: string, mod: boolean, shift: boolean, alt: boolean }} KeyPress
  * @typedef {{ key: string, action: string, label: string }} Binding
+ *   `label` is the id of the hint after `key.` in the catalogs; none for a key the line leaves out.
  */
 
 /** @type {Binding[]} */
@@ -24,9 +25,9 @@ export const BINDINGS = {
   status: [
     { key: "?", action: "help", label: "keys" },
     { key: "s", action: "stage", label: "stage" },
-    { key: "S", action: "stageAll", label: "stage all" },
+    { key: "S", action: "stageAll", label: "stageAll" },
     { key: "u", action: "unstage", label: "unstage" },
-    { key: "U", action: "unstageAll", label: "unstage all" },
+    { key: "U", action: "unstageAll", label: "unstageAll" },
     { key: "k", action: "discard", label: "discard" },
     { key: "c", action: "commit", label: "commit" },
     { key: "a", action: "amend", label: "amend" },
@@ -35,7 +36,7 @@ export const BINDINGS = {
     { key: "f", action: "fetch", label: "fetch" },
     { key: "F", action: "pull", label: "pull" },
     { key: "P", action: "push", label: "push" },
-    { key: "b", action: "checkout", label: "switch branch" },
+    { key: "b", action: "checkout", label: "switchBranch" },
     { key: "g", action: "refresh", label: "refresh" },
     { key: "Enter", action: "visit", label: "open" },
     { key: "Tab", action: "fold", label: "fold" },
@@ -46,8 +47,8 @@ export const BINDINGS = {
     { key: "q", action: "status", label: "back" },
     { key: "Enter", action: "diff", label: "show" },
     { key: "+", action: "more", label: "more" },
-    { key: "a", action: "toggleAll", label: "all branches" },
-    { key: "b", action: "checkout", label: "switch branch" },
+    { key: "a", action: "toggleAll", label: "allBranches" },
+    { key: "b", action: "checkout", label: "switchBranch" },
     { key: "g", action: "refresh", label: "refresh" },
     ...MOVE,
   ],
@@ -57,7 +58,7 @@ export const BINDINGS = {
     { key: "s", action: "stage", label: "stage" },
     { key: "u", action: "unstage", label: "unstage" },
     { key: "k", action: "discard", label: "discard" },
-    { key: "v", action: "mark", label: "select lines" },
+    { key: "v", action: "mark", label: "selectLines" },
     { key: "Escape", action: "unmark", label: "" },
     { key: "Enter", action: "visit", label: "open" },
     { key: "Tab", action: "fold", label: "fold" },
@@ -82,11 +83,15 @@ export function actionFor(view, press) {
   return BINDINGS[view].find((binding) => binding.key === name)?.action;
 }
 
-/** The hint line of a view: "s stage · S stage all · …". */
-export function hints(/** @type {ViewName} */ view) {
+/**
+ * The hint line of a view: "s stage · S stage all · …".
+ * @param {ViewName} view
+ * @param {(id: string) => string} t
+ */
+export function hints(view, t) {
   return BINDINGS[view]
     .filter((binding) => binding.label !== "")
-    .map((binding) => `${binding.key} ${binding.label}`)
+    .map((binding) => `${binding.key} ${t(`key.${binding.label}`)}`)
     .join(" · ");
 }
 

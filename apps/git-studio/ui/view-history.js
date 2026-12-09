@@ -8,13 +8,13 @@ import {
   chartColor,
   fullDate,
   initials,
-  plural,
   relativeTime,
   shortSha,
   splitPath,
 } from "./format.js";
 import { fileHistory } from "./history.js";
 import { createDiffView } from "./view-diff.js";
+import { describe, t } from "./words.js";
 
 /**
  * @typedef {import("./history.js").FileCommit} FileCommit
@@ -24,11 +24,7 @@ import { createDiffView } from "./view-diff.js";
 /** @param {import("./app.js").App} app @param {HTMLElement} host @param {Hooks} hooks */
 export function createHistoryView(app, host, hooks) {
   const head = h("div.hist-head");
-  const list = h("div.hist-list", {
-    role: "listbox",
-    tabindex: 0,
-    "aria-label": "Commits that changed the file",
-  });
+  const list = h("div.hist-list", { role: "listbox", tabindex: 0 });
   const diffHost = h("div.hist-diff");
   host.replaceChildren(h("div.hist", null, head, h("div.hist-body", null, list, diffHost)));
   const diff = createDiffView(app, diffHost, {
@@ -50,26 +46,27 @@ export function createHistoryView(app, host, hooks) {
     commits = [];
     selected = null;
     drawHead();
-    fill(list, h("p.diff-empty", null, "Reading the history…"));
+    fill(list, h("p.diff-empty", null, t("hist.reading")));
     try {
       commits = await fileHistory(app.git, repo, file);
       drawHead();
       drawList();
       const first = commits[0];
       if (first) choose(first);
-      else fill(diffHost, h("p.diff-empty", null, "No commit has this file yet."));
+      else fill(diffHost, h("p.diff-empty", null, t("hist.none")));
     } catch (error) {
-      fill(list, h("p.diff-empty", null, error instanceof Error ? error.message : String(error)));
+      fill(list, h("p.diff-empty", null, describe(error)));
     }
   }
 
   function drawHead() {
     const { dir, base } = splitPath(path);
     const renames = commits.filter((c) => c.origPath).length;
+    list.setAttribute("aria-label", t("hist.listLabel"));
     fill(
       head,
       button({
-        label: "Back to the graph",
+        label: t("diff.back"),
         icon: "arrowLeft",
         kind: "desk-btn-quiet",
         hideLabel: true,
@@ -81,15 +78,17 @@ export function createHistoryView(app, host, hooks) {
         ? h(
             "span.desk-muted",
             null,
-            `${plural(commits.length, "commit")}${renames ? ` · renamed ${plural(renames, "time")}` : ""}`,
+            renames
+              ? `${t("hist.commits", { count: commits.length })} · ${t("hist.renamed", { count: renames })}`
+              : t("hist.commits", { count: commits.length }),
           )
         : null,
       h("span.desk-bar-spacer"),
       button({
-        label: "Blame",
+        label: t("diff.blame"),
         icon: "user",
         kind: "desk-btn-quiet",
-        title: "Who changed each line now",
+        title: t("hist.blameTitle"),
         onClick: () => hooks.onBlame(path, null),
       }),
     );
@@ -122,7 +121,12 @@ export function createHistoryView(app, host, hooks) {
               `${c.author} · ${relativeTime(c.date)}`,
             ),
             c.origPath
-              ? h("span.hist-rename", null, icon("arrowLeft", 11), ` from ${c.origPath}`)
+              ? h(
+                  "span.hist-rename",
+                  null,
+                  icon("arrowLeft", 11),
+                  ` ${t("hist.from", { path: c.origPath })}`,
+                )
               : null,
           ),
           h(
@@ -133,7 +137,7 @@ export function createHistoryView(app, host, hooks) {
               "button.desk-btn.desk-btn-quiet.sha-chip",
               {
                 type: "button",
-                title: "Show in the graph",
+                title: t("hist.showInGraph"),
                 onClick: (/** @type {MouseEvent} */ e) => {
                   e.stopPropagation();
                   hooks.onReveal(c.sha);
@@ -169,6 +173,12 @@ export function createHistoryView(app, host, hooks) {
     const next =
       commits[Math.max(0, Math.min(commits.length - 1, at + (event.key === "ArrowDown" ? 1 : -1)))];
     if (next) choose(next);
+  });
+
+  app.subscribe((state, previous) => {
+    if (state.lang === previous.lang || !path) return;
+    drawHead();
+    if (commits.length) drawList();
   });
 
   return { open };

@@ -12,6 +12,7 @@ import { h } from "./render/dom.js";
 import { renderList, renderTable } from "./render/list.js";
 import { renderTimeline } from "./render/timeline.js";
 import { createStrip } from "./strip.js";
+import { lang, t } from "./words.js";
 
 /**
  * @typedef {import("./present.js").Screen} Screen
@@ -59,6 +60,8 @@ export function createView(doc, actions) {
   const strip = createStrip(views);
   /** @type {Screen | null} */
   let last = null;
+  /** The language the page's own words are in. */
+  let labelled = "";
   /** The card being dragged; DataTransfer is not trusted to carry it. */
   let dragging = "";
 
@@ -174,9 +177,30 @@ export function createView(doc, actions) {
       el.classList.remove("dragging", "drop-over");
   });
 
+  /** The words of index.html, filled at the start and again when the language changes. */
+  function label() {
+    if (labelled === lang()) return;
+    labelled = lang();
+    const each = (
+      /** @type {string} */ name,
+      /** @type {(el: HTMLElement, text: string) => void} */ set,
+    ) => {
+      for (const el of doc.querySelectorAll(`[data-${name}]`))
+        if (el instanceof HTMLElement) set(el, t(el.dataset[name] ?? ""));
+    };
+    each("t", (el, text) => {
+      el.textContent = text;
+    });
+    each("label", (el, text) => el.setAttribute("aria-label", text));
+    each("hint", (el, text) => el.setAttribute("title", text));
+    each("example", (el, text) => el.setAttribute("placeholder", text));
+    doc.title = t("title");
+  }
+
   /** The toolbar as the screen says; with no source connected, only the views and refresh. */
   const toolbar = (/** @type {Screen} */ s) => {
     const idle = s.unconnected;
+    label();
     views.replaceChildren(
       ...s.views.map((v, i) =>
         h(doc, "button", {
@@ -198,7 +222,7 @@ export function createView(doc, actions) {
     group.value = s.group;
     byId("group-control").hidden = !USES.group.has(s.view);
     source.replaceChildren(
-      h(doc, "option", { value: "", text: "All sources" }),
+      h(doc, "option", { value: "", text: t("bar.allSources") }),
       ...s.sources.map((x) => h(doc, "option", { value: x.key, text: x.title })),
     );
     source.value = s.source ?? "";
@@ -222,7 +246,7 @@ export function createView(doc, actions) {
               type: "button",
               class: "desk-btn desk-btn-primary",
               "data-connect": true,
-              text: "Connect a source",
+              text: t("empty.connectButton"),
             })
           : null,
       ]);

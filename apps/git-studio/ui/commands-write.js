@@ -6,6 +6,7 @@ import { createHistoryOps } from "./ops-history.js";
 import { confirm } from "./overlay.js";
 import { parseStatus } from "./parse-status.js";
 import { detectOperation } from "./repo.js";
+import { operationName, t } from "./words.js";
 
 /** @param {unknown} value */
 function pathsOf(value) {
@@ -37,7 +38,7 @@ export function registerWrites(on, { app, history, layer }, need) {
   /** @param {import("./command-input.js").Invocation | undefined} invocation @param {string} title @param {string} body */
   const review = async (invocation, title, body) => {
     if (isAgent(invocation)) return;
-    if (!(await confirm(layer, { title, body, danger: true, confirm: "Continue" })))
+    if (!(await confirm(layer, { title, body, danger: true, confirm: t("review.continue") })))
       throw new Error("The Git operation was cancelled.");
   };
   /** @param {string} cwd @param {unknown} input */
@@ -51,35 +52,45 @@ export function registerWrites(on, { app, history, layer }, need) {
     const cwd = need();
     const files = pathsOf(paths);
     const head = await git.run(["rev-parse", "--quiet", "--verify", "HEAD"], { cwd, ok: [1] });
-    return change("Unstaged", () => createOps(git, cwd).unstage(files, { born: head.code === 0 }));
+    return change(t("done.unstaged"), () =>
+      createOps(git, cwd).unstage(files, { born: head.code === 0 }),
+    );
   });
   on("stash", ({ message, untracked = true, keepIndex = false }) => {
     const ops = createOps(git, need());
-    return change("Stashed", () => ops.stashPush({ message, untracked, keepIndex }));
+    return change(t("done.stashed"), () => ops.stashPush({ message, untracked, keepIndex }));
   });
   on("stash-apply", ({ index = 0 }) => {
     const ops = createOps(git, need());
-    return change("Applied the stash", () => ops.stashApply(stashIndex(index)));
+    return change(t("done.applied"), () => ops.stashApply(stashIndex(index)));
   });
   on("stash-pop", ({ index = 0 }) => {
     const ops = createOps(git, need());
-    return change("Popped the stash", () => ops.stashPop(stashIndex(index)));
+    return change(t("done.poppedStash"), () => ops.stashPop(stashIndex(index)));
   });
   on("drop-stash", async ({ root, index, sha }, invocation) => {
     const cwd = requireRoot(root);
     const n = stashIndex(index);
-    await review(invocation, "Drop this stash?", `Drop stash@{${n}} in ${cwd}.`);
+    await review(
+      invocation,
+      t("stash.dropTitle"),
+      t("review.dropStash", { ref: `stash@{${n}}`, cwd }),
+    );
     requireRoot(root);
     const actual = await git.run(["rev-parse", "--verify", `stash@{${n}}`], { cwd });
     if (actual.stdout.trim() !== sha)
       throw new Error("The stash changed. Read the stash list again.");
-    return change("Dropped the stash", () => createOps(git, cwd).stashDrop(n));
+    return change(t("done.dropped"), () => createOps(git, cwd).stashDrop(n));
   });
   on("discard", async ({ root, paths }, invocation) => {
     const cwd = requireRoot(root);
     const files = pathsOf(paths);
     if (!files.length) throw new Error("Give the files to discard.");
-    await review(invocation, "Discard these changes?", `Discard ${files.join(", ")} in ${cwd}.`);
+    await review(
+      invocation,
+      t("review.discardTitle"),
+      t("review.discard", { files: files.join(", "), cwd }),
+    );
     requireRoot(root);
     const { stdout } = await git.run(["status", "--porcelain=v2", "-z", "--untracked-files=all"], {
       cwd,
@@ -89,7 +100,7 @@ export function registerWrites(on, { app, history, layer }, need) {
     if (found.some((f) => !f)) throw new Error("Select files with unstaged changes to discard.");
     const tracked = found.flatMap((f) => (f && f.change !== "?" ? [f.path] : []));
     const untracked = found.flatMap((f) => (f?.change === "?" ? [f.path] : []));
-    return change("Discarded", () => createOps(git, cwd).discard({ tracked, untracked }));
+    return change(t("done.discarded"), () => createOps(git, cwd).discard({ tracked, untracked }));
   });
 
   on("merge", async ({ ref, mode = "auto" }) => {
@@ -97,12 +108,12 @@ export function registerWrites(on, { app, history, layer }, need) {
       throw new Error("Give a merge mode.");
     const cwd = need();
     const sha = await commitAt(git, cwd, ref);
-    return change("Merged", () => createHistoryOps(git, cwd).merge(sha, { mode }));
+    return change(t("done.mergedShort"), () => createHistoryOps(git, cwd).merge(sha, { mode }));
   });
   on("rebase", async ({ onto }) => {
     const cwd = need();
     const sha = await commitAt(git, cwd, onto);
-    return change("Rebased", () => createHistoryOps(git, cwd).rebase(sha));
+    return change(t("done.rebasedShort"), () => createHistoryOps(git, cwd).rebase(sha));
   });
   /** @param {"cherry-pick" | "revert"} kind @param {{ sha: string, mainline?: number }} args */
   const commitChange = async (kind, { sha, mainline }) => {
@@ -115,8 +126,8 @@ export function registerWrites(on, { app, history, layer }, need) {
     }
     if (!Number.isSafeInteger(mainline) || mainline < 0) throw new Error("Give a parent number.");
     return kind === "revert"
-      ? change("Reverted", () => ops.revert(commit, { mainline }))
-      : change("Cherry-picked", () => ops.cherryPick(commit, { mainline }));
+      ? change(t("done.revertedShort"), () => ops.revert(commit, { mainline }))
+      : change(t("done.cherryPickedShort"), () => ops.cherryPick(commit, { mainline }));
   };
   on("cherry-pick", (args) => commitChange("cherry-pick", args));
   on("revert", (args) => commitChange("revert", args));
@@ -125,14 +136,14 @@ export function registerWrites(on, { app, history, layer }, need) {
     const label = argument(name, "the new tag name");
     await git.run(["check-ref-format", `refs/tags/${label}`], { cwd });
     const commit = await commitAt(git, cwd, sha);
-    return change(`Tagged ${label}`, () =>
+    return change(t("done.tagged", { name: label }), () =>
       createHistoryOps(git, cwd).createTag(label, commit, message),
     );
   });
   on("rename-branch", async ({ from, to }) => {
     const cwd = need();
     const [oldName, newName] = await Promise.all([branchName(cwd, from), branchName(cwd, to)]);
-    return change(`Renamed ${oldName}`, () =>
+    return change(t("done.renamedOne", { name: oldName }), () =>
       createHistoryOps(git, cwd).renameBranch(oldName, newName),
     );
   });
@@ -141,16 +152,16 @@ export function registerWrites(on, { app, history, layer }, need) {
     const name = await branchName(cwd, branch);
     const ref = argument(upstream, "a remote tracking branch");
     await git.run(["show-ref", "--verify", `refs/remotes/${ref}`], { cwd });
-    return change(`Set the upstream of ${name}`, () =>
+    return change(t("done.upstreamSet", { name }), () =>
       createHistoryOps(git, cwd).setUpstream(name, ref),
     );
   });
   on("delete-branch", async ({ root, name, force = false }, invocation) => {
     const cwd = requireRoot(root);
     const branch = await branchName(cwd, name);
-    await review(invocation, "Delete this branch?", `Delete ${branch} in ${cwd}.`);
+    await review(invocation, t("branch.deleteTitle"), t("review.deleteBranch", { branch, cwd }));
     requireRoot(root);
-    return change(`Deleted ${branch}`, () =>
+    return change(t("done.deleted", { name: branch }), () =>
       createHistoryOps(git, cwd).deleteBranch(branch, { force }),
     );
   });
@@ -168,29 +179,34 @@ export function registerWrites(on, { app, history, layer }, need) {
       if (status.staged.some((f) => unstaged.has(f.path)))
         throw new Error("Keep staged changes by using a soft reset for partially staged files.");
     }
-    return change("Reset", () => createHistoryOps(git, cwd).reset(commit, mode));
+    return change(t("done.resetShort"), () => createHistoryOps(git, cwd).reset(commit, mode));
   });
   on("reset-hard", async ({ root, sha }, invocation) => {
     const cwd = requireRoot(root);
     const commit = await commitAt(git, cwd, sha);
     if (commit !== sha) throw new Error("Give the full commit SHA for a hard reset.");
-    await review(
-      invocation,
-      "Hard reset this repository?",
-      `Reset ${cwd} to ${commit} and discard local changes.`,
-    );
+    await review(invocation, t("review.resetTitle"), t("review.reset", { cwd, commit }));
     requireRoot(root);
-    return change("Reset", () => createHistoryOps(git, cwd).reset(commit, "hard"));
+    return change(t("done.resetShort"), () => createHistoryOps(git, cwd).reset(commit, "hard"));
   });
   on("proceed", async ({ root, operation, how }, invocation) => {
     const cwd = requireRoot(root);
     if (!["continue", "abort", "skip"].includes(how)) throw new Error("Give a next step.");
-    await review(invocation, "Run this Git operation?", `${how} the ${operation} in ${cwd}.`);
+    await review(
+      invocation,
+      t("review.proceedTitle"),
+      t(`review.${how}Op`, {
+        operation: ["merge", "rebase", "cherry-pick", "revert"].includes(operation)
+          ? operationName(operation)
+          : String(operation),
+        cwd,
+      }),
+    );
     requireRoot(root);
     const active = await detectOperation(git, cwd);
     if (!active.kind || operation !== active.kind)
       throw new Error("The active Git operation changed.");
-    return change("Ran the Git operation", () =>
+    return change(t("done.ranOperation"), () =>
       createHistoryOps(git, cwd).proceed(active.kind, how),
     );
   });

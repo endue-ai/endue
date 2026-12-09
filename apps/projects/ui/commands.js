@@ -3,6 +3,7 @@
 // ends the command with the same words, which the desk shows in its notice.
 import { VIEWS } from "./model.js";
 import { asArgs, asString } from "./state.js";
+import { failure, t } from "./words.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppContext} AppContext
@@ -79,7 +80,7 @@ export function registerCommands({ commands, surface, view, say, app }) {
   answer("endue.projects.group", (a) => app.setGroup(asString(a.by) ?? "none"));
   answer("endue.projects.search", async (a) => {
     const text =
-      typeof a.text === "string" ? a.text : await app.pick("Search tasks", "words to find");
+      typeof a.text === "string" ? a.text : await app.pick(t("pick.search"), t("pick.words"));
     return text === undefined ? app.screen().search : app.setSearch(text);
   });
   answer("endue.projects.source", (a) => app.setSource(asString(a.source) ?? null));
@@ -102,7 +103,9 @@ export function registerCommands({ commands, surface, view, say, app }) {
       requireTarget(a);
     }
     const work = await app.named(a);
-    const status = statusGiven ?? (await app.pick(`Move ${work.ref || work.title} to`, "a status"));
+    const status =
+      statusGiven ??
+      (await app.pick(t("pick.move", { name: work.ref || work.title }), t("pick.status")));
     if (status === undefined) return work.status;
     return app.move(work, status);
   });
@@ -114,7 +117,7 @@ export function registerCommands({ commands, surface, view, say, app }) {
   });
   answer("endue.projects.open-original", async (a) => {
     const work = await app.named(a);
-    if (!work.url) throw new Error(`${work.ref || work.title} has no link to its source.`);
+    if (!work.url) throw failure("error.noLink", { name: work.ref || work.title });
     await app.openLink(work.url);
     return work.url;
   });

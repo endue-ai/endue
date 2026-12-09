@@ -2,23 +2,24 @@
 // author is drawn in, and counts. Pure functions, so the views and their tests agree.
 
 import { COLORS } from "./graph.js";
+import { lang, t } from "./words.js";
 
 /** `3 min ago`, `yesterday`, `5 days ago`, then the date. Seconds since the epoch. */
 export function relativeTime(/** @type {number} */ seconds, now = Date.now() / 1000) {
   const diff = Math.max(0, now - seconds);
-  if (diff < 45) return "just now";
-  if (diff < 90) return "1 min ago";
-  if (diff < 3600) return `${Math.round(diff / 60)} min ago`;
-  if (diff < 5400) return "1 hour ago";
-  if (diff < 86_400) return `${Math.round(diff / 3600)} hours ago`;
-  if (diff < 172_800) return "yesterday";
-  if (diff < 30 * 86_400) return `${Math.round(diff / 86_400)} days ago`;
+  if (diff < 45) return t("time.now");
+  if (diff < 90) return t("time.minutes", { count: 1 });
+  if (diff < 3600) return t("time.minutes", { count: Math.round(diff / 60) });
+  if (diff < 5400) return t("time.hours", { count: 1 });
+  if (diff < 86_400) return t("time.hours", { count: Math.round(diff / 3600) });
+  if (diff < 172_800) return t("time.yesterday");
+  if (diff < 30 * 86_400) return t("time.days", { count: Math.round(diff / 86_400) });
   return shortDate(seconds);
 }
 
 /** `Nov 17, 2026`. */
 export function shortDate(/** @type {number} */ seconds) {
-  return new Date(seconds * 1000).toLocaleDateString("en-US", {
+  return new Date(seconds * 1000).toLocaleDateString(lang(), {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -27,7 +28,7 @@ export function shortDate(/** @type {number} */ seconds) {
 
 /** `Nov 17, 2026, 14:05`. */
 export function fullDate(/** @type {number} */ seconds) {
-  return new Date(seconds * 1000).toLocaleString("en-US", {
+  return new Date(seconds * 1000).toLocaleString(lang(), {
     year: "numeric",
     month: "short",
     day: "numeric",
@@ -63,8 +64,7 @@ export const chartColor = (/** @type {number} */ index) =>
   `var(--desk-chart-${(index % COLORS) + 1})`;
 
 /** `1 file`, `3 files`. */
-export const plural = (/** @type {number} */ n, /** @type {string} */ word, many = `${word}s`) =>
-  `${n} ${n === 1 ? word : many}`;
+export const files = (/** @type {number} */ count) => t("count.files", { count });
 
 /** The folder part of a path and its file name. */
 export function splitPath(/** @type {string} */ path) {
@@ -76,15 +76,22 @@ export function splitPath(/** @type {string} */ path) {
 
 /** The word for a change letter of status or diff --name-status. */
 export const CHANGE_WORDS = Object.freeze({
-  M: "Modified",
-  A: "Added",
-  D: "Deleted",
-  R: "Renamed",
-  C: "Copied",
-  T: "Type changed",
-  U: "Unmerged",
-  "?": "Untracked",
+  M: "change.modified",
+  A: "change.added",
+  D: "change.deleted",
+  R: "change.renamed",
+  C: "change.copied",
+  T: "change.typeChanged",
+  U: "change.unmerged",
+  "?": "change.untracked",
 });
 
+/** What a conflicted file is, by its two-letter status code. */
+export const conflictWord = (/** @type {string} */ code) => {
+  return /^(DD|AU|UD|UA|DU|AA|UU)$/.test(code)
+    ? t(`conflict.kind.${code.toLowerCase()}`)
+    : t("conflict.kind.other");
+};
+
 export const changeWord = (/** @type {string} */ letter) =>
-  CHANGE_WORDS[/** @type {keyof typeof CHANGE_WORDS} */ (letter)] ?? "Changed";
+  t(CHANGE_WORDS[/** @type {keyof typeof CHANGE_WORDS} */ (letter)] ?? "change.other");

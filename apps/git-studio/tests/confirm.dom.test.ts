@@ -3,6 +3,9 @@
 // starts on Cancel, and Enter on a focused button is that button's, never the dialog's submit.
 import { afterEach, describe, expect, it } from "vitest";
 import { ask, confirm } from "../ui/overlay.js";
+import { useEnglish, words } from "./words";
+
+useEnglish();
 
 afterEach(() => document.body.replaceChildren());
 
@@ -15,7 +18,7 @@ describe("a confirmation", () => {
     document.body.append(layer);
     const answer = confirm(layer, { title: "Discard changes?", confirm: "Discard", danger: true });
     const cancel = document.activeElement as HTMLButtonElement;
-    expect(cancel.textContent).toBe("Cancel");
+    expect(cancel.textContent).toBe(words("dialog.cancel"));
     enter(cancel);
     expect(layer.querySelector(".dialog")).not.toBeNull();
     cancel.click();

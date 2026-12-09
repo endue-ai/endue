@@ -8,7 +8,7 @@ defineUiApp({
   mount(ctx) {
     /** @type {Record<string, (...args: unknown[]) => unknown> | undefined} */
     let app;
-    const view = createView(document, (action, ...args) => app?.[action]?.(...args));
+    const view = createView(document, (action, ...args) => app?.[action]?.(...args), ctx.messages);
     const cancelled = (/** @type {string} */ message) =>
       new CommandFailed("endue.git.commit", "cancelled", message);
     app = /** @type {Record<string, (...args: unknown[]) => unknown>} */ (

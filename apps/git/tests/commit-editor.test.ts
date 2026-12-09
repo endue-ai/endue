@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
 import { createView } from "../ui/view.js";
+import { english } from "./harness";
 
 const ui = (file: string) => readFileSync(join(import.meta.dirname, "../ui", file), "utf8");
 
@@ -30,7 +31,7 @@ describe("the commit editor", () => {
   });
 
   it("is not displayed under the status, log or diff view", () => {
-    const view = createView(document, () => undefined);
+    const view = createView(document, () => undefined, english);
     for (const name of ["status", "log", "diff"] as const) {
       view.show(name, "");
       expect(editor().hidden).toBe(true);
@@ -39,7 +40,7 @@ describe("the commit editor", () => {
   });
 
   it("is displayed, as a column, while a commit is being written", () => {
-    const view = createView(document, () => undefined);
+    const view = createView(document, () => undefined, english);
     view.show("commit", "");
     expect(displayed(editor())).toBe(true);
     expect(getComputedStyle(editor()).display).toBe("flex");

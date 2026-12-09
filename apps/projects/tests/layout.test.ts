@@ -9,6 +9,9 @@ import { addMonths, dateOfDay, dayOf, shortDate, weekStartOf } from "../ui/layou
 import { step, timelineOf } from "../ui/layout/timeline.js";
 import { filtered, grouped, sorted, statusesOf } from "../ui/model.js";
 import { JIRA, LINEAR, sample } from "./fixtures";
+import { speakEnglish } from "./harness";
+
+speakEnglish();
 
 const works = (): Work[] => sample().map(workOf);
 const refs = (list: Work[]) => list.map((w) => w.ref || w.title);

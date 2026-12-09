@@ -3,6 +3,7 @@
 
 import { h, icon } from "./dom.js";
 import { chartColor } from "./format.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./parse.js").Ref} Ref
@@ -58,7 +59,12 @@ export function refPill(ref, color, options = {}) {
     {
       class: `is-${ref.kind}${ref.current ? " is-current" : ""}`,
       style: { "--ref-color": chartColor(color) },
-      title: `${ref.kind === "tag" ? "Tag" : ref.kind === "remote" ? "Remote branch" : "Branch"} ${ref.name}`,
+      title: t(
+        ref.kind === "tag" ? "ref.tag" : ref.kind === "remote" ? "ref.remote" : "ref.branch",
+        {
+          name: ref.name,
+        },
+      ),
       draggable: options.draggable && ref.kind !== "tag" ? "true" : undefined,
       onDragstart: (/** @type {DragEvent} */ event) => {
         event.dataTransfer?.setData("application/x-git-ref", ref.name);
@@ -68,7 +74,11 @@ export function refPill(ref, color, options = {}) {
     ref.current ? icon("check", 12) : icon(kindIcon, 12),
     h("span.ref-name", null, ref.name),
     ref.alsoRemote
-      ? h("span.ref-also", { title: `Also ${ref.alsoRemote.join(", ")}` }, icon("cloud", 12))
+      ? h(
+          "span.ref-also",
+          { title: t("ref.also", { names: ref.alsoRemote.join(", ") }) },
+          icon("cloud", 12),
+        )
       : null,
   );
   return el;

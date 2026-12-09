@@ -2,16 +2,19 @@
 import { readFileSync } from "node:fs";
 import { defineUiApp } from "../../../packages/app-sdk/src/index";
 import { createTestHost } from "../../../packages/app-sdk/src/testing/index";
+import type { Language } from "../../../packages/bridge/src/index";
 import { createGit } from "../ui/git.js";
 import { createView } from "../ui/view.js";
-import { fakeGit, repository, type Script } from "./harness";
+import { catalogs, fakeGit, repository, type Script } from "./harness";
 
-export async function mountDom(script: Script = repository(), logCount = 2) {
+export async function mountDom(script: Script = repository(), logCount = 2, language?: Language) {
   document.documentElement.innerHTML = readFileSync("apps/git/ui/index.html", "utf8");
   HTMLElement.prototype.scrollIntoView = () => {};
   const git = fakeGit(script);
   const host = createTestHost({
     appId: "endue.git",
+    ...(language ? { language } : {}),
+    messages: { folder: "messages", catalogs },
     handlers: {
       "store.get": () => ({}),
       "store.set": () => ({}),
@@ -25,19 +28,24 @@ export async function mountDom(script: Script = repository(), logCount = 2) {
   });
   git.attach(host);
   let app: ReturnType<typeof createGit> | undefined;
-  const view = createView(document, (action, ...args) => {
-    const actions = app as unknown as Record<string, (...values: unknown[]) => unknown>;
-    return actions[action]?.(...args);
-  });
+  let view: ReturnType<typeof createView> | undefined;
   await defineUiApp(
     {
       mount: (ctx) => {
+        view = createView(
+          document,
+          (action, ...args) => {
+            const actions = app as unknown as Record<string, (...values: unknown[]) => unknown>;
+            return actions[action]?.(...args);
+          },
+          ctx.messages,
+        );
         app = createGit(ctx, view);
       },
     },
     host.transport,
   );
-  if (!app) throw new Error("the app did not mount");
+  if (!app || !view) throw new Error("the app did not mount");
   await app.ready;
   const settle = async () => {
     for (let i = 0; i < 12; i++) {

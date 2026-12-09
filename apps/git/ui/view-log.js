@@ -19,10 +19,11 @@ const SVG = "http://www.w3.org/2000/svg";
 /**
  * @param {Document} doc
  * @param {LogView} model
+ * @param {import("./words.js").Say} t
  * @param {number} [now]
  * @returns {RowSpec[]}
  */
-export function renderLog(doc, model, now = Date.now()) {
+export function renderLog(doc, model, t, now = Date.now()) {
   const lanes = laneCount(model.rows);
   const rows = model.commits.map((commit, index) => {
     const graph = model.rows[index];
@@ -38,16 +39,16 @@ export function renderLog(doc, model, now = Date.now()) {
         ),
       ),
       span(doc, "subject", commit.subject),
-      span(doc, "meta", `${commit.author} · ${relativeTime(commit.date, now)}`),
+      span(doc, "meta", `${commit.author} · ${relativeTime(commit.date, now, t)}`),
     ]);
   });
   if (model.more) {
     rows.push({
-      ...row(doc, "more", undefined, 1, [span(doc, "subject", "More commits (press +)")]),
+      ...row(doc, "more", undefined, 1, [span(doc, "subject", t("log.more"))]),
       activate: "more",
     });
   }
-  if (rows.length === 0) rows.push(row(doc, "empty", undefined, 1, ["No commits yet."]));
+  if (rows.length === 0) rows.push(row(doc, "empty", undefined, 1, [t("log.empty")]));
   return rows;
 }
 
