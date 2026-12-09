@@ -4,6 +4,7 @@
 
 import { formatCount } from "./format.js";
 import { PART_FOLDERS, RELATIONS } from "./schema/common.js";
+import { folderLabel } from "./schema/folders.js";
 import { TABLE_FOLDERS } from "./schema/pg/index.js";
 import { partDetail } from "./schema/pg/tree.js";
 import { t } from "./strings/index.js";
@@ -81,7 +82,7 @@ export function tableRows(at, conn, object, key) {
       ...base,
       key: folderKey,
       kind: "folder",
-      label,
+      label: folderLabel(label),
       detail: formatCount(held.length),
       level: 5,
       expandable: true,

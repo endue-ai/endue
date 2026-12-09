@@ -6,25 +6,21 @@
 // connection, the options and the chosen entries (null: all); Cancel and Escape with nothing.
 
 import { el } from "../../dom.js";
-import { formatCount } from "../../format.js";
 import { fileName } from "../../platform.js";
 import { t } from "../../strings/index.js";
+import { tagWord } from "../../tags.js";
 import { commandLine, listPath, restoreArgs, restoreOptions } from "./args.js";
+import { CONTENTS } from "./common.js";
 
 /** @typedef {import("./restore.js").RestoreModel} RestoreModel */
 
 export const SHOWN_MAX = 200;
+/** The message that names each archive. */
 const FORMAT_NAMES = {
-  custom: "Custom archive",
-  directory: "Directory archive",
-  tar: "Tar archive",
-  plain: "Plain SQL file",
+  custom: "features.backup.backupForm.custom",
+  directory: "features.backup.restoreForm.directoryArchive",
+  tar: "features.backup.backupForm.tar",
 };
-const CONTENTS = [
-  ["all", "Schema and data"],
-  ["schema", "Schema only (--schema-only)"],
-  ["data", "Data only (--data-only)"],
-];
 
 /** The words that find an entry: its kind, schema and name. */
 const wordsOf = (/** @type {RestoreModel["entries"][number]} */ e) =>
@@ -79,26 +75,36 @@ export function restoreDialog(doc, model, done) {
     "connection",
     model.connections.map((c) => [
       c.id,
-      `${c.name}${c.tag !== "none" ? ` · ${c.tag}` : ""}${c.readOnly ? " (read-only)" : ""}`,
+      `${c.name}${c.tag !== "none" ? ` · ${tagWord(c.tag)}` : ""}${c.readOnly ? ` (${t("bars.readOnly")})` : ""}`,
     ]),
     model.connection,
   );
-  const clean = check("clean", "Clean: drop each object before making it (--clean)", o.clean);
-  const ifExists = check("ifExists", "Only those that exist (--if-exists)", o.ifExists);
+  const clean = check("clean", t("features.backup.restoreForm.clean"), o.clean);
+  const ifExists = check("ifExists", t("features.backup.restoreForm.ifExists"), o.ifExists);
   const create = check(
     "create",
-    `Create the database ${model.database || "the dump was made from"} (--create)`,
+    model.database
+      ? t("features.backup.restoreForm.createTheDatabase", { name: String(model.database) })
+      : t("features.backup.restoreForm.createTheDumpedDatabase"),
     o.create,
   );
-  const content = select("content", CONTENTS, o.content);
-  const noOwner = check("noOwner", "No owner (--no-owner)", o.noOwner);
-  const noPrivileges = check("noPrivileges", "No privileges (--no-privileges)", o.noPrivileges);
+  const content = select(
+    "content",
+    CONTENTS.map(([value, key]) => [value, t(key)]),
+    o.content,
+  );
+  const noOwner = check("noOwner", t("features.backup.common.noOwner"), o.noOwner);
+  const noPrivileges = check(
+    "noPrivileges",
+    t("features.backup.common.noPrivileges"),
+    o.noPrivileges,
+  );
   const jobs = input({ name: "jobs", type: "number", min: "1", max: "32" });
   jobs.value = String(o.jobs);
-  const jobsRow = labelled("Jobs", jobs, "jobs");
+  const jobsRow = labelled(t("features.backup.common.jobs"), jobs, "jobs");
   const single = check(
     "singleTransaction",
-    "In a single transaction (--single-transaction)",
+    t("features.backup.restoreForm.inASingleTransaction"),
     o.singleTransaction,
   );
 
@@ -170,7 +176,7 @@ export function restoreDialog(doc, model, done) {
             "p",
             { class: "hint" },
             t("features.backup.restoreForm.moreMatchNarrowTheSearchTo", {
-              value: String(formatCount(found.length - SHOWN_MAX)),
+              count: found.length - SHOWN_MAX,
             }),
           )
         : undefined;
@@ -228,8 +234,8 @@ export function restoreDialog(doc, model, done) {
     ifExists.box.disabled = !clean.box.checked;
     jobsRow.hidden = model.format === "tar";
     count.textContent = t("features.backup.restoreForm.ofEntries", {
-      value: String(formatCount(chosen.size)),
-      value2: String(formatCount(model.entries.length)),
+      chosen: chosen.size,
+      count: model.entries.length,
     });
     try {
       if (!into) throw new Error(t("features.backup.restoreForm.chooseTheConnectionToRestoreInto"));
@@ -270,17 +276,17 @@ export function restoreDialog(doc, model, done) {
   const about = plain
     ? t("features.backup.restoreForm.aPlainSqlFileItRuns")
     : t("features.backup.restoreForm.ofMadeByPgDumpFrom", {
-        value: String(FORMAT_NAMES[model.format] ?? t("features.backup.restoreForm.archive")),
-        value2: String(model.database || t("features.backup.restoreForm.aDatabase")),
-        value3: String(model.by || "?"),
-        value4: String(model.from || "?"),
-        value5: String(formatCount(model.entries.length)),
+        archive: t(FORMAT_NAMES[model.format] ?? "features.backup.restoreForm.archive"),
+        database: model.database || t("features.backup.restoreForm.aDatabase"),
+        by: model.by || "?",
+        from: model.from || "?",
+        count: model.entries.length,
       });
   const options = plain
     ? []
     : [
         el(doc, "p", { class: "backup-checks" }, clean.label, ifExists.label, create.label),
-        labelled("Content", content, "content"),
+        labelled(t("features.backup.common.content"), content, "content"),
         el(doc, "p", { class: "backup-checks" }, noOwner.label, noPrivileges.label, single.label),
         jobsRow,
         el(
@@ -293,8 +299,8 @@ export function restoreDialog(doc, model, done) {
             "p",
             { class: "restore-tools" },
             filter,
-            button("All", true),
-            button("None", false),
+            button(t("features.backup.restoreForm.all"), true),
+            button(t("features.backup.restoreForm.none"), false),
             count,
           ),
           list,
@@ -312,7 +318,7 @@ export function restoreDialog(doc, model, done) {
         t("features.backup.restoreForm.restore2", { value: String(fileName(model.file)) }),
       ),
       el(doc, "p", { class: "hint" }, about),
-      labelled("Into", target, "into"),
+      labelled(t("features.backup.restoreForm.into"), target, "into"),
       ...options,
       command,
       problem,

@@ -3,14 +3,14 @@
 
 .import-into {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(13em, 1fr));
   gap: 6px 12px;
 }
 
 .import-into label,
 .import-fields label,
 #import .import-options label {
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
 }
 
 .import-options {

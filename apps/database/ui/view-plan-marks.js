@@ -2,6 +2,7 @@
 // colour only repeats what the words say. The tree and the table views draw them.
 
 import { el } from "./dom.js";
+import { t } from "./strings/index.js";
 
 /** @param {Document} doc @param {import("./explain/node.js").PlanNode} node */
 export function marksView(doc, node) {
@@ -15,7 +16,7 @@ export function marksView(doc, node) {
         doc,
         "span",
         { class: `desk-badge plan-mark mark-${m.level}`, "data-mark": m.kind },
-        m.text,
+        t(m.key, m.params),
       ),
     ),
   );

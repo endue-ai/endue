@@ -6,6 +6,7 @@
 
 import { el } from "../../dom.js";
 import { formatCount } from "../../format.js";
+import { kindWord } from "../../navigate/kind-word.js";
 import { t } from "../../strings/index.js";
 import { LINES_CAP, summaryText } from "./model.js";
 
@@ -58,7 +59,13 @@ export function createResults(doc, open) {
   });
 
   const section = (/** @type {Hit} */ h, /** @type {number} */ at) => {
-    const where = [h.where, h.schema, h.table ? `on ${h.table}` : ""].filter(Boolean).join(" · ");
+    const where = [
+      h.where,
+      h.schema,
+      h.table ? t("features.sourceSearch.results.onTable", { table: h.table }) : "",
+    ]
+      .filter(Boolean)
+      .join(" · ");
     const lines = h.lines.map((line, li) =>
       el(
         doc,
@@ -94,7 +101,7 @@ export function createResults(doc, open) {
         "div",
         { class: "src-object-head" },
         el(doc, "h3", { class: "src-object-name" }, h.name),
-        el(doc, "span", { class: "desk-badge" }, h.kind),
+        el(doc, "span", { class: "desk-badge" }, kindWord(h.kind)),
         el(doc, "span", { class: "src-where" }, where),
       ),
       el(doc, "ul", { class: "src-lines" }, ...lines),
@@ -103,14 +110,7 @@ export function createResults(doc, open) {
             doc,
             "p",
             { class: "src-more" },
-            t("features.sourceSearch.results.andMore", {
-              value: String(formatCount(rest)),
-              value2: String(
-                rest === 1
-                  ? t("features.sourceSearch.results.line")
-                  : t("features.sourceSearch.results.lines"),
-              ),
-            }),
+            t("features.sourceSearch.results.andMore", { count: rest }),
           )
         : undefined,
     );

@@ -3,7 +3,7 @@
 // reads catalogs, statistics views and size functions. No DOM.
 
 /**
- * @typedef {"bytes" | "count" | "estimate" | "percent" | "seconds" | "ms" | "time" | "bool" | "text" | "query"} Format
+ * @typedef {"bytes" | "count" | "estimate" | "percent" | "seconds" | "ms" | "time" | "bool" | "text" | "query" | "word"} Format
  * @typedef {{ key: string, label: string, format?: Format }} Column
  * @typedef {{
  *   id: string, title: string, source: string, counters: "database" | "statements" | "rows" | "none",

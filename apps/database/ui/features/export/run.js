@@ -16,10 +16,10 @@ import { t as messageText } from "../../strings/index.js";
 
 /** The store key of each format's last options. */
 export const OPTIONS_KEY = "export-options";
-const TITLE = messageText("features.export.run.databaseExportTheResultAs");
+const TITLE = () => messageText("features.export.run.databaseExportTheResultAs");
 const DETAILS = /** @type {Partial<Record<ExportFormat, string>>} */ ({
-  xlsx: "Typed cells, a sheet per result",
-  template: "A row written through {{column}} placeholders",
+  xlsx: "features.export.run.typedCells",
+  template: "features.export.run.aRowWrittenThrough",
 });
 
 /** A format's last options, or its defaults when they no longer hold. */
@@ -46,18 +46,18 @@ export async function exportShown(deps, args) {
   if (args.format !== undefined && !isExportFormat(args.format))
     throw new Error(
       messageText("features.export.run.pick", {
-        TITLE: String(TITLE),
+        TITLE: String(TITLE()),
         value: String(EXPORT_FORMATS.join(", ")),
       }),
     );
   const format = /** @type {ExportFormat | undefined} */ (
     args.format ??
       (await deps.pick(
-        TITLE,
+        TITLE(),
         EXPORT_FORMATS.map((id) => ({
           id,
           label: LABELS[id],
-          ...(DETAILS[id] ? { detail: DETAILS[id] } : {}),
+          ...(DETAILS[id] ? { detail: messageText(DETAILS[id], { column: "{column}" }) } : {}),
         })),
       ))
   );
@@ -115,18 +115,16 @@ export async function exportShown(deps, args) {
   await deps.bridge
     .call("store.set", { key: OPTIONS_KEY, value: { ...store, [format]: ownOf(settings, format) } })
     .catch(() => {});
-  const sheets = parts ? ` in ${parts.length} sheets` : "";
-  const more = done.partial
-    ? " (the rows loaded: the server has more; load more rows first for the rest)"
-    : "";
+  const said = { count: done.rows, format: LABELS[format], path: done.path };
+  const sheets = String(parts?.length ?? 0);
   deps.say(
-    messageText("features.export.run.exportedRowsAsTo", {
-      rows: String(done.rows),
-      value: String(LABELS[format]),
-      sheets: String(sheets),
-      path: String(done.path),
-      more: String(more),
-    }),
+    done.partial
+      ? parts
+        ? messageText("features.export.run.exportedRowsLoadedAsSheetsTo", { ...said, sheets })
+        : messageText("features.export.run.exportedRowsLoadedAsTo", said)
+      : parts
+        ? messageText("features.export.run.exportedRowsAsSheetsTo", { ...said, sheets })
+        : messageText("features.export.run.exportedRowsAsTo", said),
   );
   void deps.commands.run("desk.files.reveal", { path: done.path }).catch(() => {});
   return done;

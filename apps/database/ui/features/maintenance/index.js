@@ -47,7 +47,12 @@ export const feature = {
     };
   },
   panels: {
-    [TYPE]: { label: t("features.maintenance.index.maintenance"), render: maintenancePanel },
+    [TYPE]: {
+      get label() {
+        return t("features.maintenance.index.maintenance");
+      },
+      render: maintenancePanel,
+    },
   },
   styles: [new URL("./maintenance.css", import.meta.url).href],
 };

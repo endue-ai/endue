@@ -22,16 +22,16 @@ import { qualified, quoteName, quoteText } from "../../sql/quote.js";
  * @typedef {{ routines: string[], views: string[] }} Need The oids and view names to read.
  */
 
-/** The kinds the person picks from, in the order results are listed; comments come last. */
+/** The kinds the person picks from, each with its message, in the order results are listed; comments come last. */
 export const KINDS = /** @type {const} */ ([
-  ["function", "Functions"],
-  ["procedure", "Procedures"],
-  ["view", "Views"],
-  ["materialized view", "Materialized views"],
-  ["trigger", "Triggers"],
-  ["policy", "Policies"],
-  ["check", "Checks"],
-  ["default", "Defaults"],
+  ["function", "features.sourceSearch.items.functions"],
+  ["procedure", "features.sourceSearch.items.procedures"],
+  ["view", "features.sourceSearch.items.views"],
+  ["materialized view", "features.sourceSearch.items.materializedViews"],
+  ["trigger", "features.sourceSearch.items.triggers"],
+  ["policy", "features.sourceSearch.items.policies"],
+  ["check", "features.sourceSearch.items.checks"],
+  ["default", "features.sourceSearch.items.defaults"],
 ]);
 export const KIND_IDS = KINDS.map(([id]) => id);
 const ORDER = /** @type {string[]} */ ([...KIND_IDS, "comment"]);

@@ -4,8 +4,7 @@
 // estimate shown before it starts: how many tables and about how many rows, which are past the size
 // limit and left out unless asked. A table's own columns are read when its turn comes. No DOM.
 
-import { formatCount } from "../../format.js";
-import { t as messageText } from "../../strings/index.js";
+import { t as messageText, number } from "../../strings/index.js";
 
 /**
  * @typedef {import("../../engines/common.js").Connection} Connection
@@ -89,41 +88,53 @@ export function estimateOf(/** @type {Candidate[]} */ candidates, /** @type {Opt
 }
 
 /** About how many rows, in words: 950, 12 thousand, 1.2 million. */
-export function aboutRows(/** @type {number} */ n) {
-  if (n < 10_000) return formatCount(n);
-  if (n < 1_000_000) return `${formatCount(Math.round(n / 1000))} thousand`;
-  if (n < 1_000_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/u, "")} million`;
-  return `${(n / 1_000_000_000).toFixed(1).replace(/\.0$/u, "")} billion`;
-}
+export const aboutRows = (/** @type {number} */ n) =>
+  n < 10_000
+    ? number(n)
+    : number(n, {
+        notation: "compact",
+        compactDisplay: "long",
+        maximumFractionDigits: n < 1_000_000 ? 0 : 1,
+      });
 
 /** The sentence said before a search starts: what it reads and what it leaves out. */
 export function estimateText(/** @type {Estimate} */ e, /** @type {Options} */ options) {
   const n = e.search.length;
   if (n === 0 && e.over.length === 0)
     return messageText("features.search.plan.noTableToSearchInThe");
-  const unknown = e.unknown
-    ? `${e.unknown === n ? "" : " and "}${formatCount(e.unknown)} of unknown size`
-    : "";
-  const rows = e.unknown === n ? "" : `about ${aboutRows(e.rows)} rows`;
-  const reads = `Reads ${formatCount(n)} ${n === 1 ? "table" : "tables"}${n ? `, ${rows}${unknown}` : ""}`;
-  const each = `one at a time, read-only, at most ${options.timeoutSeconds} s each`;
-  const left = e.over.length
-    ? messageText("features.search.plan.leftOutOverRows", {
-        value: String(formatCount(options.sizeLimit)),
-        value2: String(
-          e.over
-            .slice(0, 3)
-            .map((c) => `${c.schema}.${c.name} (about ${aboutRows(c.rows ?? 0)})`)
-            .join(", "),
-        ),
-        value3: String(
-          e.over.length > 3
-            ? messageText("features.search.plan.andMore", {
-                value: String(formatCount(e.over.length - 3)),
-              })
-            : "",
-        ),
-      })
-    : "";
-  return `${reads}, ${each}.${left}`;
+  const reads = messageText(
+    n === 0
+      ? "features.search.plan.readsNoTable"
+      : e.unknown === n
+        ? "features.search.plan.readsTablesOfUnknownSize"
+        : e.unknown
+          ? "features.search.plan.readsTablesSomeOfUnknownSize"
+          : "features.search.plan.readsTables",
+    {
+      count: n,
+      rows: aboutRows(e.rows),
+      unknown: e.unknown,
+      seconds: options.timeoutSeconds,
+    },
+  );
+  if (e.over.length === 0) return reads;
+  const left = messageText(
+    e.over.length > 3
+      ? "features.search.plan.leftOutAndMore"
+      : "features.search.plan.leftOutOverRows",
+    {
+      limit: options.sizeLimit,
+      tables: e.over
+        .slice(0, 3)
+        .map((c) =>
+          messageText("features.search.plan.tableOfAbout", {
+            name: `${c.schema}.${c.name}`,
+            rows: aboutRows(c.rows ?? 0),
+          }),
+        )
+        .join(", "),
+      more: e.over.length - 3,
+    },
+  );
+  return messageText("features.search.plan.readsAndLeavesOut", { reads, left });
 }

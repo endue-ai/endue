@@ -6,7 +6,7 @@ import { t } from "../strings/index.js";
 // (multi-dimensional) array or one with its bounds written ([1:2]=...) is kept as text, its braces
 // checked. Pure.
 
-const BAD = t("cellEditors.pgArray.anArrayIsWrittenBetweenAnd");
+const BAD = () => t("cellEditors.pgArray.anArrayIsWrittenBetweenAnd");
 
 /**
  * @param {string} text
@@ -15,7 +15,7 @@ const BAD = t("cellEditors.pgArray.anArrayIsWrittenBetweenAnd");
 export function parseArray(text) {
   const s = text.trim();
   if (s.startsWith("[")) return { nested: true };
-  if (!s.startsWith("{") || !s.endsWith("}")) return { error: BAD };
+  if (!s.startsWith("{") || !s.endsWith("}")) return { error: BAD() };
   const body = s.slice(1, -1);
   /** @type {(string | null)[]} */
   const elements = [];
@@ -64,7 +64,7 @@ export function parseArray(text) {
       elements.push(!escaped && /^null$/iu.test(trimmed) ? null : trimmed);
     }
     if (i >= body.length) return { elements };
-    if (body[i] !== ",") return { error: BAD };
+    if (body[i] !== ",") return { error: BAD() };
     i++;
   }
 }

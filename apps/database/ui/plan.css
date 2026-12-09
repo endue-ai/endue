@@ -6,7 +6,9 @@
   display: flex;
   flex-direction: column;
   height: 100%;
+  position: relative;
   min-height: 0;
+  overflow: auto;
 }
 
 .plan-box > .plan,
@@ -14,7 +16,7 @@
 .plan-box > .plan-table-box,
 .plan-box > .empty {
   flex: 1;
-  min-height: 0;
+  min-height: 6em;
   overflow: auto;
 }
 
@@ -50,13 +52,21 @@
   border-bottom: 1px solid var(--desk-border);
 }
 
+.plan-tools .desk-tabs {
+  flex-wrap: wrap;
+}
+
+.plan-tools .desk-tab {
+  white-space: nowrap;
+}
+
 .plan-tools .grow {
   flex: 1;
 }
 
 /* The tree's row: name (label and how hot it is) | facts | share; marks and detail span the row. */
 .plan-box .plan-node {
-  grid-template-columns: minmax(12em, 2fr) minmax(0, 3fr) 8em;
+  grid-template-columns: minmax(12em, 2fr) minmax(12em, 3fr) 8em;
   align-items: start;
 }
 

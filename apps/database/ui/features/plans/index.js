@@ -155,12 +155,11 @@ async function copy(/** @type {Deps} */ deps, /** @type {unknown} */ as) {
         ]);
   if (!format) throw deps.cancelled(messageText("features.plans.index.notCopied"));
   const text = format === "json" ? planJson(plan) : planText(plan);
-  const name = format === "json" ? "JSON" : "text";
-  deps.say(
-    (await deps.view.copy(text))
-      ? messageText("features.plans.index.copiedThePlanAs", { name: String(name) })
-      : messageText("features.plans.index.couldNotCopyThePlanAs", { name: String(name) }),
-  );
+  const [copied, not] =
+    format === "json"
+      ? ["features.plans.index.copiedThePlanAsJson", "features.plans.index.couldNotCopyAsJson"]
+      : ["features.plans.index.copiedThePlanAsText", "features.plans.index.couldNotCopyAsText"];
+  deps.say(messageText((await deps.view.copy(text)) ? copied : not));
   return text;
 }
 
@@ -206,13 +205,17 @@ export const feature = {
   }),
   panels: {
     plans: {
-      label: messageText("features.plans.index.twoPlansCompared"),
+      get label() {
+        return messageText("features.plans.index.twoPlansCompared");
+      },
       render: (doc, /** @type {CompareState} */ state) => compareView(doc, state),
     },
   },
   dialogs: {
     "explain-options": {
-      label: messageText("features.plans.index.explainWithOptions"),
+      get label() {
+        return messageText("features.plans.index.explainWithOptions");
+      },
       render: optionsDialog,
     },
   },

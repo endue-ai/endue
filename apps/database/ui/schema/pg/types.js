@@ -20,6 +20,8 @@ const TYPTYPE = /** @type {Record<string, string>} */ ({
   r: "range",
   b: "base",
 });
+/** How a type that is no domain and no range is said. @type {Record<string, string>} */
+const KINDS = { enum: "schema.pg.types.enum", composite: "schema.pg.types.composite" };
 const nonzero = (/** @type {string} */ column, /** @type {string} */ cast = "regproc") =>
   `CASE WHEN ${column} <> 0 THEN ${column}::pg_catalog.${cast}::text END`;
 
@@ -56,7 +58,9 @@ const DETAIL =
 /** @type {import("../../schema-cache/kinds.js").Kind} */
 export const reader = {
   id: "types",
-  label: t("schema.pg.types.types"),
+  get label() {
+    return t("schema.pg.types.types");
+  },
   marks: [
     markOf(
       "pg_catalog.pg_enum e JOIN pg_catalog.pg_type t ON t.oid = e.enumtypid",
@@ -90,7 +94,7 @@ export function objectsOf(/** @type {Row[]} */ rows, /** @type {string} */ schem
         ? t("schema.pg.types.domainOf", { value: String(def.base ?? "") })
         : kind === "range"
           ? t("schema.pg.types.rangeOf", { value: String(def.subtype ?? "") })
-          : kind;
+          : t(KINDS[kind] ?? "schema.pg.types.base");
     return /** @type {SchemaObject} */ ({
       schema,
       name: name ?? "",

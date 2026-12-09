@@ -11,7 +11,8 @@ import { ATTRIBUTES } from "./roles.js";
 
 /**
  * @typedef {import("../../engines/common.js").Connection} Connection
- * @typedef {{ name: string, label: string, kind: "text" | "password" | "select" | "textarea", value: string, options?: string[], list?: string[], hint?: string }} Field
+ * @typedef {{ name: string, label: string, kind: "text" | "password" | "select" | "textarea", value: string, options?: string[], words?: Record<string, string>, list?: string[], hint?: string }} Field
+ *   `words`: what a select shows for an option, the option itself where it has none.
  * @typedef {{ name: string, label: string, hint: string, checked: boolean, disabled?: boolean }} Choice
  * @typedef {"grants" | "defaults" | "role" | "membership" | "policy" | "drop-policy" | "row-security"} Op
  * @typedef {{
@@ -39,7 +40,7 @@ export const base = (
   fields: /** @type {Field[]} */ ([]),
   choices: /** @type {Choice[]} */ ([]),
   notes: /** @type {string[]} */ ([]),
-  run: "Run",
+  run: t("index.run"),
   danger: false,
 });
 
@@ -51,7 +52,8 @@ export const base = (
  * @returns {ChangeModel}
  */
 export function grantsModel(conn, data, given) {
-  const model = { ...base(conn, "grants", `Change the privileges of ${data.said}`), data };
+  const title = t("features.privileges.models.changeThePrivilegesOf", { object: data.said });
+  const model = { ...base(conn, "grants", title), data };
   const revokes = data.changes.some(
     (c) => c.to === "none" || (c.to === "granted" && c.from === "option"),
   );
@@ -62,7 +64,16 @@ export function grantsModel(conn, data, given) {
       label: t("features.privileges.models.cascade"),
       hint: along.length
         ? t("features.privileges.models.alsoRevokesWhatTheyGrantedWith", {
-            value: String(along.map((e) => `${e.privilege} to ${e.grantee}`).join(", ")),
+            value: String(
+              along
+                .map((e) =>
+                  t("features.privileges.models.privilegeTo", {
+                    privilege: e.privilege,
+                    grantee: e.grantee,
+                  }),
+                )
+                .join(", "),
+            ),
           })
         : t("features.privileges.models.nothingWasGrantedOnFromThese"),
       checked: yes(given.cascade),
@@ -76,7 +87,9 @@ export function grantsModel(conn, data, given) {
         value: String(data.as[0]),
       }),
     );
-  model.run = revokes ? "Grant and revoke" : "Grant";
+  model.run = t(
+    revokes ? "features.privileges.models.grantAndRevoke" : "features.privileges.models.grant",
+  );
   model.danger = revokes;
   return model;
 }
@@ -87,7 +100,8 @@ export function grantsModel(conn, data, given) {
  * @param {{ groups: { entry: { owner: string, schema: string, letter: string }, changes: import("./acl.js").Change[] }[] }} data
  */
 export function defaultsModel(conn, data) {
-  const model = { ...base(conn, "defaults", "Change default privileges"), data };
+  const title = t("features.privileges.models.changeDefaultPrivileges");
+  const model = { ...base(conn, "defaults", title), data };
   model.notes.push(t("features.privileges.models.theyApplyToObjectsMadeFrom"));
   return model;
 }
@@ -101,7 +115,7 @@ export function defaultsModel(conn, data) {
  */
 export function newDefaultModel(conn, data, given) {
   const model = {
-    ...base(conn, "defaults", "Change default privileges"),
+    ...base(conn, "defaults", t("features.privileges.models.changeDefaultPrivileges")),
     data: { ...data, form: true },
   };
   const on = text(given, "on") ?? "tables";
@@ -127,6 +141,9 @@ export function newDefaultModel(conn, data, given) {
       kind: "select",
       value: on,
       options: Object.values(DEFAULT_KINDS).map((k) => k.on.toLowerCase()),
+      words: Object.fromEntries(
+        Object.values(DEFAULT_KINDS).map((k) => [k.on.toLowerCase(), k.label]),
+      ),
     },
     {
       name: "grantee",
@@ -166,15 +183,15 @@ export const listText = (/** @type {unknown} */ v) =>
       ? v
       : "";
 
-/** The role names and words for each attribute's choice. */
+/** The role names and the message for each attribute's choice. */
 const ATTRIBUTE_WORDS = {
-  login: ["LOGIN", t("features.privileges.models.itMayLogIn")],
-  superuser: ["SUPERUSER", t("features.privileges.models.everyCheckPassesGiveItTo")],
-  createDb: ["CREATEDB", t("features.privileges.models.itMayCreateDatabases")],
-  createRole: ["CREATEROLE", t("features.privileges.models.itMayCreateChangeAndDrop")],
-  replication: ["REPLICATION", t("features.privileges.models.itMayConnectForReplication")],
-  bypassRls: ["BYPASSRLS", t("features.privileges.models.rowSecurityPoliciesDoNotApply")],
-  inherit: ["INHERIT", t("features.privileges.models.itHasThePrivilegesOfThe")],
+  login: ["LOGIN", "features.privileges.models.itMayLogIn"],
+  superuser: ["SUPERUSER", "features.privileges.models.everyCheckPassesGiveItTo"],
+  createDb: ["CREATEDB", "features.privileges.models.itMayCreateDatabases"],
+  createRole: ["CREATEROLE", "features.privileges.models.itMayCreateChangeAndDrop"],
+  replication: ["REPLICATION", "features.privileges.models.itMayConnectForReplication"],
+  bypassRls: ["BYPASSRLS", "features.privileges.models.rowSecurityPoliciesDoNotApply"],
+  inherit: ["INHERIT", "features.privileges.models.itHasThePrivilegesOfThe"],
 };
 
 /**
@@ -186,7 +203,13 @@ const ATTRIBUTE_WORDS = {
 export function roleModel(conn, data, given) {
   const { before } = data;
   const model = {
-    ...base(conn, "role", before ? `Change role ${before.name}` : "Create a role"),
+    ...base(
+      conn,
+      "role",
+      before
+        ? t("features.privileges.models.changeRoleNamed", { name: before.name })
+        : t("features.privileges.models.createARole"),
+    ),
     data,
   };
   if (!before)
@@ -203,7 +226,7 @@ export function roleModel(conn, data, given) {
     model.choices.push({
       name: choice,
       label,
-      hint,
+      hint: t(hint),
       checked: typeof arg === "boolean" ? arg : before ? before[field] : fallback,
     });
   }
@@ -248,7 +271,9 @@ export function roleModel(conn, data, given) {
       checked: false,
     });
   model.notes.push(t("features.privileges.models.aPasswordIsNeverReadKept"));
-  model.run = before ? "Change role" : "Create role";
+  model.run = t(
+    before ? "features.privileges.models.changeRole" : "features.privileges.models.createRole",
+  );
   return model;
 }
 
@@ -261,7 +286,10 @@ export function roleModel(conn, data, given) {
 export function membershipModel(conn, data, given) {
   const sixteen = data.version >= 160000;
   const now = data.now;
-  const model = { ...base(conn, "membership", "Change a membership"), data };
+  const model = {
+    ...base(conn, "membership", t("features.privileges.models.changeAMembership")),
+    data,
+  };
   model.fields.push(
     {
       name: "role",
@@ -279,7 +307,7 @@ export function membershipModel(conn, data, given) {
       list: data.roles,
     },
   );
-  const pick = (/** @type {string} */ key, /** @type {boolean} */ fallback) =>
+  const choice = (/** @type {string} */ key, /** @type {boolean} */ fallback) =>
     typeof given[key] === "boolean" ? /** @type {boolean} */ (given[key]) : fallback;
   model.choices.push({
     name: "revoke",
@@ -292,20 +320,20 @@ export function membershipModel(conn, data, given) {
     name: "admin",
     label: t("features.privileges.models.admin"),
     hint: t("features.privileges.models.theMemberMayGrantThisRole"),
-    checked: pick(t("features.privileges.models.admin2"), now?.admin ?? false),
+    checked: choice("admin", now?.admin ?? false),
   });
   if (sixteen) {
     model.choices.push({
       name: "inherit",
       label: t("features.privileges.models.inherit"),
       hint: t("features.privileges.models.theMemberHasItsPrivilegesWithout"),
-      checked: pick(t("features.privileges.models.inherit2"), now?.inherit ?? data.inheritDefault),
+      checked: choice("inherit", now?.inherit ?? data.inheritDefault),
     });
     model.choices.push({
       name: "set",
       label: t("features.privileges.models.set"),
       hint: t("features.privileges.models.theMemberMaySetRoleTo"),
-      checked: pick(t("features.privileges.models.set2"), now?.set ?? true),
+      checked: choice("set", now?.set ?? true),
     });
   } else model.notes.push(t("features.privileges.models.beforePostgresqlTheMemberSInherit"));
   if (now)
@@ -315,6 +343,5 @@ export function membershipModel(conn, data, given) {
         role: String(data.role),
       }),
     );
-  model.run = "Run";
   return model;
 }

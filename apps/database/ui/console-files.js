@@ -65,39 +65,38 @@ export const sizeText = (/** @type {number} */ bytes) =>
  */
 export async function withGrant(bridge, scope, call, reason) {
   const name = baseName(scope.paths[0] ?? "");
-  const verb = scope.permission === "fs:read" ? "read" : "write";
+  const reads = scope.permission === "fs:read";
+  const couldNot = (/** @type {unknown} */ error) =>
+    new Error(
+      t(reads ? "consoleFiles.couldNotRead" : "consoleFiles.couldNotWrite", {
+        name,
+        why: codeOf(error),
+      }),
+    );
   try {
     return await call();
   } catch (error) {
-    if (codeOf(error) !== "permission_denied")
-      throw new Error(
-        t("consoleFiles.couldNot", {
-          verb: String(verb),
-          name: String(name),
-          value: String(codeOf(error)),
-        }),
-      );
+    if (codeOf(error) !== "permission_denied") throw couldNot(error);
   }
   const decision = await bridge
     .call("perm.request", { permission: scope, reason })
     .catch(() => ({ granted: false }));
   if (!decision.granted)
-    throw new Error(t("consoleFiles.notAllowedTo", { verb: String(verb), name: String(name) }));
-  return call().catch((again) => {
     throw new Error(
-      t("consoleFiles.couldNot", {
-        verb: String(verb),
-        name: String(name),
-        value: String(codeOf(again)),
-      }),
+      t(reads ? "consoleFiles.notAllowedToRead" : "consoleFiles.notAllowedToWrite", { name }),
     );
+  return call().catch((again) => {
+    throw couldNot(again);
   });
 }
 
 /** What the editor of a file past its limit holds instead of the file. */
 const noteOf = (/** @type {string} */ path, /** @type {number} */ size) =>
-  `-- ${baseName(path)} is ${sizeText(size)}, larger than the editor's ${sizeText(EDITOR_MAX)}: it is not loaded here.\n` +
-  "-- Database: run a .sql file runs it from disk, statement by statement.\n";
+  `-- ${t("consoleFiles.notLoaded", {
+    name: baseName(path),
+    size: sizeText(size),
+    limit: sizeText(EDITOR_MAX),
+  })}\n-- ${t("consoleFiles.runItFromDisk")}\n`;
 
 /** @param {Deps} deps */
 export function createConsoleFiles(deps) {
@@ -124,7 +123,7 @@ export function createConsoleFiles(deps) {
     const scope = readScope(path);
     const call = () =>
       bridge.call("fs.read", { path, encoding: "utf8", length: EDITOR_MAX, scope });
-    return withGrant(bridge, scope, call, `To open ${baseName(path)} in Database`);
+    return withGrant(bridge, scope, call, t("consoleFiles.toOpen", { name: baseName(path) }));
   };
   /** The binding a head of a file gives: its text, or a note when it is past the limit. */
   const loaded = (/** @type {string} */ path, /** @type {Head} */ head) => {
@@ -245,7 +244,7 @@ export function createConsoleFiles(deps) {
       const text = target.text;
       const scope = writeScope(path);
       const call = () => bridge.call("fs.write", { path, content: text, encoding: "utf8", scope });
-      await withGrant(bridge, scope, call, `To save ${name} from Database`);
+      await withGrant(bridge, scope, call, t("consoleFiles.toSave", { name }));
       target.file.saved = text;
       mark(target, target.text !== text);
       return true;

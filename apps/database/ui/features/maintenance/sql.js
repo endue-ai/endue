@@ -7,7 +7,7 @@
 
 import { quoteText, readableName } from "../../sql/quote.js";
 import { t as messageText } from "../../strings/index.js";
-import { clusterable, LABELS, on, partitionedTooOld, TITLES } from "./options.js";
+import { COMMANDS, clusterable, OPTION_WORDS, on, partitionedTooOld } from "./options.js";
 
 /**
  * @typedef {import("./options.js").Target} Target
@@ -73,7 +73,7 @@ export function statementOf(plan, facts) {
   if (op === "vacuum" || op === "analyze") {
     const opts = /** @type {const} */ (["full", "freeze", "verbose", "analyze", "skipLocked"])
       .filter((key) => has(key) && o[key])
-      .map((key) => LABELS[key]);
+      .map((key) => OPTION_WORDS[key]);
     // AUTO is 14's: on 13, INDEX_CLEANUP is on or off.
     const cleanup = o.indexCleanup === "auto" && facts.version < FOURTEEN ? "" : o.indexCleanup;
     if (has("indexCleanup") && cleanup) opts.push(`INDEX_CLEANUP ${cleanup.toUpperCase()}`);
@@ -82,16 +82,18 @@ export function statementOf(plan, facts) {
     if (has("processToast") && !o.processToast) opts.push("PROCESS_TOAST OFF");
     if (has("bufferUsageLimit") && o.bufferUsageLimit)
       opts.push(`BUFFER_USAGE_LIMIT ${text(o.bufferUsageLimit)}`);
-    const sql = [TITLES[op], opts.length ? `(${opts.join(", ")})` : "", what.join(", ")];
+    const sql = [COMMANDS[op], opts.length ? `(${opts.join(", ")})` : "", what.join(", ")];
     const problem =
       target.kind === "schema" && what.length === 0
-        ? messageText("features.maintenance.sql.schemaHoldsNoTableTo", {
-            schema: String(target.schema),
-            op: String(op),
-          })
+        ? messageText(
+            op === "vacuum"
+              ? "features.maintenance.sql.schemaHoldsNoTableToVacuum"
+              : "features.maintenance.sql.schemaHoldsNoTableToAnalyze",
+            { schema: target.schema },
+          )
         : target.kind === "index"
           ? messageText("features.maintenance.sql.runsOnATableASchema", {
-              value: String(TITLES[op]),
+              value: String(COMMANDS[op]),
             })
           : "";
     return { sql: sql.filter(Boolean).join(" "), problem };

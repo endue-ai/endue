@@ -23,21 +23,18 @@ export const number = {
     if (editor.integer) {
       const range = RANGES[editor.integer];
       const holds = range
-        ? `${range[2]} holds whole numbers from ${range[0]} to ${range[1]}`
-        : `${editor.type} holds whole numbers`;
+        ? { type: range[2], least: String(range[0]), most: String(range[1]) }
+        : { type: editor.type };
       if (!WHOLE.test(t))
         return {
-          error: messageText("cellEditors.number.isNotAWholeNumber", {
-            value: String(t || messageText("cellEditors.number.nothing")),
-            holds: String(holds),
-          }),
+          error: messageText(
+            range ? "cellEditors.number.notWholeInRange" : "cellEditors.number.notWhole",
+            { value: t || messageText("cellEditors.number.nothing"), ...holds },
+          ),
         };
       if (range && (BigInt(t) < range[0] || BigInt(t) > range[1]))
         return {
-          error: messageText("cellEditors.number.isOutOfRange", {
-            t: String(t),
-            holds: String(holds),
-          }),
+          error: messageText("cellEditors.number.outOfRange", { value: t, ...holds }),
         };
       return { value: t };
     }

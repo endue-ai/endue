@@ -32,10 +32,16 @@ export function shapeKind(
 /** What a summary's one geometry is, in words. */
 export function shapeWords(/** @type {Summary} */ summary) {
   const g = summary.first;
-  if (!g) return summary.unread[0] ? `${summary.unread[0].type}, not read` : "an empty shape";
-  const srid = g.srid ? `SRID ${g.srid}` : "no SRID";
-  const vertices = `${g.vertices.toLocaleString("en-US")} ${g.vertices === 1 ? "vertex" : "vertices"}`;
-  const radius = g.radius === undefined ? [] : [`radius ${g.radius}`];
+  if (!g) {
+    const [unread] = summary.unread;
+    return unread
+      ? t("geo.valueShape.notRead", { type: unread.type })
+      : t("geo.valueShape.anEmptyShape");
+  }
+  const srid = g.srid ? t("map.srid", { srid: String(g.srid) }) : t("map.noSrid");
+  const vertices = t("map.vertices", { count: g.vertices });
+  const radius =
+    g.radius === undefined ? [] : [t("geo.valueShape.radius", { radius: String(g.radius) })];
   return [typeName(/** @type {never} */ ({ ...g })), srid, vertices, ...radius].join(" · ");
 }
 

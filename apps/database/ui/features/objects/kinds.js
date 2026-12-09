@@ -23,17 +23,21 @@ import { t } from "../../strings/index.js";
  */
 
 const RELATION = ["rename", "move", "owner", "comment", "drop"];
-const constraint = (/** @type {string} */ label) => ({
+const constraint = (/** @type {string} */ says) => ({
   word: "CONSTRAINT",
-  label,
+  get label() {
+    return t(says);
+  },
   catalog: "pg_constraint",
   on: true,
   constraint: true,
   ops: /** @type {Op[]} */ (["rename", "comment", "drop"]),
 });
-const routine = (/** @type {string} */ word) => ({
+const routine = (/** @type {string} */ word, /** @type {string} */ says) => ({
   word,
-  label: word.toLowerCase(),
+  get label() {
+    return t(says);
+  },
   catalog: "pg_proc",
   routine: true,
   ops: /** @type {Op[]} */ (["source", ...RELATION, "generate"]),
@@ -43,58 +47,74 @@ const routine = (/** @type {string} */ word) => ({
 const POSTGRES = /** @type {Record<string, KindSql>} */ ({
   table: {
     word: "TABLE",
-    label: t("features.objects.kinds.table"),
+    get label() {
+      return t("features.objects.kinds.table");
+    },
     catalog: "pg_class",
     ops: [...RELATION, "truncate", "generate"],
   },
   "foreign table": {
     word: "FOREIGN TABLE",
-    label: t("features.objects.kinds.foreignTable"),
+    get label() {
+      return t("features.objects.kinds.foreignTable");
+    },
     catalog: "pg_class",
     ops: [...RELATION, "generate"],
   },
   view: {
     word: "VIEW",
-    label: t("features.objects.kinds.view"),
+    get label() {
+      return t("features.objects.kinds.view");
+    },
     catalog: "pg_class",
     ops: ["source", ...RELATION, "generate"],
   },
   "materialized view": {
     word: "MATERIALIZED VIEW",
-    label: t("features.objects.kinds.materializedView"),
+    get label() {
+      return t("features.objects.kinds.materializedView");
+    },
     catalog: "pg_class",
     ops: ["refresh", "source", ...RELATION, "generate"],
   },
   sequence: {
     word: "SEQUENCE",
-    label: t("features.objects.kinds.sequence"),
+    get label() {
+      return t("features.objects.kinds.sequence");
+    },
     catalog: "pg_class",
     ops: RELATION,
   },
-  function: routine("FUNCTION"),
-  procedure: routine("PROCEDURE"),
+  function: routine("FUNCTION", "features.objects.kinds.function"),
+  procedure: routine("PROCEDURE", "features.objects.kinds.procedure"),
   index: {
     word: "INDEX",
-    label: t("features.objects.kinds.index"),
+    get label() {
+      return t("features.objects.kinds.index");
+    },
     catalog: "pg_class",
     ops: ["rename", "comment", "drop"],
   },
   trigger: {
     word: "TRIGGER",
-    label: t("features.objects.kinds.trigger"),
+    get label() {
+      return t("features.objects.kinds.trigger");
+    },
     catalog: "pg_trigger",
     on: true,
     ops: ["source", "enable", "rename", "comment", "drop"],
   },
-  "primary key": constraint("primary key"),
-  unique: constraint("unique constraint"),
-  check: constraint("check constraint"),
-  exclusion: constraint("exclusion constraint"),
-  "foreign key": constraint("foreign key"),
-  constraint: constraint("constraint"),
+  "primary key": constraint("features.objects.kinds.primaryKey"),
+  unique: constraint("features.objects.kinds.uniqueConstraint"),
+  check: constraint("features.objects.kinds.checkConstraint"),
+  exclusion: constraint("features.objects.kinds.exclusionConstraint"),
+  "foreign key": constraint("features.objects.kinds.foreignKey"),
+  constraint: constraint("features.objects.kinds.constraint"),
   schema: {
     word: "SCHEMA",
-    label: t("features.objects.kinds.schema"),
+    get label() {
+      return t("features.objects.kinds.schema");
+    },
     catalog: "pg_namespace",
     ops: ["rename", "owner", "comment", "drop"],
   },
@@ -104,58 +124,90 @@ const POSTGRES = /** @type {Record<string, KindSql>} */ ({
 const MYSQL = /** @type {Record<string, KindSql>} */ ({
   table: {
     word: "TABLE",
-    label: t("features.objects.kinds.table"),
+    get label() {
+      return t("features.objects.kinds.table");
+    },
     ops: ["rename", "move", "comment", "drop", "truncate", "generate"],
   },
   view: {
     word: "VIEW",
-    label: t("features.objects.kinds.view"),
+    get label() {
+      return t("features.objects.kinds.view");
+    },
     ops: ["source", "rename", "drop", "generate"],
   },
   sequence: {
     word: "SEQUENCE",
-    label: t("features.objects.kinds.sequence"),
+    get label() {
+      return t("features.objects.kinds.sequence");
+    },
     ops: ["rename", "drop"],
   },
   function: {
     word: "FUNCTION",
-    label: t("features.objects.kinds.function"),
+    get label() {
+      return t("features.objects.kinds.function");
+    },
     ops: ["comment", "drop", "generate"],
   },
   procedure: {
     word: "PROCEDURE",
-    label: t("features.objects.kinds.procedure"),
+    get label() {
+      return t("features.objects.kinds.procedure");
+    },
     ops: ["comment", "drop", "generate"],
   },
-  event: { word: "EVENT", label: t("features.objects.kinds.event"), ops: ["rename", "drop"] },
+  event: {
+    word: "EVENT",
+    get label() {
+      return t("features.objects.kinds.event");
+    },
+    ops: ["rename", "drop"],
+  },
   index: {
     word: "INDEX",
-    label: t("features.objects.kinds.index"),
+    get label() {
+      return t("features.objects.kinds.index");
+    },
     on: true,
     ops: ["rename", "drop"],
   },
-  trigger: { word: "TRIGGER", label: t("features.objects.kinds.trigger"), ops: ["drop"] },
+  trigger: {
+    word: "TRIGGER",
+    get label() {
+      return t("features.objects.kinds.trigger");
+    },
+    ops: ["drop"],
+  },
   "primary key": {
     word: "PRIMARY KEY",
-    label: t("features.objects.kinds.primaryKey"),
+    get label() {
+      return t("features.objects.kinds.primaryKey");
+    },
     on: true,
     ops: ["drop"],
   },
   unique: {
     word: "INDEX",
-    label: t("features.objects.kinds.uniqueConstraint"),
+    get label() {
+      return t("features.objects.kinds.uniqueConstraint");
+    },
     on: true,
     ops: ["drop"],
   },
   check: {
     word: "CHECK",
-    label: t("features.objects.kinds.checkConstraint"),
+    get label() {
+      return t("features.objects.kinds.checkConstraint");
+    },
     on: true,
     ops: ["drop"],
   },
   "foreign key": {
     word: "FOREIGN KEY",
-    label: t("features.objects.kinds.foreignKey"),
+    get label() {
+      return t("features.objects.kinds.foreignKey");
+    },
     on: true,
     ops: ["drop"],
   },
@@ -165,16 +217,32 @@ const MYSQL = /** @type {Record<string, KindSql>} */ ({
 const SQLITE = /** @type {Record<string, KindSql>} */ ({
   table: {
     word: "TABLE",
-    label: t("features.objects.kinds.table"),
+    get label() {
+      return t("features.objects.kinds.table");
+    },
     ops: ["rename", "drop", "truncate", "generate"],
   },
   view: {
     word: "VIEW",
-    label: t("features.objects.kinds.view"),
+    get label() {
+      return t("features.objects.kinds.view");
+    },
     ops: ["source", "drop", "generate"],
   },
-  index: { word: "INDEX", label: t("features.objects.kinds.index"), ops: ["drop"] },
-  trigger: { word: "TRIGGER", label: t("features.objects.kinds.trigger"), ops: ["drop"] },
+  index: {
+    word: "INDEX",
+    get label() {
+      return t("features.objects.kinds.index");
+    },
+    ops: ["drop"],
+  },
+  trigger: {
+    word: "TRIGGER",
+    get label() {
+      return t("features.objects.kinds.trigger");
+    },
+    ops: ["drop"],
+  },
 });
 
 /** @type {Record<import("../../engines/common.js").EngineId, Record<string, KindSql>>} */
@@ -182,18 +250,78 @@ export const KINDS = { postgresql: POSTGRES, mysql: MYSQL, sqlite: SQLITE };
 
 export const ENGINE_NAMES = { postgresql: "PostgreSQL", mysql: "MySQL", sqlite: "SQLite" };
 
-/** What the menu calls each operation, and the verb a status line says it with. */
+/** What the menu calls each operation, and the message its dialog's title and its status line say. */
 export const OPS = /** @type {const} */ ({
-  source: { label: t("features.objects.kinds.editTheSource"), done: "Opened the source of" },
-  refresh: { label: t("features.objects.kinds.refresh"), done: "Refreshed" },
-  enable: { label: t("features.objects.kinds.enableOrDisable"), done: "Changed" },
-  rename: { label: t("features.objects.kinds.rename"), done: "Renamed" },
-  move: { label: t("features.objects.kinds.moveToAnotherSchema"), done: "Moved" },
-  owner: { label: t("features.objects.kinds.changeTheOwner"), done: "Changed the owner of" },
-  comment: { label: t("features.objects.kinds.comment"), done: "Commented" },
-  truncate: { label: t("features.objects.kinds.truncate"), done: "Truncated" },
-  drop: { label: t("features.objects.kinds.drop"), done: "Dropped" },
-  generate: { label: t("features.objects.kinds.generateSql"), done: "Generated SQL for" },
+  source: {
+    get label() {
+      return t("features.objects.kinds.editTheSource");
+    },
+    asks: "features.objects.kinds.editTheSourceOf",
+    done: "features.objects.kinds.openedTheSourceOf",
+  },
+  refresh: {
+    get label() {
+      return t("features.objects.kinds.refresh");
+    },
+    asks: "features.objects.kinds.refreshObject",
+    done: "features.objects.kinds.refreshed",
+  },
+  enable: {
+    get label() {
+      return t("features.objects.kinds.enableOrDisable");
+    },
+    asks: "features.objects.kinds.enableOrDisableObject",
+    done: "features.objects.kinds.changed",
+  },
+  rename: {
+    get label() {
+      return t("features.objects.kinds.rename");
+    },
+    asks: "features.objects.kinds.renameObject",
+    done: "features.objects.kinds.renamed",
+  },
+  move: {
+    get label() {
+      return t("features.objects.kinds.moveToAnotherSchema");
+    },
+    asks: "features.objects.kinds.moveObject",
+    done: "features.objects.kinds.moved",
+  },
+  owner: {
+    get label() {
+      return t("features.objects.kinds.changeTheOwner");
+    },
+    asks: "features.objects.kinds.changeTheOwnerOf",
+    done: "features.objects.kinds.changedTheOwnerOf",
+  },
+  comment: {
+    get label() {
+      return t("features.objects.kinds.comment");
+    },
+    asks: "features.objects.kinds.commentObject",
+    done: "features.objects.kinds.commented",
+  },
+  truncate: {
+    get label() {
+      return t("features.objects.kinds.truncate");
+    },
+    asks: "features.objects.kinds.truncateObject",
+    done: "features.objects.kinds.truncated",
+  },
+  drop: {
+    get label() {
+      return t("features.objects.kinds.drop");
+    },
+    asks: "features.objects.kinds.dropObject",
+    done: "features.objects.kinds.dropped",
+  },
+  generate: {
+    get label() {
+      return t("features.objects.kinds.generateSql");
+    },
+    asks: "features.objects.kinds.generateSqlFor",
+    done: "features.objects.kinds.generatedSqlFor",
+  },
 });
 
 /**
@@ -203,6 +331,12 @@ export const OPS = /** @type {const} */ ({
  */
 export const kindSql = (engine, kind) =>
   Object.hasOwn(KINDS[engine], kind) ? KINDS[engine][kind] : undefined;
+
+/** A kind as the person reads it. */
+export const kindLabel = (
+  /** @type {import("../../engines/common.js").EngineId} */ engine,
+  /** @type {string} */ kind,
+) => kindSql(engine, kind)?.label ?? kind;
 
 /** The operations a kind takes on an engine, in the menu's order. */
 export function opsOf(
@@ -220,10 +354,14 @@ export function said(
   /** @type {import("../../engines/common.js").EngineId} */ engine,
   /** @type {Target} */ target,
 ) {
-  const label = kindSql(engine, target.kind)?.label ?? target.kind;
-  if (target.kind === "schema") return `schema ${target.name}`;
+  const label = kindLabel(engine, target.kind);
+  if (target.kind === "schema") return `${t("features.objects.kinds.schema")} ${target.name}`;
   const where = engine === "sqlite" && target.schema === "main" ? "" : `${target.schema}.`;
-  if (target.table) return `${label} ${target.name} on ${where}${target.table}`;
+  if (target.table)
+    return t("features.objects.kinds.partOn", {
+      what: `${label} ${target.name}`,
+      table: `${where}${target.table}`,
+    });
   return `${label} ${where}${target.name}`;
 }
 
@@ -234,13 +372,15 @@ export function notOffered(
   /** @type {Target} */ target,
 ) {
   if (opsOf(engine, target.kind).includes(op)) return "";
-  const label = kindSql(engine, target.kind)?.label ?? target.kind;
+  const label = kindLabel(engine, target.kind);
   const what = OPS[op].label.replace(/…$/u, "");
-  const ddl = op === "source" && target.kind !== "schema" ? ": d shows its DDL" : "";
-  return t("features.objects.kinds.isNotOnForA", {
+  const key =
+    op === "source" && target.kind !== "schema"
+      ? "features.objects.kinds.isNotOnForADdl"
+      : "features.objects.kinds.isNotOnForA";
+  return t(key, {
     what: String(what),
     value: String(ENGINE_NAMES[engine]),
     label: String(label),
-    ddl: String(ddl),
   });
 }

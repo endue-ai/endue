@@ -16,7 +16,7 @@ export const enumKind = {
       ? { value: text }
       : {
           error: t("cellEditors.enum.isNotALabelOfIt", {
-            value: String(text || t("cellEditors.enum.nothing")),
+            value: String(text || t("cellEditors.number.nothing")),
             type: String(editor.type),
             value2: String(editor.labels.join(", ")),
           }),

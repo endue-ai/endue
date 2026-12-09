@@ -12,7 +12,7 @@ import { homeOf, onDatabase } from "./databases.js";
 import { countChanges, deleteRows, editCell } from "./edit/pending.js";
 import { agentsOf } from "./features/audit/agents.js";
 import { keepable, readHistory } from "./history.js";
-import { t } from "./strings/index.js";
+import { english, inEnglish } from "./strings/index.js";
 
 /**
  * @typedef {import("./engines/common.js").Connection} Connection
@@ -42,22 +42,23 @@ export function createAgentCommands(deps) {
   /** The connection an agent names, on the database it names. */
   const named = (/** @type {unknown} */ ref, /** @type {unknown} */ database) => {
     const conn = typeof ref === "string" ? deps.find(ref) : undefined;
-    if (!conn) throw new Error(t("agent.noConnectionIsNamed", { value: String(String(ref)) }));
+    if (!conn)
+      throw new Error(english("agent.noConnectionIsNamed", { value: String(String(ref)) }));
     if (typeof database !== "string") return conn;
     if (conn.engine !== "postgresql")
-      throw new Error(t("agent.isNotPostgresqlADatabaseOf", { name: String(conn.name) }));
+      throw new Error(english("agent.isNotPostgresqlADatabaseOf", { name: String(conn.name) }));
     return onDatabase(conn, database);
   };
 
   const stage = async (/** @type {Parameters<Deps["consoles"]["edits"]["step"]>[1]} */ apply) => {
     const target = deps.consoles.current();
     const conn = target && deps.find(target.connection);
-    if (!target || !conn) throw new Error(t("agent.showTheResultToChange"));
+    if (!target || !conn) throw new Error(english("agent.showTheResultToChange"));
     if ((await agents?.access.of(conn.id))?.closed)
-      throw new Error(t("agent.isClosedToAgents", { name: String(conn.name) }));
+      throw new Error(english("agent.isClosedToAgents", { name: String(conn.name) }));
     const { state } = await deps.consoles.edits.ready();
     if (deps.consoles.current() !== target)
-      throw new Error(t("agent.theResultOnScreenChangedMeanwhile"));
+      throw new Error(english("agent.theResultOnScreenChangedMeanwhile"));
     return deps.consoles.edits.step(state, (changes, table, set) => {
       apply(changes, table, set);
       return { pending: countChanges(changes) };
@@ -109,7 +110,8 @@ export function createAgentCommands(deps) {
     const conn = target && deps.find(target.connection);
     if (!target || !conn) return null;
     const access = await agents?.access.of(conn.id);
-    if (access?.closed) throw new Error(t("agent.isClosedToAgents", { name: String(conn.name) }));
+    if (access?.closed)
+      throw new Error(english("agent.isClosedToAgents", { name: String(conn.name) }));
     const maxRows = agents?.limits({ maxRows: args.maxRows }).maxRows ?? ROWS_DEFAULT;
     return readView(target, conn, deps.view, args.include, maxRows, access?.sensitive ?? []);
   });
@@ -117,7 +119,7 @@ export function createAgentCommands(deps) {
   provide("endue.database.write-console", async (args) => {
     const conn = named(args.connection, args.database);
     if (typeof args.sql !== "string" || !args.sql.trim())
-      throw new Error(t("agent.giveTheSqlToDraft"));
+      throw new Error(english("agent.giveTheSqlToDraft"));
     const target =
       args.newTab === true ? await deps.consoles.openNew(conn) : await deps.consoles.open(conn);
     const before = deps.view.editor().text;
@@ -145,7 +147,7 @@ export function createAgentCommands(deps) {
   });
   provide("endue.database.stage-cells", ({ cells }) => {
     if (!Array.isArray(cells) || cells.length < 1 || cells.length > 100)
-      throw new Error(t("agent.giveOneToCellsToStage"));
+      throw new Error(english("agent.giveOneToCellsToStage"));
     return stage((changes, table, set) => {
       for (const { row, column, value } of cells) {
         if (
@@ -155,14 +157,14 @@ export function createAgentCommands(deps) {
           column < 0 ||
           (value !== null && typeof value !== "string")
         )
-          throw new Error(t("agent.useResultRowAndColumnIndices"));
+          throw new Error(english("agent.useResultRowAndColumnIndices"));
         editCell(changes, table, set, row, column, value);
       }
     });
   });
   provide("endue.database.stage-delete-rows", ({ rows }) => {
     if (!Array.isArray(rows) || rows.length < 1 || rows.length > 100)
-      throw new Error(t("agent.giveOneToRowsToStage"));
+      throw new Error(english("agent.giveOneToRowsToStage"));
     return stage((changes, table, set) => {
       if (
         rows.some(
@@ -170,7 +172,7 @@ export function createAgentCommands(deps) {
             !Number.isInteger(row) || row < 0 || row >= set.rows.length + changes.inserts.length,
         )
       )
-        throw new Error(t("agent.useIndicesOfRowsInThe"));
+        throw new Error(english("agent.useIndicesOfRowsInThe"));
       deleteRows(changes, table, set, rows);
     });
   });
@@ -179,7 +181,7 @@ export function createAgentCommands(deps) {
 /** A run as an agent reads it. */
 export function answerOf(/** @type {Execution} */ done) {
   const { result } = done;
-  if (result.error) throw new Error(result.error.message);
+  if (result.error) throw new Error(inEnglish(result.error.message));
   return {
     statements: result.statements.map((outcome, i) => ({
       statement: done.statements[i]?.text ?? "",
@@ -188,7 +190,7 @@ export function answerOf(/** @type {Execution} */ done) {
       ...(outcome.affected !== null ? { affected: outcome.affected } : {}),
       ...(outcome.error
         ? {
-            error: outcome.error.message,
+            error: inEnglish(outcome.error.message),
             ...(outcome.error.code ? { code: outcome.error.code } : {}),
           }
         : {}),

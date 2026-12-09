@@ -145,6 +145,25 @@ export function modelOfRows(schema, rows) {
   return { model, facts };
 }
 
+/** The message that says what a read brings: the server's own, else by the key's last word. */
+const READ_WORD = /** @type {Record<string, string>} */ ({
+  table: "features.compareSchema.read.tables",
+  tables: "features.compareSchema.read.tables",
+  columns: "features.compareSchema.read.columns",
+  constraints: "features.compareSchema.read.constraints",
+  indexes: "features.compareSchema.read.indexes",
+  views: "features.compareSchema.read.views",
+  sequences: "features.compareSchema.read.sequences",
+  routines: "features.compareSchema.read.routines",
+  types: "features.compareSchema.read.types",
+  triggers: "features.compareSchema.read.triggers",
+});
+const readWord = (/** @type {string} */ key) =>
+  t(
+    (key.startsWith("server.") ? undefined : READ_WORD[key.split(".").at(-1) ?? ""]) ??
+      "features.compareSchema.read.theServer",
+  );
+
 /**
  * Read a schema of a connection.
  * @param {{ execute: import("../../catalog.js").Execute, cancelled(message: string): Error }} deps
@@ -163,7 +182,7 @@ export async function readSchema(deps, conn, schema, { signal, progress } = {}) 
     progress?.({
       done: i,
       total: batches.length,
-      what: batch.length > 1 ? "the server" : (batch[0]?.key ?? ""),
+      what: readWord(batch[0]?.key ?? ""),
     });
     const run = await deps.execute(conn, batch.map((r) => r.sql).join(";\n"), {
       catalog: true,
@@ -188,8 +207,8 @@ export async function readSchema(deps, conn, schema, { signal, progress } = {}) 
           t("features.compareSchema.read.onHasMoreThanRowsOf", {
             schema: String(schema),
             name: String(conn.name),
-            MAX_ROWS: String(MAX_ROWS),
-            key: String(read.key),
+            MAX_ROWS,
+            key: readWord(read.key),
           }),
         );
       rows[read.key] = set?.rows ?? [];

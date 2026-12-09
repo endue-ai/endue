@@ -6,6 +6,7 @@
 import { el } from "../../dom.js";
 import { t as messageText } from "../../strings/index.js";
 import { attributeWords, grantsLine } from "./effective.js";
+import { saidOf } from "./kinds.js";
 import { membersOf } from "./model.js";
 
 /**
@@ -39,19 +40,18 @@ export const said = (/** @type {Document} */ doc, /** @type {string} */ text, al
 
 const YES = (/** @type {boolean} */ v) => (v ? "✓" : "");
 const COLUMNS = [
-  "Role",
-  "Login",
-  "Superuser",
-  "Create DB",
-  "Create role",
-  "Replication",
-  "Bypass RLS",
-  "Inherit",
-  "Limit",
-  "Valid until",
-  "Member of",
-  "Members",
-  "",
+  "features.privileges.tabs.role",
+  "features.privileges.tabs.login",
+  "features.privileges.tabs.superuser",
+  "features.privileges.tabs.createDb",
+  "features.privileges.tabs.createRole",
+  "features.privileges.tabs.replication",
+  "features.privileges.tabs.bypassRls",
+  "features.privileges.tabs.inherit",
+  "features.privileges.tabs.limit",
+  "features.privileges.models.validUntil",
+  "features.privileges.models.memberOf",
+  "features.privileges.tabs.members",
 ];
 
 /** The Roles tab. */
@@ -96,20 +96,35 @@ export function rolesTab(
         doc,
         "td",
         { class: "privileges-actions" },
-        button(doc, "What it may do", () => go("privilegesShowRole", role.name), {
-          class: "desk-btn desk-btn-quiet",
-          "data-focus": `may-${role.name}`,
-        }),
-        button(doc, "Change…", () => go("privilegesRole", role.name), {
-          class: "desk-btn desk-btn-quiet",
-          "data-focus": `change-${role.name}`,
-          disabled: s.conn.readOnly,
-        }),
-        button(doc, "Membership…", () => go("privilegesMembership", { member: role.name }), {
-          class: "desk-btn desk-btn-quiet",
-          "data-focus": `member-${role.name}`,
-          disabled: s.conn.readOnly,
-        }),
+        button(
+          doc,
+          messageText("features.privileges.tabs.whatItMayDo"),
+          () => go("privilegesShowRole", role.name),
+          {
+            class: "desk-btn desk-btn-quiet",
+            "data-focus": `may-${role.name}`,
+          },
+        ),
+        button(
+          doc,
+          messageText("features.privileges.tabs.change"),
+          () => go("privilegesRole", role.name),
+          {
+            class: "desk-btn desk-btn-quiet",
+            "data-focus": `change-${role.name}`,
+            disabled: s.conn.readOnly,
+          },
+        ),
+        button(
+          doc,
+          messageText("features.privileges.tabs.membership"),
+          () => go("privilegesMembership", { member: role.name }),
+          {
+            class: "desk-btn desk-btn-quiet",
+            "data-focus": `member-${role.name}`,
+            disabled: s.conn.readOnly,
+          },
+        ),
       ),
     );
   });
@@ -134,7 +149,13 @@ export function rolesTab(
           doc,
           "thead",
           {},
-          el(doc, "tr", {}, ...COLUMNS.map((c) => el(doc, "th", { scope: "col" }, c))),
+          el(
+            doc,
+            "tr",
+            {},
+            ...COLUMNS.map((c) => el(doc, "th", { scope: "col" }, messageText(c))),
+            el(doc, "th", { scope: "col" }),
+          ),
         ),
         el(doc, "tbody", {}, ...rows),
       ),
@@ -207,7 +228,7 @@ export function roleTab(
     powers.length ? list(powers) : undefined,
     el(doc, "h3", {}, messageText("features.privileges.tabs.hasThePrivilegesOf")),
     list([
-      `PUBLIC, as every role does`,
+      messageText("features.privileges.tabs.publicAsEveryRole"),
       ...inherits.map((m) => `${m.role} (${m.path.join(" → ")})`),
     ]),
     sets.length
@@ -247,18 +268,13 @@ export function roleTab(
             doc,
             "tbody",
             {},
-            ...[...byKind].flatMap(([kind, objects]) =>
+            ...[...byKind.values()].flatMap((objects) =>
               objects.map((o) =>
                 el(
                   doc,
                   "tr",
                   {},
-                  el(
-                    doc,
-                    "th",
-                    { scope: "row" },
-                    `${kind} ${o.schema ? `${o.schema}.${o.name}` : o.name}`,
-                  ),
+                  el(doc, "th", { scope: "row" }, saidOf(o)),
                   el(doc, "td", {}, grantsLine(o)),
                 ),
               ),

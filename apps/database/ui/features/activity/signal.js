@@ -27,15 +27,20 @@ export const refusal = (/** @type {Pick<Connection, "name" | "readOnly">} */ con
 /** Why a session has no statement to cancel, or "" (a hidden state may have one). */
 export function nothingToCancel(/** @type {Session} */ s) {
   if (s.state === null || s.state === "active" || s.state === "fastpath function call") return "";
-  const rest = s.state.startsWith("idle in transaction")
-    ? "; ending it rolls its transaction back"
-    : "";
-  return t("features.activity.signal.sessionRunsNoStatementNowThere", {
-    pid: String(s.pid),
-    state: String(s.state),
-    rest: String(rest),
-  });
+  return t(
+    s.state.startsWith("idle in transaction")
+      ? "features.activity.signal.sessionRunsNoStatementInATransaction"
+      : "features.activity.signal.sessionRunsNoStatementNowThere",
+    { pid: String(s.pid), state: s.state },
+  );
 }
+
+/** Whose a session is and where: "alice on shop". */
+export const roleOn = (/** @type {Session} */ s) =>
+  t("features.activity.signal.roleOnDatabase", {
+    role: s.user ?? t("features.activity.signal.anotherRole"),
+    database: s.database ?? t("features.activity.signal.noDatabase"),
+  });
 
 /**
  * The question asked first: what will happen to which session, production first.
@@ -52,16 +57,18 @@ export function questionOf(how, conn, s) {
         })
       : t("features.activity.signal.endSessionOn", { pid: String(s.pid), name: String(conn.name) });
   const statement = s.hidden
-    ? "Its statement is hidden: the pg_read_all_stats role shows it."
+    ? t("features.activity.signal.itsStatementIsHidden")
     : s.query
-      ? `Statement: ${oneLine(s.query)}`
-      : "It has run no statement.";
+      ? t("features.activity.signal.statement", { sql: oneLine(s.query) })
+      : t("features.activity.signal.itHasRunNoStatement");
   const state = s.state
-    ? `${s.state}${s.stateMs !== null ? ` for ${durationOf(s.stateMs)}` : ""}`
-    : "state hidden";
+    ? s.stateMs === null
+      ? s.state
+      : t("features.activity.signal.stateFor", { state: s.state, time: durationOf(s.stateMs) })
+    : t("features.activity.signal.stateHidden");
   const where = [
-    `${s.user ?? "another role"} on ${s.database ?? "no database"}`,
-    s.application || "no application name",
+    roleOn(s),
+    s.application || t("features.activity.signal.noApplicationName"),
     state,
   ].join(" · ");
   const effect =
@@ -104,15 +111,22 @@ export async function stop(deps, how, conn, s, version, approved = false) {
     );
   const { result } = await deps.execute(conn, signalSql(how, s.pid, version), { asked: true });
   const outcome = result.statements[0];
-  const not = how === "cancel" ? "Not cancelled" : "Not ended";
+  /** @param {string} why */
+  const not = (why) =>
+    t(
+      how === "cancel"
+        ? "features.activity.signal.notCancelledWhy"
+        : "features.activity.signal.notEndedWhy",
+      { why },
+    );
   const error = result.error ?? outcome?.error;
-  if (error) throw new Error(`${not}: ${wordsOf(error)}`);
+  if (error) throw new Error(not(wordsOf(error)));
   if (outcome?.sets[0]?.rows[0]?.[0] !== "t") {
     const notice = [...(outcome?.notices ?? []), ...result.notices][0];
     const why = notice
       ? notice.replace(/^[A-Z]+:\s*/u, "")
       : t("features.activity.signal.sessionIsGone", { pid: String(s.pid) });
-    throw new Error(`${not}: ${why}.`);
+    throw new Error(not(`${why}.`));
   }
   return how === "cancel"
     ? t("features.activity.signal.cancelledTheStatementOfSession", { pid: String(s.pid) })

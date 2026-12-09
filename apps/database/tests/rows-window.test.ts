@@ -26,7 +26,6 @@ const sent = (m: Mounted) =>
     .filter((c) => c.method === "db.run")
     .map((c) => (c.params as { sql: string }).sql);
 const set = (m: Mounted) => m.shown()?.shown?.tabs.find((t) => t.kind === "rows")?.set as ResultSet;
-const count = (n: number) => n.toLocaleString("en-US");
 
 describe("the window over a read its cursor keeps", () => {
   const start: ResultSet = {
@@ -40,7 +39,7 @@ describe("the window over a read its cursor keeps", () => {
     expect(askFor(start, "next")).toEqual({ from: 1000, count: 1000 });
     expect(askFor(start, "back")).toBeUndefined();
     expect(whole(start)).toBe(false);
-    expect(rowsLine(start, count)).toBe("Rows 1–1,000 of at least 1,000");
+    expect(rowsLine(start)).toBe("Rows 1–1,000 of at least 1,000");
   });
 
   it("lets the far pages go and keeps the rows held bounded, and fetches them again going back", () => {
@@ -69,7 +68,7 @@ describe("the window over a read its cursor keeps", () => {
     expect(askFor(end, "next")).toBeUndefined();
     expect(whole(end)).toBe(true);
     expect(end.truncated).toBe(false);
-    expect(rowsLine(end, count)).toBe("Rows 1–1,001 of 1,001");
+    expect(rowsLine(end)).toBe("Rows 1–1,001 of 1,001");
   });
 });
 

@@ -18,9 +18,6 @@ import { connectionOf } from "./sides.js";
  * @typedef {{ status: "running" | "done" | "failed", dry: boolean, message: string }} Run
  */
 
-const plural = (/** @type {number} */ n, /** @type {string} */ one) =>
-  `${n} ${one}${n === 1 ? "" : "s"}`;
-
 /** Why the script does not run, or "". */
 export function refusalOf(/** @type {Pick<Deps, "manager">} */ deps, /** @type {SchemaState} */ s) {
   if (s.status !== "done") return t("features.compareSchema.run.compareFirstTheScriptIsWritten");
@@ -89,21 +86,22 @@ export function createRun({ deps, stateOf, update, held, compare }) {
         })
       : dry
         ? t("features.compareSchema.run.theDryRunWentThroughAnd", {
-            value: String(plural(m.steps.length, "step")),
+            count: m.steps.length,
           })
         : t("features.compareSchema.run.doneRan", {
-            value: String(plural(m.steps.length, "step")),
+            count: m.steps.length,
           });
     update(id, { run: { status: error ? "failed" : "done", dry, message } });
     if (!error && !dry) {
       await compare(id);
       const left = stateNow(id).items.length;
       const said = left
-        ? t("features.compareSchema.run.left", { value: String(plural(left, "difference")) })
+        ? t("features.compareSchema.run.left", { count: left })
         : t("features.compareSchema.run.noDifferenceIsLeft");
-      update(id, { run: { status: "done", dry, message: `${message}${said}` } });
-      deps.say(`${message}${said}`);
-      return { ok: true, message: `${message}${said}`, script: m.text };
+      const both = `${message} ${said}`;
+      update(id, { run: { status: "done", dry, message: both } });
+      deps.say(both);
+      return { ok: true, message: both, script: m.text };
     }
     deps.say(message);
     return { ok: !error, message, script: m.text };
@@ -119,7 +117,7 @@ export function createRun({ deps, stateOf, update, held, compare }) {
     const side = target.kind === "schema" ? target : other.kind === "schema" ? other : null;
     if (!side) throw new Error(t("features.compareSchema.run.aConsoleNeedsAConnectionOne"));
     await deps.consoles.openNew(connectionOf(deps, side));
-    await deps.consoles.rename(`migration · ${target.label}`);
+    await deps.consoles.rename(t("features.compareSchema.run.migration", { label: target.label }));
     const now = deps.view.editor().text;
     deps.view.replace(0, now.length, text);
     deps.consoles.edited(text);

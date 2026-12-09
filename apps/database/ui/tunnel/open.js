@@ -41,8 +41,6 @@ export const scopeOf = (/** @type {string} */ where, /** @type {Connection} */ c
     hosts: [where, ...hopsOf(conn).map((hop) => `${hop.host}:${hop.port}`)],
   });
 
-const WORDS = { jump: "the jump host", host: "the SSH host" };
-
 /** @param {Deps} [deps] */
 export function createTunnel(deps = {}) {
   /** Secrets typed this desk session, by connection id and what they are; memory only. */
@@ -89,8 +87,7 @@ export function createTunnel(deps = {}) {
     const hop = hopsOf(conn)[answer.hop === "jump" ? 0 : hopsOf(conn).length - 1];
     if (!key || !hop || !deps.confirm) return false;
     return deps.confirm(
-      t("tunnel.open.trustTheKeyOf", {
-        value: String(WORDS[answer.hop]),
+      t(answer.hop === "jump" ? "tunnel.open.trustTheJumpHost" : "tunnel.open.trustTheSshHost", {
         host: String(hop.host),
         port: String(hop.port),
       }),

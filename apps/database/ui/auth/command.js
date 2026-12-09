@@ -57,7 +57,7 @@ export function quoted(/** @type {string} */ word) {
  * @param {unknown} value
  */
 export function commandOf(value) {
-  const field = "Password command";
+  const field = t("index.passwordCommand");
   if (value === undefined || value === null) return "";
   if (typeof value !== "string")
     throw new Error(t("auth.command.textExpected", { field: String(field) }));

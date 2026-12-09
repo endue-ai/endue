@@ -8,6 +8,7 @@
 
 import { baseOf, databaseOf, onDatabase, ownDatabase } from "./databases.js";
 import { labelsOf } from "./schema-cache/view.js";
+import { t } from "./strings/index.js";
 
 /**
  * @typedef {import("./engines/common.js").Connection} Connection
@@ -57,7 +58,11 @@ export function databaseRows(/** @type {At} */ at) {
       key,
       kind: "database",
       label: name,
-      detail: [home ? "the connection's" : "", template ? "template" : "", read]
+      detail: [
+        home ? t("explorer.theConnections") : "",
+        template ? t("explorer.template") : "",
+        read,
+      ]
         .filter(Boolean)
         .join(" · "),
       level: 2,

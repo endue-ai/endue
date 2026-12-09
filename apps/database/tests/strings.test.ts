@@ -1,18 +1,22 @@
 // @vitest-environment jsdom
-// The app's words (PG-108, ADR 0366): one catalog of named keys (ui/strings/en.json) in the
+// The app's words (PG-108, ADR 0366): one catalog of named keys, in parts (ui/strings/en/), in the
 // messages format, every key the code names in it and none left over, plural-aware counts,
 // numbers and dates of the app's own interface in the language's way while a result's values
 // stay as the server sent them (NF-10), the server's words passed through and marked, and a
-// language added as one file next to English.
+// language added as one folder next to English's. What agents hear stays English (agents.json).
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { formatCount } from "../ui/format.js";
 import {
+  again,
   clock,
   day,
   has,
+  inEnglish,
+  english as inEnglishOnly,
+  languageOf,
   loadLanguage,
   nodes,
   number,
@@ -28,10 +32,8 @@ const catalog = (path: string) =>
     string,
     string | Record<string, string>
   >;
-const english = [
-  catalog("en.json"),
-  ...readdirSync(join(ui, "strings", "en")).map((file) => catalog(join("en", file))),
-];
+const parts = readdirSync(join(ui, "strings", "en"));
+const english = [catalog("agents.json"), ...parts.map((file) => catalog(join("en", file)))];
 const en = Object.assign({}, ...english) as ReturnType<typeof catalog>;
 
 /** Every source of the app's page, vendored code aside. */
@@ -69,7 +71,7 @@ describe("the catalog", () => {
     const all = sources().join("\n");
     const named = [
       ...all.matchAll(
-        /(?:\b(?:t|messageText|nodes)\(\s*|\bdata-message(?:-[a-z-]+)?=)"([a-z][\w.]*)"/g,
+        /(?:\b(?:t|messageText|nodes|english)\(\s*|\bdata-message(?:-[a-z-]+)?=)"([a-z][\w.]*)"/g,
       ),
     ].map((m) => m[1] ?? "");
     expect(named.filter((key) => !has(key))).toEqual([]);
@@ -99,24 +101,67 @@ describe("a message", () => {
     expect(t("no.suchKey")).toBe("no.suchKey");
   });
 
-  it("reads a language's own catalog, and English for a key it lacks", async () => {
+  it("reads a language's parts all at once, and English for a key or a part it lacks", async () => {
     const seen: string[] = [];
+    let waiting = 0;
     await loadLanguage("fr", async (url) => {
-      seen.push(String(url));
+      const part = String(url).replace(/^.*\/ui\//, "ui/");
+      seen.push(part);
+      waiting++;
+      await Promise.resolve();
+      expect(waiting).toBe(parts.length);
+      if (part.endsWith("/results.json")) throw new Error("404");
+      if (!part.endsWith("/main.json")) return {};
       return {
         "grid.noRows": "Aucune ligne.",
         "bars.pendingChanges": { one: "{count} modification", other: "{count} modifications" },
       };
     });
-    expect(seen.map((url) => url.replace(/^.*\/ui\//, "ui/"))).toEqual(["ui/strings/fr.json"]);
+    expect(seen.sort()).toEqual(parts.map((file) => `ui/strings/fr/${file}`).sort());
     expect(t("grid.noRows")).toBe("Aucune ligne.");
     expect(t("bars.pendingChanges", { count: 1500 })).toBe(`${number(1500)} modifications`);
     expect(t("grid.noMatch")).toBe("No row holds that.");
-    // A language with no file reads in English.
-    await loadLanguage("ko", async () => {
-      throw new Error("404");
-    });
+    expect(t("chart.model.rows")).toBe("rows");
+  });
+
+  it("reads English from the module: no request, and none of a language without files", async () => {
+    const load = vi.fn(() => Promise.reject(new Error("404")));
+    await loadLanguage("en", load);
+    expect(load).not.toHaveBeenCalled();
+    await loadLanguage("xx", load);
+    expect(load).toHaveBeenCalledTimes(parts.length);
     expect(t("grid.noRows")).toBe("No rows.");
+  });
+
+  it("keeps the language asked for last, whichever files come in last", async () => {
+    const late: (() => void)[] = [];
+    const slow = loadLanguage(
+      "de",
+      () =>
+        new Promise((resolve) => {
+          late.push(() => resolve({ "grid.noRows": "Keine Zeilen." }));
+        }),
+    );
+    await loadLanguage("ko", async () => ({ "grid.noRows": "행이 없습니다." }));
+    for (const come of late) come();
+    await slow;
+    expect(languageOf()).toBe("ko");
+    expect(t("grid.noRows")).toBe("행이 없습니다.");
+  });
+
+  it("is said again in another language, its messages as parameters too; in English to an agent", () => {
+    useLanguage("fr", {
+      "chart.model.rows": "lignes",
+      "chart.model.ofAgainst": "{type} : {value} / {x}",
+    });
+    const said = t("chart.model.ofAgainst", { type: "A", value: t("chart.model.rows"), x: "b" });
+    expect(said).toBe("A : lignes / b");
+    expect(inEnglish(said)).toBe("A of rows against b");
+    expect(inEnglish("relation x does not exist")).toBe("relation x does not exist");
+    expect(inEnglishOnly("chart.model.rows")).toBe("rows");
+    useLanguage("de", { "chart.model.rows": "Zeilen" });
+    expect(again(said)).toBe("A of Zeilen against b");
+    expect(again("b")).toBeUndefined();
   });
 });
 

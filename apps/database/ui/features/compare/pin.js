@@ -65,13 +65,13 @@ export async function pin(/** @type {Deps} */ deps, /** @type {number} */ limit)
   target.pinned = [...(target.pinned ?? []), made];
   target.shown?.tabs.push(made);
   deps.consoles.render();
-  const let_ = names.length
-    ? messageText("features.compare.pin.letGoOfPinnedResultsKeep", {
-        value: String(names.join(", ")),
-        value2: String(formatBytes(limit)),
+  const said = names.length
+    ? messageText("features.compare.pin.pinnedLettingGo", {
+        label: made.label,
+        others: names.join(", "),
+        limit: formatBytes(limit),
       })
-    : "";
-  const said = `Pinned ${made.label}.${let_}`;
+    : messageText("features.compare.pin.pinned", { label: made.label });
   deps.say(said);
   return said;
 }

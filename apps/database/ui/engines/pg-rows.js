@@ -19,10 +19,11 @@ import { t } from "../strings/index.js";
  * }} deps
  */
 export function cursorRows({ jobs, onBusy, keeper, cursors }) {
-  const gone = /** @type {const} */ ({
-    kind: "client",
-    message: t("engines.pgRows.theConsoleSSessionEndedThe"),
-  });
+  const gone = () =>
+    /** @type {const} */ ({
+      kind: "client",
+      message: t("engines.pgRows.theConsoleSSessionEndedThe"),
+    });
   /**
    * @param {Connection} conn @param {import("../session/keeper.js").Owner} owner
    * @param {Ask} ask @param {number} timeoutMs @returns {Promise<Got>}
@@ -43,7 +44,7 @@ export function cursorRows({ jobs, onBusy, keeper, cursors }) {
         owner,
         conn,
         timeoutMs,
-        async () => ({ error: gone }),
+        async () => ({ error: gone() }),
         async (entry) => {
           job.sessionId = entry.sessionId;
           job.transaction = entry.transaction;

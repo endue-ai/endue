@@ -82,7 +82,7 @@ function lineOf(/** @type {Line} */ line, /** @type {number} */ i, /** @type {bo
 function boxOf(/** @type {Box} */ box, /** @type {number} */ i, /** @type {boolean} */ live) {
   const title = box.comment ? `${box.label}: ${box.comment}` : box.label;
   const attrs = live
-    ? ` data-b="${i}" tabindex="0" role="button" aria-label="${esc(t("features.diagram.svg.columnsShownEnterOpensItsRows", { label: String(box.label), value: String(box.rows.length + box.more) }))}"`
+    ? ` data-b="${i}" tabindex="0" role="button" aria-label="${esc(t("features.diagram.svg.columnsShownEnterOpensItsRows", { label: String(box.label), count: box.rows.length + box.more }))}"`
     : "";
   const tagged = tagOf(box.rows);
   const rows = box.rows.map((c, r) => {
@@ -91,7 +91,13 @@ function boxOf(/** @type {Box} */ box, /** @type {number} */ i, /** @type {boole
     const type = typeText(c);
     const room = box.w - 2 * PAD - tagged - 8;
     const nameRoom = Math.max(4 * CHAR, room - type.length * CHAR);
-    const note = `${c.name}: ${c.type}, ${c.nullable ? "nullable" : "not null"}${c.primary ? ", primary key" : ""}${c.foreign ? ", foreign key" : ""}${c.comment ? `. ${c.comment}` : ""}`;
+    const facts = [
+      c.type,
+      c.nullable ? t("features.diagram.svg.nullable") : t("features.diagram.svg.notNull"),
+      ...(c.primary ? [t("features.objects.kinds.primaryKey")] : []),
+      ...(c.foreign ? [t("features.objects.kinds.foreignKey")] : []),
+    ].join(", ");
+    const note = `${c.name}: ${facts}${c.comment ? `. ${c.comment}` : ""}`;
     return (
       `<g class="er-row"><title>${esc(note)}</title>` +
       (tag ? `<text class="er-tag" x="${PAD}" y="${y}">${tag}</text>` : "") +
@@ -101,7 +107,7 @@ function boxOf(/** @type {Box} */ box, /** @type {number} */ i, /** @type {boole
   });
   if (box.more > 0)
     rows.push(
-      `<text class="er-type" x="${PAD}" y="${HEAD + 4 + box.rows.length * LINE + 13}">… ${box.more} more</text>`,
+      `<text class="er-type" x="${PAD}" y="${HEAD + 4 + box.rows.length * LINE + 13}">${esc(t("features.diagram.svg.more", { count: box.more }))}</text>`,
     );
   return (
     `<g class="er-table"${attrs} transform="translate(${box.x},${box.y})"><title>${esc(title)}</title>` +
@@ -162,7 +168,7 @@ export function documentOf(layout, palette, title) {
     ".er-drawn .er-wire{stroke-dasharray:6 4}";
   const key = layout.lines.some((l) => l.drawn)
     ? `<g class="er-link er-drawn"><polyline class="er-wire" points="${x + MARGIN},${y + h - 14} ${x + MARGIN + 28},${y + h - 14}"/></g>` +
-      `<text class="er-type" x="${x + MARGIN + 36}" y="${y + h - 10}">Dashed: not in the database</text>`
+      `<text class="er-type" x="${x + MARGIN + 36}" y="${y + h - 10}">${esc(t("features.diagram.svg.dashed"))}</text>`
     : "";
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" class="er" width="${w}" height="${h}" viewBox="${x} ${y} ${w} ${h}">` +

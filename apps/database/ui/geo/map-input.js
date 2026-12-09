@@ -16,7 +16,7 @@ import { pan } from "./plane.js";
  * }} Handlers
  */
 
-export const HINTS = t("geo.mapInput.dragOrArrowsPanWheelAnd");
+export const HINTS = () => t("geo.mapInput.dragOrArrowsPanWheelAnd");
 const CLICK = 3;
 
 /** @param {HTMLCanvasElement} canvas @param {Handlers} on */
@@ -60,7 +60,7 @@ export function wireInput(canvas, on) {
     // The results' box would put the grid's keys there.
     event.stopPropagation();
     const hints = canvas.ownerDocument.getElementById("hints");
-    if (hints) hints.textContent = HINTS;
+    if (hints) hints.textContent = HINTS();
   });
   canvas.addEventListener("keydown", (event) => {
     const view = on.view();

@@ -81,10 +81,7 @@ export function createDrags(deps) {
         ],
         effectAllowed: ["copy"],
         image: {
-          label: t("dnd.row", {
-            length: String(full.length),
-            value: String(full.length === 1 ? "" : t("dnd.s")),
-          }),
+          label: t("import.rows", { count: full.length }),
           detail: table?.name ?? conn?.name ?? t("dnd.result"),
         },
       };

@@ -1,7 +1,7 @@
 // The header's actions at any width (QA 06 #6): the buttons that fit stay in one row, in their order,
 // and the rest are behind More, a <desk-menu> of the same actions, so the row never wraps over the
 // console. The row is fitted again whenever its room changes (a resize, a longer title, the busy
-// mark, a font that loads). The menu opens under More, kept inside the page, and a long one scrolls.
+// mark, a font that loads) or its words do (another language). The menu opens under More, kept inside the page, and a long one scrolls.
 
 import { el } from "./dom.js";
 
@@ -109,5 +109,6 @@ export function createActions(doc, { nav, more, menu }, act) {
   if (view && "ResizeObserver" in view) new view.ResizeObserver(fit).observe(nav);
   // A font that arrives later makes the buttons wider or narrower without changing the row's room.
   doc.fonts?.addEventListener("loadingdone", fit);
+  if (view) new view.MutationObserver(fit).observe(nav, { subtree: true, childList: true });
   return { fit };
 }

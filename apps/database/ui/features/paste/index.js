@@ -9,7 +9,7 @@
 import { applyCells, fillDownValues, PASTE_ASK, planCells, refusalOf } from "../../edit/cells.js";
 import { duplicateRows } from "../../edit/duplicate.js";
 import { formatCount } from "../../format.js";
-import { t } from "../../strings/index.js";
+import { inEnglish, t } from "../../strings/index.js";
 
 /**
  * @typedef {import("../../feature-host.js").Deps} Deps
@@ -18,10 +18,18 @@ import { t } from "../../strings/index.js";
  * @typedef {import("../../edit/paste-text.js").Pasted} Pasted
  */
 
-const counted = (/** @type {number} */ n, /** @type {string} */ word) =>
-  `${formatCount(n)} ${word}${n === 1 ? "" : "s"}`;
+const cells = (/** @type {number} */ count) => t("features.paste.index.cells", { count });
+const rows = (/** @type {number} */ count) => t("features.paste.index.rows", { count });
 const listed = (/** @type {string[]} */ names) =>
-  names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+  names.length < 2
+    ? (names[0] ?? "")
+    : t("features.paste.index.namesAndLast", {
+        names: names.slice(0, -1).join(", "),
+        last: names.at(-1) ?? "",
+      });
+/** Two sentences, one after the other. */
+const both = (/** @type {string} */ first, /** @type {string} */ second) =>
+  t("features.paste.index.sentences", { first, second });
 
 /** An operation of the grid on screen: no grid throws what to do, words are a refusal. */
 async function onGrid(
@@ -51,7 +59,7 @@ function apply(
 ) {
   deps.consoles.edits.step(state, (changes, target, set) => applyCells(changes, target, set, plan));
   deps.say(words);
-  return words;
+  return inEnglish(words);
 }
 
 /** Paste text (the clipboard's when none is given) from the caret. */
@@ -67,33 +75,36 @@ async function paste(/** @type {Deps} */ deps, /** @type {unknown} */ given) {
   const plan = planCells({ target, set, changes, at, values: read.rows });
   const refused = refusalOf(plan, "pasted");
   if (refused) throw new Error(refused);
-  const added = plan.added ? `, ${formatCount(plan.added)} of them new` : "";
   if (plan.cells.length > PASTE_ASK) {
     const ok = await deps.confirm(
       t("features.paste.index.pasteCells", { value: String(formatCount(plan.cells.length)) }),
       [
-        t("features.paste.index.byPendingUntilSubmit", {
-          value: String(counted(plan.rows, "row")),
-          value2: String(counted(plan.width, "column")),
-          added: String(added),
-        }),
+        t(
+          plan.added
+            ? "features.paste.index.bySomeNewPendingUntilSubmit"
+            : "features.paste.index.byPendingUntilSubmit",
+          {
+            rows: rows(plan.rows),
+            columns: t("features.paste.index.columns", { count: plan.width }),
+            added: plan.added,
+          },
+        ),
       ],
       t("ask.paste"),
     );
     if (!ok) throw deps.cancelled(t("features.paste.index.notPastedNothingChanged"));
   }
-  const header = plan.header ? t("features.paste.index.theFirstLineNamesTheColumns") : "";
-  const cells = counted(plan.cells.length, "cell");
+  const words = t(
+    plan.added
+      ? "features.paste.index.pastedIntoSomeNew"
+      : "features.paste.index.pastedIntoPendingUntilSubmit",
+    { cells: cells(plan.cells.length), rows: rows(plan.rows), added: plan.added },
+  );
   return apply(
     deps,
     state,
     plan,
-    t("features.paste.index.pastedIntoPendingUntilSubmit", {
-      header: String(header),
-      cells: String(cells),
-      value: String(counted(plan.rows, "row")),
-      added: String(added),
-    }),
+    plan.header ? both(t("features.paste.index.theFirstLineNamesTheColumns"), words) : words,
   );
 }
 
@@ -105,7 +116,7 @@ async function fillDown(/** @type {Deps} */ deps) {
   const refused = refusalOf(plan, "filled");
   if (refused) throw new Error(refused);
   const words = t("features.paste.index.filledDownPendingUntilSubmit", {
-    value: String(counted(plan.cells.length, "cell")),
+    count: plan.cells.length,
   });
   return apply(deps, state, plan, words);
 }
@@ -123,7 +134,7 @@ async function clear(/** @type {Deps} */ deps) {
   const refused = refusalOf(plan, "cleared");
   if (refused) throw new Error(refused);
   const words = t("features.paste.index.setToNullPendingUntilSubmit", {
-    value: String(counted(plan.cells.length, "cell")),
+    count: plan.cells.length,
   });
   return apply(deps, state, plan, words);
 }
@@ -131,22 +142,27 @@ async function clear(/** @type {Deps} */ deps) {
 /** Duplicate the selected rows as pending rows at the end. */
 async function duplicate(/** @type {Deps} */ deps) {
   const { state, at } = await selected(deps);
-  const rows = at.order.slice(at.top, at.bottom + 1);
-  if (rows.length === 0) throw new Error(t("features.paste.index.selectARowToDuplicateFirst"));
+  const picked = at.order.slice(at.top, at.bottom + 1);
+  if (picked.length === 0) throw new Error(t("features.paste.index.selectARowToDuplicateFirst"));
   const done = deps.consoles.edits.step(state, (changes, target, set) =>
-    duplicateRows(changes, target, set, rows),
+    duplicateRows(changes, target, set, picked),
   );
-  const n = done.added;
-  const what = n === 1 ? "1 row as a pending row" : `${formatCount(n)} rows as pending rows`;
-  const left = done.left.length
-    ? `; ${listed(done.left)} take${done.left.length === 1 ? "s its" : " their"} DEFAULT`
-    : "";
-  const keys = done.keys.length
-    ? t("features.paste.index.changeBeforeSubmitAKeyMust", { value: String(listed(done.keys)) })
-    : "";
-  const words = `Duplicated ${what} at the end${left}.${keys}`;
+  let words = t("features.paste.index.duplicated", { count: done.added });
+  if (done.left.length)
+    words = both(
+      words,
+      t("features.paste.index.takeTheirDefault", {
+        count: done.left.length,
+        names: listed(done.left),
+      }),
+    );
+  if (done.keys.length)
+    words = both(
+      words,
+      t("features.paste.index.changeBeforeSubmitAKeyMust", { names: listed(done.keys) }),
+    );
   deps.say(words);
-  return words;
+  return inEnglish(words);
 }
 
 /** Take back the last pending change of the result on screen. */
@@ -155,7 +171,7 @@ function undo(/** @type {Deps} */ deps) {
     ? t("features.paste.index.tookBackTheLastPendingChange")
     : t("features.paste.index.nothingToUndo");
   deps.say(words);
-  return words;
+  return inEnglish(words);
 }
 
 /** @type {import("../../feature-host.js").Feature} */

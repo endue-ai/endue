@@ -48,12 +48,12 @@ export function entriesFrom(r, base, given) {
   for (const key of Object.keys(named))
     if (!known.has(key))
       throw new Error(
-        messageText("features.routines.entries.hasNoArgumentItTakes", {
-          schema: String(r.schema),
-          name: String(r.name),
-          key: String(key),
-          value: String([...known].join(", ") || messageText("features.routines.entries.none")),
-        }),
+        messageText(
+          known.size
+            ? "features.routines.entries.hasNoArgumentItTakes"
+            : "features.routines.entries.hasNoArgumentItTakesNone",
+          { routine: `${r.schema}.${r.name}`, key, names: [...known].join(", ") },
+        ),
       );
   if (list && list.length > inputs.length)
     throw new Error(

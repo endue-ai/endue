@@ -45,6 +45,8 @@ const ACCESS = /** @type {Record<string, string>} */ ({
   ref_or_null: "Index lookup or NULL",
   index_merge: "Index merge",
 });
+/** Node names stay English in every language, as the engines print theirs (compare.js reads them). */
+const NODES = { loop: "Nested loop", union: "Union", query: "Query", plan: "Query plan" };
 const WRAPPERS = /** @type {Record<string, string>} */ ({
   ordering_operation: "Sort",
   grouping_operation: "Group",
@@ -64,7 +66,7 @@ export function mysqlJsonPlan(/** @type {any} */ json) {
     if (Array.isArray(o.nested_loop))
       out.push(
         node({
-          label: messageText("explain.plan.nestedLoop"),
+          label: NODES.loop,
           children: o.nested_loop.flatMap(inside),
         }),
       );
@@ -89,7 +91,7 @@ export function mysqlJsonPlan(/** @type {any} */ json) {
       const specs = o.union_result.query_specifications ?? [];
       out.push(
         node({
-          label: messageText("explain.plan.union"),
+          label: NODES.union,
           children: specs.map((s) => block(s.query_block)),
         }),
       );
@@ -103,19 +105,10 @@ export function mysqlJsonPlan(/** @type {any} */ json) {
   /** @returns {PlanNode} */
   const table = (/** @type {any} */ t) => {
     const access = ACCESS[t.access_type] ?? t.access_type ?? "Access";
-    const key = t.key ? ` using ${t.key}` : "";
     const own = (num(t.cost_info?.read_cost) ?? 0) + (num(t.cost_info?.eval_cost) ?? 0);
     return node({
-      label: messageText("explain.plan.on", {
-        access: String(access),
-        value: String(t.table_name ?? "?"),
-        key: String(key),
-      }),
-      detail: t.attached_condition
-        ? messageText("explain.plan.condition", {
-            attached_condition: String(t.attached_condition),
-          })
-        : "",
+      label: [access, "on", t.table_name ?? "?", ...(t.key ? ["using", t.key] : [])].join(" "),
+      detail: t.attached_condition ? ["Condition:", t.attached_condition].join(" ") : "",
       cost: t.cost_info ? own : null,
       rows: num(t.rows_examined_per_scan ?? t.rows),
       actualRows: num(t.r_rows),
@@ -148,7 +141,7 @@ function cumulate(/** @type {PlanNode} */ n) {
 
 /** MySQL's EXPLAIN ANALYZE (or FORMAT=TREE): one `-> ...` line per node, indented by depth. */
 export function mysqlTreePlan(/** @type {string} */ text) {
-  const root = node({ label: messageText("explain.plan.query") });
+  const root = node({ label: NODES.query });
   /** @type {{ depth: number, node: PlanNode }[]} */
   const stack = [{ depth: -1, node: root }];
   for (const line of text.split("\n")) {
@@ -182,7 +175,7 @@ export function mysqlTreePlan(/** @type {string} */ text) {
 
 /** SQLite's EXPLAIN QUERY PLAN rows (id, parent, notused, detail); a full SCAN is marked. */
 export function sqlitePlan(/** @type {(string | null)[][]} */ rows) {
-  const root = node({ label: messageText("explain.plan.queryPlan") });
+  const root = node({ label: NODES.plan });
   /** @type {Map<string, PlanNode>} */
   const byId = new Map([["0", root]]);
   for (const [id, parent, , detail] of rows) {

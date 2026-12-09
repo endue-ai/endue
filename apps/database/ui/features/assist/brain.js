@@ -4,7 +4,7 @@
 // `unsupported`; that, a refused grant, an answer in words and a brain that does not answer in
 // time each come back as a sentence, and the console works as before.
 
-import { t } from "../../strings/index.js";
+import { english, t } from "../../strings/index.js";
 import { TOOL_NAMES } from "./payload.js";
 
 /**
@@ -16,24 +16,24 @@ import { TOOL_NAMES } from "./payload.js";
 
 export const SCOPE = Object.freeze({ permission: "brain:ask" });
 const WAIT_MS = 120_000;
-export const NO_BRAIN = t("features.assist.brain.noBrainIsSetUpOn");
+export const NO_BRAIN = () => t("features.assist.brain.noBrainIsSetUpOn");
 
 const STATEMENT = {
   type: "string",
   maxLength: 20_000,
-  description: t("features.assist.brain.theSqlAsItGoesIn"),
+  description: english("features.assist.brain.theSqlAsItGoesIn"),
 };
 const EXPLANATION = {
   type: "string",
   maxLength: 4000,
-  description: t("features.assist.brain.plainSentencesForThePersonNo"),
+  description: english("features.assist.brain.plainSentencesForThePersonNo"),
 };
 
 /** The tool of each task: the brain must call it, and its arguments are the answer. */
 export const TOOLS = Object.freeze({
   write: {
     name: TOOL_NAMES.write,
-    description: t("features.assist.brain.proposeSqlForThePersonS"),
+    description: english("features.assist.brain.proposeSqlForThePersonS"),
     schema: {
       type: "object",
       properties: { statement: STATEMENT, explanation: EXPLANATION },
@@ -43,7 +43,7 @@ export const TOOLS = Object.freeze({
   },
   fix: {
     name: TOOL_NAMES.fix,
-    description: t("features.assist.brain.proposeTheFailedStatementFixedThe"),
+    description: english("features.assist.brain.proposeTheFailedStatementFixedThe"),
     schema: {
       type: "object",
       properties: { statement: STATEMENT, explanation: EXPLANATION },
@@ -53,7 +53,7 @@ export const TOOLS = Object.freeze({
   },
   explain: {
     name: TOOL_NAMES.explain,
-    description: t("features.assist.brain.explainASqlStatementToThe"),
+    description: english("features.assist.brain.explainASqlStatementToThe"),
     schema: {
       type: "object",
       properties: { explanation: EXPLANATION },
@@ -63,7 +63,7 @@ export const TOOLS = Object.freeze({
   },
   plan: {
     name: TOOL_NAMES.plan,
-    description: t("features.assist.brain.explainAQueryPlanWithAn"),
+    description: english("features.assist.brain.explainAQueryPlanWithAn"),
     schema: {
       type: "object",
       properties: { explanation: EXPLANATION, suggestion: STATEMENT },
@@ -121,7 +121,10 @@ export function createBrain(bridge) {
       if (code === "permission_denied")
         return { ok: false, text: t("features.assist.brain.theDeskDoesNotLetThe") };
       const message = error instanceof Error ? error.message : String(error);
-      return { ok: false, text: code === "unsupported" ? NO_BRAIN : `${NO_BRAIN} (${message})` };
+      return {
+        ok: false,
+        text: code === "unsupported" ? NO_BRAIN() : `${NO_BRAIN()} (${message})`,
+      };
     }
     const data = await new Promise((resolve) => {
       const finish = (/** @type {any} */ d) => {
@@ -142,9 +145,9 @@ export function createBrain(bridge) {
     if (d.kind !== "completed")
       return {
         ok: false,
-        text: t("features.assist.brain.erisCouldNotAnswer", {
-          value: String(d.text || t("features.assist.brain.theBrainIsOffline")),
-        }),
+        text: d.text
+          ? t("features.assist.brain.erisCouldNotAnswer", { value: String(d.text) })
+          : t("features.assist.brain.theBrainIsOffline"),
       };
     if (!d.structured || typeof d.structured !== "object")
       return { ok: false, text: t("features.assist.brain.erisAnsweredInWordsOnlySo") };

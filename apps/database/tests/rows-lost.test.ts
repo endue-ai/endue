@@ -3,7 +3,6 @@
 // reconnect nor a scroll sends a FETCH to the session that replaces it; running again is the
 // person's act, and it reads through a new cursor.
 import { describe, expect, it } from "vitest";
-import { formatCount } from "../ui/format.js";
 import { rowsLine } from "../ui/rows/window.js";
 import type { Script } from "./harness";
 import { rawRunsOf } from "./runs-of";
@@ -45,7 +44,7 @@ describe("a kept cursor whose session is lost", () => {
     const shown = set(m);
     expect(shown?.window?.gone).toMatch(/went with its session/u);
     expect(shown?.rows).toHaveLength(500);
-    expect(rowsLine(shown as never, formatCount)).toMatch(
+    expect(rowsLine(shown as never)).toMatch(
       /^Rows 1–500 of at least 500 \(the rows past these went with its session\)$/u,
     );
 

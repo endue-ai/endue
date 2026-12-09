@@ -7,7 +7,7 @@
 
 import { el } from "../../dom.js";
 import { readAtText } from "../../schema-cache/view.js";
-import { t } from "../../strings/index.js";
+import { languageOf, number, t } from "../../strings/index.js";
 import { databasesOf, hiddenOf, PERIODS, saidOf, sorted, visible } from "./model.js";
 import { LOCK_ROWS } from "./sql.js";
 import { locksSection, sessionsSection, treeSection } from "./tables.js";
@@ -17,22 +17,18 @@ import { locksSection, sessionsSection, treeSection } from "./tables.js";
  * @typedef {(action: string, ...args: unknown[]) => unknown} Act
  */
 
-/** The panel's keys: the key, what it does, its hint ("" for none). */
+/** The panel's keys (its hint line: `features.activity.panel.hints`): the key, what it does. */
 export const KEYS = /** @type {const} */ ([
-  ["ArrowDown", "next", ""],
-  ["ArrowUp", "previous", ""],
-  ["Home", "first", ""],
-  ["End", "last", ""],
-  ["Enter", "whole", "whole statement"],
-  ["g", "refresh", "refresh"],
-  ["p", "pause", "pause"],
-  ["c", "cancel", "cancel"],
-  ["e", "end", "end"],
+  ["ArrowDown", "next"],
+  ["ArrowUp", "previous"],
+  ["Home", "first"],
+  ["End", "last"],
+  ["Enter", "whole"],
+  ["g", "refresh"],
+  ["p", "pause"],
+  ["c", "cancel"],
+  ["e", "end"],
 ]);
-const HINTS = [
-  "↑↓ select",
-  ...KEYS.filter((k) => k[2]).map(([key, , hint]) => `${key} ${hint}`),
-].join(" · ");
 const AGES = new Set(["stateMs", "xactMs", "queryMs"]);
 const FIELDS = new Set(["INPUT", "SELECT", "TEXTAREA"]);
 
@@ -46,16 +42,19 @@ function statusOf(/** @type {ActivityState} */ s) {
         : "";
   const waiting = s.read.sessions.filter((x) => x.blockedBy.length).length;
   const refresh = s.reading
-    ? "reading…"
+    ? t("features.activity.panel.reading")
     : s.paused
-      ? "Paused"
+      ? t("features.activity.panel.paused")
       : s.error
-        ? "Refresh stopped"
-        : `every ${s.period} s`;
+        ? t("features.activity.panel.refreshStopped")
+        : t("features.activity.panel.everySeconds", { period: s.period });
   return [
     readAtText(s.read.at, Date.now(), true),
     `PostgreSQL ${s.read.server}`,
-    `${s.read.sessions.length} sessions, ${waiting} waiting`,
+    t("features.activity.panel.sessionsWaiting", {
+      sessions: t("features.activity.model.sessions", { count: s.read.sessions.length }),
+      waiting: t("features.activity.model.waiting", { count: waiting }),
+    }),
     refresh,
   ].join(" · ");
 }
@@ -97,7 +96,11 @@ export function activityPanel(doc, first, act, buffer) {
     return { input, label: el(doc, "label", { class: "check" }, input, ` ${text}`) };
   };
 
-  const pause = button("pause", "Pause", "Pause the refresh (p)");
+  const pause = button(
+    "pause",
+    t("features.activity.panel.pause"),
+    t("features.activity.panel.pauseTheRefresh"),
+  );
   const period = /** @type {HTMLSelectElement} */ (
     el(
       doc,
@@ -121,9 +124,9 @@ export function activityPanel(doc, first, act, buffer) {
     )
   );
   const [idle, own, system] = [
-    check("idle", "Hide idle"),
-    check("own", "Hide the view's reads"),
-    check("system", "Background processes"),
+    check("idle", t("features.activity.panel.hideIdle")),
+    check("own", t("features.activity.panel.hideTheViewsReads")),
+    check("system", t("features.activity.panel.backgroundProcesses")),
   ];
   const bar = el(
     doc,
@@ -133,7 +136,7 @@ export function activityPanel(doc, first, act, buffer) {
       role: "toolbar",
       "aria-label": t("features.activity.panel.serverActivity"),
     },
-    button("refresh", "Refresh", "Read again (g)"),
+    button("refresh", t("features.activity.panel.refresh"), t("features.activity.panel.readAgain")),
     pause,
     el(doc, "label", { class: "activity-field" }, t("features.activity.panel.every"), period),
     database,
@@ -151,7 +154,7 @@ export function activityPanel(doc, first, act, buffer) {
   database.addEventListener("change", () => view({ filters: { database: database.value } }));
   const hints = () => {
     const line = doc.getElementById("hints");
-    if (line) line.textContent = HINTS;
+    if (line) line.textContent = t("features.activity.panel.hints");
   };
   root.addEventListener("focusin", hints);
 
@@ -229,7 +232,7 @@ export function activityPanel(doc, first, act, buffer) {
     const hidden = s.read ? hiddenOf(s.read.sessions) : "";
     const more = s.read?.more
       ? t("features.activity.panel.onlyTheFirstLocksWereRead", {
-          value: String(LOCK_ROWS.toLocaleString("en-US")),
+          value: number(LOCK_ROWS),
         })
       : "";
     const key = [s.error, hidden, more].join("\n");
@@ -290,7 +293,7 @@ export function activityPanel(doc, first, act, buffer) {
         ? /** @type {HTMLElement | null} */ (focused.closest("tr[data-pid]"))
         : null;
     // That a read goes on is the status line's: the sections stay as they are until it lands.
-    const looks = JSON.stringify([s.filters, s.sort, s.selected, s.whole, s.conn]);
+    const looks = JSON.stringify([languageOf(), s.filters, s.sort, s.selected, s.whole, s.conn]);
     if (s.read !== drawn.read || looks !== drawn.looks) {
       drawn = { read: s.read, looks };
       const shown = s.read ? sorted(visible(s.read.sessions, s.filters), s.sort) : [];

@@ -4,7 +4,9 @@
 // size among it. A refresh on any of these rows reads the database level again. No DOM.
 
 import { formatBytes, formatCount } from "../../format.js";
+import { kindWord } from "../../navigate/kind-word.js";
 import { t } from "../../strings/index.js";
+import { folderLabel } from "../folders.js";
 import { DATABASE, isNewKind, LEVELS } from "./index.js";
 
 /**
@@ -51,7 +53,7 @@ export function levelRows({ conn, key, objects, push, filter }) {
         ...base,
         key: folderKey,
         kind: "folder",
-        label,
+        label: folderLabel(label),
         detail: filter
           ? t("schema.pg.tree.of", { length: String(shown.length), length2: String(all.length) })
           : formatCount(all.length),
@@ -84,15 +86,28 @@ export function levelRows({ conn, key, objects, push, filter }) {
   }
 }
 
+/** A relation's detail as the cache keeps it ("partitioned · RLS on"), in the language in force. */
+export const relationDetail = (/** @type {string | undefined} */ detail) =>
+  (detail ?? "")
+    .split(" · ")
+    .map((word) => (RELATION_DETAIL[word] ? t(RELATION_DETAIL[word]) : word))
+    .join(" · ");
+const RELATION_DETAIL = /** @type {Record<string, string>} */ ({
+  partitioned: "schema.pg.tree.partitioned",
+  "RLS on": "schema.pg.tree.rowSecurityOn",
+  "RLS forced": "schema.pg.tree.rowSecurityForced",
+});
+
 /** What an object's row says: its kind (but a table's, a view's or a new kind's), detail, rows, size. */
 export function objectDetail(/** @type {SchemaObject} */ object, /** @type {string} */ rows) {
   const plain = object.kind === "table" || object.kind === "view" || isNewKind(object.kind);
   const size = object.bytes ? `~${formatBytes(object.bytes)}` : "";
-  return [plain ? "" : object.kind, object.detail, rows, size].filter(Boolean).join(" · ");
+  const kind = plain ? "" : kindWord(object.kind);
+  return [kind, relationDetail(object.detail), rows, size].filter(Boolean).join(" · ");
 }
 
 /** What a part's row says: an index's, a foreign key's or a new part's detail, else its kind. */
 export const partDetail = (/** @type {Part} */ part) =>
   part.kind === "index" || part.kind === "foreign key" || isNewKind(part.kind)
     ? part.detail
-    : part.kind;
+    : kindWord(part.kind);

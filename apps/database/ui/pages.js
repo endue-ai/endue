@@ -155,7 +155,9 @@ export function createPages(deps) {
       if (error) throw new Error(error.message);
       table.count = value === null || value === undefined ? null : Number(value);
       deps.render();
-      return `${table.count === null ? "Unknown" : formatCount(table.count)} rows`;
+      return table.count === null
+        ? t("pages.unknownRows")
+        : t("import.rows", { count: table.count });
     }
     return refresh(target, conn);
   };

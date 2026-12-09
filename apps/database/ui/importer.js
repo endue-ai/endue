@@ -341,11 +341,9 @@ export function createImporter(deps) {
           });
         else {
           ok = true;
-          const n = model.rows;
           message = messageText("importer.importedRowIntoInOneTransaction", {
-            n: String(n),
-            value: String(n === 1 ? "" : messageText("importer.s")),
-            value2: String(named(conn)),
+            count: model.rows,
+            table: named(conn),
           });
         }
       } catch (error) {

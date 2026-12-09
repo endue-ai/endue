@@ -6,6 +6,7 @@
 
 import { readScope, withGrant, writeScope } from "../console-files.js";
 import { baseName } from "../console-list.js";
+import { t } from "../strings/index.js";
 import { bytesOf, COPY_CHUNK } from "./stream.js";
 
 /**
@@ -35,7 +36,7 @@ export function fileSink(bridge, path) {
           scope,
           ...(started ? { append: true } : {}),
         }),
-      `To write the COPY's rows to ${baseName(path)}`,
+      t("copy.files.toWriteTheRows", { name: baseName(path) }),
     );
   return {
     path,
@@ -59,7 +60,7 @@ export function fileSink(bridge, path) {
  */
 export async function fileSource(bridge, path, chunk = COPY_CHUNK) {
   const scope = readScope(path);
-  const reason = `To read ${baseName(path)} for the COPY`;
+  const reason = t("copy.files.toReadForTheCopy", { name: baseName(path) });
   const read = (/** @type {number} */ offset, /** @type {number} */ length) =>
     withGrant(
       bridge,

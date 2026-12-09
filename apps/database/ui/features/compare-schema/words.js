@@ -21,11 +21,21 @@ export const DROPS = {
 };
 
 export const MARKS = {
-  replaceView: t("features.compareSchema.words.failsIfTheViewSColumns"),
-  replaceFunction: t("features.compareSchema.words.failsIfWhatItReturnsChanges"),
-  refresh: t("features.compareSchema.words.builtAgainItsQueryRunsNow"),
-  enumValue: t("features.compareSchema.words.aNewEnumValueUsableAfter"),
-  sequence: t("features.compareSchema.words.changesTheSequenceSParametersThe"),
+  get replaceView() {
+    return t("features.compareSchema.words.failsIfTheViewSColumns");
+  },
+  get replaceFunction() {
+    return t("features.compareSchema.words.failsIfWhatItReturnsChanges");
+  },
+  get refresh() {
+    return t("features.compareSchema.words.builtAgainItsQueryRunsNow");
+  },
+  get enumValue() {
+    return t("features.compareSchema.words.aNewEnumValueUsableAfter");
+  },
+  get sequence() {
+    return t("features.compareSchema.words.changesTheSequenceSParametersThe");
+  },
 };
 
 export const HELD = {
@@ -37,7 +47,7 @@ export const HELD = {
   type: (/** @type {string} */ n) =>
     t("features.compareSchema.words.typeChangedADomainOrComposite", { n: String(n) }),
   unread: (/** @type {string} */ n, /** @type {string} */ why) =>
-    `${n} is not changed by the script: ${why}`,
+    t("features.compareSchema.words.isNotChangedByTheScript", { n: String(n), why: String(why) }),
   partition: (/** @type {string} */ n) =>
     t("features.compareSchema.words.tableIsPartitionedAnotherWayPostgresql", { n: String(n) }),
 };

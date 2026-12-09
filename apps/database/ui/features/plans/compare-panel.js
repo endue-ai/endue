@@ -5,7 +5,7 @@
 // words, and is marked.
 
 import { el } from "../../dom.js";
-import { costText, ms } from "../../explain/words.js";
+import { actualText, costText, ms } from "../../explain/words.js";
 import { t } from "../../strings/index.js";
 
 /**
@@ -18,9 +18,9 @@ import { t } from "../../strings/index.js";
 /** The node's cost and time in a few words. */
 function facts(/** @type {Brief} */ b) {
   return [
-    b.cost !== null ? `cost ${costText(b.cost)}` : "",
+    b.cost !== null ? t("plan.cost", { cost: costText(b.cost) }) : "",
     b.time !== null ? ms(b.time) : "",
-    b.actualRows !== null ? `${Math.round(b.actualRows).toLocaleString()} rows` : "",
+    b.actualRows !== null ? actualText(b.actualRows) : "",
   ]
     .filter(Boolean)
     .join(" · ");
@@ -29,15 +29,19 @@ function facts(/** @type {Brief} */ b) {
 /** One plan's heading. */
 function sideView(/** @type {Document} */ doc, /** @type {string} */ name, /** @type {Side} */ s) {
   const took = [
-    s.execution !== null ? `execution ${ms(s.execution)}` : s.time !== null ? ms(s.time) : "",
-    s.planning !== null ? `planning ${ms(s.planning)}` : "",
-    s.cost !== null ? `cost ${costText(s.cost)}` : "",
+    s.execution !== null
+      ? t("features.plans.comparePanel.execution", { time: ms(s.execution) })
+      : s.time !== null
+        ? ms(s.time)
+        : "",
+    s.planning !== null ? t("features.plans.comparePanel.planning", { time: ms(s.planning) }) : "",
+    s.cost !== null ? t("plan.cost", { cost: costText(s.cost) }) : "",
   ].filter(Boolean);
   return el(
     doc,
     "section",
     { class: "plans-side", "aria-label": name },
-    el(doc, "h3", {}, `${name}: ${s.label}, ${s.at}`),
+    el(doc, "h3", {}, t("features.plans.comparePanel.side", { name, label: s.label, at: s.at })),
     el(doc, "p", { class: "hint" }, `${s.console} · ${took.join(" · ")}`),
     el(doc, "code", { class: "plans-sql", title: s.sql }, s.sql),
   );
@@ -86,8 +90,8 @@ export function compareView(doc, state) {
       doc,
       "div",
       { class: "plans-head" },
-      sideView(doc, "Before", state.before),
-      sideView(doc, "After", state.after),
+      sideView(doc, t("features.plans.comparePanel.before"), state.before),
+      sideView(doc, t("features.plans.comparePanel.after"), state.after),
     ),
     el(
       doc,

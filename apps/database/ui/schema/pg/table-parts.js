@@ -71,7 +71,9 @@ const RULES =
 /** @type {import("../../schema-cache/kinds.js").Kind} */
 export const reader = {
   id: "table parts",
-  label: t("schema.pg.tableParts.partitionsInheritancePoliciesAndRules"),
+  get label() {
+    return t("schema.pg.tableParts.partitionsInheritancePoliciesAndRules");
+  },
   marks: [
     inherits("p", "k"),
     inherits("k", "p"),
@@ -125,7 +127,11 @@ function shownOf(
   if (kind !== "partition") return detail;
   const [ps, pn] = def.parent ?? [];
   const nested = pn !== undefined && (pn !== table || ps !== schema);
-  return [detail, def.key ? "partitioned" : "", nested ? `of ${pn}` : ""]
+  return [
+    detail,
+    def.key ? t("schema.pg.tableParts.partitioned") : "",
+    nested ? t("schema.pg.tableParts.of", { name: pn }) : "",
+  ]
     .filter(Boolean)
     .join(" · ");
 }

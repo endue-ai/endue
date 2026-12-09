@@ -7,6 +7,7 @@
 import { withGrant, writeScope } from "../../console-files.js";
 import { engineOf } from "../../engines/index.js";
 import { t } from "../../strings/index.js";
+import { tagWord } from "../../tags.js";
 import { fileText, MAX_BYTES, readFile } from "./file.js";
 import { applyImport, planImport } from "./plan.js";
 
@@ -21,12 +22,12 @@ import { applyImport, planImport } from "./plan.js";
  */
 
 const baseName = (/** @type {string} */ path) => path.slice(path.lastIndexOf("/") + 1) || path;
-const plural = (/** @type {number} */ n, /** @type {string} */ word) =>
-  `${n} ${word}${n === 1 ? "" : "s"}`;
 
 /** What a connection is, after its name: engine, group, environment. */
 export const detailOf = (/** @type {Connection} */ c) =>
-  [engineOf(c.engine).title, c.group, c.tag !== "none" ? c.tag : ""].filter(Boolean).join(" · ");
+  [engineOf(c.engine).title, c.group, c.tag !== "none" ? tagWord(c.tag) : ""]
+    .filter(Boolean)
+    .join(" · ");
 
 /**
  * @param {Deps} deps
@@ -53,7 +54,7 @@ export async function exportConnections(deps, args, at = new Date()) {
   const picked = await deps.bridge.call("dialog.save", {
     title: t("features.connectionsFile.transfer.exportConnections"),
     suggestedName: `connections-${at.toISOString().slice(0, 10)}.json`,
-    filters: [{ name: "Connections", extensions: ["json"] }],
+    filters: [{ name: t("features.connectionsFile.exportForm.connections"), extensions: ["json"] }],
   });
   if (picked.cancelled || !picked.path)
     throw deps.cancelled(t("features.connectionsFile.transfer.notExported"));
@@ -70,12 +71,12 @@ export async function exportConnections(deps, args, at = new Date()) {
         encoding: "utf8",
         scope: /** @type {any} */ (scope),
       }),
-    `To export connections to ${path}`,
+    t("features.connectionsFile.transfer.toExportTo", { path }),
   );
   deps.say(
     t("features.connectionsFile.transfer.exportedToWithoutPasswords", {
-      value: String(plural(chosen.length, "connection")),
-      path: String(path),
+      count: chosen.length,
+      path,
     }),
   );
   return { path, count: chosen.length };
@@ -88,7 +89,7 @@ async function readText(/** @type {Deps} */ deps, /** @type {string} */ path) {
     deps.bridge,
     /** @type {any} */ (scope),
     () => deps.bridge.call("fs.read", { path, encoding: "utf8", length: MAX_BYTES + 1, scope }),
-    `To import connections from ${baseName(path)}`,
+    t("features.connectionsFile.transfer.toImportFrom", { name: baseName(path) }),
   );
   const size = read.size ?? new TextEncoder().encode(read.content).length;
   if (size > MAX_BYTES)
@@ -148,9 +149,9 @@ export async function importConnections(deps) {
   const added = kept.length - changed;
   const skipped = rows.length - kept.length;
   const parts = [
-    added ? `${added} added` : "",
-    changed ? `${changed} changed` : "",
-    skipped ? `${skipped} skipped` : "",
+    added ? t("features.connectionsFile.transfer.added", { count: added }) : "",
+    changed ? t("features.connectionsFile.transfer.changed", { count: changed }) : "",
+    skipped ? t("features.connectionsFile.transfer.skipped", { count: skipped }) : "",
   ].filter(Boolean);
   deps.say(
     t("features.connectionsFile.transfer.importedFrom", {

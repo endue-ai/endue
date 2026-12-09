@@ -59,11 +59,18 @@ export const feature = {
     exportAllCancel: (/** @type {string} */ id) => cancel(deps, id),
   }),
   panels: {
-    [TYPE]: { label: t("features.exportAll.index.exportEveryRow"), render: exportAllPanel },
+    [TYPE]: {
+      get label() {
+        return t("features.exportAll.index.exportEveryRow");
+      },
+      render: exportAllPanel,
+    },
   },
   dialogs: {
     "export-all-options": {
-      label: t("features.exportAll.index.exportEveryRow"),
+      get label() {
+        return t("features.exportAll.index.exportEveryRow");
+      },
       render: exportAllDialog,
     },
   },

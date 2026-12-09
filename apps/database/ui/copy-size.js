@@ -3,7 +3,7 @@
 // much stalls the app it lands in. A copy of cells is weighed before it is formatted, so a large
 // one is not built only to be dropped; its text is weighed after. No DOM.
 
-import { formatBytes, formatCount } from "./format.js";
+import { formatBytes } from "./format.js";
 import { t } from "./strings/index.js";
 
 export const COPY_LIMITS = Object.freeze({ cells: 100_000, characters: 10_000_000 });
@@ -19,15 +19,18 @@ export const tooLarge = (/** @type {CopySize} */ size) =>
 
 /** The question a large copy asks: its title and the line under Yes. */
 export function copyQuestion(/** @type {CopySize} */ size) {
-  const parts = [
-    ...(size.cells !== undefined && size.cells > 1 ? [`${formatCount(size.cells)} cells`] : []),
-    ...(size.characters !== undefined
-      ? [`${formatCount(size.characters)} characters (about ${formatBytes(size.characters)})`]
-      : []),
-  ];
-  const what = parts.join(", ") || "this much";
+  const { cells = 0, characters } = size;
+  const text =
+    characters === undefined ? undefined : { characters, bytes: formatBytes(characters) };
   return {
-    title: t("copySize.copyToTheClipboard", { what: String(what) }),
+    title:
+      cells > 1 && text
+        ? t("copySize.copyCellsAndCharacters", { count: cells, ...text })
+        : cells > 1
+          ? t("copySize.copyCells", { count: cells })
+          : text
+            ? t("copySize.copyCharacters", text)
+            : t("copySize.copyThisMuch"),
     reasons: [t("copySize.pastingThisMuchCanStallThe")],
   };
 }

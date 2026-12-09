@@ -53,7 +53,9 @@ export const feature = {
   },
   panels: {
     [TYPE]: {
-      label: t("features.sourceSearch.index.searchTheSource"),
+      get label() {
+        return t("features.sourceSearch.index.searchTheSource");
+      },
       render: sourcePanel,
       keep: (/** @type {import("./controller.js").SourceState} */ state) => ({
         ...state,

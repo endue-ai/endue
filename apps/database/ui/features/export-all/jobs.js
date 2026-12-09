@@ -3,6 +3,8 @@
 // end's sentence. Cancel aborts the job's signal: the COPY under way is closed on the server and its
 // temporary file goes. No DOM.
 
+import { t } from "../../strings/index.js";
+
 /**
  * @typedef {import("../../feature-host.js").Deps} Deps
  * @typedef {import("../../engines/common.js").Connection} Connection
@@ -32,7 +34,12 @@ export function createJobs(deps, clock = {}) {
     async start(conn, name, fields) {
       /** @type {JobState} */
       let state = { ...fields, status: "running", result: "", started: now(), ended: null };
-      const panel = await deps.consoles.openPanel(conn, TYPE, `export: ${name}`, state);
+      const panel = await deps.consoles.openPanel(
+        conn,
+        TYPE,
+        t("features.exportAll.jobs.exportTab", { name }),
+        state,
+      );
       const id = panel.id;
       const control = new AbortController();
       controllers.set(id, control);

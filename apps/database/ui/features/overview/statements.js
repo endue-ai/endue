@@ -13,29 +13,23 @@ import { atLeast, ident, lines } from "./sql.js";
  * @typedef {import("./probe.js").Server} Server
  */
 
-const NEVER = t("features.overview.statements.theOverviewOnlyReadsItNever");
-const CREATE =
-  "run CREATE EXTENSION pg_stat_statements in this database (as its owner or a superuser)";
-const PRELOAD =
-  "add pg_stat_statements to shared_preload_libraries in postgresql.conf and restart the server";
-
 /** The sentence for a pg_stat_statements created in the database that the server does not load. */
-export const NOT_LOADED = `pg_stat_statements is created in this database but the server does not load it: ${PRELOAD}. ${NEVER}`;
+export const notLoaded = () => t("features.overview.statements.notLoaded");
 
 /** How pg_stat_statements is enabled on this server, when it is not created in the database. */
 export function enableSteps(/** @type {Server} */ server) {
   const { available, preload } = server.pgss;
-  if (!available)
-    return `pg_stat_statements is not on this server: install PostgreSQL's contrib modules, ${PRELOAD}, then ${CREATE}. ${NEVER}`;
-  if (preload === null)
-    return `pg_stat_statements is not created in this database: ${CREATE}. If the server does not load it yet, ${PRELOAD} first. ${NEVER}`;
+  if (!available) return t("features.overview.statements.notOnThisServer");
+  if (preload === null) return t("features.overview.statements.notCreated");
   const loaded = preload
     .split(",")
     .map((name) => name.trim().replace(/^"|"$/gu, ""))
     .includes("pg_stat_statements");
-  if (loaded)
-    return `The server loads pg_stat_statements but it is not created in this database: ${CREATE}. ${NEVER}`;
-  return `pg_stat_statements is not enabled: ${PRELOAD}, then ${CREATE}. ${NEVER}`;
+  return t(
+    loaded
+      ? "features.overview.statements.loadedNotCreated"
+      : "features.overview.statements.notEnabled",
+  );
 }
 
 /** @param {Server} server @returns {Section} */

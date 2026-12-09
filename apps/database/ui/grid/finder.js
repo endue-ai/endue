@@ -61,8 +61,8 @@ export function createFinder(doc, acts) {
       },
       text,
     );
-  const matchCase = toggle("case", "Match case", "Aa");
-  const whole = toggle("whole", "Match the whole cell", "Whole cell");
+  const matchCase = toggle("case", t("editor.searchPanel.matchCase"), "Aa");
+  const whole = toggle("whole", t("grid.finder.matchTheWholeCell"), t("grid.finder.wholeCell"));
   const bar = el(
     doc,
     "div",
@@ -74,11 +74,15 @@ export function createFinder(doc, acts) {
     },
     input,
     count,
-    button("previous", "Previous match (Shift+Enter)", "Previous"),
-    button("next", "Next match (Enter)", "Next"),
+    button(
+      "previous",
+      t("editor.searchPanel.previousMatchKey", { key: "Shift+Enter" }),
+      t("grid.finder.previous"),
+    ),
+    button("next", t("editor.searchPanel.nextMatchKey", { key: "Enter" }), t("grid.finder.next")),
     matchCase,
     whole,
-    button("close", "Close (Escape)", "Close"),
+    button("close", t("grid.finder.closeKey", { key: "Escape" }), t("index.close")),
   );
   /** @type {Found} */
   let found = { matches: new Int32Array(0), count: 0 };
@@ -101,11 +105,8 @@ export function createFinder(doc, acts) {
       : found.count === 0
         ? t("grid.finder.noMatch")
         : index >= 0
-          ? t("grid.finder.of", { value: String(index + 1), count: String(found.count) })
-          : t("grid.finder.match", {
-              count: String(found.count),
-              value: String(found.count === 1 ? "" : t("grid.finder.es")),
-            });
+          ? t("grid.finder.ofCount", { n: index + 1, count: found.count })
+          : t("grid.finder.match", { count: found.count });
   };
 
   /** Go to a match: the first at or after the cursor (0), the next (1) or the previous (-1). */

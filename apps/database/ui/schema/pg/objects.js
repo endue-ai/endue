@@ -79,7 +79,9 @@ const descriptionsOf = (/** @type {string} */ catalog, /** @type {string} */ ns)
 /** @type {import("../../schema-cache/kinds.js").Kind} */
 export const reader = {
   id: "objects",
-  label: t("schema.pg.objects.aggregatesOperatorsCollationsAndTextSearch"),
+  get label() {
+    return t("schema.pg.objects.aggregatesOperatorsCollationsAndTextSearch");
+  },
   marks: [
     markOf("pg_catalog.pg_operator o", "o.oprnamespace", "o"),
     markOf("pg_catalog.pg_collation o", "o.collnamespace", "o"),
@@ -127,13 +129,14 @@ const PROVIDERS = /** @type {Record<string, string>} */ ({
 
 /** What the explorer says beside each. */
 function shownOf(/** @type {string} */ kind, /** @type {Record<string, any>} */ def) {
-  if (kind === "aggregate") return def.stype ? `state ${def.stype}` : "";
+  if (kind === "aggregate")
+    return def.stype ? t("schema.pg.objects.state", { type: def.stype }) : "";
   if (kind === "operator") return def.result ? `→ ${def.result}` : "";
   if (kind === "collation")
     return [PROVIDERS[def.provider] ?? "", def.locale ?? def.collate ?? ""]
       .filter(Boolean)
       .join(" ");
-  return def.parser ? `parser ${def.parser[1]}` : "";
+  return def.parser ? t("schema.pg.objects.parser", { name: def.parser[1] }) : "";
 }
 
 const lines = (/** @type {string[]} */ items) => `(\n    ${items.join(",\n    ")}\n)`;

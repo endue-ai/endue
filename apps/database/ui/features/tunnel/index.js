@@ -2,7 +2,7 @@
 // yes, db.hostKeys.delete for the SSH host and the jump host, so the next connect shows the
 // server's key again. A changed key is refused until this runs; nothing else forgets one.
 
-import { t } from "../../strings/index.js";
+import { listed, t } from "../../strings/index.js";
 import { hopsOf } from "../../tunnel/open.js";
 
 /** @type {import("../../feature-host.js").Feature} */
@@ -18,7 +18,7 @@ export const feature = {
       const hops = hopsOf(conn);
       if (!hops.length)
         throw new Error(t("features.tunnel.index.hasNoSshTunnel", { name: String(conn.name) }));
-      const names = hops.map((hop) => `${hop.host}:${hop.port}`).join(" and ");
+      const names = listed(hops.map((hop) => `${hop.host}:${hop.port}`));
       const yes = await deps.confirm(
         t("features.tunnel.index.forgetTheSshHostKeyOf", { names: String(names) }),
         [

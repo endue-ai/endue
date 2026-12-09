@@ -80,6 +80,30 @@ export const literalText = (node) => {
   return "";
 };
 
+/**
+ * The messages a module reads as it loads: before the language is known, so they stay English. A
+ * table keeps its messages' keys, or reads them in getters.
+ */
+export function earlyMessages(source) {
+  const tree = parse(source, { ecmaVersion: "latest", sourceType: "module", locations: true });
+  const readers = new Set(
+    tree.body
+      .filter((n) => n.type === "ImportDeclaration" && /strings\/index\.js$/.test(n.source.value))
+      .flatMap((n) => n.specifiers)
+      .filter((s) => ["t", "nodes", "clock", "day", "number"].includes(s.imported?.name))
+      .map((s) => s.local.name),
+  );
+  const found = [];
+  const visit = (node) => {
+    if (/Function/.test(node.type)) return;
+    if (node.type === "CallExpression" && readers.has(node.callee.name))
+      found.push({ line: node.loc.start.line, text: source.slice(node.start, node.end) });
+    for (const child of nodesOf(node)) visit(child);
+  };
+  visit(tree);
+  return found;
+}
+
 /** Return the copy's source nodes along with the parsed module. */
 export function javascriptCopy(source) {
   const tree = parse(source, { ecmaVersion: "latest", sourceType: "module", locations: true });

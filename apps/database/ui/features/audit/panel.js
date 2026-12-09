@@ -6,6 +6,7 @@
 
 import { el } from "../../dom.js";
 import { t } from "../../strings/index.js";
+import { tagWord } from "../../tags.js";
 
 /**
  * @typedef {import("./controller.js").AuditState} AuditState
@@ -15,19 +16,40 @@ import { t } from "../../strings/index.js";
 
 /** Who called, in words. */
 export const callerText = (/** @type {string} */ caller) =>
-  caller === "desk" ? "You (palette)" : caller.startsWith("agent:") ? caller.slice(6) : caller;
+  caller === "desk"
+    ? t("features.audit.panel.youPalette")
+    : caller.startsWith("agent:")
+      ? caller.slice(6)
+      : caller;
 
 /** The person's answer, in words. */
 export const answerText = (/** @type {Entry} */ e) =>
-  !e.asked ? "Not asked" : e.allowed ? "Allowed once" : "Declined";
+  t(
+    !e.asked
+      ? "features.audit.panel.notAsked"
+      : e.allowed
+        ? "features.audit.panel.allowedOnce"
+        : "features.audit.panel.declined",
+  );
 
 const OUTCOME = /** @type {Record<Entry["outcome"], string>} */ ({
-  ran: "Ran",
-  failed: "Failed",
-  refused: "Refused",
-  declined: "Not run",
-  cancelled: "Cancelled",
+  ran: "features.audit.panel.ran",
+  failed: "tabs.failed",
+  refused: "features.audit.panel.refused",
+  declined: "features.audit.panel.notRun",
+  cancelled: "features.backup.logPanel.cancelled",
 });
+
+/** The table's columns, as the messages that name them. */
+const HEADS = [
+  "features.audit.panel.when",
+  "features.audit.panel.who",
+  "features.audit.panel.command",
+  "features.routines.panel.statement",
+  "index.rows",
+  "features.audit.panel.asked",
+  "features.audit.panel.outcome",
+];
 
 /** When, as a local date and time to the second. */
 const whenText = (/** @type {string} */ at) => {
@@ -79,12 +101,12 @@ export function auditPanel(doc, first, act, buffer) {
       doc,
       "div",
       { class: "desk-header-actions" },
-      button("export", "Export", "", () => act("auditExport", id)),
-      button("clear", "Clear", "desk-btn-danger", () => act("auditClear", id)),
+      button("export", t("index.export2"), "", () => act("auditExport", id)),
+      button("clear", t("index.clear"), "desk-btn-danger", () => act("auditClear", id)),
     ),
   );
-  const closed = check("closed", "Closed to agents");
-  const analyze = check("analyze", "Agents may run EXPLAIN ANALYZE (it runs the statement)");
+  const closed = check("closed", t("features.audit.panel.closedToAgents"));
+  const analyze = check("analyze", t("features.audit.panel.agentsMayRunExplain"));
   const field = /** @type {HTMLInputElement} */ (
     el(doc, "input", {
       type: "text",
@@ -120,7 +142,13 @@ export function auditPanel(doc, first, act, buffer) {
       { class: "audit-muted" },
       t("features.audit.panel.sensitiveColumnsAreMaskedInEverything"),
     ),
-    el(doc, "div", { class: "audit-add" }, field, button("add", "Mask column", "", add)),
+    el(
+      doc,
+      "div",
+      { class: "audit-add" },
+      field,
+      button("add", t("features.audit.panel.maskColumn"), "", add),
+    ),
     chips,
   );
   const note = el(doc, "p", { class: "audit-muted", role: "status" });
@@ -144,18 +172,14 @@ export function auditPanel(doc, first, act, buffer) {
       ),
       el(doc, "td", { class: "audit-num" }, e.rows === null ? "" : String(e.rows)),
       el(doc, "td", {}, answerText(e)),
-      el(doc, "td", {}, OUTCOME[e.outcome] ?? e.outcome),
+      el(doc, "td", {}, t(OUTCOME[e.outcome] ?? e.outcome)),
     );
 
   const draw = (/** @type {AuditState} */ s) => {
     const count = s.entries.length;
     desc.textContent = t("features.audit.panel.keptApartFromYourHistory", {
-      name: String(s.name),
-      value: String(s.tag !== "none" ? ` · ${s.tag}` : ""),
-      count: String(count),
-      value2: String(
-        count === 1 ? t("features.audit.panel.entry") : t("features.audit.panel.entries"),
-      ),
+      where: s.tag === "none" ? s.name : `${s.name} · ${tagWord(s.tag)}`,
+      count,
     });
     closed.input.checked = s.access.closed;
     analyze.input.checked = s.access.analyze;
@@ -166,7 +190,7 @@ export function auditPanel(doc, first, act, buffer) {
           "li",
           { class: "desk-chip audit-chip" },
           el(doc, "code", {}, name),
-          button("remove", "Unmask", "desk-btn-quiet", () =>
+          button("remove", t("features.audit.panel.unmask"), "desk-btn-quiet", () =>
             act("auditAccess", id, { remove: name }),
           ),
         ),
@@ -179,14 +203,7 @@ export function auditPanel(doc, first, act, buffer) {
       );
       return;
     }
-    const head = el(
-      doc,
-      "tr",
-      {},
-      ...["When", "Who", "Command", "Statement", "Rows", "Asked", "Outcome"].map((h) =>
-        el(doc, "th", { scope: "col" }, h),
-      ),
-    );
+    const head = el(doc, "tr", {}, ...HEADS.map((h) => el(doc, "th", { scope: "col" }, t(h))));
     list.replaceChildren(
       el(
         doc,

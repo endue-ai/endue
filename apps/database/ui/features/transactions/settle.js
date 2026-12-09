@@ -3,7 +3,7 @@
 // (offered only when none failed and none is running); roll back closes their sessions now, which
 // rolls back, so the close that follows asks nothing more; stay ends the close. No DOM.
 
-import { clock, statementsLine } from "../../session/transaction-words.js";
+import { clock } from "../../session/transaction-words.js";
 import { reasonsOf } from "../../session/words.js";
 import { t } from "../../strings/index.js";
 import { control, heldOf } from "./control.js";
@@ -22,10 +22,12 @@ import { control, heldOf } from "./control.js";
 
 /** What Commit commits: "Shop: 2 statements, open 1:05". */
 const holds = (/** @type {Held} */ held, /** @type {number} */ now) => {
-  const { model } = held;
-  const count = model?.statements === undefined ? "" : `: ${statementsLine(model.statements)}`;
-  const open = model?.since === undefined ? "" : `, open ${clock(now - model.since)}`;
-  return `${held.label}${count}${open}`;
+  const { label, model } = held;
+  const count = model?.statements;
+  const since = model?.since;
+  if (count === undefined) return label;
+  if (since === undefined) return t("features.transactions.settle.holds", { label, count });
+  return t("features.transactions.settle.holdsOpen", { label, count, open: clock(now - since) });
 };
 
 /**
@@ -84,12 +86,8 @@ export async function settle(deps, targets, title, stay) {
   const names = open.map((h) => h.label).join(", ");
   deps.say(
     t("features.transactions.settle.theOpenTransactionRolledBack", {
-      names: String(names),
-      value: String(
-        open.length === 1
-          ? t("features.transactions.settle.was")
-          : t("features.transactions.settle.sWere"),
-      ),
+      names,
+      count: open.length,
     }),
   );
 }

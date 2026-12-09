@@ -20,10 +20,34 @@ const RELATIONS = lines(
 );
 
 const BYTES = /** @type {const} */ ([
-  { key: "total_bytes", label: t("features.overview.sizes.total"), format: "bytes" },
-  { key: "table_bytes", label: t("features.overview.sizes.table"), format: "bytes" },
-  { key: "index_bytes", label: t("features.overview.sizes.indexes"), format: "bytes" },
-  { key: "toast_bytes", label: t("features.overview.sizes.toast"), format: "bytes" },
+  {
+    key: "total_bytes",
+    get label() {
+      return t("features.overview.sizes.total");
+    },
+    format: "bytes",
+  },
+  {
+    key: "table_bytes",
+    get label() {
+      return t("features.overview.sizes.table");
+    },
+    format: "bytes",
+  },
+  {
+    key: "index_bytes",
+    get label() {
+      return t("features.overview.sizes.indexes");
+    },
+    format: "bytes",
+  },
+  {
+    key: "toast_bytes",
+    get label() {
+      return t("features.overview.sizes.toast");
+    },
+    format: "bytes",
+  },
 ]);
 
 /** @returns {Section[]} */

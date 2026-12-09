@@ -43,7 +43,10 @@ export async function importFile(deps, args, agent = false) {
       ...(agent
         ? {
             filters: [
-              { name: "Tabular data", extensions: ["csv", "tsv", "json", "jsonl", "xlsx"] },
+              {
+                name: t("importCopy.open.tabularData"),
+                extensions: ["csv", "tsv", "json", "jsonl", "xlsx"],
+              },
             ],
           }
         : {}),

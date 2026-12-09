@@ -5,8 +5,7 @@
 // whoever asks; a read-only one searches, as a search only reads. index.js's commands and actions
 // call it. No DOM.
 
-import { formatCount } from "../../format.js";
-import { t as messageText } from "../../strings/index.js";
+import { inEnglish, t as messageText } from "../../strings/index.js";
 import { answerOf, defaults, optionsOf, summaryText } from "./model.js";
 import { candidatesOf, estimateOf, estimateText } from "./plan.js";
 import { createRunner } from "./runner.js";
@@ -101,7 +100,7 @@ export function createSearchPanels(deps) {
     const panel = await deps.consoles.openPanel(conn, TYPE, name, state);
     if (!direct) {
       deps.say(text);
-      return { estimate: text };
+      return { estimate: inEnglish(text) };
     }
     return answerOf(await start(panel.id, {}));
   };
@@ -142,16 +141,10 @@ export function createSearchPanels(deps) {
       update(id, { options, estimate: text, error: "" });
       if (estimate.search.length === 0) throw new Error(text);
       if (conn.tag === "production") {
-        const tables = estimate.search.length;
         const ok = await deps.confirm(
           messageText("features.search.controller.searchOn", {
-            value: String(formatCount(tables)),
-            value2: String(
-              tables === 1
-                ? messageText("features.search.controller.table")
-                : messageText("features.search.controller.tables"),
-            ),
-            name: String(conn.name),
+            count: estimate.search.length,
+            name: conn.name,
           }),
           [
             messageText("features.search.controller.isTaggedProduction", {

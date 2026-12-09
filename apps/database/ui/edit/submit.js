@@ -12,7 +12,7 @@
 // the changes stay pending either way. No DOM.
 
 import { split } from "../sql/split.js";
-import { t as messageText } from "../strings/index.js";
+import { listed, t as messageText } from "../strings/index.js";
 import { planChanges } from "./pending.js";
 import { MATCHED } from "./tables.js";
 
@@ -57,7 +57,7 @@ export async function submitChanges({ execute, conn, target, set, changes }) {
     throw new Error(messageText("edit.submit.theChangesDidNotMakeOne"));
   const execution = await execute(conn, sql, { mode: "transaction", statements });
   const { result } = execution;
-  const count = `${plan.length} change${plan.length === 1 ? "" : "s"}`;
+  const count = plan.length;
   const allRan = plan.every((_, i) => result.statements[i]?.ran && !result.statements[i]?.error);
   if (result.error && allRan && ended(result.error))
     return {
@@ -65,9 +65,7 @@ export async function submitChanges({ execute, conn, target, set, changes }) {
       plan,
       execution,
       missed: [],
-      message: messageText("edit.submit.unknownWhetherTheServerCommittedThe", {
-        count: String(count),
-      }),
+      message: messageText("edit.submit.unknownWhetherCommitted", { count }),
     };
   if (result.error)
     return {
@@ -90,7 +88,8 @@ export async function submitChanges({ execute, conn, target, set, changes }) {
         ? undefined
         : failed?.cells.find((c) => position >= c.start && position < c.end);
     const column = span ? target.columns[span.col]?.name : undefined;
-    const where = failed ? `${describe(failed, set)}${column ? `, column ${column}` : ""}: ` : "";
+    const row = failed ? describe(failed, set) : "";
+    const where = column ? messageText("edit.submit.rowColumn", { row, column }) : row;
     const gone = error && ended(error);
     return {
       ok: false,
@@ -100,33 +99,28 @@ export async function submitChanges({ execute, conn, target, set, changes }) {
       ...(failed && span ? { cell: { row: failed.row, col: span.col } } : {}),
       missed: [],
       message: gone
-        ? messageText("edit.submit.notCommittedTheSessionEndedAt", {
-            value: String(failed ? describe(failed, set) : messageText("edit.submit.aChange")),
-            message: String(error.message),
+        ? messageText(row ? "edit.submit.sessionEndedAt" : "edit.submit.sessionEnded", {
+            change: row,
+            message: error.message,
           })
-        : messageText("edit.submit.rolledBackNothingWasChanged", {
-            where: String(where),
-            why: String(why),
-          }),
+        : messageText("edit.submit.rolledBack", { why: where ? `${where}: ${why}` : why }),
     };
   }
   const missed = plan.filter(
     (change, i) => change.kind !== "insert" && result.statements[i]?.affected === 0,
   );
   const message = missed.length
-    ? messageText("edit.submit.committedMatchedNoRowItChanged", {
-        count: String(count),
-        value: String(missed.map((c) => describe(c, set)).join(", ")),
+    ? messageText("edit.submit.committedMissed", {
+        count,
+        rows: missed.map((c) => describe(c, set)).join(", "),
       })
-    : messageText("edit.submit.committedInOneTransaction", { count: String(count) });
+    : messageText("edit.submit.committed", { count });
   return { ok: true, plan, execution, missed, message };
 }
 
 /** Whether an error says the session ended: the server's (class 08, 57P01-57P03) or the call's. */
 function ended(/** @type {import("../engines/common.js").DbError} */ error) {
-  const code = error.code ?? "";
-  if (/^08|^57P0[1-3]$/u.test(code)) return true;
-  return error.kind === "client" && /session (has )?ended|^COMMIT: /iu.test(error.message);
+  return error.gone === true || /^08|^57P0[1-3]$/u.test(error.code ?? "");
 }
 
 /** What a failed statement's error means, in words. */
@@ -147,14 +141,16 @@ function whyOf(
   if (error?.code === "23503" && (target.tables?.length ?? 0) > 1)
     return messageText("edit.submit.aForeignKeyBetweenHoldsAgainst", {
       message: String(message),
-      value: String(target.tables?.map((t) => t.name).join(" and ")),
+      value: listed(target.tables?.map((table) => table.name) ?? []),
     });
   return message;
 }
 
 /** A change as words: "row 3 (update)". */
 export function describe(/** @type {Change} */ change, /** @type {ResultSet} */ set) {
-  const what = change.kind === "insert" ? "new row" : `row ${change.row + 1}`;
-  const n = change.kind === "insert" ? ` ${change.row - set.rows.length + 1}` : "";
-  return `${what}${n} (${change.kind})`;
+  if (change.kind === "insert")
+    return messageText("edit.submit.newRow", { n: String(change.row - set.rows.length + 1) });
+  return messageText(change.kind === "delete" ? "edit.submit.rowDelete" : "edit.submit.rowUpdate", {
+    n: String(change.row + 1),
+  });
 }

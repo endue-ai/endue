@@ -14,7 +14,17 @@ import { rowPrivileges, shownState } from "./acl.js";
  */
 
 const GLYPHS = { none: "", granted: "✓", option: "✓*" };
-const WORDS = { none: "not granted", granted: "granted", option: "granted with grant option" };
+/** A cell's state in words; its grant before a change. */
+const WORDS = {
+  none: "features.privileges.matrix.notGrantedTo",
+  granted: "features.privileges.matrix.grantedTo",
+  option: "features.privileges.matrix.grantedWithOptionTo",
+};
+const WAS = {
+  none: "features.privileges.matrix.wasNotGranted",
+  granted: "features.privileges.matrix.wasGranted",
+  option: "features.privileges.matrix.wasGrantedWithOption",
+};
 
 /**
  * @param {Document} doc
@@ -43,23 +53,15 @@ export function matrixTable(doc, matrix, edits, options) {
         const before = row.cells[privilege]?.state ?? "none";
         const now = shownState(row, privilege, edits);
         const grantors = (row.cells[privilege]?.grantors ?? [])
-          .map((g) => `${g.name}${g.option ? " (with grant option)" : ""}`)
+          .map((g) =>
+            g.option ? t("features.privileges.matrix.withGrantOption", { name: g.name }) : g.name,
+          )
           .join(", ");
-        const title = t("features.privileges.matrix.to", {
-          privilege: String(privilege),
-          who: String(who),
-          value: String(WORDS[now]),
-          value2: String(
-            grantors
-              ? t("features.privileges.matrix.grantedBy", { grantors: String(grantors) })
-              : "",
-          ),
-          value3: String(
-            now !== before
-              ? t("features.privileges.matrix.was", { value: String(WORDS[before]) })
-              : "",
-          ),
-        });
+        const title = [
+          t(WORDS[now], { privilege, who }),
+          ...(grantors ? [t("features.privileges.matrix.grantedBy", { grantors })] : []),
+          ...(now !== before ? [t(WAS[before])] : []),
+        ].join("; ");
         const button = /** @type {HTMLButtonElement} */ (
           el(
             doc,

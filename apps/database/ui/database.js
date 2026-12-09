@@ -391,5 +391,10 @@ export function createDatabase({ bridge, commands: raw, state, settings: source 
       await guard(() => held.adopt(/** @type {{ sessions?: unknown }} */ (saved).sessions))();
   })();
 
-  return Object.assign({ ready, ...builtins }, featureActions);
+  /** Draw the explorer and the buffer on screen again, as a change of language asks for. */
+  const redraw = () => {
+    changed();
+    consoles.render();
+  };
+  return Object.assign({ ready, redraw, ...builtins }, featureActions);
 }

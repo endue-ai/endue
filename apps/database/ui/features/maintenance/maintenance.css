@@ -60,6 +60,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--desk-space-2) var(--desk-space-4);
+  min-width: 0;
   margin: 0;
   padding: 0;
   border: 0;
@@ -70,11 +71,13 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--desk-space-1) var(--desk-space-2);
+  max-width: 100%;
   white-space: nowrap;
 }
 
 .maint-field .desk-field {
   width: auto;
+  max-width: 100%;
   height: var(--desk-control-xs);
   font-size: var(--desk-text-xs);
 }

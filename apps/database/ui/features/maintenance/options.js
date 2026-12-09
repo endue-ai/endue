@@ -25,11 +25,12 @@ import { t as messageText } from "../../strings/index.js";
  */
 
 export const OPERATIONS = /** @type {const} */ (["vacuum", "analyze", "reindex", "cluster"]);
-export const TITLES = {
-  vacuum: messageText("features.maintenance.options.vacuum"),
-  analyze: messageText("features.maintenance.options.analyze"),
-  reindex: messageText("features.maintenance.options.reindex"),
-  cluster: messageText("features.maintenance.options.cluster"),
+/** Each operation's SQL word, which the form shows too. */
+export const COMMANDS = {
+  vacuum: "VACUUM",
+  analyze: "ANALYZE",
+  reindex: "REINDEX",
+  cluster: "CLUSTER",
 };
 const FOURTEEN = 140000;
 const SIXTEEN = 160000;
@@ -70,20 +71,23 @@ const KEYS = {
   cluster: /** @type {const} */ (["verbose", "using"]),
 };
 
-export const LABELS = {
-  full: messageText("features.maintenance.options.full"),
-  freeze: messageText("features.maintenance.options.freeze"),
-  verbose: messageText("features.maintenance.options.verbose"),
-  analyze: messageText("features.maintenance.options.analyze"),
-  skipLocked: messageText("features.maintenance.options.skipLocked"),
-  indexCleanup: messageText("features.maintenance.options.indexCleanup"),
-  truncate: messageText("features.maintenance.options.truncate"),
-  parallel: messageText("features.maintenance.options.parallel"),
-  processToast: messageText("features.maintenance.options.processToast"),
-  bufferUsageLimit: messageText("features.maintenance.options.bufferUsageLimit"),
-  concurrently: messageText("features.maintenance.options.concurrently"),
-  tablespace: messageText("features.maintenance.options.tablespace"),
-  using: messageText("features.maintenance.options.usingIndex"),
+/** Each option's SQL word, which the form shows too. */
+export const OPTION_WORDS = {
+  full: "FULL",
+  freeze: "FREEZE",
+  verbose: "VERBOSE",
+  analyze: "ANALYZE",
+  skipLocked: "SKIP_LOCKED",
+  indexCleanup: "INDEX_CLEANUP",
+  truncate: "TRUNCATE",
+  parallel: "PARALLEL",
+  processToast: "PROCESS_TOAST",
+  bufferUsageLimit: "BUFFER_USAGE_LIMIT",
+  concurrently: "CONCURRENTLY",
+  tablespace: "TABLESPACE",
+  get using() {
+    return messageText("features.maintenance.options.usingIndex");
+  },
 };
 
 /** Indexes CLUSTER can order a table by: valid, whole, of an access method that keeps an order. */
@@ -146,7 +150,13 @@ export function offered(op, target, known, o) {
   for (const key of KEYS[op]) {
     const why = applies(key, op, target, known, o);
     if (why === null) continue;
-    out.push({ key, label: LABELS[key], type: typeOf(key), values: valuesOf(key, known), why });
+    out.push({
+      key,
+      label: OPTION_WORDS[key],
+      type: typeOf(key),
+      values: valuesOf(key, known),
+      why,
+    });
   }
   return out;
 }
@@ -190,7 +200,7 @@ export function patched(now, patch, known) {
       throw new Error(
         messageText("features.maintenance.options.noOptionIsNamed", { key: String(key) }),
       );
-    const name = LABELS[/** @type {keyof Options} */ (key)];
+    const name = OPTION_WORDS[/** @type {keyof Options} */ (key)];
     const type = typeOf(/** @type {keyof Options} */ (key));
     if (type === "check") {
       if (typeof value !== "boolean")

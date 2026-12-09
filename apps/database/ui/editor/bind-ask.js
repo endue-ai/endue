@@ -22,7 +22,7 @@ import { asked, paramsOf } from "./params.js";
  * }} Deps
  */
 
-export const PLACEHOLDER = t("editor.bindAsk.itSNullOrNowSent");
+export const PLACEHOLDER = () => t("editor.bindAsk.itSNullOrNowSent");
 
 /** @param {Deps} deps */
 export function createBoundAsk(deps) {
@@ -79,15 +79,17 @@ export function createBoundAsk(deps) {
       for (const param of asked(params)) {
         if (values[param.key] !== undefined) continue;
         const type = types.get(param.key);
-        const title = t("editor.bindAsk.valueFor", {
-          label: String(param.label),
-          value: String(type ? ` (${type.type})` : ""),
-        });
+        const title = type
+          ? t("editor.bindAsk.valueForOfType", { label: param.label, type: type.type })
+          : t("editor.bindAsk.valueFor", { label: param.label });
         const kept = `${memo}\u0000${param.key}`;
         let why = "";
-        let offered = deps.typed.get(kept) ?? PLACEHOLDER;
+        let offered = deps.typed.get(kept) ?? PLACEHOLDER();
         for (;;) {
-          const answer = await deps.ask(why ? `${title}: ${why}` : title, offered);
+          const answer = await deps.ask(
+            why ? t("editor.bindAsk.valueRefused", { title, why }) : title,
+            offered,
+          );
           if (answer === undefined) throw deps.cancelled(t("editor.bindAsk.notRunAParameterHasNo"));
           why = isSql(answer) ? "" : misfit(sentValue(answer), type?.oid ?? 0);
           // Refused: asked again, with what was typed to mend.

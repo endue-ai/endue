@@ -48,7 +48,9 @@ const DATABASES =
 /** @type {import("../../schema-cache/kinds.js").Kind} */
 export const reader = {
   id: "server",
-  label: t("schema.pg.server.rolesTablespacesAndDatabases"),
+  get label() {
+    return t("schema.pg.server.rolesTablespacesAndDatabases");
+  },
   level: "database",
   marks: [
     digestOf("pg_catalog.pg_roles r", `pg_catalog.concat_ws(':', ${ROLE_COLUMNS})`),

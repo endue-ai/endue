@@ -7,7 +7,9 @@ import { t } from "../strings/index.js";
 
 export const postgres = {
   id: /** @type {const} */ ("postgresql"),
-  title: t("engines.postgres.postgresql"),
+  get title() {
+    return t("engines.postgres.postgresql");
+  },
   dialect: /** @type {const} */ ("postgresql"),
   port: 5432,
   /** Its statements run on a session through the bridge, not in a client. */

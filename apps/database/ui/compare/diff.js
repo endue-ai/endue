@@ -34,27 +34,19 @@ export const CHANGE = {
   after: "changed (after)",
 };
 
-const count = (/** @type {number} */ n) => n.toLocaleString("en-US");
-
 /** Why a comparison is refused for its size, or "" when it is not. */
 export function tooLarge(
   /** @type {Side} */ before,
   /** @type {Side} */ after,
   /** @type {number} */ max = MAX_CELLS,
 ) {
-  for (const [name, side] of /** @type {const} */ ([
-    ["before", before],
-    ["after", after],
-  ])) {
+  for (const side of [before, after]) {
     const cells = side.rows.length * side.columns.length;
-    if (cells > max)
-      return t("compare.diff.tooLargeToCompareTheResult", {
-        name: String(name),
-        value: String(count(cells)),
-        value2: String(count(side.rows.length)),
-        value3: String(count(side.columns.length)),
-        value4: String(count(max)),
-      });
+    if (cells <= max) continue;
+    const size = { cells, rows: side.rows.length, columns: side.columns.length, max };
+    return side === before
+      ? t("compare.diff.tooLargeTheResultBefore", size)
+      : t("compare.diff.tooLargeTheResultAfter", size);
   }
   return "";
 }

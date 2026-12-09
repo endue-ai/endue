@@ -12,7 +12,6 @@ import { COPY_UNCHECKED, copyStep } from "./copy/plan.js";
 import { failedRun } from "./engines/common.js";
 import { engineOf } from "./engines/index.js";
 import { nonce as makeNonce } from "./engines/text.js";
-import { formatCount } from "./format.js";
 import { classify, readsOnly } from "./sql/classify.js";
 import { split } from "./sql/split.js";
 import { t } from "./strings/index.js";
@@ -83,7 +82,7 @@ export function createExecutor(deps) {
     const step = copyStep(engine.dialect, statements, options);
     if (typeof step === "string") throw new Refusal(step);
     // A check streams nothing, so a COPY's is refused before any file is asked for (copy/plan.js).
-    if (step && describe) throw new Refusal(COPY_UNCHECKED);
+    if (step && describe) throw new Refusal(COPY_UNCHECKED());
     // The COPY this run streams is let through; every other guard holds.
     check(
       conn,
@@ -196,7 +195,9 @@ export function createExecutor(deps) {
     if (mode === "dry-run") return;
     const writes = classes.some((c) => c.kind === "write" || c.kind === "ddl" || c.opensWrite);
     const dangerous = classes.flatMap((c, i) =>
-      c.dangerous ? [`Statement ${i + 1}: ${c.dangerous}`] : [],
+      c.dangerous
+        ? [t("features.audit.run.statement", { n: String(i + 1), why: c.dangerous })]
+        : [],
     );
     const production = conn.tag === "production" && writes;
     const asked = deps.settings().confirm && (production || dangerous.length > 0);
@@ -207,14 +208,14 @@ export function createExecutor(deps) {
       ...dangerous,
       ...(shown ?? statements.map((s) => s.text)).slice(0, 3).map(oneLine),
       ...(statements.length > 3
-        ? [`and ${formatCount(statements.length - 3)} more statements`]
+        ? [t("features.audit.run.andMoreStatements", { count: statements.length - 3 })]
         : []),
     ];
-    const count =
-      statements.length === 1 ? "this statement" : `${formatCount(statements.length)} statements`;
     if (
       !(await deps.confirm(
-        t("execute.runOn", { count: String(count), name: String(conn.name) }),
+        statements.length === 1
+          ? t("features.audit.run.runThisOn", { name: conn.name })
+          : t("features.audit.run.runStatementsOn", { count: statements.length, name: conn.name }),
         reasons,
         t("ask.run"),
       ))
@@ -237,7 +238,10 @@ export function createExecutor(deps) {
 export function check(conn, ddlCommits, classes, mode) {
   const at = (/** @type {(c: Class) => unknown} */ test) => classes.findIndex(test);
   const refused = at((c) => c.refused !== "");
-  if (refused >= 0) throw new Refusal(`Statement ${refused + 1}: ${classes[refused]?.refused}`);
+  if (refused >= 0) {
+    const why = classes[refused]?.refused;
+    throw new Refusal(t("features.audit.run.statement", { n: String(refused + 1), why }));
+  }
   // A check executes nothing, so a read-only connection checks a write as well as a read.
   if (mode === "describe") return;
   if (conn.readOnly && !readsOnly(classes)) {

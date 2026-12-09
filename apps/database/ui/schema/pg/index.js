@@ -49,7 +49,9 @@ export const TABLE_FOLDERS = /** @type {const} */ ([
 export const LEVELS = /** @type {const} */ ([
   {
     id: "database",
-    label: t("schema.pg.index.database"),
+    get label() {
+      return t("schema.pg.index.database");
+    },
     folders: [
       ["Extensions", ["extension"]],
       ["Foreign data wrappers", ["foreign data wrapper"]],
@@ -64,7 +66,9 @@ export const LEVELS = /** @type {const} */ ([
   },
   {
     id: "server",
-    label: t("schema.pg.index.server"),
+    get label() {
+      return t("schema.pg.index.server");
+    },
     folders: [
       ["Roles", ["role"]],
       ["Tablespaces", ["tablespace"]],

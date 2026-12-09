@@ -14,6 +14,7 @@
 import { createPositions } from "../sql/parse/positions.js";
 import { resolve } from "../sql/parse/resolve.js";
 import { split } from "../sql/split.js";
+import { languageOf } from "../strings/index.js";
 import { ignoredLines } from "./ignore.js";
 import { insertProblems } from "./insert.js";
 import { nameProblems } from "./names.js";
@@ -200,6 +201,7 @@ export function createChecker(raw) {
         if (skip) continue;
         const key = [
           piece.text,
+          languageOf(),
           idOf(index),
           state.path.join(","),
           state.user,

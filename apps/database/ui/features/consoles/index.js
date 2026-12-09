@@ -77,7 +77,7 @@ async function rename(/** @type {Deps} */ deps, /** @type {Record<string, unknow
           t("features.consoles.index.databaseNameThisConsole"),
           [],
           true,
-          shown.title ?? "Reports",
+          shown.title ?? t("features.consoles.index.reports"),
         );
   if (name === undefined) throw deps.cancelled(t("features.consoles.index.notRenamed"));
   const done = await deps.consoles.rename(name);

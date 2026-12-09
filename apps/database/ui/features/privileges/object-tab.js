@@ -7,7 +7,7 @@ import { el } from "../../dom.js";
 import { t } from "../../strings/index.js";
 import { changesOf, matrixOf } from "./acl.js";
 import { objectMatrix } from "./changes.js";
-import { DEFAULT_KINDS, defaultPrivilegesOf } from "./kinds.js";
+import { DEFAULT_KINDS, defaultPrivilegesOf, saidOf } from "./kinds.js";
 import { matrixTable } from "./matrix.js";
 import { defaultKey } from "./model.js";
 import { button, said } from "./tabs.js";
@@ -17,7 +17,11 @@ import { button, said } from "./tabs.js";
  * @typedef {(action: string, ...args: unknown[]) => unknown} Go
  */
 
-const count = (/** @type {number} */ n) => (n === 1 ? "1 change" : `${n} changes`);
+/** What the button that reviews the changes says. */
+const reviewLabel = (/** @type {number} */ count) =>
+  count
+    ? t("features.privileges.objectTab.review", { count })
+    : t("features.privileges.objectTab.reviewChanges");
 
 /** Add a grantee (or a grantee's column) to the matrix. */
 function addRow(
@@ -59,7 +63,7 @@ function addRow(
       ...names.map((n) => el(doc, "option", { value: n })),
     ),
     columns.length ? column : undefined,
-    button(doc, "Add grantee", add, { "data-focus": "add" }),
+    button(doc, t("features.privileges.objectTab.addGrantee"), add, { "data-focus": "add" }),
   );
 }
 
@@ -92,12 +96,12 @@ function securityOf(/** @type {Document} */ doc, /** @type {PrivState} */ s, /**
         doc,
         "td",
         { class: "privileges-actions" },
-        button(doc, "Change…", () => go("privilegesPolicy", p.name), {
+        button(doc, t("features.privileges.tabs.change"), () => go("privilegesPolicy", p.name), {
           class: "desk-btn desk-btn-quiet",
           disabled: ro,
           "data-focus": `policy-${p.name}`,
         }),
-        button(doc, "Drop…", () => go("privilegesDropPolicy", p.name), {
+        button(doc, t("features.objects.kinds.drop"), () => go("privilegesDropPolicy", p.name), {
           class: "desk-btn desk-btn-quiet",
           disabled: ro,
         }),
@@ -123,7 +127,7 @@ function securityOf(/** @type {Document} */ doc, /** @type {PrivState} */ s, /**
             : t("features.privileges.objectTab.onItsOwnerPassesIt")
           : t("features.privileges.objectTab.offEveryRoleWithAPrivilege"),
       ),
-      button(doc, "Change…", () => go("privilegesRowSecurity"), {
+      button(doc, t("features.privileges.tabs.change"), () => go("privilegesRowSecurity"), {
         disabled: ro,
         "data-focus": "rls",
       }),
@@ -148,9 +152,15 @@ function securityOf(/** @type {Document} */ doc, /** @type {PrivState} */ s, /**
               doc,
               "tr",
               {},
-              ...["Policy", "For", "As", "To", "USING", "WITH CHECK", ""].map((c) =>
-                el(doc, "th", { scope: "col" }, c),
-              ),
+              ...[
+                t("features.privileges.objectTab.policy"),
+                t("features.privileges.policyModels.for"),
+                t("features.privileges.objectTab.as"),
+                t("features.privileges.policyModels.to"),
+                "USING",
+                "WITH CHECK",
+                "",
+              ].map((c) => el(doc, "th", { scope: "col" }, c)),
             ),
           ),
           el(doc, "tbody", {}, ...rows),
@@ -177,7 +187,7 @@ export function objectTab(
     button(doc, t("features.privileges.objectTab.pickAnObject"), () => go("privilegesPick"), {
       "data-focus": "pick",
     }),
-    button(doc, "This database", () => go("privilegesDatabase"), {
+    button(doc, t("features.privileges.objectTab.thisDatabase"), () => go("privilegesDatabase"), {
       class: "desk-btn desk-btn-quiet",
       "data-focus": "database",
     }),
@@ -196,39 +206,27 @@ export function objectTab(
   const matrix = /** @type {import("./acl.js").Matrix} */ (objectMatrix(s));
   const changes = changesOf(matrix, s.edits).length;
   const columns = s.target.kind === "function" || s.target.kind === "procedure" ? [] : o.acl.extra;
-  const review = button(
-    doc,
-    changes
-      ? t("features.privileges.objectTab.review", { value: String(count(changes)) })
-      : t("features.privileges.objectTab.reviewChanges"),
-    () => go("privilegesReview"),
-    {
-      class: "desk-btn desk-btn-primary",
-      disabled: changes === 0 || s.conn.readOnly,
-      "data-focus": "review",
-    },
-  );
+  const review = button(doc, reviewLabel(changes), () => go("privilegesReview"), {
+    class: "desk-btn desk-btn-primary",
+    disabled: changes === 0 || s.conn.readOnly,
+    "data-focus": "review",
+  });
   return el(
     doc,
     "div",
     {},
     top,
-    el(
-      doc,
-      "h3",
-      {},
-      `${s.target.kind} ${s.target.schema && s.target.kind !== "schema" ? `${s.target.schema}.` : ""}${s.target.name}`,
-    ),
+    el(doc, "h3", {}, saidOf(s.target)),
     el(
       doc,
       "p",
       { class: "hint" },
-      t("features.privileges.objectTab.ownedByWhoMayAlwaysGrant", {
-        owner: String(o.acl.owner),
-        value: String(
-          o.acl.defaults ? t("features.privileges.objectTab.nothingWasGrantedOnItYet") : "",
-        ),
-      }),
+      t(
+        o.acl.defaults
+          ? "features.privileges.objectTab.ownedByWithDefaults"
+          : "features.privileges.objectTab.ownedByWhoMayAlwaysGrant",
+        { owner: String(o.acl.owner) },
+      ),
     ),
     o.note ? said(doc, o.note, true) : undefined,
     matrixTable(doc, matrix, s.edits, {
@@ -242,10 +240,15 @@ export function objectTab(
       "div",
       { class: "privileges-tools" },
       review,
-      button(doc, "Discard", () => go("privilegesDiscard", "object"), {
-        class: "desk-btn desk-btn-quiet",
-        disabled: changes === 0 && s.extra.length === 0,
-      }),
+      button(
+        doc,
+        t("features.privileges.objectTab.discard"),
+        () => go("privilegesDiscard", "object"),
+        {
+          class: "desk-btn desk-btn-quiet",
+          disabled: changes === 0 && s.extra.length === 0,
+        },
+      ),
     ),
     s.target.kind === "table" ? securityOf(doc, s, go) : undefined,
   );
@@ -268,7 +271,7 @@ export function defaultsTab(
     const kind =
       DEFAULT_KINDS[/** @type {keyof typeof DEFAULT_KINDS} */ (entry.letter)]?.label ??
       entry.letter;
-    const where = entry.schema ? `in schema ${entry.schema}` : "in every schema";
+    const about = { kind, owner: entry.owner, schema: entry.schema };
     return el(
       doc,
       "div",
@@ -277,18 +280,14 @@ export function defaultsTab(
         doc,
         "h3",
         {},
-        t("features.privileges.objectTab.newMadeBy", {
-          kind: String(kind),
-          owner: String(entry.owner),
-          where: String(where),
-        }),
+        entry.schema
+          ? t("features.privileges.objectTab.newMadeByInSchema", about)
+          : t("features.privileges.objectTab.newMadeBy", about),
       ),
       matrixTable(doc, matrix, edits, {
-        label: t("features.privileges.objectTab.defaultPrivilegesOnBy", {
-          kind: String(kind),
-          owner: String(entry.owner),
-          where: String(where),
-        }),
+        label: entry.schema
+          ? t("features.privileges.objectTab.defaultPrivilegesInSchema", about)
+          : t("features.privileges.objectTab.defaultPrivilegesOnBy", about),
         press: (cell) => go("privilegesPress", { ...cell, entry: key }),
         readOnly: s.conn.readOnly,
       }),
@@ -311,22 +310,20 @@ export function defaultsTab(
           "data-focus": "new-default",
         },
       ),
+      button(doc, reviewLabel(changes), () => go("privilegesReviewDefaults"), {
+        class: "desk-btn desk-btn-primary",
+        disabled: changes === 0 || s.conn.readOnly,
+        "data-focus": "review-defaults",
+      }),
       button(
         doc,
-        changes
-          ? t("features.privileges.objectTab.review", { value: String(count(changes)) })
-          : t("features.privileges.objectTab.reviewChanges"),
-        () => go("privilegesReviewDefaults"),
+        t("features.privileges.objectTab.discard"),
+        () => go("privilegesDiscard", "defaults"),
         {
-          class: "desk-btn desk-btn-primary",
-          disabled: changes === 0 || s.conn.readOnly,
-          "data-focus": "review-defaults",
+          class: "desk-btn desk-btn-quiet",
+          disabled: changes === 0,
         },
       ),
-      button(doc, "Discard", () => go("privilegesDiscard", "defaults"), {
-        class: "desk-btn desk-btn-quiet",
-        disabled: changes === 0,
-      }),
     ),
     d?.error ? said(doc, d.error, true) : undefined,
     d && !d.error && entries.length === 0

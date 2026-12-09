@@ -12,10 +12,9 @@ import { copyText } from "./clipboard.js";
 import { engineOf } from "./engines/index.js";
 import { dialogsOf, panelsOf } from "./feature-host.js";
 import * as all from "./features/index.js";
-import { formatCount } from "./format.js";
 import { hints } from "./keys.js";
 import { rowsLine, whole } from "./rows/window.js";
-import { t } from "./strings/index.js";
+import { again, t } from "./strings/index.js";
 import { renderStaticMessages } from "./strings/markup.js";
 import { createActions } from "./view-actions.js";
 import { createBars } from "./view-bars.js";
@@ -72,13 +71,13 @@ export function createView(doc, act, features = Object.values(all), options = {}
 
   // With nothing open the work pane names the connection the explorer's cursor is in.
   const empty = byId("empty");
-  const pick = empty.textContent ?? "";
+  const pick = empty.dataset.message ?? "";
   const tree = createTree(
     doc,
     byId("tree"),
     (action, ...args) => (action === "filter" ? filter.focus() : act(action, ...args)),
     (row) => {
-      empty.textContent = row ? t("view.noConsole", { name: row.label }) : pick;
+      empty.textContent = row ? t("view.noConsole", { name: row.label }) : t(pick);
     },
   );
   const copy = (/** @type {string} */ text, /** @type {string | undefined} */ html) =>
@@ -242,7 +241,10 @@ export function createView(doc, act, features = Object.values(all), options = {}
           : t("view.pageOf", { from, to, total: model.table.count });
     }
     const summary = byId("summary");
-    summary.textContent = model?.running ? t("view.running") : (model?.shown?.summary ?? "");
+    const ran = model?.shown?.summary ?? "";
+    // A result keeps its words, so it says them again when the language changes.
+    const summed = again(ran) ?? ran;
+    summary.textContent = model?.running ? t("view.running") : summed;
     summary.title = summary.textContent;
     if (!model?.shown) {
       bars.tabs(null);
@@ -262,7 +264,7 @@ export function createView(doc, act, features = Object.values(all), options = {}
     // A read its cursor keeps, not fully held, sorts and filters on the server (PG-22).
     const held = tab?.set?.window && !whole(tab.set) ? tab.set.window : null;
     if (tab?.set?.window && !model.running)
-      summary.textContent = `${model.shown.summary} · ${rowsLine(tab.set, formatCount)}`;
+      summary.textContent = `${summed} · ${rowsLine(tab.set)}`;
     // A Chart tab (chart/view.js) takes the result's box from the grid, and keeps it while shown.
     const charted = tab?.kind === "chart";
     if (!charted || !charts.showing(tab))

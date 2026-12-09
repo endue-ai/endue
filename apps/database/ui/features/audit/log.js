@@ -7,6 +7,7 @@
 
 import { baseOf } from "../../databases.js";
 import { fitting, keepable } from "../../history.js";
+import { t } from "../../strings/index.js";
 
 /**
  * @typedef {"ran" | "failed" | "refused" | "declined" | "cancelled"} Outcome
@@ -29,7 +30,7 @@ export const auditKey = (/** @type {string} */ connection) => `agent-audit:${bas
 /** A statement as the list keeps it. */
 export function keptStatement(/** @type {string} */ text) {
   const line = text.trim();
-  if (!keepable(line)) return `${line.split(/\s/u)[0] ?? ""} … (not kept: it may hold a password)`;
+  if (!keepable(line)) return `${line.split(/\s/u)[0] ?? ""} … ${t("features.audit.log.notKept")}`;
   return line.length > STATEMENT_MAX ? `${line.slice(0, STATEMENT_MAX - 1)}…` : line;
 }
 

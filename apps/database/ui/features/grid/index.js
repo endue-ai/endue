@@ -61,7 +61,10 @@ async function filterByCell(/** @type {Deps} */ deps, /** @type {Record<string, 
       ? args.op
       : await deps.pick(
           t("features.grid.index.databaseKeepTheRowsWhoseCell2"),
-          OPS.map((id) => ({ id, label: menuLabel(id, "the cell's value", false) })),
+          OPS.map((id) => ({
+            id,
+            label: menuLabel(id, t("features.grid.index.theCellSValue"), false),
+          })),
         );
   if (!op) return undefined;
   if (!OPS.includes(/** @type {FilterOp} */ (op)))

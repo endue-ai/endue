@@ -73,16 +73,7 @@ export function createChanges(deps, ctl) {
     if (failed)
       throw new Error(t("features.privileges.changes.notRun", { message: String(failed.message) }));
     const count = done.statements.length;
-    deps.say(
-      t("features.privileges.changes.ranOn", {
-        value: String(
-          count === 1
-            ? t("features.privileges.changes.statement")
-            : t("features.privileges.changes.statements", { count: String(count) }),
-        ),
-        name: String(conn.name),
-      }),
-    );
+    deps.say(t("features.privileges.changes.ranOn", { count, name: conn.name }));
     return { script: shown };
   };
 

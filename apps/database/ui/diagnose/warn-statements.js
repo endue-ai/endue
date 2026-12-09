@@ -14,13 +14,20 @@ import { isNull, partsOf } from "./warn-context.js";
  */
 
 const STAR = {
-  view: "SELECT * in a view is expanded once, when the view is made: columns added later are left out, and none can be dropped while the view stands.",
-  insert:
-    "INSERT ... SELECT * pairs columns by position: a column added to either table later shifts the values.",
+  get view() {
+    return messageText("diagnose.warnStatements.selectStarInAView");
+  },
+  get insert() {
+    return messageText("diagnose.warnStatements.insertSelectStar");
+  },
 };
 const SIGNALS = /** @type {Record<string, string>} */ ({
-  pg_terminate_backend: messageText("diagnose.warnStatements.pgTerminateBackendEndsAServer"),
-  pg_cancel_backend: messageText("diagnose.warnStatements.pgCancelBackendCancelsAServer"),
+  get pg_terminate_backend() {
+    return messageText("diagnose.warnStatements.pgTerminateBackendEndsAServer");
+  },
+  get pg_cancel_backend() {
+    return messageText("diagnose.warnStatements.pgCancelBackendCancelsAServer");
+  },
 });
 
 /** The `*` items of the select lists that make a query's output (each arm of a UNION). */
@@ -59,16 +66,11 @@ export function selectStar(/** @type {WarnContext} */ ctx) {
 export function writesWithoutWhere(/** @type {WarnContext} */ ctx) {
   ctx.each((kind, f) => {
     if ((kind !== "UpdateStmt" && kind !== "DeleteStmt") || f.whereClause || !f.relation) return;
+    const name = { relname: String(f.relation.relname) };
     const [rule, message] =
       kind === "UpdateStmt"
-        ? [
-            "update-without-where",
-            `UPDATE without WHERE changes every row of ${f.relation.relname}.`,
-          ]
-        : [
-            "delete-without-where",
-            `DELETE without WHERE removes every row of ${f.relation.relname}.`,
-          ];
+        ? ["update-without-where", messageText("diagnose.warnStatements.updateWithoutWhere", name)]
+        : ["delete-without-where", messageText("diagnose.warnStatements.deleteWithoutWhere", name)];
     ctx.put(rule, ctx.relationSpan(f.relation), message);
   });
 }
@@ -98,14 +100,12 @@ export function limitWithoutOrder(/** @type {WarnContext} */ ctx) {
       "FETCH",
       "FETCH FIRST",
     );
-    const verb = said === "OFFSET" ? "skips" : "returns";
     ctx.put(
       "limit-without-order",
       { from, to: ctx.tokenEnd(at) },
-      messageText("diagnose.warnStatements.withoutOrderByWhicheverRowsThe", {
-        said: String(said),
-        verb: String(verb),
-      }),
+      said === "OFFSET"
+        ? messageText("diagnose.warnStatements.offsetWithoutOrderBy")
+        : messageText("diagnose.warnStatements.limitWithoutOrderBy", { said }),
     );
   });
 }

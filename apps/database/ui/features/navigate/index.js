@@ -57,6 +57,13 @@ export const feature = {
       /** @type {import("../../navigate/usages.js").Usage} */ usage,
     ) => of(deps).open(connection, usage),
   }),
-  panels: { [PANEL]: { label: t("features.navigate.index.usages"), render: usagesPanel } },
+  panels: {
+    [PANEL]: {
+      get label() {
+        return t("features.navigate.index.usages");
+      },
+      render: usagesPanel,
+    },
+  },
   styles: [new URL("../../navigate/navigate.css", import.meta.url).href],
 };

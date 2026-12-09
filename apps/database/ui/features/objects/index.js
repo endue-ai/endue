@@ -32,7 +32,12 @@ const OPERATIONS = /** @type {Record<string, Op>} */ ({
 });
 
 /** A PostgreSQL function's or procedure's form of its arguments (features/routines/), first. */
-const RUN = { id: "run", label: messageText("features.objects.index.runWithItsArguments") };
+const RUN = {
+  id: "run",
+  get label() {
+    return messageText("features.objects.index.runWithItsArguments");
+  },
+};
 
 /** One controller per app, shared by the feature's commands and actions. */
 const controllers = new WeakMap();
@@ -104,7 +109,9 @@ export const feature = {
   }),
   dialogs: {
     "object-operation": {
-      label: messageText("features.objects.index.changeAnObject"),
+      get label() {
+        return messageText("features.objects.index.changeAnObject");
+      },
       render: operationDialog,
     },
   },

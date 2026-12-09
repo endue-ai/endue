@@ -40,7 +40,7 @@ async function listSql(/** @type {Deps} */ deps, /** @type {string} */ folder) {
       deps.bridge,
       /** @type {any} */ (scope),
       () => deps.bridge.call("fs.list", { path: at, scope: /** @type {any} */ (scope) }),
-      `To read the DDL files of ${base(folder)}`,
+      t("features.compareSchema.files.toReadTheDdlFiles", { folder: base(folder) }),
     );
     for (const e of [...listed.entries].sort((a, b) => (a.name < b.name ? -1 : 1))) {
       const path = rel ? `${rel}/${e.name}` : e.name;
@@ -95,7 +95,7 @@ export async function writeFolder(
       deps.bridge,
       /** @type {any} */ (scope),
       () => put(first),
-      `To write the schema's files into ${base(folder)}`,
+      t("features.compareSchema.files.toWriteTheFiles", { folder: base(folder) }),
     );
   for (const f of rest) await put(f);
   for (const p of stale)
@@ -115,7 +115,7 @@ export async function saveSnapshot(
   const picked = await deps.bridge.call("dialog.save", {
     title: t("features.compareSchema.files.saveTheSchemaSSnapshot"),
     suggestedName: `${name}.schema.json`,
-    filters: [{ name: "Schema snapshot", extensions: ["json"] }],
+    filters: [{ name: t("features.compareSchema.files.schemaSnapshot"), extensions: ["json"] }],
   });
   if (picked.cancelled || !picked.path)
     throw deps.cancelled(t("features.compareSchema.files.notSaved"));
@@ -131,7 +131,7 @@ export async function saveSnapshot(
         encoding: "utf8",
         scope: /** @type {any} */ (scope),
       }),
-    `To save the snapshot ${base(path)}`,
+    t("features.compareSchema.files.toSaveTheSnapshot", { file: base(path) }),
   );
   return path;
 }
@@ -145,7 +145,7 @@ export async function openSnapshot(
   if (!path) {
     const picked = await deps.bridge.call("dialog.open", {
       title: t("features.compareSchema.files.compareWithWhichSnapshot"),
-      filters: [{ name: "Schema snapshot", extensions: ["json"] }],
+      filters: [{ name: t("features.compareSchema.files.schemaSnapshot"), extensions: ["json"] }],
     });
     path = picked.cancelled ? undefined : picked.paths[0];
   }
@@ -161,7 +161,7 @@ export async function openSnapshot(
         encoding: "utf8",
         scope: /** @type {any} */ (scope),
       }),
-    `To read the snapshot ${base(file)}`,
+    t("features.compareSchema.files.toReadTheSnapshot", { file: base(file) }),
   );
   return { path: file, text: /** @type {string} */ (got.content) };
 }

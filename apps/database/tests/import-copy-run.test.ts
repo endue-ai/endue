@@ -25,7 +25,12 @@ const JOB: Job = {
 };
 
 type Source = { read(): Promise<{ data: string } | undefined> };
-type Options = { copy?: { source?: Source }; signal?: AbortSignal; session?: { owner: string } };
+type Refused = { line: number; message: string };
+type Options = {
+  copy?: { source?: Source; refused?(row: Refused): void };
+  signal?: AbortSignal;
+  session?: { owner: string };
+};
 
 /** A server that runs what it is sent, keeps the rows COPY took, and refuses a value `bad`. */
 function server(options: { refuse?: RegExp; abort?: AbortController } = {}) {
@@ -61,8 +66,11 @@ function server(options: { refuse?: RegExp; abort?: AbortController } = {}) {
       }
       for (const line of text.split("\n").slice(0, -1)) {
         lines.push(line);
-        if (options.refuse?.test(line))
-          return failed(`Line ${lines.length}: invalid input syntax for type integer: "bad"`);
+        if (options.refuse?.test(line)) {
+          const message = 'invalid input syntax for type integer: "bad"';
+          opts.copy.refused?.({ line: lines.length, message });
+          return failed(`Line ${lines.length}: ${message}`);
+        }
       }
       open.push(...lines);
       return ok(lines.length);

@@ -87,7 +87,11 @@ export function createEditor(doc, { box, editor, layer, list }, act, running) {
     EditorState.languageData.of(() => [
       { commentTokens: { line: "--", block: { open: "/*", close: "*/" } } },
     ]),
-    placeholder(editor.placeholder),
+    placeholder(() => {
+      const words = doc.createElement("span");
+      words.textContent = editor.placeholder;
+      return words;
+    }),
     EditorView.contentAttributes.of({
       "aria-label": editor.getAttribute("aria-label") ?? t("viewEditor.sql"),
       "aria-multiline": "true",

@@ -298,12 +298,10 @@ export function createSourcePanels(deps) {
       );
     const line = hit.lines[l]?.line ?? hit.lines[0]?.line ?? 1;
     let text = hit.text ?? "";
-    let what = "its DDL";
     if (SOURCE_KINDS.has(hit.kind)) {
       const target = { kind: hit.kind, schema: hit.schema, name: hit.name, ident: hit.ident };
       await openSource(deps, conn, target);
       text = deps.view.editor().text;
-      what = "its source";
     } else {
       const title = hit.table ? `${hit.table}.${hit.name}` : `${hit.schema}.${hit.name}`;
       await deps.consoles.openText(conn, title, text);
@@ -312,11 +310,12 @@ export function createSourcePanels(deps) {
     deps.view.select(at.from, at.to);
     deps.view.focus("editor");
     deps.say(
-      t("features.sourceSearch.controller.lineOf", {
-        name: String(hit.name),
-        line: String(line),
-        what: String(what),
-      }),
+      t(
+        SOURCE_KINDS.has(hit.kind)
+          ? "features.sourceSearch.controller.lineOfItsSource"
+          : "features.sourceSearch.controller.lineOfItsDdl",
+        { name: hit.name, line },
+      ),
     );
     return { line };
   };

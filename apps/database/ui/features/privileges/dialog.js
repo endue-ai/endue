@@ -6,6 +6,7 @@
 
 import { el } from "../../dom.js";
 import { t } from "../../strings/index.js";
+import { tagWord } from "../../tags.js";
 import { scriptOf } from "./script.js";
 
 /**
@@ -24,7 +25,7 @@ function fieldOf(/** @type {Document} */ doc, /** @type {Field} */ field) {
         doc,
         "select",
         { id, name: field.name, class: "desk-field" },
-        ...(field.options ?? []).map((o) => el(doc, "option", { value: o }, o)),
+        ...(field.options ?? []).map((o) => el(doc, "option", { value: o }, field.words?.[o] ?? o)),
       )
     );
   else if (field.kind === "textarea")
@@ -152,7 +153,9 @@ export function privilegesDialog(doc, model, done) {
         "p",
         { class: "hint privileges-where" },
         model.where,
-        model.tag ? el(doc, "span", { class: `tag tag-${model.tag}` }, model.tag) : undefined,
+        model.tag
+          ? el(doc, "span", { class: `tag tag-${model.tag}` }, tagWord(model.tag))
+          : undefined,
       ),
       ...fields.map((f) => f.label),
       choices.length

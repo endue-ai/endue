@@ -6,27 +6,35 @@
 
 import { el } from "../../dom.js";
 import { t as messageText } from "../../strings/index.js";
+import { tagWord } from "../../tags.js";
 import { commandLine, dumpArgs, dumpOptions, majorOf } from "./args.js";
+import { CONTENTS } from "./common.js";
 
 /** @typedef {import("./backup.js").BackupModel} BackupModel */
 
+/** Each format, the message that names it and the one that says what it is. */
 const FORMATS = [
-  ["custom", "Custom archive", "One file pg_restore reads, compressed"],
-  ["directory", "Directory", "A folder, a file per table; several jobs at once"],
-  ["tar", "Tar archive", "One file pg_restore reads, not compressed"],
-  ["plain", "Plain SQL", "A script that runs in a console"],
-];
-const CONTENTS = [
-  ["all", "Schema and data"],
-  ["schema", "Schema only (--schema-only)"],
-  ["data", "Data only (--data-only)"],
+  ["custom", "features.backup.backupForm.custom", "features.backup.backupForm.customHint"],
+  ["directory", "features.backup.backupForm.directory", "features.backup.backupForm.directoryHint"],
+  ["tar", "features.backup.backupForm.tar", "features.backup.backupForm.tarHint"],
+  ["plain", "features.backup.backupForm.plain", "features.backup.backupForm.plainHint"],
 ];
 const METHOD_LABELS = {
-  default: messageText("features.backup.backupForm.pgDumpSDefault"),
-  none: messageText("features.backup.backupForm.none"),
-  gzip: messageText("features.backup.backupForm.gzip"),
-  lz4: messageText("features.backup.backupForm.lz4"),
-  zstd: messageText("features.backup.backupForm.zstd"),
+  get default() {
+    return messageText("features.backup.backupForm.pgDumpSDefault");
+  },
+  get none() {
+    return messageText("features.backup.backupForm.none");
+  },
+  get gzip() {
+    return messageText("features.backup.backupForm.gzip");
+  },
+  get lz4() {
+    return messageText("features.backup.backupForm.lz4");
+  },
+  get zstd() {
+    return messageText("features.backup.backupForm.zstd");
+  },
 };
 
 /**
@@ -69,13 +77,19 @@ export function backupDialog(doc, model, done) {
   const format = field(
     "select",
     { class: "desk-field", name: "format" },
-    ...FORMATS.map(([v, t]) => option(v ?? "", t ?? "", o.format)),
+    ...FORMATS.map(([v, key]) => option(v ?? "", messageText(key ?? ""), o.format)),
   );
   const formatHint = el(doc, "p", { class: "hint backup-format-hint" });
   const scopes = /** @type {const} */ (["database", "schemas", "tables"]).map((value) => {
     const radio = field("input", { type: "radio", class: "desk-check", name: "scope", value });
     radio.checked = o.scope === value;
-    const text = { database: "Whole database", schemas: "Schemas", tables: "Tables" }[value];
+    const text = messageText(
+      {
+        database: "features.backup.backupForm.wholeDatabase",
+        schemas: "features.backup.backupForm.schemas",
+        tables: "features.backup.backupForm.tables",
+      }[value],
+    );
     if (value === "schemas" && model.schemas.length === 0) radio.disabled = true;
     return { radio, label: el(doc, "label", { class: "check" }, radio, ` ${text}`) };
   });
@@ -109,10 +123,14 @@ export function backupDialog(doc, model, done) {
   const content = field(
     "select",
     { class: "desk-field", name: "content" },
-    ...CONTENTS.map(([v, t]) => option(v ?? "", t ?? "", o.content)),
+    ...CONTENTS.map(([v, key]) => option(v, messageText(key), o.content)),
   );
-  const noOwner = check("noOwner", "No owner (--no-owner)", o.noOwner);
-  const noPrivileges = check("noPrivileges", "No privileges (--no-privileges)", o.noPrivileges);
+  const noOwner = check("noOwner", messageText("features.backup.common.noOwner"), o.noOwner);
+  const noPrivileges = check(
+    "noPrivileges",
+    messageText("features.backup.common.noPrivileges"),
+    o.noPrivileges,
+  );
   const method = field(
     "select",
     { class: "desk-field", name: "method" },
@@ -145,10 +163,10 @@ export function backupDialog(doc, model, done) {
     max: "32",
   });
   jobs.value = String(o.jobs);
-  const jobsRow = labelled("Jobs", jobs, "jobs");
+  const jobsRow = labelled(messageText("features.backup.common.jobs"), jobs, "jobs");
   const inserts = check(
     "inserts",
-    "Rows as INSERT statements, so the desk can run the file back (--inserts)",
+    messageText("features.backup.backupForm.rowsAsInsertStatements"),
     o.inserts || o.format !== "plain",
   );
   const command = el(doc, "pre", {
@@ -160,7 +178,9 @@ export function backupDialog(doc, model, done) {
   const submit = field(
     "button",
     { type: "submit", class: "desk-btn desk-btn-primary" },
-    model.path ? "Back up" : "Choose where and back up",
+    model.path
+      ? messageText("features.backup.backupForm.backUpNow")
+      : messageText("features.backup.backupForm.chooseWhereAndBackUp"),
   );
   const cancel = el(
     doc,
@@ -193,7 +213,9 @@ export function backupDialog(doc, model, done) {
     inserts.label.hidden = raw.format !== "plain";
     schemaList.hidden = raw.scope !== "schemas";
     tablesRow.hidden = raw.scope !== "tables";
-    formatHint.textContent = FORMATS.find(([v]) => v === raw.format)?.[2] ?? "";
+    formatHint.textContent = messageText(
+      FORMATS.find(([v]) => v === raw.format)?.[2] ?? "features.backup.backupForm.customHint",
+    );
     try {
       const options = dumpOptions(raw, major);
       const argv = dumpArgs(options, model.path || "~/chosen", major);
@@ -223,9 +245,9 @@ export function backupDialog(doc, model, done) {
         doc,
         "p",
         { class: "hint" },
-        `${model.database || "The connection's database"} · ${model.server} · ${model.program.command} ${model.program.version}${model.tag === "production" ? " · production" : ""}`,
+        `${model.database || messageText("features.backup.backupForm.theConnectionsDatabase")} · ${model.server} · ${model.program.command} ${model.program.version}${model.tag === "production" ? ` · ${tagWord(model.tag)}` : ""}`,
       ),
-      labelled("Format", format, "format"),
+      labelled(messageText("features.backup.backupForm.format"), format, "format"),
       formatHint,
       el(
         doc,
@@ -236,7 +258,7 @@ export function backupDialog(doc, model, done) {
       ),
       schemaList,
       tablesRow,
-      labelled("Content", content, "content"),
+      labelled(messageText("features.backup.common.content"), content, "content"),
       el(doc, "p", { class: "backup-checks" }, noOwner.label, noPrivileges.label),
       compression,
       jobsRow,

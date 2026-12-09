@@ -51,11 +51,12 @@ export function barOf(direction, name, progress) {
       label: messageText("copy.console.copyTo", { name: String(name) }),
       detail: messageText("copy.console.written", { value: String(sizeText(bytes)) }),
     };
-  const of = total ? ` of ${sizeText(total)}` : "";
   return {
     label: messageText("copy.console.copyFrom", { name: String(name) }),
     ...(total ? { value: bytes, max: total } : {}),
-    detail: messageText("copy.console.sent", { value: String(sizeText(bytes)), of: String(of) }),
+    detail: total
+      ? messageText("copy.console.sentOf", { value: sizeText(bytes), total: sizeText(total) })
+      : messageText("copy.console.sent", { value: sizeText(bytes) }),
   };
 }
 

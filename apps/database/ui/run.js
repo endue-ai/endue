@@ -152,7 +152,7 @@ export function createRunner(bridge, options = {}) {
       const decision = await bridge
         .call("perm.request", {
           permission: scope,
-          reason: invocation.reason ?? `To run ${command}, the database client`,
+          reason: invocation.reason ?? t("run.toRunTheClient", { command }),
         })
         .catch(() => ({ granted: false }));
       if (!decision.granted)

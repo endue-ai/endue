@@ -31,7 +31,11 @@ export async function reviewConnection(bridge, conn, remembered, confirm) {
     }),
   );
   const missing = scopes.filter((_scope, index) => !held[index]);
-  const purpose = `Connect ${conn.name} to ${where}.${command ? ` Password command: ${command}` : ""}`;
+  const purpose = t(command ? "auth.review.connectWithACommand" : "auth.review.connect", {
+    name: conn.name,
+    where,
+    command,
+  });
   if (missing.length === 0) {
     return (
       !command ||

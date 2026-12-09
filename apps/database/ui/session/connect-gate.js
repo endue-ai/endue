@@ -98,7 +98,7 @@ export async function allowConnect(bridge, conn) {
       /** @type {never} */ ("perm.request"),
       /** @type {never} */ ({
         permission: { permission: "db:connect", hosts: [where] },
-        reason: `To run SQL on ${conn.name}, a PostgreSQL server`,
+        reason: t("session.connectGate.toRunSqlOn", { name: conn.name }),
         again: true,
       }),
     )

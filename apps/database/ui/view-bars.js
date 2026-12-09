@@ -11,7 +11,8 @@ import { ownDatabase } from "./databases.js";
 import { el } from "./dom.js";
 import { headerOf } from "./engines/pg-options.js";
 import { createTransactionHeader } from "./session/header-view.js";
-import { t } from "./strings/index.js";
+import { again, t } from "./strings/index.js";
+import { tagWord } from "./tags.js";
 
 /**
  * @typedef {import("./consoles.js").Console} Console
@@ -19,6 +20,9 @@ import { t } from "./strings/index.js";
  */
 
 const ENGINE = { postgresql: "PostgreSQL", mysql: "MySQL / MariaDB", sqlite: "SQLite" };
+
+/** What a result or an edit said, in the language in force now. */
+const heard = (/** @type {string} */ text) => again(text) ?? text;
 
 /** @param {Document} doc */
 export function createBars(doc) {
@@ -68,7 +72,7 @@ export function createBars(doc) {
       options.hidden = !options.textContent;
       const tag = conn && conn.tag !== "none" ? conn.tag : "";
       badge.hidden = !tag && !conn?.readOnly;
-      badge.textContent = [tag, conn?.readOnly ? t("bars.readOnly") : ""]
+      badge.textContent = [tag && tagWord(tag), conn?.readOnly ? t("bars.readOnly") : ""]
         .filter(Boolean)
         .join(" · ");
       badge.className = tag ? `tag tag-${tag}` : "tag";
@@ -95,7 +99,7 @@ export function createBars(doc) {
                 ? t("bars.pinned", { sql: tab.pin.sql.replace(/\s+/gu, " ").slice(0, 200) })
                 : undefined,
             },
-            tab.label,
+            heard(tab.label),
           ),
         ),
       );
@@ -114,8 +118,9 @@ export function createBars(doc) {
       byId("changes-count").textContent = edit?.count
         ? t("bars.pendingChanges", { count: edit.count })
         : "";
-      byId("edit-note").textContent =
-        tab?.kind === "notifications" ? (tab.note ?? "") : (edit?.message ?? "");
+      byId("edit-note").textContent = heard(
+        (tab?.kind === "notifications" ? tab.note : edit?.message) ?? "",
+      );
       byId("notifications-bar").hidden = tab?.kind !== "notifications";
       byId("listen-again").hidden = !tab?.stopped;
       // A console's result pins (features/compare/); a pinned one unpins.

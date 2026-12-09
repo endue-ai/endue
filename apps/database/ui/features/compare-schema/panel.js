@@ -5,7 +5,7 @@
 // SHOWN objects of each group.
 
 import { el } from "../../dom.js";
-import { t as messageText } from "../../strings/index.js";
+import { t as messageText, number } from "../../strings/index.js";
 
 /**
  * @typedef {import("./controller.js").SchemaState} SchemaState
@@ -14,26 +14,40 @@ import { t as messageText } from "../../strings/index.js";
  */
 
 export const SHOWN = 1_000;
-const n = (/** @type {number} */ v) => v.toLocaleString("en-US");
+
+/** The message that names each kind of object. @type {Record<Item["kind"], string>} */
+const KIND_WORD = {
+  table: "features.objects.kinds.table",
+  view: "features.objects.kinds.view",
+  "materialized view": "features.objects.kinds.materializedView",
+  sequence: "features.objects.kinds.sequence",
+  function: "features.objects.kinds.function",
+  type: "features.privileges.kinds.type",
+  trigger: "features.objects.kinds.trigger",
+};
 
 /** What the status line says. */
 export function statusOf(/** @type {SchemaState} */ s) {
   if (s.status === "reading" || s.status === "comparing") {
     const { done, total, what } = s.progress;
-    const share = total ? ` (${Math.floor((done / total) * 100)}%)` : "";
-    return `${s.status === "reading" ? "Reading" : "Comparing"}${what ? ` ${what}` : ""}${share}…`;
+    const share = Math.floor((done / Math.max(total, 1)) * 100);
+    if (s.status === "comparing")
+      return messageText("features.compareSchema.panel.comparing", { share });
+    return what
+      ? messageText("features.compareSchema.panel.readingWhat", { what, share })
+      : messageText("features.compareSchema.panel.reading", { share });
   }
   if (s.status === "failed" || s.status === "cancelled") return s.error;
   if (s.items.length === 0)
-    return messageText("features.compareSchema.panel.noDifferenceObjectsAreTheSame", {
-      value: String(n(s.same)),
+    return messageText("features.compareSchema.panel.noDifference", {
+      count: s.same,
     });
   const count = (/** @type {string} */ k) => s.items.filter((i) => i.state === k).length;
   return messageText("features.compareSchema.panel.onlyOnTheLeftOnlyOn", {
-    value: String(n(count("left"))),
-    value2: String(n(count("right"))),
-    value3: String(n(count("differs"))),
-    value4: String(n(s.same)),
+    value: count("left"),
+    value2: count("right"),
+    value3: count("differs"),
+    value4: s.same,
   });
 }
 
@@ -87,8 +101,12 @@ export function schemaComparePanel(doc, s, act, buffer) {
       "div",
       { class: "sc-actions" },
       busy
-        ? button("schemaCompareCancel", "Cancel")
-        : button("schemaCompareRefresh", "Compare again", "desk-btn-quiet"),
+        ? button("schemaCompareCancel", messageText("features.compareSchema.panel.cancel"))
+        : button(
+            "schemaCompareRefresh",
+            messageText("features.compareSchema.panel.compareAgain"),
+            "desk-btn-quiet",
+          ),
     ),
   );
   const parts = [
@@ -129,9 +147,9 @@ function body(
 ) {
   const chosen = new Set(s.chosen);
   const groups = /** @type {[Item["state"], string][]} */ ([
-    ["left", `Only on the left`],
-    ["right", `Only on the right`],
-    ["differs", "Differ"],
+    ["left", messageText("features.compareSchema.panel.onlyOnTheLeft")],
+    ["right", messageText("features.compareSchema.panel.onlyOnTheRight")],
+    ["differs", messageText("features.compareSchema.panel.differ")],
   ]);
   const list = el(doc, "div", { class: "sc-list", "data-part": "list" });
   for (const [state, title] of groups) {
@@ -153,13 +171,13 @@ function body(
         /** @type {HTMLInputElement} */ (all).checked,
       ),
     );
-    list.append(el(doc, "h3", { class: "sc-group" }, all, ` ${title} (${n(items.length)})`));
+    list.append(el(doc, "h3", { class: "sc-group" }, all, ` ${title} (${number(items.length)})`));
     for (const item of items.slice(0, SHOWN)) {
       const box = el(doc, "input", {
         type: "checkbox",
         class: "desk-check",
         "aria-label": messageText("features.compareSchema.panel.inTheScript", {
-          kind: String(item.kind),
+          kind: messageText(KIND_WORD[item.kind]),
           name: String(item.name),
         }),
       });
@@ -176,7 +194,7 @@ function body(
           "data-key": `item:${item.key}`,
           "aria-pressed": String(item.key === s.selected),
         },
-        `${item.kind} ${item.name}`,
+        `${messageText(KIND_WORD[item.kind])} ${item.name}`,
       );
       pick.addEventListener("click", () => act("schemaCompareSelect", id, item.key));
       list.append(
@@ -196,7 +214,7 @@ function body(
           "p",
           { class: "sc-more" },
           messageText("features.compareSchema.panel.andMoreChosenWithTheBox", {
-            value: String(n(items.length - SHOWN)),
+            value: items.length - SHOWN,
           }),
         ),
       );
@@ -220,8 +238,11 @@ function body(
         doc,
         "div",
         { class: "sc-detail", "data-part": "detail" },
-        side(`Left: ${s.left.label}`, item.left),
-        side(`Right: ${s.right.label}`, item.right),
+        side(messageText("features.compareSchema.panel.left", { label: s.left.label }), item.left),
+        side(
+          messageText("features.compareSchema.panel.right", { label: s.right.label }),
+          item.right,
+        ),
       )
     : el(doc, "div", { class: "sc-detail" });
   return el(doc, "div", { class: "sc-body" }, list, detail);
@@ -250,7 +271,12 @@ function script(
           label2: String(source.label),
         }),
       ),
-      button("schemaCompareDirection", "Swap direction", "desk-btn-quiet", running),
+      button(
+        "schemaCompareDirection",
+        messageText("features.compareSchema.panel.swapDirection"),
+        "desk-btn-quiet",
+        running,
+      ),
     ),
   ];
   if (s.script?.held.length)
@@ -278,12 +304,24 @@ function script(
   const actions = [
     button(
       "schemaCompareRun",
-      running && !s.run?.dry ? "Running…" : "Run",
+      running && !s.run?.dry ? messageText("tableDesign.running") : messageText("tableDesign.run"),
       "desk-btn-primary",
       !can,
     ),
-    button("schemaCompareDryRun", running && s.run?.dry ? "Running…" : "Dry run", "", !can),
-    button("schemaCompareConsole", "Open in console", "desk-btn-quiet", !s.script?.text),
+    button(
+      "schemaCompareDryRun",
+      running && s.run?.dry
+        ? messageText("tableDesign.running")
+        : messageText("tableDesign.dryRun"),
+      "",
+      !can,
+    ),
+    button(
+      "schemaCompareConsole",
+      messageText("tableDesign.openConsole"),
+      "desk-btn-quiet",
+      !s.script?.text,
+    ),
   ];
   if (s.refused && !s.script?.held.length)
     actions.push(el(doc, "span", { class: "sc-hint", "data-part": "refused" }, s.refused));

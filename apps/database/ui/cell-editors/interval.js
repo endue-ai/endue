@@ -17,24 +17,25 @@ const ISO =
 const NUMBER = /^([-+]?(?:\d+(?:\.\d*)?|\.\d+))([a-z]*)$/iu;
 const CLOCK = /^[-+]?\d+:\d{2}(?::\d{2}(?:\.\d+)?)?$/u;
 const YEAR_MONTH = /^[-+]?\d+-\d+$/u;
-const HOW = messageText("cellEditors.interval.anIntervalIsNumbersWithUnits");
+const HOW = () => messageText("cellEditors.interval.anIntervalIsNumbersWithUnits");
 
 export const interval = {
   check(/** @type {string} */ text) {
     const t = text.trim();
-    if (!t) return { error: HOW };
+    if (!t) return { error: HOW() };
     if (/^[-+]?infinity$/iu.test(t) || ISO.test(t)) return { value: t };
     const words = t
       .replace(/^@\s*/u, "")
       .replace(/\s+ago$/iu, "")
       .split(/\s+/u)
       .filter(Boolean);
-    if (words.length === 0) return { error: HOW };
+    if (words.length === 0) return { error: HOW() };
     for (let i = 0; i < words.length; i++) {
       const word = words[i] ?? "";
       if (CLOCK.test(word) || YEAR_MONTH.test(word)) continue;
       const number = NUMBER.exec(word);
-      if (!number) return { error: `"${word}" is not part of an interval: ${HOW}` };
+      if (!number)
+        return { error: messageText("cellEditors.interval.notPart", { word, how: HOW() }) };
       const unit =
         number[2] ||
         (i + 1 < words.length && !NUMBER.test(words[i + 1] ?? "") && !CLOCK.test(words[i + 1] ?? "")
@@ -44,7 +45,8 @@ export const interval = {
         return {
           error: messageText("cellEditors.interval.isNotAUnitOfAn", { unit: String(unit) }),
         };
-      if (!unit && i + 1 < words.length) return { error: `${word} needs a unit: ${HOW}` };
+      if (!unit && i + 1 < words.length)
+        return { error: messageText("cellEditors.interval.needsAUnit", { word, how: HOW() }) };
     }
     return { value: t };
   },

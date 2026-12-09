@@ -19,7 +19,7 @@ import { t } from "../../strings/index.js";
  * @typedef {import("../../links/model.js").Keys} Keys
  */
 
-const PG_ONLY = t("features.links.read.followingForeignKeysIsForPostgresql");
+const PG_ONLY = () => t("features.links.read.followingForeignKeysIsForPostgresql");
 
 /** The one table a console's or a table view's rows come from, or undefined. */
 function sourceTable(/** @type {Console} */ target, /** @type {Connection} */ conn) {
@@ -39,7 +39,7 @@ export function onScreen(/** @type {Deps} */ deps) {
   if (!target || !set) throw new Error(t("features.links.read.noResultIsOnScreenRun"));
   const conn = deps.manager.get(target.connection);
   if (!conn) throw new Error(t("features.links.read.thisResultSConnectionWasRemoved"));
-  if (conn.engine !== "postgresql") throw new Error(PG_ONLY);
+  if (conn.engine !== "postgresql") throw new Error(PG_ONLY());
   const source = sourceTable(target, conn);
   if (!source) throw new Error(t("features.links.read.thisResultDoesNotComeFrom"));
   const changes = target.edit?.status === "ready" ? target.edit.changes : null;

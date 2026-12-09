@@ -38,10 +38,20 @@ export const feature = {
     ) => transfersOf(deps).map(id, column, into),
   }),
   panels: {
-    [TYPE]: { label: t("features.transfer.index.copyBetweenDatabases"), render: transferPanel },
+    [TYPE]: {
+      get label() {
+        return t("features.transfer.index.copyBetweenDatabases");
+      },
+      render: transferPanel,
+    },
   },
   dialogs: {
-    [TYPE]: { label: t("features.transfer.index.copyToAnotherDatabase"), render: transferDialog },
+    [TYPE]: {
+      get label() {
+        return t("features.transfer.index.copyToAnotherDatabase");
+      },
+      render: transferDialog,
+    },
   },
   styles: [new URL("../../transfer/transfer.css", import.meta.url).href],
 };

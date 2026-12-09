@@ -101,11 +101,11 @@ const KEYS =
 /** The setting keys as the manifest declares them, in order. */
 export const SETTING_KEYS = Object.values(KEYS).map((entry) => entry.key);
 
-const PREFIX = t("settings.endueDatabase");
+const PREFIX = "endue.database";
 
 /** A key as the manifest names it: settings.get and settings.changed name it without the prefix. */
 export const fullKey = (/** @type {string} */ key) =>
-  key.startsWith(PREFIX) ? key : `${PREFIX}${key}`;
+  key.startsWith(`${PREFIX}.`) ? key : `${PREFIX}.${key}`;
 
 /**
  * The values in force by manifest key: each through settings.get, which resolves the default,
@@ -121,7 +121,7 @@ export async function loadValues(bridge) {
   const read = await Promise.all(
     SETTING_KEYS.map((key) =>
       bridge
-        .call("settings.get", { key: key.slice(PREFIX.length) })
+        .call("settings.get", { key: key.slice(PREFIX.length + 1) })
         .then((answer) => /** @type {{ value?: unknown }} */ (answer))
         .catch(() => ({})),
     ),
@@ -162,18 +162,21 @@ export function checked(values) {
     const [fits, expected] = Array.isArray(fallback)
       ? [
           Array.isArray(value) && value.every((v) => typeof v === "string" && v !== ""),
-          "a list of folders",
+          t("settings.listOfFolders"),
         ]
       : typeof fallback === "number"
         ? [
             typeof value === "number" && Number.isInteger(value) && value >= low && value <= high,
-            `a whole number from ${low} to ${high}`,
+            t("settings.wholeNumber", { least: String(low), most: String(high) }),
           ]
         : choices
-          ? [typeof value === "string" && choices.includes(value), `one of ${choices.join(", ")}`]
+          ? [
+              typeof value === "string" && choices.includes(value),
+              t("settings.oneOf", { choices: choices.join(", ") }),
+            ]
           : typeof fallback === "boolean"
-            ? [typeof value === "boolean", "true or false"]
-            : [typeof value === "string", "text"];
+            ? [typeof value === "boolean", t("settings.trueOrFalse")]
+            : [typeof value === "string", t("settings.text")];
     if (fits) settings[name] = value;
     else fallbacks.push({ key, value, expected, fallback });
   }
@@ -211,14 +214,15 @@ export function invalidText(invalid, settings) {
   const key = fullKey(invalid.key);
   const name = Object.entries(KEYS).find(([, entry]) => entry.key === key)?.[0];
   const file = invalid.file?.split(/[\\/]/u).at(-1);
-  const where = file ? ` (${file}${invalid.line ? ` line ${invalid.line}` : ""})` : "";
+  const where =
+    file && invalid.line
+      ? t("settings.fileLine", { file, line: String(invalid.line) })
+      : (file ?? "");
   const now = name ? /** @type {Record<string, unknown>} */ (settings)[name] : undefined;
-  const tail = now === undefined ? "" : `, so ${shown(now)} is in force`;
-  return t("settings.theSetting", {
-    key: String(key),
-    where: String(where),
-    reason: String(invalid.reason),
-    tail: String(tail),
+  return t(now === undefined ? "settings.theSetting" : "settings.theSettingInForce", {
+    key: where ? `${key} (${where})` : key,
+    reason: invalid.reason,
+    value: shown(now),
   });
 }
 

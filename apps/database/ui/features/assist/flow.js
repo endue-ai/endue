@@ -33,10 +33,18 @@ import { schemaFor } from "./scope.js";
  */
 
 const TITLES = /** @type {Record<Task, string>} */ ({
-  write: t("features.assist.flow.erisProposesAStatement"),
-  explain: t("features.assist.flow.erisExplainsTheStatement"),
-  fix: t("features.assist.flow.erisProposesAFix"),
-  plan: t("features.assist.flow.erisExplainsThePlan"),
+  get write() {
+    return t("features.assist.flow.erisProposesAStatement");
+  },
+  get explain() {
+    return t("features.assist.flow.erisExplainsTheStatement");
+  },
+  get fix() {
+    return t("features.assist.flow.erisProposesAFix");
+  },
+  get plan() {
+    return t("features.assist.flow.erisExplainsThePlan");
+  },
 });
 
 /**
@@ -136,7 +144,7 @@ export function createAssist(deps, { brain, choices }) {
           t("features.assist.flow.erisWhatShouldTheStatementDo"),
           [],
           true,
-          "a sentence, in your words",
+          t("features.assist.flow.aSentenceInYourWords"),
         )) ??
         "";
       if (!request.trim()) throw deps.cancelled(t("features.assist.flow.nothingWasAsked"));
@@ -218,7 +226,7 @@ export function createAssist(deps, { brain, choices }) {
       const text = deps.view.editor().text;
       const p = text.trim()
         ? await prompts("explain", shown, conn, "")
-        : await prompts("write", shown, conn, "(the sentence you type)");
+        : await prompts("write", shown, conn, t("features.assist.flow.theSentenceYouType"));
       const kept = last.get(shown.id);
       const answer = await deps.dialog("assist-sent", sentModel("read", conn, choice, kept ?? p));
       if (answer) await keep(conn, answer, true);

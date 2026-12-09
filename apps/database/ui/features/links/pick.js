@@ -75,7 +75,9 @@ export async function pickKey(
   const tableColumns = await deps.catalog.columns(here.conn, key.to.schema, key.to.table);
   const readable = readableColumn(tableColumns, key.to.columns);
   const where = `${key.to.schema}.${key.to.table}`;
-  const by = [...key.to.columns, readable].filter(Boolean).join(" or ");
+  const by = [...key.to.columns, readable]
+    .filter(Boolean)
+    .reduce((a, b) => t("features.links.pick.either", { a, b }));
   let text = typeof args.text === "string" ? args.text : "";
   let offset = 0;
   for (let round = 0; round < ROUNDS; round++) {
@@ -92,13 +94,16 @@ export async function pickKey(
       });
     if (text && cols.length === 1)
       items.push({ id: TYPED, label: t("features.links.pick.useAsItIs", { text: String(text) }) });
-    const holding = text ? ` Holding “${text}”${page.rows.length ? "" : ": no row does"}` : "";
-    const title = t("features.links.pick.databaseIsWhichRowOf", {
-      value: String(key.from.columns.join(", ")),
-      where: String(where),
-      holding: String(holding),
+    const asks = t("features.links.pick.databaseIsWhichRowOf", {
+      value: key.from.columns.join(", "),
+      where,
     });
-    const picked = await deps.pick(title, items, true, `Search by ${by}`);
+    const title = !text
+      ? asks
+      : page.rows.length
+        ? `${asks} ${t("features.links.pick.holding", { text })}`
+        : `${asks} ${t("features.links.pick.holdingNoRow", { text })}`;
+    const picked = await deps.pick(title, items, true, t("features.links.pick.searchBy", { by }));
     if (picked === undefined) return undefined;
     if (picked === MORE) {
       offset += PAGE;

@@ -1,8 +1,9 @@
 // The one box the features' panels draw in (#panel-box, feature-host.js). A panel buffer on screen
-// is drawn by its type's module: again when another buffer or a new state of one without `update`
-// comes, in place through `update` otherwise. Another kind of buffer hides the box but keeps what
+// is drawn by its type's module: again when another buffer, or a new state or language of one without
+// `update` comes, in place through `update` otherwise. Another kind of buffer hides the box but keeps what
 // it holds, so a panel shown again is as it was (its scroll too); a panel goes, with `destroy`,
 // when another panel is drawn or its buffer closes. The box is named by the panel's label.
+import { languageOf } from "./strings/index.js";
 
 /**
  * @typedef {import("./feature-host.js").Panel} Panel
@@ -18,7 +19,7 @@
  * @param {Act} act
  */
 export function createPanelBox(doc, box, panels, act) {
-  /** @type {{ id: string, state: unknown, handle: PanelHandle } | null} */
+  /** @type {{ id: string, state: unknown, language: string, handle: PanelHandle } | null} */
   let drawn = null;
   const clear = () => {
     drawn?.handle.destroy?.();
@@ -33,10 +34,11 @@ export function createPanelBox(doc, box, panels, act) {
       box.hidden = !panel;
       if (!model || !panel) return;
       const state = model[model.kind];
-      if (drawn?.id === model.id && drawn.state === state) return;
+      const language = languageOf();
+      if (drawn?.id === model.id && drawn.state === state && drawn.language === language) return;
       if (drawn?.id === model.id && drawn.handle.update) {
         drawn.handle.update(state);
-        drawn.state = state;
+        Object.assign(drawn, { state, language });
         return;
       }
       clear();
@@ -45,7 +47,7 @@ export function createPanelBox(doc, box, panels, act) {
       const handle = "nodeType" in made ? { el: made } : made;
       box.setAttribute("aria-label", panel.label);
       box.replaceChildren(handle.el);
-      drawn = { id: model.id, state, handle };
+      drawn = { id: model.id, state, language, handle };
     },
     /** A buffer closed: its panel goes. */
     closed(/** @type {string} */ id) {

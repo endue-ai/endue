@@ -20,7 +20,9 @@ export function policyModel(conn, data, given) {
     ...base(
       conn,
       "policy",
-      p ? `Change policy ${p.name} on ${said}` : `Create a policy on ${said}`,
+      p
+        ? t("features.privileges.policyModels.changePolicyOn", { name: p.name, table: said })
+        : t("features.privileges.policyModels.createAPolicyOn", { table: said }),
     ),
     data,
   };
@@ -71,7 +73,11 @@ export function policyModel(conn, data, given) {
   if (!data.on) model.notes.push(t("features.privileges.policyModels.rowSecurityIsOffOnThis"));
   if (p) model.notes.push(t("features.privileges.policyModels.anotherCommandOrKindOrAn"));
   model.notes.push(t("features.privileges.policyModels.theTableSOwnerPassesIts"));
-  model.run = p ? "Change policy" : "Create policy";
+  model.run = t(
+    p
+      ? "features.privileges.policyModels.changePolicy"
+      : "features.privileges.policyModels.createPolicy",
+  );
   return model;
 }
 
@@ -84,12 +90,15 @@ export function dropPolicyModel(
     ...base(
       conn,
       "drop-policy",
-      `Drop policy ${data.name} on ${data.table.schema}.${data.table.table}`,
+      t("features.privileges.policyModels.dropPolicyOn", {
+        name: data.name,
+        table: `${data.table.schema}.${data.table.table}`,
+      }),
     ),
     data,
   };
   model.notes.push(t("features.privileges.policyModels.theRowsItLetRolesReach"));
-  model.run = "Drop";
+  model.run = t("features.objects.models.drop");
   model.danger = true;
   return model;
 }
@@ -101,7 +110,13 @@ export function rowSecurityModel(
   /** @type {Record<string, unknown>} */ given,
 ) {
   const model = {
-    ...base(conn, "row-security", `Row security of ${data.table.schema}.${data.table.table}`),
+    ...base(
+      conn,
+      "row-security",
+      t("features.privileges.policyModels.rowSecurityOf", {
+        table: `${data.table.schema}.${data.table.table}`,
+      }),
+    ),
     data,
   };
   model.choices.push(
@@ -118,6 +133,6 @@ export function rowSecurityModel(
       checked: typeof given.force === "boolean" ? given.force : data.before.forced,
     },
   );
-  model.run = "Apply";
+  model.run = t("features.objects.models.apply");
   return model;
 }

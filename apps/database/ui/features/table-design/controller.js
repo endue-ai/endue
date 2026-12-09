@@ -4,7 +4,7 @@
 // (from the schema cache through catalog.js), the run (runs.js), the script opened in a console,
 // and what the palette and agents are answered. A new table once created opens its own form. No DOM.
 
-import { t as messageText } from "../../strings/index.js";
+import { english, inEnglish, t as messageText } from "../../strings/index.js";
 import { addColumn, setTable, toggleKey, typeFrom } from "./edits.js";
 import { blank } from "./model.js";
 import { readForm } from "./read.js";
@@ -40,7 +40,7 @@ const nameOf = (
   create = false,
 ) =>
   create
-    ? `table: ${conn.name} · new table in ${t.schema}`
+    ? `table: ${conn.name} · ${messageText("features.tableDesign.controller.newTableIn", { schema: t.schema })}`
     : `table: ${conn.name} · ${t.schema}.${t.name}`;
 
 /** What the form shows, as the palette and agents read it. */
@@ -55,9 +55,9 @@ export function answerOf(/** @type {DesignState} */ s) {
   return {
     table,
     script: script.text,
-    ...(script.problems.length ? { problems: script.problems } : {}),
-    ...(refused ? { refused } : {}),
-    run: messageText("features.tableDesign.controller.thePersonReadsTheScriptIn"),
+    ...(script.problems.length ? { problems: script.problems.map(inEnglish) } : {}),
+    ...(refused ? { refused: inEnglish(refused) } : {}),
+    run: english("features.tableDesign.controller.thePersonReadsTheScriptIn"),
   };
 }
 
@@ -263,7 +263,9 @@ export function createTableDesign(deps) {
             schema: String(state.target.schema),
           })
         : `${state.target.schema}.${state.target.name}`;
-    await deps.consoles.rename(`table · ${label}`);
+    await deps.consoles.rename(
+      messageText("features.tableDesign.controller.tableConsole", { label }),
+    );
     const now = deps.view.editor().text;
     deps.view.replace(0, now.length, text);
     deps.consoles.edited(text);

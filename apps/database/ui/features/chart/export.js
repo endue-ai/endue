@@ -64,7 +64,9 @@ export async function exportChart(deps, args) {
     const picked = await deps.bridge.call("dialog.save", {
       title: t("features.chart.export.exportTheChart"),
       suggestedName: fileName(`chart-${conn?.name ?? "result"}-${tab.label}`, format),
-      filters: [{ name: `${NAMES[format]} image`, extensions: [format] }],
+      filters: [
+        { name: t("features.chart.export.image", { format: NAMES[format] }), extensions: [format] },
+      ],
     });
     if (picked.cancelled || !picked.path)
       throw deps.cancelled(t("features.chart.export.notExported"));
@@ -85,7 +87,7 @@ export async function exportChart(deps, args) {
         encoding: format === "svg" ? "utf8" : "base64",
         scope,
       }),
-    `To export the chart to ${path}`,
+    t("features.chart.export.toExportTheChart", { path }),
   );
   deps.say(
     t("features.chart.export.exportedTheChartAsTo", {

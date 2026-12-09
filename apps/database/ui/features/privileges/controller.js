@@ -6,9 +6,10 @@
 
 import { engineOf } from "../../engines/index.js";
 import { t } from "../../strings/index.js";
+import { tagWord } from "../../tags.js";
 import { createObjects, targetOfNode } from "../objects/controller.js";
 import { editKey, nextState } from "./acl.js";
-import { kindOf, saidOf } from "./kinds.js";
+import { kindOf, kindWord, saidOf } from "./kinds.js";
 import { membersOf } from "./model.js";
 import { createReader } from "./read.js";
 
@@ -101,7 +102,7 @@ export function createPrivileges(deps) {
     const items = list.map((c) => ({
       id: c.id,
       label: c.name,
-      ...(c.tag !== "none" ? { detail: c.tag } : {}),
+      ...(c.tag !== "none" ? { detail: tagWord(c.tag) } : {}),
     }));
     const picked = await deps.pick(
       t("features.privileges.controller.databaseRolesAndPrivilegesOfWhich"),
@@ -155,7 +156,7 @@ export function createPrivileges(deps) {
     if (kind === "database") return { kind, schema: "", name: conn.database ?? "" };
     if (kind && kindOf(kind)?.level) {
       if (!name)
-        throw new Error(t("features.privileges.controller.nameThe", { kind: String(kind) }));
+        throw new Error(t("features.privileges.controller.nameThe", { kind: kindWord(kind) }));
       return { kind, schema: "", name };
     }
     if (kind === "schema") {
@@ -165,7 +166,7 @@ export function createPrivileges(deps) {
     const { target } = await objects.resolve({ ...args, connection: conn.id }, undefined);
     if (!kindOf(target.kind))
       throw new Error(
-        t("features.privileges.controller.aHasNoPrivilegesOfIts", { kind: String(target.kind) }),
+        t("features.privileges.controller.aHasNoPrivilegesOfIts", { kind: kindWord(target.kind) }),
       );
     return target;
   };

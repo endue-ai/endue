@@ -4,6 +4,7 @@
 // person's edits are wanted states by cell; `changesOf` answers each cell whose wanted state is
 // not the one read. Default privileges use the same matrix. Pure.
 
+import { t } from "../../strings/index.js";
 import { COLUMN_PRIVILEGES } from "./kinds.js";
 
 /**
@@ -132,7 +133,14 @@ export function othersGrants(matrix, changes, as) {
     if (c.to === "option" || (c.to === "granted" && c.from !== "option")) continue;
     const row = matrix.rows.find((r) => r.grantee === c.grantee && r.column === c.column);
     const others = (row?.cells[c.privilege]?.grantors ?? []).filter((g) => !as.includes(g.name));
-    for (const g of others) said.push(`${c.privilege} to ${c.grantee} granted by ${g.name}`);
+    for (const g of others)
+      said.push(
+        t("features.privileges.acl.grantedBy", {
+          privilege: c.privilege,
+          grantee: c.grantee,
+          grantor: g.name,
+        }),
+      );
   }
   return [...new Set(said)];
 }

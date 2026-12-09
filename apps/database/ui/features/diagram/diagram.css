@@ -20,12 +20,12 @@
 
 .er-columns {
   display: inline-flex;
+  flex-wrap: wrap;
 }
 
 .er-count {
   color: var(--desk-text-muted);
   font-size: var(--desk-text-xs);
-  white-space: nowrap;
 }
 
 .er-stage {

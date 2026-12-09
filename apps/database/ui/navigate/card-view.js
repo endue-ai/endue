@@ -4,6 +4,7 @@
 
 import { el } from "../dom.js";
 import { t } from "../strings/index.js";
+import { declared } from "./card.js";
 
 /** @typedef {import("./card.js").Card} Card */
 
@@ -19,11 +20,7 @@ export function renderCard(/** @type {Document} */ doc, /** @type {Card} */ card
   const root = el(doc, "div", { class: "nav-card", role: "status", "aria-live": "polite" }, head);
   const line = (/** @type {string} */ cls, /** @type {string} */ text) =>
     root.append(el(doc, "div", { class: cls }, text));
-  if (card.type)
-    line(
-      "nav-card-type",
-      `${card.type}${card.notNull ? t("card.notNull") : ""}${card.default ? t("card.default", { value: card.default }) : ""}`,
-    );
+  if (card.type) line("nav-card-type", declared(card));
   if (card.detail) line("nav-card-detail", card.detail);
   if (card.comment) line("nav-card-comment", card.comment);
   if (card.estimate !== undefined)
@@ -47,7 +44,7 @@ export function renderCard(/** @type {Document} */ doc, /** @type {Card} */ card
       ),
     );
     root.append(el(doc, "table", { class: "nav-card-columns" }, el(doc, "tbody", {}, ...rows)));
-    if (card.more) line("nav-card-detail", t("card.more", { more: String(card.more) }));
+    if (card.more) line("nav-card-detail", t("card.more", { count: card.more }));
   }
   for (const key of card.keys ?? []) line("nav-card-keys", key);
   for (const s of card.signatures ?? []) {

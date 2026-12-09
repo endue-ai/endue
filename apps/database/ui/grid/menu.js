@@ -23,20 +23,24 @@ import { menuLabel, OPS, WITH_VALUE } from "./filters.js";
 /** An item's role is set here: the menu sets it only once its slot has changed. */
 const ITEM = { role: "menuitem", tabindex: "-1" };
 
-const COLUMN = [
-  ["addSort", "Sort by it next (S)"],
-  ["hide", "Hide the column (h)"],
-  ["pin", "Pin the column (P)"],
-  ["fit", "Fit to its content (w)"],
-  ["showColumns", "Show a hidden column (H)"],
-  ["reset", "Reset the columns"],
-];
-const ROWS = [
-  ["duplicateRows", "Duplicate the selected rows (D)"],
-  ["fillDown", 'Fill down (")'],
-];
-const FOLLOW = ["followKey", "Go to the row it points at (g)"];
-const REFERENCING = ["referencingRows", "Rows that point at this row (r)"];
+/** Each action and the message that names it. */
+const COLUMN = /** @type {[string, string][]} */ ([
+  ["addSort", "grid.menu.addSort"],
+  ["hide", "grid.menu.hide"],
+  ["pin", "grid.menu.pin"],
+  ["fit", "grid.menu.fit"],
+  ["showColumns", "grid.menu.showColumns"],
+  ["reset", "grid.menu.reset"],
+]);
+const ROWS = /** @type {[string, string][]} */ ([
+  ["duplicateRows", "grid.menu.duplicateRows"],
+  ["fillDown", "grid.menu.fillDown"],
+]);
+const FOLLOW = /** @type {[string, string]} */ (["followKey", "grid.menu.followKey"]);
+const REFERENCING = /** @type {[string, string]} */ ([
+  "referencingRows",
+  "grid.menu.referencingRows",
+]);
 
 /**
  * @param {Document} doc
@@ -79,24 +83,24 @@ export function createCellMenu(doc, home, acts) {
       const column = COLUMN.filter(
         ([action]) =>
           (of.sortable || action !== "addSort") && (action !== "showColumns" || of.hidden > 0),
-      ).map(([action, label]) =>
+      ).map(([action, message]) =>
         el(
           doc,
           "div",
           { ...ITEM, "data-column": action },
-          action === "pin" && of.pinned ? t("grid.menu.unpinTheColumnP") : (label ?? ""),
+          t(action === "pin" && of.pinned ? "grid.menu.unpin" : message),
         ),
       );
       const rows = of.editable
         ? [
             el(doc, "div", { role: "separator" }),
-            ...ROWS.map(([action, label]) =>
-              el(doc, "div", { ...ITEM, "data-row": action ?? "" }, label ?? ""),
+            ...ROWS.map(([action, message]) =>
+              el(doc, "div", { ...ITEM, "data-row": action }, t(message)),
             ),
           ]
         : [];
       const ways = [of.link ? FOLLOW : null, of.referenced ? REFERENCING : null].flatMap((way) =>
-        way ? [el(doc, "div", { ...ITEM, "data-link": way[0] ?? "" }, way[1] ?? "")] : [],
+        way ? [el(doc, "div", { ...ITEM, "data-link": way[0] }, t(way[1]))] : [],
       );
       const links = ways.length ? [el(doc, "div", { role: "separator" }), ...ways] : [];
       const parts = [...items, el(doc, "div", { role: "separator" }), ...column, ...rows, ...links];

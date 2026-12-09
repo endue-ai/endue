@@ -123,7 +123,7 @@ export function createEdits(deps, diagrams) {
       }));
       deps.say(
         fresh.length
-          ? messageText("features.diagram.edit.addedTables", { length: String(fresh.length) })
+          ? messageText("features.diagram.edit.addedTables", { count: fresh.length })
           : messageText("features.diagram.edit.itsNeighboursAreAllShown"),
       );
       return fresh.length;

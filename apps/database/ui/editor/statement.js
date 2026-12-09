@@ -12,7 +12,6 @@ import { tokenize } from "../sql/lexer.js";
 import { createPositions } from "../sql/parse/positions.js";
 import { flat } from "../sql/parse/query.js";
 import { resolve } from "../sql/parse/resolve.js";
-import { t as messageText } from "../strings/index.js";
 import { argsOf, builtinsOf } from "./builtins.js";
 import { complete } from "./complete.js";
 import { modelView } from "./model-view.js";
@@ -35,7 +34,7 @@ import { bodyCompletion } from "./plpgsql-complete.js";
  *   `sql` is the statement around the caret, `caret` in it, `offset` where it starts in the script.
  */
 
-export const PLACEHOLDER = messageText("editor.statement.deskCaret");
+export const AT_CARET = "desk__caret";
 /** Parses one completion may try before it falls back to the tokens. */
 const ATTEMPTS = 16;
 const WORD = /[A-Za-z0-9_$\u0080-￿]/u;
@@ -144,7 +143,7 @@ export function createCompleter(
       } else {
         let end = c.caret;
         while (end < text.length && WORD.test(text[end] ?? "")) end++;
-        head = `${text.slice(0, c.from)}${PLACEHOLDER}`;
+        head = `${text.slice(0, c.from)}${AT_CARET}`;
         tail = text.slice(end);
       }
       const at = c.place === "star" && c.star ? c.star.from : c.chain;

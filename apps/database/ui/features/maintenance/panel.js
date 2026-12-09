@@ -11,7 +11,7 @@ import { t as messageText } from "../../strings/index.js";
 import { locksOf } from "./locks.js";
 import { labelOf, summaryOf } from "./model.js";
 import { optionOf } from "./option-view.js";
-import { offered, operationsFor, TITLES } from "./options.js";
+import { COMMANDS, offered, operationsFor } from "./options.js";
 import { runSection } from "./result.js";
 import { refusalOf } from "./runs.js";
 import { statementOf } from "./sql.js";
@@ -23,7 +23,7 @@ import { statementOf } from "./sql.js";
 
 /** How long after a progress read the next one starts, while a run goes on. */
 export const POLL_MS = 1500;
-const HINTS = messageText("features.maintenance.panel.modEnterRunEscapeCancelG");
+const HINTS = () => messageText("features.maintenance.panel.modEnterRunEscapeCancelG");
 const FIELDS = new Set(["INPUT", "SELECT", "TEXTAREA"]);
 /**
  * @param {Document} doc
@@ -44,7 +44,7 @@ export function maintenancePanel(doc, first, act, buffer) {
 
   root.addEventListener("focusin", () => {
     const line = doc.getElementById("hints");
-    if (line) line.textContent = HINTS;
+    if (line) line.textContent = HINTS();
   });
   root.addEventListener("click", (event) => {
     const target = /** @type {HTMLElement} */ (event.target);
@@ -105,7 +105,11 @@ export function maintenancePanel(doc, first, act, buffer) {
     const mark = focused && body.contains(focused) ? markOf(focused) : "";
     const running = s.run?.status === "running";
     const read = s.read;
-    const where = read ? `PostgreSQL ${read.server}` : s.reading ? "Reading…" : "";
+    const where = read
+      ? `PostgreSQL ${read.server}`
+      : s.reading
+        ? messageText("features.maintenance.panel.reading")
+        : "";
     const head = el(
       doc,
       "div",
@@ -115,10 +119,8 @@ export function maintenancePanel(doc, first, act, buffer) {
         "p",
         { class: "maint-title" },
         el(doc, "strong", {}, titleOf(s.target, read?.database ?? "")),
-        messageText("features.maintenance.panel.on", {
-          name: String(s.conn.name),
-          value: String(where ? ` · ${where}` : ""),
-        }),
+        messageText("features.maintenance.panel.on", { name: s.conn.name }),
+        where ? ` · ${where}` : "",
       ),
       el(
         doc,
@@ -196,7 +198,7 @@ export function maintenancePanel(doc, first, act, buffer) {
                 "aria-selected": String(op === s.operation),
                 ...(running ? { disabled: true } : {}),
               },
-              TITLES[op],
+              COMMANDS[op],
             ),
           ),
         ),
@@ -278,7 +280,7 @@ export function maintenancePanel(doc, first, act, buffer) {
             "data-ctl": "run",
             ...(can ? {} : { disabled: true }),
           },
-          messageText("features.maintenance.panel.run", { value: String(TITLES[s.operation]) }),
+          messageText("features.maintenance.panel.run", { value: String(COMMANDS[s.operation]) }),
         ),
         running
           ? el(

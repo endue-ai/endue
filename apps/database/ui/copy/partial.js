@@ -62,7 +62,7 @@ export function partialFile(bridge, path, options = {}) {
           scope: tempScope,
           ...(started ? { append: true } : {}),
         }),
-      `To write ${name} under a temporary name until its last row is in`,
+      t("copy.partial.toWriteUnderATemporaryName", { name }),
     );
   const rename = (to = path) =>
     bridge.call("fs.rename", {

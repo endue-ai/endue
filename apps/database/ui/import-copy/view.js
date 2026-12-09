@@ -155,11 +155,13 @@ export function createCopyView(doc, act) {
         progress.setAttribute("label", t("copyImport.progress", { file: m.file }));
         progress.setAttribute(
           "detail",
-          t("copyImport.read", {
-            rows,
-            bytes: sizeText(bytes),
-            total: total ? t("copyImport.readOf", { total: sizeText(total) }) : "",
-          }),
+          total
+            ? t("copyImport.readOfTotal", {
+                count: rows,
+                bytes: sizeText(bytes),
+                total: sizeText(total),
+              })
+            : t("copyImport.read", { count: rows, bytes: sizeText(bytes) }),
         );
         if (total) {
           progress.setAttribute("max", String(total));

@@ -7,7 +7,7 @@
 import { t as messageText } from "../../strings/index.js";
 import { answersOf } from "./checks.js";
 import { readFacts } from "./facts.js";
-import { ENGINE_NAMES, notOffered, OPS, opsOf, said } from "./kinds.js";
+import { ENGINE_NAMES, kindLabel, notOffered, OPS, opsOf, said } from "./kinds.js";
 import { DIALOG, modelOf } from "./models.js";
 import { scriptOf } from "./statements.js";
 import { TEMPLATES, templateOf, templatesOf } from "./templates.js";
@@ -85,7 +85,9 @@ export function createObjects(deps) {
       if (!part)
         throw new Error(
           messageText("features.objects.controller.noIsOn", {
-            value: String(str("kind") ?? messageText("features.objects.controller.part")),
+            value: str("kind")
+              ? kindLabel(conn.engine, String(str("kind")))
+              : messageText("features.objects.controller.part"),
             value2: String(str("name")),
             schema: String(schema),
             table: String(table),
@@ -112,7 +114,7 @@ export function createObjects(deps) {
         messageText("features.objects.controller.databaseWhichObjectOf", {
           schema: String(schema),
         }),
-        offered.map((o) => ({ id: o.name, label: o.name, detail: o.kind })),
+        offered.map((o) => ({ id: o.name, label: o.name, detail: kindLabel(conn.engine, o.kind) })),
       ));
     if (!name) throw deps.cancelled(messageText("features.objects.controller.nothingPicked"));
     const found =
@@ -121,7 +123,9 @@ export function createObjects(deps) {
     if (!found)
       throw new Error(
         messageText("features.objects.controller.noWasFound", {
-          value: String(str("kind") ?? messageText("features.objects.controller.object")),
+          value: str("kind")
+            ? kindLabel(conn.engine, String(str("kind")))
+            : messageText("features.objects.controller.object"),
           schema: String(schema),
           name: String(name),
         }),
@@ -170,7 +174,7 @@ export function createObjects(deps) {
       throw new Error(
         messageText("features.objects.controller.notRun", { message: String(failed.message) }),
       );
-    deps.say(`${OPS[op].done} ${said(conn.engine, target)}.`);
+    deps.say(messageText(OPS[op].done, { object: said(conn.engine, target) }));
     return { script };
   };
 
@@ -203,7 +207,6 @@ export function createObjects(deps) {
     deps.view.insert(text);
     deps.say(
       messageText("features.objects.controller.runItWhenItIsFilled", {
-        done: String(OPS.generate.done),
         value: String(said(conn.engine, target)),
       }),
     );
@@ -220,7 +223,7 @@ export function createObjects(deps) {
     if (ops.length === 0 && first.length === 0)
       throw new Error(
         messageText("features.objects.controller.nothingHereChangesAOn", {
-          kind: String(target.kind),
+          kind: kindLabel(conn.engine, target.kind),
           value: String(ENGINE_NAMES[conn.engine]),
         }),
       );

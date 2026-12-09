@@ -7,7 +7,7 @@
 import { qualified, quoteName, quoteText } from "../../sql/quote.js";
 import { t as messageText } from "../../strings/index.js";
 import { newName } from "./checks.js";
-import { kindSql } from "./kinds.js";
+import { kindLabel, kindSql } from "./kinds.js";
 
 /**
  * @typedef {import("./kinds.js").Target} Target
@@ -70,7 +70,7 @@ export function postgresScript(op, target, facts, answers) {
   if (!spec)
     throw new Error(
       messageText("features.objects.sqlPostgres.aIsNotChangedFromHere", {
-        kind: String(target.kind),
+        kind: kindLabel(PG, target.kind),
       }),
     );
   const { values } = answers;

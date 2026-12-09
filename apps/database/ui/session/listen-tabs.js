@@ -5,7 +5,7 @@
 // is filtered, sorted, copied and exported as one. Pure.
 
 import { formatCount } from "../format.js";
-import { t as messageText } from "../strings/index.js";
+import { english, t as messageText } from "../strings/index.js";
 
 /**
  * @typedef {import("../tabs.js").Shown} Shown
@@ -23,7 +23,7 @@ export const timeOf = (/** @type {number} */ at) => {
 };
 
 /** Why an agent's run that LISTENs does not run. */
-export const AGENT_LISTEN = messageText("session.listenTabs.notRunListenAndUnlistenAre");
+export const AGENT_LISTEN = english("session.listenTabs.notRunListenAndUnlistenAre");
 
 /** What the status line adds when a listening session ends. */
 export const stoppedLine = (/** @type {string[]} */ channels) =>
@@ -42,8 +42,7 @@ export function liveShown(
     lines.unshift({
       level: "notice",
       text: messageText("session.listenTabs.earlierLineLeftOutWhileIt", {
-        value: String(formatCount(run.dropped)),
-        value2: String(run.dropped === 1 ? "" : messageText("session.listenTabs.s")),
+        count: run.dropped,
       }),
       statement: -1,
     });

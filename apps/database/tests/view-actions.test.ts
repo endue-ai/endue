@@ -80,6 +80,18 @@ describe("the actions row", () => {
     expect(row.more.hidden).toBe(true);
   });
 
+  it("fits the row again when its words change", async () => {
+    const row = setup(4);
+    row.fit(300);
+    expect(row.shown()).toHaveLength(4);
+    for (const button of row.shown()) {
+      button.getBoundingClientRect = () => ({ width: 90 }) as DOMRect;
+      button.textContent = "in another language";
+    }
+    await Promise.resolve();
+    expect(row.shown().map((b) => b.dataset.act)).toEqual(["run", "format"]);
+  });
+
   it("leaves the row as it is while it is hidden or has no room yet", () => {
     const row = setup(4);
     row.fit(0);

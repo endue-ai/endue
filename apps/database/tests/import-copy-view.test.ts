@@ -158,13 +158,7 @@ describe("the import wizard's COPY part", () => {
     );
     const bar = byId("import-progress");
     expect(bar.hidden).toBe(false);
-    expect(bar.getAttribute("detail")).toBe(
-      t("copyImport.read", {
-        rows: 12345,
-        bytes: "1 MiB",
-        total: t("copyImport.readOf", { total: "3 MiB" }),
-      }),
-    );
+    expect(bar.getAttribute("detail")).toBe("12,345 rows, 1 MiB of 3 MiB read");
     expect(bar.getAttribute("value")).toBe(String(1024 * 1024));
     expect(byId<HTMLInputElement>("i-delimiter").disabled).toBe(true);
     bar.dispatchEvent(new Event("desk-cancel"));

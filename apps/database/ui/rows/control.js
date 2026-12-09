@@ -132,7 +132,7 @@ export function createRowsControl(deps) {
         timeout(),
       );
       if ("error" in got) {
-        swap(target, set, lost(set, "the rest cannot be read"));
+        swap(target, set, lost(set, t("rows.control.theRestCannotBeRead")));
         throw new Error(
           t("rows.control.theRowsPastThoseHeldCannot", { message: String(got.error.message) }),
         );
@@ -145,7 +145,7 @@ export function createRowsControl(deps) {
   const count = (/** @type {Console} */ target, /** @type {Connection} */ conn) =>
     once(target, async () => {
       const set = held(target);
-      if (set.window.done) return `${formatCount(set.window.known)} rows`;
+      if (set.window.done) return t("import.rows", { count: set.window.known });
       const got = await /** @type {NonNullable<Deps["sessions"]>} */ (deps.sessions).rows(
         conn,
         owner(target, conn),
@@ -153,11 +153,11 @@ export function createRowsControl(deps) {
         timeout(),
       );
       if ("error" in got) {
-        swap(target, set, lost(set, "the rest cannot be read"));
-        return `Not counted: ${got.error.message}`;
+        swap(target, set, lost(set, t("rows.control.theRestCannotBeRead")));
+        return t("rows.control.notCounted", { why: got.error.message });
       }
       swap(target, set, counted(set, got.total ?? 0));
-      return `${formatCount(got.total ?? 0)} rows`;
+      return t("import.rows", { count: got.total ?? 0 });
     });
 
   /** Fetch every row, up to ALL_MAX: the result is then whole and sorts and filters in the frame. */
@@ -175,7 +175,7 @@ export function createRowsControl(deps) {
           { id: set.window.id, from, count: ALL_PAGE },
           timeout(),
         );
-        if ("error" in got) return `Not fetched: ${got.error.message}`;
+        if ("error" in got) return t("rows.control.notFetched", { why: got.error.message });
         rows.push(...got.rows);
         if (rows.length > ALL_MAX) return tooMany();
         if (got.done) break;
@@ -203,14 +203,11 @@ export function createRowsControl(deps) {
     const next = windowed(target);
     if (next?.window)
       swap(target, next, { ...next, window: { ...next.window, base, sort, filters } });
-    const what = change.filters !== undefined ? "Filtering" : "Sorting";
-    const said = t("rows.control.needsEveryRowAndThisResult", {
-      what: String(what),
-      value: String(
-        change.filters !== undefined ? t("rows.control.where") : t("rows.control.orderBy"),
-      ),
-      value2: String(what.toLowerCase().replace("ing", "")),
-    });
+    const said = t(
+      change.filters === undefined
+        ? "rows.control.sortingNeedsEveryRow"
+        : "rows.control.filteringNeedsEveryRow",
+    );
     deps.say?.(said);
     return said;
   };
@@ -224,10 +221,10 @@ export function createRowsControl(deps) {
     // A page the grid is reading first: then every row.
     await busy.get(target)?.catch(() => "");
     const said = await all(target, conn).catch((/** @type {Error} */ error) => error.message);
-    if (!said || said.startsWith("Fetched every row")) return said;
-    const view = tab.kind === "map" ? "Map" : "Chart";
+    const now = windowed(target);
+    if (!said || (now && whole(now))) return said;
     const line = t("rows.control.drawnFromTheRowsHeld", {
-      view: String(view),
+      view: t(tab.kind === "map" ? "tabs.map" : "chart.label"),
       value: String(formatCount(set.rows.length)),
       said: String(said),
     });

@@ -56,6 +56,13 @@ export const feature = {
       routineRefresh: (/** @type {string} */ id) => r.refresh(id),
     };
   },
-  panels: { [TYPE]: { label: t("features.routines.index.routine"), render: routinePanel } },
+  panels: {
+    [TYPE]: {
+      get label() {
+        return t("features.routines.index.routine");
+      },
+      render: routinePanel,
+    },
+  },
   styles: [new URL("./routines.css", import.meta.url).href],
 };

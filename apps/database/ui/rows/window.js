@@ -4,6 +4,8 @@
 // values; rows let go are fetched again when the person scrolls back. The count is "at least" until
 // the end is reached. Pure.
 
+import { t } from "../strings/index.js";
+
 /**
  * @typedef {import("../engines/common.js").ResultSet} ResultSet
  * @typedef {import("../engines/common.js").Window} Window
@@ -76,11 +78,13 @@ export const lost = (/** @type {ResultSet} */ set, /** @type {string} */ why) =>
 });
 
 /** What the strip says of a set its cursor keeps: the rows on screen of how many. */
-export function rowsLine(/** @type {ResultSet} */ set, /** @type {(n: number) => string} */ count) {
+export function rowsLine(/** @type {ResultSet} */ set) {
   const w = set.window;
   if (!w) return "";
-  const from = set.rows.length ? w.first + 1 : 0;
-  const of = w.done ? count(w.known) : `at least ${count(w.known)}`;
-  const gone = w.gone ? ` (${w.gone})` : "";
-  return `Rows ${count(from)}–${count(w.first + set.rows.length)} of ${of}${gone}`;
+  const line = t(w.done ? "rows.window.rowsOf" : "rows.window.rowsOfAtLeast", {
+    from: set.rows.length ? w.first + 1 : 0,
+    to: w.first + set.rows.length,
+    total: w.known,
+  });
+  return w.gone ? `${line} (${w.gone})` : line;
 }

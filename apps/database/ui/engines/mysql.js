@@ -98,7 +98,9 @@ const userSchemas = (/** @type {string} */ column, /** @type {boolean} */ system
 
 export const mysql = {
   id: /** @type {const} */ ("mysql"),
-  title: t("engines.mysql.mysqlMariadb"),
+  get title() {
+    return t("engines.mysql.mysqlMariadb");
+  },
   dialect: /** @type {const} */ ("mysql"),
   port: 3306,
   client: "mysql",

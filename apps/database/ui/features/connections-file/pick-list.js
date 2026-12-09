@@ -2,6 +2,7 @@
 // the count; a change calls `follow` so the dialog can say what the ticks make.
 
 import { el } from "../../dom.js";
+import { t } from "../../strings/index.js";
 
 /**
  * @param {Document} doc
@@ -34,7 +35,14 @@ export function pickList(doc, spec) {
     "fieldset",
     { class: "connections-pick" },
     el(doc, "legend", {}, spec.label),
-    el(doc, "p", { class: "connections-tools" }, button("All", true), button("None", false), count),
+    el(
+      doc,
+      "p",
+      { class: "connections-tools" },
+      button(t("features.connectionsFile.pickList.all"), true),
+      button(t("features.connectionsFile.pickList.none"), false),
+      count,
+    ),
     el(
       doc,
       "div",

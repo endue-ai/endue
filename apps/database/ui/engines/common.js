@@ -36,8 +36,9 @@ import { t } from "../strings/index.js";
  *   them when `done`); `base` the statement before the grid's ORDER BY or WHERE went around it; `gone`
  *   why the rest cannot be read.
  * @typedef {"sql" | "auth" | "connect" | "client" | "timeout" | "cancelled" | "missing" | "refused"} ErrorKind
- * @typedef {{ kind: ErrorKind, message: string, code?: string, detail?: string, position?: number }} DbError
- *   `position` is an offset in the statement's text.
+ * @typedef {{ kind: ErrorKind, message: string, code?: string, detail?: string, position?: number, gone?: true }} DbError
+ *   `position` is an offset in the statement's text; `gone`: the session's call failed, so whether
+ *   the statement ran is not known.
  * @typedef {{
  *   index: number, ran: boolean, sets: ResultSet[], affected: number | null,
  *   warnings: number, notices: string[], error?: DbError,

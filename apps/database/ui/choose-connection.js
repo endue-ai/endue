@@ -1,6 +1,7 @@
 // Resolve a saved connection by ID or name, or show the same connection picker used by commands.
 import { engineOf } from "./engines/index.js";
 import { t } from "./strings/index.js";
+import { tagWord } from "./tags.js";
 
 /** @typedef {import("./engines/common.js").Connection} Connection */
 
@@ -29,7 +30,9 @@ export async function chooseConnection(current, pick, ref, title) {
   const items = list.map((c) => ({
     id: c.id,
     label: c.name,
-    detail: `${engineOf(c.engine).title}${c.tag !== "none" ? ` · ${c.tag}` : ""}`,
+    detail: [engineOf(c.engine).title, c.tag !== "none" ? tagWord(c.tag) : ""]
+      .filter(Boolean)
+      .join(" · "),
   }));
   const picked = await pick(title, items);
   return picked ? findConnection(current(), picked) : undefined;

@@ -3,8 +3,30 @@
 // numbers, so a section opened as a result copies and exports them. No DOM.
 
 import { formatCount } from "../../format.js";
+import { t } from "../../strings/index.js";
 
 /** @typedef {import("./sql.js").Format} Format */
+
+/** The words a section's SQL writes in English, for its result in a console too: their messages. */
+const WORDS = /** @type {Record<string, string>} */ ({
+  Version: "features.overview.format.version",
+  "Running since": "features.overview.format.runningSince",
+  "Connections in use": "features.overview.format.connectionsInUse",
+  "Connection limit": "features.overview.format.connectionLimit",
+  "Reserved for superusers": "features.overview.format.reservedForSuperusers",
+  "Active sessions": "features.overview.format.activeSessions",
+  "Idle in a transaction": "features.overview.format.idleInATransaction",
+  "Cache hit ratio": "features.overview.format.cacheHitRatio",
+  Commits: "features.overview.format.commits",
+  Rollbacks: "features.overview.format.rollbacks",
+  Deadlocks: "features.overview.format.deadlocks",
+  "Temporary files written": "features.overview.format.temporaryFilesWritten",
+  "Checkpoints on schedule": "features.overview.format.checkpointsOnSchedule",
+  "Checkpoints requested": "features.overview.format.checkpointsRequested",
+  "built, not valid": "features.overview.format.builtNotValid",
+  "not built": "features.overview.format.notBuilt",
+  "not streaming": "features.overview.format.notStreaming",
+});
 
 const UNITS = ["B", "KiB", "MiB", "GiB", "TiB", "PiB"];
 export const NONE = "–";
@@ -26,11 +48,19 @@ export function formatBytes(/** @type {number} */ bytes) {
 /** A span of seconds: under a minute in seconds, then minutes, hours and days. */
 export function formatSeconds(/** @type {number} */ seconds) {
   const s = Math.round(seconds);
-  if (Math.abs(seconds) < 60) return `${Math.round(seconds * 10) / 10} s`;
-  if (s < 3600) return `${Math.floor(s / 60)} min ${s % 60} s`;
-  if (s < 86400) return `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min`;
-  const days = Math.floor(s / 86400);
-  return `${days} day${days === 1 ? "" : "s"} ${Math.floor((s % 86400) / 3600)} h`;
+  if (Math.abs(seconds) < 60)
+    return t("format.seconds", { seconds: Math.round(seconds * 10) / 10 });
+  if (s < 3600)
+    return t("format.minutesAndSeconds", { minutes: Math.floor(s / 60), seconds: s % 60 });
+  if (s < 86400)
+    return t("format.hoursAndMinutes", {
+      hours: Math.floor(s / 3600),
+      minutes: Math.floor((s % 3600) / 60),
+    });
+  return t("features.overview.format.days", {
+    count: Math.floor(s / 86400),
+    hours: Math.floor((s % 86400) / 3600),
+  });
 }
 
 /** Milliseconds as ms, s or min. */
@@ -55,7 +85,11 @@ export function formatValue(format, value) {
     case "count":
       return numeric ? formatCount(n) : value;
     case "estimate":
-      return numeric && n < 0 ? "not analyzed" : numeric ? formatCount(n) : value;
+      return numeric && n < 0
+        ? t("features.overview.format.notAnalyzed")
+        : numeric
+          ? formatCount(n)
+          : value;
     case "percent":
       return numeric ? `${n}%` : value;
     case "seconds":
@@ -65,7 +99,11 @@ export function formatValue(format, value) {
     case "time":
       return value.replace("T", " ").slice(0, 16);
     case "bool":
-      return ["t", "true", "on", "yes"].includes(value) ? "yes" : "no";
+      return ["t", "true", "on", "yes"].includes(value)
+        ? t("features.overview.format.yes")
+        : t("features.overview.format.no");
+    case "word":
+      return WORDS[value] ? t(WORDS[value]) : value;
     case "query":
       return value.replace(/\s+/gu, " ").trim();
     default:
@@ -84,4 +122,4 @@ export const numeric = (/** @type {Format | undefined} */ format) =>
 
 /** How long the server has run, for the panel's header. */
 export const uptime = (/** @type {number | null} */ seconds) =>
-  seconds === null ? "" : `up ${formatSeconds(seconds)}`;
+  seconds === null ? "" : t("features.overview.format.up", { time: formatSeconds(seconds) });

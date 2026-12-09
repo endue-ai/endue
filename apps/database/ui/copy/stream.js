@@ -15,10 +15,15 @@ import { t } from "../strings/index.js";
  * @typedef {{ size?: number, read(): Promise<Chunk | undefined> }} Source
  *   `read` answers the next chunk, at most COPY_CHUNK bytes, or undefined at the end.
  * @typedef {{ bytes: number, total?: number }} Progress
- * @typedef {{ sink?: Sink, source?: Source, name?: string, progress?(p: Progress | null): void }} Copy
+ * @typedef {{ line: number, message: string }} Refused
+ *   The line of the rows the server refused, and its words alone.
+ * @typedef {{
+ *   sink?: Sink, source?: Source, name?: string, progress?(p: Progress | null): void,
+ *   refused?(row: Refused): void,
+ * }} Copy
  *   What a COPY through standard input or output reads or writes: `sink` for COPY ... TO STDOUT,
  *   `source` for COPY ... FROM STDIN; `name` is the file's, for its error; `progress` hears the
- *   bytes after each chunk, and null at the end.
+ *   bytes after each chunk, and null at the end; `refused` hears the row that ended it.
  */
 
 /** The most bytes one db.copy carries (the core's COPY_CHUNK) and one COPY out page asks for. */
@@ -47,7 +52,7 @@ export async function streamCopy(run) {
   const { copy, first } = run;
   try {
     if (first.copy?.direction === "out") return await out(run);
-    return withLine(await into(run), copy.name);
+    return withLine(await into(run), copy);
   } finally {
     copy.progress?.(null);
   }
@@ -117,10 +122,13 @@ function cancelled(/** @type {Page} */ page) {
 }
 
 /** A failed COPY in's error led by the file's line the server names (`COPY t, line 3`). */
-function withLine(/** @type {Page} */ page, /** @type {string | undefined} */ name) {
+function withLine(/** @type {Page} */ page, /** @type {Copy} */ copy) {
   const error = page.error;
   const line = error?.where ? LINE.exec(error.where)?.[1] : undefined;
   if (!error || !line || error.code === CANCELED) return page;
-  const where = name ? `${name}, line ${line}` : `Line ${line}`;
-  return { ...page, error: { ...error, message: `${where}: ${error.message}` } };
+  copy.refused?.({ line: Number(line), message: error.message });
+  const said = copy.name
+    ? t("copy.stream.fileLine", { name: copy.name, line, message: error.message })
+    : t("copy.stream.line", { line, message: error.message });
+  return { ...page, error: { ...error, message: said } };
 }

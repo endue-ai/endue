@@ -47,8 +47,18 @@ export const feature = {
     assistPlan: () => assistOf(deps).ask("plan"),
   }),
   dialogs: {
-    "assist-sent": { label: t("features.assist.index.whatIsSentToEris"), render: sentDialog },
-    "assist-proposal": { label: t("features.assist.index.erisSProposal"), render: proposalDialog },
+    "assist-sent": {
+      get label() {
+        return t("features.assist.index.whatIsSentToEris");
+      },
+      render: sentDialog,
+    },
+    "assist-proposal": {
+      get label() {
+        return t("features.assist.index.erisSProposal");
+      },
+      render: proposalDialog,
+    },
   },
   styles: [new URL("./assist.css", import.meta.url).href],
 };

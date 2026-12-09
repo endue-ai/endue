@@ -30,7 +30,6 @@
   display: inline-flex;
   align-items: center;
   gap: var(--desk-space-1);
-  white-space: nowrap;
 }
 
 .activity-status {

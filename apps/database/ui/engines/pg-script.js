@@ -91,7 +91,8 @@ export function createScript({ call, sinks, setTimer, clearTimer }) {
   /** A call that failed: the session gone is noted on the job. */
   const failed = (/** @type {Job} */ job, /** @type {unknown} */ error) => {
     const code = /** @type {{ code?: string }} */ (error)?.code ?? "";
-    if (GONE.has(code)) job.ended = `The session ended during the run: ${textOf(error)}`;
+    if (GONE.has(code))
+      job.ended = t("engines.pgScript.theSessionEndedDuring", { error: textOf(error) });
   };
 
   /** The statement timeout passed by the backstop: cancel, then end the session. */
@@ -139,6 +140,7 @@ export function createScript({ call, sinks, setTimer, clearTimer }) {
         ? ended("timedOut", timeoutMs)
         : /** @type {DbError} */ ({
             kind: "client",
+            gone: true,
             message: t("engines.pgScript.theSessionEnded", { value: String(textOf(failure)) }),
           });
     return { index, ran: true, sets: [], affected: null, warnings: 0, notices, error };
@@ -284,7 +286,8 @@ export function createScript({ call, sinks, setTimer, clearTimer }) {
       return page?.error ? errorOf(page.error, sql) : undefined;
     } catch (failure) {
       failed(job, failure);
-      return /** @type {DbError} */ ({ kind: "client", message: `${sql}: ${textOf(failure)}` });
+      const message = `${sql}: ${textOf(failure)}`;
+      return /** @type {DbError} */ ({ kind: "client", gone: true, message });
     }
   };
 
@@ -324,7 +327,7 @@ export function createScript({ call, sinks, setTimer, clearTimer }) {
       return result(await describe(job, plan, before, notices, outcomes));
     const wrapped = plan.mode !== "run";
     if (wrapped && before === "failed")
-      return result({ kind: "sql", code: "25P02", message: ROLLBACK_FIRST });
+      return result({ kind: "sql", code: "25P02", message: ROLLBACK_FIRST() });
     const nested = wrapped && before === "open";
     const sql = nested ? NESTED : PLAIN;
     if (wrapped) {

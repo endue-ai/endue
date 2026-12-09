@@ -12,6 +12,11 @@ export const feature = {
     "endue.database.export": (args) => exportShown(deps, args ?? {}),
   }),
   dialogs: {
-    "export-options": { label: t("features.export.index.exportOptions"), render: optionsDialog },
+    "export-options": {
+      get label() {
+        return t("features.export.index.exportOptions");
+      },
+      render: optionsDialog,
+    },
   },
 };

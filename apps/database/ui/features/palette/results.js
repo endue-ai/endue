@@ -3,6 +3,7 @@
 // rows (a column's table's), a routine's source, a type's DDL, a console on a schema's database.
 // Mod+Enter shows the DDL, and the qualified name is copied from the next action. Pure.
 
+import { kindWord } from "../../navigate/kind-word.js";
 import { qualified, quoteName } from "../../sql/quote.js";
 import { t } from "../../strings/index.js";
 import { RELATIONS } from "./names.js";
@@ -34,10 +35,11 @@ export function sqlName(/** @type {Name} */ n) {
 
 /** What the result's row says under its name. */
 function detailOf(/** @type {Name} */ n, /** @type {Connection} */ conn) {
-  if (n.kind === "schema") return `Schema · ${conn.name}`;
-  if (n.kind === "column")
-    return `Column of ${n.schema}.${n.table}${n.type ? ` · ${n.type}` : ""} · ${conn.name}`;
-  return `${capital(n.kind)} · ${n.schema} · ${conn.name}`;
+  const kind = capital(kindWord(n.kind));
+  if (n.kind === "schema") return `${kind} · ${conn.name}`;
+  if (n.kind !== "column") return `${kind} · ${n.schema} · ${conn.name}`;
+  const of = t("features.palette.results.columnOf", { table: `${n.schema}.${n.table}` });
+  return [of, n.type, conn.name].filter(Boolean).join(" · ");
 }
 
 /** The actions of a name: Enter's first. */

@@ -64,7 +64,9 @@ export const feature = {
   },
   panels: {
     format: {
-      label: t("features.format.index.formatSqlPreview"),
+      get label() {
+        return t("features.format.index.formatSqlPreview");
+      },
       render: (doc, /** @type {PreviewState} */ state) => previewView(doc, state),
     },
   },

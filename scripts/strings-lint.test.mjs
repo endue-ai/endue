@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { earlyMessages } from "./strings-lint/javascript.mjs";
 import { findings, modules, scan, VIEW, views } from "./strings-lint.mjs";
 
 const texts = (src) => findings(src).map((f) => f.text);
@@ -93,4 +94,15 @@ test("scan reads model modules and static markup as well as view modules, except
 test("the database app's modules and markup hold no literal a person reads", () => {
   assert.ok(modules().length >= 648);
   assert.deepEqual(scan(), []);
+});
+
+test("a message read while its module loads is found: it would stay English", () => {
+  const source = `
+    import { t as words, english } from "../strings/index.js";
+    const LABELS = { a: words("a.b"), get c() { return words("c.d"); } };
+    const NOTE = () => words("e.f");
+    const TOOL = english("g.h");
+  `;
+  assert.deepEqual(earlyMessages(source), [{ line: 3, text: 'words("a.b")' }]);
+  assert.deepEqual(earlyMessages(`const t = (x) => x; export const A = t("a.b");`), []);
 });

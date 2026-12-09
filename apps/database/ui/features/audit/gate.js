@@ -8,7 +8,7 @@
 
 import { databaseOf } from "../../databases.js";
 import { refusedWords, whereOf } from "../../session/connect-gate.js";
-import { t } from "../../strings/index.js";
+import { english, inEnglish } from "../../strings/index.js";
 
 /**
  * @typedef {import("../../engines/common.js").Connection} Connection
@@ -152,22 +152,22 @@ export function createGate(deps) {
   /** Refuse what an agent may not do before its command starts. */
   const check = async (/** @type {Call} */ call) => {
     if (PERSON_ONLY.has(call.command) && isAgent(call))
-      throw new AgentRefusal(t("features.audit.gate.onlyThePersonChangesWhatAgents"));
+      throw new AgentRefusal(english("features.audit.gate.onlyThePersonChangesWhatAgents"));
     if (PERSON_RUNS.has(call.command) && outsideCaller(call.caller))
-      throw new AgentRefusal(t("features.audit.gate.onlyThePersonRunsThisAgents"));
+      throw new AgentRefusal(english("features.audit.gate.onlyThePersonRunsThisAgents"));
     if (!isAgent(call)) return;
     const ref = call.ref;
     if (typeof ref === "string") {
       const conn = deps.find(ref);
       if (conn && (await deps.access.of(conn.id)).closed)
         throw new AgentRefusal(
-          t("features.audit.gate.isClosedToAgents", { name: String(conn.name) }),
+          english("features.audit.gate.isClosedToAgents", { name: String(conn.name) }),
         );
       const where = conn && SERVER_TOOLS.has(call.command) ? whereOf(conn) : undefined;
       if (conn && where && !(await deps.connected(conn)))
         throw new AgentRefusal(refusedWords(where));
     } else if (!WITHOUT_TARGET.has(call.command) && (await deps.access.anyClosed()))
-      throw new AgentRefusal(t("features.audit.gate.nameTheConnectionSomeConnectionsAre"));
+      throw new AgentRefusal(english("features.audit.gate.nameTheConnectionSomeConnectionsAre"));
   };
 
   /** The entries a finished call leaves, by connection. */
@@ -269,6 +269,8 @@ export function createGate(deps) {
             return result;
           } catch (error) {
             await settle(call, args, error);
+            // What the person reads in the desk's language, an agent reads in English.
+            if (isAgent(call) && error instanceof Error) error.message = inEnglish(error.message);
             throw error;
           }
         },

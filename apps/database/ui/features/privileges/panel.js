@@ -14,10 +14,18 @@ import { rolesTab, roleTab } from "./tabs.js";
  */
 
 const LABELS = {
-  roles: t("features.privileges.panel.roles"),
-  object: t("features.privileges.panel.object"),
-  role: t("features.privileges.panel.role"),
-  defaults: t("features.privileges.panel.defaults"),
+  get roles() {
+    return t("features.privileges.panel.roles");
+  },
+  get object() {
+    return t("features.privileges.panel.object");
+  },
+  get role() {
+    return t("features.privileges.panel.role");
+  },
+  get defaults() {
+    return t("features.privileges.panel.defaults");
+  },
 };
 
 /** The status line: who read, which server, how many roles. */
@@ -26,10 +34,12 @@ function statusOf(/** @type {PrivState} */ s) {
   if (!s.probe) return s.error ? t("features.privileges.panel.notRead") : "";
   const roles = s.roles?.roles.length ?? 0;
   return [
-    `Read as ${s.probe.user}${s.probe.superuser ? " (superuser)" : ""}`,
+    s.probe.superuser
+      ? t("features.privileges.panel.readAsSuperuser", { user: s.probe.user })
+      : t("features.privileges.panel.readAs", { user: s.probe.user }),
     `PostgreSQL ${Math.floor(s.probe.version / 10000)}`,
-    `${roles} ${roles === 1 ? "role" : "roles"}`,
-    ...(s.conn.readOnly ? ["read-only: nothing changes from here"] : []),
+    t("features.privileges.panel.rolesRead", { count: roles }),
+    ...(s.conn.readOnly ? [t("features.privileges.panel.readOnly")] : []),
   ].join(" · ");
 }
 

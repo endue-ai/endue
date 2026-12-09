@@ -108,28 +108,28 @@ export function keysView(/** @type {Ctx} */ ctx) {
   );
   const adds = [];
   const add = (
-    /** @type {string} */ label,
+    /** @type {string} */ says,
     /** @type {(now: Design) => { design: Design, id: string }} */ make,
   ) => {
     const b = el(
       doc,
       "button",
-      { type: "button", class: "desk-btn", "data-key": `keys:add:${label}` },
-      label,
+      { type: "button", class: "desk-btn", "data-key": `keys:add:${says}` },
+      t(says),
     );
     b.addEventListener("click", () => ctx.add(make));
     adds.push(b);
   };
   if (!design.primaryKey)
-    add(t("tableDesign.addPrimaryKey"), (d) => {
+    add("tableDesign.addPrimaryKey", (d) => {
       const made = nextId(d);
       return {
         design: { ...made.design, primaryKey: { id: made.id, name: "", columns: [] } },
         id: made.id,
       };
     });
-  add(t("tableDesign.addUnique"), (d) => addPart(d, "uniques"));
-  add(t("tableDesign.addCheck"), (d) => addPart(d, "checks"));
+  add("tableDesign.addUnique", (d) => addPart(d, "uniques"));
+  add("tableDesign.addCheck", (d) => addPart(d, "checks"));
   let body = el(doc, "p", { class: "td-hint" }, t("tableDesign.noKeys"));
   if (shown) {
     const { list: where, part } = shown;

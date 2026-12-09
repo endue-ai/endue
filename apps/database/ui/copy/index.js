@@ -14,14 +14,22 @@ export { COPY_CHUNK } from "./stream.js";
  * @typedef {import("../engines/common.js").Connection} Connection
  * @typedef {import("../execute.js").ExecuteOptions} ExecuteOptions
  * @typedef {(conn: Connection, sql: string, options?: ExecuteOptions) => Promise<import("../execute.js").Execution>} Execute
- * @typedef {Omit<ExecuteOptions, "copy"> & { name?: string, progress?(p: Progress | null): void }} CopyOptions
- *   `name` is the file's, which a failed row's error names; `progress` hears the bytes.
+ * @typedef {Omit<ExecuteOptions, "copy"> & Omit<import("./stream.js").Copy, "sink" | "source">} CopyOptions
+ *   `name` is the file's, which a failed row's error names; `progress` hears the bytes, `refused`
+ *   the row the server refused.
  */
 
 /** The parts of the options a run's copy takes. */
 const split = (/** @type {CopyOptions} */ options) => {
-  const { name, progress, ...rest } = options;
-  return { rest, own: { ...(name ? { name } : {}), ...(progress ? { progress } : {}) } };
+  const { name, progress, refused, ...rest } = options;
+  return {
+    rest,
+    own: {
+      ...(name ? { name } : {}),
+      ...(progress ? { progress } : {}),
+      ...(refused ? { refused } : {}),
+    },
+  };
 };
 
 /**

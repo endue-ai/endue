@@ -7,10 +7,10 @@
 
 import { engineOf } from "../../engines/index.js";
 import { check, oneLine } from "../../execute.js";
-import { formatCount } from "../../format.js";
 import { classify, readsOnly } from "../../sql/classify.js";
 import { split } from "../../sql/split.js";
-import { t } from "../../strings/index.js";
+import { english, t } from "../../strings/index.js";
+import { tagWord } from "../../tags.js";
 import { leakOf, maskSet, namesOf } from "./mask.js";
 
 /**
@@ -88,25 +88,27 @@ export function createAgentRuns(deps) {
     /** @type {string} */ caller,
   ) => {
     const dangerous = classes.flatMap((c, i) =>
-      c.dangerous ? [`Statement ${i + 1}: ${c.dangerous}`] : [],
+      c.dangerous
+        ? [t("features.audit.run.statement", { n: String(i + 1), why: c.dangerous })]
+        : [],
     );
     const reasons = [
       t("features.audit.run.anAgentAsksToChangeData"),
       ...(caller !== "desk" ? [t("features.audit.run.askedBy", { caller: String(caller) })] : []),
       conn.tag === "none"
         ? t("features.audit.run.hasNoTag", { name: String(conn.name) })
-        : t("features.audit.run.isTagged", { name: String(conn.name), tag: String(conn.tag) }),
+        : t("features.audit.run.isTagged", { name: String(conn.name), tag: tagWord(conn.tag) }),
       t("features.audit.run.forThisRunOnlyTheNext"),
       ...dangerous,
       ...statements.slice(0, 3).map((s) => oneLine(s.text)),
       ...(statements.length > 3
-        ? [`and ${formatCount(statements.length - 3)} more statements`]
+        ? [t("features.audit.run.andMoreStatements", { count: statements.length - 3 })]
         : []),
     ];
-    const count =
-      statements.length === 1 ? "this statement" : `${formatCount(statements.length)} statements`;
     return deps.confirm(
-      t("features.audit.run.runOn", { count: String(count), name: String(conn.name) }),
+      statements.length === 1
+        ? t("features.audit.run.runThisOn", { name: conn.name })
+        : t("features.audit.run.runStatementsOn", { count: statements.length, name: conn.name }),
       reasons,
       t("ask.run"),
     );
@@ -130,7 +132,7 @@ export function createAgentRuns(deps) {
         ? (outcome.affected ?? sets.reduce((n, set) => n + set.rows.length, 0))
         : null;
       const error = leak
-        ? t("features.audit.run.notAnsweredItUsesTheSensitive", { leak: String(leak) })
+        ? english("features.audit.run.notAnsweredItUsesTheSensitive", { leak: String(leak) })
         : (outcome.error?.message ?? (result.error && !outcome.ran ? result.error.message : ""));
       notes.push({
         connection: done.conn.id,
@@ -158,7 +160,8 @@ export function createAgentRuns(deps) {
   const run = async (conn, sql, how) => {
     const engine = engineOf(conn.engine);
     const statements = split(sql, engine.dialect);
-    if (statements.length === 0) throw new Error(t("features.audit.run.nothingToRunTheSqlHolds"));
+    if (statements.length === 0)
+      throw new Error(english("features.audit.run.nothingToRunTheSqlHolds"));
     const classes = statements.map((s) => classify(s, engine.dialect));
     const { maxRows, timeoutMs } = limitsOf(deps.settings(), how.limits ?? {}, how.rows);
     const names = namesOf((await deps.access.of(conn.id)).sensitive);
@@ -178,7 +181,7 @@ export function createAgentRuns(deps) {
         asked: true,
         allowed: false,
       });
-      throw deps.cancelled(t("features.audit.run.notRun"));
+      throw deps.cancelled(english("features.audit.run.notRun"));
     }
     const done = await timed(conn, sql, { ...base, asked: true }, timeoutMs);
     return finish(done, { ...how, asked: true, allowed: true }, names);

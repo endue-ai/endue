@@ -7,7 +7,6 @@
 
 import { numbered } from "../../editor/bind.js";
 import { paramsOf } from "../../editor/params.js";
-import { formatCount } from "../../format.js";
 import { split, statementAt } from "../../sql/split.js";
 import { t } from "../../strings/index.js";
 
@@ -17,21 +16,19 @@ import { t } from "../../strings/index.js";
  * @typedef {import("../../engines/common.js").StatementOutcome & { described?: Described }} Outcome
  */
 
-const plural = (/** @type {number} */ n, /** @type {string} */ word) =>
-  `${formatCount(n)} ${word}${n === 1 ? "" : "s"}`;
-
 /** What the status line says of one statement's check. */
 export function saidOf(/** @type {Outcome | undefined} */ outcome) {
-  if (!outcome) return "not checked";
-  if (outcome.error) return outcome.error.message;
-  const described = outcome.described;
-  if (!described) return "not checked";
+  if (outcome?.error) return outcome.error.message;
+  const described = outcome?.described;
+  if (!described) return t("features.check.index.notChecked");
   const takes = described.params.length
-    ? `takes ${described.params.map((p) => `${p.key} ${p.type}`).join(", ")}`
-    : "takes no parameters";
+    ? t("features.check.index.takes", {
+        params: described.params.map((p) => `${p.key} ${p.type}`).join(", "),
+      })
+    : t("features.check.index.takesNoParameters");
   const answers = described.columns
-    ? `answers ${plural(described.columns.length, "column")}`
-    : "answers no rows";
+    ? t("features.check.index.answersColumns", { count: described.columns.length })
+    : t("features.check.index.answersNoRows");
   return `${takes}; ${answers}`;
 }
 
@@ -65,7 +62,7 @@ async function check(deps) {
   if (error) deps.view.select(error.offset, error.offset);
   const outcomes = /** @type {Outcome[]} */ (target.execution?.result.statements ?? []);
   const failure = target.execution?.result.error;
-  if (failure) return `Not checked: ${failure.message}`;
+  if (failure) return t("features.check.index.notCheckedWhy", { why: failure.message });
   const said = outcomes.map((o, i) => (outcomes.length > 1 ? `${i + 1}: ${saidOf(o)}` : saidOf(o)));
   const line = t("features.check.index.checkedNothingRan", { value: String(said.join("; ")) });
   // The result's own line says what the check found, not that a statement ran.

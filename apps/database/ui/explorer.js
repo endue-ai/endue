@@ -14,6 +14,7 @@ import { databaseRows, prefixOf } from "./explorer-databases.js";
 import { tableRows } from "./explorer-table.js";
 import { formatCount } from "./format.js";
 import { OBJECT_FOLDERS, RELATIONS } from "./schema/common.js";
+import { folderLabel } from "./schema/folders.js";
 import { DATABASE, SCHEMA_FOLDERS } from "./schema/pg/index.js";
 import { levelRows, objectDetail } from "./schema/pg/tree.js";
 import { labelsOf } from "./schema-cache/view.js";
@@ -39,9 +40,15 @@ import { t } from "./strings/index.js";
  */
 
 const ENGINE_LABELS = {
-  postgresql: t("explorer.postgresql"),
-  mysql: t("explorer.mysql"),
-  sqlite: t("explorer.sqlite"),
+  get postgresql() {
+    return t("explorer.postgresql");
+  },
+  get mysql() {
+    return t("explorer.mysql");
+  },
+  get sqlite() {
+    return t("explorer.sqlite");
+  },
 };
 const SEP = "\u0000";
 
@@ -126,8 +133,8 @@ export function createExplorer(catalog, connections, changed, kept = () => false
       /** @type {Load} */ state,
       level,
       connection,
-      empty = "Empty",
-      loading = "Loading…",
+      empty = t("schema.pg.tree.empty"),
+      loading = t("explorer.loading"),
     ) =>
       out.push({
         key: `${key}${SEP}info`,
@@ -215,7 +222,7 @@ export function createExplorer(catalog, connections, changed, kept = () => false
           conn.id,
         );
       if (schemas.status !== "ready" || schemas.items.length === 0) {
-        info(schemasKey, schemas, 2, conn.id, "Empty", cache?.progress);
+        info(schemasKey, schemas, 2, conn.id, undefined, cache?.progress);
         return;
       }
       for (const schema of /** @type {string[]} */ (schemas.items)) {
@@ -260,12 +267,12 @@ export function createExplorer(catalog, connections, changed, kept = () => false
         if (all.length === 0 || (filter && shown.length === 0)) continue;
         const folderKey = `${key}${SEP}f${SEP}${label}`;
         const count = filter
-          ? t("explorer.of", { length: String(shown.length), length2: String(all.length) })
+          ? t("explorer.ofCount", { shown: shown.length, count: all.length })
           : formatCount(all.length);
         const open = push({
           key: folderKey,
           kind: "folder",
-          label,
+          label: folderLabel(label),
           detail: count,
           level: 3,
           expandable: true,
@@ -289,9 +296,9 @@ export function createExplorer(catalog, connections, changed, kept = () => false
       const exact = counts.get(key);
       const rowsText =
         exact !== undefined && exact !== null
-          ? `${formatCount(exact)} rows`
+          ? t("import.rows", { count: exact })
           : object.rows !== null
-            ? `~${formatCount(object.rows)} rows`
+            ? t("explorer.aboutRows", { count: object.rows })
             : "";
       const open = push({
         key,

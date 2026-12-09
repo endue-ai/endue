@@ -69,7 +69,12 @@ export function createAudit(deps, agents) {
     const conn = await target(args.connection);
     if (!conn) return undefined;
     const state = await stateOf(conn);
-    await consoles.openPanel(conn, TYPE, `agent audit: ${conn.name}`, state);
+    await consoles.openPanel(
+      conn,
+      TYPE,
+      t("features.audit.controller.agentAudit", { name: conn.name }),
+      state,
+    );
     return { connection: conn.name, entries: state.entries.length, access: state.access };
   };
 
@@ -95,21 +100,12 @@ export function createAudit(deps, agents) {
     const next = await agents.access.set(conn.id, patch);
     const said = next.closed
       ? t("features.audit.controller.isClosedToAgents", { name: String(conn.name) })
-      : t("features.audit.controller.agentsMayRead", {
-          name: String(conn.name),
-          value: String(
-            next.sensitive.length
-              ? t("features.audit.controller.withSensitiveMasked", {
-                  length: String(next.sensitive.length),
-                  value: String(
-                    next.sensitive.length === 1
-                      ? t("features.audit.controller.column")
-                      : t("features.audit.controller.columns"),
-                  ),
-                })
-              : "",
-          ),
-        });
+      : next.sensitive.length
+        ? t("features.audit.controller.agentsMayReadMasked", {
+            name: conn.name,
+            count: next.sensitive.length,
+          })
+        : t("features.audit.controller.agentsMayRead", { name: conn.name });
     deps.say(said);
     await redraw(conn, said);
     return next;
@@ -130,7 +126,7 @@ export function createAudit(deps, agents) {
       const decision = await deps.bridge
         .call("perm.request", {
           permission: scope,
-          reason: `To export the agent audit list to ${path}`,
+          reason: t("features.audit.controller.toExportTheList", { path }),
         })
         .catch(() => ({ granted: false }));
       if (!decision.granted)
@@ -138,12 +134,7 @@ export function createAudit(deps, agents) {
       await write();
     }
     const said = t("features.audit.controller.exportedTo", {
-      length: String(entries.length),
-      value: String(
-        entries.length === 1
-          ? t("features.audit.controller.entry")
-          : t("features.audit.controller.entries"),
-      ),
+      count: entries.length,
       path: String(path),
     });
     deps.say(said);
@@ -155,16 +146,7 @@ export function createAudit(deps, agents) {
     const count = (await agents.log.read(conn.id)).length;
     const asked = await deps.confirm(
       t("features.audit.controller.clearTheAgentAuditListOf", { name: String(conn.name) }),
-      [
-        t("features.audit.controller.itsForGoodExportTheList", {
-          count: String(count),
-          value: String(
-            count === 1
-              ? t("features.audit.controller.entryGoes")
-              : t("features.audit.controller.entriesGo"),
-          ),
-        }),
-      ],
+      [t("features.audit.controller.itsForGoodExportTheList", { count })],
       t("ask.clearList"),
     );
     if (!asked) throw deps.cancelled(t("features.audit.controller.notCleared"));

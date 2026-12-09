@@ -6,6 +6,7 @@
 // console (run-file.js, PG-24), never through psql -f. Settings newer than the server that
 // pg_restore sets are skipped, not a failure (restore-outcome.js, #647). No DOM.
 
+import { formatSeconds } from "../../format.js";
 import { outputBytes } from "../../run.js";
 import { t } from "../../strings/index.js";
 import { runFile } from "../consoles/run-file.js";
@@ -20,6 +21,7 @@ import {
 } from "./args.js";
 import {
   askPath,
+  failure,
   fileName,
   passwordNote,
   postgresOf,
@@ -147,16 +149,21 @@ function question(
     }),
     reasons: [
       t("features.backup.restore.isTaggedProduction", { name: String(conn.name) }),
-      t("features.backup.restore.intoTheDatabaseOn", {
-        value: String(conn.database || t("features.backup.restore.ofTheConnection")),
-        value2: String(conn.host || t("features.backup.restore.theLocalServer")),
-      }),
+      t(
+        conn.database
+          ? "features.backup.restore.intoTheDatabaseOn"
+          : "features.backup.restore.intoTheConnectionsDatabase",
+        {
+          database: conn.database,
+          host: conn.host || t("features.backup.restore.theLocalServer"),
+        },
+      ),
       ...(o.clean ? [t("features.backup.restore.cleanDropsEachObjectInThe")] : []),
       ...(o.create
         ? [
-            t("features.backup.restore.createMakesTheDatabase", {
-              value: String(toc.database || t("features.backup.restore.theDumpWasMadeFrom")),
-            }),
+            toc.database
+              ? t("features.backup.restore.createMakesTheDatabase", { database: toc.database })
+              : t("features.backup.restore.createMakesTheDumpedDatabase"),
           ]
         : []),
     ],
@@ -173,7 +180,12 @@ export async function restore(deps, jobs, args) {
   if (targets.length === 0)
     throw new Error(t("features.backup.restore.noPostgresqlConnectionYetAddOne"));
   const path = typeof args.path === "string" && args.path ? args.path : await chooseSource(deps);
-  await askPath(deps, "fs:read", path, `To read ${fileName(path)} with pg_restore`);
+  await askPath(
+    deps,
+    "fs:read",
+    path,
+    t("features.backup.restore.toRead", { file: fileName(path) }),
+  );
   const program = () => deps.clients.program("pg_restore");
   const { plain, toc } = await listOf(deps, path, program);
   const shown = deps.consoles.current();
@@ -290,7 +302,7 @@ export async function restore(deps, jobs, args) {
     },
     counts,
     finish: async (outcome, last) => {
-      const took = `${((Date.now() - last.started) / 1000).toFixed(1)} s`;
+      const took = formatSeconds(Date.now() - last.started);
       if (outcome.cancelled)
         return {
           status: "cancelled",
@@ -305,15 +317,28 @@ export async function restore(deps, jobs, args) {
         return {
           status: "failed",
           result: ignored
-            ? `Restored into ${conn.name} with ${ignored} errors, in ${took}: ${errorWords(outcome.stderr, "pg_restore")}`
-            : `pg_restore failed: ${errorWords(outcome.stderr, "pg_restore") || t("features.backup.restore.itEndedWith", { value: String(outcome.code ?? outcome.signal) })}`,
+            ? t("features.backup.restore.restoredWithErrors", {
+                name: conn.name,
+                count: Number(ignored),
+                took,
+                why: errorWords(outcome.stderr, "pg_restore"),
+              })
+            : failure("pg_restore", outcome),
         };
+      const restored = t("features.backup.restore.restored", {
+        file: fileName(path),
+        name: conn.name,
+        took,
+        count: total,
+      });
       return {
         status: "done",
-        result: `Restored ${fileName(path)} into ${conn.name} in ${took}: ${total} entries.${skipped ? ` ${skippedNote(skipped, serverMajor, restorer.version)}` : ""}`,
+        result: skipped
+          ? `${restored} ${skippedNote(skipped, serverMajor, restorer.version)}`
+          : restored,
       };
     },
   });
-  deps.say(done.result || t("features.backup.restore.restore", { status: String(done.status) }));
+  deps.say(done.result);
   return { status: done.status, connection: conn.name, said: done.result };
 }

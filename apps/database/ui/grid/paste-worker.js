@@ -19,5 +19,8 @@ export function answer({ id, text, ours }) {
 }
 
 if (typeof globalThis.postMessage === "function" && typeof document === "undefined") {
-  globalThis.onmessage = (event) => globalThis.postMessage(answer(event.data));
+  // `words`: the page's language (strings/workers.js). This worker says nothing of its own.
+  globalThis.onmessage = ({ data }) => {
+    if (!data.words) globalThis.postMessage(answer(data));
+  };
 }

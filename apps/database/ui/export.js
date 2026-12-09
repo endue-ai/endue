@@ -91,7 +91,7 @@ export async function exportResult(bridge, input) {
     bridge,
     scope,
     () => bridge.call("fs.write", { path, content: file.content, encoding: file.encoding, scope }),
-    `To export ${name} to ${path}`,
+    t("export.toExportTo", { name, path }),
   );
   const where = folderOf(path);
   if (where) await bridge.call("store.set", { key: FOLDER_KEY, value: where }).catch(() => {});

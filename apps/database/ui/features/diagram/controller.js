@@ -113,8 +113,8 @@ export function createDiagrams(deps) {
     if (buffer?.id) await save({ buffer, conn, state });
     deps.say(
       messageText("features.diagram.controller.tablesForeignKeys", {
-        tables: String(state.counts.tables),
-        links: String(state.counts.links),
+        tables: messageText("features.diagram.panel.tables", { count: state.counts.tables }),
+        links: messageText("features.diagram.panel.foreignKeys", { count: state.counts.links }),
       }),
     );
     return { tables: state.counts.tables, links: state.counts.links };
@@ -219,10 +219,7 @@ export function createDiagrams(deps) {
         messageText("features.diagram.controller.databaseNeighboursHowManyForeignKeys"),
         [1, 2, 3, 4].map((d) => ({
           id: String(d),
-          label:
-            d === 1
-              ? messageText("features.diagram.controller.foreignKeyAway")
-              : messageText("features.diagram.controller.foreignKeysAway", { d: String(d) }),
+          label: messageText("features.diagram.controller.foreignKeysAway", { count: d }),
         })),
       );
       if (!picked) throw deps.cancelled(messageText("features.diagram.controller.noDiagramDrawn"));

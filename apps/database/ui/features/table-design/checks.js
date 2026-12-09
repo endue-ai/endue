@@ -20,13 +20,11 @@ import { INTEGERS, typeOf, typeProblem } from "./types.js";
 const MAX = 63;
 const bytes = (/** @type {string} */ name) => new TextEncoder().encode(name).length;
 
-/** How a column is said: its name, else its place. */
-export const columnLabel = (/** @type {Design} */ design, /** @type {Column} */ column) =>
-  column.name.trim()
-    ? t("features.tableDesign.checks.column", { name: String(column.name) })
-    : t("features.tableDesign.checks.column2", {
-        value: String(design.columns.indexOf(column) + 1),
-      });
+/** A part as a sentence about it names it. */
+const named = (/** @type {string} */ key, /** @type {{ name: string }} */ part) =>
+  t(key, { name: part.name || t("features.tableDesign.bits.noName") });
+const unique = (/** @type {{ name: string }} */ part) =>
+  named("features.tableDesign.checks.uniqueConstraint", part);
 
 /** A part's name problem ("" when none), `required` for a table or a column. */
 function nameProblem(/** @type {string} */ name, /** @type {string} */ what, required = false) {
@@ -60,7 +58,12 @@ function keysProblems(
   return keys.flatMap((k) =>
     k.column
       ? columnProblem(design, k.column, what)
-      : [expressionProblem(k.expression, `An expression of ${what}`)],
+      : [
+          expressionProblem(
+            k.expression,
+            t("features.tableDesign.checks.anExpressionOf", { what }),
+          ),
+        ],
   );
 }
 
@@ -90,17 +93,27 @@ function columnProblems(
   /** @type {Column} */ column,
   /** @type {Facts} */ facts,
 ) {
-  const label = columnLabel(design, column);
-  const Label = label.charAt(0).toUpperCase() + label.slice(1);
-  const out = [nameProblem(column.name, Label, true)];
-  const type = typeProblem(facts.types, column);
-  if (type) out.push(`${Label} ${type}`);
+  // By its name, else by its place.
+  const name = column.name.trim() ? column.name : String(design.columns.indexOf(column) + 1);
+  const Label = t("features.tableDesign.checks.column", { name });
+  const out = [nameProblem(column.name, Label, true), typeProblem(facts.types, column, Label)];
   const valued = [column.default.trim(), column.generated.trim(), column.identity].filter(Boolean);
   if (valued.length > 1)
     out.push(t("features.tableDesign.checks.canHaveOneOfADefault", { Label: String(Label) }));
-  if (column.default.trim()) out.push(expressionProblem(column.default, `The default of ${label}`));
+  if (column.default.trim())
+    out.push(
+      expressionProblem(
+        column.default,
+        t("features.tableDesign.checks.theDefaultOfColumn", { name }),
+      ),
+    );
   if (column.generated.trim())
-    out.push(expressionProblem(column.generated, `The generation of ${label}`));
+    out.push(
+      expressionProblem(
+        column.generated,
+        t("features.tableDesign.checks.theGenerationOfColumn", { name }),
+      ),
+    );
   const integer = INTEGERS.has(typeOf(facts.types, column.type)?.label ?? "");
   if (column.identity && (column.array || !integer))
     out.push(
@@ -115,7 +128,7 @@ function columnProblems(
  * @param {Facts} facts
  */
 export function problemsOf(design, facts) {
-  const out = [nameProblem(design.name, "The table", true)];
+  const out = [nameProblem(design.name, t("features.tableDesign.checks.theTable"), true)];
   const columns = living(design);
   const seen = new Set();
   for (const column of columns) {
@@ -137,17 +150,16 @@ export function problemsOf(design, facts) {
     ...key.columns.flatMap((id) => columnProblem(design, id, what)),
   ];
   const pk = design.primaryKey;
-  if (pk && !pk.kept) out.push(...keyed(pk, "The primary key"));
-  for (const u of design.uniques)
-    if (!u.kept) out.push(...keyed(u, `Unique constraint ${u.name || "(no name)"}`));
+  if (pk && !pk.kept) out.push(...keyed(pk, t("features.tableDesign.checks.thePrimaryKey")));
+  for (const u of design.uniques) if (!u.kept) out.push(...keyed(u, unique(u)));
   for (const c of design.checks) {
-    const what = `Check ${c.name || "(no name)"}`;
+    const what = named("features.tableDesign.checks.check", c);
     if (!c.kept) out.push(nameProblem(c.name, what), expressionProblem(c.expression, what));
   }
   for (const fk of design.foreignKeys) if (!fk.kept) out.push(...foreignProblems(design, fk));
   for (const index of design.indexes) {
     if (index.kept) continue;
-    const what = `Index ${index.name || "(no name)"}`;
+    const what = named("features.tableDesign.checks.index", index);
     out.push(nameProblem(index.name, what), ...keysProblems(design, index.keys, what));
     if (facts.methods.length && !facts.methods.includes(index.method))
       out.push(
@@ -158,7 +170,10 @@ export function problemsOf(design, facts) {
       );
     if (index.unique && index.method !== "btree")
       out.push(t("features.tableDesign.checks.onlyABtreeIndexIsUnique", { what: String(what) }));
-    if (index.where.trim()) out.push(expressionProblem(index.where, `The WHERE of ${what}`));
+    if (index.where.trim())
+      out.push(
+        expressionProblem(index.where, t("features.tableDesign.checks.theWhereOf", { what })),
+      );
   }
   out.push(...partitionProblems(design));
   const owner = design.owner.trim();
@@ -172,7 +187,7 @@ function foreignProblems(
   /** @type {Design} */ design,
   /** @type {import("./model.js").ForeignKey} */ fk,
 ) {
-  const what = `Foreign key ${fk.name || "(no name)"}`;
+  const what = named("features.tableDesign.checks.foreignKey", fk);
   const out = [nameProblem(fk.name, what)];
   if (fk.columns.length === 0)
     out.push(t("features.tableDesign.checks.hasNoColumns", { what: String(what) }));
@@ -185,8 +200,8 @@ function foreignProblems(
     out.push(
       t("features.tableDesign.checks.hasColumnsAndReferencesMakeThem", {
         what: String(what),
-        length: String(fk.columns.length),
-        length2: String(fk.refColumns.length),
+        count: fk.columns.length,
+        references: fk.refColumns.length,
       }),
     );
   if (fk.self) out.push(...fk.refColumns.flatMap((id) => columnProblem(design, id, what)));
@@ -197,12 +212,14 @@ function foreignProblems(
 function partitionProblems(/** @type {Design} */ design) {
   const { by, keys } = design.partition;
   if (!by) return [];
-  const out = keysProblems(design, keys, "The partition key");
-  const unique = [
-    ...(design.primaryKey ? [{ what: "The primary key", key: design.primaryKey }] : []),
-    ...design.uniques.map((u) => ({ what: `Unique constraint ${u.name || "(no name)"}`, key: u })),
+  const out = keysProblems(design, keys, t("features.tableDesign.checks.thePartitionKey"));
+  const holders = [
+    ...(design.primaryKey
+      ? [{ what: t("features.tableDesign.checks.thePrimaryKey"), key: design.primaryKey }]
+      : []),
+    ...design.uniques.map((u) => ({ what: unique(u), key: u })),
   ];
-  for (const { what, key } of unique) {
+  for (const { what, key } of holders) {
     if (keys.some((k) => !k.column))
       out.push(t("features.tableDesign.checks.cannotGoWithAPartitionKey", { what: String(what) }));
     const missing = keys.filter((k) => k.column && !key.columns.includes(k.column));

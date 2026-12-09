@@ -82,7 +82,7 @@ export function tableView(doc, root) {
       {
         type: "button",
         class: "desk-btn desk-btn-quiet",
-        title: t("plan.sortBy", { column: t(c.name).toLowerCase() }),
+        title: t("plan.sortBy", { column: t(c.name) }),
       },
       t(c.name),
     );

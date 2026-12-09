@@ -6,6 +6,7 @@
 
 import { el } from "../dom.js";
 import { t as messageText } from "../strings/index.js";
+import { kindWord } from "./kind-word.js";
 
 /**
  * @typedef {import("./usages.js").Usage} Usage
@@ -15,20 +16,29 @@ import { t as messageText } from "../strings/index.js";
  */
 
 const SOURCES = {
-  catalog: "From the server's dependency catalog",
-  parsed: "From parsed source",
+  catalog: {
+    heading: "navigate.usagesPanel.fromTheDependencyCatalog",
+    word: "navigate.usagesPanel.catalog",
+  },
+  parsed: {
+    heading: "navigate.usagesPanel.fromParsedSource",
+    word: "navigate.usagesPanel.parsed",
+  },
 };
 
 /** What a row says of a usage: its kind, its name, where it is. */
 function rowText(/** @type {Usage} */ u) {
   if (u.console) {
     const where = u.file ? `${u.name} · ${u.file}` : u.name;
-    return { kind: "console", name: `${where}, line ${u.line ?? 1}`, detail: u.detail ?? "" };
+    return {
+      kind: messageText("navigate.usagesPanel.console"),
+      name: messageText("navigate.usagesPanel.whereLine", { where, line: String(u.line ?? 1) }),
+      detail: u.detail ?? "",
+    };
   }
   const name = u.schema ? `${u.schema}.${u.name}` : u.name;
   const routine = u.kind === "function" || u.kind === "procedure";
   const own = routine ? `${name}(${u.detail ?? ""})` : name;
-  const on = u.table ? ` on ${u.table}` : "";
   const body =
     u.source === "parsed"
       ? messageText("navigate.usagesPanel.bodyNamesItFirstOnLine", {
@@ -36,20 +46,31 @@ function rowText(/** @type {Usage} */ u) {
           value2: String(u.line ?? 1),
         })
       : "";
-  return { kind: u.kind, name: `${own}${on}`, detail: routine ? body : (u.detail ?? "") };
+  return {
+    kind: kindWord(u.kind),
+    name: u.table
+      ? messageText("navigate.usagesPanel.nameOnTable", { name: own, table: u.table })
+      : own,
+    detail: routine ? body : (u.detail ?? ""),
+  };
 }
 
 /** The sentence over the lists. */
 export function summaryOf(/** @type {UsagesState} */ state) {
   if (state.status === "reading")
     return messageText("navigate.usagesPanel.readingTheUsagesOf", { of: String(state.of) });
-  if (state.status === "error") return `The usages could not be read: ${state.error ?? "failed"}`;
+  if (state.status === "error")
+    return messageText("navigate.usagesPanel.theUsagesCouldNotBeRead", {
+      error: state.error ?? "",
+    });
   const count = (/** @type {string} */ source) =>
     state.items.filter((u) => u.source === source).length;
   const n = state.items.length;
   if (n === 0) return messageText("navigate.usagesPanel.nothingNames", { of: String(state.of) });
-  const cut = state.capped ? messageText("navigate.usagesPanel.theServerSListWasCut") : "";
-  return `${n} usage${n === 1 ? "" : "s"} of ${state.of}: ${count("catalog")} from the dependency catalog, ${count("parsed")} from parsed source.${cut}`;
+  return messageText(
+    state.capped ? "navigate.usagesPanel.usagesFoundAndCut" : "navigate.usagesPanel.usagesFound",
+    { count: n, of: state.of, catalog: count("catalog"), parsed: count("parsed") },
+  );
 }
 
 /**
@@ -79,7 +100,10 @@ export function usagesPanel(doc, state, act) {
         .map((u, i) => /** @type {const} */ ([u, i]))
         .filter(([u]) => u.source === source);
       if (items.length === 0) continue;
-      const list = el(doc, "ul", { class: "usages-list", "aria-label": SOURCES[source] });
+      const list = el(doc, "ul", {
+        class: "usages-list",
+        "aria-label": messageText(SOURCES[source].heading),
+      });
       for (const [u, i] of items) {
         const t = rowText(u);
         list.append(
@@ -94,13 +118,24 @@ export function usagesPanel(doc, state, act) {
               el(doc, "span", { class: "usage-kind" }, t.kind),
               el(doc, "span", { class: "usage-name" }, t.name),
               el(doc, "span", { class: "usage-detail" }, t.detail),
-              el(doc, "span", { class: "usage-source", "data-source": source }, source),
+              el(
+                doc,
+                "span",
+                { class: "usage-source", "data-source": source },
+                messageText(SOURCES[source].word),
+              ),
             ),
           ),
         );
       }
       root.append(
-        el(doc, "section", { class: "usages-group" }, el(doc, "h3", {}, SOURCES[source]), list),
+        el(
+          doc,
+          "section",
+          { class: "usages-group" },
+          el(doc, "h3", {}, messageText(SOURCES[source].heading)),
+          list,
+        ),
       );
     }
   };

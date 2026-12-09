@@ -4,7 +4,6 @@
 
 import { sizeText } from "../../console-files.js";
 import { el } from "../../dom.js";
-import { formatCount } from "../../format.js";
 import { t } from "../../strings/index.js";
 
 /**
@@ -13,12 +12,13 @@ import { t } from "../../strings/index.js";
  * @typedef {(action: string, ...args: unknown[]) => unknown} Act
  */
 
+/** Each status, as the message that says it. */
 const STATUS = {
-  waiting: "Waiting",
-  running: "Running",
-  done: "Done",
-  failed: "Failed",
-  cancelled: "Cancelled",
+  waiting: "features.exportAll.panel.waiting",
+  running: "features.exportAll.panel.running",
+  done: "tabs.done",
+  failed: "tabs.failed",
+  cancelled: "features.backup.logPanel.cancelled",
 };
 const TONES = {
   waiting: "",
@@ -31,7 +31,7 @@ const TONES = {
 /** A file's rows and bytes: `1,250,000 rows · 48.2 MiB`. */
 export function countOf(/** @type {Pick<FileState, "rows" | "bytes">} */ f) {
   const bytes = f.bytes === 0 ? "0 KiB" : sizeText(f.bytes);
-  return `${formatCount(f.rows)} row${f.rows === 1 ? "" : "s"} · ${bytes}`;
+  return `${t("transfer.panel.rows", { count: f.rows })} · ${bytes}`;
 }
 
 /**
@@ -66,7 +66,7 @@ export function exportAllPanel(doc, first, act, buffer) {
     dot.dataset.tone = TONES[s.status];
     const rows = s.files.reduce((n, f) => n + f.rows, 0);
     const bytes = s.files.reduce((n, f) => n + f.bytes, 0);
-    status.textContent = `${STATUS[s.status]} · ${countOf({ rows, bytes })}`;
+    status.textContent = `${t(STATUS[s.status])} · ${countOf({ rows, bytes })}`;
     cancel.hidden = s.status !== "running";
     result.textContent = s.result;
     result.hidden = s.result === "";
@@ -80,7 +80,12 @@ export function exportAllPanel(doc, first, act, buffer) {
           { class: "export-all-file", "data-status": f.status },
           el(doc, "span", { class: "export-all-name" }, f.path || f.name),
           el(doc, "span", { class: "export-all-count" }, countOf(f)),
-          el(doc, "span", { class: "desk-badge", "data-tone": TONES[f.status] }, STATUS[f.status]),
+          el(
+            doc,
+            "span",
+            { class: "desk-badge", "data-tone": TONES[f.status] },
+            t(STATUS[f.status]),
+          ),
         ),
       ),
     );

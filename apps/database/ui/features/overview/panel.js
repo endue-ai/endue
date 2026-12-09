@@ -63,10 +63,15 @@ export function overviewView(doc, first, act, buffer) {
   const header = (/** @type {OverviewState} */ s) => {
     const head = make("div", "desk-header ov-header");
     const text = make("div", "desk-header-text");
-    text.append(make("h2", "desk-header-title", "Server overview"), make("p", "desk-header-desc"));
+    text.append(
+      make("h2", "desk-header-title", t("features.overview.index.serverOverview")),
+      make("p", "desk-header-desc"),
+    );
     /** @type {HTMLElement} */ (text.lastChild).textContent = describe(s);
     const actions = make("div", "desk-header-actions");
-    const refresh = button("Refresh", "", () => act("overviewRefresh", buffer.connection));
+    const refresh = button(t("features.overview.panel.refresh"), "", () =>
+      act("overviewRefresh", buffer.connection),
+    );
     refresh.title = t("features.overview.panel.readEverySectionAgain");
     refresh.disabled = s.reading;
     actions.append(refresh);
@@ -92,7 +97,11 @@ export function overviewView(doc, first, act, buffer) {
     if (s.failed) {
       const box = make("div", "desk-error");
       box.append(make("p", "", s.failed));
-      box.append(button("Try again", "", () => act("overviewRefresh", buffer.connection)));
+      box.append(
+        button(t("features.overview.panel.tryAgain"), "", () =>
+          act("overviewRefresh", buffer.connection),
+        ),
+      );
       out.push(box);
     }
     const blind = s.server ? blindSpots(s.server) : "";
@@ -138,7 +147,7 @@ export function overviewView(doc, first, act, buffer) {
     for (const column of r.columns)
       head.append(make("th", numeric(column.format) ? "ov-num" : "", column.label));
     // A statement's Open leads its row, in sight however wide the statement column is.
-    if (r.id === "statements") head.prepend(make("th", "", "Console"));
+    if (r.id === "statements") head.prepend(make("th", "", t("features.overview.panel.console")));
     grid.append(make("thead"), make("tbody"));
     /** @type {HTMLElement} */ (grid.firstChild).append(head);
     const body = /** @type {HTMLElement} */ (grid.lastChild);
@@ -157,7 +166,7 @@ export function overviewView(doc, first, act, buffer) {
       }
       if (r.id === "statements") {
         const cell = make("td");
-        const open = button("Open", "desk-btn-quiet", () =>
+        const open = button(t("features.overview.panel.open"), "desk-btn-quiet", () =>
           act("overviewStatement", buffer.connection, index),
         );
         open.setAttribute(
@@ -183,8 +192,10 @@ export function overviewView(doc, first, act, buffer) {
     head.append(title);
     if (r.rows) head.append(make("span", "desk-list-count", count(r.rows.length)));
     if (r.sql && r.rows && !s.reading) {
-      const open = button("Open in console", "desk-btn-quiet ov-open", () =>
-        act("overviewResult", buffer.connection, r.id),
+      const open = button(
+        t("features.overview.panel.openInConsole"),
+        "desk-btn-quiet ov-open",
+        () => act("overviewResult", buffer.connection, r.id),
       );
       open.title = t("features.overview.panel.runThisSectionSSqlIn");
       head.append(open);
@@ -204,7 +215,9 @@ export function overviewView(doc, first, act, buffer) {
     else {
       if (r.search) {
         const label = make("label", "ov-search");
-        label.append(make("span", "sr-only", `Search the ${r.title.toLowerCase()}`));
+        label.append(
+          make("span", "sr-only", t("features.overview.panel.searchTheChangedSettings")),
+        );
         const field = /** @type {HTMLInputElement} */ (make("input", "desk-field"));
         field.type = "search";
         field.placeholder = t("features.overview.panel.searchTheSettings");
@@ -245,13 +258,15 @@ function describe(/** @type {OverviewState} */ s) {
   const server = s.server;
   return [
     `PostgreSQL ${server.version.split(" ")[0]}`,
-    server.standby ? "standby" : "primary",
-    `database ${server.database}`,
+    server.standby ? t("features.overview.panel.standby") : t("features.overview.panel.primary"),
+    t("features.overview.panel.database", { name: server.database }),
     uptime(server.upSeconds),
-    `read at ${new Date(s.at).toTimeString().slice(0, 5)}`,
+    t("features.overview.panel.readAt", { time: new Date(s.at).toTimeString().slice(0, 5) }),
     server.statsReset
-      ? `statistics counted since ${formatValue("time", server.statsReset)}`
-      : "statistics never reset",
+      ? t("features.overview.panel.statisticsCountedSince", {
+          time: formatValue("time", server.statsReset),
+        })
+      : t("features.overview.panel.statisticsNeverReset"),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -259,14 +274,19 @@ function describe(/** @type {OverviewState} */ s) {
 
 /** Where a section's figures come from and since when they count. */
 function sourceOf(/** @type {Read} */ r) {
-  const from = `From ${r.source}`;
-  if (r.counters === "none") return `${from} · as read`;
-  if (r.counters === "rows") return `${from} · each figure's reset time beside it`;
-  if (r.unrecorded) return `${from} · this version keeps no reset time`;
-  if (r.since === undefined) return from;
-  return r.since
-    ? `${from} · counted since ${formatValue("time", r.since)}`
-    : `${from} · never reset`;
+  return [t("features.overview.panel.fromSource", { source: r.source }), sinceOf(r)]
+    .filter(Boolean)
+    .join(" · ");
 }
 
-const count = (/** @type {number} */ n) => `${n} row${n === 1 ? "" : "s"}`;
+function sinceOf(/** @type {Read} */ r) {
+  if (r.counters === "none") return t("features.overview.panel.asRead");
+  if (r.counters === "rows") return t("features.overview.panel.eachFiguresResetTimeBesideIt");
+  if (r.unrecorded) return t("features.overview.panel.thisVersionKeepsNoResetTime");
+  if (r.since === undefined) return "";
+  return r.since
+    ? t("features.overview.panel.countedSince", { time: formatValue("time", r.since) })
+    : t("features.overview.panel.neverReset");
+}
+
+const count = (/** @type {number} */ n) => t("features.overview.panel.rows", { count: n });

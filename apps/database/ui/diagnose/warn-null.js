@@ -9,10 +9,18 @@ import { isNull, opOf, partsOf } from "./warn-context.js";
 /** @typedef {import("./warn-context.js").WarnContext} WarnContext */
 
 const SAID = {
-  "=": messageText("diagnose.warnNull.nullIsNeverTrueNotEven"),
-  "<>": "<> NULL is never true, whatever the value: IS NOT NULL tests for it.",
-  case: messageText("diagnose.warnNull.caseWhenNullNeverMatchesSince"),
-  list: messageText("diagnose.warnNull.notInWithANullIn"),
+  get "="() {
+    return messageText("diagnose.warnNull.nullIsNeverTrueNotEven");
+  },
+  get "<>"() {
+    return messageText("diagnose.warnNull.notNullIsNeverTrue");
+  },
+  get case() {
+    return messageText("diagnose.warnNull.caseWhenNullNeverMatchesSince");
+  },
+  get list() {
+    return messageText("diagnose.warnNull.notInWithANullIn");
+  },
 };
 
 /** IS NULL or IS NOT NULL, in the case the NULL was written in. */

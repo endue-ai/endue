@@ -3,18 +3,42 @@ import { t } from "../../strings/index.js";
 // statement, part of the script that runs and that opens in a console. Pure.
 
 export const MARKS = {
-  rewrite: t("features.tableDesign.words.rewritesTheWholeTableReadsAnd"),
-  notNull: t("features.tableDesign.words.readsEveryRowWhileReadsAnd"),
-  check: t("features.tableDesign.words.readsEveryRowWhileReadsAnd2"),
-  foreign: t("features.tableDesign.words.readsEveryRowWhileWritesTo"),
-  primary: t("features.tableDesign.words.buildsAUniqueIndexWhileWrites"),
-  unique: t("features.tableDesign.words.buildsAUniqueIndexWhileWrites2"),
-  index: t("features.tableDesign.words.buildsWhileWritesToTheTable"),
-  concurrently: t("features.tableDesign.words.concurrentlyRunsAfterTheTransactionOn"),
-  volatile: t("features.tableDesign.words.aVolatileDefaultRandomClockTimestamp"),
-  newNotNull: t("features.tableDesign.words.failsIfTheTableHasRows"),
-  identity: t("features.tableDesign.words.itsSequenceStartsAtWhenThe"),
-  partitioned: t("features.tableDesign.words.rowsGoIntoItsPartitionsCreate"),
+  get rewrite() {
+    return t("features.tableDesign.words.rewritesTheWholeTableReadsAnd");
+  },
+  get notNull() {
+    return t("features.tableDesign.words.readsEveryRowWhileReadsAnd");
+  },
+  get check() {
+    return t("features.tableDesign.words.readsEveryRowWhileReadsAnd2");
+  },
+  get foreign() {
+    return t("features.tableDesign.words.readsEveryRowWhileWritesTo");
+  },
+  get primary() {
+    return t("features.tableDesign.words.buildsAUniqueIndexWhileWrites");
+  },
+  get unique() {
+    return t("features.tableDesign.words.buildsAUniqueIndexWhileWrites2");
+  },
+  get index() {
+    return t("features.tableDesign.words.buildsWhileWritesToTheTable");
+  },
+  get concurrently() {
+    return t("features.tableDesign.words.concurrentlyRunsAfterTheTransactionOn");
+  },
+  get volatile() {
+    return t("features.tableDesign.words.aVolatileDefaultRandomClockTimestamp");
+  },
+  get newNotNull() {
+    return t("features.tableDesign.words.failsIfTheTableHasRows");
+  },
+  get identity() {
+    return t("features.tableDesign.words.itsSequenceStartsAtWhenThe");
+  },
+  get partitioned() {
+    return t("features.tableDesign.words.rowsGoIntoItsPartitionsCreate");
+  },
 };
 
 /** A dropped column's mark. */

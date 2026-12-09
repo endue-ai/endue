@@ -7,6 +7,7 @@
 import { engineOf } from "../../engines/index.js";
 import { oneLine } from "../../execute.js";
 import { t } from "../../strings/index.js";
+import { tagWord } from "../../tags.js";
 import { DEFAULT_VIEW, isBackground, PERIODS, SORT_KEYS, saidOf, summaryOf } from "./model.js";
 import { createReader } from "./read.js";
 import { nothingToCancel, refusal, stop } from "./signal.js";
@@ -117,7 +118,7 @@ export function createActivity(deps) {
     const items = list.map((c) => ({
       id: c.id,
       label: c.name,
-      ...(c.tag !== "none" ? { detail: c.tag } : {}),
+      ...(c.tag !== "none" ? { detail: tagWord(c.tag) } : {}),
     }));
     const picked = await deps.pick(
       t("features.activity.controller.databaseServerActivityOfWhichConnection"),
@@ -188,7 +189,12 @@ export function createActivity(deps) {
       const detail = s.hidden
         ? t("features.activity.controller.statementHidden")
         : oneLine(s.query ?? "");
-      const label = `${s.pid} · ${s.user ?? "another role"} · ${s.application || "no application"} · ${s.state ?? "state hidden"}`;
+      const label = [
+        s.pid,
+        s.user ?? t("features.activity.signal.anotherRole"),
+        s.application || t("features.activity.signal.noApplicationName"),
+        s.state ?? t("features.activity.signal.stateHidden"),
+      ].join(" · ");
       return { id: String(s.pid), label, ...(detail ? { detail } : {}) };
     });
     const title =

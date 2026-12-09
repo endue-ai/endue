@@ -4,7 +4,7 @@
 // BEGIN and what the header counts live with the sessions (session/transactions.js); the question
 // before a close is settle.js's. No DOM.
 
-import { clock, ISOLATIONS, nameSql, statementsLine } from "../../session/transaction-words.js";
+import { clock, ISOLATIONS, nameSql, nextLabel } from "../../session/transaction-words.js";
 import { chosenOf } from "../../session/transactions.js";
 import { t } from "../../strings/index.js";
 import { consoleOf, control, idleNow } from "./control.js";
@@ -47,17 +47,15 @@ async function mode(/** @type {Deps} */ deps, /** @type {Record<string, unknown>
     h.transaction !== "idle"
       ? t("features.transactions.index.itsOpenTransactionStaysOpenUntil")
       : "";
-  deps.say(
+  const said =
     next === "manual"
       ? t("features.transactions.index.manualCommitTheFirstStatementBegins", {
           label: String(h.label),
-          stays: String(stays),
         })
       : t("features.transactions.index.autoCommitEachStatementCommitsBy", {
           label: String(h.label),
-          stays: String(stays),
-        }),
-  );
+        });
+  deps.say(stays ? `${said} ${stays}` : said);
   return next;
 }
 
@@ -95,21 +93,30 @@ async function options(/** @type {Deps} */ deps, /** @type {Record<string, unkno
   }
   const chosen = { isolation: /** @type {Isolation} */ (isolation), readOnly: readOnly === true };
   choose(deps, h, { ...chosen, mode: "manual" });
-  const when = h.transaction === "idle" ? "The next transaction" : "The transaction after this one";
   deps.say(
-    t("features.transactions.index.isManualCommit", {
-      label: String(h.label),
-      when: String(when),
-      value: String(ISOLATIONS[chosen.isolation].label.toLowerCase()),
-      value2: String(
-        chosen.readOnly
-          ? t("features.transactions.index.readOnly2")
-          : t("features.transactions.index.readWrite2"),
-      ),
-    }),
+    t(
+      h.transaction === "idle"
+        ? "features.transactions.index.theNextTransactionIs"
+        : "features.transactions.index.theTransactionAfterThisIs",
+      { label: h.label, options: nextLabel({ ...chosen, mode: "manual" }) },
+    ),
   );
   return chosen;
 }
+
+/** What ending a transaction says: with the statements it held and the time it was open, if known. */
+const ENDED = {
+  COMMIT: {
+    plain: "features.transactions.index.committed",
+    count: "features.transactions.index.committedStatements",
+    open: "features.transactions.index.committedOpen",
+  },
+  ROLLBACK: {
+    plain: "features.transactions.index.rolledBack",
+    count: "features.transactions.index.rolledBackStatements",
+    open: "features.transactions.index.rolledBackOpen",
+  },
+};
 
 /** Commit or Rollback the console's transaction, and say what it held. */
 async function end(
@@ -132,9 +139,10 @@ async function end(
   const count = h.model?.statements;
   const since = h.model?.since;
   await control(host(deps), h, sql);
-  const what = count === undefined ? "" : `: ${statementsLine(count)}`;
-  const open = since === undefined ? "" : `, open ${clock(Date.now() - since)}`;
-  deps.say(`${sql === "COMMIT" ? "Committed" : "Rolled back"}${what}${open}.`);
+  const ended = ENDED[sql];
+  if (count === undefined) deps.say(t(ended.plain));
+  else if (since === undefined) deps.say(t(ended.count, { count }));
+  else deps.say(t(ended.open, { count, open: clock(Date.now() - since) }));
   return sql;
 }
 
@@ -184,7 +192,7 @@ async function savepoint(
       t("features.transactions.index.sTransactionFailedRollbackOrRoll", { label: String(h.label) }),
     );
   const title = {
-    SAVEPOINT: "Database: set a savepoint named",
+    SAVEPOINT: t("features.transactions.index.databaseSetASavepointNamed"),
     "ROLLBACK TO SAVEPOINT": t("features.transactions.index.databaseRollBackToWhichSavepoint"),
     "RELEASE SAVEPOINT": t("features.transactions.index.databaseReleaseWhichSavepoint"),
   }[verb];

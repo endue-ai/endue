@@ -70,7 +70,7 @@ export function refusalOf(conn, target, missing = "") {
   if (target.tables) {
     if (target.columns.some((c) => c.known)) return "";
     const whys = [...new Set(target.columns.map((c) => c.why ?? "").filter(Boolean))];
-    return `No cell of this result can change. ${whys.slice(0, 3).join(" ")}`.trim();
+    return [t("edit.pending.noCellCanChange"), ...whys.slice(0, 3)].join(" ");
   }
   if (target.key.length === 0)
     return t("edit.pending.hasNoPrimaryKeySoIts", { name: String(target.name) });
@@ -149,9 +149,9 @@ export function editCell(changes, target, set, row, col, value) {
   if (!column?.known)
     throw new Error(
       column?.why ||
-        t("edit.pending.isNotAColumnOfIt", {
-          value: String(column?.name ?? t("edit.pending.this")),
-          name: String(target.name),
+        t("edit.cells.isNotAColumnOfIt", {
+          name: column?.name ?? t("edit.cells.thisColumn"),
+          name2: target.name,
         }),
     );
   if (column.editor?.fixed) throw new Error(column.editor.fixed);

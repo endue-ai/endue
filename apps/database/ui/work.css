@@ -64,11 +64,16 @@
 
 #changes {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 4px 6px;
   padding-left: 8px;
   border-left: 2px solid var(--desk-warning);
   color: var(--desk-warning-text);
+}
+
+#changes-count {
+  white-space: nowrap;
 }
 
 #edit-note:empty {
@@ -119,7 +124,9 @@
 }
 
 #tabs .desk-tab {
+  flex: none;
   min-height: 0;
+  white-space: nowrap;
 }
 
 .plan {

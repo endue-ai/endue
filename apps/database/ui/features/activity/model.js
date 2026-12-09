@@ -3,8 +3,7 @@
 // ages in words, and the answer agents get (who waits for whom from tree.js). A NULL is no value,
 // never 0 or "", and the fixture server's empty text reads as NULL too. No DOM.
 
-import { formatCount } from "../../format.js";
-import { t as messageText } from "../../strings/index.js";
+import { english, t as messageText } from "../../strings/index.js";
 import { FLOOR, HEAD, locksSql, sessionsSql } from "./sql.js";
 import { blockingTree, lockText } from "./tree.js";
 
@@ -187,41 +186,45 @@ export const waitText = (/** @type {Session} */ s) =>
 export function saidOf(/** @type {string} */ name, /** @type {Read} */ read) {
   const waiting = read.sessions.filter((s) => s.blockedBy.length).length;
   const hidden = read.sessions.filter((s) => s.hidden && !isBackground(s)).length;
-  const hides = hidden === 1 ? "1 hides its statement" : `${hidden} hide their statements`;
-  return messageText("features.activity.model.sessionsOnWaiting", {
-    value: String(formatCount(read.sessions.length)),
-    name: String(name),
-    value2: String(waiting || messageText("features.activity.model.none")),
-    value3: String(hidden ? `; ${hides}` : ""),
-  });
+  return messageText(
+    hidden
+      ? "features.activity.model.sessionsOnWaitingHidden"
+      : "features.activity.model.sessionsOnWaiting",
+    {
+      sessions: messageText("features.activity.model.sessions", { count: read.sessions.length }),
+      name,
+      waiting: waiting
+        ? messageText("features.activity.model.waiting", { count: waiting })
+        : messageText("features.activity.model.noneWaiting"),
+      hidden: messageText("features.activity.model.hideTheirStatements", { count: hidden }),
+    },
+  );
 }
 
 /** The sentence about the sessions whose statement the role may not see, or "". */
 export function hiddenOf(/** @type {Session[]} */ sessions) {
   const n = sessions.filter((s) => s.hidden && !isBackground(s)).length;
-  if (n === 0) return "";
-  const what =
-    n === 1
-      ? "1 session of another role hides its statement, state and waits"
-      : `${formatCount(n)} sessions of other roles hide their statements, states and waits`;
-  return messageText("features.activity.model.thePgReadAllStatsRole", { what: String(what) });
+  return n === 0 ? "" : messageText("features.activity.model.thePgReadAllStatsRole", { count: n });
 }
 
 /** An age in words: 850 ms, 12 s, 1 min 35 s, 2 h 5 min, 1 d 1 h; "" for none. */
 export function durationOf(/** @type {number | null} */ ms) {
   if (ms === null) return "";
   if (ms < 1000) return `${Math.max(0, Math.round(ms))} ms`;
-  const s = Math.floor(ms / 1000);
-  const two = (
-    /** @type {number} */ big,
-    /** @type {string} */ a,
-    /** @type {number} */ small,
-    /** @type {string} */ b,
-  ) => (small ? `${big} ${a} ${small} ${b}` : `${big} ${a}`);
-  if (s < 60) return `${s} s`;
-  if (s < 3600) return two(Math.floor(s / 60), "min", s % 60, "s");
-  if (s < 86400) return two(Math.floor(s / 3600), "h", Math.floor((s % 3600) / 60), "min");
-  return two(Math.floor(s / 86400), "d", Math.floor((s % 86400) / 3600), "h");
+  const all = Math.floor(ms / 1000);
+  const seconds = all % 60;
+  const minutes = Math.floor(all / 60) % 60;
+  const hours = Math.floor(all / 3600) % 24;
+  const days = Math.floor(all / 86400);
+  if (days) return messageText(hours ? "format.daysAndHours" : "format.days", { days, hours });
+  if (hours)
+    return messageText(minutes ? "format.hoursAndMinutes" : "format.hours", { hours, minutes });
+  if (minutes)
+    return messageText(seconds ? "format.minutesAndSeconds" : "format.minutes", {
+      minutes,
+      seconds,
+    });
+  return messageText("format.seconds", { seconds });
 }
 
 const seconds = (/** @type {number | null} */ ms) => (ms === null ? null : Math.round(ms / 1000));
@@ -262,9 +265,7 @@ export function summaryOf(/** @type {Read} */ read) {
     })),
     waits,
     hidden: read.sessions.filter((s) => s.hidden && !isBackground(s)).length,
-    ...(read.more
-      ? { note: messageText("features.activity.model.theServerHoldsMoreLocksThan") }
-      : {}),
+    ...(read.more ? { note: english("features.activity.model.theServerHoldsMoreLocksThan") } : {}),
   };
 }
 

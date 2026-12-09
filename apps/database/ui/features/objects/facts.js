@@ -7,7 +7,7 @@
 
 import { qualified, quoteText } from "../../sql/quote.js";
 import { t as messageText } from "../../strings/index.js";
-import { kindSql } from "./kinds.js";
+import { kindLabel, kindSql } from "./kinds.js";
 
 /**
  * @typedef {import("../../engines/common.js").Connection} Connection
@@ -43,7 +43,9 @@ export function rootSql(/** @type {Target} */ target) {
       return `SELECT ${oidOf("pg_namespace")} AS c, n.oid AS o FROM pg_catalog.pg_namespace n WHERE n.nspname = ${lit(target.name)}`;
     default:
       throw new Error(
-        messageText("features.objects.facts.aSCatalogRowIsNot", { kind: String(target.kind) }),
+        messageText("features.objects.facts.aSCatalogRowIsNot", {
+          kind: kindLabel("postgresql", target.kind),
+        }),
       );
   }
 }

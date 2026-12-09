@@ -5,7 +5,7 @@
 // the panel follows each table's bytes and rows, and Cancel rolls the target back. One copy per
 // panel at a time. No DOM.
 
-import { formatCount, formatDuration } from "../format.js";
+import { formatDuration } from "../format.js";
 import { t } from "../strings/index.js";
 import { createChooser, targetOf } from "./choose.js";
 import { keyOf } from "./ddl.js";
@@ -54,7 +54,7 @@ export function createTransfers(deps) {
     /** @type {() => Promise<Pick<Job, "plan" | "remake" | "mapping"> & { choices?: string[] }>} */ prepare,
   ) => {
     const state = stateOf(head);
-    const name = `copy: ${head.title}`;
+    const name = t("transfer.controller.copyTab", { title: head.title });
     const busy = deps.consoles
       .list()
       .some((b) => b.kind === TYPE && b.name === name && jobs.get(b.id)?.control);
@@ -84,7 +84,12 @@ export function createTransfers(deps) {
       await deps.dialog(TYPE, {
         kind: "tables",
         source: source.name,
-        what: one ? `${one.schema}.${one.name}` : `${names.length} tables of ${names[0]?.schema}`,
+        what: one
+          ? `${one.schema}.${one.name}`
+          : t("transfer.controller.tablesOf", {
+              count: names.length,
+              schema: String(names[0]?.schema),
+            }),
         connections: connections(),
         target:
           String(args.to ?? "") || (connections().find((c) => c.id !== source.id) ?? source).id,
@@ -112,14 +117,9 @@ export function createTransfers(deps) {
       source,
       target,
       {
-        title: t("transfer.controller.to", {
-          value: String(
-            one
-              ? `${one.schema}.${one.name}`
-              : t("transfer.controller.tables", { length: String(names.length) }),
-          ),
-          name: String(target.name),
-        }),
+        title: one
+          ? t("transfer.controller.to", { value: `${one.schema}.${one.name}`, name: target.name })
+          : t("transfer.controller.tablesTo", { count: names.length, name: target.name }),
         from: `${source.name} · ${source.database}`,
         to: `${target.name} · ${target.database} · ${into}`,
       },
@@ -173,8 +173,8 @@ export function createTransfers(deps) {
       target,
       {
         title: t("transfer.controller.queryTo", { name: String(target.name) }),
-        from: `${source.name} · the query`,
-        to: `${target.name} · ${target.database} · ${schema}.${name}${append ? " (append)" : ""}`,
+        from: `${source.name} · ${t("transfer.plan.theQuery")}`,
+        to: `${target.name} · ${target.database} · ${schema}.${name}${append ? ` ${t("transfer.controller.append")}` : ""}`,
       },
       async () => {
         const described = await describeQuery(deps.execute, source, sql);
@@ -298,9 +298,9 @@ export function createTransfers(deps) {
       });
       const total = rows.reduce((a, b) => a + b, 0);
       const said = t("transfer.controller.copiedRowsIntoIn", {
-        value: String(formatCount(total)),
-        name: String(target.name),
-        value2: String(formatDuration(Date.now() - began)),
+        count: total,
+        name: target.name,
+        took: formatDuration(Date.now() - began),
       });
       draw(id, { status: "done", steps: [...steps], result: said });
       deps.say(said);

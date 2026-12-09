@@ -92,13 +92,13 @@ export function createTls(bridge, passphrases = NONE) {
       ...readScope(first),
       paths: [...new Set([first, cert, key])],
     });
-    const reason = `To present ${conn.name}'s client certificate`;
-    const certPem = await read("Certificate file", cert, scope(cert), reason);
+    const reason = t("engines.pgTls.toPresentSCertificate", { name: conn.name });
+    const certPem = await read(t("index.certificateFile"), cert, scope(cert), reason);
     if (!certPem.includes("-----BEGIN CERTIFICATE-----"))
       throw new Error(
         t("engines.pgTls.certificateFileHoldsNoPemCertificate", { cert: String(cert) }),
       );
-    const keyPem = await read("Key file", key, scope(key), reason);
+    const keyPem = await read(t("index.keyFile"), key, scope(key), reason);
     if (!/-----BEGIN [A-Z ]*PRIVATE KEY-----/u.test(keyPem))
       throw new Error(t("engines.pgTls.keyFileHoldsNoPemPrivate", { key: String(key) }));
     return { cert: certPem, key: keyPem };
@@ -120,7 +120,12 @@ export function createTls(bridge, passphrases = NONE) {
       const path = bridgePath(conn.sslCa);
       const scope = readScope(path);
       const fetch = () => call("fs.read", { path, encoding: "utf8", scope });
-      const file = await withGrant(bridge, scope, fetch, `To trust ${conn.name}'s certificates`);
+      const file = await withGrant(
+        bridge,
+        scope,
+        fetch,
+        t("engines.pgTls.toTrustSCertificates", { name: conn.name }),
+      );
       tls.ca = String(file.content);
     }
     return tls;
@@ -143,8 +148,8 @@ export function createTls(bridge, passphrases = NONE) {
     if (quiet) return first;
     const why =
       first.keyPassword === "wrong" && held
-        ? `the passphrase of ${conn.sslKey} no longer decrypts it: type it again. It is used for this session and never kept.`
-        : `${conn.sslKey} is encrypted: type its passphrase. It is used for this session and never kept.`;
+        ? t("engines.pgTls.thePassphraseNoLonger", { sslKey: String(conn.sslKey) })
+        : t("engines.pgTls.isEncryptedTypeIts", { sslKey: String(conn.sslKey) });
     const typed = await passphrases.ask(conn, why);
     if (typed === undefined) return first;
     const again = await send({ ...tls, keyPassword: typed });

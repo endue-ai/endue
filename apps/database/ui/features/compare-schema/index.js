@@ -50,15 +50,16 @@ export const feature = {
         const { model } = await readSchema(deps, conn, schema);
         const files = dumpOf(model);
         const done = await writeFolder(deps, folder, files);
-        const gone = done.trashed.length ? `; ${done.trashed.length} stale moved to the trash` : "";
+        const dumped = t("features.compareSchema.index.dumpedOfFilesIn", {
+          schema: String(schema),
+          name: String(conn.name),
+          count: files.length,
+          folder: String(folder),
+        });
         deps.say(
-          t("features.compareSchema.index.dumpedOfFilesIn", {
-            schema: String(schema),
-            name: String(conn.name),
-            length: String(files.length),
-            folder: String(folder),
-            gone: String(gone),
-          }),
+          done.trashed.length
+            ? `${dumped} ${t("features.compareSchema.index.staleMovedToTheTrash", { count: done.trashed.length })}`
+            : dumped,
         );
         return { folder, files: files.map((f) => f.path), trashed: done.trashed };
       },
@@ -74,7 +75,7 @@ export const feature = {
           t("features.compareSchema.index.savedOfObjectsTo", {
             schema: String(schema),
             name: String(conn.name),
-            length: String(model.objects.length),
+            count: model.objects.length,
             path: String(path),
           }),
         );
@@ -111,7 +112,9 @@ export const feature = {
   },
   panels: {
     [TYPE]: {
-      label: t("features.compareSchema.index.schemaComparison"),
+      get label() {
+        return t("features.compareSchema.index.schemaComparison");
+      },
       render: schemaComparePanel,
       keep: (/** @type {any} */ s) => ({
         ...s,

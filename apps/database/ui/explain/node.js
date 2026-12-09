@@ -2,6 +2,8 @@
 // own share of the whole (by time when the statement ran, else by cost) and the nodes where most of
 // it goes; its own time; the nodes in order for drawing. Pure.
 
+import { english } from "../strings/index.js";
+
 /**
  * @typedef {{
  *   sharedHit: number, sharedRead: number, sharedDirtied: number, sharedWritten: number,
@@ -10,7 +12,8 @@
  * }} Buffers
  *   Blocks, as PostgreSQL counts them; a node's include its children's.
  * @typedef {{ records: number, fpi: number, bytes: number }} Wal
- * @typedef {{ kind: "misestimate" | "filter" | "spill" | "loops" | "index-filter", level: "high" | "medium", text: string }} Mark
+ * @typedef {{ kind: "misestimate" | "filter" | "spill" | "loops" | "index-filter", level: "high" | "medium", key: string, params: Record<string, string | number>, text: string }} Mark
+ *   Why a node is slow: `key` and `params` its message, `text` the same in English, for a brain.
  * @typedef {{ name: string, relation: string, time: number | null, calls: number | null }} Trigger
  * @typedef {{
  *   planning: number | null, execution: number | null,
@@ -99,19 +102,32 @@ export function flatten(/** @type {PlanNode} */ root) {
   return out;
 }
 
+/**
+ * @param {Mark["kind"]} kind
+ * @param {Mark["level"]} level
+ * @param {string} key
+ * @param {Mark["params"]} params
+ * @returns {Mark}
+ */
+export const mark = (kind, level, key, params) => ({
+  kind,
+  level,
+  key,
+  params,
+  text: english(key, params),
+});
+
 /** A misestimate of ten times or more, either way, as a mark (none without both counts). */
 export function missed(/** @type {PlanNode} */ n) {
   const ratio = n.misestimate;
   if (ratio === null || (ratio < 10 && ratio > 0.1)) return undefined;
   const times = ratio >= 1 ? ratio : 1 / ratio;
-  const round = times >= 100 ? Math.round(times).toLocaleString() : times.toFixed(0);
-  /** @type {Mark} */
-  const mark = {
-    kind: "misestimate",
-    level: times >= 100 ? "high" : "medium",
-    text: `${round}× ${ratio >= 1 ? "more" : "fewer"} rows than estimated`,
-  };
-  return mark;
+  return mark(
+    "misestimate",
+    times >= 100 ? "high" : "medium",
+    ratio >= 1 ? "explain.marks.moreRowsThanEstimated" : "explain.marks.fewerRowsThanEstimated",
+    { times: Math.round(times) },
+  );
 }
 
 /** The actual rows of one loop over the planner's estimate, both at least one. */

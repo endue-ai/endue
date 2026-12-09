@@ -235,6 +235,13 @@ function editsOf(text, names, local, to) {
   ];
 }
 
+const TAKEN = {
+  cte: "refactor.local.isAlreadyACte",
+  alias: "refactor.local.isAlreadyAnAlias",
+  output: "refactor.local.isAlreadyAnOutputName",
+  parameter: "refactor.local.isAlreadyAParameter",
+};
+
 /**
  * The statement with a local name renamed, or why not.
  * @param {string} text
@@ -247,20 +254,7 @@ export function renameLocal(text, names, local, to) {
   if (!to) return messageText("refactor.local.giveTheNewName");
   if (to === local.name)
     return messageText("refactor.local.isItsNameAlready", { name: String(local.name) });
-  if (taken(text, names, local).has(to))
-    return messageText("refactor.local.isAlreadyOfThisStatement", {
-      to: String(to),
-      value: String(
-        local.kind === "alias" ? messageText("refactor.local.an") : messageText("refactor.local.a"),
-      ),
-      value2: String(
-        local.kind === "cte"
-          ? messageText("refactor.local.cte")
-          : local.kind === "output"
-            ? messageText("refactor.local.outputName")
-            : local.kind,
-      ),
-    });
+  if (taken(text, names, local).has(to)) return messageText(TAKEN[local.kind], { to });
   const edits = editsOf(text, names, local, to);
   return { text: applyEdits(text, edits), places: edits.length };
 }

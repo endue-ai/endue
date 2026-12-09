@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 // The activity panel's DOM (ui/features/activity/panel.js): the sessions, who waits for whom, the
 // locks and what is hidden; its keys; and its refresh every period while it is on screen.
+import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { feature } from "../ui/features/activity/index.js";
 import { DEFAULT_VIEW, readOf } from "../ui/features/activity/model.js";
+import { loadLanguage, useLanguage } from "../ui/strings/index.js";
 import { activityRows } from "./activity-fixture";
 
 const panel = feature.panels?.activity;
@@ -150,6 +152,20 @@ describe("the activity panel", () => {
     expect(sections()).not.toBe(drawn);
     handle.update?.({ ...before, selected: 4242 });
     expect(rows(el, "sessions").find((r) => r.ariaSelected === "true")?.dataset.pid).toBe("4242");
+  });
+
+  it("another language draws the sections of the same state again", async () => {
+    const { el, handle } = draw();
+    const shown = state();
+    handle.update?.(shown);
+    try {
+      await loadLanguage("ko", async (url) => JSON.parse(readFileSync(url, "utf8")));
+      handle.update?.(shown);
+      const locks = rows(el, "locks").map((r) => r.textContent);
+      expect(locks[0]).toContain("30초");
+    } finally {
+      useLanguage("en", undefined);
+    }
   });
 
   it("refreshes every period while on screen and unpaused, keeps focus on the selected row, and stops when destroyed", () => {

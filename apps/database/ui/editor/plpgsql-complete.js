@@ -7,6 +7,7 @@
 // the fields of a `%ROWTYPE` record after `r.`, and PL/pgSQL's statement words where a statement
 // starts. Pure.
 
+import { kindWord } from "../navigate/kind-word.js";
 import { bodyAt } from "../sql/plpgsql/bodies.js";
 import { outlineOf } from "../sql/plpgsql/outline.js";
 import { ident } from "./complete.js";
@@ -210,7 +211,7 @@ export function bodyCompletion(text, caret) {
         items.push({
           label: d.name,
           kind: "variable",
-          detail: `${type} · ${d.kind}`,
+          detail: `${type} · ${kindWord(d.kind)}`,
           insert: name(d.name),
           key: keyOf("variable", d.name),
         });

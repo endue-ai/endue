@@ -7,6 +7,7 @@
 // Destructive and risky steps carry their words as `-- ` lines; what it will not write is `held`. Pure.
 
 import { qualified, quoteName, quoteText } from "../../sql/quote.js";
+import { t } from "../../strings/index.js";
 import { alterSteps } from "../table-design/alter.js";
 import { insideText } from "../table-design/script.js";
 import { MARKS as TABLE_MARKS } from "../table-design/words.js";
@@ -251,7 +252,7 @@ export function migrationOf(source, target, keys, known = null) {
   const all = steps.length
     ? [{ sql: `SET LOCAL search_path TO ${path}`, marks: [] }, ...steps]
     : [];
-  const notes = held.map((h) => `-- Not written: ${h}`);
+  const notes = held.map((why) => `-- ${t("features.compareSchema.migrate.notWritten", { why })}`);
   const parts = [
     ...(notes.length ? [notes.join("\n")] : []),
     ...(all.length ? ["BEGIN;", insideText(all), "COMMIT;"] : []),

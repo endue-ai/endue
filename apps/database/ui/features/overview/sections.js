@@ -6,7 +6,7 @@ import { t } from "../../strings/index.js";
 import { indexSections, tableSections } from "./health.js";
 import { serverSections } from "./server.js";
 import { sizeSections } from "./sizes.js";
-import { NOT_LOADED, statementsSection } from "./statements.js";
+import { notLoaded, statementsSection } from "./statements.js";
 
 /**
  * @typedef {import("./sql.js").Section} Section
@@ -43,7 +43,7 @@ export function sectionsFor(/** @type {Server} */ server) {
  */
 export function failureOf(section, message, role) {
   const words = message.trim().replace(/\.$/u, "");
-  if (/must be loaded via "?shared_preload_libraries/u.test(words)) return { missing: NOT_LOADED };
+  if (/must be loaded via "?shared_preload_libraries/u.test(words)) return { missing: notLoaded() };
   if (/permission denied/iu.test(words))
     return {
       failed: t("features.overview.sections.mayNotReadARoleWith", {
