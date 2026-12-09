@@ -62,7 +62,8 @@ prints it per agent, and the gate's line and the outcome's line then sit side by
 ## More Information
 
 * ADR 0072 (the permission log), ADR 0100 (runs), ADR 0089 (episodes).
-* `desk.runs.list` reads the item index, which is kept on disk, so a restart does not clear it; run
-  ids start again at `run-1` each session, so a new session's runs replace the old ones of the same
-  id.
+* `desk.runs.list` reads the item index, which is kept on disk, so a restart does not clear it. Run
+  ids used to start again at `run-1` each session, so a new session's runs replaced the old ones of
+  the same id; they now name their session (`run-<session>-<n>`), as an item's id must be unique
+  within its source.
 * Issue #1112.

@@ -10,6 +10,7 @@
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::sync::MutexGuard;
+use std::time::{SystemTime, UNIX_EPOCH};
 
 use desk_bridge::{
     AgentChangedData, AgentChangedEvent, BridgeEvent, Item, ItemSource, RunItem, RunState,
@@ -46,6 +47,8 @@ pub(crate) struct Run {
 #[derive(Default)]
 pub(crate) struct Runs {
     next: u64,
+    /// This session's part of every run id, set at its first run.
+    session: Option<String>,
     pub(crate) by_key: BTreeMap<(String, String), Run>,
     by_invocation: BTreeMap<String, String>,
     /// The agents apps reported runs of, by registry id: name and brain.
@@ -70,10 +73,15 @@ impl Core {
             None => title,
         };
         let now = self.now_text();
+        let started = self.clock.now();
+        // The item index keeps runs across restarts and an item's id is unique within its source,
+        // so a run's id names its session: `run-<session>-<n>`.
         let run_id = {
             let mut runs = self.runs();
             runs.next += 1;
-            format!("run-{}", runs.next)
+            let n = runs.next;
+            let session = runs.session.get_or_insert_with(|| session_of(started));
+            format!("run-{session}-{n}")
         };
         let item = RunItem {
             id: run_id.clone(),
@@ -313,6 +321,23 @@ pub(crate) fn source(connector: &str) -> ItemSource {
 
 pub(crate) fn key(connector: &str, run: &str) -> (String, String) {
     (connector.to_owned(), run.to_owned())
+}
+
+/// A session's part of run ids: when its first run started, in milliseconds since 1970, base 36.
+fn session_of(started: SystemTime) -> String {
+    let mut millis = started
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |since| since.as_millis());
+    let mut digits = Vec::new();
+    loop {
+        let digit = u32::try_from(millis % 36).unwrap_or_default();
+        digits.push(char::from_digit(digit, 36).unwrap_or('0'));
+        millis /= 36;
+        if millis == 0 {
+            break;
+        }
+    }
+    digits.iter().rev().collect()
 }
 
 /// What a command answered, in a line: its text, answer, result, summary or message, else the JSON.
