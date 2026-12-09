@@ -34,8 +34,9 @@ export function showMenu(items, at, options = {}) {
     else if ("heading" in item) menu.append(h("div.as-menu-heading", null, item.heading));
     else {
       const row = h(
-        `button.menu-item.as-menu-item${item.danger ? ".is-danger" : ""}${item.className ? `.${item.className}` : ""}`,
+        `button.menu-item.as-menu-item${item.danger ? ".is-danger" : ""}`,
         {
+          class: item.className,
           type: "button",
           role: "menuitem",
           disabled: item.disabled,
