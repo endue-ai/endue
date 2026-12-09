@@ -85,7 +85,7 @@ this repository and a new one should need no release of endue AI.
 
 ## More Information
 
-Epic #1094. It builds on #1098 and #1099 (the commands a pick names) and #1102 (the ladders, typed),
+Issue #1132 (ED-29), epic #1094. It builds on #1098 and #1099 (the commands a pick names) and #1102 (the ladders, typed),
 and differs from #1114, which ranks the tools a turn names: here no turn starts. Follows ADR 0442,
 ADR 0444 and ADR 0460. The relay's contract is proposed: endue AI does not serve it yet, and where
 the account acknowledges the notice is the platform's to settle. To come: `crates/desk-intent` (the
