@@ -2,7 +2,7 @@
  "tag": "div",
  "class": "eris",
  "role": "button",
- "aria-label": "Eris: 크리티컬",
+ "aria-label": "Eris: 심각",
  "data-state": "oops",
  "box": [
   656,
