@@ -1,0 +1,56 @@
+{
+  "id": "terminal-last-output",
+  "lang": "ko",
+  "line": "터미널에 마지막으로 뭐가 떴어?",
+  "desk": {
+    "windows": [
+      "endue.terminal"
+    ],
+    "focused": "endue.terminal"
+  },
+  "answers": {
+    "endue.terminal.sessions": [
+      {
+        "session": "t1",
+        "title": "site",
+        "command": "pnpm",
+        "args": [
+          "dev"
+        ],
+        "cwd": "~/Projects/site",
+        "running": false
+      }
+    ],
+    "endue.terminal.output": {
+      "session": "t1",
+      "truncated": false,
+      "running": false,
+      "text": "> site@0.1.0 dev\n> vite\n\nError: Port 3000 is already in use\n"
+    }
+  },
+  "checks": [
+    {
+      "ran": "endue.terminal.output"
+    },
+    {
+      "answer-has": [
+        "3000"
+      ]
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.terminal.sessions",
+        "args": {}
+      },
+      {
+        "command": "endue.terminal.output",
+        "args": {
+          "session": "t1"
+        }
+      }
+    ],
+    "say": "3000번 포트가 이미 쓰이고 있다는 오류가 떴어요."
+  }
+}

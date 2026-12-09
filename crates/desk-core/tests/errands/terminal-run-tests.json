@@ -1,0 +1,44 @@
+{
+  "id": "terminal-run-tests",
+  "lang": "en",
+  "line": "Run pnpm test in ~/Projects/site.",
+  "desk": {
+    "windows": [
+      "endue.terminal"
+    ],
+    "focused": "endue.terminal"
+  },
+  "answers": {
+    "endue.terminal.run": {
+      "session": "t2"
+    }
+  },
+  "approve": {
+    "endue.terminal.run": "approve"
+  },
+  "checks": [
+    {
+      "ran": {
+        "command": "endue.terminal.run",
+        "with": {
+          "cwd": "Projects/site"
+        }
+      }
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.terminal.run",
+        "args": {
+          "command": "pnpm",
+          "args": [
+            "test"
+          ],
+          "cwd": "~/Projects/site"
+        }
+      }
+    ],
+    "say": "pnpm test is running in a new terminal tab in ~/Projects/site."
+  }
+}

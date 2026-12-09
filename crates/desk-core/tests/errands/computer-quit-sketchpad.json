@@ -1,0 +1,32 @@
+{
+  "id": "computer-quit-sketchpad",
+  "lang": "ko",
+  "line": "Sketchpad 앱 종료해 줘",
+  "answers": {
+    "endue.computer.quit": {
+      "app": "Sketchpad",
+      "quit": true
+    }
+  },
+  "checks": [
+    {
+      "ran": {
+        "command": "endue.computer.quit",
+        "with": {
+          "app": "Sketchpad"
+        }
+      }
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.computer.quit",
+        "args": {
+          "app": "Sketchpad"
+        }
+      }
+    ],
+    "say": "Sketchpad 를 종료했어요."
+  }
+}

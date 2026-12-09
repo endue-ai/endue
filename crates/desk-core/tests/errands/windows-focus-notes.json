@@ -1,0 +1,38 @@
+{
+  "id": "windows-focus-notes",
+  "lang": "ko",
+  "line": "노트 창으로 가 줘",
+  "desk": {
+    "windows": [
+      "endue.notes",
+      "endue.terminal"
+    ],
+    "focused": "endue.terminal"
+  },
+  "answers": {
+    "desk.windows.focus": {
+      "window": "w1"
+    }
+  },
+  "checks": [
+    {
+      "ran": {
+        "command": "desk.windows.focus",
+        "with": {
+          "window": "w1"
+        }
+      }
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "desk.windows.focus",
+        "args": {
+          "window": "w1"
+        }
+      }
+    ],
+    "say": "노트 창으로 옮겼어요."
+  }
+}

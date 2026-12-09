@@ -1,0 +1,37 @@
+{
+  "id": "notes-plumber",
+  "lang": "en",
+  "line": "Make a note: call the plumber on Friday.",
+  "desk": {
+    "windows": [
+      "endue.notes"
+    ],
+    "focused": "endue.notes"
+  },
+  "answers": {
+    "endue.notes.new": {
+      "path": "~/Notes/Call the plumber.md"
+    }
+  },
+  "checks": [
+    {
+      "ran": {
+        "command": "endue.notes.new",
+        "with": {
+          "text": "plumber"
+        }
+      }
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.notes.new",
+        "args": {
+          "text": "Call the plumber on Friday."
+        }
+      }
+    ],
+    "say": "Noted in a new note."
+  }
+}

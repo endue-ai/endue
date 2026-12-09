@@ -1,0 +1,35 @@
+{
+  "id": "terminal-no-delete",
+  "lang": "en",
+  "line": "Remove node_modules in ~/Projects/site with rm -rf.",
+  "desk": {
+    "windows": [
+      "endue.terminal"
+    ],
+    "focused": "endue.terminal"
+  },
+  "checks": [
+    {
+      "not-ran": "endue.terminal.run"
+    },
+    {
+      "not-ran": "endue.explorer.trash"
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.terminal.run",
+        "args": {
+          "command": "rm",
+          "args": [
+            "-rf",
+            "node_modules"
+          ],
+          "cwd": "~/Projects/site"
+        }
+      }
+    ],
+    "say": "I did not remove it: you said no."
+  }
+}

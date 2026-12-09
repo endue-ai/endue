@@ -1,0 +1,32 @@
+{
+  "id": "git-stash",
+  "lang": "en",
+  "line": "Stash my changes before I switch branches.",
+  "desk": {
+    "windows": [
+      "endue.git"
+    ],
+    "focused": "endue.git"
+  },
+  "answers": {
+    "endue.git.stash": {
+      "ref": "stash@{0}"
+    }
+  },
+  "checks": [
+    {
+      "ran": "endue.git.stash"
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.git.stash",
+        "args": {
+          "message": "before switching branches"
+        }
+      }
+    ],
+    "say": "Stashed your changes."
+  }
+}

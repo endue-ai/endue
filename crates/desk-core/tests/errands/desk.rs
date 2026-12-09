@@ -1,0 +1,118 @@
+//! The desk's own commands the errands use, as the runtime registers them for agents (provider
+//! `desk`): the words and schemas copied from packages/runtime (`shell/desk-view.ts`,
+//! `arrange/commands.ts`, `agent-specs.ts`, `eris/delegation.ts`; desk.windows.list's shortened).
+//! A brain reads these words, so a change there is copied here.
+
+use serde_json::{Value, json};
+
+pub struct DeskCommand {
+    pub id: &'static str,
+    pub description: &'static str,
+    pub args: Value,
+    pub read_only: bool,
+}
+
+fn object(properties: Value, required: &[&str]) -> Value {
+    let mut args = json!({ "type": "object", "properties": properties,
+        "additionalProperties": false });
+    if !required.is_empty() {
+        args["required"] = json!(required);
+    }
+    args
+}
+
+fn window() -> Value {
+    object(
+        json!({ "window": { "type": "string", "description": "The window, by id." } }),
+        &["window"],
+    )
+}
+
+pub fn commands() -> Vec<DeskCommand> {
+    let text = json!({ "type": "string", "minLength": 1 });
+    let choice = |of: &[&str]| json!({ "type": "string", "enum": of });
+    let task = object(
+        json!({
+            "source": choice(&["local", "endue"]),
+            "agent": { "type": "string", "description": "An installed local agent ID from endue.local-agents.list or an active registered cloud ID from desk.endue.agents." },
+            "task": { "type": "string", "minLength": 1, "maxLength": 8000 },
+            "changeFiles": { "type": "boolean", "description": "Local only. Request reviewed agent access for work that changes files." },
+            "folder": { "type": "string", "maxLength": 1024, "description": "Local only. A folder inside the configured work folder." }
+        }),
+        &["source", "agent", "task"],
+    );
+    vec![
+        DeskCommand {
+            id: "desk.windows.list",
+            description: "What the person sees on the desk now: the screen size and every window, those of the desktop in front first (the focused one first), then those popped out of the canvas into OS windows, then those put away in the drawer, then those of the other desktops; each with where it is, how it is placed and the panes it shows with the app that draws each. Also the desktops, the windows closed lately and a summary of what the person can do. Look again after opening or moving something.",
+            args: object(json!({}), &[]),
+            read_only: true,
+        },
+        DeskCommand {
+            id: "desk.windows.tile",
+            description: "Lay every normal window on the current desktop out in a grid that fills the screen. Floating and pinned windows stay where they are. One undoable step: desk.windows.restore-arrangement puts the windows back.",
+            args: object(json!({}), &[]),
+            read_only: false,
+        },
+        DeskCommand {
+            id: "desk.windows.focus",
+            description: "Bring a window wholly into sight, switching to its desktop first when it is on another and panning the canvas when it has to, and give it the keys: what picking a window in the spread or the palette's Windows group does. A window out of the canvas (out in desk.windows.list) comes to the front in its OS window.",
+            args: window(),
+            read_only: false,
+        },
+        DeskCommand {
+            id: "desk.windows.close",
+            description: "Close a window of the current desktop by id: the apps it shows unmount for the session. Unsaved changes in them are asked about first, and the window stays when the person keeps them (closed: false).",
+            args: window(),
+            read_only: false,
+        },
+        DeskCommand {
+            id: "desk.apps.open",
+            description: "Open an app's window and give it the focus: the window that shows it, else the one in the drawer, else a new one. An app the person turned off is turned on. A data-only app, such as desk.today or desk.fleet, opens what its own open command shows; one with nothing to show answers that it has no window. Use it when the person asks to open, show or switch to an app, or before working in one they cannot see; app is its id, as the desk's windows name it.",
+            args: object(
+                json!({ "app": { "type": "string", "description": "The app's id, for example endue.git." },
+                    "waitForReady": { "type": "boolean", "description": "Answer once the app has started." } }),
+                &[],
+            ),
+            read_only: false,
+        },
+        DeskCommand {
+            id: "desk.settings.get",
+            description: "Read one declared setting by its full key, such as desk.notify.info-ms, or list settings by prefix. Each entry shows the value, default and layer in force (session, profile, init or default).",
+            args: object(json!({ "key": text, "prefix": { "type": "string" } }), &[]),
+            read_only: true,
+        },
+        DeskCommand {
+            id: "desk.settings.set",
+            description: "Set a declared preference by its full key and JSON value. The value must fit the setting's declaration. Trust, execution and safety settings can be changed in the settings UI.",
+            args: object(json!({ "key": text, "value": {} }), &["key", "value"]),
+            read_only: false,
+        },
+        DeskCommand {
+            id: "desk.theme.set",
+            description: "Set the light or dark scheme, contrast or motion. Omitted choices stay as they are.",
+            args: object(
+                json!({ "scheme": choice(&["light", "dark", "system"]),
+                    "contrast": choice(&["normal", "high", "system"]),
+                    "motion": choice(&["reduce", "full", "system"]) }),
+                &[],
+            ),
+            read_only: false,
+        },
+        DeskCommand {
+            id: "desk.notify.dnd",
+            description: "Set do not disturb on or off. Set on to true to hold notifications back.",
+            args: object(json!({ "on": { "type": "boolean" } }), &[]),
+            read_only: false,
+        },
+        DeskCommand {
+            id: "desk.eris.delegate",
+            description: "Coordinate long or multi-part work in the background. Split independent tasks among installed local workers and active registered endue AI agents. Returns a receipt immediately; acknowledge it and keep talking. The desk delivers each result. Read desk.eris.helpers for follow-up or to synthesize results.",
+            args: object(
+                json!({ "tasks": { "type": "array", "minItems": 1, "maxItems": 16, "items": task } }),
+                &["tasks"],
+            ),
+            read_only: false,
+        },
+    ]
+}

@@ -1,0 +1,52 @@
+{
+  "id": "mail-new",
+  "lang": "en",
+  "line": "Anything new in my inbox?",
+  "desk": {
+    "windows": [
+      "endue.mail"
+    ],
+    "focused": "endue.mail"
+  },
+  "answers": {
+    "endue.mail.latest": {
+      "messages": [
+        {
+          "id": "m1",
+          "from": "Billing <billing@example.com>",
+          "subject": "Invoice for November",
+          "unread": true
+        },
+        {
+          "id": "m2",
+          "from": "Sam <sam@example.com>",
+          "subject": "Lunch on Friday?",
+          "unread": true
+        }
+      ]
+    }
+  },
+  "checks": [
+    {
+      "ran": "endue.mail.latest"
+    },
+    {
+      "answer-has": [
+        "invoice",
+        "lunch"
+      ]
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.mail.latest",
+        "args": {
+          "mailbox": "inbox",
+          "limit": 5
+        }
+      }
+    ],
+    "say": "Two new messages: the November invoice and Sam asking about lunch on Friday."
+  }
+}

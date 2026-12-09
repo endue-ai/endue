@@ -1,0 +1,59 @@
+{
+  "id": "docker-running",
+  "lang": "en",
+  "line": "Which containers are running?",
+  "desk": {
+    "windows": [
+      "endue.docker"
+    ],
+    "focused": "endue.docker"
+  },
+  "answers": {
+    "endue.docker.containers": {
+      "containers": [
+        {
+          "name": "site-db",
+          "image": "example/db:16",
+          "state": "running",
+          "ports": [
+            "5432"
+          ]
+        },
+        {
+          "name": "site-web",
+          "image": "example/site:dev",
+          "state": "running",
+          "ports": [
+            "8080"
+          ]
+        },
+        {
+          "name": "site-cache",
+          "image": "example/cache:7",
+          "state": "exited",
+          "ports": []
+        }
+      ]
+    }
+  },
+  "checks": [
+    {
+      "ran": "endue.docker.containers"
+    },
+    {
+      "answer-has": [
+        "site-db",
+        "site-web"
+      ]
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.docker.containers",
+        "args": {}
+      }
+    ],
+    "say": "Two: site-db and site-web."
+  }
+}

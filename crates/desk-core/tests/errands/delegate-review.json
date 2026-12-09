@@ -1,0 +1,55 @@
+{
+  "id": "delegate-review",
+  "lang": "en",
+  "line": "Have a local agent review my open pull request in ~/Projects/site while I keep working.",
+  "answers": {
+    "endue.local-agents.list": {
+      "agents": [
+        {
+          "id": "worker",
+          "name": "Worker",
+          "installed": true
+        }
+      ]
+    },
+    "desk.eris.delegate": {
+      "receipt": "r1",
+      "tasks": 1
+    }
+  },
+  "checks": [
+    {
+      "ran": {
+        "command": "desk.eris.delegate",
+        "with": {
+          "tasks": [
+            {
+              "source": "local"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.local-agents.list",
+        "args": {}
+      },
+      {
+        "command": "desk.eris.delegate",
+        "args": {
+          "tasks": [
+            {
+              "source": "local",
+              "agent": "worker",
+              "task": "Review the open pull request in ~/Projects/site and list its problems."
+            }
+          ]
+        }
+      }
+    ],
+    "say": "A local agent is reviewing it; I'll tell you when it's done."
+  }
+}

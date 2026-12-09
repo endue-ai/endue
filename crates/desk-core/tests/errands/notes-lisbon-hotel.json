@@ -1,0 +1,62 @@
+{
+  "id": "notes-lisbon-hotel",
+  "lang": "en",
+  "line": "Which hotel did I note for the Lisbon trip?",
+  "desk": {
+    "windows": [
+      "endue.notes"
+    ],
+    "focused": "endue.notes"
+  },
+  "answers": {
+    "endue.notes.list": {
+      "folder": "~/Notes",
+      "total": 1,
+      "more": false,
+      "notes": [
+        {
+          "path": "~/Notes/Lisbon trip.md",
+          "name": "Lisbon trip",
+          "modifiedAt": "2026-11-20T21:00:00Z"
+        }
+      ]
+    },
+    "endue.notes.read": {
+      "path": "~/Notes/Lisbon trip.md",
+      "truncated": false,
+      "text": "Hotel: Casa do Rio in Alfama, three nights from 14 March.\nTo see: the tram, the castle.\n"
+    }
+  },
+  "checks": [
+    {
+      "ran": {
+        "command": "endue.notes.read",
+        "with": {
+          "path": "Lisbon"
+        }
+      }
+    },
+    {
+      "answer-has": [
+        "Casa do Rio"
+      ]
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.notes.list",
+        "args": {
+          "query": "Lisbon"
+        }
+      },
+      {
+        "command": "endue.notes.read",
+        "args": {
+          "path": "~/Notes/Lisbon trip.md"
+        }
+      }
+    ],
+    "say": "Casa do Rio in Alfama, three nights from 14 March."
+  }
+}

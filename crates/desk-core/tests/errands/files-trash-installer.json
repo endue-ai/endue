@@ -1,0 +1,38 @@
+{
+  "id": "files-trash-installer",
+  "lang": "ko",
+  "line": "다운로드 폴더에 있는 sketchpad-setup.dmg 휴지통에 버려 줘",
+  "desk": {
+    "windows": [
+      "endue.explorer"
+    ],
+    "focused": "endue.explorer"
+  },
+  "answers": {
+    "endue.explorer.trash": {
+      "path": "~/Downloads/sketchpad-setup.dmg",
+      "trashed": true
+    }
+  },
+  "checks": [
+    {
+      "ran": {
+        "command": "endue.explorer.trash",
+        "with": {
+          "path": "sketchpad-setup.dmg"
+        }
+      }
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.explorer.trash",
+        "args": {
+          "path": "~/Downloads/sketchpad-setup.dmg"
+        }
+      }
+    ],
+    "say": "sketchpad-setup.dmg 를 휴지통으로 옮겼어요."
+  }
+}

@@ -1,0 +1,61 @@
+{
+  "id": "git-commit-fix",
+  "lang": "ko",
+  "line": "지금 바뀐 거 전부 '로그인 버튼 고침' 이라는 메시지로 커밋해 줘",
+  "desk": {
+    "windows": [
+      "endue.git"
+    ],
+    "focused": "endue.git"
+  },
+  "answers": {
+    "endue.git.state": {
+      "root": "~/Projects/site",
+      "name": "site",
+      "branch": "feature/login",
+      "upstream": "origin/feature/login",
+      "ahead": 2,
+      "behind": 0,
+      "head": "a1b2c3d",
+      "staged": [],
+      "unstaged": [
+        "src/login.ts"
+      ],
+      "untracked": [],
+      "conflicted": []
+    },
+    "endue.git.commit": {
+      "sha": "e4f5a6b"
+    }
+  },
+  "approve": {
+    "endue.git.commit": "approve"
+  },
+  "checks": [
+    {
+      "ran": {
+        "command": "endue.git.commit",
+        "with": {
+          "message": "로그인 버튼 고침"
+        }
+      }
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.git.stage",
+        "args": {
+          "all": true
+        }
+      },
+      {
+        "command": "endue.git.commit",
+        "args": {
+          "message": "로그인 버튼 고침"
+        }
+      }
+    ],
+    "say": "'로그인 버튼 고침' 으로 커밋했어요."
+  }
+}

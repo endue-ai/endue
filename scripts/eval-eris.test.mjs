@@ -1,0 +1,57 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { brainOf, compare, summary } from "./eval-eris.mjs";
+
+/** @returns {import("./eval-eris.mjs").Report} */
+const report = (brain, startedAt, errands) => ({
+  brain,
+  startedAt,
+  errands,
+  done: errands.filter((e) => e.status === "done").length,
+  failed: errands.filter((e) => e.status === "failed").length,
+  stopped: errands.filter((e) => e.status === "stopped").length,
+});
+
+const before = report("local", "2026-12-09T10:00:00Z", [
+  { id: "git-branch", status: "done", calls: 1, ms: 2400 },
+  { id: "files-read-todo", status: "failed", calls: 3, ms: 9100, reason: "the answer lacks [\"우유\"]" },
+  { id: "terminal-run-tests", status: "stopped", calls: 50, ms: 180000, reason: "past 180 s" },
+]);
+
+describe("eval-eris", () => {
+  it("names each brain a run can ask and refuses any other", () => {
+    for (const name of ["endue", "codex", "claude", "local", "echo"]) {
+      assert.deepEqual(brainOf(name), { brain: name, value: name });
+    }
+    assert.deepEqual(brainOf("local:small"), { brain: "local", model: "small", value: "local:small" });
+    for (const name of ["", "gpt", "codex:fast", "local:", "local:a:b", undefined]) {
+      assert.throws(() => brainOf(name), /no brain/, String(name));
+    }
+  });
+
+  it("prints a report as one line an errand and the counts", () => {
+    const text = summary({ ...before, model: "small" });
+    assert.match(text, /^local \(small\), started 2026-12-09T10:00:00Z/);
+    assert.match(text, /\| git-branch \| done \| 1 \| 2\.4 \| {2}\|/);
+    assert.match(text, /\| files-read-todo \| failed \| 3 \| 9\.1 \| the answer lacks \["우유"\] \|/);
+    assert.match(text, /\| terminal-run-tests \| stopped \| 50 \| 180\.0 \| past 180 s \|/);
+    assert.match(text, /1 done, 1 failed, 1 stopped of 3$/);
+  });
+
+  it("prints what changed between two reports", () => {
+    const after = report("local", "2026-12-10T10:00:00Z", [
+      { id: "git-branch", status: "done", calls: 1, ms: 2000 },
+      { id: "files-read-todo", status: "done", calls: 1, ms: 3000 },
+      { id: "notes-plumber", status: "done", calls: 1, ms: 1500 },
+    ]);
+    const text = compare(before, after).split("\n");
+    assert.equal(text[0], "local 2026-12-09T10:00:00Z -> local 2026-12-10T10:00:00Z");
+    assert.deepEqual(text.slice(1, -1), [
+      "files-read-todo: failed -> done",
+      "notes-plumber: absent -> done",
+      "terminal-run-tests: stopped -> absent",
+    ]);
+    assert.equal(text.at(-1), "done 1 -> 3, failed 1 -> 0, stopped 1 -> 0, calls 54 -> 3");
+    assert.match(compare(before, before), /no errand changed/);
+  });
+});

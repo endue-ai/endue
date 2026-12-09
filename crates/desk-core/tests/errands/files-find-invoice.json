@@ -1,0 +1,60 @@
+{
+  "id": "files-find-invoice",
+  "lang": "en",
+  "line": "Find the invoice PDF I saved last week.",
+  "desk": {
+    "windows": [
+      "endue.explorer"
+    ],
+    "focused": "endue.explorer"
+  },
+  "answers": {
+    "endue.explorer.search": {
+      "folder": "~",
+      "query": "invoice",
+      "stopped": null,
+      "results": [
+        {
+          "path": "~/Downloads/invoice-2026-11.pdf",
+          "name": "invoice-2026-11.pdf",
+          "kind": "file",
+          "size": 48213,
+          "modifiedAt": "2026-12-02T09:14:00Z"
+        },
+        {
+          "path": "~/Documents/Taxes/invoice-template.docx",
+          "name": "invoice-template.docx",
+          "kind": "file",
+          "size": 20480,
+          "modifiedAt": "2026-03-11T10:00:00Z"
+        }
+      ]
+    }
+  },
+  "checks": [
+    {
+      "ran": {
+        "command": "endue.explorer.search",
+        "with": {
+          "query": "invoice"
+        }
+      }
+    },
+    {
+      "answer-has": [
+        "invoice-2026-11.pdf"
+      ]
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.explorer.search",
+        "args": {
+          "query": "invoice"
+        }
+      }
+    ],
+    "say": "It's ~/Downloads/invoice-2026-11.pdf, saved on 2 December."
+  }
+}
