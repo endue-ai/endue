@@ -11,18 +11,14 @@
  * each avatar a row under its group's caption (bar-unfold.ts, bar-list.ts). New agent ends the
  * agents and New space the spaces (bar-new.ts). Folded, the bar has no captions: the rest is a round
  * "+N", New agent and New space are icon buttons, and the tooltip names each (issue 1017); unfolded,
- * they are rows of the list.
+ * they are rows of the list. A press on an agent opens its window and calls it up: its profile
+ * floats beside the bar and the talk line goes to it (agent-floats.ts, ADR 0460).
  */
 import type { A2ATask, Agent, LocalAgent, Space } from "@endue-ai/bridge";
 import { localText } from "../surface/local-agent/copy";
-import { type Presence, presenceOf, selectAgent, selectSpace, spaceAgents } from "../system/agents";
-import {
-  badgeOf,
-  isRunning,
-  LOCAL_VIEW,
-  localPresence,
-  selectLocalAgent,
-} from "../system/local-agents";
+import { type Presence, presenceOf, selectSpace, spaceAgents } from "../system/agents";
+import { badgeOf, isRunning, LOCAL_VIEW, localPresence } from "../system/local-agents";
+import { callAgent } from "./agent-floats";
 import { type BarEntry, barCaption, barControl, oneLine, tickTimes } from "./bar-list";
 import { newAgentControl, newSpaceControl } from "./bar-new";
 import { mountBarTip, workLine } from "./bar-tip";
@@ -88,7 +84,7 @@ export function mountSideBar(root: HTMLElement, ctx: ShellCtx): () => void {
       },
       onClick: () => {
         ctx.store.set({ popover: null });
-        selectAgent(ctx, a.id);
+        callAgent(ctx, `agent:${a.id}`, { open: true });
       },
     };
   };
@@ -119,7 +115,7 @@ export function mountSideBar(root: HTMLElement, ctx: ShellCtx): () => void {
         const now = going();
         return now ? [label, workLine(now.prompt, now.startedAt, ctx.wall())] : [label];
       },
-      onClick: () => selectLocalAgent(ctx, a.id),
+      onClick: () => callAgent(ctx, `${LOCAL_VIEW}${a.id}`, { open: true }),
     };
   };
 
@@ -205,7 +201,7 @@ export function mountSideBar(root: HTMLElement, ctx: ShellCtx): () => void {
                 "data-agent": a.id,
                 onClick: () => {
                   ctx.store.set({ popover: null });
-                  selectAgent(ctx, a.id);
+                  callAgent(ctx, `agent:${a.id}`, { open: true });
                 },
               },
               h("span", { class: "run-avatar", "aria-hidden": "true" }, initial(a.name)),

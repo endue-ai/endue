@@ -75,6 +75,11 @@
   "eris.helpers.interrupted": "中断",
   "eris.helpers.blocked": "先行するタスクが完了しなかったため、このタスクを開始できませんでした。",
   "eris.helpers.tooLong": "先行するタスクの返答が長すぎます。必要な部分を選んで、もう一度任せてください。",
+  "eris.fleet.title": "{count}人のエージェントと作業中",
+  "eris.fleet.justNow": "開始したばかり",
+  "eris.fleet.minutes": "{count}分経過",
+  "eris.fleet.hours": "{count}時間経過",
+  "eris.fleet.more": "ほか{count}人",
   "eris.look.desk": "デスクに当ててみますね。",
   "eris.look.design": "デザインシステムにしてみますね。"
 }

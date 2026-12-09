@@ -123,14 +123,21 @@ describe("Eris's palette", () => {
     const eris = mountEris(document.body, ctx, () => null);
     const el = document.querySelector<HTMLElement>(".eris");
     expect(el?.getAttribute("role")).toBe("button");
+    // The point other parts measure her orb from: it draws nothing for assistive tech.
+    expect(el?.querySelector(":scope > .eris-anchor")?.getAttribute("aria-hidden")).toBe("true");
+    // A word to her from her own button goes to her, not to the agent the talk line spoke to.
+    ctx.store.set({ talkTo: "claude" });
     el?.click();
     await settle();
     expect(ctx.store.get().eris.state).toBe("listening");
+    expect(ctx.store.get().talkTo).toBeNull();
     el?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     expect(ctx.store.get().eris.state).toBe("idle");
+    ctx.store.set({ talkTo: "codex" });
     el?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
     await settle();
     expect(ctx.store.get().eris.state).toBe("listening");
+    expect(ctx.store.get().talkTo).toBeNull();
     eris.dispose();
   });
 

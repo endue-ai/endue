@@ -75,6 +75,23 @@
   "eris.helpers.interrupted": "Interrompu",
   "eris.helpers.blocked": "Une tâche préalable n’a pas abouti. Celle-ci n’a pas pu démarrer.",
   "eris.helpers.tooLong": "Les réponses préalables sont trop longues. Sélectionnez les passages utiles et confiez de nouveau la tâche.",
+  "eris.fleet.title": {
+    "one": "Travaille avec {count} agent",
+    "many": "Travaille avec {count} agents",
+    "other": "Travaille avec {count} agents"
+  },
+  "eris.fleet.justNow": "Vient de commencer",
+  "eris.fleet.minutes": {
+    "one": "Depuis {count} minute",
+    "many": "Depuis {count} minutes",
+    "other": "Depuis {count} minutes"
+  },
+  "eris.fleet.hours": {
+    "one": "Depuis {count} heure",
+    "many": "Depuis {count} heures",
+    "other": "Depuis {count} heures"
+  },
+  "eris.fleet.more": "Et {count} de plus",
   "eris.look.desk": "Je vous montre ce que ça donne.",
   "eris.look.design": "J’en fais un système de design."
 }

@@ -7,7 +7,8 @@
 // page draws outside its windows is in a part: one that is not lets the press through to the dock
 // or the window under it (#158, #159). A modal's scrim is a part the compositor draws itself, over
 // every window, the dock and the canvas map, which the page's own could never dim (ADR 0180):
-// `compositor.css` leaves it unpainted here.
+// `compositor.css` leaves it unpainted here. Each agent at work, Eris or another, reports a link
+// from its face to each window it looks at, which the compositor draws under its face (ADR 0460).
 
 /** How a part's elements are reported: the first the selector finds, `every` one each with a box
  * of its own, or each as a modal's `scrim`: its box, or the whole app for a modal dialog's
@@ -28,6 +29,9 @@ export const PARTS: ReadonlyArray<readonly [id: string, selector: string, found?
   ["desk.canvas", ".map-strip"],
   ["desk.safe", '[data-layer="system"] .safe-badge'],
   ["desk.eris", ".eris"],
+  // The agents' floating profiles on the desk, one box each: drawn above the windows, they hear the
+  // pointer.
+  ["desk.floats", ".agent-float", "every"],
   // The status line is drawn over the windows but hears nothing; its buttons do (ADR 0201), and
   // so does the notification centre's control right after it (#307), whose panel is a popover.
   ["desk.notices", ".desk-status"],
@@ -85,15 +89,37 @@ function boxOf(el: HTMLElement, found: Found | undefined): DOMRectReadOnly | und
   return el.getBoundingClientRect();
 }
 
+/**
+ * One link of an agent at work to a window it looks at (ADR 0460, continuing ADR 0407): the page
+ * supplies its source, the agent's face where it shows (an element `[data-link-windows]` names the
+ * windows of), in fractional CSS pixels, and whether that face is `round`; the compositor owns its
+ * destination, the window as it draws it.
+ */
 export interface TalkLinkReport {
   window: string;
-  pill: { x: number; y: number; w: number; h: number };
+  from: { x: number; y: number; w: number; h: number };
+  round: boolean;
   lit: boolean;
 }
 
-/** Report the visible system parts and the exact bounds of the addressed talk pill in one pass. */
+/** Each link from every face the page shows to each window it names, in the document's order. */
+function talkLinks(doc: Document): TalkLinkReport[] {
+  const links: TalkLinkReport[] = [];
+  for (const el of doc.querySelectorAll<HTMLElement>("[data-link-windows]")) {
+    if (!shown(el)) continue;
+    const r = el.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) continue;
+    const from = { x: r.x, y: r.y, w: r.width, h: r.height };
+    const round = el.hasAttribute("data-link-round");
+    for (const window of new Set((el.dataset.linkWindows ?? "").split(/\s+/))) {
+      if (window) links.push({ window, from, round, lit: true });
+    }
+  }
+  return links;
+}
+
+/** Report the visible system parts and every agent's links to the windows it looks at. */
 export function systemParts(doc: Document) {
-  let talkLink: TalkLinkReport | undefined;
   const parts: PartReport[] = [];
   for (const [id, selector, found] of PARTS) {
     const all = found
@@ -109,14 +135,7 @@ export function systemParts(doc: Document) {
       const width = Math.ceil(r.x + r.width) - x;
       const height = Math.ceil(r.y + r.height) - y;
       parts.push({ id, x, y, width, height });
-      if (id === "desk.bottom" && el.dataset.talkWindow) {
-        talkLink = {
-          window: el.dataset.talkWindow,
-          pill: { x: r.x, y: r.y, w: r.width, h: r.height },
-          lit: el.dataset.talkStrength === "full",
-        };
-      }
     }
   }
-  return { parts, talkLink };
+  return { parts, talkLinks: talkLinks(doc) };
 }

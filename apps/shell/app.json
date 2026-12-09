@@ -121,7 +121,7 @@
         "kind": "string",
         "default": "hover",
         "choices": ["always", "hover", "off"],
-        "description": "The link from the talk line to the window its next line is about: always (faint at rest), only under the pointer or while open, or never."
+        "description": "The dashed links from an agent at work (Eris or a floating agent) to the windows it looks at: shown while it works (always or hover), or never (off)."
       }
     },
     "themes": [

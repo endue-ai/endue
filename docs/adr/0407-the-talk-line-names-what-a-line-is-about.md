@@ -107,3 +107,8 @@ to `hover` in the shell app's manifest and in `talk-link.ts`, and a value someon
 theirs. The same epic named an app's chip by its title and icon, made "who answers" a button and
 the key keycaps, and showed the grip only under the pointer. Each is easy to reverse, so this
 record is amended in place rather than superseded.
+
+Note, 2026-12-09: ADR 0460 replaces this record's address, chip and link. The talk line goes to
+Eris or to an agent floating on the desk, never to a window, and the brain is no longer sent
+`BrainDesk.about`. The dashed link now leaves from an agent at work, Eris or a floating profile,
+to each window it looks at. The pill's sizes, rows, keys and grip above still stand.

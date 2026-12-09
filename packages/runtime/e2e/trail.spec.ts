@@ -1,7 +1,7 @@
 // What is handed over is seen going (FT-05, ADR 0408): a trail runs from where a thing leaves to
-// where it arrives, and one ring marks the arrival. A sent line flies to the window it is about,
-// a window put away flies to the drawer's handle and back from it, and with reduced motion only a
-// still ring shows. The fixture's clock drives every frame.
+// where it arrives, and one ring marks the arrival. A sent line flies into Eris, or to the floating
+// profile of the agent it goes to (ADR 0460); a window put away flies to the drawer's handle and
+// back from it; with reduced motion only a still ring shows. The fixture's clock drives every frame.
 import { expect, type Page, test } from "@playwright/test";
 import type { SurfacePlacement } from "../src/modes/types";
 import { DESK, openShell, putAway, step } from "./shell-helpers";
@@ -79,9 +79,17 @@ function onEdge(p: { x: number; y: number }, box: Box): boolean {
 const inside = (p: { x: number; y: number }, box: Box) =>
   p.x >= box.l && p.x <= box.r && p.y >= box.t && p.y <= box.b;
 
-test("a sent line's trail ends in a ring on the edge of the window it is about", async ({
-  page,
-}) => {
+/** The middle of `selector`'s box. */
+const middleOf = (page: Page, selector: string) =>
+  page.evaluate((q) => {
+    const r = document.querySelector(q)?.getBoundingClientRect();
+    return r && { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+  }, selector);
+
+const near = (a: { x: number; y: number }, b: { x: number; y: number }) =>
+  Math.hypot(a.x - b.x, a.y - b.y) <= 2;
+
+test("a sent line's trail ends in a ring in Eris, whatever window is in use", async ({ page }) => {
   await openShell(page, "?lang=en");
   await seed(page);
   await tell(page, "summarise this");
@@ -93,24 +101,40 @@ test("a sent line's trail ends in a ring on the edge of the window it is about",
   await step(page, FLIGHT / 2 + 32);
   await shot(page, "2-line-arrived");
   const { ring, opacity, box } = await ringBy(page, '.surface[data-surface="notes"]');
-  if (!ring || !box) throw new Error("no ring or no window");
+  const eris = await middleOf(page, ".eris-body");
+  if (!ring || !box || !eris) throw new Error("no ring, no window or no Eris");
   expect(opacity).toBeGreaterThan(0);
-  expect(onEdge(ring, box), JSON.stringify({ ring, box })).toBe(true);
+  // Notes is in use, but the line went to Eris (ADR 0460).
+  expect(near(ring, eris), JSON.stringify({ ring, eris })).toBe(true);
+  expect(onEdge(ring, box)).toBe(false);
   await step(page, RING + 32);
   await expect(page.locator(".trail")).toHaveCount(0);
 });
 
-test("while the window moves the trail stays joined to it", async ({ page }) => {
-  await openShell(page, "?lang=en");
+test("a line to an agent flies to its floating profile, and stays joined to it as it moves", async ({
+  page,
+}) => {
+  await openShell(page, "?lang=en&local-agents=1");
   await seed(page);
-  await tell(page, "summarise this");
+  const claude = '.agent-float[data-view="local:claude"]';
+  await page.locator('.sidebar [data-local-agent="claude"]').click();
+  await expect(page.locator(claude)).toHaveAttribute("data-chosen", "");
+  await tell(page, "tidy the notes");
   await step(page, FLIGHT / 2);
-  await seed(page, { x: 900, y: 120 });
+  // Dragged meanwhile: the trail follows the profile where it now floats.
+  const face = page.locator(`${claude} .agent-float-face`);
+  const at = await face.boundingBox();
+  if (!at) throw new Error("no profile");
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(at.x + 200, at.y + 160, { steps: 4 });
+  await page.mouse.up();
   await step(page, FLIGHT / 2 + 32);
-  const { ring, box } = await ringBy(page, '.surface[data-surface="notes"]');
-  if (!ring || !box) throw new Error("no ring or no window");
-  expect(box.l).toBeGreaterThan(890);
-  expect(onEdge(ring, box), JSON.stringify({ ring, box })).toBe(true);
+  const { ring } = await ringBy(page, claude);
+  const middle = await middleOf(page, `${claude} .agent-float-anchor`);
+  if (!ring || !middle) throw new Error("no ring or no profile");
+  expect(middle.x).toBeGreaterThan(at.x + 150);
+  expect(near(ring, middle), JSON.stringify({ ring, middle })).toBe(true);
 });
 
 test("a window put away flies muted to the drawer's handle, and back to where it opens", async ({

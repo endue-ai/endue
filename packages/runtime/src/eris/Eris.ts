@@ -8,7 +8,10 @@ import { erisText } from "./copy";
 import { BODY } from "./draw";
 import { audioContext, openMic } from "./ear";
 import { mountErrands } from "./errand";
+import { moonsOf } from "./faces";
+import { mountFleetCard } from "./fleet-card";
 import { wantsHelpers } from "./helper-intent";
+import { doingOf, labelOf } from "./label";
 import { offerVoice, replyVoice } from "./local-voice";
 import { mindOf } from "./mind";
 import { defineModelCommands } from "./model";
@@ -62,6 +65,7 @@ export function mountEris(
       "data-state": "idle",
     },
     h("span", { class: "eris-ring", "aria-hidden": "true" }),
+    h("span", { class: "eris-anchor", "aria-hidden": "true" }),
     scene.body,
   );
   root.append(el, soul.live);
@@ -227,25 +231,15 @@ export function mountEris(
     }
     soul.update(now);
     const saying = soul.current(now);
-    const doing =
-      talk.phase === "listening"
-        ? ctx.tr("erisListening")
-        : talk.phase === "thinking"
-          ? ctx.tr("erisThinking")
-          : "";
+    const doing = doingOf(ctx, talk.phase);
     const busy = saying || doing;
-    const alert =
-      state === "heads-up" || state === "oops"
-        ? erisText(s.lang, state === "oops" ? "status.critical" : "status.warning")
-        : "";
-    const label = [alert, saying || said.kept() || doing].filter(Boolean).join(" · ");
-    attr(el, "aria-label", label ? `${ctx.tr("erisLabel")}: ${label}` : ctx.tr("erisLabel"));
+    attr(el, "aria-label", labelOf(ctx, state, saying || said.kept() || doing));
     attr(el, "data-state", state);
     attr(el, "data-talk", talk.phase === "off" ? null : talk.phase);
     const shown = soul.visible(now);
     const words = shown || said.kept() !== "";
     const work = { state, phase: talk.phase, words, dragging: dragging !== null };
-    const helpers = workingMoons(s);
+    const helpers = moonsOf(s);
     const resting = rest.resting(
       layout() !== null,
       pill() !== null,
@@ -284,6 +278,11 @@ export function mountEris(
     return pace.after(now, settled, !resting && !reduced && inView && !document.hidden);
   };
 
+  /** A word to her from her own button goes to her, whoever the talk line spoke to (`talkTo`). */
+  const toHer = () => {
+    if (ctx.store.get().talkTo !== null) ctx.store.set({ talkTo: null });
+    talk.toggle(ctx.ticker.now());
+  };
   let start = { x: 0, y: 0 };
   // Whether the press moved her: then no click after it talks to her, however late it comes
   // (issue 161).
@@ -294,6 +293,7 @@ export function mountEris(
     ctx.store.watch((s) => s.eris, wake),
     ctx.store.watch(() => layout(), wake),
     ctx.store.watch(workingMoons, wake),
+    mountFleetCard(root, ctx, el, () => ({ at: position(), size: size() })),
     watchListening(ctx, talk, wake),
     listen(document, "visibilitychange", wake),
     listen(window, "resize", wake),
@@ -336,14 +336,14 @@ export function mountEris(
     listen(el, "click", () => {
       wake();
       if (moved) moved = false;
-      else talk.toggle(ctx.ticker.now());
+      else toHer();
     }),
     listen(el, "keydown", (e) => {
       wake();
       const k = e as KeyboardEvent;
       if (k.key === "Enter" || k.key === " ") {
         k.preventDefault();
-        talk.toggle(ctx.ticker.now());
+        toHer();
         return;
       }
       if (k.key === "Escape" && talk.phase !== "off") {

@@ -6,8 +6,9 @@
 //! - the desk's system surface, the page's pixels: wherever no window lies over a part of another
 //!   window that the page draws (`Plan::page`) and no edge bar lies over a window, and, whole, the
 //!   box of each part of its system layer it names (`desk_web::sender::PARTS`: the bars' content,
-//!   the bottom edge's controls, Eris, the notices), whatever lies under it, so
-//!   a bar over a window's part is never cut;
+//!   the bottom edge's controls, Eris and the agents' floating profiles, the notices), whatever
+//!   lies under it, so a bar over a window's part is never cut; under those parts, each agent's
+//!   dashed links to the windows it looks at (`talk_link.rs`, ADR 0460);
 //! - the canvas map (`draw_map.rs`), over the bars;
 //! - each modal's scrim the page has open: the theme's dialog scrim over everything drawn so far,
 //!   every window, the dock and the map included; the page paints none, as it could dim only its
@@ -194,10 +195,13 @@ pub fn draw(
     }
     let (front, under): (Vec<_>, Vec<_>) =
         (split.parts.iter()).partition(|(id, _)| level(id) == Level::Front);
-    if let Some(link) = hosted.report().and_then(|r| r.talk_link.as_ref())
-        && let Some((_, at)) = drawn.windows.iter().find(|(id, _)| id == &link.window)
-    {
-        talk_link::draw(scene, desk, chrome.theme(), link, *at)?;
+    // Each agent's links to the windows it looks at, to each as drawn, under the parts: a link
+    // passes under Eris and the agents' floating profiles it leaves from (ADR 0460).
+    let links = hosted.report().map(|r| r.talk_links.as_slice());
+    for link in links.unwrap_or_default() {
+        if let Some((_, at)) = drawn.windows.iter().find(|(id, _)| id == &link.window) {
+            talk_link::draw(scene, desk, chrome.theme(), link, *at)?;
+        }
     }
     for (id, boxes) in under {
         whole(scene, desk, id, boxes, from, drawn)?;

@@ -9,8 +9,8 @@
 import { type Box, centre, windowBox } from "../eris/errand-targets";
 import type { Point } from "../eris/errand-thread";
 import { straight, trailsOf, type Way } from "../eris/trail";
+import { agentOfView } from "./agent-ref";
 import type { ShellCtx } from "./context";
-import { addressOfWindow } from "./talk-address";
 
 export type HandOver = { act: "away"; window: string } | { act: "back"; item: string };
 
@@ -44,13 +44,14 @@ const shown = (el: Element | null): el is HTMLElement =>
   el instanceof HTMLElement && !el.hidden && el.getClientRects().length > 0;
 
 /** Where an agent's window goes: its agent's row in the agent bar, if it is there. */
-export function rowOf(host: ParentNode, s: ReturnType<ShellCtx["store"]["get"]>, id: string) {
-  const address = addressOfWindow(s, id);
-  if (address.kind !== "agent") return null;
-  const key = CSS.escape(address.agent);
-  const rows = address.local
-    ? [`[data-local-agent="${key}"]`]
-    : [`[data-endue-agent="${key}"]`, `[data-agent="${key}"]`];
+export function rowOf(host: ParentNode, id: string) {
+  const ref = agentOfView(id);
+  if (!ref) return null;
+  const key = CSS.escape(ref.id);
+  const rows =
+    ref.kind === "local"
+      ? [`[data-local-agent="${key}"]`]
+      : [`[data-endue-agent="${key}"]`, `[data-agent="${key}"]`];
   for (const row of rows.flatMap((q) => [...host.querySelectorAll(q)])) if (shown(row)) return row;
   return null;
 }
@@ -70,7 +71,7 @@ export function mountHandOvers(
     const host = shell();
     const at = (el: HTMLElement) => () => centre(el, host);
     const box = windowBox(host, id, ctx);
-    const row = rowOf(host, ctx.store.get(), id);
+    const row = rowOf(host, id);
     const to = row ?? (shown(handle) ? handle : null);
     if (!box || !to) return;
     // The window leaves the desk with this edit, so its middle is where it was.

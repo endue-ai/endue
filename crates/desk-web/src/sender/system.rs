@@ -67,7 +67,8 @@ pub struct SystemPart {
 /// scrim, which the page cannot draw over the windows (ADR 0180).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Level {
-    /// The page's pixels, whole, under the canvas map: the bars, the pills, Eris, the notices.
+    /// The page's pixels, whole, under the canvas map: the bars, the pills, Eris, the agents'
+    /// floating profiles, the notices.
     Bar,
     /// A modal's scrim, which the page paints none of: the compositor fills its box with the
     /// theme's dialog scrim over everything under it, every window, the dock and the canvas map
@@ -147,6 +148,11 @@ pub const PARTS: &[SystemPart] = &[
     SystemPart {
         id: "desk.eris",
         holds: "Eris: her figure, her soul text and her errands",
+        level: Level::Bar,
+    },
+    SystemPart {
+        id: "desk.floats",
+        holds: "the agents' floating profiles, one box each",
         level: Level::Bar,
     },
     SystemPart {
@@ -244,6 +250,8 @@ mod tests {
             "desk.bottom",
             "desk.canvas",
             "desk.eris",
+            // An agent's floating profile is drawn over the windows and takes its own presses.
+            "desk.floats",
             "desk.notices",
             "desk.settings",
             "desk.overlays",
@@ -280,7 +288,13 @@ mod tests {
     fn the_bars_go_under_the_canvas_map_and_a_scrim_and_what_the_desk_opens_over_them() {
         // A dialog over the map and the pill, its scrim over every window (#158, #161).
         let level = |id: &str| part(id).map(|p| p.level);
-        for bar in ["desk.bottom", "desk.rail", "desk.eris", "desk.notices"] {
+        for bar in [
+            "desk.bottom",
+            "desk.rail",
+            "desk.eris",
+            "desk.floats",
+            "desk.notices",
+        ] {
             assert_eq!(level(bar), Some(Level::Bar), "{bar}");
         }
         assert_eq!(level("desk.scrim"), Some(Level::Scrim));

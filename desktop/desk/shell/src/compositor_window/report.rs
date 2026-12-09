@@ -203,15 +203,25 @@ pub struct DeskReport {
     /// The windows Eris looks at or uses now (ADR 0271).
     #[serde(default)]
     pub lit: Vec<Lit>,
-    #[serde(default, rename = "talkLink")]
-    pub talk_link: Option<TalkLink>,
+    /// Each agent at work's links to the windows it looks at (ADR 0460).
+    #[serde(default, rename = "talkLinks")]
+    pub talk_links: Vec<TalkLink>,
 }
 
-/// The page supplies the source of the curve. The compositor owns its destination.
-#[derive(Clone, Debug, Deserialize)]
+/// A dashed link from an agent at work to a window it looks at (ADR 0407, ADR 0460). The page
+/// supplies its source, the agent's face where the page shows it (Eris's figure, a floating
+/// profile); the compositor owns its destination, the window as it draws it.
+#[derive(Clone, Debug, Deserialize, PartialEq)]
 pub struct TalkLink {
+    /// The window the agent looks at.
     pub window: String,
-    pub pill: desk_wm::Rect,
+    /// The agent's face, in CSS pixels.
+    pub from: desk_wm::Rect,
+    /// Whether the face is a circle, inscribed in `from`: the link leaves from its rim.
+    #[serde(default)]
+    pub round: bool,
+    /// Whether it is drawn at full strength; softer when not.
+    #[serde(default)]
     pub lit: bool,
 }
 
@@ -298,6 +308,42 @@ mod tests {
         let quiet: DeskReport =
             serde_json::from_value(json!({ "seq": 1, "width": 1280, "height": 800 })).unwrap();
         assert_eq!(quiet.glow_of("endue.mail"), 0.0);
+    }
+
+    #[test]
+    fn a_report_names_each_agents_links_from_its_face_and_none_when_it_says_nothing() {
+        let report: DeskReport = serde_json::from_value(json!({
+            "seq": 1, "width": 1280, "height": 800,
+            "talkLinks": [
+                { "window": "endue.notes", "from": { "x": 40.5, "y": 200, "w": 48, "h": 48 },
+                  "round": true, "lit": true },
+                { "window": "endue.mail", "from": { "x": 656, "y": 40, "w": 128, "h": 138 } }
+            ]
+        }))
+        .unwrap();
+        let links: Vec<_> = (report.talk_links.iter())
+            .map(|l| (l.window.as_str(), l.from, l.round, l.lit))
+            .collect();
+        assert_eq!(
+            links,
+            [
+                (
+                    "endue.notes",
+                    desk_wm::Rect::new(40.5, 200.0, 48.0, 48.0),
+                    true,
+                    true
+                ),
+                (
+                    "endue.mail",
+                    desk_wm::Rect::new(656.0, 40.0, 128.0, 138.0),
+                    false,
+                    false
+                ),
+            ]
+        );
+        let quiet: DeskReport =
+            serde_json::from_value(json!({ "seq": 1, "width": 1280, "height": 800 })).unwrap();
+        assert!(quiet.talk_links.is_empty());
     }
 
     #[test]

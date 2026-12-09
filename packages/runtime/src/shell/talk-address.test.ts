@@ -1,119 +1,75 @@
-// What the next line is about (FT-04, ADR 0407): the window in use, a pin, the sweep's selection,
-// an agent's window, and Eris when there is none.
+// Who the next line goes to (ADR 0460): Eris, or the agent chosen while it floats; never a window.
+import type { LocalAgent } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
 import type { SurfacePlacement } from "../modes/types";
 import type { DeskState } from "./state";
 import { emptyState } from "./state";
-import { cycleOf, elsewhere, followed, TalkAddressBook } from "./talk-address";
+import { addressOfView, currentAddress, cycleOf, nextTalkTo } from "./talk-address";
 
-const win = (id: string, view?: string): SurfacePlacement =>
-  ({
-    id,
-    app: id,
-    x: 0,
-    y: 0,
-    w: 400,
-    h: 300,
-    pinned: false,
-    ...(view ? { tabs: [{ id: `${id}-t`, view }] } : {}),
-  }) as SurfacePlacement;
+const win = (id: string): SurfacePlacement =>
+  ({ id, app: id, x: 0, y: 0, w: 400, h: 300, pinned: false }) as SurfacePlacement;
 
-function desk(over: Partial<DeskState> = {}, windows: Record<string, SurfacePlacement[]> = {}) {
+const claude = { id: "claude", name: "Claude Code" } as LocalAgent;
+const codex = { id: "codex", name: "Codex" } as LocalAgent;
+
+function desk(over: Partial<DeskState> = {}) {
   const s = emptyState("en");
-  const all = { "1": [win("notes"), win("mail")], "2": [win("files")], ...windows };
   return {
     ...s,
+    localAgents: [claude, codex],
+    agents: [{ id: "ag_1", name: "Miso", status: "active" }],
     ...over,
-    wm: {
-      ...s.wm,
-      windows: all,
-      front: (all["1"] ?? []).map((w) => ({ id: w.id, z: 0, rect: { x: 0, y: 0, w: 1, h: 1 } })),
-    },
+    wm: { ...s.wm, windows: { "1": [win("notes"), win("local:claude")] } },
   } as unknown as DeskState;
 }
 
 describe("the talk line's address", () => {
-  it("the_address_follows_the_window_in_use", () => {
-    const book = new TalkAddressBook();
-    expect(book.current(desk())).toEqual({ kind: "eris" });
-    expect(book.current(desk({ focused: "notes" }))).toEqual({ kind: "window", id: "notes" });
-    expect(book.current(desk({ focused: "mail" }))).toEqual({ kind: "window", id: "mail" });
+  it("the_line_goes_to_eris_whatever_window_is_in_use", () => {
+    expect(currentAddress(desk())).toEqual({ kind: "eris" });
+    expect(currentAddress(desk({ focused: "notes" }))).toEqual({ kind: "eris" });
+    // Even an agent's own window in use leaves the line with Eris until the agent is chosen.
+    expect(currentAddress(desk({ focused: "local:claude" }))).toEqual({ kind: "eris" });
   });
 
-  it("a_pinned_address_stays_when_focus_moves", () => {
-    const book = new TalkAddressBook();
-    book.pin(desk({ focused: "notes" }));
-    expect(book.pinned()).toBe(true);
-    expect(book.current(desk({ focused: "mail" }))).toEqual({ kind: "window", id: "notes" });
-    // A second press unpins it.
-    book.pin(desk({ focused: "mail" }), { kind: "window", id: "notes" });
-    expect(book.current(desk({ focused: "mail" }))).toEqual({ kind: "window", id: "mail" });
-  });
-
-  it("closing_the_addressed_window_clears_it", () => {
-    const book = new TalkAddressBook();
-    book.pin(desk({ focused: "notes" }));
-    const closed = desk({ focused: null }, { "1": [win("mail")] });
-    expect(book.current(closed)).toEqual({ kind: "eris" });
-    expect(book.pinned()).toBe(false);
-  });
-
-  it("a cleared address is Eris until the window in use changes", () => {
-    const book = new TalkAddressBook();
-    const s = desk({ focused: "notes" });
-    book.clear(s);
-    expect(book.current(s)).toEqual({ kind: "eris" });
-    expect(book.current(desk({ focused: "mail" }))).toEqual({ kind: "window", id: "mail" });
-  });
-
-  it("the_sweeps_selection_is_the_address", () => {
-    const sweep = { mode: "select" as const, selected: ["notes", "mail"], context: null };
-    expect(followed(desk({ focused: "notes", sweep }))).toEqual({
-      kind: "windows",
-      ids: ["notes", "mail"],
-    });
-    const one = { ...sweep, selected: ["mail"] };
-    expect(followed(desk({ focused: "notes", sweep: one }))).toEqual({
-      kind: "window",
-      id: "mail",
-    });
-  });
-
-  it("an_agent_window_makes_the_line_go_to_that_agent", () => {
-    const s = desk(
-      { focused: "agent:mira" },
-      { "1": [win("agent:mira"), win("w9", "local:claude")] },
-    );
-    expect(followed(s)).toEqual({
-      kind: "agent",
-      agent: "mira",
-      local: false,
-      window: "agent:mira",
-      view: "agent:mira",
-    });
-    expect(followed({ ...s, focused: "local:claude" })).toEqual({
+  it("the_line_goes_to_the_agent_chosen_while_its_profile_floats", () => {
+    const chosen = desk({ talkTo: "local:claude", floats: [{ view: "local:claude" }] });
+    expect(currentAddress(chosen)).toEqual({
       kind: "agent",
       agent: "claude",
       local: true,
-      window: "w9",
       view: "local:claude",
     });
+    // Its profile put away, or the agent no longer listed: Eris again.
+    expect(currentAddress(desk({ talkTo: "local:claude", floats: [] }))).toEqual({ kind: "eris" });
+    expect(
+      currentAddress(
+        desk({ talkTo: "local:claude", floats: [{ view: "local:claude" }], localAgents: [] }),
+      ),
+    ).toEqual({ kind: "eris" });
   });
 
-  it("a window on another desktop is elsewhere, and Alt+Up cycles the desktop in front then Eris", () => {
-    const s = desk({ focused: "files" });
-    expect(followed(s)).toEqual({ kind: "window", id: "files" });
-    expect(elsewhere(s, followed(s))).toBe(true);
-    expect(cycleOf(s).map((a) => (a.kind === "window" ? a.id : a.kind))).toEqual([
-      "mail",
-      "notes",
+  it("an_agents_view_names_it_and_any_other_view_is_eris", () => {
+    expect(addressOfView("agent:ag_1")).toEqual({
+      kind: "agent",
+      agent: "ag_1",
+      local: false,
+      view: "agent:ag_1",
+    });
+    expect(addressOfView("endue-agent:ag_2")).toMatchObject({ agent: "ag_2", local: false });
+    expect(addressOfView("notes")).toEqual({ kind: "eris" });
+    expect(addressOfView(null)).toEqual({ kind: "eris" });
+  });
+
+  it("alt_up_goes_through_eris_and_the_floating_agents_in_order", () => {
+    const floats = [{ view: "local:claude" }, { view: "agent:ag_1" }, { view: "local:gone" }];
+    const s = desk({ floats });
+    expect(cycleOf(s).map((a) => (a.kind === "agent" ? a.view : "eris"))).toEqual([
       "eris",
+      "local:claude",
+      "agent:ag_1",
     ]);
-    const book = new TalkAddressBook();
-    book.cycle(desk());
-    expect(book.current(desk())).toEqual({ kind: "window", id: "mail" });
-    book.cycle(desk());
-    book.cycle(desk());
-    expect(book.current(desk())).toEqual({ kind: "eris" });
+    expect(nextTalkTo(s)).toBe("local:claude");
+    expect(nextTalkTo({ ...s, talkTo: "local:claude" })).toBe("agent:ag_1");
+    expect(nextTalkTo({ ...s, talkTo: "agent:ag_1" })).toBeNull();
   });
 });

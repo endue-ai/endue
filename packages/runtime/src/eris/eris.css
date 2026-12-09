@@ -25,6 +25,11 @@
 }
 .eris:hover .eris-ring,
 .eris:focus-visible .eris-ring { opacity: 1; }
+/* Her orb's box, for what other parts measure from her; it draws nothing and takes no pointer. */
+.eris-anchor {
+  position: absolute; left: 50%; top: 67px; width: 104px; height: 104px;
+  transform: translate(-50%, -50%); pointer-events: none;
+}
 
 .eris-body { isolation: isolate; position: absolute; inset: 0; }
 .eris-mesh { z-index: 100; position: absolute; inset: 0; width: 128px; height: 138px; }
