@@ -139,7 +139,7 @@ describe("solid archives", () => {
       startWorker,
     });
     const archive = level.archive;
-    if (!archive) throw new Error(level.note);
+    if (!archive) throw new Error(String(level.note));
     const last = entry(archive, "tool.exe");
     const stop = new AbortController();
     const reading = archive.read(last, Number.POSITIVE_INFINITY, { signal: stop.signal });
