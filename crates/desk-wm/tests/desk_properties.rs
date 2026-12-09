@@ -15,7 +15,7 @@ mod steps;
 use std::collections::{BTreeMap, BTreeSet};
 
 use desk_wm::*;
-use places::{DRAWER, SLOT, apps, is_away, places, slots};
+use places::{DRAWER, apps, is_away, places, slots};
 use proptest::prelude::*;
 use proptest::strategy::ValueTree;
 use proptest::test_runner::{RngSeed, TestCaseError, TestRunner};
@@ -268,15 +268,9 @@ proptest! {
             prop_assert_eq!(back.layout_of(d.id.as_str()), desk.layout_of(d.id.as_str()));
             prop_assert_eq!(back.pan_of(&d.id), desk.pan_of(&d.id));
         }
-        // An app's later windows come back when it opens them (ADR 0212).
-        let windows = |desk: &Desk| -> BTreeMap<String, Vec<String>> {
-            let all = places(desk).into_iter();
-            all.filter(|(id, at)| at[0] != SLOT || app_of(id) == id).collect()
-        };
-        prop_assert_eq!(windows(&back), windows(desk));
+        prop_assert_eq!(places(&back), places(desk));
         let slots = |desk: &Desk| -> Vec<(String, Option<usize>, Option<Offset>)> {
-            let first = |a: &&Adopted| app_of(&a.id) == a.id && !is_away(desk, &a.id);
-            let slots = desk.adopted.iter().filter(first);
+            let slots = desk.adopted.iter().filter(|a| !is_away(desk, &a.id));
             slots.map(|a| (a.id.clone(), a.slot, a.at)).collect()
         };
         prop_assert_eq!(slots(&back), slots(desk));
