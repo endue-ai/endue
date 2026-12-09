@@ -3,7 +3,7 @@ info:
   title: endue AI decisions relay used by Desk
   version: "0"
   description: >-
-    Proposed (ADR 0461): endue AI does not serve this yet. The desk asks endue AI's decision model
+    Proposed (ADR 0462): endue AI does not serve this yet. The desk asks endue AI's decision model
     which of the desk's own choices a short line of the person means. The desk writes the questions
     and reads the answers; the platform holds the provider's key and the model version, caps what it
     relays and reads no meaning into it. A decision model picks one key of each question and says

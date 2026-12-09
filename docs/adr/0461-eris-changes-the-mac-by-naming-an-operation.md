@@ -67,7 +67,7 @@ tested, and a script a model wrote, or a walk through System Settings, can be no
 ## More Information
 
 Epic #1094; names, groups and tiers are #1097, #1098, #1099 and #1101's, and this page decides none
-of them. ADR 0461 (#1132) says which path a line takes to an operation. Found on 2026-12-09: the app's
+of them. ADR 0462 (#1132) says which path a line takes to an operation. Found on 2026-12-09: the app's
 entitlements and Info.plist name no Apple Events, and the core's only closed windows are the desk's
 own (`crates/desk-core/src/computer/act.rs`). Not decided here: running a shortcut the person made.
 `docs/ko/desk-structure.md` has no section on computer use to update.
