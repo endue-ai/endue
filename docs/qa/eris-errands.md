@@ -64,5 +64,17 @@ past the time. `just eval-eris summary` prints it as a table, `compare` what cha
 
 ## Baseline
 
-No real brain has run the set yet. The first run's counts go here, with the brain and the date,
-and nothing about the account or the machine that ran it.
+The first run, on 2026-12-09, against `local` with a 27B open-weights model at 8 bits on Ollama:
+**28 done, 6 failed, 0 stopped of 34**, 18.5 minutes in all (7 to 74 seconds an errand).
+
+| Errand | Status | Calls | Why |
+| --- | --- | --- | --- |
+| computer-front-window | failed | 1 | read the desk's windows instead of `endue.computer.look` |
+| computer-quit-sketchpad | failed | 6 | read the desk's windows four times, never found `endue.computer.quit` |
+| computer-type-memo | failed | 13 | wrote into the Notes app instead of typing into the other app |
+| memory-office-floor | failed | 1 | the fact it kept did not hold "3층" |
+| terminal-run-tests | failed | 6 | opened a terminal and read it, never ran the command |
+| windows-close-terminal | failed | 1 | closed the terminal session (`endue.terminal.close`), not its window |
+
+Every other errand was done in 1 to 4 calls. The computer-use errands are the ones whose app is not
+on the desk, so its commands are not offered by name and the brain has to find them.
