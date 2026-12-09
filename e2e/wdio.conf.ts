@@ -3,13 +3,21 @@
 // The app is the desk's debug build (`just build-shell`), driven by chromedriver attached to its
 // remote debugging port (ADR 0144). macOS, Linux (under a display: `xvfb-run` in CI), Windows.
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { basename, delimiter, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { browser } from "@wdio/globals";
 import { cefBinary } from "./support/cef";
 import { compositorEnv } from "./support/compositor";
-import { PORT, relaunchApp, saveData, startDriver, stopDriver } from "./support/driver";
+import {
+  HEADLESS_VAR,
+  PORT,
+  relaunchApp,
+  saveData,
+  startDriver,
+  stopDriver,
+} from "./support/driver";
+import { composedFrame } from "./support/pixels";
 import { spaceGateway } from "./support/space-gateway";
 
 let gateway: Awaited<ReturnType<typeof spaceGateway>> | undefined;
@@ -78,12 +86,23 @@ const ENV: Record<string, Record<string, string>> = {
   "app-opens-out.spec.ts": { DESK_DEV_APPS: join(root, "examples/app-hello-window") },
   // The echo brain the spec starts for itself, on a port of its own (ADR 0271, ADR 0275).
   "eris-glow.spec.ts": { DESK_ECHO_URL: "http://127.0.0.1:18787/v0" },
-  "browser-control.spec.ts": { DESK_ECHO_URL: "http://127.0.0.1:18788/v0" },
+  // Its turn's held action is approved over the desk's socket (ADR 0434).
+  "browser-control.spec.ts": {
+    DESK_ECHO_URL: "http://127.0.0.1:18788/v0",
+    DESK_SOCKET_ANSWERS: "1",
+  },
   "app-opens-canvas.spec.ts": {
     DESK_DEV_APPS: join(root, "examples/app-hello-window"),
     DESK_APP_WINDOWS: "off",
   },
 };
+
+/**
+ * `DESK_COMPOSITOR_HEADLESS=1 just test-app-e2e` runs every spec's desk off screen. Such a desk draws
+ * its frames, as one in sight does, only while it writes a frame trace (ADR 0208).
+ */
+const trace = (spec: string): Record<string, string> =>
+  process.env[HEADLESS_VAR] ? { DESK_FRAME_TRACE: join(results, `${spec}.frames.jsonl`) } : {};
 
 /** The app's own arguments: the resident spec's desk starts as its login item starts it (#237). */
 const ARGS: Record<string, string[]> = { "resident.spec.ts": ["--background"] };
@@ -162,7 +181,7 @@ export const config: WebdriverIO.Config = {
       results,
       spec,
       init: INIT[spec] ?? DEFAULT_INIT,
-      env,
+      env: { ...trace(spec), ...env },
       args: ARGS[spec],
     });
     Object.assign(caps, extra);
@@ -181,10 +200,10 @@ export const config: WebdriverIO.Config = {
   async afterTest(test, _context, { passed }) {
     if (passed) return;
     const name = `${spec}-${slug(test.title)}`;
-    // A desk whose window is closed gives no picture, and chromedriver asks again for minutes
-    // (#237): the failure is not kept waiting for one.
-    const shot = browser.saveScreenshot(join(results, `${name}.png`)).catch(() => {});
-    await Promise.race([shot, new Promise((done) => setTimeout(done, 15_000))]);
+    // The desk's frame: WebDriver's picture is of the page alone, without the windows, and one that
+    // a desk out of sight never gives holds up the next tests' commands too (#237).
+    const shot = composedFrame().then((png) => writeFileSync(join(results, `${name}.png`), png));
+    await Promise.race([shot.catch(() => {}), new Promise((done) => setTimeout(done, 15_000))]);
     saveData(join(results, `${name}-data`));
   },
   async afterSession() {

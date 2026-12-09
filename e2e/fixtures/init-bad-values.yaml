@@ -11,6 +11,8 @@ apps:
 settings:
   desk.theme.scheme: purple
   desk.notify.dnd: "yes"
+  # The specs read English, whatever the machine's language.
+  desk.language: en
 
 sync:
   enabled: false

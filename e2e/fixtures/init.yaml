@@ -11,7 +11,9 @@ apps:
 
 # Settings by key, for the core and apps. Example:
 #   eris.voice: true
-settings: {}
+settings:
+  # The specs read English, whatever the machine's language.
+  desk.language: en
 
 # Keep this file the same on every desk you use, through your endue account.
 sync:

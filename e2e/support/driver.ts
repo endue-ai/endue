@@ -63,7 +63,13 @@ let driver: ChildProcess | undefined;
 let home: string | undefined;
 let app: { desk?: CefDesk; start: () => Promise<CefDesk> } | undefined;
 
-/** The runner's environment without XDG_* (so the data folder follows HOME) or DESK_*, plus the spec's. */
+/** The one DESK_* of the runner's the app takes: no window of a spec's on the person's screen. */
+export const HEADLESS_VAR = "DESK_COMPOSITOR_HEADLESS";
+
+/**
+ * The runner's environment without XDG_* (so the data folder follows HOME) or DESK_* (but
+ * HEADLESS_VAR), plus the spec's.
+ */
 export function appEnv(
   root: string,
   appHome: string,
@@ -72,7 +78,7 @@ export function appEnv(
 ): NodeJS.ProcessEnv {
   const env: NodeJS.ProcessEnv = {};
   for (const [key, value] of Object.entries(process.env)) {
-    if (!/^(XDG_|DESK_)/.test(key)) env[key] = value;
+    if (!/^(XDG_|DESK_)/.test(key) || key === HEADLESS_VAR) env[key] = value;
   }
   const spec: NodeJS.ProcessEnv = {
     ...env,

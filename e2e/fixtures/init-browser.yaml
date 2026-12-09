@@ -8,6 +8,8 @@ apps:
   disabled: [endue.onboarding]
 
 settings:
+  # The specs read English, whatever the machine's language.
+  desk.language: en
   endue.browser.home: ""
 
 sync:

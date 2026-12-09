@@ -8,6 +8,8 @@ apps:
   disabled: [endue.onboarding]
 
 settings:
+  # The specs read English, whatever the machine's language.
+  desk.language: en
   desk.login.start: true
   # The test observes notices in the desk without prompting for OS authorization.
   desk.notify.system: never
