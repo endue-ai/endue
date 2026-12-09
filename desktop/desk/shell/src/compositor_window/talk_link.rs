@@ -1,4 +1,6 @@
-//! The talk pill's dashed link (ADR 0407), laid against the frame actually drawn (ADR 0211).
+//! The agents' links to the windows they look at (ADR 0407, continued by ADR 0460): a dashed curve
+//! from an agent's face, Eris's figure or a floating profile, to each window it looks at, laid
+//! against the frame actually drawn (ADR 0211). A round face sends it from its rim.
 use desk_compositor::glam::{Mat4, Vec2};
 use desk_compositor::{
     ChromeTheme, GroupNode, Node, NodeId, Rect, RectNode, Scene, SceneError, Stroke,
@@ -36,6 +38,22 @@ fn border(r: Rect, toward: Vec2) -> Vec2 {
     mid + delta / (delta.abs() / half).max_element()
 }
 
+/// Where a link leaves its source `from` toward `window`: on the rim of the circle inscribed in
+/// `from`, facing the window's centre, when the source is `round`; else on its box.
+fn source(from: Rect, round: bool, window: Rect) -> Vec2 {
+    let toward = centre(window);
+    if !round {
+        return border(from, toward);
+    }
+    let mid = centre(from);
+    let radius = from.width.min(from.height) * 0.5;
+    // A window centred on the face: from the top of its rim.
+    let facing = (toward - mid).try_normalize().unwrap_or(Vec2::NEG_Y);
+    mid + facing * radius
+}
+
+/// One link, from its agent's face to `window` as drawn, under `parent`: nothing for a face or a
+/// window of no size. At full strength when `lit`, softer when not.
 pub(super) fn draw(
     scene: &mut Scene,
     parent: NodeId,
@@ -43,14 +61,14 @@ pub(super) fn draw(
     link: &TalkLink,
     window: Rect,
 ) -> Result<(), SceneError> {
-    let pill = rect(link.pill);
-    if [pill.width, pill.height, window.width, window.height]
+    let face = rect(link.from);
+    if [face.width, face.height, window.width, window.height]
         .iter()
         .any(|v| *v <= 0.0)
     {
         return Ok(());
     }
-    let from = border(pill, centre(window));
+    let from = source(face, link.round, window);
     let to = border(window, from);
     let length = from.distance(to);
     if !length.is_finite() {
@@ -59,7 +77,8 @@ pub(super) fn draw(
     let alpha = if link.lit { 1.0 } else { 0.6 };
     let ink = theme.window.subtitle.color.fade(alpha);
     let lift = (length / 6.0).min(48.0);
-    // The same quadratic as the page's SVG. Bound work for windows far outside the viewport.
+    // A quadratic bowed upward, as the page's SVG drew it (ADR 0407). Bound work for windows far
+    // outside the viewport.
     let point = |t: f32| from.lerp(to, t) - Vec2::Y * (4.0 * lift * t * (1.0 - t));
     let dashes = (length / 8.0).ceil().clamp(1.0, 2048.0);
     for i in 0..dashes as u32 {
@@ -100,3 +119,7 @@ pub(super) fn draw(
     }
     Ok(())
 }
+
+#[cfg(test)]
+#[path = "talk_link_tests.rs"]
+mod tests;

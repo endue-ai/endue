@@ -4,7 +4,7 @@ use desk_bridge::{BridgeError, CommandInfo, ErrorCode, WebAction};
 use serde_json::{Map, Value};
 
 use super::{Core, Kind, ProviderApproval, error};
-use crate::approval_provider::{DOCKER, DOCKER_STUDIO};
+use crate::approval_provider::{DOCKER, DOCKER_STUDIO, TERMINAL, TERMINAL_RUN, terminal_refusal};
 
 const BROWSER: &str = "endue.browser";
 const DATABASE: &str = "endue.database";
@@ -49,6 +49,14 @@ impl Core {
     ) -> Result<bool, BridgeError> {
         if !reviewed {
             return Ok(false);
+        }
+        // An approval means what was approved then happens: a run the Terminal refuses is refused
+        // before the person is asked. Its approval stays the Terminal's (`provider_approval`).
+        if info.id == TERMINAL_RUN && self.trusted_builtin(&info.provider, TERMINAL) {
+            return match terminal_refusal(args) {
+                Some(why) => Err(error(ErrorCode::InvalidParams, why)),
+                None => Ok(false),
+            };
         }
         if self.trusted_builtin(&info.provider, DATABASE) {
             return Self::database_reviewed(info, args);

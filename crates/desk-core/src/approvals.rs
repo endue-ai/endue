@@ -6,7 +6,7 @@
 //! `task` (this call and the agent's later calls of the same action the approved scope covers,
 //! while the conversation the desk's turn belongs to goes on), `always` (an always grant the
 //! agent keeps) or `deny`. Eris's approval level and the always grants let some calls through
-//! without a card (`approval_level`, ADR 0463). With nobody to ask, the Prompter decides. Once an
+//! without a card (`approval_level`, ADR 0464). With nobody to ask, the Prompter decides. Once an
 //! approved call ran, `perm.approval.done` says what came of it. A caller that is not an agent is
 //! never held. The turn a call belongs to, and what became of its approval, ride with the thread
 //! that makes the call (`in_task`, `Core::handle`).

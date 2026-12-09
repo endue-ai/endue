@@ -252,7 +252,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const ready = bridge.call("perm.query", {}).then(
     async () => {
       await Promise.all([hub.readInit(bridge), files.load(), preferences.load()]);
-      // The core holds Eris's acts as the person's approval level says (ADR 0463).
+      // The core holds Eris's acts as the person's approval level says (ADR 0464).
       approvals = mirrorApprovals(hub.settings, bridge);
       await Promise.all([commands.settled(), speech.loaded(), approvals.synced]);
       startup.over(true);

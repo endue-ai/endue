@@ -331,9 +331,10 @@ fn a_window_with_its_own_page_is_placed_where_its_dom_has_it_without_waiting_for
     );
 }
 
-/// The page has reported one resize while the window texture alternates between older sizes.
+/// The page has reported one resize while the window texture alternates between older sizes: an
+/// agent's link from its round face (ADR 0460) lands where the window is pictured.
 #[test]
-fn the_talk_link_ring_lands_on_the_pictured_edge_through_each_resize() {
+fn an_agents_link_ring_lands_on_the_pictured_edge_through_each_resize() {
     let mut hosted = hosted_at("live", f64::from(SCALE));
     place_notes(
         &mut hosted,
@@ -342,11 +343,12 @@ fn the_talk_link_ring_lands_on_the_pictured_edge_through_each_resize() {
     );
     let mut report = hosted.report().unwrap().clone();
     report.seq += 1;
-    report.talk_link = Some(crate::compositor_window::report::TalkLink {
+    report.talk_links = vec![crate::compositor_window::report::TalkLink {
         window: "endue.notes".into(),
-        pill: desk_wm::Rect::new(500.0, 800.0, 200.0, 40.0),
+        from: desk_wm::Rect::new(626.0, 800.0, 48.0, 48.0),
+        round: true,
         lit: false,
-    });
+    }];
     hosted.apply(report, Instant::now());
     let theme = ChromeTheme::default();
     for h in [260, 420, 210, 360] {
@@ -376,7 +378,7 @@ fn the_talk_link_ring_lands_on_the_pictured_edge_through_each_resize() {
                     _ => None,
                 }
             })
-            .expect("visible talk link ring");
+            .expect("visible link ring");
         assert_eq!(ring.y + ring.height / 2.0, frame.y + frame.height);
         assert_eq!(frame.height, h as f32);
     }

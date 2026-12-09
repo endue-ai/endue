@@ -1,6 +1,6 @@
 //! What an approval is about (ADR 0078): the agent's call (`fs.write`, `proc.spawn`, `net.fetch`,
 //! `cmd.invoke`, `memory.remember`, `computer.*`), its target, what a `task` answer approves for the
-//! rest of the conversation and what an `always` answer keeps (ADR 0463), and the `perm.approval` it
+//! rest of the conversation and what an `always` answer keeps (ADR 0464), and the `perm.approval` it
 //! shows, with its preview (`approval_preview`).
 
 use std::collections::BTreeMap;
@@ -66,7 +66,7 @@ impl<'a> Action<'a> {
     /// Whether a `task` answer can be narrowed to this act's one target (`task_scope`): a computer
     /// act that reaches no known app cannot, so it is offered and approved once at a time, and a
     /// task answer never covers every app (ADR 0367). A Terminal run narrows to its one program
-    /// (ADR 0463).
+    /// (ADR 0464).
     pub(crate) fn narrows(&self) -> bool {
         if let Self::Invoke {
             id: TERMINAL_RUN,
@@ -89,7 +89,7 @@ impl<'a> Action<'a> {
     }
 
     /// The scope an `always` answer keeps as an always grant of the agent, when this act can take
-    /// one (ADR 0463): what a task answer narrows to, a Terminal run's one program as a
+    /// one (ADR 0464): what a task answer narrows to, a Terminal run's one program as a
     /// `proc:spawn` scope. Never an act on the computer, a spawn that sets variables (they can make
     /// the same program do something else) or a site the desk cannot name exactly.
     pub(crate) fn always_scope(&self, scope: &Permission) -> Option<Permission> {

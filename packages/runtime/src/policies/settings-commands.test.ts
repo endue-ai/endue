@@ -115,7 +115,7 @@ it("an agent cannot change Traffic's lookup-names or keep", async () => {
   hub.dispose();
 });
 
-it("Eris cannot change how often she asks, and the person's choice reaches the core (ADR 0463)", async () => {
+it("Eris cannot change how often she asks, and the person's choice reaches the core (ADR 0464)", async () => {
   const root = document.createElement("div");
   const core = browserCore({ manifests: [] });
   const hub = createRuntime({ root, bridge: core.client, clock: new ManualClock() });

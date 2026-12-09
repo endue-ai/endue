@@ -353,7 +353,7 @@ mit den Berechtigungen Ihres Apps, nicht mit denen des Agenten; markieren Sie de
 dann auf die Zustimmung der Person, mit den Argumenten im Blick.
 Sagen Sie mit `risk`, was er riskiert: `local` für eine Änderung, die auf dem Desk bleibt und die Ihr App
 zurücknehmen kann, sonst `send`, `destructive` oder `runs`. Auf ihrer Standardstufe führt Eris einen
-`local`-Befehl ohne Rückfrage aus, und einer ohne `risk` wartet immer (ADR 0463). Verlangen Sie kein Argument, das ein
+`local`-Befehl ohne Rückfrage aus, und einer ohne `risk` wartet immer (ADR 0464). Verlangen Sie kein Argument, das ein
 blanker Aufruf aus der Palette weglässt; prüfen Sie es stattdessen im Handler. Ein zur Laufzeit
 registrierter Befehl nimmt dieselben Felder (`description`, `argsSchema`, `resultSchema`, `agent`,
 `readOnly`) mit `cmd.register`, und `ctx.commands.tools()` listet die Agenten-Befehle, die Ihre

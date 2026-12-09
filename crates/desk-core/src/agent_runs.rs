@@ -16,6 +16,7 @@ use desk_bridge::{
 };
 use serde_json::{Map, Value};
 
+use crate::agent_call_log::Call;
 use crate::agents::agent_of;
 use crate::core_perm::perm_manage;
 use crate::handler::Core;
@@ -49,6 +50,8 @@ pub(crate) struct Runs {
     by_invocation: BTreeMap<String, String>,
     /// The agents apps reported runs of, by registry id: name and brain.
     reported: BTreeMap<String, (String, Option<String>)>,
+    /// The core's runs still going, by run id: what their line in the log needs (ADR 0463).
+    pub(crate) calls: BTreeMap<String, Call>,
 }
 
 impl Core {
@@ -94,6 +97,7 @@ impl Core {
             item,
             invocation: None,
         });
+        self.call_started(&run_id, caller, id, args);
         Some(run_id)
     }
 
@@ -127,12 +131,16 @@ impl Core {
                     kept.invocation = Some(invocation.to_owned());
                 }
                 drop(runs);
+                self.call_went_on(run);
                 self.change_run(RUNS, run, |item| {
                     item.state = RunState::Running;
                     item.approval = None;
                 });
             }
-            Err(why) => self.end_run(RUNS, run, RunState::Cancelled, Some(why.to_owned())),
+            Err(why) => {
+                self.call_ended(run, Some((true, why)));
+                self.end_run(RUNS, run, RunState::Cancelled, Some(why.to_owned()));
+            }
         }
     }
 
@@ -150,6 +158,7 @@ impl Core {
             Some((true, why)) => (RunState::Cancelled, Some(why.to_owned())),
             Some((false, why)) => (RunState::Failed, Some(why.to_owned())),
         };
+        self.call_ended(&run, failure);
         self.end_run(RUNS, &run, state, text);
     }
 

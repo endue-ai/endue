@@ -63,6 +63,7 @@
   "eris.helpers.show": "Eris의 에이전트 보기",
   "eris.helpers.title": "Eris의 에이전트",
   "eris.helpers.delegate": "작업 맡기기",
+  "eris.helpers.stopTask": "맡긴 작업 멈추기",
   "eris.helpers.none": "아직 맡긴 작업이 없습니다.",
   "eris.helpers.local": "이 컴퓨터",
   "eris.helpers.cloud": "endue AI",
@@ -75,6 +76,11 @@
   "eris.helpers.interrupted": "연결 끊김",
   "eris.helpers.blocked": "선행 작업이 완료되지 않아 이 작업을 시작할 수 없습니다.",
   "eris.helpers.tooLong": "선행 작업의 답변이 너무 깁니다. 필요한 부분만 골라 다시 맡기세요.",
+  "eris.fleet.title": "에이전트 {count}명과 일하는 중",
+  "eris.fleet.justNow": "방금 시작",
+  "eris.fleet.minutes": "{count}분째",
+  "eris.fleet.hours": "{count}시간째",
+  "eris.fleet.more": "외 {count}명",
   "eris.look.desk": "데스크에 입혀 볼게요.",
   "eris.look.design": "디자인 시스템으로 만들어 볼게요."
 }

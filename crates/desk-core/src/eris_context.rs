@@ -3,7 +3,7 @@
 //! the facts memory finds for the line, her newest episodes, and what is open on the desk. After a
 //! turn that ended in words it keeps the turn as an episode. Her `desk-remember` tool keeps a fact
 //! through memory.remember, which ADR 0078's approval holds for the person when her approval level
-//! is `every` (ADR 0463, core_memory.rs).
+//! is `every` (ADR 0464, core_memory.rs).
 
 use desk_brain::{ContextEpisode, ContextFact, ToolDefinition, TurnContext, WorkingContext};
 use desk_bridge::{AppStatus, BridgeRequest, MemoryEntry, MemoryKind, MemoryStep};

@@ -7,7 +7,7 @@ export const PERSONAL_KEYS = "desk.keys.bindings";
 export const SEQUENCE_TIMEOUT = "desk.keys.sequence-timeout";
 /** How many app windows out of sight keep a live frame: the live budget (ADR 0134). */
 export const LIVE_SURFACES = "desk.surfaces.live";
-/** How often Eris's irreversible acts wait for the person (ADR 0463); only the person sets it. */
+/** How often Eris's irreversible acts wait for the person (ADR 0464); only the person sets it. */
 export const ERIS_APPROVALS = "desk.eris.approvals";
 export const CORE_SETTINGS: Record<string, SettingContribution> = {
   [PERSONAL_KEYS]: {
@@ -52,7 +52,7 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
     default: "important",
     choices: ["every", "important", "never"],
     description:
-      "How often Eris waits for you before an act that cannot be taken back (ADR 0463). important: she asks before what sends, deletes or runs code, and does the rest; every: she asks every time; never: she never asks. An Always allow answer stops one question for good, whatever this says. Only you change it: Eris cannot.",
+      "How often Eris waits for you before an act that cannot be taken back (ADR 0464). important: she asks before what sends, deletes or runs code, and does the rest; every: she asks every time; never: she never asks. An Always allow answer stops one question for good, whatever this says. Only you change it: Eris cannot.",
   },
   "desk.wallpaper.scene": {
     kind: "string",

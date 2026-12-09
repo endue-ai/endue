@@ -65,7 +65,7 @@ const HELD = [
   "endue.api-studio.run",
 ];
 
-// What a held command risks (ADR 0463): Eris's default level lets `local` ones run without a card.
+// What a held command risks (ADR 0464): Eris's default level lets `local` ones run without a card.
 const RISKS = new Set(["local", "send", "destructive", "runs"]);
 // What leaves the desk or runs code is never local: these still wait at the default level.
 const NEVER_LOCAL = [
@@ -87,7 +87,7 @@ describe("commands that cannot be taken back", () => {
     expect(command?.irreversible).toBe(true);
   });
 
-  it("every one says what it risks, so Eris's approval level can tell (ADR 0463)", () => {
+  it("every one says what it risks, so Eris's approval level can tell (ADR 0464)", () => {
     const unsaid = [...commands.values()]
       .filter((c) => c.irreversible && !RISKS.has(c.risk ?? ""))
       .map((c) => c.id);

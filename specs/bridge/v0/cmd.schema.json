@@ -61,7 +61,7 @@
           "type": "boolean"
         },
         "risk": {
-          "description": "Why an irreversible command waits, as its provider says (ADR 0463): its manifest's, or the desk's for its own commands. Absent on an irreversible command: it waits at every approval level but never.",
+          "description": "Why an irreversible command waits, as its provider says (ADR 0464): its manifest's, or the desk's for its own commands. Absent on an irreversible command: it waits at every approval level but never.",
           "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandRisk"
         }
       },
@@ -143,7 +143,7 @@
           "type": "boolean"
         },
         "risk": {
-          "description": "Why the desk's own irreversible command waits (ADR 0463). App commands use the manifest declaration; MCP commands have none.",
+          "description": "Why the desk's own irreversible command waits (ADR 0464). App commands use the manifest declaration; MCP commands have none.",
           "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandRisk"
         }
       },

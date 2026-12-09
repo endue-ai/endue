@@ -182,7 +182,7 @@ fn facts(core: &Core) -> Value {
     call(core, "desk", "memory.list", params).unwrap()["entries"].clone()
 }
 
-/// The person's approval level for Eris (ADR 0463), as the runtime writes it to the core.
+/// The person's approval level for Eris (ADR 0464), as the runtime writes it to the core.
 fn level(core: &Core, level: &str) {
     let params = json!({ "key": "eris.approvals", "value": level });
     call(core, "desk", "settings.set", params).unwrap();

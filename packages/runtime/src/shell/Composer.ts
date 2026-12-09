@@ -1,7 +1,8 @@
 /**
  * Bottom centre: the line you talk on. A 2 px line with a hint until focused, then a 48 px input that
  * doubles as the command palette. A sent line fades where it stands while a trail carries it to
- * what it is about, or into Eris wherever she floats (eris/trail.ts, ADR 0408); she reads it, and her hand-offs to apps while she answers are drawn as errands
+ * the agent it goes to, a floating profile, or into Eris wherever she floats (eris/trail.ts, ADR
+ * 0408, ADR 0460); she reads it, and her hand-offs to apps while she answers are drawn as errands
  * once it is in her (eris/errand.ts, ADR 0089, ADR 0275). A request to change the look goes to the
  * theme studio's Describe tab instead (eris/look.ts, TS-07), and one to make something to
  * desk.propose (ADR 0073); propose/route.ts decides which.
@@ -10,43 +11,43 @@
 import { clamp01, easeOutExpo } from "../ease";
 import { erisText } from "../eris/copy";
 import { mountErrands } from "../eris/errand";
-import { borderPoint, centre, erisAt, windowBox } from "../eris/errand-targets";
+import { centre, erisAt } from "../eris/errand-targets";
 import type { Point } from "../eris/errand-thread";
 import { SAY_TO_ERIS } from "../eris/look";
 import { trailsOf, type Way } from "../eris/trail";
 import { runGesture } from "../gesture";
 import { routeOf } from "../propose/route";
+import { bend } from "./agent-links";
+import { agentOfView, openAgent, windowShowing } from "./agent-ref";
 import { match } from "./commands";
 import type { ShellCtx } from "./context";
 import { deskSnapshot } from "./desk-view";
 import { h, listen, render } from "./dom";
 import type { DeskState } from "./state";
-import { AGENT_LINE, addressBook, type TalkAddress, windowsOf } from "./talk-address";
+import { AGENT_LINE, currentAddress, type TalkAddress } from "./talk-address";
 import { addressName } from "./talk-chip";
-import { bend } from "./talk-link";
 
 /** The sent line fades where it stands. */
 const GHOST_MS = 200;
 /** A failed turn her card offers to send again: one that could not finish as it was. */
 const AGAIN = new Set<string>(["failed", "too_many_steps"]);
 /** What a line went with, so Try again sends it as it was. */
-type Sent = { about: ReturnType<typeof windowsOf>; context: DeskState["sweep"]["context"] };
+type Sent = { context: DeskState["sweep"]["context"] };
+
+/** The middle of agent `view`'s floating profile, if it floats on screen. */
+export function floatAt(host: HTMLElement, view: string): Point | undefined {
+  const all = host.querySelectorAll<HTMLElement>(".agent-float[data-view]");
+  const float = [...all].find((el) => el.dataset.view === view);
+  const face = float?.querySelector(".agent-float-anchor");
+  return face?.getClientRects().length ? centre(face, host) : undefined;
+}
 
 /**
- * Where a sent line flies: along the talk line's link (ADR 0407) to the border of window `id`, which
- * it is about, read again on every frame so a window dragged meanwhile keeps the trail on it; with no
- * window on screen, into Eris where she floats.
+ * Where a sent line flies: to the agent it goes to, its floating profile read again on every frame
+ * so a profile dragged meanwhile keeps the trail on it; else into Eris where she floats.
  */
-export function wayOf(
-  host: HTMLElement,
-  id: string | undefined,
-  from: Point,
-  ctx: Parameters<typeof windowBox>[2],
-): Way {
-  return (t) => {
-    const box = id ? windowBox(host, id, ctx) : undefined;
-    return bend(from, box ? borderPoint(box, from) : erisAt(host), t);
-  };
+export function wayOf(host: HTMLElement, view: string | undefined, from: Point): Way {
+  return (t) => bend(from, (view && floatAt(host, view)) || erisAt(host), t);
 }
 
 export function mountComposer(root: HTMLElement, ctx: ShellCtx): () => void {
@@ -180,11 +181,15 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx): () => void {
 
   /**
    * A line to an agent goes to that agent and nowhere else (FT-04, ADR 0407): a local agent's run
-   * (`desk.agents.ask`, with ADR 0099's approval), or an endue agent's window, which takes it once it
-   * holds a conversation (FT-03); until then the desk says where to write.
+   * (`desk.agents.ask`, with ADR 0099's approval), whose screen opens first if it is not open, so
+   * the run is seen where it works (ADR 0460), or an endue agent's window, which takes it once it holds a conversation
+   * (FT-03); until then the desk opens that window and says to write there.
    */
   const toAgent = async (address: Extract<TalkAddress, { kind: "agent" }>, text: string) => {
+    const ref = agentOfView(address.view);
     if (address.local) {
+      // Its screen shows the run from its start; the ask waits for the answer.
+      if (ref && !windowShowing(ctx.store.get(), address.view)) openAgent(ctx, ref);
       await runGesture(ctx.runtime, "desk.agents.ask", {
         agent: address.agent,
         prompt: text.trim(),
@@ -200,13 +205,14 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx): () => void {
       // Nothing took it: the line stays in the talk line, to write in the agent's window.
       giveBack(text);
       const x = addressName(ctx, address);
+      if (ref) openAgent(ctx, ref);
       ctx.runtime.notify({ caller: "desk", title: ctx.tr("talkAgentLater", { x }), level: "info" });
     }
   };
 
-  /** The sent line leaves for what it is about: an agent, or Eris with the windows it names. */
+  /** The sent line leaves for who it goes to: the agent chosen, or Eris. */
   const send = async (text: string) => {
-    const address = addressBook(ctx.store).current(ctx.store.get());
+    const address = currentAddress(ctx.store.get());
     // The line crosses the whole desk, so it lives on the shell, not inside the bottom edge.
     const host = shell();
     const from = centre(field, host);
@@ -224,9 +230,8 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx): () => void {
         },
       )
       .then(() => ghost.remove());
-    // To every window it is about, staggered when there are several; else into Eris.
-    const ids = windowsOf(address);
-    const ways = (ids.length ? ids : [undefined]).map((id) => wayOf(host, id, from, ctx));
+    // To the agent's profile, else into Eris.
+    const ways = [wayOf(host, address.kind === "agent" ? address.view : undefined, from)];
     // In her (or with the window) once the heads are there; the rings fade after.
     const arrived = new Promise<void>((there) => {
       void trailsOf(host, ctx).several(ways, "star", there);
@@ -272,29 +277,22 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx): () => void {
     errands.ask(arrived);
     inFlight += 1;
     let reply: Awaited<ReturnType<typeof ctx.bridge.brain.say>>;
-    // What the line is about: "this" is that window, and its app's tools come first (ADR 0407).
-    // Sent again, it is about what it was about the first time.
-    const about =
-      first?.about ?? windowsOf(addressBook(ctx.store).current(ctx.store.get())).slice(0, 16);
     // What a sweep handed her goes with this line, once (ADR 0296); sent again, it goes again.
     const context = first ? first.context : ctx.store.get().sweep.context;
     if (!first && context) ctx.store.set((s) => ({ sweep: { ...s.sweep, context: null } }));
-    const sent: Sent = { about, context };
+    const sent: Sent = { context };
     // Its turn's card (FT-06): a row per component she goes to, her answer as it comes, Stop.
-    const turn = ctx.eris.turn?.(text, about);
+    const turn = ctx.eris.turn?.(text);
     try {
-      const desk = {
-        ...(await deskSnapshot(ctx)),
-        ...(about.length ? { about: { windows: about } } : {}),
-      };
+      const desk = await deskSnapshot(ctx);
       const line = context ? `${context.text}\n\n${text}` : text;
       const step = (s: Parameters<typeof errands.step>[0]) => {
         errands.step(s);
         turn?.step(s);
       };
       reply = turn
-        ? await errands.say(line, step, desk, turn.hooks)
-        : await errands.say(line, step, desk);
+        ? await ctx.bridge.brain.say(line, step, desk, turn.hooks)
+        : await ctx.bridge.brain.say(line, step, desk);
     } catch {
       inFlight -= 1;
       turn?.end({ text: "", reason: "failed" });

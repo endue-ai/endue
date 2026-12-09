@@ -99,7 +99,7 @@ impl PermissionEngine {
         grant
     }
 
-    /// Mark `grant_id` as an always answer's to an approval (ADR 0463): the calls it names run
+    /// Mark `grant_id` as an always answer's to an approval (ADR 0464): the calls it names run
     /// without a card. Returns whether the grant was there.
     pub fn mark_approves(&mut self, grant_id: &str) -> bool {
         let found = self.grants.iter_mut().find(|(_, g)| g.grant_id == grant_id);

@@ -147,18 +147,50 @@ describe("the desk's system parts", () => {
   });
 });
 
-it("reports only the visible link's address and pill, leaving the window bounds to the compositor", () => {
-  const doc = document.implementation.createHTMLDocument();
-  doc.body.innerHTML =
-    '<footer class="bottom"><div class="talk-pill" data-talk-window="notes" data-talk-strength="full"></div></footer>';
-  const pill = doc.querySelector(".talk-pill");
-  if (!pill) throw Error("missing pill");
-  pill.getBoundingClientRect = () => new DOMRect(100, 600, 440, 40);
-  expect(systemParts(doc).talkLink).toEqual({
-    window: "notes",
-    pill: { x: 100, y: 600, w: 440, h: 40 },
-    lit: true,
+describe("each agent at work", () => {
+  /** A face of an agent that looks at `windows`, round or not, at a box in fractional pixels. */
+  function face(windows: string, box: [number, number, number, number], round = false) {
+    const el = at("agent-float", box);
+    el.dataset.linkWindows = windows;
+    if (round) el.setAttribute("data-link-round", "");
+    return el;
+  }
+
+  it("floats on the desk in a profile of its own, each reported with its own box after Eris", () => {
+    at("eris", [656, 40, 128, 138]);
+    at("agent-float", [40, 200, 64, 64]);
+    at("agent-float", [40.5, 280, 64, 64]);
+    at("agent-float", [40, 360, 64, 64]).hidden = true;
+    expect(systemParts(document).parts).toEqual([
+      { id: "desk.eris", x: 656, y: 40, width: 128, height: 138 },
+      { id: "desk.floats", x: 40, y: 200, width: 64, height: 64 },
+      { id: "desk.floats", x: 40, y: 280, width: 65, height: 64 },
+    ]);
   });
-  pill.setAttribute("hidden", "");
-  expect(systemParts(doc).talkLink).toBeUndefined();
+
+  it("reports a link from its face to each window it looks at, leaving the windows' bounds to the compositor", () => {
+    face(" notes  mail ", [100.5, 600.25, 48, 48], true);
+    // Eris's figure is a face too, whose box is no circle.
+    const eris = at("eris", [656, 40, 128, 138]);
+    eris.dataset.linkWindows = "notes";
+    const round = { x: 100.5, y: 600.25, w: 48, h: 48 };
+    const square = { x: 656, y: 40, w: 128, h: 138 };
+    expect(systemParts(document).talkLinks).toEqual([
+      { window: "notes", from: round, round: true, lit: true },
+      { window: "mail", from: round, round: true, lit: true },
+      { window: "notes", from: square, round: false, lit: true },
+    ]);
+  });
+
+  it("reports no link from a face that is hidden or of no size", () => {
+    face("notes", [100, 600, 48, 48], true).hidden = true;
+    face("mail", [100, 600, 0, 48]);
+    expect(systemParts(document).talkLinks).toEqual([]);
+  });
+
+  it("reports no link while no agent looks at a window", () => {
+    at("agent-float", [40, 200, 64, 64]);
+    face("", [40, 280, 64, 64]);
+    expect(systemParts(document).talkLinks).toEqual([]);
+  });
 });

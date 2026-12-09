@@ -203,7 +203,10 @@ On main:
   caller, and the prompt policy (CORE-03) remembers the answer for that agent only.
 - Every grant the person makes and every grant an agent receives, every refusal, and every call of an
   agent (allowed or denied) is written to the `perm` log channel with caller, permission, scope,
-  decision and target; `desk perm log --agent <id>` reads it.
+  decision and target; `desk perm log --agent <id>` reads it. When an agent's call ends, one more
+  line says what became of it (done, failed or cancelled, its duration, why it did not work) with its
+  arguments as the log keeps them: text cut to 200 characters, a URL without its query, a text that
+  carries a secret masked whole; results are not kept (ADR 0463).
 - What the hold guarantees (ADR 0078, `crates/desk-core/src/approvals.rs`): an agent's `fs.write` to a
   path and `net.fetch` to a host that no `always` grant of its own allows, every `proc.spawn`, and
   `cmd.invoke` of a command its provider's manifest marks `irreversible` do not run until the person

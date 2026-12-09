@@ -176,7 +176,7 @@
           "format": "date-time"
         },
         "approves": {
-          "description": "An always answer to an approval made the grant (ADR 0463): the agent's irreversible calls it names run without a card. A grant without it, made through a prompt, lets calls in but never stands for the person's review. Absent means false.",
+          "description": "An always answer to an approval made the grant (ADR 0464): the agent's irreversible calls it names run without a card. A grant without it, made through a prompt, lets calls in but never stands for the person's review. Absent means false.",
           "type": "boolean"
         }
       },
@@ -291,7 +291,7 @@
       "additionalProperties": false
     },
     "PermApprovalEvent": {
-      "description": "An agent's irreversible call waits for the person's approval, even when a grant covers it (ADR 0078): an fs.write or a net.fetch whose target no always grant of the agent allows, a proc.spawn, or a cmd.invoke of a command its provider's manifest marks irreversible. Eris's calls wait only as the person's approval level says (desk.eris.approvals), and no agent's call waits that an always grant it got from an always answer names (ADR 0463). Sent to callers that hold perm:manage; the first perm.approve decides. A caller that is not an agent is never held.",
+      "description": "An agent's irreversible call waits for the person's approval, even when a grant covers it (ADR 0078): an fs.write or a net.fetch whose target no always grant of the agent allows, a proc.spawn, or a cmd.invoke of a command its provider's manifest marks irreversible. Eris's calls wait only as the person's approval level says (desk.eris.approvals), and no agent's call waits that an always grant it got from an always answer names (ADR 0464). Sent to callers that hold perm:manage; the first perm.approve decides. A caller that is not an agent is never held.",
       "type": "object",
       "properties": {
         "event": { "const": "perm.approval" },
@@ -323,12 +323,12 @@
           "minimum": 0
         },
         "task": {
-          "description": "The task the call belongs to: the desk's brain turn (brain.turn's turnId) whose tool call it is. Present only when there is one; only then may perm.approve answer task. A task answer lasts while the conversation that turn is part of goes on (ADR 0463).",
+          "description": "The task the call belongs to: the desk's brain turn (brain.turn's turnId) whose tool call it is. Present only when there is one; only then may perm.approve answer task. A task answer lasts while the conversation that turn is part of goes on (ADR 0464).",
           "type": "string",
           "minLength": 1
         },
         "always": {
-          "description": "The scope an always answer keeps as an always grant of the agent, marked approves (ADR 0463): the command's one id, the one program of a Terminal run or a spawn, a write's or a fetch's scope, the memory, the site. The agent's later calls that grant names run without a card, in every conversation and after a restart, until the person revokes the grant. Present only when the approval can take an always answer: never for an act on the computer, a spawn that sets variables, or a scope the agent's allowlist caps.",
+          "description": "The scope an always answer keeps as an always grant of the agent, marked approves (ADR 0464): the command's one id, the one program of a Terminal run or a spawn, a write's or a fetch's scope, the memory, the site. The agent's later calls that grant names run without a card, in every conversation and after a restart, until the person revokes the grant. Present only when the approval can take an always answer: never for an act on the computer, a spawn that sets variables, or a scope the agent's allowlist caps.",
           "$ref": "../../app/v0/permission.schema.json#/$defs/Permission"
         },
         "untilStopApp": {

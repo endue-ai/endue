@@ -207,7 +207,7 @@ export function settingsPanel(
         link("keyboard", "shortcuts"),
         link("accessibility"),
       ),
-      // How often Eris's changes wait for the person (ADR 0463); agents cannot change it.
+      // How often Eris's changes wait for the person (ADR 0464); agents cannot change it.
       group(
         "erisApprovals",
         row(

@@ -63,6 +63,7 @@
   "eris.helpers.show": "显示 Eris 的智能体",
   "eris.helpers.title": "Eris 的智能体",
   "eris.helpers.delegate": "委派工作",
+  "eris.helpers.stopTask": "停止委派的工作",
   "eris.helpers.none": "还没有委派任何任务。",
   "eris.helpers.local": "在这台电脑上",
   "eris.helpers.cloud": "endue AI",
@@ -75,6 +76,11 @@
   "eris.helpers.interrupted": "已中断",
   "eris.helpers.blocked": "前置任务未完成，因此无法开始此任务。",
   "eris.helpers.tooLong": "前置任务的回复过长。请选取相关部分后重新委派。",
+  "eris.fleet.title": "正在与 {count} 个智能体协作",
+  "eris.fleet.justNow": "刚开始",
+  "eris.fleet.minutes": "已 {count} 分钟",
+  "eris.fleet.hours": "已 {count} 小时",
+  "eris.fleet.more": "另有 {count} 个",
   "eris.look.desk": "我给你看看效果。",
   "eris.look.design": "我把它做成一套设计系统。"
 }

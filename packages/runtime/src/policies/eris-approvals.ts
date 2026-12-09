@@ -1,5 +1,5 @@
 /**
- * desk.eris.approvals (ADR 0463): how often Eris's irreversible calls wait for the person. The core
+ * desk.eris.approvals (ADR 0464): how often Eris's irreversible calls wait for the person. The core
  * holds those calls, so the runtime writes the person's choice to it as its own `eris.approvals`,
  * once the settings are in and after each change. Agents cannot change it (settings-commands.ts).
  */

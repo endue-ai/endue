@@ -1,0 +1,32 @@
+/**
+ * A sub-agent's face (fleet.ts), a round badge that stays upright: its program's mark for a local
+ * agent (marks.ts, ADR 0232), the picture endue AI handed over for an endue agent, else the initial
+ * of its name. Her moons and the card beside her show the same one (`fleet.css`).
+ */
+import { h } from "../shell/dom";
+import { localMark } from "../shell/marks";
+import type { DeskState } from "../shell/state";
+import { initialOf } from "../surface/endue/model";
+import { facePicture } from "../system/endue-ids";
+import { type SubAgent, subAgents } from "./fleet";
+import type { MoonFace } from "./scene";
+import "./fleet.css";
+
+/** The badge of `sub`'s face, made from what `s` knows of it. */
+export function faceOf(s: DeskState, sub: SubAgent): HTMLElement {
+  const picture = sub.face === "picture" ? facePicture(s.endue.pictures[sub.agent]) : undefined;
+  const inner =
+    sub.face === "claude" || sub.face === "codex"
+      ? localMark(sub.face, 12)
+      : picture
+        ? h("img", { class: "avatar-face", src: picture, alt: "", draggable: "false" })
+        : initialOf(sub.name || sub.agent);
+  return h("span", { class: "eris-face", "data-face": sub.face, "aria-hidden": "true" }, inner);
+}
+
+/** Her moons now: a sub-agent at work each, with its face, made when its moon first shows. */
+export function moonsOf(s: DeskState): MoonFace[] {
+  return subAgents(s)
+    .filter((sub) => sub.state === "running")
+    .map((sub) => ({ id: sub.id, look: sub.face, face: () => faceOf(s, sub) }));
+}

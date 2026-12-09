@@ -78,6 +78,21 @@ export function enduePresence(
   return "online";
 }
 
+const ORDER: EnduePresence[] = ["working", "waiting", "online", "paused", "offline"];
+
+/** The agents the bar lists: not archived, working and waiting first, then as endue listed them. */
+export function listedAgents(
+  agents: readonly StudioAgent[],
+  conversations: readonly Pick<StudioConversation, "agentId" | "activity">[],
+): { agent: StudioAgent; presence: EnduePresence }[] {
+  return agents
+    .filter((agent) => agent.status === "active" || agent.status === "inactive")
+    .map((agent) => ({ agent, presence: enduePresence(agent, conversations) }))
+    .map((row, i) => ({ row, i }))
+    .sort((a, b) => ORDER.indexOf(a.row.presence) - ORDER.indexOf(b.row.presence) || a.i - b.i)
+    .map(({ row }) => row);
+}
+
 /** endue.ai, the only origin the shell opens pages on. */
 export const WEB = "https://endue.ai";
 /** An agent's Studio on endue.ai, and the agent's own page (its rooms). */

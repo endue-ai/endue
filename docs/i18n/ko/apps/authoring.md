@@ -324,7 +324,7 @@ endue AI 의 에이전트나 로컬 두뇌는 사람이 실행하는 것과 같�
 `irreversible` 를 표시하세요. 그러면 에이전트의 호출은 인자를 보여 준 뒤 사람의 승인을 기다립니다.
 무엇을 위험하게 하는지는 `risk` 로 밝히세요. 데스크에 남고 앱이 되돌릴 수 있는 변경은 `local`, 나머지는
 `send`, `destructive`, `runs` 입니다. 기본 수준에서 Eris는 `local` 커맨드를 묻지 않고 실행하고, `risk` 가 없는
-커맨드는 언제나 승인을 기다립니다(ADR 0463). 팔레트에서
+커맨드는 언제나 승인을 기다립니다(ADR 0464). 팔레트에서
 인자 없이 실행할 때 빠지는 인자는 필수로 두지 말고 핸들러에서 검사하세요. 실행 중에 등록하는 커맨드도
 `cmd.register` 로 같은 필드(`description`, `argsSchema`, `resultSchema`, `agent`, `readOnly`)를 받고,
 `ctx.commands.tools()` 는 내 권한이 닿는 에이전트 커맨드를 나열합니다. 내장 git, terminal, docker,

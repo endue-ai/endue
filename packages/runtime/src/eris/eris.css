@@ -25,6 +25,11 @@
 }
 .eris:hover .eris-ring,
 .eris:focus-visible .eris-ring { opacity: 1; }
+/* Her orb's box, for what other parts measure from her; it draws nothing and takes no pointer. */
+.eris-anchor {
+  position: absolute; left: 50%; top: 67px; width: 104px; height: 104px;
+  transform: translate(-50%, -50%); pointer-events: none;
+}
 
 .eris-body { isolation: isolate; position: absolute; inset: 0; }
 .eris-mesh { z-index: 100; position: absolute; inset: 0; width: 128px; height: 138px; }
@@ -342,25 +347,6 @@
     visibility 0s linear var(--motion-base);
 }
 .shell .eris[data-motion="none"] { transition-duration: 0s; transition-delay: 0s; }
-
-/* The dots leave Eris with a cloud request, hold while it is pending, and run back on settlement. */
-.eris-signal {
-  position: absolute;
-  left: 90%;
-  top: 47%;
-  width: 48px;
-  height: 4px;
-  pointer-events: none;
-  color: var(--desk-eris-frost);
-  background: radial-gradient(circle, currentColor 1px, transparent 1.4px) left center / 8px 4px repeat-x;
-  animation: eris-transmit calc(var(--desk-motion-slow) * .8) linear infinite;
-}
-.eris-signal.is-left { left: auto; right: 90%; scale: -1 1; }
-.eris-signal[data-leg="there"] { opacity: .5; animation-play-state: paused; }
-.eris-signal[data-leg="back"] { animation-direction: reverse; }
-[data-motion="reduce"] .eris-signal, [data-motion="none"] .eris-signal { animation: none; }
-@keyframes eris-transmit { to { background-position-x: 8px; } }
-@media (prefers-reduced-motion: reduce) { .eris-signal { animation: none; } }
 
 .eris-voice-offer {
   pointer-events: auto;

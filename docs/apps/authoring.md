@@ -332,7 +332,7 @@ app's grants, not the agent's, so mark `irreversible` whatever runs programs, se
 publishes: an agent's call then waits for the person's approval with its args shown.
 Say what it risks with `risk`: `local` for a change that stays on the desk and your app can take back,
 `send`, `destructive` or `runs`. At its default level Eris runs a `local` command without asking, and
-one with no `risk` always waits (ADR 0463). Require no arg a
+one with no `risk` always waits (ADR 0464). Require no arg a
 person's bare run from the palette leaves out; check it in the handler instead. A command you register
 at run time takes the same fields (`description`, `argsSchema`, `resultSchema`, `agent`, `readOnly`) with
 `cmd.register`, and `ctx.commands.tools()` lists the agent commands your grants cover. The built-in

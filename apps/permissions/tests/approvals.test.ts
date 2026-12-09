@@ -159,7 +159,7 @@ describe("the approval card (ADR 0078)", () => {
     });
   });
 
-  it("offers Always allow only when the core names what it keeps (ADR 0463)", async () => {
+  it("offers Always allow only when the core names what it keeps (ADR 0464)", async () => {
     const terminal: PermApprovalData = {
       approvalId: "a-run",
       caller: "agent:eris",

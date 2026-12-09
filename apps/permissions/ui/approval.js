@@ -123,7 +123,7 @@ function taskLabel(data, t) {
 }
 
 /**
- * What "Always allow" keeps (ADR 0463), in words; null when the call can take no always grant.
+ * What "Always allow" keeps (ADR 0464), in words; null when the call can take no always grant.
  * @param {PermApprovalData} data
  * @param {Say} t
  */

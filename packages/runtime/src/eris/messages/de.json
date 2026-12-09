@@ -63,6 +63,7 @@
   "eris.helpers.show": "Agenten von Eris anzeigen",
   "eris.helpers.title": "Agenten von Eris",
   "eris.helpers.delegate": "Aufgabe übergeben",
+  "eris.helpers.stopTask": "Übergebene Aufgabe stoppen",
   "eris.helpers.none": "Noch keine Aufgaben übergeben.",
   "eris.helpers.local": "Auf diesem Computer",
   "eris.helpers.cloud": "endue AI",
@@ -75,6 +76,14 @@
   "eris.helpers.interrupted": "Unterbrochen",
   "eris.helpers.blocked": "Eine nötige Vorarbeit wurde nicht fertig. Diese Aufgabe konnte nicht starten.",
   "eris.helpers.tooLong": "Die Antworten der Vorarbeit sind zu lang. Wählen Sie die wichtigen Teile aus und übergeben Sie die Aufgabe erneut.",
+  "eris.fleet.title": {
+    "one": "Arbeitet mit {count} Agenten",
+    "other": "Arbeitet mit {count} Agenten"
+  },
+  "eris.fleet.justNow": "Gerade begonnen",
+  "eris.fleet.minutes": { "one": "Seit {count} Minute", "other": "Seit {count} Minuten" },
+  "eris.fleet.hours": { "one": "Seit {count} Stunde", "other": "Seit {count} Stunden" },
+  "eris.fleet.more": "Und {count} weitere",
   "eris.look.desk": "Ich zeige Ihnen, wie es aussieht.",
   "eris.look.design": "Ich mache daraus ein Designsystem."
 }

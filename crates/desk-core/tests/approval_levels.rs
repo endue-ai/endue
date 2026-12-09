@@ -1,4 +1,4 @@
-//! How often an agent's irreversible call waits (ADR 0463): Eris's approval level decides by each
+//! How often an agent's irreversible call waits (ADR 0464): Eris's approval level decides by each
 //! command's `risk` (a `local` one runs at `important`, the default; `never` lets everything run;
 //! other agents wait as at `every`), and an `always` answer keeps a grant marked `approves` that
 //! lets the calls it names run without a card until the person revokes it. A Terminal run's always

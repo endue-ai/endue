@@ -1,4 +1,4 @@
-//! How often an agent's irreversible call waits for the person (ADR 0463): Eris's approval level,
+//! How often an agent's irreversible call waits for the person (ADR 0464): Eris's approval level,
 //! the desk setting `eris.approvals` (`every`, `important`, the default, or `never`), and the
 //! `always` grants the person keeps with an `always` answer. Every other agent waits at `every`.
 //! A call let through without a card is logged as `allowed` with reason `level`, or as approved

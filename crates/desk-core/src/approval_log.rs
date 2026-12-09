@@ -56,7 +56,7 @@ impl Core {
     }
 
     /// One `perm` log entry for an irreversible call the agent's approval level let through
-    /// without a card: `allowed` with `reason: level` (ADR 0463).
+    /// without a card: `allowed` with `reason: level` (ADR 0464).
     pub(crate) fn log_level(
         &self,
         caller: &str,

@@ -11,6 +11,7 @@ pub mod account;
 mod account_client;
 mod account_connectors;
 mod account_settings;
+mod agent_call_log;
 mod agent_registry;
 mod agent_runs;
 mod agent_tools;

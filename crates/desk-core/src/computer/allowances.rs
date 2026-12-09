@@ -1,5 +1,5 @@
 //! In-memory approval to operate one app for an agent in an active desk conversation, and which
-//! conversation a turn is part of, so a `task` answer lasts as long as it (ADR 0463).
+//! conversation a turn is part of, so a `task` answer lasts as long as it (ADR 0464).
 
 use std::collections::{BTreeMap, BTreeSet};
 

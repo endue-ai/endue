@@ -62,7 +62,7 @@ impl Core {
             None if caller == DESK => params.irreversible == Some(true),
             None => field(|c| c.irreversible) == Some(true),
         };
-        // Why it waits (ADR 0463): an MCP server says nothing of it, so its commands always wait.
+        // Why it waits (ADR 0464): an MCP server says nothing of it, so its commands always wait.
         let risk = match mcp_server_of(caller) {
             Some(_) => None,
             None if caller == DESK => params.risk,
@@ -310,7 +310,7 @@ fn direct(info: &CommandInfo) -> Option<ToolDefinition> {
         description.push_str(" It only reads.");
     }
     if info.irreversible == Some(true) {
-        // Whether this call waits depends on the person's level and answers (ADR 0463).
+        // Whether this call waits depends on the person's level and answers (ADR 0464).
         description.push_str(" A call may wait for the person's approval.");
     }
     Some(ToolDefinition {

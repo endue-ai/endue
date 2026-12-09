@@ -59,7 +59,7 @@
       "maxLength": 128
     },
     "CommandRisk": {
-      "description": "Why an irreversible command waits for the person (ADR 0463). local: it changes only what the person keeps, on this computer or in their own account, and nothing is lost (a commit, a container started, a question to their own agent). send: someone else sees it or it leaves for good (a message, a post, a push, a request to another service). destructive: it deletes or overwrites what cannot be put back. runs: it runs a program or code that may do anything. At the approval level important, an agent's call of a local command runs without a card and the others wait; an irreversible command without a risk waits at every level but never.",
+      "description": "Why an irreversible command waits for the person (ADR 0464). local: it changes only what the person keeps, on this computer or in their own account, and nothing is lost (a commit, a container started, a question to their own agent). send: someone else sees it or it leaves for good (a message, a post, a push, a request to another service). destructive: it deletes or overwrites what cannot be put back. runs: it runs a program or code that may do anything. At the approval level important, an agent's call of a local command runs without a card and the others wait; an irreversible command without a risk waits at every level but never.",
       "type": "string",
       "enum": ["local", "send", "destructive", "runs"]
     },
@@ -83,7 +83,7 @@
           "$ref": "#/$defs/CommandCall"
         },
         "irreversible": {
-          "description": "The command does something that cannot be taken back (sends, deletes, pays, pushes). An agent's call of it (agent:<id>) waits for the person's approval, even with a cmd:invoke grant, as often as the person's approval level says; a person's own calls never wait (ADR 0078, ADR 0463).",
+          "description": "The command does something that cannot be taken back (sends, deletes, pays, pushes). An agent's call of it (agent:<id>) waits for the person's approval, even with a cmd:invoke grant, as often as the person's approval level says; a person's own calls never wait (ADR 0078, ADR 0464).",
           "type": "boolean"
         },
         "risk": {

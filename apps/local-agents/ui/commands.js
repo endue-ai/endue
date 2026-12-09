@@ -120,6 +120,8 @@ export function wireCommands({ commands, bridge }, app, talk, tasks) {
       agent,
       model,
       folder,
+      fromAgent(invocation),
+      invocation?.invocationId,
     );
   });
   answer(`${p}.work`, async ({ prompt, agent, model, folder }, invocation) =>
@@ -129,6 +131,7 @@ export function wireCommands({ commands, bridge }, app, talk, tasks) {
       model,
       folder,
       fromAgent(invocation),
+      invocation?.invocationId,
     ),
   );
   answer(`${p}.chat`, async ({ agent, prompt }) => {
@@ -168,13 +171,17 @@ export function wireCommands({ commands, bridge }, app, talk, tasks) {
     if (!fromAgent(invocation)) app.show("activity");
     return app.runs.list().map(({ tools: _tools, ...run }) => run);
   });
-  answer(`${p}.stop`, ({ run }, invocation) => {
+  answer(`${p}.stop`, ({ run, invocation: started }, invocation) => {
     const owner = fromAgent(invocation);
-    if (owner && (typeof run !== "string" || !run))
-      throw new Error("Give the id of a work run you started.");
-    if (run === undefined) return app.runs.stopAll();
-    const running = app.runs.find(run);
-    if (!running) throw new Error(`No run ${String(run)}.`);
+    const named = started === undefined ? run : started;
+    if (owner && (typeof named !== "string" || !named))
+      throw new Error("Give the id of a run you started, or of the call that started it.");
+    if (named === undefined) return app.runs.stopAll();
+    const running = started === undefined ? app.runs.find(run) : app.runs.started(started);
+    if (!running)
+      throw new Error(
+        started === undefined ? `No run ${String(run)}.` : `No run started by ${String(started)}.`,
+      );
     if (owner && !app.runs.owns(running, owner))
       throw new Error(`You did not start run ${running.id}.`);
     return app.runs.stop(running.id) ? 1 : 0;

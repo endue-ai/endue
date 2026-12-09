@@ -206,6 +206,34 @@ fn an_agents_ask_runs_read_only_in_a_folder_it_names() {
 }
 
 #[test]
+fn a_program_that_reads_its_input_to_the_end_still_runs() {
+    let home = home("agents-input");
+    let bin = home.join("bin");
+    let started = json!({ "type": "thread.started", "thread_id": SESSION });
+    // As Codex does with an input that is a pipe: read it to its end, then start.
+    program(
+        &bin,
+        "codex",
+        &format!("#!/bin/sh\n/bin/cat > /dev/null\necho '{started}'\n"),
+    );
+    let core = desk(&home, bin);
+    let deliveries = core.events().subscribe_addressed();
+    agents(
+        &core,
+        "agents.ask",
+        json!({ "agent": "codex", "prompt": "hello" }),
+    )
+    .unwrap();
+    assert_eq!(
+        wait_for(&deliveries, "agents.run").data()["kind"],
+        "started"
+    );
+    let end = wait_for(&deliveries, "agents.run");
+    assert_eq!(end.data()["kind"], "done");
+    assert_eq!(end.data()["run"]["sessionId"], SESSION);
+}
+
+#[test]
 fn a_busy_codex_session_can_be_forked_with_the_same_image() {
     const FORK: &str = "22222222-2222-4222-8222-222222222222";
     let home = home("codex-busy");

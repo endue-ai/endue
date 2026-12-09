@@ -154,7 +154,7 @@ export interface AppContributes {
 /** A command id: lowercase and dotted, with at least two segments, for example eris.say or desk.palette.open. Unique across callers (bridge cmd.*); an app's contributed commands start with its own id. */
 export type CommandId = string;
 
-/** Why an irreversible command waits for the person (ADR 0463). local: it changes only what the person keeps, on this computer or in their own account, and nothing is lost (a commit, a container started, a question to their own agent). send: someone else sees it or it leaves for good (a message, a post, a push, a request to another service). destructive: it deletes or overwrites what cannot be put back. runs: it runs a program or code that may do anything. At the approval level important, an agent's call of a local command runs without a card and the others wait; an irreversible command without a risk waits at every level but never. */
+/** Why an irreversible command waits for the person (ADR 0464). local: it changes only what the person keeps, on this computer or in their own account, and nothing is lost (a commit, a container started, a question to their own agent). send: someone else sees it or it leaves for good (a message, a post, a push, a request to another service). destructive: it deletes or overwrites what cannot be put back. runs: it runs a program or code that may do anything. At the approval level important, an agent's call of a local command runs without a card and the others wait; an irreversible command without a risk waits at every level but never. */
 export type CommandRisk = "local" | "send" | "destructive" | "runs";
 
 /** A command the palette lists, keys can run and, marked agent, agents are offered as a tool. */
@@ -168,7 +168,7 @@ export interface CommandContribution {
   keywords?: string[];
   /** Makes the command an alias the desk answers while the app is on: it runs this command with these args, the caller's object args merged over them key by key. Data-only apps (view, policy) offer commands this way. */
   runs?: CommandCall;
-  /** The command does something that cannot be taken back (sends, deletes, pays, pushes). An agent's call of it (agent:<id>) waits for the person's approval, even with a cmd:invoke grant, as often as the person's approval level says; a person's own calls never wait (ADR 0078, ADR 0463). */
+  /** The command does something that cannot be taken back (sends, deletes, pays, pushes). An agent's call of it (agent:<id>) waits for the person's approval, even with a cmd:invoke grant, as often as the person's approval level says; a person's own calls never wait (ADR 0078, ADR 0464). */
   irreversible?: boolean;
   risk?: CommandRisk;
   /** The command that undoes this one, which this app provides too. After each invocation the app answers ok, the desk keeps it on its undo stack, and cmd.undo runs this command with { args, result } of that invocation (ADR 0077). */
@@ -4177,7 +4177,7 @@ export interface CommandInfo {
   readOnly?: boolean;
   /** The provider's manifest marks the command irreversible: an agent's call waits for the person's approval (ADR 0078). Absent means false. */
   irreversible?: boolean;
-  /** Why an irreversible command waits, as its provider says (ADR 0463): its manifest's, or the desk's for its own commands. Absent on an irreversible command: it waits at every approval level but never. */
+  /** Why an irreversible command waits, as its provider says (ADR 0464): its manifest's, or the desk's for its own commands. Absent on an irreversible command: it waits at every approval level but never. */
   risk?: CommandRisk;
 }
 
@@ -4210,7 +4210,7 @@ export interface CmdRegisterParams {
   readOnly?: boolean;
   /** The desk provider may mark its own command for approval on each agent invocation. App commands use the manifest declaration. MCP commands use the server's read-only policy. */
   irreversible?: boolean;
-  /** Why the desk's own irreversible command waits (ADR 0463). App commands use the manifest declaration; MCP commands have none. */
+  /** Why the desk's own irreversible command waits (ADR 0464). App commands use the manifest declaration; MCP commands have none. */
   risk?: CommandRisk;
 }
 
@@ -6201,7 +6201,7 @@ export interface InitGetResult {
 /** How much an entry matters. */
 export type LogLevel = "debug" | "info" | "warn" | "error";
 
-/** One log entry. channel is the caller that wrote it, core for desk-core, or perm for the permission log the core keeps: every grant, every refusal and every call of an agent, with fields caller, permission, scope, decision (granted, allowed, approved, refused or denied), and target, reason, duration and grantId where they apply (ADR 0072). An approved irreversible call of an agent (approved) carries approval (once, task, app or always), approvalId and task where there is one; a call the person denied is refused with reason not-approved (ADR 0078). An irreversible call the approval level lets through without a card is allowed with reason level (ADR 0463). */
+/** One log entry. channel is the caller that wrote it, core for desk-core, or perm for the permission log the core keeps: every grant, every refusal and every call of an agent, with fields caller, permission, scope, decision (granted, allowed, approved, refused or denied), and target, reason, duration and grantId where they apply (ADR 0072). An approved irreversible call of an agent (approved) carries approval (once, task, app or always), approvalId and task where there is one; a call the person denied is refused with reason not-approved (ADR 0078). An irreversible call the approval level lets through without a card is allowed with reason level (ADR 0464). */
 export interface LogEntry {
   /** RFC 3339 timestamp, set by the core. */
   at: string;
@@ -6665,7 +6665,7 @@ export interface Grant {
   grantedAt: string;
   /** RFC 3339 timestamp; absent means for as long as the duration allows. */
   expiresAt?: string;
-  /** An always answer to an approval made the grant (ADR 0463): the agent's irreversible calls it names run without a card. A grant without it, made through a prompt, lets calls in but never stands for the person's review. Absent means false. */
+  /** An always answer to an approval made the grant (ADR 0464): the agent's irreversible calls it names run without a card. A grant without it, made through a prompt, lets calls in but never stands for the person's review. Absent means false. */
   approves?: boolean;
 }
 
@@ -6731,7 +6731,7 @@ export interface PermPromptData {
   parent?: Permission;
 }
 
-/** An agent's irreversible call waits for the person's approval, even when a grant covers it (ADR 0078): an fs.write or a net.fetch whose target no always grant of the agent allows, a proc.spawn, or a cmd.invoke of a command its provider's manifest marks irreversible. Eris's calls wait only as the person's approval level says (desk.eris.approvals), and no agent's call waits that an always grant it got from an always answer names (ADR 0463). Sent to callers that hold perm:manage; the first perm.approve decides. A caller that is not an agent is never held. */
+/** An agent's irreversible call waits for the person's approval, even when a grant covers it (ADR 0078): an fs.write or a net.fetch whose target no always grant of the agent allows, a proc.spawn, or a cmd.invoke of a command its provider's manifest marks irreversible. Eris's calls wait only as the person's approval level says (desk.eris.approvals), and no agent's call waits that an always grant it got from an always answer names (ADR 0464). Sent to callers that hold perm:manage; the first perm.approve decides. A caller that is not an agent is never held. */
 export interface PermApprovalEvent {
   event: "perm.approval";
   data: PermApprovalData;
@@ -6749,9 +6749,9 @@ export interface PermApprovalData {
   preview?: ApprovalPreview;
   /** fs.write: the bytes it would write. */
   size?: number;
-  /** The task the call belongs to: the desk's brain turn (brain.turn's turnId) whose tool call it is. Present only when there is one; only then may perm.approve answer task. A task answer lasts while the conversation that turn is part of goes on (ADR 0463). */
+  /** The task the call belongs to: the desk's brain turn (brain.turn's turnId) whose tool call it is. Present only when there is one; only then may perm.approve answer task. A task answer lasts while the conversation that turn is part of goes on (ADR 0464). */
   task?: string;
-  /** The scope an always answer keeps as an always grant of the agent, marked approves (ADR 0463): the command's one id, the one program of a Terminal run or a spawn, a write's or a fetch's scope, the memory, the site. The agent's later calls that grant names run without a card, in every conversation and after a restart, until the person revokes the grant. Present only when the approval can take an always answer: never for an act on the computer, a spawn that sets variables, or a scope the agent's allowlist caps. */
+  /** The scope an always answer keeps as an always grant of the agent, marked approves (ADR 0464): the command's one id, the one program of a Terminal run or a spawn, a write's or a fetch's scope, the memory, the site. The agent's later calls that grant names run without a card, in every conversation and after a restart, until the person revokes the grant. Present only when the approval can take an always answer: never for an act on the computer, a spawn that sets variables, or a scope the agent's allowlist caps. */
   always?: Permission;
   /** The app whose use the person may allow until computer use stops or the conversation changes. Present only when the approval can take an app answer. */
   untilStopApp?: string;

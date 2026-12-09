@@ -9,7 +9,7 @@ import { AGENT_IDS } from "./catalog.js";
 /**
  * A command and what agents see of it (ADR 0088): `agent` offers it as a tool, `readOnly` says it
  * changes nothing the person keeps, `irreversible` (the manifest's alone) makes an agent's call
- * wait for the person's approval (ADR 0078), and `risk` says what it risks (ADR 0463).
+ * wait for the person's approval (ADR 0078), and `risk` says what it risks (ADR 0464).
  * @typedef {{ id: string, title: string, keywords?: string[], description: string, args?: object,
  *   agent?: boolean, readOnly?: boolean, irreversible?: boolean,
  *   risk?: "local" | "send" | "destructive" | "runs" }} CommandSpec
@@ -179,8 +179,14 @@ export const COMMANDS = [
     title: "Local agents: stop",
     keywords: ["cancel", "abort", "kill"],
     description:
-      "Stop a named work run you started. Without a run id, only the desk can stop all runs.",
-    args: object({ run: { type: "string" } }),
+      "Stop a run you started, named by its run id or by the invocation id of the ask or work call that started it. Without either, only the desk can stop all runs.",
+    args: object({
+      run: { type: "string" },
+      invocation: {
+        type: "string",
+        description: "The invocation id of the ask or work call that started the run",
+      },
+    }),
     agent: true,
   },
   {

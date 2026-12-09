@@ -1,11 +1,7 @@
 import type { LocalAgentRun } from "@endue-ai/bridge";
 
-import type { DeskState } from "../shell/state";
-
-export function workingMoons(s: DeskState): string[] {
-  const local = fleetOf(s.localRuns, s.erisRuns);
-  return [...local, ...s.helpers.filter((row) => row.state === "running").map((row) => row.id)];
-}
+/** The ids of Eris's sub-agents at work (fleet.ts): one moon each. */
+export { workingIds as workingMoons } from "./fleet";
 
 const TAU = 2 * Math.PI;
 const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));

@@ -74,7 +74,7 @@ An agent's irreversible call waits for the person's approval even when a grant c
 `proc.spawn`; and `cmd.invoke` of a command whose provider's manifest marks it `irreversible`. The core
 holds the call after the cap and the permission check and sends `perm.approval` (see **perm.approve**).
 A caller that is not an agent is never held. How often Eris's calls wait is the person's approval level,
-the desk setting `eris.approvals` (ADR 0463): `every` holds every irreversible call; `important`, the
+the desk setting `eris.approvals` (ADR 0464): `every` holds every irreversible call; `important`, the
 default, holds what sends, destroys or runs code (a command's `risk` other than `local`, a `net.fetch`
 other than GET or HEAD, any `fs.write`, `proc.spawn`, web or computer act) and lets the rest run; `never`
 holds nothing. A call that an `always` grant the agent got from an `always` answer names never waits.

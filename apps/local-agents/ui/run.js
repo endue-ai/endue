@@ -196,6 +196,9 @@ export function createRunner(bridge, options = {}) {
    */
   const start = async (command, args, options) => {
     const { procId } = await spawn(command, args, options.cwd);
+    // Nothing is ever written to an agent program, so its input ends at once: one that reads an
+    // input that is a pipe to its end before it starts would otherwise wait as long as the desk runs.
+    bridge.call("proc.write", { procId, data: "", close: true, scope: scope() }).catch(() => {});
     const splitters = { stdout: lines(), stderr: lines() };
     /** @type {string[]} */
     const tail = [];

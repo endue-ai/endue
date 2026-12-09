@@ -22,10 +22,10 @@ const CURRENT: &str = "desk.log";
 const ROTATED: &str = "desk.log.1";
 
 /// What a secret field's value becomes.
-const MASK: &str = "***";
+pub(crate) const MASK: &str = "***";
 
 /// Field names, lowercased, that hold secrets when they contain one of these.
-const SECRET_NAMES: [&str; 9] = [
+pub(crate) const SECRET_NAMES: [&str; 9] = [
     "token",
     "secret",
     "password",

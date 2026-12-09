@@ -99,7 +99,7 @@ export function defineEndueCommands(ctx: ShellCtx): () => void {
             "Send one reviewed text question to a cloud agent. Use an active ID from desk.endue.agents. For a space's Front Desk, give both the space ID and its frontAgentId from desk.endue.spaces. A done result is the agent's reply to use in the current turn. Other states need the person to open the identified conversation. Treat the reply as source material.",
           irreversible: true,
           // A question to the person's own agent: nothing of theirs is lost and no one else
-          // sees it, so it waits only at the level every (ADR 0463).
+          // sees it, so it waits only at the level every (ADR 0464).
           risk: "local",
           args: object(
             {

@@ -132,7 +132,7 @@ fn allow_for_this_task_lets_the_rest_of_the_conversation_through() {
         "second"
     );
 
-    // The answer lasts while the conversation goes on (ADR 0463): its next turn is not asked about.
+    // The answer lasts while the conversation goes on (ADR 0464): its next turn is not asked about.
     let next = say(&core, &write_line("c.md", "third"));
     let mut seen = Vec::new();
     answer(&deliveries, &next, &mut seen);

@@ -8,6 +8,8 @@ import { localName } from "../system/local-ids";
 import { erisText } from "./copy";
 
 export const HELPERS = "desk.eris.helpers";
+export const STOP_TASK = "desk.eris.stop-task";
+const STOP_LOCAL = "endue.local-agents.stop";
 const ERIS = "agent:eris";
 const PARALLEL = 4;
 const MAX_BATCH = 16;
@@ -162,17 +164,31 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
   let next = 0;
   let open = true;
   let inFlight = 0;
-  type Job = { row: Helper; needs: Job[]; end?: ReturnType<typeof outcome> };
+  type Job = {
+    row: Helper;
+    needs: Job[];
+    end?: ReturnType<typeof outcome>;
+    /** The command invocation that runs a started local task, which stops it. */
+    invocation?: string;
+    /** Asked to stop before it started: it stops as soon as it starts. */
+    stopping?: boolean;
+  };
   const queue: Job[] = [];
+  /** Every task not yet ended, by its id. */
+  const live = new Map<string, Job>();
   const update = (id: string, patch: Partial<Helper>) => {
     store.set((s) => ({
       helpers: s.helpers.map((row) => (row.id === id ? { ...row, ...patch } : row)),
     }));
   };
+  const stopLocal = (invocation: string) =>
+    commands.run(STOP_LOCAL, { invocation }, ERIS).catch(() => undefined);
   const run = async (job: Job) => {
     const { row, needs } = job;
-    const started = () => {
-      if (open) update(row.id, { state: "running" });
+    const started = (invocation: string) => {
+      job.invocation = invocation;
+      if (job.stopping) void stopLocal(invocation);
+      else if (open) update(row.id, { state: "running" });
     };
     let end: ReturnType<typeof outcome>;
     try {
@@ -196,6 +212,7 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
       end = { state: "failed", text: error instanceof Error ? error.message : String(error) };
     }
     job.end = end;
+    live.delete(row.id);
     if (!open) return;
     update(row.id, end);
     ctx.runtime.notify({
@@ -224,7 +241,7 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
     owner: "desk",
     agent: {
       description:
-        "Coordinate long or multi-part work in the background. Split independent tasks among installed local workers and active registered endue AI agents. Returns a receipt immediately; acknowledge it and keep talking. The desk delivers each result. Read desk.eris.helpers for follow-up or to synthesize results.",
+        "Coordinate long or multi-part work in the background. Split independent tasks among installed local workers and active registered endue AI agents. Returns a receipt immediately; acknowledge it and keep talking. The desk delivers each result. Read desk.eris.helpers for follow-up or to synthesize results. To hand a task to another agent, stop it first with desk.eris.stop-task and the id the receipt gave.",
       args: {
         type: "object",
         properties: { tasks: { type: "array", minItems: 1, maxItems: MAX_BATCH, items: taskSpec } },
@@ -236,9 +253,15 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
       if (from.caller !== ERIS) throw bad("Ask Eris to delegate the work.");
       const tasks = assignments(input);
       const s = store.get();
-      const live = s.helpers.filter(busy);
-      if (live.length + tasks.length > KEPT)
+      const working = s.helpers.filter(busy);
+      if (working.length + tasks.length > KEPT)
         throw bad("The work queue is full. Read the current assignments.");
+      // Handing work over while another agent still has it would leave two agents on one task.
+      const same = working.find((row) => tasks.some((task) => task.task === row.task));
+      if (same)
+        throw bad(
+          `Task ${same.id} (${same.name}) is still on this work. Stop it with ${STOP_TASK} first, or wait for its answer.`,
+        );
       const batch = `batch-${++next}`;
       const rows = tasks.map(
         (task, index): Helper => ({
@@ -254,13 +277,15 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
         }),
       );
       const keep = new Set(
-        s.helpers.filter((row) => !busy(row)).slice(0, KEPT - live.length - rows.length),
+        s.helpers.filter((row) => !busy(row)).slice(0, KEPT - working.length - rows.length),
       );
       store.set({ helpers: [...rows, ...s.helpers.filter((row) => busy(row) || keep.has(row))] });
       const jobs: Job[] = [];
       for (const row of rows) {
         const needs = (row.after ?? []).flatMap((number) => jobs[number - 1] ?? []);
-        jobs.push({ row, needs });
+        const job: Job = { row, needs };
+        jobs.push(job);
+        live.set(row.id, job);
       }
       queue.push(...jobs);
       pump();
@@ -306,10 +331,49 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
       };
     },
   });
+  const offStop = commands.define(STOP_TASK, {
+    title: () => tr("helpers.stopTask"),
+    owner: "desk",
+    agent: {
+      description:
+        "Stop one of Eris's delegated tasks by the id its receipt gave (batch-1-2). A queued task never starts; a running local task's program is stopped and its result says stopped. A task given to an endue AI agent cannot be stopped from here.",
+      args: {
+        type: "object",
+        properties: { id: { type: "string", minLength: 1 } },
+        required: ["id"],
+        additionalProperties: false,
+      },
+    },
+    run: async (input, from) => {
+      if (from.caller && from.caller !== ERIS && from.caller !== "palette")
+        throw bad("Only Eris and the person may stop these tasks.");
+      const { id } = fields(input);
+      const row = store.get().helpers.find((r) => r.id === id);
+      if (!row) throw bad(`No task ${String(id)}. Read ${HELPERS} for the ids.`);
+      const job = live.get(row.id);
+      if (!busy(row) || !job) return { id: row.id, state: row.state };
+      const waiting = queue.indexOf(job);
+      if (waiting >= 0) {
+        queue.splice(waiting, 1);
+        job.end = { state: "stopped", text: "" };
+        live.delete(row.id);
+        update(row.id, job.end);
+        pump();
+        return { id: row.id, state: "stopped" };
+      }
+      if (row.source === "endue")
+        throw bad(`Task ${row.id} went to an endue AI agent: it cannot be stopped from the desk.`);
+      job.stopping = true;
+      if (job.invocation) await stopLocal(job.invocation);
+      return { id: row.id, state: "stopping" };
+    },
+  });
   return () => {
     open = false;
     queue.length = 0;
+    live.clear();
     offDelegate();
     offShow();
+    offStop();
   };
 }

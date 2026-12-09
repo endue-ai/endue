@@ -38,6 +38,8 @@ import { mountWallpaper } from "../wallpaper/wallpaper";
 import { heldWindows, noWindowManager, type WindowManagerHost } from "../wm/host";
 import type { Rect } from "../wm/types";
 import { layoutOf } from "./actions";
+import { mountAgentFloats } from "./agent-floats";
+import { mountAgentLinks } from "./agent-links";
 import { mountAway } from "./away";
 import { mountBottom } from "./Bottom";
 import { defineCommands, dismiss } from "./commands";
@@ -209,6 +211,8 @@ export function mountDesk(options: DeskOptions): Desk {
   pending.talk = eris.talk;
   pending.turn = eris.turn;
   pending.setState = eris.setState;
+  // The agents called up float beside her, and each at work links to what it looks at (ADR 0460).
+  parts.push(mountAgentFloats(modeLayer, ctx), mountAgentLinks(root, ctx));
   parts.push(mountPan(root, ctx));
   // Cmd+drag on the empty desk: Pan, Arrange, Ask Eris or Select (ADR 0296).
   parts.push(mountSweep(root, ctx), defineSweepCommands(root, ctx));
