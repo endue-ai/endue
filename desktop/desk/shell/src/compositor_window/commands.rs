@@ -34,9 +34,6 @@ use super::input::KeysReport;
 use super::report::DeskReport;
 use crate::host::Desk;
 use crate::window::Shell;
-use winit::application::ApplicationHandler;
-use winit::event::WindowEvent;
-use winit::event_loop::ActiveEventLoop;
 
 /// The number of the desk a call of the page's follows (`after`; 0: none).
 fn after(args: &Value) -> u64 {
@@ -229,8 +226,8 @@ pub fn answer(desk: &Desk, cmd: &str, args: &Value) -> Result<Value, String> {
         "compositor_window" if cfg!(debug_assertions) => {
             let (sent, answered) = mpsc::channel();
             let args = args.clone();
-            desk.pump.run(move |shell, event_loop| {
-                let _ = sent.send(main_window(shell, event_loop, &args));
+            desk.pump.run(move |shell, _| {
+                let _ = sent.send(main_window(shell, &args));
             });
             answered
                 .recv_timeout(Duration::from_secs(10))
@@ -243,13 +240,10 @@ pub fn answer(desk: &Desk, cmd: &str, args: &Value) -> Result<Value, String> {
 /// The main window out of sight as a person puts it there, or back (development builds, #155):
 /// `{ to }` is `closed` (its red button, which only hides it, #583), `minimized` or `front` (the
 /// Dock icon, a second start); `{ occluded }` is what the OS says of a window out of sight or back,
-/// fed as its event, where it says nothing (a locked screen). `{ shortcut }` runs what a global
-/// shortcut does (`search`, `eris`); it and `{ seen }` say which of the shell's windows show (#237).
-fn main_window(
-    shell: &mut Shell,
-    event_loop: &ActiveEventLoop,
-    args: &Value,
-) -> Result<Value, String> {
+/// where it says nothing (a locked screen) or is not heard (a headless desk). `{ shortcut }` runs
+/// what a global shortcut does (`search`, `eris`); it and `{ seen }` say which of the shell's windows
+/// show (#237).
+fn main_window(shell: &mut Shell, args: &Value) -> Result<Value, String> {
     // A global shortcut's action, without the machine's keyboard, and which of the shell's
     // windows show right after it, before the palette hides on losing the keys (#237).
     let shortcut = args.get("shortcut").and_then(Value::as_str);
@@ -266,8 +260,9 @@ fn main_window(
     }
     let main = shell.pane(Role::Main).ok_or("no main window")?;
     if let Some(occluded) = args.get("occluded").and_then(Value::as_bool) {
-        let id = main.window.id();
-        shell.window_event(event_loop, id, WindowEvent::Occluded(occluded));
+        if let Some(compositor) = shell.compositor.as_mut() {
+            compositor.occluded(occluded);
+        }
         return Ok(Value::Null);
     }
     // `{ frame: true }` reads it; a frame moves and resizes the window there first.

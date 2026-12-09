@@ -30,10 +30,7 @@ impl Pane {
         url: &str,
         mut client: Client,
     ) -> Result<Self, String> {
-        let window = event_loop
-            .create_window(attributes)
-            .map(Arc::new)
-            .map_err(|why| format!("no window ({why})"))?;
+        let window = Arc::new(crate::sight::open(event_loop, attributes)?);
         let parent = parent_handle(&window)
             .ok_or("this windowing system cannot hold a CEF browser".to_owned())?;
         let info = WindowInfo::default().set_as_child(parent, &bounds(&window));
@@ -76,9 +73,9 @@ impl Pane {
 
     /// Show the window and give it the keyboard (the app comes forward on macOS).
     pub fn show_and_focus(&self) {
-        self.window.set_visible(true);
+        crate::sight::show(&self.window, true);
         self.page_shown(true);
-        self.window.focus_window();
+        crate::sight::focus(&self.window);
         if let Some(host) = self.host() {
             host.set_focus(1);
         }
@@ -86,7 +83,7 @@ impl Pane {
 
     /// Whether the window is on screen.
     pub fn visible(&self) -> bool {
-        self.window.is_visible().unwrap_or(true)
+        crate::sight::shows(&self.window).unwrap_or(true)
     }
 
     /// Show the window over the others without making it key or activating the desk.
@@ -97,7 +94,7 @@ impl Pane {
 
     /// Hide the window.
     pub fn hide(&self) {
-        self.window.set_visible(false);
+        crate::sight::show(&self.window, false);
         self.page_shown(false);
     }
 

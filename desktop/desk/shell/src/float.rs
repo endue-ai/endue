@@ -43,10 +43,10 @@ pub fn join(window: &Window, spaces: Spaces) {
 /// Show `window` over the others without making it key or activating the desk.
 pub fn show_quietly(window: &Window) {
     #[cfg(target_os = "macos")]
-    if mac::order_front(window) {
+    if !crate::compositor_window::headless() && mac::order_front(window) {
         return;
     }
-    window.set_visible(true);
+    crate::sight::show(window, true);
 }
 
 #[cfg(target_os = "macos")]

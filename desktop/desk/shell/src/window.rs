@@ -116,10 +116,8 @@ impl Shell {
         attributes: WindowAttributes,
         url: &str,
     ) -> Option<&Pane> {
-        let opened = event_loop
-            .create_window(attributes.with_visible(false))
-            .map_err(|why| why.to_string())
-            .and_then(|window| {
+        let opened =
+            crate::sight::open(event_loop, attributes.with_visible(false)).and_then(|window| {
                 let window = Arc::new(window);
                 crate::compositor_window::CompositorWindow::open(
                     event_loop,
@@ -319,6 +317,11 @@ impl ApplicationHandler<Wake> for Shell {
     }
 
     fn window_event(&mut self, event_loop: &ActiveEventLoop, id: WindowId, event: WindowEvent) {
+        // Nobody sees a headless desk, whatever the OS says of its windows: it is out of sight when
+        // a check says so (`compositor_window { occluded }`).
+        if matches!(event, WindowEvent::Occluded(_)) && crate::compositor_window::headless() {
+            return;
+        }
         let Some(&role) = self.roles.get(&id) else {
             crate::app_windows::window_event(self, id, &event);
             return;

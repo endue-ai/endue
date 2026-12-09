@@ -243,7 +243,7 @@ impl CompositorWindow {
             .set_surface_snapshots(Some(Arc::new(snapshots)));
         (opened.desk.core).set_web_views(Some(Arc::new(web::Web::new(opened.desk.pump.clone()))));
         crate::os_dnd::listen(&opened.window, &opened.desk.pump); // OS text and links (#309)
-        opened.window.set_visible(!crate::resident::background());
+        crate::sight::show(&opened.window, !crate::resident::background());
         if !opened.gpu.headless {
             opened.link = link::Link::start(&opened.window);
         }
@@ -288,8 +288,6 @@ impl CompositorWindow {
     /// The window went off screen or came back: every surface is hidden, or shown again, and a
     /// window that could not present presents again.
     pub fn occluded(&mut self, occluded: bool) {
-        // A headless desk under a frame trace measures, whatever covers its window (#247).
-        let occluded = occluded && !(self.gpu.headless && crate::frame_trace::on());
         self.occluded = occluded;
         if !occluded {
             self.render.resume();
