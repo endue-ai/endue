@@ -12,91 +12,91 @@
   </head>
   <body>
     <header class="desk-bar toolbar">
-      <button class="desk-btn" id="open" type="button">Open image</button>
-      <button class="desk-btn desk-btn-quiet" id="undo" type="button" disabled>Undo</button>
-      <button class="desk-btn desk-btn-quiet" id="redo" type="button" disabled>Redo</button>
+      <button class="desk-btn" id="open" type="button" data-t="open">Open image</button>
+      <button class="desk-btn desk-btn-quiet" id="undo" type="button" disabled data-t="undo">Undo</button>
+      <button class="desk-btn desk-btn-quiet" id="redo" type="button" disabled data-t="redo">Redo</button>
       <span class="desk-bar-spacer"></span>
-      <button class="desk-btn desk-btn-quiet" id="discard" type="button" hidden>Discard draft</button>
-      <button class="desk-btn desk-btn-primary" id="export" type="button" disabled>Export PNG</button>
+      <button class="desk-btn desk-btn-quiet" id="discard" type="button" hidden data-t="discard">Discard draft</button>
+      <button class="desk-btn desk-btn-primary" id="export" type="button" disabled data-t="export">Export PNG</button>
     </header>
     <p class="desk-error" id="error" role="alert" hidden></p>
     <main class="workspace">
-      <section class="stage" aria-label="Image preview">
-        <div class="desk-empty" id="empty"><p class="desk-empty-title">Open a PNG, JPEG or WebP to edit it.</p></div>
+      <section class="stage" data-label="stage.label">
+        <div class="desk-empty" id="empty"><p class="desk-empty-title" data-t="empty.title">Open a PNG, JPEG or WebP to edit it.</p></div>
         <div class="bitmap" id="bitmap" hidden>
-          <canvas id="preview" role="img" aria-label="Edited image preview"></canvas>
+          <canvas id="preview" role="img" data-label="preview.label"></canvas>
           <canvas id="stroke-preview" aria-hidden="true"></canvas>
         </div>
       </section>
-      <aside id="tools" class="desk-details controls" aria-label="Editing controls" hidden>
+      <aside id="tools" class="desk-details controls" data-label="tools.label" hidden>
       <form id="layers">
-        <h1>Layers</h1>
-        <label for="layer">Layer</label>
+        <h1 data-t="layers.heading">Layers</h1>
+        <label for="layer" data-t="layer.label">Layer</label>
         <select class="desk-field" id="layer"></select>
         <div class="actions">
-          <button class="desk-btn" type="button" id="new-layer">Add layer</button>
-          <button class="desk-btn" type="button" id="duplicate-layer">Duplicate</button>
-          <button class="desk-btn desk-btn-quiet" type="button" id="raise-layer">Raise</button>
-          <button class="desk-btn desk-btn-quiet" type="button" id="lower-layer">Lower</button>
+          <button class="desk-btn" type="button" id="new-layer" data-t="layer.add">Add layer</button>
+          <button class="desk-btn" type="button" id="duplicate-layer" data-t="layer.duplicate">Duplicate</button>
+          <button class="desk-btn desk-btn-quiet" type="button" id="raise-layer" data-t="layer.raise">Raise</button>
+          <button class="desk-btn desk-btn-quiet" type="button" id="lower-layer" data-t="layer.lower">Lower</button>
         </div>
         <div class="fields">
-          <label>Layer name <input class="desk-field" id="layer-name" maxlength="80" required /></label>
-          <label>Opacity (%) <input class="desk-field" id="layer-opacity" type="number" min="0" max="100" required /></label>
+          <label><span data-t="layer.name">Layer name</span> <input class="desk-field" id="layer-name" maxlength="80" required /></label>
+          <label><span data-t="layer.opacity">Opacity (%)</span> <input class="desk-field" id="layer-opacity" type="number" min="0" max="100" required /></label>
         </div>
-        <label><input class="desk-check" id="layer-visible" type="checkbox" /> Show layer</label>
+        <label><input class="desk-check" id="layer-visible" type="checkbox" /> <span data-t="layer.show">Show layer</span></label>
         <div class="actions">
-          <button class="desk-btn" type="submit">Update layer</button>
-          <button class="desk-btn desk-btn-quiet" type="button" id="reset-mask">Clear mask</button>
-          <button class="desk-btn desk-btn-danger" type="button" id="remove-layer">Remove layer</button>
+          <button class="desk-btn" type="submit" data-t="layer.update">Update layer</button>
+          <button class="desk-btn desk-btn-quiet" type="button" id="reset-mask" data-t="layer.clearMask">Clear mask</button>
+          <button class="desk-btn desk-btn-danger" type="button" id="remove-layer" data-t="layer.remove">Remove layer</button>
         </div>
       </form>
       <form id="brush">
-        <h1>Brush</h1>
-        <label for="brush-mode">Mode</label>
+        <h1 data-t="brush.heading">Brush</h1>
+        <label for="brush-mode" data-t="brush.mode">Mode</label>
         <select class="desk-field" id="brush-mode">
-          <option value="">Off</option>
-          <option value="paint">Paint</option>
-          <option value="erase">Erase pixels</option>
-          <option value="mask-hide">Hide with mask</option>
-          <option value="mask-reveal">Reveal with mask</option>
+          <option value="" data-t="brush.off">Off</option>
+          <option value="paint" data-t="brush.paint">Paint</option>
+          <option value="erase" data-t="brush.erase">Erase pixels</option>
+          <option value="mask-hide" data-t="brush.maskHide">Hide with mask</option>
+          <option value="mask-reveal" data-t="brush.maskReveal">Reveal with mask</option>
         </select>
         <div id="brush-fields" class="fields" hidden>
-          <label id="color-field">Color <input class="desk-field" type="color" id="brush-color" /></label>
-          <label>Radius (px) <input class="desk-field" type="number" id="brush-radius" min="1" max="256" value="12" required /></label>
-          <label>Strength (%) <input class="desk-field" type="number" id="brush-strength" min="1" max="100" value="100" required /></label>
-          <label>X (px) <input class="desk-field" type="number" id="brush-x" min="0" value="0" required /></label>
-          <label>Y (px) <input class="desk-field" type="number" id="brush-y" min="0" value="0" required /></label>
-          <button class="desk-btn" type="submit">Stamp brush</button>
+          <label id="color-field"><span data-t="brush.color">Color</span> <input class="desk-field" type="color" id="brush-color" /></label>
+          <label><span data-t="brush.radius">Radius (px)</span> <input class="desk-field" type="number" id="brush-radius" min="1" max="256" value="12" required /></label>
+          <label><span data-t="brush.strength">Strength (%)</span> <input class="desk-field" type="number" id="brush-strength" min="1" max="100" value="100" required /></label>
+          <label><span data-t="brush.x">X (px)</span> <input class="desk-field" type="number" id="brush-x" min="0" value="0" required /></label>
+          <label><span data-t="brush.y">Y (px)</span> <input class="desk-field" type="number" id="brush-y" min="0" value="0" required /></label>
+          <button class="desk-btn" type="submit" data-t="brush.stamp">Stamp brush</button>
         </div>
       </form>
       <form id="edit">
-        <h1>Adjust image</h1>
-        <label for="operation">Edit</label>
+        <h1 data-t="edit.heading">Adjust image</h1>
+        <label for="operation" data-t="edit.label">Edit</label>
         <select class="desk-field" id="operation">
-          <option value="crop">Crop</option>
-          <option value="resize">Resize</option>
-          <option value="rotate">Rotate</option>
-          <option value="flip">Flip</option>
-          <option value="adjust">Brightness, contrast and saturation</option>
-          <option value="invert">Invert colors</option>
-          <option value="blur">Blur</option>
-          <option value="sharpen">Sharpen</option>
+          <option value="crop" data-t="edit.crop">Crop</option>
+          <option value="resize" data-t="edit.resize">Resize</option>
+          <option value="rotate" data-t="edit.rotate">Rotate</option>
+          <option value="flip" data-t="edit.flip">Flip</option>
+          <option value="adjust" data-t="edit.adjust">Brightness, contrast and saturation</option>
+          <option value="invert" data-t="edit.invert">Invert colors</option>
+          <option value="blur" data-t="edit.blur">Blur</option>
+          <option value="sharpen" data-t="edit.sharpen">Sharpen</option>
         </select>
         <div id="values"></div>
-        <button class="desk-btn" type="submit">Apply edit</button>
+        <button class="desk-btn" type="submit" data-t="edit.apply">Apply edit</button>
       </form>
       </aside>
     </main>
     <footer>
       <p class="desk-muted" id="status" role="status"></p>
-      <desk-progress label="Processing image" hidden></desk-progress>
+      <desk-progress hidden></desk-progress>
     </footer>
     <dialog class="desk-dialog" id="confirm-discard" aria-labelledby="discard-title">
-      <h2 id="discard-title">Discard the current draft?</h2>
-      <p>Edits since the last export will be lost.</p>
+      <h2 id="discard-title" data-t="confirm.title">Discard the current draft?</h2>
+      <p data-t="confirm.body">Edits since the last export will be lost.</p>
       <form method="dialog" class="desk-bar">
-        <button class="desk-btn" value="cancel" autofocus>Keep editing</button>
-        <button class="desk-btn desk-btn-danger" value="discard">Discard draft</button>
+        <button class="desk-btn" value="cancel" autofocus data-t="confirm.keep">Keep editing</button>
+        <button class="desk-btn desk-btn-danger" value="discard" data-t="confirm.discard">Discard draft</button>
       </form>
     </dialog>
     <script type="module" src="./main.js"></script>

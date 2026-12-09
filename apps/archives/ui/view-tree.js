@@ -2,6 +2,7 @@
 // pattern on one focusable element (aria-activedescendant), sizes, dates, methods, a lock on
 // encrypted entries and a mark for "Extract selected".
 import { formatSize } from "./bytes.js";
+import { t } from "./words.js";
 
 /** @typedef {import("./tree.js").Row} Row */
 /** @typedef {{ select(id: string): unknown, toggle(id: string): unknown, open(id: string): unknown, mark(id: string): unknown }} TreeActions */
@@ -42,9 +43,9 @@ export function createTree(doc, tree, actions) {
     const size = row.size >= 0 ? formatSize(row.size) : "";
     const parts = [
       row.name,
-      row.kind === "folder" ? "folder" : row.kind === "link" ? "link" : "",
-      row.encrypted ? "encrypted, not extracted" : "",
-      row.outside ? "outside the folder" : "",
+      row.kind === "folder" ? t("row.folder") : row.kind === "link" ? t("row.link") : "",
+      row.encrypted ? t("row.encrypted") : "",
+      row.outside ? t("row.outside") : "",
       size,
     ];
     el.setAttribute("aria-label", parts.filter(Boolean).join(", "));
@@ -73,7 +74,7 @@ export function createTree(doc, tree, actions) {
       const lock = doc.createElement("span");
       lock.dataset.lock = "";
       lock.className = "lock";
-      lock.title = "Encrypted: not extracted";
+      lock.title = t("row.lock");
       lock.innerHTML = LOCK;
       name.append(lock);
     }

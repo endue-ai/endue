@@ -7,12 +7,15 @@ import { Unreadable } from "./errors.js";
 
 /** @param {Uint8Array} bytes @returns {Pdb} */
 export function readPdb(bytes) {
-  if (bytes.length < 78) throw new Unreadable("The book is damaged: it is too short.");
+  if (bytes.length < 78)
+    throw new Unreadable("The book is damaged: it is too short.", { code: "bookShort" });
   const count = u16(bytes, 76);
   const offsets = [];
   for (let i = 0; i < count; i++) offsets.push(u32(bytes, 78 + i * 8));
   if (offsets.some((o, i) => o > bytes.length || (i > 0 && o < (offsets[i - 1] ?? 0))))
-    throw new Unreadable("The book is damaged: its record list is out of order.");
+    throw new Unreadable("The book is damaged: its record list is out of order.", {
+      code: "bookRecords",
+    });
   const records = offsets.map((start, i) => bytes.subarray(start, offsets[i + 1] ?? bytes.length));
   const name = ascii(bytes, 0, 32).split("\0")[0] ?? "";
   return { name, type: ascii(bytes, 60, 4), creator: ascii(bytes, 64, 4), records };
@@ -40,7 +43,9 @@ export function palmdoc(/** @type {Uint8Array} */ data) {
         out[o] = distance > 0 && o >= distance ? (out[o - distance] ?? 0) : 0;
     }
     if (o > out.length - 16)
-      throw new Unreadable("The book is damaged: a text record decompresses too far.");
+      throw new Unreadable("The book is damaged: a text record decompresses too far.", {
+        code: "bookInflates",
+      });
   }
   return out.slice(0, o);
 }
@@ -49,7 +54,7 @@ export function palmdoc(/** @type {Uint8Array} */ data) {
 export function huffcdic(/** @type {Uint8Array[]} */ records) {
   const [huff, ...cdics] = records;
   if (!huff || ascii(huff, 0, 4) !== "HUFF")
-    throw new Unreadable("The book's HUFF table is damaged.");
+    throw new Unreadable("The book's HUFF table is damaged.", { code: "huffDamaged" });
   const table1 = u32(huff, 8);
   const table2 = u32(huff, 12);
   /** @type {Array<[number, boolean, number]>} */
@@ -69,7 +74,7 @@ export function huffcdic(/** @type {Uint8Array[]} */ records) {
   const phrases = [];
   for (const cdic of cdics) {
     if (ascii(cdic, 0, 4) !== "CDIC")
-      throw new Unreadable("The book's CDIC dictionary is damaged.");
+      throw new Unreadable("The book's CDIC dictionary is damaged.", { code: "cdicDamaged" });
     const total = u32(cdic, 8);
     const bits = u32(cdic, 12);
     const n = Math.min(2 ** bits, total - phrases.length);
@@ -97,7 +102,8 @@ export function huffcdic(/** @type {Uint8Array[]} */ records) {
     for (let at = 0; ; ) {
       const code = peek(at);
       let [length, term, maxcode] = dict1[Math.floor(code / 2 ** 24)] ?? [0, true, 0];
-      if (length === 0) throw new Unreadable("The book's HUFF table is damaged.");
+      if (length === 0)
+        throw new Unreadable("The book's HUFF table is damaged.", { code: "huffDamaged" });
       if (!term) {
         while (code < (min[length] ?? 0)) length++;
         maxcode = max[length] ?? 0;
@@ -106,7 +112,8 @@ export function huffcdic(/** @type {Uint8Array[]} */ records) {
       if (at > bits) break;
       const index = Math.floor((maxcode - code) / 2 ** (32 - length));
       const phrase = phrases[index];
-      if (!phrase) throw new Unreadable("The book's CDIC dictionary is damaged.");
+      if (!phrase)
+        throw new Unreadable("The book's CDIC dictionary is damaged.", { code: "cdicDamaged" });
       if (!phrase.done) {
         phrases[index] = null;
         phrase.bytes = unpack(phrase.bytes);

@@ -16,7 +16,7 @@ export function decodeTga(/** @type {Uint8Array} */ bytes) {
   const base = type & 7;
   const rle = (type & 8) !== 0;
   if (![1, 2, 3].includes(base) || type > 11)
-    fail("It uses a TGA image type Images does not read.");
+    fail("It uses a TGA image type Images does not read.", "fail.tgaType");
   const alphaBits = descriptor & 15;
   const grey = base === 3;
   const out = canvasFor(width, height);
@@ -44,7 +44,10 @@ export function decodeTga(/** @type {Uint8Array} */ bytes) {
       to[o + 1] = bytes[at + 1] ?? 0;
       to[o + 2] = bytes[at] ?? 0;
       to[o + 3] = size === 32 ? (bytes[at + 3] ?? 0) : 255;
-    } else fail(`It stores ${size}-bit pixels, which TGA does not define.`);
+    } else
+      fail(`It stores ${size}-bit pixels, which TGA does not define.`, "fail.tgaBits", {
+        bits: size,
+      });
   };
 
   let at = 18 + idLength;
@@ -56,7 +59,8 @@ export function decodeTga(/** @type {Uint8Array} */ bytes) {
     at += mapLength * step;
   }
   const step = Math.ceil(bits / 8);
-  if (step < 1 || step > 4) fail(`It stores ${bits}-bit pixels, which TGA does not define.`);
+  if (step < 1 || step > 4)
+    fail(`It stores ${bits}-bit pixels, which TGA does not define.`, "fail.tgaBits", { bits });
   const right = (descriptor & 0x10) !== 0;
   const top = (descriptor & 0x20) !== 0;
   /** Pixel `n` in file order, from the bytes at `p`. */

@@ -42,7 +42,9 @@ describe("app.json", () => {
     expect(archives).toMatchObject({ id: "endue.archives", name: "Archives", kind: "ui" });
     expect(archives.entry).toBe("ui/index.html");
     expect(existsSync(join(folder, archives.entry ?? "missing"))).toBe(true);
-    expect(archives.surfaces).toEqual([{ id: "main", title: "Archives", placement: "center" }]);
+    expect(archives.surfaces).toEqual([
+      { id: "main", title: "Archives", titleMessage: "title", placement: "center" },
+    ]);
     expect(archives.contributes?.files).toEqual(
       PATTERNS.map((pattern) => ({ pattern, app: "endue.archives" })),
     );

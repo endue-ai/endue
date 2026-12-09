@@ -2,6 +2,7 @@
 // the details view when none is left or the person cancels the opening, and the sentences the status
 // line says when playback goes wrong.
 import { cannot } from "./playable.js";
+import { explain, Said } from "./words.js";
 
 /**
  * @typedef {import("./player.js").Entry} Entry
@@ -11,7 +12,7 @@ import { cannot } from "./playable.js";
 /** Show the entry as details: what the file is and one sentence why it is not played. */
 export function details(
   /** @type {Entry} */ entry,
-  /** @type {string} */ why,
+  /** @type {string | Said} */ why,
   /** @type {string} */ format,
 ) {
   entry.mode = "details";
@@ -35,13 +36,11 @@ export const capsOf = (view) => ({
 /** What the status line says about the item on screen when its playback goes wrong. */
 export const SAYINGS = {
   /** Playing, and the position has not moved for seconds: the file can no longer be read. */
-  stalled: (/** @type {string} */ name) =>
-    `Playback stopped: ${name} can no longer be read. Its permission may have been taken back; choose Try again.`,
+  stalled: (/** @type {string} */ name) => new Said("say.stalled", { name }),
   /** The software decoder leaves frames out: said once per file. */
-  dropping: (/** @type {string} */ name) =>
-    `This computer cannot decode ${name} in real time: some frames are left out.`,
+  dropping: (/** @type {string} */ name) => new Said("say.dropping", { name }),
   /** The person stopped the opening or the buffering. */
-  cancelled: (/** @type {string} */ name) => `Stopped ${name}. Choose Try again to play it.`,
+  cancelled: (/** @type {string} */ name) => new Said("say.cancelled", { name }),
 };
 
 /**
@@ -60,8 +59,10 @@ export function fallBack(entry, reason) {
   }
   const fallback = item.info
     ? (item.why ?? cannot(item.info))
-    : item.problem || item.why || `This build of the desk cannot play ${item.name}.`;
-  const why = reason && item.engine !== "native" ? reason : fallback;
+    : (item.problem && explain(item.problem)) ||
+      item.why ||
+      new Said("why.cannotName", { name: item.name });
+  const why = reason && item.engine !== "native" ? explain(reason) : fallback;
   delete item.url;
   details(entry, why, item.format);
   return why;
@@ -93,7 +94,7 @@ export function plan(
 export function cancel(entry) {
   if (entry.mode === "loading") {
     entry.token++;
-    details(entry, `Stopped opening ${entry.name}.`, entry.format);
+    details(entry, new Said("why.stopped", { name: entry.name }), entry.format);
   }
   return SAYINGS.cancelled(entry.item?.name ?? entry.name);
 }

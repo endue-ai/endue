@@ -2,6 +2,7 @@
 // DOS EPS binary header (through the webview) or an EPSI bitmap in its comments; without one, and
 // for WMF and EMF, the details view gives the bounds and, for metafiles, the record count.
 import { ascii, fail, has, reader } from "../bytes.js";
+import { words as say } from "../words.js";
 import { canvasFor } from "./pixels.js";
 
 /** A DOS EPS's TIFF preview, an EPSI preview, or the details. */
@@ -54,7 +55,11 @@ export function decodeEps(/** @type {Uint8Array} */ bytes) {
       label: "Embedded preview",
     };
   }
-  return { reason: "It carries no preview, and Images does not render PostScript.", rows };
+  return {
+    reason: "It carries no preview, and Images does not render PostScript.",
+    why: say("reason.epsNone"),
+    rows,
+  };
 }
 
 /** A WMF's placeable bounds and its records, counted. */
@@ -63,7 +68,7 @@ export function decodeWmf(/** @type {Uint8Array} */ bytes) {
   const placeable = has(bytes, 0, [0xd7, 0xcd, 0xc6, 0x9a]);
   const start = placeable ? 22 : 0;
   const headerWords = r.u16(start + 2);
-  if (headerWords !== 9) fail("Its WMF header is damaged.");
+  if (headerWords !== 9) fail("Its WMF header is damaged.", "fail.wmfHeader");
   let records = 0;
   /** @type {number[] | undefined} */
   let extent;
@@ -87,15 +92,23 @@ export function decodeWmf(/** @type {Uint8Array} */ bytes) {
     rows.push({
       label: "Bounds",
       value: `${w} × ${h} units, ${((w / inch) * 25.4).toFixed(1)} × ${((h / inch) * 25.4).toFixed(1)} mm`,
+      say: say("value.boundsMm", {
+        w,
+        h,
+        wmm: ((w / inch) * 25.4).toFixed(1),
+        hmm: ((h / inch) * 25.4).toFixed(1),
+      }),
     });
   } else if (extent)
     rows.push({
       label: "Bounds",
       value: `${Math.abs(extent[0] ?? 0)} × ${Math.abs(extent[1] ?? 0)} units`,
+      say: say("value.boundsUnits", { w: Math.abs(extent[0] ?? 0), h: Math.abs(extent[1] ?? 0) }),
     });
   rows.push({ label: "Records", value: String(records + 1) });
   return {
     reason: "Images shows a metafile's bounds and records; it does not draw metafiles.",
+    why: say("reason.metafile"),
     rows,
   };
 }
@@ -109,8 +122,13 @@ export function decodeEmf(/** @type {Uint8Array} */ bytes) {
   const plus = bytes.length > 108 + 16 && ascii(bytes, r.u32(4) + 12, 4) === "EMF+";
   return {
     reason: "Images shows a metafile's bounds and records; it does not draw metafiles.",
+    why: say("reason.metafile"),
     rows: [
-      { label: "Bounds", value: `${right - left + 1} × ${bottom - top + 1} device units` },
+      {
+        label: "Bounds",
+        value: `${right - left + 1} × ${bottom - top + 1} device units`,
+        say: say("value.boundsDevice", { w: right - left + 1, h: bottom - top + 1 }),
+      },
       {
         label: "Frame",
         value: `${((fr - fl) / 100).toFixed(1)} × ${((fb - ft) / 100).toFixed(1)} mm`,

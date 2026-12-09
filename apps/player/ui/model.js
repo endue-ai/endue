@@ -3,6 +3,7 @@
 import { pictureUrl } from "./load.js";
 import { shift } from "./subtitles.js";
 import { clock } from "./time.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./player.js").Entry} Entry
@@ -32,9 +33,9 @@ export function rowsOf(/** @type {NonNullable<Entry["playlist"]>} */ list) {
       state: i === list.index ? "playing" : "queued",
     };
     if (e.remote)
-      return { ...row, detail: "Remote: not played", state: /** @type {const} */ ("remote") };
+      return { ...row, detail: t("row.remote"), state: /** @type {const} */ ("remote") };
     if (state && i !== list.index)
-      return { ...row, detail: state, state: /** @type {const} */ ("missing") };
+      return { ...row, detail: String(state), state: /** @type {const} */ ("missing") };
     return row;
   });
 }
@@ -44,8 +45,8 @@ export function modelOf(/** @type {Entry} */ entry) {
   const { buffer, path, name, size, format, mode, item } = entry;
   /** @type {Model} */
   const model = { buffer, path, name, size, format, mode };
-  if (entry.why && mode === "details") model.why = entry.why;
-  if (entry.message) model.message = entry.message;
+  if (entry.why && mode === "details") model.why = String(entry.why);
+  if (entry.message) model.message = String(entry.message);
   if (item?.info) model.info = item.info;
   if (mode === "cues") model.cues = entry.cues ?? [];
   if (mode === "media" && item) {

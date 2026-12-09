@@ -1,3 +1,5 @@
+import { Coded, fromWorker } from "./words.js";
+
 /** @param {typeof import("@endue-ai/app-sdk").startWorker} startWorker */
 export function createClient(startWorker) {
   let worker;
@@ -11,15 +13,17 @@ export function createClient(startWorker) {
   }
   function connect() {
     const instance = startWorker(new URL("./worker.js", import.meta.url), { name: "image-studio" });
-    instance.addEventListener("message", ({ data: { id, result, error } }) => {
+    instance.addEventListener("message", ({ data: { id, result, error, code, params } }) => {
       const request = waiting.get(id);
       if (!request) return;
       waiting.delete(id);
-      if (error) request.reject(new Error(error));
+      if (error) request.reject(fromWorker(error, code, params));
       else request.resolve(result);
     });
     instance.addEventListener("error", () =>
-      close(new Error("The image worker stopped. Reopen the image to retry.")),
+      close(
+        new Coded("The image worker stopped. Reopen the image to retry.", "error.workerStopped"),
+      ),
     );
     return instance;
   }
@@ -34,7 +38,7 @@ export function createClient(startWorker) {
       });
     },
     reset() {
-      close(new Error("The image was closed."));
+      close(new Coded("The image was closed.", "error.closed"));
     },
   };
 }

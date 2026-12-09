@@ -1,6 +1,7 @@
 // The engine under the transport: it opens the model's source with engines.js, shows the progress
 // bar while the engine starts, remuxes or waits for data (with Cancel), and lets a failure, a
 // sentence or a busy label count only while the engine that sent it is still the one playing.
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./player.js").Model} Model
@@ -27,7 +28,7 @@ export function createEngineSlot(doc, act, engines) {
   let starved = false;
 
   const draw = () => {
-    const label = busy ?? (starved ? "Buffering…" : null);
+    const label = busy ?? (starved ? t("buffering") : null);
     progress.hidden = label === null;
     if (label !== null) progress.setAttribute("label", label);
   };

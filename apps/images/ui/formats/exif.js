@@ -2,11 +2,12 @@
 // itself, CR3's CMT boxes), and the fields the details show, in words: camera, lens, exposure,
 // aperture, ISO, focal length, date taken, GPS position and software, and the orientation.
 import { ascii, has, reader } from "../bytes.js";
+import { words } from "../words.js";
 import { boxes, child, heif } from "./isobmff.js";
 import { openTiff } from "./tiff.js";
 
 /**
- * @typedef {{ label: string, value: string }} Field
+ * @typedef {{ label: string, value: string, say?: import("../words.js").Words }} Field
  * @typedef {{ orientation: number, fields: Field[] }} Exif
  * @typedef {import("./tiff.js").Ifd} Ifd
  */
@@ -141,8 +142,12 @@ function fieldsOf(
 ) {
   /** @type {Field[]} */
   const fields = [];
-  const add = (/** @type {string} */ label, /** @type {string | undefined} */ value) => {
-    if (value) fields.push({ label, value });
+  const add = (
+    /** @type {string} */ label,
+    /** @type {string | undefined} */ value,
+    /** @type {import("../words.js").Words | undefined} */ say = undefined,
+  ) => {
+    if (value) fields.push({ label, value, ...(say ? { say } : {}) });
   };
   const make = ifd0?.text(0x10f);
   const model = ifd0?.text(0x110);
@@ -164,7 +169,13 @@ function fieldsOf(
     film && focal !== undefined && Math.round(film) !== Math.round(focal)
       ? ` (${film} mm in 35 mm film)`
       : "";
-  add("Focal length", focal ? `${trim(focal)} mm${filmText}` : undefined);
+  add(
+    "Focal length",
+    focal ? `${trim(focal)} mm${filmText}` : undefined,
+    focal && filmText
+      ? words("value.focalFilm", { focal: trim(focal), film: String(film) })
+      : undefined,
+  );
   const date = exif?.text(0x9003) ?? exif?.text(0x9004) ?? ifd0?.text(0x132);
   const offset = exif?.text(0x9011);
   add(

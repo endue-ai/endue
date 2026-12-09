@@ -3,7 +3,9 @@
 // drawn at the zoom in use when near the screen (pages.js, djvu-paint.js). The outline (NAVM) is the
 // contents; each page's hidden text (TXTz, TXTa) is what search reads.
 import { openDjvuDocument } from "../djvu-client.js";
+import { t } from "../words.js";
 import { Unreadable } from "./errors.js";
+import { unreadable } from "./explain.js";
 
 /**
  * @typedef {import("./djvu-document.js").Page} Page
@@ -20,7 +22,7 @@ const contents = (outline) =>
   outline.flatMap((entry) => {
     const children = contents(entry.children ?? []);
     if (typeof entry.page !== "number") return children;
-    return [{ title: entry.title.trim() || "Untitled", unit: entry.page, children }];
+    return [{ title: entry.title.trim() || t("toc.untitled"), unit: entry.page, children }];
   });
 
 /**
@@ -35,12 +37,17 @@ export async function readDjvu(source, options = {}) {
     doc = await openDjvuDocument(source, options);
   } catch (error) {
     if (options.signal?.aborted || /** @type {any} */ (error)?.name === "AbortError") throw error;
-    throw new Unreadable(error instanceof Error ? error.message : String(error), { format });
+    throw new Unreadable(
+      error instanceof Error ? error.message : String(error),
+      unreadable(error, format),
+    );
   }
   const shown = doc.pages.find((p) => !p.missing && p.width > 0);
   if (!shown) {
     doc.close();
-    throw new Unreadable(doc.note ?? "The document has no page to show.", { format });
+    throw doc.note
+      ? new Unreadable(doc.note, unreadable(doc.note, format))
+      : new Unreadable("The document has no page to show.", { format, code: "djvuNoPage" });
   }
   /** A page's pixels, or the first page's for one that is missing. */
   const pixels = doc.pages.map((p) =>

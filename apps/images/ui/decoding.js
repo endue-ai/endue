@@ -3,6 +3,7 @@
 // whose image the webview decodes has a blob: URL, so no bytes go through base64. A volume keeps
 // its worker for its other slices until close() ends it; Cancel (the signal) ends it at once.
 import { decode } from "./decode.js";
+import { Coded } from "./words.js";
 
 /**
  * @typedef {import("./decode.js").Decoded} Decoded
@@ -85,7 +86,11 @@ function inWorker(worker, bytes, name, { signal, progress }) {
     worker.addEventListener("error", (event) => {
       signal?.removeEventListener("abort", abort);
       end();
-      reject(new Error(event.message || "The decoder stopped."));
+      reject(
+        event.message
+          ? new Error(event.message)
+          : new Coded("The decoder stopped.", "error.decoderStopped"),
+      );
     });
     worker.addEventListener("message", ({ data }) => {
       if (ended) return;
@@ -94,7 +99,7 @@ function inWorker(worker, bytes, name, { signal, progress }) {
         const slice = waiting.get(data.n);
         waiting.delete(data.n);
         if (data.rgba) slice?.resolve(data.rgba);
-        else slice?.reject(new Error("The slice could not be decoded."));
+        else slice?.reject(new Coded("The slice could not be decoded.", "error.sliceDecode"));
       } else if (data?.type === "done") {
         signal?.removeEventListener("abort", abort);
         /** @type {Decoded & { blob?: Blob }} */

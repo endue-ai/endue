@@ -33,7 +33,9 @@ export function readTar(bytes) {
     const block = bytes.subarray(at, at + 512);
     if (block.every((b) => b === 0)) break;
     if (!isTar(block))
-      throw new Unreadable("The archive is damaged: a tar header does not add up.");
+      throw new Unreadable("The archive is damaged: a tar header does not add up.", {
+        code: "tarHeader",
+      });
     const size = octal(field(block, 124, 12));
     const type = String.fromCharCode(block[156] ?? 0);
     const prefix = field(block, 257, 6).startsWith("ustar") ? field(block, 345, 155) : "";
@@ -55,7 +57,11 @@ export function readTar(bytes) {
     has: (name) => files.has(name),
     read: (name) => {
       const found = files.get(name);
-      if (!found) throw new Unreadable(`The archive has no ${name}.`);
+      if (!found)
+        throw new Unreadable(`The archive has no ${name}.`, {
+          code: "archiveHas",
+          params: { name },
+        });
       return found;
     },
   };

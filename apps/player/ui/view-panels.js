@@ -3,6 +3,7 @@
 // and the side panel with the playlist and the chapters.
 import { revealLabel } from "./reveal.js";
 import { bytes, clock, cueTime } from "./time.js";
+import { formatName, number, t } from "./words.js";
 
 /**
  * @typedef {import("./player.js").Model} Model
@@ -13,24 +14,36 @@ import { bytes, clock, cueTime } from "./time.js";
 const CUE_PAGE = 1000;
 
 /** A track's facts in one phrase: 1920 × 1080, 2 channels, 48 kHz, 16-bit, kor. */
-export function trackFacts(/** @type {Track} */ t) {
+export function trackFacts(/** @type {Track} */ k) {
+  const say = t;
   const parts = [];
-  if (t.width && t.height) parts.push(`${t.width} × ${t.height}`);
-  if (t.channels)
-    parts.push(t.channels === 1 ? "mono" : t.channels === 2 ? "stereo" : `${t.channels} channels`);
-  if (t.sampleRate)
+  if (k.width && k.height) parts.push(`${k.width} × ${k.height}`);
+  if (k.channels)
     parts.push(
-      t.sampleRate >= 1e6
-        ? `${(t.sampleRate / 1e6).toFixed(4)} MHz`
-        : `${Math.round(t.sampleRate / 100) / 10} kHz`,
+      k.channels === 1
+        ? say("track.mono")
+        : k.channels === 2
+          ? say("track.stereo")
+          : say("track.channels", { count: k.channels }),
     );
-  if (t.bits) parts.push(`${t.bits}-bit`);
-  if (t.language) parts.push(t.language);
-  if (t.name) parts.push(t.name);
+  if (k.sampleRate)
+    parts.push(
+      k.sampleRate >= 1e6
+        ? `${number(k.sampleRate / 1e6, { minimumFractionDigits: 4, maximumFractionDigits: 4 })} MHz`
+        : `${number(Math.round(k.sampleRate / 100) / 10)} kHz`,
+    );
+  if (k.bits) parts.push(`${k.bits}-bit`);
+  if (k.language) parts.push(k.language);
+  if (k.name) parts.push(k.name);
   return parts.join(", ");
 }
 
-const KINDS = { video: "Video", audio: "Audio", subtitle: "Subtitles", other: "Other" };
+const KINDS = {
+  video: "track.video",
+  audio: "track.audio",
+  subtitle: "track.subtitles",
+  other: "track.other",
+};
 
 /**
  * @param {Document} doc
@@ -65,7 +78,10 @@ export function createPanels(doc, act, seek) {
   const details = byId("details");
   // The details' way out: the file in the system's file manager, for another app to open.
   const reveal = byId("reveal");
-  reveal.textContent = revealLabel(doc.defaultView?.navigator.platform);
+  const showReveal = () => {
+    reveal.textContent = revealLabel(doc.defaultView?.navigator.platform);
+  };
+  showReveal();
   reveal.addEventListener("click", () => act("reveal"));
   const cuelist = byId("cuelist");
   const cueRows = byId("cue-rows");
@@ -98,6 +114,9 @@ export function createPanels(doc, act, seek) {
   more.addEventListener("click", moreCues);
 
   return {
+    /** The desk's language changed: the button's words (the player shows the model again). */
+    relabel: showReveal,
+
     /** The audio card: the cover or a placeholder, and the tags. */
     card(/** @type {Model | null} */ model) {
       const audio = model?.mode === "media" && model.element === "audio";
@@ -109,9 +128,9 @@ export function createPanels(doc, act, seek) {
       else cover.removeAttribute("src");
       const tags = model.info?.tags ?? {};
       fill(byId("tags"), [
-        ["Title", tags.title ?? model.item?.name ?? model.name],
-        ["Artist", tags.artist],
-        ["Album", tags.album],
+        [t("fact.title"), tags.title ?? model.item?.name ?? model.name],
+        [t("fact.artist"), tags.artist],
+        [t("fact.album"), tags.album],
       ]);
     },
 
@@ -126,25 +145,30 @@ export function createPanels(doc, act, seek) {
       // A playlist's entry is described by its own file, not by the playlist's.
       const size = model.item?.size ?? model.size;
       fill(byId("facts"), [
-        ["Name", model.item?.name ?? model.name],
-        ["Size", size > 0 ? bytes(size) : undefined],
-        ["Format", model.format],
-        ["Duration", info?.duration ? clock(info.duration) : undefined],
-        ["Title", tags.title],
-        ["Artist", tags.artist],
-        ["Album", tags.album],
-        ["Year", tags.year],
+        [t("fact.name"), model.item?.name ?? model.name],
+        [t("fact.size"), size > 0 ? bytes(size) : undefined],
+        [t("fact.format"), formatName(model.format)],
+        [t("fact.duration"), info?.duration ? clock(info.duration) : undefined],
+        [t("fact.title"), tags.title],
+        [t("fact.artist"), tags.artist],
+        [t("fact.album"), tags.album],
+        [t("fact.year"), tags.year],
       ]);
       const table = byId("tracks");
       const tracks = info?.tracks ?? [];
       table.hidden = tracks.length === 0;
       table.querySelector("tbody")?.replaceChildren(
-        ...tracks.map((t) => {
+        ...tracks.map((track) => {
           const row = make("tr");
           row.append(
-            make("td", KINDS[t.kind]),
-            make("td", t.codecId && t.codecId !== t.codec ? `${t.codec} (${t.codecId})` : t.codec),
-            make("td", trackFacts(t)),
+            make("td", t(KINDS[track.kind])),
+            make(
+              "td",
+              track.codecId && track.codecId !== track.codec
+                ? `${track.codec} (${track.codecId})`
+                : track.codec,
+            ),
+            make("td", trackFacts(track)),
           );
           return row;
         }),

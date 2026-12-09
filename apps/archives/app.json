@@ -5,6 +5,7 @@
   "kind": "ui",
   "entry": "ui/index.html",
   "autoload": true,
+  "messages": "messages",
   "description": "Opens every archive, package and disk image as a tree with a preview of the selected entry, and extracts to a folder the person picks. It never changes the archive.",
   "permissions": [
     {
@@ -24,6 +25,7 @@
     {
       "id": "main",
       "title": "Archives",
+      "titleMessage": "title",
       "placement": "center"
     }
   ],
@@ -246,6 +248,7 @@
       {
         "id": "endue.archives.list",
         "title": "Archives: the open archive's entries as data",
+        "titleMessage": "command.list",
         "keywords": ["archives", "zip", "tar", "7z", "rar", "list", "contents"],
         "description": "The entries of the archive on screen in Archives (zip, tar, 7z, rar, disk images and the other formats it reads), or the open one named by path: each with its path inside, kind (file, folder or link), size, packed size, date and whether it is encrypted. under narrows to one folder inside; up to limit (500, at most 5000), with total, more and the archive's details. It leaves the screen as it is and writes nothing. Archives reads only what the desk opened in it: open a file with desk.files.open first.",
         "args": {
@@ -294,6 +297,7 @@
       {
         "id": "endue.archives.read",
         "title": "Archives: an entry's text as data",
+        "titleMessage": "command.read",
         "keywords": ["archives", "zip", "read", "file", "inside"],
         "description": "The text of one file inside the archive on screen in Archives (or the open one named by path), entry being its path inside as endue.archives.list answers it: up to maxBytes from its start (65536, at most 262144), with size, binary (text null) and truncated. An encrypted entry is refused: the person opens it in Archives. Nothing is extracted to disk.",
         "args": {
@@ -346,6 +350,7 @@
       {
         "id": "endue.archives.show",
         "title": "Show an archive entry",
+        "titleMessage": "command.show",
         "description": "Select and preview a named entry in the active archive.",
         "args": {
           "type": "object",
@@ -361,6 +366,7 @@
       {
         "id": "endue.archives.extract",
         "title": "Extract archive entries",
+        "titleMessage": "command.extract",
         "description": "Extract entries in an open archive to the named destination folder. Omit entries to extract all.",
         "args": {
           "type": "object",

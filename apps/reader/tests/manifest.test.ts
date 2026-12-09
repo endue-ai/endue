@@ -37,7 +37,9 @@ describe("app.json", () => {
     expect(reader.entry).toBe("ui/index.html");
     expect(existsSync(join(folder, reader.entry ?? "missing"))).toBe(true);
     expect(reader).toMatchObject({ id: "endue.reader", name: "Reader", kind: "ui" });
-    expect(reader.surfaces).toEqual([{ id: "main", title: "Reader", placement: "center" }]);
+    expect(reader.surfaces).toEqual([
+      { id: "main", title: "Reader", titleMessage: "title", placement: "center" },
+    ]);
     expect(reader.contributes?.files).toEqual(
       EXTENSIONS.map((ext) => ({ pattern: `*.${ext}`, app: "endue.reader" })),
     );

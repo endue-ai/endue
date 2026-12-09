@@ -14,6 +14,7 @@ import {
   showSubtitles,
 } from "./load.js";
 import { details } from "./outcome.js";
+import { Coded, Said, text } from "./words.js";
 
 /**
  * @typedef {import("./player.js").Entry} Entry
@@ -21,9 +22,6 @@ import { details } from "./outcome.js";
  * @typedef {{ ask?: boolean, place?: KeptPlace }} How
  *   ask: false as the window wakes, which asks the person nothing; place: where a sleep left it.
  */
-
-const text = (/** @type {unknown} */ error) =>
-  error instanceof Error ? error.message : String(error);
 
 /** The indexes from `from` in direction `step` inside `length`; a step of 0 is `from` alone. */
 function* walk(
@@ -39,7 +37,7 @@ function* walk(
 
 /**
  * @param {{ deps: import("./load.js").Deps, resume: ReturnType<typeof import("./resume.js").createResume>,
- *   say(words: string): void, grantEntries?(entry: Entry, paths: string[]): Promise<unknown> }} parts
+ *   say(words: string | Coded | Said): void, grantEntries?(entry: Entry, paths: string[]): Promise<unknown> }} parts
  */
 export function createPlaying({ deps, resume, say, grantEntries }) {
   const { access } = deps;
@@ -84,12 +82,12 @@ export function createPlaying({ deps, resume, say, grantEntries }) {
 
   /**
    * Play the playlist's first playable local entry from `from` in direction `step` (0: that entry
-   * alone). Null when one plays; else why the last one tried did not, "" when none was tried.
+   * alone). Null when one plays; else the error of the last one tried, "" when none was tried.
    * @param {Entry} entry
    * @param {number} from
    * @param {number} [step]
    * @param {How} [how]
-   * @returns {Promise<string | null>}
+   * @returns {Promise<Error | "" | null>}
    */
   const walkEntries = async (entry, from, step = 1, how = {}) => {
     const list = entry.playlist;
@@ -110,13 +108,13 @@ export function createPlaying({ deps, resume, say, grantEntries }) {
         const code = codeOf(error);
         list.states[i] =
           code === "not_found"
-            ? "Not found"
+            ? new Said("row.notFound")
             : code === "permission_denied"
-              ? "Not allowed"
-              : "Could not open";
+              ? new Said("row.denied")
+              : new Said("row.failed");
         list.index = index;
         entry.position = position;
-        why = text(error);
+        why = error instanceof Error ? error : new Error(String(error));
       }
     }
     return why;
@@ -125,7 +123,7 @@ export function createPlaying({ deps, resume, say, grantEntries }) {
   const moving = new WeakSet();
   /** @type {typeof walkEntries} */
   const playEntry = async (entry, from, step, how) => {
-    if (moving.has(entry)) throw new Error("Another entry is already opening.");
+    if (moving.has(entry)) throw new Coded("Another entry is already opening.", "error.opening");
     moving.add(entry);
     try {
       return await walkEntries(entry, from, step, how);
@@ -166,14 +164,10 @@ export function createPlaying({ deps, resume, say, grantEntries }) {
         (await playEntry(entry, start, 1, how)) === null ||
         (start > 0 && (await playEntry(entry, 0, 1, how)) === null);
       if (entry.playlist && !played)
-        details(
-          entry,
-          `Nothing in ${name} can be played here: its entries are remote, missing or not allowed.`,
-          entry.format,
-        );
+        details(entry, new Said("why.noEntries", { name }), entry.format);
       return;
     }
-    details(entry, `${name} is not a file the player knows.`, "Unknown");
+    details(entry, new Said("why.notKnown", { name }), "Unknown");
   };
 
   return { choose, play, playEntry, load };

@@ -6,6 +6,7 @@
 // decoder here takes (H.264 and HEVC on a Chromium without its proprietary codecs, ADR 0174).
 import { cannot, noDecoder, refusal } from "./playable.js";
 import { REMUX_CODECS, REMUX_FORMATS } from "./remux/index.js";
+import { Said } from "./words.js";
 
 /**
  * @typedef {import("./probe/index.js").Info} Info
@@ -14,7 +15,7 @@ import { REMUX_CODECS, REMUX_FORMATS } from "./remux/index.js";
  * @typedef {{ canPlay(type: string): string, canRemux(type: string): boolean, software: boolean }} Caps
  *   canPlay: the media element's canPlayType; canRemux: MediaSource.isTypeSupported (false without
  *   MSE); software: whether workers and WebAssembly can run the decoder here.
- * @typedef {{ engines: Engine[], why: string }} Route
+ * @typedef {{ engines: Engine[], why: string | Said }} Route
  */
 
 /** A codec string for each codec the remuxer carries, to ask MSE whether it decodes it at all. */
@@ -172,7 +173,7 @@ export function lacking(/** @type {Info} */ info, /** @type {Caps} */ caps) {
 
 /** "Windows Media with Windows Media Video 9 is protected with Windows Media DRM ..." */
 export const protectedWhy = (/** @type {Info} */ info) =>
-  `This ${info.container} file is protected with ${info.drm}: the player cannot play it.`;
+  new Said("why.protected", { container: info.container, drm: info.drm ?? "" });
 
 /**
  * The engines to try for a probed file, in order, and the sentence the details view shows when none

@@ -3,6 +3,7 @@
 // a new one, or Cancel on the progress bar, stops the read and ends the decoding worker, and the
 // image on screen stays as it was.
 import { decodeFile, release } from "./decoding.js";
+import { Coded, number, t } from "./words.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppBridge} AppBridge
@@ -33,13 +34,24 @@ const WHY = /** @type {Record<string, string>} */ ({
   io_error: ": the system could not read it",
   timeout: ": reading it took too long",
 });
+/** The message that words each reason a read failed. */
+const READ_ID = /** @type {Record<string, string>} */ ({
+  not_found: "error.readNotFound",
+  io_error: "error.readIo",
+  timeout: "error.readTimeout",
+});
 const unread = (/** @type {string} */ path, /** @type {unknown} */ error) =>
-  new Error(`Could not read ${path}${WHY[codeOf(error)] ?? ""}.`);
+  new Coded(
+    `Could not read ${path}${WHY[codeOf(error)] ?? ""}.`,
+    READ_ID[codeOf(error)] ?? "error.read",
+    { path },
+  );
+/** The "{done} of {total} {unit}" detail of a progress bar, counted in the desk's language. */
 const counted = (
   /** @type {number} */ done,
   /** @type {number} */ total,
-  /** @type {string} */ unit,
-) => `${done.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} ${unit}`;
+  /** @type {"bytes" | "rows"} */ unit,
+) => t(`progress.${unit}`, { done: number(done), total: number(total) });
 
 /**
  * @param {Pick<AppBridge, "call">} bridge
@@ -60,7 +72,7 @@ export function createOpening(bridge, view, { read: readBytes, startWorker }) {
     ask = true,
   ) => {
     const scope = scopeOf(path);
-    const refused = new Error(`Not allowed to read ${path}.`);
+    const refused = new Coded(`Not allowed to read ${path}.`, "error.denied", { path });
     const call = () => readBytes({ bridge }, { path, scope }, { signal, onProgress });
     const failed = (/** @type {unknown} */ e) =>
       codeOf(e) === "permission_denied" ? refused : unread(path, e);
@@ -74,7 +86,7 @@ export function createOpening(bridge, view, { read: readBytes, startWorker }) {
     const decision = await bridge
       .call("perm.request", {
         permission: /** @type {Permission} */ (scope),
-        reason: `To open ${path} in Images`,
+        reason: t("permission.reason", { path }),
       })
       .catch(() => ({ granted: false }));
     signal.throwIfAborted();
@@ -125,20 +137,22 @@ export function createOpening(bridge, view, { read: readBytes, startWorker }) {
           view.progress?.({ label, value, max, detail, cancel: () => mine.abort() });
       };
       try {
-        report("Reading", null, 1, name);
+        report(t("progress.reading"), null, 1, name);
         const bytes = await read(
           path,
           mine.signal,
-          (done, total) => report("Reading", done, total, counted(done, total, "bytes")),
+          (done, total) =>
+            report(t("progress.reading"), done, total, counted(done, total, "bytes")),
           ask,
         );
         mine.signal.throwIfAborted();
         const size = bytes.length;
-        report("Decoding", null, 1, name);
+        report(t("progress.decoding"), null, 1, name);
         const decoded = await decodeFile(bytes, path, {
           signal: mine.signal,
           startWorker,
-          progress: (done, total) => report("Decoding", done, total, counted(done, total, "rows")),
+          progress: (done, total) =>
+            report(t("progress.decoding"), done, total, counted(done, total, "rows")),
         });
         if (mine.signal.aborted) {
           release(decoded);
@@ -146,7 +160,8 @@ export function createOpening(bridge, view, { read: readBytes, startWorker }) {
         }
         return { size, decoded };
       } catch (error) {
-        if (mine.signal.aborted) throw new Error(`Opening ${name} was cancelled.`);
+        if (mine.signal.aborted)
+          throw new Coded(`Opening ${name} was cancelled.`, "error.cancelled", { name });
         throw error;
       } finally {
         if (job === mine) {

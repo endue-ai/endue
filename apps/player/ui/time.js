@@ -1,4 +1,14 @@
 // Times and sizes as people read them: 0:05, 12:34, 1:02:03; 980 KB, 1.2 GB.
+import { number, t } from "./words.js";
+
+const ONE = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
+
+/** Seconds to a tenth, in the desk's language: 0.1. */
+export const tenths = (/** @type {number} */ value) => number(value, ONE);
+
+/** A subtitle offset as it is shown: +0.1 s, −1.5 s. */
+export const offsetText = (/** @type {number} */ value) =>
+  `${value >= 0 ? "+" : "−"}${tenths(Math.abs(value))} s`;
 
 /** Seconds as m:ss, or h:mm:ss from an hour. */
 export function clock(/** @type {number} */ seconds) {
@@ -21,7 +31,7 @@ export function cueTime(/** @type {number} */ seconds) {
 
 /** Bytes in decimal units, as the Finder shows them. */
 export function bytes(/** @type {number} */ size) {
-  if (size < 1000) return `${size} bytes`;
+  if (size < 1000) return t("size.bytes", { count: size });
   const units = ["KB", "MB", "GB", "TB"];
   let value = size;
   let unit = "";
@@ -30,5 +40,5 @@ export function bytes(/** @type {number} */ size) {
     unit = u;
     if (value < 1000) break;
   }
-  return `${value < 10 ? value.toFixed(1) : Math.round(value)} ${unit}`;
+  return `${value < 10 ? number(value, ONE) : number(Math.round(value))} ${unit}`;
 }

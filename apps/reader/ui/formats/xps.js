@@ -17,7 +17,10 @@ import { pageToSvg } from "./xps-svg.js";
 const xml = (/** @type {string} */ text) => {
   const doc = new DOMParser().parseFromString(text, "application/xml");
   if (doc.getElementsByTagName("parsererror").length)
-    throw new Unreadable("The XPS document is damaged: a part does not parse.", { format: "XPS" });
+    throw new Unreadable("The XPS document is damaged: a part does not parse.", {
+      format: "XPS",
+      code: "xpsPart",
+    });
   return doc;
 };
 const all = (/** @type {Document | Element} */ node, /** @type {string} */ name) => [
@@ -42,6 +45,7 @@ export async function readXps(zip) {
   if (!zip.has(sequence))
     throw new Unreadable("The XPS document is damaged: it has no FixedDocumentSequence.", {
       format: "XPS",
+      code: "xpsSequence",
     });
   const oxps = (await zip.text(sequence)).includes("openxps.org");
   const format = oxps ? "OXPS" : "XPS";
@@ -60,7 +64,8 @@ export async function readXps(zip) {
     }
   }
   const present = contents.filter((c) => zip.has(c.path));
-  if (present.length === 0) throw new Unreadable("The XPS document has no pages.", { format });
+  if (present.length === 0)
+    throw new Unreadable("The XPS document has no pages.", { format, code: "xpsNoPages" });
 
   /** @type {Map<number, Element>} */
   const parsed = new Map();
@@ -73,7 +78,10 @@ export async function readXps(zip) {
     if (!found) {
       const root = xml(await zip.text(present[i]?.path ?? "", signal)).documentElement;
       if (root?.localName !== "FixedPage")
-        throw new Unreadable("The XPS document is damaged: a page is not a FixedPage.", { format });
+        throw new Unreadable("The XPS document is damaged: a page is not a FixedPage.", {
+          format,
+          code: "xpsPage",
+        });
       parsed.set(i, root);
       found = root;
     }

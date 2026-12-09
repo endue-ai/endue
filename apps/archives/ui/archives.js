@@ -16,6 +16,7 @@ import { placeOf, readPlace } from "./keep.js";
 import { closeLevels, createOpener } from "./opening.js";
 import { createPreviews } from "./previews.js";
 import { visibleRows } from "./tree.js";
+import { Coded, onChange, text, worded } from "./words.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppContext} AppContext
@@ -35,12 +36,13 @@ import { visibleRows } from "./tree.js";
  * }} Sdk the SDK's functions, passed in so tests run on the workspace's copy
  * @typedef {{
  *   buffer: string, path: string, name: string, format: string, size: number, levels: string[],
- *   details: Detail[], note?: string, refusal?: string, rows: Row[], summary: string,
+ *   details: Detail[], note?: string | import("./words.js").Said, refusal?: string | import("./words.js").Said,
+ *   rows: Row[], summary: string,
  *   sort: Sort, filter: string, selected: string | null, extracting: boolean, top?: number,
  * }} ArchiveModel `top`: the row to scroll the tree to, when a file is shown again or comes back
  * @typedef {{
  *   archive(model: ArchiveModel | null): void, preview(model: PreviewModel | null): void,
- *   status(text: string): void, progress(progress: Progress | null): void, focus(): void,
+ *   status(text: string | { toString(): string }): void, progress(progress: Progress | null): void, focus(): void,
  *   top?(): number,
  * }} View `top`: the row at the top of the tree now
  * @typedef {{ buffer: string, path: string, name: string, size: number, levels: Level[],
@@ -55,8 +57,6 @@ const requested = (/** @type {unknown} */ args) => {
     path: typeof path === "string" && path !== "" ? path : undefined,
   };
 };
-const message = (/** @type {unknown} */ error) =>
-  error instanceof Error ? error.message : String(error);
 
 /**
  * @param {Pick<AppContext, "bridge" | "commands" | "surface">} ctx
@@ -79,10 +79,10 @@ export function createArchives({ bridge, commands, surface }, view, sdk) {
   /** Bumped by every show: an archive coming back from a sleep does not cover a later one. */
   let shows = 0;
 
-  const say = (/** @type {string} */ text) => {
-    if (text === said) return;
-    said = text;
-    view.status(text);
+  const say = (/** @type {string | { toString(): string }} */ words) => {
+    if (String(words) === said) return;
+    said = String(words);
+    view.status(words);
   };
   const extractor = createExtractor({ bridge, commands }, files, {
     say,
@@ -137,7 +137,7 @@ export function createArchives({ bridge, commands, surface }, view, sdk) {
       extracting: extractor.running,
     };
     if (at.note) model.note = at.note;
-    if (at.archive?.refusal) model.refusal = at.archive.refusal;
+    if (at.archive?.refusal) model.refusal = worded(at.archive.refusal) ?? at.archive.refusal;
     if (top !== undefined) model.top = top;
     view.archive(model);
   };
@@ -257,7 +257,7 @@ export function createArchives({ bridge, commands, surface }, view, sdk) {
         await handler(args);
         say("");
       } catch (error) {
-        say(message(error));
+        say(text(error));
         throw error;
       }
     });
@@ -269,7 +269,7 @@ export function createArchives({ bridge, commands, surface }, view, sdk) {
   });
 
   answer("desk.files.save", () => {
-    throw new Error("Archives opens files read-only.");
+    throw new Coded("Archives opens files read-only.", "error.readOnly");
   });
 
   answer("desk.files.revert", async (args) => {
@@ -334,6 +334,11 @@ export function createArchives({ bridge, commands, surface }, view, sdk) {
   });
 
   render();
+  // The desk's language changed: the model and the preview are made again, in the new one.
+  onChange(() => {
+    render();
+    void preview();
+  });
 
   // Back from a sleep, the archive that was on screen opens again as it was; the others open when
   // shown. One the person shows meanwhile goes first, and this one says nothing over it.
@@ -345,7 +350,7 @@ export function createArchives({ bridge, commands, surface }, view, sdk) {
         if (shows === mine + 1) say("");
       },
       (error) => {
-        if (shows === mine) say(message(error));
+        if (shows === mine) say(text(error));
       },
     );
   }

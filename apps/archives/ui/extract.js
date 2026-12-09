@@ -8,6 +8,7 @@ import { formatSize, toBase64 } from "./bytes.js";
 import { createExisting } from "./existing.js";
 import { codeOf, scopeUnder } from "./files.js";
 import { safeTarget } from "./safety.js";
+import { Coded, Joined, Said, spoken, t, worded } from "./words.js";
 
 /**
  * @typedef {import("./formats/archive.js").Archive} Archive
@@ -28,8 +29,15 @@ export const EXTRACT_LIMIT = 64 * 1024 * 1024;
 const STOP = Symbol("stop");
 const aborted = (/** @type {unknown} */ error) =>
   /** @type {{ name?: string } | null} */ (error)?.name === "AbortError";
+/** "3 files", for the English an agent reads. */
 const plural = (/** @type {number} */ n, /** @type {string} */ word) =>
   `${n} ${word}${n === 1 ? "" : "s"}`;
+/** A sentence of the page that carries its English for an agent. */
+const S = (
+  /** @type {string} */ id,
+  /** @type {Record<string, string | number>} */ params,
+  /** @type {string} */ english,
+) => new Said(id, params, english);
 
 /** "x.tar.gz" -> "x": the folder name an archive extracts to. @param {string} name */
 export function stem(name) {
@@ -40,7 +48,7 @@ export function stem(name) {
 /**
  * @param {Pick<AppContext, "bridge" | "commands">} ctx
  * @param {Files} files
- * @param {{ say(text: string): void, changed(): void, jobs: Jobs }} out
+ * @param {{ say(text: string | { toString(): string }): void, changed(): void, jobs: Jobs }} out
  */
 export function createExtractor({ bridge, commands }, files, out) {
   let stopping = false;
@@ -60,8 +68,8 @@ export function createExtractor({ bridge, commands }, files, out) {
    * @param {{ name: string, beside: string, to?: string }} what the archive and its destination
    */
   const runExtract = async (archive, chosen, what) => {
-    if (archive.refusal) return out.say(archive.refusal);
-    if (chosen.length === 0) return out.say("Nothing to extract.");
+    if (archive.refusal) return out.say(worded(archive.refusal) ?? archive.refusal);
+    if (chosen.length === 0) return out.say(new Said("say.nothing"));
     const destination = async () => {
       if (what.to !== undefined) return { answer: what.to, chosen: false };
       const dialog = await bridge
@@ -69,7 +77,7 @@ export function createExtractor({ bridge, commands }, files, out) {
           kind: "folders",
           intent: "destination",
           startIn: what.beside,
-          title: `Extract ${what.name.slice(0, 150)} to a folder`,
+          title: t("extract.dialog", { name: what.name.slice(0, 150) }),
         })
         .catch((error) => {
           if (codeOf(error) !== "unsupported") throw error;
@@ -78,8 +86,8 @@ export function createExtractor({ bridge, commands }, files, out) {
       if (dialog) return { answer: dialog.cancelled ? undefined : dialog.paths[0], chosen: true };
       const fallback = `${what.beside}/${stem(what.name)}`;
       const answer = await pick({
-        title: `Extract ${what.name} to`,
-        items: [{ id: fallback, label: fallback, detail: "A new folder beside the archive" }],
+        title: t("extract.pick", { name: what.name }),
+        items: [{ id: fallback, label: fallback, detail: t("extract.newFolder") }],
         free: true,
         placeholder: fallback,
       });
@@ -95,7 +103,7 @@ export function createExtractor({ bridge, commands }, files, out) {
         target.includes("\0") ||
         target.split("/").includes("..")
       )
-        throw new Error("Give an exact destination folder.");
+        throw new Coded("Give an exact destination folder.", "error.destination");
       const write = scopeUnder("fs:write", target);
       const held =
         chosen ||
@@ -105,13 +113,13 @@ export function createExtractor({ bridge, commands }, files, out) {
         ));
       const allowed = held
         ? { granted: true, once: false, grantId: undefined }
-        : await files.request(write, `To extract ${what.name} to ${target}`);
+        : await files.request(write, t("permission.extract", { name: what.name, target }));
       return { target, write, allowed };
     };
     const grant = await granted();
-    if (!grant) return out.say("Nothing was extracted.");
+    if (!grant) return out.say(new Said("say.noneExtracted"));
     const { target, write, allowed } = grant;
-    if (!allowed.granted) return out.say(`Not allowed to write ${target}.`);
+    if (!allowed.granted) return out.say(new Said("error.write", { target }));
 
     /** @type {Array<{ entry: Entry, path: string }>} */
     const plan = [];
@@ -142,9 +150,7 @@ export function createExtractor({ bridge, commands }, files, out) {
     // it would write none or could not write them all.
     if (allowed.once && plan.length !== 1) await files.giveBack(allowed.grantId);
     if (allowed.once && plan.length > 1) {
-      return out.say(
-        `Nothing was extracted: "Allow once" lets Archives write one file, and ${what.name} has ${plan.length} to write. Extract again and allow it for this session.`,
-      );
+      return out.say(new Said("say.once", { name: what.name, count: plan.length }));
     }
     const total = plan.reduce((n, p) => n + Math.max(0, p.entry.size), 0);
     let done = 0;
@@ -156,7 +162,12 @@ export function createExtractor({ bridge, commands }, files, out) {
     let existing;
     const there = createExisting(bridge, target);
     const counts = () =>
-      `${done} of ${plural(plan.length, "file")}, ${formatSize(bytes)} of ${formatSize(total)}`;
+      t("progress.counts", {
+        done,
+        count: plan.length,
+        bytes: formatSize(bytes),
+        total: formatSize(total),
+      });
     /** @type {import("./jobs.js").Running["report"]} */
     let report = () => {};
     const tell = () =>
@@ -167,19 +178,19 @@ export function createExtractor({ bridge, commands }, files, out) {
       if (stopping) throw STOP;
       const said = item.entry.size < 0 ? EXTRACT_LIMIT : item.entry.size;
       if (data.length > Math.min(said, EXTRACT_LIMIT))
-        throw new Error(`${item.entry.path} holds more than the archive says: it is damaged.`);
+        throw new Coded(
+          `${item.entry.path} holds more than the archive says: it is damaged.`,
+          "error.larger",
+          { path: item.entry.path },
+        );
       if (await there.has(item.path)) {
         if (!existing) {
           const choice = await pick({
-            title: `${item.path.slice(target.length + 1)} already exists in ${target}`,
+            title: t("extract.exists", { path: item.path.slice(target.length + 1), target }),
             items: [
-              {
-                id: "overwrite",
-                label: "Overwrite existing files",
-                detail: "For the rest of this extraction",
-              },
-              { id: "skip", label: "Skip existing files", detail: "Keep what is there" },
-              { id: "stop", label: "Stop", detail: "Extract nothing more" },
+              { id: "overwrite", label: t("extract.overwrite"), detail: t("extract.overwriteWhy") },
+              { id: "skip", label: t("extract.skip"), detail: t("extract.skipWhy") },
+              { id: "stop", label: t("extract.stop"), detail: t("extract.stopWhy") },
             ],
           });
           if (choice !== "overwrite" && choice !== "skip") throw STOP;
@@ -201,8 +212,11 @@ export function createExtractor({ bridge, commands }, files, out) {
         if (version && there.blind) replaced.push(item.path.slice(target.length + 1));
       } catch (error) {
         if (codeOf(error) === "permission_denied")
-          throw new Error(`Not allowed to write ${target}.`);
-        throw new Error(`Could not write ${item.path}: ${codeOf(error)}.`);
+          throw new Coded(`Not allowed to write ${target}.`, "error.write", { target });
+        throw new Coded(`Could not write ${item.path}: ${codeOf(error)}.`, "error.writeFailed", {
+          path: item.path,
+          code: codeOf(error),
+        });
       }
       done++;
       bytes += data.length;
@@ -213,12 +227,12 @@ export function createExtractor({ bridge, commands }, files, out) {
     running = true;
     stopping = false;
     out.changed();
-    out.say(`Extracting ${plural(plan.length, "file")} to ${target}.`);
-    /** @type {string} */
+    out.say(new Said("say.extracting", { count: plan.length, target }));
+    /** The sentences said one after another: each with the English an agent reads. @type {Array<{ toString(): string, english: string }>} */
     let ending;
     try {
       await out.jobs.run(
-        `Extracting ${what.name}`,
+        t("progress.extracting", { name: what.name }),
         counts(),
         async (job) => {
           report = job.report;
@@ -243,33 +257,71 @@ export function createExtractor({ bridge, commands }, files, out) {
         },
         { cancel: () => stop() },
       );
-      ending = `Extracted ${plural(done, "file")} (${formatSize(bytes)}) to ${target}.`;
+      ending = [
+        S(
+          "say.extracted",
+          { count: done, size: formatSize(bytes), target },
+          `Extracted ${plural(done, "file")} (${formatSize(bytes)}) to ${target}.`,
+        ),
+      ];
     } catch (error) {
-      ending =
-        error === STOP || (stopping && aborted(error))
-          ? `Stopped after ${done} of ${plural(plan.length, "file")}.`
-          : `${error instanceof Error ? error.message : String(error)} Stopped after ${done} of ${plural(plan.length, "file")}.`;
+      const stopped = S(
+        "say.stopped",
+        { done, count: plan.length },
+        `Stopped after ${done} of ${plural(plan.length, "file")}.`,
+      );
+      if (error === STOP || (stopping && aborted(error))) ending = [stopped];
+      else {
+        const english = error instanceof Error ? error.message : String(error);
+        const why = spoken(error);
+        ending = [{ toString: () => String(why), english }, stopped];
+      }
     } finally {
       running = false;
       stopping = false;
       out.changed();
     }
-    if (skipped) ending += ` Skipped ${skipped} that already existed.`;
+    if (skipped)
+      ending.push(S("say.skipped", { count: skipped }, `Skipped ${skipped} that already existed.`));
     if (replaced.length) {
       const one = replaced.length === 1;
       const named = replaced.slice(0, 10).join(", ");
       const more = replaced.length > 10 ? ` and ${replaced.length - 10} more` : "";
-      ending += ` Replaced ${plural(replaced.length, "file")} that ${one ? "was" : "were"} already there: ${named}${more}; the desk keeps what ${one ? "it" : "they"} held in ${one ? "its" : "their"} history.`;
+      ending.push(
+        S(
+          replaced.length > 10 ? "say.replacedMore" : "say.replaced",
+          { count: replaced.length, named, more: replaced.length - 10 },
+          `Replaced ${plural(replaced.length, "file")} that ${one ? "was" : "were"} already there: ${named}${more}; the desk keeps what ${one ? "it" : "they"} held in ${one ? "its" : "their"} history.`,
+        ),
+      );
     }
-    if (refused.length)
-      ending += ` Refused ${refused.length} outside the folder: ${refused.join(", ")}.`;
-    if (locked.length) ending += ` Encrypted, not extracted: ${locked.join(", ")}.`;
-    if (links.length) ending += ` Links are not created: ${links.join(", ")}.`;
-    if (unread.length) ending += ` Not readable here: ${unread.join(", ")}.`;
-    if (large.length)
-      ending += ` Larger than ${formatSize(EXTRACT_LIMIT)}, which the desk cannot write in one piece yet: ${large.join(", ")}.`;
-    out.say(ending);
-    return { to: target, written: done, skipped, status: ending };
+    const listed = (
+      /** @type {string} */ id,
+      /** @type {string} */ english,
+      /** @type {string[]} */ paths,
+      extra = {},
+    ) =>
+      paths.length &&
+      ending.push(
+        S(
+          id,
+          { count: paths.length, list: paths.join(", "), ...extra },
+          `${english}${paths.join(", ")}.`,
+        ),
+      );
+    listed("say.refused", `Refused ${refused.length} outside the folder: `, refused);
+    listed("say.locked", "Encrypted, not extracted: ", locked);
+    listed("say.links", "Links are not created: ", links);
+    listed("say.unread", "Not readable here: ", unread);
+    listed(
+      "say.large",
+      `Larger than ${formatSize(EXTRACT_LIMIT)}, which the desk cannot write in one piece yet: `,
+      large,
+      { size: formatSize(EXTRACT_LIMIT) },
+    );
+    const said = new Joined(ending);
+    out.say(said);
+    return { to: target, written: done, skipped, status: said.english };
   };
 
   const stop = () => {

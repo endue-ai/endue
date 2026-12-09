@@ -5,8 +5,10 @@
 import { notice, rows } from "./cards.js";
 import { createChooser } from "./compare.js";
 import { createEmpty } from "./empty.js";
+import { headerText } from "./rowtext.js";
 import { createStrip } from "./strip.js";
 import { createViewer, fitOf, fromOrientation, PAN, transform, turned } from "./viewer.js";
+import { fillWords, number, onChange, Said, t } from "./words.js";
 
 /**
  * @typedef {import("./images.js").ImagesState} ImagesState
@@ -51,8 +53,11 @@ export function createView(doc, act, options = {}) {
   /** @type {string | null} */
   let path = null;
 
-  const say = (/** @type {string} */ text) => {
-    status.textContent = text;
+  /** What the status line was last told: said again in a new language when the desk changes it. */
+  let told = /** @type {{ toString(): string }} */ ("");
+  const say = (/** @type {{ toString(): string }} */ text) => {
+    told = text;
+    status.textContent = String(text);
   };
 
   /** The size a pane lays out: the header's, else the webview's once it decoded the image. */
@@ -115,7 +120,9 @@ export function createView(doc, act, options = {}) {
       media.style.transform = transform(viewer, s, turnOf(pane));
     }
     const first = panes[0];
-    zoomLevel.textContent = first ? `${Math.round(viewer.scale(first.fit) * 100)}%` : "";
+    zoomLevel.textContent = first
+      ? number(Math.round(viewer.scale(first.fit) * 100) / 100, { style: "percent" })
+      : "";
     stage.dataset.zoomed = zoomedIn() ? "in" : "out";
   };
 
@@ -162,7 +169,10 @@ export function createView(doc, act, options = {}) {
 
   /** The details panel: one term and description per row. */
   const describe = (/** @type {ImageModel | null} */ model) => {
-    const reason = model?.kind === "details" ? [{ label: "Why", value: model.reason ?? "" }] : [];
+    const reason =
+      model?.kind === "details"
+        ? [{ label: "Why", value: model.reason ?? "", ...(model.why ? { say: model.why } : {}) }]
+        : [];
     byId("details-list").replaceChildren(...rows(doc, [...(model?.details ?? []), ...reason]));
   };
 
@@ -224,10 +234,8 @@ export function createView(doc, act, options = {}) {
     changed();
     say(
       degrees === undefined
-        ? viewer.flipped
-          ? "Flipped."
-          : "Not flipped."
-        : `Turned to ${viewer.rotation}°.`,
+        ? new Said(viewer.flipped ? "say.flipped" : "say.notFlipped")
+        : new Said("say.turned", { degrees: viewer.rotation }),
     );
   };
 
@@ -324,40 +332,42 @@ export function createView(doc, act, options = {}) {
   if (win && "ResizeObserver" in win) new win.ResizeObserver(() => layout()).observe(stage);
   else win?.addEventListener("resize", () => layout());
 
+  /** @param {ImagesState} next */
+  const render = (next) => {
+    state = next;
+    const image = next.image;
+    if ((image?.path ?? null) !== path) {
+      path = image?.path ?? null;
+      viewer.reset(image?.orientation ?? 1);
+    }
+    empty.show(!image);
+    stage.hidden = !image;
+    byId("name").textContent = image?.name ?? t("empty.name");
+    const size = image?.pixels ?? (image?.width ? image : null);
+    byId("format").textContent = image ? headerText(image, size) : "";
+    byId("position").textContent = next.position
+      ? `${next.position.index} / ${next.position.count}`
+      : "";
+    show(a, image);
+    show(b, comparing() ? next.partner : null);
+    b.el.hidden = !comparing();
+    stage.classList.toggle("split", comparing());
+    describe(image);
+    chooser.offer(next);
+    changed();
+  };
+  fillWords(doc);
+  // The desk's language changed: the fixed words, the header, the rows and the status said again.
+  onChange(() => {
+    fillWords(doc);
+    // A details card is made of words: it is made again, and the images are left as they are.
+    for (const pane of [a, b]) if (pane.model?.kind === "details") pane.key = null;
+    render(state);
+    say(told);
+  });
+
   return {
-    /** @param {ImagesState} next */
-    render(next) {
-      state = next;
-      const image = next.image;
-      if ((image?.path ?? null) !== path) {
-        path = image?.path ?? null;
-        viewer.reset(image?.orientation ?? 1);
-      }
-      empty.show(!image);
-      stage.hidden = !image;
-      byId("name").textContent = image?.name ?? "No image open";
-      const size = image?.pixels ?? (image?.width ? image : null);
-      byId("format").textContent = image
-        ? [
-            image.format,
-            size ? `${size.width} × ${size.height}` : "",
-            image.label ?? "",
-            image.slice ? `slice ${image.slice.index + 1} of ${image.slice.count}` : "",
-          ]
-            .filter(Boolean)
-            .join(" · ")
-        : "";
-      byId("position").textContent = next.position
-        ? `${next.position.index} / ${next.position.count}`
-        : "";
-      show(a, image);
-      show(b, comparing() ? next.partner : null);
-      b.el.hidden = !comparing();
-      stage.classList.toggle("split", comparing());
-      describe(image);
-      chooser.offer(next);
-      changed();
-    },
+    render,
     status: say,
     setZoom,
     turn,

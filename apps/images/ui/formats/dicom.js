@@ -3,6 +3,7 @@
 // 8-bit RGB or YBR. Encapsulated JPEG baseline goes to the webview; other compressions open the
 // details view. Patient data is never read into the details.
 import { ascii, fail, inflate, reader } from "../bytes.js";
+import { words } from "../words.js";
 import { canvasFor, enough, range } from "./pixels.js";
 
 const LONG_VR = new Set([
@@ -123,7 +124,11 @@ export async function decodeDicom(/** @type {Uint8Array} */ input) {
     }
   } else if (/^[A-Z]{2}$/.test(ascii(bytes, 4, 2))) syntax = "1.2.840.10008.1.2.1";
   if (SYNTAXES[syntax])
-    fail(`Its pixels are compressed with ${SYNTAXES[syntax]}, which Images does not read.`);
+    fail(
+      `Its pixels are compressed with ${SYNTAXES[syntax]}, which Images does not read.`,
+      "fail.dicomCompressed",
+      { syntax: SYNTAXES[syntax] ?? "" },
+    );
   if (syntax === "1.2.840.10008.1.2.1.99") {
     bytes = new Uint8Array([
       ...bytes.subarray(0, start),
@@ -150,7 +155,7 @@ export async function decodeDicom(/** @type {Uint8Array} */ input) {
     const v = Number.parseFloat(text(tag)?.split("\\")[0] ?? "");
     return Number.isFinite(v) ? v : undefined;
   };
-  const pixel = found.get(0x7fe00010) ?? fail("It holds no image.");
+  const pixel = found.get(0x7fe00010) ?? fail("It holds no image.", "fail.dicomNoImage");
   const [rows, columns] = [us(0x00280010) ?? 0, us(0x00280011) ?? 0];
   const samples = us(0x00280002) ?? 1;
   const allocated = us(0x00280100) ?? 16;
@@ -160,14 +165,30 @@ export async function decodeDicom(/** @type {Uint8Array} */ input) {
   const frames = num(0x00280008) ?? 1;
   const details = [
     { label: "Modality", value: text(0x00080060) ?? "" },
-    { label: "Bits", value: `${stored} of ${allocated}${signed ? ", signed" : ""}` },
-    ...(frames > 1 ? [{ label: "Shown", value: `the first of ${frames} frames` }] : []),
+    {
+      label: "Bits",
+      value: `${stored} of ${allocated}${signed ? ", signed" : ""}`,
+      say: words(signed ? "value.bitsSigned" : "value.bits", { stored, allocated }),
+    },
+    ...(frames > 1
+      ? [
+          {
+            label: "Shown",
+            value: `the first of ${frames} frames`,
+            say: words("value.firstFrames", { n: frames }),
+          },
+        ]
+      : []),
   ].filter((d) => d.value);
 
   if (pixel.length === 0xffffffff) {
     // Encapsulated: items after the basic offset table; a baseline JPEG goes to the webview.
     if (syntax !== "1.2.840.10008.1.2.4.50" && syntax !== "1.2.840.10008.1.2.4.51")
-      fail(`Its pixels use transfer syntax ${syntax}, which Images does not read.`);
+      fail(
+        `Its pixels use transfer syntax ${syntax}, which Images does not read.`,
+        "fail.dicomSyntax",
+        { syntax },
+      );
     let at = pixel.at;
     const items = [];
     while (at + 8 <= bytes.length && r.u16(at) === 0xfffe && r.u16(at + 2) === 0xe000) {
@@ -175,7 +196,7 @@ export async function decodeDicom(/** @type {Uint8Array} */ input) {
       items.push(bytes.subarray(at + 8, at + 8 + length));
       at += 8 + length;
     }
-    const jpeg = items[1] ?? fail("Its compressed pixels are missing.");
+    const jpeg = items[1] ?? fail("Its compressed pixels are missing.", "fail.dicomFragments");
     return { web: { mime: "image/jpeg", data: jpeg, width: columns, height: rows }, rows: details };
   }
 
@@ -183,7 +204,9 @@ export async function decodeDicom(/** @type {Uint8Array} */ input) {
   const count = rows * columns;
   const step = allocated / 8;
   if (![1, 2].includes(step))
-    fail(`It stores ${allocated}-bit samples, which Images does not read.`);
+    fail(`It stores ${allocated}-bit samples, which Images does not read.`, "fail.dicomSamples", {
+      bits: allocated,
+    });
   enough(bytes, pixel.at, count * samples * step);
   if (samples === 3) {
     const planar = us(0x00280006) === 1;
@@ -209,7 +232,9 @@ export async function decodeDicom(/** @type {Uint8Array} */ input) {
     };
   }
   if (samples !== 1 || !photometric.startsWith("MONOCHROME"))
-    fail(`Its pixels are ${photometric}, which Images does not read.`);
+    fail(`Its pixels are ${photometric}, which Images does not read.`, "fail.dicomPhotometric", {
+      name: photometric,
+    });
   const slope = num(0x00281053) ?? 1;
   const intercept = num(0x00281052) ?? 0;
   const values = new Float64Array(count);

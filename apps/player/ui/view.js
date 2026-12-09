@@ -9,6 +9,7 @@ import { titleOf } from "./model.js";
 import { clock } from "./time.js";
 import { createMedia } from "./view-media.js";
 import { createPanels } from "./view-panels.js";
+import { fillWords, formatName, onChange, t } from "./words.js";
 
 /**
  * @typedef {import("./player.js").Model} Model
@@ -21,12 +22,16 @@ function detailOf(/** @type {Model} */ model) {
   const parts = [];
   if (model.item)
     parts.push(
-      `${model.name}, entry ${(model.playlist?.index ?? 0) + 1} of ${model.playlist?.rows.length ?? 1}`,
+      t("detail.entry", {
+        name: model.name,
+        n: (model.playlist?.index ?? 0) + 1,
+        total: model.playlist?.rows.length ?? 1,
+      }),
     );
-  if (model.format) parts.push(model.format);
+  if (model.format) parts.push(formatName(model.format));
   if (info?.duration) parts.push(clock(info.duration));
   const count = model.cues?.length ?? 0;
-  if (model.mode === "cues") parts.push(count === 1 ? "1 cue" : `${count} cues`);
+  if (model.mode === "cues") parts.push(t("detail.cues", { count }));
   parts.push(model.item?.path ?? model.path);
   return parts.join(" · ");
 }
@@ -52,6 +57,14 @@ export function createView(doc, act, deps = {}) {
   media.onTime((now) => panels.time(now));
   /** @type {Model | null} */
   let model = null;
+  fillWords(doc);
+  panels.relabel();
+  // The desk's language changed: the page's own words again; the player shows the model anew.
+  onChange(() => {
+    fillWords(doc);
+    media.relabel();
+    panels.relabel();
+  });
 
   return {
     /** @param {Model | null} next */
@@ -59,7 +72,7 @@ export function createView(doc, act, deps = {}) {
       model = next;
       doc.body.dataset.mode = next?.mode ?? "empty";
       if (!next) {
-        title.textContent = "No file open";
+        title.textContent = t("empty.heading");
         detail.textContent = "";
       } else {
         title.textContent = titleOf(next);
@@ -74,7 +87,7 @@ export function createView(doc, act, deps = {}) {
       else media.unload();
       // Reading the file, or rendering a song: the bar, with the message as its label.
       if (next?.mode === "loading") {
-        progress.setAttribute("label", next.message || `Opening ${next.name}…`);
+        progress.setAttribute("label", next.message || t("opening", { name: next.name }));
         progress.hidden = false;
       }
       panels.card(next);
@@ -83,9 +96,9 @@ export function createView(doc, act, deps = {}) {
       panels.side(next);
     },
 
-    /** @param {string} words */
+    /** @param {string | { toString(): string }} words */
     status(words) {
-      status.textContent = words;
+      status.textContent = String(words);
     },
 
     focus() {

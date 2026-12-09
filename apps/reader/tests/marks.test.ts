@@ -63,7 +63,7 @@ it("undo_after_removing_a_note_puts_it_back_where_it_was", async () => {
   const view = recordingView();
   const acts: Array<{ label: string; run(): void }> = [];
   view.status = (text, act) => {
-    view.statuses.push(text);
+    view.statuses.push(typeof text === "function" ? text() : text);
     if (act) acts.push(act);
   };
   let shown: ShownModel | undefined;

@@ -1,6 +1,8 @@
 // What the window shows with no file open: the button that opens one. It has the focus while the
 // window has the keys.
 
+import { Said } from "./words.js";
+
 /** @param {Document} doc */
 export function createEmpty(doc) {
   const section = /** @type {HTMLElement} */ (doc.getElementById("empty"));
@@ -28,10 +30,10 @@ export function createEmpty(doc) {
  * The button opens a file as the desk does: its own picker, and the app its rules name.
  * @param {Document} doc
  * @param {Pick<import("@endue-ai/app-sdk").AppContext, "commands">} ctx
- * @param {(words: string) => void} say
+ * @param {(words: string | Said) => void} say
  */
 export function offerFile(doc, ctx, say) {
   doc.getElementById("open-file")?.addEventListener("click", () => {
-    ctx.commands.run("desk.files.open").catch(() => say("The file did not open."));
+    ctx.commands.run("desk.files.open").catch(() => say(new Said("say.noOpen")));
   });
 }

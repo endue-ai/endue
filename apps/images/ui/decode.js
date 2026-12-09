@@ -19,6 +19,7 @@ import { decodeTga } from "./formats/tga.js";
 import { decodeTiff } from "./formats/tiff-image.js";
 import { decodeEmf, decodeEps, decodeWmf } from "./formats/vector.js";
 import { LABELS, sniff } from "./sniff.js";
+import { words } from "./words.js";
 
 /**
  * @typedef {import("./formats/pixels.js").Row} Row
@@ -27,7 +28,7 @@ import { LABELS, sniff } from "./sniff.js";
  * @typedef {{ id: string, format: string, kind: "web" | "pixels" | "details", orientation: number,
  *   mime?: string, data?: Uint8Array, url?: string, width?: number, height?: number,
  *   rgba?: Uint8ClampedArray, float?: Float32Array, slices?: Slices, label?: string,
- *   reason?: string, depth?: string, frames?: number, animated?: boolean, rows: Row[],
+ *   reason?: string, why?: import("./words.js").Words, depth?: string, frames?: number, animated?: boolean, rows: Row[],
  *   exif?: Exif, close?: () => void }} Decoded
  *   url: the blob: URL of `data` once decoding.js made it; close ends a volume's worker.
  * @typedef {{ progress?: (done: number, total: number) => void }} DecodeOptions
@@ -92,6 +93,17 @@ const OWN = /** @type {Record<string, (b: Uint8Array, options: DecodeOptions) =>
  * Why the webview could not decode a file of `format`, handed to it as `mime` (an EPS hands over
  * its TIFF preview).
  */
+export function webviewWhy(
+  /** @type {string} */ id,
+  /** @type {string} */ format,
+  mime = MIME[id] ?? "",
+) {
+  const missing = UNDECODED[mime];
+  if (!missing) return words("reason.webviewDamaged", { format });
+  if (missing === format) return words("reason.webviewMissing", { format });
+  return words("reason.webviewPreview", { missing, format });
+}
+
 export function webviewReason(
   /** @type {string} */ id,
   /** @type {string} */ format,
@@ -124,7 +136,11 @@ export async function decode(bytes, name, options = {}) {
         return { ...(await decode(inner, name, options)), format: `${LABELS[found]} (gzip)` };
     }
     if (id === "unknown")
-      return { ...base, reason: "Its first bytes are not those of any image format Images reads." };
+      return {
+        ...base,
+        reason: "Its first bytes are not those of any image format Images reads.",
+        why: words("reason.unknownBytes"),
+      };
     if (id === "svgz") {
       const svg = await inflate(bytes, "gzip");
       return {
@@ -150,6 +166,7 @@ export async function decode(bytes, name, options = {}) {
           exif,
           orientation,
           reason: "It carries no embedded preview that Images can show.",
+          why: words("reason.rawNone"),
         };
       const { data, width, height } = jpeg;
       const depth = probe("jpeg", data).depth;
@@ -173,7 +190,7 @@ export async function decode(bytes, name, options = {}) {
       const orientation = exif?.orientation ?? 1;
       const out = decodeTiff(bytes);
       if ("rgba" in out) return { ...base, ...facts, ...out, kind: "pixels", exif, orientation };
-      return { ...base, ...facts, exif, orientation, reason: out.reason };
+      return { ...base, ...facts, exif, orientation, reason: out.reason, why: out.why };
     }
     const mime = MIME[id];
     if (mime) {
@@ -190,7 +207,12 @@ export async function decode(bytes, name, options = {}) {
       return { ...base, format, kind: "web", mime, data, ...rest, exif, orientation, rows: [] };
     }
     const decoder = OWN[id];
-    if (!decoder) return { ...base, reason: "Images does not read this format." };
+    if (!decoder)
+      return {
+        ...base,
+        reason: "Images does not read this format.",
+        why: words("reason.noReader"),
+      };
     const out = /** @type {Record<string, unknown>} */ (await decoder(bytes, options));
     const rows = /** @type {Row[]} */ (out.rows ?? []);
     const depth = /** @type {string | undefined} */ (out.depth);
@@ -202,10 +224,19 @@ export async function decode(bytes, name, options = {}) {
       return { ...base, kind: "web", ...web, rows, depth };
     }
     if (out.rgba) return { ...base, ...out, kind: "pixels", rows, depth, format };
-    return { ...base, reason: /** @type {string} */ (out.reason), rows };
+    return {
+      ...base,
+      reason: /** @type {string} */ (out.reason),
+      why: /** @type {import("./words.js").Words | undefined} */ (out.why),
+      rows,
+    };
   } catch (error) {
-    const reason =
-      error instanceof Unreadable ? error.message : "It looks damaged: Images could not read it.";
-    return { ...base, format, reason };
+    const unreadable = error instanceof Unreadable;
+    return {
+      ...base,
+      format,
+      reason: unreadable ? error.message : "It looks damaged: Images could not read it.",
+      why: unreadable ? words(error.id, error.params) : words("reason.damaged"),
+    };
   }
 }

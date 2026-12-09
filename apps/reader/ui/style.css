@@ -165,6 +165,10 @@ textarea {
   border-bottom: 1px solid var(--desk-border);
 }
 
+#side .desk-tab {
+  white-space: nowrap;
+}
+
 #side [role="tabpanel"] {
   padding: 6px 8px;
 }

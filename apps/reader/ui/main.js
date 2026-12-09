@@ -6,11 +6,14 @@ import { defineElements } from "@endue-ai/ui";
 import { loadPdfjs } from "./pdfjs.js";
 import { createReader } from "./reader.js";
 import { createView } from "./view.js";
+import { bindWords, t } from "./words.js";
 
 defineElements();
 
 defineUiApp({
-  mount(ctx) {
+  async mount(ctx) {
+    await ctx.messages.ready;
+    bindWords(ctx.messages);
     /** @type {ReturnType<typeof createReader> | undefined} */
     let app;
     const view = createView(document, {
@@ -36,7 +39,7 @@ defineUiApp({
       event.preventDefault();
       const reason =
         /** @type {{ message?: string }} */ (event.reason)?.message ?? String(event.reason);
-      view.status(`Part of this file could not be drawn: ${reason}`);
+      view.status(() => t("error.draw", { reason }));
     });
   },
 });

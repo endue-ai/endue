@@ -2,6 +2,7 @@
 // and A, or Y alone. To float, then tone-mapped. Tiled, deep and multi-part files and the other
 // compressions (PIZ, PXR24, B44, DWA) open the details view with that reason.
 import { ascii, fail, inflate, reader } from "../bytes.js";
+import { words } from "../words.js";
 import { canvasFor, enough } from "./pixels.js";
 import { toneMap } from "./tonemap.js";
 
@@ -48,7 +49,7 @@ function attributes(/** @type {Uint8Array} */ bytes) {
   let at = 8;
   const cstring = () => {
     const end = bytes.indexOf(0, at);
-    if (end < 0 || end - at > 255) fail("Its header is damaged.");
+    if (end < 0 || end - at > 255) fail("Its header is damaged.", "fail.headerDamaged");
     const text = ascii(bytes, at, end - at);
     at = end + 1;
     return text;
@@ -60,7 +61,7 @@ function attributes(/** @type {Uint8Array} */ bytes) {
     const size = r.u32(at);
     found.set(name, { type, at: at + 4, size });
     at += 4 + size;
-    if (at > bytes.length) fail("Its header is damaged.");
+    if (at > bytes.length) fail("Its header is damaged.", "fail.headerDamaged");
   }
   return { found, end: at };
 }
@@ -107,17 +108,25 @@ function unPredict(/** @type {Uint8Array} */ t) {
 export async function decodeExr(bytes, options = {}) {
   const r = reader(bytes);
   const flags = r.u32(4);
-  if (flags & 0x200) fail("It is a tiled OpenEXR; Images reads scanline files.");
-  if (flags & 0x800) fail("It is a deep OpenEXR; Images reads flat images.");
-  if (flags & 0x1000) fail("It is a multi-part OpenEXR; Images reads single-part files.");
+  if (flags & 0x200) fail("It is a tiled OpenEXR; Images reads scanline files.", "fail.exrTiled");
+  if (flags & 0x800) fail("It is a deep OpenEXR; Images reads flat images.", "fail.exrDeep");
+  if (flags & 0x1000)
+    fail("It is a multi-part OpenEXR; Images reads single-part files.", "fail.exrParts");
   const { found, end } = attributes(bytes);
   const attr = (/** @type {string} */ name) =>
-    found.get(name) ?? fail(`Its header has no ${name}.`);
+    found.get(name) ?? fail(`Its header has no ${name}.`, "fail.noAttribute", { name });
   const compression = r.u8(attr("compression").at);
-  if (compression > 3)
-    fail(
-      `It uses ${COMPRESSIONS[compression] ?? "an unknown"} compression, which Images does not read.`,
-    );
+  if (compression > 3) {
+    const known = COMPRESSIONS[compression];
+    if (!known)
+      fail(
+        "It uses an unknown compression, which Images does not read.",
+        "fail.compressionUnknown",
+      );
+    fail(`It uses ${known} compression, which Images does not read.`, "fail.compression", {
+      name: known,
+    });
+  }
   const box = attr("dataWindow").at;
   const [xMin, yMin, xMax, yMax] = [r.i32(box), r.i32(box + 4), r.i32(box + 8), r.i32(box + 12)];
   const width = xMax - xMin + 1;
@@ -141,7 +150,7 @@ export async function decodeExr(bytes, options = {}) {
   let [ri, gi, bi, ai] = ["R", "G", "B", "A"].map(pick);
   if (ri < 0 && gi < 0 && bi < 0) {
     const y = pick("Y") >= 0 ? pick("Y") : channels.findIndex((c) => c.sampled);
-    if (y < 0) fail("It has no channel Images can show.");
+    if (y < 0) fail("It has no channel Images can show.", "fail.noChannel");
     ri = gi = bi = y;
   }
 
@@ -168,7 +177,7 @@ export async function decodeExr(bytes, options = {}) {
     let data = bytes.subarray(offset + 8, offset + 8 + size);
     if (size < expected && compression === 1) data = unPredict(unRle(data, expected));
     else if (size < expected && compression >= 2) data = unPredict(await inflate(data, "deflate"));
-    if (data.length < expected) fail("A block of its pixels is damaged.");
+    if (data.length < expected) fail("A block of its pixels is damaged.", "fail.blockDamaged");
     const view = new DataView(data.buffer, data.byteOffset, data.byteLength);
     for (let row = 0; row < rows; row++) {
       const y = y0 + row;
@@ -205,6 +214,10 @@ export async function decodeExr(bytes, options = {}) {
     rgba: toneMap(float, width * height),
     float,
     depth: `${kinds}, ${channels.map((c) => c.name).join(" ")}, tone-mapped`,
-    rows: [{ label: "Compression", value: COMPRESSIONS[compression] ?? "none" }],
+    rows: [
+      COMPRESSIONS[compression]
+        ? { label: "Compression", value: COMPRESSIONS[compression] }
+        : { label: "Compression", value: "none", say: words("value.none") },
+    ],
   };
 }

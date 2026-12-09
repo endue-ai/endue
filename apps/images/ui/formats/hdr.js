@@ -8,19 +8,20 @@ import { toneMap } from "./tonemap.js";
 export function decodeHdr(/** @type {Uint8Array} */ bytes) {
   const head = ascii(bytes, 0, Math.min(bytes.length, 65536));
   const blank = head.indexOf("\n\n");
-  if (blank < 0) fail("Its header never ends.");
+  if (blank < 0) fail("Its header never ends.", "fail.hdrEnd");
   const lines = head.slice(0, blank).split("\n");
   const format = lines
     .find((l) => l.startsWith("FORMAT="))
     ?.slice(7)
     .trim();
-  if (format && format !== "32-bit_rle_rgbe") fail(`It is ${format}, which Images does not read.`);
+  if (format && format !== "32-bit_rle_rgbe")
+    fail(`It is ${format}, which Images does not read.`, "fail.hdrFormat", { format });
   const sizeEnd = head.indexOf("\n", blank + 2);
   const size = head
     .slice(blank + 2, sizeEnd)
     .trim()
     .match(/^([+-])Y (\d+) \+X (\d+)$/);
-  if (!size) fail("It stores its rows in an order Images does not read.");
+  if (!size) fail("It stores its rows in an order Images does not read.", "fail.hdrOrder");
   const bottomUp = size[1] === "+";
   const height = Number(size[2]);
   const width = Number(size[3]);
@@ -28,7 +29,7 @@ export function decodeHdr(/** @type {Uint8Array} */ bytes) {
   const float = new Float32Array(width * height * 4);
   const line = new Uint8Array(width * 4);
   let at = sizeEnd + 1;
-  const short = () => fail("The file ends before its pixels do.");
+  const short = () => fail("The file ends before its pixels do.", "fail.pixelsEnd");
 
   for (let y = 0; y < height; y++) {
     if (at + 4 > bytes.length) short();

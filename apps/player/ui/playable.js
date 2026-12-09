@@ -2,7 +2,7 @@
 // media type first, then each track's codec where the container has a standard codec string. What it
 // refuses gets the one sentence the details view shows. The sentences name this build of the desk,
 // not an engine: what plays is what its engine and the player's own decoders decode (ADR 0174).
-import { words } from "./codecs.js";
+import { Said } from "./words.js";
 
 /**
  * @typedef {import("./probe/index.js").Info} Info
@@ -39,17 +39,16 @@ const media = (/** @type {Track[]} */ tracks) =>
 /** "This build of the desk cannot play MP4 with H.264 and AAC." */
 export function cannot(/** @type {Info} */ info, tracks = info.tracks) {
   const all = [...new Set(media(tracks).map((t) => t.codec))];
-  if (all.length === 0)
-    return `This build of the desk cannot play ${info.container} with an unknown codec.`;
+  if (all.length === 0) return new Said("why.cannotUnknown", { container: info.container });
   // "cannot play WavPack with WavPack" says the name twice: the container's own codec is left out.
   const names = all.filter((name) => name !== info.container);
-  if (names.length === 0) return `This build of the desk cannot play ${info.container}.`;
-  return `This build of the desk cannot play ${info.container} with ${words(names)}.`;
+  if (names.length === 0) return new Said("why.cannotContainer", { container: info.container });
+  return new Said("why.cannotWith", { container: info.container, codecs: names });
 }
 
 /** "This build of the desk has no H.264 decoder, so it cannot play this MP4 file." */
 export const noDecoder = (/** @type {Info} */ info, /** @type {string[]} */ codecs) =>
-  `This build of the desk has no ${words(codecs, "or")} decoder, so it cannot play this ${info.container} file.`;
+  new Said("why.noDecoder", { codecs, container: info.container }, "or");
 
 /**
  * The sentence for what the webview says it cannot play, or null when it may play it.

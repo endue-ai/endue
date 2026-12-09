@@ -1,6 +1,8 @@
 // EPUB 2 and 3: container.xml to the package (OPF), its spine in order, the table of contents from
 // nav.xhtml (EPUB 3) or toc.ncx (EPUB 2), and each chapter sanitized (sanitize.js) with the book's
 // own CSS (css.js), images inlined as data: URLs and fonts handed to the FontFace API.
+
+import { t } from "../words.js";
 import { dataUrl, mimeOf } from "./bytes.js";
 import { sanitizeCss } from "./css.js";
 import { Unreadable } from "./errors.js";
@@ -27,24 +29,28 @@ const clean = (/** @type {string | null | undefined} */ text) =>
 /** @param {Zip} zip */
 export async function readEpub(zip) {
   if (zip.has("META-INF/rights.xml"))
-    throw new Unreadable("This book is protected by DRM.", { format: "EPUB" });
+    throw new Unreadable("This book is protected by DRM.", { format: "EPUB", code: "drm" });
   /** Fonts the book obfuscates (META-INF/encryption.xml): left to the desk's fonts. */
   const encrypted = new Set();
   if (zip.has("META-INF/encryption.xml")) {
     for (const ref of all(xml(await zip.text("META-INF/encryption.xml")), "CipherReference")) {
       const uri = resolvePath("", ref.getAttribute("URI") ?? "").path;
       if (!/\.(otf|ttf|woff2?)$/i.test(uri))
-        throw new Unreadable("This book is protected by DRM.", { format: "EPUB" });
+        throw new Unreadable("This book is protected by DRM.", { format: "EPUB", code: "drm" });
       encrypted.add(uri);
     }
   }
   if (!zip.has("META-INF/container.xml"))
-    throw new Unreadable("The EPUB is damaged: it has no container.xml.", { format: "EPUB" });
+    throw new Unreadable("The EPUB is damaged: it has no container.xml.", {
+      format: "EPUB",
+      code: "epubNoContainer",
+    });
   const container = xml(await zip.text("META-INF/container.xml"));
   const opfPath = first(container, "rootfile")?.getAttribute("full-path") ?? "";
   if (!zip.has(opfPath))
     throw new Unreadable("The EPUB is damaged: its package document is missing.", {
       format: "EPUB",
+      code: "epubNoPackage",
     });
   const opf = xml(await zip.text(opfPath));
   const pkg = first(opf, "package");
@@ -68,7 +74,10 @@ export async function readEpub(zip) {
     .filter((item) => item && zip.has(item.path))
     .map((item) => ({ href: item?.path ?? "", title: "" }));
   if (chapters.length === 0)
-    throw new Unreadable("The EPUB is damaged: its spine lists no chapters.", { format });
+    throw new Unreadable("The EPUB is damaged: its spine lists no chapters.", {
+      format,
+      code: "epubNoSpine",
+    });
   const units = new Map(chapters.map((c, i) => [c.href, i]));
 
   /** An href (already resolved to a package path) as a unit and an anchor. */
@@ -88,7 +97,7 @@ export async function readEpub(zip) {
         const children = sub ? navList(sub, base) : [];
         const { path, fragment } = resolvePath(base, label?.getAttribute("href") ?? "");
         const target = label?.getAttribute("href") ? targetOf(path, fragment) : undefined;
-        const name = clean(label?.textContent) || "Untitled";
+        const name = clean(label?.textContent) || t("toc.untitled");
         return target ? [{ title: name, ...target, children }] : children;
       });
 
@@ -104,7 +113,7 @@ export async function readEpub(zip) {
         );
         const target = targetOf(path, fragment);
         const name =
-          clean(first(first(point, "navLabel") ?? point, "text")?.textContent) || "Untitled";
+          clean(first(first(point, "navLabel") ?? point, "text")?.textContent) || t("toc.untitled");
         return target ? [{ title: name, ...target, children }] : children;
       });
 
@@ -246,7 +255,7 @@ export async function readEpub(zip) {
     toc: toc.length
       ? toc
       : chapters.map((c, unit) => ({
-          title: c.title || `Chapter ${unit + 1}`,
+          title: c.title || t("chapter.n", { n: unit + 1 }),
           unit,
           children: [],
         })),

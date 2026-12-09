@@ -6,11 +6,13 @@
 // lost (it slept, or its page loaded again) opens again, where it was when a sleep kept it (keep.js).
 // The SDK's test host runs it with a recording view.
 import { answerAgents } from "./agent.js";
+import { whyOf } from "./formats/errors.js";
 import { placeOf, readPlace } from "./keep.js";
 import { createLinks } from "./links.js";
 import { createLoading } from "./loading.js";
 import { createMarking } from "./marking.js";
 import { emptyMarks, loadMarks, saveMarks } from "./marks.js";
+import { Coded, failed, formatName, t } from "./words.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppContext} AppContext
@@ -21,7 +23,7 @@ import { emptyMarks, loadMarks, saveMarks } from "./marks.js";
  * @typedef {import("./marks.js").Marks} Marks
  * @typedef {{ buffer: string, path: string, name: string, size: number, book: Book } & Marks} ShownModel
  * @typedef {{ show(model: ShownModel | null): void, marks(model: ShownModel): void,
- *   status(text: string, act?: { label: string, run(): void }): void,
+ *   status(text: string | (() => string), act?: { label: string, id?: string, run(): void }): void,
  *   focus(): void, progress?(value: import("./progress.js").Progress | null): void,
  *   go?(at: At): Promise<unknown>, zoom?(level: number | "fit"): number }} View
  * @typedef {ShownModel & { cancel(): void, watchId?: string, password?: string }} Open
@@ -48,12 +50,19 @@ const requested = (/** @type {unknown} */ args) => {
 
 /** What the status line says once a file is open. */
 const opened = (/** @type {{ name: string, book: Book }} */ { name, book }) => {
-  if (book.kind === "pages")
-    return `${name}: ${book.format}, ${book.pages.length} ${book.pages.length === 1 ? "page" : "pages"}.${book.note ? ` ${book.note}` : ""}`;
+  if (book.kind === "pages") {
+    const count = book.pages.length;
+    const line = t("opened.pages", { name, format: formatName(book.format), count });
+    return book.note ? `${line} ${book.note}` : line;
+  }
   if (book.kind === "chapters")
-    return `${name}: ${book.format}, ${book.chapters.length} ${book.chapters.length === 1 ? "chapter" : "chapters"}.`;
-  if (book.kind === "password") return "This PDF is protected by a password.";
-  return `${name} cannot be shown: ${book.why}`;
+    return t("opened.chapters", {
+      name,
+      format: formatName(book.format),
+      count: book.chapters.length,
+    });
+  if (book.kind === "password") return t("unlock.locked");
+  return t("opened.details", { name, why: whyOf(book) });
 };
 
 /** How long the last place waits before it is kept, while the person scrolls, turns pages or zooms. */
@@ -158,7 +167,7 @@ export function createReader({ bridge, commands, surface }, view, options) {
       try {
         await handler(args);
       } catch (error) {
-        view.status(error instanceof Error ? error.message : String(error));
+        view.status(() => failed(error));
         throw error;
       }
     });
@@ -184,7 +193,9 @@ export function createReader({ bridge, commands, surface }, view, options) {
     });
     if (mine !== generation) {
       dispose(openedFile);
-      throw new Error(`Opening ${nameOf(path)} was cancelled.`);
+      throw new Coded(`Opening ${nameOf(path)} was cancelled.`, "error.cancelled", {
+        name: nameOf(path),
+      });
     }
     openingBuffer = undefined;
     forget(buffer);
@@ -197,7 +208,7 @@ export function createReader({ bridge, commands, surface }, view, options) {
     shown = buffer;
     view.show(model(file));
     if (!waking) view.focus();
-    view.status(opened(file));
+    view.status(() => opened(file));
     // The watch the file had before the sleep still follows it.
     if (place?.watchId) {
       file.watchId = place.watchId;
@@ -249,13 +260,13 @@ export function createReader({ bridge, commands, surface }, view, options) {
     Object.assign(file, next);
     if (shown === buffer) {
       present(buffer);
-      view.status(opened(file));
+      view.status(() => opened(file));
     }
   };
   answer("desk.files.revert", revert);
 
   answer("desk.files.save", () => {
-    throw new Error("Reader opens files read-only.");
+    throw new Coded("Reader opens files read-only.", "error.readOnly");
   });
 
   answer("desk.buffers.show", async (args) => {
@@ -308,7 +319,7 @@ export function createReader({ bridge, commands, surface }, view, options) {
   if (back) {
     const mine = generation + 1;
     open(back.buffer, back.path, { place: back.place, waking: true }).catch((error) => {
-      if (generation === mine) view.status(error instanceof Error ? error.message : String(error));
+      if (generation === mine) view.status(() => failed(error));
     });
   }
 
@@ -332,12 +343,14 @@ export function createReader({ bridge, commands, surface }, view, options) {
       const file = current();
       if (!file) return;
       return revert({ buffer: file.buffer, path: file.path }).catch((error) =>
-        view.status(error.message),
+        view.status(() => failed(error)),
       );
     },
     external: (url) =>
       external(url).catch((error) =>
-        view.status(`Could not open this link: ${error.message ?? error.code ?? "unknown error"}.`),
+        view.status(() =>
+          t("error.link", { reason: error.message ?? error.code ?? t("error.unknown") }),
+        ),
       ),
     /** Keep the place that waits to be kept now: the page is going away. */
     flush,
@@ -359,7 +372,7 @@ export function createReader({ bridge, commands, surface }, view, options) {
     async unlock(/** @type {string} */ password) {
       const file = current();
       if (file?.book.kind !== "password") return;
-      view.status("Opening with the password…");
+      view.status(() => t("unlock.opening"));
       const next = await loading.load(file.path, password);
       if (files.get(file.buffer) !== file) {
         dispose(next);
@@ -371,7 +384,7 @@ export function createReader({ bridge, commands, surface }, view, options) {
       // Held in memory for a revert, never kept in the store.
       if (book.kind !== "password") file.password = password;
       present(file.buffer);
-      view.status(book.kind === "password" ? "That password is not right." : opened(file));
+      view.status(() => (book.kind === "password" ? t("unlock.rejected") : opened(file)));
     },
   };
 }

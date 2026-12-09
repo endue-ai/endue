@@ -1,6 +1,8 @@
 // The preview pane: the selected entry as text, an image, a hex dump, a folder's totals, an archive to
 // open one level down, or one sentence; with a caption saying what is shown.
 
+import { t } from "./words.js";
+
 /** @typedef {import("./preview.js").PreviewModel} PreviewModel */
 
 /** @param {Document} doc @param {HTMLElement} pane @param {{ open(): unknown }} actions */
@@ -17,7 +19,7 @@ export function createPreview(doc, pane, actions) {
     caption.className = "caption";
     if ("caption" in model) caption.textContent = model.caption;
     if (model.kind === "message") {
-      caption.textContent = model.text;
+      caption.textContent = String(model.text);
       caption.className = "message";
     }
     pane.append(caption);
@@ -25,14 +27,14 @@ export function createPreview(doc, pane, actions) {
       const pre = doc.createElement("pre");
       pre.className = "text";
       pre.tabIndex = 0;
-      pre.setAttribute("aria-label", `Text of ${model.name}`);
+      pre.setAttribute("aria-label", t("preview.text", { name: model.name }));
       pre.textContent = model.text;
       pane.append(pre);
     } else if (model.kind === "hex") {
       const pre = doc.createElement("pre");
       pre.className = "hex";
       pre.tabIndex = 0;
-      pre.setAttribute("aria-label", `Hex of ${model.name}`);
+      pre.setAttribute("aria-label", t("preview.hex", { name: model.name }));
       pre.textContent = model.hex;
       pane.append(pre);
     } else if (model.kind === "image") {
@@ -44,7 +46,7 @@ export function createPreview(doc, pane, actions) {
       const open = doc.createElement("button");
       open.type = "button";
       open.className = "desk-btn";
-      open.textContent = `Open ${model.name}`;
+      open.textContent = t("preview.open", { name: model.name });
       open.addEventListener("click", () => actions.open());
       pane.append(open);
     }

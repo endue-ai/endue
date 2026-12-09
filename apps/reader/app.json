@@ -5,6 +5,7 @@
   "kind": "ui",
   "entry": "ui/index.html",
   "autoload": true,
+  "messages": "messages",
   "description": "Opens PDFs, XPS, e-books (EPUB, MOBI, AZW, FB2), comics (CBZ, CBT, CBR, CB7) and DjVu books in one reader: pages, contents, bookmarks, search and notes. It reads; it never writes the file.",
   "permissions": [
     {
@@ -24,6 +25,7 @@
     {
       "id": "main",
       "title": "Reader",
+      "titleMessage": "title",
       "placement": "center"
     }
   ],
@@ -94,6 +96,7 @@
       {
         "id": "endue.reader.go",
         "title": "Reader: Go to a page or chapter",
+        "titleMessage": "command.go",
         "description": "Move to the one-based page or chapter of the book open in Reader.",
         "args": {
           "type": "object",
@@ -111,6 +114,7 @@
       {
         "id": "endue.reader.zoom",
         "title": "Reader: Set book zoom",
+        "titleMessage": "command.zoom",
         "description": "Set the magnification of the open book, where 1 is 100%. Fit fits a page or resets reflowed text to its natural size.",
         "args": {
           "type": "object",
@@ -136,6 +140,7 @@
       {
         "id": "endue.reader.marks",
         "title": "Reader: Read bookmarks and notes",
+        "titleMessage": "command.marks",
         "description": "List bookmarks and notes in the open book, with their one-based page or chapter numbers.",
         "args": {
           "type": "object",
@@ -148,6 +153,7 @@
       {
         "id": "endue.reader.bookmark",
         "title": "Reader: Add a bookmark",
+        "titleMessage": "command.bookmark",
         "description": "Add a bookmark to the named one-based page or chapter. Omitting at bookmarks the current reading position.",
         "args": {
           "type": "object",
@@ -170,6 +176,7 @@
       {
         "id": "endue.reader.note",
         "title": "Reader: Add a note",
+        "titleMessage": "command.note",
         "description": "Keep a note at the named one-based page or chapter of the open book.",
         "args": {
           "type": "object",
@@ -192,6 +199,7 @@
       {
         "id": "endue.reader.read",
         "title": "Reader: the open book as text",
+        "titleMessage": "command.read",
         "keywords": ["reader", "pdf", "epub", "book", "read", "pages", "chapters"],
         "description": "Read the open book's pages or chapters and its current one-based reading position in at. Give path for another open book. Use from and count to read a run of pages or chapters. From the first one the answer includes its contents. A locked book waits for the person to type its password.",
         "args": {
@@ -249,6 +257,7 @@
       {
         "id": "endue.reader.find",
         "title": "Reader: find words in the open book",
+        "titleMessage": "command.find",
         "keywords": ["reader", "find", "search", "pdf", "book"],
         "description": "The pages or chapters of the book on screen in Reader (or the open one named by path) whose text holds query, any case, each with its number and the words around the first match, up to 50. It leaves the screen as it is; read one with endue.reader.read from that number.",
         "args": {

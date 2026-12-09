@@ -2,6 +2,7 @@
 // supplies an owned real worker (or the existing in-frame fallback when it cannot start).
 
 import { PasswordNeeded, Unreadable } from "./errors.js";
+import { unreadable } from "./explain.js";
 import { pdfRange } from "./pdf-range.js";
 
 export { PasswordNeeded };
@@ -118,9 +119,13 @@ export async function openPdf(bytes, { pdfjs, password, signal }) {
       /** @type {{ name?: string, code?: number, message?: string }} */ (error ?? {});
     if (name === "PasswordException") throw new PasswordNeeded(code === 2);
     if (name === "InvalidPDFException")
-      throw new Unreadable("The PDF is damaged: its structure cannot be read.", { format: "PDF" });
+      throw new Unreadable("The PDF is damaged: its structure cannot be read.", {
+        format: "PDF",
+        code: "pdfDamaged",
+      });
     throw new Unreadable(`The PDF cannot be opened: ${message ?? name ?? "unknown error"}.`, {
       format: "PDF",
+      ...unreadable(message ?? name ?? "", "PDF"),
     });
   }
 }

@@ -43,7 +43,13 @@ describe("app.json", () => {
     expect(existsSync(join(folder, images.entry ?? "missing"))).toBe(true);
     expect(images).toMatchObject({ id: "endue.images", name: "Images", kind: "ui" });
     expect(images.surfaces).toEqual([
-      { id: "main", title: "Images", placement: "center", instances: "per-file" },
+      {
+        id: "main",
+        title: "Images",
+        titleMessage: "title",
+        placement: "center",
+        instances: "per-file",
+      },
     ]);
     expect(images.contributes?.files).toEqual(
       EXTENSIONS.map((ext) => ({ pattern: `*.${ext}`, app: "endue.images" })),

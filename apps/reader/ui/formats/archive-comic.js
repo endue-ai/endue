@@ -7,6 +7,7 @@ import { connect, startLibraryWorker, unavailable } from "../library-client.js";
 import { isImage } from "./bytes.js";
 import { hidden, readComic } from "./comics.js";
 import { Unreadable } from "./errors.js";
+import { explain, unreadable } from "./explain.js";
 import { createPass } from "./solid.js";
 
 /**
@@ -87,7 +88,7 @@ export async function readArchiveComic(source, kind, options = {}) {
     opened = await openArchive(source, kind, options);
   } catch (error) {
     if (options.signal?.aborted || aborted(error)) throw error;
-    throw new Unreadable(sentence(error), { format });
+    throw new Unreadable(sentence(error), unreadable(error, format));
   }
   try {
     return await pagesOf(opened.archive, kind, opened.close);
@@ -102,7 +103,14 @@ async function pagesOf(archive, kind, close) {
   const format = `${kind} comic`;
   const facts = [{ label: "Archive", value: archive.format }];
   // RAR's encrypted headers: not even the names can be listed.
-  if (archive.note) throw new Unreadable(archive.note, { format, facts });
+  if (archive.note) {
+    const { code, detail } = explain(archive.note);
+    throw new Unreadable(archive.note, {
+      format,
+      code,
+      facts: [...facts, { label: "Problem", value: detail }],
+    });
+  }
   const images = archive.entries.filter(
     (e) => e.kind === "file" && isImage(e.path) && !hidden(e.path),
   );
@@ -113,6 +121,7 @@ async function pagesOf(archive, kind, close) {
       : "None of the comic's pages can be decoded.";
     throw new Unreadable(why, {
       format,
+      code: refused.encrypted ? "comicEncrypted" : "comicUndecodable",
       facts: [
         ...facts,
         { label: "Pages", value: String(images.length) },
@@ -136,8 +145,13 @@ async function pagesOf(archive, kind, close) {
   /** @param {string} path @param {AbortSignal} [signal] @param {Report} [report] */
   const read = async (path, signal, report) => {
     const entry = byPath.get(path);
-    if (!entry) throw new Unreadable(`The archive holds no ${path}.`, { format });
-    if (entry.refusal) throw new Unreadable(entry.refusal, { format });
+    if (!entry)
+      throw new Unreadable(`The archive holds no ${path}.`, {
+        format,
+        code: "archiveHolds",
+        params: { path },
+      });
+    if (entry.refusal) throw new Unreadable(entry.refusal, unreadable(entry.refusal, format));
     if (pass) return pass.want(entry, signal, report);
     let bytes = recent.get(entry);
     if (!bytes) {

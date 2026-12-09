@@ -1,3 +1,5 @@
+import { t } from "./words.js";
+
 export function createLayerPanel(form, apply) {
   const selection = form.querySelector("#layer");
   const name = form.querySelector("#layer-name");
@@ -34,7 +36,7 @@ export function createLayerPanel(form, apply) {
   }
 
   selection.addEventListener("change", reflect);
-  add.addEventListener("click", () => apply({ op: "add-layer", name: "New layer" }));
+  add.addEventListener("click", () => apply({ op: "add-layer", name: t("layer.new") }));
   duplicate.addEventListener("click", () => apply({ op: "duplicate-layer", layer: selected().id }));
   raise.addEventListener("click", () =>
     apply({ op: "move-layer", layer: selected().id, index: index() + 1 }),
@@ -72,10 +74,11 @@ export function createLayerPanel(form, apply) {
       entries = layers;
       selection.replaceChildren(
         ...[...entries].reverse().map((layer) => {
-          const suffix = [layer.visible ? "" : "hidden", layer.hasMask ? "masked" : ""].filter(
-            Boolean,
-          );
-          const text = layer.name + (suffix.length ? ` (${suffix.join(", ")})` : "");
+          const suffix = [
+            layer.visible ? "" : t("layer.hidden"),
+            layer.hasMask ? t("layer.masked") : "",
+          ].filter(Boolean);
+          const text = layer.name + (suffix.length ? ` (${suffix.join(t("layer.join"))})` : "");
           return new Option(text, String(layer.id));
         }),
       );

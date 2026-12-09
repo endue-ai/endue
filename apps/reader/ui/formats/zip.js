@@ -47,19 +47,27 @@ async function directory(source) {
     let start = v.getUint32(at + 16, true);
     if (count === 0xffff || start === 0xffffffff || size === 0xffffffff) {
       if (at < 20 || v.getUint32(at - 20, true) !== ZIP64_LOCATOR)
-        throw new Unreadable("The archive is damaged: its ZIP64 directory is missing.");
+        throw new Unreadable("The archive is damaged: its ZIP64 directory is missing.", {
+          code: "zip64Missing",
+        });
       const wide = view(await source.read(u64(v, at - 12), 56));
       if (wide.byteLength < 56 || wide.getUint32(0, true) !== 0x06064b50)
-        throw new Unreadable("The archive is damaged: its ZIP64 directory is incomplete.");
+        throw new Unreadable("The archive is damaged: its ZIP64 directory is incomplete.", {
+          code: "zip64Incomplete",
+        });
       count = u64(wide, 32);
       size = u64(wide, 40);
       start = u64(wide, 48);
     }
     if (![count, size, start].every(Number.isSafeInteger) || start + size > source.size)
-      throw new Unreadable("The archive is damaged: its directory is outside the file.");
+      throw new Unreadable("The archive is damaged: its directory is outside the file.", {
+        code: "zipDirectory",
+      });
     return { count, start, size };
   }
-  throw new Unreadable("The archive is damaged: it has no central directory.");
+  throw new Unreadable("The archive is damaged: it has no central directory.", {
+    code: "zipCentral",
+  });
 }
 
 /** @param {Uint8Array | import("@endue-ai/app-sdk").ByteSource} input @returns {Promise<Zip>} */
@@ -74,7 +82,8 @@ export async function readZip(input) {
   const folded = new Map();
   let at = 0;
   for (let i = 0; i < count && at + 46 <= bytes.length; i++) {
-    if (v.getUint32(at, true) !== CENTRAL) throw new Unreadable("The archive is damaged.");
+    if (v.getUint32(at, true) !== CENTRAL)
+      throw new Unreadable("The archive is damaged.", { code: "archiveDamaged" });
     const flags = v.getUint16(at + 8, true);
     const method = v.getUint16(at + 10, true);
     let compressed = v.getUint32(at + 20, true);
@@ -113,26 +122,34 @@ export async function readZip(input) {
   const read = async (name, signal) => {
     signal?.throwIfAborted();
     const found = entry(name);
-    if (!found) throw new Unreadable(`The archive has no ${name}.`);
-    if (found.flags & 1) throw new Unreadable("The archive is encrypted.");
+    if (!found)
+      throw new Unreadable(`The archive has no ${name}.`, { code: "archiveHas", params: { name } });
+    if (found.flags & 1)
+      throw new Unreadable("The archive is encrypted.", { code: "zipEncrypted" });
     const head = view(await source.read(found.offset, 30, signal));
     if (head.byteLength < 30 || head.getUint32(0, true) !== LOCAL)
-      throw new Unreadable("The archive is damaged.");
+      throw new Unreadable("The archive is damaged.", { code: "archiveDamaged" });
     const data = found.offset + 30 + head.getUint16(26, true) + head.getUint16(28, true);
     if (!Number.isSafeInteger(found.compressed) || data + found.compressed > source.size)
-      throw new Unreadable("The archive is damaged: an entry is outside the file.");
+      throw new Unreadable("The archive is damaged: an entry is outside the file.", {
+        code: "zipEntry",
+      });
     const body = await source.read(data, found.compressed, signal);
     signal?.throwIfAborted();
     if (found.method === 0) return body;
     if (found.method !== 8)
       throw new Unreadable(
         `${name} is compressed with a method the reader does not read (${found.method}).`,
+        { code: "zipMethod", params: { name, method: found.method } },
       );
     try {
       return await inflate(body, signal);
     } catch (error) {
       if (signal?.aborted || error?.name === "AbortError") throw error;
-      throw new Unreadable(`The archive is damaged: ${name} does not decompress.`);
+      throw new Unreadable(`The archive is damaged: ${name} does not decompress.`, {
+        code: "zipInflate",
+        params: { name },
+      });
     }
   };
 
