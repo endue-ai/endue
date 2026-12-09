@@ -63,8 +63,8 @@ Which of these can the desk let go without a person noticing?
   or leave it
 * The desk's own process: let the copy of a hidden surface go, or keep it
 * The windows: count a window in sight by its content; lower `desk.surfaces.live`; or leave them
-* The overlays: start each when it is first shown, the palette's app too or not; open Search endue's
-  window at its first key press
+* The overlays: start each when it is first shown, all of them or those the person waits on aside;
+  open Search endue's window at its first key press
 
 ## Decision Outcome
 
@@ -81,24 +81,27 @@ Which of these can the desk let go without a person noticing?
   not its title bar alone. Brought forward past the budget, such a window wakes as any other does.
   The eight most recent out of sight stay: that is the person's own setting (ADR 0134), which ADR
   0246 kept. ADR 0246 already set aside lowering it for everyone.
-* **The overlays: cut, the palette's app and Search endue kept.** A hidden overlay that was never
-  shown since the desk started sleeps (`frames/install.ts`). It loads with its state when it is
-  shown, or when something waits on its answer, as ADR 0246's sleeping overlays do. Once shown, it
-  stays while the desk is in sight. The palette's app is kept from the start: Mod+K is the desk's
-  most used key, and a first press that loaded its page first would take far longer than its budget. Search endue's window is
-  kept too: its key opens it over any app, where no desk is in sight to load it first.
+* **The overlays: cut in part.** A hidden overlay never shown since the desk started sleeps
+  (`frames/install.ts`): the launcher, Universal View and Views, 109.2 MB of footprint and 359.0 MB
+  of RSS. It loads when it is shown, or when something waits on its answer, as ADR 0246's sleeping
+  overlays do. Once shown, it stays while the desk is in sight. Three are kept from the start. The
+  palette's app: Mod+K is the desk's most used key, and a first press that loaded its page first
+  would take far longer than its budget. The permissions app: its question comes while the person
+  waits on what they just did. Search endue's window: its key opens it over any app, where no desk
+  is in sight to load it first.
 
-The cut is what the run tells apart: four overlays, 146.7 MB of footprint and 483.3 MB of RSS, a
+The cut is what the run tells apart: three overlays, 109.2 MB of footprint and 359.0 MB of RSS, a
 renderer of about 41 MB footprint and 130 MB RSS for each window counted by its title bar alone, and
-the frames of the pages hidden. The main session measures the run again on the same machine and
+the frames of the pages hidden. The three overlays mounted at every start, inside `profile start`
+(ADR 0454); asleep, they may leave the start sooner too. The main session measures the run again on the same machine and
 build kinds, and the PR shows both runs; `idleMemory` is recorded again from them.
 
 ### Consequences
 
 * Good, because what a person cannot see stops holding a renderer, or stops painting.
 * Good, because the run names each holder, so the next cut starts from the table.
-* Bad, because the first launcher, permission question, Universal View or Views after start loads
-  its page first, as after a desk out of sight (ADR 0246).
+* Bad, because the first launcher, Universal View or Views after start loads its page first, as
+  after a desk out of sight (ADR 0246).
 * Bad, because a window brought forward by its title bar, past the budget, shows its last frame
   greyed until its first paint, where it showed at once before.
 * Bad, because a page shown again draws its tiles anew. A window uncovered shows its last picture
@@ -106,6 +109,6 @@ build kinds, and the PR shows both runs; `idleMemory` is recorded again from the
 
 ## More Information
 
-#932, part of #930; ADR 0070, ADR 0134, ADR 0142, ADR 0201, ADR 0208, ADR 0246;
+#932, part of #930; ADR 0070, ADR 0134, ADR 0142, ADR 0201, ADR 0208, ADR 0246, ADR 0454;
 `e2e/perf/memory.perf.ts`, `e2e/perf/lib/holders.ts`, `docs/qa/TESTING.md` ("Performance: what each
 process holds").

@@ -232,4 +232,11 @@ describe("an overlay never shown starts when it is first shown (#932, ADR 0453)"
     expect(d.asleep("desk.palette")).toBe(false);
     expect(d.asleep("a.launcher")).toBe(true);
   });
+
+  it("keeps the permissions app from the start: a question shows at once", async () => {
+    const d = await desk(["endue.permissions", "a.launcher"], ["b.notes"]);
+    await flush(60_000);
+    expect(d.asleep("endue.permissions")).toBe(false);
+    expect(d.asleep("a.launcher")).toBe(true);
+  });
 });

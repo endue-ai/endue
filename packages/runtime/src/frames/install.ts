@@ -33,8 +33,11 @@ export { LIVE_SURFACES };
  * sleep: what waits for its hello, and the state it is to be handed, would go with it.
  */
 export const LOADING_MS = 10_000;
-/** The overlays live from the start: Mod+K opens the palette, whose first press would load it first. */
-const AT_ONCE: ReadonlySet<string> = new Set(["desk.palette"]);
+/**
+ * The overlays live from the start: Mod+K opens the palette, whose first press would load it first,
+ * and a permission question comes while the person waits on what they did (ADR 0453).
+ */
+const AT_ONCE: ReadonlySet<string> = new Set(["desk.palette", "endue.permissions"]);
 
 /** What a window host tells the runtime about the surfaces it holds (the shell's windows). */
 export interface WindowVisibility {
