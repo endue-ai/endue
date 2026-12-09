@@ -1,6 +1,6 @@
 # desk-pg
 
-PostgreSQL sessions for the core's `db.*` (ADR 0281): protocol 3.0 on `postgres-protocol` (=0.6.12)
+PostgreSQL sessions for the core's `db.*` (ADR 0281): protocol 3.0 on `postgres-protocol` (=0.6.13)
 over tokio and rustls (ring). Every session's task runs on one runtime thread, `desk-pg`; a
 session's calls block the calling thread until the server answers. The crate knows nothing of
 apps, grants or the bridge: `desk-core` owns sessions per caller and maps them onto `db.*`.
