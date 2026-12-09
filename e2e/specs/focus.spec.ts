@@ -14,6 +14,7 @@ import { feed, inputState, keyPress, shellCommand } from "../support/compositor"
 import { shellReady, waitForData } from "../support/desk";
 import { HOME_VAR } from "../support/driver";
 import { openFile } from "../support/files";
+import { markPrompts } from "../support/shell";
 import { deskNow, inUse, openApps, run } from "../support/windows";
 
 const TERMINAL = "endue.terminal";
@@ -81,6 +82,9 @@ type Store = { desk?: { session?: { focused?: string | null; files?: unknown[] }
 const session = (value: unknown) => (value as Store | undefined)?.desk?.session;
 
 describe("focus: the window in use at a start has the keys, and the focus settles", () => {
+  // The Terminal's shell is idle at each quit, which then asks nothing (ADR 0381).
+  before(markPrompts);
+
   beforeEach(async () => {
     await shellReady();
     await feed([{ type: "windowFocused", focused: true }]);

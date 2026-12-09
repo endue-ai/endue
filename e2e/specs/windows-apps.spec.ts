@@ -7,7 +7,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { $, browser, expect } from "@wdio/globals";
-import { feed } from "../support/compositor";
+import { feed, shellCommand } from "../support/compositor";
 import { inFrame, press, shellReady } from "../support/desk";
 import { HOME_VAR } from "../support/driver";
 import {
@@ -25,6 +25,7 @@ import {
 import { inWindowPage } from "../support/pages";
 import { difference, settled } from "../support/pixels";
 import {
+  atRest,
   byId,
   call,
   clearDesk,
@@ -55,22 +56,24 @@ async function countUp(n: number): Promise<void> {
   for (let i = 0; i < n; i++) await inFrame(HELLO, () => press("button"));
 }
 /**
- * Show an app's surface (desk.display.show), in front and in use. Asked again until it is: an
- * app still mounting after a relaunch answers "opening" first.
+ * Show an app's surface (desk.display.show), in front, in use and at rest on its desktop. Asked
+ * again until it is: an app still mounting after a relaunch answers "opening" first.
  */
 async function show(app: string): Promise<Window> {
-  let shown: Window | undefined;
   await browser.waitUntil(
     async () => {
       await run("desk.display.show", { app });
       const w = byId(await deskNow(), app);
-      shown = w?.focused === true && !w.hidden ? w : undefined;
-      return shown !== undefined;
+      return w?.focused === true && !w.hidden;
     },
     { timeout: 15_000, interval: 300, timeoutMsg: `${app} is not shown and in use` },
   );
-  return shown as Window;
+  return atRest(app);
 }
+
+/** The surface the keys go to. */
+const keysAt = async () =>
+  (await shellCommand<{ focused: string | null }>("compositor_input_state")).focused;
 
 /**
  * A window's frame, its top left under the title bar: in sight wherever its slot put it (the bars
@@ -110,15 +113,17 @@ describe("apps: app windows in the window manager (#82)", () => {
   });
 
   it("its title bar moves it and the resize grip resizes it; the frame keeps its state", async () => {
-    const win = await show(HELLO);
+    const { y } = await show(HELLO);
+    // Off the left bar, where its slot is (#1066): there is room to move it there.
+    await run("desk.windows.move", { window: HELLO, x: BESIDE_BARS + 200, y });
+    const win = await atRest(HELLO);
     await countUp(1);
     const kept = await count();
     const notes = await windowNow(NOTES);
     const { w } = (await deskNow()).screen;
     const before = await settled(w);
-    // Moved left by its title bar, all of it still in sight: as far as 500 px, but never under the
-    // agent bar, wherever its slot put it.
-    const dx = Math.min(500, win.x - BESIDE_BARS);
+    // Moved left by its title bar, up to the agent bar.
+    const dx = win.x - BESIDE_BARS;
     const from = titleAt(rectOf(win));
     await drag(from, { x: from.x - dx, y: from.y + 60 });
     const moved = await windowUntil(HELLO, (x) => x.x !== win.x, "moved");
@@ -172,7 +177,9 @@ describe("apps: app windows in the window manager (#82)", () => {
     // edge); the other is in use, shown last. Pin is a row of the window menu (ADR 0255).
     const { w } = (await deskNow()).screen;
     // Side by side first: as they open, one lies over the other.
-    await run("desk.windows.tile");
+    await show(HELLO);
+    await run("desk.windows.fill", { window: HELLO, fill: "left" });
+    await run("desk.windows.fill", { window: NOTES, fill: "right" });
     await until((d) => {
       const [a, b] = [byId(d, HELLO), byId(d, NOTES)];
       return a !== undefined && b !== undefined && (a.x + a.w <= b.x || b.x + b.w <= a.x);
@@ -231,10 +238,15 @@ describe("apps: app windows in the window manager (#82)", () => {
   });
 
   it("Control+Tab reaches an app window, which then says it is in use", async () => {
+    await show(HELLO);
     const id = await openWindow();
     let desk = await deskNow();
     for (let step = 0; step < 6 && !inUse(desk)?.panes.some((p) => p.app); step++) {
+      const was = await keysAt();
       await chord(KEY.control, KEY.tab);
+      await browser.waitUntil(async () => (await keysAt()) !== was, {
+        timeoutMsg: `Control+Tab leaves the keys with ${was}`,
+      });
       desk = await deskNow();
     }
     const app = inUse(desk);

@@ -98,7 +98,7 @@ describe("windows: surfaces as windows (#82)", () => {
     expect(onScreen(away).some((w) => w.id === id)).toBe(false);
     // The drawer's button opens its list; the item put away last is the one before the button
     // (Shift+Tab), and Enter on its Raise brings the window back as it was.
-    await click(drawerButtonAt(away.screen));
+    await click(await drawerButtonAt());
     await chord(KEY.shift, KEY.tab);
     await chord(KEY.enter);
     const back = await windowUntil(id, (w) => !w.hidden, "back on the desktop");

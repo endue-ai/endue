@@ -79,17 +79,19 @@ describe("document openers: a document that slept comes back where it was (#162)
 
     await sleepOn(DOCS, own);
     await wakeOn(DOCS, own);
-    await browser.waitUntil(
-      async () => {
-        const back = await now().catch(() => undefined);
+    let back: typeof before | undefined;
+    await browser
+      .waitUntil(async () => {
+        back = await now().catch(() => undefined);
         return (
           back?.name === "rich.docx" &&
           back.zoom === before.zoom &&
           Math.abs(back.top - before.top) < 24
         );
-      },
-      { timeoutMsg: `Docs did not come back as ${JSON.stringify(before)}` },
-    );
+      })
+      .catch(() => {
+        throw new Error(`Docs came back as ${JSON.stringify(back)}, not ${JSON.stringify(before)}`);
+      });
     // A new page, not the old one kept: the place came back from what the sleep kept.
     expect(await marked(DOCS)).toBe(false);
     // The desk still lists the document, and a switch to it reaches it ("No document" before).

@@ -12,6 +12,7 @@ import type {
   BrainDeskWindow,
 } from "../../packages/bridge/src/generated";
 import { DeskSocket, socketPath } from "../perf/support/socket";
+import { shellCommand } from "./compositor";
 import { HOME_VAR } from "./driver";
 
 export type Desk = BrainDesk;
@@ -134,7 +135,31 @@ export const inUse = (desk: Desk) => onScreen(desk).find((w) => w.focused);
 /** The highest rank on the desktop in front: the window drawn on top. */
 export const topZ = (desk: Desk) => Math.max(...onScreen(desk).map((w) => w.z ?? -1));
 
-/** A new window with a launcher (desk.windows.new): its id, once it is in use. */
+/**
+ * Window `id` once the compositor draws its page where desk.windows.list says it is: a press before
+ * then misses it (a window that opens, one that glides to its place, a desktop that slides in,
+ * ADR 0222).
+ */
+export async function atRest(id: string): Promise<Window> {
+  type Drawn = {
+    windows: Array<{ id: string; rect: number[] }>;
+    pages: Record<string, { texture: number[] | null }>;
+  };
+  let win = await windowNow(id);
+  await browser.waitUntil(
+    async () => {
+      const { windows, pages } = await shellCommand<Drawn>("compositor_stats");
+      win = await windowNow(id);
+      const drawn = windows.find((w) => w.id === id)?.rect;
+      const placed = [win.x, win.y, win.w, win.h].every((n, i) => drawn?.[i] === n);
+      return placed && (pages[`window:${id}`]?.texture ?? null) !== null;
+    },
+    { timeout: 10_000, interval: 50, timeoutMsg: `${id} never came to rest` },
+  );
+  return win;
+}
+
+/** A new window with a launcher (desk.windows.new): its id, once it is in use and at rest. */
 export async function openWindow(): Promise<string> {
   const before = new Set(onScreen(await deskNow()).map((w) => w.id));
   await run("desk.windows.new");
@@ -142,7 +167,7 @@ export async function openWindow(): Promise<string> {
     const w = inUse(d);
     return w !== undefined && !before.has(w.id);
   }, "a new window in use");
-  return (inUse(desk) as Window).id;
+  return (await atRest((inUse(desk) as Window).id)).id;
 }
 
 /** A new, empty desktop in front (desk.shell.desktop-new): each case starts on one, unpanned. */
@@ -210,19 +235,26 @@ export async function clearDesk(keep: string[] = []): Promise<void> {
 
 /** Between the two halves, or the four quarters, of the app (ADR 0128). */
 const GAP = 12;
+/** From a side of the app to a half's or a quarter's edge, clear of the bar there (ADR 0447). */
+const BAR = 76;
 
-/** The part of a `w`×`h` app a snap or a fill takes (ADR 0128, ADR 0132). */
+/**
+ * The part of a `w`×`h` app a snap or a fill takes, the rail in sight: a half or a quarter lies
+ * between the side bars (ADR 0447), a maximized window over the whole app (ADR 0132).
+ */
 export function partOf(fill: BrainDeskFill, screen: { w: number; h: number }): Rect {
-  const half = Math.floor((screen.w - GAP) / 2);
-  const row = Math.floor((screen.h - GAP) / 2);
   const left = fill.includes("left");
   const right = fill.includes("right");
   const top = fill.includes("top");
   const bottom = fill.includes("bottom");
+  const side = fill === "full" ? 0 : BAR;
+  const wide = screen.w - 2 * side;
+  const half = Math.floor((wide - GAP) / 2);
+  const row = Math.floor((screen.h - GAP) / 2);
   return {
-    x: right ? screen.w - half : 0,
+    x: right ? screen.w - side - half : side,
     y: bottom ? row + GAP : 0,
-    w: left || right ? half : screen.w,
+    w: left || right ? half : wide,
     h: top || bottom ? row : screen.h,
   };
 }

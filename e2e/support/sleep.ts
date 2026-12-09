@@ -17,7 +17,7 @@ export const NOTES = "endue.notes";
 /** What desk.buffers.list answers. */
 export type Buffers = Array<{ id: string; modified: boolean; app: string }>;
 
-/** Whether the desk lists the app's window asleep. */
+/** Whether the desk lists window `app` (an app's id, or `<app>@<n>` for its n-th) asleep. */
 export const asleep = (d: Awaited<ReturnType<typeof deskNow>>, app: string) =>
   byId(d, app)?.panes[0]?.asleep === true;
 

@@ -256,8 +256,7 @@ describe("keys follow the window in use", () => {
   it("a press on the Drawer button or on Tile gives the keys to no window lying under it", async () => {
     // The desk's buttons are parts of the system layer (ADR 0167): this guards the keys after them.
     await pressInto(TERMINAL, TERMINAL_HOST);
-    const screen = (await deskNow()).screen;
-    const drawer = drawerButtonAt(screen);
+    const drawer = await drawerButtonAt();
     await click([drawer.x, drawer.y]);
     await browser.pause(400);
     const others = (await windowHosts()).filter((h) => h !== TERMINAL_HOST);

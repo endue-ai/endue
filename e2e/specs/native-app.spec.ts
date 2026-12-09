@@ -17,6 +17,7 @@ import { openApps, partOf, run, windowUntil } from "../support/windows";
 
 const APP = "example.native-wgpu";
 const SURFACE = "main.example-native--wgpu";
+const NOTES = "endue.notes";
 
 type Quad = [number, number, number, number];
 
@@ -109,7 +110,9 @@ function titleGrip(win: Stats["windows"][number]): [number, number] {
 describe("native app: a process of its own draws a window like any other (#59)", () => {
   before(async () => {
     await shellReady();
-    await openApps(APP);
+    // A start opens no window (ADR 0456): the drag and Control+Tab need another one.
+    await openApps(NOTES, APP);
+    await run("desk.windows.move", { window: NOTES, x: 160, y: 200 });
     await browser.waitUntil(async () => (await frames()) > 10, {
       timeout: 30_000,
       timeoutMsg: "the native app never attached a frame",

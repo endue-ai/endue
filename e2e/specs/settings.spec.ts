@@ -7,7 +7,8 @@
 // shellReady sees the ready line there, so the spec reads it from the notification history the session
 // keeps in store.json (desk.session's `notices`).
 import { $, browser, expect } from "@wdio/globals";
-import { appLog, dataFile, READY, shellReady, waitForData } from "../support/desk";
+import { appLog, dataFile, READY, shellReady } from "../support/desk";
+import { run } from "../support/windows";
 
 /** The fixture's lines that hold the two bad values. */
 const BAD = [
@@ -31,7 +32,14 @@ describe("settings: values that fail their settings fall back to the defaults", 
       ((store as Store | undefined)?.desk?.session?.notices ?? []).filter(
         (n) => n.title === "2 setting values are not used",
       );
-    await waitForData("store.json", (store) => told(store).length > 0, "the settings notice");
+    // A start opens no window (ADR 0456), so nothing has the session saved by itself.
+    await browser.waitUntil(
+      async () => {
+        await run("desk.session.save");
+        return told(dataFile("store.json")).length > 0;
+      },
+      { timeout: 10_000, timeoutMsg: "store.json never held the settings notice" },
+    );
     const [notice, ...again] = told(dataFile("store.json"));
     expect(again).toHaveLength(0);
     expect(notice.caller).toBe("core");

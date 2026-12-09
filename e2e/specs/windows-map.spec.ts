@@ -161,25 +161,26 @@ describe("the canvas map and snapshots on the compositor (#54)", () => {
     const open = await mapUntil((m) => m.shows && !m.folded, "the map shows");
     const [ox = 0, oy = 0, ow = 0, oh = 0] = open.outer ?? [];
     const corner = middle(open.grips?.[0]);
-    const to = { x: corner.x - 96, y: corner.y - 60 };
+    // As wide as fits under the right rail in an app 800 px tall: a higher box goes left of the rail.
+    const to = { x: corner.x - 48, y: corner.y - 30 };
     await feed([pointer(corner), button(true), pointer(to), button(false)]);
-    const grown = await mapUntil((m) => m.width === 288, "288 wide");
+    const grown = await mapUntil((m) => m.width === 240, "240 wide");
     const [gx = 0, gy = 0, gw = 0, gh = 0] = grown.outer ?? [];
     expect([gx + gw, gy + gh]).toEqual([ox + ow, oy + oh]);
     expect(gw / gh).toBeCloseTo(ow / oh, 1);
     // The page heard it, so the width stays once the press is over.
     await browser.pause(300);
-    expect((await mapNow()).width).toBe(288);
+    expect((await mapNow()).width).toBe(240);
     // Escape in the middle of a resize: the width it began at.
     const from = middle(grown.grips?.[0]);
     await feed([pointer(from), button(true), pointer({ x: from.x + 48, y: from.y + 30 })]);
-    await mapUntil((m) => m.width === 240, "shrinking");
+    await mapUntil((m) => m.width === 192, "shrinking");
     await feed([
       { type: "key", key: "Escape", code: "Escape", pressed: true },
       { type: "key", key: "Escape", code: "Escape", pressed: false },
       button(false),
     ]);
-    await mapUntil((m) => m.width === 288 && m.resizing === false, "Escape put it back");
+    await mapUntil((m) => m.width === 240 && m.resizing === false, "Escape put it back");
   });
 
   it("ui.surface.snapshot answers a PNG of an app's surface as the compositor holds it", async () => {

@@ -9,6 +9,7 @@ import { browser, expect } from "@wdio/globals";
 import { click, feed, inputState, keyPress, visiblePoint } from "../support/compositor";
 import { shellReady } from "../support/desk";
 import { toolAt } from "../support/gestures";
+import { markPrompts } from "../support/shell";
 import { byId, clearDesk, run, until, windowUntil } from "../support/windows";
 
 const TERMINAL = "endue.terminal";
@@ -71,6 +72,8 @@ async function intoTerminal(): Promise<void> {
 describe("terminal: a real shell in the terminal's window (#160)", () => {
   before(async () => {
     await shellReady();
+    // A window with a busy shell asks before it closes (ADR 0381).
+    markPrompts();
     await clearDesk([TERMINAL, HELLO]);
     await feed([{ type: "windowFocused", focused: true }]);
   });
