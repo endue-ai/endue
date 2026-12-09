@@ -19,7 +19,7 @@ impl Composed {
         let gone = (self.page.forget().into_iter())
             .chain(self.panes.forget())
             .chain(self.pages.forget())
-            .chain(self.retired.forget());
+            .chain(self.retired.textures.forget());
         for id in gone {
             self.frames.destroy(&mut self.compositor, id);
         }

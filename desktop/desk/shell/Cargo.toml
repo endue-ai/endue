@@ -49,6 +49,8 @@ desk-computer = { path = "../../../crates/desk-computer" }
 # Compositor mode (#52): off-screen surfaces composited by desk-compositor over specs/surface.
 desk-compositor.workspace = true
 desk-env.workspace = true
+# The frames on their way to the render thread, and the order the shell's locks are taken in (#925).
+desk-handoff.workspace = true
 # endue:// links (#310): their v1 grammar.
 desk-link = { path = "../../../crates/desk-link" }
 desk-surface = { workspace = true, features = ["native"] }

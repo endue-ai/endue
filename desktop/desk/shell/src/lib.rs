@@ -33,6 +33,7 @@ pub mod host;
 pub mod hotkeys;
 pub mod instance;
 pub mod language;
+pub mod locks;
 pub mod login;
 #[cfg(target_os = "macos")]
 pub mod mac;

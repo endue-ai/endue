@@ -82,12 +82,10 @@ impl StandIn {
     /// A work call starts at `now`: if the clock wants a look at once, or a fast clock looks within
     /// the call's slice, the stand-in wakes then.
     pub fn enter(&self, now: Instant) {
+        // Asked with the state let go: the answer is behind a lock of its own.
+        let soon = self.state().soon.clone();
+        let soon = soon.is_some_and(|soon| soon()).then_some(now);
         let mut state = self.state();
-        let soon = state
-            .soon
-            .as_ref()
-            .is_some_and(|soon| soon())
-            .then_some(now);
         let fast = state.next.filter(|next| state.fast && *next < now + SLICE);
         let at = soon
             .or(fast)

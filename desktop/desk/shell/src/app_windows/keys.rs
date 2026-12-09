@@ -11,7 +11,7 @@
 //! canvas in use) brings the desk's window forward (`lately`, `compositor_window`).
 
 use std::collections::HashSet;
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
 
 use cef::sys::cef_event_flags_t as F;
@@ -19,8 +19,10 @@ use cef::{KeyEvent, KeyEventType};
 use desk_compositor::input::keymap::{
     KeyEntry, KeyLike, Keymap, Platform, combo_of, is_chorded, is_modifier_key,
 };
+use desk_handoff::Ranked;
 use serde_json::{Value, json};
 
+use crate::locks;
 use crate::web_host::key_codes;
 
 /// The runtime's keymap as it last reported it, for every app window.
@@ -33,15 +35,15 @@ struct Reported {
     timeout: u64,
 }
 
-fn reported() -> &'static Mutex<Reported> {
-    static REPORTED: OnceLock<Mutex<Reported>> = OnceLock::new();
-    REPORTED.get_or_init(Mutex::default)
+fn reported() -> &'static Ranked<locks::Keymap, Reported> {
+    static REPORTED: OnceLock<Ranked<locks::Keymap, Reported>> = OnceLock::new();
+    REPORTED.get_or_init(Ranked::default)
 }
 
 /// The runtime reported its keymap (`compositor_window/input.rs`): each app window reads it again
 /// at its next key.
 pub fn report(platform: Platform, entries: &[KeyEntry], known: Option<&[String]>, timeout: u64) {
-    let mut r = reported().lock().unwrap_or_else(|e| e.into_inner());
+    let mut r = reported().lock();
     r.revision += 1;
     r.platform = Some(platform);
     r.entries = entries.to_vec();
@@ -52,17 +54,16 @@ pub fn report(platform: Platform, entries: &[KeyEntry], known: Option<&[String]>
 /// How long after an app window handed the desk a key what the desk does next answers it.
 const ANSWERS: Duration = Duration::from_secs(1);
 
-fn handed() -> &'static Mutex<Option<Instant>> {
-    static HANDED: OnceLock<Mutex<Option<Instant>>> = OnceLock::new();
-    HANDED.get_or_init(Mutex::default)
-}
+static HANDED: Ranked<locks::KeyHanded, Option<Instant>> = Ranked::new(None);
 
 /// Whether an app window handed the desk a key a moment ago: what the desk's page does with its
 /// focus, or the window it puts in use, answers that key.
 pub fn lately() -> bool {
-    let handed = handed().lock().unwrap_or_else(|e| e.into_inner());
-    handed.is_some_and(|at| at.elapsed() < ANSWERS)
+    HANDED.lock().is_some_and(|at| at.elapsed() < ANSWERS)
 }
+
+/// The keys of one app window, which its browser's handler has.
+pub type SharedKeys = Arc<Ranked<locks::AppKeys, Keys>>;
 
 /// One app window's keymap: the runtime's, with this window's own sequence.
 pub struct Keys {
@@ -93,7 +94,7 @@ fn windows_scan(lparam: i32) -> i32 {
 
 impl Keys {
     fn refresh(&mut self) {
-        let r = reported().lock().unwrap_or_else(|e| e.into_inner());
+        let r = reported().lock();
         if r.revision == self.revision {
             return;
         }
@@ -120,7 +121,7 @@ impl Keys {
                 let like = like_of(event);
                 if self.press(&like, surface) {
                     self.taken.insert(native);
-                    *handed().lock().unwrap_or_else(|e| e.into_inner()) = Some(Instant::now());
+                    *HANDED.lock() = Some(Instant::now());
                     return (true, Some(desk_key(&like)));
                 }
                 (false, None)
