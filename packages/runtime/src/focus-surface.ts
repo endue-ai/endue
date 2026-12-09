@@ -42,7 +42,14 @@ export function surfaceFocus(deps: SurfaceFocusDeps): SurfaceFocus {
       if (!id) return undefined;
       const shown = deps.show(id);
       surfaces.focus(id);
-      return shown;
+      // A window that opens now joins the page once the window manager said: its place takes the
+      // page's focus then, from another window's too, but from no field of the page's own.
+      return shown?.then((answer) => {
+        const { activeElement: active, body } = root.ownerDocument;
+        const free = !active || active === body || active.closest(".desk-surface--windowed");
+        if (free && shortcuts.focused === id) surfaces.focus(id);
+        return answer;
+      });
     },
     follow(id, told = false) {
       if (!told) deps.uncover(id);
