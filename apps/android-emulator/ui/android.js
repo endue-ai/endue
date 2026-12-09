@@ -1,5 +1,6 @@
 import { appTools } from "./apps.js";
 import { environmentSteps } from "./environment.js";
+import { Failure } from "./words.js";
 
 // adb treats the numeric loopback address as a remote host and refuses to start a missing daemon.
 const server = ["-H", "localhost", "-P", "5037"];
@@ -39,7 +40,12 @@ export function parseDevices(text) {
 
 function consoleReply(text) {
   const failure = text.match(/^KO(?::\s*(.*))?\s*$/m);
-  if (failure) throw new Error(failure[1]?.trim() || "The emulator refused the command.");
+  if (failure) {
+    const why = failure[1]?.trim();
+    throw why
+      ? new Error(why)
+      : new Failure("error.refused", {}, "The emulator refused the command.");
+  }
   return text.replace(/^OK\s*$/gm, "").trim();
 }
 
@@ -52,7 +58,11 @@ export function snapshotNames(text) {
 
 function name(value, label) {
   if (typeof value !== "string" || !safeName.test(value))
-    throw new Error(`Use letters, numbers, underscores, dots or hyphens for the ${label} name.`);
+    throw new Failure(
+      label === "AVD" ? "error.avdName" : "error.snapshotName",
+      {},
+      `Use letters, numbers, underscores, dots or hyphens for the ${label} name.`,
+    );
   return value;
 }
 
@@ -66,15 +76,25 @@ export function createAndroid(procs) {
   }
   async function verifyTransport(serial, signal) {
     const id = transports.get(signal);
-    if (!id) throw new Error("Reconnect with current Android Platform-Tools to verify the device.");
+    if (!id)
+      throw new Failure(
+        "error.reconnect",
+        {},
+        "Reconnect with current Android Platform-Tools to verify the device.",
+      );
     const rows = await rowsOf(signal);
     if (
       !rows.some((row) => row.serial === serial && row.state === "device" && row.transportId === id)
     )
-      throw new Error("The emulator transport disappeared. Refresh the devices to reconnect.");
+      throw new Failure(
+        "error.transportGone",
+        {},
+        "The emulator transport disappeared. Refresh the devices to reconnect.",
+      );
   }
   async function device(serial, args, options) {
-    if (!localSerial(serial)) throw new Error("Select a running local Android emulator.");
+    if (!localSerial(serial))
+      throw new Failure("error.pickEmulator", {}, "Select a running local Android emulator.");
     const transport = transports.get(options?.signal);
     const console = args[0] === "emu";
     // The SDK console addresses an emulator by its port, so verify the pinned transport first.
@@ -111,9 +131,7 @@ export function createAndroid(procs) {
               .map((s) => s.trim())
               .filter((s) => safeName.test(s))
           : [],
-      warnings: [live, installed].flatMap((r) =>
-        r.status === "rejected" ? [r.reason.message] : [],
-      ),
+      warnings: [live, installed].flatMap((r) => (r.status === "rejected" ? [r.reason] : [])),
     };
   }
 
@@ -121,7 +139,9 @@ export function createAndroid(procs) {
     const image = await device(serial, ["exec-out", "screencap", "-p"], { binary: true, signal });
     const signature = new Uint8Array(await image.slice(0, 8).arrayBuffer());
     if (signature.join() !== "137,80,78,71,13,10,26,10")
-      throw new Error(
+      throw new Failure(
+        "error.noFrame",
+        {},
         "The device did not return a PNG frame. Check that Android has finished starting.",
       );
     return image;
@@ -130,7 +150,7 @@ export function createAndroid(procs) {
   async function gesture(serial, from, to, duration, signal) {
     const coords = [from.x, from.y, to.x, to.y];
     if (!coords.every((n) => Number.isSafeInteger(n) && n >= 0) || !Number.isFinite(duration))
-      throw new Error("Invalid touch coordinates.");
+      throw new Failure("error.touch", {}, "Invalid touch coordinates.");
     const tap = from.x === to.x && from.y === to.y && duration < 450;
     const args = tap
       ? ["tap", ...coords.slice(0, 2)]
@@ -142,7 +162,11 @@ export function createAndroid(procs) {
     if (Object.hasOwn(keys, key))
       return device(serial, ["shell", "input", "keyevent", String(keys[key])], { signal });
     if (!/^[!-~]$/.test(key))
-      throw new Error("Use the Android on-screen keyboard for this character.");
+      throw new Failure(
+        "error.keyboard",
+        {},
+        "Use the Android on-screen keyboard for this character.",
+      );
     // adb shell joins its arguments again on the guest. Quote printable keys for that shell.
     return device(serial, ["shell", "input", "text", `'${key.replaceAll("'", "'\\''")}'`], {
       signal,
@@ -156,7 +180,14 @@ export function createAndroid(procs) {
         await device(serial, step.args, { signal });
       } catch (error) {
         if (signal?.aborted) throw error;
-        throw new Error(
+        throw new Failure(
+          "error.partial",
+          {
+            done: i,
+            total: steps.length,
+            step: new Failure(`step.${step.id}`, {}, step.label),
+            reason: error,
+          },
           `Applied ${i} of ${steps.length} changes. Could not set ${step.label}. ${error.message}`,
         );
       }
@@ -165,7 +196,8 @@ export function createAndroid(procs) {
   }
 
   async function snapshot(serial, action, tag, signal) {
-    if (!["save", "load"].includes(action)) throw new Error("Choose a snapshot action.");
+    if (!["save", "load"].includes(action))
+      throw new Failure("error.snapshotAction", {}, "Choose a snapshot action.");
     await device(serial, ["emu", "avd", "snapshot", action, name(tag, "snapshot")], {
       timeout: 120000,
       signal,
@@ -179,12 +211,14 @@ export function createAndroid(procs) {
       !/\.apk$/i.test(path) ||
       /[\0\r\n]/.test(path)
     )
-      throw new Error("Choose an APK file.");
+      throw new Failure("error.apk", {}, "Choose an APK file.");
     // The SDK tools run with the home directory as cwd. A leading ./ also protects a leading dash.
     const file = path.startsWith("~/") ? `./${path.slice(2)}` : path;
     const result = await device(serial, ["install", "-r", file], { timeout: 120000, signal });
     if (!/^Success\s*$/m.test(result))
-      throw new Error(result.trim() || "Android did not confirm the installation.");
+      throw result.trim()
+        ? new Error(result.trim())
+        : new Failure("error.notInstalled", {}, "Android did not confirm the installation.");
   }
 
   return {
@@ -209,7 +243,7 @@ export function createAndroid(procs) {
       snapshotNames(await device(serial, ["emu", "avd", "snapshot", "list"], { signal })),
     logs: (serial, level, signal) => {
       if (!["V", "D", "I", "W", "E", "F"].includes(level))
-        throw new Error("Choose a log priority.");
+        throw new Failure("error.priority", {}, "Choose a log priority.");
       return device(serial, ["logcat", "-d", "-t", "300", "-v", "threadtime", `*:${level}`], {
         signal,
       });

@@ -4,9 +4,10 @@
 
 import { defineUiApp } from "../../../packages/app-sdk/src/index";
 import { createTestHost, type TestHost } from "../../../packages/app-sdk/src/testing/index";
-import { type DirEntry, StubError } from "../../../packages/bridge/src/index";
+import { type DirEntry, type MessageCatalog, StubError } from "../../../packages/bridge/src/index";
 import { createExplorer, type Header } from "../ui/explorer.js";
 import type { Row } from "../ui/tree.js";
+import { words } from "./english";
 
 type Options = Parameters<typeof createTestHost>[0];
 export type Handlers = NonNullable<Options["handlers"]>;
@@ -172,6 +173,7 @@ export async function mount(options: MountOptions = {}): Promise<Mounted> {
     handlers: { ...core(store, options.init ?? {}), ...options.handlers },
     commands,
     settings: options.settings,
+    messages: { folder: "messages", catalogs: { en: words as unknown as MessageCatalog } },
   });
   const view = recordingView();
   let app: ReturnType<typeof createExplorer> | undefined;

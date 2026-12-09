@@ -2,6 +2,8 @@
 // asking once with perm.request for the file's folder when the grants do not cover it (never for a
 // window coming back from a sleep), and a large file's model built in a worker (ui/worker.js).
 
+import { saidError } from "./said.js";
+
 /**
  * @typedef {import("@endue-ai/app-sdk").AppContext} AppContext
  * @typedef {import("@endue-ai/bridge").Permission} Permission
@@ -22,20 +24,34 @@ export const scopeOf = (/** @type {string} */ path) => {
 export const codeOf = (/** @type {unknown} */ error) =>
   /** @type {{ code?: string }} */ (error)?.code ?? "error";
 
+export const nameOf = (/** @type {string} */ path) => path.slice(path.lastIndexOf("/") + 1);
+
+/** The buffer and path the desk sends with every request. */
+export const requested = (/** @type {unknown} */ args) => {
+  const { buffer, path } = /** @type {{ buffer?: unknown, path?: unknown }} */ (args ?? {});
+  return {
+    buffer: typeof buffer === "string" ? buffer : "",
+    path: typeof path === "string" && path !== "" ? path : undefined,
+  };
+};
+
 /**
  * The whole file in ranges; a refusal asks once for the file's folder and reads again, unless `ask`
  * is false (a window coming back from a sleep never asks).
  * @param {{ bridge: AppContext["bridge"], readBytes: typeof import("@endue-ai/app-sdk").readBytes }} deps
  * @param {string} path
- * @param {{ signal: AbortSignal, onProgress: (done: number, total: number) => void, ask: boolean }} how
+ * @param {{ signal: AbortSignal, onProgress: (done: number, total: number) => void, ask: boolean, reason: string }} how
  */
-export async function readWhole({ bridge, readBytes }, path, { signal, onProgress, ask }) {
+export async function readWhole({ bridge, readBytes }, path, { signal, onProgress, ask, reason }) {
   const scope = scopeOf(path);
-  const refused = new Error(`Not allowed to read ${path}.`);
+  const refused = saidError(`Not allowed to read ${path}.`, "error.notAllowed", { path });
   const failed = (/** @type {unknown} */ error) =>
     codeOf(error) === "permission_denied"
       ? refused
-      : new Error(`Could not read ${path}: ${codeOf(error)}.`);
+      : saidError(`Could not read ${path}: ${codeOf(error)}.`, "error.read", {
+          path,
+          code: codeOf(error),
+        });
   const call = () => readBytes({ bridge }, { path, scope }, { signal, onProgress });
   try {
     return await call();
@@ -46,7 +62,7 @@ export async function readWhole({ bridge, readBytes }, path, { signal, onProgres
   const decision = await bridge
     .call("perm.request", {
       permission: /** @type {Permission} */ (scope),
-      reason: `To open ${path} in Docs`,
+      reason,
     })
     .catch(() => ({ granted: false }));
   signal.throwIfAborted();
@@ -84,7 +100,11 @@ export function openInWorker(bytes, path, { signal, startWorker }) {
     worker.onerror = (event) => {
       event.preventDefault?.();
       finish();
-      reject(new Error(event.message || "The document reader stopped."));
+      reject(
+        event.message
+          ? new Error(event.message)
+          : saidError("The document reader stopped.", "error.stopped"),
+      );
     };
     worker.onmessage = ({ data }) => {
       if (data.type === "head") doc = data.doc;

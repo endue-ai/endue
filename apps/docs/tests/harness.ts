@@ -8,10 +8,11 @@ import {
   type startWorker,
 } from "../../../packages/app-sdk/src/index";
 import { createTestHost, type TestHost } from "../../../packages/app-sdk/src/testing/index";
-import { StubError } from "../../../packages/bridge/src/index";
+import { type Language, StubError } from "../../../packages/bridge/src/index";
 import { createDocs, type Progress, type Shown, type Where } from "../ui/docs.js";
 import type { openDocument } from "../ui/open.js";
 import { base64 } from "./model";
+import { catalogs } from "./words";
 
 type Options = Parameters<typeof createTestHost>[0];
 export type Handlers = NonNullable<Options["handlers"]>;
@@ -87,6 +88,7 @@ export async function mount(
     restored?: unknown;
     /** False: resolve once mounted, without waiting for its calls (a test holds one back). */
     settled?: boolean;
+    language?: Language;
   } = {},
 ): Promise<Mounted> {
   const host = createTestHost({
@@ -94,13 +96,16 @@ export async function mount(
     handlers: options.handlers ?? {},
     commands: { ...DESK, ...options.commands },
     prompt: options.prompt,
+    language: options.language,
+    messages: { folder: "messages", catalogs },
     ...(options.restored === undefined ? {} : { restored: options.restored }),
   });
   const view = recordingView();
   let app: ReturnType<typeof createDocs> | undefined;
   await defineUiApp(
     {
-      mount(ctx) {
+      async mount(ctx) {
+        await ctx.messages.ready;
         app = createDocs(ctx, view, {
           read: readBytes,
           startWorker: options.startWorker,

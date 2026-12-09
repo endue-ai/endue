@@ -16,6 +16,7 @@ import { disk, file, type Handlers, mount } from "./harness";
 import { makeHwpx } from "./hwp";
 import { asDocument, texts } from "./model";
 import { makeDocx } from "./ooxml-fixture";
+import { en } from "./words";
 import { makeZip, utf8 } from "./zip";
 
 defineElements();
@@ -241,7 +242,7 @@ describe("the bar", () => {
     vi.useFakeTimers();
     const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
     document.body.innerHTML = new DOMParser().parseFromString(html, "text/html").body.innerHTML;
-    const view = createView(document);
+    const view = createView(document, en);
     const bar = document.querySelector("desk-progress") as DeskProgress;
     expect(bar.hidden).toBe(true);
     const cancel = vi.fn();

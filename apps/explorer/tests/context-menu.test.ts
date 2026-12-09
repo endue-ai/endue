@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
+
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { placeMenu } from "../ui/context-menu.js";
 import type { Row } from "../ui/tree.js";
 import { createView } from "../ui/view.js";
+import { words } from "./english";
 
 const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
 const rows: Row[] = ["a.md", "b.md"].map((name) => ({
@@ -71,23 +73,25 @@ describe("Explorer context menu", () => {
     expect(select).toHaveBeenCalledWith("/b.md");
     expect(menu()?.hidden).toBe(false);
     const entries = [...document.querySelectorAll("[role=menuitem]")];
-    expect(entries.map((item) => item.textContent)).toEqual([
-      "Open",
-      "Open terminal here",
-      "Git status here",
-      "Show in system file manager",
-      "Copy path",
-      "New file",
-      "New folder",
-      "Rename",
-      "Move to Trash",
-    ]);
+    expect(entries.map((item) => item.textContent)).toEqual(
+      [
+        "open",
+        "terminal",
+        "git",
+        "reveal",
+        "copyPath",
+        "newFile",
+        "newFolder",
+        "rename",
+        "trash",
+      ].map((id) => words[`menu.${id}`]),
+    );
     expect(entries.map((item) => item.getAttribute("aria-keyshortcuts"))).toEqual([
       ...Array(7).fill(null),
       "F2",
       "Delete Meta+Backspace",
     ]);
-    expect(document.activeElement?.textContent).toBe("Open");
+    expect(document.activeElement?.textContent).toBe(words["menu.open"]);
   });
 
   it("F2 renames the selection, Delete and Mod+Backspace move it to the Trash; other chords pass to the desk", () => {
@@ -121,7 +125,7 @@ describe("Explorer context menu", () => {
     expect(key(items()[0] as HTMLElement, "F10", true).defaultPrevented).toBe(true);
     expect(menu()?.hidden).toBe(false);
     key(document.activeElement as Element, "ArrowDown");
-    expect(document.activeElement?.textContent).toBe("Open terminal here");
+    expect(document.activeElement?.textContent).toBe(words["menu.terminal"]);
     key(document.activeElement as Element, "Enter");
     expect(context).toHaveBeenCalledExactlyOnceWith("endue.explorer.terminal-here");
     expect(menu()?.hidden).toBe(true);

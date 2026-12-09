@@ -7,9 +7,12 @@
 import { renderDetails } from "./details.js";
 import { createEmpty } from "./empty.js";
 import { scaleToFit } from "./fit.js";
+import { formatText } from "./formats.js";
+import { writeLabels } from "./labels.js";
 import { createPlayer } from "./play.js";
 import { createRail } from "./rail.js";
 import { slideOf } from "./render/links.js";
+import { relabelSlides } from "./render/relabel.js";
 import { renderSlide } from "./render/slide.js";
 
 /**
@@ -48,9 +51,11 @@ const typing = (target) => {
 
 /**
  * @param {Document} doc
+ * @param {import("@endue-ai/app-sdk").AppMessages} messages
  * @param {{ external?(url: string): unknown }} [actions]
  */
-export function createView(doc, actions = {}) {
+export function createView(doc, messages, actions = {}) {
+  const { t } = messages;
   const byId = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id));
   const name = byId("deck-name");
   const format = byId("deck-format");
@@ -66,6 +71,8 @@ export function createView(doc, actions = {}) {
   const status = byId("status");
   /** @type {Deck | null} */
   let deck = null;
+  /** What is on screen, for the words said again when the language changes. @type {Shown | null} */
+  let current = null;
   /** @type {string | null} */
   let buffer = null;
   let index = 0;
@@ -86,8 +93,11 @@ export function createView(doc, actions = {}) {
     frame.style.height = `${height}px`;
     slide.style.transform = `scale(${scale})`;
   };
-  const say = (/** @type {string} */ text) => {
-    status.textContent = text;
+  /** What the status line says, worded again when the language changes. @type {() => string} */
+  let saying = () => "";
+  const say = (/** @type {() => string} */ words) => {
+    saying = words;
+    status.textContent = words();
     // The status line takes room when it has words: the slide fits what is left.
     fitSlide();
   };
@@ -95,15 +105,19 @@ export function createView(doc, actions = {}) {
   if (Resize) new Resize(fitSlide).observe(stage);
   doc.defaultView?.addEventListener("resize", fitSlide);
 
-  const rail = createRail(doc, byId("rail"), (i) => go(i));
-  const player = createPlayer(doc, {
-    left: (at) => {
-      go(at);
-      stage.focus();
-      say(`Left play mode at slide ${at + 1}.`);
+  const rail = createRail(doc, byId("rail"), (i) => go(i), t);
+  const player = createPlayer(
+    doc,
+    {
+      left: (at) => {
+        go(at);
+        stage.focus();
+        say(() => t("status.left", { slide: at + 1 }));
+      },
+      say,
     },
-    say,
-  });
+    t,
+  );
 
   /** Show slide i of the deck on screen. @param {number} i */
   function go(i) {
@@ -112,13 +126,16 @@ export function createView(doc, actions = {}) {
     if (buffer) positions.set(buffer, index);
     const slide = deck.slides[index];
     if (!slide) return;
-    frame.replaceChildren(renderSlide(doc, deck, slide));
+    frame.replaceChildren(renderSlide(doc, deck, slide, t));
     // The slide on screen puts its links in the tab order; thumbnails keep theirs out.
     const links = /** @type {NodeListOf<HTMLElement>} */ (frame.querySelectorAll("[data-link]"));
     for (const link of links) link.tabIndex = 0;
     frame.style.aspectRatio = `${deck.size.width} / ${deck.size.height}`;
     fitSlide();
-    stage.setAttribute("aria-label", `Slide ${index + 1} of ${deck.slides.length}`);
+    stage.setAttribute(
+      "aria-label",
+      t("stage.position", { slide: index + 1, slides: deck.slides.length }),
+    );
     notes.textContent = slide.notes;
     rail.select(index);
   }
@@ -177,6 +194,25 @@ export function createView(doc, actions = {}) {
     event.preventDefault();
   });
 
+  writeLabels(doc, t);
+  messages.onChange(() => {
+    writeLabels(doc, t);
+    const opened = current?.opened;
+    name.textContent = current ? current.name : t("header.none");
+    format.textContent = opened ? formatText(t, opened.format) : "";
+    if (deck) {
+      count.textContent = t("count.slides", { count: deck.slides.length });
+      stage.setAttribute(
+        "aria-label",
+        t("stage.position", { slide: index + 1, slides: deck.slides.length }),
+      );
+      rail.relabel();
+      relabelSlides(doc, t);
+      player.relabel();
+    } else if (current && opened) renderDetails(doc, details, current, messages);
+    status.textContent = saying();
+  });
+
   return {
     /** @param {number} slide */
     showSlide(slide) {
@@ -194,11 +230,10 @@ export function createView(doc, actions = {}) {
       const opened = model?.opened;
       deck = opened?.kind === "deck" ? opened.deck : null;
       buffer = model?.buffer ?? null;
-      name.textContent = model ? model.name : "No presentation open";
-      format.textContent = opened ? opened.format : "";
-      count.textContent = deck
-        ? `${deck.slides.length} ${deck.slides.length === 1 ? "slide" : "slides"}`
-        : "";
+      name.textContent = model ? model.name : t("header.none");
+      format.textContent = opened ? formatText(t, opened.format) : "";
+      count.textContent = deck ? t("count.slides", { count: deck.slides.length }) : "";
+      current = model;
       badge.hidden = !deck?.textOnly;
       // Slides opens decks for reading only (CT-21), as the edit tier says beside the format.
       byId("deck-tier").hidden = !opened;
@@ -209,7 +244,7 @@ export function createView(doc, actions = {}) {
       rail.build(deck);
       frame.replaceChildren();
       notes.textContent = "";
-      if (model && !deck) renderDetails(doc, details, model);
+      if (model && !deck) renderDetails(doc, details, model, messages);
       else details.replaceChildren();
       if (deck) go(slide ?? positions.get(model?.buffer ?? "") ?? 0);
     },
@@ -217,7 +252,7 @@ export function createView(doc, actions = {}) {
     slideOf: (/** @type {string} */ of) =>
       (of === buffer ? player.current() : undefined) ?? positions.get(of),
     /** @param {string} text */
-    status: say,
+    status: (/** @type {string} */ text) => say(() => text),
     progress: createProgress(doc),
     focus() {
       if (deck) stage.focus();

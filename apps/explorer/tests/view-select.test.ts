@@ -2,6 +2,7 @@
 // The tree's DOM for several selected rows (#313): it says it is multi-select, a Shift- or Mod-click
 // extends or toggles without opening, Shift+arrows and Mod+A/C/X/V/F reach the explorer, every
 // selected row is aria-selected, and a drag from a selected row carries every selected path.
+import "./english";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";

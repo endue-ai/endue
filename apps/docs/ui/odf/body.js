@@ -376,7 +376,7 @@ function frame(el, ctx) {
   const width = length(attr(el, "width"));
   const height = length(attr(el, "height"));
   const alt =
-    kid(el, "desc")?.textContent || kid(el, "title")?.textContent || attr(el, "name") || "Picture";
+    kid(el, "desc")?.textContent || kid(el, "title")?.textContent || attr(el, "name") || "";
   const images = el.localName === "image" ? [el] : kids(el, "image");
   for (const image of images) {
     const binary = kid(image, "binary-data");
@@ -389,6 +389,6 @@ function frame(el, ctx) {
   const box = kid(el, "text-box");
   if (box) ctx.pending.push(...blocks(box, ctx));
   else if (images.length || kid(el, "object"))
-    return [{ type: "image", src: null, width, height, alt: `${alt} (not shown)` }];
+    return [{ type: "image", src: null, width, height, alt, missing: { what: "picture" } }];
   return [];
 }

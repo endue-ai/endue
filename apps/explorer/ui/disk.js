@@ -5,6 +5,7 @@
 // (the bridge's code in words), with the bridge's error code as `code` and a few words for a row as
 // `brief`.
 import { parentOf, patternOf } from "./tree.js";
+import { Failure, note, t } from "./words.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppContext} AppContext
@@ -16,7 +17,6 @@ import { parentOf, patternOf } from "./tree.js";
 
 /** fs.watch has no unwatch in bridge v0, so watches are capped; later folders refresh on expand. */
 export const WATCH_LIMIT = 64;
-const NAME = "the explorer";
 
 const codeOf = (/** @type {unknown} */ error) =>
   /** @type {{ code?: string }} */ (error)?.code ?? "error";
@@ -32,18 +32,19 @@ const WORDS = /** @type {Record<string, string>} */ ({
   cancelled: "it was stopped",
   internal: "something went wrong in the desk",
 });
-/** The same, in a few words for a folder's row. */
+/** The same, in a few words for a folder's row: the id of the message. */
 const BRIEF = /** @type {Record<string, string>} */ ({
-  not_found: "not there",
-  permission_denied: "not allowed",
+  not_found: "brief.notFound",
+  permission_denied: "brief.denied",
 });
 
-/** An Error the person reads, with the bridge's code and the row's few words. */
+/** An Error the person reads, with the bridge's code and the id of the row's few words. */
 const failure = (
-  /** @type {string} */ text,
+  /** @type {string} */ id,
+  /** @type {Record<string, any>} */ params,
+  /** @type {string} */ english,
   /** @type {string} */ code,
-  /** @type {string} */ verb,
-) => Object.assign(new Error(text), { code, brief: BRIEF[code] ?? `could not ${verb}` });
+) => Object.assign(new Failure(id, params, english), { code, brief: BRIEF[code] ?? "brief.list" });
 
 /**
  * @param {AppContext["bridge"]} bridge
@@ -69,11 +70,22 @@ export function createDisk(bridge, { rootOf, changed }) {
    */
   const withGrant = async ({ permission, verb, path, reason }, call) => {
     const scope = scopeOf(permission, path);
-    const refused = failure(`Not allowed to ${verb} ${path}.`, "permission_denied", verb);
+    const refused = failure(
+      `fs.denied.${verb}`,
+      { path },
+      `Not allowed to ${verb} ${path}.`,
+      "permission_denied",
+    );
     const failed = (/** @type {unknown} */ error) => {
       const code = codeOf(error);
       if (code === "permission_denied") return refused;
-      return failure(`Could not ${verb} ${path}: ${WORDS[code] ?? "it failed"}.`, code, verb);
+      const why = WORDS[code] ?? "it failed";
+      return failure(
+        `fs.failed.${verb}`,
+        { path, why: note(`fs.why.${WORDS[code] ? code : "other"}`, {}, why) },
+        `Could not ${verb} ${path}: ${why}.`,
+        code,
+      );
     };
     try {
       return await call(scope);
@@ -103,7 +115,7 @@ export function createDisk(bridge, { rootOf, changed }) {
     list: async (/** @type {string} */ path) =>
       (
         await withGrant(
-          { permission: "fs:read", verb: "list", path, reason: `To show ${path} in ${NAME}` },
+          { permission: "fs:read", verb: "list", path, reason: t("reason.list", { path }) },
           (scope) => bridge.call("fs.list", { path, scope }),
         )
       ).entries,
@@ -111,7 +123,7 @@ export function createDisk(bridge, { rootOf, changed }) {
     /** Read a bounded preview under the same folder grant as the listing. */
     read: (/** @type {string} */ path, /** @type {number} */ length) =>
       withGrant(
-        { permission: "fs:read", verb: "read", path, reason: `To preview ${path} in ${NAME}` },
+        { permission: "fs:read", verb: "read", path, reason: t("reason.read", { path }) },
         (scope) => bridge.call("fs.read", { path, offset: 0, length, encoding: "base64", scope }),
       ),
 
@@ -121,35 +133,40 @@ export function createDisk(bridge, { rootOf, changed }) {
      */
     url: (/** @type {string} */ path) =>
       withGrant(
-        { permission: "fs:read", verb: "read", path, reason: `To preview ${path} in ${NAME}` },
+        { permission: "fs:read", verb: "read", path, reason: t("reason.read", { path }) },
         (scope) => bridge.call("fs.url", { path, scope }),
       ),
 
     /** Create an empty file. The caller makes sure nothing is there first. */
     create: (/** @type {string} */ path) =>
       withGrant(
-        { permission: "fs:write", verb: "write", path, reason: `To create ${path}` },
+        { permission: "fs:write", verb: "write", path, reason: t("reason.create", { path }) },
         (scope) => bridge.call("fs.write", { path, content: "", encoding: "utf8", scope }),
       ),
 
     /** Make one folder; a name already taken is the core's already_exists, never an overwrite. */
     mkdir: (/** @type {string} */ path) =>
       withGrant(
-        { permission: "fs:write", verb: "create", path, reason: `To create ${path}` },
+        { permission: "fs:write", verb: "create", path, reason: t("reason.create", { path }) },
         (scope) => bridge.call("fs.mkdir", { path, scope }),
       ),
 
     /** Give an entry a new name in its folder. One fs.rename, which the desk's undo reverses. */
     rename: (/** @type {string} */ from, /** @type {string} */ to) =>
       withGrant(
-        { permission: "fs:write", verb: "rename", path: from, reason: `To rename ${from}` },
+        {
+          permission: "fs:write",
+          verb: "rename",
+          path: from,
+          reason: t("reason.rename", { path: from }),
+        },
         (scope) => bridge.call("fs.rename", { from, to, scope }),
       ),
 
     /** Move an entry to the OS trash; where there is none the core answers unsupported. */
     trash: (/** @type {string} */ path) =>
       withGrant(
-        { permission: "fs:write", verb: "trash", path, reason: `To move ${path} to the Trash` },
+        { permission: "fs:write", verb: "trash", path, reason: t("reason.trash", { path }) },
         (scope) => bridge.call("fs.trash", { path, scope }),
       ),
 

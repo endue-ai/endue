@@ -51,7 +51,7 @@ function fromCompound(cfb) {
     return decode(end < 0 ? body : body.subarray(0, end), "windows-1252");
   }
   if (contents) return printable(contents);
-  throw new DocError("This Works document is a variant Docs does not read.");
+  throw new DocError("reason.worksVariant");
 }
 
 /** Runs of printable text (four characters or more), for files whose layout is unknown. */

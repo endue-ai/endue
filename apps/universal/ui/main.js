@@ -17,7 +17,9 @@ import { createScreen } from "./screen.js";
 const FS = /** @type {const} */ ("fs:read");
 
 defineUiApp({
-  mount(ctx) {
+  async mount(ctx) {
+    await ctx.messages.ready;
+    const { t } = ctx.messages;
     const root = /** @type {HTMLElement} */ (document.getElementById("root"));
     const screen = createScreen(root, ctx);
     /** Whether the builder was put aside for a window: Build opens it as it was left. */
@@ -33,8 +35,12 @@ defineUiApp({
         left = false;
         mode(false);
         const where = `~/.desk/views/${view.id}.yaml`;
-        const action = { title: "Edit", command: "desk.universal.build", args: { id: view.id } };
-        screen.open(view, { notice: { text: `Saved ${where}`, action } });
+        const action = {
+          title: () => t("notice.edit"),
+          command: "desk.universal.build",
+          args: { id: view.id },
+        };
+        screen.open(view, { notice: { text: () => t("notice.saved", { where }), action } });
       },
       cancelled: () => close(),
     });
@@ -55,15 +61,28 @@ defineUiApp({
       ctx.surface.hide();
       return {};
     };
-    createLeave(root, {
-      close,
-      // Beside a drawn view only: not the builder's work, nor a preview that waits for an answer.
-      beside: () =>
-        screen.view !== undefined &&
-        builder.element.hidden &&
-        !screen.bar.waiting &&
-        !root.hasAttribute("data-drafting"),
-    });
+    const leave = createLeave(
+      root,
+      {
+        close,
+        // Beside a drawn view only: not the builder's work, nor a preview that waits for an answer.
+        beside: () =>
+          screen.view !== undefined &&
+          builder.element.hidden &&
+          !screen.bar.waiting &&
+          !root.hasAttribute("data-drafting"),
+      },
+      t,
+    );
+    const label = () => {
+      root.setAttribute("aria-label", t("title"));
+      document.title = t("title");
+      leave.label();
+      screen.label();
+      builder.label();
+    };
+    label();
+    ctx.messages.onChange(label);
     /** @param {unknown} args */
     const argsOf = (args) => /** @type {Record<string, any>} */ (args ?? {});
 
@@ -109,7 +128,8 @@ defineUiApp({
     ctx.commands.on("desk.universal.allow", () => screen.allow());
     ctx.commands.on("desk.universal.drafting", (args) => {
       mode(false);
-      screen.drafting(String(argsOf(args).note ?? "Eris is making a view…"));
+      const { note } = argsOf(args);
+      screen.drafting(note === undefined ? undefined : String(note));
       ctx.surface.show();
       return { shown: true };
     });
@@ -126,7 +146,11 @@ defineUiApp({
         throw new Error("view: not a universal view (it needs a type and a source)");
       mode(false);
       ctx.surface.show();
-      const answer = screen.preview(view, String(note ?? "Eris made this."), made);
+      const answer = screen.preview(
+        view,
+        note === undefined ? () => t("bar.made") : String(note),
+        made,
+      );
       const drawn = screen.view;
       const choice = await answer;
       // Discarded (the button): nothing stays drawn, unless something else was opened over it.

@@ -8,9 +8,10 @@ import { renderSlide } from "./render/slide.js";
 
 /**
  * @param {Document} doc
- * @param {{ left(index: number): void, say(text: string): void }} actions
+ * @param {{ left(index: number): void, say(words: () => string): void }} actions
+ * @param {import("@endue-ai/app-sdk").AppMessages["t"]} t
  */
-export function createPlayer(doc, actions) {
+export function createPlayer(doc, actions, t) {
   const byId = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id));
   const player = byId("player");
   const stage = byId("player-stage");
@@ -43,8 +44,8 @@ export function createPlayer(doc, actions) {
     if (!deck) return;
     const slide = deck.slides[index];
     if (!slide) return;
-    stage.replaceChildren(renderSlide(doc, deck, slide));
-    counter.textContent = `${slide.number} / ${deck.slides.length}`;
+    stage.replaceChildren(renderSlide(doc, deck, slide, t));
+    counter.textContent = t("player.counter", { current: slide.number, total: deck.slides.length });
     goto.textContent = "";
     fitSlide();
   };
@@ -77,6 +78,16 @@ export function createPlayer(doc, actions) {
 
   return {
     isOpen: () => deck !== null,
+    /** Word the counter and the typed number again, in the desk's new language. */
+    relabel() {
+      const slide = deck?.slides[index];
+      if (deck && slide)
+        counter.textContent = t("player.counter", {
+          current: slide.number,
+          total: deck.slides.length,
+        });
+      goto.textContent = digits ? t("player.goto", { slide: digits }) : "";
+    },
     current: () => (deck ? index : undefined),
     /** @param {Deck} which @param {number} at */
     open(which, at) {
@@ -87,7 +98,7 @@ export function createPlayer(doc, actions) {
       inert(true);
       draw();
       player.focus();
-      actions.say(`Playing from slide ${index + 1}. Escape leaves.`);
+      actions.say(() => t("status.playing", { slide: index + 1 }));
     },
     go,
     close,
@@ -97,7 +108,7 @@ export function createPlayer(doc, actions) {
       const { key } = event;
       if (/^[0-9]$/.test(key)) {
         digits = (digits + key).slice(0, 5);
-        goto.textContent = `Go to slide ${digits}`;
+        goto.textContent = t("player.goto", { slide: digits });
         return true;
       }
       if (key === "Enter" && digits) {
@@ -109,7 +120,7 @@ export function createPlayer(doc, actions) {
       }
       if (key === "Backspace" && digits) {
         digits = digits.slice(0, -1);
-        goto.textContent = digits ? `Go to slide ${digits}` : "";
+        goto.textContent = digits ? t("player.goto", { slide: digits }) : "";
         return true;
       }
       if (key === "Escape") close();

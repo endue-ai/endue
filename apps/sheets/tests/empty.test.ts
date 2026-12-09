@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { beforeEach, expect, it, vi } from "vitest";
 import { createEmpty, offerFile } from "../ui/empty.js";
 import { createView } from "../ui/view.js";
+import { words } from "./harness";
 
 const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
 const byId = (id: string) => document.getElementById(id) as HTMLElement;
@@ -23,7 +24,7 @@ beforeEach(() => {
 });
 
 it("shows what it opens and Open file while no file is open", () => {
-  const view = createView(document);
+  const view = createView(document, undefined, words());
   expect(byId("empty").hidden).toBe(false);
   expect(byId("empty").textContent).toContain("Sheets opens Excel");
   expect(byId("open-file").textContent).toBe("Open file…");
@@ -36,7 +37,7 @@ it("shows what it opens and Open file while no file is open", () => {
 it("opens a file with the desk's picker, and says when it does not open", async () => {
   const run = vi.fn<(id: string) => Promise<unknown>>(async () => null);
   const say = vi.fn();
-  offerFile(document, { commands: { run } } as never, say);
+  offerFile(document, { commands: { run }, messages: words() } as never, say);
   byId("open-file").click();
   expect(run).toHaveBeenCalledExactlyOnceWith("desk.files.open");
   run.mockRejectedValueOnce(new Error("no app opens it"));
@@ -63,6 +64,6 @@ it("has the focus on Open file when the empty window takes the keys, and when th
 });
 
 it("takes the focus the app asks for while no file is open", () => {
-  createView(document).focus();
+  createView(document, undefined, words()).focus();
   expect(document.activeElement).toBe(byId("open-file"));
 });

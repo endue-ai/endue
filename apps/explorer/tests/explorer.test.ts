@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { words } from "./english";
 import { DOCS, denied, disk, file, mount, READ, sample, WRITE } from "./harness";
 
 const WORK = `${DOCS}/Work`;
@@ -125,7 +126,7 @@ describe("permissions", () => {
     expect(params("fs.list")).toHaveLength(1);
     expect(params("fs.watch")).toEqual([]);
     expect(view.shown()).toEqual(["0:dir:Documents+!"]);
-    expect(view.trees.at(-1)?.rows[0]?.error).toBe("not allowed");
+    expect(words[view.trees.at(-1)?.rows[0]?.error ?? ""]).toBe("not allowed");
     expect(view.statuses.at(-1)).toBe(`Not allowed to list ${DOCS}.`);
   });
 

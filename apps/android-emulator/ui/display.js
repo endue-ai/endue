@@ -1,4 +1,5 @@
 import { transportLost } from "./connection.js";
+import { Failure } from "./words.js";
 
 /** The wait after a frame. An unchanged screen doubles it up to STILL_MS; a change or an input ends that. */
 const FRAME_MS = 60;
@@ -88,10 +89,18 @@ export function createDisplay(
       } catch (error) {
         if (controller.signal.aborted) return;
         if (transportLost(error.message))
-          return disconnected("The emulator disconnected. Refresh the devices to reconnect.");
+          return disconnected(
+            new Failure(
+              "error.emulatorGone",
+              {},
+              "The emulator disconnected. Refresh the devices to reconnect.",
+            ),
+          );
         paused = true;
         availability({ drawn, paused });
-        report(`Preview paused. ${error.message}`);
+        report(
+          new Failure("error.previewPaused", { reason: error }, `Preview paused. ${error.message}`),
+        );
       }
     }
     wake = () => {
@@ -127,7 +136,7 @@ export function createDisplay(
         if (!target.signal.aborted && session === target && !paused) return fn(target);
       })
       .catch((error) => {
-        if (!target.signal.aborted) report(error.message);
+        if (!target.signal.aborted) report(error);
       })
       .then(() => wake());
   }

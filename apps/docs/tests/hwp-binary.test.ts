@@ -48,7 +48,7 @@ describe("Hangul HWP 5.0 (.hwp)", () => {
     expect(opened).toMatchObject({
       kind: "details",
       format: "hwp",
-      reason: "This Hangul document is a distribution copy, whose text is encrypted.",
+      reason: { id: "reason.hwpDistribution" },
     });
     expect(opened.kind === "details" && opened.preview?.src).toMatch(/^data:image\/png;base64,/);
   });
@@ -60,7 +60,7 @@ describe("Hangul HWP 5.0 (.hwp)", () => {
     );
     expect(opened).toMatchObject({
       kind: "details",
-      reason: expect.stringMatching(/distribution/),
+      reason: { id: "reason.hwpDistribution" },
     });
     expect(opened.kind === "details" && opened.preview).toBeUndefined();
   });

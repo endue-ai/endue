@@ -1,24 +1,28 @@
 // @vitest-environment jsdom
 // The five tools say what they do by their icon: their titles never show as tooltips in the desk, and
 // "New file" was a pencil, which reads as "rename" (#160, 20).
+
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { label } from "../ui/label.js";
+import { words } from "./english";
 
 const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
 document.documentElement.innerHTML = html
   .replace(/^<!doctype html>\s*<html[^>]*>/i, "")
   .replace(/<\/html>\s*$/, "");
+label(document);
 const tools = [...document.querySelectorAll<HTMLButtonElement>("[role=toolbar] button")];
 
 describe("the toolbar", () => {
   it("draws each tool as a line icon with a name, never a text glyph", () => {
     expect(tools.map((tool) => [tool.id, tool.getAttribute("aria-label")])).toEqual([
-      ["add-folder", "Add a folder"],
-      ["new-file", "New file"],
-      ["toggle-preview", "Quick preview"],
-      ["refresh", "Refresh"],
-      ["toggle-hidden", "Dotfiles"],
+      ["add-folder", words["tool.addFolder"]],
+      ["new-file", words["tool.newFile"]],
+      ["toggle-preview", words["tool.preview"]],
+      ["refresh", words["tool.refresh"]],
+      ["toggle-hidden", words["tool.dotfiles"]],
     ]);
     for (const tool of tools) {
       expect(tool.textContent?.trim(), tool.id).toBe("");

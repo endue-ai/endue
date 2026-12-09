@@ -77,7 +77,10 @@ export function answerAgents(commands, deps) {
         format: opened.format,
         decks,
         slides: null,
-        reason: opened.kind === "details" ? opened.reason : opened.sentence,
+        reason: (opened.kind === "details" ? opened.reason : opened.sentence).id.replace(
+          /^reason\./,
+          "",
+        ),
       };
     const all = opened.deck.slides;
     const from = Number.isInteger(a.from) && Number(a.from) >= 1 ? Number(a.from) : 1;

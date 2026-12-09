@@ -5,6 +5,7 @@
   "kind": "ui",
   "entry": "ui/index.html",
   "autoload": true,
+  "messages": "messages",
   "description": "Opens PowerPoint, OpenDocument and older PowerPoint presentations in one viewer with a thumbnail rail, speaker notes and play mode; shows Keynote previews and Google Slides shortcuts. Read-only.",
   "permissions": [
     {
@@ -24,6 +25,7 @@
     {
       "id": "main",
       "title": "Slides",
+      "titleMessage": "title",
       "placement": "center",
       "window": { "size": { "width": 1080, "height": 720 } }
     }
@@ -91,6 +93,7 @@
       {
         "id": "endue.slides.show",
         "title": "Slides: Show a slide",
+        "titleMessage": "command.show",
         "description": "Show a slide of the open deck by its one-based number, including while it is playing.",
         "args": {
           "type": "object",
@@ -108,6 +111,7 @@
       {
         "id": "endue.slides.play",
         "title": "Slides: Play the deck",
+        "titleMessage": "command.play",
         "description": "Start presentation mode at the one-based slide number or the slide currently on screen.",
         "args": {
           "type": "object",
@@ -124,6 +128,7 @@
       {
         "id": "endue.slides.stop",
         "title": "Slides: Stop playing",
+        "titleMessage": "command.stop",
         "description": "Leave presentation mode and keep the slide last shown.",
         "args": {
           "type": "object",
@@ -135,6 +140,7 @@
       {
         "id": "endue.slides.read",
         "title": "Slides: the open deck as text",
+        "titleMessage": "command.read",
         "keywords": [
           "slides",
           "deck",

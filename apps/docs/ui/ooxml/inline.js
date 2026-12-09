@@ -230,17 +230,19 @@ function drawing(el, ctx) {
   const width = emu(num(extent, "cx") ?? 0) || undefined;
   const height = emu(num(extent, "cy") ?? 0) || undefined;
   const docPr = kid(frame, "docPr");
-  const alt = attr(docPr, "descr") || attr(docPr, "title") || attr(docPr, "name") || "Picture";
+  const alt = attr(docPr, "descr") || attr(docPr, "title") || attr(docPr, "name") || "";
   const blip = find(frame, "blip");
   if (blip) {
     const id = attr(blip, "embed") ?? "";
     const src = ctx.media.get(id) ?? null;
-    return [{ type: "image", src, width, height, alt: src ? alt : `${alt} (not shown)` }];
+    return [
+      { type: "image", src, width, height, alt, ...(src ? {} : { missing: { what: "picture" } }) },
+    ];
   }
   const box = find(frame, "txbxContent");
   if (box) ctx.pending.push(...ctx.boxes(box));
   else if (find(frame, "chart"))
-    return [{ type: "image", src: null, width, height, alt: "Chart (not shown)" }];
+    return [{ type: "image", src: null, width, height, alt: "", missing: { what: "chart" } }];
   return [];
 }
 
@@ -255,13 +257,14 @@ function vml(/** @type {Element} */ el, /** @type {Ctx} */ ctx) {
   const out = [];
   if (data) {
     const src = ctx.media.get(attr(data, "id") ?? "") ?? null;
-    const alt = attr(data, "title") || attr(shape, "alt") || "Picture";
+    const alt = attr(data, "title") || attr(shape, "alt") || "";
     out.push({
       type: "image",
       src,
       width: size("width"),
       height: size("height"),
-      alt: src ? alt : `${alt} (not shown)`,
+      alt,
+      ...(src ? {} : { missing: { what: "picture" } }),
     });
   }
   const box = find(el, "txbxContent");

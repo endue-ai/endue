@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { defineUiApp } from "../../../packages/app-sdk/src/index";
 import { createTestHost } from "../../../packages/app-sdk/src/testing/index";
 import { createBuilder } from "../ui/builder.js";
+import { messages, say } from "./harness";
 
 // The view builder on jsdom over the SDK's test host (ADR 0102): a source loaded once, the shape and
 // the fields redrawing the preview without loading again, and Save writing the view with view.save.
@@ -19,8 +20,10 @@ async function mount() {
     appId: "desk.universal",
     files: { "~/boards/launch.yaml": BOARD, "~/private/plan.yaml": BOARD },
     grants: [VIEWS, FILES],
+    messages: messages(),
   });
   const ctx = await defineUiApp({ mount() {} }, host.transport);
+  await ctx.messages.ready;
   const page = document.createElement("main");
   document.body.append(page);
   const saved = vi.fn();
@@ -43,13 +46,18 @@ describe("the view builder", () => {
   it("loads a file, suggests the fields, and the shape and fields redraw the preview without a reload", async () => {
     const m = await mount();
     await m.builder.start(undefined);
-    m.$<HTMLInputElement>('input[aria-label="Where"]').value = "~/boards/launch.yaml";
+    m.$<HTMLInputElement>(`input[aria-label="${say("builder.where")}"]`).value =
+      "~/boards/launch.yaml";
     m.$<HTMLButtonElement>(".build-step button.desk-btn:not(.desk-tab)").click();
     await vi.waitFor(() => expect(m.builder.preview.getAttribute("state")).toBe("ready"));
-    expect(m.$(".build-status").textContent).toContain("2 entries");
+    expect(m.$(".build-status").textContent).toContain(
+      say("builder.loaded", { count: 2, fields: "" }).split(" · ")[0],
+    );
     const data = m.builder.preview.data;
     expect(m.reads()).toBe(1);
-    expect(m.$<HTMLInputElement>('input[aria-label="Name"]').value).toBe("Launch");
+    expect(m.$<HTMLInputElement>(`input[aria-label="${say("builder.name")}"]`).value).toBe(
+      "Launch",
+    );
     // Suggested: name plays title, column the group, due the start.
     expect(m.builder.state.map).toEqual({ title: "name", group: "column", start: "due" });
 
@@ -74,7 +82,8 @@ describe("the view builder", () => {
     const m = await mount();
     await m.ctx.views.save({ id: "my.launch", type: "list", source: { data: { entries: [] } } });
     await m.builder.start(undefined);
-    m.$<HTMLInputElement>('input[aria-label="Where"]').value = "~/boards/launch.yaml";
+    m.$<HTMLInputElement>(`input[aria-label="${say("builder.where")}"]`).value =
+      "~/boards/launch.yaml";
     await m.builder.load();
     m.builder.shape("kanban");
     m.$<HTMLButtonElement>(".build-actions .desk-btn-primary").click();
@@ -110,13 +119,15 @@ describe("the view builder", () => {
   it("says what is wrong with a source, asks for a refused one, and Cancel hands back", async () => {
     const m = await mount();
     await m.builder.start(undefined);
-    m.$<HTMLInputElement>('input[aria-label="Where"]').value = "boards/launch.yaml";
+    m.$<HTMLInputElement>(`input[aria-label="${say("builder.where")}"]`).value =
+      "boards/launch.yaml";
     await m.builder.load();
-    expect(m.$(".build-status").textContent).toContain("~/");
+    expect(m.$(".build-status").textContent).toBe(say("problem.path"));
     m.builder.pick("url");
     expect(m.$('[data-source="url"]').getAttribute("aria-selected")).toBe("true");
     m.builder.pick("file");
-    m.$<HTMLInputElement>('input[aria-label="Where"]').value = "~/private/plan.yaml";
+    m.$<HTMLInputElement>(`input[aria-label="${say("builder.where")}"]`).value =
+      "~/private/plan.yaml";
     m.$<HTMLButtonElement>(".build-step button.desk-btn:not(.desk-tab)").click();
     await vi.waitFor(() => expect(m.builder.preview.getAttribute("state")).toBe("ready"));
     expect(m.host.calls.filter((call) => call.method === "perm.request")).toMatchObject([
@@ -129,15 +140,16 @@ describe("the view builder", () => {
   it("a file that is not there is said in words, in the status and the preview alike", async () => {
     const m = await mount();
     await m.builder.start(undefined);
-    m.$<HTMLInputElement>('input[aria-label="Where"]').value = "~/boards/gone.yaml";
+    m.$<HTMLInputElement>(`input[aria-label="${say("builder.where")}"]`).value =
+      "~/boards/gone.yaml";
     await m.builder.load();
     expect(m.builder.preview.getAttribute("state")).toBe("error");
-    expect(m.$(".build-status").textContent).toBe("There is no file at ~/boards/gone.yaml.");
-    expect(m.builder.preview.getAttribute("message")).toBe(
-      "There is no file at ~/boards/gone.yaml.",
-    );
+    const gone = say("failure.noFile", { where: "~/boards/gone.yaml" });
+    expect(m.$(".build-status").textContent).toBe(gone);
+    expect(m.builder.preview.getAttribute("message")).toBe(gone);
     // The next load says Loading…, not the last failure.
-    m.$<HTMLInputElement>('input[aria-label="Where"]').value = "~/boards/launch.yaml";
+    m.$<HTMLInputElement>(`input[aria-label="${say("builder.where")}"]`).value =
+      "~/boards/launch.yaml";
     const loading = m.builder.load();
     expect(m.builder.preview.hasAttribute("message")).toBe(false);
     await loading;
@@ -149,8 +161,8 @@ describe("the view builder", () => {
     await m.builder.start(undefined);
     const form = m.$(".build-form");
     const foot = m.$(".build-foot");
-    expect(form.contains(m.$('input[aria-label="Name"]'))).toBe(false);
-    expect(foot.contains(m.$('input[aria-label="Name"]'))).toBe(true);
+    expect(form.contains(m.$(`input[aria-label="${say("builder.name")}"]`))).toBe(false);
+    expect(foot.contains(m.$(`input[aria-label="${say("builder.name")}"]`))).toBe(true);
     expect(foot.contains(m.$(".build-actions"))).toBe(true);
     expect(form.nextElementSibling).toBe(foot);
   });

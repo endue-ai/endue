@@ -1,6 +1,7 @@
 // A compound file (CFB, OLE2) reader: the FAT and mini FAT, the directory, and streams by name.
 // PowerPoint 97-2003 files are compound files, and so are password-protected OOXML packages.
 import { startsWith, u16, u32, utf16le } from "./bytes.js";
+import { Problem } from "./problem.js";
 
 /** @typedef {{ name: string, type: number, start: number, size: number }} CfbEntry */
 
@@ -12,10 +13,10 @@ export const isCfb = (b) => startsWith(b, SIGNATURE);
 
 /** @param {Uint8Array} bytes */
 export function readCfb(bytes) {
-  if (!isCfb(bytes) || bytes.length < 512) throw new Error("not a compound file");
+  if (!isCfb(bytes) || bytes.length < 512) throw new Problem("notCompound");
   const sectorSize = 1 << u16(bytes, 30);
   const miniSize = 1 << u16(bytes, 32);
-  if (sectorSize !== 512 && sectorSize !== 4096) throw new Error("damaged compound file header");
+  if (sectorSize !== 512 && sectorSize !== 4096) throw new Problem("cfbHeader");
   const fatCount = u32(bytes, 44);
   const firstDir = u32(bytes, 48);
   const cutoff = u32(bytes, 56) || 4096;
@@ -77,7 +78,7 @@ export function readCfb(bytes) {
     entries.push({ name, type, start: u32(dirBytes, at + 116), size: u32(dirBytes, at + 120) });
   }
   const root = entries[0];
-  if (root?.type !== 5) throw new Error("damaged compound file directory");
+  if (root?.type !== 5) throw new Problem("cfbDirectory");
   const miniStream = regular(root.start, root.size);
   const miniFatBytes =
     firstMiniFat < LAST ? regular(firstMiniFat, Number.MAX_SAFE_INTEGER) : new Uint8Array();

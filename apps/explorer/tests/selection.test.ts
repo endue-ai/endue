@@ -1,9 +1,11 @@
 // Several rows selected at once (#313): a click selects one, Shift-click and Shift+arrows extend a
 // range from the anchor, Mod-click toggles one, Mod+A selects every row on screen, and the count is
 // said on the status line, which is a live region, so a screen reader hears it.
+import "./english";
 import { describe, expect, it } from "vitest";
 import { all, range, spoken, toggle } from "../ui/selection.js";
 import type { Row } from "../ui/tree.js";
+import { shown } from "../ui/words.js";
 import { DOCS, disk, mount, sample } from "./harness";
 
 const WORK = `${DOCS}/Work`;
@@ -35,9 +37,9 @@ describe("the selection model", () => {
   });
 
   it("says how many are selected, and nothing for one", () => {
-    expect(spoken(0)).toBe("");
-    expect(spoken(1)).toBe("");
-    expect(spoken(3)).toBe("3 selected");
+    expect(shown(spoken(0))).toBe("");
+    expect(shown(spoken(1))).toBe("");
+    expect(shown(spoken(3))).toBe("3 selected");
   });
 });
 

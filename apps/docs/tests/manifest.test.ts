@@ -58,12 +58,14 @@ describe("app.json", () => {
       name: "Docs",
       kind: "ui",
       entry: "ui/index.html",
+      messages: "messages",
     });
     expect(existsSync(join(folder, docs.entry ?? "missing"))).toBe(true);
     expect(docs.surfaces).toEqual([
       {
         id: "main",
         title: "Docs",
+        titleMessage: "title",
         placement: "center",
         window: { size: { width: 960, height: 760 } },
       },

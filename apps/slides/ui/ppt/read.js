@@ -5,6 +5,7 @@
 // the Pictures stream when the renderer asks for them. No DOM.
 import { imageUrl } from "../bytes.js";
 import { imageCache, plainText } from "../deck.js";
+import { Problem } from "../problem.js";
 import { DEFAULT_SCHEME, schemeOf } from "./color.js";
 import { fallbackSlide } from "./fallback.js";
 import {
@@ -44,12 +45,12 @@ export class EncryptedError extends Error {}
 export function readPpt(cfb, format) {
   const user = cfb.stream("Current User");
   const doc = cfb.stream("PowerPoint Document");
-  if (!doc) throw new Error("no PowerPoint Document stream");
+  if (!doc) throw new Problem("noPptStream");
   if (user && u32(user, 12) === 0xf3d1c4df) throw new EncryptedError("encrypted");
   const { offsets, docPersist, encrypted } = persistDirectory(doc, user ? u32(user, 16) : 0);
   if (encrypted) throw new EncryptedError("encrypted");
   const docRec = recordAt(doc, offsets.get(docPersist) ?? 0);
-  if (!docRec || docRec.type !== T.document) throw new Error("no document container");
+  if (!docRec || docRec.type !== T.document) throw new Problem("noDocContainer");
   const atom = childOf(doc, docRec, T.documentAtom);
   const width = (atom ? u32(doc, atom.body) : 5760) / 8 || 720;
   const height = (atom ? u32(doc, atom.body + 4) : 4320) / 8 || 540;

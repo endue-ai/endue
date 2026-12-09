@@ -126,9 +126,10 @@ export function imageOf(blip, alt, width, height) {
   if (height) image.height = height;
   if (!image.src) {
     const kind = blip?.kind ?? "unknown";
-    image.alt = ["unknown", "picture", "drawing"].includes(kind)
-      ? `${alt} (not shown)`
-      : `${alt} (${kind}, not shown)`;
+    image.missing = {
+      what: kind === "drawing" ? "drawing" : "picture",
+      ...(["unknown", "picture", "drawing"].includes(kind) ? {} : { kind }),
+    };
   }
   return image;
 }
@@ -140,7 +141,7 @@ export function imageOf(blip, alt, width, height) {
  * @returns {import("../model.js").Image}
  */
 export function inlinePicture(data, fc) {
-  if (!data || fc < 0 || fc + 0x44 > data.length) return imageOf(undefined, "Picture", 0, 0);
+  if (!data || fc < 0 || fc + 0x44 > data.length) return imageOf(undefined, "", 0, 0);
   const r = new Reader(data);
   const lcb = r.i32(fc);
   const cbHeader = r.u16(fc + 4);
@@ -150,8 +151,7 @@ export function inlinePicture(data, fc) {
     pt((Math.max(0, goal) * (m || 1000)) / 1000 / 20) || undefined;
   const width = scale(r.i16(fc + 0x1c), r.u16(fc + 0x20));
   const height = scale(r.i16(fc + 0x1e), r.u16(fc + 0x22));
-  if (mm !== 0x64 && mm !== 0x66)
-    return imageOf({ src: null, kind: "WMF" }, "Picture", width, height);
+  if (mm !== 0x64 && mm !== 0x66) return imageOf({ src: null, kind: "WMF" }, "", width, height);
   let at = fc + cbHeader;
   // MM_SHAPEFILE: a linked picture, named by its path.
   const path = mm === 0x66 ? decode(data.subarray(at + 1, at + 1 + r.u8(at)), "windows-1252") : "";
@@ -169,9 +169,9 @@ export function inlinePicture(data, fc) {
     } else if (rec.type >= 0xf018 && rec.type <= 0xf117) blips.push(blipOf(data, rec));
   }
   const alt = props.description || props.name;
-  if (blips[0]) return imageOf(blips[0], alt || "Picture", width, height);
+  if (blips[0]) return imageOf(blips[0], alt ?? "", width, height);
   // No BLIP: a linked picture, or a drawing (a rule, WordArt, a shape) kept as its frame.
   const linked = path.split(/[\\/]/).pop();
   if (linked) return imageOf({ src: null, kind: "linked" }, alt || linked, width, height);
-  return imageOf({ src: null, kind: "drawing" }, alt || "Drawing", width, height);
+  return imageOf({ src: null, kind: "drawing" }, alt, width, height);
 }

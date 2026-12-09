@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import { Cfb } from "../ui/cfb.js";
 import { openDocument } from "../ui/open.js";
 import { asDocument, runs, tableTexts, texts } from "./model";
+import { reasoned, say } from "./words";
 
 const fixture = (name: string) =>
   new Uint8Array(readFileSync(join(import.meta.dirname, "fixtures", name)));
@@ -60,7 +61,7 @@ describe("Word 97-2003 (.doc)", () => {
     for (const old of [word95, word6])
       expect(await details(old)).toMatchObject({
         format: "doc",
-        reason: "Word 6 and Word 95 documents are not read in this version.",
+        reason: { id: "reason.word6" },
       });
   });
 
@@ -69,11 +70,9 @@ describe("Word 97-2003 (.doc)", () => {
     const encrypted = patched(doc, (fib) =>
       fib.setUint16(0x0a, fib.getUint16(0x0a, true) | 0x0100, true),
     );
-    expect((await details(encrypted)).reason).toBe("This document is encrypted.");
+    expect(reasoned((await details(encrypted)).reason)).toBe(say("reason.encrypted"));
     // fcClx is the 34th (fc, lcb) pair after the 154-byte head of the FIB.
     const damaged = patched(doc, (fib) => fib.setUint32(0x9a + 33 * 8, 0x7ffffff0, true));
-    expect((await details(damaged)).reason).toBe(
-      "This file is damaged: its piece table is missing.",
-    );
+    expect(reasoned((await details(damaged)).reason)).toBe(say("reason.noPieces"));
   });
 });

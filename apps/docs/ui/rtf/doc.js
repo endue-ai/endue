@@ -201,8 +201,14 @@ export function createDoc() {
       const src = shown ? pictureUrl(data) : null;
       const width = twips(((pict.goalw || pict.w * 15) * pict.sx) / 100) || undefined;
       const height = twips(((pict.goalh || pict.h * 15) * pict.sy) / 100) || undefined;
-      const alt = src ? "Picture" : `Picture (${pict.kind.toUpperCase()}, not shown)`;
-      state.flow.add({ type: "image", src, width, height, alt });
+      state.flow.add({
+        type: "image",
+        src,
+        width,
+        height,
+        alt: "",
+        ...(src ? {} : { missing: { what: "picture", kind: pict.kind.toUpperCase() } }),
+      });
     },
     finish(/** @type {RtfPara} */ props) {
       closeSection(props);

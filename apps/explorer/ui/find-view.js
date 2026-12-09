@@ -9,6 +9,8 @@
  *   close(): unknown, openFound(path: string): unknown, revealFound(path: string): unknown }} FindActions
  */
 
+import { t } from "./words.js";
+
 /** How long typing rests before a search below starts. */
 const REST_MS = 300;
 
@@ -98,6 +100,11 @@ export function findView(doc, actions, back) {
     else void actions.openFound(item.dataset.path);
   });
 
+  /** The words of a result's button, which shows the result in its folder. */
+  const wording = (/** @type {HTMLElement} */ reveal, /** @type {string} */ name) => {
+    reveal.setAttribute("aria-label", t("find.reveal", { name }));
+    reveal.title = t("find.revealTitle");
+  };
   const option = (/** @type {import("./find.js").Found} */ found) => {
     const item = doc.createElement("li");
     item.setAttribute("role", "option");
@@ -115,9 +122,8 @@ export function findView(doc, actions, back) {
     reveal.type = "button";
     reveal.className = "desk-icon-btn";
     reveal.tabIndex = -1;
-    reveal.setAttribute("aria-label", `Show ${found.name} in its folder`);
-    reveal.title = "Show in its folder (Shift+Enter)";
     reveal.textContent = "↗";
+    wording(reveal, found.name);
     item.append(name, folder, reveal);
     item.addEventListener("focus", () => item.setAttribute("aria-selected", "true"));
     item.addEventListener("blur", () => item.setAttribute("aria-selected", "false"));
@@ -125,6 +131,13 @@ export function findView(doc, actions, back) {
   };
 
   return {
+    /** The desk's language changed: the results' buttons say it in the new one. */
+    relabel() {
+      for (const item of results.querySelectorAll("[role=option]")) {
+        const reveal = item.querySelector("button");
+        if (reveal) wording(reveal, item.querySelector(".name")?.textContent ?? "");
+      }
+    },
     /** Show the bar for `next`, or hide it; it takes the focus when it opens. */
     render(/** @type {FindModel | null} */ next) {
       const opening = model === null && next !== null;

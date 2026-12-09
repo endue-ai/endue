@@ -1,10 +1,12 @@
 // The one renderer: blocks and inlines of the document model as DOM elements. File text only ever
 // reaches the page as text nodes; links are http(s) or mailto anchors that never navigate the frame.
 
+import { missingText } from "../said.js";
+
 /**
  * @typedef {import("../model.js").Block} Block
  * @typedef {import("../model.js").Inline} Inline
- * @typedef {{ doc: Document, page: number, pages: number, headings: Map<import("../model.js").Paragraph, string>, notes: Set<string> }} RenderCtx
+ * @typedef {{ doc: Document, page: number, pages: number, headings: Map<import("../model.js").Paragraph, string>, notes: Set<string>, t: import("@endue-ai/app-sdk").AppMessages["t"] }} RenderCtx
  */
 
 /** The desk's fonts, after a document's own: a font the system lacks falls back to these. */
@@ -140,7 +142,7 @@ function renderInline(inline, ctx) {
       button.className = "noteref";
       button.dataset.note = inline.note;
       button.textContent = inline.label;
-      button.setAttribute("aria-label", `Note ${inline.label}`);
+      button.setAttribute("aria-label", ctx.t("note.label", { label: inline.label }));
       ctx.notes.add(inline.note);
       return button;
     }
@@ -163,7 +165,8 @@ function renderImage(image, ctx) {
   if (image.src?.startsWith("data:image/")) {
     const img = doc.createElement("img");
     img.src = image.src;
-    img.alt = image.alt;
+    img.alt = image.alt || ctx.t("image.picture");
+    if (!image.alt) img.dataset.plain = "";
     img.decoding = "async";
     img.loading = "lazy";
     if (image.width) img.style.width = `${image.width}pt`;
@@ -173,8 +176,11 @@ function renderImage(image, ctx) {
   const box = doc.createElement("span");
   box.className = "image-missing";
   box.setAttribute("role", "img");
-  box.setAttribute("aria-label", image.alt);
-  box.textContent = image.alt;
+  const { what = "", kind = "" } = image.missing ?? {};
+  Object.assign(box.dataset, image.missing ? { alt: image.alt, what, kind } : {});
+  const words = image.missing ? missingText(ctx.t, { alt: image.alt, what, kind }) : image.alt;
+  box.setAttribute("aria-label", words);
+  box.textContent = words;
   if (image.width) box.style.width = `${Math.min(image.width, 400)}pt`;
   if (image.height) box.style.minHeight = `${Math.min(image.height, 300)}pt`;
   return box;

@@ -7,10 +7,12 @@
 // sleep kept it (keep.js). It only talks to ctx.commands, ctx.bridge, ctx.surface and a view, so the
 // SDK's test host runs it.
 import { answerAgents } from "./agent.js";
+import { reasonOf } from "./details.js";
 import { placeOf, readPlace } from "./keep.js";
 import { openFile } from "./open.js";
 import { codeOf, openInWorker, readWhole, scopeOf } from "./reading.js";
 import { createLinks } from "./render/links.js";
+import { errorText, saidError } from "./said.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppContext} AppContext
@@ -33,8 +35,6 @@ import { createLinks } from "./render/links.js";
 export const LARGE = 8 * 1024 * 1024;
 
 const nameOf = (/** @type {string} */ path) => path.slice(path.lastIndexOf("/") + 1);
-const bytesOf = (/** @type {number} */ done, /** @type {number} */ total) =>
-  `${done.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} bytes`;
 
 /** The buffer and path the desk sends with every request. */
 const requested = (/** @type {unknown} */ args) => {
@@ -45,22 +45,27 @@ const requested = (/** @type {unknown} */ args) => {
   };
 };
 
-/** What the status line says about an opened file. @param {string} name @param {Opened} opened */
-function summary(name, opened) {
+/**
+ * What the status line says about an opened file.
+ * @param {string} name @param {Opened} opened
+ * @param {import("@endue-ai/app-sdk").AppMessages["t"]} t
+ */
+const summary = (name, opened, t) => () => {
   if (opened.kind === "deck") {
-    const n = opened.deck.slides.length;
-    return `${name}: ${n} ${n === 1 ? "slide" : "slides"}${opened.deck.textOnly ? ", text only" : ""}.`;
+    const slides = t("count.slides", { count: opened.deck.slides.length });
+    return t(opened.deck.textOnly ? "status.deckText" : "status.deck", { name, slides });
   }
-  if (opened.kind === "details") return `${name}: ${opened.reason}`;
-  return `${name}: ${opened.sentence}`;
-}
+  return t("status.reason", { name, reason: reasonOf(t, opened) });
+};
+const NOTHING = () => "";
 
 /**
- * @param {Pick<AppContext, "bridge" | "commands" | "surface">} ctx
+ * @param {Pick<AppContext, "bridge" | "commands" | "surface" | "messages">} ctx
  * @param {View} view
  * @param {Options} options
  */
-export function createSlides({ bridge, commands, surface }, view, options) {
+export function createSlides({ bridge, commands, surface, messages }, view, options) {
+  const { t } = messages;
   const { read: readBytes, startWorker } = options;
   /** @type {Map<string, OpenFile>} */
   const files = new Map();
@@ -91,11 +96,22 @@ export function createSlides({ bridge, commands, surface }, view, options) {
   const closed = new Set();
   /** The kept file of a buffer this frame does not hold yet. */
   const keptOf = (/** @type {string} */ buffer) => kept.files().find((f) => f.buffer === buffer);
-  const say = (/** @type {string} */ text) => {
+  /** What the status line says, worded anew when the language changes. @type {() => string} */
+  let saying = NOTHING;
+  const say = (/** @type {() => string} */ words) => {
+    saying = words;
+    const text = words();
     if (text === said) return;
     said = text;
     view.status(text);
   };
+  messages.onChange(() => {
+    if (said === "") return;
+    said = saying();
+    view.status(said);
+  });
+  const number = (/** @type {number} */ value) =>
+    new Intl.NumberFormat(messages.language()).format(value);
 
   const render = (/** @type {number | undefined} */ slide) => {
     const file = shown === null ? undefined : files.get(shown);
@@ -111,7 +127,7 @@ export function createSlides({ bridge, commands, surface }, view, options) {
   };
   const held = (/** @type {string} */ buffer) => {
     const file = files.get(buffer);
-    if (!file) throw new Error(`No presentation ${buffer}.`);
+    if (!file) throw saidError(`No presentation ${buffer}.`, "error.noPresentation", { buffer });
     return file;
   };
   const forget = (/** @type {string} */ buffer) => {
@@ -156,16 +172,23 @@ export function createSlides({ bridge, commands, surface }, view, options) {
       if (opening === job)
         view.progress?.({ label, value, max, detail, cancel: () => job.abort() });
     };
-    say(`Opening ${name}…`);
-    report("Reading");
+    say(() => t("status.opening", { name }));
+    report(t("progress.reading"));
     try {
       const bytes = await readWhole({ bridge, readBytes }, path, {
         signal: job.signal,
-        onProgress: (done, total) => report("Reading", done, total, bytesOf(done, total)),
+        onProgress: (done, total) =>
+          report(
+            t("progress.reading"),
+            done,
+            total,
+            t("progress.bytes", { done: number(done), total: number(total) }),
+          ),
         ask,
+        reason: t("permission.reason", { path }),
       });
       const size = bytes.length;
-      report("Opening");
+      report(t("progress.opening"));
       const failed = (/** @type {unknown} */ error) => {
         if (job.signal.aborted) throw error;
         const why = error instanceof Error ? error.message : String(error);
@@ -173,7 +196,10 @@ export function createSlides({ bridge, commands, surface }, view, options) {
         const opened = {
           kind: "details",
           format: "Unknown format",
-          reason: `The file could not be read (${why}).`,
+          reason: {
+            id: "reason.unreadable",
+            detail: { id: "detail.raw", params: { message: why } },
+          },
         };
         return { opened, close: undefined };
       };
@@ -187,7 +213,8 @@ export function createSlides({ bridge, commands, surface }, view, options) {
       }
       return { size, opened, close };
     } catch (error) {
-      if (job.signal.aborted) throw new Error(`Opening ${name} was cancelled.`);
+      if (job.signal.aborted)
+        throw saidError(`Opening ${name} was cancelled.`, "error.cancelled", { name });
       throw error;
     } finally {
       if (opening === job) {
@@ -212,14 +239,14 @@ export function createSlides({ bridge, commands, surface }, view, options) {
   /**
    * Answer a desk request: a failure goes to the status line and ends the request with the same
    * words; a success says what is on screen.
-   * @param {string} name @param {(args: unknown) => Promise<string> | string} handler
+   * @param {string} name @param {(args: unknown) => Promise<() => string> | (() => string)} handler
    */
   const answer = (name, handler) =>
     commands.on(name, async (args) => {
       try {
         say(await handler(args));
       } catch (error) {
-        say(error instanceof Error ? error.message : String(error));
+        say(() => errorText(t, error));
         throw error;
       }
     });
@@ -245,7 +272,7 @@ export function createSlides({ bridge, commands, surface }, view, options) {
       file.watchId = place.watchId;
       watches.set(place.watchId, buffer);
     } else await watch(file);
-    return summary(file.name, opened);
+    return summary(file.name, opened, t);
   };
   /** The file on its way to open, if any: a show of it waits for it. */
   /** @type {{ buffer: string, done: Promise<boolean>, waking: boolean } | undefined} */
@@ -273,12 +300,12 @@ export function createSlides({ bridge, commands, surface }, view, options) {
 
   answer("desk.files.visit", (args) => {
     const { buffer, path } = requested(args);
-    if (!buffer || !path) throw new Error("A visit needs a buffer and a path.");
+    if (!buffer || !path) throw saidError("A visit needs a buffer and a path.", "error.visit");
     return begin(buffer, path);
   });
 
   answer("desk.files.save", () => {
-    throw new Error("Slides opens files read-only.");
+    throw saidError("Slides opens files read-only.", "error.readOnly");
   });
 
   answer("desk.files.revert", async (args) => {
@@ -289,12 +316,12 @@ export function createSlides({ bridge, commands, surface }, view, options) {
     const { size, opened, close } = await load(buffer, asked ?? file.path);
     if (files.get(buffer) !== file) {
       close?.();
-      return "";
+      return NOTHING;
     }
     file.close?.();
     Object.assign(file, { size, opened, close });
     if (shown === buffer) render();
-    return summary(file.name, opened);
+    return summary(file.name, opened, t);
   });
 
   answer("desk.buffers.show", async (args) => {
@@ -309,7 +336,7 @@ export function createSlides({ bridge, commands, surface }, view, options) {
     const file = held(buffer);
     stopOpening();
     present(buffer);
-    return summary(file.name, file.opened);
+    return summary(file.name, file.opened, t);
   });
 
   answer("desk.buffers.closed", (args) => {
@@ -319,14 +346,14 @@ export function createSlides({ bridge, commands, surface }, view, options) {
     const wasKept = kept.take(buffer);
     // Closing the buffer that is still opening stops that opening.
     const pending = openingBuffer === buffer && stopOpening() === buffer;
-    if ((pending || wasKept) && !files.has(buffer)) return "";
+    if ((pending || wasKept) && !files.has(buffer)) return NOTHING;
     held(buffer);
     forget(buffer);
     if (shown === buffer) {
       shown = null;
       render();
     }
-    return "";
+    return NOTHING;
   });
 
   answerAgents(commands, { open: () => [...files.values()], shown: () => shown, view });
@@ -351,7 +378,7 @@ export function createSlides({ bridge, commands, surface }, view, options) {
         if (generation === mine) say(words);
       },
       (error) => {
-        if (generation === mine) say(error instanceof Error ? error.message : String(error));
+        if (generation === mine) say(() => errorText(t, error));
       },
     );
   }
@@ -360,10 +387,13 @@ export function createSlides({ bridge, commands, surface }, view, options) {
     /** A link on a slide: http, https and mailto open in the system's browser or mail app. */
     external: async (/** @type {string} */ url) => {
       try {
-        if (await links(url)) say(`Opened ${url}`);
+        if (await links(url)) say(() => t("status.opened", { url }));
       } catch (error) {
-        const why = codeOf(error) === "permission_denied" ? "not allowed" : codeOf(error);
-        say(`Could not open ${url}: ${why}.`);
+        say(() =>
+          codeOf(error) === "permission_denied"
+            ? t("status.openDenied", { url })
+            : t("status.openFailed", { url, code: codeOf(error) }),
+        );
       }
     },
   };

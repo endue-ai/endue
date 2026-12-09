@@ -8,6 +8,7 @@ import { createEmpty } from "./empty.js";
 import { findAll, MATCH_LIMIT, nextMatch } from "./find.js";
 import { createGrid } from "./grid.js";
 import { addressOf } from "./model.js";
+import * as words from "./say.js";
 import { createStats } from "./stats.js";
 
 /**
@@ -17,29 +18,17 @@ import { createStats } from "./stats.js";
  * @typedef {{ sheet: number, places: Map<number, Place> }} Kept
  */
 
-/** "17 bytes", "3.2 KB", "1.5 MB". */
-export function sizeOf(/** @type {number} */ bytes) {
-  if (bytes < 1024) return `${bytes} byte${bytes === 1 ? "" : "s"}`;
-  const units = ["KB", "MB", "GB"];
-  let n = bytes / 1024;
-  let unit = 0;
-  while (n >= 1024 && unit < units.length - 1) {
-    n /= 1024;
-    unit++;
-  }
-  return `${n.toFixed(1)} ${units[unit]}`;
-}
-
-/** A sum or an average without the float noise of adding many decimals: 15 digits at most. */
-const number = (/** @type {number} */ n) =>
-  Number(n.toPrecision(15)).toLocaleString(undefined, { maximumFractionDigits: 6 });
-
 /**
  * @param {Document} doc
- * @param {{ edit(r: number, c: number, text: string): boolean, refused?(buffer: string, r: number, c: number): void }} [actions]
+ * @param {{ edit(r: number, c: number, text: string): boolean, refused?(buffer: string, r: number, c: number): void } | undefined} actions
  *   what an edit asks of the file on screen, and an edit begun where it cannot be made (sheets.js)
+ * @param {import("@endue-ai/app-sdk").AppMessages} messages the page's words, in the desk's language
  */
-export function createView(doc, actions = { edit: () => false }) {
+export function createView(doc, actions = { edit: () => false }, messages) {
+  const { t } = messages;
+  /** A sum or an average without the float noise of adding many decimals: 15 digits at most. */
+  const number = (/** @type {number} */ n) =>
+    Number(n.toPrecision(15)).toLocaleString(messages.language(), { maximumFractionDigits: 6 });
   const byId = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id));
   const [name, detail, formula, address, content] = [
     "book-name",
@@ -90,7 +79,10 @@ export function createView(doc, actions = { edit: () => false }) {
 
   const sums = createStats((n) => {
     stats.textContent = n
-      ? `Count ${number(n.count)} · Sum ${number(n.sum)} · Average ${number(n.average)}`
+      ? t("stats.summary", {
+          ...{ count: number(n.count), sum: number(n.sum) },
+          average: number(n.average),
+        })
       : "";
   });
   const update = () => {
@@ -112,6 +104,8 @@ export function createView(doc, actions = { edit: () => false }) {
     },
     { changed: update },
   );
+  words.fill(doc, t);
+  messages.onChange(() => words.fill(doc, t));
   const editor = createEditor(
     { root, scroller: byId("grid-scroll"), bar: /** @type {HTMLInputElement} */ (content) },
     {
@@ -226,12 +220,12 @@ export function createView(doc, actions = { edit: () => false }) {
     const { r, c } = selection.active();
     const at = nextMatch(matches, r, c, back);
     if (at < 0) {
-      findCount.textContent = "No matches";
+      findCount.textContent = t("find.none");
       return;
     }
     grid.go(matches.rows[at] ?? 0, matches.cols[at] ?? 0);
     const total = matches.capped ? `${number(MATCH_LIMIT)}+` : number(matches.length);
-    findCount.textContent = `${number(at + 1)} of ${total}`;
+    findCount.textContent = t("find.at", { at: number(at + 1), total });
     return addressOf(matches.rows[at] ?? 0, matches.cols[at] ?? 0);
   };
   const openFind = () => {
@@ -272,7 +266,7 @@ export function createView(doc, actions = { edit: () => false }) {
       else next(event.shiftKey);
     } else if (key === "=" || key === "+" || key === "-" || key === "0") {
       const zoom = grid.zoom(key === "0" ? 0 : key === "-" ? -1 : 1);
-      status.textContent = `Zoom ${Math.round(zoom * 100)}%`;
+      status.textContent = t("zoom", { percent: Math.round(zoom * 100) });
     } else return;
     event.preventDefault();
   });
@@ -310,12 +304,12 @@ export function createView(doc, actions = { edit: () => false }) {
       if (!same) wanted = model ? kept.get(model.buffer)?.sheet : undefined;
       shown = model;
       const kind = model?.book.kind;
-      name.textContent = model ? model.name : "No spreadsheet open";
-      detail.textContent = model
-        ? [model.book.format, model.book.kind === "sheets" ? model.book.detail : ""]
-            .filter(Boolean)
-            .join(" · ")
-        : "";
+      name.textContent = model ? model.name : t("book.none");
+      detail.textContent = !model
+        ? ""
+        : model.book.kind === "sheets"
+          ? words.detailText(t, model.book)
+          : words.formatText(t, model.book.format);
       // Cut to one line by the header: the whole name and format on hover.
       name.title = model ? model.name : "";
       detail.title = detail.textContent;
@@ -323,10 +317,11 @@ export function createView(doc, actions = { edit: () => false }) {
       sheetArea.hidden = kind !== "sheets";
       tier.hidden = kind !== "sheets" || !model?.tier;
       if (model?.tier) {
+        const tierText = words.tierWords(t, model.name, model.tier);
         tier.setAttribute("tier", model.tier.tier);
         tier.setAttribute("format", model.tier.format);
-        if (model.tier.detail) tier.setAttribute("detail", model.tier.detail);
-        else tier.removeAttribute("detail");
+        tier.setAttribute("label", tierText.label);
+        tier.setAttribute("detail", tierText.detail);
       }
       mark.hidden = !model?.modified;
       root.setAttribute("aria-readonly", String(!model?.editable));
@@ -339,11 +334,13 @@ export function createView(doc, actions = { edit: () => false }) {
         grid.clear();
       }
       if (model?.book.kind === "details") {
-        byId("details-reason").textContent = model.book.reason;
+        byId("details-reason").textContent = words.reasonText(t, model.book);
         byId("details-name").textContent = model.name;
-        byId("details-size").textContent = sizeOf(model.size);
-        byId("details-format").textContent =
-          `${model.book.detected} (the name says ${model.book.format})`;
+        byId("details-size").textContent = words.sizeText(t, messages.language(), model.size);
+        byId("details-format").textContent = t("details.formatLine", {
+          detected: words.detectedText(t, model.book.detected),
+          format: words.formatText(t, model.book.format),
+        });
         byId("details-cause").textContent = model.book.cause ?? "";
       } else if (model?.book.kind === "link") {
         byId("link-url").textContent = model.book.url;

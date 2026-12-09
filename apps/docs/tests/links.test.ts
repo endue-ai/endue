@@ -7,6 +7,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { DocModel } from "../ui/model.js";
 import { createView } from "../ui/view/view.js";
 import { disk, file, mount } from "./harness";
+import { en } from "./words";
 import { utf8 } from "./zip";
 
 const SCOPE = { permission: "shell:open", schemes: ["http", "https", "mailto"] };
@@ -48,7 +49,7 @@ function page() {
   const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
   document.body.innerHTML = new DOMParser().parseFromString(html, "text/html").body.innerHTML;
   const external = vi.fn();
-  const view = createView(document, { external });
+  const view = createView(document, en, { external });
   return { view, external };
 }
 

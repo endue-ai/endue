@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Block, DocModel, Paragraph } from "../ui/model.js";
 import { createView } from "../ui/view/view.js";
+import { en, say } from "./words";
 
 const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
 
@@ -74,7 +75,7 @@ beforeEach(() => {
   document.documentElement.innerHTML = html
     .replace(/^<!doctype html>\s*<html[^>]*>/i, "")
     .replace(/<\/html>\s*$/, "");
-  view = createView(document);
+  view = createView(document, en);
 });
 
 describe("the page view", () => {
@@ -247,16 +248,16 @@ describe("the page view", () => {
         kind: "details",
         format: "docx",
         formatName: "Word document",
-        reason: "This document is encrypted.",
+        reason: { id: "reason.encrypted" },
       }),
     );
     expect($("#layout").hidden).toBe(true);
     expect($("#details").hidden).toBe(false);
-    expect($("#details-reason").textContent).toBe("This document is encrypted.");
+    expect($("#details-reason").textContent).toBe(say("reason.encrypted"));
     expect($("#details-facts").textContent).toContain("2 KB");
-    expect($("#details-facts").textContent).toContain("Word document");
+    expect($("#details-facts").textContent).toContain(say("format.docx"));
     await view.show(null);
-    expect($("#doc-name").textContent).toBe("No document open");
+    expect($("#doc-name").textContent).toBe(say("header.none"));
     expect($("#details").hidden).toBe(true);
   });
 });

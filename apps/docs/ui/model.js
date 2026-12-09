@@ -12,8 +12,8 @@
  * @typedef {{ type: "paragraph", inlines: Inline[], style?: string, level?: number, align?: Align, indent?: Indent, spacing?: Spacing, marker?: string, rtl?: boolean }} Paragraph
  *   level: the outline level, 1 to 6, for headings only.
  * @typedef {{ type: "text", text: string, bold?: boolean, italic?: boolean, underline?: boolean, strike?: boolean, size?: number, color?: string, highlight?: string, font?: string, link?: string, script?: "super" | "sub", caps?: boolean, comments?: string[] }} TextRun
- * @typedef {{ type: "image", src: string | null, width?: number, height?: number, alt: string }} Image
- *   src: a data: URL, or null when the picture's format cannot be shown (alt says which).
+ * @typedef {{ type: "image", src: string | null, width?: number, height?: number, alt: string, missing?: { what: "picture" | "chart" | "object" | "video" | "drawing", kind?: string } }} Image
+ *   src: a data: URL, or null when it cannot be shown (missing says what and, for a picture, why).
  * @typedef {{ type: "tab" }} Tab
  * @typedef {{ type: "linebreak" }} LineBreak
  * @typedef {{ type: "noteref", note: string, label: string }} NoteRef
@@ -30,7 +30,9 @@
  * @typedef {{ id: string, kind: "footnote" | "endnote", label: string, blocks: Block[] }} Note
  * @typedef {{ id: string, author: string, date: string, blocks: Block[] }} Comment
  * @typedef {{ kind: "document", format: string, formatName: string, textOnly: boolean, title: string, sections: Section[], notes: Note[], comments: Comment[] }} DocModel
- * @typedef {{ kind: "details", format: string, formatName: string, reason: string, preview?: { src: string, alt: string }, url?: string }} Details
+ * @typedef {{ id: string, params?: Record<string, string | number> }} Reason why a file shows no
+ *   pages: a message id of the catalog and its values
+ * @typedef {{ kind: "details", format: string, formatName: string, reason: Reason, preview?: { src: string, alt: string }, url?: string }} Details
  * @typedef {DocModel | Details} Opened
  */
 
@@ -145,13 +147,20 @@ export function tabbed(line, props = {}) {
   return out;
 }
 
-/** A reader's refusal: the sentence the details view shows. */
+/** A reader's refusal: the message id (and values) the details view words in the person's language. */
 export class DocError extends Error {
-  /** @param {string} reason */
-  constructor(reason) {
-    super(reason);
+  /**
+   * @param {string} id
+   * @param {Record<string, string | number>} [params]
+   */
+  constructor(id, params) {
+    super(id);
     this.name = "DocError";
+    /** @type {Reason} */
+    this.reason = params ? { id, params } : { id };
   }
 }
 
-export const ENCRYPTED = "This document is encrypted.";
+/** The reason of a file that is damaged or a variant no reader knows. */
+export const DAMAGED = "reason.damaged";
+export const ENCRYPTED = "reason.encrypted";

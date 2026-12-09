@@ -1,12 +1,13 @@
 // XML through the platform's DOMParser, read by local names so prefixes and the strict and
 // transitional OOXML namespaces read alike. A document that does not parse throws.
+import { Problem } from "./problem.js";
 
 /** @param {string} text @returns {Element} */
 export function parseXml(text) {
   const doc = new DOMParser().parseFromString(text, "application/xml");
   const root = doc.documentElement;
   if (!root || root.localName === "parsererror" || doc.getElementsByTagName("parsererror").length)
-    throw new Error("damaged XML");
+    throw new Problem("xml");
   return root;
 }
 

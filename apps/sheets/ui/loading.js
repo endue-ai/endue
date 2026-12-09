@@ -17,8 +17,6 @@ import { failure } from "./errors.js";
  *   sheets while the rest parse; focus: the preview takes the focus; ask: a refused read asks
  */
 
-export const NAME = "Sheets";
-
 const nameOf = (/** @type {string} */ path) => path.slice(path.lastIndexOf("/") + 1);
 const folderOf = (/** @type {string} */ path) => {
   const slash = path.lastIndexOf("/");
@@ -35,7 +33,6 @@ export const scopeOf = (path) => {
 };
 const codeOf = (/** @type {unknown} */ error) =>
   /** @type {{ code?: string }} */ (error)?.code ?? "error";
-const count = (/** @type {number} */ n) => n.toLocaleString("en-US");
 
 /**
  * @param {{
@@ -43,6 +40,7 @@ const count = (/** @type {number} */ n) => n.toLocaleString("en-US");
  *   open: Open, readBytes: typeof import("@endue-ai/app-sdk").readBytes,
  *   say(text: string): void, render(): void, onScreen(): Shown | null,
  *   ready: Promise<unknown>, encoding(): string,
+ *   messages: import("@endue-ai/app-sdk").AppMessages,
  * }} deps onScreen: what the view shows now; ready: the settings are read
  */
 export function createLoading({
@@ -55,7 +53,10 @@ export function createLoading({
   onScreen,
   ready,
   encoding,
+  messages,
 }) {
+  const { t } = messages;
+  const count = (/** @type {number} */ n) => n.toLocaleString(messages.language());
   /** @type {AbortController | undefined} */
   let opening;
   /** @type {string | undefined} */
@@ -80,12 +81,12 @@ export function createLoading({
     ask = true,
   ) => {
     const scope = scopeOf(path);
-    const refused = new Error(`Not allowed to read ${path}.`);
+    const refused = new Error(t("error.readDenied", { path }));
     const call = () => readBytes({ bridge }, { path, scope }, { signal, onProgress });
     const failed = (/** @type {unknown} */ error) =>
       codeOf(error) === "permission_denied"
         ? refused
-        : new Error(`Could not read ${path}: ${codeOf(error)}.`);
+        : new Error(t("error.readFailed", { path, code: codeOf(error) }));
     try {
       return await call();
     } catch (error) {
@@ -93,7 +94,7 @@ export function createLoading({
       if (codeOf(error) !== "permission_denied" || !ask) throw failed(error);
     }
     // perm.request answers a refusal as a result; a failed ask counts as one.
-    const reason = `To open ${path} in ${NAME}`;
+    const reason = t("perm.open", { path });
     const decision = await bridge
       .call("perm.request", { permission: /** @type {Permission} */ (scope), reason })
       .catch(() => ({ granted: false }));
@@ -124,13 +125,19 @@ export function createLoading({
       if (opening === job && !first)
         view.progress?.({ label, value, max, detail, cancel: () => job.abort() });
     };
-    report("Reading", null, 1, name);
-    say(`Opening ${name}…`);
+    report(t("progress.reading"), null, 1, name);
+    say(t("status.opening", { name }));
     try {
       const bytes = await read(
         path,
         job.signal,
-        (done, total) => report("Reading", done, total, `${count(done)} of ${count(total)} bytes`),
+        (done, total) =>
+          report(
+            t("progress.reading"),
+            done,
+            total,
+            t("progress.bytes", { done: count(done), total: count(total) }),
+          ),
         ask,
       );
       size = bytes.length;
@@ -138,7 +145,7 @@ export function createLoading({
       const signature = bytes.slice(0, 512);
       await ready;
       job.signal.throwIfAborted();
-      report("Parsing", null, 1, name);
+      report(t("progress.parsing"), null, 1, name);
       let book;
       try {
         book = await open(
@@ -147,7 +154,12 @@ export function createLoading({
           {
             signal: job.signal,
             progress: (done, total) =>
-              report("Parsing", done, total, `${count(done)} of ${count(total)} rows`),
+              report(
+                t("progress.parsing"),
+                done,
+                total,
+                t("progress.rows", { done: count(done), total: count(total) }),
+              ),
             sheet: (book) => {
               if (opening !== job || job.signal.aborted || !preview) return;
               view.show({ buffer, path, name, size, book });
@@ -165,7 +177,7 @@ export function createLoading({
       return { buffer, path, name, size, book, focused: first && focus };
     } catch (error) {
       if (opening === job) view.show(previous);
-      if (job.signal.aborted) throw new Error(`Opening ${name} was cancelled.`);
+      if (job.signal.aborted) throw new Error(t("status.cancelled", { name }));
       throw error;
     } finally {
       if (opening === job) {

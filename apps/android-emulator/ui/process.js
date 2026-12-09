@@ -1,5 +1,7 @@
 // Binary output stays in chunks until the browser decodes the frame. A small adb invocation can
 // finish before proc.spawn answers, so subscribe before spawning and replay events by process id.
+import { Failure, t } from "./words.js";
+
 const decoder = new TextDecoder();
 const encoder = new TextEncoder();
 const folders = ["Library/Android/sdk", "Android/Sdk", "AppData/Local/Android/Sdk"];
@@ -38,9 +40,13 @@ export function createProcesses(bridge, sdk = () => "") {
     const root = sdk()
       .trim()
       .replace(/[\\/]+$/, "");
-    if (!folder) throw new Error("Unknown Android SDK tool.");
+    if (!folder) throw new Failure("error.unknownTool", {}, "Unknown Android SDK tool.");
     if (root && !/^(?:\/|[A-Za-z]:[\\/])/.test(root))
-      throw new Error("Enter an absolute Android SDK directory in Desk settings.");
+      throw new Failure(
+        "error.sdkAbsolute",
+        {},
+        "Enter an absolute Android SDK directory in Desk settings.",
+      );
     const key = `${root}\n${tool}`;
     const candidates = root ? [tool] : [tool, ...folders.map((base) => `${base}/${folder}`)];
     const cached = found.get(key);
@@ -58,10 +64,14 @@ export function createProcesses(bridge, sdk = () => "") {
           if (error.code !== "permission_denied" || quiet.has(signal)) throw error;
           const grant = await bridge.call("perm.request", {
             permission: scope,
-            reason: `Use the local Android SDK's ${tool} tool.`,
+            reason: t("permission.reason", { tool }),
           });
           if (!grant.granted)
-            throw new Error(`Allow ${tool} in Desk permissions and refresh the devices.`);
+            throw new Failure(
+              "error.allowTool",
+              { tool },
+              `Allow ${tool} in Desk permissions and refresh the devices.`,
+            );
           if (disposed || signal?.aborted) throw new DOMException("Cancelled.", "AbortError");
           result = await bridge.call("proc.spawn", params);
         }
@@ -73,7 +83,9 @@ export function createProcesses(bridge, sdk = () => "") {
       }
     }
     const pkg = tool === "adb" ? "Android SDK Platform-Tools" : "Android Emulator";
-    throw new Error(
+    throw new Failure(
+      tool === "adb" ? "error.noAdb" : "error.noEmulator",
+      { tool },
       `Cannot find ${tool}. Install ${pkg} in SDK Manager or set the SDK directory in Desk settings.`,
     );
   }
@@ -116,7 +128,16 @@ export function createProcesses(bridge, sdk = () => "") {
             const output =
               detail.trim() ||
               (!binary && chunks.length ? decoder.decode(chunks.at(-1)).trim() : "");
-            finish(reject, new Error(output || `${tool} ended with ${data.signal ?? data.code}.`));
+            finish(
+              reject,
+              output
+                ? new Error(output)
+                : new Failure(
+                    "error.ended",
+                    { tool, how: data.signal ?? data.code },
+                    `${tool} ended with ${data.signal ?? data.code}.`,
+                  ),
+            );
           } else {
             const blob = new Blob(chunks, { type: binary ? "image/png" : "text/plain" });
             finish(resolve, binary ? blob : blob.text());
@@ -129,20 +150,29 @@ export function createProcesses(bridge, sdk = () => "") {
           return;
         }
         size += chunk.length;
-        if (size > maxBytes) return void stop(new Error(`${tool} returned too much data.`));
+        if (size > maxBytes)
+          return void stop(
+            new Failure("error.tooMuch", { tool }, `${tool} returned too much data.`),
+          );
         chunks.push(chunk);
       }
       jobs.set(procId, { feed, stop });
       if (!background)
         timer = setTimeout(
-          () => void stop(new Error(`${tool} timed out. Refresh and try again.`)),
+          () =>
+            void stop(
+              new Failure("error.timedOut", { tool }, `${tool} timed out. Refresh and try again.`),
+            ),
           timeout,
         );
       signal?.addEventListener("abort", abort, { once: true });
       const events = early.get(procId) ?? [];
       early.delete(procId);
       if (disposed || signal?.aborted) abort();
-      else if (events.overflow) void stop(new Error(`${tool} produced too much early output.`));
+      else if (events.overflow)
+        void stop(
+          new Failure("error.tooEarly", { tool }, `${tool} produced too much early output.`),
+        );
       else for (const event of events) feed(event);
       return { done, stop };
     } finally {

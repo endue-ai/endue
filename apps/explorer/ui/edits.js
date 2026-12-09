@@ -5,6 +5,7 @@
 // the core keeps a rename and a new folder on the desk's undo stack, and the OS trash keeps what is
 // trashed. The explorer's own folders are neither renamed nor trashed here.
 import { folderOf, isUnder, joinPath, nameOf, parentOf } from "./tree.js";
+import { Failure, note, t } from "./words.js";
 
 /**
  * @typedef {import("./tree.js").Row} Row
@@ -22,7 +23,7 @@ const plain = (/** @type {string} */ name) =>
 
 /**
  * @param {{ disk: ReturnType<typeof import("./disk.js").createDisk>,
- *   desk: ReturnType<typeof import("./desk.js").createDeskLink>, say(text: string): void,
+ *   desk: ReturnType<typeof import("./desk.js").createDeskLink>, say(text: string | Error): void,
  *   load(folder: string): Promise<boolean>, select(id: string | null): void, render(): void,
  *   reveal(path: string): Promise<string | null>, open(path: string): Promise<unknown> }} act
  * @param {{ expanded: Set<string>, folders: Map<string, Folder>, rows(): Row[],
@@ -36,9 +37,12 @@ export function createEdits(act, state) {
   const entry = async (/** @type {string | undefined} */ path) => {
     if (path !== undefined && !(await act.reveal(path))) return undefined;
     const row = rowOf(path ?? state.selected());
-    if (!row || row.kind === "more") throw new Error("Select a file or folder first.");
+    if (!row || row.kind === "more")
+      throw new Failure("error.selectEntry", {}, "Select a file or folder first.");
     if (state.roots().includes(row.path))
-      throw new Error(
+      throw new Failure(
+        "error.rootFolder",
+        { path: row.path },
         `${row.path} is one of ${NAME}'s folders; it is not renamed or trashed here.`,
       );
     return row;
@@ -77,20 +81,29 @@ export function createEdits(act, state) {
   /** A new empty file (opened) or folder in `wanted.folder`, or where the selection is. */
   const make = async (/** @type {"file" | "folder"} */ kind, /** @type {Making} */ wanted) => {
     const folder = wanted.folder ?? folderOf(rowOf(state.selected())) ?? state.roots()[0];
-    if (!folder) throw new Error(`Add a folder to ${NAME} first.`);
-    const placeholder = kind === "file" ? "name.md" : "New folder";
-    const name = wanted.name ?? (await desk.pick(`New ${kind} in ${folder}`, placeholder));
+    if (!folder) throw new Failure("error.addFolderFirst", {}, `Add a folder to ${NAME} first.`);
+    const placeholder = kind === "file" ? "name.md" : t("edit.folderName");
+    const name = wanted.name ?? (await desk.pick(t(`edit.new.${kind}`, { folder }), placeholder));
     if (name === undefined) return null;
-    if (!plain(name)) throw new Error(`${name} is not a ${kind} name.`);
+    if (!plain(name))
+      throw new Failure(`error.badName.${kind}`, { name }, `${name} is not a ${kind} name.`);
     const path = joinPath(folder, name);
     const entries = await listed(folder);
     if (!entries) return null;
-    if (entries.some((e) => e.name === name)) throw new Error(`${path} already exists.`);
+    if (entries.some((e) => e.name === name))
+      throw new Failure("error.exists", { path }, `${path} already exists.`);
     await (kind === "file" ? disk.create(path) : disk.mkdir(path));
     say("");
     await placed(path, undefined);
     if (kind === "file") await act.open(path);
-    else say(`Made the folder ${name} in ${nameOf(folder)}.`);
+    else
+      say(
+        note(
+          "said.madeFolder",
+          { name, folder: nameOf(folder) },
+          `Made the folder ${name} in ${nameOf(folder)}.`,
+        ),
+      );
     return path;
   };
 
@@ -99,18 +112,25 @@ export function createEdits(act, state) {
     const row = await entry(wanted.path);
     const folder = row && parentOf(row.path);
     if (!row || folder === undefined) return null;
-    const name = wanted.name ?? (await desk.pick(`Rename ${row.name}`, row.name, row.name));
+    const name =
+      wanted.name ?? (await desk.pick(t("edit.rename", { name: row.name }), row.name, row.name));
     if (name === undefined || name === row.name) return null;
-    if (!plain(name))
-      throw new Error(`${name} is not a ${row.kind === "dir" ? "folder" : "file"} name.`);
+    if (!plain(name)) {
+      const kind = row.kind === "dir" ? "folder" : "file";
+      throw new Failure(`error.badName.${kind}`, { name }, `${name} is not a ${kind} name.`);
+    }
     const entries = await listed(folder);
     if (!entries) return null;
     if (entries.some((e) => e.name === name))
-      throw new Error(`${name} is already in ${nameOf(folder)}.`);
+      throw new Failure(
+        "error.inFolder",
+        { name, folder: nameOf(folder) },
+        `${name} is already in ${nameOf(folder)}.`,
+      );
     const to = joinPath(folder, name);
     await disk.rename(row.path, to);
     await placed(to, row.path);
-    say(`Renamed ${row.name} to ${name}.`);
+    say(note("said.renamed", { from: row.name, to: name }, `Renamed ${row.name} to ${name}.`));
     return to;
   };
 
@@ -121,16 +141,11 @@ export function createEdits(act, state) {
   const trash = async (/** @type {{ path?: string }} */ wanted) => {
     const row = await entry(wanted.path);
     if (!row) return null;
-    const what = row.kind === "dir" ? `${row.name} and everything in it` : row.name;
     const sure = await desk.confirm(
-      `Move ${what} to the Trash?`,
+      t(row.kind === "dir" ? "edit.trashTitle.dir" : "edit.trashTitle.file", { name: row.name }),
       [
-        { id: "keep", label: "Keep it", detail: `Leave ${row.name} where it is` },
-        {
-          id: "trash",
-          label: "Move to Trash",
-          detail: "The desk cannot undo this; the Trash keeps it",
-        },
+        { id: "keep", label: t("edit.keep"), detail: t("edit.keepDetail", { name: row.name }) },
+        { id: "trash", label: t("menu.trash"), detail: t("edit.trashDetail") },
       ],
       "trash",
     );
@@ -140,7 +155,11 @@ export function createEdits(act, state) {
       await disk.trash(row.path);
     } catch (error) {
       if (/** @type {{ code?: string }} */ (error)?.code !== "unsupported") throw error;
-      throw new Error(`There is no Trash here: ${row.name} stays where it is.`);
+      throw new Failure(
+        "error.noTrash",
+        { name: row.name },
+        `There is no Trash here: ${row.name} stays where it is.`,
+      );
     }
     retarget(row.path, undefined);
     const folder = parentOf(row.path);
@@ -148,7 +167,7 @@ export function createEdits(act, state) {
     else act.render();
     const rows = state.rows();
     act.select(rows[at]?.id ?? rows[at - 1]?.id ?? null);
-    say(`Moved ${row.name} to the Trash.`);
+    say(note("said.trashed", { name: row.name }, `Moved ${row.name} to the Trash.`));
     return row.path;
   };
 

@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
+import "./english";
 import { DOCS, denied, disk, file, mount, READ, sample } from "./harness";
 
 const text = (content: string, size = Buffer.byteLength(content)) => ({
@@ -24,7 +25,7 @@ describe("quick preview follows the Explorer selection", () => {
     expect(shown).toHaveBeenLastCalledWith(
       expect.objectContaining({
         path: `${DOCS}/Work`,
-        reason: "Select a file to preview its contents.",
+        reason: expect.objectContaining({ message: "Select a file to preview its contents." }),
       }),
     );
     expect(d.view.shown()).toContain("1:dir:Work");
@@ -114,7 +115,10 @@ describe("quick preview follows the Explorer selection", () => {
     d.app.select(`${DOCS}/binary.txt`);
     await d.app.key(" ");
     expect(shown).toHaveBeenLastCalledWith(
-      expect.objectContaining({ kind: "details", reason: expect.stringMatching(/binary/i) }),
+      expect.objectContaining({
+        kind: "details",
+        reason: expect.objectContaining({ message: expect.stringMatching(/binary/i) }),
+      }),
     );
     d.app.select(`${DOCS}/slides.pptx`);
     await d.settle();
@@ -143,7 +147,9 @@ describe("quick preview follows the Explorer selection", () => {
     expect(shown).toHaveBeenLastCalledWith(
       expect.objectContaining({
         kind: "error",
-        reason: expect.stringContaining("Not allowed to read"),
+        reason: expect.objectContaining({
+          message: expect.stringContaining("Not allowed to read"),
+        }),
       }),
     );
   });
@@ -171,7 +177,10 @@ describe("quick preview follows the Explorer selection", () => {
     await d.app.key(" ");
     expect(d.params("fs.url")).toEqual([]);
     expect(shown).toHaveBeenLastCalledWith(
-      expect.objectContaining({ kind: "details", reason: expect.stringMatching(/8 MiB/) }),
+      expect.objectContaining({
+        kind: "details",
+        reason: expect.objectContaining({ message: expect.stringMatching(/8 MiB/) }),
+      }),
     );
     d.app.select(`${DOCS}/one.png`);
     await d.settle();
@@ -204,7 +213,10 @@ describe("quick preview follows the Explorer selection", () => {
     await d.app.key(" ");
     await d.settle();
     expect(shown).toHaveBeenLastCalledWith(
-      expect.objectContaining({ kind: "details", reason: expect.stringMatching(/8 MiB/) }),
+      expect.objectContaining({
+        kind: "details",
+        reason: expect.objectContaining({ message: expect.stringMatching(/8 MiB/) }),
+      }),
     );
   });
 });

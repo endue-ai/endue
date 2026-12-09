@@ -1,28 +1,28 @@
-// The formats Docs opens: the name the header shows and the noun a reason uses.
+// The formats Docs opens: the name the header shows and the id of the noun a reason uses (a message of the catalog).
 
 /** @type {Record<string, [name: string, noun: string]>} */
 export const FORMATS = {
-  docx: ["Word document", "a Word document"],
-  docm: ["Word macro-enabled document", "a Word document"],
-  dotx: ["Word template", "a Word template"],
-  dotm: ["Word macro-enabled template", "a Word template"],
-  doc: ["Word 97-2003 document", "a Word document"],
-  dot: ["Word 97-2003 template", "a Word template"],
-  odt: ["OpenDocument text", "an OpenDocument text"],
-  ott: ["OpenDocument text template", "an OpenDocument template"],
-  fodt: ["Flat OpenDocument text", "an OpenDocument text"],
-  sxw: ["OpenOffice.org 1.0 text", "an OpenOffice.org text"],
-  rtf: ["Rich Text Format", "an RTF document"],
-  pages: ["Pages document", "a Pages document"],
-  hwp: ["Hangul document (HWP 5.0)", "a Hangul document"],
-  hwpx: ["Hangul document (HWPX)", "a Hangul document"],
-  abw: ["AbiWord document", "an AbiWord document"],
-  wpd: ["WordPerfect document", "a WordPerfect document"],
-  wps: ["Microsoft Works document", "a Works document"],
-  gdoc: ["Google Docs shortcut", "a Google Docs shortcut"],
+  docx: ["Word document", "noun.word"],
+  docm: ["Word macro-enabled document", "noun.word"],
+  dotx: ["Word template", "noun.wordTemplate"],
+  dotm: ["Word macro-enabled template", "noun.wordTemplate"],
+  doc: ["Word 97-2003 document", "noun.word"],
+  dot: ["Word 97-2003 template", "noun.wordTemplate"],
+  odt: ["OpenDocument text", "noun.odt"],
+  ott: ["OpenDocument text template", "noun.odtTemplate"],
+  fodt: ["Flat OpenDocument text", "noun.odt"],
+  sxw: ["OpenOffice.org 1.0 text", "noun.sxw"],
+  rtf: ["Rich Text Format", "noun.rtf"],
+  pages: ["Pages document", "noun.pages"],
+  hwp: ["Hangul document (HWP 5.0)", "noun.hangul"],
+  hwpx: ["Hangul document (HWPX)", "noun.hangul"],
+  abw: ["AbiWord document", "noun.abw"],
+  wpd: ["WordPerfect document", "noun.wpd"],
+  wps: ["Microsoft Works document", "noun.works"],
+  gdoc: ["Google Docs shortcut", "noun.gdoc"],
 };
 
 export const formatName = (/** @type {string} */ format) =>
   FORMATS[format]?.[0] ?? "Unknown format";
 
-export const noun = (/** @type {string} */ format) => FORMATS[format]?.[1] ?? "a document";
+export const noun = (/** @type {string} */ format) => FORMATS[format]?.[1] ?? "noun.document";

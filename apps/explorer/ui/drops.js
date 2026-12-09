@@ -7,7 +7,10 @@
 // perm.request when they do not cover a path. A file of a container (Docker's `docker/file`, #550)
 // has no path here: the folder copies it in with the Docker app's endue.docker.copy-out, the
 // same name question first, the command asked for once when the explorer may not run it.
+
+import { failure, said } from "./drop-words.js";
 import { isUnder, joinPath, nameOf, parentOf, patternOf } from "./tree.js";
+import { Failure, note, plain, t } from "./words.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppContext} AppContext
@@ -73,7 +76,7 @@ export function effectFor(/** @type {DragOver} */ over) {
 /**
  * @param {Pick<AppContext, "bridge" | "commands"> & { dnd?: AppContext["dnd"] }} ctx
  * @param {DropView} view
- * @param {{ say(text: string): void, rootOf(path: string): string | undefined,
+ * @param {{ say(text: string | Error): void, rootOf(path: string): string | undefined,
  *   list(folder: string): Promise<Array<{ name: string }>>, placed(folders: string[], first: string): unknown }} deps
  */
 export function createDrops({ bridge, commands, dnd }, view, deps) {
@@ -143,18 +146,22 @@ export function createDrops({ bridge, commands, dnd }, view, deps) {
     const where = nameOf(folder);
     const title =
       names.length === 1
-        ? `${names[0]} is already in ${where}`
-        : `${names.length} items are already in ${where}`;
+        ? t("drop.clash.one", { name: names[0] ?? "", folder: where })
+        : t("drop.clash.many", { count: names.length, folder: where });
     try {
       const picked = await commands.run("desk.palette.pick", {
         title,
         items: [
-          { id: "keep", label: "Keep both", detail: "The new one gets a number: a 2.md" },
-          { id: "replace", label: "Replace", detail: `What is in ${where} now goes to the Trash` },
+          { id: "keep", label: t("drop.keepBoth"), detail: t("drop.keepBothDetail") },
+          {
+            id: "replace",
+            label: t("drop.replace"),
+            detail: t("drop.replaceDetail", { folder: where }),
+          },
           {
             id: "skip",
-            label: "Skip",
-            detail: `Leave ${names.length === 1 ? "it" : "them"} where ${names.length === 1 ? "it is" : "they are"}`,
+            label: t("drop.skip"),
+            detail: t("drop.skipDetail", { count: names.length }),
           },
         ],
       });
@@ -176,7 +183,13 @@ export function createDrops({ bridge, commands, dnd }, view, deps) {
     );
     const inside = sources.find((path) => isUnder(path, folder));
     if (inside) {
-      deps.say(`${nameOf(inside)} cannot go into itself.`);
+      deps.say(
+        note(
+          "said.intoItself",
+          { name: nameOf(inside) },
+          `${nameOf(inside)} cannot go into itself.`,
+        ),
+      );
       return "none";
     }
     if (sources.length === 0 || (effect !== "move" && effect !== "copy")) return "none";
@@ -212,7 +225,7 @@ export function createDrops({ bridge, commands, dnd }, view, deps) {
     let failed;
     for (const step of plan) {
       const verb = step.how === "copy" ? "copy" : "move";
-      const reason = `To ${verb} ${nameOf(step.from)} to ${folder}`;
+      const reason = t(`reason.${verb}To`, { name: nameOf(step.from), folder });
       try {
         if (step.replace) await withGrant(reason, () => trash(step.to, physical));
         if (step.how === "copy")
@@ -286,7 +299,7 @@ export function createDrops({ bridge, commands, dnd }, view, deps) {
       // Keep both: the copy gets a name of its own, which docker cp writes it under.
       const name = clash && answer === "keep" ? freeName(file.name, taken) : file.name;
       taken.add(name);
-      const reason = `To copy ${file.name} out of its container to ${folder}`;
+      const reason = t("reason.copyOut", { name: file.name, folder });
       try {
         if (clash && answer === "replace")
           await withGrant(reason, () => trash(joinPath(folder, file.name)));
@@ -296,15 +309,32 @@ export function createDrops({ bridge, commands, dnd }, view, deps) {
         );
         placed.push(joinPath(folder, name));
       } catch (error) {
-        failed = `Could not copy ${file.name} to ${nameOf(folder)}: ${messageOf(error)}`;
+        failed = new Failure(
+          "drop.copyOutFailed",
+          {
+            name: file.name,
+            folder: nameOf(folder),
+            why: error instanceof Error ? error : messageOf(error),
+          },
+          `Could not copy ${file.name} to ${nameOf(folder)}: ${messageOf(error)}`,
+        );
         break;
       }
     }
     if (placed.length > 0) await deps.placed([folder], placed[0] ?? folder);
     if (failed !== undefined) deps.say(failed);
     else if (placed.length > 0) {
-      const what = placed.length === 1 ? nameOf(placed[0] ?? "") : `${placed.length} items`;
-      deps.say(`Copied ${what} to ${nameOf(folder)}.`);
+      const what =
+        placed.length === 1
+          ? nameOf(placed[0] ?? "")
+          : note("items", { count: placed.length }, `${placed.length} items`);
+      deps.say(
+        note(
+          "said.copied.drop",
+          { what, folder: nameOf(folder) },
+          `Copied ${plain(what)} to ${nameOf(folder)}.`,
+        ),
+      );
     }
     return placed.length === 0 ? "none" : "copy";
   };
@@ -340,40 +370,4 @@ export function createDrops({ bridge, commands, dnd }, view, deps) {
     },
   );
   return { place, fromContainer };
-}
-
-/** @param {Array<{ from: string, how: Placing }>} plan @param {string} folder */
-function said(plan, folder) {
-  const verb = plan.every((s) => s.how === "copy")
-    ? "Copied"
-    : plan.every((s) => s.how === "move")
-      ? "Moved"
-      : "Put";
-  const what = plan.length === 1 ? nameOf(plan[0]?.from ?? "") : `${plan.length} items`;
-  return `${verb} ${what} to ${nameOf(folder)}.`;
-}
-
-/** The sentence for a failed step. @param {unknown} error */
-function failure(
-  error,
-  /** @type {string} */ verb,
-  /** @type {string} */ path,
-  /** @type {string} */ folder,
-) {
-  const name = nameOf(path);
-  switch (codeOf(error)) {
-    case "permission_denied":
-      return `Not allowed to ${verb} ${name} to ${folder}.`;
-    case "already_exists":
-      return `${name} is already in ${nameOf(folder)}.`;
-    case "not_found":
-      return `${name} is not there any more.`;
-    case "unsupported":
-      // A desk with no trash cannot replace: the entry there stays as it is.
-      return /** @type {{ method?: string }} */ (error)?.method === "fs.trash"
-        ? `${name} in ${nameOf(folder)} was not replaced: there is no trash to put it in.`
-        : `This desk cannot ${verb} ${name}.`;
-    default:
-      return `Could not ${verb} ${name}: ${codeOf(error)}.`;
-  }
 }

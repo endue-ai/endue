@@ -1,6 +1,7 @@
 // The tools share the active emulator's controller. A review names the current connection, so an
 // accepted action cannot spill over when another emulator connects while the card is open.
 import { environmentSteps } from "./environment.js";
+import { note } from "./words.js";
 
 const ID = "endue.android-emulator";
 const diagnostics = { "app-launch": "launch", "app-memory": "memory", "app-frames": "frames" };
@@ -113,7 +114,8 @@ export function installAgentTools(
           throw new Error("Choose a listed emulator operation.");
       }
     }, id);
-    if (args.action === "power-off" && state().session?.id === id) disconnect(result);
+    if (args.action === "power-off" && state().session?.id === id)
+      disconnect(note("status.poweredOff", { label: state().session.label }, result));
     return { result: result?.slice(0, 64000), state: state() };
   });
 }

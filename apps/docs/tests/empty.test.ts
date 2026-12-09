@@ -6,6 +6,7 @@ import { join } from "node:path";
 import { beforeEach, expect, it, vi } from "vitest";
 import { createEmpty, offerFile } from "../ui/view/empty.js";
 import { createView } from "../ui/view/view.js";
+import { en } from "./words";
 
 const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
 const byId = (id: string) => document.getElementById(id) as HTMLElement;
@@ -15,7 +16,7 @@ const FILE = {
   path: "~/a.x",
   name: "a.x",
   size: 4,
-  doc: { kind: "details", format: "doc", formatName: "Word", reason: "Damaged." },
+  doc: { kind: "details", format: "doc", formatName: "Word", reason: { id: "reason.damaged" } },
 };
 
 beforeEach(() => {
@@ -23,7 +24,7 @@ beforeEach(() => {
 });
 
 it("shows what it opens and Open file while no file is open", async () => {
-  const view = createView(document);
+  const view = createView(document, en);
   expect(byId("empty").hidden).toBe(false);
   expect(byId("empty").textContent).toContain("Docs opens Word");
   expect(byId("open-file").textContent).toBe("Open file…");
@@ -36,7 +37,7 @@ it("shows what it opens and Open file while no file is open", async () => {
 it("opens a file with the desk's picker, and says when it does not open", async () => {
   const run = vi.fn<(id: string) => Promise<unknown>>(async () => null);
   const say = vi.fn();
-  offerFile(document, { commands: { run } } as never, say);
+  offerFile(document, { commands: { run } } as never, say, en.t);
   byId("open-file").click();
   expect(run).toHaveBeenCalledExactlyOnceWith("desk.files.open");
   run.mockRejectedValueOnce(new Error("no app opens it"));
@@ -63,6 +64,6 @@ it("has the focus on Open file when the empty window takes the keys, and when th
 });
 
 it("takes the focus the app asks for while no file is open", () => {
-  createView(document).focus();
+  createView(document, en).focus();
   expect(document.activeElement).toBe(byId("open-file"));
 });

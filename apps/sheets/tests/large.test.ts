@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { keepFiles, readBytes } from "../../../packages/app-sdk/src/index";
 import { createTestHost } from "../../../packages/app-sdk/src/testing/index";
 import { createSheets, type Open } from "../ui/sheets.js";
-import { file, recordingView } from "./harness";
+import { file, hostMessages, recordingView } from "./harness";
 
 const A = file("~/Documents/large.csv");
 const CHUNK = 2 * 1024 * 1024;
@@ -11,6 +11,7 @@ afterEach(() => vi.unstubAllGlobals());
 function setup(size: number, url = true) {
   const host = createTestHost({
     appId: "endue.sheets",
+    messages: hostMessages,
     handlers: {
       "init.get": () => ({ profile: "default", settings: {} }),
       "fs.url": () => {
@@ -31,6 +32,7 @@ function setup(size: number, url = true) {
     format: "CSV",
     detected: "Text",
     reason: "Parsed",
+    why: { id: "" },
   }));
   return { host, view, open };
 }

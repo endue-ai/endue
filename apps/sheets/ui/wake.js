@@ -78,9 +78,7 @@ export function createWake(deps) {
     // clears the mark itself.
     if (edits && (lost || !found)) {
       deps.marked(buffer);
-      file.notice = lost
-        ? `The unsaved changes to ${file.name} could not be kept while its window slept.`
-        : `${file.name} was opened again from disk.`;
+      file.notice = { id: lost ? "notice.lost" : "notice.reopened", name: file.name };
     }
     await watching;
     return file;

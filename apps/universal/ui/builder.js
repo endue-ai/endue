@@ -7,7 +7,7 @@
 import { missingAccess } from "./access.js";
 import {
   fieldsOf,
-  idFor,
+  freeId,
   inputOf,
   KINDS,
   ROLES,
@@ -16,6 +16,7 @@ import {
   suggestMap,
   viewOf,
 } from "./build-model.js";
+import { elements, labelAll } from "./label.js";
 import { failureText } from "./words.js";
 
 /**
@@ -28,23 +29,11 @@ import { failureText } from "./words.js";
  */
 
 const SOURCES = /** @type {const} */ ([
-  { kind: "file", label: "File", hint: "~/boards/launch.yaml" },
-  { kind: "url", label: "URL", hint: "https://example.com/feed.yaml" },
-  { kind: "command", label: "Command", hint: "desk.universal.folder" },
-  { kind: "items", label: "Items", hint: "" },
+  { kind: "file", hint: "~/boards/launch.yaml" },
+  { kind: "url", hint: "https://example.com/feed.yaml" },
+  { kind: "command", hint: "desk.universal.folder" },
+  { kind: "items", hint: "" },
 ]);
-const LABELS = /** @type {Record<string, string>} */ ({
-  title: "Title",
-  detail: "Detail",
-  status: "Status",
-  start: "Start",
-  end: "End",
-  tags: "Tags",
-  group: "Column",
-  text: "Text",
-  author: "Author",
-  value: "Value",
-});
 
 /**
  * @param {HTMLElement} host
@@ -52,22 +41,11 @@ const LABELS = /** @type {Record<string, string>} */ ({
  * @param {BuilderHooks} hooks
  */
 export function createBuilder(host, ctx, hooks) {
+  const { t } = ctx.messages;
   const doc = host.ownerDocument ?? document;
-  /** @param {string} tag @param {Record<string, string>} [attrs] @param {string} [text] */
-  const el = (tag, attrs = {}, text) => {
-    const node = doc.createElement(tag);
-    for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
-    if (text !== undefined) node.textContent = text;
-    return node;
-  };
-  /** @param {string} title */
-  const section = (title) => {
-    const box = el("fieldset", { class: "build-step" });
-    box.append(el("legend", {}, title));
-    return box;
-  };
+  const { el, section } = elements(doc);
 
-  const root = el("section", { class: "builder", "aria-label": "View builder" });
+  const root = el("section", { class: "builder", "data-label": "builder.label" });
   // The steps scroll; the name and the actions under them do not.
   const side = el("div", { class: "build-side" });
   const form = el("div", { class: "build-form" });
@@ -75,47 +53,70 @@ export function createBuilder(host, ctx, hooks) {
   side.append(form, foot);
   const pane = el("div", { class: "build-preview" });
   const preview = /** @type {HTMLElement & { view: unknown, data: unknown }} */ (
-    el("desk-universal-view", { state: "empty", label: "Preview" })
+    el("desk-universal-view", { state: "empty" })
   );
   pane.append(preview);
   root.append(side, pane);
 
   // Source.
-  const source = section("Source");
-  const tabs = el("div", { class: "desk-tabs", role: "tablist", "aria-label": "Source" });
+  const source = section("builder.source");
+  const tabs = el("div", {
+    class: "desk-tabs",
+    role: "tablist",
+    "data-label": "builder.source",
+  });
   const input = /** @type {HTMLInputElement} */ (
-    el("input", { class: "desk-field", type: "text", "aria-label": "Where" })
+    el("input", { class: "desk-field", type: "text", "data-label": "builder.where" })
   );
   const args = /** @type {HTMLTextAreaElement} */ (
-    el("textarea", { class: "desk-field", rows: "2", "aria-label": "Arguments (JSON)" })
+    el("textarea", { class: "desk-field", rows: "2", "data-label": "builder.args" })
   );
   args.placeholder = '{ "path": "~/notes" }';
   const kinds = el("div", { class: "build-kinds" });
   for (const kind of KINDS) {
     const label = el("label", { class: "build-kind" });
-    label.append(el("input", { class: "desk-check", type: "checkbox", value: kind }), kind);
+    label.append(
+      el("input", { class: "desk-check", type: "checkbox", value: kind }),
+      el("span", { "data-t": `kind.${kind}` }),
+    );
     kinds.append(label);
   }
-  const load = el("button", { class: "desk-btn", type: "button" }, "Load");
+  const load = el("button", { class: "desk-btn", type: "button", "data-t": "builder.load" });
   const status = el("p", { class: "build-status", role: "status" });
   source.append(tabs, input, args, kinds, load, status);
 
   // Shape, fields, name, save.
-  const shape = section("Shape");
-  const shapes = el("div", { class: "desk-tabs", role: "group", "aria-label": "Shape" });
+  const shape = section("builder.shape");
+  const shapes = el("div", {
+    class: "desk-tabs",
+    role: "group",
+    "data-label": "builder.shape",
+  });
   shape.append(shapes);
-  const fields = section("Fields");
+  const fields = section("builder.fields");
   const roles = el("div", { class: "build-roles" });
   fields.append(roles);
-  const name = section("Name");
+  const name = section("builder.name");
   const title = /** @type {HTMLInputElement} */ (
-    el("input", { class: "desk-field", type: "text", "aria-label": "Name" })
+    el("input", {
+      class: "desk-field",
+      type: "text",
+      "data-label": "builder.name",
+      "data-example": "builder.nameHint",
+    })
   );
-  title.placeholder = "Name this view";
   name.append(title);
   const actions = el("div", { class: "build-actions" });
-  const save = el("button", { class: "desk-btn desk-btn-primary", type: "button" }, "Save view");
-  const cancel = el("button", { class: "desk-btn desk-btn-quiet", type: "button" }, "Cancel");
+  const save = el("button", {
+    class: "desk-btn desk-btn-primary",
+    type: "button",
+    "data-t": "builder.save",
+  });
+  const cancel = el("button", {
+    class: "desk-btn desk-btn-quiet",
+    type: "button",
+    "data-t": "builder.cancel",
+  });
   actions.append(save, cancel);
   form.append(source, shape, fields);
   foot.append(name, actions);
@@ -124,6 +125,8 @@ export function createBuilder(host, ctx, hooks) {
    *   source?: import("./open.js").UniversalView["source"], data: UniversalData | null }} */
   const state = { kind: "file", type: "list", map: {}, data: null };
   let loadTurn = 0;
+  /** The preview's message while it shows a failure, worded again on a change. @type {(() => string) | undefined} */
+  let reason;
 
   const drawTabs = () => {
     tabs.replaceChildren(
@@ -135,7 +138,7 @@ export function createBuilder(host, ctx, hooks) {
           "aria-selected": String(s.kind === state.kind),
           "data-source": s.kind,
         });
-        tab.textContent = s.label;
+        tab.textContent = t(`source.${s.kind}`);
         tab.addEventListener("click", () => builder.pick(s.kind));
         return tab;
       }),
@@ -155,7 +158,7 @@ export function createBuilder(host, ctx, hooks) {
           "aria-pressed": String(s.type === state.type),
           "data-shape": s.type,
         });
-        button.textContent = s.label;
+        button.textContent = t(`shape.${s.type}`);
         button.addEventListener("click", () => builder.shape(s.type));
         return button;
       }),
@@ -169,12 +172,12 @@ export function createBuilder(host, ctx, hooks) {
         const select = /** @type {HTMLSelectElement} */ (
           el("select", { class: "desk-field", "data-role": role })
         );
-        const own = known.includes(role) ? `${role} (its own name)` : "none";
+        const own = known.includes(role) ? t("builder.same", { field: role }) : t("builder.none");
         select.append(el("option", { value: "" }, own));
         for (const field of known) select.append(el("option", { value: field }, field));
         select.value = state.map[role] ?? "";
         select.addEventListener("change", () => builder.role(role, select.value));
-        row.append(el("span", {}, LABELS[role] ?? role), select);
+        row.append(el("span", {}, t(`role.${role}`)), select);
         return row;
       }),
     );
@@ -197,9 +200,12 @@ export function createBuilder(host, ctx, hooks) {
     preview.view = shown;
     save.toggleAttribute("disabled", !state.data);
   };
-  /** @param {string} said @param {boolean} [bad] */
+  /** What the status says, worded again when the language changes. @type {() => string} */
+  let saying = () => "";
+  /** @param {() => string} said @param {boolean} [bad] */
   const say = (said, bad = false) => {
-    status.textContent = said;
+    saying = said;
+    status.textContent = said();
     status.classList.toggle("desk-error", bad);
   };
   /** @param {SourceKind} kind */
@@ -236,7 +242,9 @@ export function createBuilder(host, ctx, hooks) {
       args.value = "";
       preview.data = null;
       preview.setAttribute("state", "empty");
-      say("Pick a source and load it.");
+      preview.removeAttribute("message");
+      reason = undefined;
+      say(() => t("builder.pick"));
       if (view) {
         const filled = inputOf(view.source);
         state.id = view.id;
@@ -266,7 +274,10 @@ export function createBuilder(host, ctx, hooks) {
     async load(ask = true) {
       const turn = ++loadTurn;
       const named = sourceOf(inputFor(state.kind));
-      if ("problem" in named) return say(named.problem, true);
+      if ("problem" in named) {
+        const { problem } = named;
+        return say(() => t(problem), true);
+      }
       const selected = JSON.stringify(named.source);
       const active = () => {
         const current = sourceOf(inputFor(state.kind));
@@ -275,8 +286,9 @@ export function createBuilder(host, ctx, hooks) {
         );
       };
       preview.removeAttribute("message");
+      reason = undefined;
       preview.setAttribute("state", "loading");
-      say("Loading…");
+      say(() => t("builder.loading"));
       try {
         let data;
         try {
@@ -288,7 +300,7 @@ export function createBuilder(host, ctx, hooks) {
             .call("perm.request", {
               permission,
               again: true,
-              reason: "Show this source in the view builder",
+              reason: t("builder.reason"),
             })
             .catch(() => ({ granted: false }));
           if (!active()) return;
@@ -304,23 +316,36 @@ export function createBuilder(host, ctx, hooks) {
         preview.data = data;
         preview.setAttribute("state", "ready");
         const known = fieldsOf(data);
-        say(
-          `${data.entries.length} entries · ${known.slice(0, 6).join(", ")}${known.length > 6 ? ", …" : ""}`,
-        );
+        const fieldsText = `${known.slice(0, 6).join(", ")}${known.length > 6 ? ", …" : ""}`;
+        say(() => t("builder.loaded", { count: data.entries.length, fields: fieldsText }));
         drawRoles();
         redraw();
       } catch (error) {
         if (!active()) return;
         const refused = /** @type {{ code?: string } | undefined} */ (error)?.code;
-        const why = failureText(error, named.source);
+        const why = () => failureText(error, named.source, t);
         preview.setAttribute("state", refused === "permission_denied" ? "denied" : "error");
         // The preview says the same as the status, not "The source did not answer."
-        if (refused !== "permission_denied") preview.setAttribute("message", why);
+        if (refused !== "permission_denied") {
+          preview.setAttribute("message", why());
+          reason = why;
+        }
         say(why, true);
       }
     },
     cancelLoad() {
       loadTurn++;
+    },
+    /** Every word of the builder, in the desk's language. */
+    label() {
+      labelAll(root, t);
+      root.setAttribute("aria-label", t("builder.label"));
+      preview.setAttribute("label", t("builder.preview"));
+      drawTabs();
+      drawShapes();
+      drawRoles();
+      status.textContent = saying();
+      if (reason && preview.hasAttribute("message")) preview.setAttribute("message", reason());
     },
     /** @param {UniversalType} type */
     shape(type) {
@@ -339,36 +364,20 @@ export function createBuilder(host, ctx, hooks) {
     async save() {
       const view = current();
       if (!view || !state.data) return;
-      const id = state.id ?? (await freeId(view.title ?? "view"));
+      const id = state.id ?? (await freeId(ctx.views, view.title ?? "view"));
       const kept = { ...view, id };
       try {
         await ctx.views.save(kept);
       } catch (error) {
         const refused = /** @type {{ code?: string }} */ (error)?.code === "permission_denied";
         return say(
-          refused
-            ? "Not saved: endue needs your permission to keep views."
-            : `Not saved: ~/.desk/views/${id}.yaml could not be written.`,
+          () => (refused ? t("builder.notAllowed") : t("builder.notWritten", { id })),
           true,
         );
       }
       state.id = id;
       hooks.saved(kept);
     },
-  };
-
-  /** @param {string} said */
-  const freeId = async (said) => {
-    const base = idFor(said);
-    for (let n = 1; n < 100; n++) {
-      const id = n === 1 ? base : `${base}-${n}`;
-      const taken = await ctx.views.get(id).then(
-        () => true,
-        (/** @type {{ code?: string }} */ e) => e?.code !== "not_found",
-      );
-      if (!taken) return id;
-    }
-    return `${base}-${Date.now()}`;
   };
 
   load.addEventListener("click", () => void builder.load());
@@ -382,5 +391,6 @@ export function createBuilder(host, ctx, hooks) {
     hooks.cancelled();
   });
   host.append(root);
+  builder.label();
   return builder;
 }

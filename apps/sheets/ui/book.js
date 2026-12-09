@@ -4,7 +4,15 @@
 // Nothing here throws: every failure is a details view, and the parser's console stays quiet.
 import { readCsv } from "./csv.js";
 import { BINARY, detect, extensionOf, formatOf, NOT_TEXT, withArticle } from "./detect.js";
-import { damaged, ENCRYPTED, failure, NO_WORKBOOK, OLD_NUMBERS, sayer } from "./errors.js";
+import {
+  damaged,
+  damagedWhy,
+  ENCRYPTED,
+  failure,
+  NO_WORKBOOK,
+  OLD_NUMBERS,
+  sayer,
+} from "./errors.js";
 
 export { ENCRYPTED, failure } from "./errors.js";
 
@@ -23,14 +31,14 @@ XLSX.set_cptable(cptable);
  * @typedef {import("./model.js").Frozen} Frozen
  * @typedef {import("./ods.js").Layout} Layout
  * @typedef {{
- *   kind: "sheets", format: string, detail: string, sheets: Sheet[],
+ *   kind: "sheets", format: string, detail: string, sheets: Sheet[], hidden?: number, delimiter?: string,
  *   encoding?: string, csv?: import("./csv-syntax.js").CsvSyntax,
  * }} Sheets CSV and TSV say the encoding they were read in, and in UTF-8 carry their syntax model
- * @typedef {{ kind: "details", format: string, detected: string, reason: string, cause?: string }} Details
+ * @typedef {{ kind: "details", format: string, detected: string, reason: string, why: import("./errors.js").Why, cause?: string }} Details
  * @typedef {{ kind: "link", format: string, url: string }} Link
  * @typedef {Sheets | Details | Link} Book
  * @typedef {{ frozen?: Frozen, styleAt?: Sheet["style"], releaseRow?: (r: number) => void }} Extras
- * @typedef {(reason: string, cause?: string) => Details} Say
+ * @typedef {(reason: string, cause?: string, why?: import("./errors.js").Why) => Details} Say
  */
 
 const READ = {
@@ -233,7 +241,7 @@ function bookOf(wb, say, { ods, ooxml, only, emit }) {
     });
   const left = names.length - visible.length;
   const detail = left ? `${left} hidden sheet${left === 1 ? "" : "s"} left out` : "";
-  return { kind: "sheets", format: say("").format, detail, sheets };
+  return { kind: "sheets", format: say("").format, detail, hidden: left, sheets };
 }
 
 /**
@@ -289,6 +297,7 @@ function fromZip(bytes, say, emit) {
         kind: "sheets",
         format: say("").format,
         detail: left ? `${left} hidden sheet${left === 1 ? "" : "s"} left out` : "",
+        hidden: left,
         sheets: [],
       };
     }
@@ -345,7 +354,8 @@ export function openBook(bytes, { name, encoding = "auto", onSheet }) {
       if (detected !== "OLE compound file") {
         if (ext === "csv" || ext === "tsv") {
           // Bytes that are not text read as rows of mojibake in any encoding: say what they are.
-          if (NOT_TEXT.has(detected)) return say(notText(detected, ext));
+          if (NOT_TEXT.has(detected))
+            return say(notText(detected, ext), undefined, { id: "notText", detected, ext });
           const { sheet, detail, syntax, ...read } = readCsv(bytes, { name, encoding });
           const csv = syntax ? { csv: syntax } : {};
           const format = formatOf(name);
@@ -355,7 +365,7 @@ export function openBook(bytes, { name, encoding = "auto", onSheet }) {
           (BINARY.has(ext) && !CONTAINERS.has(detected)) ||
           (ext === "fods" && detected !== "XML")
         )
-          return say(damaged(name));
+          return say(damaged(name), undefined, damagedWhy(name));
       }
       const wb = XLSX.read(bytes, { ...READ });
       return bookOf(wb, say, wb.bookType === "fods" ? { ods: odsLayout(utf8(bytes)) } : {});

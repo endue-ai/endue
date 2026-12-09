@@ -27,16 +27,17 @@ const REFRESH_MS = 250;
 export const autosaves = (/** @type {string} */ path) => path.startsWith(`${ROOT}/`);
 
 /**
- * @param {Pick<AppContext, "bridge" | "commands">} ctx
+ * @param {Pick<AppContext, "bridge" | "commands" | "messages">} ctx
  * @param {NotesApp} app
  * @param {Library} library
  * @param {ShelfView} view
  * @param {{ timers?: { set: typeof setTimeout, clear: typeof clearTimeout } }} [options]
  */
-export function createShelf({ bridge, commands }, app, library, view, options = {}) {
+export function createShelf({ bridge, commands, messages }, app, library, view, options = {}) {
+  const { t } = messages;
   const set = options.timers?.set ?? setTimeout;
   const clear = options.timers?.clear ?? clearTimeout;
-  const actions = createNoteActions({ bridge, commands }, app.grants);
+  const actions = createNoteActions({ bridge, commands }, app.grants, t);
   /** @type {Shelved[]} */
   let items = [];
   /** What the shelf last listed, to draw it again only when that changed. */
@@ -173,14 +174,14 @@ export function createShelf({ bridge, commands }, app, library, view, options = 
               () => false,
               (/** @type {{ code?: string }} */ e) => e?.code === "not_found",
             );
-          if (!free) return app.say(`${note.name} is there again; nothing was restored.`);
+          if (!free) return app.say(t("status.exists", { name: note.name }));
           await app.grants.write(note.path, note.text, { ask: true, exact: false });
           await actions.show(note.path);
           await refresh();
-          app.say(`${note.name} is back.`);
+          app.say(t("status.back", { name: note.name }));
         };
-        app.say(`${note.name} was moved to the Trash.`, {
-          label: "Undo",
+        app.say(t("status.trashed", { name: note.name }), {
+          label: t("status.undo"),
           run: () => void attempt(back),
         });
         await refresh();

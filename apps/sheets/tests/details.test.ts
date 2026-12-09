@@ -79,6 +79,7 @@ describe("files that open as the details view", () => {
       format: "Comma-separated values",
       detected: "PNG image",
       reason: "Its first bytes are a PNG image, not comma-separated text.",
+      why: { id: "notText", detected: "PNG image", ext: "csv" },
     });
     // Whatever encoding the setting names.
     expect(openBook(png, { name: "really-a-png.csv", encoding: "euc-kr" })).toMatchObject({

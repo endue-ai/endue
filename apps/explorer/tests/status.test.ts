@@ -1,8 +1,10 @@
 // The status line says what the person's last action did or why it failed, in words: until the next
 // action, and not about another file. A change on disk that lists a folder again keeps it (#160, 20).
+
 import { describe, expect, it } from "vitest";
 import { StubError } from "../../../packages/bridge/src/index";
 import { stubFileTree } from "../../../packages/runtime/src/bridge/fs";
+import { words } from "./english";
 import { DOCS, disk, file, type Handlers, mount, sample } from "./harness";
 
 const changed = (watchId: string, path = DOCS) =>
@@ -23,7 +25,7 @@ async function explorer(pick?: (args: unknown) => string | undefined) {
 describe("words, not codes", () => {
   it("a folder that is not there says so: briefly on its row, in a sentence on the status line", async () => {
     const { view } = await mount({ handlers: disk({}) });
-    expect(view.trees.at(-1)?.rows[0]?.error).toBe("not there");
+    expect(words[view.trees.at(-1)?.rows[0]?.error ?? ""]).toBe("not there");
     expect(view.statuses.at(-1)).toBe(`Could not list ${DOCS}: it is not there.`);
   });
 
@@ -37,7 +39,7 @@ describe("words, not codes", () => {
         "perm.request": () => ({ granted: false }),
       },
     });
-    expect(view.trees.at(-1)?.rows[0]?.error).toBe("not allowed");
+    expect(words[view.trees.at(-1)?.rows[0]?.error ?? ""]).toBe("not allowed");
     expect(view.statuses.at(-1)).toBe(`Not allowed to list ${DOCS}.`);
   });
 
@@ -50,7 +52,7 @@ describe("words, not codes", () => {
         },
       },
     });
-    expect(view.trees.at(-1)?.rows[0]?.error).toBe("could not list");
+    expect(words[view.trees.at(-1)?.rows[0]?.error ?? ""]).toBe("could not list");
     expect(view.statuses.at(-1)).toBe(`Could not list ${DOCS}: the disk answered with an error.`);
   });
 });

@@ -1,10 +1,11 @@
 // A temporary, bounded preview. The sequence prevents a late read from replacing a newer file.
 // Text is read (at most 64 KiB) and checked here; an image is not: the frame loads it from its
 // fs.url URL and the engine decodes it, so no image bytes are decoded on this thread (#38).
+import { note } from "./words.js";
 
 /** @typedef {import("./tree.js").Row} Row
  * @typedef {{ path: string, name: string, size?: number, kind: "loading" | "text" | "image" | "details" | "error",
- * text?: string, url?: string, reason?: string, truncated?: boolean }} Preview
+ * text?: string, url?: string, reason?: string | Error, truncated?: boolean }} Preview
  */
 export const TEXT_LIMIT = 64 * 1024;
 export const IMAGE_LIMIT = 8 * 1024 * 1024;
@@ -44,20 +45,21 @@ export function createPreview(disk, show) {
       name: row.name,
       ...(row.size === undefined ? {} : { size: row.size }),
     };
-    const details = (reason) => show({ ...base, kind: "details", reason });
+    const details = (/** @type {string | Error} */ reason) =>
+      show({ ...base, kind: "details", reason });
     if (row.kind === "dir" || row.kind === "more") {
-      details("Select a file to preview its contents.");
+      details(note("preview.selectFile", {}, "Select a file to preview its contents."));
       return;
     }
     const ext = row.name.split(".").at(-1)?.toLowerCase() ?? "";
     const mime = Object.hasOwn(IMAGES, ext) ? IMAGES[ext] : undefined;
     const isText = TEXT.has(ext) || /^(makefile|dockerfile|license|readme)$/i.test(row.name);
     if (!mime && !isText) {
-      details("Open this file for its full preview.");
+      details(note("preview.openFull", {}, "Open this file for its full preview."));
       return;
     }
     if (mime && (row.size ?? 0) > IMAGE_LIMIT) {
-      details("Images over 8 MiB open in the image viewer.");
+      details(note("preview.bigImage", {}, "Images over 8 MiB open in the image viewer."));
       return;
     }
     show({ ...base, kind: "loading" });
@@ -67,7 +69,7 @@ export function createPreview(disk, show) {
         if (current !== sequence || !active) return;
         base.size = file.size;
         if (file.size > IMAGE_LIMIT) {
-          details("Images over 8 MiB open in the image viewer.");
+          details(note("preview.bigImage", {}, "Images over 8 MiB open in the image viewer."));
           return;
         }
         show({ ...base, kind: "image", url: file.url });
@@ -78,7 +80,9 @@ export function createPreview(disk, show) {
         const size = result.size ?? row.size ?? bytes.length;
         base.size = size;
         if (bytes.some((byte) => byte === 0 || byte < 9 || (byte > 13 && byte < 32))) {
-          details("This file contains binary data. Open it in its viewer.");
+          details(
+            note("preview.binary", {}, "This file contains binary data. Open it in its viewer."),
+          );
           return;
         }
         let text;
@@ -87,7 +91,9 @@ export function createPreview(disk, show) {
             stream: size > bytes.length,
           });
         } catch {
-          details("This file is not UTF-8 text. Open it in its viewer.");
+          details(
+            note("preview.notUtf8", {}, "This file is not UTF-8 text. Open it in its viewer."),
+          );
           return;
         }
         show({ ...base, kind: "text", text, truncated: size > TEXT_LIMIT });
@@ -97,7 +103,7 @@ export function createPreview(disk, show) {
         show({
           ...base,
           kind: "error",
-          reason: error instanceof Error ? error.message : String(error),
+          reason: error instanceof Error ? error : String(error),
         });
     }
   };

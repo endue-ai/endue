@@ -139,7 +139,7 @@ function readPieces(wd, table, clx) {
     prcs.push(table.subarray(at + 3, at + 3 + size));
     at += 3 + size;
   }
-  if (r.u8(at) !== 2) throw new DocError("This file is damaged: its piece table is missing.");
+  if (r.u8(at) !== 2) throw new DocError("reason.noPieces");
   const plc = readPlc(table, { fc: at + 5, lcb: r.u32(at + 1) }, 8);
   /** @type {Piece[]} */
   const pieces = [];
@@ -159,7 +159,7 @@ function readPieces(wd, table, clx) {
       prm: prmGrpprl(r.u16(plc.data(i) + 6), prcs),
     });
   }
-  if (pieces.length === 0) throw new DocError("This file is damaged: its piece table is empty.");
+  if (pieces.length === 0) throw new DocError("reason.emptyPieces");
   return pieces;
 }
 

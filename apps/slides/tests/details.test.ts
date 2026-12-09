@@ -5,6 +5,7 @@ import { createView } from "../ui/view.js";
 import { cfb } from "./cfb";
 import { loadPage } from "./page";
 import { PNG } from "./pptx";
+import { en, reasoned, say } from "./words";
 import { zip } from "./zip";
 
 /** The smallest JPEG header: enough to be a JPEG for a sniffing reader. */
@@ -13,7 +14,7 @@ const JPEG = Uint8Array.from([
 ]);
 
 const show = (name: string, bytes: Uint8Array, opened: Awaited<ReturnType<typeof openFile>>) => {
-  const view = createView(document);
+  const view = createView(document, en);
   view.show({ buffer: `file:~/${name}`, path: `~/${name}`, name, size: bytes.length, opened });
   return document.querySelector<HTMLElement>("#details");
 };
@@ -28,13 +29,15 @@ describe("files it cannot show as slides", () => {
     const opened = await openFile(bytes, "broken.pptx");
     expect(opened).toMatchObject({ kind: "details", format: "ZIP archive" });
     if (opened.kind !== "details") return;
-    expect(opened.reason).toMatch(/damaged/);
+    expect(reasoned(opened.reason)).toMatch(/damaged/);
     const details = show("broken.pptx", bytes, opened);
     expect(details?.hidden).toBe(false);
     expect(details?.textContent).toContain("broken.pptx");
-    expect(details?.textContent).toContain(`${bytes.length} bytes`);
+    expect(details?.textContent).toContain(
+      say("size.bytes", { count: bytes.length, size: String(bytes.length) }),
+    );
     expect(details?.textContent).toContain("ZIP archive");
-    expect(details?.textContent).toContain(opened.reason);
+    expect(details?.textContent).toContain(reasoned(opened.reason));
     expect(document.querySelector<HTMLElement>("#deck")?.hidden).toBe(true);
   });
 
@@ -42,10 +45,10 @@ describe("files it cannot show as slides", () => {
     const other = await openFile(zip({ "readme.txt": "hello" }), "x.pptx");
     expect(other).toMatchObject({
       kind: "details",
-      reason: "This ZIP archive holds no presentation.",
+      reason: { id: "reason.zipNone" },
     });
     const empty = await openFile(new Uint8Array(), "empty.odp");
-    expect(empty).toMatchObject({ kind: "details", reason: "The file is empty." });
+    expect(empty).toMatchObject({ kind: "details", reason: { id: "reason.empty" } });
   });
 
   it("a presentation without slides says so", async () => {
@@ -56,7 +59,7 @@ describe("files it cannot show as slides", () => {
     expect(await openFile(bytes, "none.pptx")).toMatchObject({
       kind: "details",
       format: "PowerPoint presentation",
-      reason: "This presentation has no slides.",
+      reason: { id: "reason.noSlides" },
     });
   });
 
@@ -69,10 +72,10 @@ describe("files it cannot show as slides", () => {
     expect(opened).toMatchObject({
       kind: "details",
       format: "Encrypted Office document",
-      reason: "This presentation is encrypted.",
+      reason: { id: "reason.encrypted" },
     });
     expect(show("secret.pptx", bytes, opened)?.textContent).toContain(
-      "This presentation is encrypted.",
+      reasoned({ id: "reason.encrypted" }),
     );
   });
 
@@ -85,7 +88,7 @@ describe("files it cannot show as slides", () => {
     });
     expect(await openFile(bytes, "secret.odp")).toMatchObject({
       kind: "details",
-      reason: "This presentation is encrypted.",
+      reason: { id: "reason.encrypted" },
     });
   });
 
@@ -101,12 +104,12 @@ describe("files it cannot show as slides", () => {
     expect(opened).toMatchObject({
       kind: "preview",
       format: "Keynote presentation",
-      sentence: "Keynote presentations show their preview image.",
+      sentence: { id: "reason.keynotePreview" },
     });
     if (opened.kind !== "preview") return;
     expect(opened.images[0]).toMatch(/^data:image\/jpeg;base64,\/9j\//);
     const details = show("talk.key", bytes, opened);
-    expect(details?.textContent).toContain("Keynote presentations show their preview image.");
+    expect(details?.textContent).toContain(reasoned({ id: "reason.keynotePreview" }));
     expect(details?.querySelector("img")?.getAttribute("src")).toBe(opened.images[0]);
     expect(details?.querySelector("img")?.getAttribute("alt")).toBe("Preview of talk.key");
   });

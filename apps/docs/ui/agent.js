@@ -96,7 +96,7 @@ export function answerAgents(commands, deps) {
         format: doc.doc.formatName,
         documents,
         text: null,
-        reason: doc.doc.reason,
+        reason: doc.doc.reason.id.replace(/^reason\./, ""),
       };
     const text = documentText(doc.doc);
     const from = Number.isInteger(a.from) && Number(a.from) > 0 ? Number(a.from) : 0;

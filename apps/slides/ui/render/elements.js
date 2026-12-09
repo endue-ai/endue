@@ -1,12 +1,15 @@
 // Slide elements as absolutely positioned HTML in the slide's points: shapes (a CSS fill clipped to
 // the geometry, an SVG outline, the text on top), pictures with crop, tables, groups and the boxes
 // of what is not drawn.
+
 import { drawGeometry } from "../geometry.js";
+import { placeholderText } from "../said.js";
 import { markLink } from "./links.js";
 import { paintFill, strokeSvg } from "./paint.js";
 import { paragraphElement, textElement } from "./text.js";
 
 /**
+ * @typedef {import("@endue-ai/app-sdk").AppMessages["t"]} Words
  * @typedef {import("../deck.js").Deck} Deck
  * @typedef {import("../deck.js").Element} SlideElement
  * @typedef {import("../deck.js").Box} Box
@@ -64,8 +67,8 @@ function shapeElement(doc, shape, deck) {
   return el;
 }
 
-/** @param {Document} doc @param {Extract<SlideElement, { type: "picture" }>} picture @param {Deck} deck */
-function pictureElement(doc, picture, deck) {
+/** @param {Document} doc @param {Extract<SlideElement, { type: "picture" }>} picture @param {Deck} deck @param {Words} t */
+function pictureElement(doc, picture, deck, t) {
   const el = div(doc, "el picture");
   place(el, picture.box);
   const { w, h } = picture.box;
@@ -75,12 +78,14 @@ function pictureElement(doc, picture, deck) {
   }
   const missing = () => {
     el.classList.add("missing");
-    el.textContent = picture.label;
+    Object.assign(el.dataset, { label: picture.label, what: picture.what });
+    el.textContent = placeholderText(t, picture);
   };
   if (!picture.image) missing();
   else {
     const img = doc.createElement("img");
-    img.alt = picture.label;
+    Object.assign(img.dataset, { label: picture.label, what: picture.what });
+    img.alt = placeholderText(t, picture);
     img.draggable = false;
     const { left, top, right, bottom } = picture.crop;
     const cw = 1 - left - right || 1;
@@ -153,24 +158,24 @@ function tableElement(doc, table, deck) {
 
 /**
  * One element, and a group's children inside it.
- * @param {Document} doc @param {SlideElement} element @param {Deck} deck
+ * @param {Document} doc @param {SlideElement} element @param {Deck} deck @param {Words} t
  * @returns {HTMLElement}
  */
-export function elementOf(doc, element, deck) {
-  const el = drawElement(doc, element, deck);
+export function elementOf(doc, element, deck, t) {
+  const el = drawElement(doc, element, deck, t);
   // A shape or picture with a click action is a link as a whole (render/hyperlinks.js).
   const { link } = /** @type {SlideElement & { link?: string }} */ (element);
   if (link) markLink(el, link);
   return el;
 }
 
-/** @param {Document} doc @param {SlideElement} element @param {Deck} deck @returns {HTMLElement} */
-function drawElement(doc, element, deck) {
+/** @param {Document} doc @param {SlideElement} element @param {Deck} deck @param {Words} t @returns {HTMLElement} */
+function drawElement(doc, element, deck, t) {
   switch (element.type) {
     case "shape":
       return shapeElement(doc, element, deck);
     case "picture":
-      return pictureElement(doc, element, deck);
+      return pictureElement(doc, element, deck, t);
     case "table":
       return tableElement(doc, element, deck);
     case "group": {
@@ -178,13 +183,14 @@ function drawElement(doc, element, deck) {
       place(el, element.box);
       if (mirror(element.box))
         el.style.transform = `${el.style.transform} ${mirror(element.box)}`.trim();
-      for (const child of element.children) el.append(elementOf(doc, child, deck));
+      for (const child of element.children) el.append(elementOf(doc, child, deck, t));
       return el;
     }
     default: {
       const el = div(doc, "el missing");
       place(el, element.box);
-      el.textContent = element.label;
+      Object.assign(el.dataset, { label: element.label, what: element.what });
+      el.textContent = placeholderText(t, element);
       return el;
     }
   }

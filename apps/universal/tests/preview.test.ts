@@ -4,6 +4,7 @@ import { defineUiApp, parseYaml } from "../../../packages/app-sdk/src/index";
 import { createTestHost } from "../../../packages/app-sdk/src/testing/index";
 import { viewOf } from "../ui/open.js";
 import { canonical, createScreen } from "../ui/screen.js";
+import { messages, say } from "./harness";
 
 // Eris's side of desk.universal (ADR 0073, 0102): the drafting state at once, the preview's Apply,
 // Try again with what to change and Discard, and Apply turning the preview into the notice with
@@ -21,8 +22,10 @@ async function mount(handlers?: Parameters<typeof createTestHost>[0]["handlers"]
     appId: "desk.universal",
     files: { "~/boards/launch.yaml": "entries: [{ id: draft, title: Preview data }]" },
     handlers,
+    messages: messages(),
   });
   const ctx = await defineUiApp({ mount() {} }, host.transport);
+  await ctx.messages.ready;
   const ran = vi.spyOn(ctx.commands, "run").mockResolvedValue({});
   const page = document.createElement("main");
   document.body.append(page);
@@ -57,7 +60,7 @@ describe("desk.universal's preview", () => {
     expect(m.screen.handle?.element.getAttribute("state")).toBe("ready");
     expect(m.screen.handle?.data?.entries).toEqual([expect.objectContaining({ id: "draft" })]);
     expect(m.page.querySelector<HTMLElement>(".notice")?.hidden).toBe(true);
-    m.button("Discard")?.click();
+    m.button(say("bar.discard"))?.click();
     expect(await preview).toEqual({ choice: "discard" });
   });
 
@@ -78,7 +81,7 @@ describe("desk.universal's preview", () => {
     const sections = [...m.page.querySelectorAll(".desk-universal-page > desk-universal-view")];
     expect(sections.map((node) => node.getAttribute("state"))).toEqual(["ready", "ready"]);
     expect(m.ran).toHaveBeenCalledExactlyOnceWith("example.read", undefined);
-    m.button("Discard")?.click();
+    m.button(say("bar.discard"))?.click();
   });
 
   it("does not retry a view displaced while its permission request was open", async () => {
@@ -107,7 +110,7 @@ describe("desk.universal's preview", () => {
     await m.settle();
     expect(m.host.calls.filter((call) => call.method === "fs.read")).toHaveLength(1);
     expect(m.screen.handle?.data?.entries).toEqual([expect.objectContaining({ id: "a" })]);
-    m.button("Discard")?.click();
+    m.button(say("bar.discard"))?.click();
     expect(await current).toEqual({ choice: "discard" });
   });
 
@@ -127,19 +130,19 @@ describe("desk.universal's preview", () => {
     expect(m.screen.handle?.element.getAttribute("state")).toBe("ready");
     expect(m.bar().dataset.mode).toBe("preview");
     expect([...m.bar().querySelectorAll("button")].map((b) => b.textContent)).toEqual([
-      "Apply",
-      "Try again",
-      "Discard",
+      say("bar.apply"),
+      say("bar.again"),
+      say("bar.discard"),
     ]);
-    m.button("Apply")?.click();
+    m.button(say("bar.apply"))?.click();
     expect(await choice).toEqual({ choice: "apply" });
-    expect(m.bar().textContent).toContain("Saving");
+    expect(m.bar().textContent).toContain(say("bar.saving"));
   });
 
   it("Try again asks what should change and answers it; Discard and a newer preview discard", async () => {
     const m = await mount();
     const first = m.screen.preview(BOARD, "Eris made this.");
-    m.button("Try again")?.click();
+    m.button(say("bar.again"))?.click();
     const change = m.bar().querySelector<HTMLInputElement>(".bar-change") as HTMLInputElement;
     expect(change.hidden).toBe(false);
     change.value = "  only open ones ";
@@ -149,7 +152,7 @@ describe("desk.universal's preview", () => {
     const second = m.screen.preview(BOARD, "Eris made this.");
     const third = m.screen.preview(BOARD, "Eris made this again.");
     expect(await second).toEqual({ choice: "discard" });
-    m.button("Discard")?.click();
+    m.button(say("bar.discard"))?.click();
     expect(await third).toEqual({ choice: "discard" });
   });
 

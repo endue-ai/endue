@@ -27,11 +27,11 @@ export function createEmpty(doc) {
 /**
  * The button opens a file as the desk does: its own picker, and the app its rules name.
  * @param {Document} doc
- * @param {Pick<import("@endue-ai/app-sdk").AppContext, "commands">} ctx
+ * @param {Pick<import("@endue-ai/app-sdk").AppContext, "commands" | "messages">} ctx
  * @param {(words: string) => void} say
  */
 export function offerFile(doc, ctx, say) {
   doc.getElementById("open-file")?.addEventListener("click", () => {
-    ctx.commands.run("desk.files.open").catch(() => say("The file did not open."));
+    ctx.commands.run("desk.files.open").catch(() => say(ctx.messages.t("error.notOpened")));
   });
 }

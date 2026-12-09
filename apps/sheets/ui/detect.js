@@ -29,6 +29,54 @@ export const FORMATS = /** @type {Record<string, string>} */ ({
   gsheet: "Google Sheets shortcut",
 });
 
+/** The message id of each format's name, by the English name: the page says it in the desk's language. */
+export const FORMAT_IDS = /** @type {Record<string, string>} */ ({
+  "Excel workbook": "excel",
+  "Excel macro-enabled workbook": "excelMacro",
+  "Excel binary workbook": "excelBinary",
+  "Excel 97-2003 workbook": "excel97",
+  "Excel 97-2003 template": "excel97Template",
+  "Excel template": "excelTemplate",
+  "Excel macro-enabled template": "excelMacroTemplate",
+  "OpenDocument spreadsheet": "ods",
+  "OpenDocument spreadsheet template": "odsTemplate",
+  "Flat OpenDocument spreadsheet": "fods",
+  "Numbers spreadsheet": "numbers",
+  "Comma-separated values": "csv",
+  "Tab-separated values": "tsv",
+  "Data Interchange Format file": "dif",
+  "SYLK file": "sylk",
+  "Lotus 1-2-3 worksheet": "lotus",
+  "Lotus 1-2-3 or Works worksheet": "lotusWorks",
+  "Quattro Pro notebook": "quattro",
+  "Google Sheets shortcut": "gsheet",
+  Spreadsheet: "spreadsheet",
+});
+
+/** The message id of each kind of file the first bytes name, by the English name. */
+export const DETECTED_IDS = /** @type {Record<string, string>} */ ({
+  Empty: "empty",
+  "ZIP archive": "zip",
+  "OLE compound file": "ole",
+  "Lotus worksheet": "lotusSheet",
+  "Quattro Pro notebook": "quattro",
+  "Excel 2-4 worksheet": "excel24",
+  "UTF-16 text": "utf16",
+  "PNG image": "png",
+  "JPEG image": "jpeg",
+  "GIF image": "gif",
+  "PDF document": "pdf",
+  "gzip archive": "gzip",
+  "WebP image": "webp",
+  "Binary data": "binary",
+  HTML: "html",
+  XML: "xml",
+  JSON: "json",
+  DIF: "dif",
+  SYLK: "sylk",
+  Text: "text",
+});
+
 /** Extensions whose files are always binary containers: text under one of these names is damaged. */
 export const BINARY = new Set(
   "xlsx xlsm xlsb xltx xltm ods ots numbers wk1 wk3 wk4 wks 123 qpw".split(" "),

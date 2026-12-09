@@ -9,9 +9,9 @@ import { extensionOf } from "./detect.js";
  * @typedef {import("@endue-ai/bridge").Permission} Permission
  * @typedef {import("./book.js").Book} Book
  * @typedef {import("./csv-edit.js").CsvDoc} CsvDoc
- * @typedef {{ tier: "lossless" | "read-only", format: string, detail?: string, refusal?: string }} Tier
- *   format: the label's prefix ("CSV"); detail: why, when the words of the tier do not say it;
- *   refusal: what desk.files.save answers for a read-only file
+ * @typedef {{ tier: "lossless" | "read-only", format: string, why?: "encoding", encoding?: string }} Tier
+ *   format: the label's prefix ("CSV"); why: when the tier's own words do not say it, and the
+ *   encoding the file was read in (say.js words both)
  * @typedef {{
  *   book: Book, tier: Tier, doc: CsvDoc | undefined, reported: boolean,
  *   editable: ((r: number, c: number) => boolean) | undefined,
@@ -31,18 +31,9 @@ export function tierOf(name, book) {
   const format = extensionOf(name).toUpperCase();
   if (book.kind === "sheets" && book.csv) return { tier: "lossless", format };
   if (book.kind === "sheets" && TEXT.has(extensionOf(name))) {
-    const encoding = book.encoding ?? "not UTF-8";
-    return {
-      tier: "read-only",
-      format,
-      detail: `Sheets saves CSV and TSV files in UTF-8 only; this one is ${encoding}, so it opens for reading.`,
-      refusal: `Sheets saves CSV and TSV files in UTF-8 only; ${name} is ${encoding}.`,
-    };
+    return { tier: "read-only", format, why: "encoding", encoding: book.encoding };
   }
-  const refusal = format
-    ? `Sheets opens ${format} files read-only.`
-    : `Sheets opens ${name} read-only.`;
-  return { tier: "read-only", format, refusal };
+  return { tier: "read-only", format };
 }
 
 /**
@@ -77,13 +68,14 @@ const codeOf = (/** @type {unknown} */ error) =>
 
 /**
  * Write a whole file. When the grants do not cover it, ask once for its folder and try again; every
- * failure is an Error whose message is the sentence the person reads.
+ * failure is an Error whose message is the sentence the person reads, worded with `t`.
+ * @param {(id: string, params?: Record<string, string | number>) => string} t
  * @param {Bridge} bridge
  * @param {string} path
  * @param {Uint8Array} bytes
  * @param {string} [invocationId] an agent's trusted Sheets save
  */
-export async function writeFile(bridge, path, bytes, invocationId) {
+export async function writeFile(t, bridge, path, bytes, invocationId) {
   const content = base64Of(bytes);
   if (invocationId)
     return bridge.call("fs.write", {
@@ -97,18 +89,18 @@ export async function writeFile(bridge, path, bytes, invocationId) {
   const folder = slash < 0 ? path : path.slice(0, slash);
   const scope = { permission: "fs:write", paths: [`${folder}/**`] };
   const call = () => bridge.call("fs.write", { path, content, encoding: "base64", scope });
-  const refused = new Error(`Not allowed to write ${path}.`);
+  const refused = new Error(t("error.writeDenied", { path }));
   const failed = (/** @type {unknown} */ error) =>
     codeOf(error) === "permission_denied"
       ? refused
-      : new Error(`Could not write ${path}: ${codeOf(error)}.`);
+      : new Error(t("error.writeFailed", { path, code: codeOf(error) }));
   try {
     return await call();
   } catch (error) {
     if (codeOf(error) !== "permission_denied") throw failed(error);
   }
   // perm.request answers a refusal as a result; a failed ask counts as one.
-  const reason = `To save ${path} in Sheets`;
+  const reason = t("perm.save", { path });
   const decision = await bridge
     .call("perm.request", { permission: /** @type {Permission} */ (scope), reason })
     .catch(() => ({ granted: false }));

@@ -29,9 +29,10 @@ export function createEmpty(doc) {
  * @param {Document} doc
  * @param {Pick<import("@endue-ai/app-sdk").AppContext, "commands">} ctx
  * @param {(words: string) => void} say
+ * @param {import("@endue-ai/app-sdk").AppMessages["t"]} t
  */
-export function offerFile(doc, ctx, say) {
+export function offerFile(doc, ctx, say, t) {
   doc.getElementById("open-file")?.addEventListener("click", () => {
-    ctx.commands.run("desk.files.open").catch(() => say("The file did not open."));
+    ctx.commands.run("desk.files.open").catch(() => say(t("empty.failed")));
   });
 }

@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { countText } from "../ui/count.js";
 import { createView } from "../ui/view.js";
+import { words } from "./harness";
 
 beforeEach(() => {
   document.documentElement.innerHTML = readFileSync(resolve("apps/notes/ui/index.html"), "utf8");
@@ -25,7 +26,7 @@ const inPlace = () => ({
 const detail = () => (document.getElementById("note-detail") as HTMLElement).textContent ?? "";
 
 it("shows the word and character counts for the shown note and updates while typing", async () => {
-  const view = createView(document, { edit() {} }, inPlace());
+  const view = createView(document, { edit() {} }, inPlace(), words());
   view.note({ buffer: "a", path: "~/a.md", name: "a.md", text: "hello world", modified: false });
   await vi.waitFor(() => expect(detail()).toContain("2 words · 11 characters"));
 
@@ -51,7 +52,7 @@ it("never segments text on the frame's thread: the counter does", async () => {
     },
     cancel() {},
   };
-  const view = createView(document, { edit() {} }, counter);
+  const view = createView(document, { edit() {} }, counter, words());
   view.note({ buffer: "a", path: "~/a.md", name: "a.md", text: "one two", modified: false });
   const textarea = document.getElementById("note-text") as HTMLTextAreaElement;
   textarea.value = "one two three";
@@ -64,7 +65,7 @@ it("never segments text on the frame's thread: the counter does", async () => {
 it("typing counts once the keys pause, the last text only", async () => {
   vi.useFakeTimers();
   const counter = inPlace();
-  const view = createView(document, { edit() {} }, counter);
+  const view = createView(document, { edit() {} }, counter, words());
   view.note({ buffer: "a", path: "~/a.md", name: "a.md", text: "a", modified: false });
   const textarea = document.getElementById("note-text") as HTMLTextAreaElement;
   for (const value of ["a b", "a b c", "a b c d"]) {
@@ -86,7 +87,7 @@ it("a long count says so after 300 ms, and a newer text's counts win over an old
       new Promise<{ words: number; characters: number }>((done) => answers.set(text, done)),
     cancel: vi.fn(),
   };
-  const view = createView(document, { edit() {} }, counter);
+  const view = createView(document, { edit() {} }, counter, words());
   view.note({ buffer: "a", path: "~/a.md", name: "a.md", text: "big", modified: false });
   vi.advanceTimersByTime(299);
   expect(detail()).not.toContain("Counting");

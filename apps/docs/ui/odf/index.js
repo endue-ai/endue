@@ -15,7 +15,7 @@ export async function readOdfPackage(zip, format) {
   const manifest = await zip.text("META-INF/manifest.xml");
   if (manifest && /encryption-data/.test(manifest)) throw new DocError(ENCRYPTED);
   const content = await zip.text("content.xml");
-  if (content === undefined) throw new DocError("This file is damaged: it has no content.xml.");
+  if (content === undefined) throw new DocError("reason.noContentXml");
   const docs = [parseXml(content, "content.xml")];
   const styles = await zip.text("styles.xml");
   if (styles) docs.push(parseXml(styles, "styles.xml"));
@@ -53,7 +53,7 @@ export function readOdfFlat(text, format) {
 function build(docs, images, format, title) {
   const styles = createOdfStyles(docs);
   const body = find(docs[0], "text") ?? find(docs[0], "body");
-  if (!body) throw new DocError("This file is damaged: it has no text body.");
+  if (!body) throw new DocError("reason.noTextBody");
   /** @type {import("../model.js").Section[]} */
   const sections = [];
   /** @type {import("./body.js").OdfCtx} */

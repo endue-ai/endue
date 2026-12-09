@@ -5,9 +5,9 @@
 /**
  * @typedef {import("@endue-ai/bridge").DirEntry} DirEntry
  * @typedef {"file" | "dir" | "symlink"} EntryKind
- * @typedef {{ entries?: DirEntry[], loading?: boolean, error?: string, reason?: string,
+ * @typedef {{ entries?: DirEntry[], loading?: boolean, error?: string, reason?: string | Error,
  *   shown?: number }} Folder
- * One folder the explorer listed: its entries, or why it has none yet (`error` in a few words for
+ * One folder the explorer listed: its entries, or why it has none yet (`error` the id of a few words for
  * its row, `reason` the sentence); `shown` is how many entries the person asked to see past the page.
  * @typedef {{
  *   id: string, path: string, name: string, kind: EntryKind | "more", depth: number, root: string,

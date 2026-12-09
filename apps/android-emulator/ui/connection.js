@@ -1,3 +1,5 @@
+import { Failure, note } from "./words.js";
+
 function wait(ms, signal) {
   return new Promise((resolve, reject) => {
     const abort = () => {
@@ -22,12 +24,13 @@ export const transportLost = (message) =>
 // discover several other emulators before the one it started is ready.
 export function createConnection(android, changed) {
   let current;
-  function disconnect(message = "Choose a local device to connect.") {
+  /** `message` is a Failure, a note or a plain text. */
+  function disconnect(message = note("status.choose", {}, "Choose a local device to connect.")) {
     const old = current;
     current = undefined;
     old?.controller.abort();
     if (old && !old.ready) void old.launch?.stop();
-    changed({ phase: "idle", message });
+    changed({ phase: "idle", message: String(message.message ?? message), note: message });
   }
 
   async function open(target) {
@@ -36,7 +39,8 @@ export function createConnection(android, changed) {
     current = session;
     const { signal } = session.controller;
     const label = target.avd || target.serial;
-    changed({ phase: "starting", message: `Waiting for ${label} to start Android…` });
+    const waiting = note("status.starting", { label }, `Waiting for ${label} to start Android…`);
+    changed({ phase: "starting", message: waiting.message, note: waiting });
     const deadline = Date.now() + 180000;
     try {
       let first = true;
@@ -52,7 +56,9 @@ export function createConnection(android, changed) {
           ((target.avd && row.avd && row.avd !== target.avd) ||
             (target.transportId && row.transportId !== target.transportId))
         )
-          throw new Error(
+          throw new Failure(
+            "error.serialReused",
+            {},
             "Another emulator is using this serial. Refresh the devices before connecting.",
           );
         if (
@@ -66,13 +72,19 @@ export function createConnection(android, changed) {
           session.ready = true;
           session.serial = row.serial;
           session.label = row.avd || row.serial;
+          const joined = note(
+            "status.connected",
+            { label: session.label, serial: row.serial },
+            `Connected to ${session.label} · ${row.serial}`,
+          );
           changed({
             phase: "connected",
             serial: row.serial,
             label: session.label,
             transportId: row.transportId,
             signal,
-            message: `Connected to ${session.label} · ${row.serial}`,
+            message: joined.message,
+            note: joined,
           });
           return;
         }
@@ -84,20 +96,31 @@ export function createConnection(android, changed) {
             return;
           }
           const ended = (error) => {
-            if (current === session) disconnect(error?.message || `${label} has stopped.`);
+            if (current === session)
+              disconnect(
+                error?.id
+                  ? error
+                  : error?.message || note("status.stopped", { label }, `${label} has stopped.`),
+              );
           };
           launched.done.then(() => ended(), ended);
         } else if (!row && target.serial)
-          throw new Error(`${label} disconnected. Refresh the devices.`);
+          throw new Failure(
+            "error.disconnected",
+            { label },
+            `${label} disconnected. Refresh the devices.`,
+          );
         first = false;
         if (Date.now() >= deadline)
-          throw new Error(
+          throw new Failure(
+            "error.noStart",
+            { label },
             `${label} did not finish starting. Check the AVD in Device Manager and try again.`,
           );
         await wait(1000, signal);
       }
     } catch (error) {
-      if (current === session) disconnect(error.message);
+      if (current === session) disconnect(error);
     }
   }
 

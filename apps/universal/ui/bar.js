@@ -4,15 +4,19 @@
 
 /**
  * @typedef {{ choice: "apply" } | { choice: "retry", correction?: string } | { choice: "discard" }} Choice
- * @typedef {{ title: string, command: string, args?: unknown }} NoticeAction
- * @typedef {{ text: string, action?: NoticeAction }} Notice
+ * @typedef {{ title: Said, command: string, args?: unknown }} NoticeAction
+ * @typedef {{ text: Said, action?: NoticeAction }} Notice
+ * @typedef {string | (() => string)} Said text, or what says it in the desk's language when drawn
  */
 
 /**
  * @param {Document} doc
  * @param {(action: NoticeAction) => void} run What a notice's action does.
+ * @param {(id: string) => string} t
  */
-export function createBar(doc, run) {
+export function createBar(doc, run, t) {
+  /** @param {Said} said */
+  const wording = (said) => (typeof said === "function" ? said() : said);
   /** @param {string} tag @param {Record<string, string>} attrs */
   const el = (tag, attrs) => {
     const node = doc.createElement(tag);
@@ -22,7 +26,6 @@ export function createBar(doc, run) {
   const bar = doc.createElement("div");
   bar.className = "bar";
   bar.setAttribute("role", "region");
-  bar.setAttribute("aria-label", "Eris's view");
   bar.hidden = true;
   const text = doc.createElement("span");
   text.className = "bar-text";
@@ -30,32 +33,42 @@ export function createBar(doc, run) {
   const buttons = doc.createElement("span");
   buttons.className = "bar-buttons";
   const change = /** @type {HTMLInputElement} */ (
-    el("input", {
-      class: "desk-field bar-change",
-      type: "text",
-      "aria-label": "What should change",
-    })
+    el("input", { class: "desk-field bar-change", type: "text" })
   );
-  change.placeholder = "What should change?";
   change.hidden = true;
   bar.append(text, change, buttons);
   /** @type {((choice: Choice) => void) | undefined} */
   let answer;
 
-  /** @param {string} label @param {string} kind @param {() => void} onClick */
+  /** What the bar says now, and the buttons: worded again when the language changes. */
+  /** @type {Said} */
+  let said = "";
+  /** @type {Array<[HTMLButtonElement, Said]>} */
+  let named = [];
+  const label = () => {
+    bar.setAttribute("aria-label", t("bar.label"));
+    change.setAttribute("aria-label", t("bar.changeLabel"));
+    change.placeholder = t("bar.changeHint");
+    text.textContent = wording(said);
+    for (const [b, name] of named) b.textContent = wording(name);
+  };
+  label();
+  /** @param {Said} label @param {string} kind @param {() => void} onClick */
   const button = (label, kind, onClick) => {
     const b = /** @type {HTMLButtonElement} */ (
       el("button", { class: "desk-btn", type: "button" })
     );
     if (kind) b.setAttribute("class", `desk-btn desk-btn-${kind}`);
-    b.textContent = label;
+    named.push([b, label]);
     b.addEventListener("click", onClick);
     return b;
   };
-  /** @param {string} mode @param {string} said @param {HTMLElement[]} shown */
-  const show = (mode, said, shown) => {
+  /** @param {string} mode @param {Said} next @param {HTMLButtonElement[]} shown */
+  const show = (mode, next, shown) => {
     bar.setAttribute("data-mode", mode);
-    text.textContent = said;
+    said = next;
+    named = named.filter(([b]) => shown.includes(b));
+    label();
     change.hidden = true;
     change.value = "";
     buttons.replaceChildren(...shown);
@@ -81,37 +94,51 @@ export function createBar(doc, run) {
 
   return {
     element: bar,
+    label,
     /** Whether a preview waits for the person. */
     get waiting() {
       return answer !== undefined;
     },
-    /** @param {string} note */
+    /** @param {Said} note */
     drafting(note) {
       choose({ choice: "discard" });
       show("drafting", note, []);
     },
     /**
      * Show the preview's choices and wait for one.
-     * @param {string} note
+     * @param {Said} note
      * @returns {Promise<Choice>}
      */
     preview(note) {
       choose({ choice: "discard" });
-      const apply = button("Apply", "primary", () => {
-        apply.disabled = true;
-        text.textContent = "Saving…";
-        choose({ choice: "apply" });
-      });
-      const again = button("Try again", "", () => {
-        if (change.hidden) {
-          change.hidden = false;
-          change.focus();
-        } else {
-          const correction = change.value.trim();
-          choose(correction ? { choice: "retry", correction } : { choice: "retry" });
-        }
-      });
-      const discard = button("Discard", "quiet", () => choose({ choice: "discard" }));
+      const apply = button(
+        () => t("bar.apply"),
+        "primary",
+        () => {
+          apply.disabled = true;
+          said = () => t("bar.saving");
+          text.textContent = wording(said);
+          choose({ choice: "apply" });
+        },
+      );
+      const again = button(
+        () => t("bar.again"),
+        "",
+        () => {
+          if (change.hidden) {
+            change.hidden = false;
+            change.focus();
+          } else {
+            const correction = change.value.trim();
+            choose(correction ? { choice: "retry", correction } : { choice: "retry" });
+          }
+        },
+      );
+      const discard = button(
+        () => t("bar.discard"),
+        "quiet",
+        () => choose({ choice: "discard" }),
+      );
       show("preview", note, [apply, again, discard]);
       apply.focus();
       return new Promise((resolve) => {

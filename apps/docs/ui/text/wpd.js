@@ -29,8 +29,7 @@ export function readWpd(bytes) {
   const start = r.u32(4);
   const major = r.u8(10);
   if (r.u16(12) !== 0) throw new DocError(ENCRYPTED);
-  if (start >= bytes.length || start < 16)
-    throw new DocError("This file is damaged: its document area is missing.");
+  if (start >= bytes.length || start < 16) throw new DocError("reason.noDocumentArea");
   // WordPerfect for DOS and Windows (product 1) is decoded; the Mac versions' codes differ, and
   // their text is gathered from the printable runs between them.
   const decoded = r.u8(8) !== 1 ? "" : major === 0 ? wp5(bytes, start) : wp6(bytes, start);

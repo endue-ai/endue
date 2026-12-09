@@ -8,7 +8,9 @@
 // SDK's test host runs it with a recording view.
 import { answerAgents } from "./agent.js";
 import { placeOf, readPlace } from "./keep.js";
-import { codeOf, openInWorker, readWhole, scopeOf } from "./reading.js";
+import { DAMAGED } from "./model.js";
+import { codeOf, nameOf, openInWorker, readWhole, requested, scopeOf } from "./reading.js";
+import { errorText, saidError } from "./said.js";
 import { createLinks } from "./view/links.js";
 
 /**
@@ -46,26 +48,13 @@ export const LARGE = 8 * 1024 * 1024;
 const isLarge = async (/** @type {Uint8Array} */ bytes) =>
   bytes.length > LARGE || (await import("./zip.js")).xmlSize(bytes) > LARGE;
 
-const nameOf = (/** @type {string} */ path) => path.slice(path.lastIndexOf("/") + 1);
-const bytesOf = (/** @type {number} */ done, /** @type {number} */ total) =>
-  `${done.toLocaleString("en-US")} of ${total.toLocaleString("en-US")} bytes`;
-const DAMAGED = "This file is damaged, or it is a variant Docs does not read.";
-
-/** The buffer and path the desk sends with every request. */
-const requested = (/** @type {unknown} */ args) => {
-  const { buffer, path } = /** @type {{ buffer?: unknown, path?: unknown }} */ (args ?? {});
-  return {
-    buffer: typeof buffer === "string" ? buffer : "",
-    path: typeof path === "string" && path !== "" ? path : undefined,
-  };
-};
-
 /**
- * @param {Pick<AppContext, "bridge" | "commands" | "surface">} ctx
+ * @param {Pick<AppContext, "bridge" | "commands" | "surface" | "messages">} ctx
  * @param {View} view
  * @param {Options} options
  */
-export function createDocs({ bridge, commands, surface }, view, options) {
+export function createDocs({ bridge, commands, surface, messages }, view, options) {
+  const { t } = messages;
   const { read: readBytes, startWorker, open = openDocument } = options;
   if (!options.open) readers().catch(() => {});
   /** @type {Map<string, Open>} */
@@ -98,11 +87,23 @@ export function createDocs({ bridge, commands, surface }, view, options) {
   /** The kept file of a buffer this frame does not hold yet. */
   const keptOf = (/** @type {string} */ buffer) => kept.files().find((f) => f.buffer === buffer);
 
-  const say = (/** @type {string} */ text) => {
+  /** What the status line says, worded anew when the language changes. @type {() => string} */
+  let saying = () => "";
+  const say = (/** @type {() => string} */ words) => {
+    saying = words;
+    const text = words();
     if (text === said) return;
     said = text;
     view.status(text);
   };
+  const quiet = () => say(() => "");
+  messages.onChange(() => {
+    if (said === "") return;
+    said = saying();
+    view.status(said);
+  });
+  const number = (/** @type {number} */ value) =>
+    new Intl.NumberFormat(messages.language()).format(value);
   const render = (/** @type {Where | undefined} */ where) => {
     const doc = shown === null ? undefined : docs.get(shown);
     if (!doc) return view.show(null);
@@ -127,7 +128,7 @@ export function createDocs({ bridge, commands, surface }, view, options) {
   };
   const held = (/** @type {string} */ buffer) => {
     const doc = docs.get(buffer);
-    if (!doc) throw new Error(`No document ${buffer}.`);
+    if (!doc) throw saidError(`No document ${buffer}.`, "error.noDocument", { buffer });
     return doc;
   };
   const forget = (/** @type {string} */ buffer) => {
@@ -170,16 +171,23 @@ export function createDocs({ bridge, commands, surface }, view, options) {
       if (opening === job)
         view.progress?.({ label, value, max, detail, cancel: () => job.abort() });
     };
-    say(`Opening ${name}…`);
-    report("Reading");
+    say(() => t("status.opening", { name }));
+    report(t("progress.reading"));
     try {
       const bytes = await readWhole({ bridge, readBytes }, path, {
         signal: job.signal,
-        onProgress: (done, total) => report("Reading", done, total, bytesOf(done, total)),
+        onProgress: (done, total) =>
+          report(
+            t("progress.reading"),
+            done,
+            total,
+            t("progress.bytes", { done: number(done), total: number(total) }),
+          ),
         ask,
+        reason: t("permission.reason", { path }),
       });
       const size = bytes.length;
-      report("Opening");
+      report(t("progress.opening"));
       /** @type {Opened} */
       const doc = await (startWorker && (await isLarge(bytes))
         ? openInWorker(bytes, path, { signal: job.signal, startWorker })
@@ -190,15 +198,17 @@ export function createDocs({ bridge, commands, surface }, view, options) {
           kind: "details",
           format: "unknown",
           formatName: "Unknown format",
-          reason: DAMAGED,
+          reason: { id: DAMAGED },
         };
       });
       job.signal.throwIfAborted();
       // The view says what it shows in place of "Opening…": nothing here clears its words.
       said = "";
+      saying = () => "";
       return { buffer, path, name, size, doc };
     } catch (error) {
-      if (job.signal.aborted) throw new Error(`Opening ${name} was cancelled.`);
+      if (job.signal.aborted)
+        throw saidError(`Opening ${name} was cancelled.`, "error.cancelled", { name });
       throw error;
     } finally {
       if (opening === job) {
@@ -229,9 +239,9 @@ export function createDocs({ bridge, commands, surface }, view, options) {
     commands.on(name, async (args) => {
       try {
         await handler(args);
-        say("");
+        quiet();
       } catch (error) {
-        say(error instanceof Error ? error.message : String(error));
+        say(() => errorText(t, error));
         throw error;
       }
     });
@@ -285,7 +295,7 @@ export function createDocs({ bridge, commands, surface }, view, options) {
 
   answer("desk.files.visit", async (args) => {
     const { buffer, path } = requested(args);
-    if (!buffer || !path) throw new Error("A visit needs a buffer and a path.");
+    if (!buffer || !path) throw saidError("A visit needs a buffer and a path.", "error.visit");
     await begin(buffer, path);
   });
 
@@ -301,7 +311,7 @@ export function createDocs({ bridge, commands, surface }, view, options) {
   });
 
   answer("desk.files.save", () => {
-    throw new Error("Docs opens files read-only.");
+    throw saidError("Docs opens files read-only.", "error.readOnly");
   });
 
   answer("desk.buffers.show", async (args) => {
@@ -361,7 +371,7 @@ export function createDocs({ bridge, commands, surface }, view, options) {
   if (back) {
     const mine = generation + 1;
     begin(back.buffer, back.path, { place: back.place, waking: true }).catch((error) => {
-      if (generation === mine) say(error instanceof Error ? error.message : String(error));
+      if (generation === mine) say(() => errorText(t, error));
     });
   }
 
@@ -369,10 +379,12 @@ export function createDocs({ bridge, commands, surface }, view, options) {
     /** A link in the document: http, https and mailto open in the system's browser or mail app. */
     external: async (/** @type {string} */ url) => {
       try {
-        if (await links(url)) say(`Opened ${url}`);
+        if (await links(url)) say(() => t("status.opened", { url }));
       } catch (error) {
-        say(
-          `Could not open ${url}: ${codeOf(error) === "permission_denied" ? "not allowed" : codeOf(error)}.`,
+        say(() =>
+          codeOf(error) === "permission_denied"
+            ? t("status.openDenied", { url })
+            : t("status.openFailed", { url, code: codeOf(error) }),
         );
       }
     },

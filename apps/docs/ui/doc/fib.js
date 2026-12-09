@@ -44,8 +44,7 @@ export function readFib(wd) {
   const r = new Reader(wd);
   const ident = r.u16(0);
   const nFib = r.u16(2);
-  if (ident !== 0xa5ec || nFib < 0xc0)
-    throw new DocError("Word 6 and Word 95 documents are not read in this version.");
+  if (ident !== 0xa5ec || nFib < 0xc0) throw new DocError("reason.word6");
   const flags = r.u16(0x0a);
   if (flags & 0x0100 || flags & 0x8000) throw new DocError(ENCRYPTED);
 

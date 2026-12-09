@@ -6,6 +6,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import { createSheet } from "../ui/model.js";
 import { createView } from "../ui/view.js";
 import { packSheet, unpackSheet } from "../ui/wire.js";
+import { words } from "./harness";
 
 const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
 const ROWS = 20_000;
@@ -31,7 +32,7 @@ function page() {
   const parsed = new DOMParser().parseFromString(html, "text/html");
   for (const script of parsed.querySelectorAll("script")) script.remove();
   document.body.replaceWith(document.importNode(parsed.body, true));
-  const view = createView(document);
+  const view = createView(document, undefined, words());
   view.show({
     buffer: "file:~/long.xlsx",
     path: "~/long.xlsx",

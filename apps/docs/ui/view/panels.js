@@ -115,10 +115,10 @@ export function renderOutline(doc, listEl, empty, go) {
   };
 }
 
-const formatDate = (/** @type {string} */ iso) => {
+const formatDate = (/** @type {string} */ iso, /** @type {string} */ language) => {
   const time = Date.parse(iso);
   if (!iso || Number.isNaN(time)) return iso;
-  return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(
+  return new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" }).format(
     time,
   );
 };
@@ -127,8 +127,9 @@ const formatDate = (/** @type {string} */ iso) => {
  * @param {Document} doc
  * @param {HTMLElement} listEl
  * @param {(id: string | null) => void} select
+ * @param {import("@endue-ai/app-sdk").AppMessages} messages
  */
-export function renderComments(doc, listEl, select) {
+export function renderComments(doc, listEl, select, messages) {
   /** @type {HTMLButtonElement[]} */
   let buttons = [];
   const mark = (/** @type {string | null} */ id) => {
@@ -144,12 +145,12 @@ export function renderComments(doc, listEl, select) {
       const head = doc.createElement("span");
       head.className = "comment-head";
       const author = doc.createElement("strong");
-      author.textContent = c.author || "Unknown author";
+      author.textContent = c.author || messages.t("comments.unknown");
       head.append(author);
       if (c.date) {
         const time = doc.createElement("time");
         time.dateTime = c.date;
-        time.textContent = formatDate(c.date);
+        time.textContent = formatDate(c.date, messages.language());
         head.append(" ", time);
       }
       const body = doc.createElement("span");

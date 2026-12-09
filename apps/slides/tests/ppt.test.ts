@@ -152,7 +152,7 @@ describe("PowerPoint 97-2003", () => {
     expect(slide?.background).toEqual({ type: "solid", color: "#ffffcc" });
     const [plain, wmf, png, art] = slide?.elements ?? [];
     expect(plain?.type === "shape" && plain.text?.paragraphs[0]?.runs[0]?.color).toBe("#336699");
-    expect(wmf).toMatchObject({ type: "picture", image: null, label: "Windows Metafile picture" });
+    expect(wmf).toMatchObject({ type: "picture", image: null, label: "", what: "wmf" });
     expect(png?.type === "picture" && (await deck.image(png.image ?? ""))).toMatch(
       /^data:image\/png;base64,iVBOR/,
     );
@@ -264,6 +264,6 @@ describe("PowerPoint 97-2003", () => {
     view.setUint32(12, 0xf3d1c4df, true);
     const bytes = cfb({ "Current User": user, "PowerPoint Document": new Uint8Array(64) });
     const opened = await openFile(bytes, "locked.ppt");
-    expect(opened).toMatchObject({ kind: "details", reason: "This presentation is encrypted." });
+    expect(opened).toMatchObject({ kind: "details", reason: { id: "reason.encrypted" } });
   });
 });

@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "kind": "ui",
   "entry": "ui/index.html",
+  "messages": "messages",
   "description": "Opens Markdown and text files in a plain text area, saves and reloads them, and follows changes on disk.",
   "permissions": [
     {
@@ -38,6 +39,7 @@
     {
       "id": "main",
       "title": "Notes",
+      "titleMessage": "title",
       "placement": "center",
       "instances": "per-file"
     }
@@ -57,6 +59,7 @@
       {
         "id": "endue.notes.new",
         "title": "New note",
+        "titleMessage": "command.new",
         "keywords": ["note", "new", "create", "today", "daily", "markdown"],
         "description": "Make a new note in ~/Notes holding text and open it in Notes (open false leaves it closed). name is its file name (.md added when it has no .md or .txt); without one it is today's date, 2026-11-08.md. A name in use gets -2, -3 and so on, never written over. Answers path and length.",
         "args": {
@@ -82,25 +85,30 @@
       {
         "id": "endue.notes.find",
         "title": "Find a note in ~/Notes",
+        "titleMessage": "command.find",
         "keywords": ["note", "find", "search"]
       },
       {
         "id": "endue.notes.search-open",
-        "title": "Open a note from search"
+        "title": "Open a note from search",
+        "titleMessage": "command.searchOpen"
       },
       {
         "id": "endue.notes.open",
         "title": "Open a note…",
+        "titleMessage": "command.open",
         "keywords": ["note", "open", "file", "markdown", "text"]
       },
       {
         "id": "endue.notes.save-as",
         "title": "Save the note as…",
+        "titleMessage": "command.saveAs",
         "keywords": ["note", "save", "as", "copy"]
       },
       {
         "id": "endue.notes.list",
         "title": "Notes: the notes in ~/Notes as data",
+        "titleMessage": "command.list",
         "keywords": ["notes", "list", "find", "memo"],
         "description": "The notes in ~/Notes and the folders below it, newest first, as data: path, name, size, modifiedAt, firstLine and whether it is open in Notes. query narrows to notes whose name or text holds every word. Up to limit (30, at most 200), total and more. Agents read and write notes in ~/Notes only.",
         "args": {
@@ -141,6 +149,7 @@
       {
         "id": "endue.notes.read",
         "title": "Notes: a note's text as data",
+        "titleMessage": "command.read",
         "keywords": ["notes", "read", "memo", "text"],
         "description": "A note's text, as the person sees it when it is open in Notes (unsaved says it holds edits not on disk yet), else from disk; up to maxChars characters (20000, at most 200000), with length and truncated. Agents read and write notes in ~/Notes only.",
         "args": {
@@ -190,6 +199,7 @@
       {
         "id": "endue.notes.append",
         "title": "Notes: add text to a note",
+        "titleMessage": "command.append",
         "keywords": ["notes", "append", "add", "memo"],
         "description": "Add text at the end of a note, on a line of its own; a note that is not there yet is made. A note open in Notes with unsaved edits is refused, so the person's typing comes first. The desk keeps the text it replaced as a version. Agents read and write notes in ~/Notes only. Answers path and length.",
         "args": {
@@ -214,6 +224,7 @@
       {
         "id": "endue.notes.replace",
         "title": "Notes: put new text in a note",
+        "titleMessage": "command.replace",
         "keywords": ["notes", "replace", "rewrite", "memo"],
         "description": "Put text in place of a note's whole text. A note open in Notes with unsaved edits is refused. The desk keeps the text it replaced as a version (fs.history). Agents read and write notes in ~/Notes only. Answers path and length.",
         "args": {
@@ -238,6 +249,7 @@
       {
         "id": "endue.notes.show",
         "title": "Show a note",
+        "titleMessage": "command.show",
         "description": "Open a note in the Notes library or show an already open note by its exact path.",
         "args": {
           "type": "object",
@@ -250,6 +262,7 @@
       {
         "id": "endue.notes.rename",
         "title": "Rename a note",
+        "titleMessage": "command.rename",
         "description": "Rename a note in its own folder. A note with unsaved edits must be saved first.",
         "args": {
           "type": "object",
@@ -265,6 +278,7 @@
       {
         "id": "endue.notes.trash",
         "title": "Move a note to the Trash",
+        "titleMessage": "command.trash",
         "description": "Move a saved note to the system Trash.",
         "args": {
           "type": "object",
