@@ -9,11 +9,11 @@
 import {
   type BridgeClient,
   type BridgeEvent,
+  type Language,
   messageText,
   type UpdateStatus,
 } from "@endue-ai/bridge";
-import en from "./messages/en.json";
-import ko from "./messages/ko.json";
+import * as catalogs from "./catalogs";
 
 /** The attention row's id. */
 export const ROW = "desk.update";
@@ -22,7 +22,7 @@ export const NOTIFIED = "desk.update.notified";
 
 const SCOPE = { scope: { permission: "update:manage" } } as const;
 
-export type Lang = "ko" | "en";
+export type Lang = Language;
 
 export interface UpdateRow {
   id: string;
@@ -67,25 +67,23 @@ export interface UpdatesHost {
 
 /** The words of updates, from the app's catalogs (messages/, ADR 0250), English for a missing one. */
 const PREFIX = "desk.updates.";
-type UpdateWord = keyof typeof en extends infer K
+type UpdateWord = keyof typeof catalogs.en extends infer K
   ? K extends `desk.updates.${infer W}`
     ? W
     : never
   : never;
 function wordsOf(lang: Lang): Record<UpdateWord, string> {
-  const keys = Object.keys(en).filter((id) => id.startsWith(PREFIX));
+  const keys = Object.keys(catalogs.en).filter((id) => id.startsWith(PREFIX));
   return Object.fromEntries(
-    keys.map((id) => [id.slice(PREFIX.length), messageText({ en, ko }, lang, id)]),
+    keys.map((id) => [id.slice(PREFIX.length), messageText(catalogs, lang, id)]),
   ) as Record<UpdateWord, string>;
 }
-const COPY: Record<Lang, Record<UpdateWord, string>> = { en: wordsOf("en"), ko: wordsOf("ko") };
-
 const fill = (text: string, values: Record<string, string | number>) =>
   text.replace(/\{(\w+)\}/gu, (_, key: string) => String(values[key] ?? ""));
 
 /** The attention row for a status, or none. */
 export function rowFor(status: UpdateStatus, lang: Lang): UpdateRow | null {
-  const copy = COPY[lang];
+  const copy = wordsOf(lang);
   const v = status.release?.version;
   if (!v) return null;
   const apply = { command: "desk.update.apply" };
@@ -119,7 +117,7 @@ export function rowFor(status: UpdateStatus, lang: Lang): UpdateRow | null {
 
 /** About endue: the running build, the channel it follows and a build waiting to install. */
 export function aboutText(status: UpdateStatus, lang: Lang): { title: string; body: string } {
-  const copy = COPY[lang];
+  const copy = wordsOf(lang);
   const { version, commit } = status.current;
   const title = fill(copy.about, { v: commit ? `${version} (${commit})` : version });
   const v = status.release?.version;
@@ -128,7 +126,7 @@ export function aboutText(status: UpdateStatus, lang: Lang): { title: string; bo
 }
 
 export function installUpdates(host: UpdatesHost): () => void {
-  const copy = COPY[host.lang];
+  const copy = wordsOf(host.lang);
   const offs: Array<() => void> = [];
   let active = true;
   let latest: UpdateStatus | undefined;

@@ -166,9 +166,9 @@ URLs from relative paths, never from the origin.
 
 ### Words in the desk's language
 
-The desk speaks English and Korean, and the `desk.language` setting chooses which (`system`, the
-default, follows the computer's language). Ship your words as message catalogs (ADR 0250): one JSON
-file per language in a folder your manifest names, `"messages": "messages"`, with `en.json` required.
+The desk speaks English, Korean, Japanese, Simplified Chinese, French and German, and the
+`desk.language` setting chooses which (`system`, the default, follows the computer's language). Ship
+your words as message catalogs (ADR 0250, [how](../i18n/apps.md)): one JSON file per language in a folder your manifest names, `"messages": "messages"`, with `en.json` required.
 A catalog maps a message id (`greeting.hello`) to a text, or to plural forms the `count` parameter
 picks (`{ "one": "{count} file", "other": "{count} files" }`). `{name}` is filled by the parameter of
 that name. In the page, `ctx.messages.t("greeting.hello", { name })` reads the desk's language, then

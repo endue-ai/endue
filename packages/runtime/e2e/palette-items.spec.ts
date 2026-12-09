@@ -13,7 +13,7 @@ test.use({ timezoneId: "Asia/Seoul", locale: "en-US" });
 
 async function load(page: Page): Promise<FrameLocator> {
   await page.clock.setFixedTime("2026-10-30T09:00:00+09:00");
-  await page.goto("/views.html");
+  await page.goto("/views.html?lang=en");
   await page.waitForFunction(() => window.__views !== undefined);
   await page.evaluate(() => window.__views.ready);
   await page.evaluate(() => window.__desk.runtime.apps?.ready);

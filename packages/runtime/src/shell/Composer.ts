@@ -8,10 +8,11 @@
  */
 
 import { clamp01, easeOutExpo } from "../ease";
+import { erisText } from "../eris/copy";
 import { mountErrands } from "../eris/errand";
 import { borderPoint, centre, erisAt, windowBox } from "../eris/errand-targets";
 import type { Point } from "../eris/errand-thread";
-import { DESIGN_REPLY, LOOK_REPLY, SAY_TO_ERIS } from "../eris/look";
+import { SAY_TO_ERIS } from "../eris/look";
 import { trailsOf, type Way } from "../eris/trail";
 import { runGesture } from "../gesture";
 import { routeOf } from "../propose/route";
@@ -241,7 +242,7 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx): () => void {
     }
     if (to.to === "look" || to.to === "design") {
       const design = to.to === "design";
-      ctx.eris.say((design ? DESIGN_REPLY : LOOK_REPLY)[ctx.store.get().lang]);
+      ctx.eris.say(erisText(ctx.store.get().lang, design ? "look.design" : "look.desk"));
       const args = { text: text.trim(), from: "eris" };
       const command = design ? "desk.design.describe" : "desk.theme.describe";
       void runGesture(ctx.runtime, command, args);

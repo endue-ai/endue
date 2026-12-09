@@ -14,12 +14,11 @@
 // changed nothing (ADR 0164): a change to the page (`BRIEF` frames, unless the report shows it), a
 // new size, the compositor's word (`wake`) or a look every `SAFETY_MS` start it again, so a desk at
 // rest runs no frame loop here.
-import { messageText } from "@endue-ai/bridge";
+import { type Language, messageText } from "@endue-ai/bridge";
 import type { Desk, RemotePages, RemoteSurface } from "@endue-ai/runtime";
 import { spreadCopy, viewIcons, viewTitles } from "@endue-ai/runtime";
+import * as catalogs from "./catalogs";
 import { type PartReport, systemParts, type TalkLinkReport } from "./compositor-system";
-import en from "./messages/en.json";
-import ko from "./messages/ko.json";
 
 export type FrameState = "live" | "asleep" | "late" | "stopped";
 
@@ -116,9 +115,8 @@ export type CompositorDesk = (() => void) & {
 };
 
 /** The compositor's own placeholders and the canvas map's labels, in the desk's language. */
-const COPY = { en: placeholders("en"), ko: placeholders("ko") };
-function placeholders(lang: "en" | "ko") {
-  const say = (key: string) => messageText({ en, ko }, lang, `desk.compositor.${key}`);
+function placeholders(lang: Language) {
+  const say = (key: string) => messageText(catalogs, lang, `desk.compositor.${key}`);
   return {
     crashed: say("crashed"),
     loading: say("loading"),
@@ -213,6 +211,7 @@ export function startCompositorDesk(
   doc.documentElement.classList.add("desk-compositor");
   const { frames, settings } = desk.runtime;
   const lang = desk.store.get().lang;
+  const words = placeholders(lang);
   let seq = 0;
   let sent = "";
   let frame = 0;
@@ -261,7 +260,7 @@ export function startCompositorDesk(
         live: typeof live === "number" && live >= 0 ? Math.floor(live) : 8,
         afterMs: typeof after === "number" && after >= 0 ? after * 1000 : 0,
       },
-      copy: { ...COPY[lang], spread: spreadCopy(lang) },
+      copy: { ...words, spread: spreadCopy(lang) },
       map: {
         folded: s.mapFolded,
         ...(s.mapWidth === null ? {} : { width: s.mapWidth }),

@@ -21,12 +21,13 @@ import { sequenceText } from "../sequences/copy";
 import { askBeforeBinding, timeoutRow } from "../sequences/keyboard-parts";
 import { formatSequence } from "../sequences/parse";
 import { recordKey } from "../sequences/record";
+import type { Reserved } from "../sequences/reserved";
 import type { Settings } from "../settings";
 import { h, listen, render } from "../shell/dom";
 import { type SettingsLanguage, settingsText } from "./copy";
 import { type GlobalKeyOptions, globalKeyRow } from "./global-key";
 import { jumpIndex } from "./jump";
-import { type ConflictWords, conflictsPanel, who } from "./key-conflicts";
+import { type ConflictWords, conflictsPanel, reservedReason, who } from "./key-conflicts";
 import {
   type KeyView,
   keyGroup,
@@ -74,6 +75,7 @@ export function mountKeyboard(options: KeyboardOptions): KeyboardPane {
     language: options.language,
     name: (id: string) => titled(id) ?? id,
     where: (b: Resolved) => who(b, words),
+    reserved: (chord: Reserved) => reservedReason(chord, words),
   };
   const note = h("p", {
     class: "settings-key-note keys-note",

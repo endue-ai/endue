@@ -2,12 +2,11 @@
 import { messageText } from "@endue-ai/bridge";
 import { type KeyOf, moduleText } from "../i18n/messages";
 import type { StudioLang } from "../theme-studio/copy";
-import en from "./messages/en.json";
-import ko from "./messages/ko.json";
+import * as catalogs from "./catalogs";
 
-const text = moduleText("designStudio", { en, ko });
+const text = moduleText("designStudio", catalogs);
 
-export type DesignCopy = Exclude<KeyOf<keyof typeof en, "designStudio">, `part.${string}`>;
+export type DesignCopy = Exclude<KeyOf<keyof typeof catalogs.en, "designStudio">, `part.${string}`>;
 
 export function designText(lang: StudioLang, key: DesignCopy): string {
   return text(lang, key);
@@ -16,7 +15,7 @@ export function designText(lang: StudioLang, key: DesignCopy): string {
 /** A component's or property's label: from the catalog (designStudio.part.<name>), else the camelCase name in words. */
 export function partLabel(lang: StudioLang, name: string): string {
   const id = `designStudio.part.${name}`;
-  const label = messageText({ en, ko }, lang, id);
+  const label = messageText(catalogs, lang, id);
   if (label !== id) return label;
   const words = name.replace(/([A-Z])/g, " $1").toLowerCase();
   return words.charAt(0).toUpperCase() + words.slice(1);

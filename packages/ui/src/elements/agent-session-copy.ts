@@ -1,9 +1,8 @@
-import en from "./agent-session-en.json";
-import ko from "./agent-session-ko.json";
+import * as catalogs from "./agent-session/catalogs";
 
-const messages: Record<string, typeof en> = { en, ko };
-export const sessionCopy = (lang = "en") => messages[lang.split("-")[0] ?? "en"] ?? en;
-export type SessionCopy = typeof en;
+const messages: Record<string, typeof catalogs.en> = catalogs;
+export const sessionCopy = (lang = "en") => messages[lang.split("-")[0] ?? "en"] ?? catalogs.en;
+export type SessionCopy = typeof catalogs.en;
 export function recent(value: string | undefined, lang: string, now: number): string {
   if (!value) return "";
   const time = Date.parse(value);

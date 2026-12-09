@@ -19,7 +19,9 @@ it("words_follow_the_page_language_and_fall_back_to_english", () => {
   expect(uiWord(node, "cancel")).toBe("취소");
   document.documentElement.lang = "ko-KR";
   expect(uiWord(node, "dismiss")).toBe("닫기");
-  document.documentElement.lang = "fr";
+  document.documentElement.lang = "fr-CA";
+  expect(uiWord(node, "dismiss")).toBe("Fermer");
+  document.documentElement.lang = "es";
   expect(uiWord(node, "dismiss")).toBe("Dismiss");
 });
 

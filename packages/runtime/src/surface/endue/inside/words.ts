@@ -1,10 +1,9 @@
 import { moduleText } from "../../../i18n/messages";
 import type { ShellCtx } from "../../../shell/context";
 import { h } from "../../../shell/dom";
-import en from "./en.json";
-import ko from "./ko.json";
+import * as catalogs from "./catalogs";
 
-const translate = moduleText("spaceInside", { en, ko });
+const translate = moduleText("spaceInside", catalogs);
 export function words(
   ctx: ShellCtx,
   key: Parameters<typeof translate>[1],

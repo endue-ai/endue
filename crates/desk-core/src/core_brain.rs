@@ -4,29 +4,26 @@
 use std::sync::Arc;
 
 use desk_brain::Brain;
-use desk_bridge::{AudioLang, BrainSayParams, BrainSayResult, ErrorCode, Permission};
+use desk_bridge::{BrainSayParams, BrainSayResult, ErrorCode, Permission};
 
 use crate::conversation::{BrainOptions, Conversation};
 use crate::handler::{Answer, Core, error, json};
+use crate::language::Language;
 use crate::lease::LeaseError;
 use crate::perm::Target;
 
 impl Core {
     /// The desktop host supplies the OS language at startup. Explicit desk settings override it.
-    pub fn set_system_language(&self, lang: AudioLang) {
-        let _ = self.system_language.set(lang);
+    pub fn set_system_language(&self, language: Language) {
+        let _ = self.system_language.set(language);
     }
 
-    fn eris_language(&self) -> Option<AudioLang> {
-        match self
-            .setting_in_force("desk", "language")
-            .as_ref()
-            .and_then(|v| v.as_str())
-        {
-            Some("ko") => Some(AudioLang::Ko),
-            Some("en") => Some(AudioLang::En),
-            _ => self.system_language.get().copied(),
-        }
+    /// The language Eris writes in unless the person asks for another: the desk's.
+    fn eris_language(&self) -> Option<Language> {
+        let chosen = self.setting_in_force("desk", "language");
+        (chosen.as_ref().and_then(|v| v.as_str()))
+            .and_then(Language::of)
+            .or_else(|| self.system_language.get().copied())
     }
 
     /// Answer brain.say with `brain`. The session store lives in `options.state_file`.

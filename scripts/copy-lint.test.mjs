@@ -5,10 +5,11 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { BASELINE, compare, count, scan } from "./copy-lint.mjs";
 
-test("count finds each inline comparison with the Korean language", () => {
+test("count finds each inline comparison with one of the desk's languages", () => {
   assert.equal(count(`const a = lang === "ko" ? "예" : "yes";`), 1);
   assert.equal(count(`if ('ko' == lang) x(); if (lang !== "ko") y();`), 2);
   assert.equal(count(`const t = copy[key][language === "ko" ? 0 : 1];`), 1);
+  assert.equal(count(`const a = lang === "ja" ? "はい" : lang === "de" ? "Ja" : "yes";`), 2);
   assert.equal(count(`messageText(catalogs, lang, "frames.stop")`), 0);
   assert.equal(count(`const ko = { stop: "멈추기" };`), 0);
 });

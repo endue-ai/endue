@@ -2,9 +2,9 @@ import type { StudioLobbyPage, StudioWallNote, StudioWallPage } from "@endue-ai/
 import type { Lang } from "../../shell/copy";
 import { type Child, h, render } from "../../shell/dom";
 import { button, field } from "../space-documents/controls";
-import { communityText, type Words } from "./messages";
 import { lobbyArticle, wallArticle } from "./rows";
 import type { CommunityClient } from "./types";
+import { communityText, type Words } from "./words";
 
 export function communityPanel(
   space: string,

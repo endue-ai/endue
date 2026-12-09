@@ -5,7 +5,7 @@
 // which fails to start; ?session=torn stores a session that cannot be put back; ?failed=N; ?lang=en; ?settle=1.
 // The stub holds off what the core would: every app but the desk.* policies in safe mode, and
 // the quarantined apps at their listed version. Never shipped.
-import type { AppManifest } from "@endue-ai/bridge";
+import { type AppManifest, resolveLanguage } from "@endue-ai/bridge";
 import "../../src/desk.css";
 import "../../src/shell/styles";
 import { browserBridge } from "../../src/bridge/browser";
@@ -68,7 +68,7 @@ const off = installed
 const core = browserCore({ manifests: installed, off, store, init: { profile: "morning" } });
 
 const epoch = Date.parse("2026-10-28T09:00:00.000Z");
-const lang = params.get("lang") === "en" ? "en" : "ko";
+const lang = resolveLanguage(params.get("lang") ?? "ko", []);
 const page = { relaunched: 0 };
 const desk = mountDesk({
   // desk-wm as WebAssembly: this page has no compositor (#83).

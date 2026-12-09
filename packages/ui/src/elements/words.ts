@@ -1,12 +1,11 @@
 // The elements' own words (DS-25): what an element says when the app gives no words of its own, in
 // the page's language (`<html lang>`, which @endue-ai/app-sdk sets to the desk's), English otherwise.
 // An element that follows the language draws again when `<html lang>` changes.
-import en from "./words-en.json";
-import ko from "./words-ko.json";
+import * as catalogs from "./catalogs";
 
-const WORDS: Record<string, typeof en> = { en, ko };
+const WORDS: Record<string, typeof catalogs.en> = catalogs;
 
-export type UiWord = keyof typeof en;
+export type UiWord = keyof typeof catalogs.en;
 
 /** `key` in the language of the nearest `[lang]` around `node`, or of the page. */
 export function uiWord(node: Element, key: UiWord): string {
@@ -14,7 +13,7 @@ export function uiWord(node: Element, key: UiWord): string {
   const near = typeof node.closest === "function" ? node.closest("[lang]") : null;
   const lang = near?.getAttribute("lang") ?? node.ownerDocument?.documentElement?.lang;
   const base = (lang ?? "").toLowerCase().split("-")[0] as string;
-  return (WORDS[base] ?? en)[key];
+  return (WORDS[base] ?? catalogs.en)[key];
 }
 
 /** The elements that follow the language, held weakly: one that is gone is dropped. */

@@ -15,10 +15,9 @@ import {
 } from "@endue-ai/bridge";
 import { type KeyOf, moduleText } from "../i18n/messages";
 import { h, render } from "../shell/dom";
+import * as catalogs from "./catalogs";
 import type { SettingsLanguage } from "./copy";
 import { mountEndueConnectors } from "./endue-connectors";
-import en from "./messages/en.json";
-import ko from "./messages/ko.json";
 
 const SCOPE = { permission: "connector:manage" } as const;
 
@@ -36,8 +35,8 @@ export interface ConnectionsPanel {
   dispose(): void;
 }
 
-const text = moduleText("settingsUi", { en, ko });
-type Id = KeyOf<keyof typeof en, "settingsUi">;
+const text = moduleText("settingsUi", catalogs);
+type Id = KeyOf<keyof typeof catalogs.en, "settingsUi">;
 type Copy = Exclude<KeyOf<Id, "connections">, `kind.${string}`>;
 
 /** An instance id from the name the person gave: lowercase words joined by `-`, or `default`. */
@@ -100,7 +99,7 @@ export function mountConnections(options: {
     const names = info.resources.map((r) => text(language, `connections.kind.${r.kind}` as Id));
     return names.length < 2
       ? names.join("")
-      : `${names.slice(0, -1).join(", ")}${tr("lastAnd")}${names.at(-1)}`;
+      : `${names.slice(0, -1).join(tr("comma"))}${tr("lastAnd")}${names.at(-1)}`;
   };
   const wanted = (info: ConnectorInfo) =>
     info.id === focus.connector ||

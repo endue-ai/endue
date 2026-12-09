@@ -1,0 +1,6 @@
+{
+  "policies.keysQuit": "Laufendes abbrechen",
+  "policies.keysList": "Kurzbefehle auflisten",
+  "policies.keysConflicts": "Kurzbefehlkonflikte auflisten",
+  "policies.startFailed": "endue ist nicht richtig gestartet. Beenden Sie endue und öffnen Sie es erneut."
+}

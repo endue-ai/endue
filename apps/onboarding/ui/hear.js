@@ -1,5 +1,5 @@
 // Hearing the person in the first run: the Mac's own on-device recogniser (ADR 0406) through the
-// app's microphone, `audio.capture.start` with `transcribe` in the desk's language. The words so far
+// app's microphone, `audio.capture.start` with `transcribe` in the language she hears. The words so far
 // come as `audio.heard`; once the person has spoken and then stayed quiet, the capture stops and its
 // final words answer the question. Where nothing recognises speech, or the OS refuses it, she simply
 // does not listen: the field is always there to type in. No DOM, so vitest can run it.

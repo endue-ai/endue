@@ -9,10 +9,10 @@ import type { Platform } from "../sequences/chord";
 import type { Conflict, Resolved } from "../sequences/conflicts";
 import { keyNodes } from "../sequences/keyboard-parts";
 import { formatSequence } from "../sequences/parse";
+import type { Reserved } from "../sequences/reserved";
 import { h } from "../shell/dom";
+import * as catalogs from "./catalogs";
 import type { SettingsLanguage } from "./copy";
-import en from "./messages/en.json";
-import ko from "./messages/ko.json";
 
 export interface ConflictWords {
   platform: Platform;
@@ -23,10 +23,10 @@ export interface ConflictWords {
   app(id: string): string;
 }
 
-const text = moduleText("settingsUi", { en, ko });
-type Id = KeyOf<keyof typeof en, "settingsUi">;
+const text = moduleText("settingsUi", catalogs);
+type Id = KeyOf<keyof typeof catalogs.en, "settingsUi">;
 type Copy = KeyOf<Id, "conflicts">;
-const say = (words: ConflictWords, key: Copy, vars?: Record<string, string>) =>
+const say = (words: Pick<ConflictWords, "language">, key: Copy, vars?: Record<string, string>) =>
   text(words.language, `conflicts.${key}` as Id, vars);
 
 /** A phrase as a message key's last part: "the app's windows" reads theAppsWindows. */
@@ -44,7 +44,7 @@ const productActions = new Map<string, Copy>([
 ]);
 
 /** What the system does with a reserved chord: from the catalog, else `Reserved.does` as is. */
-function doesText(words: ConflictWords, does: string): string {
+function doesText(words: Pick<ConflictWords, "language">, does: string): string {
   const key = productActions.get(does) ?? (`does.${keyOf(does)}` as Copy);
   const said = say(words, key);
   return said === `settingsUi.conflicts.${key}` ? does : said;
@@ -65,21 +65,27 @@ export function shownConflicts(conflicts: Conflict[]): Conflict[] {
 export function conflictReason(conflict: Conflict, words: ConflictWords): string {
   const keys = (b: Resolved) => formatSequence(b.combo, words.platform);
   const { binding, by, reserved } = conflict;
-  if (conflict.kind === "reserved" && reserved) {
-    const chord = formatSequence(reserved.chord, words.platform);
-    const does = doesText(words, reserved.does);
-    if (reserved.never) return say(words, "never", { chord, does, fix: say(words, "another") });
-    const holder = say(words, `holder.${keyOf(reserved.by)}` as Copy);
-    const fix = reserved.by === "the desk" ? say(words, "another") : say(words, "offThere");
-    return say(words, "reserved", { holder, does, fix });
-  }
+  if (conflict.kind === "reserved" && reserved) return reservedReason(reserved, words);
   if (!by) return "";
-  const other = `“${name(by.command, words)}”`;
+  const other = say(words, "quoted", { name: name(by.command, words) });
   if (conflict.kind === "duplicate")
     return say(words, "duplicate", { other, who: lower(who(by, words)) });
   if (binding.chords.length > by.chords.length)
     return say(words, "prefixFirst", { keys: keys(by), other });
   return say(words, "startsWith", { keys: keys(by) });
+}
+
+/** Why a chord the system or the desk keeps does not run a command. */
+export function reservedReason(
+  reserved: Reserved,
+  words: Pick<ConflictWords, "language" | "platform">,
+): string {
+  const chord = formatSequence(reserved.chord, words.platform);
+  const does = doesText(words, reserved.does);
+  if (reserved.never) return say(words, "never", { chord, does, fix: say(words, "another") });
+  const holder = say(words, `holder.${keyOf(reserved.by)}` as Copy);
+  const fix = reserved.by === "the desk" ? say(words, "another") : say(words, "offThere");
+  return say(words, "reserved", { holder, does, fix });
 }
 
 /** A command's title, or what it is when it is not there now. */

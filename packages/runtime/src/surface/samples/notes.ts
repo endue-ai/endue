@@ -3,21 +3,20 @@
  * under a line where the person writes another: Enter adds it, Shift+Enter breaks the line. Kept
  * while the pane is open, as the sample always was.
  */
-import type { UniversalEntry, UniversalView } from "@endue-ai/bridge";
+import type { Language, UniversalEntry, UniversalView } from "@endue-ai/bridge";
 import type { ShellCtx } from "../../shell/context";
 import { h } from "../../shell/dom";
-import { universalBody } from "./universal";
+import { surfaceText, universalBody } from "./universal";
 
-const NOTES = {
-  ko: ["프로필 이름은 짧게.", "표면은 가장자리에."],
-  en: ["Keep profile names short.", "Surfaces live at the edges."],
-};
+const NOTES = ["sample.noteNames", "sample.noteEdges"] as const;
 
-export function notesView(lang: "ko" | "en", added: readonly string[] = []): UniversalView {
-  const entries: UniversalEntry[] = [...NOTES[lang], ...added].map((text, i) => ({
-    id: `note-${i + 1}`,
-    text,
-  }));
+export function notesView(lang: Language, added: readonly string[] = []): UniversalView {
+  const entries: UniversalEntry[] = [...NOTES.map((key) => surfaceText(lang, key)), ...added].map(
+    (text, i) => ({
+      id: `note-${i + 1}`,
+      text,
+    }),
+  );
   return { type: "text", source: { data: { entries } } };
 }
 

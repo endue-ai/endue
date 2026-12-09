@@ -4,13 +4,12 @@
  */
 import { type KeyOf, moduleText } from "../../i18n/messages";
 import type { Lang } from "../../shell/copy";
-import en from "../messages/en.json";
-import ko from "../messages/ko.json";
+import * as catalogs from "../catalogs";
 
-const text = moduleText("surface.endue", { en, ko });
-const surface = moduleText("surface", { en, ko });
+const text = moduleText("surface.endue", catalogs);
+const surface = moduleText("surface", catalogs);
 
-export type EndueKey = KeyOf<keyof typeof en, "surface.endue">;
+export type EndueKey = KeyOf<keyof typeof catalogs.en, "surface.endue">;
 
 export function endueText(
   lang: Lang,

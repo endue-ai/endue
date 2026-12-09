@@ -169,9 +169,10 @@ relatifs, jamais à partir de l'origine.
 
 ### Les mots dans la langue du bureau
 
-Le bureau parle anglais et coréen, et le réglage `desk.language` choisit laquelle (`system`, par
+Le bureau parle anglais, coréen, japonais, chinois simplifié, français et allemand, et le réglage
+`desk.language` choisit laquelle (`system`, par
 défaut, suit la langue de l'ordinateur). Livrez vos mots sous forme de catalogues de messages
-(ADR 0250) : un fichier JSON par langue dans un dossier que nomme votre manifeste,
+(ADR 0250, [la marche à suivre](../../apps.md)) : un fichier JSON par langue dans un dossier que nomme votre manifeste,
 `"messages": "messages"`, `en.json` étant obligatoire. Un catalogue associe un identifiant de message
 (`greeting.hello`) à un texte, ou à des formes plurielles que choisit le paramètre `count`
 (`{ "one": "{count} file", "other": "{count} files" }`). `{name}` reçoit le paramètre de ce nom. Dans la

@@ -23,6 +23,10 @@ export interface AppHostDeps {
   bridge: BridgeClient;
   win: Window;
   language?(): Language;
+  /** Hear each change of the desk's language. */
+  onLanguage?(listener: () => void): void;
+  /** An open window's title, `was` until the language changed, is now `title`. */
+  retitle?(id: string, title: string, was: string): void;
   open(spec: SurfaceSpec): void;
   close(id: string): void;
   reload(id: string, src: string): void;

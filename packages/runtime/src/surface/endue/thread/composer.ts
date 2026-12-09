@@ -4,6 +4,7 @@
  * which becomes Stop while a run is in flight. Built once, so the draft and the caret survive
  * every redraw; `update` changes only what it says. Enter sends, Shift+Enter starts a line.
  */
+import { spokenLanguage } from "@endue-ai/bridge";
 import { audioContext, openMic } from "../../../eris/ear";
 import type { Ear } from "../../../eris/talk";
 import type { ShellCtx } from "../../../shell/context";
@@ -142,7 +143,7 @@ export function composer(
       field.focus();
       return;
     }
-    const lang = ctx.store.get().lang;
+    const lang = spokenLanguage(ctx.store.get().lang);
     const opened = await openMic(lang, audioContext(), ctx.bridge.audio);
     if (opened && typeof opened === "object") {
       ear = opened;

@@ -125,6 +125,14 @@ export class SurfaceHost {
     this.#changed();
   }
 
+  /** Another title for a surface: its header's, and its page's name. */
+  retitle(id: string, title: string): void {
+    const header = this.#surfaces.get(id)?.querySelector(".desk-surface-title");
+    if (header) header.textContent = title;
+    const view = this.#views.get(id);
+    if (view) view.title = title;
+  }
+
   /** Load a new URL in one surface's page (an unloaded one loads it when it shows again). */
   reload(id: string, src: string): void {
     const view = this.#views.get(id);

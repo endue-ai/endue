@@ -11,7 +11,7 @@ test.use({ timezoneId: "Asia/Seoul", locale: "en-US" });
 
 async function load(page: Page, query = ""): Promise<void> {
   await page.clock.setFixedTime("2026-10-30T09:00:00+09:00");
-  await page.goto(`/views.html${query}`);
+  await page.goto(`/views.html?lang=en${query}`);
   await page.waitForFunction(() => window.__views !== undefined);
   await page.evaluate(() => window.__views.ready);
   await page.evaluate(() => window.__desk.runtime.apps?.ready);
@@ -85,7 +85,7 @@ test.describe("desk.today", () => {
   });
 
   test("each section draws its empty text when nothing matches", async ({ page }) => {
-    await load(page, "?empty=1");
+    await load(page, "&empty=1");
     const frame = await openToday(page);
     await expect(frame.locator(SECTIONS)).toHaveCount(5);
     await expect(frame.locator(`${SECTIONS} .status[data-state="empty"]`)).toHaveText([
@@ -101,7 +101,7 @@ test.describe("desk.today", () => {
   test("with no task source the page still renders, and Due says nothing is due", async ({
     page,
   }) => {
-    await load(page, "?resources=event,message,note");
+    await load(page, "&resources=event,message,note");
     const frame = await openToday(page);
     await expect(section(frame, "Due")).toContainText("Nothing due.");
     for (const title of ["Schedule", "Unread", "Last touched"])
@@ -122,7 +122,7 @@ test.describe("desk.today", () => {
   test("with GitHub connected, its open work fills the GitHub section and its milestones are due", async ({
     page,
   }) => {
-    await load(page, "?github=1&resources=event,message,note");
+    await load(page, "&github=1&resources=event,message,note");
     const frame = await openToday(page);
     // Open work, the last updated first, each with its repository.
     await expect(titles(frame, "GitHub")).toHaveText([

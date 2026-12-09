@@ -6,7 +6,7 @@ const palette = '[data-surface="desk.palette"]';
 const frame = (page: Page) => page.frameLocator(`${palette} iframe`);
 
 async function open(page: Page) {
-  await page.goto("/desk.html");
+  await page.goto("/desk.html?lang=en");
   await page.waitForFunction(() => window.__desk !== undefined);
   await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await expect

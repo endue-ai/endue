@@ -1,7 +1,7 @@
 /**
  * desk.language: the language the desk speaks (ADR 0250). `system` (the default) follows the OS's
- * language, which the page that mounts the desk names; `en` and `ko` are chosen. A change applies
- * at once: the shell's store, the settings window and every app frame (`desk:language`) follow,
+ * language, which the page that mounts the desk names; the others are chosen. A change applies
+ * at once: the shell's store, the settings window, apps' titles and every app frame (`desk:language`) follow,
  * and the app's menu bar and tray, which read the choice in the core (ADR 0276).
  */
 import { type BridgeClient, type Language, resolveLanguage } from "@endue-ai/bridge";
@@ -44,7 +44,7 @@ export function followLanguage(
 }
 
 /**
- * Write the choice in force (`system`, `en`, `ko`) to the core as CORE_LANGUAGE when the core holds
+ * Write the choice in force (`system` or a language) to the core as CORE_LANGUAGE when the core holds
  * another, and again after each change, the latest choice once the write before it is done. `synced`
  * resolves once the first is; nothing rejects, so a core that refuses leaves the desk as it is.
  */

@@ -148,8 +148,9 @@ export function installTheme(
       media.read(),
       withDraft(),
       designs.state(),
+      ctx.language?.(),
     );
-  let state = resolveTheme(hub.policy.themes, read(), media.read(), installed(), designs.state());
+  let state = resolve(read().active ?? "");
   // The compositor draws the chrome from the same look (theme.tokens, ADR 0146).
   const tokens = tokenPublisher(ctx.bridge);
   tokens.send(state);
@@ -169,7 +170,9 @@ export function installTheme(
   };
 
   offs.add(hub.onPolicy(apply));
-  offs.add(settings.onChange((keys) => keys.some((k) => k.startsWith("desk.theme.")) && apply()));
+  offs.add(
+    settings.onChange((keys) => keys.some((k) => /^desk\.(theme\.|language$)/.test(k)) && apply()),
+  );
   offs.add(media.onChange(apply));
   offs.add(designs.onChange(apply));
 

@@ -1,8 +1,9 @@
 /**
- * Settings › General's Language row (desk.language, ADR 0250): Follow the system, English, 한국어.
- * Each language is named in itself; a choice is kept as the core settings are and is in force at
+ * Settings › General's Language row (desk.language, ADR 0250): Follow the system, then each
+ * language by its own name; a choice is kept as the core settings are and is in force at
  * once, and the row shows a change made elsewhere (init.yaml, the CLI, another window).
  */
+import { LANGUAGE_NAMES, LANGUAGES } from "@endue-ai/bridge";
 import type { Preferences } from "../core/preferences";
 import { LANGUAGE_SETTING } from "../policies/language";
 import type { Settings } from "../settings";
@@ -19,8 +20,7 @@ export function languageRow({ settings, preferences, language }: LanguageRowDeps
   const tr = (key: Parameters<typeof settingsText>[1]) => settingsText(language, key);
   const choices = [
     ["system", tr("languageSystem")],
-    ["en", tr("languageEn")],
-    ["ko", tr("languageKo")],
+    ...LANGUAGES.map((value) => [value, LANGUAGE_NAMES[value]] as const),
   ] as const;
   const select = h(
     "select",

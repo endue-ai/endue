@@ -4,12 +4,11 @@
  */
 import { tween } from "../clock";
 import { moduleText } from "../i18n/messages";
+import * as catalogs from "./catalogs";
 import type { DeskContext } from "./context";
-import en from "./messages/en.json";
-import ko from "./messages/ko.json";
 
 const FADE_MS = 240;
-const text = moduleText("policies", { en, ko });
+const text = moduleText("policies", catalogs);
 
 export interface StartStatus {
   /** The start is over, its core `reached` or not: the line comes into sight. */

@@ -5,7 +5,7 @@
  * are sequences of chords (ADR 0118): while a prefix is pending the which-key overlay lists what
  * can follow and the status area shows the keys pressed so far.
  */
-import type { KeyBinding } from "@endue-ai/bridge";
+import type { KeyBinding, Language } from "@endue-ai/bridge";
 import { isBinding, PERSONAL_KEYS, SEQUENCE_TIMEOUT } from "../core/defaults";
 import { DEFAULT_KEYS } from "../core/keys";
 import type { Notify } from "../gesture";
@@ -18,14 +18,13 @@ import { mountIndicator } from "../sequences/indicator";
 import { conflictText, lintLines, sourceText } from "../sequences/report";
 import { personalSources, withSources } from "../sequences/sources";
 import { mountWhichKey } from "../sequences/which-key";
+import * as catalogs from "./catalogs";
 import { type DeskContext, disposer, type Installed } from "./context";
-import en from "./messages/en.json";
-import ko from "./messages/ko.json";
 
 /** The setting that holds the person's layer of the keymap. */
 export { PERSONAL_KEYS } from "../core/defaults";
 
-const text = moduleText("policies", { en, ko });
+const text = moduleText("policies", catalogs);
 
 export interface KeysPolicy extends Installed {
   keymap: Keymap;
@@ -40,7 +39,7 @@ export interface KeysPolicy extends Installed {
 /** `notify` is where a bound command's failure is said (desk.notify's notices). */
 export function installKeys(
   ctx: DeskContext,
-  language: "ko" | "en" = "en",
+  language: Language = "en",
   notify?: Notify,
 ): KeysPolicy {
   const { hub, shortcuts } = ctx;

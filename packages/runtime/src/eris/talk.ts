@@ -10,6 +10,7 @@
  * to thinking to speaking. Time comes in through `toggle(now)` and `update(now)`, so tests drive it
  * frame by frame.
  */
+import { type AudioLang, LANGUAGES, type Language, spokenLanguage } from "@endue-ai/bridge";
 import { wordTimes } from "../bridge/browser";
 import type { Bands, BrainTurnReason, WordTime } from "../bridge/types";
 import { erisText } from "./copy";
@@ -18,7 +19,8 @@ import type { ErisState } from "./states";
 
 /** `asking`: the microphone question is open, and she does not listen yet. */
 export type TalkPhase = "off" | "asking" | "listening" | "thinking" | "speaking";
-export type TalkLang = "ko" | "en";
+/** A language she hears and speaks; she writes in every one of the desk's (ADR 0458). */
+export type TalkLang = AudioLang;
 
 /** Where the user's voice comes from during a turn. */
 export interface Ear {
@@ -71,7 +73,7 @@ export interface HandsFree {
 }
 
 export interface TalkDeps {
-  lang(): TalkLang;
+  lang(): Language;
   /** Hands-free use while the person has it on; undefined otherwise. */
   handsFree?(): HandsFree | undefined;
   /** The one line and mark a heard line ended with. */
@@ -90,8 +92,8 @@ export interface TalkDeps {
   failed(text: string, reason: BrainTurnReason): void;
   /** Show the line as soul text with these pulses (ms after it starts); returns when it starts. */
   line(text: string, words: WordTime[], pulses: number[]): number;
-  /** Say the line aloud; null when the platform has no voice. */
-  voice(text: string, lang: TalkLang): Speech | null;
+  /** Say the line aloud; null when there is no voice, or she does not speak `lang`. */
+  voice(text: string, lang: Language): Speech | null;
   setState(state: ErisState): void;
   /** Stop the soul text and the pulses that have not left the core. */
   hush(): void;
@@ -109,28 +111,30 @@ export const HOLD_MS = 350;
 /** Thinking shows at least this long, so it reads even when the answer is instant. */
 export const MIN_THINK_MS = 1100;
 /** Speaking time per character when the answer has no timestamps (and to time syllables). */
-export const MS_PER_CHAR: Record<TalkLang, number> = { ko: 140, en: 62 };
+const MS_PER_CHAR: Partial<Record<Language, number>> = { ko: 140, ja: 120, zh: 180 };
+const LATIN_MS_PER_CHAR = 62;
 /** After the estimated last syllable, the line is still being said for this long. */
 const TAIL_MS = 400;
 /** A voice that never says it finished is given up on this long after the estimate. */
 export const SPEECH_GRACE_MS = 6000;
 
-/** One of her lines in both languages, from Eris's catalogs (`eris.talk.*`). */
-const both = (key: "nothing" | "refused" | "unheard" | "speechRefused" | "failed") => ({
-  ko: erisText("ko", `talk.${key}`),
-  en: erisText("en", `talk.${key}`),
-});
+/** One of her lines in every language, from Eris's catalogs (`eris.talk.*`). */
+const lines = (key: "nothing" | "refused" | "unheard" | "speechRefused" | "failed") =>
+  Object.fromEntries(LANGUAGES.map((lang) => [lang, erisText(lang, `talk.${key}`)])) as Record<
+    Language,
+    string
+  >;
 
 /** What she says when she heard a voice and no words; short enough for one line of soul text. */
-export const NOTHING_LINES: Record<TalkLang, string> = both("nothing");
+export const NOTHING_LINES = lines("nothing");
 /** What she says when the person did not allow the microphone, or there is none. */
-export const REFUSED_LINES: Record<TalkLang, string> = both("refused");
+export const REFUSED_LINES = lines("refused");
 /** What she says, once a session, when this computer cannot turn speech into words. */
-export const UNHEARD_LINES: Record<TalkLang, string> = both("unheard");
+export const UNHEARD_LINES = lines("unheard");
 /** What she says when the OS refused speech recognition: where to turn it on, or type. */
-export const SPEECH_REFUSED_LINES: Record<TalkLang, string> = both("speechRefused");
+export const SPEECH_REFUSED_LINES = lines("speechRefused");
 /** What she says when the answer itself could not be had (the bridge failed). */
-export const FAILED_LINES: Record<TalkLang, string> = both("failed");
+export const FAILED_LINES = lines("failed");
 
 const SILENT: Bands = Object.freeze([0, 0, 0, 0, 0, 0, 0, 0, 0]);
 const mean = (b: Bands) => b.reduce((a, v) => a + v, 0) / Math.max(1, b.length);
@@ -272,7 +276,7 @@ export class Talk {
     if (this.#partial.tried || now - this.#partial.since < HOLD_MS) return;
     this.#partial.tried = true;
     const turn = this.#turn;
-    void free.hear(text, false, this.#deps.lang()).then(
+    void free.hear(text, false, spokenLanguage(this.#deps.lang())).then(
       (made) => {
         if (made.heard !== "shown" || turn !== this.#turn || this.#phase !== "listening") return;
         this.#show(made);
@@ -313,7 +317,9 @@ export class Talk {
       if (free) {
         // Hands-free: a command runs with no turn of hers, and silence is not an answer.
         const made: HandsFreeHeard = text
-          ? await free.hear(text, true, lang).catch((): HandsFreeHeard => ({ heard: "eris", text }))
+          ? await free
+              .hear(text, true, spokenLanguage(lang))
+              .catch((): HandsFreeHeard => ({ heard: "eris", text }))
           : { heard: "quiet" };
         if (turn !== this.#turn || this.#phase !== "thinking") return;
         if (made.heard !== "eris") {
@@ -356,7 +362,7 @@ export class Talk {
       this.#again();
       return;
     }
-    const ms = MS_PER_CHAR[this.#deps.lang()];
+    const ms = MS_PER_CHAR[this.#deps.lang()] ?? LATIN_MS_PER_CHAR;
     const words = reply.words?.length ? reply.words : wordTimes(reply.text, ms);
     const start = this.#deps.line(reply.text, words, syllablePulses(words, ms));
     const last = words.at(-1);

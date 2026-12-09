@@ -3,7 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 const echo = '[data-surface="test.echo"] iframe';
 
 async function open(page: Page, query = "") {
-  await page.goto(`/desk.html${query}`);
+  await page.goto(`/desk.html?lang=en${query}`);
   await page.waitForFunction(() => window.__desk !== undefined);
   await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await expect(page.frameLocator(echo).getByTestId("scheme")).not.toHaveText("none");
@@ -30,7 +30,7 @@ test.describe("desk.theme", () => {
   test("init.yaml settings choose the theme", async ({ page }) => {
     await open(
       page,
-      `?init=${encodeURIComponent('{"desk.theme.scheme":"light","desk.theme.contrast":"high"}')}`,
+      `&init=${encodeURIComponent('{"desk.theme.scheme":"light","desk.theme.contrast":"high"}')}`,
     );
     expect(await desk(page)).toMatchObject({
       scheme: "light",
@@ -61,7 +61,7 @@ test.describe("desk.keys", () => {
   });
 
   test("Mod is Meta on macOS", async ({ page }) => {
-    await open(page, "?platform=mac");
+    await open(page, "&platform=mac");
     await page.keyboard.press("Control+Shift+L");
     expect((await desk(page)).scheme).toBe("dark");
     await page.keyboard.press("Meta+Shift+L");
@@ -69,7 +69,7 @@ test.describe("desk.keys", () => {
   });
 
   test("turning a policy app off takes its commands and their keys away", async ({ page }) => {
-    await open(page, "?off=desk.theme");
+    await open(page, "&off=desk.theme");
     await page.keyboard.press("Control+Shift+L");
     expect((await desk(page)).scheme).toBe("dark");
     const ids = await page.evaluate(() => window.__desk.runtime.commands.list().map((c) => c.id));
@@ -139,7 +139,7 @@ test.describe("desk.display: overlays", () => {
       { match: { app: "test.echo" }, area: "overlay", focus: true },
       { match: { app: "test.counter" }, area: "center", focus: true },
     ];
-    await open(page, `?rules=${encodeURIComponent(JSON.stringify(rules))}`);
+    await open(page, `&rules=${encodeURIComponent(JSON.stringify(rules))}`);
     await expect(page.locator('[data-surface="test.echo"].desk-surface--overlay')).toBeVisible();
     const focused = await page.evaluate(
       () => document.activeElement?.closest("[data-surface]")?.getAttribute("data-surface") ?? null,

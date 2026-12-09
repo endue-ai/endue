@@ -1,12 +1,11 @@
 /** The shortcut bar's words (ADR 0274), from the system module's catalogs (ADR 0250). */
 import { type KeyOf, moduleText } from "../i18n/messages";
 import type { Lang } from "../shell/copy";
-import en from "./messages/en.json";
-import ko from "./messages/ko.json";
+import * as catalogs from "./catalogs";
 
-const text = moduleText("system", { en, ko });
+const text = moduleText("system", catalogs);
 
-type Id = KeyOf<keyof typeof en, "system">;
+type Id = KeyOf<keyof typeof catalogs.en, "system">;
 export type ShortcutKey = KeyOf<Id, "shortcuts">;
 
 export const shortcutText = (

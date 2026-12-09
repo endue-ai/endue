@@ -9,7 +9,7 @@ fn the_first_turn_and_its_fallback_use_the_desk_language() {
         .with_endue(closed())
         .with_claude(fallback.clone());
     let (core, deliveries) = core_on(brains, &home);
-    core.set_system_language(desk_bridge::AudioLang::Ko);
+    core.set_system_language(desk_core::Language::Ko);
     choose(&core, "endue");
     let (_, reply) = turn(&core, &deliveries, "hello");
     assert!(reply.starts_with("지금은 선택한 두뇌"), "{reply}");
@@ -32,13 +32,16 @@ fn the_first_turn_and_its_fallback_use_the_desk_language() {
     };
     assert!(preference().contains("Korean"));
 
-    call(
-        &core,
-        "desk",
-        "settings.set",
-        json!({"key": "language", "value": "en"}),
-    )
-    .unwrap();
-    assert!(turn(&core, &deliveries, "hello").1.ends_with("hello"));
-    assert!(preference().contains("English"));
+    for (code, name) in [
+        ("ja", "Japanese"),
+        ("zh", "Simplified Chinese"),
+        ("fr", "French"),
+        ("de", "German"),
+        ("en", "English"),
+    ] {
+        let params = json!({"key": "language", "value": code});
+        call(&core, "desk", "settings.set", params).unwrap();
+        assert!(turn(&core, &deliveries, "hello").1.ends_with("hello"));
+        assert!(preference().contains(name), "{code}: {}", preference());
+    }
 }

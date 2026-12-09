@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // copy-lint: the desk's words come from message catalogs (ADR 0250), so no source compares a
-// language with "ko" to pick between two inline strings. A file that still does is in the baseline
+// language with "ko" (or "ja", "zh", "fr", "de") to pick between two inline strings. A file that still does is in the baseline
 // with its count, until a follow-up moves its words; a new one, or more of them, fails.
 //
 //   node scripts/copy-lint.mjs            check every source against the baseline (just check)
@@ -20,10 +20,10 @@ const DIRS = ["packages", "desktop/desk/src", "apps"];
 const SKIP_DIRS = new Set(["node_modules", "dist", "vendor", "tests", "e2e", "dev", "target"]);
 const SOURCE = /\.(ts|tsx|js|mjs)$/;
 const TEST = /\.test\.(ts|tsx|js|mjs)$/;
-/** A comparison with the Korean language, either way round, strict or not. */
-const PAIR = /[!=]==?\s*["']ko["']|["']ko["']\s*[!=]==?/g;
+/** A comparison with one of the desk's languages but English, either way round, strict or not. */
+const PAIR = /[!=]==?\s*["'](?:ko|ja|zh|fr|de)["']|["'](?:ko|ja|zh|fr|de)["']\s*[!=]==?/g;
 
-/** How many inline comparisons with "ko" a source holds. */
+/** How many inline comparisons with such a language a source holds. */
 export function count(source) {
   return source.match(PAIR)?.length ?? 0;
 }
@@ -53,14 +53,16 @@ export function compare(found, baseline) {
     const allowed = baseline[file];
     if (allowed === undefined)
       problems.push(
-        `${file}: ${n} inline "ko" pair(s); put the words in the module's messages/<lang>.json catalog (ADR 0250)`,
+        `${file}: ${n} inline language comparison(s); put the words in the module's messages/<lang>.json catalog (ADR 0250)`,
       );
     else if (n > allowed)
-      problems.push(`${file}: ${n} inline "ko" pairs, the baseline allows ${allowed}`);
+      problems.push(`${file}: ${n} inline language comparisons, the baseline allows ${allowed}`);
   }
   for (const file of Object.keys(baseline))
     if (!(file in found))
-      problems.push(`${file}: no inline "ko" pairs left; take it out of the baseline (--update)`);
+      problems.push(
+        `${file}: no inline language comparisons left; take it out of the baseline (--update)`,
+      );
   return problems;
 }
 
@@ -82,7 +84,9 @@ function main(args) {
   for (const [file, n] of lower)
     console.log(`copy-lint: ${file} is down to ${n}; lower the baseline with --update`);
   if (problems.length === 0)
-    console.log(`copy-lint: no new inline "ko" pairs (${Object.keys(found).length} files left)`);
+    console.log(
+      `copy-lint: no new inline language comparisons (${Object.keys(found).length} files left)`,
+    );
   return problems.length === 0 ? 0 : 1;
 }
 

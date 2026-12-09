@@ -6,12 +6,11 @@
 import type { AccountStatus } from "../bridge/types";
 import { type KeyOf, moduleText } from "../i18n/messages";
 import type { Lang } from "../shell/copy";
-import en from "./messages/en.json";
-import ko from "./messages/ko.json";
+import * as catalogs from "./catalogs";
 
-const text = moduleText("system", { en, ko });
+const text = moduleText("system", catalogs);
 
-type Id = KeyOf<keyof typeof en, "system">;
+type Id = KeyOf<keyof typeof catalogs.en, "system">;
 export type AccountKey = KeyOf<Id, "account">;
 
 export const accountText = (lang: Lang, key: AccountKey): string =>
@@ -32,5 +31,5 @@ export function problemText(lang: Lang, status: AccountStatus): string | undefin
     if (reason === "offline" || reason === "unavailable") return accountText(lang, "stillWaiting");
   }
   const key = keyOf(reason);
-  return `system.account.${key}` in en ? accountText(lang, key as AccountKey) : problem;
+  return `system.account.${key}` in catalogs.en ? accountText(lang, key as AccountKey) : problem;
 }

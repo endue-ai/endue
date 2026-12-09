@@ -1,0 +1,83 @@
+{
+  "title": "Datenverkehr",
+  "command.connections": "Verbindungen auflisten",
+  "command.destinations": "Ziele auflisten",
+  "command.clear": "Datenverkehr: Protokoll leeren",
+  "count": {
+    "one": "{count} Verbindung nach außen",
+    "other": "{count} Verbindungen nach außen"
+  },
+  "zones": "Intern",
+  "zone.computer": "Dieser Computer",
+  "zone.network": "Ihr Netzwerk",
+  "zoneAbout.computer": "Zwischen Programmen auf diesem Computer",
+  "zoneAbout.network": "Mit Geräten in Ihrem Netzwerk",
+  "connections": {
+    "one": "{count} Verbindung",
+    "other": "{count} Verbindungen"
+  },
+  "outside": "Extern",
+  "ports": {
+    "one": "Port {ports}",
+    "other": "Ports {ports}"
+  },
+  "open": {
+    "one": "{count} offen",
+    "other": "{count} offen"
+  },
+  "since": "Seit {at}",
+  "moved": "{sent} gesendet, {received} empfangen",
+  "bytes.unknown": "unbekannt",
+  "more": {
+    "one": "Zu sehen sind die aktivsten Ziele. Es gibt {count} weiteres.",
+    "other": "Zu sehen sind die aktivsten Ziele. Es gibt {count} weitere."
+  },
+  "owner.run": "Agentenlauf",
+  "owner.agent": "Agent",
+  "owner.terminal": "Terminal-Tab",
+  "owner.container": "Container",
+  "owner.app": "App",
+  "owner.shell": "Shell",
+  "owner.system": "System",
+  "owner.unknown": "Unbekannt",
+  "ownerNamed": "{kind}: {name}",
+  "about": "Was hier zu sehen ist",
+  "about.looks": "„Datenverkehr“ sieht nur zu. Nichts wird blockiert oder geändert.",
+  "about.shortLived": "Verbindungen, die zwischen zwei Abfragen auf- und zugehen, fehlen.",
+  "about.contents": "Was über eine Verbindung gesendet wird, wird nicht gelesen.",
+  "about.otherUsers": "Prozesse anderer Benutzer fehlen zum Teil.",
+  "partial": {
+    "one": "Das System hat einen Teil der Liste zurückgehalten: {count} Zeile fehlt oder ist gekürzt.",
+    "other": "Das System hat einen Teil der Liste zurückgehalten: {count} Zeilen fehlen oder sind gekürzt."
+  },
+  "gap": "Von {from} bis {to} wurde nichts erfasst.",
+  "cleared.cleared": "Das Protokoll ist leer. Der Inhalt liegt im Papierkorb.",
+  "cleared.failed": "Das Protokoll ließ sich nicht in den Papierkorb legen. Versuchen Sie es erneut.",
+  "trouble.unreadable": "Der Protokollordner ist nicht lesbar. Solange steht hier nur, was dieses Fenster erfasst hat.",
+  "trouble.partly": "Ein Teil des Protokolls ist nicht lesbar, daher sind manche Summen zu niedrig.",
+  "trouble.unwritten": "Das Protokoll lässt sich nicht schreiben. Jede Minute folgt ein neuer Versuch.",
+  "trouble.stuck": "Die ältesten Stunden lassen sich nicht in den Papierkorb legen, daher wird das Protokoll nicht kleiner.",
+  "clear.ask": "Protokoll leeren",
+  "clear.question": "Das ganze Protokoll in den Papierkorb legen?",
+  "clear.sure": "In den Papierkorb",
+  "clear.keep": "Behalten",
+  "loading": "Verbindungen dieses Computers werden gelesen …",
+  "nothing.title": "Keine Verbindung nach außen",
+  "nothing.body": "Kein Programm hat sich über Ihr Netzwerk hinaus verbunden. Öffnen Sie eine Seite oder starten Sie einen Agenten, dann erscheint hier das Ziel.",
+  "problemTitle.refused": "Noch kein Zugriff",
+  "problemTitle.missing": "Ein Programm fehlt",
+  "problemTitle.failed": "Letzte Abfrage fehlgeschlagen",
+  "problemTitle.unsupported": "Dieser Computer ist nicht lesbar",
+  "problem.refused": "„Datenverkehr“ darf die Systemprogramme nicht ausführen, die Verbindungen und Prozesse auflisten. Wählen Sie „Erneut fragen“ und erlauben Sie es, um zu sehen, wohin sich Programme verbinden.",
+  "problem.missing": "„Datenverkehr“ liest diesen Computer mit {program}, das hier fehlt. Installieren Sie es und prüfen Sie erneut.",
+  "problem.failed": "Die Systemprogramme haben keine Verbindungen aufgelistet. Prüfen Sie gleich noch einmal.",
+  "problem.unsupported": "„Datenverkehr“ liest macOS und Linux. Öffnen Sie endue auf einem solchen Computer, um zu sehen, wohin sich seine Programme verbinden.",
+  "again.ask": "Erneut fragen",
+  "again.look": "Erneut prüfen",
+  "ask.reason": "Um zu sehen, wohin sich die Programme dieses Computers verbinden und wer sie gestartet hat.",
+  "source.runs": "Agentenläufe",
+  "source.terminals": "Terminal-Tabs",
+  "sourcesOff": "{names} fehlen: Die Quelle ist ausgeschaltet oder hat abgelehnt.",
+  "wrong.owner": "Geben Sie einen dieser Besitzer an: {kinds}.",
+  "wrong.time": "Geben Sie since als Zeit an, etwa 2026-12-08T09:30:00Z."
+}

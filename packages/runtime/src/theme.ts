@@ -8,7 +8,7 @@
  * for contrast (@endue-ai/ui/theme); with none, the result is the layers alone. A see-through window
  * is made opaque, as the compositor cannot blur the windows under it.
  */
-import type { ThemePackage } from "@endue-ai/bridge";
+import type { Language, ThemePackage } from "@endue-ai/bridge";
 import { components, cssVariables, MOTION_TOKENS, tokens } from "@endue-ai/ui";
 import {
   compileTheme,
@@ -88,6 +88,7 @@ export function resolveTheme(
   media: MediaPreferences,
   installed: readonly InstalledTheme[] = [],
   design?: { id: string; tokens: Readonly<Record<string, string>> },
+  language: Language = "en",
 ): ThemeState {
   const scheme: Scheme =
     settings.scheme === "system" ? (media.dark ? "dark" : "light") : settings.scheme;
@@ -136,6 +137,7 @@ export function resolveTheme(
       fixes = gated.fixes;
     }
   }
+  if (result.fontSans) result = { ...result, fontSans: fontsIn(language, result.fontSans) };
   opaqueWindows(result);
   result = { ...result, ...(design?.tokens ?? components) };
   // The motion tokens are inline on each root, so a stylesheet rule could not zero them.
@@ -152,6 +154,22 @@ export function resolveTheme(
     fonts: compiled?.fonts ?? [],
     fixes,
   };
+}
+
+/** Fonts of macOS, Windows and Linux for what the theme's Korean ones lack or draw the Korean way. */
+const LATIN = 'BlinkMacSystemFont, "Segoe UI"';
+const FONTS: Partial<Record<Language, string>> = {
+  ja: 'BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", "Noto Sans CJK JP"',
+  zh: 'BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans SC", "Noto Sans CJK SC"',
+  fr: LATIN,
+  de: LATIN,
+};
+const KOREAN_FONT = /"?(?:Apple SD Gothic Neo|Noto Sans (?:CJK )?KR|Malgun Gothic|Pretendard)/;
+
+/** A font stack for text in `language`: its own fonts go ahead of a Korean one (ADR 0458). */
+export function fontsIn(language: Language, stack: string): string {
+  const own = FONTS[language];
+  return own ? stack.replace(KOREAN_FONT, `${own}, $&`) : stack;
 }
 
 /**

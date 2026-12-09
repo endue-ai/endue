@@ -9,6 +9,8 @@ describe("one pulse per syllable", () => {
     expect(syllables("Eris,")).toBe(2);
     expect(syllables("9:30")).toBe(1);
     expect(syllables("Eris는")).toBe(3);
+    expect(syllables("開きました。")).toBe(5);
+    expect(syllables("已打开。")).toBe(3);
   });
 
   test("a word's syllables share the time until the next word", () => {
@@ -38,6 +40,14 @@ describe("her voice as the profile allows it", () => {
     voice = true;
     expect(say("Good morning", "en")).toBe(speech);
     expect(spoken).toEqual(["Good morning"]);
+  });
+
+  test("a reply in a language she does not speak is shown only (ADR 0458)", () => {
+    const speak = vi.fn((): Speech => ({ done: Promise.resolve(), stop: () => {} }));
+    const say = voiceIf(() => true, speak);
+    for (const lang of ["ja", "zh", "fr", "de"] as const) expect(say("…", lang)).toBeNull();
+    expect(speak).not.toHaveBeenCalled();
+    expect(say("안녕하세요", "ko")).not.toBeNull();
   });
 });
 

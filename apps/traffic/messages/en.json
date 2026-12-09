@@ -12,7 +12,7 @@
   "connections": { "one": "{count} connection", "other": "{count} connections" },
   "outside": "Outside",
   "ports": { "one": "Port {ports}", "other": "Ports {ports}" },
-  "open": { "other": "{count} open" },
+  "open": { "one": "{count} open", "other": "{count} open" },
   "since": "Since {at}",
   "moved": "{sent} sent, {received} received",
   "bytes.unknown": "unknown",

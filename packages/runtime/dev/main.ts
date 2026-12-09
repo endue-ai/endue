@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 // Development page: the shell on the browser bridge stubs (the core's, kept in localStorage, and the
 // shell's) and the real clock. `pnpm dev`.
-import type { AppManifest } from "@endue-ai/bridge";
+import { type AppManifest, resolveLanguage } from "@endue-ai/bridge";
 import "../src/desk.css";
 import "../src/shell/styles";
 import { pageWindowManager } from "../e2e/fixture/wm-host";
@@ -27,7 +27,7 @@ const core = browserCore({
   store: localStore("desk.core."),
   init: { profile: "morning" },
 });
-const lang = params.get("lang") === "en" ? "en" : "ko";
+const lang = resolveLanguage(params.get("lang") ?? "ko", []);
 const desk = mountDesk({
   // desk-wm as WebAssembly: this page has no compositor (#83).
   windowManager: await pageWindowManager(),

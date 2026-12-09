@@ -1,7 +1,7 @@
 import { expect, type FrameLocator, type Page, test } from "@playwright/test";
 
 async function open(page: Page, query = ""): Promise<FrameLocator> {
-  await page.goto(`/edges.html${query}`);
+  await page.goto(`/edges.html?lang=en${query}`);
   await page.waitForFunction(() => window.__desk !== undefined);
   await page.evaluate(() => window.__desk.runtime.apps?.ready);
   return page.frameLocator('[data-surface="endue.toolbar"] iframe');

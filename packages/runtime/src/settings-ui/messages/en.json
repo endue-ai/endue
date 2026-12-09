@@ -124,7 +124,7 @@
   "settingsUi.account.suspended": "Suspended",
   "settingsUi.account.languageRegion": "Language & Region",
   "settingsUi.account.displayLanguage": "Display Language",
-  "settingsUi.account.displayLanguageHint": "The language endue.ai uses. endue itself follows this computer's language.",
+  "settingsUi.account.displayLanguageHint": "The language endue.ai uses. The desk’s own language is in General.",
   "settingsUi.account.notChosen": "Not chosen",
   "settingsUi.account.timeZone": "Timezone",
   "settingsUi.account.timeZoneHint": "Used for scheduling and date display",
@@ -153,8 +153,6 @@
   "settingsUi.language": "Language",
   "settingsUi.languageHint": "The language the desk speaks. Follow the system uses your computer’s language when the desk speaks it.",
   "settingsUi.languageSystem": "Follow the system",
-  "settingsUi.languageEn": "English",
-  "settingsUi.languageKo": "한국어",
   "settingsUi.account.dateLocale": "en-US",
   "settingsUi.connections.brings": "Brings in",
   "settingsUi.connections.connect": "Connect",
@@ -261,7 +259,7 @@
   "settingsUi.market.noMatch": "Nothing in the markets matches \"{text}\".",
   "settingsUi.market.working": "Working…",
   "settingsUi.market.code": "Code installs from the endue market only.",
-  "settingsUi.market.dataRead": "Read your {kinds}s",
+  "settingsUi.market.dataRead": "Read your {kinds}",
   "settingsUi.market.dataReadAll": "Read your items",
   "settingsUi.market.netFetch": "Reach {hosts}",
   "settingsUi.market.fsRead": "Read files: {paths}",
@@ -272,5 +270,7 @@
   "settingsUi.systemNoticesHint": "Also send notifications to your computer's notification centre.",
   "settingsUi.systemNoticesBackground": "When endue is in the background",
   "settingsUi.systemNoticesAlways": "Always",
-  "settingsUi.systemNoticesNever": "Never"
+  "settingsUi.systemNoticesNever": "Never",
+  "settingsUi.conflicts.quoted": "“{name}”",
+  "settingsUi.connections.comma": ", "
 }

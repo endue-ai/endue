@@ -2,7 +2,7 @@
 // with the message id's dots as dashes (`ko-say-ask.wav`), so the shell's player can name it too.
 // A line with a name or a time in it is recorded without either (its `.plain` sibling); the caption
 // shows the name, the voice never says it.
-import { language, t } from "./words.js";
+import { SPOKEN, spoken, t } from "./words.js";
 
 /** Every message id Eris says aloud in the first run. */
 export const RECORDED = [
@@ -53,16 +53,15 @@ export const RECORDED = [
 ];
 
 /** The languages the recordings ship in. */
-export const LANGUAGES = ["en", "ko"];
+export const LANGUAGES = SPOKEN;
 
 /** The file name (without `.wav`) of message `id` in `lang`. */
 export const keyOf = (lang, id) => `${lang}-${id.replaceAll(".", "-")}`;
 
-/** The recording of `text` in the words' language now, or undefined when none says it. */
+/** The recording of `text`, a line in the words' language now, or undefined when none says it. */
 export function recordingOf(text) {
-  const lang = language();
   const id = RECORDED.find((recorded) => t(recorded) === text);
-  return id ? keyOf(lang, id) : undefined;
+  return id ? keyOf(spoken(), id) : undefined;
 }
 
 // Browsers that require a gesture and have no native player can still start the recorded tour.

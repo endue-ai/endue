@@ -7,7 +7,7 @@ import { $, ASSETS, element, reduced } from "./director.js";
 import { cleanName } from "./flow.js";
 import { nameFrom } from "./hear.js";
 import { GREETING, greetingWords, MIC, PLAIN, personal, SAY, TIMES } from "./script.js";
-import { language, t } from "./words.js";
+import { spoken, t } from "./words.js";
 
 /** Scene 2 from `shift`: three lines, her name's letters in gold, the arrival pushing them back. */
 export function greeting(d, shift) {
@@ -127,7 +127,7 @@ export function name(d, at) {
     placeholder: t("ask.name.placeholder"),
     autocomplete: "given-name",
     answer,
-    heard: (said) => cleanName(nameFrom(said, language())),
+    heard: (said) => cleanName(nameFrom(said, spoken())),
   });
 }
 

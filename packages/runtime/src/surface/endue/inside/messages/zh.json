@@ -1,0 +1,18 @@
+{
+  "spaceInside.browse": "浏览房间",
+  "spaceInside.search": "搜索房间",
+  "spaceInside.empty": "没有房间",
+  "spaceInside.noMatch": "没有匹配的房间",
+  "spaceInside.last": "最后一条消息",
+  "spaceInside.live": "正在讨论",
+  "spaceInside.messages": "未读消息",
+  "spaceInside.active": "进行中的讨论串",
+  "spaceInside.needs": "需要你处理的讨论串",
+  "spaceInside.unread": "未读讨论串",
+  "spaceInside.continue": "继续对话",
+  "spaceInside.back": "返回空间",
+  "spaceInside.reply": "回复前台",
+  "spaceInside.loadFailed": "无法读取对话：{why}",
+  "spaceInside.awaiting": "需要你回答。",
+  "spaceInside.backRooms": "返回房间列表"
+}

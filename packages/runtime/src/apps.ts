@@ -3,7 +3,7 @@ import { AppCommands } from "./app-commands";
 import type { AppHostDeps, AppHostOptions } from "./app-host-deps";
 import type { AppMessage } from "./app-messages";
 import { surfaceUrl } from "./app-origins";
-import { readTitleMessages } from "./app-title-messages";
+import { readTitleMessages, retitle } from "./app-title-messages";
 import { AppAsks } from "./apps-asks";
 import { closeSessions } from "./apps-db";
 import {
@@ -62,7 +62,8 @@ export class AppHost {
   constructor(deps: AppHostDeps, options: AppHostOptions) {
     this.#deps = deps;
     this.#options = options;
-    this.#titleMessages = readTitleMessages(options.url, deps.language ?? (() => "en"));
+    const late = () => retitle(this.#changes, this.#commands, deps);
+    this.#titleMessages = readTitleMessages(options.url, deps.language ?? (() => "en"), late);
     this.#commands = new AppCommands(deps.bridge, {
       launch: (id, options) => this.launch(id, options),
       post: (id, message) => this.#post(this.#instances.resolve(id) ?? id, message),
@@ -79,7 +80,7 @@ export class AppHost {
       mounted: this.#mounted,
       unready: (id) => this.#unready.has(id),
       windows: (id) => this.#instances.of(id),
-      list: () => this.#list(),
+      list: (wait) => this.#list(wait),
       mount: (info) => this.#mount(info, this.quiet),
       unmount: (id) => this.#unmount(id),
       dropOwners: (key) => this.#owners.drop(key),
@@ -89,6 +90,7 @@ export class AppHost {
       },
       rise: (id) => this.quiet.delete(id) || this.#sleepers.rise(id),
     };
+    deps.onLanguage?.(late);
     this.#dnd = installDnd(deps, () => this.#instances.keys(), this.#mounted);
   }
 
@@ -240,10 +242,10 @@ export class AppHost {
     for (const id of this.mounted()) this.#unmount(id);
   }
 
-  async #list(): Promise<AppInfo[]> {
+  async #list(wait?: number): Promise<AppInfo[]> {
     const { apps } = await this.#deps.bridge.call("app.list", { scope: MANAGE_APPS });
     this.#unready = new Set(apps.filter((p) => p.status !== "ready").map((p) => p.id));
-    return this.#titleMessages(apps);
+    return this.#titleMessages(apps, wait);
   }
 
   /** Mount and unmount as `mayMount` says now: the roles setting changed (ADR 0104). */
@@ -278,7 +280,7 @@ export class AppHost {
     this.#instances.add(key);
     const open = () => {
       this.#mounting.set(key, now());
-      // The revision as it is when the surface opens: an update may come while it sleeps.
+      // The revision and the title as they are when the surface opens: they may change while it sleeps.
       const latest = this.#mounted.get(info.id) ?? info;
       this.#deps.open(windowSpec(this.#options, latest, key, this.#background.delete(key)));
     };

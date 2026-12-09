@@ -12,7 +12,7 @@
   "connections": { "other": "연결 {count}개" },
   "outside": "외부",
   "ports": { "other": "포트 {ports}" },
-  "open": { "other": "{count}개 연결 중" },
+  "open": "{count}개 연결 중",
   "since": "{at}부터",
   "moved": "보냄 {sent}, 받음 {received}",
   "bytes.unknown": "알 수 없음",

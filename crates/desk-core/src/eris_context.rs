@@ -11,6 +11,7 @@ use serde_json::{Value, json};
 use crate::agent_tools::ERIS;
 use crate::agents::agent_caller;
 use crate::handler::Core;
+use crate::language::Language;
 use crate::time::rfc3339_millis;
 
 /// The tool Eris keeps a fact with.
@@ -24,12 +25,10 @@ const SURFACES: usize = 32;
 /// A device preference belongs to this request's context, alongside memory and outside its transcript.
 pub(crate) fn reply_language(
     mut context: Option<TurnContext>,
-    language: Option<desk_bridge::AudioLang>,
+    language: Option<Language>,
 ) -> Option<TurnContext> {
-    let preference = match language {
-        Some(desk_bridge::AudioLang::Ko) => "The person's default reply language is Korean.",
-        Some(desk_bridge::AudioLang::En) => "The person's default reply language is English.",
-        None => return context,
+    let Some(language) = language else {
+        return context;
     };
     let turn = context.get_or_insert(TurnContext {
         facts: None,
@@ -38,7 +37,10 @@ pub(crate) fn reply_language(
     });
     turn.facts.get_or_insert_with(Vec::new).push(ContextFact {
         id: "desk.language".into(),
-        text: preference.into(),
+        text: format!(
+            "The person's default reply language is {}.",
+            language.name()
+        ),
     });
     context
 }

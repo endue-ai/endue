@@ -120,8 +120,8 @@ SDK 从加载那一刻起就自行回应 endue 的 ping（`desk:ping`），所�
 
 ### 用桌面的语言显示文字
 
-桌面说英语和韩语,用哪一种由 `desk.language` 设置决定(默认的 `system` 跟随电脑的语言)。把你的文字作为
-消息目录随应用发布(ADR 0250):在清单指定的文件夹(`"messages": "messages"`)里每种语言放一个 JSON 文件,
+桌面说英语、韩语、日语、简体中文、法语和德语,用哪一种由 `desk.language` 设置决定(默认的 `system` 跟随电脑的语言)。把你的文字作为
+消息目录随应用发布(ADR 0250,[做法](../../apps.md)):在清单指定的文件夹(`"messages": "messages"`)里每种语言放一个 JSON 文件,
 `en.json` 必不可少。目录把消息 ID(`greeting.hello`)映射到文本,或映射到由 `count` 参数选择的复数形式
 (`{ "one": "{count} file", "other": "{count} files" }`)。`{name}` 由同名参数填入。在页面里,
 `ctx.messages.t("greeting.hello", { name })` 先读桌面的语言,再读英语,最后是 ID 本身。

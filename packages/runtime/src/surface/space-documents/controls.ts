@@ -1,8 +1,7 @@
 import { moduleText } from "../../i18n/messages";
 import { h } from "../../shell/dom";
-import en from "./en.json";
-import ko from "./ko.json";
-export const messages = moduleText("spaceDocs", { en, ko });
+import * as catalogs from "./catalogs";
+export const messages = moduleText("spaceDocs", catalogs);
 export type Words = (
   key: Parameters<typeof messages>[1],
   vars?: Record<string, number | string>,

@@ -1,14 +1,14 @@
-/** Shell copy in Korean and English, from the shell's catalogs (messages/, ADR 0250). Short
+/** Shell copy, from the shell's catalogs (messages/, ADR 0250). Short
  * statements, the user as subject, verbs on buttons. */
+import type { Language } from "@endue-ai/bridge";
 import { type KeyOf, moduleText } from "../i18n/messages";
-import en from "./messages/en.json";
-import ko from "./messages/ko.json";
+import * as catalogs from "./catalogs";
 
-export type Lang = "ko" | "en";
+export type Lang = Language;
 
-const text = moduleText("shell", { en, ko });
+const text = moduleText("shell", catalogs);
 
-type Id = KeyOf<keyof typeof en, "shell">;
+type Id = KeyOf<keyof typeof catalogs.en, "shell">;
 /** The shell's own words; the new-agent bar's (`bar.*`, bar-new.ts) and the talk line's stay theirs. */
 export type CopyKey = Exclude<Id, `bar.${string}`>;
 

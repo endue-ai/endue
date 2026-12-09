@@ -4,7 +4,7 @@ const palette = '[data-surface="desk.palette"]';
 const frame = (page: Page) => page.frameLocator(`${palette} iframe`);
 
 async function open(page: Page, query = "") {
-  await page.goto(`/desk.html${query}`);
+  await page.goto(`/desk.html?lang=en${query}`);
   await page.waitForFunction(() => window.__desk !== undefined);
   await page.evaluate(() => window.__desk.runtime.apps?.ready);
   await expect(
@@ -97,7 +97,7 @@ test.describe("desk.display", () => {
         focus: true,
       },
     ];
-    await open(page, `?rules=${encodeURIComponent(JSON.stringify(rules))}`);
+    await open(page, `&rules=${encodeURIComponent(JSON.stringify(rules))}`);
     // No desk lays a grid out (ADR 0160): the rule's size is a window host's to take.
     const state = await page.evaluate(() => ({
       surfaces: [...document.querySelectorAll(".desk-surfaces > .desk-surface")].map(
