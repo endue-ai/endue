@@ -157,7 +157,7 @@ export function mountEris(
           errands.step(s);
           turn.step(s);
         };
-        const reply = await errands.say(text, step, undefined, turn.hooks);
+        const reply = await ctx.bridge.brain.say(text, step, undefined, turn.hooks);
         turn.end(reply);
         return reply;
       } catch (error) {
