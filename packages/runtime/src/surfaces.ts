@@ -215,6 +215,9 @@ export class SurfaceHost {
     if (this.overlay(id))
       section.style.zIndex = String((asks ? ASKS_Z : OVERLAY_Z) + ++this.#raised);
     if (!asks && this.#asking()) return;
+    // An overlay shows when it is called for: it takes the keys, its page loading again or not
+    // (an overlay sleeps until it is first shown, ADR 0453).
+    if (this.overlay(id)) this.#pages.focused(id, section);
     this.#focusView(id);
   }
 
