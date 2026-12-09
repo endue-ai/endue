@@ -77,6 +77,7 @@ impl Desk {
             .unwrap_or(here);
         self.session.clear();
         self.desktops = None;
+        self.give_way();
         self.keep_away();
     }
 

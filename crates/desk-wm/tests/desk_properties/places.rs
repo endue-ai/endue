@@ -4,7 +4,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use desk_wm::*;
 
-use crate::steps::APPS;
+use crate::run::pick;
+use crate::steps::{APPS, Step};
 
 pub const DRAWER: &str = "the drawer";
 pub const SLOT: &str = "its slot";
@@ -47,14 +48,49 @@ pub fn apps(desk: &Desk) -> BTreeSet<String> {
     all.iter().flat_map(|p| desk.apps_of(p)).collect()
 }
 
-/// Whether profile `saved` places the window of an app that is a tab of another window.
-pub fn parted(desk: &Desk, saved: &Saved) -> bool {
-    let tabs = |p: Placement| p.tabs().into_iter().map(move |t| (p.id.clone(), t.view));
-    let mut tabs = placed(desk).into_iter().flat_map(|(_, p)| tabs(p));
-    tabs.any(|(window, view)| {
-        let app = view.strip_prefix(APP_VIEW).filter(|app| *app != window);
-        app.is_some_and(|app| saved.placed().any(|id| id == app))
-    })
+/// The apps `p`'s tabs name, running or not.
+fn named(p: &Placement) -> Vec<String> {
+    let app = |tab: Tab| match tab.view.strip_prefix(APP_VIEW) {
+        Some(app) => Some(app.to_string()),
+        None => (tab.view == p.id).then(|| p.app.clone()),
+    };
+    p.tabs().into_iter().filter_map(app).collect()
+}
+
+/// The windows with a tab of each app, drawn or not.
+pub fn showing(desk: &Desk) -> BTreeMap<String, Vec<String>> {
+    let mut all: Vec<Placement> = placed(desk).into_iter().map(|(_, p)| p).collect();
+    all.extend(desk.auto_placements(desk.here()));
+    let mut showing: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for p in all {
+        let apps = named(&p).into_iter();
+        for app in apps.filter(|app| APPS.contains(&app_of(app))) {
+            showing.entry(app).or_default().push(p.id.clone());
+        }
+    }
+    showing
+}
+
+/// The windows that show each app while desktop `d` is in front: its own, and those out of the
+/// canvas.
+pub fn drawn(desk: &Desk, d: &str) -> BTreeMap<String, Vec<String>> {
+    let out = desk.out_windows().into_iter().map(|(_, p)| p);
+    let mut drawn: BTreeMap<String, Vec<String>> = BTreeMap::new();
+    for p in desk.windows_of(d).into_iter().chain(out) {
+        for app in desk.apps_of(&p) {
+            drawn.entry(app).or_default().push(p.id.clone());
+        }
+    }
+    drawn
+}
+
+/// The windows with nothing but tabs of apps whose own windows profile `saved` places: these apps
+/// are shown there.
+pub fn emptied(desk: &Desk, saved: &Saved) -> Vec<String> {
+    let own = |app: &String| saved.placed().any(|id| id == app);
+    let windows = placed(desk).into_iter().map(|(_, p)| p);
+    let emptied = windows.filter(|p| named(p).iter().all(own) && named(p).len() == p.tabs().len());
+    emptied.map(|p| p.id).collect()
 }
 
 /// The windows named after an app that is not running. They are not drawn, and nobody misses one
@@ -68,4 +104,39 @@ pub fn unmounted(desk: &Desk) -> Vec<String> {
 pub fn is_away(desk: &Desk, id: &str) -> bool {
     let mut windows = desk.drawer.iter().filter_map(|d| d.placement.as_ref());
     windows.any(|p| p.app == id)
+}
+
+/// The windows in sight that the person puts somewhere with `step`, but by the pointer.
+pub fn put(desk: &Desk, step: Step) -> Vec<String> {
+    let front = desk.windows();
+    let out = desk.out_windows();
+    let window = |n| pick(&front, n).map(|p| p.id);
+    let one = match step {
+        Step::PutAway(n) | Step::Pin(n) | Step::Float(n) => window(n),
+        Step::Maximize(n) | Step::Snap(n, _) | Step::Move(n, ..) | Step::Resize(n, ..) => window(n),
+        Step::PopOut(n) | Step::MoveToNew(n) => window(n),
+        Step::Dock(n) => pick(&out, n).map(|(_, p)| p.id),
+        Step::Arrange(_) => {
+            let moved = |p: &&Placement| p.floating != Some(true) && !p.pinned;
+            return front.iter().filter(moved).map(|p| p.id.clone()).collect();
+        }
+        Step::BringBack(n) => {
+            // Not one whose app is out of the canvas: it is shown there.
+            let apps: Vec<String> = out.iter().flat_map(|(_, p)| desk.apps_of(p)).collect();
+            let here = |p: &Placement| desk.apps_of(p).iter().all(|a| !apps.contains(a));
+            let item = pick(&desk.drawer, n).and_then(|d| d.placement);
+            item.filter(here).map(|p| p.id)
+        }
+        Step::MoveTo(w, d) => {
+            let ids: Vec<String> = desk.window_ids().into_iter().collect();
+            let (id, to) = (pick(&ids, w), pick(desk.desktops(), d));
+            id.zip(to).and_then(|(id, to)| {
+                let from = desk.holder_of(&id).filter(|from| *from != to.id)?;
+                let shown = desk.windows_of(from).iter().any(|p| p.id == id);
+                shown.then_some(id)
+            })
+        }
+        _ => None,
+    };
+    one.into_iter().collect()
 }

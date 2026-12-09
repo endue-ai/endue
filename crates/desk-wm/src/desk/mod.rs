@@ -8,6 +8,7 @@
 //! - `windows`: focusing tabs, showing apps, new windows, adding and closing tabs, fills.
 //! - `focus`: the focus order and cycling.
 //! - `drawer`: putting away, bringing back, a profile switch; the drawer holds only what is away.
+//! - `once`: an app's window is shown in one window at once.
 //! - `desktops`, `moves`: the list's changes and windows moved across (ADR 0117).
 //! - `arrange`: tile, cascade and their restore (ADR 0116).
 //!
@@ -21,6 +22,7 @@ mod drawer;
 mod edit;
 mod focus;
 mod moves;
+mod once;
 mod out;
 mod session;
 mod windows;
@@ -249,8 +251,8 @@ impl Desk {
     }
 
     /// The app windows in their slots on a desktop (`autoPlacements`): those no layout of it
-    /// places, not in the drawer, not living on another desktop (ADR 0117), and not a tab of
-    /// another window (ADR 0270).
+    /// places, not in the drawer, not living on another desktop (ADR 0117), not a tab of another
+    /// window (ADR 0270), and not shown out of the canvas (#235).
     pub fn auto_placements(&self, r: impl Into<DesktopRef>) -> Vec<Placement> {
         let here = self.id_of(r);
         let placed: Vec<String> = self
@@ -273,9 +275,11 @@ impl Desk {
             .flat_map(|p| p.tabs.unwrap_or_default())
             .filter_map(|tab| tab.view.strip_prefix(APP_VIEW).map(String::from))
             .collect();
+        let out = self.seen_out();
         slot_windows(&self.adopted, |id| {
             placed.iter().any(|p| p == id)
                 || tabbed.iter().any(|p| p == id)
+                || out.contains_key(id)
                 || self
                     .drawer
                     .iter()
@@ -287,16 +291,18 @@ impl Desk {
     /// Every window on a desktop's canvas in desk order: the app windows in their slots, then
     /// what its layout places and draws. What a profile, a move or an open placed lies over the
     /// slots (#158): a profile's windows are not opened under the app windows already there. A
-    /// window out in an OS window of its own is not on the canvas (`out_windows`, #235).
+    /// window out in an OS window of its own is not on the canvas (`out_windows`, #235), nor is a
+    /// tab that shows the app that one shows (#1049).
     pub fn windows_of(&self, r: impl Into<DesktopRef>) -> Vec<Placement> {
         let id = self.id_of(r);
+        let out = self.seen_out();
         let mut all = self.auto_placements(id.as_str());
         all.extend(
             self.layout_of(id.as_str())
                 .surfaces
                 .into_iter()
                 .filter(|p| p.out.is_none() && self.shows_something(p))
-                .map(|p| self.with_live_tabs(p)),
+                .filter_map(|p| self.beside(&out, &self.with_live_tabs(p))),
         );
         all
     }

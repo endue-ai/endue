@@ -6,7 +6,7 @@ mod common;
 
 use common::{EPOCH, adopt, sample};
 use desk_wm::edits::{Edit, Kept, apply};
-use desk_wm::{Desk, FREE, Placement, Size, Tab};
+use desk_wm::{Desk, FREE, Offset, Placement, Size, Tab};
 use serde_json::{Value, json};
 
 const SCREEN: Size = Size {
@@ -78,6 +78,24 @@ mod adding_a_tab {
         desk.add_tab("endue.terminal", "app:endue.terminal@2");
         let again = desk.add_tab("endue.terminal", "app:endue.terminal@2");
         assert_eq!(again, None);
+    }
+
+    /// Terminal's first window has its place and no page (#1049): the app closed it by itself, say.
+    #[test]
+    fn a_window_takes_no_tab_another_window_has() {
+        let view = "app:endue.terminal";
+        let mut desk = desk();
+        desk.move_surface("endue.terminal", Offset::new(700.0, 400.0));
+        desk.release("endue.terminal");
+        assert_eq!(desk.add_tab("endue.terminal@2", view), None);
+        desk.adopt("endue.terminal", "Terminal", FREE);
+        desk.put_away("endue.terminal", "Terminal", EPOCH);
+        desk.release("endue.terminal");
+        assert_eq!(desk.add_tab("endue.terminal@2", view), None);
+        // In no window, it is there to take.
+        desk.bring_back("surface-endue.terminal");
+        desk.close_surface("endue.terminal");
+        assert!(desk.add_tab("endue.terminal@2", view).is_some());
     }
 
     #[test]

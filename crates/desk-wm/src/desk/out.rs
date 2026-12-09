@@ -11,6 +11,7 @@ use crate::tabs;
 use crate::types::{Placement, Rect, Tab};
 
 use super::Desk;
+use super::once::Seen;
 
 impl Desk {
     /// Every window out of the canvas, with the desktop it docks back to, in desk order.
@@ -22,6 +23,12 @@ impl Desk {
                     .map(|p| (d.id.clone(), self.with_live_tabs(p)))
             })
             .collect()
+    }
+
+    /// The apps the windows out of the canvas show.
+    pub(super) fn seen_out(&self) -> Seen {
+        let out = self.out_windows().into_iter();
+        out.flat_map(|(_, p)| self.seen_in(&p)).collect()
     }
 
     /// Window `id`, out of the canvas, with its desktop.
@@ -36,29 +43,30 @@ impl Desk {
         let Some(p) = self.window(id) else {
             return false;
         };
-        if p.tabs().len() > 1 {
-            self.leave_tabs(id);
-        }
+        self.leave_tabs(id, &p.shown());
         self.update(id, |p| p.out = Some(frame));
         true
     }
 
-    /// Window `id` keeps only the tab it shows; its other tabs stay on the canvas where it is, in
-    /// a window of their own (`window-<n>`, as ⌘N names one) at its place and size, showing the
-    /// tab beside the one that left. Each tab names its view outright (`app:<key>`), as a tab
-    /// named after its window shows that window's app only in it.
-    fn leave_tabs(&mut self, id: &str) {
+    /// Window `id` keeps only the tab it shows, `shown`; its other tabs, one whose app another
+    /// window has out too (#1049), stay on the canvas where it is, in a window of their own
+    /// (`window-<n>`, as ⌘N names one) at its place and size, showing the tab beside the one that
+    /// left. Each tab names its view outright (`app:<key>`), as a tab named after its window shows
+    /// that window's app only in it.
+    fn leave_tabs(&mut self, id: &str, shown: &Tab) {
         self.ensure_placed(id);
         let Some(p) = self.layout().surfaces.into_iter().find(|p| p.id == id) else {
             return;
         };
-        let shown = p.shown();
+        if self.with_live_tabs(p.clone()).tabs().len() < 2 {
+            return;
+        }
         let named = |tab: &Tab| Tab::new(tab.id.clone(), self.resolve(&p, &tab.view));
         let Some((rest, beside)) = tabs::close(&p.tabs(), &shown.id) else {
             return;
         };
         let rest: Vec<Tab> = rest.iter().map(named).collect();
-        let kept = named(&shown);
+        let kept = named(shown);
         let taken = self.window_ids();
         let Some(stays) = (1..)
             .map(|n: u64| format!("window-{n}"))

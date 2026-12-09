@@ -7,7 +7,7 @@
  * person said what becomes of their unsaved changes (desk.buffers).
  */
 import { appOf } from "../instances";
-import { outWindows, windowApps } from "../surface/placed";
+import { heldElsewhere, outWindows, windowApps } from "../surface/placed";
 import { shownTab, tabKind, tabsOf } from "../surface/tree";
 import { resolveView } from "../surface/views";
 import type { Edit, Published } from "../wm/types";
@@ -188,9 +188,11 @@ export async function newTab(ctx: Ctx, surface?: string): Promise<string | undef
   const another = ctx.runtime.apps?.another;
   if (window === undefined || app === undefined || !another) return undefined;
   let asked: Promise<unknown[]> | undefined;
-  const key = another(app, (opening) => {
+  const ask = (opening: string) => {
     asked = focusing(ctx, { op: "add-tab", window, view: `app:${opening}` });
-  });
+  };
+  const held = heldElsewhere(ctx.store.get(), window);
+  const key = another(app, ask, (opening) => held.has(opening));
   const [tab] = (await asked) ?? [];
   if (typeof tab === "string") return tab;
   // The window did not take it: no window of the app stays open for a tab that is not there.

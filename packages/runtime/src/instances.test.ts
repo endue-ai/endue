@@ -58,6 +58,13 @@ describe("AppInstances", () => {
     expect(open.of("endue.images")).toEqual(["endue.images@2"]);
   });
 
+  it("mints no key that is taken, though its window is closed (issue 1049)", () => {
+    const open = new AppInstances();
+    open.add("endue.images@2");
+    const taken = new Set(["endue.images", "endue.images@3"]);
+    expect(open.mint("endue.images", (key) => taken.has(key))).toBe("endue.images@4");
+  });
+
   it("knows an app's window in use: the last touched, else the last opened", () => {
     const open = new AppInstances();
     for (const key of ["endue.notes", "endue.notes@2", "endue.notes@3", "endue.data"])

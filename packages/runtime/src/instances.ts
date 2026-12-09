@@ -77,10 +77,15 @@ export class AppInstances {
     return this.keys().filter((key) => appOf(key) === app);
   }
 
-  /** The key an app's next window takes: its first window's when that is closed, else a new one. */
-  mint(app: string): string {
-    if (!this.#open.has(app)) return app;
-    return instanceKey(app, (this.#used.get(app) ?? 1) + 1);
+  /**
+   * The key an app's next window takes: its first window's when that is closed, else a new one;
+   * none that is `taken`.
+   */
+  mint(app: string, taken: (key: string) => boolean = () => false): string {
+    if (!this.#open.has(app) && !taken(app)) return app;
+    let n = (this.#used.get(app) ?? 1) + 1;
+    while (taken(instanceKey(app, n))) n++;
+    return instanceKey(app, n);
   }
 
   /** Window `key` had the focus or called the desk: it is its app's window in use. */

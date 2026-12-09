@@ -337,7 +337,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
       wake: (id) => host.wake(id),
       // As those a session puts back, they leave the focus where it is while they load.
       open: (ids) => host.open([...(surfaces.returning(new Set(ids)) ?? [])]),
-      another: (id, before) => host.another(id, before),
+      another: (id, before, taken) => host.another(id, before, taken),
       keep: (id, surface) => keepState(host, id, surface),
       listed: () => hub.apps,
       onListed: (listener) => hub.onPolicy(() => listener()),

@@ -195,14 +195,14 @@ impl Desk {
 
     /// Add a tab showing `view` to window `window` of the desktop in front, right after the tab it
     /// shows, and show it. A window takes only tabs of its own kind (ADR 0270): `view` is another
-    /// window of the app its tabs show, one no tab of it shows yet. Answers the new tab's id;
-    /// none when the window does not take it.
+    /// window of the app its tabs show, one no window has yet, though its app be away (#1049).
+    /// Answers the new tab's id; none when the window does not take it.
     pub fn add_tab(&mut self, window: &str, view: &str) -> Option<String> {
         let p = self.window(window)?;
         let kind = self.tab_kind(&p)?;
         let all = p.tabs();
         let taken = all.iter().any(|tab| self.resolve(&p, &tab.view) == view);
-        if kind_of(view) != Some(kind.as_str()) || taken {
+        if kind_of(view) != Some(kind.as_str()) || taken || self.held_elsewhere(window, view) {
             return None;
         }
         let (next, added) = tabs::add(&all, &p.shown().id, view);

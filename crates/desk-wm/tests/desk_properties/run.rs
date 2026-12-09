@@ -8,7 +8,7 @@ use desk_wm::*;
 use serde_json::{Value, json};
 
 use crate::common::EPOCH;
-use crate::places::{DRAWER, is_away, parted, places, slots, unmounted};
+use crate::places::{DRAWER, emptied, is_away, places, put, slots, unmounted};
 use crate::steps::{APPS, Pick, SCREENS, Step, VIEWS, profile};
 
 /// What a step did that the properties must know.
@@ -18,6 +18,8 @@ pub struct Did {
     pub closed: Vec<String>,
     /// The window it answered that it opened.
     pub opened: Option<String>,
+    /// The windows it put somewhere: on a desktop, in the drawer or out of the app.
+    pub put: Vec<String>,
     /// The window it resized, and whether by its top edge.
     pub resized: Option<(String, bool)>,
 }
@@ -34,7 +36,7 @@ pub struct Run {
 }
 
 /// The `n`-th of `list`, round it.
-fn pick<T: Clone>(list: &[T], n: Pick) -> Option<T> {
+pub fn pick<T: Clone>(list: &[T], n: Pick) -> Option<T> {
     list.get(n % list.len().max(1)).cloned()
 }
 
@@ -67,7 +69,7 @@ impl Run {
         answered.map_or(Value::Null, |a| a.values[0].clone())
     }
 
-    fn adopt(&mut self, key: &str) {
+    pub fn adopt(&mut self, key: &str) {
         self.edit(Edit::Adopt {
             id: key.into(),
             title: key.into(),
@@ -86,17 +88,19 @@ impl Run {
         format!("{app}@{n}")
     }
 
-    /// The button pressed on window `id` at `from`, dragged by `dx`, `dy` and let go.
-    fn drag(&mut self, kind: Kind, from: Point, dx: f64, dy: f64) {
+    /// The button pressed on window `id` at `from`, dragged by `dx`, `dy` and let go; whether it
+    /// went far enough to take the window with it.
+    fn drag(&mut self, kind: Kind, from: Point, dx: f64, dy: f64) -> bool {
         let Size { w, h } = self.wm.screen();
         if from.x < 0.0 || from.y < 0.0 || from.x >= w || from.y >= h {
-            return;
+            return false;
         }
         let to = Point::new(from.x + dx, from.y + dy);
         self.wm.pressed(from);
         self.wm.grab(kind, from, 0.0);
         self.wm.moved(to, 0.0);
         self.wm.released(to, 0.0);
+        dx.hypot(dy) > 8.0
     }
 
     /// The desk after the runtime starts again with the same profile and the same apps: what it
@@ -153,7 +157,10 @@ impl Run {
         let window = |n| pick(&front, n);
         let out: Vec<String> = desk.out_windows().into_iter().map(|(_, p)| p.id).collect();
         let desktop = |n| pick(desk.desktops(), n).map(|d| DesktopRef::Id(d.id));
-        let mut did = Did::default();
+        let mut did = Did {
+            put: put(&desk, step),
+            ..Did::default()
+        };
         match step {
             Step::NewWindow => did.opened = self.edit(Edit::NewWindow).as_str().map(String::from),
             Step::OpenView(n) => {
@@ -187,12 +194,6 @@ impl Run {
                 let p = desk.window(&window(n)?)?;
                 let app = desk.tab_kind(&p)?;
                 let key = self.mint(&app);
-                // While an app's own window is placed but the app is not running, a new tab takes
-                // the window's name (`mint` in `instances.ts`), and both then show one app. Not
-                // mended here (#928).
-                if desk.window_ids().contains(&key) {
-                    return None;
-                }
                 // The runtime asks for the tab first, and the app's window then mounts in it.
                 let view = format!("{APP_VIEW}{key}");
                 let window = p.id;
@@ -263,14 +264,18 @@ impl Run {
                 let window = window(n)?;
                 let r = self.wm.drawn_rect(&window, 0.0)?;
                 let from = Point::new(r.x + 80.0, r.y + 20.0);
-                self.drag(Kind::Move { window }, from, dx, dy);
+                let id = window.clone();
+                let dragged = self.drag(Kind::Move { window }, from, dx, dy);
+                did.put.extend(dragged.then_some(id));
             }
             Step::Pull(n, grip, dx, dy) => {
                 let window = window(n)?;
                 let edge = grip.rect_in(self.wm.drawn_rect(&window, 0.0)?);
                 let from = Point::new(edge.x + edge.w / 2.0, edge.y + edge.h / 2.0);
+                let id = window.clone();
                 did.resized = Some((window.clone(), grip.north()));
-                self.drag(Kind::Resize { window, grip }, from, dx, dy);
+                let dragged = self.drag(Kind::Resize { window, grip }, from, dx, dy);
+                did.put.extend(dragged.then_some(id));
             }
             Step::PopOut(n) => {
                 self.wm.run(&Op::PopOut { frame: None }, Some(&window(n)?));
@@ -333,10 +338,6 @@ impl Run {
                 let from = n.and_then(|n| pick(&self.arranged, n));
                 self.edit(Edit::RestoreArrangement { from });
             }
-            // A profile places its apps' own windows again, and the other window that has the app
-            // as a tab comes back from the drawer: both show it. Not mended here (#928).
-            Step::Revert if parted(&desk, &desk.saved) => return None,
-            Step::Profile(n) if parted(&desk, &profile(n)) => return None,
             Step::Revert => {
                 let kept: Vec<&str> = desk.saved.placed().collect();
                 let placed = places(&desk).into_iter().filter(|(_, at)| at[0] != DRAWER);
@@ -345,12 +346,14 @@ impl Run {
                         .map(|(id, _)| id)
                         .filter(|id| !kept.contains(&id.as_str())),
                 );
+                did.closed.extend(emptied(&desk, &desk.saved));
                 self.edit(Edit::Revert);
             }
             Step::Profile(n) => {
                 let saved = profile(n);
                 let kept: Vec<&str> = saved.placed().collect();
                 did.closed = unmounted(&desk);
+                did.closed.extend(emptied(&desk, &saved));
                 // Its own windows leave with the last profile, from the drawer too.
                 did.closed.extend(
                     (desk.saved.placed().map(String::from))

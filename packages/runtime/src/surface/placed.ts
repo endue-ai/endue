@@ -30,11 +30,23 @@ export function outWindows(s: DeskState): SurfacePlacement[] {
 export function windowApps(s: DeskState, id: string): string[] {
   const p = windowsOf(s).find((w) => w.id === id) ?? outWindows(s).find((w) => w.id === id);
   if (!p) return [];
-  const ids = tabsOf(p).flatMap(({ view }) => {
+  return [...new Set(tabApps(p))];
+}
+
+const tabApps = (p: SurfacePlacement): string[] =>
+  tabsOf(p).flatMap(({ view }) => {
     if (view === p.id && p.app) return [p.app];
     return view.startsWith(VIEW) ? [view.slice(VIEW.length)] : [];
   });
-  return [...new Set(ids)];
+
+/**
+ * The apps' windows that the desk's windows other than `id` have as tabs, on every desktop and in
+ * the drawer. One may be closed: it comes back there (desk-wm's `held_elsewhere`).
+ */
+export function heldElsewhere(s: DeskState, id: string): Set<string> {
+  const placed = Object.values(s.wm.layouts).flatMap((l) => l.surfaces);
+  const all = [...placed, ...s.drawer.flatMap((d) => d.placement ?? [])];
+  return new Set(all.filter((p) => p.id !== id).flatMap(tabApps));
 }
 
 /**
