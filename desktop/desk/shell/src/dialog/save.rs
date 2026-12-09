@@ -9,8 +9,10 @@ use std::path::PathBuf;
 
 use desk_bridge::{DialogFilter, DialogOpenKind, DialogOpenParams, DialogSaveParams};
 use desk_core::{Asker, DialogError, Dialogs};
+use desk_handoff::Ranked;
 
 use super::{Filter, NotShown, Options, on_the_loop, start};
+use crate::locks;
 use crate::pump::Pump;
 use crate::words::{Language, text};
 
@@ -19,7 +21,7 @@ pub struct ShellDialogs {
     pump: Pump,
     home: PathBuf,
     /// Held while a dialog shows: the next one waits for the person's answer to this one.
-    one: std::sync::Mutex<()>,
+    one: Ranked<locks::Dialog, ()>,
 }
 
 impl ShellDialogs {
@@ -27,7 +29,7 @@ impl ShellDialogs {
         Self {
             pump,
             home,
-            one: std::sync::Mutex::new(()),
+            one: Ranked::default(),
         }
     }
 }
@@ -146,7 +148,7 @@ impl Dialogs for ShellDialogs {
         asker: &Asker,
         params: &DialogOpenParams,
     ) -> Result<Option<Vec<PathBuf>>, DialogError> {
-        let _one = self.one.lock().unwrap_or_else(|e| e.into_inner());
+        let _one = self.one.lock();
         let options = open_options(asker, params, &self.home, crate::language::in_force());
         on_the_loop(&self.pump, true, move |parent| start(options, parent)).map_err(not_shown)
     }
@@ -156,7 +158,7 @@ impl Dialogs for ShellDialogs {
         asker: &Asker,
         params: &DialogSaveParams,
     ) -> Result<Option<PathBuf>, DialogError> {
-        let _one = self.one.lock().unwrap_or_else(|e| e.into_inner());
+        let _one = self.one.lock();
         let options = save_options(asker, params, &self.home, crate::language::in_force());
         on_the_loop(&self.pump, true, move |parent| start_save(options, parent)).map_err(not_shown)
     }

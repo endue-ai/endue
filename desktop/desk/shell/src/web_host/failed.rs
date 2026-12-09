@@ -9,7 +9,7 @@
 //! The method that cleans up after a browser may be the one that panicked. So what it does is
 //! done here again for a browser that is gone, and each of these may be done twice.
 
-use std::sync::{Arc, Mutex, TryLockError, Weak};
+use std::sync::{Arc, Weak};
 
 use cef::*;
 use desk_boot::report::Channel;
@@ -18,12 +18,12 @@ use desk_surface::generated::{SurfaceDeathReason, SurfaceDied, SurfaceDiedType, 
 use super::lifecycle::{self, Action, State};
 use super::relay::WeakRelay;
 use super::window_pages::{close_replaced, forget, is_window_page};
-use super::{Inner, SurfaceSink, WebHost, drag, frames, web_rules};
+use super::{Inner, Locked, SurfaceSink, WebHost, drag, frames, web_rules};
 use crate::host::Desk;
 
 /// A host that its own callbacks' guard does not keep.
 pub(crate) struct WeakHost {
-    inner: Weak<Mutex<Inner>>,
+    inner: Weak<Locked>,
     sink: Weak<dyn SurfaceSink>,
     relay: WeakRelay,
     desk: Option<Weak<Desk>>,
@@ -88,12 +88,8 @@ impl WebHost {
     /// Whether browser `id` is one of the host's. Not while the host does something else: a
     /// callback that panicked must not wait for it.
     pub(crate) fn shows(&self, id: i32) -> bool {
-        let inner = match self.inner.try_lock() {
-            Ok(inner) => inner,
-            Err(TryLockError::Poisoned(poisoned)) => poisoned.into_inner(),
-            Err(TryLockError::WouldBlock) => return false,
-        };
-        shown(&inner, id).is_some()
+        let inner = self.inner.try_lock();
+        inner.is_some_and(|inner| shown(&inner, id).is_some())
     }
 
     /// What browser `id` shows. The host may not have the browser of `made_for` yet.

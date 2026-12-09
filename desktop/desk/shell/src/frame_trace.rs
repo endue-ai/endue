@@ -20,29 +20,35 @@
 //! a second `start`.
 
 use std::io::Write;
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use desk_compositor::GpuTime;
 use desk_compositor::input::Input;
+use desk_handoff::Ranked;
 use serde_json::{Value, json};
+
+use crate::locks;
 
 struct Trace {
     out: std::io::BufWriter<std::fs::File>,
     origin: Instant,
 }
 
-static TRACE: OnceLock<Option<Mutex<Trace>>> = OnceLock::new();
+/// The trace's file.
+type Out = Ranked<locks::Trace, Trace>;
 
-fn trace() -> Option<&'static Mutex<Trace>> {
+static TRACE: OnceLock<Option<Out>> = OnceLock::new();
+
+fn trace() -> Option<&'static Out> {
     TRACE
         .get_or_init(|| {
             let path = desk_env::DESK_FRAME_TRACE.get()?;
             let file = (std::fs::OpenOptions::new().create(true).append(true))
                 .open(path)
                 .ok()?;
-            let trace = Mutex::new(Trace {
+            let trace = Ranked::new(Trace {
                 out: std::io::BufWriter::new(file),
                 origin: Instant::now(),
             });
@@ -59,8 +65,8 @@ fn trace() -> Option<&'static Mutex<Trace>> {
         .as_ref()
 }
 
-fn write(trace: &Mutex<Trace>, event: &str, fields: Value) {
-    let Ok(mut trace) = trace.lock() else { return };
+fn write(trace: &Out, event: &str, fields: Value) {
+    let mut trace = trace.lock();
     let t = trace.origin.elapsed().as_secs_f64() * 1000.0;
     let _ = writeln!(trace.out, "{}", json!({ "t": t, "e": event, "f": fields }));
     let _ = trace.out.flush();
@@ -73,7 +79,7 @@ pub fn on() -> bool {
 
 /// `when`, as the trace counts it: milliseconds since it opened, and 0 before.
 pub fn at(when: Instant) -> Option<f64> {
-    let trace = trace()?.lock().ok()?;
+    let trace = trace()?.lock();
     Some((when.saturating_duration_since(trace.origin)).as_secs_f64() * 1000.0)
 }
 
