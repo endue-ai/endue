@@ -8,6 +8,8 @@ use super::{Event, Message};
 use crate::net::MAX_BODY_BYTES;
 
 const BOM: [u8; 3] = [0xEF, 0xBB, 0xBF];
+/// The longest id that is kept: every event after it carries it, and a server gets it back in a header.
+const ID_MAX: usize = 8 * 1024;
 
 /// Bytes in, events out; a line or an event may span any number of reads.
 pub(crate) struct Parser {
@@ -100,7 +102,9 @@ impl Parser {
                 self.data.push_str(value);
                 self.data.push('\n');
             }
-            "id" if !value.contains('\0') => self.last_id = value.to_owned(),
+            "id" if value.len() <= ID_MAX && !value.contains('\0') => {
+                self.last_id = value.to_owned();
+            }
             "retry" if !value.is_empty() && value.bytes().all(|b| b.is_ascii_digit()) => {
                 if let Ok(millis) = value.parse::<u64>() {
                     emit(Event::Retry(Duration::from_millis(millis)));
