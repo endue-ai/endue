@@ -16,14 +16,18 @@ measure a model. The real run measures one; a model's answers vary, so it is nev
 
 ```bash
 just eval-eris claude            # or: endue, codex, local, local:<model>, echo
+just eval-eris claude my.json    # the report to my.json, not target/eval-eris/<brain>-<time>.json
 just eval-eris summary target/eval-eris/claude-<time>.json
 just eval-eris compare before.json after.json
 ```
 
-`endue` asks a `specs/brain/v0` brain at `DESK_BRAIN_URL` (with `DESK_EVAL_TOKEN` when it needs one);
-`codex` and `claude` run the agent programs found on `PATH` (or `DESK_CODEX_PATH`,
+The run sets no variable of its own. The command hands it the brain and the report's file in
+`target/eval-eris/request.json`, which it removes when the run ends, and each brain reads the
+desk's own variables (`docs/environment.md`): `endue` asks the `specs/brain/v0` brain `endue run`
+asks (`ENDUE_BRAIN_URL`, else `DESK_BRAIN_URL`, with `ENDUE_BRAIN_TOKEN` over HTTPS or on this
+computer); `codex` and `claude` run the agent programs found on `PATH` (or `DESK_CODEX_PATH`,
 `DESK_CLAUDE_PATH`, with `DESK_CODEX_MODEL`, `DESK_CLAUDE_MODEL`); `local` asks Ollama at
-`DESK_OLLAMA_URL`. The report goes to `DESK_EVAL_REPORT`, else `target/eval-eris/`.
+`DESK_OLLAMA_URL`.
 
 ## How an errand runs
 

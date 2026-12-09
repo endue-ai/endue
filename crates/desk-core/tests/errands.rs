@@ -254,13 +254,13 @@ fn the_run_never_reaches_the_real_home() {
     }
 }
 
-/// A real brain, named by `DESK_EVAL_BRAIN`, runs the set; the report goes to `DESK_EVAL_REPORT`.
-/// `just eval-eris <brain>` runs it. It reports and never fails on what the brain did.
+/// A real brain runs the set, and the report goes to the file `just eval-eris <brain>` names in
+/// its request (`brains::REQUEST`). It reports and never fails on what the brain did.
 #[test]
 #[ignore = "asks a real brain; run with just eval-eris <brain>"]
 fn real_brain() {
-    let name = std::env::var("DESK_EVAL_BRAIN").expect("DESK_EVAL_BRAIN names the brain");
-    let named = brains::named(&name).unwrap_or_else(|why| panic!("{why}"));
+    let request = brains::request(&errand::root());
+    let named = brains::named(&request.brain).unwrap_or_else(|why| panic!("{why}"));
     let echo = Echo::start();
     let set = errand::set();
     let folder = run::folder("real");
@@ -272,11 +272,8 @@ fn real_brain() {
         REAL,
         |_, home| brains::make(&named, home, echo.url()),
     );
-    let file = std::env::var("DESK_EVAL_REPORT")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|_| folder.join("report.json"));
-    run::write(&report, &file);
-    println!("report: {}", file.display());
+    run::write(&report, &request.report);
+    println!("report: {}", request.report.display());
 }
 
 fn answer_value(answer: &errand::Answer) -> Value {

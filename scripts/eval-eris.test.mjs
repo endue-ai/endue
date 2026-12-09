@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { resolve, sep } from "node:path";
 import { describe, it } from "node:test";
-import { brainOf, compare, summary } from "./eval-eris.mjs";
+import { brainOf, compare, REQUEST, request, summary } from "./eval-eris.mjs";
 
 /** @returns {import("./eval-eris.mjs").Report} */
 const report = (brain, startedAt, errands) => ({
@@ -68,5 +70,26 @@ describe("eval-eris", () => {
     ]);
     assert.equal(text.at(-1), "done 1 -> 3, failed 1 -> 0, stopped 1 -> 0, calls 54 -> 3");
     assert.match(compare(before, before), /no errand changed/);
+  });
+  it("hands the run its brain and report in the file the run reads, and sets no variable", () => {
+    assert.deepEqual(request("local:small:7b", "out/r.json", "/repo"), {
+      brain: "local:small:7b",
+      report: resolve("/repo", "out/r.json"),
+    });
+    assert.deepEqual(request("echo", "/kept/r.json", "/repo"), {
+      brain: "echo",
+      report: resolve("/kept/r.json"),
+    });
+    assert.throws(() => request("gpt", "r.json"), /no brain/);
+    const rust = readFileSync(
+      new URL("../crates/desk-core/tests/errands/brains.rs", import.meta.url),
+      "utf8",
+    );
+    assert.equal(
+      rust.match(/pub const REQUEST: &str = "([^"]+)";/)?.[1],
+      REQUEST.split(sep).join("/"),
+    );
+    const script = readFileSync(new URL("./eval-eris.mjs", import.meta.url), "utf8");
+    assert.doesNotMatch(script, /process\.env|DESK_EVAL_/);
   });
 });

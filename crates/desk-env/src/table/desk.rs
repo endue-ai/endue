@@ -31,9 +31,9 @@ variables! { Person, PERSON:
     /// Writes how long each part of the start took to `trace.json` in the data folder, for
     /// `desk doctor --trace`.
     DESK_TRACE: Flag;
-    /// The token `endue run` signs in with.
+    /// The token `endue run` and `just eval-eris endue` sign in with.
     ENDUE_BRAIN_TOKEN: Text;
-    /// The address of the brain that `endue run` asks.
+    /// The address of the brain that `endue run` and `just eval-eris endue` ask.
     ENDUE_BRAIN_URL: Text = "that of DESK_BRAIN_URL";
 }
 
