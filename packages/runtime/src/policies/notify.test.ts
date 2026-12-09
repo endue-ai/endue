@@ -20,18 +20,19 @@ function context(): DeskContext {
 }
 
 describe("desk.notify's status line", () => {
-  it("keeps the base line as the status while a notice shows", () => {
+  it("shows the base line again when a notice goes", () => {
     const line = statusLine();
     const policy = installNotify(context(), line);
-    policy.setBase("endue ready · bridge: browser");
-    expect(policy.text()).toBe("endue ready · bridge: browser");
+    policy.setBase("endue did not start properly.");
+    expect(line.textContent).toBe("endue did not start properly.");
     policy.notify({
       caller: "desk",
       title: "No profile nope — init.yaml names it.",
       level: "warning",
     });
     expect(line.textContent).toBe("No profile nope — init.yaml names it.");
-    expect(policy.text()).toBe("endue ready · bridge: browser");
+    policy.notifications.dismiss();
+    expect(line.textContent).toBe("endue did not start properly.");
   });
 
   it("offers Undo of the specific approved write receipt in a notice", async () => {
