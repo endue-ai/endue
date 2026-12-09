@@ -42,7 +42,7 @@
   "features.maintenance.locks.systemCatalogsAreSkippedTheyCannot": "시스템 카탈로그는 CONCURRENTLY로 REINDEX할 수 없으므로 건너뜁니다.",
   "features.maintenance.locks.tablespaceTheIndexesBuiltAnewGo": "TABLESPACE: 새로 만든 인덱스를 {tablespace}에 저장합니다.",
   "features.maintenance.locks.theAppSendsItAloneOutside": "이 구문은 트랜잭션 블록 밖에서 단독으로 실행합니다. VACUUM, REINDEX CONCURRENTLY, 스키마나 데이터베이스의 REINDEX, 데이터베이스나 파티션 테이블의 CLUSTER는 트랜잭션 블록 안에서 실행할 수 없습니다.",
-  "features.maintenance.locks.theStatementTimeoutInTheSettings": "설정의 구문 제한 시간({timeoutSeconds}초)보다 오래 걸리면 종료됩니다.",
+  "features.maintenance.locks.theStatementTimeoutInTheSettings": "설정의 구문 타임아웃({timeoutSeconds}초)보다 오래 걸리면 종료됩니다.",
   "features.maintenance.locks.truncateOffItNeverTakesAccess": "TRUNCATE OFF: 빈 페이지를 반환하려고 ACCESS EXCLUSIVE 잠금을 거는 일이 없습니다.",
   "features.maintenance.locks.whileItWaitsForItsLock": "잠금을 기다리는 동안 뒤에 온 세션도 함께 대기합니다.",
   "features.maintenance.locks.writesToEachTableWaitWhileItsIndexes": "인덱스를 새로 만드는 동안 {who}의 쓰기가 대기하고(테이블을 하나씩 SHARE로 잠금) 각 인덱스에 ACCESS EXCLUSIVE 잠금이 걸립니다. 쿼리 계획을 세울 때 테이블의 모든 인덱스를 잠그므로 읽기도 거의 다 대기합니다.",

@@ -147,5 +147,5 @@
   "features.backup.restoreOutcome.pgRestoreSetsWhichPostgresqlDoes": "pg_restore {version}에서 설정하는 {name} 값을 PostgreSQL {serverMajor} 서버가 모릅니다. 단일 트랜잭션에서는 이 오류로 복원 전체가 취소됩니다. 단일 트랜잭션을 끄거나 pg_restore {which} 버전을 쓰세요(설정 endue.database.pg-restore).",
   "features.backup.restoreOutcome.postgresqlDoesNotKnowSkipped": "PostgreSQL {serverMajor} 서버가 모르는 설정이라 건너뛰었습니다: {value}.",
   "features.backup.restoreOutcome.postgresqlDoesNotKnowWhichPg": "pg_restore {version}의 설정을 PostgreSQL {serverMajor} 서버가 몰라 건너뛰었습니다: {value}.",
-  "features.backup.tocReader.theListReaderStopped": "목록을 읽는 작업이 중단되었습니다."
+  "features.backup.tocReader.theListReaderStopped": "목록을 읽는 작업이 중지되었습니다."
 }

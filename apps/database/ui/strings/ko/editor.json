@@ -125,10 +125,10 @@
   "sql.classify.withoutWhereChangesEveryRow": "WHERE 없는 {verb} 문은 모든 행을 바꿉니다.",
   "sql.layout.layout.theStatementDoesNotParse": "분석할 수 없는 구문입니다.",
   "sql.parse.client.theParseWasCancelled": "구문 분석이 취소되었습니다.",
-  "sql.parse.client.theSqlParserStopped": "SQL 파서가 중단되었습니다.",
+  "sql.parse.client.theSqlParserStopped": "SQL 파서가 중지되었습니다.",
   "sql.parse.wasm.theScriptNestsTooDeeplyFor": "스크립트의 중첩이 너무 깊어 SQL 파서가 처리할 수 없습니다.",
   "sql.parse.wasm.theSqlParserIsOutOf": "SQL 파서의 메모리가 부족합니다.",
-  "sql.parse.wasm.theSqlParserStoppedItStarts": "SQL 파서가 중단되었습니다. 다음에 구문을 분석할 때 다시 시작합니다.",
+  "sql.parse.wasm.theSqlParserStoppedItStarts": "SQL 파서가 중지되었습니다. 다음에 구문을 분석할 때 다시 시작합니다.",
   "sql.parse.worker.theSchemaModelWasNotSent": "스키마 모델이 파서에 전달되지 않았습니다.",
   "sql.parse.worker.theSqlParserCouldNotBe": "SQL 파서를 읽을 수 없습니다 ({status})."
 }
