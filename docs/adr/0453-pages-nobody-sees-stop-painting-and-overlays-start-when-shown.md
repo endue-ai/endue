@@ -68,20 +68,24 @@ Which of these can the desk let go without a person noticing?
 
 ## Decision Outcome
 
-* **The GPU process: cut in part.** At rest, an app's surface is hidden while none of its content is
-  in sight, its window wholly covered, off the screen or showing its title bar alone
+* **The GPU process: cut in part.** An app's surface was hidden while its window is wholly covered
+  or off the screen. It is now hidden too while its window shows its title bar alone, once the
+  compositor has a picture of it and after five seconds out of sight
   (`compositor_window/hosted_unseen.rs`). A hidden page makes no frames, and Chromium lets go of its
   tiles. The compositor keeps its last picture, so a surface that comes into sight is drawn at once
-  and paints again in its next frame. While a window is held or glides, what was shown stays shown,
-  and what comes into sight shows at once. The spread shows every window, and the window with the
-  keys is always in sight. A window's own page stays shown, even wholly covered: one hidden and shown
-  again may never paint again (ADR 0201, `web_host/popup_room.rs`). Hidden while covered, five were
-  replaced in the 300 turns of the motion gate's loop, and none on `main`.
+  and paints again in its next frame; one never painted has none, so it stays in sight. The five
+  seconds are the start's: its windows lie over each other while their apps open the session's
+  files, and hidden at once, `session restore` took 347 ms where it takes 222. While a window is
+  held or glides, what was shown stays shown, and what comes into sight shows at once. The spread
+  shows every window, and the window with the keys is always in sight. A window's own page stays
+  shown, even wholly covered: one hidden and shown again may never paint again (ADR 0201,
+  `web_host/popup_room.rs`). Hidden while covered, five were replaced in the 300 turns of the motion
+  gate's loop, and none on `main`.
 * **The desk's own process: explained, kept.** Its copies are what a window that comes into sight is
   drawn from at once, and what a sleeping window shows. Without them a window uncovered would be drawn
   empty until its page paints. Fewer pages paint now, but every surface still has its picture.
 * **The windows: cut in part.** For the live budget, a window is in sight when part of its content is,
-  not its title bar alone. Brought forward past the budget, such a window wakes as any other does.
+  not its title bar alone, by the same rule and time. Brought forward past the budget, such a window wakes as any other does.
   The eight most recent out of sight stay: that is the person's own setting (ADR 0134), which ADR
   0246 kept. ADR 0246 already set aside lowering it for everyone.
 * **The overlays: cut in part.** A hidden overlay never shown since the desk started sleeps

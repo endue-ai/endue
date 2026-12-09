@@ -79,7 +79,7 @@ pub struct Hosted {
     /// The desktop that left, while the one in front slides in (`hosted_slide.rs`).
     leaving: Option<slide::Leaving>,
     /// What nobody sees (`hosted_unseen.rs`).
-    unseen: unseen::Unseen,
+    unseen: unseen::Sight,
 }
 
 impl Hosted {
@@ -110,7 +110,7 @@ impl Hosted {
             anchors: Default::default(),
             held: reports::Held::default(),
             leaving: None,
-            unseen: unseen::Unseen::default(),
+            unseen: unseen::Sight::default(),
         }
     }
 
@@ -243,7 +243,7 @@ impl Hosted {
     /// Decide again and step the surfaces: after a report, a new scale, the window off screen or
     /// back, or when a hidden window's time runs out.
     fn look(&mut self, now: Instant) -> Outcome {
-        self.follow_unseen();
+        self.follow_unseen(now);
         let (Some(plan), Some(report)) = (&self.plan, &self.report) else {
             return Outcome::default();
         };
@@ -336,13 +336,12 @@ impl Hosted {
         }
     }
 
-    /// When the budget looks again by itself, or the page's picture counts as painted.
+    /// When the budget looks again by itself, the page's picture counts as painted, or an app out
+    /// of sight long enough stops painting (`hosted_unseen.rs`).
     pub fn due(&self) -> Option<Instant> {
         let at = |ms: f64| self.origin + std::time::Duration::from_secs_f64(ms.max(0.0) / 1000.0);
-        [self.next.map(at), self.picture_due().map(at)]
-            .into_iter()
-            .flatten()
-            .min()
+        let due = [self.next, self.picture_due(), self.unseen.due()];
+        due.into_iter().flatten().map(at).min()
     }
 
     /// Surface `surface`'s renderer died: the runtime loads its window again (#44).

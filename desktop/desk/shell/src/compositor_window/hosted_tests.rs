@@ -260,29 +260,56 @@ fn on(hosted: &mut Hosted, now: Instant, seq: u64, desk: Desk, live: usize) -> O
     hosted.apply(reported(seq, both, live), now)
 }
 
+/// Notes and Mail have their first pictures; true when one is new.
+fn pictured(hosted: &mut Hosted) -> bool {
+    hosted.pictured([NOTES, MAIL].map(String::from))
+}
+
+/// `secs` seconds after `now`.
+fn after(now: Instant, secs: u64) -> Instant {
+    now + std::time::Duration::from_secs(secs)
+}
+
+fn both() -> Vec<String> {
+    vec!["endue.mail".into(), "endue.notes".into()]
+}
+
 #[test]
 fn a_window_whose_title_bar_alone_is_in_sight_paints_nothing_and_counts_out_of_sight() {
     let mut hosted = Hosted::new(1.0);
     let now = Instant::now();
-    // None out of sight may stay live: Notes, of which only the title bar shows, goes (#932).
-    let out = on(&mut hosted, now, 1, stacked(130.0), 0);
+    let hide = format!("hide {NOTES}");
+    on(&mut hosted, now, 1, stacked(130.0), 0);
+    assert!(pictured(&mut hosted));
+    // Notes shows its title bar alone: it paints on a while (#932) ...
+    let out = on(&mut hosted, after(now, 1), 2, stacked(130.0), 0);
+    assert!(!kinds(&out).contains(&hide), "{:?}", out.steps);
+    // ... then stops, and none out of sight may stay live: it goes.
+    let out = on(&mut hosted, after(now, 5), 3, stacked(130.0), 0);
     assert_eq!(out.live, Some(vec!["endue.mail".into()]));
-    let notes = out
-        .steps
-        .iter()
-        .find(|s| matches!(s, Step::Create { .. }) && s.surface() == NOTES);
-    assert!(
-        matches!(notes, Some(Step::Create { hidden: true, .. })),
-        "{:?}",
-        out.steps
-    );
+    assert!(kinds(&out).contains(&hide), "{:?}", out.steps);
     // Mail moved off it: Notes is in sight again, kept and shown.
-    let out = on(&mut hosted, now, 2, stacked(600.0), 0);
-    assert_eq!(
-        out.live,
-        Some(vec!["endue.mail".into(), "endue.notes".into()])
-    );
+    let out = on(&mut hosted, after(now, 6), 4, stacked(600.0), 0);
+    assert_eq!(out.live, Some(both()));
     assert!(kinds(&out).contains(&format!("show {NOTES}")));
+}
+
+#[test]
+fn a_surface_out_of_sight_paints_on_until_the_compositor_has_a_picture_of_it() {
+    let mut hosted = Hosted::new(1.0);
+    let now = Instant::now();
+    let hide = format!("hide {NOTES}");
+    // Restored under Mail at the start, its surface made shown (`a_window_restored_under_...`).
+    on(&mut hosted, now, 1, stacked(130.0), 0);
+    // Out of sight long since, with no picture yet: uncovered, it would show nothing.
+    let out = hosted.replan(after(now, 6));
+    assert!(!kinds(&out).contains(&hide), "{:?}", out.steps);
+    // Its first picture: now it stops painting.
+    assert!(pictured(&mut hosted));
+    let out = hosted.replan(after(now, 6));
+    assert!(kinds(&out).contains(&hide), "{:?}", out.steps);
+    assert_eq!(out.live, Some(vec!["endue.mail".into()]));
+    assert!(!pictured(&mut hosted), "nothing new");
 }
 
 #[test]
@@ -290,6 +317,8 @@ fn a_window_wholly_covered_keeps_its_own_page_shown_so_it_paints_again_when_unco
     let mut hosted = Hosted::new(1.0);
     let now = Instant::now();
     on(&mut hosted, now, 1, stacked(100.0), 8);
+    pictured(&mut hosted);
+    on(&mut hosted, after(now, 5), 2, stacked(100.0), 8);
     // Its app's surface paints nothing; its own page is never hidden for it (`popup_room.rs`).
     assert!(hosted.unseen.apps.contains("endue.notes"));
     let pages = window_pages(hosted.plan().expect("a plan"), 1.0);
@@ -297,7 +326,7 @@ fn a_window_wholly_covered_keeps_its_own_page_shown_so_it_paints_again_when_unco
     assert_eq!(surfaces, ["window:endue.notes", "window:endue.mail"]);
     assert!(pages.iter().all(|p| !p.hidden), "{pages:?}");
     // Its title bar in sight: still no app of it in sight.
-    on(&mut hosted, now, 2, stacked(130.0), 8);
+    on(&mut hosted, after(now, 6), 3, stacked(130.0), 8);
     assert!(hosted.unseen.apps.contains("endue.notes"));
     assert!(!hosted.unseen.apps.contains("endue.mail"));
 }
