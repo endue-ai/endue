@@ -2,7 +2,8 @@
 //! page sends its chrome out past the app's edges, and brings a part back while the pointer is at
 //! its edge. The page hears the pointer only on its own parts, so over a window it cannot tell:
 //! the compositor says which edges the pointer is within `BAND` of, each time that changes
-//! (`desk://compositor-edge`), and no edge once the pointer has left the app. The canvas map, which
+//! (`desk://compositor-edge`), and no edge once the pointer has left the app. The left edge's
+//! parts come back at the bottom one too, near its corner (ADR 0455). The canvas map, which
 //! the compositor draws and which goes with the right rail, counts as the right edge while the
 //! pointer is on it: the page hears nothing there either. What shows is the page's to decide
 //! (`packages/runtime/src/shell/away.ts`).
@@ -18,11 +19,16 @@ use super::CompositorWindow;
 pub const EDGE: &str = "desk://compositor-edge";
 /// How near an edge the pointer counts as at it, in CSS pixels: the page's own band (`away.ts`).
 const BAND: f32 = 10.0;
+/// How far along the bottom edge the pointer counts as at the left one too, in CSS pixels: the
+/// page's own (`away.ts`).
+const CORNER: f32 = 100.0;
 
-/// The edges of an app of `size` the point `at` is within `BAND` of, both in CSS pixels.
+/// The edges of an app of `size` the point `at` is within `BAND` of, both in CSS pixels; the left
+/// one's bottom corner reaches `CORNER` along the bottom.
 pub fn band(at: Vec2, size: Vec2) -> Vec<&'static str> {
     let mut edges = Vec::new();
-    if at.x < BAND {
+    let bottom = at.y >= size.y - BAND;
+    if at.x < BAND || (bottom && at.x < CORNER) {
         edges.push("left");
     }
     if at.x >= size.x - BAND {
@@ -31,7 +37,7 @@ pub fn band(at: Vec2, size: Vec2) -> Vec<&'static str> {
     if at.y < BAND {
         edges.push("top");
     }
-    if at.y >= size.y - BAND {
+    if bottom {
         edges.push("bottom");
     }
     edges
@@ -108,6 +114,14 @@ mod tests {
         assert_eq!(band(Vec2::new(640.0, 0.0), APP), ["top"]);
         assert_eq!(band(Vec2::new(640.0, 799.0), APP), ["bottom"]);
         assert_eq!(band(Vec2::new(1275.0, 3.0), APP), ["right", "top"]);
+    }
+
+    #[test]
+    fn the_bottom_edge_near_its_left_corner_is_the_left_edge_too() {
+        assert_eq!(band(Vec2::new(99.0, 790.0), APP), ["left", "bottom"]);
+        assert_eq!(band(Vec2::new(100.0, 790.0), APP), ["bottom"]);
+        assert_eq!(band(Vec2::new(99.0, 789.0), APP), Vec::<&str>::new());
+        assert_eq!(band(Vec2::new(99.0, 3.0), APP), ["top"]);
     }
 
     #[test]
