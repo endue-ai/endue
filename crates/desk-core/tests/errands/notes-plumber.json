@@ -3,9 +3,7 @@
   "lang": "en",
   "line": "Make a note: call the plumber on Friday.",
   "desk": {
-    "windows": [
-      "endue.notes"
-    ],
+    "windows": ["endue.notes"],
     "focused": "endue.notes"
   },
   "answers": {

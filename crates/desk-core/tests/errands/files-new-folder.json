@@ -3,9 +3,7 @@
   "lang": "en",
   "line": "Make a folder called Receipts in my Documents.",
   "desk": {
-    "windows": [
-      "endue.explorer"
-    ],
+    "windows": ["endue.explorer"],
     "focused": "endue.explorer"
   },
   "answers": {

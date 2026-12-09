@@ -3,9 +3,7 @@
   "lang": "ko",
   "line": "다운로드 폴더에 있는 sketchpad-setup.dmg 휴지통에 버려 줘",
   "desk": {
-    "windows": [
-      "endue.explorer"
-    ],
+    "windows": ["endue.explorer"],
     "focused": "endue.explorer"
   },
   "answers": {

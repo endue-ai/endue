@@ -3,9 +3,7 @@
   "lang": "en",
   "line": "Anything new in my inbox?",
   "desk": {
-    "windows": [
-      "endue.mail"
-    ],
+    "windows": ["endue.mail"],
     "focused": "endue.mail"
   },
   "answers": {
@@ -31,10 +29,7 @@
       "ran": "endue.mail.latest"
     },
     {
-      "answer-has": [
-        "invoice",
-        "lunch"
-      ]
+      "answer-has": ["invoice", "lunch"]
     }
   ],
   "script": {

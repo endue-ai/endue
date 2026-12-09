@@ -3,9 +3,7 @@
   "lang": "en",
   "line": "Run pnpm test in ~/Projects/site.",
   "desk": {
-    "windows": [
-      "endue.terminal"
-    ],
+    "windows": ["endue.terminal"],
     "focused": "endue.terminal"
   },
   "answers": {
@@ -32,9 +30,7 @@
         "command": "endue.terminal.run",
         "args": {
           "command": "pnpm",
-          "args": [
-            "test"
-          ],
+          "args": ["test"],
           "cwd": "~/Projects/site"
         }
       }

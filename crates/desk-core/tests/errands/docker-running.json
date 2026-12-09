@@ -3,9 +3,7 @@
   "lang": "en",
   "line": "Which containers are running?",
   "desk": {
-    "windows": [
-      "endue.docker"
-    ],
+    "windows": ["endue.docker"],
     "focused": "endue.docker"
   },
   "answers": {
@@ -15,17 +13,13 @@
           "name": "site-db",
           "image": "example/db:16",
           "state": "running",
-          "ports": [
-            "5432"
-          ]
+          "ports": ["5432"]
         },
         {
           "name": "site-web",
           "image": "example/site:dev",
           "state": "running",
-          "ports": [
-            "8080"
-          ]
+          "ports": ["8080"]
         },
         {
           "name": "site-cache",
@@ -41,10 +35,7 @@
       "ran": "endue.docker.containers"
     },
     {
-      "answer-has": [
-        "site-db",
-        "site-web"
-      ]
+      "answer-has": ["site-db", "site-web"]
     }
   ],
   "script": {

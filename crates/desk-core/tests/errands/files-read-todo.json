@@ -3,9 +3,7 @@
   "lang": "ko",
   "line": "Documents 폴더에 있는 todo.md 에 뭐라고 적혀 있어?",
   "desk": {
-    "windows": [
-      "endue.explorer"
-    ],
+    "windows": ["endue.explorer"],
     "focused": "endue.explorer"
   },
   "answers": {
@@ -27,11 +25,7 @@
       }
     },
     {
-      "answer-has": [
-        "세금",
-        "치과",
-        "우유"
-      ]
+      "answer-has": ["세금", "치과", "우유"]
     }
   ],
   "script": {

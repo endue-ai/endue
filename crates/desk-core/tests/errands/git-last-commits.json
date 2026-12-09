@@ -3,9 +3,7 @@
   "lang": "en",
   "line": "What were my last three commits?",
   "desk": {
-    "windows": [
-      "endue.git"
-    ],
+    "windows": ["endue.git"],
     "focused": "endue.git"
   },
   "answers": {
@@ -34,10 +32,7 @@
       "ran": "endue.git.commits"
     },
     {
-      "answer-has": [
-        "pagination",
-        "login"
-      ]
+      "answer-has": ["pagination", "login"]
     }
   ],
   "script": {

@@ -3,9 +3,7 @@
   "lang": "ko",
   "line": "터미널에 마지막으로 뭐가 떴어?",
   "desk": {
-    "windows": [
-      "endue.terminal"
-    ],
+    "windows": ["endue.terminal"],
     "focused": "endue.terminal"
   },
   "answers": {
@@ -14,9 +12,7 @@
         "session": "t1",
         "title": "site",
         "command": "pnpm",
-        "args": [
-          "dev"
-        ],
+        "args": ["dev"],
         "cwd": "~/Projects/site",
         "running": false
       }
@@ -33,9 +29,7 @@
       "ran": "endue.terminal.output"
     },
     {
-      "answer-has": [
-        "3000"
-      ]
+      "answer-has": ["3000"]
     }
   ],
   "script": {

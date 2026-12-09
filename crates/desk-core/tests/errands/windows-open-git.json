@@ -3,9 +3,7 @@
   "lang": "en",
   "line": "Open Git.",
   "desk": {
-    "windows": [
-      "endue.notes"
-    ],
+    "windows": ["endue.notes"],
     "focused": "endue.notes"
   },
   "answers": {

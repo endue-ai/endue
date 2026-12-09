@@ -3,10 +3,7 @@
   "lang": "ko",
   "line": "노트 창으로 가 줘",
   "desk": {
-    "windows": [
-      "endue.notes",
-      "endue.terminal"
-    ],
+    "windows": ["endue.notes", "endue.terminal"],
     "focused": "endue.terminal"
   },
   "answers": {

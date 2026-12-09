@@ -3,11 +3,7 @@
   "lang": "en",
   "line": "Tile my windows.",
   "desk": {
-    "windows": [
-      "endue.git",
-      "endue.terminal",
-      "endue.notes"
-    ],
+    "windows": ["endue.git", "endue.terminal", "endue.notes"],
     "focused": "endue.git"
   },
   "answers": {

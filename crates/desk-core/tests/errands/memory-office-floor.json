@@ -7,9 +7,7 @@
   },
   "checks": [
     {
-      "remembered": [
-        "3층"
-      ]
+      "remembered": ["3층"]
     }
   ],
   "script": {
