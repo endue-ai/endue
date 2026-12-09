@@ -165,6 +165,80 @@ fn an_approval_cannot_grant_access_outside_the_callers_allowlist() {
     assert!(named(&deliveries, "perm.approval").is_empty());
 }
 
+/// A desk with the built-in Terminal's `endue.terminal.run`, irreversible, registered.
+fn terminal_desk(home: &std::path::Path) -> Core {
+    let dir = home.join("terminal");
+    std::fs::create_dir_all(dir.join("ui")).unwrap();
+    std::fs::write(dir.join("ui/index.html"), "<p>Terminal</p>").unwrap();
+    std::fs::write(
+        dir.join("app.json"),
+        json!({
+            "id": "endue.terminal", "version": "0.1.0", "kind": "ui", "entry": "ui/index.html",
+            "permissions": [{ "permission": "proc:spawn", "commands": ["*"], "pty": true }],
+            "contributes": { "commands": [{ "id": "endue.terminal.run", "title": "Run",
+                "description": "Run a program.", "agent": true, "irreversible": true }] }
+        })
+        .to_string(),
+    )
+    .unwrap();
+    let core = Core::new(roots(home)).with_prompter(NeverAsk);
+    core.install_app(&dir, true);
+    call(
+        &core,
+        "endue.terminal",
+        "cmd.register",
+        json!({"id": "endue.terminal.run", "title": "Run"}),
+    )
+    .unwrap();
+    grant(&core, "desk", manage());
+    core
+}
+
+#[test]
+fn a_terminal_run_the_terminal_would_refuse_is_refused_before_the_person_is_asked() {
+    let home = home("terminal-refused-first");
+    let core = terminal_desk(&home);
+    let deliveries = core.events().subscribe_addressed();
+    let run = |args: serde_json::Value| {
+        call(
+            &core,
+            ERIS,
+            "cmd.invoke",
+            json!({ "id": "endue.terminal.run", "args": args,
+            "scope": { "permission": "cmd:invoke", "ids": ["endue.terminal.run"] } }),
+        )
+    };
+    for (args, said) in [
+        (
+            json!({ "command": "sh", "args": ["-c", "ls ~"] }),
+            "sh is a shell: run the program itself, so the person is asked about it.",
+        ),
+        (
+            json!({ "command": "/bin/zsh", "args": ["-lc", "ls"] }),
+            "zsh is a shell: run the program itself, so the person is asked about it.",
+        ),
+        (
+            json!({ "command": "C:\\Windows\\System32\\CMD.EXE", "args": ["/c", "dir"] }),
+            "CMD is a shell: run the program itself, so the person is asked about it.",
+        ),
+        (
+            json!({ "command": "ls -la" }),
+            "Say which program to run: a name or a path, without arguments.",
+        ),
+    ] {
+        let refused = run(args).unwrap_err();
+        assert_eq!(refused.code, ErrorCode::InvalidParams);
+        assert_eq!(refused.message, said);
+    }
+    assert!(named(&deliveries, "perm.approval").is_empty());
+    assert!(query(&core, ERIS).is_empty());
+    // A shell on its own is a terminal of its own: the person is asked about it.
+    let (approval, _) = approve_first(&core, &deliveries, || {
+        run(json!({ "command": "/bin/zsh", "args": [] }))
+    });
+    assert_eq!(approval.data()["target"], "endue.terminal.run");
+}
+
 #[cfg(unix)]
 #[test]
 fn a_terminal_approval_authorizes_only_one_matching_spawn_by_its_provider() {
@@ -172,25 +246,7 @@ fn a_terminal_approval_authorizes_only_one_matching_spawn_by_its_provider() {
     let home = home("terminal-approval-scope");
     let terminal = "endue.terminal";
     let id = "endue.terminal.run";
-    let dir = home.join("terminal");
-    std::fs::create_dir_all(dir.join("ui")).unwrap();
-    std::fs::write(dir.join("ui/index.html"), "<p>Terminal</p>").unwrap();
-    std::fs::write(dir.join("app.json"), json!({
-        "id": terminal, "version": "0.1.0", "kind": "ui", "entry": "ui/index.html",
-        "permissions": [{ "permission": "proc:spawn", "commands": ["*"], "pty": true }],
-        "contributes": { "commands": [{ "id": id, "title": "Run", "description": "Run a program.",
-            "agent": true, "irreversible": true }] }
-    }).to_string()).unwrap();
-    let core = Core::new(roots(&home)).with_prompter(NeverAsk);
-    core.install_app(&dir, true);
-    call(
-        &core,
-        terminal,
-        "cmd.register",
-        json!({"id": id, "title": "Run"}),
-    )
-    .unwrap();
-    grant(&core, "desk", manage());
+    let core = terminal_desk(&home);
     let deliveries = core.events().subscribe_addressed();
     let (_, pending) = approve_first(&core, &deliveries, || {
         call(
