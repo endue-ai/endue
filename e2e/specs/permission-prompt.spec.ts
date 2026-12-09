@@ -173,6 +173,10 @@ describe("a permission question always reaches the person", () => {
       granted: false,
       reason: "refused-earlier",
     });
+    // Its page heard that the last question's overlay went: shown again, it shows the list.
+    await until("the overlay stayed up", () =>
+      inFrame(PERMISSIONS, () => browser.execute(() => document.visibilityState === "hidden")),
+    );
     await run("desk.apps.open", { app: PERMISSIONS });
     await until("the list never showed", async () => (await overlay()).shown);
     await inFrame(PERMISSIONS, async () => {
