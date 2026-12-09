@@ -37,7 +37,14 @@ describe("app.json", () => {
     expect(validate(chat), JSON.stringify(validate.errors)).toBe(true);
     expect(chat).toMatchObject({ id: ID, name: "Chat", kind: "ui", entry: "ui/index.html" });
     expect(existsSync(join(folder, chat.entry ?? "missing"))).toBe(true);
-    expect(chat.surfaces).toEqual([{ id: "main", title: "Chat", placement: "center" }]);
+    expect(chat.surfaces).toEqual([
+      {
+        id: "main",
+        title: "Chat",
+        placement: "center",
+        window: { size: { width: 1080, height: 720 } },
+      },
+    ]);
     expect(chat.permissions).toEqual([
       { permission: "data:read", kinds: ["message"] },
       // desk.connectors.open: the empty state's Connect an account (Settings, Connections).

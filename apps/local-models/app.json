@@ -52,7 +52,8 @@
     {
       "id": "main",
       "title": "Local models",
-      "placement": "center"
+      "placement": "center",
+      "window": { "size": { "width": 1160, "height": 740 } }
     }
   ],
   "contributes": {

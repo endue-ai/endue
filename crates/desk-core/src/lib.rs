@@ -176,8 +176,8 @@ pub use desk_files::{
     desk_folder_files,
 };
 pub use eris_lines::{
-    FAILED_LINE, FALLBACK_LINE, MAX_STEPS, OFFLINE_LINE, READ_ONLY_LINE, SIGN_IN_LINE,
-    TOO_MANY_LINE,
+    FAILED_LINE, FALLBACK_LINE, MAX_SAME_FAILURES, MAX_STEPS, OFFLINE_LINE, READ_ONLY_LINE,
+    SIGN_IN_LINE, TOO_MANY_LINE,
 };
 pub use events::{Delivery, EventBus};
 pub use handler::{Core, Roots};

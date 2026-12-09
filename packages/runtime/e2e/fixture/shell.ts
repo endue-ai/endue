@@ -217,13 +217,24 @@ function voiceFixture(): ErisVoiceHost {
     ask: true,
     neverAsk: false,
     local: false,
-    phase: "ready",
+    phase: params.get("nativeVoice") === "ready" ? "ready" : "idle",
+    size: 2_498_375_584,
+    received: 0,
   };
   return {
     status: async () => state,
     retry: async () => state,
+    later: async () => {
+      state = { ...state, ask: false };
+      return state;
+    },
     choose: async (_version, change) => {
       state = { ...state, ...change, ask: false };
+      // A download that has come half the way.
+      if (change.local !== undefined && state.phase !== "ready")
+        state = change.local
+          ? { ...state, phase: "downloading", received: state.size / 2 }
+          : { ...state, phase: "idle" };
       return state;
     },
     speak: () => ({ done: Promise.resolve(), stop() {} }),

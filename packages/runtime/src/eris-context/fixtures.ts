@@ -50,6 +50,7 @@ export function fakeDesk(options: FakeOptions = {}) {
     shortcuts: { focused: null },
     focusSurface() {},
     followSurface() {},
+    uncover() {},
     notify() {},
     // No buffer with unsaved changes: a window closes without a question.
     buffers: new Buffers(),

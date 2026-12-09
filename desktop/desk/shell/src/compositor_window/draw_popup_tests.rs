@@ -11,6 +11,7 @@ use crate::compositor_window::draw::{Drawn, Sources, Texture, draw};
 use crate::compositor_window::hosted::Hosted;
 use crate::compositor_window::input::popup_input::areas;
 use crate::compositor_window::report::DeskReport;
+use crate::compositor_window::test_windows::side_by_side;
 
 /// The app window of the tests: 1440 × 900.
 const APP: Rect = Rect {
@@ -96,7 +97,7 @@ fn a_popup_stays_inside_the_app_window_moved_in_and_never_stretched() {
 const NOTES: &str = "main.endue-notes";
 const MAIL: &str = "main.endue-mail";
 
-/// Notes and Mail in their slots, Mail adopted last, and `parts` of the desk's system layer.
+/// Notes and Mail side by side, Mail adopted last, and `parts` of the desk's system layer.
 fn hosted(parts: &[Value]) -> Hosted {
     let frame = |app: &str, host: &str| {
         json!({ "app": app, "host": host, "src": format!("desk-app-surface://{host}/i.html"),
@@ -109,14 +110,8 @@ fn hosted(parts: &[Value]) -> Hosted {
     }))
     .unwrap();
     let mut hosted = Hosted::new(1.0);
-    for (id, title) in [("endue.notes", "Notes"), ("endue.mail", "Mail")] {
-        let adopt = desk_wm::edits::Edit::Adopt {
-            id: id.into(),
-            title: title.into(),
-            window: None,
-        };
-        hosted.wm.edit(1, &[adopt]);
-    }
+    let windows = side_by_side(&[("endue.notes", "Notes"), ("endue.mail", "Mail")]);
+    hosted.wm.edit(1, &windows);
     let now = Instant::now();
     hosted.apply(report, now);
     hosted.tick(now + Duration::from_millis(desk_wm::host::QUIET_MS as u64 + 50));

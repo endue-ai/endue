@@ -7,6 +7,11 @@ decision-makers: Team endue
 Amends ADR 0040 (the free area app windows are tiled in is the app's own as it was when each
 window arrived, above the dock) and ADR 0116 (Tile, Cascade and the spread keep clear of the dock).
 
+Changed on 2026-12-09: the six small slots are gone. A window opens as large as its manifest asks
+(ADR 0226), or with a page of 960×640, inside the free area from under the top bars (Eris rests in
+the talk line, ADR 0254). Eighteen slots step down and right from the area's top left, the room for
+the steps kept inside the area.
+
 # Windows open and tile above the dock, in the app's own free area
 
 ## Context and Problem Statement

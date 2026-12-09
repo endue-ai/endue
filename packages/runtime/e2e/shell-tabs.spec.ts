@@ -3,11 +3,12 @@
 // as a tab of that window: a page of its own, shown one at a time under the strip of tabs, and
 // never a window of its own. Which tab a window takes is desk-wm's (crates/desk-wm/tests/tabs.rs).
 import { expect, type Page, test } from "@playwright/test";
-import { DESK, openApps, openShell, windowMenu } from "./shell-helpers";
+import { DESK, openApps, openShell, sideBySide, windowMenu } from "./shell-helpers";
 
 test.use({ viewport: DESK });
 
 const COUNTER = "test.counter";
+const HELLO = "example.hello-ui";
 const SECOND = `${COUNTER}@2`;
 const window_ = (page: Page, id = COUNTER) => page.locator(`section.surface[data-surface="${id}"]`);
 const inner = (page: Page, id = COUNTER) => page.locator(`.desk-surface[data-surface="${id}"]`);
@@ -24,6 +25,7 @@ test.describe("a window's tabs", () => {
     await openShell(page, "?testApps=1&lang=en");
     await openApps(page);
     await expect(frame(page).getByRole("button")).toBeVisible();
+    await sideBySide(page, [COUNTER, HELLO]);
   });
 
   test("a new tab is another window of the app, in the same window", async ({ page }) => {
@@ -88,13 +90,12 @@ test.describe("a window's tabs", () => {
   });
 
   test("⌘N from inside an app opens a separate window of that app", async ({ page }) => {
-    const hello = "example.hello-ui";
-    const other = `${hello}@2`;
-    await frame(page, hello).getByRole("button", { name: "Count" }).click();
+    const other = `${HELLO}@2`;
+    await frame(page, HELLO).getByRole("button", { name: "Count" }).click();
     await page.keyboard.press("Meta+n");
     await expect(window_(page, other)).toHaveClass(/is-focused/);
     await expect(frame(page, other).getByTestId("count")).toHaveText("0");
-    await expect(frame(page, hello).getByTestId("count")).toHaveText("1");
+    await expect(frame(page, HELLO).getByTestId("count")).toHaveText("1");
     await expect(tabs(page)).toHaveCount(1);
   });
 

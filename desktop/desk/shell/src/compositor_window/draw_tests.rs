@@ -11,6 +11,7 @@ use super::{Sources, Texture, draw, sampled};
 use crate::compositor_window::PAGE;
 use crate::compositor_window::hosted::Hosted;
 use crate::compositor_window::report::DeskReport;
+use crate::compositor_window::test_windows::side_by_side;
 
 #[test]
 fn a_frame_fills_its_pane_and_an_older_smaller_one_is_never_stretched() {
@@ -30,7 +31,7 @@ fn a_frame_fills_its_pane_and_an_older_smaller_one_is_never_stretched() {
     assert_eq!(larger.uv, Rect::new(0.0, 0.0, 0.8, 1.0), "cropped");
 }
 
-/// One app window, Notes, in its slot, its frame live (or `state`).
+/// One app window, Notes, its frame live (or `state`).
 fn hosted(state: &str) -> Hosted {
     hosted_at(state, 1.0)
 }
@@ -45,12 +46,9 @@ pub(super) fn hosted_at(state: &str, scale: f64) -> Hosted {
     }))
     .unwrap();
     let mut hosted = Hosted::new(scale);
-    let adopt = desk_wm::edits::Edit::Adopt {
-        id: "endue.notes".into(),
-        title: "Notes".into(),
-        window: None,
-    };
-    hosted.wm.edit(1, &[adopt]);
+    hosted
+        .wm
+        .edit(1, &side_by_side(&[("endue.notes", "Notes")]));
     hosted.apply(report, Instant::now());
     hosted
 }
@@ -90,7 +88,7 @@ fn the_pointer_finds_the_app_in_its_pane_and_the_page_everywhere_else() {
         let t: &Target = &shown.iter().find(|(node, _)| *node == hit.node)?.1;
         Some((t.surface.clone(), t.origin + hit.local_point * t.per_unit))
     };
-    // Inside the pane's body (the slot at 104,190; body from 105,227): Notes, at its own point.
+    // Inside the pane's body (the window at 104,190; body from 105,227): Notes, at its own point.
     let (surface, at) = target(Vec2::new(115.0, 241.0)).unwrap();
     assert_eq!(
         (surface.as_str(), at),
@@ -379,7 +377,7 @@ fn a_window_rests_on_whole_device_pixels_with_its_content_inside_its_corners() {
         surface_of(&scene, scene.root(), TextureId(2)).unwrap()
     };
     let whole = |v: f32| ((v * scale) - (v * scale).round()).abs() < 1e-3;
-    // Its slot's top, 190 CSS px, is 237.5 device pixels: drawn on a whole one.
+    // The window's top, 190 CSS px, is 237.5 device pixels: drawn on a whole one.
     let (at, drawn) = pane(&hosted);
     assert!(whole(at.x) && whole(at.y) && drawn.whole_pixels, "{at}");
     let radius = theme.window.radius - theme.window.border_width;

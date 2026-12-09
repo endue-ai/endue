@@ -3,7 +3,7 @@
 // choice, as desk.palette.pick answers with what was picked: { choice: "apply" }, { choice: "retry",
 // correction? } or { choice: "discard" }. Escape, closing, or anything opened over it is Discard; so
 // is a newer preview for an older one. Apply and Try again leave the preview on screen until the desk
-// opens what comes next.
+// opens what comes next. Without a view it shows the one that waits, hidden for an app's window.
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppContext} AppContext
@@ -34,6 +34,10 @@ export function createPreview(ctx, engine) {
 
   ctx.commands.on("desk.views.preview", async (args, from) => {
     const { view, note = "" } = /** @type {{ view?: unknown, note?: unknown }} */ (args ?? {});
+    if (view === undefined && waiting) {
+      ctx.surface.show();
+      return { shown: true };
+    }
     const id = /** @type {{ id?: unknown } | null} */ (view)?.id;
     if (typeof view !== "object" || view === null || typeof id !== "string")
       throw new Error("desk.views.preview needs a view.");

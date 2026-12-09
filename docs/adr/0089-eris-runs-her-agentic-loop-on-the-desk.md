@@ -5,7 +5,8 @@ decision-makers: Team endue
 ---
 
 Status: the endue ID bullet below is superseded by ADR 0111, under which the desk signs in at auth.endue.ai
-through the platform's device flow.
+through the platform's device flow. Amended by ADR 0459: a turn makes at most 50 calls, and at its last
+one the brain is asked once more, with no tools, for what it did.
 
 # Eris runs her agentic loop on the desk, over app tools, signed in with endue ID
 

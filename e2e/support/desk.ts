@@ -10,7 +10,7 @@ import { dataDir } from "./cef";
 import { HOME_VAR, LOG_VAR } from "./driver";
 import { inAppPage } from "./pages";
 
-/** The status line the runtime shows and `desk_ready` prints once the bridge answered. */
+/** What the status line's `data-start` reads and `desk_ready` prints once the bridge answered. */
 export const READY = "endue ready · bridge: cef";
 
 /** The shell's layers: the desk's own controls, and what a profile lays out over the runtime. */
@@ -28,7 +28,7 @@ export const surface = (app: string) => $(`${MODE} .desk-surface[data-surface="$
 export const drawerButton = () => $(`${MODE} .drawer-button`);
 
 /**
- * Wait until the shell is in: both layers are mounted, the status line reads READY (not "endue cannot
+ * Wait until the shell is in: both layers are mounted, the status line has READY (not "endue cannot
  * reach the core ..."), and the agent bar's agents group is no longer busy. The shell clears
  * `aria-busy` when the agent directory was read, which it does after the apps mounted and the saved
  * session was put back; with no brain the directory is offline and the bar shows `.bar-offline`.
@@ -36,7 +36,7 @@ export const drawerButton = () => $(`${MODE} .drawer-button`);
 export async function shellReady(): Promise<void> {
   await expect($(SYSTEM)).toExist({ wait: 30_000 });
   await expect($(MODE)).toExist();
-  await expect($(`${MODE} footer.desk-status`)).toHaveElementProperty("textContent", READY, {
+  await expect($(`${MODE} footer.desk-status`)).toHaveAttribute("data-start", READY, {
     wait: 30_000,
   });
   await expect($(`${SYSTEM} .sidebar .bar-group[aria-busy]`)).toHaveAttribute(

@@ -38,6 +38,19 @@ export function putAway(page: Page, id?: string): Promise<unknown> {
   );
 }
 
+/** Put app windows side by side, the first on the left: as they open, one lies over the other. */
+export function sideBySide(page: Page, ids: string[]): Promise<unknown> {
+  return page.evaluate(
+    (all) =>
+      Promise.all(
+        all.map((id, i) =>
+          window.__shell.wm.place(id, { x: 104 + i * 393, y: 190, w: 381, h: 261 }),
+        ),
+      ),
+    ids,
+  );
+}
+
 /**
  * Window `id`'s menu, opened by a click on the tool on its title bar (ADR 0255): the desk's one
  * window menu (ADR 0117), with New tab, Maximize or restore, Floating mode, Pin and Put in drawer

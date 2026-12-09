@@ -3,7 +3,8 @@
 // notice? } draws one, or a page of them (ADR 0103); desk.universal.drafting and desk.universal.preview are Eris's (ADR 0073, 0102): the
 // drafting state at once, then the preview's choice; desk.universal.build opens the view builder;
 // desk.universal.folder { path } answers a folder as universal data. The overlay covers the desk, so
-// it always shows its way out: Close, Escape, a press beside the view (leave.js).
+// it always shows its way out: Close, Escape, a press beside the view (leave.js). The desk closes it
+// `aside` when the person asks for an app's window: the builder and a preview that waits are kept.
 import "@endue-ai/ui";
 import { defineUiApp, madeFor, parseYaml } from "@endue-ai/app-sdk";
 import { refuseAgentCommandSource } from "./agents.js";
@@ -19,6 +20,8 @@ defineUiApp({
   mount(ctx) {
     const root = /** @type {HTMLElement} */ (document.getElementById("root"));
     const screen = createScreen(root, ctx);
+    /** Whether the builder was put aside for a window: Build opens it as it was left. */
+    let left = false;
     /** @param {boolean} building */
     const mode = (building) => {
       if (!building) builder.cancelLoad();
@@ -27,6 +30,7 @@ defineUiApp({
     };
     const builder = createBuilder(root, ctx, {
       saved(view) {
+        left = false;
         mode(false);
         const where = `~/.desk/views/${view.id}.yaml`;
         const action = { title: "Edit", command: "desk.universal.build", args: { id: view.id } };
@@ -45,6 +49,7 @@ defineUiApp({
     };
     const io = { parse: parseYaml, read, get: (/** @type {string} */ id) => ctx.views.get(id) };
     const close = () => {
+      if (!builder.element.hidden) left = false;
       mode(false);
       screen.close();
       ctx.surface.hide();
@@ -89,10 +94,17 @@ defineUiApp({
       };
     });
     ctx.commands.on("desk.universal.close", (args) => {
-      const { id } = argsOf(args);
+      const { id, aside } = argsOf(args);
       if (typeof id === "string" && screen.view?.id !== id) return { closed: false };
+      const building = !builder.element.hidden;
+      // The person asked for a window: the builder, or a preview that waits, is only hidden.
+      if (aside === true && (building || screen.bar.waiting)) {
+        left ||= building;
+        ctx.surface.hide();
+        return { closed: false, kept: true };
+      }
       close();
-      return { closed: true };
+      return { closed: true, kept: left };
     });
     ctx.commands.on("desk.universal.allow", () => screen.allow());
     ctx.commands.on("desk.universal.drafting", (args) => {
@@ -103,28 +115,38 @@ defineUiApp({
     });
     ctx.commands.on("desk.universal.preview", async (args, invocation) => {
       const { view, note } = argsOf(args);
+      // The preview that waits, put aside for a window.
+      if (view === undefined && screen.bar.waiting) {
+        ctx.surface.show();
+        return { shown: true };
+      }
       refuseAgentCommandSource(invocation, view);
       const made = forWhom(invocation);
       if (!isView(view))
         throw new Error("view: not a universal view (it needs a type and a source)");
       mode(false);
       ctx.surface.show();
-      const choice = await screen.preview(view, String(note ?? "Eris made this."), made);
-      // Discarded (the button, Escape, a newer preview): nothing stays drawn.
-      if (choice.choice === "discard" && !screen.bar.waiting) close();
+      const answer = screen.preview(view, String(note ?? "Eris made this."), made);
+      const drawn = screen.view;
+      const choice = await answer;
+      // Discarded (the button): nothing stays drawn, unless something else was opened over it.
+      if (choice.choice === "discard" && screen.view === drawn && !screen.bar.waiting) close();
       return choice;
     });
     ctx.commands.on("desk.universal.build", async (args, invocation) => {
       const given = argsOf(args);
       refuseAgentCommandSource(invocation, given.view);
+      const again = given.id === undefined || given.id === builder.state.id;
+      const resume = left && again && given.view === undefined;
       const view =
-        given.id !== undefined || given.view !== undefined
+        !resume && (given.id !== undefined || given.view !== undefined)
           ? await viewOf(/** @type {import("./open.js").OpenArgs} */ (given), io)
           : undefined;
+      left = false;
       screen.close();
       mode(true);
       ctx.surface.show();
-      await builder.start(view);
+      if (!resume) await builder.start(view);
       return { building: true };
     });
     ctx.commands.on("desk.universal.folder", async (args) => {

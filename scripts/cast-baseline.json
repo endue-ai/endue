@@ -34,7 +34,7 @@
   "crates/desk-vm": 0,
   "crates/desk-voice": 0,
   "crates/desk-web": 2,
-  "crates/desk-wm": 35,
+  "crates/desk-wm": 33,
   "crates/desk-wm-wasm": 1,
   "desktop/desk/shell": 198
 }

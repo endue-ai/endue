@@ -7,11 +7,21 @@
 import type { SurfaceWindow } from "@endue-ai/bridge";
 import type { WindowHints } from "./types";
 
-/** The hints of a manifest's `window` block; undefined when it asks nothing of the canvas. */
-export function windowHints(window: SurfaceWindow | undefined): WindowHints | undefined {
-  if (!window) return undefined;
-  const { size, minSize, resizable } = window;
+/** The page a side surface's window opens with: a list reads best in a narrow column. */
+const SIDE = { w: 400, h: 640 };
+
+/**
+ * The hints of a manifest's `window` block and its surface's placement; undefined when they ask
+ * nothing of the canvas.
+ */
+export function windowHints(
+  window: SurfaceWindow | undefined,
+  placement?: string,
+): WindowHints | undefined {
+  const { size, minSize, resizable } = window ?? {};
+  const side = placement === "left" || placement === "right";
   const hints: WindowHints = {
+    ...(side && { size: SIDE }),
     ...(size && { size: { w: size.width, h: size.height } }),
     ...(minSize && { min: { w: minSize.width, h: minSize.height } }),
     ...(resizable === false && { fixed: true }),

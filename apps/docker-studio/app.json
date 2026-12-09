@@ -42,7 +42,8 @@
     {
       "id": "main",
       "title": "Docker Studio",
-      "placement": "center"
+      "placement": "center",
+      "window": { "size": { "width": 1240, "height": 760 } }
     }
   ],
   "contributes": {

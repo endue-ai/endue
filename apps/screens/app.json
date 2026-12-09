@@ -16,7 +16,8 @@
     {
       "id": "main",
       "title": "Screen Sharing",
-      "placement": "center"
+      "placement": "center",
+      "window": { "size": { "width": 1200, "height": 760 } }
     }
   ],
   "contributes": {

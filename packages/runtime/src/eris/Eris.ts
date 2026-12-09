@@ -116,19 +116,19 @@ export function mountEris(
     () => (root.closest(".shell") as HTMLElement | null) ?? document.body,
     ctx,
   );
+  const unmounted = new AbortController();
+  const aloud = replyVoice(ctx.bridge.voice);
+  const speakReply: typeof aloud = (text, lang) => {
+    const shell = root.closest<HTMLElement>(".shell") ?? root;
+    if (ctx.bridge.voice) void offerVoice(ctx.bridge.voice, shell, lang, unmounted.signal);
+    return aloud(text, lang);
+  };
   const talk = new Talk({
     lang: () => ctx.store.get().lang,
     openEar: async (signal) => {
       // Made inside the click, so the page lets it run once the person allows the microphone.
       const audio = audioContext();
       const granted = await ctx.bridge.perm.request("mic").catch(() => false);
-      if (granted && ctx.bridge.voice)
-        await offerVoice(
-          ctx.bridge.voice,
-          root.closest<HTMLElement>(".shell") ?? root,
-          ctx.store.get().lang,
-          signal,
-        );
       if (!granted || signal.aborted) {
         void audio?.close();
         return "refused";
@@ -173,7 +173,7 @@ export function mountEris(
       const s = ctx.store.get();
       const mode = s.modes.find((m) => m.manifest.id === s.modeId) ?? s.modes[0];
       return mode?.eris.manner.voice ?? false;
-    }, replyVoice(ctx.bridge.voice)),
+    }, speakReply),
     setState,
     hush: () => {
       const now = ctx.ticker.now();
@@ -378,6 +378,7 @@ export function mountEris(
       talk.toggle(ctx.ticker.now());
     },
     dispose() {
+      unmounted.abort();
       pace.dispose();
       observer?.disconnect();
       talk.dispose();
