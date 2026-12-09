@@ -21,6 +21,8 @@ enum Action {
         #[serde(rename = "neverAsk")]
         never_ask: Option<bool>,
     },
+    /// "Not now": the question comes back in the next run.
+    Later,
     Retry,
     Warm,
     Speak {
@@ -38,7 +40,9 @@ enum Action {
 }
 
 impl ErisVoice {
-    pub fn start(pages: crate::host::Pages, automatic: bool) -> Self {
+    /// Nothing is downloaded before the person says yes (ADR 0457), and nothing at all unless
+    /// `downloads`.
+    pub fn start(pages: crate::host::Pages, downloads: bool) -> Self {
         let model = Voice::open(crate::paths::data_dir().join("eris-voice"), Hardware::mac());
         let exe = std::env::current_exe().unwrap_or_default();
         let helper = crate::paths::resource(&exe, "eris-voice").unwrap_or_default();
@@ -51,13 +55,11 @@ impl ErisVoice {
                 "1" | "true" | "yes" | "on"
             )
         });
-        let voice = Self {
+        Self {
             model,
             player,
-            downloads: automatic && !offline,
-        };
-        voice.prepare(false);
-        voice
+            downloads: downloads && !offline,
+        }
     }
 
     fn prepare(&self, retry: bool) {
@@ -70,7 +72,8 @@ impl ErisVoice {
         let action = serde_json::from_value(args.clone())
             .map_err(|e| format!("invalid Eris voice request: {e}"))?;
         match action {
-            Action::Status => self.prepare(false),
+            Action::Status => {}
+            Action::Later => self.model.later(),
             Action::Warm => {
                 if let Some(dir) = self.model.approved_model() {
                     self.player.warm(&dir);
@@ -129,7 +132,10 @@ impl ErisVoice {
         }
         serde_json::to_value(self.model.status()).map_err(|e| e.to_string())
     }
+
+    /// The desk ends: what she says, and a download.
     pub fn stop(&self) {
         self.player.stop(None);
+        self.model.close();
     }
 }

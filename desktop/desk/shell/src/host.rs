@@ -112,8 +112,7 @@ impl Desk {
     /// data folder, the desk socket and the watchers. Dropped here, so nothing of this desk's removes
     /// the next one's files later.
     pub fn let_go(&self) {
-        #[cfg(target_os = "macos")]
-        self.voice.stop();
+        self.end_voice();
         let instance = self
             .instance
             .lock()
@@ -122,6 +121,12 @@ impl Desk {
         drop(instance);
         let keep = self.keep.lock().unwrap_or_else(|e| e.into_inner()).take();
         drop(keep);
+    }
+
+    /// End what Eris says and a download of her voice: neither outlives the desk (ADR 0457).
+    pub fn end_voice(&self) {
+        #[cfg(target_os = "macos")]
+        self.voice.stop();
     }
 }
 
