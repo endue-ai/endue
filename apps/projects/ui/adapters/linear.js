@@ -2,16 +2,9 @@
 // `priority` 0 to 4, `labels { nodes }`, `team`, `project`, `cycle`, `dueDate`, `estimate`), or as
 // Linear's MCP server lists it, flattened (`status` a name, `assignee` a name, `labels` names,
 // `priority { value, name }`). Both are kept whole in the item's `raw`.
-import {
-  categoryOfName,
-  dateOf,
-  namesOf,
-  numberOf,
-  objectOf,
-  PRIORITY_TITLES,
-  personOf,
-  textOf,
-} from "./common.js";
+
+import { t } from "../words.js";
+import { categoryOfName, dateOf, namesOf, numberOf, objectOf, personOf, textOf } from "./common.js";
 
 /**
  * @typedef {import("./common.js").Work} Work
@@ -47,7 +40,7 @@ function priorityOf(/** @type {Record<string, any>} */ raw) {
   const name = textOf(raw.priorityLabel) ?? textOf(objectOf(raw.priority)?.name);
   return {
     priority: rank,
-    priorityName: rank === null ? undefined : (name ?? PRIORITY_TITLES[rank]),
+    priorityName: rank === null ? undefined : name,
   };
 }
 
@@ -57,7 +50,7 @@ function cycleOf(/** @type {unknown} */ value) {
   if (!cycle) return textOf(value);
   return (
     textOf(cycle.name) ??
-    (numberOf(cycle.number) === undefined ? undefined : `Cycle ${cycle.number}`)
+    (numberOf(cycle.number) === undefined ? undefined : t("sprint.cycle", { number: cycle.number }))
   );
 }
 

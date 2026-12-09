@@ -1,10 +1,14 @@
 // Keep a bounded inverse patch for a discard in its original repository.
 import { GitError } from "./run.js";
+import { Said } from "./words.js";
 
 /** @typedef {import("./run.js").RunOptions} RunOptions */
 /** @typedef {import("./run.js").Outcome} Outcome */
 /** @typedef {{ root: string, path: string, untracked: boolean, all: boolean }} Target */
-/** @typedef {{ root: string, patch: string, label: string, bytes: number, restoring: boolean }} Inverse */
+/**
+ * @typedef {{ root: string, patch: string, what: string, path: string, bytes: number, restoring: boolean }} Inverse
+ *   `what` is the id of what was discarded: `untracked`, `path`, `unstaged` or `changes`.
+ */
 
 const MAX_PATCH_BYTES = 1024 * 1024;
 const MAX_HISTORY_BYTES = 8 * MAX_PATCH_BYTES;
@@ -24,7 +28,7 @@ function relativePath(input) {
     /^[A-Za-z]:/u.test(input) ||
     input.split("/").some((part) => part === ".." || part.toLowerCase() === ".git")
   )
-    throw new Error("Give a path within the open repository.");
+    throw new Said("pathWithin", "Give a path within the open repository.");
   return input;
 }
 
@@ -33,39 +37,33 @@ function relativePath(input) {
  *   git(args: string[], options?: RunOptions): Promise<Outcome>, root(): string,
  *   confirm(question: string, action: string): Promise<boolean>,
  *   done(message: string): Promise<void>, cancelled(message: string): Error,
+ *   t: import("./words.js").Say,
  * }} deps
  */
-export function createDiscard({ git, root, confirm, done, cancelled }) {
+export function createDiscard({ git, root, confirm, done, cancelled, t }) {
   /** @type {Map<string, Inverse>} */
   const inverses = new Map();
   let retained = 0;
 
   const discardFiles = async (/** @type {Partial<Target>} */ args) => {
     const cwd = root();
-    if (args.root !== cwd) throw new Error("The open repository changed before discard.");
+    if (args.root !== cwd)
+      throw new Said("repoChanged", "The open repository changed before discard.");
     const path = relativePath(args.path);
     const all = args.all === true && path === ".";
     const untracked = args.untracked === true;
-    if (path === "." && !all) throw new Error("Select a group to discard all its files.");
-    const label = untracked
-      ? all
-        ? "the untracked files"
-        : path
-      : all
-        ? "the unstaged changes"
-        : `the changes to ${path}`;
-    const question = untracked
-      ? all
-        ? "Delete every untracked file?"
-        : `Delete ${path}?`
-      : all
-        ? "Discard every unstaged change?"
-        : `Discard the changes to ${path}?`;
+    if (path === "." && !all)
+      throw new Said("selectGroup", "Select a group to discard all its files.");
+    const what = untracked ? (all ? "untracked" : "path") : all ? "unstaged" : "changes";
     if (
-      !(await confirm(question, untracked ? (all ? "Delete them" : "Delete it") : "Discard them"))
+      !(await confirm(
+        t(`confirm.discard.${what}`, { path }),
+        t(untracked ? (all ? "confirm.deleteThem" : "confirm.deleteIt") : "confirm.discardThem"),
+      ))
     )
-      throw cancelled(`Kept ${label}.`);
-    if (root() !== cwd) throw new Error("The open repository changed before discard.");
+      throw cancelled(`Kept ${untracked ? "the untracked files" : "the changes"}.`);
+    if (root() !== cwd)
+      throw new Said("repoChanged", "The open repository changed before discard.");
 
     let patch = "";
     if (untracked) {
@@ -75,7 +73,10 @@ export function createDiscard({ git, root, confirm, done, cancelled }) {
       );
       const paths = stdout.split("\0").filter(Boolean).map(relativePath);
       if (paths.length > MAX_UNTRACKED_FILES)
-        throw new Error("Too many untracked files to keep for Undo. Select a smaller group.");
+        throw new Said(
+          "tooMany",
+          "Too many untracked files to keep for Undo. Select a smaller group.",
+        );
       for (const entry of paths) {
         const result = await git(["diff", "--no-index", ...PATCH, "--", "/dev/null", entry], {
           cwd,
@@ -83,7 +84,7 @@ export function createDiscard({ git, root, confirm, done, cancelled }) {
         });
         patch += result.stdout;
         if (countBytes(patch) > MAX_PATCH_BYTES)
-          throw new Error("The selected changes are too large to keep for Undo.");
+          throw new Said("tooLarge", "The selected changes are too large to keep for Undo.");
       }
     } else {
       const result = await git(
@@ -95,11 +96,11 @@ export function createDiscard({ git, root, confirm, done, cancelled }) {
     if (!patch) throw cancelled("There are no changes to discard.");
     const bytes = countBytes(patch);
     if (bytes > MAX_PATCH_BYTES)
-      throw new Error("The selected changes are too large to keep for Undo.");
+      throw new Said("tooLarge", "The selected changes are too large to keep for Undo.");
     const token = globalThis.crypto.randomUUID();
 
     await git([...APPLY, "--reverse", "-"], { cwd, input: patch });
-    inverses.set(token, { root: cwd, patch, label, bytes, restoring: false });
+    inverses.set(token, { root: cwd, patch, what, path, bytes, restoring: false });
     retained += bytes;
     for (const [id, old] of inverses) {
       if (retained <= MAX_HISTORY_BYTES) break;
@@ -107,7 +108,7 @@ export function createDiscard({ git, root, confirm, done, cancelled }) {
       inverses.delete(id);
       retained -= old.bytes;
     }
-    await done(`${(untracked ? "Deleted " : "Discarded ") + label}.`);
+    await done(t(`done.${untracked ? "deleted" : "discarded"}.${what}`, { path }));
     return { token };
   };
 
@@ -115,8 +116,9 @@ export function createDiscard({ git, root, confirm, done, cancelled }) {
     const token = args?.result?.token;
     const inverse = typeof token === "string" ? inverses.get(token) : undefined;
     if (!inverse || typeof token !== "string")
-      throw new Error("The saved Git changes are no longer available.");
-    if (inverse.restoring) throw new Error("The saved Git changes are already being restored.");
+      throw new Said("savedGone", "The saved Git changes are no longer available.");
+    if (inverse.restoring)
+      throw new Said("savedBusy", "The saved Git changes are already being restored.");
     inverse.restoring = true;
     try {
       await git([...APPLY, "-"], { cwd: inverse.root, input: inverse.patch });
@@ -124,13 +126,15 @@ export function createDiscard({ git, root, confirm, done, cancelled }) {
       retained -= inverse.bytes;
     } catch (error) {
       if (error instanceof GitError) {
-        throw new Error(`The saved changes no longer apply: ${error.message}`);
+        throw new Said("savedStale", `The saved changes no longer apply: ${error.message}`, {
+          reason: error.message,
+        });
       }
       throw error;
     } finally {
       inverse.restoring = false;
     }
-    await done(`Put back ${inverse.label}.`);
+    await done(t(`done.putBack.${inverse.what}`, { path: inverse.path }));
   };
 
   return { discardFiles, restoreFiles };

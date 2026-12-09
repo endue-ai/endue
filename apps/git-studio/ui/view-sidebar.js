@@ -4,6 +4,7 @@
 
 import { fill, h, icon } from "./dom.js";
 import { relativeTime } from "./format.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./app.js").App} App
@@ -20,17 +21,18 @@ export function createSidebar(app, host, hooks = {}) {
   const folded = new Set(["tags", "worktrees"]);
   const filter = h("input.desk-field.side-filter", {
     type: "search",
-    placeholder: "Filter branches, tags…",
-    "aria-label": "Filter the sidebar",
     onInput: () => draw(),
   });
-  const body = h("div.side-body", { role: "tree", "aria-label": "Repository" });
+  const body = h("div.side-body", { role: "tree" });
   host.replaceChildren(h("div.side-search", null, icon("search", 14), filter), body);
 
   function draw() {
     const { snapshot } = app.get();
+    filter.placeholder = t("side.filter");
+    filter.setAttribute("aria-label", t("side.filterLabel"));
+    body.setAttribute("aria-label", t("side.tree"));
     if (!snapshot) {
-      fill(body, h("p.side-empty", null, "No repository open"));
+      fill(body, h("p.side-empty", null, t("side.empty")));
       return;
     }
     const words = filter.value.toLowerCase().trim();
@@ -41,7 +43,7 @@ export function createSidebar(app, host, hooks = {}) {
       .filter((r) => r.kind === "tag" && keep(r.name))
       .sort((a, b) => b.date - a.date);
     const stashes = snapshot.stashes.filter((s) => keep(s.message));
-    const trees = snapshot.worktrees.filter((t) => keep(t.path));
+    const trees = snapshot.worktrees.filter((tree) => keep(tree.path));
 
     const remoteNames = [
       ...new Set([...snapshot.remotes.map((r) => r.name), ...remotes.map((r) => r.remote ?? "")]),
@@ -50,14 +52,14 @@ export function createSidebar(app, host, hooks = {}) {
       body,
       section(
         "local",
-        "Local",
+        t("side.local"),
         "laptop",
         heads.length,
         tree(heads, (ref) => ref.name, "local"),
       ),
       section(
         "remote",
-        "Remote",
+        t("side.remote"),
         "cloud",
         remotes.length,
         remoteNames.map((name) => {
@@ -74,14 +76,14 @@ export function createSidebar(app, host, hooks = {}) {
       ),
       section(
         "tags",
-        "Tags",
+        t("side.tags"),
         "tag",
         tags.length,
         tags.map((ref) => refRow(ref, ref.name, 1)),
       ),
       section(
         "stashes",
-        "Stashes",
+        t("side.stashes"),
         "stash",
         stashes.length,
         stashes.map((stash) =>
@@ -105,24 +107,28 @@ export function createSidebar(app, host, hooks = {}) {
       ),
       section(
         "worktrees",
-        "Worktrees",
+        t("side.worktrees"),
         "worktree",
         trees.length,
-        trees.map((t) =>
+        trees.map((tree) =>
           h(
             "div.side-row",
             {
               role: "treeitem",
               "aria-level": 2,
-              title: t.path,
+              title: tree.path,
               onContextmenu: (/** @type {MouseEvent} */ e) => {
                 e.preventDefault();
-                hooks.onMenu?.(e, { kind: "worktree", worktree: t });
+                hooks.onMenu?.(e, { kind: "worktree", worktree: tree });
               },
             },
             icon("worktree", 14),
-            h("span.side-name", null, t.path.split("/").pop() ?? t.path),
-            h("span.side-meta", null, t.branch ?? (t.bare ? "bare" : "detached")),
+            h("span.side-name", null, tree.path.split("/").pop() ?? tree.path),
+            h(
+              "span.side-meta",
+              null,
+              tree.branch ?? t(tree.bare ? "side.bare" : "status.detached"),
+            ),
           ),
         ),
       ),
@@ -265,7 +271,7 @@ export function createSidebar(app, host, hooks = {}) {
       ref.ahead
         ? h(
             "span.side-track.is-ahead",
-            { title: `${ref.ahead} to push` },
+            { title: t("side.toPush", { count: ref.ahead }) },
             icon("arrowUp", 11),
             ref.ahead,
           )
@@ -273,18 +279,20 @@ export function createSidebar(app, host, hooks = {}) {
       ref.behind
         ? h(
             "span.side-track.is-behind",
-            { title: `${ref.behind} to pull` },
+            { title: t("side.toPull", { count: ref.behind }) },
             icon("arrowDown", 11),
             ref.behind,
           )
         : null,
-      ref.gone ? h("span.side-track.is-gone", { title: "Its upstream is gone" }, "gone") : null,
+      ref.gone
+        ? h("span.side-track.is-gone", { title: t("side.gone") }, t("side.goneShort"))
+        : null,
     );
     return el;
   }
 
   app.subscribe((state, previous) => {
-    if (state.snapshot !== previous.snapshot) draw();
+    if (state.snapshot !== previous.snapshot || state.lang !== previous.lang) draw();
   });
   draw();
   return { focusFilter: () => filter.focus() };

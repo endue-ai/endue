@@ -9,6 +9,7 @@ import type { Invocation } from "../../../packages/app-sdk/src/index";
 import { installFeatures } from "../ui/features.js";
 import { createStudio } from "../ui/studio.js";
 import { gitOutput, realGit, tempRepo } from "./real-git";
+import { pageMessages } from "./words";
 
 type Listener = (event: { event: string; data: Record<string, unknown> }) => void;
 
@@ -84,7 +85,9 @@ async function mount() {
   type Handler = (args: unknown, invocation?: Invocation) => unknown;
   const handlers = new Map<string, Handler>();
   let kept: unknown = { repo: repo.root };
+  const messages = pageMessages();
   const ctx = {
+    messages,
     bridge: realBridge(),
     state: { get: () => kept, set: (v: unknown) => (kept = v) },
     commands: {

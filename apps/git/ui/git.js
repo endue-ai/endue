@@ -15,6 +15,7 @@ import { createPick } from "./pick.js";
 import { createRecent } from "./recent.js";
 import { createRunner } from "./run.js";
 import { DEFAULTS, loadSettings } from "./settings.js";
+import { describe, Said } from "./words.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppContext} AppContext
@@ -48,17 +49,19 @@ import { DEFAULTS, loadSettings } from "./settings.js";
  */
 
 /**
- * @param {Pick<AppContext, "bridge" | "commands" | "state">} ctx
+ * @param {Pick<AppContext, "bridge" | "commands" | "state" | "messages">} ctx
  * @param {View} view
  * @param {{ runner?: ReturnType<typeof createRunner>, cancelled?(message: string): Error }} [options]
  *   `cancelled` makes the error a cancelled command answers with (the SDK's CommandFailed).
  */
-export function createGit({ bridge, commands, state }, view, options = {}) {
+export function createGit({ bridge, commands, state, messages }, view, options = {}) {
+  const { t } = messages;
   const runner =
     options.runner ??
     createRunner(bridge, {
       onBusy: (running) => view.busy(running),
-      trust: (cwd, programs) => trustByPick(pick)(cwd, programs),
+      trust: (cwd, programs) => trustByPick(pick, t)(cwd, programs),
+      reason: (cwd) => (cwd ? t("run.reasonIn", { folder: cwd }) : t("run.reason")),
     });
   let settings = DEFAULTS;
   /** @type {Repo | null} */
@@ -85,7 +88,7 @@ export function createGit({ bridge, commands, state }, view, options = {}) {
     view.say(text);
   };
   const opened = () => {
-    if (!repo) throw new Error("No repository is open: run Git: status with a folder.");
+    if (!repo) throw new Said("noRepo", "No repository is open: run Git: status with a folder.");
     return repo;
   };
   /** @param {string[]} args @param {import("./run.js").RunOptions} [runOptions] */
@@ -95,7 +98,7 @@ export function createGit({ bridge, commands, state }, view, options = {}) {
 
   const show = (/** @type {ViewName} */ name) => {
     current = name;
-    view.show(name, hints(name));
+    view.show(name, hints(name, t));
     view.focus();
     state.set({ root: repo?.root ?? null, view: name });
   };
@@ -131,7 +134,7 @@ export function createGit({ bridge, commands, state }, view, options = {}) {
   const showLog = async (args) => {
     const all = args?.all ?? logView?.all ?? false;
     await loadLog({ all, skip: 0 });
-    await buffer("log", `git log: ${opened().name}${all ? " (all)" : ""}`);
+    await buffer("log", logName(all));
     show("log");
   };
   const more = async () => {
@@ -148,9 +151,11 @@ export function createGit({ bridge, commands, state }, view, options = {}) {
   const targetOf = (/** @type {DiffTarget | undefined} */ args) => {
     if (args && (args.staged || args.path || args.sha)) return args;
     const item = view.selection();
-    if (current === "log" && item?.kind !== "commit") throw new Error("Select a commit");
+    if (current === "log" && item?.kind !== "commit")
+      throw new Said("selectCommit", "Select a commit");
     if (item?.kind === "file") {
-      if (item.section === "untracked") throw new Error("An untracked file has no diff: stage it.");
+      if (item.section === "untracked")
+        throw new Said("untrackedNoDiff", "An untracked file has no diff: stage it.");
       return { path: item.path, staged: item.section === "staged" };
     }
     if (item?.kind === "commit") return { sha: item.sha };
@@ -158,13 +163,21 @@ export function createGit({ bridge, commands, state }, view, options = {}) {
     return {};
   };
 
+  const logName = (/** @type {boolean} */ all) =>
+    t(all ? "buffer.logAll" : "buffer.log", { name: opened().name });
+  const diffName = () => t("buffer.diff", { title: diffView?.title ?? "" });
+  /** What a diff is of, in the person's words: the commit, or the staged or unstaged changes. */
+  const diffTitle = (/** @type {DiffTarget} */ target) =>
+    target.sha
+      ? target.sha.slice(0, 7)
+      : t(`target.${target.staged ? "staged" : "unstaged"}${target.path ? "Path" : ""}`, {
+          path: target.path ?? "",
+        });
+
   /** @param {DiffTarget} target */
   const loadDiff = async (target) => {
     const { stdout } = await git(diffArgs(target, settings.diffContext));
-    const title = target.sha
-      ? target.sha.slice(0, 7)
-      : `${target.staged ? "staged" : "unstaged"}${target.path ? ` ${target.path}` : ""}`;
-    diffView = { title, files: parseDiff(stdout), target };
+    diffView = { title: diffTitle(target), files: parseDiff(stdout), target };
     view.diff(diffView);
   };
 
@@ -172,7 +185,7 @@ export function createGit({ bridge, commands, state }, view, options = {}) {
   const showDiff = async (args) => {
     const from = current;
     await loadDiff(targetOf(args));
-    await buffer("diff", `git diff: ${diffView?.title ?? ""}`);
+    await buffer("diff", diffName());
     if (from !== "diff") diffFrom = from === "log" ? "log" : "status";
     show("diff");
   };
@@ -185,7 +198,7 @@ export function createGit({ bridge, commands, state }, view, options = {}) {
     if (current === "diff" && diffView) await loadDiff(diffView.target);
   };
 
-  const { remember, pickRepo, last } = createRecent(bridge, () => settings.recentMax, pick);
+  const { remember, pickRepo, last } = createRecent(bridge, () => settings.recentMax, pick, t);
 
   /** Open the repository `path` is in, or one picked; show its status. @param {string} [path] */
   const open = async (path) => {
@@ -203,6 +216,7 @@ export function createGit({ bridge, commands, state }, view, options = {}) {
 
   const actions = createActions({
     git,
+    t,
     cancel: () => runner.cancel(),
     status: () => statusView.status,
     root: () => opened().root,
@@ -239,7 +253,7 @@ export function createGit({ bridge, commands, state }, view, options = {}) {
         if (name !== "endue.git.commit") said = "";
         return result;
       } catch (error) {
-        if (!codeOf(error)) say(error instanceof Error ? error.message : String(error));
+        if (!codeOf(error)) say(describe(error, t));
         throw error;
       }
     });
@@ -247,7 +261,7 @@ export function createGit({ bridge, commands, state }, view, options = {}) {
   answer("endue.git.status", async ({ path }, invocation) => {
     if (typeof path === "string" && path !== "") return open(path);
     if (invocation?.caller.startsWith("agent:"))
-      throw new Error("Give the repository folder as path.");
+      throw new Said("giveFolder", "Give the repository folder as path.");
     if (!repo) return open();
     await refreshStatus();
     show("status");
@@ -257,6 +271,7 @@ export function createGit({ bridge, commands, state }, view, options = {}) {
   wireRepositoryTools({
     answer,
     git,
+    t,
     run: runner.run,
     opened,
     refresh,
@@ -280,6 +295,18 @@ export function createGit({ bridge, commands, state }, view, options = {}) {
   answer("endue.git.checkout", actions.checkout);
   answer("endue.git.visit", actions.visit);
   answer("endue.git.cancel", () => actions.cancel());
+
+  // The hint line, and the names of the buffers, follow a change of the desk's language; the view
+  // draws its own rows again.
+  messages.onChange(() => {
+    view.show(current, hints(current, t));
+    if (buffers.has("log") && logView) void buffer("log", logName(logView.all));
+    if (diffView) {
+      diffView = { ...diffView, title: diffTitle(diffView.target) };
+      view.diff(diffView);
+      if (buffers.has("diff")) void buffer("diff", diffName());
+    }
+  });
 
   /** Which of this app's views a desk buffer id names. */
   const viewOf = (/** @type {unknown} */ args) => {
@@ -306,7 +333,7 @@ export function createGit({ bridge, commands, state }, view, options = {}) {
         said = "";
       } catch (error) {
         if (codeOf(error) === "cancelled") return;
-        say(error instanceof Error ? error.message : String(error));
+        say(describe(error, t));
       }
     };
   const ready = (async () => {
@@ -333,7 +360,7 @@ export function createGit({ bridge, commands, state }, view, options = {}) {
     const query = /** @type {{ query?: unknown }} */ (args ?? {}).query;
     if (invocation?.caller.startsWith("agent:") || typeof query !== "string")
       return (await listBranches(git)).slice(0, 500);
-    return findBranches(args, repo, () => listBranches(git), statusView.status.head.branch);
+    return findBranches(args, repo, () => listBranches(git), statusView.status.head.branch, t);
   });
 
   /** Every action guarded, for the view's keys. */

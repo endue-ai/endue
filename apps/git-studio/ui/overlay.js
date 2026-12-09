@@ -2,6 +2,7 @@
 // context menu, both on the design system's kit classes, both answered from the keyboard too.
 
 import { h, icon } from "./dom.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {{ name: string, label: string, kind?: "text" | "check" | "select" | "textarea", value?: string | boolean,
@@ -120,7 +121,7 @@ export function ask(layer, spec) {
     const cancel = h(
       "button.desk-btn.desk-btn-quiet",
       { type: "button", onClick: () => done(null) },
-      spec.cancel ?? "Cancel",
+      spec.cancel ?? t("dialog.cancel"),
     );
     const dialog = h(
       "div.desk-dialog.dialog",

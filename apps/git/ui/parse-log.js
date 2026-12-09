@@ -125,18 +125,19 @@ export function laneCount(/** @type {Row[]} */ rows) {
 /**
  * "just now", "5 min ago", "3 h ago", "2 d ago", or the date for anything older than a month.
  * @param {string} iso
- * @param {number} [now]
+ * @param {number} now
+ * @param {import("./words.js").Say} t
  */
-export function relativeTime(iso, now = Date.now()) {
+export function relativeTime(iso, now, t) {
   const then = Date.parse(iso);
   if (Number.isNaN(then)) return iso;
   const seconds = Math.max(0, Math.round((now - then) / 1000));
-  if (seconds < 60) return "just now";
+  if (seconds < 60) return t("time.now");
   const minutes = Math.round(seconds / 60);
-  if (minutes < 60) return `${minutes} min ago`;
+  if (minutes < 60) return t("time.minutes", { count: minutes });
   const hours = Math.round(minutes / 60);
-  if (hours < 24) return `${hours} h ago`;
+  if (hours < 24) return t("time.hours", { count: hours });
   const days = Math.round(hours / 24);
-  if (days < 31) return `${days} d ago`;
+  if (days < 31) return t("time.days", { count: days });
   return iso.slice(0, 10);
 }

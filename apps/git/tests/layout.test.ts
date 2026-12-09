@@ -9,6 +9,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { hints } from "../ui/keys.js";
 import { emptyStatus } from "../ui/parse-status.js";
 import { createView } from "../ui/view.js";
+import { english } from "./harness";
 
 const ui = (file: string) => readFileSync(join(import.meta.dirname, "../ui", file), "utf8");
 
@@ -29,8 +30,8 @@ describe("Git in a small window", () => {
   beforeEach(() => loadPage(document));
 
   it("the commit editor may shrink below its content and scrolls instead of overflowing", () => {
-    const view = createView(document, () => undefined);
-    view.show("commit", hints("commit"));
+    const view = createView(document, () => undefined, english);
+    view.show("commit", hints("commit", english.t));
     const form = byId("commit");
     expect(Number.parseFloat(style(form).minHeight)).toBe(0);
     expect(style(form).overflow).toBe("auto");
@@ -43,18 +44,18 @@ describe("Git in a small window", () => {
   });
 
   it("the empty state wraps instead of running out of the window", () => {
-    const view = createView(document, () => undefined);
+    const view = createView(document, () => undefined, english);
     view.status(EMPTY);
-    view.show("status", hints("status"));
+    view.show("status", hints("status", english.t));
     const empty = document.querySelector(".row.empty");
     expect(empty?.textContent).toMatch(/^No repository open/);
     expect(style(empty as Element).whiteSpace).toBe("normal");
   });
 
   it("the hint line leads with ? keys, and ? opens and closes the whole list", () => {
-    const view = createView(document, () => undefined);
+    const view = createView(document, () => undefined, english);
     view.status(EMPTY);
-    view.show("status", hints("status"));
+    view.show("status", hints("status", english.t));
     const line = byId("hints");
     expect(line.textContent).toMatch(/^\? keys · s stage/);
     expect(style(line).whiteSpace).toBe("nowrap");

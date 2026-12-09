@@ -1,10 +1,22 @@
 // Dates as the views count them: a date is YYYY-MM-DD, a day is its number since 1970-01-01, and
 // nothing here reads a time zone, so a source's date stays the date it wrote. Today is the
 // person's local date, read once from the clock the app is given.
+import { lang } from "../words.js";
 
 const DAY_MS = 86_400_000;
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-export const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+/** @type {Map<string, Intl.DateTimeFormat>} */
+const formats = new Map();
+/** A date format in the desk's language, on UTC so that a date stays the date it was written. */
+const format = (/** @type {Intl.DateTimeFormatOptions} */ options) => {
+  const key = lang() + JSON.stringify(options);
+  const found =
+    formats.get(key) ?? new Intl.DateTimeFormat(lang(), { ...options, timeZone: "UTC" });
+  formats.set(key, found);
+  return found;
+};
+/** The short name of a weekday, 0 Sunday to 6 Saturday. */
+export const weekdayName = (/** @type {number} */ weekday) =>
+  format({ weekday: "short" }).format(Date.UTC(1970, 0, 4 + weekday));
 /** The first day of the week by the setting's name, as Date.getUTCDay counts it. */
 export const WEEK_STARTS = /** @type {Record<string, number>} */ ({
   sunday: 0,
@@ -58,19 +70,26 @@ export function shortDate(/** @type {string | undefined} */ date, /** @type {str
   const day = dayOf(date);
   if (Number.isNaN(day)) return "";
   const d = new Date(day * DAY_MS);
-  const text = `${MONTHS[d.getUTCMonth()]} ${d.getUTCDate()}`;
-  return date?.slice(0, 4) === today.slice(0, 4) ? text : `${text}, ${d.getUTCFullYear()}`;
+  const sameYear = date?.slice(0, 4) === today.slice(0, 4);
+  return format({
+    month: "short",
+    day: "numeric",
+    ...(sameYear ? {} : { year: "numeric" }),
+  }).format(d);
 }
 
 /** "October 2026". */
 export function monthTitle(/** @type {number} */ day) {
   const d = new Date(day * DAY_MS);
-  const long = new Intl.DateTimeFormat("en", { month: "long", timeZone: "UTC" }).format(d);
-  return `${long} ${d.getUTCFullYear()}`;
+  return format({ month: "long", year: "numeric" }).format(d);
 }
 
 /** The month's short name and the day of the month, for a timeline's scale. */
 export function dayParts(/** @type {number} */ day) {
   const d = new Date(day * DAY_MS);
-  return { month: MONTHS[d.getUTCMonth()] ?? "", date: d.getUTCDate(), weekday: d.getUTCDay() };
+  return {
+    month: format({ month: "short" }).format(d),
+    date: d.getUTCDate(),
+    weekday: d.getUTCDay(),
+  };
 }

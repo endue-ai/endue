@@ -62,7 +62,9 @@ describe("app.json", () => {
     expect(git.entry).toBe("ui/index.html");
     expect(existsSync(join(folder, git.entry ?? "missing"))).toBe(true);
     expect(git).toMatchObject({ id: "endue.git", name: "Git", kind: "ui" });
-    expect(git.surfaces).toEqual([{ id: "main", title: "Git", placement: "center" }]);
+    expect(git.surfaces).toEqual([
+      { id: "main", title: "Git", titleMessage: "title", placement: "center" },
+    ]);
     expect(git.permissions).toEqual([
       { permission: "proc:spawn", commands: ["git"] },
       {

@@ -15,6 +15,7 @@ import {
   splitMessage,
 } from "./parse.js";
 import { emptyStatus, parseStatus } from "./parse-status.js";
+import { Said } from "./words.js";
 
 /**
  * @typedef {{ run(args: string[], options?: import("./run.js").RunOptions): Promise<import("./run.js").Outcome> }} Runner
@@ -37,7 +38,7 @@ export async function findRoot(/** @type {Runner} */ git, /** @type {string} */ 
     const { stdout } = await git.run(["rev-parse", "--show-toplevel"], { cwd: path });
     return stdout.trim();
   } catch {
-    throw new Error(`Not a Git repository: ${path}.`);
+    throw new Said("notRepo", `Not a Git repository: ${path}.`, { path });
   }
 }
 

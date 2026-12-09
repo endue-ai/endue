@@ -1,7 +1,7 @@
 // From the state to what the screen shows: the toolbar, the body of the current view (its columns,
 // lanes, rows, bars or weeks), the order the keys walk, and the open work's details. The DOM in
 // view.js and render/ only draws what this says.
-import { CATEGORY_TITLES } from "./adapters/common.js";
+import { categoryTitle } from "./adapters/common.js";
 import { columnsOf, emptyColumns, lanesOf } from "./layout/board.js";
 import { calendarOf } from "./layout/calendar.js";
 import { dateOfDay, monthTitle, shortDate } from "./layout/dates.js";
@@ -16,10 +16,10 @@ import {
   sorted,
   sourceTitle,
   statusesOf,
-  VIEW_TITLES,
   VIEWS,
+  viewTitle,
 } from "./model.js";
-import { anyOf, NO_TASK_CONNECTOR } from "./state.js";
+import { anyOf, num, t } from "./words.js";
 
 /**
  * @typedef {import("./adapters/common.js").Work} Work
@@ -96,7 +96,7 @@ export function bodyOf(/** @type {State} */ s, /** @type {Work[]} */ works) {
         kind: "table",
         columns: s.columns.map((name) => ({
           name,
-          title: FIELDS[name]?.title ?? name,
+          title: FIELDS[name]?.title() ?? name,
           sort: s.sort?.field === name ? s.sort.dir : null,
         })),
         rows: sorted(works, s.sort),
@@ -129,18 +129,18 @@ export function detailOf(/** @type {State} */ s) {
   const can = s.available[work.source.connector] ?? [];
   /** @type {Fact[]} */
   const facts = [
-    { title: "Status", text: `${work.status} (${CATEGORY_TITLES[work.category]})` },
-    { title: "Type", text: work.type ?? "" },
-    { title: "Assignee", text: assigneeTitle(work) || "Unassigned" },
-    { title: "Priority", text: priorityTitle(work) || "None" },
-    { title: "Project", text: work.project ?? "" },
-    { title: "Sprint", text: work.sprint ?? "" },
-    { title: "Labels", text: work.labels.join(", ") },
-    { title: "Parent", text: work.parent ?? "" },
-    { title: "Start", text: shortDate(work.start, today) },
-    { title: "Due", text: shortDate(work.due, today) },
-    { title: "Estimate", text: work.estimate === undefined ? "" : String(work.estimate) },
-    { title: "Updated", text: shortDate(work.updatedAt.slice(0, 10), today) },
+    { title: t("field.status"), text: `${work.status} (${categoryTitle(work.category)})` },
+    { title: t("field.type"), text: work.type ?? "" },
+    { title: t("field.assignee"), text: assigneeTitle(work) || t("none.assignee") },
+    { title: t("field.priority"), text: priorityTitle(work) || t("priority.none") },
+    { title: t("field.project"), text: work.project ?? "" },
+    { title: t("field.sprint"), text: work.sprint ?? "" },
+    { title: t("field.labels"), text: work.labels.join(", ") },
+    { title: t("field.parent"), text: work.parent ?? "" },
+    { title: t("field.start"), text: shortDate(work.start, today) },
+    { title: t("field.due"), text: shortDate(work.due, today) },
+    { title: t("field.estimate"), text: work.estimate === undefined ? "" : num(work.estimate) },
+    { title: t("field.updated"), text: shortDate(work.updatedAt.slice(0, 10), today) },
   ].filter((f) => f.text !== "");
   return /** @type {Detail} */ ({
     work,
@@ -159,7 +159,8 @@ function periodOf(/** @type {Body} */ body) {
   const today = dateOfDay(body.from);
   const first = shortDate(dateOfDay(body.from), today);
   const last = shortDate(dateOfDay(body.from + body.days - 1), today);
-  return body.days > 31 ? `${monthTitle(body.from)} · ${first} – ${last}` : `${first} – ${last}`;
+  const span = t("timeline.span", { start: first, end: last });
+  return body.days > 31 ? `${monthTitle(body.from)} · ${span}` : span;
 }
 
 /**
@@ -168,9 +169,9 @@ function periodOf(/** @type {Body} */ body) {
  */
 function unconnected(/** @type {string[] | null} */ installed) {
   if (installed === null) return null;
-  if (installed.length === 0) return { text: NO_TASK_CONNECTOR, connect: false };
+  if (installed.length === 0) return { text: t("empty.noConnector"), connect: false };
   return {
-    text: `No tasks yet. Connect ${anyOf(installed)} to see your tasks here.`,
+    text: t("empty.connect", { names: anyOf(installed) }),
     connect: true,
   };
 }
@@ -187,17 +188,15 @@ export function screenOf(/** @type {State} */ s) {
       : !connected
         ? unconnected(s.installed)
         : {
-            text: s.works.length
-              ? "Nothing matches the filter."
-              : "No tasks in the connected sources.",
+            text: s.works.length ? t("empty.nomatch") : t("empty.none"),
             connect: false,
           };
   return {
     view: s.view,
-    views: VIEWS.map((name) => ({ name, title: VIEW_TITLES[name] })),
+    views: VIEWS.map((name) => ({ name, title: viewTitle(name) })),
     search: s.filter.text,
     group: s.group,
-    groups: GROUPS.map((name) => ({ name, title: FIELDS[name]?.title ?? "None" })),
+    groups: GROUPS.map((name) => ({ name, title: FIELDS[name]?.title() ?? t("field.none") })),
     source: s.filter.source,
     sources: s.sources,
     showDone: s.filter.showDone,

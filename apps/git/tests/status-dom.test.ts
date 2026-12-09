@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { mountDom } from "./dom-harness";
-import { ROOT, repository } from "./harness";
+import { ROOT, repository, words } from "./harness";
 
 const commit = (sha: string, parent: string) =>
   `${sha}\x1f${parent}\x1fAda\x1f2026-10-30T09:00:00Z\x1f\x1fcommit ${sha}\x1e\n`;
@@ -36,17 +36,13 @@ describe("Git status DOM", () => {
   it("shows a clean summary when there are no changed files", async () => {
     const { host } = await mountDom();
     await host.command("endue.git.status", { path: ROOT });
-    expect(document.querySelector("#view")?.textContent).toContain(
-      "nothing to commit, working tree clean",
-    );
+    expect(document.querySelector("#view")?.textContent).toContain(words("summary.clean"));
   });
 
   it("shows only the empty-state row when no repository is open", async () => {
     await mountDom();
     const rows = [...document.querySelectorAll("#view [role=treeitem]")];
-    expect(rows.map((el) => el.textContent)).toEqual([
-      "No repository open. Run Git: status in a folder.",
-    ]);
+    expect(rows.map((el) => el.textContent)).toEqual([words("status.noRepo")]);
   });
 });
 

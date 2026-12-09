@@ -16,7 +16,7 @@
  * @typedef {import("./state.js").Action} Action
  */
 
-import { anyOf, NO_TASK_CONNECTOR } from "./state.js";
+import { anyOf, failure, t } from "./words.js";
 
 /** The actions a task connector provides, as the suffix of its command ids. */
 export const ACTIONS = /** @type {const} */ (["move", "update"]);
@@ -31,7 +31,6 @@ export const READ = /** @type {DataReadPermission} */ ({
 export const CONNECTORS = /** @type {const} */ ({ permission: "connector:manage" });
 /** The links the app opens: the original issue, on the web. */
 export const LINKS = /** @type {const} */ ({ permission: "shell:open", schemes: ["https"] });
-const NAME = "the projects app";
 
 const codeOf = (/** @type {unknown} */ error) =>
   /** @type {{ code?: string }} */ (error)?.code ?? "error";
@@ -64,17 +63,17 @@ export function createActions({ bridge, commands, data }) {
    * @returns {Promise<T>}
    */
   const read = async (what, call) => {
-    const refused = new Error(`Not allowed to read ${what}.`);
+    const refused = failure(`error.denied.${what}`);
     try {
       return await call();
     } catch (error) {
       if (codeOf(error) !== "permission_denied")
-        throw new Error(`Could not read ${what}: ${codeOf(error)}.`);
+        throw failure(`error.failed.${what}`, { code: codeOf(error) });
       if (asked) throw refused;
     }
     asked = true;
     const decision = await bridge
-      .call("perm.request", { permission: READ, reason: `To show your tasks in ${NAME}` })
+      .call("perm.request", { permission: READ, reason: t("perm.reason") })
       .catch(() => ({ granted: false }));
     if (!decision.granted) throw refused;
     try {
@@ -82,7 +81,7 @@ export function createActions({ bridge, commands, data }) {
     } catch (error) {
       throw codeOf(error) === "permission_denied"
         ? refused
-        : new Error(`Could not read ${what}: ${codeOf(error)}.`);
+        : failure(`error.failed.${what}`, { code: codeOf(error) });
     }
   };
 
@@ -92,13 +91,11 @@ export function createActions({ bridge, commands, data }) {
 
     /** One task by its source and id, or undefined. */
     get: async (/** @type {ItemSource} */ source, /** @type {string} */ id) =>
-      (await read("the task", () => bridge.call("data.get", { source, id, scope: READ }))).item,
+      (await read("task", () => bridge.call("data.get", { source, id, scope: READ }))).item,
 
     /** Hear the index change for task items; resolves with what ends that. */
     subscribe: (/** @type {(changes: ItemChange[]) => void} */ listener) =>
-      read("changes to tasks", () =>
-        data.subscribe({ kinds: ["task"] }, listener, { scope: READ }),
-      ),
+      read("changes", () => data.subscribe({ kinds: ["task"] }, listener, { scope: READ })),
 
     /** The connected sources with task items, as `connector/instance`. */
     sources: async () => {
@@ -140,9 +137,9 @@ export function createActions({ bridge, commands, data }) {
       } catch (error) {
         const code = codeOf(error);
         if (code === "unknown_command")
-          throw new Error(`${connector} cannot ${action} tasks: it provides no ${id}.`);
-        if (code === "permission_denied") throw new Error(`Not allowed to run ${id}.`);
-        throw new Error(`Could not ${action} the task: ${whyOf(error)}`.replace(/\.?$/, "."));
+          throw failure(`error.no.${action}`, { source: connector, id });
+        if (code === "permission_denied") throw failure("error.run", { id });
+        throw failure(`error.${action}Failed`, { why: whyOf(error).replace(/\.$/, "") });
       }
     },
 
@@ -158,35 +155,35 @@ export function createActions({ bridge, commands, data }) {
         return typeof answer === "string" ? answer : undefined;
       } catch (error) {
         if (codeOf(error) !== "unknown_command") return undefined;
-        throw new Error(`${title}: the palette is not available.`);
+        throw failure("error.palette", { title });
       }
     },
 
     /** Lead the person to connecting a task source, when an installed connector brings tasks. */
     connect: async () => {
       const names = await installed();
-      if (names.length === 0) throw new Error(NO_TASK_CONNECTOR);
+      if (names.length === 0) throw failure("empty.noConnector");
       try {
         await commands.run("desk.connectors.open", { kinds: ["task"] });
       } catch (error) {
         throw new Error(
           codeOf(error) === "unknown_command"
-            ? `Connect ${anyOf(names)} from the desk's connectors first.`
-            : `Could not open the connectors: ${whyOf(error)}`,
+            ? t("error.connectFirst", { names: anyOf(names) })
+            : t("error.connectFailed", { why: whyOf(error) }),
         );
       }
     },
 
     /** Open the original issue in the browser. */
     openLink: async (/** @type {string} */ url) => {
-      if (!/^https:\/\//i.test(url)) throw new Error("Only https links open from here.");
+      if (!/^https:\/\//i.test(url)) throw failure("error.https");
       try {
         await bridge.call("shell.open", { target: url, scope: LINKS });
       } catch (error) {
         throw new Error(
           codeOf(error) === "permission_denied"
-            ? "Not allowed to open links."
-            : `Could not open the link: ${whyOf(error)}`,
+            ? t("error.linkDenied")
+            : t("error.linkFailed", { why: whyOf(error) }),
         );
       }
     },

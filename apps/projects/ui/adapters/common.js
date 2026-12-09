@@ -3,6 +3,8 @@
 // readers that turn a source's values (a string, `{ name }`, `{ displayName }`, `{ nodes }`) into it.
 // An adapter fills what its source says and keeps the envelope's word for the rest.
 
+import { t } from "../words.js";
+
 /**
  * @typedef {import("@endue-ai/bridge").TaskItem} TaskItem
  * @typedef {import("@endue-ai/bridge").ItemSource} ItemSource
@@ -25,15 +27,9 @@
 
 /** The categories in board order, and what each is called on screen. */
 export const CATEGORIES = /** @type {const} */ (["backlog", "todo", "doing", "done", "cancelled"]);
-export const CATEGORY_TITLES = /** @type {Record<Category, string>} */ ({
-  backlog: "Backlog",
-  todo: "To do",
-  doing: "In progress",
-  done: "Done",
-  cancelled: "Cancelled",
-});
+export const categoryTitle = (/** @type {Category} */ category) => t(`category.${category}`);
 /** The item kind's priorities by rank, as a board says them. */
-export const PRIORITY_TITLES = ["", "Urgent", "High", "Medium", "Low"];
+export const rankTitle = (/** @type {number} */ rank) => t(`priority.${rank}`);
 
 /** A plain object, or undefined. @returns {Record<string, any> | undefined} */
 export const objectOf = (/** @type {unknown} */ value) =>
@@ -127,7 +123,7 @@ export function envelopeOf(/** @type {TaskItem} */ item) {
     title: item.title,
     ...(item.deepLink ? { url: item.deepLink } : {}),
     ...(item.body ? { body: item.body } : {}),
-    status: textOf(raw.status) ?? CATEGORY_TITLES[category],
+    status: textOf(raw.status) ?? categoryTitle(category),
     category,
     priority: priority !== undefined && priority >= 1 && priority <= 4 ? priority : null,
     labels: namesOf(raw.labels),

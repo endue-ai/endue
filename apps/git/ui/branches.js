@@ -44,8 +44,9 @@ export async function listBranches(git) {
  * @param {{ name: string } | null} repo
  * @param {() => Promise<Branch[]>} list
  * @param {string | null} current The branch HEAD is on.
+ * @param {import("./words.js").Say} t
  */
-export async function findBranches(args, repo, list, current) {
+export async function findBranches(args, repo, list, current, t) {
   const { query, limit } = /** @type {{ query?: unknown, limit?: unknown }} */ (args ?? {});
   const words = typeof query === "string" ? query.toLowerCase().split(/\s+/).filter(Boolean) : [];
   if (!repo || words.length === 0) return { results: [] };
@@ -59,14 +60,16 @@ export async function findBranches(args, repo, list, current) {
     .map((b) => ({
       id: b.name,
       title: b.name,
-      detail: [repo.name, b.detail, ...(!b.remote && b.name === current ? ["current"] : [])].join(
-        " · ",
-      ),
+      detail: [
+        repo.name,
+        b.detail,
+        ...(!b.remote && b.name === current ? [t("branch.current")] : []),
+      ].join(" · "),
       kind: "branch",
       actions: [
         {
           command: "endue.git.checkout",
-          title: b.remote ? "Track the branch and switch" : "Switch to the branch",
+          title: t(b.remote ? "branch.track" : "branch.switch"),
           args: { ref: b.name },
         },
       ],

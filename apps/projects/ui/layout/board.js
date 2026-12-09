@@ -2,8 +2,9 @@
 // it: "To Do" from Jira and "Todo" from Linear are one column, which remembers what each connector
 // calls it, so a card dropped there moves to its own source's status. Columns run in category order
 // (backlog, to do, in progress, done, cancelled). Swimlanes cut the same columns into lanes by a field.
-import { CATEGORIES, CATEGORY_TITLES } from "../adapters/common.js";
+import { CATEGORIES, categoryTitle } from "../adapters/common.js";
 import { byDefault, FIELDS, grouped, statusKey } from "../model.js";
+import { byName } from "../words.js";
 
 /**
  * @typedef {import("../adapters/common.js").Work} Work
@@ -32,7 +33,7 @@ export function columnsOf(/** @type {Work[]} */ works) {
   }
   const order = (/** @type {Column} */ c) => CATEGORIES.indexOf(c.category);
   const list = [...columns.values()].sort(
-    (a, b) => order(a) - order(b) || a.title.localeCompare(b.title, "en", { sensitivity: "base" }),
+    (a, b) => order(a) - order(b) || byName(a.title, b.title),
   );
   for (const column of list) column.works.sort(byDefault);
   return list;
@@ -44,8 +45,8 @@ export function columnsOf(/** @type {Work[]} */ works) {
  */
 export function emptyColumns() {
   return CATEGORIES.filter((c) => c !== "cancelled").map((category) => ({
-    key: statusKey(CATEGORY_TITLES[category]),
-    title: CATEGORY_TITLES[category],
+    key: statusKey(categoryTitle(category)),
+    title: categoryTitle(category),
     category,
     names: {},
     works: [],

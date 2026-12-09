@@ -3,7 +3,8 @@
 // composer is drawn once and only its counts change, so a refresh never loses what is being typed.
 
 import { button, fill, h, icon } from "./dom.js";
-import { changeWord, plural, splitPath } from "./format.js";
+import { changeWord, conflictWord, splitPath } from "./format.js";
+import { operationName, t } from "./words.js";
 
 /**
  * @typedef {import("./app.js").App} App
@@ -26,16 +27,12 @@ export function createWip(app, host, hooks) {
   const summary = /** @type {HTMLInputElement} */ (
     h("input.desk-field.composer-summary", {
       type: "text",
-      placeholder: "Summary (required)",
-      "aria-label": "Commit summary",
       maxlength: 200,
     })
   );
   const body = /** @type {HTMLTextAreaElement} */ (
     h("textarea.desk-field.composer-body", {
       rows: 4,
-      placeholder: "Description",
-      "aria-label": "Commit description",
     })
   );
   const counter = h("span.composer-count");
@@ -46,13 +43,13 @@ export function createWip(app, host, hooks) {
     h("input.desk-check", { type: "checkbox", id: "gs-signoff" })
   );
   const aiButton = button({
-    label: "Write with AI",
+    label: "",
     icon: "sparkle",
     kind: "desk-btn-quiet",
-    title: "Write the message from the staged changes",
     onClick: () => void writeWithAi(),
   });
   aiButton.classList.add("composer-ai");
+  const aiText = /** @type {HTMLElement} */ (aiButton.querySelector(".label"));
   const commitButton = /** @type {HTMLButtonElement} */ (
     h("button.desk-btn.desk-btn-primary.composer-commit", {
       type: "button",
@@ -60,33 +57,36 @@ export function createWip(app, host, hooks) {
     })
   );
   const pushButton = /** @type {HTMLButtonElement} */ (
-    h(
-      "button.desk-btn.composer-push",
-      { type: "button", title: "Commit, then push", onClick: () => void commit(true) },
-      icon("push", 14),
-      "Commit & Push",
-    )
+    h("button.desk-btn.composer-push", { type: "button", onClick: () => void commit(true) })
   );
+  const composerTitle = h("span.composer-title");
+  const amendLabel = h("label", { for: "gs-amend" });
+  const signOffLabel = h("label", { for: "gs-signoff" });
   const composer = h(
     "form.composer",
     { onSubmit: (/** @type {SubmitEvent} */ e) => e.preventDefault() },
-    h(
-      "div.composer-head",
-      null,
-      h("span.composer-title", null, icon("commit", 14), "Commit"),
-      aiButton,
-    ),
+    h("div.composer-head", null, composerTitle, aiButton),
     h("div.composer-summary-wrap", null, summary, counter),
     body,
-    h(
-      "div.composer-options",
-      null,
-      h("label", { for: "gs-amend" }, amend, "Amend last commit"),
-      h("label", { for: "gs-signoff" }, signOff, "Sign off"),
-    ),
+    h("div.composer-options", null, amendLabel, signOffLabel),
     h("div.composer-actions", null, commitButton, pushButton),
   );
   host.replaceChildren(h("div.wip", null, lists, composer));
+
+  /** The composer is drawn once; its words are set here, and again when the language changes. */
+  function words() {
+    summary.placeholder = t("wip.summary");
+    summary.setAttribute("aria-label", t("wip.summaryLabel"));
+    body.placeholder = t("wip.description");
+    body.setAttribute("aria-label", t("wip.descriptionLabel"));
+    aiText.textContent = t("wip.aiButton");
+    aiButton.title = t("wip.aiTitle");
+    fill(pushButton, icon("push", 14), t("wip.commitPush"));
+    pushButton.title = t("wip.pushTitle");
+    fill(composerTitle, icon("commit", 14), t("wip.commitHead"));
+    fill(amendLabel, amend, t("wip.amend"));
+    fill(signOffLabel, signOff, t("wip.signOff"));
+  }
 
   const update = () => {
     const length = summary.value.length;
@@ -99,7 +99,11 @@ export function createWip(app, host, hooks) {
     fill(
       commitButton,
       icon("check", 14),
-      amend.checked ? "Amend commit" : staged ? `Commit ${plural(staged, "file")}` : "Commit",
+      amend.checked
+        ? t("wip.amendCommit")
+        : staged
+          ? t("wip.commitFiles", { count: staged })
+          : t("wip.commit"),
     );
   };
   summary.addEventListener("input", update);
@@ -164,16 +168,20 @@ export function createWip(app, host, hooks) {
         h(
           "div",
           null,
-          h("h2", null, "Working copy"),
+          h("h2", null, t("wip.working")),
           h(
             "p.desk-muted",
             null,
-            snapshot.status.branch ? `On ${snapshot.status.branch}` : "Detached HEAD",
-            snapshot.operation ? ` · ${snapshot.operation} in progress` : "",
+            snapshot.status.branch
+              ? t("wip.on", { branch: snapshot.status.branch })
+              : t("wip.detached"),
+            snapshot.operation
+              ? ` · ${t("status.inProgress", { operation: operationName(snapshot.operation) })}`
+              : "",
           ),
         ),
         button({
-          label: "Stash all",
+          label: t("wip.stashAll"),
           icon: "stash",
           kind: "desk-btn-quiet",
           onClick: () => hooks.onStash(),
@@ -182,14 +190,14 @@ export function createWip(app, host, hooks) {
       ),
       conflicts.length
         ? section(
-            "Conflicts",
+            t("wip.conflicts"),
             "is-conflict",
             conflicts.length,
             null,
             conflicts.map((c) =>
               h(
                 "div.wip-row.is-conflict",
-                { title: `${c.path}: ${c.label}` },
+                { title: `${c.path}: ${conflictWord(c.code)}` },
                 h("span.change.is-U", null, "!"),
                 h(
                   "span.file-path",
@@ -197,18 +205,18 @@ export function createWip(app, host, hooks) {
                   h("span.file-dir", null, splitPath(c.path).dir),
                   h("span.file-base", null, splitPath(c.path).base),
                 ),
-                h("span.wip-label", null, c.label),
+                h("span.wip-label", null, conflictWord(c.code)),
                 h(
                   "button.desk-btn.desk-btn-primary.wip-resolve",
                   { type: "button", onClick: () => hooks.onResolve(c.path) },
-                  "Resolve",
+                  t("wip.resolve"),
                 ),
               ),
             ),
           )
         : null,
       section(
-        "Unstaged files",
+        t("wip.unstagedFiles"),
         "",
         unstaged.length,
         unstaged.length
@@ -218,20 +226,20 @@ export function createWip(app, host, hooks) {
               h(
                 "button.desk-btn.desk-btn-quiet.mini",
                 { type: "button", onClick: () => hooks.onDiscard(unstaged) },
-                "Discard all",
+                t("wip.discardAll"),
               ),
               h(
                 "button.desk-btn.mini",
                 { type: "button", onClick: () => hooks.onStage([]) },
                 icon("plus", 12),
-                "Stage all",
+                t("wip.stageAll"),
               ),
             )
           : null,
         unstaged.map((file) => row({ staged: false, file })),
       ),
       section(
-        "Staged files",
+        t("wip.stagedFiles"),
         "is-staged",
         staged.length,
         staged.length
@@ -239,7 +247,7 @@ export function createWip(app, host, hooks) {
               "button.desk-btn.mini",
               { type: "button", onClick: () => hooks.onUnstage([]) },
               icon("minus", 12),
-              "Unstage all",
+              t("wip.unstageAll"),
             )
           : null,
         staged.map((file) => row({ staged: true, file })),
@@ -263,7 +271,7 @@ export function createWip(app, host, hooks) {
       ),
       rows.length
         ? h("div.wip-rows", { role: "list" }, ...rows)
-        : h("p.wip-none", null, title.startsWith("Staged") ? "Nothing staged yet" : "No changes"),
+        : h("p.wip-none", null, t(cls === "is-staged" ? "wip.nothingStaged" : "wip.noChanges")),
     );
   }
 
@@ -305,8 +313,8 @@ export function createWip(app, host, hooks) {
               "button.desk-icon-btn.mini-icon",
               {
                 type: "button",
-                title: "Discard changes",
-                "aria-label": `Discard ${file.path}`,
+                title: t("wip.discardTitle"),
+                "aria-label": t("wip.discardPath", { path: file.path }),
                 onClick: (/** @type {MouseEvent} */ e) => {
                   e.stopPropagation();
                   hooks.onDiscard([file]);
@@ -318,8 +326,8 @@ export function createWip(app, host, hooks) {
           "button.desk-icon-btn.mini-icon.is-stage",
           {
             type: "button",
-            title: staged ? "Unstage" : "Stage",
-            "aria-label": `${staged ? "Unstage" : "Stage"} ${file.path}`,
+            title: t(staged ? "wip.unstage" : "wip.stage"),
+            "aria-label": t(staged ? "wip.unstagePath" : "wip.stagePath", { path: file.path }),
             onClick: (/** @type {MouseEvent} */ e) => {
               e.stopPropagation();
               (staged ? hooks.onUnstage : hooks.onStage)([file.path]);
@@ -332,8 +340,10 @@ export function createWip(app, host, hooks) {
   }
 
   app.subscribe((state, previous) => {
-    if (state.snapshot !== previous.snapshot) draw();
+    if (state.lang !== previous.lang) words();
+    if (state.snapshot !== previous.snapshot || state.lang !== previous.lang) draw();
   });
+  words();
   draw();
   return {
     draw,

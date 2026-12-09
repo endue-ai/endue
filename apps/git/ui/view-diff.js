@@ -14,25 +14,30 @@ import { stats } from "./parse-diff.js";
  * @param {Document} doc
  * @param {DiffView} model
  * @param {Set<string>} folded
+ * @param {import("./words.js").Say} t
  * @returns {RowSpec[]}
  */
-export function renderDiff(doc, model, folded) {
+export function renderDiff(doc, model, folded, t) {
   /** @type {RowSpec[]} */
   const rows = [];
   const section = model.target.staged ? "staged" : "unstaged";
   const total = stats(model.files);
   rows.push(
     row(doc, "head", undefined, 1, [
-      span(doc, "label", "Diff:"),
+      span(doc, "label", t("diff.label")),
       span(doc, "branch", model.title),
       span(
         doc,
         "counts",
-        `${total.files} file${total.files === 1 ? "" : "s"}, +${total.additions} −${total.deletions}`,
+        t("diff.counts", {
+          count: total.files,
+          additions: total.additions,
+          deletions: total.deletions,
+        }),
       ),
     ]),
   );
-  if (model.files.length === 0) rows.push(row(doc, "empty", undefined, 1, ["No changes."]));
+  if (model.files.length === 0) rows.push(row(doc, "empty", undefined, 1, [t("diff.empty")]));
   for (const file of model.files) {
     const key = `file:${file.path}`;
     const open = !folded.has(key);
@@ -47,7 +52,7 @@ export function renderDiff(doc, model, folded) {
         [
           span(doc, "caret", open ? "▾" : "▸"),
           span(doc, "path", name),
-          span(doc, "detail", file.binary ? "binary" : file.status),
+          span(doc, "detail", file.binary ? t("diff.binary") : t(`change.${file.status}`)),
         ],
         key,
       ),

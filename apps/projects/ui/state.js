@@ -34,12 +34,6 @@ export const DEFAULTS = {
 export const MAX_WORK = 2000;
 export const PAGE = 500;
 
-/** What the app says when no installed connector brings tasks: there is nothing to connect. */
-export const NO_TASK_CONNECTOR = "No installed connector brings tasks yet.";
-/** Names as a sentence lists them: "GitHub", "GitHub or Jira", "Asana, GitHub or Jira". */
-export const anyOf = (/** @type {string[]} */ names) =>
-  names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`;
-
 export const asString = (/** @type {unknown} */ value) =>
   typeof value === "string" && value !== "" ? value : undefined;
 /** @returns {Record<string, unknown>} */

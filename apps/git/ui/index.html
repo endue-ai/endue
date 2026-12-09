@@ -12,30 +12,36 @@
   </head>
   <body>
     <header>
-      <h1 id="repo">No repository</h1>
+      <h1 id="repo"></h1>
       <p id="head">
         <span id="branch"></span>
         <span id="upstream"></span>
         <span id="counts"></span>
-        <span id="busy" role="img" aria-label="Working" hidden>…</span>
+        <span id="busy" role="img" data-label="busy" hidden>…</span>
       </p>
     </header>
     <main>
-      <div id="view" role="tree" aria-label="Git status" tabindex="0"></div>
+      <div id="view" role="tree" data-label="tree.status" tabindex="0"></div>
       <form id="commit" hidden aria-labelledby="commit-title">
-        <h2 id="commit-title">Commit</h2>
+        <h2 id="commit-title" data-t="commit.title"></h2>
         <p id="commit-summary"></p>
         <textarea
           id="commit-message"
           class="desk-field"
-          aria-label="Commit message"
+          data-label="commit.message"
           rows="8"
-          placeholder="Summary line, a blank line, then the body"
+          data-example="commit.example"
           spellcheck="true"
         ></textarea>
         <p class="options">
-          <label><input type="checkbox" id="commit-amend" class="desk-check" /> Amend the last commit</label>
-          <label><input type="checkbox" id="commit-signoff" class="desk-check" /> Sign off (DCO)</label>
+          <label
+            ><input type="checkbox" id="commit-amend" class="desk-check" />
+            <span data-t="commit.amend"></span
+          ></label>
+          <label
+            ><input type="checkbox" id="commit-signoff" class="desk-check" />
+            <span data-t="commit.signoff"></span
+          ></label>
         </p>
       </form>
     </main>

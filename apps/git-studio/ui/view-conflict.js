@@ -6,6 +6,7 @@
 import { compose, createConflicts, hasMarkers, resolveChunk } from "./conflict.js";
 import { button, fill, h, icon } from "./dom.js";
 import { splitPath } from "./format.js";
+import { describe, t } from "./words.js";
 
 /**
  * @typedef {import("./conflict.js").ConflictFile} ConflictFile
@@ -30,7 +31,7 @@ export function createConflictView(app, host, hooks) {
   const output = h("div.cf-output-body");
   const outputHead = h("div.cf-output-head");
   const editor = /** @type {HTMLTextAreaElement} */ (
-    h("textarea.desk-field.cf-editor", { spellcheck: "false", "aria-label": "The resolved file" })
+    h("textarea.desk-field.cf-editor", { spellcheck: "false" })
   );
   host.replaceChildren(
     h(
@@ -64,7 +65,7 @@ export function createConflictView(app, host, hooks) {
   async function open(/** @type {string} */ path) {
     const repo = app.get().repo;
     if (!repo) return;
-    fill(head, h("span.desk-muted", null, "Reading the conflict…"));
+    fill(head, h("span.desk-muted", null, t("conflict.reading")));
     try {
       file = await createConflicts(app.git, repo).load(path);
       choices = new Map();
@@ -75,13 +76,13 @@ export function createConflictView(app, host, hooks) {
       fill(
         head,
         button({
-          label: "Back",
+          label: t("back"),
           icon: "arrowLeft",
           kind: "desk-btn-quiet",
           hideLabel: true,
           onClick: hooks.onBack,
         }),
-        h("span.diff-empty", null, error instanceof Error ? error.message : String(error)),
+        h("span.diff-empty", null, describe(error)),
       );
     }
   }
@@ -110,10 +111,11 @@ export function createConflictView(app, host, hooks) {
     const done = resolvedCount();
     const text = editing ? editor.value : compose(file, choices, custom);
     const ready = file.binary ? false : editing ? !hasMarkers(text) : done === total;
+    editor.setAttribute("aria-label", t("conflict.fileLabel"));
     fill(
       head,
       button({
-        label: "Back to the graph",
+        label: t("diff.back"),
         icon: "arrowLeft",
         kind: "desk-btn-quiet",
         hideLabel: true,
@@ -124,7 +126,7 @@ export function createConflictView(app, host, hooks) {
       h(
         "span.cf-progress",
         { class: ready ? "is-done" : "" },
-        file.binary ? "binary" : `${done} of ${total} resolved`,
+        file.binary ? t("conflict.binary") : t("conflict.progress", { done, total }),
       ),
       h("span.desk-bar-spacer"),
       file.binary
@@ -132,21 +134,21 @@ export function createConflictView(app, host, hooks) {
         : h(
             "button.desk-btn.desk-btn-quiet.mini",
             { type: "button", onClick: () => all("ours") },
-            "Take all ours",
+            t("conflict.takeOurs"),
           ),
       file.binary
         ? null
         : h(
             "button.desk-btn.desk-btn-quiet.mini",
             { type: "button", onClick: () => all("theirs") },
-            "Take all theirs",
+            t("conflict.takeTheirs"),
           ),
       hooks.onAi && !file.binary
         ? h(
             "button.desk-btn.desk-btn-quiet.mini.cf-ai",
             { type: "button", onClick: () => void suggestAll() },
             icon("sparkle", 12),
-            "Resolve with AI",
+            t("conflict.ai"),
           )
         : null,
       h(
@@ -154,11 +156,11 @@ export function createConflictView(app, host, hooks) {
         {
           type: "button",
           disabled: !ready,
-          title: ready ? "Write the result and stage it" : "Resolve every conflict first",
+          title: t(ready ? "conflict.markTitle" : "banner.resolveFirst"),
           onClick: () => void save(),
         },
         icon("check", 12),
-        "Mark resolved",
+        t("conflict.mark"),
       ),
     );
     if (file.binary) return drawBinary(labels);
@@ -166,14 +168,8 @@ export function createConflictView(app, host, hooks) {
     drawSide(theirs, "theirs", labels.theirs);
     fill(
       outputHead,
-      h("span.cf-pane-title", null, "Output"),
-      h(
-        "span.desk-muted",
-        null,
-        editing
-          ? "Editing by hand: conflict markers left in are refused."
-          : "What the file becomes",
-      ),
+      h("span.cf-pane-title", null, t("conflict.output")),
+      h("span.desk-muted", null, t(editing ? "conflict.editing" : "conflict.becomes")),
       h("span.desk-bar-spacer"),
       h(
         "button.desk-btn.desk-btn-quiet.mini",
@@ -188,7 +184,7 @@ export function createConflictView(app, host, hooks) {
           },
         },
         icon("edit", 12),
-        editing ? "Back to choosing" : "Edit by hand",
+        t(editing ? "conflict.backToChoosing" : "conflict.edit"),
       ),
     );
     if (editing) {
@@ -210,7 +206,7 @@ export function createConflictView(app, host, hooks) {
             "div.cf-chosen",
             { class: from },
             ...lines.map((line) => h("div.cf-line", null, line || " ")),
-            lines.length === 0 ? h("div.cf-line.desk-muted", null, "(nothing)") : null,
+            lines.length === 0 ? h("div.cf-line.desk-muted", null, t("conflict.nothing")) : null,
           ),
         );
       } else {
@@ -218,16 +214,16 @@ export function createConflictView(app, host, hooks) {
           h(
             "div.cf-open",
             null,
-            h("span", null, icon("alert", 14), `Conflict ${chunk.index + 1}`),
+            h("span", null, icon("alert", 14), t("conflict.n", { n: chunk.index + 1 })),
             h(
               "button.desk-btn.mini",
               { type: "button", onClick: () => take(chunk.index, "ours") },
-              "Ours",
+              t("conflict.ours"),
             ),
             h(
               "button.desk-btn.mini",
               { type: "button", onClick: () => take(chunk.index, "theirs") },
-              "Theirs",
+              t("conflict.theirs"),
             ),
             h(
               "button.desk-btn.mini",
@@ -238,7 +234,7 @@ export function createConflictView(app, host, hooks) {
                   draw();
                 },
               },
-              "Both",
+              t("conflict.both"),
             ),
             h(
               "button.desk-btn.desk-btn-quiet.mini",
@@ -249,14 +245,14 @@ export function createConflictView(app, host, hooks) {
                   draw();
                 },
               },
-              "Neither",
+              t("conflict.neither"),
             ),
             hooks.onAi
               ? h(
                   "button.desk-btn.desk-btn-quiet.mini.cf-ai",
                   { type: "button", onClick: () => void suggest(chunk) },
                   icon("sparkle", 12),
-                  "AI",
+                  t("conflict.aiShort"),
                 )
               : null,
           ),
@@ -275,7 +271,7 @@ export function createConflictView(app, host, hooks) {
         "div.cf-pane-head",
         null,
         h("span.cf-dot"),
-        h("span.cf-pane-title", null, side === "ours" ? "Ours" : "Theirs"),
+        h("span.cf-pane-title", null, t(side === "ours" ? "conflict.ours" : "conflict.theirs")),
         h("span.desk-muted", null, label),
       ),
     ];
@@ -300,8 +296,8 @@ export function createConflictView(app, host, hooks) {
               onClick: () => take(chunk.index, side),
             },
             h("span.cf-box", null, taken ? icon("check", 12) : null),
-            `Conflict ${chunk.index + 1}`,
-            h("span.desk-muted", null, taken ? " · taken" : " · take"),
+            t("conflict.n", { n: chunk.index + 1 }),
+            h("span.desk-muted", null, ` · ${t(taken ? "conflict.taken" : "conflict.take")}`),
           ),
           ...mine.map((line) => h("div.cf-line", null, line || " ")),
           ...Array.from({ length: height - mine.length }, () => h("div.cf-line.is-pad", null, " ")),
@@ -319,8 +315,16 @@ export function createConflictView(app, host, hooks) {
     const conflicts = createConflicts(app.git, /** @type {string} */ (app.get().repo));
     const pick = (/** @type {"ours" | "theirs" | "delete"} */ side) =>
       void app
-        .act(side === "delete" ? `Deleted ${path}` : `Took ${side} for ${path}`, () =>
-          conflicts.take(path, side),
+        .act(
+          t(
+            side === "delete"
+              ? "done.deletedFile"
+              : side === "ours"
+                ? "done.tookOurs"
+                : "done.tookTheirs",
+            { path },
+          ),
+          () => conflicts.take(path, side),
         )
         .then(() => hooks.onSaved(path));
     fill(
@@ -328,21 +332,21 @@ export function createConflictView(app, host, hooks) {
       h(
         "div.cf-binary",
         null,
-        h("p", null, "This file can't be merged line by line. Keep one side whole:"),
+        h("p", null, t("conflict.binaryNote")),
         h(
           "button.desk-btn",
           { type: "button", onClick: () => pick("ours") },
-          `Keep ours (${labels.ours})`,
+          t("conflict.keepOurs", { label: labels.ours }),
         ),
         h(
           "button.desk-btn",
           { type: "button", onClick: () => pick("theirs") },
-          `Keep theirs (${labels.theirs})`,
+          t("conflict.keepTheirs", { label: labels.theirs }),
         ),
         h(
           "button.desk-btn.desk-btn-quiet",
           { type: "button", onClick: () => pick("delete") },
-          "Delete the file",
+          t("conflict.deleteFile"),
         ),
       ),
     );
@@ -376,11 +380,14 @@ export function createConflictView(app, host, hooks) {
     const text = editing ? editor.value : compose(file, choices, custom);
     const path = file.path;
     const target = file;
-    await app.act(`Resolved ${path}`, () =>
+    await app.act(t("done.resolved", { path }), () =>
       createConflicts(app.git, /** @type {string} */ (app.get().repo)).save(target, text),
     );
     await hooks.onSaved(path);
   }
 
+  app.subscribe((state, previous) => {
+    if (state.lang !== previous.lang && file) draw();
+  });
   return { open, file: () => file };
 }

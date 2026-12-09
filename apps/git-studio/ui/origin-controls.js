@@ -1,10 +1,10 @@
 // Mutations are started by a person in the Origin dashboard. The form names the remote target and
 // the controller rechecks origin immediately before sending anything that changes it.
 
-import { messageOf } from "./app.js";
 import { h } from "./dom.js";
 import { parseOrigin } from "./origin-model.js";
 import { ask, menu } from "./overlay.js";
+import { describe, Said, t } from "./words.js";
 
 /**
  * @typedef {import("./origin-model.js").Origin} Origin
@@ -30,7 +30,8 @@ export function originControls(app, layer, selected, report, refresh) {
     const active = /** @type {HTMLElement | null} */ (layer.ownerDocument.activeElement);
     const check = () => {
       if (selected() !== target)
-        throw new Error(
+        throw new Said(
+          "originSelected",
           "The selected origin changed. Open its dashboard and review the action again.",
         );
     };
@@ -41,17 +42,18 @@ export function originControls(app, layer, selected, report, refresh) {
       check();
       const { stdout } = await app.git.run(["remote", "get-url", "origin"], { cwd: target.root });
       if (parseOrigin(stdout.trim())?.web !== target.origin.web)
-        throw new Error(
+        throw new Said(
+          "originChanged",
           "The repository's origin changed. Refresh the dashboard and review the action again.",
         );
       check();
-      report(`Updating ${target.origin.path}…`, false);
+      report(t("origin.updating", { path: target.origin.path }), false);
       const result = await send(values, check);
       if (selected() !== target) return;
       report(typeof success === "string" ? success : success(result), false);
       refresh();
     } catch (error) {
-      if (selected() === target) report(messageOf(error), true);
+      if (selected() === target) report(describe(error), true);
     } finally {
       inFlight = false;
     }
@@ -60,29 +62,33 @@ export function originControls(app, layer, selected, report, refresh) {
   return {
     createRequest(/** @type {Target} */ target) {
       const snapshot = app.get().snapshot;
-      const noun = target.origin.program === "gh" ? "pull request" : "merge request";
+      const pull = target.origin.program === "gh";
       void change(
         target,
         {
-          title: `Create a ${noun}`,
-          confirm: `Create ${noun}`,
-          body: `Repository: ${target.origin.path}. Use branches already pushed to origin.`,
+          title: t(pull ? "origin.createPullTitle" : "origin.createMergeTitle"),
+          confirm: t(pull ? "origin.createPullConfirm" : "origin.createMergeConfirm"),
+          body: t("origin.createBody", { path: target.origin.path }),
           fields: [
-            { name: "source", label: "Source branch", value: snapshot?.status.branch ?? "" },
-            { name: "target", label: "Target branch", placeholder: "main" },
-            { name: "title", label: "Title" },
-            { name: "body", label: "Description", kind: "textarea" },
+            {
+              name: "source",
+              label: t("origin.source"),
+              value: snapshot?.status.branch ?? "",
+            },
+            { name: "target", label: t("origin.target"), placeholder: "main" },
+            { name: "title", label: t("origin.title") },
+            { name: "body", label: t("origin.description"), kind: "textarea" },
           ],
           check: ({ source, target, title }) =>
             !source || !target || !title
-              ? "Enter both branches and a title."
+              ? t("origin.needBranches")
               : source === target
-                ? "Choose different source and target branches."
+                ? t("origin.sameBranch")
                 : /:/.test(`${source}${target}`)
-                  ? "Use branch names on origin."
+                  ? t("origin.branchNames")
                   : null,
         },
-        `Created the ${noun} on origin.`,
+        t(pull ? "origin.createdPull" : "origin.createdMerge"),
         (values) =>
           target.api.createRequest({
             source: String(values.source),
@@ -102,7 +108,6 @@ export function originControls(app, layer, selected, report, refresh) {
       const github = target.origin.program === "gh";
       const prefix = github ? "#" : "!";
       const reference = `${prefix}${request.number}`;
-      const noun = github ? "pull request" : "merge request";
       const description = h(
         "div.origin-dialog-context",
         null,
@@ -110,60 +115,71 @@ export function originControls(app, layer, selected, report, refresh) {
         h("span", null, `${request.source} → ${request.target}`),
         h("span.desk-muted", null, target.origin.path),
       );
-      /** @param {"close" | "reopen" | "merge"} action @param {string} label */
-      const entry = (action, label) => ({
-        label,
-        danger: action === "close",
-        run: () =>
-          void change(
-            target,
-            {
-              title: `${label} ${reference}`,
-              confirm: label,
-              body:
-                action === "merge" && children.length
-                  ? h(
-                      "div.origin-dialog-context",
-                      null,
-                      description,
-                      h(
-                        "span",
+      /** @param {"close" | "reopen" | "merge"} action */
+      const entry = (action) => {
+        const label = t(`origin.${action}${github ? "Pull" : "Merge"}`);
+        return {
+          label,
+          danger: action === "close",
+          run: () =>
+            void change(
+              target,
+              {
+                title: t("origin.actionTitle", { label, reference }),
+                confirm: label,
+                body:
+                  action === "merge" && children.length
+                    ? h(
+                        "div.origin-dialog-context",
                         null,
-                        `Merge ${children.map(({ request }) => `${prefix}${request.number}`).join(", ")} first to include their changes.`,
-                      ),
-                    )
-                  : description,
-              danger: action === "close",
-              fields:
-                github && action === "merge"
-                  ? [
-                      {
-                        name: "method",
-                        label: "Merge method",
-                        kind: "select",
-                        value: "merge",
-                        options: [
-                          { value: "merge", label: "Merge commit" },
-                          { value: "squash", label: "Squash and merge" },
-                          { value: "rebase", label: "Rebase and merge" },
-                        ],
-                      },
-                    ]
-                  : [],
-            },
-            (result) =>
-              result === "submitted"
-                ? `Sent the merge for ${reference} to GitLab. Refresh to check its state.`
-                : `${reference} was ${action === "reopen" ? "reopened" : `${action}d`} on origin.`,
-            (values, check) =>
-              target.api.changeRequest(request, action, String(values.method ?? "merge"), check),
-          ),
-      });
-      const items =
-        request.state === "Closed"
-          ? [entry("reopen", `Reopen ${noun}`)]
-          : [entry("close", `Close ${noun}`)];
-      if (request.state === "Open") items.unshift(entry("merge", `Merge ${noun}`));
+                        description,
+                        h(
+                          "span",
+                          null,
+                          t("origin.mergeFirst", {
+                            list: children
+                              .map(({ request }) => `${prefix}${request.number}`)
+                              .join(", "),
+                          }),
+                        ),
+                      )
+                    : description,
+                danger: action === "close",
+                fields:
+                  github && action === "merge"
+                    ? [
+                        {
+                          name: "method",
+                          label: t("origin.method"),
+                          kind: "select",
+                          value: "merge",
+                          options: [
+                            { value: "merge", label: t("origin.methodMerge") },
+                            { value: "squash", label: t("origin.methodSquash") },
+                            { value: "rebase", label: t("origin.methodRebase") },
+                          ],
+                        },
+                      ]
+                    : [],
+              },
+              (result) =>
+                result === "submitted"
+                  ? t("origin.submitted", { reference })
+                  : t(
+                      action === "reopen"
+                        ? "origin.wasReopened"
+                        : action === "close"
+                          ? "origin.wasClosed"
+                          : "origin.wasMerged",
+                      { reference },
+                    ),
+              (values, check) =>
+                target.api.changeRequest(request, action, String(values.method ?? "merge"), check),
+            ),
+        };
+      };
+      const items = request.state === "Closed" ? [entry("reopen")] : [entry("close")];
+      if (request.state === "Open") items.unshift(entry("merge"));
       menu(layer, point(event), items);
     },
 
@@ -171,17 +187,17 @@ export function originControls(app, layer, selected, report, refresh) {
       void change(
         target,
         {
-          title: "Publish a release",
-          confirm: "Publish release",
-          body: `Repository: ${target.origin.path}. Use a tag that already exists on origin.`,
+          title: t("origin.publishTitle"),
+          confirm: t("origin.publish"),
+          body: t("origin.publishBody", { path: target.origin.path }),
           fields: [
-            { name: "tag", label: "Existing tag", placeholder: "v1.2.0" },
-            { name: "title", label: "Release title" },
-            { name: "notes", label: "Release notes", kind: "textarea" },
+            { name: "tag", label: t("origin.existingTag"), placeholder: "v1.2.0" },
+            { name: "title", label: t("origin.releaseTitle") },
+            { name: "notes", label: t("origin.releaseNotes"), kind: "textarea" },
           ],
-          check: ({ tag, title }) => (tag && title ? null : "Enter the tag and release title."),
+          check: ({ tag, title }) => (tag && title ? null : t("origin.needTag")),
         },
-        "Published the release on origin.",
+        t("origin.published"),
         (values) =>
           target.api.publish({
             tag: String(values.tag),
@@ -198,21 +214,26 @@ export function originControls(app, layer, selected, report, refresh) {
     ) {
       menu(layer, point(event), [
         {
-          label: "Edit release",
+          label: t("origin.editRelease"),
           run: () =>
             void change(
               target,
               {
-                title: `Edit release ${release.tag}`,
-                confirm: "Save release",
+                title: t("origin.editTitle", { tag: release.tag }),
+                confirm: t("origin.saveRelease"),
                 body: target.origin.path,
                 fields: [
-                  { name: "title", label: "Release title", value: release.name },
-                  { name: "notes", label: "Release notes", kind: "textarea", value: release.notes },
+                  { name: "title", label: t("origin.releaseTitle"), value: release.name },
+                  {
+                    name: "notes",
+                    label: t("origin.releaseNotes"),
+                    kind: "textarea",
+                    value: release.notes,
+                  },
                 ],
-                check: ({ title }) => (title ? null : "Enter the release title."),
+                check: ({ title }) => (title ? null : t("origin.needTitle")),
               },
-              `Updated release ${release.tag} on origin.`,
+              t("origin.updated", { tag: release.tag }),
               (values) =>
                 target.api.editRelease(release, {
                   title: String(values.title),
@@ -221,18 +242,18 @@ export function originControls(app, layer, selected, report, refresh) {
             ),
         },
         {
-          label: "Delete release",
+          label: t("origin.deleteRelease"),
           danger: true,
           run: () =>
             void change(
               target,
               {
-                title: `Delete release ${release.tag}`,
-                confirm: "Delete release",
+                title: t("origin.deleteTitle", { tag: release.tag }),
+                confirm: t("origin.deleteRelease"),
                 danger: true,
-                body: `Delete the release from ${target.origin.path}. The Git tag is kept.`,
+                body: t("origin.deleteBody", { path: target.origin.path }),
               },
-              `Deleted release ${release.tag} from origin.`,
+              t("origin.deleted", { tag: release.tag }),
               () => target.api.deleteRelease(release),
             ),
         },

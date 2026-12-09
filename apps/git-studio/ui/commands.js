@@ -7,6 +7,7 @@ import { registerReads } from "./commands-read.js";
 import { registerWrites } from "./commands-write.js";
 import { findCommits } from "./history.js";
 import { changeCount } from "./parse-status.js";
+import { t } from "./words.js";
 
 /** How many commits endue.git-studio.state hands back. */
 const STATE_COMMITS = 15;
@@ -134,7 +135,7 @@ export function registerCommands(studio, commands) {
       const ops = history.ops();
       if (!(await ops.validBranch(args.name)))
         throw new Error(`"${args.name}" is not a valid branch name.`);
-      await app.act(`Created ${args.name}`, () =>
+      await app.act(t("done.created", { name: args.name }), () =>
         ops.createBranch(String(args.name), args.start ?? "HEAD", {
           checkout: args.checkout !== false,
         }),

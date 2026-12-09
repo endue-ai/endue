@@ -28,6 +28,7 @@ import {
   restore,
   saved,
 } from "./state.js";
+import { bind, byName, failure, t } from "./words.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppContext} AppContext
@@ -43,11 +44,16 @@ const VIEW_KEY = "view";
 export const STAYED_MS = 5_000;
 
 /**
- * @param {Pick<AppContext, "bridge" | "commands" | "data" | "settings" | "surface">} ctx
+ * @param {Pick<AppContext, "bridge" | "commands" | "data" | "messages" | "settings" | "surface">} ctx
  * @param {View} view
  * @param {{ now?: () => number }} [options]
  */
-export function createProjects({ bridge, commands, data, settings, surface }, view, options = {}) {
+export function createProjects(
+  { bridge, commands, data, messages, settings, surface },
+  view,
+  options = {},
+) {
+  bind(messages);
   const now = options.now ?? (() => Date.now());
   const s = initialState(dayOf(todayOf(now())));
   const actions = createActions({ bridge, commands, data });
@@ -60,6 +66,7 @@ export function createProjects({ bridge, commands, data, settings, surface }, vi
     said = text;
     view.status(text);
   };
+  const truncation = () => (s.truncated ? t("say.truncated", { max: MAX_WORK }) : "");
   const fail = (/** @type {unknown} */ error) =>
     say(error instanceof Error ? error.message : String(error));
   const save = () => bridge.call("store.set", { key: VIEW_KEY, value: saved(s) }).catch(() => {});
@@ -99,7 +106,7 @@ export function createProjects({ bridge, commands, data, settings, surface }, vi
       } while (cursor && items.length < MAX_WORK);
       s.works = taskWork(items.slice(0, MAX_WORK));
       s.truncated = Boolean(cursor) || items.length > MAX_WORK;
-      say(s.truncated ? `Showing the first ${MAX_WORK} tasks.` : "");
+      say(truncation());
     } catch (error) {
       fail(error);
     } finally {
@@ -123,7 +130,7 @@ export function createProjects({ bridge, commands, data, settings, surface }, vi
         const known = s.works.find((w) => `${w.source.connector}/${w.source.instance}` === key);
         return { key, title: known ? sourceTitle(known) : key };
       })
-      .sort((a, b) => a.title.localeCompare(b.title, "en", { sensitivity: "base" }));
+      .sort((a, b) => byName(a.title, b.title));
     s.available = available;
     if (s.filter.source !== null && !s.sources.some((x) => x.key === s.filter.source))
       s.filter.source = null;
@@ -173,14 +180,14 @@ export function createProjects({ bridge, commands, data, settings, surface }, vi
         { connector: source.connector, instance: source.instance },
         id,
       );
-      if (item?.kind !== "task") throw new Error(`There is no task ${id}.`);
+      if (item?.kind !== "task") throw failure("error.noTask", { id });
       const work = workOf(item);
       put(work.key, work);
       return work;
     }
     const key = s.open ?? s.selected;
     const work = s.works.find((w) => w.key === key);
-    if (!work) throw new Error("Select a task first.");
+    if (!work) throw failure("error.select");
     return work;
   };
 
@@ -326,6 +333,13 @@ export function createProjects({ bridge, commands, data, settings, surface }, vi
     },
   });
   answerAgents(answer, { works: () => s.works, named, screen: () => screen });
+
+  // A change of language draws the page again in it; the notice that says the list is cut follows.
+  messages.onChange(() => {
+    s.works = s.works.map((w) => workOf(w.item));
+    if (s.truncated) say(truncation());
+    draw();
+  });
 
   settings.onChange(({ key: name, value }) => {
     if (name === "week-start" && typeof value === "string")

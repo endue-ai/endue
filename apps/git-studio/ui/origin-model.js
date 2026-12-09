@@ -1,5 +1,7 @@
 // The origin identity and the small, provider-independent records the dashboard draws.
 
+import { t } from "./words.js";
+
 /**
  * @typedef {{ host: string, path: string, web: string, program: "gh" | "glab" }} Origin
  * @typedef {{ number: number, title: string, author: string, url: string, source: string,
@@ -97,7 +99,9 @@ export function readRequest(/** @type {Origin} */ origin, /** @type {any} */ ite
 export function readRun(/** @type {Origin} */ origin, /** @type {any} */ item) {
   return {
     id: id(item.id),
-    name: str(item.name || item.workflow_name) || `Pipeline #${item.iid || item.id}`,
+    name:
+      str(item.name || item.workflow_name) ||
+      t("origin.pipeline", { id: String(item.iid || item.id) }),
     ref: str(item.head_branch ?? item.ref),
     sha: str(item.head_sha ?? item.sha),
     status: str(item.conclusion || item.status),

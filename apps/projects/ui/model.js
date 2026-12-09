@@ -1,14 +1,15 @@
 // The app's work without its DOM: the views it has, the fields a piece of work shows, and how a
 // set of work is filtered, grouped and sorted. Every view reads its rows, columns and lanes from here.
-import { CATEGORIES, CATEGORY_TITLES, PRIORITY_TITLES } from "./adapters/common.js";
+import { CATEGORIES, categoryTitle, rankTitle } from "./adapters/common.js";
 import { systemTitle } from "./adapters/index.js";
+import { byName, t } from "./words.js";
 
 /**
  * @typedef {import("./adapters/common.js").Work} Work
  * @typedef {"kanban" | "swimlane" | "list" | "table" | "timeline" | "calendar"} ViewName
  * @typedef {{ key: string, title: string, order: number }} GroupKey
- * @typedef {{ key: string, title: string, order: number, works: Work[] }} Group
- * @typedef {{ title: string, group?: (w: Work) => GroupKey, value: (w: Work) => string | number | null }} Field
+ * @typedef {{ key: string, title: string, order: number, works: Work[], plain?: boolean }} Group
+ * @typedef {{ title: () => string, group?: (w: Work) => GroupKey, value: (w: Work) => string | number | null }} Field
  * @typedef {{ field: string, dir: "asc" | "desc" }} Sort
  * @typedef {{ text: string, source: string | null, showDone: boolean }} Filter
  */
@@ -22,20 +23,17 @@ export const VIEWS = /** @type {ViewName[]} */ ([
   "timeline",
   "calendar",
 ]);
-export const VIEW_TITLES = /** @type {Record<ViewName, string>} */ ({
-  kanban: "Kanban",
-  swimlane: "Swimlane",
-  list: "List",
-  table: "Database",
-  timeline: "Timeline",
-  calendar: "Calendar",
-});
+export const viewTitle = (/** @type {ViewName} */ name) => t(`view.${name}`);
 
 /** A status name as a column knows it: "To Do", "Todo" and "to-do" are one column. */
 export const statusKey = (/** @type {string} */ name) =>
   name.toLowerCase().replace(/[\s_\-.]+/g, "");
 const rank = (/** @type {Work} */ w) => CATEGORIES.indexOf(w.category);
-const none = (/** @type {string} */ title) => ({ key: "", title, order: Number.MAX_SAFE_INTEGER });
+const none = (/** @type {string} */ id) => ({
+  key: "",
+  title: t(id),
+  order: Number.MAX_SAFE_INTEGER,
+});
 const named = (/** @type {string | undefined} */ value, /** @type {string} */ empty) =>
   value ? { key: value.toLowerCase(), title: value, order: 0 } : none(empty);
 
@@ -47,61 +45,64 @@ export const sourceTitle = (/** @type {Work} */ w) => {
 /** Who a piece of work is assigned to, as one line. */
 export const assigneeTitle = (/** @type {Work} */ w) => w.assignee?.name ?? w.assignee?.email ?? "";
 export const priorityTitle = (/** @type {Work} */ w) =>
-  w.priorityName ?? (w.priority === null ? "" : (PRIORITY_TITLES[w.priority] ?? ""));
+  w.priorityName ?? (w.priority === null ? "" : rankTitle(w.priority));
 
 /** @type {Record<string, Field>} */
 export const FIELDS = {
-  ref: { title: "Key", value: (w) => w.ref || null },
-  title: { title: "Title", value: (w) => w.title.toLowerCase() },
+  ref: { title: () => t("field.ref"), value: (w) => w.ref || null },
+  title: { title: () => t("field.title"), value: (w) => w.title.toLowerCase() },
   status: {
-    title: "Status",
+    title: () => t("field.status"),
     group: (w) => ({ key: statusKey(w.status), title: w.status, order: rank(w) }),
     value: (w) => `${rank(w)}:${w.status.toLowerCase()}`,
   },
   category: {
-    title: "Category",
-    group: (w) => ({ key: w.category, title: CATEGORY_TITLES[w.category], order: rank(w) }),
+    title: () => t("field.category"),
+    group: (w) => ({ key: w.category, title: categoryTitle(w.category), order: rank(w) }),
     value: rank,
   },
   assignee: {
-    title: "Assignee",
+    title: () => t("field.assignee"),
     group: (w) => {
       const who = assigneeTitle(w);
       return who
         ? { key: (w.assignee?.email ?? who).toLowerCase(), title: who, order: 0 }
-        : none("Unassigned");
+        : none("none.assignee");
     },
     value: (w) => assigneeTitle(w).toLowerCase() || null,
   },
   priority: {
-    title: "Priority",
+    title: () => t("field.priority"),
     group: (w) =>
       w.priority === null
-        ? none("No priority")
-        : { key: String(w.priority), title: PRIORITY_TITLES[w.priority] ?? "", order: w.priority },
+        ? none("none.priority")
+        : { key: String(w.priority), title: rankTitle(w.priority), order: w.priority },
     value: (w) => w.priority,
   },
   project: {
-    title: "Project",
-    group: (w) => named(w.project, "No project"),
+    title: () => t("field.project"),
+    group: (w) => named(w.project, "none.project"),
     value: (w) => w.project?.toLowerCase() ?? null,
   },
   sprint: {
-    title: "Sprint",
-    group: (w) => named(w.sprint, "No sprint"),
+    title: () => t("field.sprint"),
+    group: (w) => named(w.sprint, "none.sprint"),
     value: (w) => w.sprint?.toLowerCase() ?? null,
   },
   type: {
-    title: "Type",
-    group: (w) => named(w.type, "No type"),
+    title: () => t("field.type"),
+    group: (w) => named(w.type, "none.type"),
     value: (w) => w.type?.toLowerCase() ?? null,
   },
-  labels: { title: "Labels", value: (w) => w.labels.join(", ").toLowerCase() || null },
-  start: { title: "Start", value: (w) => w.start ?? null },
-  due: { title: "Due", value: (w) => w.due ?? null },
-  estimate: { title: "Estimate", value: (w) => w.estimate ?? null },
+  labels: {
+    title: () => t("field.labels"),
+    value: (w) => w.labels.join(", ").toLowerCase() || null,
+  },
+  start: { title: () => t("field.start"), value: (w) => w.start ?? null },
+  due: { title: () => t("field.due"), value: (w) => w.due ?? null },
+  estimate: { title: () => t("field.estimate"), value: (w) => w.estimate ?? null },
   source: {
-    title: "Source",
+    title: () => t("field.source"),
     group: (w) => ({
       key: `${w.source.connector}/${w.source.instance}`,
       title: sourceTitle(w),
@@ -109,7 +110,7 @@ export const FIELDS = {
     }),
     value: (w) => sourceTitle(w).toLowerCase(),
   },
-  updated: { title: "Updated", value: (w) => Date.parse(w.updatedAt) || null },
+  updated: { title: () => t("field.updated"), value: (w) => Date.parse(w.updatedAt) || null },
 };
 
 /** The fields a view can group by; `none` keeps one group. */
@@ -162,7 +163,7 @@ export function byDefault(/** @type {Work} */ a, /** @type {Work} */ b) {
  */
 export function grouped(works, by) {
   const field = FIELDS[by];
-  if (!field?.group) return [{ key: "", title: "All", order: 0, works }];
+  if (!field?.group) return [{ key: "", title: t("group.all"), order: 0, works, plain: true }];
   /** @type {Map<string, Group>} */
   const groups = new Map();
   for (const w of works) {
@@ -171,9 +172,7 @@ export function grouped(works, by) {
     if (found) found.works.push(w);
     else groups.set(g.key, { ...g, works: [w] });
   }
-  return [...groups.values()].sort(
-    (a, b) => a.order - b.order || a.title.localeCompare(b.title, "en", { sensitivity: "base" }),
-  );
+  return [...groups.values()].sort((a, b) => a.order - b.order || byName(a.title, b.title));
 }
 
 /** Whether a piece of work holds every word of a search. */

@@ -1,7 +1,8 @@
 // The calendar: the month's weeks as rows of days, each day holding the work due on it as compact
 // cards (four, then "+n more"). Every day is a drop target that names its date; view.js turns a
 // drop into a new due date.
-import { WEEKDAYS } from "../layout/dates.js";
+import { weekdayName } from "../layout/dates.js";
+import { t } from "../words.js";
 import { card, h } from "./dom.js";
 
 /**
@@ -18,7 +19,7 @@ export function renderCalendar(doc, m, c) {
     doc,
     "div",
     { class: "weekdays", "aria-hidden": "true" },
-    m.weekdays.map((d) => h(doc, "span", { text: WEEKDAYS[d] ?? "" })),
+    m.weekdays.map((d) => h(doc, "span", { text: weekdayName(d) })),
   );
   const weeks = m.weeks.map((week) =>
     h(
@@ -36,7 +37,7 @@ export function renderCalendar(doc, m, c) {
             role: "gridcell",
             "data-drop": "day",
             "data-date": cell.date,
-            "aria-label": `${cell.date}: ${cell.works.length} ${cell.works.length === 1 ? "task" : "tasks"}`,
+            "aria-label": t("calendar.day", { date: cell.date, count: cell.works.length }),
           },
           [
             h(doc, "span", { class: "date", text: String(Number(cell.date.slice(8))) }),
@@ -52,7 +53,7 @@ export function renderCalendar(doc, m, c) {
                     .slice(PER_DAY)
                     .map((w) => w.title)
                     .join("\n"),
-                  text: `+${more} more`,
+                  text: t("calendar.more", { count: more }),
                 })
               : null,
           ],
@@ -63,6 +64,8 @@ export function renderCalendar(doc, m, c) {
   return h(doc, "div", { class: "calendar" }, [
     head,
     h(doc, "div", { class: "weeks", role: "grid", "aria-label": m.title }, weeks),
-    m.unscheduled ? h(doc, "p", { class: "notes", text: `${m.unscheduled} without dates` }) : null,
+    m.unscheduled
+      ? h(doc, "p", { class: "notes", text: t("unscheduled", { count: m.unscheduled }) })
+      : null,
   ]);
 }

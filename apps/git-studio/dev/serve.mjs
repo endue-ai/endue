@@ -107,6 +107,8 @@ createServer(async (req, res) => {
     let file;
     if (url.pathname === "/_desk/app-sdk.js") file = join(HERE, "sdk.js");
     else if (url.pathname === "/_desk/brain-demo.js") file = join(HERE, "brain-demo.js");
+    else if (/^\/_dev\/messages\/(en|ko|ja|zh|fr|de)\.json$/.test(url.pathname))
+      file = join(HERE, "../messages", url.pathname.slice("/_dev/messages/".length));
     else if (url.pathname === "/_desk/tokens.css") file = join(KIT, "tokens.css");
     else if (url.pathname === "/_desk/base.css") file = join(KIT, "base.css");
     else {

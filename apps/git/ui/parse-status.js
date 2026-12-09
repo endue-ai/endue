@@ -120,23 +120,12 @@ function unmerged(record, model) {
 }
 
 /** The words for an unmerged entry's XY code, as `git status` prints them. */
-export function conflictLabel(/** @type {string} */ code) {
-  switch (code) {
-    case "DD":
-      return "both deleted";
-    case "AU":
-      return "added by us";
-    case "UD":
-      return "deleted by them";
-    case "UA":
-      return "added by them";
-    case "DU":
-      return "deleted by us";
-    case "AA":
-      return "both added";
-    default:
-      return "both modified";
-  }
+export function conflictLabel(
+  /** @type {string} */ code,
+  /** @type {import("./words.js").Say} */ t,
+) {
+  const known = ["DD", "AU", "UD", "UA", "DU", "AA"];
+  return t(`conflict.${known.includes(code) ? code : "UU"}`);
 }
 
 /** The format `git stash list` is asked for: the ref, a unit separator, the subject. */
@@ -170,16 +159,19 @@ export function parseRecent(text) {
 }
 
 /** How many of each: "2 staged · 1 unstaged · 3 untracked", or "nothing to commit". */
-export function summary(/** @type {StatusModel} */ model) {
+export function summary(
+  /** @type {StatusModel} */ model,
+  /** @type {import("./words.js").Say} */ t,
+) {
   const parts = [
-    [model.conflicts.length, "unmerged"],
-    [model.staged.length, "staged"],
-    [model.unstaged.length, "unstaged"],
-    [model.untracked.length, "untracked"],
+    ["unmerged", model.conflicts.length],
+    ["staged", model.staged.length],
+    ["unstaged", model.unstaged.length],
+    ["untracked", model.untracked.length],
   ]
-    .filter(([count]) => Number(count) > 0)
-    .map(([count, word]) => `${count} ${word}`);
-  return parts.length === 0 ? "nothing to commit, working tree clean" : parts.join(" · ");
+    .filter(([, count]) => Number(count) > 0)
+    .map(([word, count]) => t(`summary.${word}`, { count: Number(count) }));
+  return parts.length === 0 ? t("summary.clean") : parts.join(" · ");
 }
 
 const lines = (/** @type {string} */ text) => text.split("\n").filter((line) => line !== "");

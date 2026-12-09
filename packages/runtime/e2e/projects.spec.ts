@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { expect, type Frame, type Page, test } from "@playwright/test";
 
 // endue.projects (apps/projects) on the browser stub's index (fixture/projects.ts: the app's own
@@ -213,3 +215,37 @@ test.describe("endue.projects at its first sizes", () => {
     expect(looks.tab).toContain("desk-tab");
   });
 });
+
+// The desk's other languages at 360 px: German has the longest words. The toolbar's words come from
+// the app's catalog, and nothing makes the page scroll sideways.
+const catalog = (language: string): Record<string, string> =>
+  JSON.parse(
+    readFileSync(
+      join(import.meta.dirname, `../../../apps/projects/messages/${language}.json`),
+      "utf8",
+    ),
+  );
+for (const [locale, language] of [
+  ["de-DE", "de"],
+  ["ja-JP", "ja"],
+  ["ko-KR", "ko"],
+] as const) {
+  test.describe(`endue.projects in ${language}`, () => {
+    test.use({ locale });
+    test(`speaks ${language} at 360 px and fits`, async ({ page }, info) => {
+      const size = { width: 360, height: 480 };
+      const frame = await open(page, size);
+      const words = catalog(language);
+      await expect(frame.locator('#views [data-view="timeline"]')).toHaveText(
+        words["view.timeline"] ?? "",
+      );
+      await expect(frame.locator("#today")).toHaveText(words["bar.today"] ?? "");
+      expect(await frame.evaluate(() => document.title)).toBe(words.title);
+      await show(frame, "timeline");
+      expect(await frame.evaluate(() => document.documentElement.scrollWidth)).toBe(size.width);
+      await page.screenshot({ path: info.outputPath(`projects-${language}-timeline.png`) });
+      await show(frame, "kanban");
+      await page.screenshot({ path: info.outputPath(`projects-${language}-kanban.png`) });
+    });
+  });
+}

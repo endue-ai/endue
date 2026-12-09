@@ -4,6 +4,7 @@
   "version": "0.1.0",
   "kind": "ui",
   "entry": "ui/index.html",
+  "messages": "messages",
   "description": "Shows the person's tasks from Jira, Linear, Asana and every other task connector in the desk's index as one set of work, in Kanban, Swimlane, List, Database, Timeline and Calendar views, and moves, reschedules and reprioritizes them through the connectors' commands.",
   "permissions": [
     {
@@ -26,6 +27,7 @@
     {
       "id": "main",
       "title": "Projects",
+      "titleMessage": "title",
       "placement": "center",
       "window": { "size": { "width": 1160, "height": 720 } }
     }
@@ -35,11 +37,13 @@
       {
         "id": "endue.projects.open",
         "title": "Show projects",
+        "titleMessage": "command.open",
         "keywords": ["projects", "tasks", "issues", "jira", "linear", "asana", "board"]
       },
       {
         "id": "endue.projects.view",
         "title": "Switch the projects view",
+        "titleMessage": "command.view",
         "keywords": [
           "kanban",
           "swimlane",
@@ -65,6 +69,7 @@
       {
         "id": "endue.projects.group",
         "title": "Group tasks by a field",
+        "titleMessage": "command.group",
         "keywords": ["projects", "group", "lanes", "assignee", "priority", "sprint"],
         "description": "Group tasks by the given field in views that support grouping. Use none to clear it.",
         "args": {
@@ -92,6 +97,7 @@
       {
         "id": "endue.projects.search",
         "title": "Search tasks",
+        "titleMessage": "command.search",
         "keywords": ["projects", "find", "filter", "search"],
         "description": "Narrow the tasks Projects shows to those holding text; an empty text shows them all again. Answers the search shown. To read tasks as data use endue.projects.tasks.",
         "args": {
@@ -109,6 +115,7 @@
       {
         "id": "endue.projects.source",
         "title": "Show one source's tasks",
+        "titleMessage": "command.source",
         "keywords": ["projects", "source", "jira", "linear", "asana", "filter"],
         "description": "Show tasks from one source by its connector/instance key. Use null to show all connected sources.",
         "args": {
@@ -121,6 +128,7 @@
       {
         "id": "endue.projects.show-done",
         "title": "Show or hide finished tasks",
+        "titleMessage": "command.showDone",
         "keywords": ["projects", "done", "completed", "closed"],
         "description": "Set whether finished tasks are shown. Omit on to toggle the current setting.",
         "args": {
@@ -133,6 +141,7 @@
       {
         "id": "endue.projects.zoom",
         "title": "Zoom the timeline",
+        "titleMessage": "command.zoom",
         "keywords": ["projects", "timeline", "week", "month", "quarter"],
         "description": "Set the timeline's zoom to week, month or quarter.",
         "args": {
@@ -145,6 +154,7 @@
       {
         "id": "endue.projects.go",
         "title": "Go to today, or a period back or ahead",
+        "titleMessage": "command.go",
         "keywords": ["projects", "today", "next", "previous", "timeline", "calendar"],
         "description": "Move the timeline or calendar to today or one period forward or back. The answer is the period shown.",
         "args": {
@@ -157,6 +167,7 @@
       {
         "id": "endue.projects.refresh",
         "title": "Refresh tasks",
+        "titleMessage": "command.refresh",
         "keywords": ["projects", "reload", "sync"],
         "description": "Read the trackers' tasks again from the index.",
         "args": {
@@ -169,11 +180,13 @@
       {
         "id": "endue.projects.connect",
         "title": "Connect a task source",
+        "titleMessage": "command.connect",
         "keywords": ["projects", "connect", "jira", "linear", "asana", "connector"]
       },
       {
         "id": "endue.projects.show",
         "title": "Open a task",
+        "titleMessage": "command.show",
         "keywords": ["projects", "task", "issue", "details"],
         "description": "Open a task in Projects' detail and bring the window up. The task is { source, id } as endue.projects.tasks answers them; without them, the task open or selected.",
         "args": {
@@ -205,6 +218,7 @@
       {
         "id": "endue.projects.move",
         "title": "Move the open task to a status",
+        "titleMessage": "command.move",
         "keywords": ["projects", "status", "move", "transition", "done", "progress"],
         "description": "Move the named task to a new status in its tracker after review. Give source, id and a status listed by endue.projects.tasks. Answers the status it has now.",
         "irreversible": true,
@@ -242,6 +256,7 @@
       {
         "id": "endue.projects.update",
         "title": "Change the open task's dates, priority or assignee",
+        "titleMessage": "command.update",
         "keywords": ["projects", "due", "start", "schedule", "priority", "assign"],
         "description": "After review, change the named task in its tracker. Give source and id from endue.projects.tasks. Set the due or start date (YYYY-MM-DD), priority (1 urgent to 4 low) or assignee (a name or address). Use null to clear a field. Answers the fields changed.",
         "irreversible": true,
@@ -291,6 +306,7 @@
       {
         "id": "endue.projects.open-original",
         "title": "Open the task in its original app",
+        "titleMessage": "command.openOriginal",
         "keywords": ["projects", "jira", "linear", "asana", "link", "browser"],
         "description": "Open a task in its tracker's own page in the browser. The task is { source, id } as endue.projects.tasks answers them; without them, the task open or selected. Answers the link.",
         "args": {
@@ -322,6 +338,7 @@
       {
         "id": "endue.projects.tasks",
         "title": "Projects: tasks as data",
+        "titleMessage": "command.tasks",
         "keywords": ["projects", "tasks", "issues", "tickets", "todo", "jira", "linear"],
         "description": "Read tasks across connected trackers and the current Projects view, group, search, source, zoom, period and show-done setting. Each task includes source and id for follow-up calls. Filter by query, source, status, assignee or dueBefore. Open tasks only unless done is true. Soonest due first, up to limit (50, at most 200).",
         "args": {
@@ -426,6 +443,7 @@
       {
         "id": "endue.projects.task",
         "title": "Projects: a task as data",
+        "titleMessage": "command.task",
         "keywords": ["projects", "task", "issue", "detail"],
         "description": "One task as data with its text (to 20000 characters), type, parent, estimate and link, leaving the screen as it is. The task is { source, id } as endue.projects.tasks answers them; without them, the task open or selected.",
         "args": {

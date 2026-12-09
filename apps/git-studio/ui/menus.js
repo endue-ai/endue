@@ -5,6 +5,7 @@
 import { WIP } from "./app.js";
 import { shortSha } from "./format.js";
 import { menu } from "./overlay.js";
+import { t } from "./words.js";
 
 /**
  * @typedef {import("./overlay.js").MenuItem} MenuItem
@@ -36,9 +37,9 @@ export function createMenus(app, layer, basic, history, hooks) {
     /** @type {MenuItem[]} */
     const items = [
       {
-        label: "Check out this commit",
+        label: t("menu.checkout"),
         icon: "target",
-        hint: "detached",
+        hint: t("menu.detached"),
         disabled: head,
         run: () =>
           void basic.checkout({
@@ -56,55 +57,56 @@ export function createMenus(app, layer, basic, history, hooks) {
             gone: false,
           }),
       },
-      { label: "Create a branch here…", icon: "branch", run: () => void history.createBranch(sha) },
-      { label: "Create a tag here…", icon: "tag", run: () => void history.createTag(sha) },
+      {
+        label: t("menu.branchHere"),
+        icon: "branch",
+        run: () => void history.createBranch(sha),
+      },
+      { label: t("menu.tagHere"), icon: "tag", run: () => void history.createTag(sha) },
       "-",
       {
-        label: "Cherry-pick",
+        label: t("menu.cherryPick"),
         icon: "cherry",
         disabled: head,
-        hint: branch ? `onto ${branch}` : undefined,
+        hint: branch ? t("menu.ontoBranch", { branch }) : undefined,
         run: () => void history.cherryPick(commit),
       },
-      { label: "Revert", icon: "revert", run: () => void history.revert(commit) },
+      { label: t("menu.revert"), icon: "revert", run: () => void history.revert(commit) },
       {
-        label: `Merge into ${branch ?? "HEAD"}…`,
+        label: t("menu.mergeInto", { branch: branch ?? "HEAD" }),
         icon: "merge",
         disabled: head || !branch,
         run: () => void history.merge(sha),
       },
       {
-        label: `Rebase ${branch ?? "HEAD"} onto this…`,
+        label: t("menu.rebaseOnto", { branch: branch ?? "HEAD" }),
         icon: "branch",
         disabled: head || !branch,
         run: () => void history.rebase(sha),
       },
       {
-        label: `Reset ${branch ?? "HEAD"} to here`,
+        label: t("menu.resetTo", { branch: branch ?? "HEAD" }),
         icon: "reset",
         disabled: head,
         items: [
-          { label: "Soft — keep the changes staged", run: () => void history.reset(sha, "soft") },
+          { label: t("menu.resetSoft"), run: () => void history.reset(sha, "soft") },
+          { label: t("menu.resetMixed"), run: () => void history.reset(sha, "mixed") },
           {
-            label: "Mixed — keep the changes unstaged",
-            run: () => void history.reset(sha, "mixed"),
-          },
-          {
-            label: "Hard — throw the changes away",
+            label: t("menu.resetHard"),
             danger: true,
             run: () => void history.reset(sha, "hard"),
           },
         ],
       },
       "-",
-      { label: "Explain with AI", icon: "sparkle", run: () => hooks.explain(sha) },
+      { label: t("menu.explain"), icon: "sparkle", run: () => hooks.explain(sha) },
       {
-        label: "Copy the commit id",
+        label: t("menu.copyId"),
         icon: "copy",
         hint: shortSha(sha),
         run: () => hooks.copy(sha),
       },
-      { label: "Copy the message", icon: "copy", run: () => hooks.copy(commit.subject) },
+      { label: t("menu.copyMessage"), icon: "copy", run: () => hooks.copy(commit.subject) },
     ];
     menu(layer, at(event), items);
   }
@@ -114,21 +116,21 @@ export function createMenus(app, layer, basic, history, hooks) {
     const s = snap().status;
     menu(layer, at(event), [
       {
-        label: "Stage every change",
+        label: t("menu.stageAll"),
         icon: "plus",
         disabled: s.unstaged.length === 0,
         run: () => void basic.stage([]),
       },
       {
-        label: "Unstage everything",
+        label: t("menu.unstageAll"),
         icon: "minus",
         disabled: s.staged.length === 0,
         run: () => void basic.unstage([]),
       },
-      { label: "Stash the changes…", icon: "stash", run: () => void basic.stash() },
+      { label: t("menu.stashChanges"), icon: "stash", run: () => void basic.stash() },
       "-",
       {
-        label: "Discard every unstaged change…",
+        label: t("menu.discardAll"),
         icon: "trash",
         danger: true,
         disabled: s.unstaged.length === 0,
@@ -146,104 +148,111 @@ export function createMenus(app, layer, basic, history, hooks) {
     if (ref.kind === "head") {
       items = [
         {
-          label: ref.current ? "Checked out" : `Switch to ${name}`,
+          label: ref.current ? t("menu.checkedOut") : t("menu.switchTo", { name }),
           icon: "check",
           disabled: ref.current,
           run: () => void basic.checkout(ref),
         },
         {
-          label: `Merge ${name} into ${branch ?? "HEAD"}…`,
+          label: t("menu.mergeRef", { name, branch: branch ?? "HEAD" }),
           icon: "merge",
           disabled: ref.current || !branch,
           run: () => void history.merge(name),
         },
         {
-          label: `Rebase ${branch ?? "HEAD"} onto ${name}…`,
+          label: t("menu.rebaseRef", { name, branch: branch ?? "HEAD" }),
           icon: "branch",
           disabled: ref.current || !branch,
           run: () => void history.rebase(name),
         },
         "-",
         ref.current
-          ? { label: "Pull", icon: "pull", disabled: !ref.upstream, run: () => void basic.pull() }
+          ? {
+              label: t("tool.pull"),
+              icon: "pull",
+              disabled: !ref.upstream,
+              run: () => void basic.pull(),
+            }
           : null,
-        ref.current ? { label: "Push", icon: "push", run: () => void basic.push() } : null,
+        ref.current ? { label: t("tool.push"), icon: "push", run: () => void basic.push() } : null,
         {
-          label: ref.upstream ? `Tracks ${ref.upstream}…` : "Track a remote branch…",
+          label: ref.upstream
+            ? t("menu.tracks", { upstream: ref.upstream })
+            : t("menu.trackRemote"),
           icon: "cloud",
           run: () => void history.setUpstream(ref),
         },
         {
-          label: "Create a branch from here…",
+          label: t("menu.branchFromHere"),
           icon: "branch",
           run: () => void history.createBranch(ref.sha),
         },
-        { label: "Rename…", icon: "edit", run: () => void history.renameBranch(ref) },
+        { label: t("menu.rename"), icon: "edit", run: () => void history.renameBranch(ref) },
         {
-          label: "Delete…",
+          label: t("menu.delete"),
           icon: "trash",
           danger: true,
           disabled: ref.current,
           run: () => void history.deleteBranch(ref),
         },
         "-",
-        { label: "Copy the name", icon: "copy", run: () => hooks.copy(name) },
+        { label: t("menu.copyName"), icon: "copy", run: () => hooks.copy(name) },
       ].filter(Boolean);
     } else if (ref.kind === "remote") {
       items = [
         {
-          label: `Check out as ${name.replace(/^[^/]+\//, "")}`,
+          label: t("menu.checkoutAs", { name: name.replace(/^[^/]+\//, "") }),
           icon: "laptop",
           run: () => void basic.checkout(ref),
         },
         {
-          label: `Merge into ${branch ?? "HEAD"}…`,
+          label: t("menu.mergeInto", { branch: branch ?? "HEAD" }),
           icon: "merge",
           disabled: !branch,
           run: () => void history.merge(name),
         },
         {
-          label: `Rebase ${branch ?? "HEAD"} onto ${name}…`,
+          label: t("menu.rebaseRef", { name, branch: branch ?? "HEAD" }),
           icon: "branch",
           disabled: !branch,
           run: () => void history.rebase(name),
         },
         "-",
         {
-          label: "Delete on the remote…",
+          label: t("menu.deleteRemote"),
           icon: "trash",
           danger: true,
           run: () => void history.deleteRemoteBranch(ref),
         },
-        { label: "Copy the name", icon: "copy", run: () => hooks.copy(name) },
+        { label: t("menu.copyName"), icon: "copy", run: () => hooks.copy(name) },
       ];
     } else {
       items = [
         {
-          label: "Check out the tag",
+          label: t("menu.checkoutTag"),
           icon: "target",
-          hint: "detached",
+          hint: t("menu.detached"),
           run: () => void basic.checkout(ref),
         },
         {
-          label: "Create a branch from here…",
+          label: t("menu.branchFromHere"),
           icon: "branch",
           run: () => void history.createBranch(ref.sha),
         },
         {
-          label: "Push the tag",
+          label: t("menu.pushTag"),
           icon: "push",
           disabled: snap().remotes.length === 0,
           run: () => void history.pushTag(ref),
         },
         "-",
         {
-          label: "Delete the tag…",
+          label: t("menu.deleteTag"),
           icon: "trash",
           danger: true,
           run: () => void history.deleteTag(ref),
         },
-        { label: "Copy the name", icon: "copy", run: () => hooks.copy(name) },
+        { label: t("menu.copyName"), icon: "copy", run: () => hooks.copy(name) },
       ];
     }
     menu(layer, at(event), /** @type {MenuItem[]} */ (items));
@@ -255,10 +264,15 @@ export function createMenus(app, layer, basic, history, hooks) {
     if (entry.kind === "stash") {
       const { stash } = entry;
       return menu(layer, at(event), [
-        { label: "Apply", icon: "check", run: () => void basic.apply(stash.index) },
-        { label: "Pop (apply and drop)", icon: "pop", run: () => void basic.pop(stash.index) },
+        { label: t("menu.apply"), icon: "check", run: () => void basic.apply(stash.index) },
+        { label: t("menu.pop"), icon: "pop", run: () => void basic.pop(stash.index) },
         "-",
-        { label: "Drop…", icon: "trash", danger: true, run: () => void basic.dropStash(stash) },
+        {
+          label: t("menu.drop"),
+          icon: "trash",
+          danger: true,
+          run: () => void basic.dropStash(stash),
+        },
       ]);
     }
     if (entry.kind === "remote") {
@@ -266,22 +280,23 @@ export function createMenus(app, layer, basic, history, hooks) {
       const url = snap().remotes.find((r) => r.name === name)?.url ?? "";
       return menu(layer, at(event), [
         {
-          label: `Fetch ${name}`,
+          label: t("menu.fetchRemote", { name }),
           icon: "fetch",
-          run: () => void app.act(`Fetched ${name}`, () => history.ops().fetchRemote(name)),
+          run: () =>
+            void app.act(t("done.fetchedRemote", { name }), () => history.ops().fetchRemote(name)),
         },
-        { label: "Copy the URL", icon: "copy", disabled: !url, run: () => hooks.copy(url) },
+        { label: t("menu.copyUrl"), icon: "copy", disabled: !url, run: () => hooks.copy(url) },
       ]);
     }
     const { worktree } = entry;
     return menu(layer, at(event), [
       {
-        label: "Open in Git Studio",
+        label: t("menu.openHere"),
         icon: "worktree",
         disabled: worktree.path === app.get().repo,
         run: () => hooks.openRepo(worktree.path),
       },
-      { label: "Copy the path", icon: "copy", run: () => hooks.copy(worktree.path) },
+      { label: t("menu.copyPath"), icon: "copy", run: () => hooks.copy(worktree.path) },
     ]);
   }
 
@@ -296,12 +311,12 @@ export function createMenus(app, layer, basic, history, hooks) {
     if (branch && target === branch) {
       items = [
         {
-          label: `Merge ${dragged} into ${branch}…`,
+          label: t("menu.mergeRef", { name: dragged, branch }),
           icon: "merge",
           run: () => void history.merge(dragged),
         },
         {
-          label: `Rebase ${branch} onto ${dragged}…`,
+          label: t("menu.rebaseRef", { name: dragged, branch }),
           icon: "branch",
           run: () => void history.rebase(dragged),
         },
@@ -309,12 +324,12 @@ export function createMenus(app, layer, basic, history, hooks) {
     } else if (branch && dragged === branch) {
       items = [
         {
-          label: `Rebase ${branch} onto ${target}…`,
+          label: t("menu.rebaseRef", { name: target, branch }),
           icon: "branch",
           run: () => void history.rebase(target),
         },
         {
-          label: `Merge ${target} into ${branch}…`,
+          label: t("menu.mergeRef", { name: target, branch }),
           icon: "merge",
           run: () => void history.merge(target),
         },
@@ -322,7 +337,7 @@ export function createMenus(app, layer, basic, history, hooks) {
     } else {
       items = [
         {
-          label: `Switch to ${branch === target ? dragged : target} first: merges and rebases change the branch you are on.`,
+          label: t("menu.switchFirst", { name: branch === target ? dragged : target }),
           disabled: true,
         },
       ];
@@ -330,7 +345,7 @@ export function createMenus(app, layer, basic, history, hooks) {
     menu(layer, { x: event.clientX, y: event.clientY }, [
       ...items,
       "-",
-      { label: "Cancel", icon: "x" },
+      { label: t("dialog.cancel"), icon: "x" },
     ]);
   }
 

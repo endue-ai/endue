@@ -7,6 +7,7 @@ import { listBranches } from "./branches.js";
 import { createDiscard } from "./discard.js";
 import { createHunkActions, isPart } from "./hunks.js";
 import { word } from "./run.js";
+import { describe, Said } from "./words.js";
 
 /**
  * @typedef {import("./parse-status.js").StatusModel} StatusModel
@@ -37,27 +38,28 @@ import { word } from "./run.js";
  *   editor(model: CommitEditor | null): void,
  *   openFile(path: string): Promise<void>,
  *   cancelled(message: string): Error,
+ *   t: import("./words.js").Say,
  * }} Deps
  */
 
 /** @param {Deps} deps */
 export function createActions(deps) {
-  const { git, say, refresh } = deps;
+  const { git, say, refresh, t } = deps;
 
   /** The file an action works on: the one named, else the selection. */
   const fileOf = (
     /** @type {{ path?: string } | undefined} */ args,
-    /** @type {string} */ what,
+    /** @type {"stage" | "unstage" | "discard"} */ what,
   ) => {
     if (args?.path) return { kind: "file", path: args.path, section: "unstaged" };
     const item = deps.selection();
     if (item?.kind === "file" || item?.kind === "section") return item;
-    throw new Error(`Select a file to ${what}.`);
+    throw new Said(`select.${what}`, `Select a file to ${what}.`);
   };
 
   /** Paths are passed after `--`; one that starts with a dash would otherwise be an option. */
   const paths = (/** @type {string[]} */ list) => {
-    for (const path of list) if (path === "") throw new Error("A path is empty.");
+    for (const path of list) if (path === "") throw new Said("pathEmpty", "A path is empty.");
     return ["--", ...list];
   };
 
@@ -68,7 +70,7 @@ export function createActions(deps) {
   const confirm = async (/** @type {string} */ question, /** @type {string} */ yes) => {
     if (!deps.settings().confirm) return true;
     const answer = await deps.pick(question, [
-      { id: "no", label: "Keep everything as it is" },
+      { id: "no", label: t("confirm.keep") },
       { id: "yes", label: yes },
     ]);
     return answer === "yes";
@@ -101,7 +103,7 @@ export function createActions(deps) {
     if (part) return hunks.stage(part);
     if (args?.all) {
       await git(["add", "-A"]);
-      return done("Staged everything.");
+      return done(t("done.stagedAll"));
     }
     const target = fileOf(args, "stage");
     if (target.kind === "section") {
@@ -110,10 +112,10 @@ export function createActions(deps) {
       else if (target.section === "conflicts")
         await git(["add", ...paths(deps.status().conflicts.map((c) => c.path))]);
       else return;
-      return done(`Staged the ${target.section} files.`);
+      return done(t(`done.staged.${target.section}`));
     }
     await git(["add", "-A", ...paths([target.path])]);
-    await done(`Staged ${target.path}.`);
+    await done(t("done.staged", { path: target.path }));
   };
 
   /** Without a commit yet there is no HEAD to restore from, so the index entry is removed instead. */
@@ -129,16 +131,16 @@ export function createActions(deps) {
     if (part) return hunks.unstage(part);
     if (args?.all) {
       await git(unstageArgs([]));
-      return done("Unstaged everything.");
+      return done(t("done.unstagedAll"));
     }
     const target = fileOf(args, "unstage");
     if (target.kind === "section") {
       if (target.section !== "staged") return;
       await git(unstageArgs([]));
-      return done("Unstaged everything.");
+      return done(t("done.unstagedAll"));
     }
     await git(unstageArgs([target.path]));
-    await done(`Unstaged ${target.path}.`);
+    await done(t("done.unstaged", { path: target.path }));
   };
 
   /** @param {{ path?: string }} [args] */
@@ -171,7 +173,8 @@ export function createActions(deps) {
   const commit = async (args = {}) => {
     const amend = args.amend === true;
     const status = deps.status();
-    if (!amend && status.staged.length === 0) throw new Error("Nothing is staged to commit.");
+    if (!amend && status.staged.length === 0)
+      throw new Said("nothingStaged", "Nothing is staged to commit.");
     if (args.message !== undefined) return write(args.message, amend, args.signOff);
     let message = "";
     if (amend) message = (await git(["log", "-1", "--format=%B"])).stdout.replace(/\n+$/, "\n");
@@ -189,7 +192,7 @@ export function createActions(deps) {
    */
   const write = async (message, amend, signOff) => {
     const text = message.replace(/\r\n/g, "\n").trim();
-    if (text === "") throw new Error("The commit message is empty.");
+    if (text === "") throw new Said("messageEmpty", "The commit message is empty.");
     const sign = signOff ?? deps.settings().signOff;
     await git([
       "commit",
@@ -201,7 +204,7 @@ export function createActions(deps) {
       `${text}\n`,
     ]);
     const sha = (await git(["rev-parse", "--short", "HEAD"])).stdout.trim();
-    await done(`${amend ? "Amended" : "Committed"} ${sha}.`);
+    await done(t(amend ? "done.amended" : "done.committed", { sha }));
     return sha;
   };
 
@@ -215,7 +218,7 @@ export function createActions(deps) {
       pending?.resolve(sha);
     } catch (error) {
       // The editor stays open with the message; the status line says why.
-      say(error instanceof Error ? error.message : String(error));
+      say(describe(error, t));
     }
   };
 
@@ -229,36 +232,40 @@ export function createActions(deps) {
 
   /** @param {{ remote?: string }} [args] */
   const fetch = async (args) => {
-    say("Fetching…");
+    say(t("busy.fetching"));
     const remote = args?.remote ? [word(args.remote, "remote")] : [];
     await git(["fetch", "--prune", ...remote], { timeoutMs: 0 });
-    await done("Fetched.");
+    await done(t("done.fetched"));
   };
 
   const pull = async () => {
-    say("Pulling…");
+    say(t("busy.pulling"));
     await git(["pull", deps.settings().pullRebase ? "--rebase" : "--ff-only"], { timeoutMs: 0 });
-    await done("Pulled.");
+    await done(t("done.pulled"));
   };
 
   /** @param {{ remote?: string, force?: boolean }} [args] */
   const push = async (args) => {
     const { upstream, branch } = deps.status().head;
-    if (branch === null) throw new Error("HEAD is detached: switch to a branch before pushing.");
-    if (args?.force && !(await confirm(`Force-push ${branch}?`, "Push with --force-with-lease")))
+    if (branch === null)
+      throw new Said("detachedPush", "HEAD is detached: switch to a branch before pushing.");
+    if (
+      args?.force &&
+      !(await confirm(t("confirm.forcePush", { branch }), t("confirm.forcePushYes")))
+    )
       return;
     const force = args?.force ? ["--force-with-lease"] : [];
-    say("Pushing…");
+    say(t("busy.pushing"));
     if (upstream === null) {
       const remote = args?.remote ?? (await pickRemote());
       if (remote === undefined) return;
       await git(["push", "-u", ...force, word(remote, "remote"), "HEAD"], { timeoutMs: 0 });
-      return done(`Pushed ${branch} to ${remote} and set it as the upstream.`);
+      return done(t("done.pushedNew", { branch, remote }));
     }
     await git(["push", ...force, ...(args?.remote ? [word(args.remote, "remote")] : [])], {
       timeoutMs: 0,
     });
-    await done(`Pushed ${branch}.`);
+    await done(t("done.pushed", { branch }));
   };
 
   const remotes = async () =>
@@ -266,10 +273,10 @@ export function createActions(deps) {
 
   const pickRemote = async () => {
     const all = await remotes();
-    if (all.length === 0) throw new Error("The repository has no remote.");
+    if (all.length === 0) throw new Said("noRemote", "The repository has no remote.");
     if (all.length === 1) return all[0];
     return deps.pick(
-      "Push to which remote?",
+      t("pick.remote"),
       all.map((remote) => ({ id: remote, label: remote })),
     );
   };
@@ -283,27 +290,27 @@ export function createActions(deps) {
     const ref =
       args?.ref ??
       (await deps.pick(
-        "Switch to which branch?",
+        t("pick.branch"),
         known.map((b) => ({ id: b.name, label: b.name, detail: b.detail })),
         true,
-        "a branch name, new or existing",
+        t("pick.branchExample"),
       ));
     if (ref === undefined) return;
     const found = known.find((b) => b.name === ref);
     if (!found) {
       await git(["check-ref-format", "--branch", word(ref, "branch")]);
       await git(["switch", "-q", "-c", ref]);
-      return done(`Created and switched to ${ref}.`);
+      return done(t("done.created", { ref }));
     }
     const named = word(ref, "branch");
     await git(found.remote ? ["switch", "-q", "--track", named] : ["switch", "-q", named]);
-    await done(`Switched to ${ref}.`);
+    await done(t("done.switched", { ref }));
   };
 
   /** Open the selected file (or the one named) in the app the desk's files policy picks. */
   const visit = async (/** @type {{ path?: string }} */ args) => {
     const item = args?.path ? { path: args.path } : deps.selection();
-    if (!item || !("path" in item)) throw new Error("Select a file to open.");
+    if (!item || !("path" in item)) throw new Said("selectOpen", "Select a file to open.");
     await deps.openFile(item.path);
   };
 
@@ -327,7 +334,7 @@ export function createActions(deps) {
     visit,
     cancel: () => {
       deps.cancel();
-      say("Cancelled.");
+      say(t("done.cancelled"));
     },
   };
 }

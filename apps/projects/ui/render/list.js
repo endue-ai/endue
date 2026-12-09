@@ -2,6 +2,7 @@
 // labels, person and due date. The database view is a table of the chosen fields whose headings
 // sort it (ascending, descending, then off), with a count and the estimates' sum under it.
 import { assigneeTitle } from "../model.js";
+import { num, t } from "../words.js";
 import { dueChip, fieldText, h, initials, statusPill } from "./dom.js";
 
 /**
@@ -42,8 +43,7 @@ function row(/** @type {Document} */ doc, /** @type {Work} */ w, /** @type {Card
 
 /** @param {Document} doc @param {{ groups: Group[] }} body @param {CardContext} c */
 export function renderList(doc, body, c) {
-  const single =
-    body.groups.length === 1 && body.groups[0]?.key === "" && body.groups[0]?.title === "All";
+  const single = body.groups.length === 1 && body.groups[0]?.plain === true;
   return h(
     doc,
     "div",
@@ -94,7 +94,7 @@ export function renderTable(doc, body, c) {
               type: "button",
               class: "desk-btn desk-btn-quiet",
               "data-sort": col.name,
-              title: `Sort by ${col.title}`,
+              title: t("table.sort", { field: col.title }),
             },
             [
               col.title,
@@ -128,10 +128,11 @@ export function renderTable(doc, body, c) {
       ),
     ),
   );
-  const total = `${body.rows.length} ${body.rows.length === 1 ? "task" : "tasks"}${
-    body.estimate ? ` · estimate ${Math.round(body.estimate * 100) / 100}` : ""
-  }`;
-  return h(doc, "table", { class: "db", "aria-label": "Tasks" }, [
+  const count = body.rows.length;
+  const total = body.estimate
+    ? t("table.countEstimate", { count, estimate: num(body.estimate) })
+    : t("table.count", { count });
+  return h(doc, "table", { class: "db", "aria-label": t("bar.tasks") }, [
     h(doc, "thead", {}, [head]),
     h(doc, "tbody", {}, rows),
     h(doc, "tfoot", {}, [

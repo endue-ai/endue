@@ -14,6 +14,9 @@ import {
   otherTask,
 } from "./fixtures";
 import { githubItem } from "./github-fixtures";
+import { speakEnglish } from "./harness";
+
+speakEnglish();
 
 describe("the Jira adapter", () => {
   it("reads an issue as Jira's REST API and MCP server return it", () => {

@@ -7,6 +7,7 @@ import {
   parseRefs,
   relativeTime,
 } from "../ui/parse-log.js";
+import { english, words } from "./harness";
 
 const record = (sha: string, parents: string, refs = "", subject = `commit ${sha}`) =>
   `${sha}\x1f${parents}\x1fAda\x1f2026-10-30T09:00:00+09:00\x1f${refs}\x1f${subject}\x1e\n`;
@@ -125,11 +126,17 @@ describe("layoutGraph", () => {
 describe("relativeTime", () => {
   const now = Date.parse("2026-10-31T12:00:00Z");
   it("says how long ago in the nearest unit", () => {
-    expect(relativeTime("2026-10-31T11:59:40Z", now)).toBe("just now");
-    expect(relativeTime("2026-10-31T11:45:00Z", now)).toBe("15 min ago");
-    expect(relativeTime("2026-10-31T09:00:00Z", now)).toBe("3 h ago");
-    expect(relativeTime("2026-10-29T12:00:00Z", now)).toBe("2 d ago");
-    expect(relativeTime("2026-08-01T12:00:00Z", now)).toBe("2026-08-01");
-    expect(relativeTime("not a date", now)).toBe("not a date");
+    expect(relativeTime("2026-10-31T11:59:40Z", now, english.t)).toBe(words("time.now"));
+    expect(relativeTime("2026-10-31T11:45:00Z", now, english.t)).toBe(
+      words("time.minutes", { count: 15 }),
+    );
+    expect(relativeTime("2026-10-31T09:00:00Z", now, english.t)).toBe(
+      words("time.hours", { count: 3 }),
+    );
+    expect(relativeTime("2026-10-29T12:00:00Z", now, english.t)).toBe(
+      words("time.days", { count: 2 }),
+    );
+    expect(relativeTime("2026-08-01T12:00:00Z", now, english.t)).toBe("2026-08-01");
+    expect(relativeTime("not a date", now, english.t)).toBe("not a date");
   });
 });

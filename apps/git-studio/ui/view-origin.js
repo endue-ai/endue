@@ -1,21 +1,22 @@
 // Dashboard state is scoped to the visible checkout and its origin. Each read can fail and retry
 // independently, and a result from a previous origin or filter cannot replace the current view.
 
-import { messageOf } from "./app.js";
 import { button, fill, h, icon } from "./dom.js";
 import { originApi } from "./origin-api.js";
 import { originControls } from "./origin-controls.js";
 import { isOpen, parseOrigin, statusTone } from "./origin-model.js";
 import { releaseRows, requestRows, runRows } from "./view-origin-rows.js";
+import { describe, t } from "./words.js";
 
 /** @param {import("./app.js").App} app @param {import("./studio.js").Ctx["bridge"]} bridge
  * @param {HTMLElement} page @param {HTMLElement} layer */
 export function createOriginView(app, bridge, page, layer) {
   page.classList.add("origin-page", "desk-pane");
   const targetLine = h("div.desk-header-desc");
-  const heading = h("h1.desk-header-title", { tabindex: "-1" }, "Origin");
+  const heading = h("h1.desk-header-title", { tabindex: "-1" });
   const notice = h("div.origin-notice");
-  const overview = h("nav.origin-summary", { "aria-label": "Origin overview" });
+  const overview = h("nav.origin-summary");
+  const refreshButton = button({ label: "", icon: "refresh", onClick: refreshOrigin });
   const requests = h("section.origin-section.origin-requests", { id: "origin-requests" });
   const runs = h("section.origin-section", { id: "origin-runs" });
   const releases = h("section.origin-section", { id: "origin-releases" });
@@ -25,7 +26,7 @@ export function createOriginView(app, bridge, page, layer) {
       "header.desk-header.origin-header",
       null,
       h("div.desk-header-text", null, heading, targetLine),
-      button({ label: "Refresh origin", icon: "refresh", onClick: refreshOrigin }),
+      refreshButton,
     ),
     notice,
     overview,
@@ -65,12 +66,7 @@ export function createOriginView(app, bridge, page, layer) {
                   target: url,
                   scope: { permission: "shell:open", schemes: ["https"] },
                 })
-                .catch(() =>
-                  report(
-                    "The link could not open. Check Desk’s link permission and try again.",
-                    true,
-                  ),
-                );
+                .catch(() => report(t("origin.linkFailed"), true));
             },
           },
           text,
@@ -108,11 +104,7 @@ export function createOriginView(app, bridge, page, layer) {
     } else if (state.center === "origin") {
       fill(targetLine, state.repo ?? "");
       report(
-        !snapshot
-          ? "Read the local repository before loading its origin."
-          : remote
-            ? "Origin must point to github.com or gitlab.com to show hosted activity."
-            : "This repository has no remote named origin. Add an origin and refresh.",
+        t(!snapshot ? "origin.readFirst" : remote ? "origin.hostOnly" : "origin.noOrigin"),
         false,
       );
     }
@@ -155,6 +147,16 @@ export function createOriginView(app, bridge, page, layer) {
     );
   }
 
+  /** The page's own words: its heading, the button and the overview's name. */
+  function words() {
+    heading.textContent = t("tool.origin");
+    overview.setAttribute("aria-label", t("origin.overview"));
+    refreshButton.title = t("origin.refresh");
+    const label = /** @type {HTMLElement} */ (refreshButton.querySelector(".label"));
+    label.textContent = t("origin.refresh");
+  }
+  words();
+
   function drawSummary() {
     const current = target;
     if (!current) return;
@@ -165,12 +167,17 @@ export function createOriginView(app, bridge, page, layer) {
       overview,
       jump(
         requests,
-        `${open} open${moreRequests || filter === "all" ? " shown" : ""}`,
-        current.origin.program === "gh" ? "Pull requests" : "Merge requests",
+        t(moreRequests || filter === "all" ? "origin.openShown" : "origin.open", { count: open }),
+        t(current.origin.program === "gh" ? "origin.pulls" : "origin.merges"),
         requestData,
       ),
-      jump(runs, `${failing} failed · ${active} active`, "Recent CI", runData),
-      jump(releases, releaseData.items[0]?.tag ?? "None yet", "Latest release", releaseData),
+      jump(runs, t("origin.runsSummary", { failing, active }), t("origin.recentCi"), runData),
+      jump(
+        releases,
+        releaseData.items[0]?.tag ?? t("origin.noneYet"),
+        t("origin.latestRelease"),
+        releaseData,
+      ),
     );
   }
 
@@ -178,13 +185,12 @@ export function createOriginView(app, bridge, page, layer) {
     const current = target;
     if (!current) return;
     const github = current.origin.program === "gh";
-    const noun = github ? "pull requests" : "merge requests";
     fill(
       requests,
       sectionHeader(
-        github ? "Pull requests" : "Merge requests",
+        t(github ? "origin.pulls" : "origin.merges"),
         button({
-          label: github ? "Create PR" : "Create MR",
+          label: t(github ? "origin.createPr" : "origin.createMr"),
           icon: "plus",
           kind: "desk-btn-primary",
           onClick: () => controls.createRequest(current),
@@ -192,7 +198,7 @@ export function createOriginView(app, bridge, page, layer) {
       ),
       h(
         "div.desk-chips.origin-filters",
-        { "aria-label": "Request state" },
+        { "aria-label": t("origin.state") },
         .../** @type {const} */ (["open", "all"]).map((mode) =>
           h(
             "button.desk-chip.desk-btn",
@@ -207,12 +213,21 @@ export function createOriginView(app, bridge, page, layer) {
                 requests.querySelector('[aria-pressed="true"]')?.focus();
               },
             },
-            mode === "open" ? "Open" : "All",
+            t(mode === "open" ? "origin.filterOpen" : "origin.filterAll"),
           ),
         ),
       ),
-      requestData.feedback(`No ${filter === "open" ? "open " : ""}${noun} on origin.`, () =>
-        loadRequests(moreRequests),
+      requestData.feedback(
+        t(
+          filter === "open"
+            ? github
+              ? "origin.emptyOpenPulls"
+              : "origin.emptyOpenMerges"
+            : github
+              ? "origin.emptyPulls"
+              : "origin.emptyMerges",
+        ),
+        () => loadRequests(moreRequests),
       ),
       requestData.items.length
         ? requestRows(requestData.items, github, link, (request, children, event) =>
@@ -221,7 +236,7 @@ export function createOriginView(app, bridge, page, layer) {
         : null,
       moreRequests
         ? button({
-            label: "Load more requests",
+            label: t("origin.moreRequests"),
             disabled: requestData.loading,
             onClick: () => loadRequests(true),
           })
@@ -238,10 +253,10 @@ export function createOriginView(app, bridge, page, layer) {
       runs,
       sectionHeader(
         github ? "GitHub Actions" : "GitLab pipelines",
-        link(`${current.origin.web}/${github ? "actions" : "-/pipelines"}`, "View all"),
+        link(`${current.origin.web}/${github ? "actions" : "-/pipelines"}`, t("origin.viewAll")),
       ),
       runData.feedback(
-        github ? "No workflow runs on origin." : "No pipelines on origin.",
+        t(github ? "origin.noRuns" : "origin.noPipelines"),
         () => void runData.read(() => current.api.runs(), drawRuns),
       ),
       runData.items.length ? runRows(runData.items, link, current.api.jobs) : null,
@@ -255,15 +270,15 @@ export function createOriginView(app, bridge, page, layer) {
     fill(
       releases,
       sectionHeader(
-        "Releases",
+        t("origin.releases"),
         button({
-          label: "Publish release",
+          label: t("origin.publish"),
           icon: "plus",
           onClick: () => controls.publish(current),
         }),
       ),
       releaseData.feedback(
-        "No releases on origin.",
+        t("origin.noReleases"),
         () => void releaseData.read(() => current.api.releases(), drawReleases),
       ),
       releaseData.items.length
@@ -276,7 +291,7 @@ export function createOriginView(app, bridge, page, layer) {
         null,
         link(
           `${current.origin.web}/${current.origin.program === "gh" ? "releases" : "-/releases"}`,
-          "View all releases",
+          t("origin.viewReleases"),
         ),
       ),
     );
@@ -284,6 +299,16 @@ export function createOriginView(app, bridge, page, layer) {
   }
 
   app.subscribe((state, previous) => {
+    if (state.lang !== previous.lang) {
+      words();
+      const top = page.scrollTop;
+      if (target) {
+        drawRequests();
+        drawRuns();
+        drawReleases();
+      } else if (state.center === "origin") sync();
+      page.scrollTop = top;
+    }
     if (
       state.center !== previous.center ||
       state.repo !== previous.repo ||
@@ -300,25 +325,26 @@ function section(initial) {
   return {
     items: initial,
     loading: false,
-    error: "",
+    /** @type {unknown} */
+    error: null,
     clear() {
       revision++;
       this.items = initial;
       this.loading = false;
-      this.error = "";
+      this.error = null;
     },
     /** @template R @param {() => Promise<R>} load @param {() => void} draw @param {(value: R) => T[]} [pick] */
     async read(load, draw, pick) {
       const seq = ++revision;
       this.loading = true;
-      this.error = "";
+      this.error = null;
       draw();
       try {
         const value = await load();
         if (seq === revision)
           this.items = pick ? pick(value) : /** @type {T[]} */ (/** @type {unknown} */ (value));
       } catch (error) {
-        if (seq === revision) this.error = messageOf(error);
+        if (seq === revision) this.error = error ?? new Error("");
       } finally {
         if (seq === revision) {
           this.loading = false;
@@ -332,15 +358,15 @@ function section(initial) {
         return h(
           "div.desk-error",
           { role: "alert" },
-          h("p", null, this.error),
-          button({ label: "Retry", onClick: retry }),
+          h("p", null, describe(this.error)),
+          button({ label: t("origin.retry"), onClick: retry }),
         );
       if (this.loading)
         return h(
           "p.origin-message.desk-muted",
           { role: "status" },
           h("span.desk-spinner"),
-          "Loading…",
+          t("loading"),
         );
       return this.items.length ? null : h("p.origin-message.desk-muted", null, empty);
     },
@@ -348,7 +374,7 @@ function section(initial) {
 }
 
 /** @param {HTMLElement} destination @param {string} value @param {string} label
- * @param {{ error: string, loading: boolean }} data */
+ * @param {{ error: unknown, loading: boolean }} data */
 function jump(destination, value, label, data) {
   return h(
     "button.desk-btn.origin-summary-item",
@@ -360,7 +386,7 @@ function jump(destination, value, label, data) {
       },
     },
     h("span.desk-muted", null, label),
-    h("strong", null, data.error ? "Unavailable" : data.loading ? "Loading…" : value),
+    h("strong", null, data.error ? t("origin.unavailable") : data.loading ? t("loading") : value),
   );
 }
 

@@ -2,9 +2,18 @@
 // that records what it was asked to show. The SDK is imported by its workspace path: app folders
 // are not workspace packages yet.
 
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { CommandFailed, defineUiApp } from "../../../packages/app-sdk/src/index";
 import { createTestHost, type TestHost } from "../../../packages/app-sdk/src/testing/index";
-import type { AppManifest, Signal } from "../../../packages/bridge/src/index";
+import {
+  type AppManifest,
+  LANGUAGES,
+  type Language,
+  type MessageCatalog,
+  messageText,
+  type Signal,
+} from "../../../packages/bridge/src/index";
 import manifest from "../app.json";
 import type { CommitEditor, Item } from "../ui/actions.js";
 import {
@@ -17,6 +26,28 @@ import {
 } from "../ui/git.js";
 import { LIST_SETTINGS } from "../ui/own-settings.js";
 import { GIT_FLAGS } from "../ui/run.js";
+
+/** The app's catalogs, by language, as its `messages` folder holds them. */
+export const catalogs = Object.fromEntries(
+  LANGUAGES.map((language) => [
+    language,
+    JSON.parse(
+      readFileSync(join(import.meta.dirname, "../messages", `${language}.json`), "utf8"),
+    ) as MessageCatalog,
+  ]),
+) as Record<Language, MessageCatalog>;
+
+/** What the page says in English: `words("done.fetched")`, with the parameters of the message. */
+export const words = (id: string, params?: Record<string, string | number>, language = "en") =>
+  messageText(catalogs, language as Language, id, params);
+
+/** The app's messages as a page without the SDK has them: English, and no change of language. */
+export const english = {
+  t: (id: string, params?: Record<string, string | number>) => words(id, params),
+  language: () => "en" as const,
+  onChange: () => () => {},
+  ready: Promise.resolve(),
+};
 
 type Options = Parameters<typeof createTestHost>[0];
 export type Handlers = NonNullable<Options["handlers"]>;
@@ -229,6 +260,7 @@ export async function mount(
     state?: unknown;
     init?: Record<string, unknown>;
     store?: Record<string, unknown>;
+    language?: Language;
   } = {},
 ): Promise<Mounted> {
   const git = fakeGit(options.script ?? repository());
@@ -240,6 +272,8 @@ export async function mount(
       ({ id }) => id === "endue.git.discard-files",
     ),
     state: options.state,
+    ...(options.language ? { language: options.language } : {}),
+    messages: { folder: "messages", catalogs },
     handlers: {
       "store.get": ({ key }) => (key in store ? { value: store[key] } : {}),
       "store.set": ({ key, value }) => {
