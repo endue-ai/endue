@@ -44,6 +44,8 @@ export interface Reply {
   code?: number;
   /** Write stdout, then never exit until killed or ended by the test. */
   hang?: boolean;
+  /** Read the input to its end first: answer only once the input is closed. */
+  readsInput?: boolean;
 }
 
 /** What a program answers; "missing" is a program that is not on PATH. */
@@ -53,6 +55,8 @@ export interface FakePrograms {
   handlers: Handlers;
   calls: ProgramCall[];
   killed: string[];
+  /** The programs whose input was closed, in order. */
+  closed: string[];
   /** The calls to one program, without the --version checks. */
   asked(command: string): ProgramCall[];
   write(procId: string, text: string, stream?: "stdout" | "stderr"): void;
@@ -67,9 +71,18 @@ export function fakePrograms(script: Script): FakePrograms {
   const calls: ProgramCall[] = [];
   const hanging = new Set<string>();
   const killed: string[] = [];
+  const closed: string[] = [];
+  /** The programs that wait for their input to end, with what they answer then. */
+  const reading = new Map<string, Reply>();
   const emit = (event: Parameters<TestHost["emit"]>[0]) => host?.emit(event);
   const write: FakePrograms["write"] = (procId, text, stream = "stdout") =>
     emit({ event: "proc.output", data: { procId, stream, data: text, encoding: "utf8" } });
+  const answer = (procId: string, r: Reply) =>
+    setTimeout(() => {
+      if (r.stdout) write(procId, r.stdout);
+      if (r.stderr) write(procId, r.stderr, "stderr");
+      if (!r.hang) emit({ event: "proc.exit", data: { procId, code: r.code ?? 0 } });
+    }, 0);
   const handlers: Handlers = {
     "proc.spawn": (params) => {
       const procId = `p${++n}`;
@@ -86,12 +99,18 @@ export function fakePrograms(script: Script): FakePrograms {
       calls.push(call);
       const r = reply ?? {};
       if (r.hang) hanging.add(procId);
-      setTimeout(() => {
-        if (r.stdout) write(procId, r.stdout);
-        if (r.stderr) write(procId, r.stderr, "stderr");
-        if (!r.hang) emit({ event: "proc.exit", data: { procId, code: r.code ?? 0 } });
-      }, 0);
+      if (r.readsInput) reading.set(procId, r);
+      else answer(procId, r);
       return { procId, pid: 1000 + n };
+    },
+    "proc.write": ({ procId, close }) => {
+      if (close) {
+        closed.push(procId);
+        const r = reading.get(procId);
+        reading.delete(procId);
+        if (r) answer(procId, r);
+      }
+      return {};
     },
     "proc.kill": ({ procId }) => {
       killed.push(procId);
@@ -104,6 +123,7 @@ export function fakePrograms(script: Script): FakePrograms {
     handlers,
     calls,
     killed,
+    closed,
     asked: (command) =>
       calls.filter(
         (c) => c.command === command && !(c.args.length === 1 && c.args[0] === "--version"),
