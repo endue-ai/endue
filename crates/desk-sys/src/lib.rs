@@ -16,6 +16,8 @@ pub mod calendar;
 pub mod clipboard;
 #[cfg(feature = "fs")]
 pub mod fs;
+#[cfg(all(feature = "net", feature = "proc", any(fuzzing, test)))]
+pub mod fuzzing;
 #[cfg(feature = "keychain")]
 pub mod keychain;
 #[cfg(feature = "login")]

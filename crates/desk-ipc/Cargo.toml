@@ -18,6 +18,8 @@ serde_json.workspace = true
 [dev-dependencies]
 # The microphone's tests use desk-sys's fake input (ADR 0245).
 desk-sys = { workspace = true, features = ["audio"] }
+# The properties of the parsers (#927): no forking or timeouts, a fixed seed, no regression files.
+proptest = { version = "1.12", default-features = false, features = ["std"] }
 
 [lints]
 workspace = true

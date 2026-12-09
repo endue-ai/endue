@@ -11,7 +11,7 @@ mod bypass;
 mod cache;
 #[cfg(target_os = "macos")]
 mod macos;
-mod pac;
+pub(crate) mod pac;
 #[cfg(windows)]
 mod windows;
 

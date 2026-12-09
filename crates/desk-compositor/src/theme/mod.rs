@@ -3,7 +3,7 @@
 //! spread and the canvas map takes, the same tokens the web shell's CSS reads today. A token the
 //! table lacks, or holds in a form this does not read, keeps the endue dark theme's value.
 
-mod css;
+pub(crate) mod css;
 mod tokens;
 
 pub use tokens::Tokens;

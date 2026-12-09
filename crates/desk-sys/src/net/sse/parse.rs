@@ -10,7 +10,7 @@ use crate::net::MAX_BODY_BYTES;
 const BOM: [u8; 3] = [0xEF, 0xBB, 0xBF];
 
 /// Bytes in, events out; a line or an event may span any number of reads.
-pub(super) struct Parser {
+pub(crate) struct Parser {
     /// The first bytes, until they are known to be a BOM or not.
     head: Option<Vec<u8>>,
     line: Vec<u8>,
@@ -23,7 +23,7 @@ pub(super) struct Parser {
 
 impl Parser {
     /// A stream that continues from `last_id`: events without an `id` field carry it.
-    pub(super) fn new(last_id: &str) -> Self {
+    pub(crate) fn new(last_id: &str) -> Self {
         Self {
             head: Some(Vec::new()),
             line: Vec::new(),
@@ -36,7 +36,7 @@ impl Parser {
 
     /// Read `bytes`, sending each complete event to `emit`. An event larger than `MAX_BODY_BYTES`
     /// is an error.
-    pub(super) fn feed(
+    pub(crate) fn feed(
         &mut self,
         bytes: &[u8],
         emit: &mut impl FnMut(Event),

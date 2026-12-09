@@ -16,7 +16,7 @@ use url::Url;
 use super::{MAX_REDIRECTS, hosts};
 use crate::{Error, ErrorCode};
 
-mod parse;
+pub(crate) mod parse;
 
 /// One stream to open.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

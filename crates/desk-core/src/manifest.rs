@@ -53,8 +53,13 @@ fn validator() -> &'static jsonschema::Validator {
 pub fn validate_dir(dir: &Path) -> Result<AppManifest, Vec<String>> {
     let text = fs::read_to_string(dir.join("app.json"))
         .map_err(|e| vec![format!("app.json: cannot be read: {e}")])?;
+    validate(dir, &text)
+}
+
+/// [`validate_dir`], of the app folder `dir` whose app.json is `text`.
+pub(crate) fn validate(dir: &Path, text: &str) -> Result<AppManifest, Vec<String>> {
     let value: Value =
-        serde_json::from_str(&text).map_err(|e| vec![format!("app.json: not valid JSON: {e}")])?;
+        serde_json::from_str(text).map_err(|e| vec![format!("app.json: not valid JSON: {e}")])?;
     let problems: Vec<String> = validator()
         .iter_errors(&value)
         .map(|error| format!("app.json{}: {error}", error.instance_path()))

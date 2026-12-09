@@ -158,7 +158,7 @@ fn arguments(url: &Url) -> (String, String) {
 }
 
 /// The first entry of a PAC answer as a route.
-fn parse(answer: &str) -> Result<Route, Error> {
+pub(crate) fn parse(answer: &str) -> Result<Route, Error> {
     let first = answer.split(';').next().unwrap_or_default().trim();
     if first.is_empty() || first.eq_ignore_ascii_case("DIRECT") {
         return Ok(Route::Direct);

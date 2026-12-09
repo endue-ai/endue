@@ -11,6 +11,8 @@ pub(crate) const RENAMED_RELEASES: &str = "https://github.com/endue-ai/endue/rel
 pub const GITHUB_RELEASES: &str = RENAMED_RELEASES;
 
 mod error;
+#[cfg(any(fuzzing, test))]
+pub mod fuzzing;
 pub mod generated;
 #[cfg(feature = "https")]
 pub mod https;

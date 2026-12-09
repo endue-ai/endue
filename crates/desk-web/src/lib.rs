@@ -3,6 +3,8 @@
 pub mod app_scheme;
 pub mod assets;
 pub mod file_urls;
+#[cfg(any(fuzzing, test))]
+pub mod fuzzing;
 pub mod guard;
 pub mod mime;
 pub mod sender;

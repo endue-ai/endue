@@ -1932,6 +1932,7 @@ name = "desk-app-host"
 version = "0.0.0"
 dependencies = [
  "desk-bridge",
+ "proptest",
  "serde",
  "serde_json",
  "wasmtime",
@@ -2093,6 +2094,7 @@ dependencies = [
  "getrandom 0.4.3",
  "jsonschema",
  "libc",
+ "proptest",
  "ruzstd",
  "serde",
  "serde_json",
@@ -2160,6 +2162,7 @@ dependencies = [
  "desk-env",
  "desk-sys",
  "dirs",
+ "proptest",
  "serde_json",
 ]
 
@@ -2325,6 +2328,7 @@ dependencies = [
  "objc2-core-foundation",
  "objc2-io-surface",
  "objc2-metal 0.3.2",
+ "proptest",
  "serde",
  "serde_json",
  "wgpu",
@@ -2353,6 +2357,7 @@ dependencies = [
  "objc2-speech",
  "objc2-user-notifications 0.3.2",
  "portable-pty",
+ "proptest",
  "rustls",
  "rustls-platform-verifier",
  "shared_child",
@@ -2391,6 +2396,7 @@ dependencies = [
  "minisign",
  "minisign-verify",
  "plist",
+ "proptest",
  "semver",
  "serde",
  "serde_json",
@@ -2423,6 +2429,7 @@ dependencies = [
  "desk-bridge",
  "desk-core",
  "http",
+ "proptest",
  "serde",
  "serde_json",
  "tempfile",

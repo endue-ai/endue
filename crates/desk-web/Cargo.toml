@@ -17,6 +17,8 @@ serde_json.workspace = true
 
 [dev-dependencies]
 tempfile = "3"
+# The properties of the parsers (#927): no forking or timeouts, a fixed seed, no regression files.
+proptest = { version = "1.12", default-features = false, features = ["std"] }
 
 [lints]
 workspace = true

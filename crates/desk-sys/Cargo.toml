@@ -216,6 +216,10 @@ zbus-secret-service-keyring-store = { version = "1", optional = true, features =
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 zbus = { version = "6.2", default-features = false, features = ["tokio", "service", "p2p"] }
 
+[dev-dependencies]
+# The properties of the parsers (#927): no forking or timeouts, a fixed seed, no regression files.
+proptest = { version = "1.12", default-features = false, features = ["std"] }
+
 [[test]]
 name = "fs"
 required-features = ["fs"]

@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 
 use crate::{Error, ErrorCode};
 
-#[cfg(any(windows, test))]
-mod conpty;
+#[cfg(any(fuzzing, windows, test))]
+pub(crate) mod conpty;
 mod events;
 mod pipe;
 mod program;

@@ -22,12 +22,15 @@ pub(crate) fn compressed(path: &Path) -> bool {
 pub(crate) fn open(path: &Path) -> io::Result<Box<dyn Read>> {
     let file = File::open(path)?;
     if compressed(path) {
-        let decoder = ruzstd::decoding::StreamingDecoder::new(BufReader::new(file))
-            .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e.to_string()))?;
-        Ok(Box::new(decoder))
+        Ok(Box::new(decompressed(BufReader::new(file))?))
     } else {
         Ok(Box::new(file))
     }
+}
+
+pub(crate) fn decompressed(file: impl Read) -> io::Result<impl Read> {
+    ruzstd::decoding::StreamingDecoder::new(file)
+        .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e.to_string()))
 }
 
 /// The JSON objects among the first `limit` bytes of text (the last line only when it is whole).
@@ -45,22 +48,10 @@ pub(crate) fn head(path: &Path, limit: u64) -> io::Result<Vec<Value>> {
 pub(crate) fn head_each(
     path: &Path,
     limit: u64,
-    mut each: impl FnMut(Value) -> bool,
+    each: impl FnMut(Value) -> bool,
 ) -> io::Result<()> {
-    let mut reader = BufReader::with_capacity(32 * 1024, open(path)?.take(limit));
-    let mut line = Vec::new();
-    loop {
-        line.clear();
-        if read_line(&mut reader, &mut line)? == 0 {
-            return Ok(());
-        }
-        if let Ok(value) = serde_json::from_slice::<Value>(&line)
-            && value.is_object()
-            && !each(value)
-        {
-            return Ok(());
-        }
-    }
+    let head = open(path)?.take(limit);
+    read(BufReader::with_capacity(32 * 1024, head), each)
 }
 
 /// The JSON objects among the last `EDGE` bytes of a plain file of `size` bytes after the first
@@ -79,7 +70,7 @@ pub(crate) fn tail(path: &Path, size: u64, head: u64) -> io::Result<Vec<Value>> 
 
 /// The objects of whole lines in `bytes`: the first line is skipped when it may be cut at its
 /// start (`cut_start`), the last when it may be cut at its end (`!whole_end`).
-fn objects(bytes: &[u8], whole_end: bool, cut_start: bool) -> Vec<Value> {
+pub(crate) fn objects(bytes: &[u8], whole_end: bool, cut_start: bool) -> Vec<Value> {
     let mut lines: Vec<&[u8]> = bytes.split(|b| *b == b'\n').collect();
     if cut_start && !lines.is_empty() {
         lines.remove(0);
@@ -96,20 +87,30 @@ fn objects(bytes: &[u8], whole_end: bool, cut_start: bool) -> Vec<Value> {
 
 /// Every JSON object line of the file, in order, to `each`.
 pub(crate) fn each(path: &Path, mut each: impl FnMut(&Value)) -> io::Result<()> {
-    let mut reader = BufReader::with_capacity(256 * 1024, open(path)?);
+    let file = BufReader::with_capacity(256 * 1024, open(path)?);
+    read(file, |value| {
+        each(&value);
+        true
+    })
+}
+
+/// The JSON objects of `reader`'s lines, in order, to `each` until it answers false.
+pub(crate) fn read(
+    mut reader: impl BufRead,
+    mut each: impl FnMut(Value) -> bool,
+) -> io::Result<()> {
     let mut line = Vec::new();
     loop {
         line.clear();
         if read_line(&mut reader, &mut line)? == 0 {
             return Ok(());
         }
-        if line.len() > LINE_MAX {
-            continue;
-        }
-        if let Ok(value) = serde_json::from_slice::<Value>(&line)
+        if line.len() <= LINE_MAX
+            && let Ok(value) = serde_json::from_slice::<Value>(&line)
             && value.is_object()
+            && !each(value)
         {
-            each(&value);
+            return Ok(());
         }
     }
 }
