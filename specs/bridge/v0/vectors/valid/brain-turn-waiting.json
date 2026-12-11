@@ -1,0 +1,12 @@
+{
+  "target": "BridgeEvent",
+  "description": "a call of a brain.run turn waits for the person's approval",
+  "instance": {
+    "event": "brain.turn",
+    "data": {
+      "turnId": "t7",
+      "kind": "waiting",
+      "text": "agent:ci waits for the person to approve cmd.invoke of example.mail.send"
+    }
+  }
+}

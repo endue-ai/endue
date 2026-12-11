@@ -360,6 +360,10 @@ fn valid_vectors_roundtrip_through_generated_types() {
                 "AgentsImportResult" => roundtrip::<AgentsImportResult>(vector),
                 "AgentsAskResult" => roundtrip::<AgentsAskResult>(vector),
                 "AgentsRunsResult" => roundtrip::<AgentsRunsResult>(vector),
+                "AgentsAccountsResult" => roundtrip::<desk_bridge::AgentsAccountsResult>(vector),
+                "AgentsUsageResult" => roundtrip::<desk_bridge::AgentsUsageResult>(vector),
+                "LocalAgentAccount" => roundtrip::<desk_bridge::LocalAgentAccount>(vector),
+                "UsageRow" => roundtrip::<desk_bridge::UsageRow>(vector),
                 "UiSurfaceStateRequest" => roundtrip::<UiSurfaceStateRequest>(vector),
                 "UiSurfaceStateResult" => roundtrip::<UiSurfaceStateResult>(vector),
                 "AppManifest" => roundtrip::<AppManifest>(vector),
@@ -439,6 +443,12 @@ fn valid_vectors_roundtrip_through_generated_types() {
                 }
                 "StudioConversationsReadResult" => {
                     roundtrip::<desk_bridge::StudioConversationsReadResult>(vector)
+                }
+                "BrainConversationsListResult" => {
+                    roundtrip::<desk_bridge::BrainConversationsListResult>(vector)
+                }
+                "BrainConversationsGetResult" => {
+                    roundtrip::<desk_bridge::BrainConversationsGetResult>(vector)
                 }
                 "MessageCatalog" => roundtrip::<desk_bridge::MessageCatalog>(vector),
                 "AccountConnectors" => roundtrip::<desk_bridge::AccountConnectors>(vector),

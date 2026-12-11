@@ -33,8 +33,8 @@ Primitives behind cargo features (Linux `audio` needs `libasound2-dev`), no perm
 - `speech` (ADR 0406): `Recogniser` (`supports`, `authorization`, `start -> Recognition { feed, finish }`);
   `os()`: Speech on macOS, on-device only, else `local::Local` (whisper.cpp's helper, ADR 0492); `fake`.
 - `system` (ADR 0465, 0471, 0492): `System` (sound, appearance, power, `act`, radios, brightness, focus, `keep_awake`, `open_pane`); `os()`: macOS's, Linux's or Windows's; `fake`.
-- `keychain` (ADR 0239): `Keychain` (`get`, `set`, `delete`); `os(SERVICE)`; `fake`. `hands` (ADR 0510): `Tracker`, 21 points a hand; `os()`: Vision on macOS; `fake`.
+- `keychain` (ADR 0239): `Keychain` (`get`, `set`, `delete` per account); `os(SERVICE)`; `fake::FakeKeychain`. `contacts` (ADR 0482):
+  `ContactsSource` (`authorization`, `request_access`, `contacts(Fields)`, read only); `os()` Contacts on macOS; `fake`. `hands` (ADR 0510): `Tracker`, 21 points a hand; Vision on macOS.
 
 ## Testing
-`cargo test -p desk-sys --all-features` (`docs/qa/TESTING.md`): fakes, local servers, temp dirs, the test
-binary as child, recorded speech; ignored: EventKit, OS mic, clipboard, proxies, Mac/Windows trash.
+`cargo test -p desk-sys --all-features` (`docs/qa/TESTING.md`): fakes, local servers, temp dirs, the test binary as child, recorded speech; ignored: EventKit, Contacts, OS mic, clipboard, proxies, Mac/Windows trash.

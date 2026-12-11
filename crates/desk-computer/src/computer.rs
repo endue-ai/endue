@@ -1,11 +1,13 @@
 //! The platform interface. Reads are open to whoever holds a `Computer`; acts take a `Permit`, which
 //! only `Control` makes, after the guard, the stop flag and the rate limit let the act through.
 
+use std::path::Path;
 use std::sync::Arc;
 
 use crate::apps::{App, AppOp, Launch};
 use crate::ax::{AxAction, Budget, Element, ElementRef, Query, Setting, Tree};
 use crate::input::Event;
+use crate::open::{Open, Opener};
 use crate::permissions::{Permission, Permissions};
 use crate::screen::{Capture, Display, Screenshot, Window, WindowAct, WindowScope};
 use crate::{Error, ErrorCode, Point};
@@ -101,6 +103,23 @@ pub trait Computer: Send + Sync {
         Err(Error::new(
             ErrorCode::Unsupported,
             "this computer cannot act on other apps' windows",
+        ))
+    }
+    /// The app that would open `file`: the installed app with bundle id `app`, or the default app
+    /// for the file's type (ADR 0477). `not_found` when there is no such app.
+    fn opener(&self, file: &Path, app: Option<&str>) -> Result<Opener, Error> {
+        let _ = (file, app);
+        Err(Error::new(
+            ErrorCode::Unsupported,
+            "this computer cannot open documents in other apps",
+        ))
+    }
+    /// Open a checked document in its app; answers the app once it runs.
+    fn open(&self, open: &Open, permit: &Permit) -> Result<App, Error> {
+        let _ = (open, permit);
+        Err(Error::new(
+            ErrorCode::Unsupported,
+            "this computer cannot open documents in other apps",
         ))
     }
 }

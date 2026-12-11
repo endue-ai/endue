@@ -80,6 +80,7 @@ export function computerHandlers(calls: Call[], over: Handlers = {}): Handlers {
     "computer.apps.quit": () => done("quit the app of pid 530"),
     "computer.apps.activate": () => done("activate the app of pid 530"),
     "computer.apps.launch": () => done("launch com.apple.Notes"),
+    "computer.files.open": (p) => done(`open ${p.file} in Numbers`),
     "computer.stop": (p) => ({ stopped: p.resume !== true }),
     "computer.verbs": () => ({
       app: { pid: 412, name: "Safari", bundleId: "com.apple.Safari", active: true },

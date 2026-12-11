@@ -1,10 +1,11 @@
 //! The endue command line for people and AI agents. Exit codes: 0 ok, 1 check or call failed, 2
-//! usage. `app validate`, `app test`, `doctor`, `doctor --trace`, `env`, `export` and `import` work
+//! usage, 3 `ask` still waiting for the person. `app validate`, `app test`, `doctor`, `doctor --trace`, `env`, `export` and `import` work
 //! offline. `run` uses a configured brain without the desktop. Live app commands use its socket, including `mcp` (ADR
 //! 0086).
 
 mod app_test;
 mod args;
+mod ask;
 mod doctor;
 mod env;
 mod export;
@@ -94,6 +95,7 @@ pub fn run() -> ExitCode {
         Action::Remote(remote) => remote::run(remote, args.json),
         Action::Mcp { agent, apps } => mcp(agent, apps),
         Action::Open(target) => open::run(&target),
+        Action::Ask(ask) => ask::run(ask, args.json),
     }
 }
 
