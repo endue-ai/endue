@@ -24,10 +24,15 @@ export interface Component {
   agent?: string;
 }
 
-/** What the desk knows about a call besides its step: the window and agent its arguments name. */
+/**
+ * What the desk knows about a call besides its step: the window and agent its arguments name and,
+ * once the call answers, `failed` when its own answer says it did not get through (an endue agent's
+ * turn that endue AI refused) with why; an empty reason is a failure without one.
+ */
 export interface Hint {
   window?: { id: string; title: string };
   agent?: { id: string; name: string };
+  failed?: string;
 }
 
 export interface Row extends Component {
@@ -87,6 +92,8 @@ interface Call {
   end?: number;
   ok?: boolean;
   message?: string;
+  /** Its own answer says it failed, and why: a tool result that is ok does not undo that. */
+  refused?: string;
 }
 
 export type Outcome = "done" | "failed" | "stopped";
@@ -122,14 +129,25 @@ export class TurnModel {
     const call = this.calls.get(step.callId);
     if (!call || call.end !== undefined) return;
     call.end = now;
-    call.ok = step.ok !== false;
-    if (!call.ok && step.message) call.message = step.message;
+    call.ok = step.ok !== false && call.refused === undefined;
+    const why = step.ok === false ? step.message : call.refused;
+    if (!call.ok && why) call.message = why;
   }
 
-  /** The window or agent a call of `command` names, known once the desk runs it. */
+  /**
+   * The window or agent a call of `command` names, known once the desk runs it, and whether its
+   * answer says it failed. What the arguments name goes to the newest call of `command`; an answer
+   * goes to the call already on the row it names, as asks to several agents answer in any order.
+   */
   hint(command: string, hint: Hint): void {
-    const call = [...this.calls.values()].reverse().find((c) => c.command === command);
+    const mine = [...this.calls.values()].filter((c) => c.command === command);
+    const answered =
+      hint.failed === undefined
+        ? undefined
+        : mine.findLast((c) => c.row === componentOf(c, hint).key);
+    const call = answered ?? mine.at(-1);
     if (!call) return;
+    if (hint.failed !== undefined) this.refuse(call, hint.failed);
     const who = componentOf(call, hint);
     if (who.key === call.row) {
       this.place(who);
@@ -185,6 +203,14 @@ export class TurnModel {
   /** What the card announces: changes when a row's state or the turn's outcome does, not per delta. */
   key(): string {
     return [this.outcome ?? "", ...this.rows().map((r) => `${r.key}=${r.state}`)].join("|");
+  }
+
+  /** `call`'s answer says it failed: its row fails now if its result is in, else when it comes. */
+  private refuse(call: Call, why: string): void {
+    call.refused = why;
+    if (call.end === undefined) return;
+    call.ok = false;
+    if (why) call.message = why;
   }
 
   private place(who: Component): void {

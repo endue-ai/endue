@@ -106,5 +106,11 @@
   "eris.cut.done": "한 일: {steps}. 나머지와 답변은 끝내지 못했어요.",
   "eris.cut.nothing": "아직 아무것도 하지 못했어요.",
   "eris.hey.learn": "“에리스”라고 불러 주세요. 당신의 목소리로 제 이름을 익힐게요 ({n}/3).",
-  "eris.hey.unlearned": "이름을 익히지 못했어요. 다시 하려면 듣기를 켜 주세요."
+  "eris.hey.unlearned": "이름을 익히지 못했어요. 다시 하려면 듣기를 켜 주세요.",
+  "eris.waits.held": "{name}에서 답을 기다려요: {title}",
+  "eris.waits.input": "{name}에 답이 필요해요",
+  "eris.waits.failed": "{name}을(를) 끝내지 못했어요",
+  "eris.waits.ready": "{name}을(를) 끝냈어요",
+  "eris.waits.count": "기다리는 일 {count}개",
+  "eris.waits.list": "{waiting}: {items}"
 }

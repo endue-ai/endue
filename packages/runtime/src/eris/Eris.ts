@@ -13,8 +13,9 @@ import { mountFleetCard } from "./fleet-card";
 import { askHearing } from "./hearing-model";
 import { wantsHelpers } from "./helper-intent";
 import { heyFor } from "./hey-mount";
-import { doingOf, labelOf } from "./label";
+import { doingOf, labelOf, poseOf, watchWaiting } from "./label";
 import { erisVoices, offerVoice, warmVoice } from "./local-voice";
+import { mannerOf } from "./manner";
 import { mindOf } from "./mind";
 import { defineModelCommands } from "./model";
 import { voiceIf } from "./mouth";
@@ -182,7 +183,7 @@ export function mountEris(
     },
     failed: (text, reason) => fail(text, reason),
     line: (text, words, pulses) => speakLine(text, words, pulses),
-    voice: voiceIf(() => erisMode()?.manner.voice ?? false, speakReply),
+    voice: voiceIf(() => mannerOf(ctx.store.get()).voice, speakReply),
     setState,
     hush: () => {
       const now = ctx.ticker.now();
@@ -222,7 +223,8 @@ export function mountEris(
   observer?.observe(el);
   const frame = (now: number) => {
     const s = ctx.store.get();
-    const state = s.eris.state;
+    // Idle with something waiting on the person, she stands heads-up with how many (ADR 0502).
+    const { state, waiting } = poseOf(ctx);
     const reduced = ctx.reduced();
     const heard = talk.update(now);
     const host = ctx.bridge.audio.levels();
@@ -239,6 +241,7 @@ export function mountEris(
     const busy = saying || doing;
     attr(el, "aria-label", labelOf(ctx, state, saying || said.kept() || doing));
     attr(el, "data-state", state);
+    attr(el, "data-waiting", waiting > 0 ? String(waiting) : null);
     attr(el, "data-talk", talk.phase === "off" ? null : talk.phase);
     const shown = soul.visible(now);
     const words = shown || said.kept() !== "";
@@ -295,6 +298,7 @@ export function mountEris(
     ctx.ticker.add(frame),
     // What wakes her from rest: her state, a line, her place, the window's size, a pointer on her.
     ctx.store.watch((s) => s.eris, wake),
+    watchWaiting(ctx, wake),
     ctx.store.watch(() => layout(), wake),
     ctx.store.watch(workingMoons, wake),
     mountFleetCard(root, ctx, el, () => ({ at: position(), size: size() })),

@@ -40,7 +40,14 @@ function turns() {
   const runs = (id: string, result: unknown) => {
     for (const w of watchers) w({ id, args: {}, caller: "agent:eris" })?.(result);
   };
-  return { t, stop, setState, store, runs, open };
+  /** The desk starts `id` as her call with `args`; the returned function answers it. */
+  const start = (id: string, args: unknown) => {
+    const answers = watchers.map((w) => w({ id, args, caller: "agent:eris" }));
+    return (result: unknown) => {
+      for (const answer of answers) answer?.(result);
+    };
+  };
+  return { t, stop, setState, store, runs, start, open };
 }
 
 const tool = (callId: string, title: string): BrainStep => ({
@@ -167,5 +174,89 @@ describe("the work her turn handed on", () => {
     t.begin("thanks");
     store.set({ helpers: [{ ...row, state: "done", text: "Hi!" }, older] });
     expect(names()).toEqual([]);
+  });
+});
+
+describe("asking her endue AI agents", () => {
+  const ASK = "desk.endue.ask";
+  const ask = (callId: string): BrainStep => ({
+    kind: "tool",
+    callId,
+    command: ASK,
+    provider: "desk",
+    title: "Ask an endue AI agent",
+  });
+  const back = (callId: string): BrainStep => ({
+    kind: "tool-result",
+    callId,
+    command: ASK,
+    provider: "desk",
+    ok: true,
+  });
+  const listed = (store: Store) =>
+    store.set({
+      endue: {
+        ...store.get().endue,
+        agents: [
+          {
+            id: "ag_life",
+            slug: "life",
+            name: " Life tips ",
+            status: "active",
+            createdAt: "2026-12-01T00:00:00Z",
+            updatedAt: "2026-12-01T00:00:00Z",
+          },
+        ],
+      },
+    });
+  const rows = (t: ReturnType<typeof turns>["t"]) =>
+    [...t.card.el.querySelectorAll<HTMLElement>(".turn-row")].map((li) => ({
+      name: li.querySelector(".turn-name")?.textContent,
+      state: li.dataset.state,
+      say: li.querySelector(".turn-say")?.textContent,
+    }));
+
+  it("an_endue_agents_row_is_named_as_the_desk_lists_it", () => {
+    const { t, store, start } = turns();
+    listed(store);
+    const turn = t.begin("ask my agents what they can do");
+    turn.step(ask("c1"));
+    start(ASK, { agentId: "ag_life", question: "What can you do?" })({
+      state: "done",
+      text: "Tips.",
+    });
+    turn.step(back("c1"));
+    // An agent the desk does not list keeps its ID: there is no other name to show.
+    turn.step(ask("c2"));
+    start(ASK, { agentId: "ag_unlisted", question: "Hello" });
+    expect(rows(t).map((r) => r.name)).toEqual(["Life tips", "ag_unlisted"]);
+  });
+
+  it("an_ask_endue_ai_refused_reads_as_failed_with_why", () => {
+    const why = "This week's usage is used up. It resets on Monday.";
+    for (const answerFirst of [true, false]) {
+      const { t, store, start } = turns();
+      listed(store);
+      const turn = t.begin("ask Life tips what it can do");
+      turn.step(ask("c1"));
+      const answer = start(ASK, { agentId: "ag_life", question: "What can you do?" });
+      const refused = {
+        agentId: "ag_life",
+        conversationId: "cnv_1",
+        state: "failed",
+        message: why,
+      };
+      // The command answers, and the brain's tool result is ok either way: the call returned.
+      if (answerFirst) answer(refused);
+      turn.step(back("c1"));
+      if (!answerFirst) answer(refused);
+      const [row] = rows(t);
+      expect(row, `answer first: ${answerFirst}`).toMatchObject({
+        name: "Life tips",
+        state: "failed",
+      });
+      expect(row?.say).toContain(why);
+      expect(t.card.el.querySelector(".turn-row svg")).toBeNull();
+    }
   });
 });

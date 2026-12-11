@@ -107,6 +107,7 @@ impl Core {
             invocation: None,
         });
         self.call_started(&run_id, caller, id, args);
+        self.mark_current(std::slice::from_ref(&run_id));
         Some(run_id)
     }
 

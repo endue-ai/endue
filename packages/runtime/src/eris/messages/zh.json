@@ -106,5 +106,11 @@
   "eris.cut.done": "已完成：{steps}。其余部分和答复尚未完成。",
   "eris.cut.nothing": "我还什么都没做。",
   "eris.hey.learn": "请说“嘿，Eris”，我会记住你叫我名字的声音（{n}/3）。",
-  "eris.hey.unlearned": "我没能记住我的名字。请重新打开“聆听”再试一次。"
+  "eris.hey.unlearned": "我没能记住我的名字。请重新打开“聆听”再试一次。",
+  "eris.waits.held": "{name} 在等你答复：{title}",
+  "eris.waits.input": "{name} 需要你的答复",
+  "eris.waits.failed": "{name} 没有完成",
+  "eris.waits.ready": "{name} 已完成",
+  "eris.waits.count": "有 {count} 件事在等你",
+  "eris.waits.list": "{waiting}：{items}"
 }

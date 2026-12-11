@@ -87,6 +87,31 @@ describe("the turn's rows", () => {
     });
     expect(turn.counts().failed).toBe(1);
   });
+
+  it("a_hint_that_the_call_failed_fails_its_row", () => {
+    // Two asks side by side: each answer finds the call on the row of the agent it names.
+    const turn = new TurnModel("Say hello to both", 0);
+    const mina = call("c1", "desk.endue.ask", "desk", "Ask an endue agent");
+    const theo = call("c2", "desk.endue.ask", "desk", "Ask an endue agent");
+    const name = (id: string) => ({ agent: { id, name: id.toUpperCase() } });
+    turn.step(mina.out, 0);
+    turn.hint("desk.endue.ask", name("mina"));
+    turn.step(theo.out, 5);
+    turn.hint("desk.endue.ask", name("theo"));
+    // Mina's answer comes before her tool result, which is ok: the row still fails, with why.
+    turn.hint("desk.endue.ask", { ...name("mina"), failed: "This week's usage is used up." });
+    turn.step(mina.back(), 40);
+    // Theo's result is in first; his answer then fails the row, here without a reason.
+    turn.step(theo.back(), 50);
+    expect(turn.rows().map((r) => r.state)).toEqual(["failed", "done"]);
+    turn.hint("desk.endue.ask", { ...name("theo"), failed: "" });
+    const rows = turn.rows();
+    expect(rows.map((r) => [r.key, r.state, r.message])).toEqual([
+      ["endue:mina", "failed", "This week's usage is used up."],
+      ["endue:theo", "failed", undefined],
+    ]);
+    expect(turn.counts().failed).toBe(2);
+  });
 });
 
 describe("how a turn ends", () => {

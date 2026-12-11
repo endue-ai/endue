@@ -16,9 +16,9 @@
       "pattern": "^(/|~(/|$)|[A-Za-z]:/|\\$\\{(app|workspace|home)\\}(/|$))[^\\\\]*$"
     },
     "CallerId": {
-      "description": "Who makes calls: an app id such as endue.eris, a name of the desk's own such as desk (the web runtime), agent:<id> for an agent of the brain whose tool call the core runs (ADR 0072), or mcp:<name> for an MCP server init.yaml lists (ADR 0098). core names desk-core itself.",
+      "description": "Who makes calls: an app id such as endue.eris, a name of the desk's own such as desk (the web runtime), agent:<id> for an agent of the brain whose tool call the core runs (ADR 0072), mcp:<name> for an MCP server init.yaml lists (ADR 0098), or routine:<id> for the read grant of a routine an event starts (ADR 0501). core names desk-core itself.",
       "type": "string",
-      "pattern": "^([a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)*|agent:[A-Za-z0-9][A-Za-z0-9_.-]*|mcp:[a-z][a-z0-9-]{0,31})$",
+      "pattern": "^([a-z][a-z0-9-]*(\\.[a-z][a-z0-9-]*)*|agent:[A-Za-z0-9][A-Za-z0-9_.-]*|mcp:[a-z][a-z0-9-]{0,31}|routine:[a-z0-9][a-z0-9-]{0,63})$",
       "maxLength": 128
     },
     "Encoding": {

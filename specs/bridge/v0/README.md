@@ -1150,8 +1150,14 @@ person who is not there: while the person is away a run's irreversible call is n
 a `RoutineHeld`, the run ends saying what waits, and **routines.answer** `approve` runs it then, once;
 a held call lapses a day after it was held. **routines.presence** is the runtime saying whether the
 person is at the desk; coming back, it answers the runs that ended while they were away. A routine
-never runs twice at once, and a run past a limit ends with that `limit`. `routines.changed` tells the
-runtime of each change. Only the runtime calls and hears them; every other caller is
+never runs twice at once, and a run past a limit ends with that `limit`. A routine can instead start
+on an event (ADR 0501), `when.on`: items that match a query appear or change (`items`), a calendar
+event is `before` minutes away (`calendar`), a path changes under a folder (`path`), or a named run or
+a program the desk runs ends (`ended`). It holds a read grant, made to the caller `routine:<id>`, for
+exactly what it watches (`RoutineListed.reads`); events within `join` seconds of the first make one
+run (`start: event`, with how many `events`), which gets their list after its line as data from
+others, never as an instruction; `perHour` caps its runs, and what its own run sent or got back never
+starts it. `routines.changed` tells the runtime of each change. Only the runtime calls and hears them; every other caller is
 `permission_denied`.
 
 **hands.start** and **hands.stop** (ADR 0510) open and close the camera for hand gestures. While it

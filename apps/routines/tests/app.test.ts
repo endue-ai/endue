@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { expect, it } from "vitest";
 import { defineUiApp } from "../../../packages/app-sdk/src/index";
 import { createTestHost } from "../../../packages/app-sdk/src/testing/index";
-import { app, routineOf, whenText } from "../ui/app.js";
+import { app, readsText, routineOf, whenText } from "../ui/app.js";
 
 const read = (path: string) => readFileSync(join(import.meta.dirname, "..", path), "utf8");
 const manifest = JSON.parse(read("app.json"));
@@ -103,4 +103,24 @@ it("says when a routine runs in words", () => {
   const routine = routineOf(document.querySelector("form") as HTMLFormElement, "UTC");
   expect(routine.when).toEqual({ every: 15 });
   expect(routine.missed).toBe("skip");
+});
+
+it("whenText describes an event start, and readsText the grant it holds", () => {
+  const items = { kinds: ["message"], sources: ["endue.mail"] };
+  expect(whenText({ on: { items } })).toBe("When message items from endue.mail appear or change");
+  expect(whenText({ on: { calendar: { before: 15 } } })).toBe(
+    "15 minutes before each calendar event",
+  );
+  expect(whenText({ on: { path: { path: "~/Downloads" } } })).toBe(
+    "When something changes in ~/Downloads",
+  );
+  expect(whenText({ on: { ended: { run: "nightly" } } })).toBe('When a run named "nightly" ends');
+  expect(whenText({ on: { ended: { command: "cargo" } } })).toBe("When the program cargo ends");
+  expect(
+    readsText([{ permission: "data:read", kinds: ["message"], sources: ["endue.mail"] }]),
+  ).toBe("Reads message items from endue.mail");
+  expect(readsText([{ permission: "fs:read", paths: ["~/Downloads/**"] }])).toBe(
+    "Reads ~/Downloads/**",
+  );
+  expect(readsText(undefined)).toBe("");
 });

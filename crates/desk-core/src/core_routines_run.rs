@@ -34,7 +34,11 @@ thread_local! {
 impl Core {
     /// Run `start`'s line as Eris in its routine's session, and end the run when the turn ends.
     pub(crate) fn start_routine(&self, start: Start) {
-        let Start { routine, run } = start;
+        let Start {
+            routine,
+            run,
+            events: brought,
+        } = start;
         self.routines_changed(Some(routine.id.clone()), Some(run.clone()), None);
         let me = self.routines.me.get().cloned();
         let Some((conversation, me)) = self.routine_session(&routine.id).zip(me) else {
@@ -45,7 +49,7 @@ impl Core {
         let events = self
             .events()
             .subscribe_to(|e| matches!(e, BridgeEvent::BrainTurn(_)));
-        let line = compose(&routine);
+        let line = compose(&routine, &brought);
         let run_id = run.run_id.clone();
         let turn = conversation.say_first(&line, |turn| {
             let active = Active {
@@ -221,8 +225,9 @@ fn follow(me: &Weak<Core>, events: &Receiver<BridgeEvent>, turn: &str, run: &str
     }
 }
 
-/// What the brain is told: that the person is not watching, then the routine's line.
-fn compose(routine: &desk_bridge::Routine) -> String {
+/// What the brain is told: that the person is not watching, then the routine's line, then what
+/// the events brought, as data from others (ADR 0501).
+fn compose(routine: &desk_bridge::Routine, events: &[String]) -> String {
     let draft = if routine.output == RoutineOutput::MailDraft {
         " Leave the answer as a mail draft; never send it."
     } else {
@@ -230,8 +235,10 @@ fn compose(routine: &desk_bridge::Routine) -> String {
     };
     format!(
         "[Routine \"{}\" runs by itself; the person is not watching. Do only what the line asks. \
-         A call that cannot be taken back waits for the person.{draft}]\n{}",
-        routine.name, routine.line
+         A call that cannot be taken back waits for the person.{draft}]\n{}{}",
+        routine.name,
+        routine.line,
+        crate::routines::brought(events)
     )
 }
 
