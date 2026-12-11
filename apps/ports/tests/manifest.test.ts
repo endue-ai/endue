@@ -99,6 +99,8 @@ it("offers list, who and free to agents as read-only, stop as irreversible, and 
     ["endue.ports.who", true],
     ["endue.ports.free", true],
     ["endue.ports.stop", undefined],
+    ["endue.ports.wait", true],
+    ["endue.ports.left", true],
   ]);
   for (const one of offered ?? []) expect(one.description, one.id).toBeTruthy();
   for (const filter of ["text", "owner", "project", "left", "network"])
@@ -110,6 +112,43 @@ it("offers list, who and free to agents as read-only, stop as irreversible, and 
   // A key of the whole desk would be one for the person to remember: the filters' keys are the window's.
   expect(manifest().contributes).not.toHaveProperty("keys");
   expect(manifest().contributes).not.toHaveProperty("keybindings");
+});
+
+it("offers wait and left to agents as read-only and adds the watch settings, and no permission", () => {
+  const [wait, left] = [command("wait"), command("left")];
+  for (const one of [wait, left]) {
+    expect(one).toMatchObject({ agent: true, readOnly: true });
+    expect(one).not.toHaveProperty("irreversible");
+    expect(one?.description, one?.id).toBeTruthy();
+  }
+  expect(wait?.args).toMatchObject({
+    type: "object",
+    required: ["port", "state"],
+    additionalProperties: false,
+    properties: {
+      port: { type: "integer", minimum: 1, maximum: 65_535 },
+      state: { enum: ["taken", "free"] },
+      timeoutSeconds: { type: "integer", minimum: 1, maximum: 120, default: 30 },
+    },
+  });
+  expect(Object.keys((left?.args as { properties: object }).properties).sort()).toEqual([
+    "owner",
+    "project",
+    "run",
+  ]);
+  expect(command("sweep")).toMatchObject({ titleMessage: "command.sweep" });
+  expect(command("sweep")).not.toHaveProperty("agent");
+  const settings = manifest().contributes?.settings ?? {};
+  expect(settings["endue.ports.watch-interval"]).toMatchObject({
+    ...{ kind: "integer", default: 15, minimum: 5, maximum: 300 },
+  });
+  expect(settings["endue.ports.watches"]).toMatchObject({ kind: "array" });
+  // The same permissions as the stop's: notices use the ui:notify already declared.
+  expect(manifest().permissions?.map(({ permission }) => permission)).toEqual([
+    "proc:spawn",
+    "cmd:invoke",
+    "ui:notify",
+  ]);
 });
 
 it("every file stays under 400 lines and the README under 40", () => {
