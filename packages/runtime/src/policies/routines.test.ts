@@ -122,12 +122,15 @@ describe("desk.routines", () => {
     const listed = (await d.run("desk.routines.list")) as { routines: { routine: Routine }[] };
     expect(listed.routines[0]?.routine).toMatchObject({ name: "Brief", enabled: false });
     await d.run("desk.routines.remove", { id: "morning" });
+    // Pause reads the routine first, then sets it whole.
     expect(d.calls.map(([what]) => what)).toEqual([
       "set",
       "list",
       "set",
       "list",
+      "list",
       "set",
+      "list",
       "list",
       "remove",
     ]);
@@ -142,7 +145,11 @@ describe("desk.routines", () => {
     expect(info("desk.routines.list")?.readOnly).toBe(true);
     // The held calls are the person's own to answer.
     await expect(
-      d.hub.commands.run("desk.routines.answer", { heldId: "h-1", answer: "approve" }, "agent:eris"),
+      d.hub.commands.run(
+        "desk.routines.answer",
+        { heldId: "h-1", answer: "approve" },
+        "agent:eris",
+      ),
     ).rejects.toThrow(/person/);
   });
 
@@ -151,7 +158,8 @@ describe("desk.routines", () => {
     await d.hub.commands.settled();
     d.stub.emit({ event: "routines.changed", data: { routineId: "morning", run: RUN } });
     d.stub.emit({ event: "routines.changed", data: { routineId: "morning", held: HELD } });
-    const [answer, held] = d.notify.notifications.history();
+    // The history is newest first.
+    const [held, answer] = d.notify.notifications.history();
     expect(answer).toMatchObject({ title: "Morning brief", body: "Two meetings today." });
     expect(held?.title).toBe("Morning brief waits for you: Send mail");
     expect(held?.actions).toEqual([
