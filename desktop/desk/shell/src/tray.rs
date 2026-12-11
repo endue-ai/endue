@@ -2,8 +2,9 @@
 //! app reachable when a shortcut is taken (Talk to Eris summons her as Alt+Enter does, ADR 0121). A
 //! click there is the person's own, so it applies without asking, as does "Restart to update
 //! (<version>)", which shows while a build is staged (ADR 0054, `update::follow`). Its words are in
-//! the desk's language (ADR 0276); a change of it sets the tray a new menu. On Linux the tray needs
-//! a GTK main loop the shell does not run yet: it is left out there and says so.
+//! the desk's language (ADR 0276); a change of it sets the tray a new menu. On Linux the tray lives
+//! on a GTK thread of its own (`tray/linux.rs`, ADR 0494), since the shell runs winit's loop and
+//! not GTK's.
 
 use desk_boot::report::Channel;
 use tray_icon::menu::Menu;
@@ -11,6 +12,15 @@ use tray_icon::{Icon, TrayIcon, TrayIconBuilder};
 
 use crate::menu::{Choice, item};
 use crate::words::{Language, filled, text};
+
+#[cfg(target_os = "linux")]
+mod linux;
+
+/// The tray the shell keeps: the icon itself, or on Linux a handle to the thread that owns it.
+#[cfg(not(target_os = "linux"))]
+pub type Tray = TrayIcon;
+#[cfg(target_os = "linux")]
+pub use linux::Tray;
 
 /// The app's icon: the bundles' 32 px PNG (`desktop/desk/shell/icons`).
 const ICON: &[u8] = include_bytes!("../icons/32x32.png");
@@ -45,7 +55,15 @@ pub fn menu(language: Language, staged: Option<&str>) -> tray_icon::menu::Result
 }
 
 /// Show the menu in `language` that offers `staged`, or none.
-pub fn offer(tray: &TrayIcon, language: Language, staged: Option<&str>) {
+pub fn offer(tray: &Tray, language: Language, staged: Option<&str>) {
+    #[cfg(target_os = "linux")]
+    tray.offer(language, staged);
+    #[cfg(not(target_os = "linux"))]
+    reword(tray, language, staged);
+}
+
+/// Set `tray` the menu in `language` that offers `staged`, on the thread that owns it.
+fn reword(tray: &TrayIcon, language: Language, staged: Option<&str>) {
     match menu(language, staged) {
         Ok(menu) => tray.set_menu(Some(Box::new(menu))),
         Err(why) => Channel::Shell
@@ -56,25 +74,11 @@ pub fn offer(tray: &TrayIcon, language: Language, staged: Option<&str>) {
 
 /// Put the desk in the tray, in `language`, offering `staged`. Call on the event loop's thread once
 /// it runs; keep what it returns.
-pub fn setup(language: Language, staged: Option<&str>) -> Option<TrayIcon> {
-    if cfg!(target_os = "linux") {
-        Channel::Shell
-            .warn("no tray on Linux yet (it needs a GTK loop); use the shortcuts")
-            .say();
-        return None;
-    }
-    let built = menu(language, staged)
-        .map_err(|why| why.to_string())
-        .and_then(|menu| {
-            let mut tray = TrayIconBuilder::new()
-                .with_id("desk")
-                .with_tooltip("endue")
-                .with_menu(Box::new(menu));
-            if let Some(icon) = icon() {
-                tray = tray.with_icon(icon);
-            }
-            tray.build().map_err(|why| why.to_string())
-        });
+pub fn setup(language: Language, staged: Option<&str>) -> Option<Tray> {
+    #[cfg(target_os = "linux")]
+    let built = linux::Tray::start(language, staged);
+    #[cfg(not(target_os = "linux"))]
+    let built = build(language, staged);
     match built {
         Ok(tray) => {
             Channel::Shell
@@ -87,6 +91,19 @@ pub fn setup(language: Language, staged: Option<&str>) -> Option<TrayIcon> {
             None
         }
     }
+}
+
+/// The tray icon with its menu in `language`, on the thread that calls.
+fn build(language: Language, staged: Option<&str>) -> Result<TrayIcon, String> {
+    let menu = menu(language, staged).map_err(|why| why.to_string())?;
+    let mut tray = TrayIconBuilder::new()
+        .with_id("desk")
+        .with_tooltip("endue")
+        .with_menu(Box::new(menu));
+    if let Some(icon) = icon() {
+        tray = tray.with_icon(icon);
+    }
+    tray.build().map_err(|why| why.to_string())
 }
 
 /// The icon as RGBA pixels.
