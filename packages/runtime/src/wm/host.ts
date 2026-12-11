@@ -16,7 +16,9 @@ export type Grab =
   | { kind: "move"; window: string }
   | { kind: "tab"; window: string; tab: string }
   | { kind: "resize"; window: string; grip: ResizeDirection }
-  | { kind: "pan" };
+  | { kind: "pan" }
+  /** A selected window and the others picked with it, moved as one (ADR 0565). */
+  | { kind: "group"; window: string; with: string[] };
 
 /** A window command (desk.display.*). */
 export type WindowOp =

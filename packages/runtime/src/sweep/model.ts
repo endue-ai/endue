@@ -34,6 +34,8 @@ export interface SweepState {
   mode: SweepMode;
   /** The windows Select picked, by id. */
   selected: string[];
+  /** The agents' floating profiles it picked, by view (ADR 0565). */
+  floats: string[];
   context: SweepContext | null;
 }
 

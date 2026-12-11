@@ -161,3 +161,51 @@ describe("gestures from a window's own page", () => {
     el.remove();
   });
 });
+
+// Windows picked together (a sweep, a plain drag on the desk) move as one (ADR 0565): a selected
+// window's title bar grabs their group, with the other selected windows on the desktop in front.
+describe("a selected window's title bar", () => {
+  it("grabs its group; a window not selected, or picked alone, grabs a move", () => {
+    const host = { grab: vi.fn(), run: vi.fn() };
+    const store = new Store(sampleState("en", 0));
+    const at = (id: string, x: number) => ({ ...placement, id, x });
+    store.set((s) => ({
+      wm: {
+        ...s.wm,
+        here: "1",
+        windows: { "1": [at("window-1", 480), at("window-2", 0), at("window-3", 960)] },
+        front: ["window-1", "window-2", "window-3"].map((id, z) => ({
+          id,
+          rect: { x: 0, y: 0, w: 10, h: 10 },
+          z,
+        })),
+      },
+      sweep: { ...s.sweep, selected: ["window-1", "window-2", "gone"], floats: [] },
+    }));
+    const el = document.createElement("section");
+    const bar = document.createElement("header");
+    el.append(bar);
+    document.body.append(el);
+    bar.setPointerCapture = vi.fn();
+    bar.releasePointerCapture = vi.fn();
+    let p = placement;
+    const ctx = { tr: (key: string) => key, wm: host, store } as unknown as ShellCtx;
+    const off = hostGestures(el, bar, () => p, ctx);
+    press(bar, 560, 260);
+    p = at("window-3", 960);
+    press(bar, 560, 260);
+    store.set((s) => ({ sweep: { ...s.sweep, selected: ["window-3"] } }));
+    press(bar, 560, 260);
+    // A profile picked with it is enough for a group.
+    store.set((s) => ({ sweep: { ...s.sweep, floats: ["local:claude"] } }));
+    press(bar, 560, 260);
+    expect(host.grab.mock.calls.map(([g]) => g)).toEqual([
+      { kind: "group", window: "window-1", with: ["window-2"] },
+      { kind: "move", window: "window-3" },
+      { kind: "move", window: "window-3" },
+      { kind: "group", window: "window-3", with: [] },
+    ]);
+    off();
+    el.remove();
+  });
+});

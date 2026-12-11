@@ -6,9 +6,12 @@
  * a double press, opens the agent's window; its close button puts the profile away, and the talk
  * line goes to Eris again if it went there. A profile is dragged anywhere and stays where it was
  * put. While the agent works a star twinkles at its face's corner; with reduced motion it stands
- * still.
+ * still. Profiles a sweep or a plain drag on the desk picked (ADR 0565) are marked and move as one:
+ * a drag on one takes the others, and the selected windows too, through the window manager's
+ * group, whose held window the profiles follow (`sweep/group.ts`).
  */
 
+import { away, type Distance, floatGrab, watchGroupMove } from "../sweep/group";
 import type { Ctx } from "./actions";
 import {
   type AgentRef,
@@ -124,6 +127,22 @@ export function mountAgentFloats(root: HTMLElement, ctx: ShellCtx): () => void {
   root.append(layer);
   const shown = new Map<string, Shown>();
   const host = () => (root.closest(".shell") as HTMLElement | null) ?? root;
+  /** How far the selection is moved while the window manager moves it as one. */
+  let moved: Distance | undefined;
+  const picked = (view: string) => ctx.store.get().sweep.floats.includes(view);
+  /** What a drag on `view` takes: every picked profile when it is one, else itself. */
+  const takes = (view: string) =>
+    picked(view) ? ctx.store.get().sweep.floats.filter((v) => shown.has(v)) : [view];
+  /** Keep each of `views` at its place plus `d`, inside the shell. */
+  const keep = (places: Map<string, Point>, dx: number, dy: number) => {
+    const b = host().getBoundingClientRect();
+    ctx.store.set((s) => ({
+      floats: s.floats.map((f) => {
+        const p = places.get(f.view);
+        return p ? { ...f, at: inside({ x: p.x + dx, y: p.y + dy }, b.width, b.height) } : f;
+      }),
+    }));
+  };
 
   const make = (view: string): Shown => {
     const face = h("button", {
@@ -144,7 +163,9 @@ export function mountAgentFloats(root: HTMLElement, ctx: ShellCtx): () => void {
     ) as HTMLButtonElement;
     const el = h("div", { class: "agent-float", "data-view": view }, anchor, name, open, close);
     const ref = () => agentOfView(view);
-    let start: Point = { x: 0, y: 0 };
+    /** Where each profile the drag takes started; none while the window manager moves them. */
+    let starts = new Map<string, Point>();
+    let grabbed = false;
     const one: Shown = {
       el,
       face,
@@ -174,23 +195,31 @@ export function mountAgentFloats(root: HTMLElement, ctx: ShellCtx): () => void {
       listen(close, "click", () => putAway(ctx, view)),
       draggable(el, {
         accept: own,
+        // Picked with windows, the window manager moves the windows and the profiles follow.
+        press: (e) => {
+          const grab = picked(view) ? floatGrab(ctx.store.get()) : undefined;
+          grabbed = grab !== undefined;
+          if (grab) ctx.wm.grab(grab, { x: e.clientX, y: e.clientY });
+        },
         start: () => {
-          start = placeOf(one);
+          const all = grabbed ? [] : takes(view);
+          starts = new Map(all.flatMap((v) => (shown.has(v) ? [[v, placeOf(v)]] : [])));
         },
         move: (dx, dy) => {
-          one.dragged = { x: start.x + dx, y: start.y + dy };
+          for (const [v, p] of starts) {
+            const other = shown.get(v);
+            if (other) other.dragged = { x: p.x + dx, y: p.y + dy };
+          }
           draw();
         },
         end: (dx, dy) => {
-          const b = host().getBoundingClientRect();
-          const at = inside({ x: start.x + dx, y: start.y + dy }, b.width, b.height);
-          one.dragged = undefined;
-          ctx.store.set((s) => ({
-            floats: s.floats.map((f) => (f.view === view ? { ...f, at } : f)),
-          }));
+          for (const v of starts.keys()) (shown.get(v) as Shown).dragged = undefined;
+          if (starts.size > 0) keep(starts, dx, dy);
+          starts = new Map();
         },
         cancel: () => {
-          one.dragged = undefined;
+          for (const v of starts.keys()) (shown.get(v) as Shown).dragged = undefined;
+          starts = new Map();
           draw();
         },
       }),
@@ -201,9 +230,11 @@ export function mountAgentFloats(root: HTMLElement, ctx: ShellCtx): () => void {
     return one;
   };
 
-  const placeOf = (one: Shown): Point => {
-    const f = ctx.store.get().floats.find((x) => x.view === one.el.dataset.view);
-    return one.dragged ?? f?.at ?? one.spot ?? { x: 96, y: 120 };
+  /** Profile `view`'s place: where a drag has it, where it was put, or where it first floated. */
+  const placeOf = (view: string): Point => {
+    const one = shown.get(view);
+    const f = ctx.store.get().floats.find((x) => x.view === view);
+    return one?.dragged ?? f?.at ?? one?.spot ?? { x: 96, y: 120 };
   };
 
   const paint = (s: DeskState, f: AgentFloat, one: Shown, ref: AgentRef) => {
@@ -220,6 +251,7 @@ export function mountAgentFloats(root: HTMLElement, ctx: ShellCtx): () => void {
     attr(one.el, "data-kind", ref.kind);
     attr(one.el, "data-presence", presence);
     attr(one.el, "data-chosen", chosen ? "" : null);
+    attr(one.el, "data-picked", s.sweep.floats.includes(f.view) ? "" : null);
     if (one.face.dataset.drawn !== label) {
       one.face.dataset.drawn = label;
       one.face.replaceChildren(agentFace(s, ref, 22));
@@ -260,7 +292,12 @@ export function mountAgentFloats(root: HTMLElement, ctx: ShellCtx): () => void {
       if (!f.at && !one.spot)
         one.spot = spotOf(rowOf(root, ref)?.getBoundingClientRect(), b, taken);
       paint(s, f, one, ref);
-      const at = inside(placeOf(one), b.width || window.innerWidth, b.height || window.innerHeight);
+      const goes = moved && s.sweep.floats.includes(f.view) ? moved : undefined;
+      const at = inside(
+        away(placeOf(f.view), goes),
+        b.width || window.innerWidth,
+        b.height || window.innerHeight,
+      );
       taken.push(at);
       one.el.style.left = `${at.x}px`;
       one.el.style.top = `${at.y}px`;
@@ -281,11 +318,27 @@ export function mountAgentFloats(root: HTMLElement, ctx: ShellCtx): () => void {
         s.endue.conversations.map((c) => [c.agentId, c.activity]),
         s.localRuns.map((r) => [r.agent, r.state]),
         s.tasks.map((t) => [t.targetAgentId, t.status]),
+        s.sweep.floats,
       ],
       draw,
     ),
     listen(window, "resize", draw),
   ];
+  // The picked profiles go with the selected windows the window manager moves as one, and stay
+  // where the drop leaves them.
+  if (ctx.held)
+    offs.push(
+      watchGroupMove(ctx, {
+        moved: (d) => {
+          moved = d;
+          draw();
+        },
+        landed: (d) => {
+          const views = ctx.store.get().sweep.floats.filter((v) => shown.has(v));
+          if (d) keep(new Map(views.map((v) => [v, placeOf(v)])), d.dx, d.dy);
+        },
+      }),
+    );
   return () => {
     for (const off of offs) off();
     for (const one of shown.values()) one.off();

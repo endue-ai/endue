@@ -1,16 +1,21 @@
 /**
- * Sweep on the desk (ADR 0296): Cmd+drag (Ctrl+drag off the Mac) on the empty canvas draws an area
- * and the mode in force acts on it (`model.ts`). While sweeping, the bar shows the four modes and 1–4
- * pick one; afterwards it shows what Select picked, with its commands and Ask Eris, and the chip of
- * what the next line to Eris carries. The area and the picked windows' rings are drawn above the
- * windows and hear nothing (the compositor's part `desk.sweep-marks`); the bar hears its own
- * presses (`desk.sweep`).
+ * Sweep on the desk (ADR 0296, ADR 0565): a plain drag on the empty canvas draws an area and
+ * selects the windows and the agents' floating profiles it touches; Cmd+drag (Ctrl+drag off the
+ * Mac) draws one too, and the mode in force acts on it (`model.ts`). While a Cmd sweep runs, the
+ * bar shows the four modes and 1–4 pick one; afterwards it shows what was selected, with its
+ * commands and Ask Eris, and the chip of what the next line to Eris carries. The area and the
+ * picked windows' rings are drawn above the windows and hear nothing (the compositor's part
+ * `desk.sweep-marks`); a picked profile is marked on itself; the bar hears its own presses
+ * (`desk.sweep`). Escape or a click on the empty canvas lets the selection go; a drag on what it
+ * holds moves all of it (`group.ts`).
  */
 import { MOVE, RESIZE } from "../arrange/frame";
+import { putAway } from "../shell/agent-floats";
 import type { ShellCtx } from "../shell/context";
 import { type Child, h, listen, render } from "../shell/dom";
 import { draggable } from "../shell/drag";
 import { panOf } from "../shell/Pan";
+import { type Distance, watchGroupMove } from "./group";
 import {
   around,
   type Box,
@@ -25,32 +30,16 @@ import {
   touched,
   windowLines,
 } from "./model";
+import { floatsSeen, stillPicked, windowsSeen } from "./picked";
 import { type Seen, takeSnapshot } from "./snapshot";
+
+export { windowsSeen } from "./picked";
 
 const TALK = "desk.shell.talk";
 
 /** Sweep's part of the store, changed. */
 export function setSweep(ctx: Pick<ShellCtx, "store">, patch: Partial<SweepState>): void {
   ctx.store.set((s) => ({ sweep: { ...s.sweep, ...patch } }));
-}
-
-/** The windows on screen, in CSS pixels from the desk's top left, as the page lays them out. */
-export function windowsSeen(root: HTMLElement, ctx: Pick<ShellCtx, "store">): Seen[] {
-  const origin = root.getBoundingClientRect();
-  const apps = new Map(
-    Object.values(ctx.store.get().wm.windows)
-      .flat()
-      .map((w) => [w.id, w.app]),
-  );
-  return [...root.querySelectorAll<HTMLElement>(".surface[data-surface]")].flatMap((el) => {
-    const id = el.dataset.surface ?? "";
-    const r = el.getBoundingClientRect();
-    if (!id || r.width <= 0 || r.height <= 0) return [];
-    const app = apps.get(id) ?? id.split("#")[0] ?? id;
-    const title = el.querySelector(".surface-title")?.textContent?.trim() || app;
-    const box = { x: r.left - origin.left, y: r.top - origin.top, w: r.width, h: r.height };
-    return [{ id, title, app, box }];
-  });
 }
 
 /** What Eris reads of the windows Select picked. */
@@ -86,10 +75,15 @@ export function mountSweep(root: HTMLElement, ctx: ShellCtx): () => void {
   const bar = h("div", { class: "sweep-bar", role: "toolbar", "aria-label": "Sweep" });
   layer.append(area, rings, bar);
 
-  let sweeping = false;
+  /** A sweep under way: Cmd's, whose mode acts, or a plain drag's, which selects. */
+  let sweeping: "mod" | "plain" | null = null;
   let from = { x: 0, y: 0 };
+  /** How far the selection is moved while it moves as one. */
+  let moved: Distance | undefined;
   const isMod = (e: PointerEvent | KeyboardEvent) =>
     ctx.platform === "mac" ? e.metaKey : e.ctrlKey;
+  const plain = (e: PointerEvent | MouseEvent) =>
+    !e.shiftKey && !e.altKey && !e.metaKey && !e.ctrlKey;
   const background = (target: EventTarget | null) =>
     target === root || (target instanceof Element && target.classList.contains("shell-glow"));
   const at = (e: PointerEvent) => {
@@ -103,22 +97,30 @@ export function mountSweep(root: HTMLElement, ctx: ShellCtx): () => void {
     el.style.height = `${box.h}px`;
   };
   const mode = () => ctx.store.get().sweep.mode;
-  const picked = () => {
+  const picked = (by?: Distance) => {
     const ids = new Set(ctx.store.get().sweep.selected);
-    return windowsSeen(root, ctx).filter((w) => ids.has(w.id));
+    return windowsSeen(root, ctx, by).filter((w) => ids.has(w.id));
   };
+  const clear = () => setSweep(ctx, { selected: [], floats: [] });
   const say = (text: string) => ctx.runtime.notify({ caller: "desk", title: text, level: "info" });
+  const holding = () => {
+    const { selected, floats } = ctx.store.get().sweep;
+    return selected.length + floats.length > 0;
+  };
 
-  const act = async (box: Box, add: boolean) => {
+  const act = async (box: Box, add: boolean, how: "mod" | "plain") => {
     const seen = touched(box, windowsSeen(root, ctx));
-    switch (mode()) {
+    switch (how === "plain" ? "select" : mode()) {
       case "pan":
         return;
       case "select": {
-        if (tooSmall(box))
-          return setSweep(ctx, { selected: add ? ctx.store.get().sweep.selected : [] });
-        const before = add ? ctx.store.get().sweep.selected : [];
-        return setSweep(ctx, { selected: [...new Set([...before, ...seen.map((w) => w.id)])] });
+        const { selected, floats } = ctx.store.get().sweep;
+        if (tooSmall(box)) return add ? undefined : clear();
+        const profiles = touched(box, floatsSeen(root)).map((f) => f.id);
+        return setSweep(ctx, {
+          selected: [...new Set([...(add ? selected : []), ...seen.map((w) => w.id)])],
+          floats: [...new Set([...(add ? floats : []), ...profiles])],
+        });
       }
       case "arrange":
         if (tooSmall(box)) return;
@@ -135,17 +137,21 @@ export function mountSweep(root: HTMLElement, ctx: ShellCtx): () => void {
   };
 
   const draw = () => {
+    // What left the desktop in front, or was put away, leaves the selection.
+    const left = stillPicked(ctx.store.get());
+    if (left) return setSweep(ctx, left);
     const s = ctx.store.get().sweep;
-    // The picked windows' rings, where the page lays them out now.
+    const count = s.selected.length + s.floats.length;
+    // The picked windows' rings, where they are drawn now.
     render(rings, () =>
-      picked().map((w) => {
+      picked(moved).map((w) => {
         const ring = h("div", { class: "sweep-mark sweep-ring" });
         place(ring, w.box);
         return ring;
       }),
     );
     const parts: Child[] = [];
-    if (sweeping || s.selected.length > 0) {
+    if (sweeping === "mod" || count > 0) {
       parts.push(
         h(
           "div",
@@ -167,28 +173,48 @@ export function mountSweep(root: HTMLElement, ctx: ShellCtx): () => void {
         ),
       );
     }
-    if (!sweeping && s.selected.length > 0) parts.push(...selectionTools(s.selected.length));
+    if (!sweeping && count > 0) parts.push(...selectionTools(count, s.selected.length > 0));
     if (s.context) parts.push(chip(s.context));
     bar.hidden = parts.length === 0;
     render(bar, () => parts);
-    const showing = sweeping || s.selected.length > 0 || s.context !== null;
+    const showing = sweeping !== null || count > 0 || s.context !== null;
     if (showing && !layer.isConnected) root.append(layer);
     else if (!showing && layer.isConnected) layer.remove();
   };
 
-  const each = (command: string) => async () => {
-    for (const window of ctx.store.get().sweep.selected)
-      await ctx.runtime.commands.run(command, { window }).catch(() => undefined);
-    setSweep(ctx, { selected: [] });
-  };
+  const each =
+    (command: string, profiles = false) =>
+    async () => {
+      const { selected, floats } = ctx.store.get().sweep;
+      for (const window of selected)
+        await ctx.runtime.commands.run(command, { window }).catch(() => undefined);
+      if (profiles) for (const view of floats) putAway(ctx, view);
+      clear();
+    };
   const tool = (label: string, run: () => unknown, danger = false) =>
     h(
       "button",
       { class: `btn${danger ? " btn-danger" : ""}`, type: "button", onClick: run },
       label,
     );
-  const selectionTools = (count: number): Child[] => [
+  const selectionTools = (count: number, windows: boolean): Child[] => [
     h("span", { class: "sweep-count" }, `${count} selected`),
+    ...(windows ? windowTools() : []),
+    tool("Put away", each("desk.windows.put-away", true)),
+    ...(windows ? [tool("Close", each("desk.windows.close"), true)] : []),
+    h(
+      "button",
+      {
+        class: "icon-button",
+        type: "button",
+        "aria-label": "Clear the selection",
+        onClick: clear,
+      },
+      "×",
+    ),
+  ];
+  /** What only windows take: Arrange, Snapshot and Ask Eris. */
+  const windowTools = (): Child[] => [
     tool("Arrange", () => {
       const seen = picked();
       const box = seen.length ? aroundSeen(seen) : undefined;
@@ -209,18 +235,6 @@ export function mountSweep(root: HTMLElement, ctx: ShellCtx): () => void {
       const label = `${seen.length} window${seen.length === 1 ? "" : "s"}`;
       void askWith(ctx, { label, text: selectionText(seen) });
     }),
-    tool("Put away", each("desk.windows.put-away")),
-    tool("Close", each("desk.windows.close"), true),
-    h(
-      "button",
-      {
-        class: "icon-button",
-        type: "button",
-        "aria-label": "Clear the selection",
-        onClick: () => setSweep(ctx, { selected: [] }),
-      },
-      "×",
-    ),
   ];
   const chip = (context: SweepContext) =>
     h(
@@ -242,13 +256,15 @@ export function mountSweep(root: HTMLElement, ctx: ShellCtx): () => void {
 
   const offs = [
     draggable(root, {
-      accept: (e) => isMod(e) && background(e.target),
+      accept: (e) => (isMod(e) || plain(e)) && background(e.target),
       press: (e) => {
-        if (mode() === "pan") void ctx.wm.grab({ kind: "pan" }, { x: e.clientX, y: e.clientY });
+        if (!plain(e) && mode() === "pan")
+          void ctx.wm.grab({ kind: "pan" }, { x: e.clientX, y: e.clientY });
       },
       start: (down) => {
-        if (mode() === "pan") return;
-        sweeping = true;
+        const how = plain(down) ? "plain" : "mod";
+        if (how === "mod" && mode() === "pan") return;
+        sweeping = how;
         from = at(down);
         area.hidden = false;
         place(area, { ...from, w: 0, h: 0 });
@@ -262,27 +278,39 @@ export function mountSweep(root: HTMLElement, ctx: ShellCtx): () => void {
       end: (_dx, _dy, e) => {
         if (!sweeping) return;
         const to = at(e);
-        sweeping = false;
+        const how = sweeping;
+        sweeping = null;
         area.hidden = true;
-        void act(boxBetween(from.x, from.y, to.x, to.y), e.shiftKey).finally(draw);
+        void act(boxBetween(from.x, from.y, to.x, to.y), e.shiftKey, how).finally(draw);
       },
       cancel: () => {
-        sweeping = false;
+        sweeping = null;
         area.hidden = true;
         draw();
       },
     }),
-    // 1–4 pick the mode while sweeping; Escape lets the selection go.
+    // A plain click on the empty canvas lets the selection go; the click after a drag never comes.
+    listen(root, "click", (e) => {
+      if (plain(e) && background(e.target) && holding()) clear();
+    }),
+    // 1–4 pick the mode while a Cmd sweep runs; Escape lets the selection go.
     listen(window, "keydown", (e) => {
       const n = Number(e.key);
-      if (sweeping && n >= 1 && n <= SWEEP_MODES.length) {
+      if (sweeping === "mod" && n >= 1 && n <= SWEEP_MODES.length) {
         e.preventDefault();
         setSweep(ctx, { mode: SWEEP_MODES[n - 1] as SweepMode });
-      } else if (e.key === "Escape" && !sweeping && ctx.store.get().sweep.selected.length > 0) {
-        setSweep(ctx, { selected: [] });
+      } else if (e.key === "Escape" && !sweeping && holding()) {
+        clear();
       }
     }),
-    ctx.store.watch((s) => [s.sweep, s.wm.windows, panOf(s)], draw),
+    // The rings go with the selection while it moves as one.
+    watchGroupMove(ctx, {
+      moved: (d) => {
+        moved = d;
+        draw();
+      },
+    }),
+    ctx.store.watch((s) => [s.sweep, s.wm.windows, s.floats, panOf(s), s.zoom], draw),
   ];
   draw();
   return () => {
