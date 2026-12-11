@@ -150,8 +150,8 @@ describe("the grant list", () => {
     );
     expect(params("events.subscribe")).toEqual([
       {
-        names: ["perm.changed"],
-        scope: { permission: "events:subscribe", names: ["perm.changed"] },
+        names: ["perm.changed", "log.entry"],
+        scope: { permission: "events:subscribe", names: ["perm.changed", "log.entry"] },
       },
     ]);
     expect(view.lists.at(-1)?.groups).toHaveLength(3);

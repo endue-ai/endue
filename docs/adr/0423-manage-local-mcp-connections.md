@@ -28,9 +28,9 @@ person's device-local approval. The core publishes the selected tools under thei
 permission paths.
 
 The approval covers the effective launch or endpoint definition. A changed target needs a fresh choice. A
-server's read-only annotation becomes a suggestion the person can accept for a particular tool. Until the VM
-runner ships, a stdio child runs with the OS user's rights. A service attached over HTTP owns its own
-process. [VM decision](0002-mcp-tools-in-a-lightweight-vm.md) ·
+server's read-only annotation becomes a suggestion the person can accept for a particular tool. A stdio
+child runs confined to its caller's grants where the system can confine it ([ADR 0505](0505-programs-run-confined-by-the-os-sandbox.md)),
+and with the OS user's rights elsewhere. A service attached over HTTP owns its own process. [VM decision](0002-mcp-tools-in-a-lightweight-vm.md) ·
 [Agent approvals](0367-agents-run-unasked-only-offered-commands.md)
 
 ### Consequences

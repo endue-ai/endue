@@ -752,6 +752,8 @@ export interface ProcSpawnPermission {
   commands: Command[];
   /** Whether the programs may run in a pseudo-terminal. */
   pty?: boolean;
+  /** Whether the programs may run without confinement, with the person's full rights, where the desk would otherwise confine them to the folders and hosts their caller was granted (ADR 0505). A grant with it covers a request without it, never the reverse. Asked for only by an MCP server that cannot work confined. */
+  unconfined?: boolean;
 }
 
 /** Make HTTP(S) requests to the listed hosts. */

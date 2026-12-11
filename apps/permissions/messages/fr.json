@@ -60,6 +60,7 @@
   "perm.eventsSubscribe": "Suivre les événements d’endue",
   "perm.permManage": "Gérer les autorisations",
   "perm.inTerminal": "dans un terminal",
+  "perm.unconfined": "sans confinement, avec tous vos droits",
   "perm.anySite": "n’importe quel site",
   "perm.wakeWord": "avec le mot de réveil",
   "perm.shellLinks": "Ouvrir des liens ({schemes}) dans votre navigateur",

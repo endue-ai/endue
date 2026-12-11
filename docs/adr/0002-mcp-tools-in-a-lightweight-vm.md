@@ -45,5 +45,7 @@ Rust integration tests cover the VM lifecycle (boot, folder mount, pause) on mai
 
 ## More Information
 
-Follows the approach of Claude Cowork and Docker Desktop. Code lives in `crates/desk-vm` and
+Amended by [ADR 0505](0505-programs-run-confined-by-the-os-sandbox.md): an OS sandbox per process
+confines MCP servers first, macOS before Linux before Windows; the VM stays the answer for installs
+nobody vouches for. Follows the approach of Claude Cowork and Docker Desktop. Code lives in `crates/desk-vm` and
 `crates/desk-app-host`. Design: `docs/ko/desk-structure.md`, section "결정" (decisions).
