@@ -63,6 +63,8 @@ pub(crate) struct McpSeat {
     pub(crate) inventory: Mutex<BTreeMap<String, Vec<McpTool>>>,
     /// Where servers' secrets are kept; None keeps none (ADR 0564).
     pub(crate) keychain: Mutex<Option<std::sync::Arc<dyn desk_sys::keychain::Keychain>>>,
+    /// How each ready server's resources and prompts are reached (ADR 0566).
+    pub(crate) readers: Mutex<BTreeMap<String, std::sync::Arc<dyn crate::McpReader>>>,
     watchers: Mutex<Vec<Sender<()>>>,
 }
 

@@ -4918,6 +4918,10 @@ export type BridgeRequest =
   | McpToolsRequest
   | McpSetToolRequest
   | McpSetSecretRequest
+  | McpResourcesRequest
+  | McpReadResourceRequest
+  | McpPromptsRequest
+  | McpGetPromptRequest
   | HandsStartRequest
   | HandsStopRequest
   | HandsPointerRequest;
@@ -7748,6 +7752,124 @@ export interface McpSetSecretParams {
 /** Result of mcp.setSecret: the device file's revision after the call. */
 export interface McpSetSecretResult {
   revision: number;
+}
+
+/** List a ready server's resources (ADR 0566). A server that is not ready, or that offers none, is unsupported with the reason; not_found for an unknown id. The person's own: agent: and mcp: callers are refused. */
+export interface McpResourcesRequest {
+  id: RequestId;
+  method: "mcp.resources";
+  params: McpResourcesParams;
+}
+
+/** Parameters of mcp.resources. */
+export interface McpResourcesParams {
+  id: McpServerId;
+  scope: ConnectorManagePermission;
+}
+
+/** Result of mcp.resources. */
+export interface McpResourcesResult {
+  resources: McpResource[];
+}
+
+/** One resource a server offers. */
+export interface McpResource {
+  uri: string;
+  name: string;
+  title?: string;
+  description?: string;
+  mimeType?: string;
+}
+
+/** Read one resource of a ready server: its text contents, cut at 256 KB; binary contents answer their size only. A server that is not ready, or that offers none, is unsupported with the reason; not_found for an unknown id. The person's own: agent: and mcp: callers are refused. */
+export interface McpReadResourceRequest {
+  id: RequestId;
+  method: "mcp.readResource";
+  params: McpReadResourceParams;
+}
+
+/** Parameters of mcp.readResource. */
+export interface McpReadResourceParams {
+  id: McpServerId;
+  uri: string;
+  scope: ConnectorManagePermission;
+}
+
+/** Result of mcp.readResource. */
+export interface McpReadResourceResult {
+  contents: McpResourceContent[];
+}
+
+/** One part of a resource. text: its text, cut true when it was longer than the desk answers. bytes: the size of a binary part, whose bytes are not answered. */
+export interface McpResourceContent {
+  uri: string;
+  mimeType?: string;
+  text?: string;
+  cut?: boolean;
+  bytes?: number;
+}
+
+/** List a ready server's prompts and their arguments. A server that is not ready, or that offers none, is unsupported with the reason; not_found for an unknown id. The person's own: agent: and mcp: callers are refused. */
+export interface McpPromptsRequest {
+  id: RequestId;
+  method: "mcp.prompts";
+  params: McpPromptsParams;
+}
+
+/** Parameters of mcp.prompts. */
+export interface McpPromptsParams {
+  id: McpServerId;
+  scope: ConnectorManagePermission;
+}
+
+/** Result of mcp.prompts. */
+export interface McpPromptsResult {
+  prompts: McpPrompt[];
+}
+
+/** One prompt a server offers. */
+export interface McpPrompt {
+  name: string;
+  title?: string;
+  description?: string;
+  arguments: McpPromptArgument[];
+}
+
+/** One argument of a prompt. */
+export interface McpPromptArgument {
+  name: string;
+  description?: string;
+  required: boolean;
+}
+
+/** Fill one prompt of a ready server with arguments and answer its messages as text. A server that is not ready, or that offers none, is unsupported with the reason; not_found for an unknown id. The person's own: agent: and mcp: callers are refused. */
+export interface McpGetPromptRequest {
+  id: RequestId;
+  method: "mcp.getPrompt";
+  params: McpGetPromptParams;
+}
+
+/** Parameters of mcp.getPrompt. */
+export interface McpGetPromptParams {
+  id: McpServerId;
+  name: string;
+  arguments?: Record<string, string>;
+  scope: ConnectorManagePermission;
+}
+
+/** Result of mcp.getPrompt: the prompt's messages, their text parts joined. */
+export interface McpGetPromptResult {
+  description?: string;
+  messages: McpPromptMessage[];
+}
+
+/** Who a prompt message speaks as. */
+export type McpPromptRole = "user" | "assistant";
+
+/** One message of a filled prompt. */
+export interface McpPromptMessage {
+  role: McpPromptRole;
+  text: string;
 }
 
 /** A server was saved, turned on or off, removed or changed state. Sent to callers that hold connector:manage; a missed one is made up by mcp.list. */
@@ -13245,6 +13367,10 @@ export interface BridgeMethodMap {
   "mcp.tools": { params: McpToolsParams; result: McpToolsResult };
   "mcp.setTool": { params: McpSetToolParams; result: McpSetToolResult };
   "mcp.setSecret": { params: McpSetSecretParams; result: McpSetSecretResult };
+  "mcp.resources": { params: McpResourcesParams; result: McpResourcesResult };
+  "mcp.readResource": { params: McpReadResourceParams; result: McpReadResourceResult };
+  "mcp.prompts": { params: McpPromptsParams; result: McpPromptsResult };
+  "mcp.getPrompt": { params: McpGetPromptParams; result: McpGetPromptResult };
   "hands.start": { params: HandsStartParams; result: HandsStartResult };
   "hands.stop": { params: HandsStopParams; result: HandsStopResult };
   "hands.pointer": { params: HandsPointerParams; result: HandsPointerResult };
@@ -13549,6 +13675,10 @@ export const BRIDGE_METHODS = [
   "mcp.tools",
   "mcp.setTool",
   "mcp.setSecret",
+  "mcp.resources",
+  "mcp.readResource",
+  "mcp.prompts",
+  "mcp.getPrompt",
   "hands.start",
   "hands.stop",
   "hands.pointer",

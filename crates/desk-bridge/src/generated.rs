@@ -7824,6 +7824,10 @@ pub enum BridgeRequest {
     McpTools(McpToolsRequest),
     McpSetTool(McpSetToolRequest),
     McpSetSecret(McpSetSecretRequest),
+    McpResources(McpResourcesRequest),
+    McpReadResource(McpReadResourceRequest),
+    McpPrompts(McpPromptsRequest),
+    McpGetPrompt(McpGetPromptRequest),
     HandsStart(HandsStartRequest),
     HandsStop(HandsStopRequest),
     HandsPointer(HandsPointerRequest),
@@ -12177,6 +12181,176 @@ pub struct McpSetSecretParams {
 #[serde(deny_unknown_fields)]
 pub struct McpSetSecretResult {
     pub revision: u64,
+}
+
+/// List a ready server's resources (ADR 0566). A server that is not ready, or that offers none, is unsupported with the reason; not_found for an unknown id. The person's own: agent: and mcp: callers are refused.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpResourcesRequest {
+    pub id: RequestId,
+    pub method: McpResourcesRequestMethod,
+    pub params: McpResourcesParams,
+}
+
+/// Parameters of mcp.resources.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpResourcesParams {
+    pub id: McpServerId,
+    pub scope: ConnectorManagePermission,
+}
+
+/// Result of mcp.resources.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpResourcesResult {
+    pub resources: Vec<McpResource>,
+}
+
+/// One resource a server offers.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpResource {
+    pub uri: String,
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    #[serde(rename = "mimeType", default, skip_serializing_if = "Option::is_none")]
+    pub mime_type: Option<String>,
+}
+
+/// Read one resource of a ready server: its text contents, cut at 256 KB; binary contents answer their size only. A server that is not ready, or that offers none, is unsupported with the reason; not_found for an unknown id. The person's own: agent: and mcp: callers are refused.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpReadResourceRequest {
+    pub id: RequestId,
+    pub method: McpReadResourceRequestMethod,
+    pub params: McpReadResourceParams,
+}
+
+/// Parameters of mcp.readResource.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpReadResourceParams {
+    pub id: McpServerId,
+    pub uri: String,
+    pub scope: ConnectorManagePermission,
+}
+
+/// Result of mcp.readResource.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpReadResourceResult {
+    pub contents: Vec<McpResourceContent>,
+}
+
+/// One part of a resource. text: its text, cut true when it was longer than the desk answers. bytes: the size of a binary part, whose bytes are not answered.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpResourceContent {
+    pub uri: String,
+    #[serde(rename = "mimeType", default, skip_serializing_if = "Option::is_none")]
+    pub mime_type: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cut: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bytes: Option<u64>,
+}
+
+/// List a ready server's prompts and their arguments. A server that is not ready, or that offers none, is unsupported with the reason; not_found for an unknown id. The person's own: agent: and mcp: callers are refused.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpPromptsRequest {
+    pub id: RequestId,
+    pub method: McpPromptsRequestMethod,
+    pub params: McpPromptsParams,
+}
+
+/// Parameters of mcp.prompts.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpPromptsParams {
+    pub id: McpServerId,
+    pub scope: ConnectorManagePermission,
+}
+
+/// Result of mcp.prompts.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpPromptsResult {
+    pub prompts: Vec<McpPrompt>,
+}
+
+/// One prompt a server offers.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpPrompt {
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    pub arguments: Vec<McpPromptArgument>,
+}
+
+/// One argument of a prompt.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpPromptArgument {
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    pub required: bool,
+}
+
+/// Fill one prompt of a ready server with arguments and answer its messages as text. A server that is not ready, or that offers none, is unsupported with the reason; not_found for an unknown id. The person's own: agent: and mcp: callers are refused.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpGetPromptRequest {
+    pub id: RequestId,
+    pub method: McpGetPromptRequestMethod,
+    pub params: McpGetPromptParams,
+}
+
+/// Parameters of mcp.getPrompt.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpGetPromptParams {
+    pub id: McpServerId,
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub arguments: Option<BTreeMap<String, String>>,
+    pub scope: ConnectorManagePermission,
+}
+
+/// Result of mcp.getPrompt: the prompt's messages, their text parts joined.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpGetPromptResult {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    pub messages: Vec<McpPromptMessage>,
+}
+
+/// Who a prompt message speaks as.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum McpPromptRole {
+    #[serde(rename = "user")]
+    User,
+    #[serde(rename = "assistant")]
+    Assistant,
+}
+
+/// One message of a filled prompt.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpPromptMessage {
+    pub role: McpPromptRole,
+    pub text: String,
 }
 
 /// A server was saved, turned on or off, removed or changed state. Sent to callers that hold connector:manage; a missed one is made up by mcp.list.
@@ -22059,6 +22233,38 @@ pub enum McpSetSecretRequestMethod {
     #[default]
     #[serde(rename = "mcp.setSecret")]
     McpSetSecret,
+}
+
+/// The `method` of [`McpResourcesRequest`]: always `"mcp.resources"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum McpResourcesRequestMethod {
+    #[default]
+    #[serde(rename = "mcp.resources")]
+    McpResources,
+}
+
+/// The `method` of [`McpReadResourceRequest`]: always `"mcp.readResource"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum McpReadResourceRequestMethod {
+    #[default]
+    #[serde(rename = "mcp.readResource")]
+    McpReadResource,
+}
+
+/// The `method` of [`McpPromptsRequest`]: always `"mcp.prompts"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum McpPromptsRequestMethod {
+    #[default]
+    #[serde(rename = "mcp.prompts")]
+    McpPrompts,
+}
+
+/// The `method` of [`McpGetPromptRequest`]: always `"mcp.getPrompt"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum McpGetPromptRequestMethod {
+    #[default]
+    #[serde(rename = "mcp.getPrompt")]
+    McpGetPrompt,
 }
 
 /// The `event` of [`McpChangedEvent`]: always `"mcp.changed"`.

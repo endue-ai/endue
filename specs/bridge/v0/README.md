@@ -1161,6 +1161,10 @@ device for `init.yaml` servers too. The server reconnects without asking again.
 names in `secrets`; no value is ever answered or kept in `mcp-local.json`. A new or removed name asks the
 person to approve the server again; a new value reconnects it. Without a keychain it is `unsupported`.
 
+**mcp.resources**, **mcp.readResource**, **mcp.prompts** and **mcp.getPrompt** (ADR 0566) read a ready
+server's resources (text cut at 256 KB, binary parts by size) and prompts (filled, as text messages) for
+the person; a server not ready or offering none is `unsupported`. Agents do not reach them.
+
 **mcp.previewImport** (ADR 0561) reads the MCP servers another tool already lists in its own user
 configuration (`source`: `claude-desktop`, `claude-code`, `vscode`, `cursor` or `codex`) and answers
 `found`, the `file` read (with `~` for home), the device `revision` and up to 64 `drafts`: each with its

@@ -1,6 +1,6 @@
 {
   "target": "BridgeRequest",
-  "description": "mcp.save needs a command",
+  "description": "mcp.save needs a command or a url",
   "instance": {
     "id": 5,
     "method": "mcp.save",

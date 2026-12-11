@@ -323,6 +323,10 @@
         { "$ref": "mcp.schema.json#/$defs/McpToolsRequest" },
         { "$ref": "mcp.schema.json#/$defs/McpSetToolRequest" },
         { "$ref": "mcp.schema.json#/$defs/McpSetSecretRequest" },
+        { "$ref": "mcp.schema.json#/$defs/McpResourcesRequest" },
+        { "$ref": "mcp.schema.json#/$defs/McpReadResourceRequest" },
+        { "$ref": "mcp.schema.json#/$defs/McpPromptsRequest" },
+        { "$ref": "mcp.schema.json#/$defs/McpGetPromptRequest" },
         { "$ref": "hands.schema.json#/$defs/HandsStartRequest" },
         { "$ref": "hands.schema.json#/$defs/HandsStopRequest" },
         { "$ref": "hands.schema.json#/$defs/HandsPointerRequest" }
