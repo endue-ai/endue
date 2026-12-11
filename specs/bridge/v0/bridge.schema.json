@@ -320,6 +320,8 @@
         { "$ref": "mcp.schema.json#/$defs/McpSetEnabledRequest" },
         { "$ref": "mcp.schema.json#/$defs/McpRemoveRequest" },
         { "$ref": "mcp.schema.json#/$defs/McpPreviewImportRequest" },
+        { "$ref": "mcp.schema.json#/$defs/McpToolsRequest" },
+        { "$ref": "mcp.schema.json#/$defs/McpSetToolRequest" },
         { "$ref": "hands.schema.json#/$defs/HandsStartRequest" },
         { "$ref": "hands.schema.json#/$defs/HandsStopRequest" },
         { "$ref": "hands.schema.json#/$defs/HandsPointerRequest" }

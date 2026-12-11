@@ -192,6 +192,8 @@ Importing from Claude Desktop, Claude Code, VS Code, Cursor and Codex landed as
 reads one known user file per app, answers drafts without any value, and importing is `mcp.save`.
 Loopback Streamable HTTP (`url` on `127.0.0.1` or `localhost`, `net:fetch` approval) landed as
 [ADR 0562](adr/0562-local-mcp-servers-over-loopback-streamable-http.md) (#1245).
+Per-tool choices (`mcp.tools`, `mcp.setTool`, tools kept off per server) landed as
+[ADR 0563](adr/0563-the-person-picks-which-tools-of-a-local-mcp-server-are-commands.md) (#1248).
 
 | Increment | Evidence required |
 | --- | --- |

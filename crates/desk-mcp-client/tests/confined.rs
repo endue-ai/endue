@@ -47,6 +47,7 @@ fn attach(core: &Arc<Core>, home: PathBuf, args: Vec<String>) -> Host {
         args,
         env: Vec::new(),
         url: None,
+        tools_off: Vec::new(),
     };
     Host::attach(core, vec![config], home)
 }

@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "list a server's tools and which are on",
+  "instance": {
+    "id": 11,
+    "method": "mcp.tools",
+    "params": {
+      "id": "notes",
+      "scope": {
+        "permission": "connector:manage"
+      }
+    }
+  }
+}

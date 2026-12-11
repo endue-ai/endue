@@ -15,7 +15,7 @@ use desk_bridge::{
     BridgeError, BridgeEvent, ConnectorManagePermission, ErrorCode, McpChangedData,
     McpChangedEvent, McpListParams, McpListResult, McpRemoveParams, McpRemoveResult, McpSaveParams,
     McpSaveResult, McpServer, McpSetEnabledParams, McpSetEnabledResult, McpSource, McpState,
-    Permission,
+    McpTool, Permission,
 };
 
 use crate::agents::agent_of;
@@ -38,6 +38,8 @@ pub struct McpDesired {
     /// Names of variables to pass from the desk's environment.
     pub env: Vec<String>,
     pub enabled: bool,
+    /// The tools the person turned off, by wire name (ADR 0563).
+    pub tools_off: Vec<String>,
 }
 
 /// What the supervisor last said of a server.
@@ -53,10 +55,20 @@ struct Observed {
 pub(crate) struct McpSeat {
     pub(crate) local: Mutex<LocalMcp>,
     observed: Mutex<BTreeMap<String, Observed>>,
+    /// The tools each server listed at its latest connection.
+    pub(crate) inventory: Mutex<BTreeMap<String, Vec<McpTool>>>,
     watchers: Mutex<Vec<Sender<()>>>,
 }
 
-fn refuse_agents(caller: &str) -> Result<(), BridgeError> {
+/// The tools turned off for server `id`.
+fn off_of(file: &crate::mcp_local::DeviceFile, id: &str) -> Vec<String> {
+    file.tools_off
+        .get(id)
+        .map(|off| off.iter().cloned().collect())
+        .unwrap_or_default()
+}
+
+pub(crate) fn refuse_agents(caller: &str) -> Result<(), BridgeError> {
     if agent_of(caller).is_some() || mcp_server_of(caller).is_some() {
         let why = format!("only the person manages MCP servers, not {caller}");
         return Err(error(ErrorCode::PermissionDenied, why));
@@ -88,6 +100,7 @@ impl Core {
             url: None,
             args: server.args.unwrap_or_default(),
             env: server.env.unwrap_or_default(),
+            tools_off: off_of(&local.file, &id),
             id,
         });
         let mut desired: Vec<_> = init.collect();
@@ -100,6 +113,7 @@ impl Core {
                     args: server.args.clone(),
                     env: server.env.clone(),
                     enabled: server.enabled,
+                    tools_off: off_of(&local.file, id),
                 });
             }
         }
@@ -129,7 +143,7 @@ impl Core {
     }
 
     /// Tell the holders, and the supervisor when what should run changed.
-    fn mcp_changed(&self, id: &str, desired: bool) {
+    pub(crate) fn mcp_changed(&self, id: &str, desired: bool) {
         if desired {
             lock(&self.mcp.watchers).retain(|tell| tell.send(()).is_ok());
         }
@@ -304,6 +318,7 @@ impl Core {
         if local.file.servers.remove(&id).is_none() {
             return Err(error(ErrorCode::NotFound, format!("no MCP server {id}")));
         }
+        local.file.tools_off.remove(&id);
         local.commit();
         let revision = local.file.revision;
         drop(local);

@@ -13,6 +13,7 @@ import { h, render } from "../shell/dom";
 import * as catalogs from "./catalogs";
 import type { SettingsLanguage } from "./copy";
 import { commandLine, mountMcpImport } from "./local-mcp-import";
+import { type McpToolsPanel, mountMcpTools } from "./local-mcp-tools";
 
 const SCOPE = { permission: "connector:manage" } as const;
 
@@ -50,6 +51,16 @@ export function mountLocalMcp(options: {
   let revision = 0;
   let pending: Promise<void> = Promise.resolve();
   let disposed = false;
+  // Each server's Tools panel, kept across redraws so a switch does not close it.
+  const toolPanels = new Map<string, McpToolsPanel>();
+  const toolsOf = (id: string) => {
+    let panel = toolPanels.get(id);
+    if (!panel) {
+      panel = mountMcpTools({ bridge, tr: (key, vars) => tr(key as Copy, vars), id });
+      toolPanels.set(id, panel);
+    }
+    return panel.el;
+  };
   const importer = mountMcpImport({
     bridge,
     tr: (key, vars) => tr(key as Copy, vars),
@@ -128,6 +139,7 @@ export function mountLocalMcp(options: {
           h("b", { class: `connection-state mcp-${state}` }, tr(`state.${state}` as Copy)),
           detail.length ? ` · ${detail.join(" · ")}` : "",
         ),
+        toolsOf(server.id),
       ),
       h("div", { class: "connection-actions" }, toggle, remove),
     );
