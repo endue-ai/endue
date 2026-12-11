@@ -902,7 +902,7 @@ export interface AccountManagePermission {
   permission: "account:manage";
 }
 
-/** Find the agent programs on this computer (Claude Code, Codex), read their sessions from the files they keep, import sessions into the desk, and ask them for work with agents.*. Receive agents.run and agents.changed. The desk grants it to the runtime only (ADR 0110). */
+/** Find the agent programs on this computer (Claude Code, Codex), read their sessions from the files they keep, import sessions into the desk, ask them for work, read their accounts and count the tokens their sessions used with agents.* (agents.accounts, agents.accounts.label, agents.usage). Receive agents.run, agents.changed and agents.usage.changed. The desk grants it to the runtime only (ADR 0110). */
 export interface AgentsManagePermission {
   permission: "agents:manage";
 }
@@ -1001,7 +1001,8 @@ export type EventName =
   | "cmd.undone"
   | "settings.changed"
   | "log.entry"
-  | "update.changed";
+  | "update.changed"
+  | "agents.usage.changed";
 
 /** One market's index. */
 export interface ThemeIndex {
@@ -2909,6 +2910,8 @@ export interface LocalAgentSession {
   size: number;
   version?: string;
   model?: string;
+  /** The account the session ran under (agents.accounts). */
+  account?: LocalAgentAccountId;
 }
 
 /** Who a turn is: the person (user), the agent (assistant), or a tool the agent used (tool). */
@@ -3219,6 +3222,132 @@ export interface AgentsChangedEvent {
   data: AgentsChangedData;
 }
 
+/** An account's id: the first 16 hex digits of SHA-256 over the program, the real path of its home folder and the identity the program records there. Stable across restarts; opaque. */
+export type LocalAgentAccountId = string;
+
+/** What a program's own files on this computer record: tokens (each turn's token counts), limits (its limit windows) and account (who it is signed in as). A screen says what a program does not record instead of guessing it. */
+export interface LocalAgentCapability {
+  tokens: boolean;
+  limits: boolean;
+  account: boolean;
+}
+
+/** One account of a program on this computer: the program, the home folder it keeps its data in, and the identity it records there outside its credential store. label is the name or address the program records for display, or the person's own when they replaced it; a home that records no identity is labelled by its folder and its capability says account: false. A second home folder of one program is a second account. organisation and plan are there when the program records them. */
+export interface LocalAgentAccount {
+  agent: LocalAgentId;
+  id: LocalAgentAccountId;
+  label: string;
+  organisation?: string;
+  /** The program's data folder for this account, an absolute path. */
+  home: string;
+  plan?: string;
+  capability: LocalAgentCapability;
+}
+
+/** The accounts of the agent programs on this computer, one per program and home folder. Read from the programs' own files; no credential is opened and nothing is fetched. */
+export interface AgentsAccountsRequest {
+  id: RequestId;
+  method: "agents.accounts";
+  params: AgentsAccountsParams;
+}
+
+/** Parameters of agents.accounts: every program's accounts, or agent's. */
+export interface AgentsAccountsParams {
+  agent?: LocalAgentId;
+  scope: AgentsManagePermission;
+}
+
+/** Result of agents.accounts: Claude Code's accounts first. None found is an empty list. */
+export interface AgentsAccountsResult {
+  accounts: LocalAgentAccount[];
+}
+
+/** Replace an account's label with the person's own, kept in the desk's folder across restarts; without label the program's own comes back. */
+export interface AgentsAccountsLabelRequest {
+  id: RequestId;
+  method: "agents.accounts.label";
+  params: AgentsAccountsLabelParams;
+}
+
+/** Parameters of agents.accounts.label. */
+export interface AgentsAccountsLabelParams {
+  agent: LocalAgentId;
+  account: LocalAgentAccountId;
+  label?: string;
+  scope: AgentsManagePermission;
+}
+
+/** Result of agents.accounts.label: the account with its label as it now reads. */
+export interface AgentsAccountsLabelResult {
+  account: LocalAgentAccount;
+}
+
+/** How agents.usage splits each account's rows: by day or hour (cut at the UTC offset from is written with), by session, by model or by project (the folder the session's records name). */
+export type UsageGroupBy = "day" | "hour" | "session" | "model" | "project";
+
+/** The tokens one account used in one group, counted from the program's own session files. Exactly the group's key is there: day (YYYY-MM-DD), hour (the hour's first instant), session, model or project; a session row also names the session's title, project, branch and last model. input excludes what was read from the cache (cacheRead) and written to it (cacheWrite); reasoning is there only where the program records it apart, and is a part of output. turns counts every counted turn, sub-agents' included; side says how many of them were sub-agents'. firstAt and lastAt are the group's first and last counted turn. */
+export interface UsageRow {
+  agent: LocalAgentId;
+  account: LocalAgentAccountId;
+  day?: string;
+  hour?: string;
+  session?: LocalAgentSessionId;
+  model?: string;
+  project?: string;
+  title?: string;
+  branch?: string;
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number;
+  reasoning?: number;
+  turns: number;
+  side: number;
+  firstAt: string;
+  lastAt: string;
+}
+
+/** The tokens the local agent sessions used between from and to, by account and then by groupBy, counted from the programs' own session files. The first call of a run of the desk starts the count and answers at once with what is counted so far; agents.usage.changed says when more is in. */
+export interface AgentsUsageRequest {
+  id: RequestId;
+  method: "agents.usage";
+  params: AgentsUsageParams;
+}
+
+/** Parameters of agents.usage. from (inclusive) and to (exclusive) fall on a quarter hour, to after from; days and hours are cut at from's UTC offset. agent and account keep only their rows. */
+export interface AgentsUsageParams {
+  agent?: LocalAgentId;
+  account?: LocalAgentAccountId;
+  from: string;
+  to: string;
+  groupBy: UsageGroupBy;
+  scope: AgentsManagePermission;
+}
+
+/** Result of agents.usage: every row of the span, unpaged, split by agent and account first. complete is false while the first count goes on: session files are counted most recently changed first, and every one changed at or after countedThrough is in (absent until one is). */
+export interface AgentsUsageResult {
+  rows: UsageRow[];
+  complete: boolean;
+  countedThrough?: string;
+}
+
+/** One account, named by its program and id. */
+export interface UsageAccountRef {
+  agent: LocalAgentId;
+  account: LocalAgentAccountId;
+}
+
+/** The accounts whose counts moved. */
+export interface AgentsUsageChangedData {
+  accounts: UsageAccountRef[];
+}
+
+/** Counted usage moved: the first count went further, or a session file grew. Sent to holders of agents:manage and to callers that subscribed to it with events:subscribe. */
+export interface AgentsUsageChangedEvent {
+  event: "agents.usage.changed";
+  data: AgentsUsageChangedData;
+}
+
 /** List every installed app with its state. */
 export interface AppListRequest {
   id: RequestId;
@@ -3361,7 +3490,7 @@ export interface AppChangedData {
 /** What happened to the app. */
 export type AppChange = "installed" | "updated" | "removed" | "enabled" | "disabled";
 
-/** Start capturing the microphone. With transcribe, audio.heard events carry the words heard on this computer: unsupported when no on-device recogniser serves the language, forbidden when the OS refuses speech recognition; nothing opens for either. With wakeWord, audio.wake events arrive when the wake word is heard. */
+/** Start capturing the microphone. With transcribe, audio.heard events carry the words heard on this computer: unsupported when no on-device recogniser serves the language, forbidden when the OS refuses speech recognition; nothing opens for either. With wakeWord, only the on-device wake engine hears the capture until her name is said (ADR 0503): no audio.frame and no audio.heard reach the caller before it, and the recogniser does not run; then audio.wake comes once, and the frames and words of the line follow until the caller stops the capture. A wake capture is 16000 Hz; with no saying learned (audio.wake.learn) it is not_found and nothing opens. */
 export interface AudioCaptureStartRequest {
   id: RequestId;
   method: "audio.capture.start";
@@ -3370,7 +3499,7 @@ export interface AudioCaptureStartRequest {
 
 /** Parameters of audio.capture.start. */
 export interface AudioCaptureStartParams {
-  /** Listen for the wake word. */
+  /** Listen for the wake word first: nothing reaches the caller before it. */
   wakeWord?: boolean;
   /** Samples per second. */
   sampleRate?: number;
@@ -3406,6 +3535,41 @@ export interface AudioCaptureStopParams {
 
 /** Result of audio.capture.stop. */
 export type AudioCaptureStopResult = Record<string, never>;
+
+/** Learn one saying of the wake word, for the caller's wake captures (ADR 0503). The core keeps its features, never the audio, in the caller's own store, three sayings at most: a fourth replaces the oldest. A saying with no speech, or with less than 0.2 or more than 2 seconds of it, is invalid_params. Needs audio:capture with wakeWord. */
+export interface AudioWakeLearnRequest {
+  id: RequestId;
+  method: "audio.wake.learn";
+  params: AudioWakeLearnParams;
+}
+
+/** Parameters of audio.wake.learn. */
+export interface AudioWakeLearnParams {
+  /** The saying: mono LINEAR16 at 16000 Hz, little-endian, base64; three seconds at most. */
+  pcm: string;
+  scope: AudioCapturePermission;
+}
+
+/** Result of audio.wake.learn. */
+export interface AudioWakeLearnResult {
+  /** How many sayings the caller's wake word is learned from now. */
+  sayings: number;
+}
+
+/** Forget every saying of the caller's wake word. Needs audio:capture with wakeWord. */
+export interface AudioWakeForgetRequest {
+  id: RequestId;
+  method: "audio.wake.forget";
+  params: AudioWakeForgetParams;
+}
+
+/** Parameters of audio.wake.forget. */
+export interface AudioWakeForgetParams {
+  scope: AudioCapturePermission;
+}
+
+/** Result of audio.wake.forget. */
+export type AudioWakeForgetResult = Record<string, never>;
 
 /** 20 ms of captured audio, for the caller that started the capture, in order. */
 export interface AudioFrameEvent {
@@ -3663,6 +3827,25 @@ export interface BrainDeskApp {
 
 /** Result of brain.say: the answer arrives as brain.turn events with this id. */
 export interface BrainSayResult {
+  turnId: string;
+}
+
+/** Run a line through the desk's agent loop as the calling agent, in a conversation of its own (ED-16, ADR 0496): the same brain and the same tools as Eris, none of Eris's grants, memory or session. */
+export interface BrainRunRequest {
+  id: RequestId;
+  method: "brain.run";
+  params: BrainRunParams;
+}
+
+/** Parameters of brain.run. Only an agent other than Eris (agent:<id>, never agent:eris) may call it. Each call opens a session of its own; every tool call of the turn runs as the caller, whatever agent the brain names, under the caller's grants and allowlist, and an approval of it waits for the person on the desk. Attachments are bytes only: the caller is not the person, so it attaches no path. */
+export interface BrainRunParams {
+  text: string;
+  attachments?: BrainAttachedBytes[];
+  scope: BrainConversePermission;
+}
+
+/** Result of brain.run: the turn arrives as brain.turn events with this id, for the caller only. brain.stop stops it; so does the caller leaving, unless a call of it waits for the person's approval. */
+export interface BrainRunResult {
   turnId: string;
 }
 
@@ -4015,7 +4198,7 @@ export type BrainTurnReason =
   | "stopped"
   | "failed";
 
-/** started, delta (more text), completed; error (the turn failed, for example read-only after a takeover); offline (the brain is unreachable, the turn waits) and online (it resumed); tool (Eris hands work to an app command: the core runs the brain's call) and tool-result (the command answered and its answer went back to the brain). */
+/** started, delta (more text), completed; error (the turn failed, for example read-only after a takeover); offline (the brain is unreachable, the turn waits) and online (it resumed); tool (Eris hands work to an app command: the core runs the brain's call) and tool-result (the command answered and its answer went back to the brain); waiting (brain.run only: a call of the turn waits for the person's approval on the desk, text says what waits). */
 export type BrainTurnKind =
   | "started"
   | "delta"
@@ -4024,7 +4207,8 @@ export type BrainTurnKind =
   | "offline"
   | "online"
   | "tool"
-  | "tool-result";
+  | "tool-result"
+  | "waiting";
 
 /** tool and tool-result only: the command a brain.say turn's tool call runs, so the desk can show Eris going to its app and coming back (ADR 0089). */
 export interface BrainTurnTool {
@@ -4094,6 +4278,8 @@ export type BridgeRequest =
   | DbHostKeysDeleteRequest
   | AudioCaptureStartRequest
   | AudioCaptureStopRequest
+  | AudioWakeLearnRequest
+  | AudioWakeForgetRequest
   | UiSurfaceOpenRequest
   | UiSurfaceCloseRequest
   | UiSurfaceSnapshotRequest
@@ -4119,6 +4305,7 @@ export type BridgeRequest =
   | InitGetRequest
   | BrainSayRequest
   | BrainAskRequest
+  | BrainRunRequest
   | BrainStopRequest
   | BrainAgentsListRequest
   | BrainAgentsCardRequest
@@ -4184,6 +4371,9 @@ export type BridgeRequest =
   | AgentsAskRequest
   | AgentsRunsRequest
   | AgentsStopRequest
+  | AgentsAccountsRequest
+  | AgentsAccountsLabelRequest
+  | AgentsUsageRequest
   | MemoryListRequest
   | MemoryGetRequest
   | MemoryRememberRequest
@@ -4414,6 +4604,7 @@ export type BridgeEvent =
   | AgentsRunEvent
   | StudioChatEvent
   | AgentsChangedEvent
+  | AgentsUsageChangedEvent
   | MemoryChangedEvent
   | AgentCancelledEvent
   | AgentChangedEvent
@@ -11863,6 +12054,8 @@ export interface BridgeMethodMap {
   "db.hostKeys.delete": { params: DbHostKeysDeleteParams; result: DbHostKeysDeleteResult };
   "audio.capture.start": { params: AudioCaptureStartParams; result: AudioCaptureStartResult };
   "audio.capture.stop": { params: AudioCaptureStopParams; result: AudioCaptureStopResult };
+  "audio.wake.learn": { params: AudioWakeLearnParams; result: AudioWakeLearnResult };
+  "audio.wake.forget": { params: AudioWakeForgetParams; result: AudioWakeForgetResult };
   "ui.surface.open": { params: UiSurfaceOpenParams; result: UiSurfaceOpenResult };
   "ui.surface.close": { params: UiSurfaceCloseParams; result: UiSurfaceCloseResult };
   "ui.surface.snapshot": { params: UiSurfaceSnapshotParams; result: UiSurfaceSnapshotResult };
@@ -11888,6 +12081,7 @@ export interface BridgeMethodMap {
   "init.get": { params: InitGetParams; result: InitGetResult };
   "brain.say": { params: BrainSayParams; result: BrainSayResult };
   "brain.ask": { params: BrainAskParams; result: BrainAskResult };
+  "brain.run": { params: BrainRunParams; result: BrainRunResult };
   "brain.stop": { params: BrainStopParams; result: BrainStopResult };
   "brain.agents.list": { params: BrainAgentsListParams; result: BrainAgentsListResult };
   "brain.agents.card": { params: BrainAgentsCardParams; result: BrainAgentsCardResult };
@@ -11977,6 +12171,9 @@ export interface BridgeMethodMap {
   "agents.ask": { params: AgentsAskParams; result: AgentsAskResult };
   "agents.runs": { params: AgentsRunsParams; result: AgentsRunsResult };
   "agents.stop": { params: AgentsStopParams; result: AgentsStopResult };
+  "agents.accounts": { params: AgentsAccountsParams; result: AgentsAccountsResult };
+  "agents.accounts.label": { params: AgentsAccountsLabelParams; result: AgentsAccountsLabelResult };
+  "agents.usage": { params: AgentsUsageParams; result: AgentsUsageResult };
   "memory.list": { params: MemoryListParams; result: MemoryListResult };
   "memory.get": { params: MemoryGetParams; result: MemoryGetResult };
   "memory.remember": { params: MemoryRememberParams; result: MemoryRememberResult };
@@ -12250,6 +12447,8 @@ export const BRIDGE_METHODS = [
   "db.hostKeys.delete",
   "audio.capture.start",
   "audio.capture.stop",
+  "audio.wake.learn",
+  "audio.wake.forget",
   "ui.surface.open",
   "ui.surface.close",
   "ui.surface.snapshot",
@@ -12275,6 +12474,7 @@ export const BRIDGE_METHODS = [
   "init.get",
   "brain.say",
   "brain.ask",
+  "brain.run",
   "brain.stop",
   "brain.agents.list",
   "brain.agents.card",
@@ -12340,6 +12540,9 @@ export const BRIDGE_METHODS = [
   "agents.ask",
   "agents.runs",
   "agents.stop",
+  "agents.accounts",
+  "agents.accounts.label",
+  "agents.usage",
   "memory.list",
   "memory.get",
   "memory.remember",

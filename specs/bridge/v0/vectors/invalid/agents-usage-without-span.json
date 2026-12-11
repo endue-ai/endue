@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "usage without from and to",
+  "instance": {
+    "id": 25,
+    "method": "agents.usage",
+    "params": {
+      "groupBy": "day",
+      "scope": {
+        "permission": "agents:manage"
+      }
+    }
+  }
+}

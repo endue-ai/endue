@@ -64,7 +64,8 @@ export function watchListening(
         told = true;
         ctx.runtime.notify({ caller: "desk", title: ctx.tr("handsFreeOn"), level: "info" });
       }
-      if (on && talk.phase === "off") talk.toggle(ctx.ticker.now());
+      // Where the desk hears her name (ADR 0503), her name opens the turn, not the switch.
+      if (on && talk.phase === "off" && !ctx.bridge.audio?.wake) talk.toggle(ctx.ticker.now());
       else if (!on && talk.phase !== "speaking") talk.cancel();
     },
   );

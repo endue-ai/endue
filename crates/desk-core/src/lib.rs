@@ -51,6 +51,7 @@ mod fs_reach;
 pub mod fuzzing;
 mod install_guard;
 pub mod lock;
+mod socket_run;
 mod tool_rank;
 
 mod app_landing;
@@ -208,7 +209,7 @@ pub use init::{AppSetup, INIT_TEMPLATE, INIT_VERSION, Init, SyncSetup};
 pub use language::Language;
 pub use last_start::{Begun, CRASH_LOOP, LastStart, READY_WITHIN, Unclean};
 pub use lease::{LeaseClient, LeaseError};
-pub use local_agents::{LocalAgents, LocalAgentsOptions};
+pub use local_agents::{LocalAgents, LocalAgentsOptions, UsageProbe, UsageReads};
 pub use lock::folder_sha256;
 pub use manifest::validate_dir;
 pub use marketplace::ENDUE_MARKET;

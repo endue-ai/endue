@@ -29,7 +29,7 @@ Primitives behind cargo features (Linux `audio` needs `libasound2-dev`), no perm
 - `clipboard`: `Clipboard` (`state`, `read_text`, `read_files`, `read_image`, `write_text(.., Marks)`), `watch`; `os()`; `fake::FakeClipboard`.
 - `audio`: `AudioInput` (`authorization`, `request_access`, `devices`, `capture(&CaptureOptions,
   on_event) -> Capture`): mono `i16` `Frame { samples, level, at_ms }`s of 20 ms at 8 to 48 kHz, `End`
-  last, `stop` or drop; `permission_denied` until `Authorized`. `os()`: cpal; `fake::FakeInput`.
+  last, `stop` or drop; `permission_denied` until `Authorized`. `os()`: cpal; `fake::FakeInput`; `wake` (ADR 0503).
 - `speech` (ADR 0406): `Recogniser` (`supports`, `authorization`, `start -> Recognition { feed, finish }`);
   `os()`: Speech on macOS, on-device only, else `local::Local` (whisper.cpp's helper, ADR 0492); `fake`.
 - `system` (ADR 0465, 0471, 0492): `System` (sound, appearance, power, `act`, radios, brightness, focus, `keep_awake`, `open_pane`); `os()`: macOS's, Linux's or Windows's; `fake`.
@@ -37,4 +37,4 @@ Primitives behind cargo features (Linux `audio` needs `libasound2-dev`), no perm
   `ContactsSource` (`authorization`, `request_access`, `contacts(Fields)`, read only); `os()` Contacts on macOS; `fake`.
 
 ## Testing
-`cargo test -p desk-sys --all-features` (`docs/qa/TESTING.md`): fakes, local servers, temp dirs, the test binary as child; ignored: EventKit, Contacts, OS mic, clipboard, proxies, Mac/Windows trash.
+`cargo test -p desk-sys --all-features` (`docs/qa/TESTING.md`): fakes, local servers, temp dirs, the test binary as child, recorded speech; ignored: EventKit, Contacts, OS mic, clipboard, proxies, Mac/Windows trash.

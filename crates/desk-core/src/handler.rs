@@ -64,6 +64,9 @@ pub struct Core {
     pub(crate) approvals: Mutex<Approvals>,
     /// The turns going on, each with its stop (brain.stop, ADR 0409).
     pub(crate) turn_stops: crate::core_turn_stop::TurnStops,
+    /// brain.run turns (ED-16), and the core itself once shared, which their tools run through.
+    pub(crate) brain_runs: crate::socket_run::Runs,
+    pub(crate) me: std::sync::OnceLock<std::sync::Weak<Core>>,
     pub(crate) system_language: std::sync::OnceLock<crate::language::Language>,
     pub(crate) subscriptions: Mutex<Subscriptions>,
     pub(crate) apps: Mutex<AppRegistry>,
@@ -162,6 +165,8 @@ impl Core {
             prompts: Mutex::new(Prompts::default()),
             approvals: Mutex::default(),
             turn_stops: Default::default(),
+            brain_runs: Default::default(),
+            me: Default::default(),
             system_language: Default::default(),
             subscriptions: Mutex::new(Subscriptions::default()),
             apps: Mutex::new(AppRegistry::new(None)),

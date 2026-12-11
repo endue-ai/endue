@@ -85,5 +85,7 @@
   "eris.fleet.hours": { "one": "{count} hour", "other": "{count} hours" },
   "eris.fleet.more": "And {count} more",
   "eris.look.desk": "Let me show it on the desk.",
-  "eris.look.design": "Let me make it a design system."
+  "eris.look.design": "Let me make it a design system.",
+  "eris.hey.learn": "Say “Hey Eris”, so I learn my name in your voice ({n} of 3).",
+  "eris.hey.unlearned": "I couldn't learn my name. Turn Listening on to try again."
 }

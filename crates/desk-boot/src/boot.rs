@@ -233,6 +233,8 @@ pub fn boot(input: BootInput) -> Booted {
 
     let started = Instant::now();
     core.start_connectors();
+    // agents.usage tells who listens when the count moves (#863); it counts nothing yet.
+    core.start_local_agents();
     core.start_connector_scheduler(CONNECTOR_TICK);
     core.keep_broken_views();
     let start = Start::new(&core, &data, last);
