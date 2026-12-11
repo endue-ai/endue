@@ -1,21 +1,20 @@
 //! Display geometry for the shell (Tauri's `cursor_position`,
 //! `monitor_from_point` and `work_area`, which winit has no call for): the display under the
-//! pointer and its work area (the screen less the menu bar, the Dock or the taskbar) in physical
-//! pixels of winit's global space.
-//! macOS asks AppKit for the pointer and the work area; elsewhere the pointer's display is the
-//! primary one and the work area the whole display (a documented gap until the compositor, #32).
+//! pointer and its work area (the screen less the menu bar, the Dock, the taskbar or the panels) in
+//! physical pixels of winit's global space.
+//!
+//! macOS asks AppKit for the pointer and the work area. Windows reads each display's work area
+//! (`GetMonitorInfoW`'s `rcWork`). Linux on X11 clips the display to the current desktop's
+//! `_NET_WORKAREA`; Wayland has no portable work area (each compositor keeps its panels to itself),
+//! so there the whole display stays. Elsewhere than macOS the pointer's display is the primary one
+//! (a documented gap until the compositor, #32).
 
 use winit::monitor::MonitorHandle;
 use winit::window::Window;
 
-/// A work area in physical pixels.
-#[derive(Debug, Clone, Copy)]
-pub struct WorkArea {
-    pub x: i32,
-    pub y: i32,
-    pub width: u32,
-    pub height: u32,
-}
+mod area;
+
+pub use area::WorkArea;
 
 /// The display under the pointer, else the primary one, else any.
 pub fn cursor_monitor(window: &Window) -> Option<MonitorHandle> {
@@ -47,7 +46,96 @@ pub fn work_area(monitor: &MonitorHandle) -> WorkArea {
     if let Some(area) = mac::visible(monitor) {
         return area;
     }
+    #[cfg(windows)]
+    if let Some(area) = win::work(monitor) {
+        return area;
+    }
+    #[cfg(target_os = "linux")]
+    if let Some(desktop) = x11::workarea() {
+        return area::clip(whole, desktop);
+    }
     whole
+}
+
+#[cfg(windows)]
+mod win {
+    use windows_sys::Win32::Graphics::Gdi::{GetMonitorInfoW, HMONITOR, MONITORINFO};
+    use winit::monitor::MonitorHandle;
+    use winit::platform::windows::MonitorHandleExtWindows;
+
+    use super::WorkArea;
+
+    /// `monitor`'s work area (less the taskbar and docked bars), in physical pixels: the shell is
+    /// per-monitor DPI aware, as winit makes it.
+    #[allow(unsafe_code)]
+    pub fn work(monitor: &MonitorHandle) -> Option<WorkArea> {
+        let handle = monitor.hmonitor() as HMONITOR;
+        // SAFETY: an all-zero MONITORINFO with its size set is what the call fills.
+        let mut info: MONITORINFO = unsafe { std::mem::zeroed() };
+        info.cbSize = std::mem::size_of::<MONITORINFO>() as u32;
+        // SAFETY: `handle` names a display winit enumerated; `info` outlives the call.
+        if unsafe { GetMonitorInfoW(handle, &mut info) } == 0 {
+            return None;
+        }
+        let work = info.rcWork;
+        Some(WorkArea {
+            x: work.left,
+            y: work.top,
+            width: u32::try_from(work.right - work.left).ok()?,
+            height: u32::try_from(work.bottom - work.top).ok()?,
+        })
+    }
+}
+
+#[cfg(target_os = "linux")]
+mod x11 {
+    use std::sync::{Mutex, OnceLock};
+
+    use x11rb::connection::Connection;
+    use x11rb::protocol::xproto::{AtomEnum, ConnectionExt as _, Window};
+    use x11rb::rust_connection::RustConnection;
+
+    use super::{WorkArea, area};
+
+    /// The X server and its root window, once; `None` on Wayland or without a display.
+    fn server() -> Option<&'static Mutex<(RustConnection, Window)>> {
+        static SERVER: OnceLock<Option<Mutex<(RustConnection, Window)>>> = OnceLock::new();
+        SERVER
+            .get_or_init(|| {
+                // winit takes Wayland when the session has it, and then X11's work area is not ours.
+                if desk_env::named("WAYLAND_DISPLAY").is_some_and(|v| !v.is_empty()) {
+                    return None;
+                }
+                let (conn, screen) = x11rb::connect(None).ok()?;
+                let root = conn.setup().roots.get(screen)?.root;
+                Some(Mutex::new((conn, root)))
+            })
+            .as_ref()
+    }
+
+    /// The current desktop's `_NET_WORKAREA`, in root window pixels (winit's physical pixels).
+    pub fn workarea() -> Option<WorkArea> {
+        let guard = server()?.lock().unwrap_or_else(|e| e.into_inner());
+        let (conn, root) = (&guard.0, guard.1);
+        let cardinals = |name: &str| -> Option<Vec<u32>> {
+            let atom = conn
+                .intern_atom(true, name.as_bytes())
+                .ok()?
+                .reply()
+                .ok()?
+                .atom;
+            let reply = conn
+                .get_property(false, root, atom, AtomEnum::CARDINAL, 0, 1024)
+                .ok()?
+                .reply()
+                .ok()?;
+            Some(reply.value32()?.collect())
+        };
+        let current = cardinals("_NET_CURRENT_DESKTOP")
+            .and_then(|values| values.first().copied())
+            .unwrap_or(0);
+        area::net_workarea(&cardinals("_NET_WORKAREA")?, usize::try_from(current).ok()?)
+    }
 }
 
 #[cfg(target_os = "macos")]

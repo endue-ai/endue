@@ -1,5 +1,5 @@
 app: com.apple.Music
-names: [Music, 음악]
+names: [Music, 음악, ミュージック, 音乐, Musique, Musik]
 verbs:
   play:
     paths:

@@ -45,27 +45,49 @@ pub struct Shown {
 /// What to show for `heard` once it ended as `outcome`.
 pub fn shown(heard: &str, outcome: &Outcome, lang: Lang) -> Shown {
     let heard = heard.trim();
-    let (line, mark) = match (outcome, lang) {
-        (Outcome::Done, _) => (format!("“{heard}”"), Mark::Done),
-        (Outcome::WithEris, _) => (format!("“{heard}”"), Mark::Working),
-        (Outcome::NotFound(what), Lang::Ko) => (format!("찾지 못했어요: {what}"), Mark::Problem),
-        (Outcome::NotFound(what), Lang::En) => (format!("Couldn't find {what}."), Mark::Problem),
-        (Outcome::Failed, Lang::Ko) => {
-            ("하지 못했어요. 다시 말해 주세요.".to_owned(), Mark::Problem)
+    let line = match outcome {
+        Outcome::Done | Outcome::WithEris => format!("“{heard}”"),
+        Outcome::NotFound(what) => match lang {
+            Lang::Ko => format!("찾지 못했어요: {what}"),
+            Lang::En => format!("Couldn't find {what}."),
+            Lang::Ja => format!("見つかりませんでした：{what}"),
+            Lang::Zh => format!("找不到：{what}"),
+            Lang::Fr => format!("Introuvable\u{a0}: {what}"),
+            Lang::De => format!("Nicht gefunden: {what}"),
+        },
+        Outcome::Failed => match lang {
+            Lang::Ko => "하지 못했어요. 다시 말해 주세요.",
+            Lang::En => "That didn't work. Say it again.",
+            Lang::Ja => "できませんでした。もう一度言ってください。",
+            Lang::Zh => "没能完成。请再说一遍。",
+            Lang::Fr => "Ça n’a pas marché. Redites-le.",
+            Lang::De => "Das hat nicht geklappt. Bitte noch einmal.",
         }
-        (Outcome::Failed, Lang::En) => {
-            ("That didn't work. Say it again.".to_owned(), Mark::Problem)
-        }
-        (Outcome::AskedYes, Lang::Ko) => {
-            (format!("“{heard}” 할까요? “응” 또는 “취소”"), Mark::Asking)
-        }
-        (Outcome::AskedYes, Lang::En) => {
-            (format!("“{heard}”? Say “yes” or “cancel”."), Mark::Asking)
-        }
-        (Outcome::AskedCode(code), Lang::Ko) => {
-            (format!("“{heard} {code}”라고 말해 주세요."), Mark::Asking)
-        }
-        (Outcome::AskedCode(code), Lang::En) => (format!("Say “{heard} {code}”."), Mark::Asking),
+        .to_owned(),
+        Outcome::AskedYes => match lang {
+            Lang::Ko => format!("“{heard}” 할까요? “응” 또는 “취소”"),
+            Lang::En => format!("“{heard}”? Say “yes” or “cancel”."),
+            Lang::Ja => format!("「{heard}」をしますか？「はい」か「キャンセル」"),
+            Lang::Zh => format!("要“{heard}”吗？请说“好”或“取消”。"),
+            Lang::Fr => format!(
+                "«\u{a0}{heard}\u{a0}»\u{a0}? Dites «\u{a0}oui\u{a0}» ou «\u{a0}annuler\u{a0}»."
+            ),
+            Lang::De => format!("„{heard}“? Sagen Sie „ja“ oder „abbrechen“."),
+        },
+        Outcome::AskedCode(code) => match lang {
+            Lang::Ko => format!("“{heard} {code}”라고 말해 주세요."),
+            Lang::En => format!("Say “{heard} {code}”."),
+            Lang::Ja => format!("「{heard} {code}」と言ってください。"),
+            Lang::Zh => format!("请说“{heard} {code}”。"),
+            Lang::Fr => format!("Dites «\u{a0}{heard} {code}\u{a0}»."),
+            Lang::De => format!("Sagen Sie „{heard} {code}“."),
+        },
+    };
+    let mark = match outcome {
+        Outcome::Done => Mark::Done,
+        Outcome::WithEris => Mark::Working,
+        Outcome::NotFound(_) | Outcome::Failed => Mark::Problem,
+        Outcome::AskedYes | Outcome::AskedCode(_) => Mark::Asking,
     };
     Shown { line, mark }
 }
@@ -96,7 +118,7 @@ mod tests {
             Outcome::AskedYes,
             Outcome::AskedCode(47),
         ];
-        for lang in [Lang::Ko, Lang::En] {
+        for lang in Lang::ALL {
             for outcome in &outcomes {
                 let line = shown("send", outcome, lang).line;
                 assert!(!line.contains('\n') && line.chars().count() <= 60, "{line}");
@@ -105,6 +127,10 @@ mod tests {
         assert_eq!(
             shown("보내", &Outcome::AskedCode(47), Lang::Ko).line,
             "“보내 47”라고 말해 주세요."
+        );
+        assert_eq!(
+            shown("送信", &Outcome::AskedCode(47), Lang::Ja).line,
+            "「送信 47」と言ってください。"
         );
     }
 }
