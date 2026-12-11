@@ -3,12 +3,13 @@
  * the shell reads two of those settings: `desk.shell.mode`, its desktops and what it lays out on each
  * over the setting's default (the base every profile starts from), and `desk.shell.layouts`, the
  * desktops changed since it was saved. Both keep desktops as a list (ADR 0117, `desktops/migrate.ts`);
- * what the four-desktop desk saved, by desktop number, loads as the four named 1 to 4.
+ * what the four-desktop desk saved, by desktop number, loads as the four named 1 to 4. A recipe's
+ * `triggers`, from before ADR 0502, is left unread and is not written back.
  */
 import type { ProfileContribution } from "@endue-ai/bridge";
 import { readMoved, readRecipe, type StoredDesktop, writeList } from "../desktops/migrate";
 import { defaultDesktops } from "../desktops/model";
-import type { DesktopLayout, Mode, ModeEris, ModeManifest, ModeRoles, ModeTriggers } from "./types";
+import type { DesktopLayout, Mode, ModeEris, ModeManifest, ModeRoles } from "./types";
 
 export const MODE = "desk.shell.mode";
 export const LAYOUTS = "desk.shell.layouts";
@@ -28,7 +29,6 @@ export interface ShellRecipe {
   desktops?: StoredDesktop[] | Partial<Record<string, Partial<DesktopLayout>>>;
   roles?: ModeRoles["roles"];
   eris?: ModeEris;
-  triggers?: ModeTriggers;
 }
 
 const ERIS: ModeEris = {
@@ -73,7 +73,6 @@ export function baseMode(value: unknown): Mode {
     ...desktopsOf(recipe, defaultDesktops()),
     roles: { roles: recipe.roles ?? [] },
     eris: recipe.eris ?? ERIS,
-    triggers: recipe.triggers ?? { manual: true },
   };
 }
 
@@ -98,7 +97,6 @@ export function profileMode(profile: ProfileContribution, base: Mode): Mode {
     ...desktopsOf(recipe, base.list, profile.settings?.[LAYOUTS]),
     roles: recipe.roles ? { roles: recipe.roles } : base.roles,
     eris: recipe.eris ?? base.eris,
-    triggers: recipe.triggers ?? base.triggers,
   };
 }
 
@@ -114,6 +112,5 @@ export function recipeOf(mode: Mode): ShellRecipe & { desktops: StoredDesktop[] 
     desktops: writeList(mode.list, mode.desktops),
     roles: mode.roles.roles,
     eris: mode.eris,
-    triggers: mode.triggers,
   };
 }

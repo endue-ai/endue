@@ -115,13 +115,13 @@ export interface ModeRoles {
 
 export interface ModeEris {
   scope: { folders: string[]; calendar: boolean; mail: boolean; mic: "wake-word" | "off" | "push" };
+  /**
+   * How she speaks up (ADR 0502, `eris/manner.ts`): `interrupt` says what she speaks of first
+   * (`none`: nothing; `attention-only`: what waits on the person; `all`: results too), `voice`
+   * whether aloud, and `greeting` what she says at the first show of a day ("" says nothing).
+   * A profile switches by hand: a time to switch is a routine's, so a mode has no triggers.
+   */
   manner: { interrupt: "attention-only" | "all" | "none"; voice: boolean; greeting: string };
-}
-
-export interface ModeTriggers {
-  manual: boolean;
-  time?: string;
-  calendar?: string;
 }
 
 export interface Mode {
@@ -136,5 +136,4 @@ export interface Mode {
   desktops: Partial<Record<DesktopId, Partial<DesktopLayout>>>;
   roles: ModeRoles;
   eris: ModeEris;
-  triggers: ModeTriggers;
 }
