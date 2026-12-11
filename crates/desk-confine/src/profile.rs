@@ -84,7 +84,10 @@ pub fn seatbelt(rules: &Rules) -> String {
     let system = SYSTEM_READ.iter().map(|p| subpath(Path::new(p)));
     let runtime = rules.runtime.iter().map(|p| subpath(p));
     let read = rules.read.iter().chain(&rules.write).map(|p| filter(p));
-    let read: Vec<String> = system.chain(runtime).chain(read).collect();
+    // The root folder itself, not what is in it: dyld reads it as a program starts, and a program
+    // refused it is killed before its first line (macOS 26).
+    let root = std::iter::once("(literal \"/\")".to_owned());
+    let read: Vec<String> = root.chain(system).chain(runtime).chain(read).collect();
     rule(&mut out, "allow file-read*", &read);
     let temp = [subpath(&rules.temp)];
     let devices = ["/dev/null", "/dev/tty", "/dev/zero", "/dev/dtracehelper"]

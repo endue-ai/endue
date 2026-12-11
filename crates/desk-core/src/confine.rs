@@ -76,7 +76,10 @@ impl Core {
                 });
                 (scope, path)
             }
-            Refusal::Connect { host, port: 80 | 443 } => {
+            Refusal::Connect {
+                host,
+                port: 80 | 443,
+            } => {
                 let scope = Permission::NetFetch(NetFetchPermission {
                     permission: Default::default(),
                     hosts: vec![host.clone()],

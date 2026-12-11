@@ -22,7 +22,9 @@ fn home() -> PathBuf {
     std::env::home_dir().unwrap()
 }
 
-/// Run the probe confined to read `granted/in`, write `granted/out` and reach `127.0.0.1`.
+/// Run the probe confined to read `granted/in`, write `granted/out` and reach `127.0.0.1`: true
+/// when it worked, false when it ran and was refused. A probe that could not even run fails the test,
+/// so a refusal is never a program the sandbox killed as it started.
 fn probe(granted: &Path, hosts: bool, args: &[&str]) -> bool {
     let check: HostCheck = Arc::new(|host, _| host == "127.0.0.1");
     let policy = Policy {
@@ -45,7 +47,13 @@ fn probe(granted: &Path, hosts: bool, args: &[&str]) -> bool {
         .unwrap();
     let said = String::from_utf8_lossy(&output.stdout).into_owned();
     eprintln!("{said}{}", String::from_utf8_lossy(&output.stderr));
-    output.status.success()
+    let worked = output.status.success() && said.starts_with("ok");
+    assert!(
+        worked || said.starts_with("refused:"),
+        "the probe did not run: {:?} {said}",
+        output.status
+    );
+    worked
 }
 
 fn setup(tag: &str) -> (PathBuf, PathBuf) {

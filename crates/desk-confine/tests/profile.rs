@@ -27,6 +27,9 @@ fn grants_become_the_only_allowed_folders() {
         profile.starts_with("(version 1)\n(deny default (with message \"desk-confine-test-tag\"))")
     );
     assert!(profile.contains("(subpath \"/work/notes\")"));
+    // The root folder itself, which every program reads as it starts, and nothing under it.
+    assert!(profile.contains("(literal \"/\")"));
+    assert!(!profile.contains("(subpath \"/\")"));
     assert!(profile.contains("(literal \"/work/out\") (subpath \"/work/out\")"));
     assert!(profile.contains("(subpath \"/opt/tools\")"));
     // Writes: its own temporary folder and the write grant, nothing read-only.
