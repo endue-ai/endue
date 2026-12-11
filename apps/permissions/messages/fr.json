@@ -176,5 +176,10 @@
   "status.allowedTask": "{name} autorisé pour cette conversation : {action} {target}.",
   "status.allowedAlways": "{name} toujours autorisé : {action} {target}. Retirez-le dans la liste des autorisations.",
   "status.allowedApp": "{name} autorisé dans {app} jusqu’à ce que vous arrêtiez.",
-  "status.allowedOnce": "{name} autorisé une fois : {action} {target}."
+  "status.allowedOnce": "{name} autorisé une fois : {action} {target}.",
+  "approval.title.system": "{name} veut agir sur l'ordinateur lui-même",
+  "approval.action.system": "Ordinateur",
+  "approval.ends.unsaved": "Des modifications non enregistrées seraient perdues dans : {names}",
+  "approval.ends.runs": "Ces exécutions d'agent s'arrêteraient : {names}",
+  "approval.ends.nothing": "Rien n'est non enregistré, et aucune exécution d'agent ne s'arrêterait."
 }

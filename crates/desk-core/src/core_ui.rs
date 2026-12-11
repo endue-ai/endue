@@ -38,6 +38,16 @@ impl Core {
     pub(crate) fn notify(&self, caller: &str, params: UiNotifyParams) -> Answer {
         let scope = Permission::UiNotify(params.scope);
         self.check(caller, &scope, &Target::None)?;
+        // A notice's button runs one of the app's own commands, as the person (ADR 0470).
+        if let Some(action) = &params.action {
+            let own = self
+                .command(&action.command)
+                .is_some_and(|info| info.provider == caller);
+            if !own {
+                let why = format!("{caller} does not provide {}", action.command);
+                return Err(error(ErrorCode::InvalidParams, why));
+            }
+        }
         let n = self.notifications.fetch_add(1, Ordering::Relaxed) + 1;
         let notification_id = format!("n-{n}");
         self.events()
@@ -49,6 +59,7 @@ impl Core {
                     title: params.title,
                     body: params.body,
                     level: params.level.unwrap_or(NotifyLevel::Info),
+                    action: params.action,
                 },
             }));
         json(UiNotifyResult { notification_id })

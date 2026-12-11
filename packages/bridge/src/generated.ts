@@ -10270,6 +10270,8 @@ export interface SystemActParams {
   /** screenshot only: an absolute path of the PNG to write, or clipboard; absent, the clipboard. A relative path is invalid_params. */
   to?: string;
   scope: SystemControlPermission;
+  /** The built-in endue.system only (ADR 0470): the pending agent command (cmd.invoked's invocationId) this act runs for. The act then takes that agent's tier: restart, shut-down and log-out wait for the person's approval every time; lock, sleep and sleep-display run when the person's line of the agent's turn asked for them and wait otherwise. Any other caller, or an id that is not that app's pending command for this act, is invalid_params. */
+  invocationId?: string;
 }
 
 /** sleep-display: turn the displays off now. lock: lock the login session (the login window asks for the password). sleep: put the computer to sleep. restart, shut-down, log-out: as the system's own menu, apps asked to quit first. screenshot: the whole screen, as a PNG file or on the clipboard. */
@@ -10573,7 +10575,16 @@ export interface UiNotifyParams {
   title: string;
   body?: string;
   level?: NotifyLevel;
+  action?: NotifyAction;
   scope: UiNotifyPermission;
+}
+
+/** A button on a notice (ADR 0470): pressing it runs one of the notifying app's own commands with these args, as the person. The core refuses a command the caller does not provide. Undo of a change an agent made is what it is for. */
+export interface NotifyAction {
+  /** The button's words, in the desk's language. */
+  label: string;
+  command: CommandId;
+  args?: Record<string, unknown>;
 }
 
 /** How a notification is presented; info by default. */
@@ -10598,6 +10609,7 @@ export interface UiNotifiedData {
   title: string;
   body?: string;
   level: NotifyLevel;
+  action?: NotifyAction;
 }
 
 /** A caller's ui.surface.open passed its checks; the runtime mounts the surface as its display policy says. */
