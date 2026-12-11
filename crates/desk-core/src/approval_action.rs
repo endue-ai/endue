@@ -65,9 +65,10 @@ pub(crate) enum Action<'a> {
     /// system.act (ADR 0465): an agent's restart, shut-down or log-out, or (ADR 0470) the lock, sleep
     /// or display sleep `endue.system` runs for it when the person's line did not ask for it, by its
     /// name; its scope's groups were checked before. Approved once at a time, never for a task or
-    /// always.
+    /// always. `note`, what the card says besides (ADR 0471: Wi-Fi off on a remote brain).
     System {
         act: &'a str,
+        note: Option<&'a str>,
     },
 }
 
@@ -85,7 +86,7 @@ impl<'a> Action<'a> {
     pub(crate) fn ends_work(&self) -> bool {
         match self {
             Self::Invoke { id, .. } => ENDS_WORK.contains(id),
-            Self::System { act } => matches!(*act, "restart" | "shut-down" | "log-out"),
+            Self::System { act, .. } => matches!(*act, "restart" | "shut-down" | "log-out"),
             _ => false,
         }
     }
@@ -299,14 +300,9 @@ impl<'a> Action<'a> {
             Self::Fetch { method, url } => (Some(url_preview(method, url)), None),
             Self::Invoke { args, .. } => (Some(args_preview(args)), None),
             Self::Remember { text } => (Some(fact_preview(text)), None),
-            Self::System { .. } => (None, None),
+            Self::System { note, .. } => (note.map(input_preview), None),
             Self::Computer { summary, .. } | Self::Web { summary, .. } => {
-                let input = ApprovalPreview {
-                    kind: ApprovalPreviewKind::Input,
-                    text: summary.to_owned(),
-                    truncated: None,
-                };
-                (Some(input), None)
+                (Some(input_preview(summary)), None)
             }
         };
         PermApprovalData {
@@ -330,6 +326,16 @@ pub(crate) fn terminal_program(args: Option<&Map<String, Value>>) -> Option<&str
         .get("command")?
         .as_str()
         .filter(|program| !program.trim().is_empty())
+}
+
+/// An act on the computer in words, as the card shows it.
+fn input_preview(text: &str) -> ApprovalPreview {
+    let text = text.to_owned();
+    ApprovalPreview {
+        kind: ApprovalPreviewKind::Input,
+        text,
+        truncated: None,
+    }
 }
 
 #[cfg(test)]

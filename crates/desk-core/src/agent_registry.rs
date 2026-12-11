@@ -127,6 +127,7 @@ impl Core {
             result: params.result,
             command: None,
             approval: None,
+            awake: None,
         };
         self.remember_reported(&agent, params.agent.name, params.agent.brain);
         self.keep_run(Run {
