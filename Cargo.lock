@@ -2372,6 +2372,7 @@ dependencies = [
  "boa_engine",
  "cpal",
  "desk-bridge",
+ "desk-confine",
  "desk-env",
  "dispatch2",
  "futures-core",

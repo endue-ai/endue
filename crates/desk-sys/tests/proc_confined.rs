@@ -9,7 +9,7 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 use desk_confine::{Confine, OnRefusal, Policy};
-use desk_sys::proc::{Event, PtySize, SpawnOptions, spawn};
+use desk_sys::proc::{Event, SpawnOptions, spawn};
 
 fn folder(tag: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("desk-proc-confined-{tag}-{}", std::process::id()));
@@ -57,7 +57,8 @@ fn a_spawn_with_a_confinement_reads_and_writes_only_what_it_was_granted() {
     let outside = folder("outside");
     std::fs::write(outside.join("secret.txt"), "outside").unwrap();
     let confine = confine(&inside.display().to_string(), &out.display().to_string());
-    for pty in [None, Some(PtySize { cols: 80, rows: 24 })] {
+    let size = desk_sys::proc::PtySize { cols: 80, rows: 24 };
+    for pty in [None, Some(size)] {
         let run = |program: &str, path: PathBuf| {
             exit_code(&SpawnOptions {
                 program: program.to_owned(),

@@ -80,7 +80,7 @@ impl Server {
                 args: vec!["app-server".into(), "--listen".into(), "stdio://".into()],
                 cwd: Some(cwd.to_path_buf()),
                 env,
-                pty: None,
+                ..proc::SpawnOptions::default()
             },
             move |event| {
                 if let proc::Event::Output {

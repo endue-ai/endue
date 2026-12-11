@@ -9,7 +9,7 @@ use std::thread;
 use portable_pty::{CommandBuilder, MasterPty, native_pty_system};
 
 use super::events::{self, Message, OnEvent};
-use super::{PtySize, Signal, SpawnOptions, Stream, program};
+use super::{Launch, PtySize, Signal, SpawnOptions, Stream, program};
 use crate::{Error, ErrorCode};
 
 #[cfg(unix)]
@@ -23,7 +23,7 @@ pub(super) struct Pty {
 }
 
 pub(super) fn spawn(
-    program: &Path,
+    launch: &Launch,
     cwd: &Path,
     options: &SpawnOptions,
     size: PtySize,
@@ -32,8 +32,8 @@ pub(super) fn spawn(
     let pair = native_pty_system()
         .openpty(pty_size(size))
         .map_err(|err| pty_error(err, "open a PTY"))?;
-    let mut command = CommandBuilder::new(program);
-    command.args(&options.args);
+    let mut command = CommandBuilder::new(&launch.program);
+    command.args(&launch.args);
     // portable-pty would start in the home folder; match the pipe mode instead.
     command.cwd(cwd);
     for (key, value) in program::child_env(&options.env) {
@@ -42,6 +42,9 @@ pub(super) fn spawn(
     #[cfg(unix)]
     if let Some(lang) = locale::lang_for(&options.env, desk_env::named) {
         command.env("LANG", lang);
+    }
+    for (key, value) in &launch.env {
+        command.env(key, value);
     }
     let child = pair
         .slave

@@ -16,8 +16,9 @@ publish.workspace = true
 ## watch.
 fs = ["dep:notify", "dep:trash"]
 ## Processes: spawn without a shell, in pipes or a PTY (with a UTF-8 `LANG` when no locale is set), write,
-## resize, signals; and the OS process table, read only (`/proc` on Linux, libproc on macOS).
-proc = ["dep:portable-pty", "dep:shared_child", "dep:libc", "dep:objc2-foundation"]
+## resize, signals, confined to a policy where the OS confines (desk-confine); and the OS process
+## table, read only (`/proc` on Linux, libproc on macOS).
+proc = ["dep:portable-pty", "dep:shared_child", "dep:libc", "dep:objc2-foundation", "dep:desk-confine"]
 ## HTTP(S) fetch, WebSocket (tungstenite) and server-sent event streams over rustls, with a host
 ## allowlist checked on every redirect, through the system proxy and PAC (boa) or the environment's.
 net = [
@@ -124,6 +125,8 @@ keychain = [
 
 [dependencies]
 desk-bridge.workspace = true
+# A spawn confined to what it was granted (`proc`, ADR 0590).
+desk-confine = { workspace = true, optional = true }
 desk-env.workspace = true
 notify = { workspace = true, optional = true }
 trash = { version = "5.4", optional = true }
