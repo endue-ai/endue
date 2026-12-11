@@ -146,6 +146,11 @@ pub fn boot(input: BootInput) -> Booted {
     if let Some(speech) = desk_sys::speech::os() {
         core = core.with_speech(Arc::from(speech));
     }
+    // The camera's hands for hand gestures (ADR 0510): Vision on macOS, none elsewhere yet. Nothing
+    // opens the camera or asks the OS until the runtime starts tracking.
+    if let Some(tracker) = desk_sys::hands::os() {
+        core = core.with_hands(Arc::from(tracker));
+    }
     // The computer itself for system.* and spoken commands (ADR 0465): macOS's own tools, and
     // `unsupported` elsewhere. Nothing runs until a call.
     core = core.with_system(desk_sys::system::os());

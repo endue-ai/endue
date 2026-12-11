@@ -1,5 +1,9 @@
 import type { Language } from "@endue-ai/bridge";
+import { cloudVoiceOn } from "../modes/profiles";
+import type { ModeEris } from "../modes/types";
 import { h } from "../shell/dom";
+import type { CloudEar } from "./cloud-ear";
+import { type CloudVoiceHost, cloudReply } from "./cloud-voice";
 import { erisText } from "./copy";
 import { speakAloud } from "./mouth";
 import type { Speech, TalkLang } from "./talk";
@@ -24,6 +28,8 @@ export interface ErisVoiceHost {
   retry(): Promise<VoiceStatus>;
   warm?(): void;
   speak(text: string, lang: TalkLang): Speech;
+  /** endue AI's ear and voice while signed in (ADR 0515), where the shell reaches them. */
+  cloud?: CloudVoiceHost;
 }
 
 type Answer = "yes" | "later" | "never";
@@ -131,4 +137,46 @@ export function replyVoice(host?: ErisVoiceHost) {
       },
     };
   };
+}
+
+/** Where the desk keeps that it told the person their voice goes to endue AI. */
+const TOLD = "endue.eris.cloudVoiceTold";
+
+/**
+ * Her voice and ear on this desk: through endue AI while the mode's `eris.manner.cloudVoice` is on
+ * and the shell reaches it (ADR 0515), else the desk's own. `eris` reads the current mode's Eris;
+ * `tell` says once, the first time endue AI would hear her, that it does.
+ */
+export function erisVoices(
+  host: ErisVoiceHost | undefined,
+  eris: () => ModeEris | undefined,
+  tell?: () => void,
+) {
+  const cloud = host?.cloud;
+  let told = false;
+  const once = () => {
+    if (told || !tell || !cloud) return;
+    told = true;
+    void cloud.ready().then((ready) => {
+      if (!ready) {
+        told = false;
+        return;
+      }
+      try {
+        if (localStorage.getItem(TOLD)) return;
+        localStorage.setItem(TOLD, "1");
+      } catch {
+        return;
+      }
+      tell();
+    });
+  };
+  const on = () => {
+    const now = eris();
+    const yes = now ? cloudVoiceOn(now) : true;
+    if (yes) once();
+    return yes;
+  };
+  const ear: CloudEar | undefined = cloud ? { host: cloud, on } : undefined;
+  return { aloud: cloudReply({ host: cloud, on, local: replyVoice(host) }), ear };
 }

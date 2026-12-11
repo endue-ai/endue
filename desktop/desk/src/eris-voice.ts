@@ -1,6 +1,60 @@
-import type { ErisVoiceHost, mountDesk, VoiceStatus } from "@endue-ai/runtime";
+import type {
+  CloudHeard,
+  CloudSpoken,
+  CloudVoiceHost,
+  ErisVoiceHost,
+  mountDesk,
+  VoiceStatus,
+} from "@endue-ai/runtime";
 import { invoke, listen } from "./host";
 import { type Lang, words } from "./words";
+
+/** What the shell says when endue AI answered a call of `eris_cloud_voice`, or did not (ADR 0515). */
+const CLOUD_EVENT = "eris://cloud-voice";
+/** A call the shell never answers is let go after this; the runtime has long moved on by then. */
+const CLOUD_FORGET_MS = 15_000;
+type CloudAnswer = { id: string } & (CloudHeard | CloudSpoken);
+
+/** endue AI's ear and voice through the shell, which holds the token: each call by its id. */
+export function cloudVoice(): CloudVoiceHost {
+  const waiting = new Map<string, (answer: CloudAnswer) => void>();
+  let heard: Promise<unknown> | undefined;
+  const hear = () =>
+    (heard ??= listen<CloudAnswer>(CLOUD_EVENT, ({ payload }) => {
+      waiting.get(payload.id)?.(payload);
+    }));
+  const ask = async <T extends CloudHeard | CloudSpoken>(args: Record<string, unknown>) => {
+    const id = crypto.randomUUID();
+    try {
+      await hear();
+      const answer = new Promise<CloudAnswer>((resolve) => {
+        waiting.set(id, resolve);
+        setTimeout(() => resolve({ id, ok: false, reason: "timeout" }), CLOUD_FORGET_MS);
+      }).finally(() => waiting.delete(id));
+      await invoke("eris_cloud_voice", { id, ...args });
+      const { id: _, ...rest } = await answer;
+      if (!rest.ok) return { ok: false, reason: rest.reason } as T;
+      return (
+        "text" in rest
+          ? { ok: true, text: rest.text }
+          : { ok: true, format: rest.format, data: rest.data }
+      ) as T;
+    } catch {
+      waiting.delete(id);
+      return { ok: false, reason: "failed" } as T;
+    }
+  };
+  return {
+    ready: () =>
+      invoke<{ ready: boolean }>("eris_cloud_voice", { action: "status" }).then(
+        (s) => s.ready,
+        () => false,
+      ),
+    dictate: (wav, durationMs, lang) =>
+      ask<CloudHeard>({ action: "dictate", wav, durationMs, lang }),
+    speech: (text, lang, seq) => ask<CloudSpoken>({ action: "speech", text, lang, seq }),
+  };
+}
 
 const call = (action: string, args: Record<string, unknown> = {}) =>
   invoke<VoiceStatus>("eris_voice", { action, ...args });
@@ -45,6 +99,7 @@ export function nativeVoice(): ErisVoiceHost {
     retry: () => call("retry"),
     warm: () => void call("warm").catch(() => {}),
     speak: (text, lang) => playback("speak", crypto.randomUUID(), { text, lang }),
+    cloud: cloudVoice(),
   };
 }
 

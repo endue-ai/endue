@@ -303,6 +303,11 @@ export interface ShellBridge {
    * Listening on. Hosts without a computer to act on leave it out.
    */
   handsFree?: import("../eris/talk").HandsFree;
+  /**
+   * Hand gestures in front of the camera (hands.*, ADR 0510): tracking and the system pointer.
+   * Hosts without a camera or a core leave it out, and Settings › Hand gestures does nothing.
+   */
+  hands?: import("../hands/types").HandsHost;
   /** Whether the screen is locked: now, then on each change; hosts that cannot tell leave it out. */
   screen?: { locked(listener: (locked: boolean) => void): () => void };
   /** The local name collected during first run; hosts without user information may omit this. */

@@ -7532,6 +7532,9 @@ pub enum BridgeRequest {
     ClipboardRead(ClipboardReadRequest),
     ClipboardWrite(ClipboardWriteRequest),
     ClipboardRestore(ClipboardRestoreRequest),
+    HandsStart(HandsStartRequest),
+    HandsStop(HandsStopRequest),
+    HandsPointer(HandsPointerRequest),
 }
 
 /// The answer to one request: a result, or an error.
@@ -7624,6 +7627,8 @@ pub enum BridgeEvent {
     AudioWake(AudioWakeEvent),
     VoiceNumbers(VoiceNumbersEvent),
     VoiceList(VoiceListEvent),
+    HandsFrame(HandsFrameEvent),
+    HandsEnded(HandsEndedEvent),
     PermChanged(PermChangedEvent),
     PermPrompt(PermPromptEvent),
     PermApproval(PermApprovalEvent),
@@ -11155,6 +11160,169 @@ pub enum FsChange {
     Modified,
     #[serde(rename = "removed")]
     Removed,
+}
+
+/// Open the camera and track the person's hands (ADR 0510): hands.frame events then carry each hand's points to the runtime until hands.stop or hands.ended. Only the runtime may call it, which does while the person has hand gestures on: forbidden to every other caller. unsupported where this computer has no hand tracker; permission_denied when the OS refuses the camera, and nothing opens. Starting while tracking answers the tracking in force.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HandsStartRequest {
+    pub id: RequestId,
+    pub method: HandsStartRequestMethod,
+    pub params: HandsStartParams,
+}
+
+/// Parameters of hands.start.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HandsStartParams {
+    /// Frames a second to aim for, 15 to 60; 30 when absent. The camera may deliver fewer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fps: Option<u64>,
+}
+
+/// Result of hands.start.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HandsStartResult {
+    /// Frames a second the tracker aims for.
+    pub fps: u64,
+}
+
+/// Stop tracking and close the camera; hands.ended follows once. Stopping when nothing tracks answers at once. Only the runtime may call it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HandsStopRequest {
+    pub id: RequestId,
+    pub method: HandsStopRequestMethod,
+    pub params: HandsStopParams,
+}
+
+/// Parameters of hands.stop.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HandsStopParams {}
+
+/// Result of hands.stop.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HandsStopResult {}
+
+/// Act with the system pointer for a hand gesture: move it, press or release the left button, click, or scroll, at a point of the main display. A gesture is the person's own act, as a key they press is (ADR 0444, ADR 0510): it takes no approval card. Only the runtime may call it. permission_denied when the OS has not granted Accessibility, or while the computer stop is raised; unsupported where no computer driver serves.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HandsPointerRequest {
+    pub id: RequestId,
+    pub method: HandsPointerRequestMethod,
+    pub params: HandsPointerParams,
+}
+
+/// Parameters of hands.pointer. x and y are fractions of the main display, from its top left corner; lines is for scroll only, positive toward the end of the document.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HandsPointerParams {
+    pub act: HandsPointerAct,
+    pub x: f64,
+    pub y: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lines: Option<i64>,
+}
+
+/// What the pointer does: move there; press or release the left button there (a drag is press, moves, release); click, double click or secondary (right) click there; scroll there by lines.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum HandsPointerAct {
+    #[serde(rename = "move")]
+    Move,
+    #[serde(rename = "press")]
+    Press,
+    #[serde(rename = "release")]
+    Release,
+    #[serde(rename = "click")]
+    Click,
+    #[serde(rename = "double")]
+    Double,
+    #[serde(rename = "secondary")]
+    Secondary,
+    #[serde(rename = "scroll")]
+    Scroll,
+}
+
+/// Result of hands.pointer.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HandsPointerResult {}
+
+/// The hands one camera frame shows, for the runtime while it tracks, in order. A frame with no hand comes too, so the runtime knows the hands left.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HandsFrameEvent {
+    pub event: HandsFrameEventEvent,
+    pub data: HandsFrameData,
+}
+
+/// Payload of hands.frame: when the frame was taken, in milliseconds since tracking started, and every hand in it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HandsFrameData {
+    pub at: u64,
+    pub hands: Vec<Hand>,
+}
+
+/// One hand: which it is, how sure the tracker is that it is a hand (0 to 1), and its 21 points in the order of HandPoint.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Hand {
+    pub side: HandSide,
+    pub score: f64,
+    pub points: Vec<HandPoint>,
+}
+
+/// Which hand it is, as the person knows it (their right hand is right); unknown when the tracker cannot tell.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum HandSide {
+    #[serde(rename = "left")]
+    Left,
+    #[serde(rename = "right")]
+    Right,
+    #[serde(rename = "unknown")]
+    Unknown,
+}
+
+/// One point of a hand, mirrored as the person sees themselves: x and y are fractions of the frame from its top left corner, c how sure the tracker is (0 to 1; 0 when the point was not found). The 21 points come in this order: wrist; thumb CMC, MCP, IP, tip; index MCP, PIP, DIP, tip; middle, ring and little finger the same.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HandPoint {
+    pub x: f64,
+    pub y: f64,
+    pub c: f64,
+}
+
+/// Tracking ended and the camera closed; no hands.frame follows. Comes once per tracking.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HandsEndedEvent {
+    pub event: HandsEndedEventEvent,
+    pub data: HandsEndedData,
+}
+
+/// Payload of hands.ended.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HandsEndedData {
+    pub reason: HandsEndReason,
+    /// What went wrong, for reason device.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub message: Option<String>,
+}
+
+/// Why tracking ended: the runtime stopped it, the OS revoked the camera, or the camera failed or vanished.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum HandsEndReason {
+    #[serde(rename = "stopped")]
+    Stopped,
+    #[serde(rename = "revoked")]
+    Revoked,
+    #[serde(rename = "device")]
+    Device,
 }
 
 /// Read the setup in force.
@@ -21007,6 +21175,46 @@ pub enum FsChangedEventEvent {
     FsChanged,
 }
 
+/// The `method` of [`HandsStartRequest`]: always `"hands.start"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum HandsStartRequestMethod {
+    #[default]
+    #[serde(rename = "hands.start")]
+    HandsStart,
+}
+
+/// The `method` of [`HandsStopRequest`]: always `"hands.stop"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum HandsStopRequestMethod {
+    #[default]
+    #[serde(rename = "hands.stop")]
+    HandsStop,
+}
+
+/// The `method` of [`HandsPointerRequest`]: always `"hands.pointer"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum HandsPointerRequestMethod {
+    #[default]
+    #[serde(rename = "hands.pointer")]
+    HandsPointer,
+}
+
+/// The `event` of [`HandsFrameEvent`]: always `"hands.frame"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum HandsFrameEventEvent {
+    #[default]
+    #[serde(rename = "hands.frame")]
+    HandsFrame,
+}
+
+/// The `event` of [`HandsEndedEvent`]: always `"hands.ended"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum HandsEndedEventEvent {
+    #[default]
+    #[serde(rename = "hands.ended")]
+    HandsEnded,
+}
+
 /// The `method` of [`InitGetRequest`]: always `"init.get"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum InitGetRequestMethod {
@@ -22753,6 +22961,10 @@ pub const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://endue.ai/specs/bridge/v0/fs.schema.json",
         include_str!("../../../specs/bridge/v0/fs.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/hands.schema.json",
+        include_str!("../../../specs/bridge/v0/hands.schema.json"),
     ),
     (
         "https://endue.ai/specs/bridge/v0/init.schema.json",

@@ -45,6 +45,7 @@
   "eris.voice.useLocal": "Utiliser Qwen3-TTS en local",
   "eris.voice.useSystem": "Utiliser la voix de macOS",
   "eris.voice.never": "Ne plus proposer de nouveaux modèles de voix",
+  "eris.voice.cloudOn": "Connecté à endue, Eris vous entend et parle désormais via endue AI : ce que vous lui dites et ses réponses y sont envoyés. Déconnecté, tout reste sur cet ordinateur.",
   "eris.voice.retry": "Relancer le téléchargement",
   "eris.voice.ready": "La voix locale est prête.",
   "eris.voice.idle": "La voix locale n’est pas téléchargée.",

@@ -164,6 +164,7 @@
         "description": "Stop a process of the person's, named by its pid and the started endue.ports.list or who answered for it, and with tree everything it started. The person reviews the stop in Ports and presses Stop; terminate comes first, and a run, terminal tab or container stops through its owner. Answers what ended, what still runs and which ports are free. System processes, another user's, init and endue's own are refused.",
         "agent": true,
         "irreversible": true,
+        "risk": "destructive",
         "args": {
           "type": "object",
           "properties": {

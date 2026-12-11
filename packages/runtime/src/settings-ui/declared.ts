@@ -36,6 +36,10 @@ const DRAWN = new Set([
   "desk.notify.dnd",
   "desk.wallpaper.scene",
   "desk.eris.approvals",
+  // Settings › Hand gestures (hands.ts).
+  "desk.hands.enabled",
+  "desk.hands.sensitivity",
+  "desk.hands.hand",
 ]);
 const SHOWN = new Set(["boolean", "string", "integer", "number"]);
 
