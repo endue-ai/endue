@@ -169,6 +169,28 @@ describe("desk.agents.* as Eris's tools", () => {
     expect(runs[1]).not.toHaveProperty("pid");
   });
 
+  it("desk.agents.stop ends a run that is going on and refuses one that ended", async () => {
+    const { defined, local, run } = setup();
+    const done = await local.ask({ agent: "claude", prompt: "Quick", access: "read-only" });
+    const running = { ...done, runId: "run-2", state: "running" as const, pid: 48213 };
+    vi.spyOn(local, "runs").mockResolvedValue([running, { ...done, state: "done" as const }]);
+    const stop = vi
+      .spyOn(local, "stop")
+      .mockImplementation(async (runId) => ({ ...running, runId, state: "stopped" }));
+    expect(await run("desk.agents.stop", { runId: "run-2" }, {})).toMatchObject({
+      runId: "run-2",
+      state: "stopped",
+    });
+    expect(stop).toHaveBeenCalledWith("run-2");
+    await expect(run("desk.agents.stop", { runId: done.runId }, {})).rejects.toThrow(/ended/);
+    await expect(run("desk.agents.stop", { runId: "run-9" }, {})).rejects.toThrow(/run-9/);
+    await expect(run("desk.agents.stop", {}, {})).rejects.toThrow(/runId/);
+    expect(stop).toHaveBeenCalledTimes(1);
+    // A run is the person's to end: no agent is offered this.
+    expect(defined.get("desk.agents.stop")?.owner).toBe("desk");
+    expect(defined.get("desk.agents.stop")?.agent).toBeUndefined();
+  });
+
   it("imports an agent's archive into the desk", async () => {
     const { run } = setup();
     expect(await run("desk.agents.import", { agent: "codex", from: "archive" })).toEqual({

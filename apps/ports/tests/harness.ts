@@ -5,6 +5,9 @@ import { join } from "node:path";
 import { messagesFor } from "../../../packages/app-sdk/src/messages";
 import { type Fixture, macos } from "../../owners/tests/fixtures";
 import { startPorts } from "../ui/start.js";
+import { end } from "./machine";
+
+export { end };
 
 export const app = join(import.meta.dirname, "..");
 export const json = (path: string) => JSON.parse(readFileSync(join(app, path), "utf8"));
@@ -26,8 +29,10 @@ export type Computer = Pick<Fixture, "processes" | "folders" | "listeners" | "gi
   slow: Record<string, number>;
   /** The programs a spawn of which fails, by name, and with which code. */
   fails: Record<string, string>;
-  /** A command's answer, or the error it fails with. */
+  /** A command's answer, the error it fails with, or what answers its args. */
   sources: Record<string, unknown>;
+  /** The signal that ends a process, by pid: TERM ends any other, KILL every one but `never`. */
+  dies?: Record<number, "TERM" | "KILL" | "never">;
 };
 
 export const SOURCES = {
@@ -60,6 +65,12 @@ export function listening(
     folders: `p${pid}\nfcwd\nn${folder || "/Users/person/work/app"}\n`,
   };
 }
+
+/** A process that listens on nothing. */
+export const alone = (pid: number, options: Parameters<typeof listening>[2] = {}) => ({
+  ...listening(pid, [], options),
+  ...{ listeners: "", folders: "" },
+});
 
 /** The macOS fixture's computer with more processes that listen. */
 export function withMore(...more: ReturnType<typeof listening>[]): Computer {
@@ -157,11 +168,13 @@ export async function mount(options: Options = {}) {
   const machine = options.computer ?? computer();
   const settings: Record<string, unknown> = { ...options.settings };
   const spawned: Array<{ read: string; at: number }> = [];
-  const asked: Array<{ id: string; at: number }> = [];
+  const asked: Array<{ id: string; at: number; args?: unknown }> = [];
   const requests: Array<Record<string, unknown>> = [];
   const logs: Array<{ level: string; message: string; fields?: unknown }> = [];
   const killed: string[] = [];
-  const handlers = new Map<string, (args: unknown) => unknown>();
+  const signals: Array<{ signal: string; pids: number[]; at: number }> = [];
+  let kept: unknown;
+  const handlers = new Map<string, (args: unknown, from?: unknown) => unknown>();
   const events = new Set<(event: { event: string; data: unknown }) => void>();
   const changes = new Set<(setting: { key: string; value: unknown }) => void>();
   const paint = recorder();
@@ -179,10 +192,20 @@ export async function mount(options: Options = {}) {
   function program(command: string, args: string[]) {
     const name = command.slice(command.lastIndexOf("/") + 1);
     if (name === "ps") return [name, machine.processes];
+    if (name === "kill") return [`kill ${args.join(" ")}`, ""];
     if (name === "xcode-select") return [name, macos.tools];
     if (name === "git") return [`git ${args[1]}`, machine.git[args[1] ?? ""] ?? ""];
     if (name === "pwdx" || args.includes("cwd")) return [`${name} folders`, machine.folders];
     return [`${name} listeners`, machine.listeners];
+  }
+
+  /** What `kill -s SIGNAL pid…` does to the fixture's computer. */
+  function signal([, name = "", ...pids]: string[]) {
+    signals.push({ signal: name, pids: pids.map(Number), at: clock.now() });
+    for (const pid of pids.map(Number)) {
+      const needs = machine.dies?.[pid] ?? "TERM";
+      if (needs !== "never" && (name === "KILL" || needs === "TERM")) end(machine, pid);
+    }
   }
 
   const emit = (event: string, data: unknown) => {
@@ -209,11 +232,12 @@ export async function mount(options: Options = {}) {
     spawned.push({ read, at: clock.now() });
     const code = machine.fails[name];
     if (code) throw Object.assign(new Error(`${command}: ${code}`), { code });
+    if (name === "kill") signal(args);
     next += 1;
     const procId = `p${next}`;
     const end = () => {
       emit("proc.output", { procId, stream: "stdout", encoding: "utf8", data: text });
-      emit("proc.exit", { procId, code: text ? 0 : 1 });
+      emit("proc.exit", { procId, code: text || name === "kill" ? 0 : 1 });
     };
     // A short program's output may arrive before its spawn answers.
     if (machine.slow[name]) clock.setTimeout(end, machine.slow[name]);
@@ -233,15 +257,15 @@ export async function mount(options: Options = {}) {
       },
     },
     commands: {
-      on(id: string, handler: (args: unknown) => unknown) {
+      on(id: string, handler: (args: unknown, from?: unknown) => unknown) {
         handlers.set(id, handler);
         return () => handlers.delete(id);
       },
-      async run(id: string) {
-        asked.push({ id, at: clock.now() });
+      async run(id: string, args?: unknown) {
+        asked.push({ id, at: clock.now(), ...(args === undefined ? {} : { args }) });
         const answer = machine.sources[id];
         if (answer instanceof Error) throw answer;
-        return answer;
+        return typeof answer === "function" ? answer(args) : answer;
       },
     },
     log: {
@@ -257,7 +281,12 @@ export async function mount(options: Options = {}) {
       },
     },
     messages: await words(options.language),
-    state: { get: () => undefined, set: () => {} },
+    state: {
+      get: () => kept,
+      set: (value: unknown) => {
+        kept = value;
+      },
+    },
     surface: { show: () => (shown += 1), onUnload: () => () => {}, restored: undefined },
     theme: { on: () => () => {} },
   };
@@ -293,6 +322,10 @@ export async function mount(options: Options = {}) {
 
   return {
     ...{ ...started, clock, computer: machine, paint, logs, requests, killed, settle, pass },
+    /** Every signal sent through the signal program, and to which pids. */
+    signals,
+    /** What the app keeps in its store. */
+    kept: () => kept,
     /** Every program that was run, by its name and what it was asked. */
     spawned,
     /** When each sample started: each reads the process table once. */
@@ -311,10 +344,10 @@ export async function mount(options: Options = {}) {
     },
     /** Run a command as the palette, an agent or another app does. */
     // biome-ignore lint/suspicious/noExplicitAny: each command answers its own shape.
-    invoke: async (id: string, args?: unknown): Promise<any> => {
+    invoke: async (id: string, args?: unknown, from?: { caller: string }): Promise<any> => {
       const handler = handlers.get(id);
       if (!handler) throw new Error(`no handler for ${id}`);
-      return handler(args);
+      return handler(args, from && { invocationId: "i-1", ...from });
     },
     handlers,
     /** The frames asked for and not yet taken, and how many were ever asked for. */
@@ -344,6 +377,6 @@ export function press(key: string, on: Element = document.body, more: KeyboardEv
   on.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...more }));
 }
 
-export const view = (name: "radar" | "list") => $(`[data-view="${name}"]`).click();
+export const view = (name: "radar" | "list" | "stopped") => $(`[data-view="${name}"]`).click();
 /** The ports the list's rows show, top to bottom. */
 export const listed = () => $$("#rows [data-id]").map((row) => row.dataset.id ?? "");
