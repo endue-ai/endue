@@ -4917,6 +4917,7 @@ export type BridgeRequest =
   | McpPreviewImportRequest
   | McpToolsRequest
   | McpSetToolRequest
+  | McpSetSecretRequest
   | HandsStartRequest
   | HandsStopRequest
   | HandsPointerRequest;
@@ -7564,6 +7565,8 @@ export interface McpServer {
   url?: McpLoopbackUrl;
   args: string[];
   env: McpEnvName[];
+  /** The names of the secrets kept for it in the OS keychain (ADR 0564); never their values. */
+  secrets?: McpSecretName[];
   enabled: boolean;
   state: McpState;
   tools?: number;
@@ -7721,6 +7724,29 @@ export interface McpSetToolParams {
 
 /** Result of mcp.setTool: the device file's revision after the call. */
 export interface McpSetToolResult {
+  revision: number;
+}
+
+/** The name a secret is passed under: a variable for a program, a header for a local web service. Letters, digits, '_' and '-', starting with a letter or '_'; a variable name has no '-'. */
+export type McpSecretName = string;
+
+/** Keep a secret for a server in the OS keychain, or forget it when value is left out. For a program it is a variable passed to it, for a local web service a header sent with each request. Only the name is kept in the device file; no value is ever answered. A new or removed name asks the person to approve the server again; a new value only reconnects it. unsupported without a keychain; not_found for an unknown server; invalid_value for a name its kind refuses. */
+export interface McpSetSecretRequest {
+  id: RequestId;
+  method: "mcp.setSecret";
+  params: McpSetSecretParams;
+}
+
+/** Parameters of mcp.setSecret. */
+export interface McpSetSecretParams {
+  id: McpServerId;
+  name: McpSecretName;
+  value?: string;
+  scope: ConnectorManagePermission;
+}
+
+/** Result of mcp.setSecret: the device file's revision after the call. */
+export interface McpSetSecretResult {
   revision: number;
 }
 
@@ -13218,6 +13244,7 @@ export interface BridgeMethodMap {
   "mcp.previewImport": { params: McpPreviewImportParams; result: McpPreviewImportResult };
   "mcp.tools": { params: McpToolsParams; result: McpToolsResult };
   "mcp.setTool": { params: McpSetToolParams; result: McpSetToolResult };
+  "mcp.setSecret": { params: McpSetSecretParams; result: McpSetSecretResult };
   "hands.start": { params: HandsStartParams; result: HandsStartResult };
   "hands.stop": { params: HandsStopParams; result: HandsStopResult };
   "hands.pointer": { params: HandsPointerParams; result: HandsPointerResult };
@@ -13521,6 +13548,7 @@ export const BRIDGE_METHODS = [
   "mcp.previewImport",
   "mcp.tools",
   "mcp.setTool",
+  "mcp.setSecret",
   "hands.start",
   "hands.stop",
   "hands.pointer",

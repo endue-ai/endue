@@ -107,6 +107,7 @@ mod core_log;
 mod core_market;
 mod core_marketplace;
 mod core_mcp;
+mod core_mcp_secrets;
 mod core_mcp_tools;
 mod core_memory;
 mod core_net;

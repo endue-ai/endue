@@ -62,6 +62,16 @@ pub(crate) struct DeviceFile {
         skip_serializing_if = "BTreeMap::is_empty"
     )]
     pub(crate) tools_off: BTreeMap<String, BTreeSet<String>>,
+    /// The names of the secrets kept in the OS keychain, per server id (ADR 0564).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) secrets: BTreeMap<String, BTreeSet<String>>,
+    /// Counts each change of a server's secret values, so the supervisor reconnects it.
+    #[serde(
+        default,
+        rename = "secretStamps",
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
+    pub(crate) secret_stamps: BTreeMap<String, u64>,
 }
 
 fn version() -> u32 {

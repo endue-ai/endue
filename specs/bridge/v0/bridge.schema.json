@@ -322,6 +322,7 @@
         { "$ref": "mcp.schema.json#/$defs/McpPreviewImportRequest" },
         { "$ref": "mcp.schema.json#/$defs/McpToolsRequest" },
         { "$ref": "mcp.schema.json#/$defs/McpSetToolRequest" },
+        { "$ref": "mcp.schema.json#/$defs/McpSetSecretRequest" },
         { "$ref": "hands.schema.json#/$defs/HandsStartRequest" },
         { "$ref": "hands.schema.json#/$defs/HandsStopRequest" },
         { "$ref": "hands.schema.json#/$defs/HandsPointerRequest" }

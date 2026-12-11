@@ -1156,6 +1156,11 @@ proxy and follows no redirect. `mcp.previewImport` drafts such entries with thei
 `description`, `readOnly`, `enabled`); **mcp.setTool** turns one off or on as a command, kept on this
 device for `init.yaml` servers too. The server reconnects without asking again.
 
+**mcp.setSecret** (ADR 0564) keeps a server's secret in the OS keychain (`value`), or forgets it (no
+`value`): a variable passed to a program, or a header sent to a local web service. `mcp.list` answers the
+names in `secrets`; no value is ever answered or kept in `mcp-local.json`. A new or removed name asks the
+person to approve the server again; a new value reconnects it. Without a keychain it is `unsupported`.
+
 **mcp.previewImport** (ADR 0561) reads the MCP servers another tool already lists in its own user
 configuration (`source`: `claude-desktop`, `claude-code`, `vscode`, `cursor` or `codex`) and answers
 `found`, the `file` read (with `~` for home), the device `revision` and up to 64 `drafts`: each with its
