@@ -225,7 +225,12 @@
         "id",
         "scope"
       ],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "anyOf": [
+        { "properties": { "command": true }, "required": ["command"] },
+        { "properties": { "url": true }, "required": ["url"] }
+      ],
+      "not": { "properties": { "command": true, "url": true }, "required": ["command", "url"] }
     },
     "McpSaveResult": {
       "description": "Result of mcp.save: the device file's revision after the call.",
