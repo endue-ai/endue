@@ -1,0 +1,71 @@
+{
+  "id": "computer-new-tab-address",
+  "lang": "en",
+  "line": "Open a new tab in Safari with endue.ai/docs.",
+  "answers": {
+    "endue.computer.do": [
+      {
+        "when": {
+          "verb": "tab.new"
+        },
+        "result": {
+          "done": true,
+          "path": "keys",
+          "summary": "tab.new in Safari"
+        }
+      },
+      {
+        "when": {
+          "verb": "go"
+        },
+        "result": {
+          "done": true,
+          "path": "keys",
+          "summary": "go in Safari: endue.ai/docs"
+        }
+      }
+    ]
+  },
+  "checks": [
+    {
+      "ran": {
+        "command": "endue.computer.do",
+        "with": {
+          "verb": "tab.new"
+        }
+      }
+    },
+    {
+      "ran": {
+        "command": "endue.computer.do",
+        "with": {
+          "verb": "go",
+          "about": "endue.ai/docs"
+        }
+      }
+    },
+    {
+      "not-ran": "endue.computer.look"
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.computer.do",
+        "args": {
+          "app": "Safari",
+          "verb": "tab.new"
+        }
+      },
+      {
+        "command": "endue.computer.do",
+        "args": {
+          "app": "Safari",
+          "verb": "go",
+          "about": "endue.ai/docs"
+        }
+      }
+    ],
+    "say": "Opened a new tab in Safari at endue.ai/docs."
+  }
+}

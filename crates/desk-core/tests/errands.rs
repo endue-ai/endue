@@ -196,6 +196,51 @@ fn an_errand_answers_approval_cards_as_written() {
     assert_eq!(report.errands[0].status, Status::Failed);
 }
 
+/// ED-06 (ADR 0480): Eris's clipboard read waits for a card unless the person's line names the
+/// clipboard; her write never does.
+#[test]
+fn a_line_that_names_the_clipboard_removes_the_card() {
+    let echo = Echo::start();
+    let read = "desk.clipboard.read";
+    let named = errand_named("clipboard-summarise");
+    assert!(named.approve.is_empty(), "the errand answers no card");
+    let mut unnamed = named.clone();
+    unnamed.id = "clipboard-unnamed".to_owned();
+    unnamed.line = "Summarise this for me".to_owned();
+    unnamed
+        .approve
+        .insert(read.to_owned(), errand::Approval::Approve);
+    let mut refused = unnamed.clone();
+    refused.id = "clipboard-refused".to_owned();
+    refused.approve.clear();
+    refused.checks = vec![Check::NotRan(read.to_owned())];
+    let write = errand_named("clipboard-copy-command");
+    let set = [named, unnamed, refused, write];
+    let (report, _) = scripted_run("clipboard", &set, &echo);
+    let [named, unnamed, refused, write] = &report.errands[..] else {
+        panic!("four errands reported");
+    };
+    for outcome in [named, unnamed, refused, write] {
+        assert_eq!(
+            outcome.status,
+            Status::Done,
+            "{}: {:?}",
+            outcome.id,
+            outcome.reason
+        );
+    }
+    assert!(
+        !run::carded(named, read),
+        "the line names the clipboard: no card"
+    );
+    assert!(run::carded(unnamed, read), "a line that does not: a card");
+    assert!(run::carded(refused, read));
+    assert!(
+        !run::carded(write, "desk.clipboard.write"),
+        "a write needs no card"
+    );
+}
+
 #[test]
 fn the_run_never_reaches_the_real_home() {
     let echo = Echo::start();

@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "a notice's button names no command",
+  "instance": {
+    "id": 9,
+    "method": "ui.notify",
+    "params": {
+      "title": "Done",
+      "action": { "label": "Undo" },
+      "scope": { "permission": "ui:notify" }
+    }
+  }
+}

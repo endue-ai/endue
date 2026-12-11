@@ -13,10 +13,12 @@ person's own Claude Code, asked without its tools (the `claude` brain, ADR 0109)
 - `LocalBrainOptions::new(model)`: `base_url` (`DEFAULT_BASE_URL`, `http://127.0.0.1:11434`), the
   `tools` offered to the model, in Ollama's format, and the `agent` its tool calls speak for, so the
   desk runs them as `agent:<id>` (ADR 0072, 0088); without one they are Eris's.
-- `LocalBrain::claude_code(folder, ClaudeCodeOptions::new(program))` (`with_model`, `with_timeout`):
-  each answer is one `claude -p --tools "" --safe-mode --strict-mcp-config --no-session-persistence`
-  run in `folder`; the turn's tools go in the system prompt, the answer comes back through
-  `--json-schema` (`say` or `calls`), the conversation goes on stdin. `find_claude(PATH, home)`.
+- `LocalBrain::claude_code(folder, ClaudeCodeOptions::new(program))` (`with_model`, `with_timeout`,
+  `with_stream`, `with_idle`): one `claude -p --tools "" --safe-mode --strict-mcp-config
+  --no-session-persistence --input-format stream-json` in `folder` answers a conversation, sent only
+  what is new at each step (ADR 0486), or one run per answer with `with_stream(false)`; the turn's
+  tools go in the system prompt, the answer comes back through `--json-schema` (`say` or `calls`).
+  `find_claude(PATH, home)`.
 - `Brain` methods stream `turn.started`, `text.delta`, `tool.call`, `turn.completed`; `context` (ADR
   0096) is one system message for that turn; calls go out one at a time. Pictures (ADR 0466): Ollama's
   `images` when `/api/show` lists `vision`; Claude Code (`--tools Read`) and Codex (`--image`) read a
@@ -26,8 +28,7 @@ person's own Claude Code, asked without its tools (the `claude` brain, ADR 0109)
 - Failures: no connection, a stream cut short, Claude Code missing, offline or overloaded →
   `Unreachable`; an error status → `Refused` (429 `rate_limited`, otherwise as the status says); output
   that is not the model's JSON → `Protocol`.
-
-The transport is std's `TcpStream` (`src/http.rs`) and `std::process`; there are no HTTP crates.
+- The transport is std's `TcpStream` (`src/http.rs`) and `std::process`; no HTTP crates.
 
 ## Testing
 
@@ -36,5 +37,4 @@ cargo test -p desk-brain-local
 cargo test -p desk-brain-local --test claude_code -- --ignored   # the installed Claude Code
 ```
 
-A fake Ollama on std's `TcpListener` and a fake `claude` script (Unix) stand in for the models; every
-event, session and lease is checked against `desk_brain::BRAIN_SCHEMA_JSON`.
+A fake Ollama (`TcpListener`) and fake `claude` scripts stand in; events are checked against the schema.

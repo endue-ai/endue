@@ -1,0 +1,18 @@
+{
+  "target": "BridgeRequest",
+  "description": "ui.notify with an Undo button that runs the app's own command",
+  "instance": {
+    "id": 8,
+    "method": "ui.notify",
+    "params": {
+      "title": "Eris turned the volume down to 30",
+      "level": "success",
+      "action": {
+        "label": "Undo",
+        "command": "endue.system.restore",
+        "args": { "result": { "before": { "volume": 40 } } }
+      },
+      "scope": { "permission": "ui:notify" }
+    }
+  }
+}

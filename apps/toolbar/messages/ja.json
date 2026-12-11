@@ -25,6 +25,8 @@
   "kind.computerSee": "画面とアプリの表示",
   "kind.systemControl": "コンピュータの音・表示・電源の変更",
   "kind.systemRead": "コンピュータの音量とバッテリーの読み取り",
+  "kind.clipboardRead": "コピーした内容を読む",
+  "kind.clipboardWrite": "クリップボードにテキストを入れる",
   "kind.appManage": "アプリの管理",
   "kind.updateManage": "endue のアップデートの管理",
   "kind.accountManage": "endue を endue ID にサインイン",

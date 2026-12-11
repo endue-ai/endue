@@ -283,6 +283,22 @@ impl Connectors {
             .collect()
     }
 
+    /// Every verb `front` answers to, by name: its connector's, and the general ladder's it does
+    /// not override.
+    pub fn verbs(&self, front: Option<&str>) -> BTreeMap<String, Ladder> {
+        let mut verbs: BTreeMap<String, Ladder> = GENERAL
+            .iter()
+            .filter_map(|verb| match self.resolve(None, verb) {
+                Resolution::Ladder(ladder) => Some(((*verb).to_owned(), ladder)),
+                Resolution::Eris => None,
+            })
+            .collect();
+        if let Some(connector) = front.and_then(|app| self.by_app.get(app)) {
+            verbs.extend(connector.verbs.clone());
+        }
+        verbs
+    }
+
     /// Where `verb` goes in the app in front (`front` is its bundle id).
     pub fn resolve(&self, front: Option<&str>, verb: &str) -> Resolution {
         let own = front
@@ -301,6 +317,19 @@ impl Connectors {
     }
 }
 
+/// The verbs of the general ladder.
+const GENERAL: [&str; 9] = [
+    "tab.new",
+    "tab.close",
+    "tab.next",
+    "tab.previous",
+    "back",
+    "forward",
+    "reload",
+    "new",
+    "find",
+];
+
 /// The shortcut most Mac apps share for a verb: the general ladder.
 fn general(verb: &str) -> Option<(&'static str, Then)> {
     let chord = match verb {
@@ -316,4 +345,37 @@ fn general(verb: &str) -> Option<(&'static str, Then)> {
         _ => return None,
     };
     Some((chord, Then::Nothing))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn verbs_lists_the_apps_own_and_the_general_ladder() {
+        let mut connectors = Connectors::new();
+        let yaml = "app: com.example.Player\nverbs:\n  next:\n    paths:\n      - keys: cmd+right\n  new:\n    paths:\n      - menu: [File, New Playlist]\n";
+        connectors.add(Connector::parse(yaml).unwrap());
+        let own = connectors.verbs(Some("com.example.Player"));
+        assert_eq!(
+            own["next"].paths,
+            [Path::Keys("cmd+right".into(), Then::Nothing)]
+        );
+        assert_eq!(
+            own["new"].paths,
+            [Path::Menu(vec!["File".into(), "New Playlist".into()])]
+        );
+        assert_eq!(
+            own["back"].paths,
+            [Path::Keys("cmd+[".into(), Then::Nothing)]
+        );
+        assert_eq!(own.len(), GENERAL.len() + 1);
+        let other = connectors.verbs(Some("com.example.Other"));
+        assert_eq!(other.len(), GENERAL.len());
+        assert!(!other.contains_key("next"));
+        assert_eq!(
+            other["find"].paths,
+            [Path::Keys("cmd+f".into(), Then::Type)]
+        );
+    }
 }

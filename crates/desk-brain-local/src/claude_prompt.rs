@@ -124,6 +124,34 @@ pub fn transcript(messages: &[Value]) -> String {
     text
 }
 
+/// What a process that has read the conversation up to message `after` is sent next (ED-13): the
+/// messages after it, and the desk's own lines for this request (the turn's background and the
+/// line that asks for a tool), which go with every request.
+pub fn more(messages: &[Value], after: usize) -> String {
+    let lines: Vec<String> = (messages.iter().enumerate())
+        .filter(|(at, m)| *at > after || m["role"] == "system")
+        .map(|(_, m)| line(m))
+        .collect();
+    let mut text = String::from("More of the conversation, oldest first.\n\n");
+    text.push_str(&lines.join("\n\n"));
+    text.push_str(
+        "\n\nAnswer what the person said last, through the JSON schema when there is one.",
+    );
+    text
+}
+
+/// What identifies a message the conversation keeps, as the model reads it: none for the desk's
+/// own lines, which go with one request only (ED-13).
+pub fn key(message: &Value) -> Option<u64> {
+    use std::hash::{Hash, Hasher};
+    if message["role"] == "system" {
+        return None;
+    }
+    let mut hasher = std::hash::DefaultHasher::new();
+    line(message).hash(&mut hasher);
+    Some(hasher.finish())
+}
+
 /// A tool's answer with every line marked, so no line of it reads as the person's or the desk's.
 fn marked(text: String) -> String {
     text.lines()
@@ -177,14 +205,20 @@ pub fn kept(mut message: Value) -> Value {
 
 /// `text` up to `max` bytes, on a character boundary, saying so when it was cut.
 fn cut(text: &str, max: usize) -> String {
-    if text.len() <= max {
+    // A result kept cut (`kept`) is read again as it is: its line still says what was left out.
+    if text.len() <= max || text.contains(&format!(" … (cut at {max} bytes: ")) {
         return text.to_owned();
     }
     let mut end = max;
     while !text.is_char_boundary(end) {
         end -= 1;
     }
-    format!("{} … (cut at {max} bytes)", &text[..end])
+    let left = text.len() - end;
+    format!(
+        "{} … (cut at {max} bytes: {left} more bytes were left out. To read them, call again \
+         asking for less at a time or for the part after this one.)",
+        &text[..end]
+    )
 }
 
 /// Claude Code's structured answer: what to say, and the calls to make.
@@ -264,7 +298,7 @@ mod tests {
         );
         assert!(text.contains("\n\nEris called endue_git_state with {\"path\":\".\"}\n\n"));
         assert!(text.contains(&format!(
-            "Tool endue_git_state answered:\n| {} … (cut at {RESULT_BYTES} bytes)",
+            "Tool endue_git_state answered:\n| {} … (cut at {RESULT_BYTES} bytes: 5 more bytes",
             "x".repeat(RESULT_BYTES)
         )));
         assert!(text.contains("\n\nEris: Two files changed.\n\nPerson: thanks\n\nAnswer what"));
@@ -320,5 +354,38 @@ mod tests {
         assert!(matches!(nameless, Err(BrainFailure::Protocol(_))));
         let listed = answer(&json!({ "say": "", "calls": [{ "tool": "a", "arguments": [1] }] }));
         assert!(matches!(listed, Err(BrainFailure::Protocol(_))));
+    }
+
+    #[test]
+    fn a_cut_result_says_how_much_is_left_and_how_to_read_it() {
+        let long = "y".repeat(RESULT_BYTES + 1_000);
+        let once = cut(&long, RESULT_BYTES);
+        assert!(once.contains("1000 more bytes were left out"), "{once}");
+        assert!(once.contains("call again"));
+        assert_eq!(
+            cut(&once, RESULT_BYTES),
+            once,
+            "a kept result is not cut twice"
+        );
+        let kept = kept(json!({ "role": "tool", "content": long }));
+        assert_eq!(kept["content"], once);
+    }
+
+    #[test]
+    fn more_sends_what_follows_and_the_desks_own_lines() {
+        let messages = [
+            json!({ "role": "system", "content": "call a tool" }),
+            json!({ "role": "user", "content": "what changed?" }),
+            json!({ "role": "assistant", "content": "", "tool_calls": [{ "function": { "name": "git", "arguments": {} } }] }),
+            json!({ "role": "tool", "tool_name": "git", "content": "two files" }),
+        ];
+        let text = more(&messages, 2);
+        assert!(
+            text.contains("endue: call a tool") && text.contains("Tool git answered:\n| two files")
+        );
+        assert!(!text.contains("Person: what changed?"));
+        assert_eq!(key(&messages[0]), None);
+        assert_eq!(key(&messages[1]), key(&messages[1].clone()));
+        assert_ne!(key(&messages[1]), key(&messages[3]));
     }
 }

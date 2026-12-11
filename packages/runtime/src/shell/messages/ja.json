@@ -85,7 +85,7 @@
   "shell.justNow": "たった今",
   "shell.sayTo": "Eris に伝える · {x}",
   "shell.makeWith": "Eris と作る · {x}",
-  "shell.received": "{n}個受け取りました。引き出しに入れてあります。",
+  "shell.received": "{n}個受け取りました。次のメッセージと一緒に送ります。",
   "shell.composerHint": "Eris に入力、または押して話す",
   "shell.composerLabel": "Eris に話しかける",
   "shell.cmdOpen": "開く · {x}",
@@ -196,5 +196,8 @@
   "shell.talkMic": "Eris に声で話す",
   "shell.talkAnswers": "{x} が応答",
   "shell.talkAgentLater": "{x} のウィンドウが会話に対応すると、会話バーから送れるようになります。今は {x} のウィンドウに書いてください。",
-  "shell.handsFreeOn": "ハンズフリーがオンです。話した内容がこのコンピュータで実行されます。オフにするには「聞き取り」をもう一度押してください。"
+  "shell.handsFreeOn": "ハンズフリーがオンです。話した内容がこのコンピュータで実行されます。オフにするには「聞き取り」をもう一度押してください。",
+  "shell.attach": "ファイルを添付",
+  "shell.attachRemove": "{x} を外す",
+  "shell.attachedLabel": "次のメッセージに添付"
 }
