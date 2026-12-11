@@ -20,6 +20,7 @@ describe("fromValues", () => {
         "endue.local-agents.parallel": 4,
         "endue.local-agents.agent": "gemini",
         "endue.local-agents.confirm": false,
+        "endue.local-agents.confined": true,
       }),
     ).toEqual({
       path: "/opt/tools/bin:/usr/bin",
@@ -29,6 +30,7 @@ describe("fromValues", () => {
       parallel: 4,
       agent: "gemini",
       confirm: false,
+      confined: true,
     });
     expect(
       fromValues({
@@ -37,6 +39,7 @@ describe("fromValues", () => {
         "endue.local-agents.timeout": 2.5,
         "endue.local-agents.agent": "hal",
         "endue.local-agents.confirm": "no",
+        "endue.local-agents.confined": "yes",
       }),
     ).toEqual(DEFAULTS);
   });

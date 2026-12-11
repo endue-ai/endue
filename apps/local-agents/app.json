@@ -374,6 +374,11 @@
         "kind": "boolean",
         "default": true,
         "description": "With access read-only, ask once per session before running a program nothing holds read-only (Grok CLI, Cursor Agent, OpenCode)."
+      },
+      "endue.local-agents.confined": {
+        "kind": "boolean",
+        "default": false,
+        "description": "macOS: run each program's work confined by the system sandbox to the work folder (changed only with access agent), what the program needs to run (its own settings folder, its sign-in, its install folder, its API and sign-in hosts) and what you allowed it in the grants window, where what it was refused is offered to allow. Off: programs run with your full rights, as before."
       }
     }
   }

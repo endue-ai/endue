@@ -43,6 +43,7 @@ const PROTECTED = new Set([
   "endue.eris.shortcut",
   "endue.git.confirm",
   "endue.local-agents.access",
+  "endue.local-agents.confined",
   "endue.local-agents.confirm",
   "endue.local-agents.folder",
   "endue.local-agents.path",
