@@ -11,7 +11,13 @@ import type {
   LocalAgentRunData,
   LocalAgentSession,
 } from "@endue-ai/bridge";
-import { sampleAccounts, sampleTurns, usageOf } from "./local-agents-usage";
+import {
+  limitsOf,
+  reporterPlanOf,
+  sampleAccounts,
+  sampleTurns,
+  usageOf,
+} from "./local-agents-usage";
 import type { LocalAgentEvent, LocalAgentsBridge, LocalAsk } from "./types";
 
 export interface LocalStubOptions {
@@ -124,6 +130,7 @@ export function localAgentsStub(options: LocalStubOptions): LocalStub {
   const fixture = sampleLocalFixture(options.epoch);
   const accounts = sampleAccounts();
   const turns = sampleTurns(options.epoch);
+  let reporting = false;
   const listeners = new Set<(event: LocalAgentEvent) => void>();
   const step = options.stepMs ?? 300;
   let next = 0;
@@ -325,6 +332,22 @@ export function localAgentsStub(options: LocalStubOptions): LocalStub {
       if (!account) throw new StubError("not_found", `${agent} has no account ${id}`);
       account.label = label ?? (agent === "claude" ? "you@example.com" : "~/.codex");
       return structuredClone(account);
+    },
+    limits: async (ask = {}) => wire(limitsOf(options.epoch, accounts, ask, reporting)),
+    reporterPlan: async (agent) => wire(reporterPlanOf(agent, reporting)),
+    async reporterInstall(agent, _account, before) {
+      const plan = reporterPlanOf(agent, reporting);
+      if (!plan.supported) throw new StubError("unsupported", "Codex writes its limits itself");
+      if (!reporting && before !== plan.before)
+        throw new StubError("invalid_params", "the settings file is not what was reviewed");
+      reporting = true;
+      emit({ kind: "limits", accounts: [{ agent, account: _account }] });
+      return { installed: true, path: plan.path ?? "" };
+    },
+    async reporterRemove(agent) {
+      const plan = reporterPlanOf(agent, reporting);
+      reporting = false;
+      return { installed: false, ...(plan.path ? { path: plan.path } : {}) };
     },
     onEvent(listener) {
       listeners.add(listener);

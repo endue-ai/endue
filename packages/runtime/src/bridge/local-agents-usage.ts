@@ -1,15 +1,18 @@
 /**
- * The local agents' accounts and counted usage on the browser stub (#863; dev pages, tests,
- * fixture screenshots; never shipped): one Claude Code and one Codex account, and a week of turns
- * before the epoch, grouped as agents.usage groups them.
+ * The local agents' accounts, counted usage and limit windows on the browser stub (#863, #864;
+ * dev pages, tests, fixture screenshots; never shipped): one Claude Code and one Codex account, a
+ * week of turns before the epoch, grouped as agents.usage groups them, and each account's windows
+ * as the epoch's readings state them. The reporter is installed in memory only.
  */
 import type {
+  AccountLimits,
+  AgentsReporterPlanResult,
   AgentsUsageResult,
   LocalAgentAccount,
   LocalAgentId,
   UsageRow,
 } from "@endue-ai/bridge";
-import type { LocalUsageAsk } from "./local-agent-types";
+import type { LocalLimitsAsk, LocalUsageAsk } from "./local-agent-types";
 
 const HOUR = 3_600_000;
 const iso = (ms: number) => new Date(ms).toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -36,7 +39,7 @@ export function sampleAccounts(): LocalAgentAccount[] {
       label: "you@example.com",
       organisation: "Example Studio",
       home: "/Users/you/.claude",
-      capability: { tokens: true, limits: false, account: true },
+      capability: { tokens: true, limits: true, account: true },
     },
     {
       agent: "codex",
@@ -140,4 +143,72 @@ export function usageOf(
   }
   const rows = [...groups.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).map(([, row]) => row);
   return { rows, complete: true };
+}
+
+/** Each account's windows at `epoch`: Claude Code's from its reporter once `reporting`. */
+export function limitsOf(
+  epoch: number,
+  accounts: LocalAgentAccount[],
+  ask: LocalLimitsAsk,
+  reporting: boolean,
+): AccountLimits[] {
+  const window = (id: string, label: string, used: number, minutes: number, ago: number) => ({
+    id,
+    label,
+    usedPercent: used,
+    windowMinutes: minutes,
+    resetsAt: iso(epoch + (minutes / 2) * 60_000),
+    asOf: iso(epoch - ago * 60_000),
+    stale: false,
+    samples: [10, 20, 30].map((back) => ({
+      at: iso(epoch - (ago + back) * 60_000),
+      usedPercent: Math.max(0, used - back / 5),
+    })),
+  });
+  return accounts
+    .filter((a) => (!ask.agent || a.agent === ask.agent) && (!ask.account || a.id === ask.account))
+    .map((a) => {
+      const windows =
+        a.agent === "codex"
+          ? [
+              { ...window("primary", "5-hour limit", 46.5, 300, 4), source: "session" as const },
+              { ...window("secondary", "Weekly limit", 18, 10_080, 4), source: "session" as const },
+            ]
+          : reporting
+            ? [
+                {
+                  ...window("five_hour", "5-hour limit", 23.5, 300, 2),
+                  source: "reporter" as const,
+                },
+                {
+                  ...window("seven_day", "Weekly limit", 41.2, 10_080, 2),
+                  source: "reporter" as const,
+                },
+              ]
+            : [];
+      return {
+        agent: a.agent,
+        account: a.id,
+        windows,
+        ...(a.plan ? { plan: a.plan } : {}),
+        capability: a.capability,
+      };
+    });
+}
+
+const SETTINGS = '{\n  "model": "opus"\n}\n';
+
+/** The reporter's plan for `agent` on the stub, as the core answers it. */
+export function reporterPlanOf(agent: LocalAgentId, installed: boolean): AgentsReporterPlanResult {
+  if (agent !== "claude") return { supported: false, installed: false };
+  const wrapped =
+    '{\n  "statusLine": { "type": "command", "command": "sh reporter.sh" },\n  "model": "opus"\n}\n';
+  return {
+    supported: true,
+    installed,
+    path: "/Users/you/.claude/settings.json",
+    exists: true,
+    before: installed ? wrapped : SETTINGS,
+    after: installed ? SETTINGS : wrapped,
+  };
 }

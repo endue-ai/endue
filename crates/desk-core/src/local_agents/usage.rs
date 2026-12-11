@@ -1,9 +1,10 @@
 //! The tokens the local agent sessions used (#863), counted from the programs' own session files:
 //! each file read once whole, then only past the bytes already counted, off the request thread.
-//! The first agents.usage or agents.accounts call of a run starts the count; after it, the session
-//! folders are watched and a change counts again. Nothing is counted on a timer, and a session that
-//! did not change is not read again. The counts live in memory and in a derived cache file under
-//! the desk's folder (`usage.json`), which may be deleted at any time.
+//! The first agents.usage, agents.accounts or agents.limits call of a run starts the count; after
+//! it, the session folders and the reporter's folder are watched and a change counts again.
+//! Nothing is counted on a timer, and a session that did not change is not read again. The counts
+//! and Codex's limit windows (#864) live in memory and in a derived cache file under the desk's
+//! folder (`usage.json`), which may be deleted at any time; the reporter's are read from its files.
 //!
 //! This module and `accounts` open only the files `files` and `accounts` list (session files, the
 //! programs' account records, the desk's own files), make no connection and start no program.
@@ -25,6 +26,8 @@ pub(crate) use rows::{Ask, span};
 use self::read::Found;
 use self::records::{FileCount, State, slot};
 use super::LocalAgentsOptions;
+use super::limits::Book;
+use super::limits::read::{self as limits_read, Stamp};
 
 /// How often the first count says how far it has come, at most.
 const PROGRESS: Duration = Duration::from_millis(250);
@@ -64,8 +67,15 @@ impl UsageProbe {
     }
 }
 
-/// Who hears that counts moved: the agents whose accounts moved.
-pub(crate) type Notify = Arc<dyn Fn(Vec<LocalAgentId>) + Send + Sync>;
+/// What moved: counted usage, or limit windows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Kind {
+    Usage,
+    Limits,
+}
+
+/// Who hears that counts or windows moved: what, and the agents whose accounts moved.
+pub(crate) type Notify = Arc<dyn Fn(Kind, Vec<LocalAgentId>) + Send + Sync>;
 
 /// The programs whose counts moved, by `slot`.
 #[derive(Default, Clone, Copy)]
@@ -89,6 +99,7 @@ impl Moved {
 }
 
 /// The count of every session file, and the pass that keeps it.
+#[derive(Clone)]
 pub(crate) struct Usage {
     shared: Arc<Shared>,
 }
@@ -102,6 +113,8 @@ struct Shared {
     control: Mutex<Control>,
     notify: OnceLock<Notify>,
     watch: Mutex<Option<desk_sys::fs::Watch>>,
+    /// The reporter's files, by program, and the stamp of each as last read.
+    reports: Mutex<Vec<(LocalAgentId, PathBuf, Option<Stamp>)>>,
 }
 
 #[derive(Default)]
@@ -122,6 +135,7 @@ impl Usage {
                 control: Mutex::default(),
                 notify: OnceLock::new(),
                 watch: Mutex::default(),
+                reports: Mutex::default(),
             }),
         }
     }
@@ -162,6 +176,51 @@ impl Usage {
     /// The plan the program last recorded for its account, if it records one.
     pub(crate) fn plan(&self, agent: LocalAgentId) -> Option<String> {
         crate::sync::lock(&self.shared.state).plan(agent)
+    }
+
+    /// Read the reporter's file of each program from now on (its path follows the account).
+    pub(crate) fn set_reports(&self, reports: Vec<(LocalAgentId, PathBuf)>) {
+        let mut known = crate::sync::lock(&self.shared.reports);
+        for (agent, path) in reports {
+            match known.iter_mut().find(|(a, _, _)| *a == agent) {
+                Some(entry) if entry.1 == path => {}
+                Some(entry) => *entry = (agent, path, None),
+                None => known.push((agent, path, None)),
+            }
+        }
+    }
+
+    /// Read the reporter's files that changed now, telling who listens when a window moved.
+    pub(crate) fn read_reports(&self) {
+        let mut moved = Moved::default();
+        reports(&self.shared, &mut moved);
+        tell(&self.shared, Kind::Limits, moved);
+    }
+
+    /// `agent`'s limit windows, and when its newest counted turn was.
+    pub(crate) fn book(&self, agent: LocalAgentId) -> (Book, Option<i64>) {
+        let state = crate::sync::lock(&self.shared.state);
+        (state.limits[slot(agent)].clone(), state.last_turn(agent))
+    }
+}
+
+/// Read each reporter file whose stamp changed into its program's book.
+fn reports(shared: &Shared, moved: &mut Moved) {
+    let mut known = crate::sync::lock(&shared.reports);
+    for (agent, path, stamp) in known.iter_mut() {
+        let Some((now, readings)) = limits_read::report(path, *stamp, &shared.probe) else {
+            continue;
+        };
+        *stamp = Some(now);
+        let mut state = crate::sync::lock(&shared.state);
+        let book = &mut state.limits[slot(*agent)];
+        let mut changed = false;
+        for reading in readings {
+            changed |= book.take(reading);
+        }
+        if changed {
+            moved.insert(*agent);
+        }
     }
 }
 
@@ -214,15 +273,17 @@ fn pass(shared: &Arc<Shared>) {
     let files = read::files(&shared.claude_home, &shared.codex_home);
     let first = !crate::sync::lock(&shared.state).done;
     let mut moved = Moved::default();
+    let mut limits = Moved::default();
+    reports(shared, &mut limits);
     let mut changed = false;
     let mut told = Instant::now();
     for (n, found) in files.iter().enumerate() {
-        changed |= count(shared, found, &mut moved);
+        changed |= count(shared, found, &mut moved, &mut limits);
         if first {
             let next = files.get(n + 1).map(|f| f.modified_secs() + 1);
             crate::sync::lock(&shared.state).through = next;
             if !moved.is_empty() && told.elapsed() >= PROGRESS {
-                tell(shared, std::mem::take(&mut moved));
+                tell(shared, Kind::Usage, std::mem::take(&mut moved));
                 told = Instant::now();
             }
         }
@@ -245,14 +306,13 @@ fn pass(shared: &Arc<Shared>) {
     if first {
         watch(shared);
     }
-    if !moved.is_empty() {
-        tell(shared, moved);
-    }
+    tell(shared, Kind::Usage, moved);
+    tell(shared, Kind::Limits, limits);
 }
 
 /// Count what is new in one file; whether its entry changed. Agents whose counts moved go to
-/// `moved`.
-fn count(shared: &Shared, found: &Found, moved: &mut Moved) -> bool {
+/// `moved`, those whose limit windows moved to `limits`.
+fn count(shared: &Shared, found: &Found, moved: &mut Moved, limits: &mut Moved) -> bool {
     let (from, parser, fresh) = {
         let state = crate::sync::lock(&shared.state);
         match state.files.get(&found.path) {
@@ -276,29 +336,41 @@ fn count(shared: &Shared, found: &Found, moved: &mut Moved) -> bool {
         .entry(found.path.clone())
         .or_insert_with(|| FileCount::new(found));
     entry.stamp(found);
-    let added = state.add(&found.path, read);
+    let (added, windows) = state.add(&found.path, read);
     if added {
         moved.insert(found.agent);
+    }
+    if windows {
+        limits.insert(found.agent);
     }
     true
 }
 
-fn tell(shared: &Shared, moved: Moved) {
+fn tell(shared: &Shared, kind: Kind, moved: Moved) {
     if let Some(notify) = shared.notify.get()
         && !moved.is_empty()
     {
-        notify(moved.agents());
+        notify(kind, moved.agents());
     }
 }
 
 /// Watch the session folders, counting again when something changes under them.
 fn watch(shared: &Arc<Shared>) {
+    let reports: Vec<PathBuf> = crate::sync::lock(&shared.reports)
+        .iter()
+        .filter_map(|(_, path, _)| path.parent().map(Path::to_path_buf))
+        .collect();
+    for folder in &reports {
+        // The desk's own folder: made here, so a report written later is heard.
+        let _ = std::fs::create_dir_all(folder);
+    }
     let folders: Vec<PathBuf> = [
         shared.claude_home.join("projects"),
         shared.codex_home.join("sessions"),
         shared.codex_home.join("archived_sessions"),
     ]
     .into_iter()
+    .chain(reports)
     .filter(|p| p.is_dir())
     .collect();
     if folders.is_empty() {
