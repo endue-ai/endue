@@ -110,17 +110,22 @@ impl X11 {
             .monitors;
         let mut displays: Vec<Display> = monitors
             .iter()
-            .map(|m| Display {
-                id: m.name,
-                bounds: Rect::new(
+            .map(|m| {
+                let bounds = Rect::new(
                     f64::from(m.x),
                     f64::from(m.y),
                     f64::from(m.width),
                     f64::from(m.height),
-                ),
-                scale: 1.0,
-                main: m.primary,
-                builtin: false,
+                );
+                // The whole monitor: _NET_WORKAREA spans every monitor, so it is not read here.
+                Display {
+                    id: m.name,
+                    bounds,
+                    work: bounds,
+                    scale: 1.0,
+                    main: m.primary,
+                    builtin: false,
+                }
             })
             .collect();
         if displays.is_empty() {
@@ -130,9 +135,11 @@ impl X11 {
                 .map_err(|e| failed("reading the screen", e))?
                 .reply()
                 .map_err(|e| failed("reading the screen", e))?;
+            let bounds = Rect::new(0.0, 0.0, geometry.width.into(), geometry.height.into());
             displays.push(Display {
                 id: self.root,
-                bounds: Rect::new(0.0, 0.0, geometry.width.into(), geometry.height.into()),
+                bounds,
+                work: bounds,
                 scale: 1.0,
                 main: true,
                 builtin: false,
