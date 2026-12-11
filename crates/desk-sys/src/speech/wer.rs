@@ -56,6 +56,29 @@ pub fn rate(lines: &[(usize, usize)]) -> f64 {
     if said == 0 {
         0.0
     } else {
-        errors as f64 / said as f64
+        float(errors) / float(said)
+    }
+}
+
+/// `n` as the float nearest to it, as a cast rounds it: each half of its 64 bits is exact as a
+/// float, and the one addition rounds their sum once, to the nearest.
+fn float(n: usize) -> f64 {
+    let n = u64::try_from(n).unwrap_or(u64::MAX);
+    let half = |bits: u64| f64::from(u32::try_from(bits & 0xFFFF_FFFF).unwrap_or(u32::MAX));
+    half(n >> 32) * 4_294_967_296.0 + half(n)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_count_is_the_float_a_cast_gives() {
+        // Past 2^53 a float skips whole numbers, and a tie rounds to the even one.
+        let past = [32, 53, 54, 63].map(|bits| (1usize << bits) + 1);
+        for n in [0, 1, 7, usize::MAX].into_iter().chain(past) {
+            assert_eq!(float(n), n as f64, "{n}");
+        }
+        assert_eq!(rate(&[(1, 4), (2, 4)]), 0.375);
     }
 }

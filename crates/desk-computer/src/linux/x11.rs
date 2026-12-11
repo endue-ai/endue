@@ -13,6 +13,7 @@ use x11rb::protocol::xproto::{
 };
 use x11rb::rust_connection::RustConnection;
 
+use super::numbers::{coordinate, length};
 use super::pixels::{self, Image};
 use crate::screen::{Capture, Display, Screenshot, Target, Window, WindowScope};
 use crate::{Error, ErrorCode, Point, Rect, invalid, not_found};
@@ -294,8 +295,8 @@ impl X11 {
     /// The root window's pixels in `area`.
     fn grab(&self, area: Rect) -> Result<Image, Error> {
         let what = "a screenshot";
-        let (x, y) = (area.x.round() as i16, area.y.round() as i16);
-        let (w, h) = (area.width.round() as u16, area.height.round() as u16);
+        let (x, y) = (coordinate(area.x), coordinate(area.y));
+        let (w, h) = (length(area.width), length(area.height));
         let reply = self
             .conn
             .get_image(ImageFormat::Z_PIXMAP, self.root, x, y, w, h, !0)

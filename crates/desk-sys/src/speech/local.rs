@@ -194,7 +194,8 @@ impl Run {
     }
 
     fn samples(&self, span: Duration) -> usize {
-        (u128::from(self.rate) * span.as_millis() / 1000) as usize
+        // Past usize, which no span of audio in memory reaches, the most there are.
+        usize::try_from(u128::from(self.rate) * span.as_millis() / 1000).unwrap_or(usize::MAX)
     }
 }
 

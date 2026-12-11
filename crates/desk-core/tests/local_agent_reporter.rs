@@ -49,7 +49,8 @@ fn settings(home: &Path) -> String {
     fs::read_to_string(settings_path(home)).unwrap()
 }
 
-/// The status command's member as the fixture writes it.
+/// The status command's member as the fixture writes it; the install test runs on Unix.
+#[cfg(unix)]
 const OLD_COMMAND: &str = "\"command\": \"sh ~/.claude/statusline.sh\"";
 
 #[test]
