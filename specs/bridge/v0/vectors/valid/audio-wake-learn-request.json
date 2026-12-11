@@ -1,0 +1,12 @@
+{
+  "target": "BridgeRequest",
+  "description": "audio.wake.learn",
+  "instance": {
+    "id": 8,
+    "method": "audio.wake.learn",
+    "params": {
+      "pcm": "AAABAAIA",
+      "scope": { "permission": "audio:capture", "wakeWord": true }
+    }
+  }
+}

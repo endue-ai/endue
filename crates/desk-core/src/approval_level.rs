@@ -124,6 +124,9 @@ impl Core {
         action: &Action<'_>,
         task: Option<&str>,
     ) -> bool {
+        if crate::core_routines_gate::standing(action) || action.every_time() {
+            return false;
+        }
         if let Some(grant) = self.always_granted(caller, scope, action) {
             let always = Some(ApprovalAnswer::Always);
             self.log_approval(caller, scope, action, &grant, task, always);
@@ -177,6 +180,7 @@ mod tests {
             permission: Default::default(),
             commands: commands.iter().map(|c| (*c).to_owned()).collect(),
             pty: None,
+            unconfined: None,
         })
     }
 

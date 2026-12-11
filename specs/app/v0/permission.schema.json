@@ -106,6 +106,10 @@
         "pty": {
           "description": "Whether the programs may run in a pseudo-terminal.",
           "type": "boolean"
+        },
+        "unconfined": {
+          "description": "Whether the programs may run without confinement, with the person's full rights, where the desk would otherwise confine them to the folders and hosts their caller was granted (ADR 0505). A grant with it covers a request without it, never the reverse. Asked for only by an MCP server that cannot work confined.",
+          "type": "boolean"
         }
       },
       "required": ["permission", "commands"],
@@ -501,9 +505,9 @@
       "additionalProperties": false
     },
     "SystemGroup": {
-      "description": "A group of what system:control changes: sound, appearance, display, session or power.",
+      "description": "A group of what system:control changes: sound, appearance, display (with brightness), session, power (with keeping the computer awake), radios (Wi-Fi and Bluetooth) or focus (do-not-disturb).",
       "type": "string",
-      "enum": ["sound", "appearance", "display", "session", "power"]
+      "enum": ["sound", "appearance", "display", "session", "power", "radios", "focus"]
     },
     "AppBundleId": {
       "description": "An application's bundle identifier, such as com.apple.TextEdit: letters, digits, dots and hyphens.",

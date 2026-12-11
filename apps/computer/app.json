@@ -300,6 +300,81 @@
           "additionalProperties": false
         },
         "agent": true
+      },
+      {
+        "id": "endue.computer.windows",
+        "title": "Computer: List windows and displays",
+        "titleMessage": "command.windows",
+        "description": "List the displays (frame, work area without the menu bar and Dock, main) and every app's normal windows front to back: window id, app, bundle id, title, frame, display, minimized. all also lists minimized windows and other Spaces' ones. Coordinates are screen points.",
+        "args": {
+          "type": "object",
+          "properties": { "all": { "type": "boolean" } },
+          "additionalProperties": false
+        },
+        "agent": true,
+        "readOnly": true
+      },
+      {
+        "id": "endue.computer.place",
+        "title": "Computer: Place a window",
+        "titleMessage": "command.place",
+        "description": "Move and size a window: frame (x, y, width, height in screen points), or place (left-half, right-half, top-half, bottom-half, top-left, top-right, bottom-left, bottom-right, fill, centre) in a display's work area, and display (an id from windows) to move it there. window is an id from windows; without it, the front window of app, or of the app in front.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "window": { "type": "integer", "minimum": 0 },
+            "app": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "frame": {
+              "type": "object",
+              "properties": {
+                "x": { "type": "number" },
+                "y": { "type": "number" },
+                "width": { "type": "number", "exclusiveMinimum": 0 },
+                "height": { "type": "number", "exclusiveMinimum": 0 }
+              },
+              "required": ["x", "y", "width", "height"],
+              "additionalProperties": false
+            },
+            "place": {
+              "type": "string",
+              "enum": [
+                "left-half",
+                "right-half",
+                "top-half",
+                "bottom-half",
+                "top-left",
+                "top-right",
+                "bottom-left",
+                "bottom-right",
+                "fill",
+                "centre"
+              ]
+            },
+            "display": { "type": "integer", "minimum": 0 }
+          },
+          "additionalProperties": false
+        },
+        "agent": true
+      },
+      {
+        "id": "endue.computer.window",
+        "title": "Computer: Minimise, restore, full-screen or close a window",
+        "titleMessage": "command.window",
+        "description": "Minimise, restore, enter or leave full screen, or close a window. window is an id from windows; without it, the front window of app, or of the app in front. Closing waits for the person every time.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "window": { "type": "integer", "minimum": 0 },
+            "app": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "act": {
+              "type": "string",
+              "enum": ["minimize", "restore", "full-screen", "exit-full-screen", "close"]
+            }
+          },
+          "required": ["act"],
+          "additionalProperties": false
+        },
+        "agent": true
       }
     ],
     "settings": {

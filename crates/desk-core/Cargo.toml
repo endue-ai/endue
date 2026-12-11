@@ -12,6 +12,8 @@ publish.workspace = true
 base64.workspace = true
 desk-brain.workspace = true
 desk-bridge.workspace = true
+# What a caller's confined processes may reach (ADR 0505).
+desk-confine.workspace = true
 # computer.*: the app injects the OS driver; tests use its fake (ADR 0120, ADR 0123).
 desk-computer = { path = "../desk-computer" }
 desk-env.workspace = true
@@ -34,6 +36,8 @@ desk-update.workspace = true
 # fs.url tokens (ADR 0041); jsonschema already brings it in.
 getrandom = "0.4"
 jsonschema.workspace = true
+# Routines' times of the day in a time zone (ADR 0500).
+jiff.workspace = true
 # Codex compresses older sessions with zstd (ADR 0110); pure Rust, decoder and a small encoder.
 ruzstd.workspace = true
 serde.workspace = true

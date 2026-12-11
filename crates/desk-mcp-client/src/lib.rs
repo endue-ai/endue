@@ -2,7 +2,8 @@
 //! start over stdio, each as the caller `mcp:<name>` under a `proc:spawn` grant the person gives
 //! it, and every tool becomes the command `mcp.<name>.<tool>` with the agent fields of ADR 0088:
 //! Eris and agents run them like any command, and the person sees and revokes the grant in the
-//! permissions view. In process for now; the VM of ADR 0002 comes later.
+//! permissions view. Each server runs confined to its caller's grants where the system can confine
+//! it (ADR 0505).
 //!
 //! - [`rpc`]: JSON-RPC over newline-delimited JSON, the stdio transport.
 //! - [`session`]: the handshake, `tools/list` and `tools/call`.
@@ -15,9 +16,11 @@ pub mod rpc;
 pub mod session;
 pub mod tools;
 
+mod confined;
+mod grants;
 mod host;
 
 pub use host::{Host, configs};
-pub use process::{Server, ServerConfig};
+pub use process::{Confine, Server, ServerConfig};
 pub use rpc::{Connection, Failure, Notification};
 pub use session::{PROTOCOL, PROTOCOLS, Session, Tool, ToolResult};

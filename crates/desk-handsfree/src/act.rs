@@ -5,6 +5,7 @@ use desk_computer::apps::{AppOp, Launch};
 use desk_computer::ax::{AxAction, Budget, ElementRef, Query, menu_item, pressable};
 use desk_computer::input::Mouse;
 use desk_computer::keys::Chord;
+use desk_computer::screen::{Place, Window, WindowAct, WindowScope, display_of};
 use desk_computer::{Action, Control, Error, ErrorCode};
 use desk_spoken::{Amount, AppRef, Dir, FixOp, WindowOp};
 
@@ -200,40 +201,58 @@ pub fn scroll(control: &Control, dir: Dir, amount: Amount) -> End {
     }
 }
 
-/// A window command as the shortcut every Mac app shares; the halves go through the Window
-/// menu, whose titles follow the system language, and to Eris when neither is there.
+/// A window command. The halves, full screen, minimise and close act on the front window itself
+/// (ADR 0476), a half in the work area of its display; next and previous are the shortcut every Mac
+/// app shares.
 pub fn window(control: &Control, op: WindowOp) -> End {
-    let chord = match op {
-        WindowOp::Next => "cmd+`",
-        WindowOp::Previous => "cmd+shift+`",
-        WindowOp::Close => "cmd+w",
-        WindowOp::Minimize => "cmd+m",
-        WindowOp::Full => "ctrl+cmd+f",
+    let act = match op {
+        WindowOp::Next => return keys(control, "cmd+`"),
+        WindowOp::Previous => return keys(control, "cmd+shift+`"),
+        WindowOp::Close => WindowAct::Close,
+        WindowOp::Minimize => WindowAct::Minimize,
+        WindowOp::Full => WindowAct::FullScreen(true),
         WindowOp::LeftHalf | WindowOp::RightHalf => {
-            let left = op == WindowOp::LeftHalf;
-            let paths: [[&str; 3]; 2] = [
-                [
-                    "Window",
-                    "Move & Resize",
-                    if left { "Left" } else { "Right" },
-                ],
-                [
-                    "윈도우",
-                    "이동 및 크기 조절",
-                    if left { "왼쪽" } else { "오른쪽" },
-                ],
-            ];
-            for path in paths {
-                let titles: Vec<String> = path.iter().map(|t| (*t).to_owned()).collect();
-                match menu(control, &titles) {
-                    End::NotFound(_) => {}
-                    end => return end,
-                }
-            }
-            return End::Eris;
+            let place = if op == WindowOp::LeftHalf {
+                Place::LeftHalf
+            } else {
+                Place::RightHalf
+            };
+            let front = match front_window(control) {
+                Ok(front) => front,
+                Err(end) => return end,
+            };
+            let displays = match control.computer().displays() {
+                Ok(displays) => displays,
+                Err(error) => return error.into(),
+            };
+            let Some(display) = display_of(&displays, front.bounds) else {
+                return End::NotFound("a display".to_owned());
+            };
+            let size = (front.bounds.width, front.bounds.height);
+            let frame = place.frame(display.work, size);
+            return done(control.act(Action::Window {
+                id: front.id,
+                act: WindowAct::Frame(frame),
+            }));
         }
     };
-    keys(control, chord)
+    match front_window(control) {
+        Ok(front) => done(control.act(Action::Window { id: front.id, act })),
+        Err(end) => end,
+    }
+}
+
+/// The front window of the app in front: its first ordinary window on screen.
+fn front_window(control: &Control) -> Result<Window, End> {
+    let pid = control.computer().focused().map_err(End::from)?.app.pid;
+    let windows = control
+        .computer()
+        .windows(WindowScope::OnScreen)
+        .map_err(End::from)?;
+    windows
+        .into_iter()
+        .find(|w| w.pid == pid && w.layer == 0)
+        .ok_or_else(|| End::NotFound("a window".to_owned()))
 }
 
 /// Change what was just dictated: `typed` is how many characters the last dictated line had.

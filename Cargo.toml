@@ -14,6 +14,8 @@ repository = "https://github.com/endue-ai/endue"
 publish = false
 
 [workspace.dependencies]
+# Routines' times of the day in a time zone (ADR 0500), with the system's time zone database.
+jiff = "1.0"
 # Codex compresses older sessions with zstd (ADR 0110): read by desk-core and desk-sessions.
 ruzstd = "0.9"
 desk-boot = { path = "crates/desk-boot" }
@@ -21,6 +23,7 @@ desk-bridge = { path = "crates/desk-bridge" }
 desk-brain = { path = "crates/desk-brain" }
 desk-brain-endue = { path = "crates/desk-brain-endue" }
 desk-brain-local = { path = "crates/desk-brain-local" }
+desk-confine = { path = "crates/desk-confine" }
 desk-core = { path = "crates/desk-core" }
 desk-crash = { path = "crates/desk-crash" }
 desk-env = { path = "crates/desk-env" }

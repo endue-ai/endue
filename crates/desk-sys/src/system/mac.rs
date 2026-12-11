@@ -6,7 +6,10 @@
 
 use std::process::Command;
 
-use super::{Act, Appearance, MAX_VOLUME, Power, Shot, Sound, System, check_shot};
+use super::{
+    Act, Appearance, Bluetooth, MAX_VOLUME, Pane, Power, Shot, Sound, System, Wifi, check_shot,
+    mac_more,
+};
 use crate::{Error, ErrorCode};
 
 const OSASCRIPT: &str = "/usr/bin/osascript";
@@ -199,6 +202,30 @@ impl System for Mac {
             check_shot(shot)?;
         }
         self.done(&Op::Act(act.clone())).map(drop)
+    }
+
+    fn wifi(&self) -> Result<Option<Wifi>, Error> {
+        mac_more::wifi()
+    }
+
+    fn set_wifi(&self, on: bool) -> Result<(), Error> {
+        mac_more::set_wifi(on)
+    }
+
+    fn bluetooth(&self) -> Result<Bluetooth, Error> {
+        mac_more::bluetooth()
+    }
+
+    fn set_brightness(&self, level: u8) -> Result<(), Error> {
+        mac_more::set_brightness(level)
+    }
+
+    fn keep_awake(&self, minutes: Option<u32>) -> Result<(), Error> {
+        mac_more::keep_awake(minutes)
+    }
+
+    fn open_pane(&self, pane: Pane) -> Result<(), Error> {
+        mac_more::open_pane(pane)
     }
 }
 

@@ -10,6 +10,7 @@ use crate::ax::{AxAction, Element, ElementRef, Setting};
 use crate::input::{Event, Mouse, plan_chord, plan_mouse, plan_text};
 use crate::keys::Chord;
 use crate::pace::Bucket;
+use crate::screen::{Window, WindowAct};
 use crate::{Clock, Computer, Error, ErrorCode, Permit, RateLimit, StopFlag, SystemClock};
 
 mod describe;
@@ -34,6 +35,11 @@ pub enum Action {
     App {
         pid: i32,
         op: AppOp,
+    },
+    /// Act on another app's window by its id (ADR 0476).
+    Window {
+        id: u32,
+        act: WindowAct,
     },
 }
 
@@ -77,6 +83,8 @@ pub struct Done {
     pub element: Option<Element>,
     /// The app an app action reached.
     pub app: Option<App>,
+    /// The window a window act left, as it is after (none once closed).
+    pub window: Option<Window>,
 }
 
 enum Step {
@@ -85,6 +93,7 @@ enum Step {
     Set(ElementRef, Setting),
     Launch(Launch),
     App(i32, AppOp),
+    Window(u32, WindowAct),
 }
 
 /// A `Computer` behind a guard, a stop flag and a rate limit.
@@ -164,7 +173,7 @@ impl Control {
         }
         let mut bucket = self.queue();
         let permit = Permit::new();
-        let (mut element, mut app) = (None, None);
+        let (mut element, mut app, mut window) = (None, None, None);
         let mut held: Vec<Event> = Vec::new();
         for (index, step) in steps.into_iter().enumerate() {
             let result = self.check_stop(&what, index, total).and_then(|()| {
@@ -194,6 +203,10 @@ impl Control {
                     app = Some(self.computer.app(pid, op, &permit)?);
                     Ok(())
                 }
+                Step::Window(id, act) => {
+                    window = self.computer.window(id, &act, &permit)?;
+                    Ok(())
+                }
             });
             if let Err(error) = result {
                 self.release(held, &permit);
@@ -208,6 +221,7 @@ impl Control {
             summary,
             element,
             app,
+            window,
         })
     }
 
@@ -255,6 +269,16 @@ fn plan(action: &Action) -> Result<Vec<Step>, Error> {
             vec![Step::Launch(launch.clone())]
         }
         Action::App { pid, op } => vec![Step::App(*pid, *op)],
+        Action::Window { id, act } => {
+            if let WindowAct::Frame(frame) = act
+                && !frame.is_usable()
+            {
+                return Err(crate::invalid(format!(
+                    "{frame} is not a frame a window can take"
+                )));
+            }
+            vec![Step::Window(*id, *act)]
+        }
     })
 }
 

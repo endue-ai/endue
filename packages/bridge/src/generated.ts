@@ -752,6 +752,8 @@ export interface ProcSpawnPermission {
   commands: Command[];
   /** Whether the programs may run in a pseudo-terminal. */
   pty?: boolean;
+  /** Whether the programs may run without confinement, with the person's full rights, where the desk would otherwise confine them to the folders and hosts their caller was granted (ADR 0505). A grant with it covers a request without it, never the reverse. Asked for only by an MCP server that cannot work confined. */
+  unconfined?: boolean;
 }
 
 /** Make HTTP(S) requests to the listed hosts. */
@@ -956,8 +958,15 @@ export interface ClipboardWritePermission {
   permission: "clipboard:write";
 }
 
-/** A group of what system:control changes: sound, appearance, display, session or power. */
-export type SystemGroup = "sound" | "appearance" | "display" | "session" | "power";
+/** A group of what system:control changes: sound, appearance, display (with brightness), session, power (with keeping the computer awake), radios (Wi-Fi and Bluetooth) or focus (do-not-disturb). */
+export type SystemGroup =
+  | "sound"
+  | "appearance"
+  | "display"
+  | "session"
+  | "power"
+  | "radios"
+  | "focus";
 
 /** An application's bundle identifier, such as com.apple.TextEdit: letters, digits, dots and hyphens. */
 export type AppBundleId = string;
@@ -1180,8 +1189,8 @@ export interface ThemeMotion {
 /** snappy (short, sharp), smooth (the default) or calm (long, gentle). */
 export type ThemeMotionPersonality = "snappy" | "smooth" | "calm";
 
-/** The program that ran the session. */
-export type AgentProgram = "claude" | "codex" | "hermes";
+/** The program that ran the session; eris for a conversation with Eris (ADR 0506). */
+export type AgentProgram = "claude" | "codex" | "hermes" | "eris";
 
 /** One session: who ran it, where, and the things it touched (its links). */
 export interface AgentSessionFields {
@@ -1493,6 +1502,8 @@ export interface RunItem {
   command?: CommandId;
   /** The approval it waits for (perm.approval's approvalId), while waiting. */
   approval?: string;
+  /** Why the computer is kept awake for this run (system.act keep-awake, ADR 0471), while it is. */
+  awake?: string;
 }
 
 /** Any other shape (an invoice, a deploy): its fields follow the JSON Schema it names. */
@@ -3350,7 +3361,7 @@ export interface AppChangedData {
 /** What happened to the app. */
 export type AppChange = "installed" | "updated" | "removed" | "enabled" | "disabled";
 
-/** Start capturing the microphone. With transcribe, audio.heard events carry the words heard on this computer: unsupported when no on-device recogniser serves the language, forbidden when the OS refuses speech recognition; nothing opens for either. With wakeWord, audio.wake events arrive when the wake word is heard. */
+/** Start capturing the microphone. With transcribe, audio.heard events carry the words heard on this computer: unsupported when no on-device recogniser serves the language, forbidden when the OS refuses speech recognition; nothing opens for either. With wakeWord, only the on-device wake engine hears the capture until her name is said (ADR 0503): no audio.frame and no audio.heard reach the caller before it, and the recogniser does not run; then audio.wake comes once, and the frames and words of the line follow until the caller stops the capture. A wake capture is 16000 Hz; with no saying learned (audio.wake.learn) it is not_found and nothing opens. */
 export interface AudioCaptureStartRequest {
   id: RequestId;
   method: "audio.capture.start";
@@ -3359,7 +3370,7 @@ export interface AudioCaptureStartRequest {
 
 /** Parameters of audio.capture.start. */
 export interface AudioCaptureStartParams {
-  /** Listen for the wake word. */
+  /** Listen for the wake word first: nothing reaches the caller before it. */
   wakeWord?: boolean;
   /** Samples per second. */
   sampleRate?: number;
@@ -3395,6 +3406,41 @@ export interface AudioCaptureStopParams {
 
 /** Result of audio.capture.stop. */
 export type AudioCaptureStopResult = Record<string, never>;
+
+/** Learn one saying of the wake word, for the caller's wake captures (ADR 0503). The core keeps its features, never the audio, in the caller's own store, three sayings at most: a fourth replaces the oldest. A saying with no speech, or with less than 0.2 or more than 2 seconds of it, is invalid_params. Needs audio:capture with wakeWord. */
+export interface AudioWakeLearnRequest {
+  id: RequestId;
+  method: "audio.wake.learn";
+  params: AudioWakeLearnParams;
+}
+
+/** Parameters of audio.wake.learn. */
+export interface AudioWakeLearnParams {
+  /** The saying: mono LINEAR16 at 16000 Hz, little-endian, base64; three seconds at most. */
+  pcm: string;
+  scope: AudioCapturePermission;
+}
+
+/** Result of audio.wake.learn. */
+export interface AudioWakeLearnResult {
+  /** How many sayings the caller's wake word is learned from now. */
+  sayings: number;
+}
+
+/** Forget every saying of the caller's wake word. Needs audio:capture with wakeWord. */
+export interface AudioWakeForgetRequest {
+  id: RequestId;
+  method: "audio.wake.forget";
+  params: AudioWakeForgetParams;
+}
+
+/** Parameters of audio.wake.forget. */
+export interface AudioWakeForgetParams {
+  scope: AudioCapturePermission;
+}
+
+/** Result of audio.wake.forget. */
+export type AudioWakeForgetResult = Record<string, never>;
 
 /** 20 ms of captured audio, for the caller that started the capture, in order. */
 export interface AudioFrameEvent {
@@ -3796,6 +3842,158 @@ export interface BrainStatusParams {
 /** Result of brain.status: a brain on this machine with its model, a brain in the cloud, or offline. */
 export type BrainStatusResult = BrainStatusLocal | BrainStatusCloud | BrainStatusOffline;
 
+/** A conversation with Eris, as the desk keeps it (ADR 0506). */
+export type BrainConversationId = string;
+
+/** One conversation with Eris in a list: its title (from its first line), when it started and last changed, the brain that last answered, how many lines it holds, and whether brain.say goes on in it now. In a search, match is the line that matched, clipped. */
+export interface BrainConversation {
+  conversationId: BrainConversationId;
+  title: string;
+  /** RFC 3339. */
+  startedAt: string;
+  /** RFC 3339. */
+  updatedAt: string;
+  brain?: BrainName;
+  lines: number;
+  current?: boolean;
+  match?: string;
+}
+
+/** One line of a conversation: what the person said, what Eris answered, a step she took (the command, its title and whether it worked) or an error she said. Secrets are masked before a line is kept; attachments are named, never kept. */
+export interface BrainConversationLine {
+  /** RFC 3339. */
+  at: string;
+  kind: BrainConversationLineKind;
+  text?: string;
+  command?: string;
+  title?: string;
+  ok?: boolean;
+  attachments?: string[];
+  brain?: BrainName;
+  turnId?: string;
+}
+
+/** person: what the person said; eris: her answer; step: a command she ran; error: what she said when the turn failed. */
+export type BrainConversationLineKind = "person" | "eris" | "step" | "error";
+
+/** What brain.conversations.export writes. */
+export type BrainConversationFormat = "markdown" | "json";
+
+/** The conversations with Eris the desk keeps, newest first; with query, only those that hold it (ADR 0506). */
+export interface BrainConversationsListRequest {
+  id: RequestId;
+  method: "brain.conversations.list";
+  params: BrainConversationsListParams;
+}
+
+/** Parameters of brain.conversations.list. */
+export interface BrainConversationsListParams {
+  /** Only conversations whose title or a line holds this text, case ignored. */
+  query?: string;
+  /** How many to skip, for the next page. */
+  offset?: number;
+  /** At most this many (default 50). */
+  limit?: number;
+  scope: BrainConversePermission;
+}
+
+/** Result of brain.conversations.list. next is the offset of the next page, absent on the last. */
+export interface BrainConversationsListResult {
+  conversations: BrainConversation[];
+  next?: number;
+}
+
+/** One conversation and its lines. */
+export interface BrainConversationsGetRequest {
+  id: RequestId;
+  method: "brain.conversations.get";
+  params: BrainConversationsGetParams;
+}
+
+/** Parameters of brain.conversations.get. */
+export interface BrainConversationsGetParams {
+  conversationId: BrainConversationId;
+  scope: BrainConversePermission;
+}
+
+/** Result of brain.conversations.get. */
+export interface BrainConversationsGetResult {
+  conversation: BrainConversation;
+  lines: BrainConversationLine[];
+}
+
+/** Go on in a conversation: brain.say continues in it. continued says the brain still had its session; otherwise the next turn opens a new session that starts from the conversation's summary. */
+export interface BrainConversationsResumeRequest {
+  id: RequestId;
+  method: "brain.conversations.resume";
+  params: BrainConversationsResumeParams;
+}
+
+/** Parameters of brain.conversations.resume. */
+export interface BrainConversationsResumeParams {
+  conversationId: BrainConversationId;
+  scope: BrainConversePermission;
+}
+
+/** Result of brain.conversations.resume. */
+export interface BrainConversationsResumeResult {
+  conversation: BrainConversation;
+  continued: boolean;
+}
+
+/** Remove a conversation: its file and its index entry, in the same call. */
+export interface BrainConversationsDeleteRequest {
+  id: RequestId;
+  method: "brain.conversations.delete";
+  params: BrainConversationsDeleteParams;
+}
+
+/** Parameters of brain.conversations.delete. */
+export interface BrainConversationsDeleteParams {
+  conversationId: BrainConversationId;
+  scope: BrainConversePermission;
+}
+
+/** Result of brain.conversations.delete. */
+export type BrainConversationsDeleteResult = Record<string, never>;
+
+/** A conversation as Markdown or JSON, with a file name for it. */
+export interface BrainConversationsExportRequest {
+  id: RequestId;
+  method: "brain.conversations.export";
+  params: BrainConversationsExportParams;
+}
+
+/** Parameters of brain.conversations.export. */
+export interface BrainConversationsExportParams {
+  conversationId: BrainConversationId;
+  format: BrainConversationFormat;
+  scope: BrainConversePermission;
+}
+
+/** Result of brain.conversations.export. */
+export interface BrainConversationsExportResult {
+  text: string;
+  fileName: string;
+}
+
+/** Start a new conversation: brain.say goes on in it, in a new brain session. */
+export interface BrainConversationsNewRequest {
+  id: RequestId;
+  method: "brain.conversations.new";
+  params: BrainConversationsNewParams;
+}
+
+/** Parameters of brain.conversations.new. */
+export interface BrainConversationsNewParams {
+  scope: BrainConversePermission;
+}
+
+/** Result of brain.conversations.new. */
+export interface BrainConversationsNewResult {
+  conversation: BrainConversation;
+}
+
 /** A brain the desk can choose for Eris (ADR 0094): endue (endue AI), local (Ollama on this machine), echo (examples/brain-echo), claude (the person's own Claude Code, asked without its tools, ADR 0109) or codex (the person's own Codex CLI, asked the same way). A chosen brain that cannot answer hands the turn to the next of endue, codex, claude and local that can. */
 export type BrainName = "endue" | "local" | "echo" | "claude" | "codex";
 
@@ -3931,6 +4129,8 @@ export type BridgeRequest =
   | DbHostKeysDeleteRequest
   | AudioCaptureStartRequest
   | AudioCaptureStopRequest
+  | AudioWakeLearnRequest
+  | AudioWakeForgetRequest
   | UiSurfaceOpenRequest
   | UiSurfaceCloseRequest
   | UiSurfaceSnapshotRequest
@@ -3962,6 +4162,12 @@ export type BridgeRequest =
   | BrainSpacesListRequest
   | BrainTasksListRequest
   | BrainStatusRequest
+  | BrainConversationsListRequest
+  | BrainConversationsGetRequest
+  | BrainConversationsResumeRequest
+  | BrainConversationsNewRequest
+  | BrainConversationsDeleteRequest
+  | BrainConversationsExportRequest
   | CmdRegisterRequest
   | CmdUnregisterRequest
   | CmdListRequest
@@ -4130,6 +4336,7 @@ export type BridgeRequest =
   | ComputerInputKeysRequest
   | ComputerVerbsRequest
   | ComputerDoRequest
+  | ComputerWindowsActRequest
   | ComputerStopRequest
   | WebOpenRequest
   | WebPlaceRequest
@@ -4146,6 +4353,14 @@ export type BridgeRequest =
   | SystemStateRequest
   | SystemSetRequest
   | SystemActRequest
+  | RoutinesListRequest
+  | RoutinesSetRequest
+  | RoutinesRemoveRequest
+  | RoutinesRunRequest
+  | RoutinesStopRequest
+  | RoutinesRunsRequest
+  | RoutinesAnswerRequest
+  | RoutinesPresenceRequest
   | ClipboardReadRequest
   | ClipboardWriteRequest
   | ClipboardRestoreRequest;
@@ -4240,7 +4455,8 @@ export type BridgeEvent =
   | AgentCancelledEvent
   | AgentChangedEvent
   | ComputerActivityEvent
-  | WebChangedEvent;
+  | WebChangedEvent
+  | RoutinesChangedEvent;
 
 /** Describe what the caller can bind, show and run. */
 export interface CatalogGetRequest {
@@ -4691,10 +4907,11 @@ export interface ComputerRect {
   height: number;
 }
 
-/** One active display. scale is pixels per point (2 on a Retina display); the main display holds the menu bar and the origin. */
+/** One active display. scale is pixels per point (2 on a Retina display); the main display holds the menu bar and the origin. work is the part windows are placed in: the bounds without the menu bar and the Dock. */
 export interface ComputerDisplay {
   id: number;
   bounds: ComputerRect;
+  work?: ComputerRect;
   scale: number;
   main: boolean;
   builtin: boolean;
@@ -5185,6 +5402,53 @@ export interface ComputerDoResult {
   path?: ComputerPathKind;
   summary: string;
   app?: ComputerApp;
+  runId?: string;
+}
+
+/** Act on another app's window by its id (ADR 0476): set its frame (a rectangle, or a named place in a display's work area, on its display or the one named), minimise or restore it, turn full screen on or off, or close it. A window that refuses (a fixed size, its own full-screen space, no close button) answers unsupported, saying why. For an agent, close waits for a card at every call; the rest wait as any act does, passing under the app's allowance. */
+export interface ComputerWindowsActRequest {
+  id: RequestId;
+  method: "computer.windows.act";
+  params: ComputerWindowsActParams;
+}
+
+/** What to do to a window. */
+export type ComputerWindowAct =
+  | "frame"
+  | "minimize"
+  | "restore"
+  | "full-screen"
+  | "exit-full-screen"
+  | "close";
+
+/** A named place in a display's work area: a half, a quarter, all of it (fill), or the middle at the window's size (centre). */
+export type ComputerPlace =
+  | "left-half"
+  | "right-half"
+  | "top-half"
+  | "bottom-half"
+  | "top-left"
+  | "top-right"
+  | "bottom-left"
+  | "bottom-right"
+  | "fill"
+  | "centre";
+
+/** Parameters of computer.windows.act. frame takes frame or place (and display, a display's id, to move it there; with display alone, centre). */
+export interface ComputerWindowsActParams {
+  window: number;
+  act: ComputerWindowAct;
+  frame?: ComputerRect;
+  place?: ComputerPlace;
+  display?: number;
+  invocationId?: ComputerInvocationId;
+  scope: ComputerControlPermission;
+}
+
+/** Result of computer.windows.act: what was done in words, the window as it is after (absent once closed), and the run of an agent's act. */
+export interface ComputerWindowsActResult {
+  summary: string;
+  window?: ComputerWindow;
   runId?: string;
 }
 
@@ -7003,7 +7267,7 @@ export interface PermApprovalData {
   untilStopApp?: string;
 }
 
-/** The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123); computer.do is a verb down its app's ladder (ADR 0475). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465). */
+/** The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123); computer.do is a verb down its app's ladder (ADR 0475); computer.windows.act an act on another app's window (ADR 0476). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465). */
 export type ApprovalAction =
   | "fs.write"
   | "proc.spawn"
@@ -7022,6 +7286,7 @@ export type ApprovalAction =
   | "computer.apps.activate"
   | "computer.apps.quit"
   | "computer.do"
+  | "computer.windows.act"
   | "system.act";
 
 /** What the call would do, as text. diff: a unified diff of the file as it is against what the write puts there (a new file is all additions), when both are UTF-8 text and the file is at most 1 MiB; the first 200 changed lines. command: the command line, quoted for a POSIX shell. url: the method and the URL. args: the command's args as JSON. fact: the fact memory.remember would keep. input: the act on the computer in words, such as click left at (120, 340). truncated says that the text was cut. */
@@ -7090,8 +7355,14 @@ export interface PermApprovalDoneData {
   path?: string;
 }
 
-/** The single change that Undo can reverse. */
-export type ApprovalChange = "file-saved" | "file-created" | "fact-remembered" | "fact-edited";
+/** The change that Undo can reverse: one file or fact, or one batch saved to the system calendar or reminders (calendar-saved, reminders-saved). */
+export type ApprovalChange =
+  | "file-saved"
+  | "file-created"
+  | "fact-remembered"
+  | "fact-edited"
+  | "calendar-saved"
+  | "reminders-saved";
 
 /** What waits for the person now: every perm.prompt nobody has answered and every perm.approval nobody has approved or denied, for a prompter that comes up while they wait. */
 export interface PermPendingRequest {
@@ -7261,6 +7532,264 @@ export interface ProcExitData {
   procId: string;
   code?: number;
   signal?: Signal;
+}
+
+/** A routine's id: lower-case letters, digits and dashes. */
+export type RoutineId = string;
+
+/** A day of the week. */
+export type RoutineDay = "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+
+/** When a routine runs: at times of the day in a time zone (on the days named, every day when none are), or every so many minutes from when it was set. */
+export interface RoutineWhen {
+  /** Times of the day, HH:MM in 24 hours. */
+  at?: string[];
+  days?: RoutineDay[];
+  /** An IANA time zone, such as Asia/Seoul. */
+  zone?: string;
+  /** Minutes between runs, at least 5 and at most a week. */
+  every?: number;
+}
+
+/** Where a run's answer goes: a notice, a note (a Markdown file per routine in the desk's folder) or a mail draft Eris leaves (a send stays held). */
+export type RoutineOutput = "notice" | "note" | "mail-draft";
+
+/** What a time missed while the computer slept or the desk was off does at the next start: once runs one run, skip waits for the next time. */
+export type RoutineMissed = "once" | "skip";
+
+/** What one run may take, and how often the routine may run. */
+export interface RoutineLimits {
+  /** Tool calls a run may make (20 by default). */
+  calls?: number;
+  /** Minutes a run may last (10 by default). */
+  minutes?: number;
+  /** Runs in any 24 hours (6 by default). */
+  perDay?: number;
+}
+
+/** A routine (ADR 0500): a line Eris runs by herself when its time comes, while the desk runs. What she may do without the person is capped by allow; what cannot be taken back waits for the person. */
+export interface Routine {
+  id: RoutineId;
+  name: string;
+  when: RoutineWhen;
+  /** The line for Eris: the run's only instruction. */
+  line: string;
+  brain?: BrainName;
+  /** The commands a run may call: command ids, or a prefix ending in .* (endue.mail.*). Narrower than Eris's own; empty lets her only read the desk. */
+  allow: string[];
+  output: RoutineOutput;
+  missed: RoutineMissed;
+  enabled: boolean;
+  limits?: RoutineLimits;
+}
+
+/** A routine as routines.list shows it. */
+export interface RoutineListed {
+  routine: Routine;
+  /** When it runs next; absent when it is paused. */
+  nextAt?: string;
+  running: boolean;
+  runsToday: number;
+}
+
+/** How a run stands: running, done, failed (the brain or the desk failed), stopped (the person pressed Stop), limited (a limit ended it) or skipped (its time came and a limit or a missed skip kept it from starting). */
+export type RoutineRunState = "running" | "done" | "failed" | "stopped" | "limited" | "skipped";
+
+/** What started a run: its time, a time missed while the desk was off, or the person (Run now). */
+export type RoutineStart = "time" | "missed" | "person";
+
+/** The limit a run reached. */
+export type RoutineLimit = "calls" | "minutes" | "per-day";
+
+/** One run of a routine, as its history keeps it. */
+export interface RoutineRun {
+  runId: string;
+  routineId: RoutineId;
+  name: string;
+  start: RoutineStart;
+  state: RoutineRunState;
+  startedAt: string;
+  endedAt?: string;
+  /** What Eris said at the end, cut to 4000 characters. */
+  answer?: string;
+  /** The tool calls the run made. */
+  calls: number;
+  /** The commands the run called, in order. */
+  did: string[];
+  /** The calls held for the person (RoutineHeld ids). */
+  waits: string[];
+  limit?: RoutineLimit;
+}
+
+/** waiting for the person, approved (and run), denied, or lapsed a day after it was held. */
+export type RoutineHeldState = "waiting" | "approved" | "denied" | "lapsed";
+
+/** A call a run could not make without the person: held, never carded while they were away. */
+export interface RoutineHeld {
+  heldId: string;
+  routineId: RoutineId;
+  runId: string;
+  command: string;
+  /** The command's title, for the notice. */
+  title: string;
+  args: Record<string, unknown>;
+  heldAt: string;
+  lapsesAt: string;
+  state: RoutineHeldState;
+  /** Once approved: whether the call succeeded. */
+  ok?: boolean;
+}
+
+/** The routines and the calls waiting for the person. The runtime alone calls routines.*; any other caller is permission_denied. */
+export interface RoutinesListRequest {
+  id: RequestId;
+  method: "routines.list";
+  params: RoutinesListParams;
+}
+
+/** Parameters of routines.list. */
+export type RoutinesListParams = Record<string, never>;
+
+/** Result of routines.list: the routines by name, the waiting held calls oldest first. */
+export interface RoutinesListResult {
+  routines: RoutineListed[];
+  held: RoutineHeld[];
+}
+
+/** Add a routine, or replace the one with its id. The core checks the time zone and the times. */
+export interface RoutinesSetRequest {
+  id: RequestId;
+  method: "routines.set";
+  params: RoutinesSetParams;
+}
+
+/** Parameters of routines.set. */
+export interface RoutinesSetParams {
+  routine: Routine;
+}
+
+/** Result of routines.set. */
+export interface RoutinesSetResult {
+  routine: RoutineListed;
+}
+
+/** Remove a routine; a run of it going on is stopped, its held calls lapse. */
+export interface RoutinesRemoveRequest {
+  id: RequestId;
+  method: "routines.remove";
+  params: RoutinesRemoveParams;
+}
+
+/** Parameters of routines.remove. */
+export interface RoutinesRemoveParams {
+  id: RoutineId;
+}
+
+/** Result of routines.remove. */
+export type RoutinesRemoveResult = Record<string, never>;
+
+/** Run a routine now, as the person's own act (Run now). A run of it going on is not started again. */
+export interface RoutinesRunRequest {
+  id: RequestId;
+  method: "routines.run";
+  params: RoutinesRunParams;
+}
+
+/** Parameters of routines.run. */
+export interface RoutinesRunParams {
+  id: RoutineId;
+}
+
+/** Result of routines.run. */
+export interface RoutinesRunResult {
+  runId: string;
+}
+
+/** Stop a routine's run going on. */
+export interface RoutinesStopRequest {
+  id: RequestId;
+  method: "routines.stop";
+  params: RoutinesStopParams;
+}
+
+/** Parameters of routines.stop. */
+export interface RoutinesStopParams {
+  id: RoutineId;
+}
+
+/** Result of routines.stop: whether a run was going on. */
+export interface RoutinesStopResult {
+  stopped: boolean;
+}
+
+/** The runs board: runs newest first, of one routine or of all, since a time. */
+export interface RoutinesRunsRequest {
+  id: RequestId;
+  method: "routines.runs";
+  params: RoutinesRunsParams;
+}
+
+/** Parameters of routines.runs. */
+export interface RoutinesRunsParams {
+  id?: RoutineId;
+  since?: string;
+  limit?: number;
+}
+
+/** Result of routines.runs. */
+export interface RoutinesRunsResult {
+  runs: RoutineRun[];
+}
+
+/** The person's answer to a held call. */
+export type RoutineAnswer = "approve" | "deny";
+
+/** The person's answer to a held call: approve runs it now as Eris, once; deny drops it. A lapsed one cannot be answered. */
+export interface RoutinesAnswerRequest {
+  id: RequestId;
+  method: "routines.answer";
+  params: RoutinesAnswerParams;
+}
+
+/** Parameters of routines.answer. */
+export interface RoutinesAnswerParams {
+  heldId: string;
+  answer: RoutineAnswer;
+}
+
+/** Result of routines.answer: the held call after it. */
+export interface RoutinesAnswerResult {
+  held: RoutineHeld;
+}
+
+/** Whether the person is at the desk: the runtime says present on their input (at most once a minute) and absent when the screen locks or the desk goes out of sight. Present counts for five minutes after the last word. While absent, a run's irreversible calls are held; while present, they wait on a card as in any turn. */
+export interface RoutinesPresenceRequest {
+  id: RequestId;
+  method: "routines.presence";
+  params: RoutinesPresenceParams;
+}
+
+/** Parameters of routines.presence. */
+export interface RoutinesPresenceParams {
+  present: boolean;
+}
+
+/** Result of routines.presence: coming back, the runs that ended while the person was away, oldest first; otherwise none. */
+export interface RoutinesPresenceResult {
+  away: RoutineRun[];
+}
+
+/** A routine, a run or a held call changed; for the runtime alone. */
+export interface RoutinesChangedEvent {
+  event: "routines.changed";
+  data: RoutinesChangedData;
+}
+
+/** Payload of routines.changed: the run or the held call that changed, if it was one. */
+export interface RoutinesChangedData {
+  routineId?: RoutineId;
+  run?: RoutineRun;
+  held?: RoutineHeld;
 }
 
 /** An app explicitly publishes searchable text. command must belong to that app; args are sent only after the person opens the result. Do not publish secrets. */
@@ -10210,6 +10739,8 @@ export interface SystemStateRequest {
 /** Parameters of system.state. */
 export interface SystemStateParams {
   scope: SystemReadPermission;
+  /** Also read Wi-Fi and Bluetooth, which can take a second or more. */
+  radios?: boolean;
 }
 
 /** Result of system.state, system.set's answer too. */
@@ -10222,10 +10753,52 @@ export interface SystemState {
   muted: boolean;
   appearance: SystemAppearance;
   power: SystemPower;
+  /** The built-in display's brightness, where the system can read it. */
+  brightness?: SystemLevel;
+  /** Whether do-not-disturb is on, where the system can read it. */
+  focus?: boolean;
+  awake?: SystemAwake;
+  wifi?: SystemWifi;
+  bluetooth?: SystemBluetooth;
 }
 
 /** The output volume, from 0 (silent) to 100. */
 export type SystemVolume = number;
+
+/** A level from 0 to 100. */
+export type SystemLevel = number;
+
+/** The computer is kept awake (system.act keep-awake): why, for which run, until when at the latest. */
+export interface SystemAwake {
+  reason: SystemAwakeReason;
+  run?: SystemAwakeRun;
+  /** When the hold ends at the latest (RFC 3339). */
+  until: string;
+}
+
+/** Why the computer is kept awake, in the words the person reads. */
+export type SystemAwakeReason = string;
+
+/** The id of the run (a RunItem's id) the hold lasts for: it ends when the run ends. */
+export type SystemAwakeRun = string;
+
+/** Wi-Fi, with system.state's radios; absent where the computer has none or it cannot be read. network: the name of the network it is on, absent when on none or the system hides it. */
+export interface SystemWifi {
+  on: boolean;
+  network?: string;
+}
+
+/** Bluetooth, with system.state's radios; absent where it cannot be read. devices: the paired devices and whether each is connected now. */
+export interface SystemBluetooth {
+  on: boolean;
+  devices: SystemBluetoothDevice[];
+}
+
+/** A paired Bluetooth device. */
+export interface SystemBluetoothDevice {
+  name: string;
+  connected: boolean;
+}
 
 /** The system's appearance: light or dark. */
 export type SystemAppearance = "light" | "dark";
@@ -10239,25 +10812,34 @@ export interface SystemPower {
   minutesLeft?: number;
 }
 
-/** Change the volume, the mute or the appearance; what is absent stays. Answers the state after the change. */
+/** Change the volume, the mute, the appearance, the brightness, do-not-disturb or a radio; what is absent stays. Answers the state after the change. A change the system has no supported way to make is unsupported, and nothing changed. */
 export interface SystemSetRequest {
   id: RequestId;
   method: "system.set";
   params: SystemSetParams;
 }
 
-/** Parameters of system.set. volume and muted need the sound group, appearance the appearance group; at least one is given. */
+/** Parameters of system.set. volume and muted need the sound group, appearance the appearance group, brightness the display group, focus the focus group, wifi and bluetooth the radios group; at least one is given. */
 export interface SystemSetParams {
   volume?: SystemVolume;
   muted?: boolean;
   appearance?: SystemAppearance;
+  brightness?: SystemLevel;
+  /** Turn do-not-disturb on or off. */
+  focus?: boolean;
+  /** Turn Wi-Fi on or off. */
+  wifi?: boolean;
+  /** Turn Bluetooth on or off. */
+  bluetooth?: boolean;
+  /** The built-in endue.system only (ADR 0471): the pending agent command (endue.system.wifi or endue.system.bluetooth) this change runs for; the call then changes that one radio and nothing else. It runs when the person's line of the agent's turn names the radio, or a radio change was approved in that turn already, and waits for the person's approval otherwise. Any other caller or id is invalid_params. */
+  invocationId?: string;
   scope: SystemControlPermission;
 }
 
 /** Result of system.set: the state after the change. */
 export type SystemSetResult = SystemState;
 
-/** Do one thing now. sleep-display and screenshot are the display group, lock and log-out the session group, sleep, restart and shut-down the power group. An agent's restart, shut-down and log-out wait for the person's approval (ADR 0078); the person's own spoken command keeps its spoken tier (ADR 0444). */
+/** Do one thing now. keep-awake and allow-sleep are the power group; open-settings is the group of its pane (wifi and bluetooth radios, displays display, focus focus). sleep-display and screenshot are the display group, lock and log-out the session group, sleep, restart and shut-down the power group. An agent's restart, shut-down and log-out wait for the person's approval (ADR 0078); the person's own spoken command keeps its spoken tier (ADR 0444). */
 export interface SystemActRequest {
   id: RequestId;
   method: "system.act";
@@ -10269,12 +10851,20 @@ export interface SystemActParams {
   act: SystemAct;
   /** screenshot only: an absolute path of the PNG to write, or clipboard; absent, the clipboard. A relative path is invalid_params. */
   to?: string;
+  /** keep-awake only, and needed there. */
+  reason?: SystemAwakeReason;
+  /** keep-awake only. */
+  run?: SystemAwakeRun;
+  /** keep-awake only: how long at most; absent, 60. */
+  minutes?: number;
+  /** open-settings only, and needed there. */
+  pane?: SystemPane;
   scope: SystemControlPermission;
   /** The built-in endue.system only (ADR 0470): the pending agent command (cmd.invoked's invocationId) this act runs for. The act then takes that agent's tier: restart, shut-down and log-out wait for the person's approval every time; lock, sleep and sleep-display run when the person's line of the agent's turn asked for them and wait otherwise. Any other caller, or an id that is not that app's pending command for this act, is invalid_params. */
   invocationId?: string;
 }
 
-/** sleep-display: turn the displays off now. lock: lock the login session (the login window asks for the password). sleep: put the computer to sleep. restart, shut-down, log-out: as the system's own menu, apps asked to quit first. screenshot: the whole screen, as a PNG file or on the clipboard. */
+/** sleep-display: turn the displays off now. lock: lock the login session (the login window asks for the password). sleep: put the computer to sleep. restart, shut-down, log-out: as the system's own menu, apps asked to quit first. screenshot: the whole screen, as a PNG file or on the clipboard. keep-awake: keep the computer from sleeping for a reason, until allow-sleep, its run ends, its minutes pass or the desk quits; a new hold replaces the one before. allow-sleep: end the hold. open-settings: open a pane of the system's settings, where the person joins a network, pairs a device or sets what the system offers no other way to set. */
 export type SystemAct =
   | "sleep-display"
   | "lock"
@@ -10282,7 +10872,13 @@ export type SystemAct =
   | "restart"
   | "shut-down"
   | "log-out"
-  | "screenshot";
+  | "screenshot"
+  | "keep-awake"
+  | "allow-sleep"
+  | "open-settings";
+
+/** A pane of the system's settings. */
+export type SystemPane = "wifi" | "bluetooth" | "displays" | "focus";
 
 /** Result of system.act: the act was handed to the system. */
 export interface SystemActResult {
@@ -11304,6 +11900,8 @@ export interface BridgeMethodMap {
   "db.hostKeys.delete": { params: DbHostKeysDeleteParams; result: DbHostKeysDeleteResult };
   "audio.capture.start": { params: AudioCaptureStartParams; result: AudioCaptureStartResult };
   "audio.capture.stop": { params: AudioCaptureStopParams; result: AudioCaptureStopResult };
+  "audio.wake.learn": { params: AudioWakeLearnParams; result: AudioWakeLearnResult };
+  "audio.wake.forget": { params: AudioWakeForgetParams; result: AudioWakeForgetResult };
   "ui.surface.open": { params: UiSurfaceOpenParams; result: UiSurfaceOpenResult };
   "ui.surface.close": { params: UiSurfaceCloseParams; result: UiSurfaceCloseResult };
   "ui.surface.snapshot": { params: UiSurfaceSnapshotParams; result: UiSurfaceSnapshotResult };
@@ -11335,6 +11933,30 @@ export interface BridgeMethodMap {
   "brain.spaces.list": { params: BrainSpacesListParams; result: BrainSpacesListResult };
   "brain.tasks.list": { params: BrainTasksListParams; result: BrainTasksListResult };
   "brain.status": { params: BrainStatusParams; result: BrainStatusResult };
+  "brain.conversations.list": {
+    params: BrainConversationsListParams;
+    result: BrainConversationsListResult;
+  };
+  "brain.conversations.get": {
+    params: BrainConversationsGetParams;
+    result: BrainConversationsGetResult;
+  };
+  "brain.conversations.resume": {
+    params: BrainConversationsResumeParams;
+    result: BrainConversationsResumeResult;
+  };
+  "brain.conversations.new": {
+    params: BrainConversationsNewParams;
+    result: BrainConversationsNewResult;
+  };
+  "brain.conversations.delete": {
+    params: BrainConversationsDeleteParams;
+    result: BrainConversationsDeleteResult;
+  };
+  "brain.conversations.export": {
+    params: BrainConversationsExportParams;
+    result: BrainConversationsExportResult;
+  };
   "cmd.register": { params: CmdRegisterParams; result: CmdRegisterResult };
   "cmd.unregister": { params: CmdUnregisterParams; result: CmdUnregisterResult };
   "cmd.list": { params: CmdListParams; result: CmdListResult };
@@ -11593,6 +12215,7 @@ export interface BridgeMethodMap {
   "computer.input.keys": { params: ComputerInputKeysParams; result: ComputerInputKeysResult };
   "computer.verbs": { params: ComputerVerbsParams; result: ComputerVerbsResult };
   "computer.do": { params: ComputerDoParams; result: ComputerDoResult };
+  "computer.windows.act": { params: ComputerWindowsActParams; result: ComputerWindowsActResult };
   "computer.stop": { params: ComputerStopParams; result: ComputerStopResult };
   "web.open": { params: WebOpenParams; result: WebOpenResult };
   "web.place": { params: WebPlaceParams; result: WebPlaceResult };
@@ -11609,6 +12232,14 @@ export interface BridgeMethodMap {
   "system.state": { params: SystemStateParams; result: SystemStateResult };
   "system.set": { params: SystemSetParams; result: SystemSetResult };
   "system.act": { params: SystemActParams; result: SystemActResult };
+  "routines.list": { params: RoutinesListParams; result: RoutinesListResult };
+  "routines.set": { params: RoutinesSetParams; result: RoutinesSetResult };
+  "routines.remove": { params: RoutinesRemoveParams; result: RoutinesRemoveResult };
+  "routines.run": { params: RoutinesRunParams; result: RoutinesRunResult };
+  "routines.stop": { params: RoutinesStopParams; result: RoutinesStopResult };
+  "routines.runs": { params: RoutinesRunsParams; result: RoutinesRunsResult };
+  "routines.answer": { params: RoutinesAnswerParams; result: RoutinesAnswerResult };
+  "routines.presence": { params: RoutinesPresenceParams; result: RoutinesPresenceResult };
   "clipboard.read": { params: ClipboardReadParams; result: ClipboardReadResult };
   "clipboard.write": { params: ClipboardWriteParams; result: ClipboardWriteResult };
   "clipboard.restore": { params: ClipboardRestoreParams; result: ClipboardRestoreResult };
@@ -11658,6 +12289,8 @@ export const BRIDGE_METHODS = [
   "db.hostKeys.delete",
   "audio.capture.start",
   "audio.capture.stop",
+  "audio.wake.learn",
+  "audio.wake.forget",
   "ui.surface.open",
   "ui.surface.close",
   "ui.surface.snapshot",
@@ -11689,6 +12322,12 @@ export const BRIDGE_METHODS = [
   "brain.spaces.list",
   "brain.tasks.list",
   "brain.status",
+  "brain.conversations.list",
+  "brain.conversations.get",
+  "brain.conversations.resume",
+  "brain.conversations.new",
+  "brain.conversations.delete",
+  "brain.conversations.export",
   "cmd.register",
   "cmd.unregister",
   "cmd.list",
@@ -11857,6 +12496,7 @@ export const BRIDGE_METHODS = [
   "computer.input.keys",
   "computer.verbs",
   "computer.do",
+  "computer.windows.act",
   "computer.stop",
   "web.open",
   "web.place",
@@ -11873,6 +12513,14 @@ export const BRIDGE_METHODS = [
   "system.state",
   "system.set",
   "system.act",
+  "routines.list",
+  "routines.set",
+  "routines.remove",
+  "routines.run",
+  "routines.stop",
+  "routines.runs",
+  "routines.answer",
+  "routines.presence",
   "clipboard.read",
   "clipboard.write",
   "clipboard.restore",

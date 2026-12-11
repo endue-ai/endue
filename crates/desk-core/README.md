@@ -6,7 +6,7 @@ The Rust kernel for endue handles bridge requests, permissions, apps, storage, h
 
 ### Bridge and system access
 
-- `Core::new(Roots { home })` creates the kernel. Call `Core::handle(caller, BridgeRequest) -> BridgeResponse` off the UI thread because requests can wait for a decision. `audio.capture.*` returns `unsupported`.
+- `Core::new(Roots { home })` creates the kernel. Call `Core::handle(caller, BridgeRequest) -> BridgeResponse` off the UI thread because requests can wait for a decision. `audio.capture.*` and `audio.wake.*` (ADR 0503) need `with_audio`, words `with_speech`; without them `unsupported`.
 - `proc.spawn` checks the command and requires a `pty` grant and scope for a PTY. `proc.output` and `proc.exit` reach the caller only. Later calls check ownership and scope.
 - `net.fetch` checks `net:fetch` (`Target::Url`) on the URL and every redirect through `desk-sys`. `net.connect` checks `net:connect` (`Target::Endpoint`) on the host and port and sends bytes to the caller.
 - `ui.surface.open` requires `ui:surface` and a declared surface. `ui.surface.*` events go to `desk`. `set_surface_snapshots` attaches the shell's `SurfaceSnapshots` for `ui.surface.snapshot`. An app can snapshot its own surfaces.
@@ -30,6 +30,7 @@ The Rust kernel for endue handles bridge requests, permissions, apps, storage, h
 - Startup screens state files and keeps unreadable files as `<name>.broken`. Inspect `keep_broken`, `broken_in`, `broken_files()`, `with_index_file`, `keep_broken_views` and `report_broken`. `with_safe_mode(SafeReason)` and `safe_mode()` limit policies to `desk.*`. `apps.quarantined` lives in the `desk` store. `LastStart` tracks startup (ADR 0061).
 - `with_init_file`, `init()`, `init_problem()`, `with_sync`, `sync_init()` and `resolve_init(Keep)` manage `init.yaml`. `MockRemote` stands in for endue during sync. `desk_files(home, data)` checks local files (ADR 0016, #288).
 - `with_index(Arc<dyn ItemIndex>)` serves `data.*` under `data:read`. `with_calendar(source)` supplies `desk.calendar` and `desk.reminders`. `with_clock` and `with_secrets_file(path)` configure the integration layer (ADR 0036). `start_connectors()`, `tick_connectors()` and `start_connector_scheduler(period)` run Wasm connectors on `desk-app-host`.
+- `with_routines_dir(path)` serves `routines.*` to the desk alone: routines Eris runs on this computer at set times, kept in `routines::Book`. `tick_routines()` (also run by `tick_connectors()`) starts what is due; while the person is away a run holds whatever cannot be taken back for their answer (ADR 0500).
 - `watch_views()` starts a `ViewWatcher`. `view_problems()` reports problems in `~/.desk/views/*.yaml` and app views marked `source: app`.
 
 ## Testing

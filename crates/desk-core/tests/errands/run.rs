@@ -193,6 +193,7 @@ fn play(
             "cmd.invoked" => invoked(errand, desk, data, outcome),
             "perm.approval" => {
                 outcome.cards.push(data.clone());
+                answered_by_core(desk, data, outcome);
                 let key = match data["action"].as_str() {
                     Some("cmd.invoke") | None => data["target"].as_str().unwrap_or_default(),
                     Some(action) => action,
@@ -236,6 +237,18 @@ fn invoked(errand: &Errand, desk: &Fixture, data: &Value, outcome: &mut Outcome)
         None => answer["result"] = case.result.unwrap_or(json!({})),
     }
     let _ = call(&desk.core, provider, "cmd.answer", answer);
+}
+
+/// A command the core answers itself never reaches the errand as `cmd.invoked`: it ran as its card
+/// shows it, args and all, once the card is approved.
+fn answered_by_core(desk: &Fixture, card: &Value, outcome: &mut Outcome) {
+    let id = card["target"].as_str().unwrap_or_default();
+    if card["action"] != "cmd.invoke" || desk.providers.contains_key(id) {
+        return;
+    }
+    let shown = card["preview"]["text"].as_str().unwrap_or("{}");
+    let args = serde_json::from_str(shown).unwrap_or(json!({}));
+    outcome.ran.push((id.to_owned(), args));
 }
 
 /// Stop a turn past its time, and give it a moment to end.

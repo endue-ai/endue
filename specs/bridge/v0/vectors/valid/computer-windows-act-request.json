@@ -1,0 +1,15 @@
+{
+  "target": "BridgeRequest",
+  "description": "a window to the left half of another display's work area",
+  "instance": {
+    "id": 6,
+    "method": "computer.windows.act",
+    "params": {
+      "window": 7,
+      "act": "frame",
+      "place": "left-half",
+      "display": 2,
+      "scope": { "permission": "computer:control", "apps": ["com.apple.Safari"] }
+    }
+  }
+}

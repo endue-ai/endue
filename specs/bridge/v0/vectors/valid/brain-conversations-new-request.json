@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "brain.conversations.new",
+  "instance": {
+    "id": 32,
+    "method": "brain.conversations.new",
+    "params": { "scope": { "permission": "brain:converse" } }
+  }
+}

@@ -1,10 +1,14 @@
 import type { ShellCtx } from "../shell/context";
 import { erisText } from "./copy";
+import type { Hold } from "./push";
 
 export const SUMMON = "desk.eris.summon";
 
-/** Open Eris's talk line when the shell summons her. */
-export function defineSummon(ctx: ShellCtx): () => void {
+/**
+ * Open Eris's talk line when the shell summons her; with `hold`, her shortcut held down listens
+ * until it is let go (`hold: "down"`, then `hold: "up"`, push.ts).
+ */
+export function defineSummon(ctx: ShellCtx, hold?: Hold): () => void {
   const { commands } = ctx.runtime;
   return (
     commands?.define(SUMMON, {
@@ -12,6 +16,11 @@ export function defineSummon(ctx: ShellCtx): () => void {
       owner: "desk",
       keywords: ["eris", "talk", "summon", "option enter", "에리스", "말하기"],
       run: (args) => {
+        const held = (args as { hold?: unknown } | undefined)?.hold;
+        if (hold && (held === "down" || held === "up")) {
+          hold[held]();
+          return;
+        }
         const toggle = (args as { toggle?: unknown } | undefined)?.toggle === true;
         if (toggle && ctx.store.get().composer.open) {
           ctx.store.set({ composer: { open: false, text: "", selected: 0 } });

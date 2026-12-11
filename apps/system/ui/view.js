@@ -1,4 +1,5 @@
-// The System page: the volume, the mute, light or dark, the power source, and the acts. It draws
+// The System page: the volume, the mute, light or dark, Wi-Fi and Bluetooth, the brightness and
+// do-not-disturb, the awake hold, the power source, and the acts. It draws
 // what the app hands it and hands back what the person does; restart, shut down and log out ask
 // once more on the button itself before they run.
 
@@ -46,6 +47,25 @@ export function createView(doc, run, t) {
   muted.addEventListener("change", () => run("mute", { muted: muted.checked }));
   for (const appearance of ["light", "dark"])
     get(appearance).addEventListener("click", () => run("appearance", { appearance }));
+  const brightness = /** @type {HTMLInputElement} */ (get("brightness"));
+  brightness.addEventListener("input", () => {
+    get("brightness-value").textContent = brightness.value;
+  });
+  brightness.addEventListener("change", () =>
+    run("brightness", { level: Number(brightness.value) }),
+  );
+  for (const name of ["wifi", "bluetooth", "focus"]) {
+    const box = /** @type {HTMLInputElement} */ (get(name));
+    box.addEventListener("change", () => run(name, { on: box.checked }));
+  }
+  for (const button of doc.querySelectorAll("[data-pane]"))
+    button.addEventListener("click", () =>
+      run("open-settings", { pane: button.getAttribute("data-pane") }),
+    );
+  get("keep-awake").addEventListener("click", () =>
+    run("keep-awake", { reason: t("awake.byYou") }),
+  );
+  get("allow-sleep").addEventListener("click", () => run("allow-sleep"));
   /** @type {Map<string, ReturnType<typeof setTimeout>>} */
   const armed = new Map();
   for (const button of doc.querySelectorAll("[data-act]")) {
@@ -77,10 +97,51 @@ export function createView(doc, run, t) {
       get("light").setAttribute("aria-pressed", String(state.appearance === "light"));
       get("dark").setAttribute("aria-pressed", String(state.appearance === "dark"));
       get("power").textContent = powerText(state.power, t);
+      showMore(doc, state, t);
     },
     /** @param {string} text */
     status(text) {
       get("status").textContent = text;
     },
   };
+}
+
+/**
+ * Draw what ADR 0471 adds; what the state leaves out (unread, or no radios asked for) stays as it
+ * was, and a control the system cannot read is off.
+ * @param {Document} doc
+ * @param {import("./system.js").State & Record<string, any>} state
+ * @param {T} t
+ */
+export function showMore(doc, state, t) {
+  const get = (/** @type {string} */ id) =>
+    /** @type {HTMLInputElement} */ (doc.getElementById(id));
+  get("brightness").disabled = state.brightness === undefined;
+  if (state.brightness !== undefined) {
+    get("brightness").value = String(state.brightness);
+    get("brightness-value").textContent = String(state.brightness);
+  }
+  get("focus").disabled = state.focus === undefined;
+  get("focus").checked = state.focus === true;
+  get("awake").textContent = state.awake
+    ? t("awake.held", { reason: state.awake.reason })
+    : t("awake.none");
+  get("allow-sleep").hidden = !state.awake;
+  if (state.wifi !== undefined) {
+    get("wifi").checked = state.wifi?.on === true;
+    get("wifi-network").textContent = state.wifi?.network ?? "";
+  }
+  if (state.bluetooth !== undefined) {
+    get("bluetooth").checked = state.bluetooth?.on === true;
+    const list = get("bluetooth-devices");
+    list.replaceChildren(
+      ...(state.bluetooth?.devices ?? []).map((/** @type {any} */ device) => {
+        const item = doc.createElement("li");
+        item.textContent = device.connected
+          ? t("radios.connected", { name: device.name })
+          : device.name;
+        return item;
+      }),
+    );
+  }
 }

@@ -352,6 +352,12 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 128
+        },
+        "awake": {
+          "description": "Why the computer is kept awake for this run (system.act keep-awake, ADR 0471), while it is.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
         }
       },
       "required": ["id", "source", "kind", "title", "updatedAt", "agent", "state", "startedAt"],

@@ -43,6 +43,8 @@ pub(crate) fn displays(remote: &Remote) -> Result<Vec<Display>, Error> {
         .map(|(index, stream)| Display {
             id: stream.node,
             bounds: stream.bounds,
+            // The portal does not say where the panels are.
+            work: stream.bounds,
             scale: 1.0,
             main: index == 0,
             builtin: false,

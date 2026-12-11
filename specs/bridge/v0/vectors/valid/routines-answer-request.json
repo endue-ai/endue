@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "the person approves a call a routine held while they were away",
+  "instance": {
+    "id": 3,
+    "method": "routines.answer",
+    "params": { "heldId": "h-1", "answer": "approve" }
+  }
+}

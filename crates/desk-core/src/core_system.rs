@@ -10,14 +10,17 @@
 //! `system.act`, so the act takes the agent's tier: its restart, shut-down and log-out were held at
 //! cmd.invoke and run once approved; its lock, sleep and display sleep run when the person's line of
 //! the agent's turn asked for them (`system_asked`) and wait for the person otherwise.
+//!
+//! The radios, brightness, do-not-disturb, keeping awake and the settings panes (ADR 0471) are in
+//! `core_system_more`.
 
 use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
 
 use desk_bridge::{
     BridgeError, ErrorCode, Permission, SystemAct, SystemActParams, SystemActResult,
-    SystemAppearance, SystemControlPermission, SystemGroup, SystemPower, SystemSetParams,
-    SystemState, SystemStateParams, True,
+    SystemAppearance, SystemAwake, SystemControlPermission, SystemGroup, SystemPower,
+    SystemSetParams, SystemState, SystemStateParams, True,
 };
 use desk_sys::system::{self, Act, Appearance, Shot, State, System, Unsupported};
 
@@ -25,6 +28,7 @@ use crate::agent_runs::RUNS;
 use crate::approval_action::Action;
 use crate::approvals::in_task;
 use crate::core_cmd::AgentInvocation;
+use crate::core_system_more::more_set;
 use crate::handler::{Answer, Core, error, json, sys_error};
 use crate::perm::Target;
 use crate::system_asked::asks_for;
@@ -32,22 +36,37 @@ use crate::system_asked::asks_for;
 /// The built-in app whose system.act may name an agent's invocation.
 const SYSTEM_APP: &str = "endue.system";
 
-/// The system the core acts on: `Unsupported` until the app gives one; and the invocations
-/// `endue.system` has already acted for, each good for one act.
-pub(crate) struct Seat(Mutex<Arc<dyn System>>, Mutex<HashSet<String>>);
+/// The system the core acts on: `Unsupported` until the app gives one; the invocations
+/// `endue.system` has already acted for, each good for one act; the awake hold; and the turns a
+/// radio change was approved in (ADR 0471).
+pub(crate) struct Seat {
+    system: Mutex<Arc<dyn System>>,
+    spent: Mutex<HashSet<String>>,
+    pub(crate) awake: Mutex<Option<SystemAwake>>,
+    pub(crate) radio_turns: Mutex<HashSet<String>>,
+}
 
 impl Default for Seat {
     fn default() -> Self {
-        Self(Mutex::new(Arc::new(Unsupported)), Mutex::default())
+        Self {
+            system: Mutex::new(Arc::new(Unsupported)),
+            spent: Mutex::default(),
+            awake: Mutex::default(),
+            radio_turns: Mutex::default(),
+        }
     }
 }
 
-/// The group of each act (#1097): the displays, the session, the power.
+/// The group of each act (#1097): the displays, the session, the power. open-settings takes its
+/// pane's group (`core_system_more`).
 fn group_of(act: SystemAct) -> SystemGroup {
     match act {
         SystemAct::SleepDisplay | SystemAct::Screenshot => SystemGroup::Display,
         SystemAct::Lock | SystemAct::LogOut => SystemGroup::Session,
         SystemAct::Sleep | SystemAct::Restart | SystemAct::ShutDown => SystemGroup::Power,
+        SystemAct::KeepAwake | SystemAct::AllowSleep | SystemAct::OpenSettings => {
+            SystemGroup::Power
+        }
     }
 }
 
@@ -68,7 +87,18 @@ fn name_of(act: SystemAct) -> &'static str {
         SystemAct::ShutDown => "shut-down",
         SystemAct::LogOut => "log-out",
         SystemAct::Screenshot => "screenshot",
+        SystemAct::KeepAwake => "keep-awake",
+        SystemAct::AllowSleep => "allow-sleep",
+        SystemAct::OpenSettings => "open-settings",
     }
+}
+
+/// The acts of ADR 0471, served by `core_system_more`.
+fn more_act(act: SystemAct) -> bool {
+    matches!(
+        act,
+        SystemAct::KeepAwake | SystemAct::AllowSleep | SystemAct::OpenSettings
+    )
 }
 
 fn appearance_in(appearance: SystemAppearance) -> Appearance {
@@ -92,6 +122,11 @@ fn state_out(state: State) -> SystemState {
             charging: state.power.charging,
             minutes_left: state.power.minutes_left.map(u64::from),
         },
+        brightness: None,
+        focus: None,
+        awake: None,
+        wifi: None,
+        bluetooth: None,
     }
 }
 
@@ -99,33 +134,39 @@ impl Core {
     /// Serve system.* and hands-free use's system acts through `system`: macOS's tools in the
     /// app, a fake in tests.
     pub fn with_system(self, system: Arc<dyn System>) -> Self {
-        *self.system.0.lock().unwrap_or_else(|e| e.into_inner()) = system;
+        *self.system.system.lock().unwrap_or_else(|e| e.into_inner()) = system;
         self
     }
 
     /// The system the core acts on.
     pub(crate) fn system(&self) -> Arc<dyn System> {
-        Arc::clone(&self.system.0.lock().unwrap_or_else(|e| e.into_inner()))
+        Arc::clone(&self.system.system.lock().unwrap_or_else(|e| e.into_inner()))
     }
 
-    fn system_state_now(&self) -> Answer {
+    /// The state now; with `radios`, Wi-Fi and Bluetooth too.
+    fn system_state_now(&self, radios: bool) -> Answer {
         let state = system::state(self.system().as_ref()).map_err(sys_error)?;
-        json(state_out(state))
+        let mut out = state_out(state);
+        self.system_state_more(&mut out, radios)?;
+        json(out)
     }
 
     pub(crate) fn system_state(&self, caller: &str, params: SystemStateParams) -> Answer {
         self.check(caller, &Permission::SystemRead(params.scope), &Target::None)?;
-        self.system_state_now()
+        self.system_state_now(params.radios == Some(true))
     }
 
     pub(crate) fn system_set(&self, caller: &str, params: SystemSetParams) -> Answer {
+        let more = more_set(&params)?;
         let SystemSetParams {
             volume,
             muted,
             appearance,
             scope,
+            invocation_id,
+            ..
         } = params;
-        let mut groups = Vec::new();
+        let mut groups = more.groups();
         if volume.is_some() || muted.is_some() {
             groups.push(SystemGroup::Sound);
         }
@@ -133,7 +174,7 @@ impl Core {
             groups.push(SystemGroup::Appearance);
         }
         if groups.is_empty() {
-            let none = "give volume, muted or appearance";
+            let none = "give volume, muted, appearance, brightness, focus, wifi or bluetooth";
             return Err(error(ErrorCode::InvalidParams, none.to_owned()));
         }
         let volume = volume
@@ -141,7 +182,13 @@ impl Core {
             .map(|v| v.ok_or_else(out_of_range))
             .transpose()?;
         let scope = within(scope, &groups)?;
-        self.check(caller, &scope, &Target::None)?;
+        match invocation_id {
+            Some(id) => {
+                let alone = volume.is_none() && muted.is_none() && appearance.is_none();
+                self.radio_tier(caller, &id, &more, alone, &scope)?;
+            }
+            None => self.check(caller, &scope, &Target::None)?,
+        }
         let system = self.system();
         if let Some(volume) = volume {
             system.set_volume(volume).map_err(sys_error)?;
@@ -153,18 +200,30 @@ impl Core {
             let appearance = appearance_in(appearance);
             system.set_appearance(appearance).map_err(sys_error)?;
         }
-        self.system_state_now()
+        more.apply(system.as_ref())?;
+        self.system_state_now(false)
     }
 
     pub(crate) fn system_act(&self, caller: &str, params: SystemActParams) -> Answer {
+        if more_act(params.act) {
+            return self.system_act_more(caller, params);
+        }
         let SystemActParams {
             act,
             to,
             scope,
             invocation_id,
+            reason,
+            run,
+            minutes,
+            pane,
         } = params;
+        if reason.is_some() || run.is_some() || minutes.is_some() || pane.is_some() {
+            let only = "reason, run and minutes are for keep-awake, pane for open-settings";
+            return Err(error(ErrorCode::InvalidParams, only.to_owned()));
+        }
         let agent = match invocation_id {
-            Some(id) => self.system_invocation(caller, &id, act)?,
+            Some(id) => self.system_invocation(caller, &id, name_of(act))?,
             None => None,
         };
         let act_out = match act {
@@ -175,6 +234,9 @@ impl Core {
             SystemAct::ShutDown => Act::ShutDown,
             SystemAct::LogOut => Act::LogOut,
             SystemAct::Screenshot => Act::Screenshot(self.shot(to.as_deref())?),
+            SystemAct::KeepAwake | SystemAct::AllowSleep | SystemAct::OpenSettings => {
+                return Err(error(ErrorCode::Internal, name_of(act).to_owned()));
+            }
         };
         if act != SystemAct::Screenshot && to.is_some() {
             let only = "to is for a screenshot only";
@@ -192,7 +254,10 @@ impl Core {
                 self.hold_unasked_act(&agent, &scope, act)?;
             }
         } else if irreversible(act) {
-            let action = Action::System { act: name_of(act) };
+            let action = Action::System {
+                act: name_of(act),
+                note: None,
+            };
             self.authorize_action(caller, &scope, action)?;
         } else {
             self.check(caller, &scope, &Target::None)?;
@@ -202,13 +267,13 @@ impl Core {
     }
 
     /// The agent `endue.system`'s pending command `invocation` runs for, when an agent asked for it
-    /// (`None`: the person ran the command); spent after one act. Any other caller, an id that is
-    /// not the app's pending command for this act, or a spent one is `invalid_params`.
-    fn system_invocation(
+    /// (`None`: the person ran the command); spent after one call. Any other caller, an id that is
+    /// not the app's pending command `endue.system.<name>`, or a spent one is `invalid_params`.
+    pub(crate) fn system_invocation(
         &self,
         caller: &str,
         invocation: &str,
-        act: SystemAct,
+        name: &str,
     ) -> Result<Option<AgentInvocation>, BridgeError> {
         let invalid = || {
             let why = "only endue.system names the invocation of its own pending command";
@@ -217,13 +282,13 @@ impl Core {
         if !self.trusted_builtin(caller, SYSTEM_APP) {
             return Err(invalid());
         }
-        let command = format!("{SYSTEM_APP}.{}", name_of(act));
+        let command = format!("{SYSTEM_APP}.{name}");
         let agent = self
             .cmd_agent(caller, invocation, Some(&command))
             .map_err(|_| invalid())?;
         let fresh = self
             .system
-            .1
+            .spent
             .lock()
             .unwrap_or_else(|e| e.into_inner())
             .insert(invocation.to_owned());
@@ -245,7 +310,20 @@ impl Core {
         if line.is_some_and(|line| asks_for(&line, act)) {
             return Ok(());
         }
-        let action = Action::System { act: name_of(act) };
+        let action = Action::System {
+            act: name_of(act),
+            note: None,
+        };
+        self.hold_for(agent, scope, action)
+    }
+
+    /// Hold `action` for the person's approval, once, as the run of `agent` that waits on it.
+    pub(crate) fn hold_for(
+        &self,
+        agent: &AgentInvocation,
+        scope: &Permission,
+        action: Action<'_>,
+    ) -> Result<(), BridgeError> {
         let hold = || {
             self.held_as(Some(&agent.run), || {
                 self.hold_checked(&agent.caller, scope, action, true)
@@ -276,7 +354,7 @@ impl Core {
 
 /// The scope, when it names every group in `touched`: a group it leaves out is `permission_denied`
 /// naming the scope the call needs, as a target outside a scope is.
-fn within(
+pub(crate) fn within(
     scope: SystemControlPermission,
     touched: &[SystemGroup],
 ) -> Result<Permission, BridgeError> {

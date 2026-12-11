@@ -59,6 +59,7 @@ pub(crate) fn declares(declared: &Permission, scope: &Permission) -> bool {
             let any = d.commands.iter().any(|c| c == ANY);
             s.commands.iter().all(|c| any || d.commands.contains(c))
                 && (s.pty != Some(true) || d.pty == Some(true))
+                && (s.unconfined != Some(true) || d.unconfined == Some(true))
         }
         (P::NetFetch(d), P::NetFetch(s)) => hosts(&d.hosts, &s.hosts),
         (P::NetConnect(d), P::NetConnect(s)) => hosts(&d.hosts, &s.hosts),

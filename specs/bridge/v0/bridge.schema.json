@@ -68,6 +68,8 @@
         { "$ref": "db.schema.json#/$defs/DbHostKeysDeleteRequest" },
         { "$ref": "audio.schema.json#/$defs/AudioCaptureStartRequest" },
         { "$ref": "audio.schema.json#/$defs/AudioCaptureStopRequest" },
+        { "$ref": "audio.schema.json#/$defs/AudioWakeLearnRequest" },
+        { "$ref": "audio.schema.json#/$defs/AudioWakeForgetRequest" },
         { "$ref": "ui.schema.json#/$defs/UiSurfaceOpenRequest" },
         { "$ref": "ui.schema.json#/$defs/UiSurfaceCloseRequest" },
         { "$ref": "ui.schema.json#/$defs/UiSurfaceSnapshotRequest" },
@@ -99,6 +101,12 @@
         { "$ref": "brain.schema.json#/$defs/BrainSpacesListRequest" },
         { "$ref": "brain.schema.json#/$defs/BrainTasksListRequest" },
         { "$ref": "brain.schema.json#/$defs/BrainStatusRequest" },
+        { "$ref": "brain.schema.json#/$defs/BrainConversationsListRequest" },
+        { "$ref": "brain.schema.json#/$defs/BrainConversationsGetRequest" },
+        { "$ref": "brain.schema.json#/$defs/BrainConversationsResumeRequest" },
+        { "$ref": "brain.schema.json#/$defs/BrainConversationsNewRequest" },
+        { "$ref": "brain.schema.json#/$defs/BrainConversationsDeleteRequest" },
+        { "$ref": "brain.schema.json#/$defs/BrainConversationsExportRequest" },
         { "$ref": "cmd.schema.json#/$defs/CmdRegisterRequest" },
         { "$ref": "cmd.schema.json#/$defs/CmdUnregisterRequest" },
         { "$ref": "cmd.schema.json#/$defs/CmdListRequest" },
@@ -267,6 +275,7 @@
         { "$ref": "computer.schema.json#/$defs/ComputerInputKeysRequest" },
         { "$ref": "computer.schema.json#/$defs/ComputerVerbsRequest" },
         { "$ref": "computer.schema.json#/$defs/ComputerDoRequest" },
+        { "$ref": "computer.schema.json#/$defs/ComputerWindowsActRequest" },
         { "$ref": "computer.schema.json#/$defs/ComputerStopRequest" },
         { "$ref": "web.schema.json#/$defs/WebOpenRequest" },
         { "$ref": "web.schema.json#/$defs/WebPlaceRequest" },
@@ -283,6 +292,14 @@
         { "$ref": "system.schema.json#/$defs/SystemStateRequest" },
         { "$ref": "system.schema.json#/$defs/SystemSetRequest" },
         { "$ref": "system.schema.json#/$defs/SystemActRequest" },
+        { "$ref": "routines.schema.json#/$defs/RoutinesListRequest" },
+        { "$ref": "routines.schema.json#/$defs/RoutinesSetRequest" },
+        { "$ref": "routines.schema.json#/$defs/RoutinesRemoveRequest" },
+        { "$ref": "routines.schema.json#/$defs/RoutinesRunRequest" },
+        { "$ref": "routines.schema.json#/$defs/RoutinesStopRequest" },
+        { "$ref": "routines.schema.json#/$defs/RoutinesRunsRequest" },
+        { "$ref": "routines.schema.json#/$defs/RoutinesAnswerRequest" },
+        { "$ref": "routines.schema.json#/$defs/RoutinesPresenceRequest" },
         { "$ref": "clipboard.schema.json#/$defs/ClipboardReadRequest" },
         { "$ref": "clipboard.schema.json#/$defs/ClipboardWriteRequest" },
         { "$ref": "clipboard.schema.json#/$defs/ClipboardRestoreRequest" }
@@ -393,7 +410,8 @@
         { "$ref": "agent.schema.json#/$defs/AgentCancelledEvent" },
         { "$ref": "agent.schema.json#/$defs/AgentChangedEvent" },
         { "$ref": "computer.schema.json#/$defs/ComputerActivityEvent" },
-        { "$ref": "web.schema.json#/$defs/WebChangedEvent" }
+        { "$ref": "web.schema.json#/$defs/WebChangedEvent" },
+        { "$ref": "routines.schema.json#/$defs/RoutinesChangedEvent" }
       ]
     }
   }

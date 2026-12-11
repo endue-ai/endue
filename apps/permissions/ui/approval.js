@@ -42,6 +42,8 @@ const ACTIONS = {
   "computer.do": ["approval.title.do", "approval.action.do"],
   // The computer itself (ADR 0465, ADR 0470): the target is the act.
   "system.act": ["approval.title.system", "approval.action.system"],
+  // Another app's window moved, sized or closed (ADR 0476); the summary names the act.
+  "computer.windows.act": ["approval.title.window", "approval.action.window"],
 };
 
 /**
@@ -160,6 +162,19 @@ function withEnds(preview, ends, t) {
 }
 
 /**
+ * The preview in the person's words: the core's note on turning Wi-Fi off while the brain is remote
+ * (ADR 0471) is said in their language.
+ * @param {PermApprovalData} data
+ * @param {Say} t
+ * @returns {PermApprovalData["preview"]}
+ */
+function said(data, t) {
+  const { preview } = data;
+  if (data.action !== "system.act" || data.target !== "wifi-off" || !preview) return preview;
+  return { ...preview, text: t("approval.offline") };
+}
+
+/**
  * The card for an agent's call waiting for approval, with how many cards wait behind it.
  * @param {PermApprovalData} data
  * @param {AppInfo[]} apps
@@ -179,7 +194,7 @@ export function approvalModel(data, apps, waiting, t, locale, ends) {
     caller,
     action: label,
     target: data.target,
-    preview: withEnds(data.preview, ends, t),
+    preview: withEnds(said(data, t), ends, t),
     size: data.size === undefined ? "" : sizeLabel(data.size, t, locale),
     task: taskLabel(data, t),
     always: alwaysLabel(data, t),

@@ -273,7 +273,7 @@ describe("Settings, General", () => {
     // The live budget is the one the panels leave to these rows.
     const own = shown(coreSettings({ hub, preferences, language: "en" }));
     if (!own) throw new Error("no generated rows");
-    expect(rows(own)).toEqual(["desk.surfaces.live"]);
+    expect(rows(own)).toEqual(["desk.eris.hey", "desk.surfaces.live"]);
     own.remove();
     const startAtLogin: SettingContribution = {
       kind: "boolean",
@@ -283,7 +283,7 @@ describe("Settings, General", () => {
     const declared = { ...CORE_SETTINGS, "desk.start-at-login": startAtLogin };
     const el = shown(coreSettings({ hub, preferences, language: "en" }, declared));
     if (!el) throw new Error("no generated rows");
-    expect(rows(el)).toEqual(["desk.surfaces.live", "desk.start-at-login"]);
+    expect(rows(el)).toEqual(["desk.eris.hey", "desk.surfaces.live", "desk.start-at-login"]);
     const login = el.querySelector('[data-setting="desk.start-at-login"]');
     expect(login?.querySelector(".settings-row-label > span")?.textContent).toBe("Start at login");
     control<HTMLInputElement>(el, "desk.start-at-login").click();
