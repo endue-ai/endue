@@ -1,5 +1,5 @@
 app: com.microsoft.edgemac
-names: [Edge, Microsoft Edge, 엣지]
+names: [Edge, Microsoft Edge, 엣지, エッジ]
 verbs:
   back:
     paths:

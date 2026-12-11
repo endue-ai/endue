@@ -1,0 +1,391 @@
+{
+  "id": "endue.system",
+  "name": "System",
+  "version": "0.1.0",
+  "kind": "ui",
+  "entry": "ui/index.html",
+  "autoload": true,
+  "messages": "messages",
+  "description": "The computer itself (ADR 0470): its volume, mute, light or dark mode and power on one page, with the same controls Eris and other agents use, and lock, sleep, restart and shut down.",
+  "permissions": [
+    {
+      "permission": "system:read"
+    },
+    {
+      "permission": "system:control",
+      "groups": ["sound", "appearance", "display", "session", "power"]
+    },
+    {
+      "permission": "ui:notify"
+    }
+  ],
+  "surfaces": [
+    {
+      "id": "main",
+      "title": "System",
+      "titleMessage": "title",
+      "placement": "center",
+      "window": {
+        "size": {
+          "width": 560,
+          "height": 560
+        }
+      }
+    }
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "id": "endue.system.open",
+        "title": "System: Show the computer's state",
+        "titleMessage": "command.open",
+        "keywords": [
+          "system",
+          "volume",
+          "sound",
+          "dark mode",
+          "lock",
+          "restart",
+          "시스템",
+          "볼륨",
+          "소리",
+          "다크 모드",
+          "잠금",
+          "재시작"
+        ],
+        "runs": {
+          "command": "desk.apps.open",
+          "args": {
+            "app": "endue.system"
+          }
+        }
+      },
+      {
+        "id": "endue.system.state",
+        "title": "System: Read the computer's state",
+        "titleMessage": "command.state",
+        "description": "Read the computer's output volume (0 to 100), whether sound is muted, the appearance (light or dark) and the power source with the battery's charge.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "readOnly": true,
+        "result": {
+          "type": "object",
+          "properties": {
+            "volume": {
+              "type": "integer"
+            },
+            "muted": {
+              "type": "boolean"
+            },
+            "appearance": {
+              "enum": ["light", "dark"]
+            },
+            "power": {
+              "type": "object"
+            }
+          }
+        }
+      },
+      {
+        "id": "endue.system.volume",
+        "title": "System: Set the volume",
+        "titleMessage": "command.volume",
+        "description": "Set the computer's output volume: level is 0 to 100, or change adds to it (negative is quieter; -10 for 'turn it down'). Unmutes when it turns sound up. Answers the state before and after; the person can undo it.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "level": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            },
+            "change": {
+              "type": "integer",
+              "minimum": -100,
+              "maximum": 100
+            }
+          },
+          "additionalProperties": false,
+          "minProperties": 1,
+          "maxProperties": 1
+        },
+        "undo": "endue.system.restore",
+        "result": {
+          "type": "object",
+          "properties": {
+            "before": {
+              "type": "object",
+              "properties": {
+                "volume": {
+                  "type": "integer"
+                },
+                "muted": {
+                  "type": "boolean"
+                },
+                "appearance": {
+                  "enum": ["light", "dark"]
+                },
+                "power": {
+                  "type": "object"
+                }
+              }
+            },
+            "after": {
+              "type": "object",
+              "properties": {
+                "volume": {
+                  "type": "integer"
+                },
+                "muted": {
+                  "type": "boolean"
+                },
+                "appearance": {
+                  "enum": ["light", "dark"]
+                },
+                "power": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "required": ["before", "after"]
+        }
+      },
+      {
+        "id": "endue.system.mute",
+        "title": "System: Mute or unmute",
+        "titleMessage": "command.mute",
+        "description": "Mute the computer's sound (muted true) or unmute it (muted false); the volume is kept. Answers the state before and after; the person can undo it.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "muted": {
+              "type": "boolean"
+            }
+          },
+          "required": ["muted"],
+          "additionalProperties": false
+        },
+        "undo": "endue.system.restore",
+        "result": {
+          "type": "object",
+          "properties": {
+            "before": {
+              "type": "object",
+              "properties": {
+                "volume": {
+                  "type": "integer"
+                },
+                "muted": {
+                  "type": "boolean"
+                },
+                "appearance": {
+                  "enum": ["light", "dark"]
+                },
+                "power": {
+                  "type": "object"
+                }
+              }
+            },
+            "after": {
+              "type": "object",
+              "properties": {
+                "volume": {
+                  "type": "integer"
+                },
+                "muted": {
+                  "type": "boolean"
+                },
+                "appearance": {
+                  "enum": ["light", "dark"]
+                },
+                "power": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "required": ["before", "after"]
+        }
+      },
+      {
+        "id": "endue.system.appearance",
+        "title": "System: Set light or dark mode",
+        "titleMessage": "command.appearance",
+        "description": "Set the whole computer's appearance (macOS light or dark mode), not only the desk's. Answers the state before and after; the person can undo it.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "appearance": {
+              "enum": ["light", "dark"]
+            }
+          },
+          "required": ["appearance"],
+          "additionalProperties": false
+        },
+        "undo": "endue.system.restore",
+        "result": {
+          "type": "object",
+          "properties": {
+            "before": {
+              "type": "object",
+              "properties": {
+                "volume": {
+                  "type": "integer"
+                },
+                "muted": {
+                  "type": "boolean"
+                },
+                "appearance": {
+                  "enum": ["light", "dark"]
+                },
+                "power": {
+                  "type": "object"
+                }
+              }
+            },
+            "after": {
+              "type": "object",
+              "properties": {
+                "volume": {
+                  "type": "integer"
+                },
+                "muted": {
+                  "type": "boolean"
+                },
+                "appearance": {
+                  "enum": ["light", "dark"]
+                },
+                "power": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "required": ["before", "after"]
+        }
+      },
+      {
+        "id": "endue.system.restore",
+        "title": "System: Put the sound or appearance back",
+        "titleMessage": "command.restore",
+        "description": "Put back the volume, mute and appearance a change of this app found ({ args, result } of that change, as the undo stack gives it).",
+        "args": {
+          "type": "object",
+          "properties": {
+            "args": {
+              "type": "object"
+            },
+            "result": {
+              "type": "object"
+            }
+          },
+          "required": ["result"]
+        }
+      },
+      {
+        "id": "endue.system.sleep-display",
+        "title": "System: Turn the displays off",
+        "titleMessage": "command.sleepDisplay",
+        "description": "Turn the displays off now; the computer keeps running. Runs at once when the person's line asked for it, else waits for their approval.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.system.lock",
+        "title": "System: Lock the screen",
+        "titleMessage": "command.lock",
+        "description": "Lock the login session now; the person signs in again to come back. Runs at once when the person's line asked for it, else waits for their approval.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.system.sleep",
+        "title": "System: Put the computer to sleep",
+        "titleMessage": "command.sleep",
+        "description": "Put the computer to sleep now. Runs at once when the person's line asked for it, else waits for their approval.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.system.screenshot",
+        "title": "System: Take a screenshot",
+        "titleMessage": "command.screenshot",
+        "description": "Take a screenshot of the whole screen: to the clipboard, or to a new PNG file at the absolute path in to (never over an existing file).",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "to": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.system.restart",
+        "title": "System: Restart the computer",
+        "titleMessage": "command.restart",
+        "description": "Restart the computer as its own menu does; apps are asked to quit first. Waits for the person's approval every time: the card names the unsaved work and the agent runs it would end.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "irreversible": true,
+        "risk": "destructive"
+      },
+      {
+        "id": "endue.system.shut-down",
+        "title": "System: Shut the computer down",
+        "titleMessage": "command.shutDown",
+        "description": "Shut the computer down as its own menu does; apps are asked to quit first. Waits for the person's approval every time: the card names the unsaved work and the agent runs it would end.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "irreversible": true,
+        "risk": "destructive"
+      },
+      {
+        "id": "endue.system.log-out",
+        "title": "System: Log out",
+        "titleMessage": "command.logOut",
+        "description": "Log the person out as the system's menu does; apps are asked to quit first. Waits for the person's approval every time: the card names the unsaved work and the agent runs it would end.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "irreversible": true,
+        "risk": "destructive"
+      }
+    ]
+  }
+}

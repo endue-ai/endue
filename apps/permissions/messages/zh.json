@@ -112,6 +112,7 @@
   "approval.title.launch": "{name} 想要打开应用",
   "approval.title.activate": "{name} 想要切换应用",
   "approval.title.quit": "{name} 想要退出应用",
+  "approval.title.do": "{name} 想要在应用中执行操作",
   "approval.title.other": "{name} 想要 {action}",
   "approval.action.fsWrite": "写入文件",
   "approval.action.procSpawn": "运行程序",
@@ -129,6 +130,7 @@
   "approval.action.launch": "打开",
   "approval.action.activate": "切换到",
   "approval.action.quit": "退出",
+  "approval.action.do": "执行",
   "approval.what": "{action}：",
   "approval.size": "大小：{size}",
   "approval.untilStop": "在 {app} 中允许，直到我停止",
@@ -158,5 +160,10 @@
   "status.allowedTask": "已在本次对话期间允许 {name}：{action} {target}。",
   "status.allowedAlways": "已始终允许 {name}：{action} {target}。可在授权列表中撤销。",
   "status.allowedApp": "已允许 {name} 在 {app} 中操作，直到你停止。",
-  "status.allowedOnce": "已允许 {name} 一次：{action} {target}。"
+  "status.allowedOnce": "已允许 {name} 一次：{action} {target}。",
+  "approval.title.system": "{name} 想要操作电脑本身",
+  "approval.action.system": "电脑",
+  "approval.ends.unsaved": "这些未保存的更改将会丢失：{names}",
+  "approval.ends.runs": "这些代理运行将会停止：{names}",
+  "approval.ends.nothing": "没有未保存的内容，也没有代理运行会停止。"
 }

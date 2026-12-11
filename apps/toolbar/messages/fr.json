@@ -41,6 +41,8 @@
   "kind.computerSee": "Voir votre écran et vos apps",
   "kind.systemControl": "Modifier le son, l'affichage et l'alimentation de votre ordinateur",
   "kind.systemRead": "Lire le volume et la batterie de votre ordinateur",
+  "kind.clipboardRead": "Lire ce que vous avez copié",
+  "kind.clipboardWrite": "Mettre du texte dans le presse-papiers",
   "kind.appManage": "Gérer les apps",
   "kind.updateManage": "Gérer les mises à jour d’endue",
   "kind.accountManage": "Connecter endue à endue ID",

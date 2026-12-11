@@ -27,7 +27,7 @@ desk-sessions.workspace = true
 # studio.*: endue AI's platform API (ADR 0122).
 desk-platform = { path = "../desk-platform" }
 desk-app-host.workspace = true
-desk-sys = { workspace = true, features = ["fs", "calendar", "proc", "net", "shell", "keychain", "audio-api", "system"] }
+desk-sys = { workspace = true, features = ["fs", "calendar", "proc", "net", "shell", "keychain", "audio-api", "system", "clipboard"] }
 # Native apps (#59): the environment their processes start with (no features: serde only).
 desk-surface.workspace = true
 desk-update.workspace = true
@@ -48,6 +48,19 @@ yaml_serde.workspace = true
 # Native apps (#59): the child keeps its two connections across exec (`native/process.rs`).
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
+
+# Native apps on Windows (ADR 0494): their named pipes and the job object they run in
+# (`native/pipe.rs`, `native/process_windows.rs`).
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Storage_FileSystem",
+  "Win32_System_IO",
+  "Win32_System_JobObjects",
+  "Win32_System_Pipes",
+  "Win32_System_Threading",
+] }
 
 [dev-dependencies]
 desk-brain-endue.workspace = true

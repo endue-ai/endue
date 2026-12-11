@@ -1,5 +1,5 @@
 app: com.brave.Browser
-names: [Brave, 브레이브]
+names: [Brave, 브레이브, ブレイブ]
 verbs:
   back:
     paths:

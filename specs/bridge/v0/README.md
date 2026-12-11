@@ -554,13 +554,15 @@ command marked `readOnly`, is `invalid_params`.
 registration order. `cmd.changed` events (registered, updated, unregistered) go to subscribers.
 
 **cmd.tools** lists the registered commands marked `agent`, the tools agents are offered (ADR 0088), in
-registration order: each with its tool `name` (the id with every dot an underscore, absent past 64
+registration order, or with a `query` the best match first (ADR 0495): each with its tool `name` (the id with every dot an underscore, absent past 64
 characters), title, description, args and result schemas, `readOnly`, `irreversible`, provider, and
 `granted`, whether a grant of the caller covers it now (for an agent, an installed app's command
 always, ADR 0268). An agent sees every one its allowlist could let it
-run (all of them with an empty allowlist); any other caller those its `cmd:invoke` grants cover. Every
-word of `query` must appear, ignoring case, in the id, title, description or keywords; `limit` is 50 when
-absent, 200 at most. It needs no scope and spends no grant.
+run (all of them with an empty allowlist); any other caller those its `cmd:invoke` grants cover. A word
+of `query`, in any of the desk's languages, matches by stem or in part the id, the title in any language
+the app's messages speak, the keywords or the description; a command matches when one word does, and the
+more words match, and the more telling where, the earlier it comes. `limit` is 50 when absent, 200 at
+most; `more` says how many matched past it. It needs no scope and spends no grant.
 
 **cmd.invoke** runs a command, whoever provides it, under a `cmd:invoke` scope whose ids cover it. `args`
 must match the command's argument schema (`invalid_params` otherwise). It returns an `invocationId` at
@@ -810,9 +812,9 @@ the target, conversation, run when known, and state. A completed answer carries 
 characters of assistant text. The question body is the text the caller supplied for review.
 
 **computer.permissions.status**, **.request** and **.open**, **computer.screenshot**,
-**computer.windows**, **computer.apps.list**, **computer.ax.tree** and **computer.ax.find** see the
+**computer.windows**, **computer.apps.list**, **computer.ax.tree**, **computer.ax.find** and **computer.verbs** see the
 computer under `computer:see`; **computer.input.click**, **.move**, **.drag**, **.scroll**, **.type** and
-**.keys**, **computer.ax.perform**, **computer.apps.launch**, **.activate** and **.quit**, and
+**.keys**, **computer.ax.perform**, **computer.apps.launch**, **.activate** and **.quit**, **computer.do**, and
 **computer.stop** operate it under `computer:control` (ADR 0120, ADR 0123). The core serves them
 through the desk-computer driver the app injects; without one, or on a platform without one (anything
 but macOS today), every call is `unsupported`. A scope's `apps` (bundle ids) limit a call to those apps:
@@ -827,6 +829,12 @@ preview), whose "Allow for this task" lets the agent's later acts on the same ap
 turn ends, and it is recorded on a run of the runs board (the invocation's, or one of its own) with
 a screenshot after it. No agent operates the desk's own windows. `computer.activity` (`acting`, `done`, `failed`, `stopped`, `resumed`) tells
 the `perm:manage` holders and the holders of `computer:see` without apps, for the banner.
+**computer.verbs** lists the verbs an app answers to (its connector's and the general ladder's, from
+the built-in connectors and those apps bring in `contributes.computerVerbs`), each with its tier, whether
+it needs what it is about, and its kinds of path; **computer.do** runs one down its ladder as a spoken
+line does, the kind that worked there before first, and answers whether a path worked and which (ADR
+0442, ADR 0475). For an agent the tier decides the card: `now` needs none when the app has an allowance,
+`confirm` and `code` show one at every call that offers only once or deny.
 
 **update.status**, **update.check**, **update.download** and **update.apply** drive the desk's own
 updates (ADR 0054). Each needs an `update:manage` scope, which the desk grants to the runtime and the
@@ -1010,6 +1018,18 @@ name is `permission_denied`. An agent's `restart`, `shut-down` and `log-out` wai
 card (`action` `system.act`, `target` the act), approved once at a time. The runtime's hands-free use
 calls the same functions and keeps its spoken tiers (ADR 0444). macOS serves them; elsewhere every call
 is `unsupported`.
+
+**clipboard.read**, **clipboard.write** and **clipboard.restore** (ADR 0480) read and write the system
+clipboard. `clipboard.read` under `clipboard:read` answers a `kind`: `text` with the `text`, `files` with
+the copied files' absolute `paths`, `image` with the picture as `image` (base64) and `mediaType`
+`image/png` when it can be had as a PNG of at most 5 MiB, `empty`, or `private` for an entry its source
+marked concealed or transient, which is never read out. Files come before text, and text before an image.
+`clipboard.write` under `clipboard:write` puts `text` on it and answers `undo`, the id
+`clipboard.restore` takes to put the earlier text and its marks back; only the latest write's id is kept,
+and a restore after another copy is `invalid_value`, a stale id `not_found`. Agents never call them: an `agent:*` caller is
+`permission_denied`, and agents read and write through `desk.clipboard.read` (held for a card unless the
+turn's line names the clipboard) and `desk.clipboard.write`. macOS and Windows serve them; elsewhere
+every call is `unsupported`.
 
 **routines.\*** (ADR 0500) are lines Eris runs by herself on this computer while the desk runs. A
 `Routine` names when it runs (`at` times of the day in a `zone`, on the `days` named or every day, or

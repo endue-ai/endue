@@ -265,6 +265,8 @@
         { "$ref": "computer.schema.json#/$defs/ComputerInputScrollRequest" },
         { "$ref": "computer.schema.json#/$defs/ComputerInputTypeRequest" },
         { "$ref": "computer.schema.json#/$defs/ComputerInputKeysRequest" },
+        { "$ref": "computer.schema.json#/$defs/ComputerVerbsRequest" },
+        { "$ref": "computer.schema.json#/$defs/ComputerDoRequest" },
         { "$ref": "computer.schema.json#/$defs/ComputerStopRequest" },
         { "$ref": "web.schema.json#/$defs/WebOpenRequest" },
         { "$ref": "web.schema.json#/$defs/WebPlaceRequest" },
@@ -288,7 +290,10 @@
         { "$ref": "routines.schema.json#/$defs/RoutinesStopRequest" },
         { "$ref": "routines.schema.json#/$defs/RoutinesRunsRequest" },
         { "$ref": "routines.schema.json#/$defs/RoutinesAnswerRequest" },
-        { "$ref": "routines.schema.json#/$defs/RoutinesPresenceRequest" }
+        { "$ref": "routines.schema.json#/$defs/RoutinesPresenceRequest" },
+        { "$ref": "clipboard.schema.json#/$defs/ClipboardReadRequest" },
+        { "$ref": "clipboard.schema.json#/$defs/ClipboardWriteRequest" },
+        { "$ref": "clipboard.schema.json#/$defs/ClipboardRestoreRequest" }
       ]
     },
     "BridgeResponse": {

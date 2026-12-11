@@ -19,6 +19,7 @@ import { runGesture } from "../gesture";
 import { routeOf } from "../propose/route";
 import { bend } from "./agent-links";
 import { agentOfView, openAgent, windowShowing } from "./agent-ref";
+import { type Attachment, Attachments, mountAttachments, sayWith } from "./attachments";
 import { match } from "./commands";
 import type { ShellCtx } from "./context";
 import { deskSnapshot } from "./desk-view";
@@ -32,7 +33,7 @@ const GHOST_MS = 200;
 /** A failed turn her card offers to send again: one that could not finish as it was. */
 const AGAIN = new Set<string>(["failed", "too_many_steps"]);
 /** What a line went with, so Try again sends it as it was. */
-type Sent = { context: DeskState["sweep"]["context"] };
+type Sent = { context: DeskState["sweep"]["context"]; files: Attachment[] };
 
 /** The middle of agent `view`'s floating profile, if it floats on screen. */
 export function floatAt(host: HTMLElement, view: string): Point | undefined {
@@ -50,7 +51,7 @@ export function wayOf(host: HTMLElement, view: string | undefined, from: Point):
   return (t) => bend(from, (view && floatAt(host, view)) || erisAt(host), t);
 }
 
-export function mountComposer(root: HTMLElement, ctx: ShellCtx): () => void {
+export function mountComposer(root: HTMLElement, ctx: ShellCtx, attached = new Attachments()) {
   const input = h("input", {
     class: "composer-input",
     id: "composer-input",
@@ -78,6 +79,7 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx): () => void {
   });
   const el = h("div", { class: "composer" }, list, hint, field);
   root.append(el);
+  const offAttachments = mountAttachments(el, field, input, ctx, attached);
   let height = 2;
   let animation = 0;
   // Errands fly over the whole desk, so they live on the shell, as the sent line does.
@@ -277,10 +279,10 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx): () => void {
     errands.ask(arrived);
     inFlight += 1;
     let reply: Awaited<ReturnType<typeof ctx.bridge.brain.say>>;
-    // What a sweep handed her goes with this line, once (ADR 0296); sent again, it goes again.
+    // What a sweep or the person handed her goes with this line once (ADR 0296, ED-12); again, again.
     const context = first ? first.context : ctx.store.get().sweep.context;
     if (!first && context) ctx.store.set((s) => ({ sweep: { ...s.sweep, context: null } }));
-    const sent: Sent = { context };
+    const sent: Sent = { context, files: first ? first.files : attached.take() };
     // Its turn's card (FT-06): a row per component she goes to, her answer as it comes, Stop.
     const turn = ctx.eris.turn?.(text);
     try {
@@ -290,18 +292,17 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx): () => void {
         errands.step(s);
         turn?.step(s);
       };
-      reply = turn
-        ? await ctx.bridge.brain.say(line, step, desk, turn.hooks)
-        : await ctx.bridge.brain.say(line, step, desk);
+      reply = await sayWith(ctx.bridge.brain, [line, step, desk, turn?.hooks], sent);
     } catch {
       inFlight -= 1;
       turn?.end({ text: "", reason: "failed" });
       // An errand left out comes home.
       await errands.finish();
       ctx.eris.setState("idle");
-      // The line comes back to the talk line, with what a sweep handed it, so nothing is lost (ER-08).
+      // The line comes back to the talk line, with what went with it, so nothing is lost (ER-08).
       if (context && !ctx.store.get().sweep.context)
         ctx.store.set((s) => ({ sweep: { ...s.sweep, context } }));
+      if (!first) attached.restore(sent.files);
       giveBack(text);
       ctx.runtime.notify({ caller: "desk", title: ctx.tr("brainFailed"), level: "error" });
       return;
@@ -390,6 +391,7 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx): () => void {
   ];
   return () => {
     for (const off of offs) off();
+    offAttachments();
     errands.dispose();
     el.remove();
   };

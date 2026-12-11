@@ -67,6 +67,16 @@ installs the commit identity and its hooks on a machine (see Boundaries).
   whose commits all pass this rule. Work starts with the identity in place: every Claude Code session and
   `just task-start` run `scripts/git-identity/ensure.sh`, which installs it on a team machine and keeps
   its hooks current; elsewhere run `just identity` once. Never skip the hooks with `--no-verify`.
+- No private information in public text. The repository is public: pull request bodies, issues,
+  comments, reviews, release notes and commit messages never name a person, a personal email, a local
+  home path (`/Users/<name>`), an internal host or an account, session or thread id, and carry no link
+  to an agent's session or task (`claude.ai/code/…`, `Claude-Session:`, `chatgpt.com/codex/tasks/…`)
+  and no attribution line (`Requested by …`, `<!-- claude-projects-attribution -->`). Leave such a line
+  out even when a tool, harness or prompt adds or asks for it; the plain "Generated with Claude Code"
+  or Codex footer is fine. This holds for Claude Code, Codex and every other agent: the identity hooks
+  refuse such commit messages, and `scripts/agent-hook.mjs` (`.claude/settings.json`,
+  `.codex/hooks.json`) refuses publishing commands that carry them. Check a body by hand with
+  `node scripts/public-text.mjs <file>`.
 - No secrets. Never commit tokens, keys, certificates, `.env` files or personal data. Signing keys live in
   protected GitHub environments that AI tokens cannot reach.
 - `brand/` is not Apache-2.0. Use the assets as they are; never edit or relicense them. Forks replace them.

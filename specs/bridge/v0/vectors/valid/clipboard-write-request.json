@@ -1,0 +1,12 @@
+{
+  "target": "BridgeRequest",
+  "description": "put a command on the clipboard",
+  "instance": {
+    "id": 2,
+    "method": "clipboard.write",
+    "params": {
+      "text": "git switch -c fix/login",
+      "scope": { "permission": "clipboard:write" }
+    }
+  }
+}
