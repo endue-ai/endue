@@ -104,6 +104,8 @@ pub struct Core {
     pub(crate) connectors: Connectors,
     pub(crate) views: Mutex<ViewsSeen>,
     pub(crate) processes: Arc<Mutex<Processes>>,
+    /// The conversations with Eris (ADR 0506).
+    pub(crate) conversations: Arc<Mutex<crate::conversations::Conversations>>,
     /// The microphones and the captures callers started (ADR 0245).
     pub(crate) audio: crate::core_audio::Audio,
     pub(crate) sockets: Arc<Mutex<Sockets>>,
@@ -195,6 +197,7 @@ impl Core {
             connectors: Connectors::default(),
             views: Mutex::new(ViewsSeen::default()),
             processes: Arc::new(Mutex::new(Processes::default())),
+            conversations: Arc::default(),
             audio: Default::default(),
             sockets: Arc::new(Mutex::new(Sockets::default())),
             databases: Arc::new(Mutex::new(Databases::default())),

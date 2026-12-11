@@ -286,10 +286,13 @@ describe("permission words: the computer itself", () => {
     expect(groups("sound")).toBe("change your computer's sound");
     expect(groups("sound", "appearance")).toBe("change your computer's sound and appearance");
     expect(groups("display", "session", "power")).toBe(
-      "change your computer's display, session (lock, log out) and power (sleep, restart, shut down)",
+      "change your computer's display (brightness), session (lock, log out) and power (sleep, restart, shut down, staying awake)",
+    );
+    expect(groups("radios", "focus")).toBe(
+      "change your computer's Wi-Fi and Bluetooth and do-not-disturb",
     );
     expect(permissionWords({ permission: "system:read" })).toBe(
-      "read your computer's volume, appearance and battery",
+      "read your computer's volume, appearance, battery, Wi-Fi and Bluetooth",
     );
   });
 });

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://endue.ai/specs/bridge/v0/system.schema.json",
   "title": "endue bridge v0: system",
-  "description": "The computer itself (ED-03, ADR 0465): system.state reads sound, appearance and power, system.set changes sound and appearance, and system.act does one thing now: sleep the display, lock, sleep, restart, shut down, log out or take a screenshot. Reading needs system:read; each change and act needs system:control naming its group. macOS first; elsewhere every call is unsupported.",
+  "description": "The computer itself (ED-03, ADR 0465; ED-05, ADR 0471): system.state reads sound, appearance, power, brightness, do-not-disturb, the awake hold and, when asked, Wi-Fi and Bluetooth; system.set changes sound, appearance, brightness, do-not-disturb and the radios; system.act does one thing now: sleep the display, lock, sleep, restart, shut down, log out, take a screenshot, keep the computer awake or let it sleep again, or open a pane of the system's settings. Reading needs system:read; each change and act needs system:control naming its group. macOS first; elsewhere every call is unsupported.",
   "$defs": {
     "SystemStateRequest": {
       "description": "Read the output volume, whether sound is muted, the appearance and the power source.",
@@ -27,6 +27,10 @@
       "properties": {
         "scope": {
           "$ref": "../../app/v0/permission.schema.json#/$defs/SystemReadPermission"
+        },
+        "radios": {
+          "description": "Also read Wi-Fi and Bluetooth, which can take a second or more.",
+          "type": "boolean"
         }
       },
       "required": ["scope"],
@@ -52,6 +56,23 @@
         },
         "power": {
           "$ref": "#/$defs/SystemPower"
+        },
+        "brightness": {
+          "description": "The built-in display's brightness, where the system can read it.",
+          "$ref": "#/$defs/SystemLevel"
+        },
+        "focus": {
+          "description": "Whether do-not-disturb is on, where the system can read it.",
+          "type": "boolean"
+        },
+        "awake": {
+          "$ref": "#/$defs/SystemAwake"
+        },
+        "wifi": {
+          "$ref": "#/$defs/SystemWifi"
+        },
+        "bluetooth": {
+          "$ref": "#/$defs/SystemBluetooth"
         }
       },
       "required": ["volume", "muted", "appearance", "power"],
@@ -62,6 +83,90 @@
       "type": "integer",
       "minimum": 0,
       "maximum": 100
+    },
+    "SystemLevel": {
+      "description": "A level from 0 to 100.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "SystemAwake": {
+      "description": "The computer is kept awake (system.act keep-awake): why, for which run, until when at the latest.",
+      "type": "object",
+      "properties": {
+        "reason": {
+          "$ref": "#/$defs/SystemAwakeReason"
+        },
+        "run": {
+          "$ref": "#/$defs/SystemAwakeRun"
+        },
+        "until": {
+          "description": "When the hold ends at the latest (RFC 3339).",
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": ["reason", "until"],
+      "additionalProperties": false
+    },
+    "SystemAwakeReason": {
+      "description": "Why the computer is kept awake, in the words the person reads.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "SystemAwakeRun": {
+      "description": "The id of the run (a RunItem's id) the hold lasts for: it ends when the run ends.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 200
+    },
+    "SystemWifi": {
+      "description": "Wi-Fi, with system.state's radios; absent where the computer has none or it cannot be read. network: the name of the network it is on, absent when on none or the system hides it.",
+      "type": "object",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "network": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": ["on"],
+      "additionalProperties": false
+    },
+    "SystemBluetooth": {
+      "description": "Bluetooth, with system.state's radios; absent where it cannot be read. devices: the paired devices and whether each is connected now.",
+      "type": "object",
+      "properties": {
+        "on": {
+          "type": "boolean"
+        },
+        "devices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SystemBluetoothDevice"
+          }
+        }
+      },
+      "required": ["on", "devices"],
+      "additionalProperties": false
+    },
+    "SystemBluetoothDevice": {
+      "description": "A paired Bluetooth device.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "connected": {
+          "type": "boolean"
+        }
+      },
+      "required": ["name", "connected"],
+      "additionalProperties": false
     },
     "SystemAppearance": {
       "description": "The system's appearance: light or dark.",
@@ -93,7 +198,7 @@
       "additionalProperties": false
     },
     "SystemSetRequest": {
-      "description": "Change the volume, the mute or the appearance; what is absent stays. Answers the state after the change.",
+      "description": "Change the volume, the mute, the appearance, the brightness, do-not-disturb or a radio; what is absent stays. Answers the state after the change. A change the system has no supported way to make is unsupported, and nothing changed.",
       "type": "object",
       "properties": {
         "id": {
@@ -110,7 +215,7 @@
       "additionalProperties": false
     },
     "SystemSetParams": {
-      "description": "Parameters of system.set. volume and muted need the sound group, appearance the appearance group; at least one is given.",
+      "description": "Parameters of system.set. volume and muted need the sound group, appearance the appearance group, brightness the display group, focus the focus group, wifi and bluetooth the radios group; at least one is given.",
       "type": "object",
       "properties": {
         "volume": {
@@ -121,6 +226,26 @@
         },
         "appearance": {
           "$ref": "#/$defs/SystemAppearance"
+        },
+        "brightness": {
+          "$ref": "#/$defs/SystemLevel"
+        },
+        "focus": {
+          "description": "Turn do-not-disturb on or off.",
+          "type": "boolean"
+        },
+        "wifi": {
+          "description": "Turn Wi-Fi on or off.",
+          "type": "boolean"
+        },
+        "bluetooth": {
+          "description": "Turn Bluetooth on or off.",
+          "type": "boolean"
+        },
+        "invocationId": {
+          "description": "The built-in endue.system only (ADR 0471): the pending agent command (endue.system.wifi or endue.system.bluetooth) this change runs for; the call then changes that one radio and nothing else. It runs when the person's line of the agent's turn names the radio, or a radio change was approved in that turn already, and waits for the person's approval otherwise. Any other caller or id is invalid_params.",
+          "type": "string",
+          "minLength": 1
         },
         "scope": {
           "$ref": "../../app/v0/permission.schema.json#/$defs/SystemControlPermission"
@@ -134,7 +259,7 @@
       "$ref": "#/$defs/SystemState"
     },
     "SystemActRequest": {
-      "description": "Do one thing now. sleep-display and screenshot are the display group, lock and log-out the session group, sleep, restart and shut-down the power group. An agent's restart, shut-down and log-out wait for the person's approval (ADR 0078); the person's own spoken command keeps its spoken tier (ADR 0444).",
+      "description": "Do one thing now. keep-awake and allow-sleep are the power group; open-settings is the group of its pane (wifi and bluetooth radios, displays display, focus focus). sleep-display and screenshot are the display group, lock and log-out the session group, sleep, restart and shut-down the power group. An agent's restart, shut-down and log-out wait for the person's approval (ADR 0078); the person's own spoken command keeps its spoken tier (ADR 0444).",
       "type": "object",
       "properties": {
         "id": {
@@ -163,6 +288,24 @@
           "minLength": 1,
           "maxLength": 4096
         },
+        "reason": {
+          "description": "keep-awake only, and needed there.",
+          "$ref": "#/$defs/SystemAwakeReason"
+        },
+        "run": {
+          "description": "keep-awake only.",
+          "$ref": "#/$defs/SystemAwakeRun"
+        },
+        "minutes": {
+          "description": "keep-awake only: how long at most; absent, 60.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 720
+        },
+        "pane": {
+          "description": "open-settings only, and needed there.",
+          "$ref": "#/$defs/SystemPane"
+        },
         "scope": {
           "$ref": "../../app/v0/permission.schema.json#/$defs/SystemControlPermission"
         },
@@ -176,9 +319,25 @@
       "additionalProperties": false
     },
     "SystemAct": {
-      "description": "sleep-display: turn the displays off now. lock: lock the login session (the login window asks for the password). sleep: put the computer to sleep. restart, shut-down, log-out: as the system's own menu, apps asked to quit first. screenshot: the whole screen, as a PNG file or on the clipboard.",
+      "description": "sleep-display: turn the displays off now. lock: lock the login session (the login window asks for the password). sleep: put the computer to sleep. restart, shut-down, log-out: as the system's own menu, apps asked to quit first. screenshot: the whole screen, as a PNG file or on the clipboard. keep-awake: keep the computer from sleeping for a reason, until allow-sleep, its run ends, its minutes pass or the desk quits; a new hold replaces the one before. allow-sleep: end the hold. open-settings: open a pane of the system's settings, where the person joins a network, pairs a device or sets what the system offers no other way to set.",
       "type": "string",
-      "enum": ["sleep-display", "lock", "sleep", "restart", "shut-down", "log-out", "screenshot"]
+      "enum": [
+        "sleep-display",
+        "lock",
+        "sleep",
+        "restart",
+        "shut-down",
+        "log-out",
+        "screenshot",
+        "keep-awake",
+        "allow-sleep",
+        "open-settings"
+      ]
+    },
+    "SystemPane": {
+      "description": "A pane of the system's settings.",
+      "type": "string",
+      "enum": ["wifi", "bluetooth", "displays", "focus"]
     },
     "SystemActResult": {
       "description": "Result of system.act: the act was handed to the system.",

@@ -282,6 +282,7 @@ pub fn agent_name(agent: AgentProgram) -> &'static str {
         AgentProgram::Claude => "claude",
         AgentProgram::Codex => "codex",
         AgentProgram::Hermes => "hermes",
+        AgentProgram::Eris => "eris",
     }
 }
 
@@ -290,6 +291,7 @@ fn program_title(agent: AgentProgram) -> &'static str {
         AgentProgram::Claude => "Claude Code",
         AgentProgram::Codex => "Codex",
         AgentProgram::Hermes => "Hermes",
+        AgentProgram::Eris => "Eris",
     }
 }
 

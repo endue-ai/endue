@@ -86,9 +86,10 @@ speech = [
 ]
 ## The computer itself (ADR 0465): output volume and mute, the light or dark appearance and the
 ## battery, read and set; sleep the displays, lock, sleep, restart, shut down, log out and a
-## screenshot. macOS's and Linux's own tools by full path, Core Audio and user32 on Windows
+## screenshot; Wi-Fi, Bluetooth, brightness, do-not-disturb, keeping awake and the settings panes
+## (ADR 0471). macOS's and Linux's own tools by full path, Core Audio and user32 on Windows
 ## (ADR 0492), and a fake.
-system = ["dep:windows", "dep:windows-registry"]
+system = ["dep:windows", "dep:windows-registry", "dep:serde_json"]
 ## Hands in front of the camera (ADR 0510): each hand's 21 points about 30 times a second, after the
 ## OS grants the camera. AVFoundation's capture and Vision's hand pose on macOS, none elsewhere yet,
 ## and a fake. Frames never leave the computer and are never kept.
@@ -131,7 +132,7 @@ time = { version = "0.3.47", optional = true, default-features = false, features
 # Default features only: CoreAudio, WASAPI and ALSA; no JACK, PulseAudio, PipeWire or ASIO.
 cpal = { version = "0.18", optional = true }
 keyring-core = { version = "1", optional = true }
-# The approved hearing model's manifest, for `speech` off macOS.
+# The approved hearing model's manifest, for `speech` off macOS; system_profiler's JSON, for `system`.
 serde_json = { workspace = true, optional = true }
 
 [target.'cfg(unix)'.dependencies]
