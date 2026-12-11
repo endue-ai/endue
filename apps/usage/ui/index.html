@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Usage</title>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="importmap">
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js" } }
+    </script>
+  </head>
+  <body>
+    <div id="main" hidden>
+      <header id="tools" class="desk-bar">
+        <h1 class="desk-bar-title" data-t="title"></h1>
+        <span class="desk-bar-spacer"></span>
+        <p id="counting" class="desk-muted" role="status" hidden></p>
+        <button id="strip-toggle" type="button" class="desk-btn desk-btn-quiet" data-t="strip.toggle"></button>
+      </header>
+      <div id="board">
+        <nav id="accounts" data-label="accounts.label"></nav>
+        <div id="content">
+          <section id="limits" data-label="limits.label"></section>
+          <section id="history" aria-labelledby="history-title">
+            <header class="desk-bar">
+              <h2 id="history-title" class="desk-bar-title" data-t="history.title"></h2>
+              <span class="desk-bar-spacer"></span>
+              <div id="spans" class="desk-tabs" role="group" data-label="span.label">
+                <button type="button" class="desk-tab" data-span="today" data-t="span.today"></button>
+                <button type="button" class="desk-tab" data-span="week" data-t="span.week"></button>
+                <button type="button" class="desk-tab" data-span="month" data-t="span.month"></button>
+              </div>
+              <div id="groups" class="desk-tabs" role="group" data-label="group.label">
+                <button type="button" class="desk-tab" data-group="program" data-t="group.program"></button>
+                <button type="button" class="desk-tab" data-group="model" data-t="group.model"></button>
+                <button type="button" class="desk-tab" data-group="project" data-t="group.project"></button>
+              </div>
+            </header>
+            <p id="total"></p>
+            <ul id="bars" class="bars"></ul>
+            <ul id="legend" class="legend" data-label="legend.label"></ul>
+            <h3 data-t="heat.title"></h3>
+            <figure id="heat" role="img"></figure>
+            <h3 data-t="sessions.title"></h3>
+            <div id="sessions" class="sessions" tabindex="0" data-label="sessions.title"></div>
+          </section>
+        </div>
+      </div>
+    </div>
+    <section id="state" class="desk-empty" role="status" hidden>
+      <p class="desk-empty-title"></p>
+      <p class="body"></p>
+      <button type="button" class="desk-btn" data-t="state.ask" hidden></button>
+    </section>
+    <section id="strip" data-label="strip.label" hidden>
+      <ul class="strip"></ul>
+    </section>
+    <div id="tip" class="desk-tooltip" role="tooltip" hidden></div>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
