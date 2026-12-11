@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://endue.ai/specs/app/v0/contributes.schema.json",
   "title": "app.json v0: contributes",
-  "description": "What an app adds to the desk's policies as data: commands, keys, display rules, file openers, themes, settings, profiles and palette providers. Core settings and key bindings remain available without apps. Core key bindings are the first layer; the runtime layers every enabled app's contributions: the built-in desk.* policy apps first, then the others, then init.yaml, then the active profile (ADR 0017).",
+  "description": "What an app adds to the desk's policies as data: commands, keys, display rules, file openers, themes, settings, profiles, palette providers and other apps' verbs. Core settings and key bindings remain available without apps. Core key bindings are the first layer; the runtime layers every enabled app's contributions: the built-in desk.* policy apps first, then the others, then init.yaml, then the active profile (ADR 0017).",
   "$defs": {
     "AppContributes": {
       "description": "An app's contributions. Every list is optional; the runtime ignores commands, settings and themes outside the app's own id.",
@@ -48,7 +48,63 @@
           "description": "Commands the palette asks as the person types, each listing its answers in a group of its own after the commands. Their commands start with the app id; later layers' groups come after earlier ones.",
           "type": "array",
           "items": { "$ref": "#/$defs/PaletteProvider" }
+        },
+        "computerVerbs": {
+          "description": "Connectors for other apps on this computer (ADR 0442, ADR 0475): for each app, the verbs it answers to and the deterministic paths to try, in the shape of the desk's built-in connector files. Hands-free use and Eris's computer.do read them as they read the built-in ones; one for an app a built-in connector covers replaces it.",
+          "type": "array",
+          "maxItems": 64,
+          "items": { "$ref": "#/$defs/ComputerVerbsContribution" }
         }
+      },
+      "additionalProperties": false
+    },
+    "ComputerVerbsContribution": {
+      "description": "One app's connector: its bundle id, the names a line may call it by, and its verbs by name (lowercase letters, digits, dots and dashes).",
+      "type": "object",
+      "properties": {
+        "app": { "type": "string", "minLength": 3, "maxLength": 255, "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(\\.[A-Za-z0-9_-]+)+$" },
+        "names": { "type": "array", "maxItems": 16, "items": { "type": "string", "minLength": 1, "maxLength": 64 } },
+        "verbs": {
+          "type": "object",
+          "minProperties": 1,
+          "propertyNames": { "pattern": "^[a-z0-9.-]{1,64}$" },
+          "additionalProperties": { "$ref": "#/$defs/ComputerVerbLadder" }
+        }
+      },
+      "required": ["app", "verbs"],
+      "additionalProperties": false
+    },
+    "ComputerVerbLadder": {
+      "description": "A verb's tier and its paths. A tier may ask for more care than the desk's table, never less; a verb the table does not know confirms.",
+      "type": "object",
+      "properties": {
+        "tier": { "$ref": "#/$defs/ComputerVerbTierName" },
+        "paths": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "$ref": "#/$defs/ComputerVerbPath" } }
+      },
+      "required": ["paths"],
+      "additionalProperties": false
+    },
+    "ComputerVerbTierName": {
+      "description": "What a verb waits for: now, confirm (a yes) or code (the number on screen, or a card at every call).",
+      "type": "string",
+      "enum": ["now", "confirm", "code"]
+    },
+    "ComputerVerbThen": {
+      "description": "What follows a chord: nothing, typing what the verb is about, or typing it and Return.",
+      "type": "string",
+      "enum": ["nothing", "type", "type-enter"]
+    },
+    "ComputerVerbPath": {
+      "description": "One path: exactly one of api (with its args; {} stands for what the verb is about), menu (the titles down to the item), element (a title, with role), or keys (a chord, with then: nothing, type or type-enter).",
+      "type": "object",
+      "properties": {
+        "api": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "args": { "type": "object", "additionalProperties": { "type": "string", "maxLength": 2000 } },
+        "menu": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "type": "string", "minLength": 1, "maxLength": 128 } },
+        "element": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "role": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "keys": { "type": "string", "minLength": 1, "maxLength": 64 },
+        "then": { "$ref": "#/$defs/ComputerVerbThen" }
       },
       "additionalProperties": false
     },
