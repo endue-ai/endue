@@ -305,7 +305,12 @@ mod tests {
             assert_eq!(level(bar), Some(Level::Bar), "{bar}");
         }
         assert_eq!(level("desk.scrim"), Some(Level::Scrim));
-        for front in ["desk.talk", "desk.settings", "desk.studios", "desk.overlays"] {
+        for front in [
+            "desk.talk",
+            "desk.settings",
+            "desk.studios",
+            "desk.overlays",
+        ] {
             assert_eq!(level(front), Some(Level::Front), "{front}");
         }
         // In drawing order: every bar, then the scrims, then the front.
