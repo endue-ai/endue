@@ -12,6 +12,8 @@
 //!   app's edges. It ends a fill where it is, the window in the mode it had before it filled, so a
 //!   normal window snapped and resized is on the canvas again (#159 finding 10).
 //! - A pan moves the canvas of the desktop it started on, and the normal windows with it.
+//! - A group moves a window and the others picked with it by the same distance on screen, and
+//!   never snaps (`gesture/group.rs`, ADR 0565).
 //!
 //! Escape, the app losing the focus or the window going cancels: the window is back where it was,
 //! the canvas where it started.
@@ -26,11 +28,16 @@ use crate::magnet::{Edges, magnet_move, magnet_resize};
 use crate::math::round;
 use crate::pan::PanDrag;
 use crate::snap::Aim;
-use crate::types::{Fill, Offset, Placement, Point, Rect, Size};
+use crate::types::{Placement, Point, Rect, Size};
 use crate::zoom::{in_sight, unzoomed, zoomed};
 
 use super::drag::{Drag, Step};
 use super::resize::{Grip, resize_rect_min};
+
+mod group;
+mod outcome;
+
+pub use outcome::{Done, Live};
 
 /// What a press does, as the page found it under the pointer.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -44,44 +51,9 @@ pub enum Kind {
     Tab { window: String, tab: String },
     /// Shift on the empty canvas or on a title bar.
     Pan,
-}
-
-/// What a gesture shows while it runs.
-#[derive(Clone, Debug, PartialEq)]
-pub enum Live {
-    /// The window drawn at `rect` on screen, aiming at `aim` (a move's snap).
-    Window {
-        id: String,
-        rect: Rect,
-        aim: Option<Fill>,
-    },
-    /// The preview of the window that would take the tab.
-    Tab { window: String, rect: Option<Rect> },
-    /// The canvas of `desktop` panned to `pan`.
-    Pan { desktop: String, pan: Offset },
-}
-
-/// How a gesture ended.
-#[derive(Clone, Debug, PartialEq)]
-pub enum Done {
-    /// Dropped at `rect` on screen, kept in the mode `floating` says; out of any fill.
-    Place {
-        id: String,
-        rect: Rect,
-        floating: bool,
-    },
-    /// Dropped at `from` with the pointer at an edge or a corner: it fills `fill`.
-    Snap { id: String, fill: Fill, from: Rect },
-    /// A tab dropped outside its strip.
-    DetachTab {
-        window: String,
-        tab: String,
-        at: Point,
-    },
-    /// The canvas of `desktop` at `pan`: where the drop left it, or where it started again.
-    Pan { desktop: String, pan: Offset },
-    /// Cancelled: the window is drawn where it was again.
-    Back { id: String },
+    /// A selected window's title bar, or a profile picked with it: `window` and the windows in
+    /// `with` move together (ADR 0565).
+    Group { window: String, with: Vec<String> },
 }
 
 /// What a move or a resize read when the press became a drag.
@@ -111,6 +83,8 @@ pub struct Gesture {
     /// Screen pixels to one of its units (ADR 0550): the canvas's zoom for a normal window, a
     /// pan and a tab, 1 for a window drawn as laid out (a floating or a filled one).
     zoom: f64,
+    /// A group's other windows, where each started.
+    along: Vec<group::Along>,
 }
 
 impl Gesture {
@@ -123,6 +97,7 @@ impl Gesture {
             pan: None,
             live: None,
             zoom: crate::zoom::UNZOOMED,
+            along: Vec::new(),
         }
     }
 
@@ -138,9 +113,10 @@ impl Gesture {
 
     pub(super) fn window_of(kind: &Kind) -> Option<&str> {
         match kind {
-            Kind::Move { window } | Kind::Resize { window, .. } | Kind::Tab { window, .. } => {
-                Some(window)
-            }
+            Kind::Move { window }
+            | Kind::Resize { window, .. }
+            | Kind::Tab { window, .. }
+            | Kind::Group { window, .. } => Some(window),
             Kind::Pan => None,
         }
     }
@@ -175,7 +151,7 @@ impl Gesture {
         self.zoom = if held { 1.0 } else { canvas };
         // The others in its units: where each is drawn, read as the zoom reads the pointer.
         let others: Vec<Rect> = (desk.windows().iter())
-            .filter(|p| Some(p.id.as_str()) != self.window_id())
+            .filter(|p| Some(p.id.as_str()) != self.window_id() && !self.names(&p.id))
             .map(|p| seen_rect(p, pan, canvas, screen.w, screen.h, rail))
             .map(|r| zoomed(r, 1.0 / self.zoom))
             .collect();
@@ -201,7 +177,7 @@ impl Gesture {
                 });
                 true
             }
-            Kind::Move { .. } => {
+            Kind::Move { .. } | Kind::Group { .. } => {
                 let Some(p) = self.placement(desk).filter(|p| !p.pinned) else {
                     return false;
                 };
@@ -233,6 +209,10 @@ impl Gesture {
                         },
                         now,
                     ));
+                }
+                if matches!(self.kind, Kind::Group { .. }) {
+                    window.aim = None;
+                    self.take_along(desk, p.restore.is_none(), screen);
                 }
                 self.window = Some(window);
                 true
@@ -296,7 +276,7 @@ impl Gesture {
                     pan,
                 }
             }
-            Kind::Move { window } | Kind::Resize { window, .. } => {
+            Kind::Move { window } | Kind::Resize { window, .. } | Kind::Group { window, .. } => {
                 let rect = self.rect(dx, dy, units)?;
                 let area = screen_area(screen.w, screen.h);
                 let aim = (self.window.as_mut()?.aim.as_mut()).and_then(|a| a.at_in(at, area));
@@ -385,7 +365,7 @@ impl Gesture {
                 Some(Done::Pan { desktop, pan: back })
             }
             Kind::Tab { .. } => None,
-            Kind::Move { window } | Kind::Resize { window, .. } => {
+            Kind::Move { window } | Kind::Resize { window, .. } | Kind::Group { window, .. } => {
                 Some(Done::Back { id: window.clone() })
             }
         }

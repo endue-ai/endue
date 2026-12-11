@@ -64,7 +64,7 @@ export function defineSweepCommands(root: HTMLElement, ctx: ShellCtx): () => voi
         const asked = (args as { windows?: unknown } | undefined)?.windows;
         const known = new Set(windowsSeen(root, ctx).map((w) => w.id));
         const ids = Array.isArray(asked) ? asked.filter((id) => known.has(String(id))) : [];
-        setSweep(ctx, { selected: ids.map(String) });
+        setSweep(ctx, { selected: ids.map(String), floats: [] });
         return { selected: ids };
       },
       agent: {
@@ -82,7 +82,7 @@ export function defineSweepCommands(root: HTMLElement, ctx: ShellCtx): () => voi
       title: () => "Sweep: clear the selection",
       keywords: ["sweep", "selection", "clear", "deselect"],
       owner: "desk",
-      run: () => setSweep(ctx, { selected: [] }),
+      run: () => setSweep(ctx, { selected: [], floats: [] }),
       agent: { description: "Clear the person's sweep selection." },
     }),
     commands.define(SNAPSHOT, {
