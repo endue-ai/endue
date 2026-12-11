@@ -1,5 +1,5 @@
-//! Off macOS, `os()` answers `unsupported` for every call, through `Control` too.
-#![cfg(not(target_os = "macos"))]
+//! Off macOS and Windows, `os()` answers `unsupported` for every call, through `Control` too.
+#![cfg(not(any(target_os = "macos", target_os = "windows")))]
 
 use desk_computer::ax::{Budget, ElementRef, Query};
 use desk_computer::permissions::Permission;
