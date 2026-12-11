@@ -31,7 +31,8 @@ it("with lookup-names off nothing resolves a name and no net call is made", asyn
         expect(args).toContain("-n");
         expect(args).not.toContain("-r");
       }
-      expect([...calls].sort()).toEqual(["fs.list", "proc.spawn", "store.get"]);
+      // The store keeps which networks each owner has reached, for the word New.
+      expect([...calls].sort()).toEqual(["fs.list", "proc.spawn", "store.get", "store.set"]);
       expect(JSON.stringify(answers) + text).not.toContain("example.com");
     }
 });
