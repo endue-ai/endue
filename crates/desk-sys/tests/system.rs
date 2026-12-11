@@ -122,3 +122,61 @@ fn a_mac_sets_and_reads_back_the_volume_and_the_appearance() {
     os.set_volume(before.sound.volume).unwrap();
     os.set_appearance(before.appearance).unwrap();
 }
+
+/// #1099: the fake reads and sets the radios, the brightness and do-not-disturb, records holds and
+/// panes, and answers `unsupported` for what it lacks, changing nothing.
+#[test]
+fn the_fake_reads_and_sets_radios_brightness_and_focus() {
+    let fake = FakeSystem::new();
+    let wifi = fake.wifi().unwrap().unwrap();
+    assert!(wifi.on);
+    assert_eq!(wifi.network.as_deref(), Some("Home"));
+    let bluetooth = fake.bluetooth().unwrap();
+    assert!(bluetooth.on && bluetooth.devices.len() == 2);
+    assert_eq!(fake.brightness().unwrap(), 70);
+    assert!(!fake.focus().unwrap());
+
+    fake.set_wifi(false).unwrap();
+    assert_eq!(fake.wifi().unwrap().unwrap().network, None);
+    fake.set_bluetooth(false).unwrap();
+    fake.set_brightness(150).unwrap();
+    assert_eq!(fake.brightness().unwrap(), 100);
+    fake.set_focus(true).unwrap();
+    fake.keep_awake(Some(60)).unwrap();
+    fake.keep_awake(None).unwrap();
+    fake.open_pane(system::Pane::Wifi).unwrap();
+    assert_eq!(
+        fake.calls(),
+        [
+            Call::Wifi(false),
+            Call::Bluetooth(false),
+            Call::Brightness(100),
+            Call::Focus(true),
+            Call::Awake(Some(60)),
+            Call::Awake(None),
+            Call::Pane(system::Pane::Wifi),
+        ]
+    );
+
+    let lacking = FakeSystem::new().lacking("set_bluetooth").without_wifi();
+    let refused = lacking.set_bluetooth(false).unwrap_err();
+    assert_eq!(refused.code, ErrorCode::Unsupported);
+    assert!(refused.message.contains("settings pane"));
+    assert!(lacking.bluetooth().unwrap().on, "nothing changed");
+    assert_eq!(lacking.wifi().unwrap(), None);
+    assert!(lacking.calls().is_empty());
+}
+
+#[test]
+fn the_unsupported_system_has_no_way_for_the_radios_either() {
+    let none = system::Unsupported;
+    assert_eq!(none.wifi().map_err(|e| e.code), Err(ErrorCode::Unsupported));
+    assert_eq!(
+        none.set_focus(true).map_err(|e| e.code),
+        Err(ErrorCode::Unsupported)
+    );
+    assert_eq!(
+        none.open_pane(system::Pane::Focus).map_err(|e| e.code),
+        Err(ErrorCode::Unsupported)
+    );
+}

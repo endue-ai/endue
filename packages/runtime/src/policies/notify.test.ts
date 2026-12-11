@@ -72,6 +72,8 @@ describe("desk.notify's status line", () => {
     ["file-saved", "~/Documents/new.txt", "File saved"],
     ["fact-remembered", undefined, "Fact remembered"],
     ["fact-edited", undefined, "Fact updated"],
+    ["calendar-saved", undefined, "Calendar changed"],
+    ["reminders-saved", undefined, "Reminders changed"],
   ] as const)("announces %s with the bound Undo", (change, path, title) => {
     const stub = browserStub({});
     const bridge = new BridgeClient(stub);

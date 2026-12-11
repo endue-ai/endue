@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "brain.conversations.export as Markdown",
+  "instance": {
+    "id": 33,
+    "method": "brain.conversations.export",
+    "params": {
+      "conversationId": "c-20261211-0915-a1b2",
+      "format": "markdown",
+      "scope": { "permission": "brain:converse" }
+    }
+  }
+}

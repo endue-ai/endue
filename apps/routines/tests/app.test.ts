@@ -1,0 +1,106 @@
+// @vitest-environment jsdom
+// The Routines window on the SDK's test host, with desk.routines.* answered from memory.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { expect, it } from "vitest";
+import { defineUiApp } from "../../../packages/app-sdk/src/index";
+import { createTestHost } from "../../../packages/app-sdk/src/testing/index";
+import { app, routineOf, whenText } from "../ui/app.js";
+
+const read = (path: string) => readFileSync(join(import.meta.dirname, "..", path), "utf8");
+const manifest = JSON.parse(read("app.json"));
+
+function desk() {
+  const calls: [string, unknown][] = [];
+  let routines: unknown[] = [];
+  const held = [
+    {
+      heldId: "h-1",
+      routineId: "morning",
+      runId: "r-1",
+      command: "endue.mail.send",
+      title: "Send mail",
+      args: {},
+      heldAt: "2026-12-14T00:01:00Z",
+      lapsesAt: "2026-12-15T00:01:00Z",
+      state: "waiting",
+    },
+  ];
+  const commands = {
+    "desk.routines.list": () => ({
+      routines: routines.map((routine) => ({ routine, running: false, runsToday: 0 })),
+      held,
+    }),
+    "desk.routines.runs": () => ({ runs: [] }),
+    "desk.routines.add": (args: unknown) => {
+      const { routine } = args as { routine: unknown };
+      calls.push(["add", routine]);
+      routines = [...routines, routine];
+    },
+    "desk.routines.run": (args: unknown) => calls.push(["run", args]),
+    "desk.routines.answer": (args: unknown) => {
+      calls.push(["answer", args]);
+      held.splice(0);
+    },
+  };
+  return { calls, commands };
+}
+
+it("adds a routine from the form, runs it, and answers a held call", async () => {
+  document.documentElement.innerHTML = read("ui/index.html");
+  const d = desk();
+  const host = createTestHost({
+    appId: manifest.id,
+    grants: manifest.permissions,
+    commands: d.commands,
+  });
+  await defineUiApp(app, host.transport);
+  await host.settle();
+  expect(document.getElementById("empty")?.hidden).toBe(false);
+  expect(document.getElementById("held")?.hidden).toBe(false);
+
+  document.getElementById("new")?.click();
+  const form = document.getElementById("edit") as HTMLFormElement;
+  const field = (name: string) => form.elements.namedItem(name) as HTMLInputElement;
+  field("name").value = "Morning brief";
+  field("line").value = "Tell me what is on today.";
+  field("at").value = "09:00";
+  field("allow").value = "endue.calendar.*";
+  form.requestSubmit();
+  await expect.poll(() => document.querySelectorAll("#routine-rows li").length).toBe(1);
+  expect(d.calls[0]?.[1]).toMatchObject({
+    id: "morning-brief",
+    when: { at: ["09:00"], days: ["mon", "tue", "wed", "thu", "fri"] },
+    allow: ["endue.calendar.*"],
+    output: "notice",
+    missed: "once",
+    enabled: true,
+  });
+
+  const runNow = [...document.querySelectorAll<HTMLButtonElement>("#routine-rows button")].find(
+    (b) => b.textContent === "Run now",
+  );
+  runNow?.click();
+  await expect.poll(() => d.calls.some(([what]) => what === "run")).toBe(true);
+
+  const approve = [...document.querySelectorAll<HTMLButtonElement>("#held-rows button")].find(
+    (b) => b.textContent === "Approve",
+  );
+  approve?.click();
+  await expect
+    .poll(() => d.calls.find(([what]) => what === "answer")?.[1])
+    .toEqual({ heldId: "h-1", answer: "approve" });
+  await expect.poll(() => document.getElementById("held")?.hidden).toBe(true);
+});
+
+it("says when a routine runs in words", () => {
+  expect(whenText({ every: 30 })).toBe("Every 30 minutes");
+  expect(
+    whenText({ at: ["09:00"], days: ["mon", "tue", "wed", "thu", "fri"], zone: "Asia/Seoul" }),
+  ).toBe("At 09:00 on weekdays (Asia/Seoul)");
+  document.body.innerHTML =
+    '<form><input name="name" value="X"><input name="line" value="Y"><input name="kind" value="every"><input name="every" value="15"></form>';
+  const routine = routineOf(document.querySelector("form") as HTMLFormElement, "UTC");
+  expect(routine.when).toEqual({ every: 15 });
+  expect(routine.missed).toBe("skip");
+});

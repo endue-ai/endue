@@ -505,9 +505,9 @@
       "additionalProperties": false
     },
     "SystemGroup": {
-      "description": "A group of what system:control changes: sound, appearance, display, session or power.",
+      "description": "A group of what system:control changes: sound, appearance, display (with brightness), session, power (with keeping the computer awake), radios (Wi-Fi and Bluetooth) or focus (do-not-disturb).",
       "type": "string",
-      "enum": ["sound", "appearance", "display", "session", "power"]
+      "enum": ["sound", "appearance", "display", "session", "power", "radios", "focus"]
     },
     "AppBundleId": {
       "description": "An application's bundle identifier, such as com.apple.TextEdit: letters, digits, dots and hyphens.",

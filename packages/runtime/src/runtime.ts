@@ -35,6 +35,7 @@ import { installNotify } from "./policies/notify";
 import { installPalette } from "./policies/palette";
 import { installProcessTools } from "./policies/process-tools";
 import { installProfiles } from "./policies/profiles";
+import { installRoutines } from "./policies/routines";
 import { installSession } from "./policies/session";
 import { installSettingCommands } from "./policies/settings-commands";
 import { startStatus } from "./policies/start-status";
@@ -182,6 +183,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   installProcessTools(commands, bridge, clock);
   installClipboardTools(commands, bridge, notify.notify);
   installGithubWork(commands, bridge);
+  installRoutines(ctx, notify.notify);
   const show = (id: string) => options.windows?.show?.(id) ?? undefined;
   const moved = (id: string | null) => focusMoved(id);
   const uncover = uncoverDesk(surfaces, commands);

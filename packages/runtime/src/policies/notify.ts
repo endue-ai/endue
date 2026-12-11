@@ -40,6 +40,8 @@ const CHANGE_TITLES: Record<ApprovalChange, string> = {
   "file-created": "File created",
   "fact-remembered": "Fact remembered",
   "fact-edited": "Fact updated",
+  "calendar-saved": "Calendar changed",
+  "reminders-saved": "Reminders changed",
 };
 
 export function installNotify(ctx: DeskContext, statusLine: HTMLElement): NotifyPolicy {

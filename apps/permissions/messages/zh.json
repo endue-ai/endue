@@ -168,6 +168,7 @@
   "status.allowedOnce": "已允许 {name} 一次：{action} {target}。",
   "approval.title.system": "{name} 想要操作电脑本身",
   "approval.action.system": "电脑",
+  "approval.offline": "Eris 通过网络回答：关闭 Wi-Fi 后，在恢复之前她无法回答。",
   "approval.ends.unsaved": "这些未保存的更改将会丢失：{names}",
   "approval.ends.runs": "这些代理运行将会停止：{names}",
   "approval.ends.nothing": "没有未保存的内容，也没有代理运行会停止。"

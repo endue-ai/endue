@@ -44,3 +44,14 @@ h2 {
 footer {
   padding: 0 var(--desk-space-3) var(--desk-space-3);
 }
+
+#brightness {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.devices {
+  margin: 0 0 var(--desk-space-2);
+  padding-left: var(--desk-space-4);
+  color: var(--desk-text-muted);
+}
