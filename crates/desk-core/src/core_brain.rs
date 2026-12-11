@@ -80,7 +80,8 @@ impl Core {
         };
         let turn_id = picked.conversation.say(text, said, picked.fallback);
         self.keep_turn_reads(&turn_id, reads);
-        self.turn_stops.said(&turn_id, caller);
+        self.turn_stops
+            .said(&turn_id, caller, person.then_some(text));
         json(BrainSayResult { turn_id })
     }
 }

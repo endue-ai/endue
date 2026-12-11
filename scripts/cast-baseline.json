@@ -11,6 +11,7 @@
   "crates/desk-cli": 1,
   "crates/desk-compositor": 91,
   "crates/desk-computer": 39,
+  "crates/desk-confine": 0,
   "crates/desk-core": 54,
   "crates/desk-crash": 1,
   "crates/desk-env": 0,

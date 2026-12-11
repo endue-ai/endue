@@ -6,6 +6,7 @@ import { answeredLabel, approvalModel } from "./approval.js";
 import { cardsOf, codeOf, idOf } from "./cards.js";
 import { connectionReview } from "./connection-review.js";
 import { describeCaller, describePermission, durationLabel } from "./describe.js";
+import { createEnds } from "./ends.js";
 import { grantList, parentOffer, promptModel } from "./model.js";
 import { createOverlay } from "./overlay.js";
 import { createRefusals, refusalItems } from "./refusals.js";
@@ -33,7 +34,7 @@ import { createRefusals, refusalItems } from "./refusals.js";
 
 const MANAGE = { permission: "perm:manage" };
 const APPS = { permission: "app:manage" };
-const CHANGES = { permission: "events:subscribe", names: ["perm.changed"] };
+const CHANGES = { permission: "events:subscribe", names: ["perm.changed", "log.entry"] };
 const DURATIONS = new Set(["once", "session", "always"]);
 const APPROVALS = new Set(["once", "task", "always", "app", "deny"]);
 /** How many answered cards are remembered, so one delivered again is not asked twice. */
@@ -67,16 +68,16 @@ export function createPermissions({ bridge, surface = NO_SURFACE, state, message
     if (grants) view.grants(grantList(grants, apps, t));
   };
   const showRefusals = () => view.refusals(refusalItems(refusals.all(), apps, t));
-  const keep = () => state?.set({ refused: refusals.all(), cards: queue });
-  const keepRefusals = () => {
-    keep();
+  const keep = () => {
+    state?.set({ refused: refusals.all(), cards: queue });
     showRefusals();
   };
   /** @param {Card} card @param {number} waiting @returns {PromptModel | CardModel} */
   const modelOf = (card, waiting) => {
     if (card.kind === "prompt") return promptModel(card.data, apps, waiting, t);
-    return approvalModel(card.data, apps, waiting, t, language());
+    return approvalModel(card.data, apps, waiting, t, language(), ends.of(card.data));
   };
+  const ends = createEnds(bridge, () => queue.length > 0 && showPrompt());
   const settle = (/** @type {Card} */ card) => {
     settled.add(`${card.kind}:${idOf(card)}`);
     if (settled.size > SETTLED) settled.delete(settled.values().next().value);
@@ -126,15 +127,15 @@ export function createPermissions({ bridge, surface = NO_SURFACE, state, message
       if (mine !== listing) return;
       grants = result.grants;
       showGrants();
-      if (refusals.prune(grants)) keepRefusals();
+      if (refusals.prune(grants)) keep();
     } catch (error) {
       if (mine === listing) view.status(t("status.listFailed", { code: codeOf(error) }));
     }
   };
 
-  /** Other callers' perm.changed events reach only subscribers; refused, own changes still arrive. */
+  /** Other callers' perm.changed and the perm log reach only subscribers (ADR 0505). */
   const subscribe = () =>
-    bridge.call("events.subscribe", { names: ["perm.changed"], scope: CHANGES }).catch(() => {});
+    bridge.call("events.subscribe", { names: CHANGES.names, scope: CHANGES }).catch(() => {});
 
   /** @param {Card} card */
   const enqueue = (card) => {
@@ -243,7 +244,7 @@ export function createPermissions({ bridge, surface = NO_SURFACE, state, message
       return;
     }
     refusals.remove(key);
-    keepRefusals();
+    keep();
     view.status(
       t("status.allowed", {
         name,
@@ -287,7 +288,7 @@ export function createPermissions({ bridge, surface = NO_SURFACE, state, message
         if (!granted) {
           const { caller, permission, duration: asked } = part;
           refusals.add({ caller, permission, duration: asked });
-          keepRefusals();
+          keep();
         }
       }),
     );
@@ -338,10 +339,7 @@ export function createPermissions({ bridge, surface = NO_SURFACE, state, message
     moveOn(said);
   };
 
-  /**
-   * Answer the card on screen with the person's choice.
-   * @param {Choice} choice
-   */
+  /** Answer the card on screen with the person's choice. @param {Choice} choice */
   const answer = async (choice) => {
     const [front] = queue;
     if (!front || answering) return;
@@ -375,6 +373,7 @@ export function createPermissions({ bridge, surface = NO_SURFACE, state, message
     else if (event.event === "perm.approval") enqueue({ kind: "approval", data: event.data });
     else if (event.event === "perm.settled") settledElsewhere(event.data);
     else if (event.event === "app.changed") void loadApps().then(showNames);
+    else if (event.event === "log.entry" && refusals.hear(event.data)) keep();
   });
 
   const ready = (async () => {

@@ -58,6 +58,7 @@
   "perm.eventsSubscribe": "endue-Ereignisse beobachten",
   "perm.permManage": "Berechtigungen verwalten",
   "perm.inTerminal": "in einem Terminal",
+  "perm.unconfined": "ohne Einschränkung, mit all Ihren Rechten",
   "perm.anySite": "jede Website",
   "perm.wakeWord": "mit Weckwort",
   "perm.shellLinks": "Links ({schemes}) im Browser öffnen",
@@ -172,5 +173,10 @@
   "status.allowedTask": "{name} für dieses Gespräch erlaubt: {action} {target}.",
   "status.allowedAlways": "{name} immer erlaubt: {action} {target}. Zurücknehmen in der Liste der Berechtigungen.",
   "status.allowedApp": "{name} in {app} erlaubt, bis Sie stoppen.",
-  "status.allowedOnce": "{name} einmal erlaubt: {action} {target}."
+  "status.allowedOnce": "{name} einmal erlaubt: {action} {target}.",
+  "approval.title.system": "{name} möchte den Computer selbst bedienen",
+  "approval.action.system": "Computer",
+  "approval.ends.unsaved": "Ungesicherte Änderungen gingen verloren in: {names}",
+  "approval.ends.runs": "Diese Agentenläufe würden enden: {names}",
+  "approval.ends.nothing": "Nichts ist ungesichert, und kein Agentenlauf würde enden."
 }

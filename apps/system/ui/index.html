@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title></title>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <script type="importmap">
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js" } }
+    </script>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="desk-header">
+      <div class="desk-header-text">
+        <h1 class="desk-header-title" data-t="title"></h1>
+        <p class="desk-header-desc" data-t="intro"></p>
+      </div>
+    </header>
+    <main>
+      <section aria-labelledby="sound-title">
+        <h2 id="sound-title" data-t="sound.title"></h2>
+        <div class="line">
+          <input id="volume" type="range" min="0" max="100" step="1" value="0" data-label="sound.volume" />
+          <output id="volume-value" for="volume"></output>
+        </div>
+        <label class="line">
+          <input id="muted" class="desk-check" type="checkbox" />
+          <span data-t="sound.muted"></span>
+        </label>
+      </section>
+      <section aria-labelledby="appearance-title">
+        <h2 id="appearance-title" data-t="appearance.title"></h2>
+        <div class="line" role="group" aria-labelledby="appearance-title">
+          <button id="light" class="desk-btn" type="button" aria-pressed="false" data-t="appearance.light"></button>
+          <button id="dark" class="desk-btn" type="button" aria-pressed="false" data-t="appearance.dark"></button>
+        </div>
+      </section>
+      <section aria-labelledby="power-title">
+        <h2 id="power-title" data-t="power.title"></h2>
+        <p id="power" class="muted"></p>
+      </section>
+      <section aria-labelledby="acts-title">
+        <h2 id="acts-title" data-t="acts.title"></h2>
+        <div class="line wrap">
+          <button class="desk-btn" type="button" data-act="sleep-display" data-t="act.sleep-display"></button>
+          <button class="desk-btn" type="button" data-act="lock" data-t="act.lock"></button>
+          <button class="desk-btn" type="button" data-act="sleep" data-t="act.sleep"></button>
+          <button class="desk-btn" type="button" data-act="screenshot" data-t="act.screenshot"></button>
+        </div>
+        <div class="line wrap">
+          <button class="desk-btn desk-btn-danger" type="button" data-act="restart" data-t="act.restart"></button>
+          <button class="desk-btn desk-btn-danger" type="button" data-act="shut-down" data-t="act.shut-down"></button>
+          <button class="desk-btn desk-btn-danger" type="button" data-act="log-out" data-t="act.log-out"></button>
+        </div>
+      </section>
+    </main>
+    <footer><p id="status" role="status"></p></footer>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

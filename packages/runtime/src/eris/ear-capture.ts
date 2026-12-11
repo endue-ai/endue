@@ -6,9 +6,10 @@
  * so far while she listens, the final words when she stops. With the cloud voice on, endue AI's
  * words for the whole turn come first when they come in time (`cloud-ear.ts`, ADR 0515).
  */
+import type { AudioLang } from "@endue-ai/bridge";
 import type { Bands, ShellBridge } from "../bridge/types";
 import { type CloudEar, cloudWords, TurnAudio } from "./cloud-ear";
-import type { Ear, TalkLang } from "./talk";
+import type { Ear } from "./talk";
 import { bandsFromSpectrum } from "./voice";
 
 /** The analyser's byte range in dBFS: a quiet room reads 0, a near voice about two thirds. */
@@ -60,7 +61,7 @@ export type NoEar = "unheard" | "speech-refused";
  */
 export async function captureEar(
   capture: NonNullable<ShellBridge["audio"]["capture"]>,
-  lang: TalkLang,
+  lang: AudioLang,
   cloud?: CloudEar,
 ): Promise<Ear | NoEar | null> {
   const turn = cloud?.on() ? new TurnAudio() : undefined;

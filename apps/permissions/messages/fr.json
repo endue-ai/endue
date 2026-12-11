@@ -60,6 +60,7 @@
   "perm.eventsSubscribe": "Suivre les événements d’endue",
   "perm.permManage": "Gérer les autorisations",
   "perm.inTerminal": "dans un terminal",
+  "perm.unconfined": "sans confinement, avec tous vos droits",
   "perm.anySite": "n’importe quel site",
   "perm.wakeWord": "avec le mot de réveil",
   "perm.shellLinks": "Ouvrir des liens ({schemes}) dans votre navigateur",
@@ -176,5 +177,10 @@
   "status.allowedTask": "{name} autorisé pour cette conversation : {action} {target}.",
   "status.allowedAlways": "{name} toujours autorisé : {action} {target}. Retirez-le dans la liste des autorisations.",
   "status.allowedApp": "{name} autorisé dans {app} jusqu’à ce que vous arrêtiez.",
-  "status.allowedOnce": "{name} autorisé une fois : {action} {target}."
+  "status.allowedOnce": "{name} autorisé une fois : {action} {target}.",
+  "approval.title.system": "{name} veut agir sur l'ordinateur lui-même",
+  "approval.action.system": "Ordinateur",
+  "approval.ends.unsaved": "Des modifications non enregistrées seraient perdues dans : {names}",
+  "approval.ends.runs": "Ces exécutions d'agent s'arrêteraient : {names}",
+  "approval.ends.nothing": "Rien n'est non enregistré, et aucune exécution d'agent ne s'arrêterait."
 }

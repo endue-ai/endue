@@ -1,6 +1,6 @@
 [package]
 name = "desk-sys"
-description = "Primitives: fs (notify, trash), proc (portable-pty), net (fetch, WebSocket and server-sent events through the system proxy and PAC), shell, calendar (EventKit), notification (UserNotifications, toasts, freedesktop), login (LaunchAgent, Run key, XDG autostart), clipboard (NSPasteboard, user32) and audio (cpal, wake word), speech (on-device recognition), system (sound, appearance, power), each behind a cargo feature."
+description = "Primitives: fs (notify, trash), proc (portable-pty), net (fetch, WebSocket and server-sent events through the system proxy and PAC), shell, calendar (EventKit), notification (UserNotifications, toasts, freedesktop), login (LaunchAgent, Run key, XDG autostart), clipboard (NSPasteboard, user32, Wayland data-control, X11) and audio (cpal, wake word), speech (on-device recognition), system (sound, appearance, power), each behind a cargo feature."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -56,9 +56,16 @@ notification = [
 ## on Windows, an XDG autostart entry on Linux) and check it against the setting, and a fake.
 login = ["dep:windows-registry"]
 ## Text on the clipboard: read, write, change detection and a watch, with the concealed and transient
-## marks password managers set. NSPasteboard on macOS, user32 on Windows, `unsupported` on Linux, and
-## a fake.
-clipboard = ["dep:objc2", "dep:objc2-app-kit", "dep:objc2-foundation"]
+## marks password managers set. NSPasteboard on macOS, user32 on Windows, Wayland's data-control
+## protocol or X11's selection on Linux (pure-Rust clients), and a fake.
+clipboard = [
+  "dep:objc2",
+  "dep:objc2-app-kit",
+  "dep:objc2-foundation",
+  "dep:x11rb",
+  "dep:wayland-client",
+  "dep:wayland-protocols-wlr",
+]
 ## Microphone capture: list input devices and capture one as mono 16-bit frames of 20 ms at 16 kHz
 ## (8 to 48 kHz) with a level meter, after the OS grants the microphone. cpal (CoreAudio, WASAPI,
 ## ALSA: Linux builds need libasound2-dev), AVFoundation's grant on macOS, and a fake.
@@ -66,9 +73,11 @@ audio = ["audio-api", "dep:cpal", "dep:block2", "dep:objc2", "dep:objc2-av-found
 ## Audio types, processing and the in-memory input used by the core.
 audio-api = []
 ## Speech into words on this computer (ADR 0406): the Speech framework's recogniser with on-device
-## recognition required on macOS, none elsewhere yet; the trait and its fake come with `audio-api`.
+## recognition required on macOS; on Windows and Linux the desk's own, whisper.cpp in a helper over a
+## model the person said yes to (ADR 0492). The trait and its fake come with `audio-api`.
 speech = [
   "audio-api",
+  "dep:serde_json",
   "dep:block2",
   "dep:objc2",
   "dep:objc2-foundation",
@@ -77,8 +86,9 @@ speech = [
 ]
 ## The computer itself (ADR 0465): output volume and mute, the light or dark appearance and the
 ## battery, read and set; sleep the displays, lock, sleep, restart, shut down, log out and a
-## screenshot. macOS's own tools by full path, `unsupported` elsewhere, and a fake.
-system = []
+## screenshot. macOS's and Linux's own tools by full path, Core Audio and user32 on Windows
+## (ADR 0492), and a fake.
+system = ["dep:windows", "dep:windows-registry"]
 ## Secrets in the OS keychain: get, set and delete one string under a service and an account.
 ## keyring-core over the Keychain on macOS, Credential Manager on Windows, the Secret Service on
 ## Linux (zbus, pure Rust crypto), and a fake (ADR 0239).
@@ -108,6 +118,8 @@ time = { version = "0.3.47", optional = true, default-features = false, features
 # Default features only: CoreAudio, WASAPI and ALSA; no JACK, PulseAudio, PipeWire or ASIO.
 cpal = { version = "0.18", optional = true }
 keyring-core = { version = "1", optional = true }
+# The approved hearing model's manifest, for `speech` off macOS.
+serde_json = { workspace = true, optional = true }
 
 [target.'cfg(unix)'.dependencies]
 libc = { version = "0.2", optional = true }
@@ -203,9 +215,23 @@ objc2-user-notifications = { version = "0.3.2", optional = true, default-feature
   "UNUserNotificationCenter",
 ] }
 
-# WinRT toasts, for `notification` on Windows; the Run key, for `login`; Internet Settings, for `net`.
+# WinRT toasts, for `notification` on Windows; the Run key, for `login`; Internet Settings, for `net`;
+# Core Audio, power, the lock and the appearance's broadcast, and the Personalize key, for `system`.
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.62", optional = true, features = ["Data_Xml_Dom", "Foundation", "UI_Notifications"] }
+windows = { version = "0.62", optional = true, features = [
+  "Data_Xml_Dom",
+  "Foundation",
+  "UI_Notifications",
+  "Win32_Foundation",
+  "Win32_Media_Audio",
+  "Win32_Media_Audio_Endpoints",
+  "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_System_Power",
+  "Win32_System_Shutdown",
+  "Win32_System_Variant",
+  "Win32_UI_WindowsAndMessaging",
+] }
 windows-registry = { version = "0.6", optional = true }
 # Credential Manager, for `keychain` on Windows.
 windows-native-keyring-store = { version = "1", optional = true, default-features = false }
@@ -221,10 +247,18 @@ zbus = { version = "6.2", optional = true, default-features = false, features = 
 futures-core = { version = "0.3", optional = true }
 # The Secret Service, for `keychain` on Linux: zbus on tokio with pure-Rust crypto, no libdbus.
 zbus-secret-service-keyring-store = { version = "1", optional = true, features = ["rt-tokio-crypto-rust"] }
+# The clipboard on Linux: X11's selection with XFixes' change events, and Wayland's data-control
+# protocol, both pure-Rust clients that need no libxcb or libwayland.
+x11rb = { version = "0.13", optional = true, features = ["xfixes"] }
+wayland-client = { version = "0.31", optional = true }
+wayland-protocols-wlr = { version = "0.3", optional = true, features = ["client"] }
 
 # The tests' org.freedesktop.Notifications server: a peer-to-peer connection serving an interface.
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 zbus = { version = "6.2", default-features = false, features = ["tokio", "service", "p2p"] }
+# Another X11 client for the Linux clipboard test: it copies while the desk watches.
+x11rb = "0.13"
+
 
 [dev-dependencies]
 # The properties of the parsers (#927): no forking or timeouts, a fixed seed, no regression files.
@@ -291,6 +325,10 @@ name = "clipboard"
 required-features = ["clipboard"]
 
 [[test]]
+name = "clipboard_linux"
+required-features = ["clipboard"]
+
+[[test]]
 name = "clipboard_kinds"
 required-features = ["clipboard"]
 
@@ -309,6 +347,18 @@ required-features = ["shell"]
 [[test]]
 name = "system"
 required-features = ["system"]
+
+[[test]]
+name = "system_linux"
+required-features = ["system"]
+
+[[test]]
+name = "system_windows"
+required-features = ["system"]
+
+[[test]]
+name = "speech_local"
+required-features = ["speech"]
 
 [lints]
 workspace = true

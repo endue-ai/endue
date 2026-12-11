@@ -1,4 +1,3 @@
-import { spokenLanguage } from "@endue-ai/bridge";
 import type { BrainTurnReason, WordTime } from "../bridge/types";
 import { moveEris } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
@@ -12,10 +11,10 @@ import { moonsOf } from "./faces";
 import { mountFleetCard } from "./fleet-card";
 import { wantsHelpers } from "./helper-intent";
 import { doingOf, labelOf } from "./label";
-import { erisVoices, offerVoice } from "./local-voice";
+import { erisVoices, offerVoice, warmVoice } from "./local-voice";
 import { mindOf } from "./mind";
 import { defineModelCommands } from "./model";
-import { speaks, voiceIf } from "./mouth";
+import { voiceIf } from "./mouth";
 import { atWork, homeOf, Pace, pillOf, Rest, showRest, watchCard } from "./rest";
 import { SoulText } from "./SoulText";
 import { mountSaid } from "./said";
@@ -145,8 +144,8 @@ export function mountEris(
         void audio?.close();
         return "refused";
       }
-      if (speaks(lang)) ctx.bridge.voice?.warm?.();
-      return (await openMic(spokenLanguage(lang), audio, ctx.bridge.audio, ear)) ?? "none";
+      warmVoice(ctx.bridge.voice, lang);
+      return (await openMic(lang, audio, ctx.bridge.audio, ear)) ?? "none";
     },
     // A spoken line runs the same agentic loop as a typed one, so its hand-offs are drawn too
     // (ADR 0089), and she speaks once every errand is back.

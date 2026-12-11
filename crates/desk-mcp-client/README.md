@@ -2,7 +2,8 @@
 
 endue as an MCP client (ADR 0098): the MCP servers a person lists in init.yaml (`mcp.servers`) start
 over stdio, each as the caller `mcp:<name>`, and every tool becomes the agent command
-`mcp.<name>.<tool>` (ADR 0088). Layer: Rust core. In process for now; the VM (ADR 0002) comes later.
+`mcp.<name>.<tool>` (ADR 0088). Layer: Rust core. A server runs confined to what `mcp:<name>` was
+granted where the system can confine it (ADR 0505, macOS now); elsewhere its log says "no isolation".
 
 ## Public API
 
@@ -10,7 +11,9 @@ over stdio, each as the caller `mcp:<name>`, and every tool becomes the agent co
   for `proc:spawn` of the command (for always), starts the server, registers its tools, answers each
   `cmd.invoked` with a tool call, registers again on `tools/list_changed`, and stops when the grant is
   revoked, the server exits or the host is dropped. Its stderr and what happens go to `log.write`.
-- `Server::spawn`: the process with a cleared environment: the MCP SDKs' defaults (HOME, LOGNAME,
+- `Server::spawn(config, cwd, confine, log)`: the process, under the sandbox when `confine` is given
+  (refusals go to the `perm` log; one that cannot start confined asks for `proc:spawn` with
+  `unconfined`), with a cleared environment: the MCP SDKs' defaults (HOME, LOGNAME,
   PATH, SHELL, TERM, USER; the Windows set) plus the variables `env` names. `stop` closes, waits, kills.
 - `Connection` (JSON-RPC over newline-delimited JSON) and `Session` (`initialize` in 2024-11-05 to
   2025-11-25, `tools/list` pages, `tools/call`). The client answers `ping` and declares no capabilities.
@@ -29,4 +32,5 @@ cargo test -p desk-mcp-client
 
 `tests/fixture/server.rs` is a small MCP server, built as the `desk-mcp-fixture` binary for the tests
 only. `tests/session.rs` drives it over stdio; `tests/core.rs` attaches it to a real `Core`: tools in
-`cmd.tools`, an agent's call round trip, a refused grant, a revoke and a changed tool list.
+`cmd.tools`, an agent's call round trip, a refused grant, a revoke and a changed tool list (confined on
+macOS). `tests/confined.rs` covers confinement, the unconfined card and "no isolation".

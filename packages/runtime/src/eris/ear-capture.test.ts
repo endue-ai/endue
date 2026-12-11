@@ -1,5 +1,6 @@
 // Eris's ear through the bridge's microphone (#311, ADR 0406): inside CEF she listens through
 // audio.capture, shows the input level, and hears the words the core's on-device recogniser makes.
+import { LANGUAGES, spokenLanguage } from "@endue-ai/bridge";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CaptureFrame, CaptureOptions, MicCapture, ShellBridge } from "../bridge/types";
 import { type CloudEar, DICTATION_DEADLINE_MS } from "./cloud-ear";
@@ -137,6 +138,52 @@ describe("Eris's ear through audio.capture", () => {
   });
 });
 
+describe("Eris's ear in each of the desk's six languages", () => {
+  it.each(LANGUAGES)(
+    "over the bridge, a %s desk is heard in the bridge's language",
+    async (lang) => {
+      const mic = fakeMic();
+      asEar(await openMic(lang, undefined, mic.audio));
+      expect(mic.options()?.transcribe).toEqual({ lang: spokenLanguage(lang) });
+    },
+  );
+
+  it.each([
+    ["ko", "ko-KR"],
+    ["en", "en-US"],
+    ["ja", "ja-JP"],
+    ["zh", "zh-CN"],
+    ["fr", "fr-FR"],
+    ["de", "de-DE"],
+  ] as const)("in a page, a %s desk's own recognition listens in %s", async (lang, locale) => {
+    const made: Array<{ lang: string }> = [];
+    vi.stubGlobal(
+      "SpeechRecognition",
+      class {
+        lang = "";
+        constructor() {
+          made.push(this);
+        }
+        start() {}
+        stop() {}
+      },
+    );
+    const track = { stop: vi.fn() };
+    vi.stubGlobal("navigator", {
+      mediaDevices: { getUserMedia: vi.fn(async () => ({ getTracks: () => [track] })) },
+    });
+    const audio = {
+      sampleRate: 48000,
+      resume: async () => {},
+      close: async () => {},
+      createAnalyser: () => ({ frequencyBinCount: 128, connect: () => {} }),
+      createMediaStreamSource: () => ({ connect: () => {} }),
+    } as unknown as AudioContext;
+    asEar(await openMic(lang, audio, undefined));
+    expect(made.map((r) => r.lang)).toEqual([locale]);
+  });
+});
+
 /** endue AI's ear, answering each turn with `heard`, and on or off by `on`. */
 function cloudEar(heard: () => Promise<CloudHeard>, on = true) {
   const dictate = vi.fn((_wav: string, _ms: number, _lang: string) => heard());
@@ -219,5 +266,16 @@ describe("Eris's ear through endue AI (ADR 0515)", () => {
       await expect(closed).resolves.toBe("on the desk");
       expect(dictate).not.toHaveBeenCalled();
     }
+  });
+
+  it("a desk language endue AI does not hear stays with the core's recogniser", async () => {
+    const mic = fakeMic();
+    const { cloud, dictate } = cloudEar(async () => ({ ok: true, text: "never" }));
+    const ear = asEar(await openMic("ja", undefined, mic.audio, cloud));
+    speak(mic, 1);
+    const closed = ear.close();
+    mic.heard("こんにちは", true);
+    await expect(closed).resolves.toBe("こんにちは");
+    expect(dictate).not.toHaveBeenCalled();
   });
 });

@@ -1,3 +1,4 @@
+import type { Language } from "@endue-ai/bridge";
 import { cloudVoiceOn } from "../modes/profiles";
 import type { ModeEris } from "../modes/types";
 import { h } from "../shell/dom";
@@ -33,6 +34,15 @@ export interface ErisVoiceHost {
 
 type Answer = "yes" | "later" | "never";
 
+/** The languages the local voice speaks; she speaks the others in the system's voice (ADR 0493). */
+const LOCAL: readonly Language[] = ["ko", "en"];
+/** Whether the local voice has `lang`: only then is it offered and warmed. */
+export const hasLocalVoice = (lang: Language) => LOCAL.includes(lang);
+/** Load the local voice while the person speaks, where it has the language she will answer in. */
+export function warmVoice(host: ErisVoiceHost | undefined, lang: Language) {
+  if (hasLocalVoice(lang)) host?.warm?.();
+}
+
 /**
  * The question, asked as she says a reply aloud: the reply does not wait for it. Nothing is
  * downloaded before a yes (ADR 0457). Closing it is "Not now".
@@ -43,6 +53,7 @@ export async function offerVoice(
   lang: TalkLang,
   signal: AbortSignal,
 ) {
+  if (!hasLocalVoice(lang)) return;
   const state = await host.status().catch(() => null);
   if (!state?.ask || signal.aborted || root.querySelector(".eris-voice-offer")) return;
   const tr = (key: Parameters<typeof erisText>[1]) => erisText(lang, key);

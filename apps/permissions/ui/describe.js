@@ -21,7 +21,12 @@ const WORDS = {
   "fs:write": ["perm.fsWrite", (p) => list(p.paths)],
   "proc:spawn": [
     "perm.procSpawn",
-    (p, t) => list([...p.commands, ...(p.pty ? [t("perm.inTerminal")] : [])]),
+    (p, t) =>
+      list([
+        ...p.commands,
+        ...(p.pty ? [t("perm.inTerminal")] : []),
+        ...(p.unconfined ? [t("perm.unconfined")] : []),
+      ]),
   ],
   "net:fetch": ["perm.netFetch", (p) => list(p.hosts)],
   "net:connect": ["perm.netConnect", (p) => list(p.hosts)],

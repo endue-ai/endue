@@ -14,8 +14,9 @@ const TRIES: usize = 3;
 /// curl's exit code for a server that sends a file only from its start.
 const NO_RANGE: i32 = 33;
 
+/// curl by its full path: the system's own, which Windows ships in System32 since Windows 10.
 pub(crate) fn curl() -> Command {
-    let mut cmd = Command::new("/usr/bin/curl");
+    let mut cmd = Command::new(crate::os_voice::program("curl"));
     cmd.args([
         "-q",
         "--fail",

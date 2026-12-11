@@ -12,6 +12,8 @@ publish.workspace = true
 base64.workspace = true
 desk-brain.workspace = true
 desk-bridge.workspace = true
+# What a caller's confined processes may reach (ADR 0505).
+desk-confine.workspace = true
 # computer.*: the app injects the OS driver; tests use its fake (ADR 0120, ADR 0123).
 desk-computer = { path = "../desk-computer" }
 desk-env.workspace = true
@@ -46,6 +48,19 @@ yaml_serde.workspace = true
 # Native apps (#59): the child keeps its two connections across exec (`native/process.rs`).
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
+
+# Native apps on Windows (ADR 0494): their named pipes and the job object they run in
+# (`native/pipe.rs`, `native/process_windows.rs`).
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Storage_FileSystem",
+  "Win32_System_IO",
+  "Win32_System_JobObjects",
+  "Win32_System_Pipes",
+  "Win32_System_Threading",
+] }
 
 [dev-dependencies]
 desk-brain-endue.workspace = true

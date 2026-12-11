@@ -8,8 +8,10 @@
   "description": "Asks the person, in front of everything, when a caller requests a permission or an agent's irreversible call waits; lists every caller's grants and this session's refusals, to revoke or take back.",
   "permissions": [
     { "permission": "perm:manage" },
-    { "permission": "events:subscribe", "names": ["perm.changed"] },
-    { "permission": "app:manage" }
+    { "permission": "events:subscribe", "names": ["perm.changed", "log.entry"] },
+    { "permission": "log:read" },
+    { "permission": "app:manage" },
+    { "permission": "cmd:invoke", "ids": ["desk.buffers.list", "desk.runs.list"] }
   ],
   "surfaces": [
     {

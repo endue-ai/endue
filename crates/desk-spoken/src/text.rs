@@ -19,12 +19,43 @@ pub(crate) fn normalize(text: &str) -> String {
     out
 }
 
-/// Whether a character only sets words apart: whitespace and the punctuation a recogniser adds.
+/// Whether a character only sets words apart: whitespace and the punctuation a recogniser adds,
+/// in any of the desk's languages (「」 and 、。 in Japanese, ，！？ in Chinese, « » in French,
+/// „ “ in German), and the hyphen of "forty-seven" and "repose-toi".
 fn apart(c: char) -> bool {
     c.is_whitespace()
         || matches!(
             c,
-            ',' | '.' | '!' | '?' | '…' | '"' | '\'' | '“' | '”' | '‘' | '’' | '·'
+            ',' | '.'
+                | '!'
+                | '?'
+                | '…'
+                | '"'
+                | '\''
+                | '“'
+                | '”'
+                | '‘'
+                | '’'
+                | '·'
+                | '-'
+                | '«'
+                | '»'
+                | '„'
+                | '‚'
+                | '‹'
+                | '›'
+                | '、'
+                | '。'
+                | '，'
+                | '！'
+                | '？'
+                | '：'
+                | '；'
+                | '「'
+                | '」'
+                | '『'
+                | '』'
+                | '・'
         )
 }
 
@@ -130,6 +161,12 @@ mod tests {
     fn normalizes_case_punctuation_and_spaces() {
         assert_eq!(normalize("  Open   Safari. "), "open safari");
         assert_eq!(normalize("에리스, 음소거!"), "에리스 음소거");
+        assert_eq!(
+            normalize("エリス、「送信」を押して。"),
+            "エリス 送信 を押して"
+        );
+        assert_eq!(normalize("Arrête !"), "arrête");
+        assert_eq!(normalize("„Send“ drücken"), "send drücken");
     }
 
     #[test]

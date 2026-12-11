@@ -62,14 +62,34 @@ pub(crate) enum Action<'a> {
         /// Asked at every call, never for a task or an app: a verb whose tier confirms (ADR 0475).
         each: bool,
     },
-    /// system.act (ADR 0465): an agent's restart, shut-down or log-out, by its name; its scope's
-    /// groups were checked before. Approved once at a time, never for a task or always.
+    /// system.act (ADR 0465): an agent's restart, shut-down or log-out, or (ADR 0470) the lock, sleep
+    /// or display sleep `endue.system` runs for it when the person's line did not ask for it, by its
+    /// name; its scope's groups were checked before. Approved once at a time, never for a task or
+    /// always.
     System {
         act: &'a str,
     },
 }
 
+/// The commands of the built-in `endue.system` that end the person's work (ADR 0470): an agent's
+/// call waits for the person every time, at every approval level, once at a time.
+pub(crate) const ENDS_WORK: [&str; 3] = [
+    "endue.system.restart",
+    "endue.system.shut-down",
+    "endue.system.log-out",
+];
+
 impl<'a> Action<'a> {
+    /// Whether this call ends the person's work: an agent's restart, shut-down or log-out, as a
+    /// command of `endue.system` or as system.act.
+    pub(crate) fn ends_work(&self) -> bool {
+        match self {
+            Self::Invoke { id, .. } => ENDS_WORK.contains(id),
+            Self::System { act } => matches!(*act, "restart" | "shut-down" | "log-out"),
+            _ => false,
+        }
+    }
+
     /// Whether a `task` answer can be narrowed to this act's one target (`task_scope`): a computer
     /// act that reaches no known app cannot, so it is offered and approved once at a time, and a
     /// task answer never covers every app (ADR 0367). A Terminal run narrows to its one program
@@ -81,6 +101,9 @@ impl<'a> Action<'a> {
         } = self
         {
             return terminal_program(*args).is_some();
+        }
+        if self.ends_work() {
+            return false;
         }
         !matches!(
             self,
@@ -104,6 +127,7 @@ impl<'a> Action<'a> {
     pub(crate) fn always_scope(&self, scope: &Permission) -> Option<Permission> {
         match self {
             Self::Computer { .. } | Self::System { .. } => None,
+            _ if self.ends_work() => None,
             Self::Spawn { env: Some(env), .. } if !env.is_empty() => None,
             Self::Invoke {
                 id: TERMINAL_RUN,
@@ -113,6 +137,7 @@ impl<'a> Action<'a> {
                     permission: Default::default(),
                     commands: vec![program.to_owned()],
                     pty: None,
+                    unconfined: None,
                 })
             }),
             Self::Web { .. } if !matches!(scope, Permission::WebControl(w) if w.hosts.is_some()) => {

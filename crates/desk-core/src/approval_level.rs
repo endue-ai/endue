@@ -51,6 +51,10 @@ impl Core {
     /// a fetch that only reads (GET, HEAD). Writes that keep no history, spawns, acts on a web page
     /// and on the computer, and commands that send, destroy, run code or name no risk still wait.
     pub(crate) fn level_passes(&self, caller: &str, action: &Action<'_>) -> bool {
+        // A restart, shut-down or log-out ends the person's work: no level lets it through (ADR 0470).
+        if action.ends_work() {
+            return false;
+        }
         match self.approval_level(caller) {
             Level::Every => false,
             Level::Never => true,
@@ -173,6 +177,7 @@ mod tests {
             permission: Default::default(),
             commands: commands.iter().map(|c| (*c).to_owned()).collect(),
             pty: None,
+            unconfined: None,
         })
     }
 
