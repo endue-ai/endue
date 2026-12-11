@@ -17,6 +17,7 @@ use serde_json::Value;
 
 use crate::claude_prompt;
 use crate::claude_stream::Streams;
+use crate::find::find_program;
 use crate::model::{Answer, Model, Piece};
 use crate::ollama;
 use crate::pictures::Files;
@@ -86,32 +87,6 @@ pub fn find_claude(path: Option<OsString>, home: Option<PathBuf>) -> Option<Path
         &["claude"]
     };
     find_program(names, path, home)
-}
-
-/// The first of `names` on `path`, else in the folders installers use under `home` and the
-/// system's.
-pub(crate) fn find_program(
-    names: &[&str],
-    path: Option<OsString>,
-    home: Option<PathBuf>,
-) -> Option<PathBuf> {
-    let mut folders: Vec<PathBuf> = path.iter().flat_map(std::env::split_paths).collect();
-    if let Some(home) = home {
-        for under in [
-            ".local/bin",
-            ".claude/local",
-            ".npm-global/bin",
-            ".bun/bin",
-            ".volta/bin",
-        ] {
-            folders.push(home.join(under));
-        }
-    }
-    folders.extend(["/opt/homebrew/bin", "/usr/local/bin"].map(PathBuf::from));
-    folders
-        .iter()
-        .flat_map(|folder| names.iter().map(move |name| folder.join(name)))
-        .find(|candidate| candidate.is_file())
 }
 
 pub(crate) struct ClaudeCode {

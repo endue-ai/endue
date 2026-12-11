@@ -19,7 +19,7 @@ use desk_bridge::{
 
 use crate::agents::agent_of;
 use crate::handler::{Answer, Core, error, json};
-use crate::local_agents::{AskPlan, Found, LocalAgents, TURNS_MAX, agent_name, program_for};
+use crate::local_agents::{AskPlan, Found, LocalAgents, TURNS_MAX, about, agent_name, program_for};
 use crate::perm::Target;
 use crate::sync::lock;
 use crate::time::rfc3339_now;
@@ -197,8 +197,8 @@ impl Core {
         let images =
             crate::local_agents::Images::prepare(paths).map_err(crate::handler::sys_error)?;
         let Some(program) = program_for(agents, agent) else {
-            let name = agent_name(agent);
-            let why = format!("{name} has no program on this computer the desk can run");
+            let (name, _) = about(agent);
+            let why = format!("{name} is not installed anywhere the desk looks");
             return Err(error(ErrorCode::Unsupported, why));
         };
         let access = params.access.unwrap_or(LocalAgentAccess::ReadOnly);

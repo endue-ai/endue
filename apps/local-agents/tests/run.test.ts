@@ -141,6 +141,19 @@ describe("the runner", () => {
     expect(await detectOne(run, claude)).toMatchObject({ state: "ready", version: "2.1.0" });
   });
 
+  it("the fallback PATH ends with the folders where apps carry Codex", () => {
+    const folders = FALLBACK_PATH.split(":");
+    const inApp = "Contents/Resources/codex-cli/bin";
+    expect(folders.slice(-4)).toEqual([
+      `~/Applications/Codex.app/${inApp}`,
+      `~/Applications/ChatGPT.app/${inApp}`,
+      `/Applications/Codex.app/${inApp}`,
+      `/Applications/ChatGPT.app/${inApp}`,
+    ]);
+    // After every folder a program is installed in, so the person's own codex is chosen first.
+    expect(folders.indexOf("/usr/local/bin")).toBeLessThan(folders.length - 4);
+  });
+
   it("a missing program's row says where the app looked", async () => {
     const missing = async (path = "") => {
       const { run } = await runner({

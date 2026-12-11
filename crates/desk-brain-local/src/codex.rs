@@ -13,8 +13,9 @@ use std::time::{Duration, Instant};
 use desk_brain::{BrainErrorCode, BrainFailure, StopReason};
 use serde_json::{Value, json};
 
-use crate::claude::{Output, Program, find_program, first_line, refused, run_program};
+use crate::claude::{Output, Program, first_line, refused, run_program};
 use crate::claude_prompt;
+use crate::find::find_program;
 use crate::model::{Answer, Model, Piece};
 use crate::pictures::Files;
 
@@ -53,7 +54,8 @@ impl CodexOptions {
     }
 }
 
-/// The `codex` program: the first on `path`, else where its installers put it.
+/// The `codex` program: the first on `path`, else where its installers put it, else the one
+/// OpenAI's desktop app carries.
 pub fn find_codex(path: Option<OsString>, home: Option<PathBuf>) -> Option<PathBuf> {
     let names: &[&str] = if cfg!(windows) {
         &["codex.exe", "codex.cmd"]

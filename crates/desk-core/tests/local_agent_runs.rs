@@ -28,6 +28,7 @@ fn desk(home: &Path, bin: PathBuf) -> Core {
         data: None,
         path: None,
         extra_path: vec![bin],
+        app_path: Vec::new(),
     };
     let core = Core::new(roots(home)).with_local_agents(LocalAgents::new(options));
     grant(&core, "desk", json!({ "permission": "agents:manage" }));

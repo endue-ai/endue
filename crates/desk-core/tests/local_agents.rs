@@ -114,6 +114,7 @@ fn options(home: &Path, bin: Option<PathBuf>) -> LocalAgentsOptions {
         data: Some(home.join("data/agents")),
         path: None,
         extra_path: bin.into_iter().collect(),
+        app_path: Vec::new(),
     }
 }
 
@@ -190,9 +191,7 @@ fn the_agents_found_carry_their_counts_and_the_newest_version() {
 }
 
 fn core_without_agents(home: &Path) -> Core {
-    let core = Core::new(roots(home)).with_local_agents(LocalAgents::new(options(home, None)));
-    grant(&core, "desk", scope());
-    core
+    desk(home, None)
 }
 
 #[test]

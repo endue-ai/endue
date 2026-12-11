@@ -193,6 +193,7 @@ fn build(
             data: None,
             path: None,
             extra_path: vec![bin],
+            app_path: Vec::new(),
         };
         core = core.with_local_agents(LocalAgents::new(agents));
     }
