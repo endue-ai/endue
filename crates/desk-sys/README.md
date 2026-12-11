@@ -14,10 +14,9 @@ Primitives behind cargo features (Linux `audio` needs `libasound2-dev`), no perm
 - `net`: `fetch(&Request) -> Response` (any status), `ws::connect(..) -> Socket`, `sse::open(..) ->
   Stream` (`on_event`, `Closed` last, drop closes); rustls, OS roots; each URL and redirect must match
   `allowed_hosts` or it is `permission_denied`. `proxy::Resolver`: env, else system PAC (boa) or proxy.
-- `calendar`: `CalendarSource` (`authorization`, `request_access`, `calendars`, `events(from, to)`,
-  `reminders(Status)`, `writable`, `attendees`, `save(&[Change])` whole or not at all), RFC 3339 times;
-  `os()` is EventKit on macOS, `unsupported` elsewhere; `fake::FakeCalendar`. `permission_denied`
-  without reaching the OS until `FullAccess`.
+- `calendar`: `CalendarSource` (`authorization`, `request_access`, `calendars`, `events`, `reminders`,
+  `writable`, `attendees`, `save(&[Change])` whole or not at all), RFC 3339; `os()` EventKit on macOS,
+  else `unsupported`; `fake::FakeCalendar`. `permission_denied` without the OS until `FullAccess`.
 - `notification`: `Notifier` (`authorization`, `request_authorization`, `post`, `on_click` with `Click
   { id }`): `permission_denied` without the OS until `Authorized`; posting never prompts. `os(app_id,
   app_name)`: UserNotifications on macOS (`unsupported` outside an app bundle), toasts on Windows, zbus
