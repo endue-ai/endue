@@ -1,6 +1,8 @@
 //! What a run's program says, one JSON line at a time: Claude Code's stream-json (system init,
 //! assistant messages of text and tool_use blocks, one result) and Codex's `exec --json` (thread and
 //! item events, or the older `{ msg }` events), read as apps/local-agents/ui/parse.js reads them.
+//! Claude Code's ask-the-person tool (`AskUserQuestion`) is also the question it asks (#868); Codex's
+//! non-interactive mode has none.
 
 use desk_bridge::LocalAgentId;
 use serde_json::Value;
@@ -16,6 +18,8 @@ pub(crate) enum Step {
     Text(String),
     /// A tool the agent used, with the start of its input.
     Tool(String, String),
+    /// The agent asked the person this, in its own ask-the-person step.
+    Ask(String),
     /// The whole answer, when the program gives one at its end.
     Final(String),
     /// A problem; `true` when the run failed of it.
@@ -52,7 +56,10 @@ fn claude(o: &Value) -> Vec<Step> {
                     }
                     Some("tool_use") => {
                         let name = text(block, &["name"]).unwrap_or("tool").to_owned();
-                        out.push(Step::Tool(name, describe(&block["input"])));
+                        out.push(Step::Tool(name.clone(), describe(&block["input"])));
+                        if name == "AskUserQuestion" {
+                            out.extend(question(&block["input"]).map(Step::Ask));
+                        }
                     }
                     _ => {}
                 }
@@ -156,6 +163,17 @@ fn codex_old(msg: &Value) -> Vec<Step> {
     }
 }
 
+/// What Claude Code's AskUserQuestion asks: each question's words, one per line.
+fn question(input: &Value) -> Option<String> {
+    let asked: Vec<&str> = input["questions"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|q| text(q, &["question"]))
+        .collect();
+    (!asked.is_empty()).then(|| asked.join("\n"))
+}
+
 /// A command as text: a string as it is, a list of words joined by spaces.
 fn command(value: &Value) -> String {
     let joined = match value {
@@ -195,6 +213,13 @@ mod tests {
         assert_eq!(steps(c, &done)[1], Step::Final("Two fail.".to_owned()));
         let failed = json!({ "type": "result", "subtype": "error_max_turns", "is_error": true });
         assert!(matches!(&steps(c, &failed)[0], Step::Error(_, true)));
+        let asks = json!({ "type": "assistant", "message": { "content": [{ "type": "tool_use",
+            "name": "AskUserQuestion", "input": { "questions": [{ "question": "Keep the timeout?",
+            "header": "Timeout", "options": [{ "label": "Yes" }, { "label": "No" }] }] } }] } });
+        assert_eq!(
+            steps(c, &asks)[1],
+            Step::Ask("Keep the timeout?".to_owned())
+        );
     }
 
     #[test]

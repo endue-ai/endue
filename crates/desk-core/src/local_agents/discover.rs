@@ -1,7 +1,8 @@
 //! Finding the agent programs: an agent is there when its data folder or its program is. The program
 //! is looked for on the PATH the desk started with and in the folders installers put programs in,
-//! because a desk opened from the Finder starts without the shell's PATH. Nothing is run: the version
-//! is the one the newest session recorded.
+//! because a desk opened from the Finder starts without the shell's PATH, and last inside the apps
+//! that carry one (OpenAI's app carries Codex). Nothing is run: the version is the one the newest
+//! session recorded.
 
 use std::path::{Path, PathBuf};
 
@@ -59,12 +60,32 @@ fn version_key(path: &Path) -> Vec<u64> {
         .collect()
 }
 
-/// The folders a program is looked for in, in order: the extra folders, then the PATH.
+/// The apps that carry the Codex CLI: OpenAI's desktop app, named `Codex` in its first builds and
+/// `ChatGPT` since (bundle id `com.openai.codex`).
+const CODEX_APPS: [&str; 2] = ["Codex.app", "ChatGPT.app"];
+/// Where such an app keeps the CLI, as its `codex-package.json` (`layoutVersion` 1) says.
+const CODEX_IN_APP: &str = "Contents/Resources/codex-cli/bin";
+
+/// The folders inside apps that carry an agent's program, on macOS: the person's own Applications
+/// folder first, then the system's. Elsewhere none.
+pub(crate) fn app_dirs(home: &Path) -> Vec<PathBuf> {
+    if !cfg!(target_os = "macos") {
+        return Vec::new();
+    }
+    [home.join("Applications"), PathBuf::from("/Applications")]
+        .iter()
+        .flat_map(|apps| CODEX_APPS.map(|app| apps.join(app).join(CODEX_IN_APP)))
+        .collect()
+}
+
+/// The folders a program is looked for in, in order: the extra folders, the PATH, then the folders
+/// inside apps, so a program the person installed is always chosen over one an app carries.
 pub(crate) fn search_path(agents: &LocalAgents) -> Vec<PathBuf> {
     let mut dirs = agents.options.extra_path.clone();
     if let Some(path) = &agents.options.path {
         dirs.extend(std::env::split_paths(path));
     }
+    dirs.extend(agents.options.app_path.iter().cloned());
     let mut seen = std::collections::HashSet::new();
     dirs.retain(|d| !d.as_os_str().is_empty() && seen.insert(d.clone()));
     dirs
@@ -166,6 +187,30 @@ impl LocalAgents {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_app_folders_are_the_codex_cli_of_both_apps_in_both_application_folders() {
+        let home = Path::new("/home/someone");
+        let dirs = app_dirs(home);
+        if !cfg!(target_os = "macos") {
+            assert!(dirs.is_empty());
+            return;
+        }
+        let at = |apps: &str, app: &str| {
+            PathBuf::from(apps)
+                .join(app)
+                .join("Contents/Resources/codex-cli/bin")
+        };
+        assert_eq!(
+            dirs,
+            [
+                at("/home/someone/Applications", "Codex.app"),
+                at("/home/someone/Applications", "ChatGPT.app"),
+                at("/Applications", "Codex.app"),
+                at("/Applications", "ChatGPT.app"),
+            ]
+        );
+    }
 
     #[test]
     fn the_newest_node_comes_last() {

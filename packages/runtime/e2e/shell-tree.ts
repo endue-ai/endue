@@ -3,7 +3,8 @@ import type { Page } from "@playwright/test";
 /**
  * Serialise the shell (or one part of it) as a render tree (ADR 0011). Boxes are recorded only for
  * elements whose size CSS fixes, never for text-sized ones, so the tree is the same on every OS.
- * The Eris canvas contributes its frame digest and ring profile (data-mesh, data-rings).
+ * The Eris canvas contributes its frame digest and ring profile (data-mesh, data-rings), and her
+ * voice cloud how loud each of its sheets is (data-cloud).
  */
 export async function shellTree(page: Page, selector = "#desk"): Promise<string> {
   const tree = await page.evaluate((sel) => {
@@ -39,6 +40,7 @@ export async function shellTree(page: Page, selector = "#desk"): Promise<string>
       "data-mesh",
       "data-rings",
       "data-voice",
+      "data-cloud",
     ];
     const walk = (el: Element): Record<string, unknown> => {
       const node: Record<string, unknown> = { tag: el.tagName.toLowerCase() };

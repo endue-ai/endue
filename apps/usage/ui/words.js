@@ -133,12 +133,44 @@ export function createWords({ t, language }) {
   /** A burn rate: "8.1% an hour". @param {number} rate */
   const burn = (rate) => t("burn", { rate: percent(rate) });
 
+  /** A day of the week: Thursday. @param {number} at */
+  const weekday = (at) =>
+    format("weekday", () => new Intl.DateTimeFormat(language(), { weekday: "long" })).format(at);
+
+  /** When, from `now`: a time today, else the weekday and the time. @param {number} at @param {number} now */
+  const when = (at, now) =>
+    new Date(at).toDateString() === new Date(now).toDateString()
+      ? time(at)
+      : format(
+          "when",
+          () =>
+            new Intl.DateTimeFormat(language(), {
+              weekday: "short",
+              hour: "2-digit",
+              minute: "2-digit",
+              hourCycle: "h23",
+            }),
+        ).format(at);
+
   /** A program's name and its letters. @param {string} agent */
   const program = (agent) => t(`program.${agent}`);
   const mark = (/** @type {string} */ agent) => t(`mark.${agent}`);
 
   return {
-    ...{ t, language, number, tokens, percent, time, day, length, forecast, sentence },
+    ...{
+      t,
+      language,
+      number,
+      tokens,
+      percent,
+      time,
+      day,
+      weekday,
+      when,
+      length,
+      forecast,
+      sentence,
+    },
     ...{ source, stale, burn, program, mark },
   };
 }

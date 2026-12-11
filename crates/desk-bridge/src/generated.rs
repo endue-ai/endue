@@ -2486,7 +2486,7 @@ pub struct MetricItem {
     pub points: Vec<MetricPoint>,
 }
 
-/// Where a run stands: running, waiting for the person's approval, or ended done, failed or cancelled.
+/// Where a run stands: running, waiting for the person (an approval or an answer, see waitingFor), or ended done, failed or cancelled.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum RunState {
     #[serde(rename = "running")]
@@ -2499,6 +2499,26 @@ pub enum RunState {
     Failed,
     #[serde(rename = "cancelled")]
     Cancelled,
+}
+
+/// What a local agent's run may do: read-only, or agent (it may change files in its folder).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum RunAccess {
+    #[serde(rename = "read-only")]
+    ReadOnly,
+    #[serde(rename = "agent")]
+    Agent,
+}
+
+/// Why a run waits: approval (a waiting run held for the approval it names), answer (a waiting run whose agent asked the person something), limit (a failed run that ended on its account's limit, until resumesAt).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum RunWaitingFor {
+    #[serde(rename = "approval")]
+    Approval,
+    #[serde(rename = "answer")]
+    Answer,
+    #[serde(rename = "limit")]
+    Limit,
 }
 
 /// One piece of an agent's work (ADR 0100): a command an agent asked for, a task of the brain's directory, or a run of a program an app runs. Its title says what was asked.
@@ -2538,6 +2558,38 @@ pub struct RunItem {
     /// Why the computer is kept awake for this run (system.act keep-awake, ADR 0471), while it is.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub awake: Option<String>,
+    /// The folder the run works in, an absolute path.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cwd: Option<String>,
+    /// The name of the work tree cwd is in: its folder's name, or its main repository's for a linked work tree.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project: Option<String>,
+    /// The branch the work tree's HEAD names; absent when HEAD is detached.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub branch: Option<String>,
+    /// The id of the agent session the run belongs to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub session: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub access: Option<RunAccess>,
+    #[serde(
+        rename = "waitingFor",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub waiting_for: Option<RunWaitingFor>,
+    /// With waitingFor limit: when the account's limit resets.
+    #[serde(rename = "resumesAt", default, skip_serializing_if = "Option::is_none")]
+    pub resumes_at: Option<Timestamp>,
+    /// When the run last produced a step (text, a tool, a change of state).
+    #[serde(rename = "activeAt", default, skip_serializing_if = "Option::is_none")]
+    pub active_at: Option<Timestamp>,
+    /// With waitingFor answer: what the agent asked the person.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub question: Option<String>,
+    /// The ids of the other runs with access agent that are running or waiting in the same cwd. The core computes them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shares: Option<Vec<ItemId>>,
 }
 
 /// Any other shape (an invoice, a deploy): its fields follow the JSON Schema it names.
@@ -3910,7 +3962,7 @@ pub enum AgentSource {
     Local,
 }
 
-/// idle: nothing under way. working: a run is running. waiting: a run waits for the person's approval. error: its last run failed.
+/// idle: nothing under way. working: a run is running. waiting: a run waits for the person: an approval, or an answer to what its agent asked. error: its last run failed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum AgentState {
     #[serde(rename = "idle")]
@@ -4666,6 +4718,38 @@ pub struct AgentReportParams {
     pub ended_at: Option<Timestamp>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub result: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cwd: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub branch: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub session: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub access: Option<RunAccess>,
+    #[serde(
+        rename = "waitingFor",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub waiting_for: Option<AgentReportWaitingFor>,
+    #[serde(rename = "resumesAt", default, skip_serializing_if = "Option::is_none")]
+    pub resumes_at: Option<Timestamp>,
+    /// When the run last produced a step; the time of the report when absent.
+    #[serde(rename = "activeAt", default, skip_serializing_if = "Option::is_none")]
+    pub active_at: Option<Timestamp>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub question: Option<String>,
+}
+
+/// Why a reported run waits: answer (its agent asked the person something) or limit (it ended on its account's limit). An approval is the core's own record, never reported.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum AgentReportWaitingFor {
+    #[serde(rename = "answer")]
+    Answer,
+    #[serde(rename = "limit")]
+    Limit,
 }
 
 /// Report a run of an agent the caller runs (an app's local agent programs). It needs no scope: a caller reports only under its own source, { connector: <caller>, instance: default }.

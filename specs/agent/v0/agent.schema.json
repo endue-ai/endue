@@ -15,7 +15,7 @@
       "enum": ["eris", "init", "caller", "directory", "local"]
     },
     "AgentState": {
-      "description": "idle: nothing under way. working: a run is running. waiting: a run waits for the person's approval. error: its last run failed.",
+      "description": "idle: nothing under way. working: a run is running. waiting: a run waits for the person: an approval, or an answer to what its agent asked. error: its last run failed.",
       "type": "string",
       "enum": ["idle", "working", "waiting", "error"]
     },

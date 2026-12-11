@@ -122,6 +122,8 @@
   "row.using": "Using {tool}",
   "row.failed": "Failed",
   "row.failedWhy": "Failed: {why}",
+  "row.limited": "Stopped by its limit; resets at {time}",
+  "row.limitedNow": "Stopped by its limit",
   "row.newConversation": "New conversation",
   "session.untitled": "Untitled session",
   "row.programStopped": "the program stopped",

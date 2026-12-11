@@ -42,6 +42,11 @@ it("left and summary answer agents", async () => {
         ],
       },
     ],
+    // No pace reaches a limit: the most room first, by percent used.
+    room: [
+      { agent: "codex", account: CODEX, label: "~/.codex", usedPercent: 14.5 },
+      { agent: "claude", account: CLAUDE, label: "person@example.com", usedPercent: 23.5 },
+    ],
   });
   // One program, or one account.
   const codex = (await usage.invoke("endue.usage.left", { agent: "codex" })) as {

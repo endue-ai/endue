@@ -1,0 +1,20 @@
+{
+  "target": "BridgeRequest",
+  "description": "a reported run's folder is text",
+  "instance": {
+    "id": 47,
+    "method": "agent.report",
+    "params": {
+      "id": "r12",
+      "agent": {
+        "id": "claude",
+        "name": "Claude Code",
+        "brain": "claude"
+      },
+      "title": "Which tests fail?",
+      "state": "waiting",
+      "startedAt": "2026-11-05T09:32:00Z",
+      "cwd": 7
+    }
+  }
+}

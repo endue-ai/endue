@@ -1,6 +1,12 @@
 // A command run for a person's gesture says why it failed (#582): one error notice naming the
 // command and the reason, and a log line; `cancelled` (the person backed out) says nothing.
-import { BridgeClient, type BridgeEvent, browserStub, stubCommands } from "@endue-ai/bridge";
+import {
+  BridgeCallError,
+  BridgeClient,
+  type BridgeEvent,
+  browserStub,
+  stubCommands,
+} from "@endue-ai/bridge";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CommandError, Commands } from "./commands";
 import { runGesture } from "./gesture";
@@ -33,6 +39,18 @@ describe("runGesture", () => {
     ]);
     expect(d.log).toHaveBeenCalledOnce();
     expect(String(d.log.mock.calls[0]?.[0])).toContain("desk.files.save");
+  });
+
+  it("a bridge error's method and code are not in the notice, and stay in the log", async () => {
+    const why = "Codex is not installed anywhere the desk looks";
+    const d = await desk(() => {
+      throw new BridgeCallError("agents.ask", { code: "unsupported", message: why });
+    });
+    await expect(runGesture(d, "desk.files.save")).resolves.toBe(false);
+    expect(d.notices).toEqual([
+      { caller: "desk", title: "Save the file failed", body: why, level: "error" },
+    ]);
+    expect(String(d.log.mock.calls[0]?.[1])).toContain(`agents.ask: unsupported: ${why}`);
   });
 
   it("a cancelled command posts nothing and logs nothing", async () => {

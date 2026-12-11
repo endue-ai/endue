@@ -9,7 +9,7 @@
  * to the talk line.
  */
 import { helpersButton } from "../eris/helpers-panel";
-import { DENSITIES, generateMesh, position, VIEW_IDLE } from "../eris/mesh";
+import { erisOrb as orb } from "../eris/orb";
 import { chordKeys } from "../sequences/chord";
 import { chordsOf } from "../sequences/parse";
 import { callAgent, chooseTalk } from "./agent-floats";
@@ -22,31 +22,6 @@ import { addressName, talkChip } from "./talk-chip";
 import { mountTalkPlace } from "./talk-place";
 
 const TALK = "desk.shell.talk";
-
-function orb(): SVGSVGElement {
-  const mesh = generateMesh({ ...DENSITIES.airy, view: VIEW_IDLE });
-  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-  svg.setAttribute("viewBox", "0 0 24 24");
-  svg.setAttribute("class", "talk-orb");
-  svg.setAttribute("aria-hidden", "true");
-  const path = document.createElementNS(svg.namespaceURI, "path");
-  path.setAttribute(
-    "d",
-    mesh.faces
-      .filter((f) => f.n[2] > 0)
-      .map((f) => {
-        const points = f.v.map((v) => {
-          const vertex = mesh.vertices[v];
-          const p = vertex ? position(mesh, vertex) : [0, 0];
-          return `${(12 + (p[0] ?? 0) * 10).toFixed(2)},${(12 - (p[1] ?? 0) * 10).toFixed(2)}`;
-        });
-        return `M${points.join("L")}Z`;
-      })
-      .join(""),
-  );
-  svg.append(path);
-  return svg;
-}
 
 /** Who answers a line: the agent it goes to, else the brain Eris answers with (FT-01). */
 function whoAnswers(ctx: ShellCtx): string {

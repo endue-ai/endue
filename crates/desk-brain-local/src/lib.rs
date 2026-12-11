@@ -10,6 +10,7 @@ mod claude_stream;
 mod codex;
 mod context;
 mod events;
+mod find;
 mod http;
 mod model;
 mod ollama;

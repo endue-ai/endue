@@ -1,5 +1,6 @@
 //! Helpers for the perm and events tests: a home folder, bridge calls as a caller, grants,
-//! prompters, an installed app, and the addressed deliveries a test has seen.
+//! prompters, an installed app, the addressed deliveries a test has seen, a creeping clock and an
+//! item index that counts its writes.
 #![allow(dead_code)]
 
 use std::fs;
@@ -226,4 +227,78 @@ pub fn approved_once<T: Send>(
     act: impl FnOnce() -> T + Send,
 ) -> T {
     held(core, deliveries, "once", act).1
+}
+
+/// A clock that moves a millisecond each time it is read.
+pub struct Creeping(pub std::sync::Mutex<SystemTime>);
+
+impl desk_app_host::Clock for Creeping {
+    fn now(&self) -> SystemTime {
+        let mut at = self.0.lock().unwrap();
+        *at += Duration::from_millis(1);
+        *at
+    }
+}
+
+/// The item index, counting each write that holds a run of one source.
+pub struct Counting {
+    inner: desk_index::Index,
+    source: &'static str,
+    pub writes: std::sync::atomic::AtomicUsize,
+}
+
+impl Counting {
+    pub fn new(inner: desk_index::Index, source: &'static str) -> Self {
+        let writes = std::sync::atomic::AtomicUsize::new(0);
+        Self {
+            inner,
+            source,
+            writes,
+        }
+    }
+}
+
+mod counting {
+    use std::sync::mpsc::Receiver;
+
+    use desk_bridge::{Item, ItemChange, ItemPage, ItemQuery, ItemSource};
+    use desk_index::{DataReadScope, ItemIndex, Limits, Result};
+
+    impl ItemIndex for super::Counting {
+        fn upsert(&self, items: &[Item]) -> Result<()> {
+            let mine =
+                |i: &Item| matches!(i, Item::Run(run) if run.source.connector == self.source);
+            if items.iter().any(mine) {
+                self.writes.fetch_add(1, super::Ordering::SeqCst);
+            }
+            self.inner.upsert(items)
+        }
+        fn remove(&self, source: &ItemSource, ids: &[String]) -> Result<usize> {
+            self.inner.remove(source, ids)
+        }
+        fn clear(&self, source: &ItemSource) -> Result<usize> {
+            self.inner.clear(source)
+        }
+        fn get(&self, s: &ItemSource, id: &str, a: &DataReadScope) -> Result<Option<Item>> {
+            self.inner.get(s, id, a)
+        }
+        fn query(&self, query: &ItemQuery, allowed: &DataReadScope) -> Result<ItemPage> {
+            self.inner.query(query, allowed)
+        }
+        fn count(&self, query: &ItemQuery, allowed: &DataReadScope) -> Result<u64> {
+            self.inner.count(query, allowed)
+        }
+        fn subscribe(&self, q: &ItemQuery, a: &DataReadScope) -> Result<Receiver<Vec<ItemChange>>> {
+            self.inner.subscribe(q, a)
+        }
+        fn counts(&self) -> Result<Vec<(ItemSource, u64)>> {
+            self.inner.counts()
+        }
+        fn set_limits(&self, source: &ItemSource, limits: Limits) {
+            self.inner.set_limits(source, limits);
+        }
+        fn rebuild(&self) -> Result<()> {
+            self.inner.rebuild()
+        }
+    }
 }

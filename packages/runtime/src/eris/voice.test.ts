@@ -5,11 +5,16 @@ import userHello from "../bridge/envelopes/user-hello.json";
 import {
   BAND_EDGES,
   bandsFromSpectrum,
+  CLOUD_SHEETS,
   CUE_FADE_MS,
   type Cue,
   follow,
+  INWARD_STEP_MS,
   LISTEN_WAIT_MS,
   MAX_DISPLACEMENT,
+  OUTWARD_STEP_MS,
+  PULSE_TO_RIM_MS,
+  type RingFrame,
   Voice,
 } from "./voice";
 
@@ -53,9 +58,12 @@ describe("sound enters through the rings", () => {
   });
 
   test("the user's voice travels from the rim inwards, pulling the mesh in", () => {
-    const frames = run("user", 600);
-    const early = frames.get(60) ?? silent;
-    const late = frames.get(500) ?? silent;
+    // It passes the cloud's sheets first: the rim hears it that much later.
+    const lead = CLOUD_SHEETS * INWARD_STEP_MS;
+    const frames = run("user", 600 + lead);
+    expect((frames.get(60) ?? [1]).every((d) => Math.abs(d) < 0.003)).toBe(true);
+    const early = frames.get(60 + lead) ?? silent;
+    const late = frames.get(500 + lead) ?? silent;
     expect(front(early).outer).toBe(8);
     expect(front(early).inner).toBeGreaterThan(front(late).inner);
     expect(Math.min(...late)).toBeLessThan(0);
@@ -99,6 +107,59 @@ describe("sound enters through the rings", () => {
     const f = voice.update(100, { user: silent, eris: silent }, true);
     expect(f.disp.every((d) => d === 0)).toBe(true);
     expect(Math.max(...f.glow)).toBeGreaterThan(0);
+  });
+});
+
+describe("the voice cloud outside the rim", () => {
+  /** One frame every 10 ms up to `until`; `at(t)` is the cloud then. */
+  const clouds = (source: "user" | "eris", until: number, speak?: number[]) => {
+    const voice = new Voice();
+    if (speak) voice.speak(speak);
+    const frames = new Map<number, RingFrame>();
+    for (let t = 0; t <= until; t += 10) {
+      // Her own voice shows as the pulses she schedules: the bands the host plays move nothing.
+      const bands = sampleEnvelope(source === "user" ? userHello : erisReply, t);
+      frames.set(
+        t,
+        voice.update(t, {
+          user: source === "user" ? bands : silent,
+          eris: source === "eris" ? bands : silent,
+        }),
+      );
+    }
+    return (t: number) => frames.get(t) as RingFrame;
+  };
+  const loud = (bands: number[] | undefined) => Math.max(0, ...(bands ?? []));
+
+  test("has three sheets, each with the user's nine bands and the strength of her voice", () => {
+    const { cloud } = new Voice().update(0, { user: silent, eris: silent });
+    expect(cloud.user).toHaveLength(CLOUD_SHEETS);
+    expect(cloud.eris).toHaveLength(CLOUD_SHEETS);
+    expect(cloud.user.every((bands) => bands.length === 9)).toBe(true);
+    expect(cloud.eris).toEqual([0, 0, 0]);
+  });
+
+  test("the user's voice reaches the outermost sheet at once, a sheet nearer every 70 ms, then the rim", () => {
+    const at = clouds("user", 400);
+    const outermost = CLOUD_SHEETS - 1;
+    expect(loud(at(40).cloud.user[outermost])).toBeGreaterThan(0.05);
+    expect(loud(at(40).cloud.user[0])).toBe(0);
+    expect(loud(at(40 + INWARD_STEP_MS * outermost).cloud.user[0])).toBeGreaterThan(0.05);
+    // The nearest sheet has it one step before the rim moves.
+    const rim = (t: number) => Math.abs(at(t).disp[8] ?? 0);
+    expect(rim(40 + INWARD_STEP_MS * outermost)).toBeLessThan(0.003);
+    expect(rim(40 + INWARD_STEP_MS * CLOUD_SHEETS + 20)).toBeGreaterThan(0.003);
+  });
+
+  test("her voice reaches the nearest sheet after the rim, and the outermost last", () => {
+    const at = clouds("eris", 500, [0]);
+    expect(at(PULSE_TO_RIM_MS - 20).cloud.eris).toEqual([0, 0, 0]);
+    const first = PULSE_TO_RIM_MS + OUTWARD_STEP_MS;
+    const near = Math.ceil((first + 10) / 10) * 10;
+    expect(at(near).cloud.eris[0]).toBeGreaterThan(0);
+    expect(at(near).cloud.eris[CLOUD_SHEETS - 1]).toBe(0);
+    expect(at(near + 60).cloud.eris[CLOUD_SHEETS - 1]).toBeGreaterThan(0.3);
+    expect(Math.max(...at(near + 60).cloud.eris)).toBeLessThanOrEqual(1);
   });
 });
 

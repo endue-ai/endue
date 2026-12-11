@@ -1,13 +1,17 @@
 // Usage on the desk's context: which page this is (the main window or the strip), what it reads,
 // what it draws and when, its commands and its settings. It listens for the two change events and
-// runs no timer against the core; the countdowns redraw on the clock while the window shows.
+// runs no timer against the core; the countdowns redraw on the clock while the window shows. Each
+// change event, shown or not, is checked for notices (notices.js); out of sight only the limits are
+// read for it, and the rest once the window shows again.
 import { createUsage } from "./app.js";
 import { boardOf } from "./board.js";
 import { createCommands } from "./commands.js";
 import { tableOf } from "./money.js";
 import { createCountdown, createMotion } from "./motion.js";
+import { createNotices } from "./notices.js";
 import { createReporter } from "./reporter.js";
 import { createSource } from "./source.js";
+import { createStopped } from "./stopped.js";
 import { createStrip, isStrip } from "./strip.js";
 import { createStripView } from "./strip-view.js";
 import { mountTip } from "./tip.js";
@@ -118,6 +122,29 @@ export async function startUsage(ctx, host) {
   const stripView = strip
     ? createStripView(doc, /** @type {HTMLElement} */ (stripBox.querySelector("ul")), { say })
     : undefined;
+  // Only the main page tells: the strip's page is the same app in a further window.
+  const notices = strip
+    ? undefined
+    : createNotices({ say, bridge: ctx.bridge, settings: ctx.settings, source, clock });
+  const stopped = notices
+    ? createStopped(doc, {
+        say,
+        reminding: notices.reminding,
+        async mark(run, reset) {
+          await notices.mark(
+            run.runId,
+            reset === undefined
+              ? undefined
+              : {
+                  agent: run.agent,
+                  ...(run.limit?.window ? { window: run.limit.window } : {}),
+                  resetsAt: new Date(reset).toISOString(),
+                },
+          );
+          draw();
+        },
+      })
+    : undefined;
   let dirty = false;
 
   /** The page's state as sentences, or nothing when it shows its content. */
@@ -157,6 +184,7 @@ export async function startUsage(ctx, host) {
     else {
       drawCounting();
       view?.draw(usage.state, board, tokensTip());
+      stopped?.draw(usage.state.runs, [...usage.state.limits.values()], now);
       const table = money ? tableOf(shipped, person) : undefined;
       history?.draw(usage.state, { money: table, tip: tokensTip() }, usage.span());
     }
@@ -178,8 +206,10 @@ export async function startUsage(ctx, host) {
   });
 
   changed = (/** @type {"usage" | "limits"} */ kind) => {
-    if (page.hidden()) dirty = true;
-    else void usage.refresh(kind);
+    const hidden = page.hidden();
+    if (hidden) dirty = true;
+    const read = hidden && kind === "usage" ? Promise.resolve() : usage.refresh(kind);
+    void read.then(() => notices?.check(usage.state));
   };
   const offPage = page.onChange(() => {
     if (!page.hidden() && dirty) {
@@ -236,7 +266,10 @@ export async function startUsage(ctx, host) {
       .then((table) => (shipped = table))
       .catch(() => undefined),
   ]);
+  await notices?.start();
   await usage.refresh("all");
+  // What changed while the app was not mounted is told now.
+  await notices?.check(usage.state);
   await source.listen().catch(() => {});
   if (stripWindow && (await ctx.settings.get(SETTINGS.strip).catch(() => false)) === true)
     await stripWindow.show(rows()).catch(() => {});
@@ -251,6 +284,7 @@ export async function startUsage(ctx, host) {
       motion.stop();
       tip.close();
       source.close();
+      notices?.close();
       offPage();
       offSettings?.();
       offLanguage?.();

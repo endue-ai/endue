@@ -119,6 +119,8 @@
   "row.using": "{tool} を使用中",
   "row.failed": "失敗",
   "row.failedWhy": "失敗: {why}",
+  "row.limited": "上限で止まりました。{time} にリセットされます",
+  "row.limitedNow": "上限で止まりました",
   "row.newConversation": "新しい会話",
   "session.untitled": "無題のセッション",
   "row.programStopped": "プログラムが停止しました",

@@ -14,7 +14,7 @@ release (ADR 0004).
 | `caller?` | `agent:<id>`, when it calls the desk |
 | `brain?` | What thinks for it, in a word: `endue`, `local`, `echo`, `claude` |
 | `tools?`, `grants?` | The commands it may be granted (its allowlist's, else its grants'), and what it holds now |
-| `state` | `waiting` (a run waits for approval) over `working` (a run runs) over `error` (its last run failed) over `idle` |
+| `state` | `waiting` (a run waits for an approval or an answer) over `working` (a run runs) over `error` (its last run failed) over `idle` |
 | `runs?` | Runs seen since the desk started |
 
 The registry is computed when asked, never stored. What an agent does is a run: an item of kind `run`

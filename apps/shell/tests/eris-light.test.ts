@@ -32,8 +32,10 @@ describe("Eris in the light scheme (desk.shell.light)", () => {
     expect(eris(light)).not.toEqual(eris(dark));
   });
 
-  // Her outline: the lines and fill are erisFrost (draw.ts), the tail and edges erisShade. Her gold:
-  // eris (halo, spark, gold lines, her name in soul text) and the deep end of the gold face.
+  // Her body: the links, glow and voice cloud are eris, the dots eris towards the text (palette.ts,
+  // ADR 0570), the gold dots and the deep end of the gold face erisGoldDeep. erisFrost is the
+  // person's voice in her cloud, erisShade her moon's edges. eris is also her halo, her spark and
+  // her name in soul text.
   it.each([
     ["eris", "background"],
     ["eris", "card"],

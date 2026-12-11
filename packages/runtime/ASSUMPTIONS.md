@@ -20,8 +20,9 @@ cheap to change.
    normal by default, on the desktop's canvas, which Shift + drag pans; floating ones stay put above
    them (ADR 0082).
 4. **Snapshots are render trees** (ADR 0011), not pixels. Boxes are recorded only for elements that CSS
-   sizes, never for text-sized ones. The Eris canvas is captured as `data-mesh` (front, back and dot
-   counts plus a hash of the rounded frame) and `data-rings` (displacement per ring, % of R).
+   sizes, never for text-sized ones. The Eris canvas is captured as `data-mesh` (dot and link counts
+   plus a hash of the rounded frame) and `data-rings` (displacement per ring, % of R), her voice
+   cloud as `data-cloud` (how loud each sheet is, the person's voice negative; ADR 0570).
 5. **Animations** are computed in JS from the injected clock (`Ticker`). CSS transitions are kept only
    for hover and theme changes, and the test fixture switches them off.
 
@@ -32,11 +33,13 @@ cheap to change.
    (5.8:1) and outlines status dots with the `input` colour (`--dot-outline`). Design should confirm.
 7. **Eris colours** named in the mesh recipe (#f5e2b4, #d4a85f, #d9c79f, #a88a58, #2c2836, #8f87a8, white)
    became theme tokens (`erisGoldLight`, ... → `--desk-eris-*`), so no hex sits outside theme data.
-8. **Mesh line width** is 1.3 px at 520 px, which is 0.3 px at 128 px; it is floored at 0.6 px.
-9. **Halo** "diameter 1.25R" would hide behind the body, so it is radius 1.25R.
-10. **Core glow** is a 48 px element (brief 2.4) rather than 0.4R (≈20 px, brief 3.1).
-11. **Rim vertices** get no radius jitter, so the silhouette stays round. Faces count: the balanced mesh has
-    830 triangles in total, of which about 530 face the viewer (the "≈520").
+8. **Dot and link sizes** were drawn for a sphere of R 102 (ADR 0570). At 128 px her R is 49: dots are
+   scaled by √(49/102), not 49/102, and a link is at least 0.5 px, so each still reads.
+9. **Halo** is a ring of her gold outside her limb: inside it her opaque body would hide it.
+10. **Core glow** is drawn on her canvas over the opaque ground, out to 1.25R and never past the canvas.
+11. **Shell dots** are thrown at random and kept only where none is nearer than 0.72 of an even spacing,
+    so a shell has no clumps and no holes. The balanced body has 406 dots (250, 112, 44) and about 230
+    links.
 12. **Speaking pulse:** "45 ms per ring" and "reaches the rim after 220 ms" cannot both hold for 9 rings. The
     front reaches the rim at 220 ms (27.5 ms per ring) and each ring rises for 45 ms. Glyphs appear at the
     word time + 220 ms.
@@ -149,8 +152,8 @@ cheap to change.
     140 ms (ko) or 62 ms (en) per character when it gives no timestamps, one pulse per syllable at
     0.75 strength so close pulses stay distinct at the rim. A signed macOS build needs the
     `com.apple.security.device.audio-input` entitlement under the hardened runtime.
-47. **Her states glide** over 420 ms (`LookTween`): numbers move, switches (gold lines, halo, tail)
-    flip halfway, and the same mesh turns from one view to the next with its gold face changing halfway.
+47. **Her states glide** over 420 ms (`LookTween`): numbers move, switches (an alert's colour, the halo)
+    flip halfway, and the same body is seen from one view to the next.
     While she listens and it is quiet, ripples run in from the rim after 0.8 s; while she thinks, a wave
     rolls from the core outwards (1.6 s), strongest in the inner rings. Sound always wins over both.
 48. **Local agents sit first in the agent bar** (ADR 0110), under "Local": every program the core found

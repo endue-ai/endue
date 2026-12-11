@@ -9,7 +9,7 @@ import { createTestHost, type TestHost } from "../../../packages/app-sdk/src/tes
 import type { AppManifest, Language, MessageCatalog } from "../../../packages/bridge/src/index";
 import { startUsage } from "../ui/start.js";
 import type { Channel } from "../ui/strip.js";
-import { ACCOUNTS, LIMITS, NOW, PLAN, usageAnswer } from "./fixtures";
+import { ACCOUNTS, AGENTS, LIMITS, NOW, PLAN, usageAnswer } from "./fixtures";
 
 export const app = join(import.meta.dirname, "..");
 // biome-ignore lint/suspicious/noExplicitAny: a JSON file of the app's.
@@ -63,7 +63,14 @@ export type Options = {
   hidden?: boolean;
   prices?: unknown;
   channel?: () => Channel;
+  /** desk.agents.runs's runs, and desk.agents.list's programs. */
+  runs?: unknown[];
+  agents?: unknown[];
+  /** What the app's store holds at start, by key. */
+  store?: Record<string, unknown>;
 };
+
+export type Notice = { title: string; body?: string; level?: string; at: number };
 
 /** Let what is under way run, and the clock move by `ms` meanwhile. */
 export async function pass(ms = 0, step = 50) {
@@ -87,11 +94,14 @@ export async function mount(o: Options = {}) {
 
   const calls: Call[] = [];
   const windows = new Map<string, Record<string, unknown>>();
+  let limits = o.limits ?? LIMITS;
+  const notices: Notice[] = [];
+  const store = new Map(Object.entries(o.store ?? {}));
   let next = 0;
   const answers: Record<string, Answer> = {
     "desk.agents.accounts": () => ({ accounts: o.accounts ?? ACCOUNTS }),
     "desk.agents.limits": (args) => ({
-      limits: (o.limits ?? LIMITS).filter(
+      limits: limits.filter(
         // biome-ignore lint/suspicious/noExplicitAny: an account's limits.
         (one: any) =>
           (!args.agent || one.agent === args.agent) &&
@@ -102,6 +112,8 @@ export async function mount(o: Options = {}) {
     "desk.agents.reporter": (args) =>
       o.plans?.[String(args.account)] ??
       (args.agent === "claude" ? PLAN : { supported: false, installed: false }),
+    "desk.agents.runs": () => ({ runs: o.runs ?? [] }),
+    "desk.agents.list": () => ({ agents: o.agents ?? AGENTS }),
     "desk.agents.reporter-install": () => ({ installed: true, path: PLAN.path }),
     "desk.agents.reporter-remove": () => ({ installed: false }),
     "desk.apps.open": () => {
@@ -145,6 +157,19 @@ export async function mount(o: Options = {}) {
     grants: o.granted === false ? [] : declared,
     callers: { "agent:eris": [{ permission: "cmd:invoke", ids: ["endue.usage.*"] }] },
     prompt: () => o.answer ?? true,
+    // ui.notify and the app's own store, which the stub's copy of the core does not serve.
+    handlers: {
+      "ui.notify": (params: { title: string; body?: string; level?: string }) => {
+        notices.push({ ...params, at: Date.now() });
+        delete (notices.at(-1) as { scope?: unknown }).scope;
+        return { notificationId: `n-${notices.length}` };
+      },
+      "store.get": ({ key }: { key: string }) => (store.has(key) ? { value: store.get(key) } : {}),
+      "store.set": ({ key, value }: { key: string; value: unknown }) => {
+        store.set(key, structuredClone(value));
+        return {};
+      },
+    } as never,
     // The stub checks no grant on cmd.invoke: a person who says no is a core that refuses it.
     ...(o.granted === false && o.answer === false
       ? { refuse: { "cmd.invoke": "permission_denied" } }
@@ -184,7 +209,7 @@ export async function mount(o: Options = {}) {
     document.dispatchEvent(new Event("visibilitychange"));
   };
   /** Deliver a change event, as the core sends it. */
-  const emit = (kind: "usage" | "limits") =>
+  const emit = (kind: "usage" | "limits" = "limits") =>
     host.emit({
       event: `agents.${kind}.changed`,
       data: { accounts: [{ agent: "claude", account: ACCOUNTS[0].id }] },
@@ -193,6 +218,12 @@ export async function mount(o: Options = {}) {
     host,
     calls,
     windows,
+    notices,
+    store,
+    /** What desk.agents.limits answers from now on. */
+    limits(next: unknown[]) {
+      limits = next;
+    },
     started: () => {
       if (!started) throw new Error("Usage did not start");
       return started;

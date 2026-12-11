@@ -1479,8 +1479,14 @@ export interface MetricItem {
   points: MetricPoint[];
 }
 
-/** Where a run stands: running, waiting for the person's approval, or ended done, failed or cancelled. */
+/** Where a run stands: running, waiting for the person (an approval or an answer, see waitingFor), or ended done, failed or cancelled. */
 export type RunState = "running" | "waiting" | "done" | "failed" | "cancelled";
+
+/** What a local agent's run may do: read-only, or agent (it may change files in its folder). */
+export type RunAccess = "read-only" | "agent";
+
+/** Why a run waits: approval (a waiting run held for the approval it names), answer (a waiting run whose agent asked the person something), limit (a failed run that ended on its account's limit, until resumesAt). */
+export type RunWaitingFor = "approval" | "answer" | "limit";
 
 /** One piece of an agent's work (ADR 0100): a command an agent asked for, a task of the brain's directory, or a run of a program an app runs. Its title says what was asked. */
 export interface RunItem {
@@ -1506,6 +1512,24 @@ export interface RunItem {
   approval?: string;
   /** Why the computer is kept awake for this run (system.act keep-awake, ADR 0471), while it is. */
   awake?: string;
+  /** The folder the run works in, an absolute path. */
+  cwd?: string;
+  /** The name of the work tree cwd is in: its folder's name, or its main repository's for a linked work tree. */
+  project?: string;
+  /** The branch the work tree's HEAD names; absent when HEAD is detached. */
+  branch?: string;
+  /** The id of the agent session the run belongs to. */
+  session?: string;
+  access?: RunAccess;
+  waitingFor?: RunWaitingFor;
+  /** With waitingFor limit: when the account's limit resets. */
+  resumesAt?: Timestamp;
+  /** When the run last produced a step (text, a tool, a change of state). */
+  activeAt?: Timestamp;
+  /** With waitingFor answer: what the agent asked the person. */
+  question?: string;
+  /** The ids of the other runs with access agent that are running or waiting in the same cwd. The core computes them. */
+  shares?: ItemId[];
 }
 
 /** Any other shape (an invoice, a deploy): its fields follow the JSON Schema it names. */
@@ -2328,7 +2352,7 @@ export type AgentId = string;
 /** Where the desk knows the agent from. eris: the desk's own secretary. init: init.yaml's agents.<id>. caller: it called the desk as agent:<id> (a brain's tool call, an app over MCP). directory: the brain's agent directory (A2A tasks). local: a program an app runs on this computer. */
 export type AgentSource = "eris" | "init" | "caller" | "directory" | "local";
 
-/** idle: nothing under way. working: a run is running. waiting: a run waits for the person's approval. error: its last run failed. */
+/** idle: nothing under way. working: a run is running. waiting: a run waits for the person: an approval, or an answer to what its agent asked. error: its last run failed. */
 export type AgentState = "idle" | "working" | "waiting" | "error";
 
 /** One agent as the registry lists it now. */
@@ -2820,7 +2844,20 @@ export interface AgentReportParams {
   startedAt: Timestamp;
   endedAt?: Timestamp;
   result?: string;
+  cwd?: string;
+  project?: string;
+  branch?: string;
+  session?: string;
+  access?: RunAccess;
+  waitingFor?: AgentReportWaitingFor;
+  resumesAt?: Timestamp;
+  /** When the run last produced a step; the time of the report when absent. */
+  activeAt?: Timestamp;
+  question?: string;
 }
+
+/** Why a reported run waits: answer (its agent asked the person something) or limit (it ended on its account's limit). An approval is the core's own record, never reported. */
+export type AgentReportWaitingFor = "answer" | "limit";
 
 /** Report a run of an agent the caller runs (an app's local agent programs). It needs no scope: a caller reports only under its own source, { connector: <caller>, instance: default }. */
 export interface AgentReportRequest {

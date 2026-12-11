@@ -27,7 +27,9 @@ export const AGENT_ENV = Object.freeze({ NO_COLOR: "1", FORCE_COLOR: "0" });
  * Where agent programs and the node they run on are installed when the desk's own PATH misses them
  * (an app started from the Finder gets the system's PATH, not the shell's). Tried once per program.
  * The person's own bin folders come first, as the desk's core lists them; the desk writes out `~/`
- * as the home folder. nvm's folder is left out: its name changes with the Node version.
+ * as the home folder. nvm's folder is left out: its name changes with the Node version. Last come
+ * the folders where OpenAI's desktop app (named Codex, then ChatGPT) carries the Codex CLI, so a
+ * codex the person installed is chosen first.
  */
 export const FALLBACK_PATH = [
   "~/.local/bin",
@@ -41,6 +43,10 @@ export const FALLBACK_PATH = [
   "/bin",
   "/snap/bin",
   "/home/linuxbrew/.linuxbrew/bin",
+  "~/Applications/Codex.app/Contents/Resources/codex-cli/bin",
+  "~/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin",
+  "/Applications/Codex.app/Contents/Resources/codex-cli/bin",
+  "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin",
 ].join(":");
 
 const STDERR_KEPT = 20;

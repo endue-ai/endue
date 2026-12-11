@@ -1,10 +1,12 @@
 //! The agent registry (ADR 0100): one record for every agent, computed when asked, never stored.
 //! `agent.list` names Eris, init.yaml's `agents.<id>`, every agent caller that holds a grant or
 //! has a run, the brain directory's agents that have runs, and the agents apps report runs of
-//! (`<app>/<id>`). An agent's state comes from its runs: waiting over working over error (its
-//! last run failed) over idle. `agent.cancel` stops a run; `agent.report` keeps an app's run under
-//! its own source. Both list and cancel take `perm:manage`: they show and stop what agents do with
-//! their grants. The runs themselves are `agent_runs`.
+//! (`<app>/<id>`), and the agent programs asked through agents.ask. An agent's state comes from its
+//! runs: waiting (for an approval or an answer) over working over error (its last run failed) over
+//! idle. `agent.cancel` stops a run, a local agent's through agents.stop; `agent.report` keeps an
+//! app's run under its own source, with where it works and why it waits. Both list and cancel take
+//! `perm:manage`: they show and stop what agents do with their grants. The runs themselves are
+//! `agent_runs`.
 
 use std::collections::BTreeMap;
 
@@ -14,6 +16,8 @@ use desk_bridge::{
     BridgeEvent, CommandFailure, CommandFailureCode, ErrorCode, Permission, RunItem, RunState,
 };
 
+use crate::agent_local_runs::{LOCAL_RUNS, local_name};
+use crate::agent_run_fields::{reported, run_item};
 use crate::agent_runs::{RUNS, Run, key, source};
 use crate::agents::{AGENT, agent_of};
 use crate::handler::{Answer, Core, error, json};
@@ -49,6 +53,16 @@ impl Core {
         for (id, (name, brain)) in self.reported_agents() {
             add(&mut agents, &id, &name, AgentSource::Local).brain = brain;
         }
+        for item in runs.iter().map(|r| &r.item) {
+            if item.source.connector == LOCAL_RUNS {
+                add(
+                    &mut agents,
+                    &item.agent,
+                    local_name(&item.agent),
+                    AgentSource::Local,
+                );
+            }
+        }
         for agent in agents.values_mut() {
             self.describe_agent(agent, &runs);
         }
@@ -73,6 +87,8 @@ impl Core {
         };
         let cancelled = match item.state {
             RunState::Done | RunState::Failed | RunState::Cancelled => false,
+            // A local agent's program is stopped as agents.stop stops it, waiting or not.
+            _ if connector == LOCAL_RUNS => self.stop_local_run(&item.id),
             RunState::Waiting => item
                 .approval
                 .as_deref()
@@ -110,25 +126,24 @@ impl Core {
             params.state,
             RunState::Done | RunState::Failed | RunState::Cancelled
         );
-        let item = RunItem {
-            id: params.id,
-            source: source(caller),
-            kind: Default::default(),
-            title: params.title,
-            updated_at: self.now_text(),
-            created_at: None,
-            deep_link: None,
-            body: None,
-            raw: None,
-            agent: agent.clone(),
-            state: params.state,
-            started_at: params.started_at,
-            ended_at: params.ended_at.or_else(|| ended.then(|| self.now_text())),
-            result: params.result,
-            command: None,
-            approval: None,
-            awake: None,
-        };
+        let now = self.now_text();
+        let mut params = params;
+        let mut item = run_item(
+            params.id.clone(),
+            source(caller),
+            params.title.clone(),
+            agent.clone(),
+            params.state,
+            params.started_at.clone(),
+            now.clone(),
+        );
+        item.ended_at = params
+            .ended_at
+            .take()
+            .or_else(|| ended.then(|| now.clone()));
+        item.result = params.result.take();
+        item.active_at = Some(now);
+        reported(&mut item, &mut params)?;
         self.remember_reported(&agent, params.agent.name, params.agent.brain);
         self.keep_run(Run {
             item,

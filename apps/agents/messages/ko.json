@@ -119,6 +119,8 @@
   "row.using": "{tool} 사용 중",
   "row.failed": "실패",
   "row.failedWhy": "실패: {why}",
+  "row.limited": "한도에 걸려 멈췄습니다. {time}에 초기화됩니다",
+  "row.limitedNow": "한도에 걸려 멈췄습니다",
   "row.newConversation": "새 대화",
   "session.untitled": "제목 없는 세션",
   "row.programStopped": "프로그램이 멈췄습니다",

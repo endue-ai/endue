@@ -4,44 +4,50 @@ import { type Vec3, VIEW_IDLE, VIEW_THINKING } from "./mesh";
 export const ERIS_STATES = ["idle", "listening", "thinking", "done", "heads-up", "oops"] as const;
 export type ErisState = (typeof ERIS_STATES)[number];
 
-/** How one state bends the same mesh. Lengths are fractions of the radius R unless noted. */
+/** How one state shows on the same body (ADR 0570). */
 export interface Look {
+  /** Where she is seen from. */
   view: Vec3;
   /** Multiplies every alpha. */
   brightness: number;
-  /** Push every face along its normal by `push · R · s`. */
-  push: number;
-  lines: "frost" | "warning" | "danger";
+  /** What her dots, her links and her cloud are drawn in: her gold, or an alert's colour. */
+  lines: "gold" | "warning" | "danger";
   halo: boolean;
   core: { scale: number; opacity: number; breathe: boolean };
-  /** Turns about the view axis, radians per second. */
+  /** How fast her outer shell turns, radians per second; the inner shells turn in step. */
   spin: number;
+  /** How much the cloud is the person's (0..1): it draws in and takes their voice's colour. */
+  hear: number;
+  /** How far she is in thought (0..1): the cloud closes on her and her threads reach further. */
+  mull: number;
 }
 
 const base: Look = {
   view: VIEW_IDLE,
-  brightness: 0.85,
-  push: 0,
-  lines: "frost",
+  brightness: 1,
+  lines: "gold",
   halo: false,
   core: { scale: 1, opacity: 1, breathe: true },
-  spin: (2 * Math.PI) / 90,
+  spin: (2 * Math.PI) / 48,
+  hear: 0,
+  mull: 0,
 };
 
 export const LOOKS: Record<ErisState, Look> = {
   idle: base,
   listening: {
     ...base,
-    brightness: 1.25,
-    push: 0.12,
+    brightness: 1.15,
     core: { scale: 1.2, opacity: 0.9, breathe: false },
+    hear: 1,
   },
   thinking: {
     ...base,
     view: VIEW_THINKING,
-    spin: (2 * Math.PI) / 18,
+    spin: (2 * Math.PI) / 19.2,
+    mull: 1,
   },
-  done: { ...base, brightness: 1, halo: true },
+  done: { ...base, brightness: 1.08, halo: true },
   "heads-up": {
     ...base,
     brightness: 1.12,
@@ -74,7 +80,6 @@ export function mixLook(a: Look, b: Look, t: number): Look {
       mix(a.view[2], b.view[2], t),
     ],
     brightness: mix(a.brightness, b.brightness, t),
-    push: mix(a.push, b.push, t),
     lines: flip.lines,
     halo: flip.halo,
     core: {
@@ -83,6 +88,8 @@ export function mixLook(a: Look, b: Look, t: number): Look {
       breathe: flip.core.breathe,
     },
     spin: mix(a.spin, b.spin, t),
+    hear: mix(a.hear, b.hear, t),
+    mull: mix(a.mull, b.mull, t),
   };
 }
 
@@ -130,7 +137,7 @@ export class LookTween {
   }
 }
 
-/** Alerts briefly move the intact shell. A critical alert has a second, softer pulse. */
+/** Alerts briefly move the intact body. A critical alert has a second, softer pulse. */
 function alertTremor(state: ErisState, age: number): number {
   if (state !== "heads-up" && state !== "oops") return 0;
   const second = state === "oops" && age >= 430;

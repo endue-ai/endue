@@ -4,7 +4,7 @@
 // and the core's runs are its conversations.
 
 import { BADGE, PRESENCE_LABEL, PRESENCE_ORDER } from "./cards.js";
-import { t } from "./say.js";
+import { language, t } from "./say.js";
 
 /**
  * @typedef {import("./cards.js").Card} Card
@@ -176,10 +176,7 @@ export function localRows(sessions, runs, cards) {
         agentKey: `local:${agent}`,
         agentName,
         title: session.title || t("session.untitled"),
-        preview:
-          column === "failed"
-            ? t("row.failedWhy", { why: last?.error ?? t("row.programStopped") })
-            : (running?.prompt ?? session.cwd ?? ""),
+        preview: column === "failed" ? failure(last) : (running?.prompt ?? session.cwd ?? ""),
         column,
         at: newer(session.updatedAt, last?.endedAt ?? last?.startedAt),
         sessionId: session.id,
@@ -196,10 +193,7 @@ export function localRows(sessions, runs, cards) {
       agentKey: `local:${run.agent}`,
       agentName,
       title: run.prompt,
-      preview:
-        run.state === "failed"
-          ? t("row.failedWhy", { why: run.error ?? t("row.programStopped") })
-          : run.text,
+      preview: run.state === "failed" ? failure(run) : run.text,
       column: run.state === "running" ? "active" : run.state === "failed" ? "failed" : "done",
       at: run.endedAt ?? run.startedAt,
       ...(run.sessionId ? { sessionId: run.sessionId } : {}),
@@ -207,6 +201,27 @@ export function localRows(sessions, runs, cards) {
     });
   }
   return rows;
+}
+
+const DAY = 86_400_000;
+
+/**
+ * Why a run failed, as its card says it: a run its limit stopped (#864) says so and when the limit
+ * resets, the weekday too when that is a day or more after the run ended; any other its error.
+ * @param {LocalAgentRun | undefined} run
+ */
+function failure(run) {
+  const reset = Date.parse(run?.limit?.resetsAt ?? "");
+  if (run?.limit && Number.isFinite(reset)) {
+    const ended = Date.parse(run.endedAt ?? run.startedAt);
+    const options = /** @type {Intl.DateTimeFormatOptions} */ ({
+      ...(reset - ended >= DAY ? { weekday: "short" } : {}),
+      ...{ hour: "2-digit", minute: "2-digit", hourCycle: "h23" },
+    });
+    return t("row.limited", { time: new Intl.DateTimeFormat(language(), options).format(reset) });
+  }
+  if (run?.limit) return t("row.limitedNow");
+  return t("row.failedWhy", { why: run?.error ?? t("row.programStopped") });
 }
 
 const newer = (/** @type {string} */ a, /** @type {string | undefined} */ b) =>

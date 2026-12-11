@@ -122,6 +122,8 @@
   "row.using": "Verwendet {tool}",
   "row.failed": "Fehlgeschlagen",
   "row.failedWhy": "Fehlgeschlagen: {why}",
+  "row.limited": "Von seinem Limit gestoppt; zurückgesetzt um {time}",
+  "row.limitedNow": "Von seinem Limit gestoppt",
   "row.newConversation": "Neue Unterhaltung",
   "session.untitled": "Unbenannte Sitzung",
   "row.programStopped": "das Programm wurde beendet",

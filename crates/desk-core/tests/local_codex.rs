@@ -58,6 +58,7 @@ done
         data: None,
         path: None,
         extra_path: vec![bin],
+        app_path: Vec::new(),
     }));
     grant(&core, "desk", json!({ "permission": "agents:manage" }));
     let models = request(&core, "agents.models", json!({})).unwrap();

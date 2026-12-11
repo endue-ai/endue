@@ -1,64 +1,84 @@
 /**
- * Eris's body: a sphere seen along a tilted axis, meshed in rings that grow denser towards the rim and
- * leave the centre open. Pure and deterministic: the same options always give the same mesh.
+ * Eris's body (ADR 0570): three shells of dots, one inside the other, each turning at its own pace
+ * about one axis. The outer shell is dots alone; the middle and the inner one are meshed, each dot
+ * to the dots nearest it; a few threads join those two where they pass close, and one face of the
+ * middle shell is gold. Pure and deterministic: the same density always gives the same body.
  */
 
 export type Vec3 = readonly [number, number, number];
 
+/** How many dots each shell has, the outer one first. */
 export interface Density {
-  rIn: number;
-  rings: number;
-  edgeRim: number;
+  outer: number;
+  middle: number;
+  inner: number;
 }
 
 export const DENSITIES = {
-  airy: { rIn: 0.34, rings: 6, edgeRim: 0.1 },
-  balanced: { rIn: 0.32, rings: 8, edgeRim: 0.075 },
-  dense: { rIn: 0.3, rings: 10, edgeRim: 0.06 },
+  airy: { outer: 170, middle: 76, inner: 30 },
+  balanced: { outer: 250, middle: 112, inner: 44 },
+  dense: { outer: 340, middle: 152, inner: 58 },
 } as const satisfies Record<string, Density>;
 
 export type DensityName = keyof typeof DENSITIES;
 
-export interface MeshOptions extends Density {
-  view: Vec3;
-  seed?: number;
-  q?: number;
+/** Where she is seen from: a little above, so her axis leans to the eye; thinking turns it. */
+export const VIEW_IDLE: Vec3 = [0.06, 0.45, 1];
+export const VIEW_THINKING: Vec3 = [-0.12, 0.4, 1];
+
+/**
+ * The shells, the outer one first: the radius as a fraction of R, how far it turns for one turn of
+ * the outer shell (the sign is the way), how far a dot strays from the radius, the share of gold
+ * dots and the smallest dot.
+ */
+export const SHELLS = [
+  { radius: 1, turn: 1, jitter: 0.01, gold: 0.02, size: 0.55 },
+  { radius: 0.64, turn: -1.6, jitter: 0.02, gold: 0.04, size: 0.55 },
+  { radius: 0.33, turn: 8 / 3, jitter: 0.03, gold: 0.1, size: 0.7 },
+] as const;
+
+export interface Dot {
+  /** Its shell: 0 the outer, 1 the middle, 2 the inner. */
+  shell: number;
+  /** Height along the axis, distance from it and angle about it; lengths are fractions of R. */
+  h: number;
+  rho: number;
+  th: number;
+  /** Radius in pixels on a sphere of R 102, and opacity. */
+  size: number;
+  alpha: number;
+  gold: boolean;
+  /** Where an outer dot is in its twinkle, radians. */
+  tw: number;
 }
 
-export const VIEW_IDLE: Vec3 = [0.22, -0.2, 1];
-export const VIEW_THINKING: Vec3 = [-0.18, 0.22, 1];
-export const LIGHT: Vec3 = normalize([-0.55, 0.7, 0.75]);
-/** Number of sound rings: 0 = innermost … 8 = the rim. */
-export const SOUND_RINGS = 9;
-
-export interface Vertex {
-  /** Radius from the view axis, angle around it, height along it (sign: front or back). */
-  r: number;
-  phi: number;
-  z: number;
-  /** Sound ring 0..8. */
-  ring: number;
-  /** Rim weight: 0.02 at the inner ring … 1 at the rim. */
-  s: number;
-}
-
-export interface Face {
-  v: readonly [number, number, number];
-  ring: number;
-  s: number;
-  /** Projected radius of the centroid from the view axis. */
-  rc: number;
-  /** Outward normal in the view basis (u1, u2, axis); rotate it with the vertices. */
-  n: Vec3;
+/** Two dots joined, by their indices; nearer dots are joined more strongly. */
+export interface Link {
+  a: number;
+  b: number;
+  w: number;
 }
 
 export interface Mesh {
-  view: Vec3;
-  basis: readonly [Vec3, Vec3, Vec3];
-  rIn: number;
-  vertices: Vertex[];
-  faces: Face[];
+  dots: Dot[];
+  /** The mesh of the middle shell and of the inner one. */
+  links: Link[];
+  /** From the middle shell to the inner one: seen only where the two dots pass close. */
+  threads: Link[];
+  /** The gold face: three dots of the middle shell. */
+  face: readonly [number, number, number];
 }
+
+const TAU = 2 * Math.PI;
+/** No two dots of a shell are nearer than this share of an even spacing. */
+const GAP = 0.72;
+/** A dot is joined to at most this many others, each within this many spacings. */
+const JOINS = 3;
+const REACH = 1.9;
+/** A thread's ends differ by at most this much of R in height and in distance from the axis. */
+const THREAD_NEAR = 0.36;
+/** The gold face looks this way at the start of a turn. */
+const FACE_TO: Vec3 = [0.55, 0.5, 0.67];
 
 export function normalize(v: Vec3): Vec3 {
   const l = Math.hypot(v[0], v[1], v[2]) || 1;
@@ -67,10 +87,6 @@ export function normalize(v: Vec3): Vec3 {
 
 export function cross(a: Vec3, b: Vec3): Vec3 {
   return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-}
-
-export function dot(a: Vec3, b: Vec3): number {
-  return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 }
 
 /** Seeded PRNG (mulberry32): values in [0, 1). */
@@ -85,7 +101,7 @@ export function random(seed: number): () => number {
   };
 }
 
-/** Orthonormal basis (u1, u2, view) with u1 roughly screen-right. */
+/** Orthonormal basis (right, up, to the eye) for an eye that looks along `view`. */
 export function basisFor(view: Vec3): readonly [Vec3, Vec3, Vec3] {
   const v = normalize(view);
   const u1 = normalize(cross([0, 1, 0], v));
@@ -93,140 +109,127 @@ export function basisFor(view: Vec3): readonly [Vec3, Vec3, Vec3] {
   return [u1, u2, v];
 }
 
-export function rimWeight(r: number, rIn: number): number {
-  const t = Math.min(1, Math.max(0, (r - rIn) / (1 - rIn)));
-  return 0.02 + 0.98 * t * t;
+/** Where a dot is before any turn, with the axis up; `turned` is its shell's angle. */
+export function position(d: Pick<Dot, "h" | "rho" | "th">, turned = 0): Vec3 {
+  return [d.rho * Math.cos(d.th + turned), d.h, d.rho * Math.sin(d.th + turned)];
 }
 
-/** Ring radii r_0 … r_K: r_k = r_in + (1 - r_in)·(1 - (1 - k/K)^q). */
-export function ringRadii(d: Density, q = 2): number[] {
-  return Array.from(
-    { length: d.rings + 1 },
-    (_, k) => d.rIn + (1 - d.rIn) * (1 - (1 - k / d.rings) ** q),
-  );
-}
+const apart = (a: Vec3, b: Vec3) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+/** The even spacing of `count` dots on a sphere of radius 1. */
+const spacing = (count: number) => Math.sqrt((4 * Math.PI) / Math.max(1, count));
 
-/** Vertices per ring: n_k = max(6, round(2π·r_k / edge_k)), never fewer than the ring inside. */
-export function ringCounts(d: Density, radii: number[]): number[] {
-  const counts: number[] = [];
-  for (const r of radii) {
-    const t = (r - d.rIn) / (1 - d.rIn);
-    const edge = 0.5 + (d.edgeRim - 0.5) * t ** 0.9;
-    counts.push(Math.max(6, Math.round((2 * Math.PI * r) / edge), counts.at(-1) ?? 0));
+/** One shell: dots thrown at random on the sphere, each kept only where it crowds no other. */
+function shell(index: number, count: number, seed: number): Dot[] {
+  const { radius, jitter, gold: share, size } = SHELLS[index] ?? SHELLS[0];
+  const rand = random(seed);
+  const least = GAP * spacing(count);
+  const placed: Vec3[] = [];
+  const dots: Dot[] = [];
+  for (let tries = 0; dots.length < count && tries < count * 400; tries++) {
+    const z = 2 * rand() - 1;
+    const phi = TAU * rand();
+    const s = Math.sqrt(1 - z * z);
+    const unit: Vec3 = [s * Math.cos(phi), z, s * Math.sin(phi)];
+    if (placed.some((p) => apart(p, unit) < least)) continue;
+    placed.push(unit);
+    const r = radius * (1 + (rand() * 2 - 1) * jitter);
+    const gold = rand() < share;
+    dots.push({
+      shell: index,
+      h: z * r,
+      rho: s * r,
+      th: phi,
+      size: Math.round((size + rand() * 0.9) * 10) / 10 + (gold ? 0.9 : 0),
+      alpha: gold ? 1 : 0.55 + rand() * 0.45,
+      gold,
+      tw: rand() * TAU,
+    });
   }
-  return counts;
+  return dots;
 }
 
-/** Zip two rings (vertex indices sorted by angle) into triangles. */
-function zip(a: number[], b: number[], phi: (i: number) => number): [number, number, number][] {
-  const tris: [number, number, number][] = [];
-  const at = (ring: number[], i: number) =>
-    phi(ring[i % ring.length] ?? 0) + (i >= ring.length ? 2 * Math.PI : 0);
-  let i = 0;
-  let j = 0;
-  const pick = (ring: number[], k: number) => ring[k % ring.length] ?? 0;
-  while (i < a.length || j < b.length) {
-    const advanceA = j >= b.length || (i < a.length && at(a, i + 1) < at(b, j + 1));
-    if (advanceA) {
-      tris.push([pick(a, i), pick(a, i + 1), pick(b, j)]);
-      i++;
-    } else {
-      tris.push([pick(a, i), pick(b, j), pick(b, j + 1)]);
-      j++;
+/** The mesh of one shell: the nearest pairs first, no dot joined more than JOINS times. */
+function meshed(dots: readonly Dot[], index: number, count: number): Link[] {
+  const reach = REACH * GAP * spacing(count) * (SHELLS[index]?.radius ?? 1);
+  const at = dots.map((d) => position(d));
+  const pairs: [number, number, number][] = [];
+  for (let i = 0; i < dots.length; i++) {
+    if (dots[i]?.shell !== index) continue;
+    for (let j = i + 1; j < dots.length; j++) {
+      if (dots[j]?.shell !== index) continue;
+      const d = apart(at[i] as Vec3, at[j] as Vec3);
+      if (d < reach) pairs.push([d, i, j]);
     }
   }
-  return tris;
+  pairs.sort((p, q) => p[0] - q[0] || p[1] - q[1] || p[2] - q[2]);
+  const joins = new Array<number>(dots.length).fill(0);
+  const links: Link[] = [];
+  for (const [d, a, b] of pairs) {
+    if ((joins[a] ?? 0) >= JOINS || (joins[b] ?? 0) >= JOINS) continue;
+    joins[a] = (joins[a] ?? 0) + 1;
+    joins[b] = (joins[b] ?? 0) + 1;
+    links.push({ a, b, w: 1 - (0.6 * d) / reach });
+  }
+  return links;
 }
 
-export function position(mesh: Pick<Mesh, "basis">, v: Vertex, spin = 0): Vec3 {
-  const [u1, u2, w] = mesh.basis;
-  const c = Math.cos(v.phi + spin) * v.r;
-  const s = Math.sin(v.phi + spin) * v.r;
-  return [
-    w[0] * v.z + u1[0] * c + u2[0] * s,
-    w[1] * v.z + u1[1] * c + u2[1] * s,
-    w[2] * v.z + u1[2] * c + u2[2] * s,
-  ];
+/** Threads from the middle shell to the inner one, between dots at about the same height. */
+function threads(dots: readonly Dot[], count: number, seed: number): Link[] {
+  const rand = random(seed);
+  const of = (index: number) => dots.flatMap((d, i) => (d.shell === index ? [i] : []));
+  const [middle, inner] = [of(1), of(2)];
+  const made: Link[] = [];
+  if (middle.length === 0 || inner.length === 0) return made;
+  for (let tries = 0; made.length < count && tries < count * 200; tries++) {
+    const a = middle[Math.floor(rand() * middle.length)] ?? 0;
+    const b = inner[Math.floor(rand() * inner.length)] ?? 0;
+    const [p, q] = [dots[a] as Dot, dots[b] as Dot];
+    if (Math.hypot(p.rho - q.rho, p.h - q.h) < THREAD_NEAR) made.push({ a, b, w: 0.9 });
+  }
+  return made;
 }
 
-/** Turn a vector given in the view basis (a, b, c) into world space, spun by `spin` about the axis. */
-export function fromBasis(mesh: Pick<Mesh, "basis">, n: Vec3, spin = 0): Vec3 {
-  const [u1, u2, w] = mesh.basis;
-  const cs = Math.cos(spin);
-  const sn = Math.sin(spin);
-  const a = n[0] * cs - n[1] * sn;
-  const b = n[0] * sn + n[1] * cs;
-  return [
-    u1[0] * a + u2[0] * b + w[0] * n[2],
-    u1[1] * a + u2[1] * b + w[1] * n[2],
-    u1[2] * a + u2[2] * b + w[2] * n[2],
-  ];
-}
-
-export function generateMesh(options: MeshOptions): Mesh {
-  const rand = random(options.seed ?? 3);
-  const basis = basisFor(options.view);
-  const radii = ringRadii(options, options.q ?? 2);
-  const counts = ringCounts(options, radii);
-  const K = options.rings;
-  const rimCount = counts[K] ?? 6;
-  const back = [0.96, 0.9];
-  const vertices: Vertex[] = [];
-  const rings: number[][] = [];
-  const soundRing = (k: number) => (k >= K ? 8 : Math.round((k * 7) / Math.max(1, K - 1)));
-
-  const addRing = (r: number, n: number, gap: number, side: 1 | -1, k: number) => {
-    const step = (2 * Math.PI) / n;
-    const offset = (k % 2) * (step / 2);
-    const ring: Vertex[] = [];
-    for (let i = 0; i < n; i++) {
-      const phi = i * step + offset + (rand() * 2 - 1) * 0.3 * step;
-      const jr = gap > 0 ? r + (rand() * 2 - 1) * 0.16 * gap : r;
-      const rr = Math.min(1, jr);
-      const z = side * Math.sqrt(Math.max(0, 1 - rr * rr));
-      const wrapped = ((phi % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
-      ring.push({ r: rr, phi: wrapped, z, ring: soundRing(k), s: rimWeight(rr, options.rIn) });
-    }
-    ring.sort((a, b) => a.phi - b.phi);
-    const indices = ring.map((v) => vertices.push(v) - 1);
-    rings.push(indices);
+/** The gold face: the middle shell's dot that looks most towards FACE_TO, and the two of its seven
+ * nearest that make the fullest triangle with it (the most area for its edges). */
+function goldFace(dots: readonly Dot[]): readonly [number, number, number] {
+  const middle = dots.flatMap((d, i) => (d.shell === 1 ? [i] : []));
+  const at = (i: number) => position(dots[i] as Dot);
+  const to = normalize(FACE_TO);
+  const facing = (i: number) => {
+    const p = normalize(at(i));
+    return p[0] * to[0] + p[1] * to[1] + p[2] * to[2];
   };
-
-  radii.forEach((r, k) => {
-    const next = radii[k + 1];
-    addRing(r, counts[k] ?? 6, next === undefined ? 0 : next - r, 1, k);
-  });
-  back.forEach((r, i) => {
-    addRing(r, Math.max(6, Math.round(rimCount * 0.6)), 0.06, -1, K + 1 + i);
-  });
-
-  const faces: Face[] = [];
-  const phiOf = (i: number) => vertices[i]?.phi ?? 0;
-  for (let k = 0; k + 1 < rings.length; k++) {
-    for (const v of zip(rings[k] ?? [], rings[k + 1] ?? [], phiOf)) {
-      faces.push(makeFace(v, k >= K ? 8 : soundRing(k), vertices, options.rIn));
+  const best = middle.reduce((a, b) => (facing(b) > facing(a) ? b : a), middle[0] ?? 0);
+  const near = middle
+    .filter((i) => i !== best)
+    .sort((a, b) => apart(at(best), at(a)) - apart(at(best), at(b)) || a - b)
+    .slice(0, 7);
+  let pick: [number, number] = [near[0] ?? best, near[1] ?? best];
+  let fullest = 0;
+  for (let i = 0; i < near.length; i++) {
+    for (let j = i + 1; j < near.length; j++) {
+      const [p, q, r] = [at(best), at(near[i] ?? best), at(near[j] ?? best)];
+      const u: Vec3 = [q[0] - p[0], q[1] - p[1], q[2] - p[2]];
+      const v: Vec3 = [r[0] - p[0], r[1] - p[1], r[2] - p[2]];
+      const n = cross(u, v);
+      const edges = apart(p, q) + apart(p, r) + apart(q, r);
+      const full = Math.hypot(n[0], n[1], n[2]) / 2 / (edges * edges || 1);
+      if (full > fullest) {
+        fullest = full;
+        pick = [near[i] ?? best, near[j] ?? best];
+      }
     }
   }
-
-  return { view: basis[2], basis, rIn: options.rIn, vertices, faces };
+  return [best, pick[0], pick[1]];
 }
 
-/** Normal and centroid are computed in the view basis, where vertex (r, φ, z) is (r·cosφ, r·sinφ, z). */
-function makeFace(v: [number, number, number], ring: number, vs: Vertex[], rIn: number): Face {
-  const p = v.map((i) => {
-    const x = vs[i] as Vertex;
-    return [Math.cos(x.phi) * x.r, Math.sin(x.phi) * x.r, x.z] as Vec3;
-  }) as [Vec3, Vec3, Vec3];
-  const c: Vec3 = [
-    (p[0][0] + p[1][0] + p[2][0]) / 3,
-    (p[0][1] + p[1][1] + p[2][1]) / 3,
-    (p[0][2] + p[1][2] + p[2][2]) / 3,
-  ];
-  const e1: Vec3 = [p[1][0] - p[0][0], p[1][1] - p[0][1], p[1][2] - p[0][2]];
-  const e2: Vec3 = [p[2][0] - p[0][0], p[2][1] - p[0][1], p[2][2] - p[0][2]];
-  let n = normalize(cross(e1, e2));
-  if (dot(n, c) < 0) n = [-n[0], -n[1], -n[2]];
-  const len = Math.hypot(c[0], c[1], c[2]) || 1;
-  const rc = Math.hypot(c[0], c[1]) / len;
-  return { v, ring, s: rimWeight(rc, rIn), rc, n };
+export function generateMesh(density: Density, seed = 31): Mesh {
+  const counts = [density.outer, density.middle, density.inner];
+  const dots = counts.flatMap((count, index) => shell(index, count, seed + index));
+  return {
+    dots,
+    links: [...meshed(dots, 1, density.middle), ...meshed(dots, 2, density.inner)],
+    threads: threads(dots, Math.round(density.middle * 0.43), seed + 11),
+    face: goldFace(dots),
+  };
 }

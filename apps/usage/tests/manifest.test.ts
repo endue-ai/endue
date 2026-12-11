@@ -62,6 +62,7 @@ it("holds no net, proc or fs permission", () => {
       ids: [...Object.values(READS), ...Object.values(WRITES), ...strip],
     },
     { permission: "events:subscribe", names: ["agents.usage.changed", "agents.limits.changed"] },
+    { permission: "ui:notify" },
   ]);
   for (const one of manifest().permissions ?? [])
     expect(one.permission).not.toMatch(/^(net|proc|fs|shell|brain|store|data):/);
@@ -69,8 +70,11 @@ it("holds no net, proc or fs permission", () => {
   for (const path of files(join(app, "ui")).filter((name) => name.endsWith(".js"))) {
     const source = readFileSync(path, "utf8");
     expect(source, path).not.toMatch(
-      /["'`](net|proc|fs|store|data|brain|shell)\.\w+["'`]|WebSocket|XMLHttpRequest/,
+      /["'`](net|proc|fs|data|brain|shell)\.\w+["'`]|WebSocket|XMLHttpRequest/,
     );
+    // The app's own store only, for what the notices told (notices.js).
+    for (const [, method] of source.matchAll(/["'`](store\.\w+)["'`]/g))
+      expect(["store.get", "store.set"], path).toContain(method);
     if (!path.endsWith("main.js")) expect(source, path).not.toMatch(/\bfetch\(/);
   }
   expect(readFileSync(join(app, "ui/main.js"), "utf8")).toContain(
@@ -86,7 +90,7 @@ it("offers left and summary to agents read-only, and money is off", () => {
   }
   const args = (id: string) =>
     Object.keys(((command(id)?.args ?? {}) as { properties?: object }).properties ?? {}).sort();
-  expect(args("left")).toEqual(["account", "agent"]);
+  expect(args("left")).toEqual(["account", "agent", "minutes"]);
   expect(args("summary")).toEqual(["from", "groupBy", "to"]);
   expect(command("summary")?.args).toMatchObject({ required: ["from", "to", "groupBy"] });
   for (const id of ["open", "show-strip"]) {
@@ -98,13 +102,36 @@ it("offers left and summary to agents read-only, and money is off", () => {
     args: { app: "endue.usage" },
   });
   expect(manifest().contributes?.commands).toHaveLength(4);
-  expect(manifest().contributes?.settings).toEqual({
-    "endue.usage.money": expect.objectContaining({ kind: "boolean", default: false }),
-    "endue.usage.prices": expect.objectContaining({ kind: "object", default: {} }),
-    "endue.usage.strip": expect.objectContaining({ kind: "boolean", default: false }),
+  expect(Object.keys(manifest().contributes?.settings ?? {})).toHaveLength(8);
+  expect(manifest().contributes?.settings).toMatchObject({
+    "endue.usage.money": { kind: "boolean", default: false },
+    "endue.usage.prices": { kind: "object", default: {} },
+    "endue.usage.strip": { kind: "boolean", default: false },
   });
   // The shipped table has no model: prices are a maintainer's change of data, never guessed.
   expect(json("ui/prices.json")).toEqual({ date: "", currency: "USD", models: {} });
+});
+
+it("declares the notices' settings and ui:notify, and nothing that reaches out", () => {
+  expect(manifest().contributes?.settings).toMatchObject({
+    "endue.usage.notices": { kind: "boolean", default: true },
+    "endue.usage.warn-at": { kind: "array", default: [80, 95] },
+    "endue.usage.warn-ahead": { kind: "integer", default: 30 },
+    "endue.usage.notice-detail": { kind: "boolean", default: false },
+    "endue.usage.notice-reset": { kind: "boolean", default: false },
+  });
+  const permissions = manifest().permissions ?? [];
+  expect(permissions).toContainEqual({ permission: "ui:notify" });
+  const ids = permissions.flatMap((one) => ("ids" in one ? (one.ids ?? []) : []));
+  expect(ids).toEqual(expect.arrayContaining(["desk.agents.runs", "desk.agents.list"]));
+  // Advice only: nothing that starts a run.
+  expect(ids.filter((id) => /^desk\.agents\.(ask|dispatch|run|stop)/.test(id))).toEqual([
+    "desk.agents.runs",
+  ]);
+  for (const one of permissions) expect(one.permission).not.toMatch(/^(net|proc|fs):/);
+  expect(command("left")?.args).toMatchObject({
+    properties: { minutes: { type: "integer", minimum: 1 } },
+  });
 });
 
 it("the folder holds no image, no file over 400 lines and a README of at most 40", () => {
