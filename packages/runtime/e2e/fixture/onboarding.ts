@@ -169,8 +169,6 @@ const conversationHandlers: StubHandlers = {
       fileName: `${c.id}.${format === "json" ? "json" : "md"}`,
     };
   },
-  "settings.get": () => ({}),
-  "search.replace": () => ({}),
 };
 
 /** Answer like brain-echo on the page clock: started at 50 ms, a word every 50 ms, then completed. */

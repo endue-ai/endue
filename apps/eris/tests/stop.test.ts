@@ -28,7 +28,8 @@ describe("stopping Eris while she answers", () => {
     h.emit("delta", "and the second half");
     h.emit("completed");
     expect(h.text()).not.toContain("second half");
-    expect(h.saved()).toMatchObject({ conversation: { version: 1 } });
+    // The core keeps what was said (ADR 0575); the frame keeps none of it.
+    expect((h.saved() as { conversation?: unknown } | undefined)?.conversation).toBeUndefined();
   });
 
   it("Stop asks the core to stop the turn, not only the wait for it", async () => {
