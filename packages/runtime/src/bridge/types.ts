@@ -273,6 +273,26 @@ export interface StudioShellBridge {
   open(url: string): Promise<void>;
 }
 
+/** A delegated task as the core keeps it (brain.delegations.*, ADR 0507). */
+export type KeptTask = import("@endue-ai/bridge").BrainDelegationTask;
+
+/** A turn a stopped desk cut short: what it was asked and the steps it had taken. */
+export interface CutTurn {
+  turnId: string;
+  asked: string;
+  done: string[];
+}
+
+export interface KeptWork {
+  save(tasks: readonly KeptTask[]): Promise<void>;
+  /** A page of tasks, newest batch first; `next` is the offset of the following page. */
+  list(offset?: number): Promise<{ tasks: KeptTask[]; next?: number }>;
+  /** Remove finished batches; how many tasks went. */
+  clear(): Promise<number>;
+  /** The current conversation's cut turn, when its last line is one. */
+  cutTurn(): Promise<CutTurn | null>;
+}
+
 export interface ShellBridge {
   voice?: import("../eris/local-voice").ErisVoiceHost;
   /**
@@ -351,6 +371,11 @@ export interface ShellBridge {
      * it ends as `stopped`. False when the turn had already ended. Hosts without it leave it out.
      */
     stop?(turnId: string): Promise<boolean>;
+    /**
+     * What the core keeps of Eris's work across restarts (ADR 0507): her delegated tasks
+     * (brain.delegations.*) and the turn a stopped desk cut short. Hosts without a core leave it out.
+     */
+    kept?: KeptWork;
   };
   /**
    * Pictures of windows for a sweep's snapshot, and a place to keep them (ADR 0296): `window` is an
