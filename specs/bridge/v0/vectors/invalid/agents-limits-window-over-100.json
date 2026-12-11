@@ -1,0 +1,13 @@
+{
+  "target": "LimitWindow",
+  "description": "a window used past 100 percent",
+  "instance": {
+    "id": "primary",
+    "label": "5-hour limit",
+    "usedPercent": 104,
+    "windowMinutes": 300,
+    "asOf": "2026-11-05T09:40:00Z",
+    "source": "session",
+    "stale": false
+  }
+}

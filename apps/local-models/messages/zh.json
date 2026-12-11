@@ -572,5 +572,22 @@
     "other": "上下文中有 {value} 个词元"
   },
   "inside.noCounter": "此服务器不统计其他应用的词元，因此脉冲只显示在这里提问的回答。",
-  "inside.candidates": "这一步最可能的词元"
+  "inside.candidates": "这一步最可能的词元",
+  "command.dock": "本地模型：显示或隐藏停靠窗",
+  "dock.title": "已加载的模型",
+  "dock.empty": "没有已加载的模型",
+  "dock.unload": "卸载",
+  "dock.noUnload": "此服务器不支持按请求卸载",
+  "dock.speed": "速度",
+  "dock.context": "上下文",
+  "dock.memory": "内存",
+  "dock.none": "未读取",
+  "dock.contextOf": "{used} / {size}",
+  "dock.short": "加载 {name} 时内存不足。",
+  "dock.line": "{name} 最近一分钟的速度",
+  "dock.row": "{name}：{speed}，上下文 {context}，内存 {memory}，压力 {pressure}",
+  "dock.ask.title": "卸载 {name}？",
+  "dock.ask.text": "它正在回答。卸载会中止回答。",
+  "dock.ask.yes": "卸载",
+  "dock.ask.no": "保持加载"
 }

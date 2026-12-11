@@ -1,0 +1,14 @@
+{
+  "target": "LimitWindow",
+  "description": "a stale window with a reason the spec does not name",
+  "instance": {
+    "id": "primary",
+    "label": "5-hour limit",
+    "usedPercent": 14,
+    "windowMinutes": 300,
+    "asOf": "2026-11-05T09:40:00Z",
+    "source": "session",
+    "stale": true,
+    "staleReason": "guessed"
+  }
+}

@@ -10,6 +10,7 @@ import { mountAccountIdentity } from "./account-identity";
 import { type ConnectionsFocus, mountConnections } from "./connections";
 import { type SettingsLanguage, settingsText } from "./copy";
 import { appSettings, coreSettings, declaredSearch } from "./declared";
+import { hearingSettings } from "./eris-hearing-row";
 import { voiceSettings } from "./eris-voice-row";
 import { FIND as FIND_SETTINGS, revealRow, settingsResults } from "./find";
 import { settingsIcon } from "./icons";
@@ -57,6 +58,7 @@ export function installSettingsWindow(
     void commands.run(command, args).catch(() => {});
   };
   let voice: ReturnType<typeof voiceSettings> | undefined;
+  let hearing: ReturnType<typeof hearingSettings> | undefined;
   let keyboard: ReturnType<typeof mountKeyboard> | undefined;
   let connections: ReturnType<typeof mountConnections> | undefined;
   let market: ReturnType<typeof mountMarket> | undefined;
@@ -67,6 +69,8 @@ export function installSettingsWindow(
   const panels = () => {
     voice?.dispose();
     voice = undefined;
+    hearing?.dispose();
+    hearing = undefined;
     keyboard?.dispose();
     keyboard = undefined;
     connections?.dispose();
@@ -225,11 +229,13 @@ export function installSettingsWindow(
       if (selected === "apps")
         return [appSettings({ ...declared, query: search.value, openApps: appList() })];
       if (selected === "general" && ctx.voice) voice = voiceSettings(ctx.voice, language);
+      if (selected === "general" && ctx.hearing) hearing = hearingSettings(ctx.hearing, language);
       const general =
         selected === "general"
           ? [
               languageRow({ settings, preferences, language }),
               ...(voice ? [voice.el] : []),
+              ...(hearing ? [hearing.el] : []),
               coreSettings(declared),
               initFileRow(ctx.bridge, language),
             ]

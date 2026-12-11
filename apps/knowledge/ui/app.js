@@ -215,7 +215,7 @@ export function startApp(
     } catch (error) {
       state.status = "error";
       state.message = describe(error);
-      state.problem = "";
+      state.problem = problemOf(error);
       show();
     }
   };
@@ -247,7 +247,7 @@ export function startApp(
         if (describe(error).includes("already has an instance")) return refresh();
         state.status = "error";
         state.message = describe(error);
-        state.problem = "";
+        state.problem = problemOf(error);
         show();
       }
     },
@@ -344,7 +344,7 @@ export function startApp(
       live = true;
     } catch (error) {
       state.message = describe(error);
-      state.problem = "";
+      state.problem = problemOf(error);
     }
     await refresh();
   };
@@ -366,4 +366,16 @@ export function startApp(
 /** What went wrong, in the words the error carries. */
 export function describe(/** @type {unknown} */ error) {
   return error instanceof Error ? error.message : String(error);
+}
+
+/** The bridge's refusals the page says in its own words; any other error keeps the words it carries. */
+const PROBLEMS = /** @type {Record<string, string>} */ ({
+  permission_denied: "error.denied",
+  unsupported: "error.unsupported",
+});
+
+/** The catalog id for a bridge error the person can act on, or "" for any other. */
+export function problemOf(/** @type {unknown} */ error) {
+  const code = /** @type {{ code?: unknown }} */ (error)?.code;
+  return typeof code === "string" ? (PROBLEMS[code] ?? "") : "";
 }

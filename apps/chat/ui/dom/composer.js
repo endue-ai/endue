@@ -3,7 +3,7 @@
 // a new line; with `enter-sends` off, Mod+Enter sends), never while an IME is composing (Korean,
 // Japanese, Chinese input); ArrowUp in an empty composer edits the person's last message; Escape
 // cancels an edit.
-import { t } from "../say.js";
+import { shortcut, t } from "../say.js";
 import { h } from "./h.js";
 
 /**
@@ -110,7 +110,9 @@ export function createComposers(doc, actions) {
         el.textContent = t(`composer.${el.getAttribute("data-words")}`);
       entry.banner.hidden = !model.editing;
       entry.form.classList.toggle("is-editing", model.editing);
-      entry.hint.textContent = model.enterSends ? t("composer.hintEnter") : t("composer.hintMod");
+      entry.hint.textContent = model.enterSends
+        ? t("composer.hintEnter")
+        : shortcut(t("composer.hintMod"));
       return entry.form;
     },
     /** Put the caret in a composer. */

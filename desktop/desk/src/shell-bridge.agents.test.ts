@@ -72,4 +72,44 @@ describe("the shell's local agents bridge", () => {
     stub.emit(moved);
     expect(heard).toEqual([{ kind: "usage", accounts: [{ agent: "codex", account: ACCOUNT.id }] }]);
   });
+
+  test("limits and the reporter are asked under agents:manage", async () => {
+    const claude = "1111111111111111";
+    const plan = { supported: true, installed: false, path: "/home/person/.claude/settings.json" };
+    const { bridge, calls, stub } = setup({
+      "agents.limits": () => ({ limits: [] }),
+      "agents.reporter.plan": () => plan,
+      "agents.reporter.install": () => ({ installed: true, path: plan.path }),
+      "agents.reporter.remove": () => ({ installed: false, path: plan.path }),
+    });
+    const local = bridge.localAgents;
+    if (!local?.limits || !local.reporterPlan || !local.reporterInstall || !local.reporterRemove)
+      throw new Error("no limits calls");
+    expect(await local.limits({ agent: "codex" })).toEqual([]);
+    expect(await local.reporterPlan("claude", claude)).toEqual(plan);
+    expect(await local.reporterInstall("claude", claude, "{}\n")).toEqual({
+      installed: true,
+      path: plan.path,
+    });
+    expect(await local.reporterRemove("claude", claude)).toEqual({
+      installed: false,
+      path: plan.path,
+    });
+    const named = { agent: "claude", account: claude, scope: SCOPE };
+    expect(calls()).toEqual([
+      { method: "agents.limits", params: { agent: "codex", scope: SCOPE } },
+      { method: "agents.reporter.plan", params: named },
+      { method: "agents.reporter.install", params: { ...named, before: "{}\n" } },
+      { method: "agents.reporter.remove", params: named },
+    ]);
+
+    const heard: unknown[] = [];
+    const off = local.onEvent((event) => heard.push(event));
+    stub.emit({
+      event: "agents.limits.changed",
+      data: { accounts: [{ agent: "claude", account: claude }] },
+    });
+    off();
+    expect(heard).toEqual([{ kind: "limits", accounts: [{ agent: "claude", account: claude }] }]);
+  });
 });

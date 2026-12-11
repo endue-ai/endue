@@ -10,7 +10,6 @@ import "./attachments.css";
 import "./floats.css";
 import "../system/system.css";
 import "../system/shortcuts.css";
-import "./bar-new.css";
 import "../eris/eris.css";
 import "../eris/errand.css";
 import "../eris/trail.css";

@@ -3,6 +3,7 @@
 //! `unsupported`. agents.import tells the holders of `agents:manage` with `agents.changed`, and a
 //! run of agents.ask reports its steps to them and to its caller as `agents.run`.
 
+mod limits;
 mod sessions;
 mod usage;
 use std::path::PathBuf;
@@ -242,6 +243,7 @@ impl Core {
             access,
             caller: caller.to_owned(),
             to,
+            limit: agents.run_limit(agent),
         };
         let run = crate::local_agents::start_run(&agents.runs, self.events().clone(), plan)
             .map_err(crate::handler::sys_error)?;

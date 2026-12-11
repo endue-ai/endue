@@ -24,7 +24,7 @@ import {
   sessionsArgs,
   transcriptArgs,
 } from "./local-agent-schemas";
-import { usageArgs, usageSchemas } from "./local-agent-usage";
+import { limitsArgs, reporterArgs, usageArgs, usageSchemas } from "./local-agent-usage";
 import { applyRunStep, isLocalAgent, selectLocalAgent } from "./local-agents";
 
 /** How long a tool waits for a run before it answers that the run goes on. */
@@ -52,6 +52,7 @@ function runAnswer(run: LocalAgentRun) {
     ...(run.sessionId ? { sessionId: run.sessionId } : {}),
     ...(run.state === "running" && run.pid ? { pid: run.pid } : {}),
     ...(run.error ? { error: run.error } : {}),
+    ...(run.limit ? { limit: run.limit } : {}),
   };
 }
 
@@ -130,6 +131,12 @@ export function defineLocalAgentCommands(
     const bridge = ctx.bridge.localAgents;
     if (!bridge) throw new CommandError("failed", "this desk has no local agents");
     return bridge;
+  };
+  /** One of the reporter's calls, where this desk has it. */
+  const reporter = <K extends "reporterPlan" | "reporterInstall" | "reporterRemove">(key: K) => {
+    const call = local()[key];
+    if (!call) throw new CommandError("failed", "this desk has no limits reporter");
+    return call.bind(local()) as NonNullable<LocalAgentsBridge[K]>;
   };
   /** Mark the runs Eris hands out, so the agent's screen says who asked. */
   const mark = (from: CommandCaller, run: LocalAgentRun) => {
@@ -319,6 +326,47 @@ export function defineLocalAgentCommands(
         return read(ask);
       },
     ),
+    define(
+      "desk.agents.limits",
+      "Local agents: their limit windows",
+      ["limits", "quota", "rate", "한도"],
+      usageSchemas.limits,
+      async (args) => {
+        const ask = limitsArgs(args);
+        const read = local().limits;
+        if (!read) throw new CommandError("failed", "this desk does not read the agents' limits");
+        return { limits: await read(ask) };
+      },
+    ),
+    define(
+      "desk.agents.reporter",
+      "Local agents: the limits reporter's plan",
+      ["limits", "reporter", "status line", "한도"],
+      usageSchemas.reporter,
+      async (args) => {
+        const { agent, account } = reporterArgs(args);
+        return reporter("reporterPlan")(agent, account);
+      },
+    ),
+    // The person's own: they change a program's settings file, so they are not agents' tools.
+    commands.define("desk.agents.reporter-install", {
+      title: "Local agents: install the limits reporter",
+      keywords: ["limits", "reporter", "status line", "한도"],
+      owner: "desk",
+      run: async (args) => {
+        const { agent, account, before } = reporterArgs(args, true);
+        return reporter("reporterInstall")(agent, account, before);
+      },
+    }),
+    commands.define("desk.agents.reporter-remove", {
+      title: "Local agents: remove the limits reporter",
+      keywords: ["limits", "reporter", "status line", "한도"],
+      owner: "desk",
+      run: async (args) => {
+        const { agent, account } = reporterArgs(args);
+        return reporter("reporterRemove")(agent, account);
+      },
+    }),
   ];
   return () => {
     for (const off of offs) off();

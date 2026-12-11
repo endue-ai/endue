@@ -9,6 +9,7 @@ import { audioContext, openMic } from "./ear";
 import { mountErrands } from "./errand";
 import { moonsOf } from "./faces";
 import { mountFleetCard } from "./fleet-card";
+import { askHearing } from "./hearing-model";
 import { wantsHelpers } from "./helper-intent";
 import { heyFor } from "./hey-mount";
 import { doingOf, labelOf } from "./label";
@@ -141,6 +142,7 @@ export function mountEris(
       // Made inside the click, so the page lets it run once the person allows the microphone.
       const audio = audioContext();
       const { lang } = ctx.store.get();
+      await askHearing(ctx.bridge.hearing, root, lang, signal);
       const granted = await ctx.bridge.perm.request("mic").catch(() => false);
       if (!granted || signal.aborted) {
         void audio?.close();

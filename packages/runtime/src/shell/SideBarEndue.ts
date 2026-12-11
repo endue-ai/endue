@@ -6,9 +6,7 @@
  * agent's state is `data-presence` (the ring the stylesheet draws), and the bar's
  * tooltip names it with the conversation it works on (bar-tip.ts). Past six agents the last place
  * opens the rest in a popover, as the directory's does, and New agent, Browse spaces and New space
- * end the groups (bar-new.ts). Folded, none has a caption: the tooltip names each (issue 1017).
- * Unfolded, each is a row of the bar's list (bar-list.ts): an agent's says the conversation it
- * works on and for how long, or its presence in endue's own words.
+ * end the groups (bar-new.ts). None has a caption: the tooltip names each (issue 1017).
  */
 import type { StudioAgent, StudioSpace } from "@endue-ai/bridge";
 import { endueText } from "../surface/endue/copy";
@@ -23,7 +21,7 @@ import {
   openEndueSpace,
 } from "../system/endue";
 import { callAgent } from "./agent-floats";
-import { type BarEntry, barCaption, barControl, oneLine } from "./bar-list";
+import { type BarEntry, barControl } from "./bar-avatar";
 import { browseSpacesControl, newAgentControl, newSpaceControl } from "./bar-new";
 import { workLine } from "./bar-tip";
 import type { ShellCtx } from "./context";
@@ -70,7 +68,6 @@ function agentEntry(
           .get()
           .endue.conversations.find((c) => c.agentId === agent.id && c.activity === "active")
       : undefined;
-  const runs = running();
   const picture = facePicture(s.endue.pictures[agent.id]);
   return {
     face: "avatar",
@@ -86,9 +83,6 @@ function agentEntry(
     },
     selected: open,
     paused: presence === "paused",
-    name: agent.name,
-    note: (runs && oneLine(runs.title)) ?? word,
-    since: runs?.lastMessageAt,
     tip: () => {
       const now = running();
       return now ? [label, workLine(now.title, now.lastMessageAt ?? "", ctx.wall())] : [label];
@@ -113,8 +107,6 @@ function spaceEntry(ctx: ShellCtx, s: DeskState, sp: StudioSpace): BarEntry {
       ...(colour ? { style: { "--endue-accent": colour }, "data-coloured": "" } : {}),
     },
     selected: open,
-    name: sp.name,
-    space: true,
     tip: () => (sp.goal ? [label, sp.goal] : [label]),
     onClick: () => openEndueSpace(ctx, sp.id),
   };
@@ -128,8 +120,7 @@ export interface BarGroups {
   moreLabel: string;
 }
 
-export function endueGroups(ctx: ShellCtx, s: DeskState, unfolded: boolean): BarGroups {
-  const now = ctx.wall();
+export function endueGroups(ctx: ShellCtx, s: DeskState): BarGroups {
   const agents = barAgents(s);
   const shown = agents.length > VISIBLE ? agents.slice(0, VISIBLE - 1) : agents;
   const hidden = agents.slice(shown.length);
@@ -142,7 +133,6 @@ export function endueGroups(ctx: ShellCtx, s: DeskState, unfolded: boolean): Bar
       "aria-label": moreLabel,
       "aria-expanded": String(s.popover === "agents-more"),
     },
-    name: moreLabel,
     // Open, the list says it.
     tip: () => (s.popover === "agents-more" ? [] : [moreLabel]),
     onClick: () => ctx.store.set({ popover: s.popover === "agents-more" ? null : "agents-more" }),
@@ -170,13 +160,10 @@ export function endueGroups(ctx: ShellCtx, s: DeskState, unfolded: boolean): Bar
         "aria-busy": String(s.endue.state === "loading"),
         "data-endue-agents": "",
       },
-      barCaption(unfolded, ctx.tr("agents")),
-      shown.map(({ agent, presence }) =>
-        barControl(agentEntry(ctx, s, agent, presence), unfolded, now),
-      ),
-      hidden.length ? barControl(rest, unfolded, now) : null,
+      shown.map(({ agent, presence }) => barControl(agentEntry(ctx, s, agent, presence))),
+      hidden.length ? barControl(rest) : null,
       status,
-      newAgentControl(ctx, s.lang, unfolded),
+      newAgentControl(ctx, s.lang),
     ),
     h("div", { class: "bar-divider", role: "separator" }),
     h(
@@ -187,10 +174,9 @@ export function endueGroups(ctx: ShellCtx, s: DeskState, unfolded: boolean): Bar
         "aria-label": ctx.tr("spaces"),
         "data-endue-spaces": "",
       },
-      barCaption(unfolded, ctx.tr("spaces")),
-      s.endue.spaces.map((sp) => barControl(spaceEntry(ctx, s, sp), unfolded, now)),
-      browseSpacesControl(ctx, s.lang, unfolded),
-      newSpaceControl(ctx, s.lang, unfolded),
+      s.endue.spaces.map((sp) => barControl(spaceEntry(ctx, s, sp))),
+      browseSpacesControl(ctx, s.lang),
+      newSpaceControl(ctx, s.lang),
     ),
   ];
   const more =
