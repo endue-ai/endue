@@ -59,6 +59,7 @@ export type { Runtime, RuntimeApps, RuntimeProfiles } from "./runtime-api";
 
 export interface RuntimeOptions {
   voice?: import("./eris/local-voice").ErisVoiceHost;
+  hearing?: import("./eris/hearing-model").ErisHearingHost;
   /** The element the desk takes over. */
   root: HTMLElement;
   bridge: BridgeClient;
@@ -135,6 +136,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   let appHost: AppHost | undefined;
   const ctx: DeskContext = {
     ...(options.voice ? { voice: options.voice } : {}),
+    ...(options.hearing ? { hearing: options.hearing } : {}),
     hub,
     root,
     win,

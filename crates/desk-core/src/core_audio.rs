@@ -17,8 +17,8 @@ use base64::Engine as _;
 use desk_bridge::{
     AudioCaptureInForce, AudioCaptureStartParams, AudioCaptureStartResult, AudioCaptureStopParams,
     AudioCaptureStopResult, AudioCapturingData, AudioCapturingEvent, AudioEndReason,
-    AudioEndedData, AudioEndedEvent, AudioFrameData, AudioFrameEvent, AudioLang, BridgeEvent,
-    ErrorCode, Permission,
+    AudioEndedData, AudioEndedEvent, AudioFrameData, AudioFrameEvent, BridgeEvent, ErrorCode,
+    Permission,
 };
 use desk_sys::audio::{AudioInput, Authorization, CaptureOptions, DEFAULT_SAMPLE_RATE, Event};
 use desk_sys::speech::{Recogniser, Recognition};
@@ -71,10 +71,10 @@ impl Core {
                 "this desk has no microphone input".to_owned(),
             )
         })?;
-        let lang = params.transcribe.map(|t| match t.lang {
-            AudioLang::Ko => "ko",
-            AudioLang::En => "en",
-        });
+        // The recogniser hears the desk's language by its code: ko, en, ja, zh, fr or de.
+        let lang = params
+            .transcribe
+            .map(|t| crate::core_voice::lang(t.lang).code());
         let speech = match lang {
             Some(lang) => Some(words::recogniser(self.audio.speech.as_ref(), lang)?),
             None => None,

@@ -165,5 +165,51 @@
   "refused.cancelled": "Das Beenden wurde abgebrochen. Es wurde nichts gesendet.",
   "wrong.pid": "Geben Sie pid als ganze Zahl an, wie endue.ports.list sie nennt.",
   "wrong.started": "Geben Sie started genau so an, wie endue.ports.list es für diese pid nennt.",
-  "wrong.tree": "Geben Sie tree als true oder false an."
+  "wrong.tree": "Geben Sie tree als true oder false an.",
+  "command.wait": "Warten, bis ein Port belegt oder frei ist",
+  "command.left": "Verwaiste Prozesse auflisten",
+  "command.sweep": "Ports: verwaiste Prozesse aufräumen",
+  "view.watches": "Wachen",
+  "watches.label": "Wachen",
+  "watches.note": "Solange eine Wache an ist, schaut Ports alle {seconds} Sekunden nach, auch außer Sicht, aber nur solange sein Fenster offen ist: Schließen beendet die Wachen.",
+  "watches.gap": "Von {since} bis Ports wieder geöffnet wurde, wurde nichts bewacht.",
+  "watch.network": "Offen zum Netzwerk",
+  "watch.age": {
+    "one": "Länger als {count} Minute verwaist",
+    "other": "Länger als {count} Minuten verwaist"
+  },
+  "watch.memory": "Verwaist mit mehr als {megabytes} MB",
+  "watch.port": "Port {port}",
+  "watch.project": "Listener von {project}",
+  "watch.remove": "Entfernen",
+  "watch.addPort": "Port bewachen",
+  "watch.addProject": "Projekt bewachen",
+  "notice.taken": "Port {port} ist belegt",
+  "notice.takenBody": "{process} ({owner}) lauscht darauf.",
+  "notice.freed": "Port {port} ist frei",
+  "notice.freedBody": "Nichts lauscht mehr darauf.",
+  "notice.network": "Port {port} ist offen zum Netzwerk",
+  "notice.networkBody": "Andere Computer erreichen {process} ({owner}).",
+  "notice.started": "{project}: Port {port} geöffnet",
+  "notice.ended": "{project}: Port {port} geschlossen",
+  "notice.endedBody": "{process} lauscht nicht mehr darauf.",
+  "notice.left": "{process} ist verwaist",
+  "notice.leftBody": "{reason} Er belegt {memory} und ist seit {age} verwaist.",
+  "notice.many": {
+    "one": "{count} Änderung an dem, was Ports bewacht",
+    "other": "{count} Änderungen an dem, was Ports bewacht"
+  },
+  "notice.manyBody": "Auf den Ports {ports}.",
+  "notice.manyLeft": "Öffne Ports, um sie zu sehen.",
+  "sweep.open": "Aufräumen…",
+  "sweep.title": "Verwaist",
+  "sweep.lead": {
+    "one": "{count} Prozess ist verwaist und belegt {memory}.",
+    "other": "{count} Prozesse sind verwaist und belegen zusammen {memory}."
+  },
+  "sweep.none": "Nichts ist verwaist.",
+  "sweep.entry": "{ports} · seit {age} verwaist · {memory}",
+  "sweep.checked": "Ausgewählt: {memory}",
+  "sweep.stop": "Beenden",
+  "wrong.state": "Gib state als taken oder free an."
 }
