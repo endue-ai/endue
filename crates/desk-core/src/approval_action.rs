@@ -137,6 +137,7 @@ impl<'a> Action<'a> {
                     permission: Default::default(),
                     commands: vec![program.to_owned()],
                     pty: None,
+                    unconfined: None,
                 })
             }),
             Self::Web { .. } if !matches!(scope, Permission::WebControl(w) if w.hosts.is_some()) => {
@@ -229,6 +230,7 @@ impl<'a> Action<'a> {
             ApprovalAction::ComputerAppsActivate => "computer.apps.activate",
             ApprovalAction::ComputerAppsQuit => "computer.apps.quit",
             ApprovalAction::ComputerDo => "computer.do",
+            ApprovalAction::ComputerWindowsAct => "computer.windows.act",
             ApprovalAction::SystemAct => "system.act",
         }
     }

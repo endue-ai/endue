@@ -1,0 +1,43 @@
+/* Layout only: the look is the kit's and the patterns' (docs/design-system.md). */
+.routines {
+  display: grid;
+  gap: var(--desk-space-6);
+  padding: var(--desk-space-6);
+  max-width: 56rem;
+  margin: 0 auto;
+}
+
+.edit {
+  display: grid;
+  gap: var(--desk-space-3);
+  padding: var(--desk-space-4);
+}
+
+.edit .row {
+  display: grid;
+  gap: var(--desk-space-1);
+}
+
+.edit .when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--desk-space-2);
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+
+.edit .minutes {
+  width: 6rem;
+}
+
+.edit .actions {
+  justify-content: flex-end;
+  gap: var(--desk-space-2);
+}
+
+.desk-list-row .desk-list-meta {
+  display: flex;
+  gap: var(--desk-space-2);
+}

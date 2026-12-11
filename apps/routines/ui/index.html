@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Routines</title>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <script type="importmap">
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js", "@endue-ai/ui": "/_desk/ui.js" } }
+    </script>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main class="routines">
+      <header class="desk-header">
+        <div class="desk-header-text">
+          <h1 class="desk-header-title">Routines</h1>
+          <p class="desk-header-desc">
+            What Eris does by herself while the desk runs. What cannot be taken back waits for you.
+          </p>
+        </div>
+        <div class="desk-header-actions">
+          <button type="button" class="desk-btn desk-btn-primary" id="new">New routine</button>
+        </div>
+      </header>
+
+      <div class="desk-error" role="alert" id="error" hidden></div>
+
+      <section class="desk-list" id="held" aria-labelledby="held-title" hidden>
+        <h2 class="desk-list-header" id="held-title">Waiting for you</h2>
+        <ul id="held-rows"></ul>
+      </section>
+
+      <form class="desk-card edit" id="edit" hidden>
+        <h2 id="edit-title">New routine</h2>
+        <label class="row">Name <input class="desk-field" name="name" required maxlength="100" placeholder="Morning brief" /></label>
+        <label class="row">What Eris does
+          <textarea class="desk-field" name="line" required maxlength="2000" rows="3"
+            placeholder="Tell me what is on today and which runs failed overnight."></textarea>
+        </label>
+        <fieldset class="row when">
+          <legend>When</legend>
+          <label><input class="desk-check" type="radio" name="kind" value="at" checked /> At</label>
+          <input class="desk-field" name="at" placeholder="09:00" pattern="([01][0-9]|2[0-3]):[0-5][0-9](, *([01][0-9]|2[0-3]):[0-5][0-9])*" />
+          <select class="desk-field" name="days">
+            <option value="weekdays">on weekdays</option>
+            <option value="every">every day</option>
+          </select>
+          <label><input class="desk-check" type="radio" name="kind" value="every" /> Every</label>
+          <input class="desk-field minutes" name="every" type="number" min="5" max="10080" value="60" /> minutes
+        </fieldset>
+        <label class="row">What it may do without you
+          <input class="desk-field" name="allow" placeholder="endue.calendar.*, endue.mail.latest" />
+        </label>
+        <label class="row">Answer as
+          <select class="desk-field" name="output">
+            <option value="notice">a notice</option>
+            <option value="note">a note</option>
+            <option value="mail-draft">a mail draft</option>
+          </select>
+        </label>
+        <label class="row"><input class="desk-check" type="checkbox" name="missed" checked />
+          Run once at the next start when a time was missed</label>
+        <div class="desk-row actions">
+          <button type="button" class="desk-btn" id="cancel">Cancel</button>
+          <button type="submit" class="desk-btn desk-btn-primary">Save routine</button>
+        </div>
+      </form>
+
+      <section class="desk-list" aria-labelledby="routines-title">
+        <h2 class="desk-list-header" id="routines-title">Routines</h2>
+        <ul id="routine-rows"></ul>
+        <div class="desk-empty" id="empty" hidden>
+          <p class="desk-empty-title">No routines yet</p>
+          <p class="desk-muted">Add one, or ask Eris: "every weekday at nine, tell me what is on today".</p>
+        </div>
+      </section>
+
+      <section class="desk-list" aria-labelledby="runs-title">
+        <h2 class="desk-list-header" id="runs-title">Recent runs</h2>
+        <ul id="run-rows"></ul>
+      </section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

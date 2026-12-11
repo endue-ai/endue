@@ -86,6 +86,62 @@ export function computerHandlers(calls: Call[], over: Handlers = {}): Handlers {
       verbs: [{ verb: "go", tier: "now", about: "required", paths: ["keys"] }],
     }),
     "computer.do": (p) => ({ done: true, path: "keys", ...done(`${p.verb} in Safari`) }),
+    "computer.windows": () => ({
+      displays: [
+        {
+          id: 1,
+          bounds: { x: 0, y: 0, width: 1440, height: 900 },
+          work: { x: 0, y: 25, width: 1440, height: 800 },
+          scale: 2,
+          main: true,
+          builtin: true,
+        },
+      ],
+      windows: [
+        {
+          id: 7,
+          pid: 0,
+          app: "Window Server",
+          bounds: { x: 0, y: 0, width: 1440, height: 25 },
+          layer: 25,
+          onScreen: true,
+        },
+        {
+          id: 21,
+          pid: 412,
+          app: "Safari",
+          bundleId: "com.apple.Safari",
+          title: "Start Page",
+          bounds: { x: 100, y: 100, width: 800, height: 600 },
+          layer: 0,
+          onScreen: true,
+        },
+        {
+          id: 22,
+          pid: 530,
+          app: "TextEdit",
+          bundleId: "com.apple.TextEdit",
+          bounds: { x: 200, y: 150, width: 600, height: 500 },
+          layer: 0,
+          onScreen: false,
+        },
+      ],
+    }),
+    "computer.windows.act": (p) => ({
+      summary: `${p.act} (window ${p.window})`,
+      ...(p.act === "close"
+        ? {}
+        : {
+            window: {
+              id: p.window,
+              pid: 412,
+              app: "Safari",
+              bounds: { x: 0, y: 25, width: 720, height: 800 },
+              layer: 0,
+              onScreen: true,
+            },
+          }),
+    }),
   };
   const handlers: Handlers = {};
   for (const [method, answer] of Object.entries(all)) {

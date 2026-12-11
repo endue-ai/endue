@@ -42,6 +42,8 @@ const ACTIONS = {
   "computer.do": ["approval.title.do", "approval.action.do"],
   // The computer itself (ADR 0465, ADR 0470): the target is the act.
   "system.act": ["approval.title.system", "approval.action.system"],
+  // Another app's window moved, sized or closed (ADR 0476); the summary names the act.
+  "computer.windows.act": ["approval.title.window", "approval.action.window"],
 };
 
 /**

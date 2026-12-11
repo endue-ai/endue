@@ -129,6 +129,8 @@ pub struct Core {
     pub(crate) voice: crate::core_voice::Voice,
     /// The computer itself for system.* and hands-free use (ADR 0465): `unsupported` until given.
     pub(crate) system: crate::core_system::Seat,
+    /// Routines Eris runs by herself (ADR 0500): the book, the runs going on, the person's presence.
+    pub(crate) routines: crate::core_routines::Seat,
     /// The clipboard for clipboard.* (ADR 0480): `unsupported` until given.
     pub(crate) clipboard: crate::core_clipboard::Seat,
     /// Hand gestures in front of the camera (ADR 0510): the tracker, its tracking and the pointer.
@@ -209,6 +211,7 @@ impl Core {
             computer: Default::default(),
             voice: Default::default(),
             system: Default::default(),
+            routines: Default::default(),
             clipboard: Default::default(),
             hands: Default::default(),
             themes: Default::default(),

@@ -1,0 +1,20 @@
+[package]
+name = "desk-confine"
+description = "Confinement for the programs agents and MCP servers start: only the folders and hosts they were granted, enforced by the OS (ADR 0505)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+# A small program the tests start confined: it reads, writes, connects and starts a child as told.
+[[bin]]
+name = "desk-confine-fixture"
+path = "tests/fixture/probe.rs"
+test = false
+bench = false
+doc = false
+
+[lints]
+workspace = true

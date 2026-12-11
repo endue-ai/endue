@@ -13,14 +13,14 @@ refusals, which the core keeps (CORE-03), each with Allow (`perm.grant`) to take
 | Permission | Why |
 | --- | --- |
 | `perm:manage` | `perm.list`, `perm.revoke`, `perm.grant`, `perm.prompt` and `perm.answer`, `perm.approval` and `perm.approve` |
-| `events:subscribe` (`perm.changed`) | Refresh when any caller's grant changes, not only its own |
+| `events:subscribe` (`perm.changed`, `log.entry`), `log:read` | Refresh when any grant changes; hear what confined processes were refused on the `perm` log (ADR 0505) |
 | `app:manage` | Name callers by their manifest name and kind; without it, ids stand in |
 
 | File | Purpose |
 | --- | --- |
 | `ui/describe.js` | Permissions, scopes, durations and callers in words; which requests are broad |
 | `ui/model.js` · `ui/approval.js` | The grant list and the prompt; the approval card, then what a write did |
-| `ui/refusals.js` | This session's refusals, kept across a reload, and their Allow buttons |
+| `ui/refusals.js` | This session's refusals and confined processes', kept across a reload, with Allow |
 | `ui/overlay.js` | When the overlay shows, hides and shows the list |
 | `ui/controller.js` | Bridge calls and events, the card queue, Escape |
 | `ui/view.js` · `ui/arming.js` · `ui/main.js` | The DOM (dialogs, the list, a status live region); a card's arming delay; mounting |

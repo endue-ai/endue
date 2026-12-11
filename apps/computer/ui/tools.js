@@ -26,11 +26,30 @@ export const TOOLS = [
   "apps",
   "verbs",
   "do",
+  "windows",
+  "place",
+  "window",
 ].map((name) => PREFIX + name);
 /** The tools that only read. */
 export const READS = new Set(
-  ["look", "find", "apps", "status", "verbs"].map((name) => PREFIX + name),
+  ["look", "find", "apps", "status", "verbs", "windows"].map((name) => PREFIX + name),
 );
+
+/** The display that holds most of `frame`, else the main one. */
+const displayOf = (/** @type {any[]} */ displays, /** @type {any} */ frame) => {
+  const overlap = (/** @type {any} */ d) =>
+    Math.max(
+      0,
+      Math.min(d.bounds.x + d.bounds.width, frame.x + frame.width) - Math.max(d.bounds.x, frame.x),
+    ) *
+    Math.max(
+      0,
+      Math.min(d.bounds.y + d.bounds.height, frame.y + frame.height) -
+        Math.max(d.bounds.y, frame.y),
+    );
+  const best = [...displays].sort((a, b) => overlap(b) - overlap(a))[0];
+  return best && overlap(best) > 0 ? best : displays.find((d) => d.main);
+};
 
 /** A bundle id, such as com.apple.Safari. */
 const BUNDLE = /^[A-Za-z0-9][A-Za-z0-9-]*(\.[A-Za-z0-9-]+)+$/;
@@ -86,6 +105,18 @@ export function createTools(bridge, scopes) {
     const id = String(wanted).trim();
     if (BUNDLE.test(id)) return { app: id };
     throw new Error(`${wanted} is not running. Open it first.`);
+  };
+
+  /** The window a call names: its id, else the front window of the app named or of the app in front. */
+  const windowOf = async (/** @type {Record<string, any>} */ args) => {
+    if (typeof args.window === "number") return args.window;
+    const owner =
+      args.app === undefined ? (await running()).find((a) => a.active) : await app(args.app);
+    if (!owner) throw new Error(`${args.app ?? "No app"} is not running.`);
+    const { windows } = await see("computer.windows", { all: true });
+    const found = windows.find((/** @type {any} */ w) => w.pid === owner.pid && w.layer === 0);
+    if (!found) throw new Error(`${owner.name} has no window.`);
+    return found.id;
   };
 
   /** The root of a read: the named app's element, or the frontmost app's focused window. */
@@ -203,6 +234,44 @@ export function createTools(bridge, scopes) {
       const result = await act("computer.do", params, invocation);
       return { done: result.done, ...(result.path ? { path: result.path } : {}), ...done(result) };
     },
+    async windows(args) {
+      const seen = await see("computer.windows", args.all ? { all: true } : {});
+      return {
+        displays: seen.displays.map((/** @type {any} */ d) => ({
+          id: d.id,
+          frame: d.bounds,
+          work: d.work ?? d.bounds,
+          main: d.main,
+        })),
+        windows: seen.windows
+          .filter((/** @type {any} */ w) => w.layer === 0)
+          .map((/** @type {any} */ w) => ({
+            window: w.id,
+            app: w.app,
+            bundleId: w.bundleId,
+            ...(w.title ? { title: w.title } : {}),
+            frame: w.bounds,
+            display: displayOf(seen.displays, w.bounds)?.id,
+            ...(w.onScreen ? {} : { minimized: true }),
+          })),
+      };
+    },
+    async place(args, invocation) {
+      const window = await windowOf(args);
+      const where = args.frame
+        ? { frame: args.frame }
+        : {
+            ...(args.place ? { place: String(args.place) } : {}),
+            ...(args.display === undefined ? {} : { display: Number(args.display) }),
+          };
+      const params = { window, act: "frame", ...where };
+      return windowDone(await act("computer.windows.act", params, invocation));
+    },
+    async window(args, invocation) {
+      const window = await windowOf(args);
+      const params = { window, act: String(args.act ?? "") };
+      return windowDone(await act("computer.windows.act", params, invocation));
+    },
     async apps() {
       const apps = await running();
       return {
@@ -223,6 +292,15 @@ export function createTools(bridge, scopes) {
     const tool = run[id.slice(PREFIX.length)];
     if (!tool) return Promise.reject(new Error(`no tool ${id}`));
     return tool(argsOf(raw), invocation);
+  };
+}
+
+/** What a window act tells the agent: what it did, and the window after (none once closed). */
+function windowDone(/** @type {any} */ result) {
+  const window = result.window;
+  return {
+    summary: result.summary,
+    ...(window ? { window: { window: window.id, frame: window.bounds } } : {}),
   };
 }
 
