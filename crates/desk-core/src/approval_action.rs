@@ -231,6 +231,7 @@ impl<'a> Action<'a> {
             ApprovalAction::ComputerAppsQuit => "computer.apps.quit",
             ApprovalAction::ComputerDo => "computer.do",
             ApprovalAction::ComputerWindowsAct => "computer.windows.act",
+            ApprovalAction::ComputerFilesOpen => "computer.files.open",
             ApprovalAction::SystemAct => "system.act",
         }
     }

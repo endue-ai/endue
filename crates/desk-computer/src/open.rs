@@ -169,10 +169,6 @@ pub struct Open {
 
 impl fmt::Display for Open {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        let name = self.file.file_name().map_or_else(
-            || self.file.display().to_string(),
-            |n| n.to_string_lossy().into_owned(),
-        );
-        write!(f, "open {name} in {}", self.app)
+        write!(f, "open {} in {}", self.file.display(), self.app)
     }
 }

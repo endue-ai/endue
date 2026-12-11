@@ -195,7 +195,8 @@ fn the_fake_opens_a_document_in_the_default_or_the_named_app() {
     assert_eq!(opened.bundle_id.as_deref(), Some("com.microsoft.Excel"));
     assert!(opened.active);
     assert!(
-        done.summary.starts_with("open budget.xlsx in Excel"),
+        done.summary
+            .starts_with(&format!("open {} in Excel", budget.display())),
         "{}",
         done.summary
     );

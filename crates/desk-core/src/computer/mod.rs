@@ -8,6 +8,7 @@ mod act;
 mod allowances;
 mod ladders;
 pub(crate) mod map;
+mod open;
 mod read;
 mod runs;
 mod verbs;
