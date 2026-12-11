@@ -1,7 +1,8 @@
 /**
  * The card of Eris's turn in flight (FT-06, ADR 0409), inside her card under her (`said.ts`): the
  * line she took in ("Heard" or "You wrote"), a row per component she goes to (`turn-model.ts`), her
- * answer filling as it comes, and while the turn runs a working line with the star and Stop (ER-01).
+ * answer filling as it comes, the work she handed to other agents as it stands now
+ * (`turn-helpers.ts`), and while the turn runs a working line with the star and Stop (ER-01).
  * Once the turn ends the working line goes; the rows and the answer stay. A turn with no step shows
  * no card: her soul text or her card's text says it, as before. Changes are announced politely, once
  * per state change, and the end in words for screen readers only.
@@ -11,7 +12,9 @@ import type { BrainReply, BrainStep } from "../bridge/types";
 import { h } from "../shell/dom";
 import { icon } from "../shell/icons";
 import { erisText } from "./copy";
+import type { Helper } from "./delegation";
 import { prose } from "./prose";
+import { mountTurnHelpers } from "./turn-helpers";
 import { type Component, type Hint, type Row, TurnModel } from "./turn-model";
 
 type Lang = Language;
@@ -28,6 +31,8 @@ export interface TurnActions {
   stopRun(row: Row): void;
   /** Open an endue agent's conversation. */
   conversation(row: Row): void;
+  /** Open the conversation a delegated task went on in. */
+  openConversation(url: string): void;
 }
 
 export interface TurnCard {
@@ -43,6 +48,8 @@ export interface TurnCard {
   answer(soFar: string): void;
   /** The turn ended; true when the card stays: it has rows to show. */
   end(reply: Pick<BrainReply, "text" | "reason">): boolean;
+  /** The tasks this turn handed to other agents, as they stand now; it goes on after the turn. */
+  work(rows: readonly Helper[]): void;
   /** Whether the card is on screen now. */
   showing(): boolean;
   running(): boolean;
@@ -78,6 +85,7 @@ export function mountTurnCard(
   const line = h("p", { class: "turn-line" }, label, " ", words);
   const rows = h("ul", { class: "turn-rows", "aria-label": tr("turn.rows"), hidden: true });
   const answer = h("div", { class: "turn-answer", hidden: true });
+  const helpers = mountTurnHelpers(lang, (url) => act.openConversation(url));
   // The working line: the star (she is at work), how long, and Stop. It goes when the turn ends.
   const status = h("span", { class: "turn-working-text" });
   const stop = h("button", { class: "btn btn-outline turn-stop", type: "button" });
@@ -100,6 +108,7 @@ export function mountTurnCard(
     line,
     rows,
     answer,
+    helpers.el,
     working,
     told,
   );
@@ -248,6 +257,7 @@ export function mountTurnCard(
       words.textContent = `“${said.trim()}”`;
       line.title = said;
       line.hidden = !said.trim();
+      helpers.show([]);
       draw(true);
     },
     step(step, hint) {
@@ -271,6 +281,10 @@ export function mountTurnCard(
       turn.end(reply, now());
       draw(true);
       return visible(turn);
+    },
+    work(list) {
+      const changed = helpers.show(list);
+      if (changed && !el.hidden) say(changed);
     },
     showing: () => !el.hidden,
     running: () => turn !== undefined && !turn.outcome,

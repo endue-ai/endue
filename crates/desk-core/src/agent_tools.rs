@@ -316,7 +316,10 @@ impl Core {
             return refused;
         }
         if is_invoke(&request) {
-            return self.invoke_for(turn, &caller, request);
+            let answered = self.invoke_for(turn, &caller, request);
+            // What a routine's run got back is its own change (ADR 0501).
+            self.mark_turn(turn, &answered.0);
+            return answered;
         }
         match in_task(turn, || self.handle(&caller, request)) {
             (BridgeResponse::BridgeSuccess(ok), _) => (ok.result, false),

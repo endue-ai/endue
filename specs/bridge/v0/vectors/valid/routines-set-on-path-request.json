@@ -1,0 +1,20 @@
+{
+  "target": "BridgeRequest",
+  "description": "a routine a file landing in Downloads starts",
+  "instance": {
+    "id": 4,
+    "method": "routines.set",
+    "params": {
+      "routine": {
+        "id": "downloads",
+        "name": "File downloads",
+        "when": { "on": { "path": { "path": "~/Downloads" } } },
+        "line": "File what landed in Downloads.",
+        "allow": ["endue.files.*"],
+        "output": "notice",
+        "missed": "skip",
+        "enabled": true
+      }
+    }
+  }
+}

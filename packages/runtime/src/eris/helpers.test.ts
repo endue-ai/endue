@@ -58,7 +58,7 @@ describe("Eris coordinates background work", () => {
     expect(workingMoons(d.store.get())).toHaveLength(2);
     d.pending[1]?.finish({
       agentId: "ag_mina",
-      state: "needs_input",
+      state: "needsInput",
       conversationId: "c1",
       conversationUrl: "https://endue.ai/agents/ag_mina/conversations/c1",
     });
@@ -72,6 +72,26 @@ describe("Eris coordinates background work", () => {
     expect(JSON.stringify(report)).toContain("needs_input");
     expect(d.show).toHaveBeenCalled();
     expect(d.notify).toHaveBeenCalledTimes(2);
+    d.off();
+  });
+
+  it("reads each cloud ending as the bridge spells it, with why a turn did not finish", async () => {
+    const d = desk();
+    await d.invoke("desk.eris.delegate", {
+      tasks: [cloud, { ...cloud, task: "Say hi" }, { ...cloud, task: "Say bye" }],
+    });
+    await flush();
+    const turn = { agentId: "ag_mina", conversationId: "c1" };
+    d.pending[0]?.finish({ ...turn, state: "needsInput", message: "May I search the web?" });
+    d.pending[1]?.finish({ ...turn, state: "failed", message: "The run timed out." });
+    d.pending[2]?.finish({ ...turn, state: "interrupted" });
+    await flush();
+    expect(d.store.get().helpers.map((row) => [row.state, row.text])).toEqual([
+      ["needs_input", "May I search the web?"],
+      ["failed", "The run timed out."],
+      ["interrupted", ""],
+    ]);
+    expect(d.notify.mock.calls[0]?.[0]).toMatchObject({ body: "May I search the web?" });
     d.off();
   });
 

@@ -66,22 +66,36 @@ fn uses_the_space_binding_and_keeps_incomplete_streams_out_of_the_answer() {
     assert_eq!(conversation.agent_id, "ag_front");
     assert!(fake.seen_at("POST", "/api/v1/ai/conversations").is_empty());
 
-    for (stream, state) in [
+    for (stream, state, message) in [
         (
             "event: delta\r\ndata: {\"run_id\":\"run_1\",\"content\":\"Partial\"}\r\n\r\n",
             ChatState::Interrupted,
+            None,
         ),
         (
             "event: interaction\ndata: {\"run_id\":\"run_1\",\"prompt\":\"Choose\"}\n\n",
             ChatState::NeedsInput,
+            None,
+        ),
+        (
+            "event: interaction\ndata: {\"run_id\":\"run_1\",\"payload\":{\"prompt\":\"Choose a plan\"}}\n\n",
+            ChatState::NeedsInput,
+            Some("Choose a plan"),
         ),
         (
             "event: error\ndata: {\"run_id\":\"run_1\",\"code\":\"CLOUD_ERROR\"}\n\n",
             ChatState::Failed,
+            Some("The run failed on endue AI."),
+        ),
+        (
+            "event: error\ndata: {\"run_id\":\"run_1\",\"code\":\"CLOUD_ERROR\",\"message\":\"The model timed out.\"}\n\n",
+            ChatState::Failed,
+            Some("The model timed out."),
         ),
         (
             "event: done\ndata: {\"run_id\":\"run_1\",\"stop_reason\":\"awaiting_choice\",\"message\":{\"role\":\"assistant\",\"content\":\"Choose\"}}\n\n",
             ChatState::NeedsInput,
+            None,
         ),
     ] {
         fake.state().chat_stream = stream.to_owned();
@@ -90,6 +104,8 @@ fn uses_the_space_binding_and_keeps_incomplete_streams_out_of_the_answer() {
             .unwrap();
         assert_eq!(result.state, state);
         assert_eq!(result.text, None);
+        // Why it did not finish: what failed, or what the run asks the person.
+        assert_eq!(result.message.as_deref(), message, "{stream}");
     }
 }
 

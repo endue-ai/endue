@@ -1,0 +1,20 @@
+{
+  "target": "BridgeRequest",
+  "description": "an event start takes no times of the day",
+  "instance": {
+    "id": 6,
+    "method": "routines.set",
+    "params": {
+      "routine": {
+        "id": "mixed",
+        "name": "Mixed",
+        "when": { "on": { "ended": { "run": "nightly" } }, "zone": "Asia/Seoul" },
+        "line": "Say whether it passed.",
+        "allow": [],
+        "output": "notice",
+        "missed": "skip",
+        "enabled": true
+      }
+    }
+  }
+}
