@@ -27,12 +27,14 @@ pub mod fake;
 mod geometry;
 pub mod input;
 pub mod keys;
+#[cfg(target_os = "linux")]
+mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
 mod pace;
 pub mod permissions;
 pub mod screen;
-#[cfg(not(any(target_os = "macos", target_os = "windows")))]
+#[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
 mod unsupported;
 /// The Windows driver; its pure parts (key codes, roles, integrity levels) build and test everywhere.
 mod windows;
