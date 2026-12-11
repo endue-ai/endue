@@ -83,10 +83,10 @@ test("the shortcut bar, the agent bar, the account bar and the rail have one sha
   expect(shortcuts?.left).toBe(16);
 
   // A button is 36 square with a 10 radius: the shortcut bar's Search and "+", the account bar's
-  // launcher, the rail's seven and the agent bar's New agent and New space.
+  // launcher, the rail's seven and the agent bar's Fleet (ADR 0542), New agent and New space.
   const avatars = ".avatar, .space, .account-profile";
   const buttons = await sizes(page, `.float-bar button:not(${avatars})`);
-  expect(buttons).toHaveLength(12);
+  expect(buttons).toHaveLength(13);
   for (const button of buttons)
     expect([button.size, button.radius], button.name).toEqual([[36, 36], "10px"]);
 
@@ -117,10 +117,12 @@ test("the shortcut bar, the agent bar, the account bar and the rail have one sha
   }
   await page.locator(".sidebar [data-key='spaces-new']").blur();
 
-  // No caption under an avatar; a 20 wide rule between the programs, the agents and the spaces.
+  // No caption under an avatar; a 20 wide rule after Fleet (ADR 0542) and between the programs,
+  // the agents and the spaces.
   await expect(page.locator(".sidebar .rail-label")).toHaveCount(0);
   const rules = await sizes(page, ".sidebar .bar-divider");
   expect(rules.map((rule) => rule.size)).toEqual([
+    [20, 1],
     [20, 1],
     [20, 1],
   ]);

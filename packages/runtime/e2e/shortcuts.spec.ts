@@ -84,11 +84,13 @@ test("the + puts an app on the bar, its button opens it, and the bar keeps it th
   await expect(list).toBeVisible();
   await expect(list.locator(".shortcuts-filter")).toBeFocused();
   await page.keyboard.type("term");
-  // The app first, its name starting so; then its commands, a word of whose names does.
+  // The app first, its name starting so; then its commands, a word of whose names does; then a
+  // command one of whose keywords does: Fleet's "open the run" shows a run's terminal tab (ADR 0542).
   await expect(list.locator(".shortcuts-choice .pop-text")).toHaveText([
     "Terminal",
     "Focus the terminal",
     "New terminal",
+    "Fleet: open the run",
   ]);
   await page.keyboard.press("Enter");
   await expect(shortcut(page, "app:endue.terminal")).toHaveAttribute("aria-label", "Terminal");
