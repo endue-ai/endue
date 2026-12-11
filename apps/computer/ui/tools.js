@@ -100,7 +100,7 @@ export function createTools(bridge, scopes) {
         bounds: shot.bounds,
       };
       // The picture stays at the top of the answer, `image` (base64) beside its `mediaType`: the
-      // shape the core lifts into a picture for the brain, never sent as text (ADR 0465).
+      // shape the core lifts into a picture for the brain, never sent as text (ADR 0466).
       if (typeof shot.image !== "string") return { ...answer, screen };
       return { ...answer, screen, image: shot.image, mediaType: shot.mediaType };
     },

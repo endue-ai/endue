@@ -19,7 +19,7 @@ It listens on `http://127.0.0.1:8787/v0`, where endue's echo brain looks (`DESK_
 | a local agent's name (Claude, Codex, Gemini, Grok, Qwen, Copilot, Cursor, OpenCode) when `endue_local-agents_ask` is offered | Eris hands work to a local agent (ADR 0099): a `tool.call` to it with `{ agent, prompt }`, the whole message as the prompt; after the result, "The <name> tool said: <output>" |
 | words that name an offered command | Eris's loop (ADR 0089): a `tool.call` with `{}` to the command tool whose name's words after the first are all in the message ("check my latest mail" calls `endue_mail_latest`); after the result, "The <name> tool said: <output>", the output's `text` when it has one |
 | `remember that <fact>` with `desk-remember` offered | Eris keeps a fact (ADR 0096): a `tool.call` to `desk-remember` with `{ text: <fact> }`; a turn's `context` is accepted and not used |
-| a picture (`ImagePart`) in the message or a tool result's `content` | "I see a picture (image/png, 70 bytes)." before the words, or "… and sent a picture (…)" after the tool's output; sessions say `capabilities.images: true` (endue ADR 0465) |
+| a picture (`ImagePart`) in the message or a tool result's `content` | "I see a picture (image/png, 70 bytes)." before the words, or "… and sent a picture (…)" after the tool's output; sessions say `capabilities.images: true` (endue ADR 0466) |
 
 `propose_theme` (`theme.mjs`) answers `{ name, description, theme }` from the words in the message's last
 line, English or Korean: warm, amber, ocean, forest and pastel pick the colours; night, paper, grain, glass

@@ -104,7 +104,7 @@ impl Model for Codex {
             })?;
         }
         // Pictures go as files in the brain's folder, named in the prompt and handed to Codex with
-        // --image (ADR 0465); they are removed when `files` drops, after the run.
+        // --image (ADR 0466); they are removed when `files` drops, after the run.
         let (files, messages) =
             Files::write(&self.folder, messages).map_err(BrainFailure::Protocol)?;
         let mut args = arguments(&self.options, schema.is_some());

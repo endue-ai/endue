@@ -59,7 +59,7 @@ endue lifts a command's top-level `image` and `mediaType` into an `ImagePart` an
 `"image": "(sent as a picture)"` in `output`. A brain says it reads pictures in `Session.capabilities`
 (`{ images: true }`); absent means no, and such a session gets the words only, with one line saying a
 picture was left out. A turn sends at most 4 pictures and 8 MiB of them; past that the oldest give way
-to that line (endue ADR 0465). Audio and video are not parts yet.
+to that line (endue ADR 0466). Audio and video are not parts yet.
 
 ## Leases
 

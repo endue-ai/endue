@@ -22,7 +22,7 @@ pub struct Ollama {
     pub endpoint: Endpoint,
     pub model: String,
     listed: Mutex<Option<(Instant, Vec<String>)>>,
-    /// Whether the model reads pictures, by model, as `/api/show` said (ADR 0465).
+    /// Whether the model reads pictures, by model, as `/api/show` said (ADR 0466).
     sees: Mutex<Option<(Instant, String, bool)>>,
 }
 

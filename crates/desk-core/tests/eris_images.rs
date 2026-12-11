@@ -1,4 +1,4 @@
-//! Pictures in Eris's turn (ADR 0465): a command's answer that holds `image` and `mediaType` reaches
+//! Pictures in Eris's turn (ADR 0466): a command's answer that holds `image` and `mediaType` reaches
 //! a brain that takes pictures as an image part, never as text; a brain that does not gets the
 //! words and one line; a turn holds at most four pictures and 8 MiB of them, the oldest giving way;
 //! and no picture is kept in memory or in the log.

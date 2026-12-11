@@ -1,4 +1,4 @@
-//! Pictures in a turn (ADR 0465): the parts beside text, the limits the contract sets, and the
+//! Pictures in a turn (ADR 0466): the parts beside text, the limits the contract sets, and the
 //! base64 the bytes travel in. Clients and the desk share these so every brain is held to the same
 //! numbers.
 

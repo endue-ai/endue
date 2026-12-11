@@ -115,7 +115,7 @@ impl Conversation {
                 );
             }
             failing = failed.then(|| (call.clone(), failures + 1));
-            // A picture in the answer goes as a part, never as text (ADR 0465).
+            // A picture in the answer goes as a part, never as text (ADR 0466).
             let (output, content) = pictures.lift(output, self.brain.as_ref(), &session);
             if sink.stopped() {
                 return Err(Stop::Stopped);

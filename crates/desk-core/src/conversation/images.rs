@@ -1,4 +1,4 @@
-//! Pictures in Eris's turn (ADR 0465). A command's answer that holds a picture at its top level
+//! Pictures in Eris's turn (ADR 0466). A command's answer that holds a picture at its top level
 //! (`image`, base64, and `mediaType`) goes back to the brain as an `ImagePart` beside the answer,
 //! whose `image` then says `(sent as a picture)`: the bytes never travel as text. A brain whose
 //! session does not take pictures gets the answer with one line in `image` instead. A turn sends at
@@ -10,9 +10,9 @@ use std::collections::VecDeque;
 use desk_brain::{Brain, ContentPart, ImageMediaType, ImagePart, SENT_AS_PICTURE};
 use serde_json::Value;
 
-/// The most pictures a turn holds (ADR 0465).
+/// The most pictures a turn holds (ADR 0466).
 pub(crate) const MAX_PICTURES: usize = 4;
-/// The most picture bytes a turn holds, decoded (ADR 0465).
+/// The most picture bytes a turn holds, decoded (ADR 0466).
 pub(crate) const MAX_PICTURE_BYTES: usize = 8 * 1024 * 1024;
 /// In `image` for a brain that does not take pictures.
 pub(crate) const NO_PICTURES: &str =

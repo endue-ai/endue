@@ -1,4 +1,4 @@
-// Pictures in brain-echo (endue ADR 0465): an ImagePart beside text in a message or a tool result,
+// Pictures in brain-echo (endue ADR 0466): an ImagePart beside text in a message or a tool result,
 // checked against the contract by hand, and said back as its media type and size.
 
 /** The most base64 characters a picture holds: 5 MiB decoded. */

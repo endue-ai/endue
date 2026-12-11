@@ -118,7 +118,7 @@ impl Model for ClaudeCode {
         messages: &[Value],
         on: &mut dyn FnMut(Piece<'_>),
     ) -> Result<Answer, BrainFailure> {
-        // Pictures go as files in the brain's folder, which Claude Code reads (ADR 0465); they are
+        // Pictures go as files in the brain's folder, which Claude Code reads (ADR 0466); they are
         // removed when `files` drops, after the run.
         let (files, messages) =
             Files::write(&self.folder, messages).map_err(BrainFailure::Protocol)?;
@@ -171,7 +171,7 @@ impl Model for ClaudeCode {
 }
 
 /// The arguments of one answer. Claude Code never acts on its own: `--tools ""`, or only `Read`
-/// when the run has pictures to read in its folder (`read`, ADR 0465).
+/// when the run has pictures to read in its folder (`read`, ADR 0466).
 pub(crate) fn arguments(
     options: &ClaudeCodeOptions,
     tools: &[Value],

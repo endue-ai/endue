@@ -18,7 +18,7 @@ person's own Claude Code, asked without its tools (the `claude` brain, ADR 0109)
   run in `folder`; the turn's tools go in the system prompt, the answer comes back through
   `--json-schema` (`say` or `calls`), the conversation goes on stdin. `find_claude(PATH, home)`.
 - `Brain` methods stream `turn.started`, `text.delta`, `tool.call`, `turn.completed`; `context` (ADR
-  0096) is one system message for that turn; calls go out one at a time. Pictures (ADR 0465): Ollama's
+  0096) is one system message for that turn; calls go out one at a time. Pictures (ADR 0466): Ollama's
   `images` when `/api/show` lists `vision`; Claude Code (`--tools Read`) and Codex (`--image`) read a
   file in `folder`, removed after the run. `capabilities.images` says which.
 - Leases as brain-echo's (`lease_held`, `lease_lost`, `lease_expired`); `list_spaces` answers none

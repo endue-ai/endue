@@ -1,4 +1,4 @@
-//! Pictures in the local brain's conversation (ADR 0465). A part's picture goes to the model in the
+//! Pictures in the local brain's conversation (ADR 0466). A part's picture goes to the model in the
 //! Ollama message's `images` (base64) for the one request that answers it; the conversation keeps
 //! only the words and "(picture)" (`claude_prompt::kept` drops `images`), so the state file never
 //! holds the bytes. An agent program reads the picture from a file in the brain's folder instead
