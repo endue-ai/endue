@@ -22,7 +22,7 @@ use crate::agents::agent_of;
 use crate::cmd_ids::{mcp_caller, mcp_server_of};
 use crate::core_connectors::connector_manage;
 use crate::handler::{Answer, Core, error, json};
-use crate::mcp_local::{DeviceServer, LocalMcp};
+use crate::mcp_local::{DeviceServer, LocalMcp, mcp_loopback};
 use crate::perm::Target;
 use crate::sync::lock;
 
@@ -30,7 +30,10 @@ use crate::sync::lock;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct McpDesired {
     pub id: String,
+    /// The program to run; empty for a local web service.
     pub command: String,
+    /// The local web service to connect to, in place of a command (ADR 0562).
+    pub url: Option<String>,
     pub args: Vec<String>,
     /// Names of variables to pass from the desk's environment.
     pub env: Vec<String>,
@@ -82,6 +85,7 @@ impl Core {
         let init = self.init().mcp.into_iter().map(|(id, server)| McpDesired {
             enabled: !local.file.off.contains(&id),
             command: server.command,
+            url: None,
             args: server.args.unwrap_or_default(),
             env: server.env.unwrap_or_default(),
             id,
@@ -92,6 +96,7 @@ impl Core {
                 desired.push(McpDesired {
                     id: id.clone(),
                     command: server.command.clone(),
+                    url: server.url.clone(),
                     args: server.args.clone(),
                     env: server.env.clone(),
                     enabled: server.enabled,
@@ -169,7 +174,8 @@ impl Core {
                 id: id.to_owned(),
                 source,
                 label,
-                command: launch.command.clone(),
+                command: (!launch.command.is_empty()).then(|| launch.command.clone()),
+                url: launch.url.clone(),
                 args: launch.args.clone(),
                 env: launch.env.clone(),
                 enabled,
@@ -182,6 +188,7 @@ impl Core {
         for (id, server) in &init {
             let launch = DeviceServer {
                 label: None,
+                url: None,
                 command: server.command.clone(),
                 args: server.args.clone().unwrap_or_default(),
                 env: server.env.clone().unwrap_or_default(),
@@ -211,8 +218,18 @@ impl Core {
             let why = format!("init.yaml defines {}: edit it there", params.id);
             return Err(error(ErrorCode::InvalidValue, why));
         }
-        if params.command.trim().is_empty() {
-            let why = "a server needs a command".to_owned();
+        let command = params.command.unwrap_or_default();
+        let url = params.url.filter(|url| !url.trim().is_empty());
+        if command.trim().is_empty() == url.is_none() {
+            let why = "a server needs a command or a local url, not both".to_owned();
+            return Err(error(ErrorCode::InvalidValue, why));
+        }
+        if url
+            .as_deref()
+            .is_some_and(|url| mcp_loopback(url).is_none())
+        {
+            let why =
+                "a url is plain http on 127.0.0.1 or localhost, without credentials".to_owned();
             return Err(error(ErrorCode::InvalidValue, why));
         }
         let mut local = lock(&self.mcp.local);
@@ -223,7 +240,8 @@ impl Core {
         let before = local.file.servers.get(&params.id).cloned();
         let server = DeviceServer {
             label: params.label.filter(|l| !l.trim().is_empty()),
-            command: params.command,
+            command,
+            url,
             args: params.args.unwrap_or_default(),
             env: params.env.unwrap_or_default(),
             enabled: before.as_ref().is_some_and(|b| b.enabled),

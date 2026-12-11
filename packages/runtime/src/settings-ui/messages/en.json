@@ -287,7 +287,7 @@
   "settingsUi.localMcp.add": "Add server",
   "settingsUi.localMcp.id": "Id",
   "settingsUi.localMcp.label": "Name",
-  "settingsUi.localMcp.command": "Command",
+  "settingsUi.localMcp.command": "Command, or the URL of a local server",
   "settingsUi.localMcp.args": "Arguments, one per line",
   "settingsUi.localMcp.env": "Variables to pass, by name, one per line",
   "settingsUi.localMcp.rights": "A server runs with your rights on this computer. You approve its command line before it starts.",

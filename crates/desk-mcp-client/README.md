@@ -9,7 +9,9 @@ granted where the system can confine it (ADR 0505, macOS now); elsewhere its log
 
 - `Supervisor::attach(&core, home)` (ADR 0560): runs what `Core::mcp_desired` says for the desk's life,
   follows `Core::mcp_watch`, starts, stops and restarts servers live, gives back a removed server's
-  approval, and reports each server's state with `Core::mcp_report`. The app uses it.
+  approval, and reports each server's state with `Core::mcp_report`. The app uses it. A server saved
+  with a `url` is a local web service: it asks `net:fetch` of its host and port and speaks Streamable
+  HTTP through `http::Link` (127.0.0.1 only, no proxy, no redirect; ADR 0562).
 - `Host::attach(&core, configs(&core.init()), home)`: one thread per server. It asks `perm.request`
   for `proc:spawn` of the command (for always), starts the server, registers its tools, answers each
   `cmd.invoked` with a tool call, registers again on `tools/list_changed`, and stops when the grant is
@@ -33,7 +35,6 @@ The core makes an `mcp:` provider's commands irreversible unless read-only, and 
 cargo test -p desk-mcp-client
 ```
 
-`tests/fixture/server.rs` is a small MCP server, built as the `desk-mcp-fixture` binary for the tests
-only. `tests/session.rs` drives it over stdio; `tests/core.rs` attaches it to a real `Core`: tools in
-`cmd.tools`, an agent's call round trip, a refused grant, a revoke and a changed tool list (confined on
-macOS). `tests/confined.rs` covers confinement, the unconfined card and "no isolation".
+`tests/fixture/server.rs` is a small MCP server (the `desk-mcp-fixture` binary, tests only).
+`tests/session.rs` drives it over stdio; `tests/core.rs` attaches it to a real `Core` (tools, calls,
+grants, a changed tool list); `tests/confined.rs` covers confinement; `tests/http.rs` loopback HTTP.

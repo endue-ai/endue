@@ -58,11 +58,16 @@ pub struct ServerConfig {
     pub args: Vec<String>,
     /// Names of variables to pass from the desk's environment.
     pub env: Vec<String>,
+    /// A local web service to connect to in place of a program (ADR 0562).
+    pub url: Option<String>,
 }
 
 impl ServerConfig {
     /// The command line and the variables passed, for people.
     pub fn describe(&self) -> String {
+        if let Some(url) = &self.url {
+            return format!("the service at {url} on this computer");
+        }
         let mut line = self.command.clone();
         for arg in &self.args {
             line.push(' ');

@@ -10,6 +10,8 @@ use serde_json::Value;
 pub(crate) struct Found {
     pub(crate) name: String,
     pub(crate) command: Option<String>,
+    /// A local web service's address, in place of a command.
+    pub(crate) url: Option<String>,
     pub(crate) args: Vec<String>,
     /// Each variable it passes, and whether the file writes a value for it.
     pub(crate) env: BTreeMap<String, bool>,
@@ -29,10 +31,12 @@ pub(crate) fn json_servers(root: &Value, key: &str) -> Vec<Found> {
                 name: name.clone(),
                 ..Found::default()
             };
-            let kind = entry.get("type").and_then(Value::as_str).unwrap_or("stdio");
-            if kind != "stdio" || entry.get("url").is_some() {
-                found.reason = Some(format!("a remote server ({kind}), not a local program"));
-                return found;
+            let url = entry.get("url").and_then(Value::as_str);
+            let kind = entry.get("type").and_then(Value::as_str);
+            let kind = kind.unwrap_or(if url.is_some() { "http" } else { "stdio" });
+            if kind != "stdio" {
+                let headers = entry.get("headers").is_some_and(|h| h != &Value::Null);
+                return web(found, kind, url, headers);
             }
             found.command = entry
                 .get("command")
@@ -62,9 +66,11 @@ pub(crate) fn codex_servers(root: &toml::Table) -> Vec<Found> {
                 name: name.clone(),
                 ..Found::default()
             };
-            if entry.get("url").is_some() {
-                found.reason = Some("a remote server (http), not a local program".to_owned());
-                return found;
+            if let Some(url) = entry.get("url") {
+                let headers = ["http_headers", "env_http_headers", "bearer_token_env_var"]
+                    .iter()
+                    .any(|key| entry.get(key).is_some());
+                return web(found, "http", url.as_str(), headers);
             }
             found.command = entry
                 .get("command")
@@ -89,6 +95,23 @@ pub(crate) fn codex_servers(root: &toml::Table) -> Vec<Found> {
             judge(found)
         })
         .collect()
+}
+
+/// A web server: a loopback Streamable HTTP one is imported by its url; any other is not.
+fn web(mut found: Found, kind: &str, url: Option<&str>, headers: bool) -> Found {
+    let local = url.filter(|url| crate::mcp_local::mcp_loopback(url).is_some());
+    found.reason = Some(match (kind, local) {
+        ("http" | "streamable-http" | "streamableHttp", Some(_)) if headers => {
+            "it sends headers, which the desk does not keep yet".to_owned()
+        }
+        ("http" | "streamable-http" | "streamableHttp", Some(url)) => {
+            found.url = Some(url.to_owned());
+            return found;
+        }
+        ("sse", _) => "an older HTTP+SSE server, which the desk does not speak".to_owned(),
+        _ => format!("a remote server ({kind}), not one on this computer"),
+    });
+    found
 }
 
 /// Whether a written value only hands on the variable of the same name (`${NAME}`, `${env:NAME}`).

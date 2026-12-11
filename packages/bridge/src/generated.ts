@@ -7553,12 +7553,13 @@ export type McpSource = "init" | "device";
 /** A server's state in the running desk. off: not enabled, or the person did not allow it. waiting: asking the person for approval. connecting: starting and listing its tools. ready: its tools are commands. failed: it did not start or it stopped; error says why. */
 export type McpState = "off" | "waiting" | "connecting" | "ready" | "failed";
 
-/** One local MCP server. command, args and env are the launch description the person approves; env names variables passed from the desk's environment, never values. tools: how many of its tools are registered as commands while ready. error: the latest reason it is off or failed. */
+/** One local MCP server: a program (command, args, env) or a local web service (url). command, args and env are the launch description the person approves; env names variables passed from the desk's environment, never values. url is the local service the person approves by its host and port. tools: how many of its tools are registered as commands while ready. error: the latest reason it is off or failed. */
 export interface McpServer {
   id: McpServerId;
   source: McpSource;
   label?: string;
-  command: string;
+  command?: string;
+  url?: McpLoopbackUrl;
   args: string[];
   env: McpEnvName[];
   enabled: boolean;
@@ -7570,18 +7571,22 @@ export interface McpServer {
 /** The name of an environment variable to pass from the desk's environment. */
 export type McpEnvName = string;
 
-/** Save a device server's definition, new or changed. A new server is saved off. Saving the definition it already has changes nothing. An id init.yaml holds, or a revision that is not the current one, is invalid_value. A changed command, args or env stops a running server and asks the person again before it runs. */
+/** The address of an MCP server that runs on this computer as a local web service (Streamable HTTP): plain http on 127.0.0.1 or localhost, an optional port and path, no credentials. The desk connects to 127.0.0.1 for both, through no proxy, and follows no redirect. */
+export type McpLoopbackUrl = string;
+
+/** Save a device server's definition, new or changed. A new server is saved off. Saving the definition it already has changes nothing. An id init.yaml holds, or a revision that is not the current one, is invalid_value. A changed command, args or env stops a running server and asks the person again before it runs. A save with both a command and a url, or neither, is invalid_value. A changed url asks the person again. */
 export interface McpSaveRequest {
   id: RequestId;
   method: "mcp.save";
   params: McpSaveParams;
 }
 
-/** Parameters of mcp.save. revision: the revision mcp.list answered; when given and stale, the save is refused. */
+/** Parameters of mcp.save: a command (with args and env) or a url, never both. revision: the revision mcp.list answered; when given and stale, the save is refused. */
 export interface McpSaveParams {
   id: McpServerId;
   label?: string;
-  command: string;
+  command?: string;
+  url?: McpLoopbackUrl;
   args?: string[];
   env?: McpEnvName[];
   revision?: number;
@@ -7654,15 +7659,16 @@ export interface McpPreviewImportResult {
   drafts: McpImportDraft[];
 }
 
-/** What importing a draft would do. new: add it under id. same: this device already holds it with the same command line. unsupported: it cannot run as a local program here; reason says why. */
+/** What importing a draft would do. new: add it under id. same: this device already holds it with the same command line. unsupported: it is neither a local program nor a loopback web service the desk speaks to (a remote host, sse, headers); reason says why. */
 export type McpImportStatus = "new" | "same" | "unsupported";
 
-/** One server found in the file. name: its name there. id: the desk id it would be saved under (for same, the id that holds it), free of every id the device and init.yaml hold for something else. env: the names of the variables it passes; values: those whose values the file writes, which are not copied and must come from the desk's environment. */
+/** One server found in the file. name: its name there. command or url: what it would run or connect to. id: the desk id it would be saved under (for same, the id that holds it), free of every id the device and init.yaml hold for something else. env: the names of the variables it passes; values: those whose values the file writes, which are not copied and must come from the desk's environment. */
 export interface McpImportDraft {
   name: string;
   id?: McpServerId;
   status: McpImportStatus;
   command?: string;
+  url?: McpLoopbackUrl;
   args: string[];
   env: McpEnvName[];
   values: McpEnvName[];

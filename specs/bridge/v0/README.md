@@ -1147,6 +1147,11 @@ is turned off on this device only); `mcp.remove` removes a device server and giv
 All take `connector:manage`; an `agent:` or `mcp:` caller is `permission_denied`. Each change reaches
 the holders as **mcp.changed** (`id`, `revision`).
 
+A server is a program (`command`, `args`, `env`) or, since ADR 0562, a local web service: a `url` on
+`http://127.0.0.1` or `http://localhost` (Streamable HTTP), saved with `mcp.save` in place of a command.
+Turning one on asks for `net:fetch` of its host and port; the desk connects to `127.0.0.1` through no
+proxy and follows no redirect. `mcp.previewImport` drafts such entries with their `url`.
+
 **mcp.previewImport** (ADR 0561) reads the MCP servers another tool already lists in its own user
 configuration (`source`: `claude-desktop`, `claude-code`, `vscode`, `cursor` or `codex`) and answers
 `found`, the `file` read (with `~` for home), the device `revision` and up to 64 `drafts`: each with its

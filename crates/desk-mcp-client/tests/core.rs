@@ -49,6 +49,7 @@ fn attach(core: &Arc<Core>, home: PathBuf) -> Host {
         command: env!("CARGO_BIN_EXE_desk-mcp-fixture").to_owned(),
         args: Vec::new(),
         env: Vec::new(),
+        url: None,
     };
     Host::attach(core, vec![config], home)
 }
@@ -214,6 +215,7 @@ fn another_command_line_for_the_same_program_is_asked_about_again() {
             command: env!("CARGO_BIN_EXE_desk-mcp-fixture").to_owned(),
             args,
             env: Vec::new(),
+            url: None,
         };
         let host = Host::attach(&core, vec![config], home.clone());
         until("the tools are registered", || {

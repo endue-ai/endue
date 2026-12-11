@@ -287,7 +287,7 @@
   "settingsUi.localMcp.add": "添加服务器",
   "settingsUi.localMcp.id": "ID",
   "settingsUi.localMcp.label": "名称",
-  "settingsUi.localMcp.command": "命令",
+  "settingsUi.localMcp.command": "命令，或本地服务器的 URL",
   "settingsUi.localMcp.args": "参数，每行一个",
   "settingsUi.localMcp.env": "要传递的环境变量名，每行一个",
   "settingsUi.localMcp.rights": "服务器以你在这台电脑上的权限运行。启动前你会批准它的命令行。",

@@ -11894,7 +11894,7 @@ pub enum McpState {
     Failed,
 }
 
-/// One local MCP server. command, args and env are the launch description the person approves; env names variables passed from the desk's environment, never values. tools: how many of its tools are registered as commands while ready. error: the latest reason it is off or failed.
+/// One local MCP server: a program (command, args, env) or a local web service (url). command, args and env are the launch description the person approves; env names variables passed from the desk's environment, never values. url is the local service the person approves by its host and port. tools: how many of its tools are registered as commands while ready. error: the latest reason it is off or failed.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct McpServer {
@@ -11902,7 +11902,10 @@ pub struct McpServer {
     pub source: McpSource,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
-    pub command: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub command: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<McpLoopbackUrl>,
     pub args: Vec<String>,
     pub env: Vec<McpEnvName>,
     pub enabled: bool,
@@ -11916,7 +11919,10 @@ pub struct McpServer {
 /// The name of an environment variable to pass from the desk's environment.
 pub type McpEnvName = String;
 
-/// Save a device server's definition, new or changed. A new server is saved off. Saving the definition it already has changes nothing. An id init.yaml holds, or a revision that is not the current one, is invalid_value. A changed command, args or env stops a running server and asks the person again before it runs.
+/// The address of an MCP server that runs on this computer as a local web service (Streamable HTTP): plain http on 127.0.0.1 or localhost, an optional port and path, no credentials. The desk connects to 127.0.0.1 for both, through no proxy, and follows no redirect.
+pub type McpLoopbackUrl = String;
+
+/// Save a device server's definition, new or changed. A new server is saved off. Saving the definition it already has changes nothing. An id init.yaml holds, or a revision that is not the current one, is invalid_value. A changed command, args or env stops a running server and asks the person again before it runs. A save with both a command and a url, or neither, is invalid_value. A changed url asks the person again.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct McpSaveRequest {
@@ -11925,14 +11931,17 @@ pub struct McpSaveRequest {
     pub params: McpSaveParams,
 }
 
-/// Parameters of mcp.save. revision: the revision mcp.list answered; when given and stale, the save is refused.
+/// Parameters of mcp.save: a command (with args and env) or a url, never both. revision: the revision mcp.list answered; when given and stale, the save is refused.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct McpSaveParams {
     pub id: McpServerId,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub label: Option<String>,
-    pub command: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub command: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<McpLoopbackUrl>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub args: Option<Vec<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -12040,7 +12049,7 @@ pub struct McpPreviewImportResult {
     pub drafts: Vec<McpImportDraft>,
 }
 
-/// What importing a draft would do. new: add it under id. same: this device already holds it with the same command line. unsupported: it cannot run as a local program here; reason says why.
+/// What importing a draft would do. new: add it under id. same: this device already holds it with the same command line. unsupported: it is neither a local program nor a loopback web service the desk speaks to (a remote host, sse, headers); reason says why.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum McpImportStatus {
     #[serde(rename = "new")]
@@ -12051,7 +12060,7 @@ pub enum McpImportStatus {
     Unsupported,
 }
 
-/// One server found in the file. name: its name there. id: the desk id it would be saved under (for same, the id that holds it), free of every id the device and init.yaml hold for something else. env: the names of the variables it passes; values: those whose values the file writes, which are not copied and must come from the desk's environment.
+/// One server found in the file. name: its name there. command or url: what it would run or connect to. id: the desk id it would be saved under (for same, the id that holds it), free of every id the device and init.yaml hold for something else. env: the names of the variables it passes; values: those whose values the file writes, which are not copied and must come from the desk's environment.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct McpImportDraft {
@@ -12061,6 +12070,8 @@ pub struct McpImportDraft {
     pub status: McpImportStatus,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub command: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<McpLoopbackUrl>,
     pub args: Vec<String>,
     pub env: Vec<McpEnvName>,
     pub values: Vec<McpEnvName>,

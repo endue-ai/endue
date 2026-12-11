@@ -167,12 +167,15 @@ export function mountLocalMcp(options: {
         (form.elements.namedItem(name) as HTMLInputElement | HTMLTextAreaElement).value;
       const id = value("id").trim();
       const label = value("label").trim();
+      const command = value("command").trim();
+      // A local web service is typed in the same field, by its URL (ADR 0562).
+      const launch = /^https?:\/\//.test(command)
+        ? { url: command }
+        : { command, args: linesOf(value("args")), env: linesOf(value("env")) };
       const params = {
         id,
         ...(label ? { label } : {}),
-        command: value("command").trim(),
-        args: linesOf(value("args")),
-        env: linesOf(value("env")),
+        ...launch,
         revision,
         scope: SCOPE,
       };

@@ -11,10 +11,14 @@ import { h, render } from "../shell/dom";
 const SCOPE = { permission: "connector:manage" } as const;
 const SOURCES: McpImportSource[] = ["claude-desktop", "claude-code", "vscode", "cursor", "codex"];
 
-/** A server's command line as the person reads it: arguments with spaces in quotes. */
-export function commandLine(server: Pick<McpServer, "command" | "args">): string {
+/**
+ * A server's command line as the person reads it, arguments with spaces in quotes; a local web
+ * service's URL (ADR 0562).
+ */
+export function commandLine(server: Pick<McpServer, "command" | "args" | "url">): string {
+  if (server.url) return server.url;
   const quote = (word: string) => (/\s/.test(word) ? `"${word}"` : word);
-  return [server.command, ...server.args].map(quote).join(" ");
+  return [server.command ?? "", ...server.args].map(quote).join(" ");
 }
 
 type Tr = (key: string, vars?: Record<string, string>) => string;
@@ -110,12 +114,8 @@ export function mountMcpImport(options: {
         "span",
         { class: "settings-row-label" },
         h("span", {}, draft.name),
-        draft.command
-          ? h(
-              "code",
-              { class: "local-mcp-line" },
-              commandLine({ command: draft.command, args: draft.args }),
-            )
+        draft.command || draft.url
+          ? h("code", { class: "local-mcp-line" }, commandLine(draft))
           : null,
         h("small", {}, notes.join(" · ")),
       ),
@@ -133,9 +133,9 @@ export function mountMcpImport(options: {
         await bridge.call("mcp.save", {
           id: draft.id as string,
           label: draft.name.slice(0, 80),
-          command: draft.command as string,
-          args: draft.args,
-          env: draft.env,
+          ...(draft.url
+            ? { url: draft.url }
+            : { command: draft.command, args: draft.args, env: draft.env }),
           scope: SCOPE,
         });
       }

@@ -46,6 +46,7 @@ fn attach(core: &Arc<Core>, home: PathBuf, args: Vec<String>) -> Host {
         command: env!("CARGO_BIN_EXE_desk-mcp-fixture").to_owned(),
         args,
         env: Vec::new(),
+        url: None,
     };
     Host::attach(core, vec![config], home)
 }

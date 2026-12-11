@@ -287,7 +287,7 @@
   "settingsUi.localMcp.add": "Server hinzufügen",
   "settingsUi.localMcp.id": "ID",
   "settingsUi.localMcp.label": "Name",
-  "settingsUi.localMcp.command": "Befehl",
+  "settingsUi.localMcp.command": "Befehl oder die URL eines lokalen Servers",
   "settingsUi.localMcp.args": "Argumente, eins pro Zeile",
   "settingsUi.localMcp.env": "Weiterzugebende Variablen, nach Name, eine pro Zeile",
   "settingsUi.localMcp.rights": "Ein Server läuft mit deinen Rechten auf diesem Computer. Du bestätigst seine Befehlszeile, bevor er startet.",

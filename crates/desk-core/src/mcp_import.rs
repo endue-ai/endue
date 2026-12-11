@@ -72,6 +72,7 @@ impl Core {
             .map(|(id, server)| {
                 let launch = DeviceServer {
                     label: None,
+                    url: None,
                     command: server.command,
                     args: server.args.unwrap_or_default(),
                     env: server.env.unwrap_or_default(),
@@ -170,6 +171,7 @@ fn draft(
         id: None,
         status: McpImportStatus::Unsupported,
         command: found.command.clone(),
+        url: found.url.clone(),
         args: found.args.clone(),
         env: env.clone(),
         values,
@@ -182,6 +184,7 @@ fn draft(
     let launch = DeviceServer {
         label: None,
         command: found.command.unwrap_or_default(),
+        url: found.url,
         args: found.args,
         env,
         enabled: false,

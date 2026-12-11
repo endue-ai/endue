@@ -66,7 +66,7 @@
       "enum": ["off", "waiting", "connecting", "ready", "failed"]
     },
     "McpServer": {
-      "description": "One local MCP server. command, args and env are the launch description the person approves; env names variables passed from the desk's environment, never values. tools: how many of its tools are registered as commands while ready. error: the latest reason it is off or failed.",
+      "description": "One local MCP server: a program (command, args, env) or a local web service (url). command, args and env are the launch description the person approves; env names variables passed from the desk's environment, never values. url is the local service the person approves by its host and port. tools: how many of its tools are registered as commands while ready. error: the latest reason it is off or failed.",
       "type": "object",
       "properties": {
         "id": {
@@ -82,6 +82,9 @@
         "command": {
           "type": "string",
           "minLength": 1
+        },
+        "url": {
+          "$ref": "#/$defs/McpLoopbackUrl"
         },
         "args": {
           "type": "array",
@@ -109,7 +112,7 @@
           "type": "string"
         }
       },
-      "required": ["id", "source", "command", "args", "env", "enabled", "state"],
+      "required": ["id", "source", "args", "env", "enabled", "state"],
       "additionalProperties": false
     },
     "McpEnvName": {
@@ -117,8 +120,14 @@
       "type": "string",
       "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,127}$"
     },
+    "McpLoopbackUrl": {
+      "description": "The address of an MCP server that runs on this computer as a local web service (Streamable HTTP): plain http on 127.0.0.1 or localhost, an optional port and path, no credentials. The desk connects to 127.0.0.1 for both, through no proxy, and follows no redirect.",
+      "type": "string",
+      "maxLength": 2048,
+      "pattern": "^http://(127\\.0\\.0\\.1|localhost)(:[0-9]{1,5})?(/[^\\s@]*)?$"
+    },
     "McpSaveRequest": {
-      "description": "Save a device server's definition, new or changed. A new server is saved off. Saving the definition it already has changes nothing. An id init.yaml holds, or a revision that is not the current one, is invalid_value. A changed command, args or env stops a running server and asks the person again before it runs.",
+      "description": "Save a device server's definition, new or changed. A new server is saved off. Saving the definition it already has changes nothing. An id init.yaml holds, or a revision that is not the current one, is invalid_value. A changed command, args or env stops a running server and asks the person again before it runs. A save with both a command and a url, or neither, is invalid_value. A changed url asks the person again.",
       "type": "object",
       "properties": {
         "id": {
@@ -135,7 +144,7 @@
       "additionalProperties": false
     },
     "McpSaveParams": {
-      "description": "Parameters of mcp.save. revision: the revision mcp.list answered; when given and stale, the save is refused.",
+      "description": "Parameters of mcp.save: a command (with args and env) or a url, never both. revision: the revision mcp.list answered; when given and stale, the save is refused.",
       "type": "object",
       "properties": {
         "id": {
@@ -149,6 +158,9 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 4096
+        },
+        "url": {
+          "$ref": "#/$defs/McpLoopbackUrl"
         },
         "args": {
           "type": "array",
@@ -173,7 +185,7 @@
           "$ref": "../../app/v0/permission.schema.json#/$defs/ConnectorManagePermission"
         }
       },
-      "required": ["id", "command", "scope"],
+      "required": ["id", "scope"],
       "additionalProperties": false
     },
     "McpSaveResult": {
@@ -339,12 +351,12 @@
       "additionalProperties": false
     },
     "McpImportStatus": {
-      "description": "What importing a draft would do. new: add it under id. same: this device already holds it with the same command line. unsupported: it cannot run as a local program here; reason says why.",
+      "description": "What importing a draft would do. new: add it under id. same: this device already holds it with the same command line. unsupported: it is neither a local program nor a loopback web service the desk speaks to (a remote host, sse, headers); reason says why.",
       "type": "string",
       "enum": ["new", "same", "unsupported"]
     },
     "McpImportDraft": {
-      "description": "One server found in the file. name: its name there. id: the desk id it would be saved under (for same, the id that holds it), free of every id the device and init.yaml hold for something else. env: the names of the variables it passes; values: those whose values the file writes, which are not copied and must come from the desk's environment.",
+      "description": "One server found in the file. name: its name there. command or url: what it would run or connect to. id: the desk id it would be saved under (for same, the id that holds it), free of every id the device and init.yaml hold for something else. env: the names of the variables it passes; values: those whose values the file writes, which are not copied and must come from the desk's environment.",
       "type": "object",
       "properties": {
         "name": {
@@ -359,6 +371,9 @@
         },
         "command": {
           "type": "string"
+        },
+        "url": {
+          "$ref": "#/$defs/McpLoopbackUrl"
         },
         "args": {
           "type": "array",
