@@ -28,6 +28,9 @@ pub(super) struct Kept {
     /// The next number of a run or a held call.
     #[serde(default)]
     pub(super) next: u64,
+    /// The calendar events that started a routine already, as `<routine> <event>`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub(super) fired: Vec<String>,
 }
 
 pub(super) const ROUTINES: &str = "routines.json";

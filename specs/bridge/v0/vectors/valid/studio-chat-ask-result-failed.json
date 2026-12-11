@@ -1,0 +1,11 @@
+{
+  "target": "StudioChatAskResult",
+  "description": "the run failed, and says why",
+  "instance": {
+    "agentId": "ag_fixture",
+    "conversationId": "cnv_fixture",
+    "runId": "run_1",
+    "state": "failed",
+    "message": "The run timed out."
+  }
+}

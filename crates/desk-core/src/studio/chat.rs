@@ -4,9 +4,13 @@
 use desk_bridge::{ErrorCode, StudioChatAskParams, StudioChatAskResult, StudioChatState};
 use desk_platform::{ChatState, ChatTurn, ErrorKind, wire::AgentStatus};
 
+use super::map::cut;
 use super::spaces::id_of;
 use crate::core_studio::{failed, invalid, words};
 use crate::handler::{Answer, Core, error, json};
+
+/// The longest reason a turn carries back, as the conversation's own events do.
+const MAX_MESSAGE: usize = 500;
 
 fn message_id() -> Result<String, desk_bridge::BridgeError> {
     use std::fmt::Write;
@@ -80,6 +84,12 @@ impl Core {
             ChatState::Interrupted => StudioChatState::Interrupted,
             ChatState::Failed => StudioChatState::Failed,
         };
+        // Why a turn did not finish goes with it, so whoever asked can say it (what failed, or
+        // what the run asks the person); a finished turn's answer is its text.
+        let message = matches!(state, StudioChatState::Failed | StudioChatState::NeedsInput)
+            .then_some(turn.message)
+            .flatten()
+            .map(|m| cut(&m, MAX_MESSAGE));
         json(StudioChatAskResult {
             agent_id,
             space_id,
@@ -87,6 +97,7 @@ impl Core {
             run_id: turn.run_id,
             state,
             text: turn.text,
+            message,
         })
     }
 }

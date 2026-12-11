@@ -91,8 +91,7 @@
           "desk.shell.mode": {
             "icon": "sunrise",
             "author": "endue",
-            "version": "1.0.0",
-            "triggers": { "manual": true, "time": "07:00-10:00" }
+            "version": "1.0.0"
           }
         }
       }

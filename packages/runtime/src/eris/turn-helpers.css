@@ -1,0 +1,52 @@
+/* The work Eris handed to other agents (turn-helpers.ts), in the rows' columns: the star while an
+   agent is at it (`turn-star` and `.turn-mark` are eris.css's), then the reply or why it did not
+   finish; a sentence first, colour only for what waits for the person and what failed. */
+.turn-helpers {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-2) 0 0;
+  border-top: 1px solid var(--desk-border);
+  list-style: none;
+}
+.turn-helpers[hidden] { display: none; }
+.turn-helper {
+  display: grid;
+  grid-template-columns: var(--space-4) 1fr auto;
+  align-items: center;
+  column-gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+.turn-helper-head { display: flex; gap: var(--space-2); min-width: 0; }
+.turn-helper-head strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.turn-helper-state { color: var(--desk-text-muted); white-space: nowrap; }
+.turn-helper-note {
+  grid-column: 2 / -1;
+  margin: 0;
+  color: var(--desk-text-muted);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.turn-helper > .turn-row-act { grid-column: 3; grid-row: 1; }
+.turn-helper[data-state="running"] .turn-mark {
+  background: var(--desk-star);
+  clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+  animation: turn-star calc(var(--motion-slow) * 5.5) ease-in-out infinite;
+}
+.turn-helper[data-state="needs_input"] { background: var(--desk-warning-soft); }
+.turn-helper[data-state="needs_input"] .turn-mark {
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: 50%;
+  background: var(--desk-warning);
+}
+.turn-helper[data-state="needs_input"] .turn-helper-state { color: var(--desk-warning-text); }
+.turn-helper[data-state="failed"] { background: var(--desk-danger-soft); }
+.turn-helper[data-state="failed"] .turn-helper-state,
+.turn-helper[data-state="failed"] .turn-helper-note { color: var(--desk-danger-text); }
+.turn-helper[data-state="done"] .turn-helper-state { color: var(--desk-success-text); }
+[data-motion="reduce"] .turn-helper[data-state="running"] .turn-mark { animation: none; }

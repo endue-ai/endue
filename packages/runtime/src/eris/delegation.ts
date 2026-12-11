@@ -118,18 +118,18 @@ const taskSpec = {
   additionalProperties: false,
 };
 
+const ENDED = new Set<unknown>(["done", "needs_input", "interrupted", "stopped"]);
+
 function outcome(
   source: Assignment["source"],
   raw: unknown,
 ): Pick<Helper, "state" | "text" | "conversationUrl"> {
   const value = fields(raw);
-  const state = source === "local" ? value.ending : value.state;
-  const answer = source === "local" ? value.error || value.answer : value.text;
+  const said = source === "local" ? value.ending : value.state;
+  const state = said === "needsInput" ? "needs_input" : said; // as studio.chat.ask spells it
+  const answer = source === "local" ? value.error || value.answer : value.text || value.message;
   return {
-    state:
-      state === "done" || state === "needs_input" || state === "interrupted" || state === "stopped"
-        ? state
-        : "failed",
+    state: ENDED.has(state) ? (state as HelperState) : "failed",
     text: typeof answer === "string" ? answer.slice(0, 8000) : "",
     ...(source === "endue" && typeof value.conversationUrl === "string"
       ? { conversationUrl: value.conversationUrl }

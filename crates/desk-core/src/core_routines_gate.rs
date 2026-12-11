@@ -45,6 +45,10 @@ impl Core {
             let why = "this run made all the calls its routine allows".to_owned();
             return Some(refused(ErrorCode::Cancelled, why));
         }
+        if let BridgeRequest::CmdInvoke(invoke) = request {
+            let args = serde_json::to_value(&invoke.params.args).unwrap_or_default();
+            self.mark_turn(turn, &args);
+        }
         None
     }
 
