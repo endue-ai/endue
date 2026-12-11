@@ -1,8 +1,10 @@
 #!/usr/bin/env node
-// agent-hook: a Claude Code PreToolUse hook (.claude/settings.json) that stops an agent from starting
-// Playwright directly on macOS (ADR 0018, ADR 0144): `just test-e2e` is the one entry, which caps the
-// workers and keeps an agent's runs headless. The Playwright configs refuse such runs too; this also
-// catches one-off configs and scripts that import Playwright, before anything starts.
+// agent-hook: the PreToolUse hook of Claude Code (.claude/settings.json) and Codex (.codex/hooks.json).
+// It stops an agent from publishing private information on any platform (public-text.mjs: pull
+// requests, issues, comments, releases, commits), and from starting Playwright directly on macOS
+// (ADR 0018, ADR 0144): `just test-e2e` is the one entry, which caps the workers and keeps an agent's
+// runs headless. The Playwright configs refuse such runs too; this also catches one-off configs and
+// scripts that import Playwright, before anything starts.
 //
 // Reads the hook input (JSON) on stdin. Exit 2 with a reason on stderr blocks the command; anything
 // it cannot parse passes, so the hook never gets in the way of unrelated work.
@@ -10,6 +12,7 @@
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { basename, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
+import { publishReason } from "./public-text.mjs";
 
 const REASON =
   "Playwright runs only through `just test-e2e` (and `just perf-opening`) in this repository " +
@@ -116,6 +119,8 @@ export function blockReason(command, { platform = process.platform, cwd = proces
 
 /** Decide one hook call: { code: 0 } passes, { code: 2, message } blocks. */
 export function hook(input, options = {}) {
+  const leak = publishReason(input, options.env ?? process.env);
+  if (leak) return { code: 2, message: leak };
   if (input?.tool_name !== "Bash") return { code: 0, message: "" };
   const reason = blockReason(input.tool_input?.command, {
     ...options,
