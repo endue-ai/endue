@@ -96,7 +96,7 @@ fn a_session_under_a_desk_terminal_names_its_tab_in_open() {
 
     let of = |id: &str| all.iter().find(|r| r["session"] == id).cloned().unwrap();
     let open = &of(A)["open"];
-    assert_eq!(open["plugin"], TERMINAL, "{all:#?}");
+    assert_eq!(open["app"], TERMINAL, "{all:#?}");
     assert_eq!(open["process"], tab["procId"]);
     assert!(of(B).get("open").is_none(), "{all:#?}");
 }

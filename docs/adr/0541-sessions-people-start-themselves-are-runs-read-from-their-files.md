@@ -65,7 +65,7 @@ what the program asked and why it stopped, and they need nothing installed in th
   runs.
 * **Open.** When exactly one process in the OS process table runs the session's program in its
   folder (`desk_sys::proc::table`, /proc on Linux, libproc on macOS, none elsewhere) and an ancestor of
-  it is a PTY process the core spawned, the run's new `RunOpen { plugin, process }` names that caller
+  it is a PTY process the core spawned, the run's new `RunOpen { app, process }` names that caller
   and process id; `endue.terminal.focus { process }` shows that tab. The OS process id is never in the
   item. Computed when the run is first written in this core, then kept.
 * **Hands off.** `agent.cancel` on an observed run answers `unsupported` with a sentence and sends

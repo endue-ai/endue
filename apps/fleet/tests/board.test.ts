@@ -36,7 +36,7 @@ const before = () =>
   ).instance;
 
 describe("desk.fleet", () => {
-  it("is a valid plugin whose board is a valid universal view", () => {
+  it("is a valid app whose board is a valid universal view", () => {
     const app = validator("https://endue.ai/specs/app/v0/app.schema.json");
     expect(app(manifest()), JSON.stringify(app.errors)).toBe(true);
     expect(manifest()).toMatchObject({ id: "desk.fleet", kind: "ui", entry: "ui/index.html" });

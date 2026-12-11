@@ -45,7 +45,7 @@ const flush = async (host: { settle(): Promise<void> }) => {
 beforeEach(reset);
 
 describe("universal views with seen", () => {
-  it("keeps what the person has seen in the plugin's store", async () => {
+  it("keeps what the person has seen in the app's store", async () => {
     const kept = new Map<string, unknown>();
     const opened = vi.fn(() => ({ ok: true }));
     const host = createTestHost({

@@ -1490,7 +1490,7 @@ export type RunWaitingFor = "approval" | "answer" | "limit";
 
 /** Where the program of a run is shown (#869): the app whose window holds it, and the process of that window's tab as proc.spawn named it. The core sets it on a run under desk.agents.observed whose program runs under a terminal tab of the desk. */
 export interface RunOpen {
-  plugin: string;
+  app: string;
   process: string;
 }
 

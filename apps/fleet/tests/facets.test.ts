@@ -152,7 +152,7 @@ describe("what a run holds", () => {
     expect(p.host.calls.filter((call) => call.method === "proc.spawn")).toEqual([]);
   });
 
-  it("opening a facet opens its plugin at the run", async () => {
+  it("opening a facet opens its app at the run", async () => {
     const p = await page(SOURCES);
     for (const facet of ["tokens", "ports", "destinations", "changes"])
       p.chip("r-1", facet)?.click();
