@@ -19,6 +19,8 @@ desk-computer = { path = "../desk-computer" }
 desk-env.workspace = true
 desk-handsfree = { path = "../desk-handsfree" }
 desk-spoken = { path = "../desk-spoken" }
+# A short line's catalogue, questions and reading (ADR 0472).
+desk-intent.workspace = true
 desk-index.workspace = true
 desk-memory.workspace = true
 desk-pg.workspace = true

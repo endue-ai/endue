@@ -1,0 +1,27 @@
+//! What a short line for Eris asks (ADR 0462). The desk holds the choices: a [`Catalogue`] of agent
+//! commands, each with one English sentence saying when to choose it, the values it needs and
+//! example lines. [`questions`] asks endue AI's decision model at most four questions at once;
+//! [`read`] turns its answer into a [`Pick`] to run, or a [`Reason`] the line goes to the brain.
+//! [`rules`] sends a line to the brain before any model is asked. [`score`] makes the thresholds from
+//! recorded answers to the examples. No network here: [`Decide`] is the client, [`fake`] its fake.
+
+mod catalogue;
+pub mod fake;
+mod questions;
+mod read;
+mod rules;
+mod score;
+mod wire;
+
+pub use catalogue::{Catalogue, Example, Need, Row};
+pub use questions::{ACTION, APP, CHAT, MOST_APPS, ON, questions};
+pub use read::{Pick, Reason, Scored, Thresholds, Way, language_of, number_in, read};
+pub use rules::{Facts, MOST_CHARS, rules};
+pub use score::{MAX_FALSE_ACTS, Recorded, score};
+pub use wire::{ChoiceAnswer, ChoiceQuestion, Decided, Decision, DecisionRequest, Undecided};
+
+/// Asks the decision model; endue AI's relay in the app, [`fake::FakeDecisions`] in tests. An
+/// error is a turn of the brain, as an undecided answer is.
+pub trait Decide: Send + Sync {
+    fn decide(&self, request: &DecisionRequest) -> Result<Decision, String>;
+}

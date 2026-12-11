@@ -3,7 +3,8 @@
 //! (ADR 0122) and an agent's conversation read and written as endue.ai's thread does, its topics
 //! and routines as the side of its window lists them, the spaces the person can open (ADR 0129), the person's own account settings (ADR
 //! 0130), an agent's face and the rest of what Studio's board shows (ADR 0232), and the account's
-//! connectors through the desk's own key (ADR 0407, `Connectors`). Every other call
+//! connectors through the desk's own key (ADR 0407, `Connectors`), and the decision relay (ADR 0462,
+//! `decide`). Every other call
 //! carries the endue ID access token `Tokens` hands out, sends no Origin header, waits 15 s at most
 //! and, after a 401, refreshes the token once and tries once more. The error envelope
 //! `{ error: { code, message } }` becomes a typed `PlatformError`.
@@ -16,6 +17,7 @@ mod board;
 mod catalog;
 mod chat;
 mod connectors;
+mod decisions;
 mod error;
 mod facets;
 #[cfg(feature = "fake")]
@@ -49,6 +51,7 @@ pub use agents::Switch;
 pub use board::MEMORIES;
 pub use chat::{ChatConversation, ChatDone, ChatState, ChatTurn};
 pub use connectors::{Answer, Connectors, KEY_REFUSED, RateLimit};
+pub use decisions::DECISION_WAIT;
 pub use error::{DEFAULT_WAIT_SECS, ErrorKind, PlatformError, Result, SIGN_IN};
 pub use messages::{ChatMessage, ChatRole, MAX_MESSAGES, MessagePage};
 pub use pictures::{DRAWN_URL, Face, MAX_PICTURE, Picture};
