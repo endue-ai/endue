@@ -1,0 +1,18 @@
+{
+  "target": "Item",
+  "description": "a run waiting for approval names the approval",
+  "instance": {
+    "id": "run-7",
+    "source": {
+      "connector": "desk.agents",
+      "instance": "default"
+    },
+    "kind": "run",
+    "title": "Review the open changes",
+    "updatedAt": "2026-11-05T09:40:00Z",
+    "agent": "eris",
+    "state": "waiting",
+    "startedAt": "2026-11-05T09:30:00Z",
+    "waitingFor": "approval"
+  }
+}

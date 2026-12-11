@@ -19,6 +19,7 @@ mod output;
 mod project;
 mod run;
 pub(crate) mod usage;
+mod watch;
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -33,6 +34,7 @@ pub(crate) use images::Images;
 pub(crate) use imports::Imports;
 pub(crate) use run::{AskPlan, Runs, start as start_run, stop as stop_run};
 pub use usage::{UsageProbe, UsageReads};
+pub(crate) use watch::{RunWatch, Seen};
 
 /// The PATH a run's program gets: the folders programs are looked for in, in their order.
 pub(crate) fn run_path(agents: &LocalAgents) -> Option<String> {

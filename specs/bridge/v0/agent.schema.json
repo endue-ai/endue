@@ -91,10 +91,27 @@
         "state": { "$ref": "../../item/v0/item.schema.json#/$defs/RunState" },
         "startedAt": { "$ref": "../../item/v0/item.schema.json#/$defs/Timestamp" },
         "endedAt": { "$ref": "../../item/v0/item.schema.json#/$defs/Timestamp" },
-        "result": { "type": "string", "maxLength": 500 }
+        "result": { "type": "string", "maxLength": 500 },
+        "cwd": { "type": "string", "minLength": 1, "maxLength": 4096 },
+        "project": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "branch": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "session": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "access": { "$ref": "../../item/v0/item.schema.json#/$defs/RunAccess" },
+        "waitingFor": { "$ref": "#/$defs/AgentReportWaitingFor" },
+        "resumesAt": { "$ref": "../../item/v0/item.schema.json#/$defs/Timestamp" },
+        "activeAt": {
+          "description": "When the run last produced a step; the time of the report when absent.",
+          "$ref": "../../item/v0/item.schema.json#/$defs/Timestamp"
+        },
+        "question": { "type": "string", "minLength": 1, "maxLength": 500 }
       },
       "required": ["id", "agent", "title", "state", "startedAt"],
       "additionalProperties": false
+    },
+    "AgentReportWaitingFor": {
+      "description": "Why a reported run waits: answer (its agent asked the person something) or limit (it ended on its account's limit). An approval is the core's own record, never reported.",
+      "type": "string",
+      "enum": ["answer", "limit"]
     },
     "AgentReportRequest": {
       "description": "Report a run of an agent the caller runs (an app's local agent programs). It needs no scope: a caller reports only under its own source, { connector: <caller>, instance: default }.",

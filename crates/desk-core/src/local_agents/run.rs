@@ -2,9 +2,9 @@
 //! arguments apps/local-agents/ui/catalog.js gives it (read-only access is Claude Code's plan
 //! mode and Codex's read-only sandbox; no flag that widens a program's permissions is passed). Its
 //! output lines become agents.run steps for the callers named at the start, in order: each step is
-//! published while the runs are locked. The last 50 runs are kept. A run names its program's OS
-//! process id while it is running; one that ends or is stopped drops it, and one that ends drops
-//! its process.
+//! published while the runs are locked, and told to its watch (`watch`). The last 50 runs are
+//! kept. A run names its program's OS process id while it is running; one that ends or is stopped
+//! drops it, and one that ends drops its process.
 
 use std::collections::VecDeque;
 use std::path::PathBuf;
@@ -18,6 +18,7 @@ use desk_bridge::{
 use desk_sys::proc::{self as sysproc, Event, Process, SpawnOptions, Stream};
 
 use super::output::{Step, steps};
+use super::watch::{RunWatch, Seen};
 use super::{TEXT_MAX, clip};
 use crate::events::EventBus;
 use crate::sync::lock;
@@ -47,6 +48,8 @@ pub(crate) struct AskPlan {
     pub(crate) to: Vec<String>,
     /// Whether a failure is the program's limit, and which window.
     pub(crate) limit: super::limits::RunLimit,
+    /// Who keeps the run as an item, when anyone does.
+    pub(crate) watch: Option<RunWatch>,
 }
 
 struct Entry {
@@ -59,6 +62,15 @@ struct Entry {
     answer: Option<String>,
     fatal: Option<String>,
     limit: super::limits::RunLimit,
+    watch: Option<RunWatch>,
+}
+
+impl Entry {
+    fn seen(&self, seen: Seen<'_>) {
+        if let Some(watch) = &self.watch {
+            watch(&self.run, seen);
+        }
+    }
 }
 
 #[derive(Default)]
@@ -165,7 +177,11 @@ pub(crate) fn start(
         answer: None,
         fatal: None,
         limit: plan.limit,
+        watch: plan.watch,
     });
+    if let Some(entry) = table.entries.back() {
+        entry.seen(Seen::Started);
+    }
     publish(
         &events,
         &plan.to,
@@ -188,6 +204,7 @@ pub(crate) fn stop(runs: &Arc<Mutex<Runs>>, id: &str) -> Option<LocalAgentRun> {
     if let Some(process) = &entry.process {
         let _ = process.kill(sysproc::Signal::Term);
     }
+    entry.seen(Seen::Ended);
     let run = entry.run.clone();
     drop(table);
     let runs = Arc::downgrade(runs);
@@ -287,7 +304,10 @@ fn read_line(entry: &mut Entry, line: &[u8], events: &EventBus) {
     };
     for s in steps(entry.run.agent, &value) {
         match s {
-            Step::Session(id) => entry.run.session_id = Some(id),
+            Step::Session(id) => {
+                entry.run.session_id = Some(id);
+                entry.seen(Seen::Step);
+            }
             Step::Text(text) => {
                 let joined = if entry.run.text.is_empty() {
                     text.clone()
@@ -298,6 +318,7 @@ fn read_line(entry: &mut Entry, line: &[u8], events: &EventBus) {
                 let mut data = step(&entry.run, LocalAgentRunKind::Text, None);
                 data.text = Some(clip(&text, TEXT_MAX).0);
                 publish(events, &entry.to, data);
+                entry.seen(Seen::Step);
             }
             Step::Tool(name, detail) => {
                 entry.run.tools += 1;
@@ -305,7 +326,9 @@ fn read_line(entry: &mut Entry, line: &[u8], events: &EventBus) {
                 data.tool = Some(clip(&name, 128).0);
                 data.detail = (!detail.is_empty()).then(|| clip(&detail, 500).0);
                 publish(events, &entry.to, data);
+                entry.seen(Seen::Step);
             }
+            Step::Ask(question) => entry.seen(Seen::Asked(&question)),
             Step::Final(answer) => entry.answer = Some(answer),
             Step::Error(why, true) => entry.fatal = Some(why),
             Step::Error(..) => {}
@@ -358,4 +381,5 @@ fn end(entry: &mut Entry, code: Option<i32>, events: &EventBus) {
     };
     let whole = run.clone();
     publish(events, &entry.to, step(&whole, kind, Some(whole.clone())));
+    entry.seen(Seen::Ended);
 }
