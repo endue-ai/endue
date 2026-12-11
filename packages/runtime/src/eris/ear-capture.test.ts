@@ -2,6 +2,8 @@
 // audio.capture, shows the input level, and hears the words the core's on-device recogniser makes.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CaptureFrame, CaptureOptions, MicCapture, ShellBridge } from "../bridge/types";
+import { type CloudEar, DICTATION_DEADLINE_MS } from "./cloud-ear";
+import type { CloudHeard, CloudVoiceHost } from "./cloud-voice";
 import { openMic } from "./ear";
 import { FINAL_WORDS_MS } from "./ear-capture";
 import type { Ear } from "./talk";
@@ -26,8 +28,8 @@ function fakeMic(refuse: Refusal | false = false) {
       },
     ),
   };
-  const frame = (samples: Int16Array, rmsDb: number) =>
-    onFrame?.({ samples, sampleRate: 16000, rmsDb, peakDb: rmsDb + 3, atMs: 0 });
+  const frame = (samples: Int16Array, rmsDb: number, sampleRate = 16000) =>
+    onFrame?.({ samples, sampleRate, rmsDb, peakDb: rmsDb + 3, atMs: 0 });
   const heard = (text: string, final = false) => options?.onHeard?.(text, final);
   return { audio, stop, frame, heard, end: () => onEnded?.(), options: () => options };
 }
@@ -132,5 +134,90 @@ describe("Eris's ear through audio.capture", () => {
   it("with recognition but no microphone anywhere there is no ear", async () => {
     vi.stubGlobal("SpeechRecognition", class {});
     await expect(openMic("en", undefined, undefined)).resolves.toBeNull();
+  });
+});
+
+/** endue AI's ear, answering each turn with `heard`, and on or off by `on`. */
+function cloudEar(heard: () => Promise<CloudHeard>, on = true) {
+  const dictate = vi.fn((_wav: string, _ms: number, _lang: string) => heard());
+  const host: CloudVoiceHost = {
+    ready: async () => true,
+    dictate,
+    speech: async () => ({ ok: false, reason: "failed" }),
+  };
+  return { cloud: { host, on: () => on } satisfies CloudEar, dictate };
+}
+
+/** `seconds` of a tone in 20 ms frames at `rate`. */
+function speak(mic: ReturnType<typeof fakeMic>, seconds: number, rate = 16000) {
+  const size = rate / 50;
+  const frame = Int16Array.from({ length: size }, (_, i) => Math.round(9000 * Math.sin(i / 3)));
+  for (let i = 0; i < seconds * 50; i++) mic.frame(frame, -12, rate);
+}
+
+describe("Eris's ear through endue AI (ADR 0515)", () => {
+  it("with cloud on, the turn goes as one 16 kHz mono WAV and endue AI's words are final", async () => {
+    const mic = fakeMic();
+    const { cloud, dictate } = cloudEar(async () => ({ ok: true, text: " 볼륨 30으로 맞춰 줘 " }));
+    const ear = asEar(await openMic("ko", undefined, mic.audio, cloud));
+    speak(mic, 1, 48000);
+    mic.heard("볼륨 삼십");
+    await expect(ear.close()).resolves.toBe("볼륨 30으로 맞춰 줘");
+    expect(dictate).toHaveBeenCalledTimes(1);
+    const [wav, durationMs, lang] = dictate.mock.calls[0] ?? [];
+    expect(lang).toBe("ko");
+    expect(durationMs).toBe(1000);
+    const bytes = Buffer.from(wav ?? "", "base64");
+    expect(bytes.subarray(0, 4).toString()).toBe("RIFF");
+    expect(bytes.subarray(8, 12).toString()).toBe("WAVE");
+    expect(bytes.readUInt16LE(22)).toBe(1);
+    expect(bytes.readUInt32LE(24)).toBe(16000);
+    expect(bytes.readUInt16LE(34)).toBe(16);
+    expect(bytes.length).toBe(44 + 16000 * 2);
+  });
+
+  it("on a miss or empty words, the on-device words stand", async () => {
+    for (const answer of [
+      { ok: false, reason: "failed" },
+      { ok: true, text: "   " },
+    ] as CloudHeard[]) {
+      const mic = fakeMic();
+      const { cloud, dictate } = cloudEar(async () => answer);
+      const ear = asEar(await openMic("en", undefined, mic.audio, cloud));
+      speak(mic, 1);
+      const closed = ear.close();
+      mic.heard("what time is it", true);
+      await expect(closed).resolves.toBe("what time is it");
+      expect(dictate).toHaveBeenCalledTimes(1);
+    }
+  });
+
+  it("a late answer does not hold the turn", async () => {
+    vi.useFakeTimers();
+    const mic = fakeMic();
+    const { cloud } = cloudEar(() => new Promise<CloudHeard>(() => {}));
+    const ear = asEar(await openMic("en", undefined, mic.audio, cloud));
+    speak(mic, 1);
+    const closed = ear.close();
+    mic.heard("turn it down", true);
+    await vi.advanceTimersByTimeAsync(DICTATION_DEADLINE_MS + 10);
+    await expect(closed).resolves.toBe("turn it down");
+  });
+
+  it("off, or a turn too short or too long for endue AI, nothing leaves the computer", async () => {
+    for (const [on, seconds] of [
+      [false, 1],
+      [true, 0.2],
+      [true, 19],
+    ] as const) {
+      const mic = fakeMic();
+      const { cloud, dictate } = cloudEar(async () => ({ ok: true, text: "never" }), on);
+      const ear = asEar(await openMic("en", undefined, mic.audio, cloud));
+      speak(mic, seconds);
+      const closed = ear.close();
+      mic.heard("on the desk", true);
+      await expect(closed).resolves.toBe("on the desk");
+      expect(dictate).not.toHaveBeenCalled();
+    }
   });
 });
