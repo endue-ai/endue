@@ -3,6 +3,9 @@
 
 use serde_json::Value;
 
+/// The most tokens a call to Ollama holds unless told otherwise: its `num_ctx` (ADR 0487).
+pub const DEFAULT_WINDOW: u64 = 8_192;
+
 /// Where Ollama listens unless told otherwise.
 pub const DEFAULT_BASE_URL: &str = "http://127.0.0.1:11434";
 
@@ -19,6 +22,9 @@ pub struct LocalBrainOptions {
     /// `agent:<id>`, capped by `agents.<id>.allow` in init.yaml (ADR 0072, 0088). Without one,
     /// Desk runs only echo for it.
     pub agent: Option<String>,
+    /// The most tokens one call holds, sent as Ollama's `num_ctx`; a model with a shorter context
+    /// holds its own (ADR 0487). `DEFAULT_WINDOW` by default.
+    pub window: u64,
 }
 
 impl LocalBrainOptions {
@@ -28,7 +34,14 @@ impl LocalBrainOptions {
             model: model.into(),
             tools: Vec::new(),
             agent: None,
+            window: DEFAULT_WINDOW,
         }
+    }
+
+    /// Hold at most `tokens` in one call (at least 1,024).
+    pub fn with_window(mut self, tokens: u64) -> Self {
+        self.window = tokens.max(1_024);
+        self
     }
 
     pub fn with_base_url(mut self, base_url: impl Into<String>) -> Self {

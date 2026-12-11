@@ -30,16 +30,29 @@ pub(crate) struct Line<'a> {
     pub text: &'a str,
     pub language: Option<crate::language::Language>,
     pub desk: Option<&'a BrainDesk>,
+    /// What the person handed her with it (ED-12), read.
+    pub attached: &'a [crate::attachments::Attached],
 }
 
-/// A turn's message: the desk in words (`desk`, when the line came with it), then the line.
-pub(crate) fn message(text: &str, desk: Option<String>) -> UserMessage {
+/// What came with a line: the desk the person saw, what they attached, whether the person said
+/// it, and the language Eris answers in.
+pub(crate) struct Said {
+    pub desk: Option<BrainDesk>,
+    pub attached: Vec<crate::attachments::Attached>,
+    pub person: bool,
+    pub language: Option<crate::language::Language>,
+}
+
+/// A turn's message: the desk in words (`desk`, when the line came with it), then the line, then
+/// what the person attached to it (`attached`, ED-12).
+pub(crate) fn message(text: &str, desk: Option<String>, attached: Vec<ContentPart>) -> UserMessage {
     UserMessage {
         role: Default::default(),
         content: desk
             .into_iter()
             .chain([text.to_owned()])
             .map(ContentPart::text)
+            .chain(attached)
             .collect(),
     }
 }

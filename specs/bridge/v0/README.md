@@ -554,13 +554,15 @@ command marked `readOnly`, is `invalid_params`.
 registration order. `cmd.changed` events (registered, updated, unregistered) go to subscribers.
 
 **cmd.tools** lists the registered commands marked `agent`, the tools agents are offered (ADR 0088), in
-registration order: each with its tool `name` (the id with every dot an underscore, absent past 64
+registration order, or with a `query` the best match first (ADR 0495): each with its tool `name` (the id with every dot an underscore, absent past 64
 characters), title, description, args and result schemas, `readOnly`, `irreversible`, provider, and
 `granted`, whether a grant of the caller covers it now (for an agent, an installed app's command
 always, ADR 0268). An agent sees every one its allowlist could let it
-run (all of them with an empty allowlist); any other caller those its `cmd:invoke` grants cover. Every
-word of `query` must appear, ignoring case, in the id, title, description or keywords; `limit` is 50 when
-absent, 200 at most. It needs no scope and spends no grant.
+run (all of them with an empty allowlist); any other caller those its `cmd:invoke` grants cover. A word
+of `query`, in any of the desk's languages, matches by stem or in part the id, the title in any language
+the app's messages speak, the keywords or the description; a command matches when one word does, and the
+more words match, and the more telling where, the earlier it comes. `limit` is 50 when absent, 200 at
+most; `more` says how many matched past it. It needs no scope and spends no grant.
 
 **cmd.invoke** runs a command, whoever provides it, under a `cmd:invoke` scope whose ids cover it. `args`
 must match the command's argument schema (`invalid_params` otherwise). It returns an `invocationId` at
@@ -1020,3 +1022,15 @@ name is `permission_denied`. An agent's `restart`, `shut-down` and `log-out` wai
 card (`action` `system.act`, `target` the act), approved once at a time. The runtime's hands-free use
 calls the same functions and keeps its spoken tiers (ADR 0444). macOS serves them; elsewhere every call
 is `unsupported`.
+
+**clipboard.read**, **clipboard.write** and **clipboard.restore** (ADR 0480) read and write the system
+clipboard. `clipboard.read` under `clipboard:read` answers a `kind`: `text` with the `text`, `files` with
+the copied files' absolute `paths`, `image` with the picture as `image` (base64) and `mediaType`
+`image/png` when it can be had as a PNG of at most 5 MiB, `empty`, or `private` for an entry its source
+marked concealed or transient, which is never read out. Files come before text, and text before an image.
+`clipboard.write` under `clipboard:write` puts `text` on it and answers `undo`, the id
+`clipboard.restore` takes to put the earlier text and its marks back; only the latest write's id is kept,
+and a restore after another copy is `invalid_value`, a stale id `not_found`. Agents never call them: an `agent:*` caller is
+`permission_denied`, and agents read and write through `desk.clipboard.read` (held for a card unless the
+turn's line names the clipboard) and `desk.clipboard.write`. macOS and Windows serve them; elsewhere
+every call is `unsupported`.

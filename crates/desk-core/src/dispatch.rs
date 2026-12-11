@@ -306,6 +306,9 @@ impl Core {
             R::SystemState(r) => (r.id, self.system_state(caller, r.params)),
             R::SystemSet(r) => (r.id, self.system_set(caller, r.params)),
             R::SystemAct(r) => (r.id, self.system_act(caller, r.params)),
+            R::ClipboardRead(r) => (r.id, self.clipboard_read(caller, r.params)),
+            R::ClipboardWrite(r) => (r.id, self.clipboard_write(caller, r.params)),
+            R::ClipboardRestore(r) => (r.id, self.clipboard_restore(caller, r.params)),
         }
     }
 }

@@ -37,6 +37,8 @@
   "kind.computerSee": "Ihren Bildschirm und Ihre Apps sehen",
   "kind.systemControl": "Ton, Anzeige und Energie Ihres Computers ändern",
   "kind.systemRead": "Lautstärke und Akku Ihres Computers lesen",
+  "kind.clipboardRead": "Lesen, was Sie kopiert haben",
+  "kind.clipboardWrite": "Text in die Zwischenablage legen",
   "kind.appManage": "Apps verwalten",
   "kind.updateManage": "endue-Updates verwalten",
   "kind.accountManage": "endue bei endue ID anmelden",

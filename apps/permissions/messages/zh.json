@@ -160,5 +160,10 @@
   "status.allowedTask": "已在本次对话期间允许 {name}：{action} {target}。",
   "status.allowedAlways": "已始终允许 {name}：{action} {target}。可在授权列表中撤销。",
   "status.allowedApp": "已允许 {name} 在 {app} 中操作，直到你停止。",
-  "status.allowedOnce": "已允许 {name} 一次：{action} {target}。"
+  "status.allowedOnce": "已允许 {name} 一次：{action} {target}。",
+  "approval.title.system": "{name} 想要操作电脑本身",
+  "approval.action.system": "电脑",
+  "approval.ends.unsaved": "这些未保存的更改将会丢失：{names}",
+  "approval.ends.runs": "这些代理运行将会停止：{names}",
+  "approval.ends.nothing": "没有未保存的内容，也没有代理运行会停止。"
 }

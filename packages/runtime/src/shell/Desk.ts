@@ -154,6 +154,7 @@ export function mountDesk(options: DeskOptions): Desk {
     keyOf: (command) => ctx.runtime.keymap.keysFor(command)[0],
     wm,
     held: heldWindows(),
+    ...(options.pickFile ? { pickFile: () => options.pickFile?.() ?? Promise.resolve(null) } : {}),
     // A window's place on the desk: where the gesture holds it, else where the desk draws it.
     pages: windowDocs(
       (id) => ctx.held.rect(id) ?? store.get().wm.front.find((w) => w.id === id)?.rect,

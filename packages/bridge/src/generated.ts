@@ -716,6 +716,8 @@ export type Permission =
   | ComputerControlPermission
   | SystemReadPermission
   | SystemControlPermission
+  | ClipboardReadPermission
+  | ClipboardWritePermission
   | WebBrowsePermission
   | WebControlPermission;
 
@@ -942,6 +944,16 @@ export interface SystemControlPermission {
   permission: "system:control";
   /** The groups the permission covers. */
   groups: SystemGroup[];
+}
+
+/** Read the system clipboard with clipboard.read (ADR 0480): text, copied files' paths and a copied picture; an entry its source marked concealed or transient is never read out. Agents never hold it: they read through desk.clipboard.read, which waits for the person unless their line names the clipboard. */
+export interface ClipboardReadPermission {
+  permission: "clipboard:read";
+}
+
+/** Put text on the system clipboard with clipboard.write, and put the earlier text back with clipboard.restore (ADR 0480). */
+export interface ClipboardWritePermission {
+  permission: "clipboard:write";
 }
 
 /** A group of what system:control changes: sound, appearance, display, session or power. */
@@ -3485,7 +3497,24 @@ export interface BrainSayRequest {
 export interface BrainSayParams {
   text: string;
   desk?: BrainDesk;
+  /** What the person hands Eris with the line (ED-12, ADR 0485): files they dropped or picked, by path, and bytes they pasted or dropped without a path. The core reads each one for this turn only: a text file goes as an excerpt with its path, a PNG, JPEG or WebP picture as an image part, any other type as its name, type and size. Only the person's own surfaces (the desk, the built-in Eris app) may attach paths, and each grants a read of exactly those files for the turn. Memory keeps their names only. */
+  attachments?: BrainAttachment[];
   scope: BrainConversePermission;
+}
+
+/** One thing the person hands Eris with the line: a file by its path, or bytes without one. */
+export type BrainAttachment = BrainAttachedFile | BrainAttachedBytes;
+
+/** A file the person dropped or picked, by its absolute path or one under ~. */
+export interface BrainAttachedFile {
+  path: string;
+}
+
+/** Bytes the person pasted or dropped without a path (an image from the clipboard, a file from a page): its name, its media type and its bytes as base64, at most 5 MiB decoded. */
+export interface BrainAttachedBytes {
+  name: string;
+  mediaType: string;
+  data: string;
 }
 
 /** What the person sees as they say the line, as the runtime's window manager holds it (ADR 0109, ADR 0124): the screen and every window, those of the desktop in front first (front to back), then those out of the canvas in OS windows of their own (#235), then those put away in the drawer, then those of the other desktops in their order; the desktops, the current one marked; the windows closed recently; and a summary of what the person can do. The core puts it before the line, with each app's tools, so the brain knows which app a request is for, and keeps those words within a fixed size. The desk command desk.windows.list answers the same snapshot, to an agent in the middle of a turn and to the app's tests, which read windows through it rather than through the page (#82). */
@@ -4117,7 +4146,10 @@ export type BridgeRequest =
   | VoiceModeRequest
   | SystemStateRequest
   | SystemSetRequest
-  | SystemActRequest;
+  | SystemActRequest
+  | ClipboardReadRequest
+  | ClipboardWriteRequest
+  | ClipboardRestoreRequest;
 
 /** The answer to one request: a result, or an error. */
 export type BridgeResponse = BridgeSuccess | BridgeFailure;
@@ -4242,6 +4274,67 @@ export interface CatalogConnector {
 export interface CatalogKind {
   kind: ItemKind;
   fields: FieldPath[];
+}
+
+/** Read what is on the clipboard. */
+export interface ClipboardReadRequest {
+  id: RequestId;
+  method: "clipboard.read";
+  params: ClipboardReadParams;
+}
+
+/** Parameters of clipboard.read. */
+export interface ClipboardReadParams {
+  scope: ClipboardReadPermission;
+}
+
+/** Result of clipboard.read. text: the text. files: paths, the absolute paths of the copied files. image: a copied picture, as image (base64) and mediaType when it can be had as a PNG of at most 5 MiB, else neither. empty: nothing the desk reads. private: an entry its source marked concealed or transient (a password, a one-time code), never read out. */
+export interface ClipboardReadResult {
+  kind: ClipboardKind;
+  text?: string;
+  paths?: string[];
+  /** The picture's bytes in base64. */
+  image?: string;
+  mediaType?: "image/png";
+}
+
+/** What the clipboard holds: text, files, image, empty or private. */
+export type ClipboardKind = "text" | "files" | "image" | "empty" | "private";
+
+/** Replace what is on the clipboard with text. */
+export interface ClipboardWriteRequest {
+  id: RequestId;
+  method: "clipboard.write";
+  params: ClipboardWriteParams;
+}
+
+/** Parameters of clipboard.write. Text holding a NUL character is invalid_params. */
+export interface ClipboardWriteParams {
+  text: string;
+  scope: ClipboardWritePermission;
+}
+
+/** Result of clipboard.write. undo: the id clipboard.restore takes to put the earlier text back, while no newer write replaced it; absent when the earlier contents were not text. */
+export interface ClipboardWriteResult {
+  undo?: string;
+}
+
+/** Put back the text a clipboard.write replaced, with its marks. invalid_value when the clipboard changed since that write; not_found when the id is not the latest write's. */
+export interface ClipboardRestoreRequest {
+  id: RequestId;
+  method: "clipboard.restore";
+  params: ClipboardRestoreParams;
+}
+
+/** Parameters of clipboard.restore. */
+export interface ClipboardRestoreParams {
+  undo: string;
+  scope: ClipboardWritePermission;
+}
+
+/** Result of clipboard.restore: the earlier text is back. */
+export interface ClipboardRestoreResult {
+  restored: true;
 }
 
 /** A registered command as cmd.list returns it. */
@@ -4388,15 +4481,17 @@ export interface CmdToolsRequest {
 
 /** Parameters of cmd.tools. It needs no scope: an agent sees the agent commands its allowlist could let it run, any other caller the ones its cmd:invoke grants cover. */
 export interface CmdToolsParams {
-  /** Words that must each appear, ignoring case, in the command's id, title, description or keywords. */
+  /** Words of a line in any of the desk's languages. A command matches when a word matches its id, its title in any language its app speaks, its keywords or its description: by stem, and partly; the more words match, and the more telling where, the earlier it comes. */
   query?: string;
   /** How many tools at most; 50 when absent. */
   limit?: number;
 }
 
-/** Result of cmd.tools, in registration order. */
+/** Result of cmd.tools: with a query, the best match first; without one, in registration order. */
 export interface CmdToolsResult {
   tools: CommandTool[];
+  /** How many more commands matched past the limit. Absent when none did. */
+  more?: number;
 }
 
 /** A command offered to agents as a tool: what it does, the args it takes, what it answers, and whether the caller may run it now. */
@@ -10225,6 +10320,8 @@ export interface SystemActParams {
   /** screenshot only: an absolute path of the PNG to write, or clipboard; absent, the clipboard. A relative path is invalid_params. */
   to?: string;
   scope: SystemControlPermission;
+  /** The built-in endue.system only (ADR 0470): the pending agent command (cmd.invoked's invocationId) this act runs for. The act then takes that agent's tier: restart, shut-down and log-out wait for the person's approval every time; lock, sleep and sleep-display run when the person's line of the agent's turn asked for them and wait otherwise. Any other caller, or an id that is not that app's pending command for this act, is invalid_params. */
+  invocationId?: string;
 }
 
 /** sleep-display: turn the displays off now. lock: lock the login session (the login window asks for the password). sleep: put the computer to sleep. restart, shut-down, log-out: as the system's own menu, apps asked to quit first. screenshot: the whole screen, as a PNG file or on the clipboard. */
@@ -10528,7 +10625,16 @@ export interface UiNotifyParams {
   title: string;
   body?: string;
   level?: NotifyLevel;
+  action?: NotifyAction;
   scope: UiNotifyPermission;
+}
+
+/** A button on a notice (ADR 0470): pressing it runs one of the notifying app's own commands with these args, as the person. The core refuses a command the caller does not provide. Undo of a change an agent made is what it is for. */
+export interface NotifyAction {
+  /** The button's words, in the desk's language. */
+  label: string;
+  command: CommandId;
+  args?: Record<string, unknown>;
 }
 
 /** How a notification is presented; info by default. */
@@ -10553,6 +10659,7 @@ export interface UiNotifiedData {
   title: string;
   body?: string;
   level: NotifyLevel;
+  action?: NotifyAction;
 }
 
 /** A caller's ui.surface.open passed its checks; the runtime mounts the surface as its display policy says. */
@@ -11553,6 +11660,9 @@ export interface BridgeMethodMap {
   "system.state": { params: SystemStateParams; result: SystemStateResult };
   "system.set": { params: SystemSetParams; result: SystemSetResult };
   "system.act": { params: SystemActParams; result: SystemActResult };
+  "clipboard.read": { params: ClipboardReadParams; result: ClipboardReadResult };
+  "clipboard.write": { params: ClipboardWriteParams; result: ClipboardWriteResult };
+  "clipboard.restore": { params: ClipboardRestoreParams; result: ClipboardRestoreResult };
 }
 
 /** A bridge method name. */
@@ -11815,4 +11925,7 @@ export const BRIDGE_METHODS = [
   "system.state",
   "system.set",
   "system.act",
+  "clipboard.read",
+  "clipboard.write",
+  "clipboard.restore",
 ] as const satisfies readonly BridgeMethod[];

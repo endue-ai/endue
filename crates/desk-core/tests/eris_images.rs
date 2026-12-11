@@ -45,6 +45,7 @@ impl Seeing {
     fn shown(&self, mut session: Session) -> Session {
         session.capabilities = Some(SessionCapabilities {
             images: Some(self.takes),
+            window: None,
         });
         session
     }

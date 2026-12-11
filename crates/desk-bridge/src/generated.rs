@@ -1314,6 +1314,8 @@ pub enum Permission {
     ComputerControl(ComputerControlPermission),
     SystemRead(SystemReadPermission),
     SystemControl(SystemControlPermission),
+    ClipboardRead(ClipboardReadPermission),
+    ClipboardWrite(ClipboardWritePermission),
     WebBrowse(WebBrowsePermission),
     WebControl(WebControlPermission),
 }
@@ -1625,6 +1627,20 @@ pub struct SystemControlPermission {
     pub permission: SystemControlPermissionPermission,
     /// The groups the permission covers.
     pub groups: Vec<SystemGroup>,
+}
+
+/// Read the system clipboard with clipboard.read (ADR 0480): text, copied files' paths and a copied picture; an entry its source marked concealed or transient is never read out. Agents never hold it: they read through desk.clipboard.read, which waits for the person unless their line names the clipboard.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipboardReadPermission {
+    pub permission: ClipboardReadPermissionPermission,
+}
+
+/// Put text on the system clipboard with clipboard.write, and put the earlier text back with clipboard.restore (ADR 0480).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipboardWritePermission {
+    pub permission: ClipboardWritePermissionPermission,
 }
 
 /// A group of what system:control changes: sound, appearance, display, session or power.
@@ -5737,7 +5753,35 @@ pub struct BrainSayParams {
     pub text: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub desk: Option<BrainDesk>,
+    /// What the person hands Eris with the line (ED-12, ADR 0485): files they dropped or picked, by path, and bytes they pasted or dropped without a path. The core reads each one for this turn only: a text file goes as an excerpt with its path, a PNG, JPEG or WebP picture as an image part, any other type as its name, type and size. Only the person's own surfaces (the desk, the built-in Eris app) may attach paths, and each grants a read of exactly those files for the turn. Memory keeps their names only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attachments: Option<Vec<BrainAttachment>>,
     pub scope: BrainConversePermission,
+}
+
+/// One thing the person hands Eris with the line: a file by its path, or bytes without one.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum BrainAttachment {
+    BrainAttachedFile(BrainAttachedFile),
+    BrainAttachedBytes(BrainAttachedBytes),
+}
+
+/// A file the person dropped or picked, by its absolute path or one under ~.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainAttachedFile {
+    pub path: String,
+}
+
+/// Bytes the person pasted or dropped without a path (an image from the clipboard, a file from a page): its name, its media type and its bytes as base64, at most 5 MiB decoded.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainAttachedBytes {
+    pub name: String,
+    #[serde(rename = "mediaType")]
+    pub media_type: String,
+    pub data: String,
 }
 
 /// What the person sees as they say the line, as the runtime's window manager holds it (ADR 0109, ADR 0124): the screen and every window, those of the desktop in front first (front to back), then those out of the canvas in OS windows of their own (#235), then those put away in the drawer, then those of the other desktops in their order; the desktops, the current one marked; the windows closed recently; and a summary of what the person can do. The core puts it before the line, with each app's tools, so the brain knows which app a request is for, and keeps those words within a fixed size. The desk command desk.windows.list answers the same snapshot, to an agent in the middle of a turn and to the app's tests, which read windows through it rather than through the page (#82).
@@ -6572,6 +6616,9 @@ pub enum BridgeRequest {
     SystemState(SystemStateRequest),
     SystemSet(SystemSetRequest),
     SystemAct(SystemActRequest),
+    ClipboardRead(ClipboardReadRequest),
+    ClipboardWrite(ClipboardWriteRequest),
+    ClipboardRestore(ClipboardRestoreRequest),
 }
 
 /// The answer to one request: a result, or an error.
@@ -6737,6 +6784,102 @@ pub struct CatalogConnector {
 pub struct CatalogKind {
     pub kind: ItemKind,
     pub fields: Vec<FieldPath>,
+}
+
+/// Read what is on the clipboard.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipboardReadRequest {
+    pub id: RequestId,
+    pub method: ClipboardReadRequestMethod,
+    pub params: ClipboardReadParams,
+}
+
+/// Parameters of clipboard.read.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipboardReadParams {
+    pub scope: ClipboardReadPermission,
+}
+
+/// Result of clipboard.read. text: the text. files: paths, the absolute paths of the copied files. image: a copied picture, as image (base64) and mediaType when it can be had as a PNG of at most 5 MiB, else neither. empty: nothing the desk reads. private: an entry its source marked concealed or transient (a password, a one-time code), never read out.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipboardReadResult {
+    pub kind: ClipboardKind,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub paths: Option<Vec<String>>,
+    /// The picture's bytes in base64.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image: Option<String>,
+    #[serde(rename = "mediaType", default, skip_serializing_if = "Option::is_none")]
+    pub media_type: Option<ClipboardReadResultMediaType>,
+}
+
+/// What the clipboard holds: text, files, image, empty or private.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum ClipboardKind {
+    #[serde(rename = "text")]
+    Text,
+    #[serde(rename = "files")]
+    Files,
+    #[serde(rename = "image")]
+    Image,
+    #[serde(rename = "empty")]
+    Empty,
+    #[serde(rename = "private")]
+    Private,
+}
+
+/// Replace what is on the clipboard with text.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipboardWriteRequest {
+    pub id: RequestId,
+    pub method: ClipboardWriteRequestMethod,
+    pub params: ClipboardWriteParams,
+}
+
+/// Parameters of clipboard.write. Text holding a NUL character is invalid_params.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipboardWriteParams {
+    pub text: String,
+    pub scope: ClipboardWritePermission,
+}
+
+/// Result of clipboard.write. undo: the id clipboard.restore takes to put the earlier text back, while no newer write replaced it; absent when the earlier contents were not text.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipboardWriteResult {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub undo: Option<String>,
+}
+
+/// Put back the text a clipboard.write replaced, with its marks. invalid_value when the clipboard changed since that write; not_found when the id is not the latest write's.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipboardRestoreRequest {
+    pub id: RequestId,
+    pub method: ClipboardRestoreRequestMethod,
+    pub params: ClipboardRestoreParams,
+}
+
+/// Parameters of clipboard.restore.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipboardRestoreParams {
+    pub undo: String,
+    pub scope: ClipboardWritePermission,
+}
+
+/// Result of clipboard.restore: the earlier text is back.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipboardRestoreResult {
+    pub restored: True,
 }
 
 /// A registered command as cmd.list returns it.
@@ -6965,7 +7108,7 @@ pub struct CmdToolsRequest {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CmdToolsParams {
-    /// Words that must each appear, ignoring case, in the command's id, title, description or keywords.
+    /// Words of a line in any of the desk's languages. A command matches when a word matches its id, its title in any language its app speaks, its keywords or its description: by stem, and partly; the more words match, and the more telling where, the earlier it comes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub query: Option<String>,
     /// How many tools at most; 50 when absent.
@@ -6973,11 +7116,14 @@ pub struct CmdToolsParams {
     pub limit: Option<u64>,
 }
 
-/// Result of cmd.tools, in registration order.
+/// Result of cmd.tools: with a query, the best match first; without one, in registration order.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CmdToolsResult {
     pub tools: Vec<CommandTool>,
+    /// How many more commands matched past the limit. Absent when none did.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub more: Option<u64>,
 }
 
 /// A command offered to agents as a tool: what it does, the args it takes, what it answers, and whether the caller may run it now.
@@ -16146,6 +16292,13 @@ pub struct SystemActParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub to: Option<String>,
     pub scope: SystemControlPermission,
+    /// The built-in endue.system only (ADR 0470): the pending agent command (cmd.invoked's invocationId) this act runs for. The act then takes that agent's tier: restart, shut-down and log-out wait for the person's approval every time; lock, sleep and sleep-display run when the person's line of the agent's turn asked for them and wait otherwise. Any other caller, or an id that is not that app's pending command for this act, is invalid_params.
+    #[serde(
+        rename = "invocationId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub invocation_id: Option<String>,
 }
 
 /// sleep-display: turn the displays off now. lock: lock the login session (the login window asks for the password). sleep: put the computer to sleep. restart, shut-down, log-out: as the system's own menu, apps asked to quit first. screenshot: the whole screen, as a PNG file or on the clipboard.
@@ -16570,7 +16723,20 @@ pub struct UiNotifyParams {
     pub body: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub level: Option<NotifyLevel>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action: Option<NotifyAction>,
     pub scope: UiNotifyPermission,
+}
+
+/// A button on a notice (ADR 0470): pressing it runs one of the notifying app's own commands with these args, as the person. The core refuses a command the caller does not provide. Undo of a change an agent made is what it is for.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NotifyAction {
+    /// The button's words, in the desk's language.
+    pub label: String,
+    pub command: CommandId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub args: Option<serde_json::Map<String, serde_json::Value>>,
 }
 
 /// How a notification is presented; info by default.
@@ -16614,6 +16780,8 @@ pub struct UiNotifiedData {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub body: Option<String>,
     pub level: NotifyLevel,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action: Option<NotifyAction>,
 }
 
 /// A caller's ui.surface.open passed its checks; the runtime mounts the surface as its display policy says.
@@ -17879,6 +18047,22 @@ pub enum SystemControlPermissionPermission {
     SystemControl,
 }
 
+/// The `permission` of [`ClipboardReadPermission`]: always `"clipboard:read"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ClipboardReadPermissionPermission {
+    #[default]
+    #[serde(rename = "clipboard:read")]
+    ClipboardRead,
+}
+
+/// The `permission` of [`ClipboardWritePermission`]: always `"clipboard:write"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ClipboardWritePermissionPermission {
+    #[default]
+    #[serde(rename = "clipboard:write")]
+    ClipboardWrite,
+}
+
 /// The `format` of [`ThemeIndex`]: always `"desk-theme-index/1"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum ThemeIndexFormat {
@@ -18469,6 +18653,38 @@ pub enum CatalogGetRequestMethod {
     #[default]
     #[serde(rename = "catalog.get")]
     CatalogGet,
+}
+
+/// The `method` of [`ClipboardReadRequest`]: always `"clipboard.read"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ClipboardReadRequestMethod {
+    #[default]
+    #[serde(rename = "clipboard.read")]
+    ClipboardRead,
+}
+
+/// The `mediaType` of [`ClipboardReadResult`]: always `"image/png"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ClipboardReadResultMediaType {
+    #[default]
+    #[serde(rename = "image/png")]
+    ImagePng,
+}
+
+/// The `method` of [`ClipboardWriteRequest`]: always `"clipboard.write"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ClipboardWriteRequestMethod {
+    #[default]
+    #[serde(rename = "clipboard.write")]
+    ClipboardWrite,
+}
+
+/// The `method` of [`ClipboardRestoreRequest`]: always `"clipboard.restore"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ClipboardRestoreRequestMethod {
+    #[default]
+    #[serde(rename = "clipboard.restore")]
+    ClipboardRestore,
 }
 
 /// The `method` of [`CmdRegisterRequest`]: always `"cmd.register"`.
@@ -20765,6 +20981,10 @@ pub const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://endue.ai/specs/bridge/v0/catalog.schema.json",
         include_str!("../../../specs/bridge/v0/catalog.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/clipboard.schema.json",
+        include_str!("../../../specs/bridge/v0/clipboard.schema.json"),
     ),
     (
         "https://endue.ai/specs/bridge/v0/cmd.schema.json",
