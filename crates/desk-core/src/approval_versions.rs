@@ -1,4 +1,5 @@
-//! Bounded Undo receipts for the exact file or fact changed by an agent.
+//! Bounded Undo receipts for the exact file or fact changed by an agent, or the batch it saved to the
+//! OS calendar (ADR 0481).
 
 use std::collections::VecDeque;
 
@@ -19,6 +20,12 @@ pub(crate) enum AgentChange {
         previous: Option<Box<MemoryFact>>,
         saved: Box<MemoryFact>,
     },
+    /// A batch saved to the OS calendar or reminders, and the batch that takes it back (ADR 0481).
+    Calendar {
+        connector: String,
+        target: String,
+        changes: Vec<serde_json::Value>,
+    },
 }
 
 impl AgentChange {
@@ -37,6 +44,14 @@ impl AgentChange {
                     ApprovalChange::FactEdited
                 } else {
                     ApprovalChange::FactRemembered
+                };
+                (kind, None)
+            }
+            Self::Calendar { connector, .. } => {
+                let kind = if connector == crate::calendar_items::CALENDAR {
+                    ApprovalChange::CalendarSaved
+                } else {
+                    ApprovalChange::RemindersSaved
                 };
                 (kind, None)
             }
@@ -89,6 +104,11 @@ impl Core {
             AgentChange::Fact { previous, saved } => {
                 self.undo_fact_change(saved, previous.as_deref())
             }
+            AgentChange::Calendar {
+                connector,
+                target,
+                changes,
+            } => self.undo_calendar(connector, target, changes),
         };
         if let Err(failure) = reversed {
             self.approvals().undo.insert(params.approval_id, change);

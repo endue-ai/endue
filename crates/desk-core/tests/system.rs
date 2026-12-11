@@ -67,7 +67,9 @@ fn system_read_needs_system_read() {
             "volume": 50,
             "muted": false,
             "appearance": "light",
-            "power": { "battery": true, "charge": 64, "charging": false, "minutesLeft": 190 }
+            "power": { "battery": true, "charge": 64, "charging": false, "minutesLeft": 190 },
+            "brightness": 70,
+            "focus": false
         })
     );
     // system:read changes nothing.

@@ -11,6 +11,7 @@ pub(crate) mod map;
 mod read;
 mod runs;
 mod verbs;
+mod windows;
 
 use std::cell::RefCell;
 use std::path::PathBuf;

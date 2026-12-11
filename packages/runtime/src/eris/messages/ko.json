@@ -83,5 +83,7 @@
   "eris.fleet.hours": "{count}시간째",
   "eris.fleet.more": "외 {count}명",
   "eris.look.desk": "데스크에 입혀 볼게요.",
-  "eris.look.design": "디자인 시스템으로 만들어 볼게요."
+  "eris.look.design": "디자인 시스템으로 만들어 볼게요.",
+  "eris.hey.learn": "“에리스”라고 불러 주세요. 당신의 목소리로 제 이름을 익힐게요 ({n}/3).",
+  "eris.hey.unlearned": "이름을 익히지 못했어요. 다시 하려면 듣기를 켜 주세요."
 }

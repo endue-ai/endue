@@ -100,6 +100,7 @@ impl Core {
             result: None,
             command: Some(id.to_owned()),
             approval: None,
+            awake: None,
         };
         self.keep_run(Run {
             item,
@@ -202,7 +203,9 @@ impl Core {
     }
 
     /// Keep `run` (a new one, or one reported again) and publish it.
-    pub(crate) fn keep_run(&self, run: Run) {
+    pub(crate) fn keep_run(&self, mut run: Run) {
+        // A run reported again keeps the awake hold it has (ADR 0471).
+        run.item.awake = self.awake_for(&run.item);
         let item = run.item.clone();
         let at = key(&item.source.connector, &item.id);
         self.runs().by_key.insert(at, run);
@@ -257,6 +260,7 @@ impl Core {
                 result: result.map(|r| clip(&r, RESULT_MAX)),
                 command: None,
                 approval: None,
+                awake: None,
             };
             self.keep_run(Run {
                 item,
@@ -286,6 +290,8 @@ impl Core {
         if let Some(index) = &self.index {
             let _ = index.upsert(&[Item::Run(item.clone())]);
         }
+        // After the upsert, so this item never overwrites the one the hold's end publishes.
+        self.awake_run_changed(item);
         let holders = self.holders(&perm_manage());
         if holders.is_empty() {
             return;

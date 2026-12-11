@@ -6,14 +6,14 @@
   "entry": "ui/index.html",
   "autoload": true,
   "messages": "messages",
-  "description": "The computer itself (ADR 0470): its volume, mute, light or dark mode and power on one page, with the same controls Eris and other agents use, and lock, sleep, restart and shut down.",
+  "description": "The computer itself (ADR 0470, ADR 0471): its volume, mute, light or dark mode, power, Wi-Fi, Bluetooth, brightness and do-not-disturb on one page, with the same controls Eris and other agents use, keeping it awake, and lock, sleep, restart and shut down.",
   "permissions": [
     {
       "permission": "system:read"
     },
     {
       "permission": "system:control",
-      "groups": ["sound", "appearance", "display", "session", "power"]
+      "groups": ["sound", "appearance", "display", "session", "power", "radios", "focus"]
     },
     {
       "permission": "ui:notify"
@@ -385,6 +385,147 @@
         },
         "irreversible": true,
         "risk": "destructive"
+      },
+      {
+        "id": "endue.system.radios",
+        "title": "System: Read Wi-Fi and Bluetooth",
+        "titleMessage": "command.radios",
+        "description": "Read Wi-Fi (on or off, and the network's name when the system tells it) and Bluetooth (on or off, the paired devices and whether each is connected now).",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        },
+        "readOnly": true
+      },
+      {
+        "id": "endue.system.wifi",
+        "title": "System: Turn Wi-Fi on or off",
+        "titleMessage": "command.wifi",
+        "description": "Turn Wi-Fi on (on true) or off. Runs at once when the person's line names Wi-Fi, else waits for their approval once per turn; with Wi-Fi off, a brain over the network stops answering. Joining a network stays the person's: open-settings with pane wifi. Answers { unsupported: true, pane } where the computer has no way.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "on": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "required": ["on"]
+        }
+      },
+      {
+        "id": "endue.system.bluetooth",
+        "title": "System: Turn Bluetooth on or off",
+        "titleMessage": "command.bluetooth",
+        "description": "Turn Bluetooth on (on true) or off. Runs at once when the person's line names Bluetooth, else waits for their approval once per turn. Pairing or forgetting a device stays the person's: open-settings with pane bluetooth. Answers { unsupported: true, pane } where the computer has no way (macOS: offer the person the Bluetooth pane).",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "on": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "required": ["on"]
+        }
+      },
+      {
+        "id": "endue.system.brightness",
+        "title": "System: Set the brightness",
+        "titleMessage": "command.brightness",
+        "description": "Set the built-in display's brightness, level 0 to 100. Answers { unsupported: true, pane } where the computer has no way.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "level": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "additionalProperties": false,
+          "required": ["level"]
+        }
+      },
+      {
+        "id": "endue.system.focus",
+        "title": "System: Turn do-not-disturb on or off",
+        "titleMessage": "command.focus",
+        "description": "Turn do-not-disturb on (on true) or off. Answers { unsupported: true, pane } where the computer has no way (macOS: offer the person the Focus pane).",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "on": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "required": ["on"]
+        }
+      },
+      {
+        "id": "endue.system.keep-awake",
+        "title": "System: Keep the computer awake",
+        "titleMessage": "command.keepAwake",
+        "description": "Keep the computer from sleeping while long work runs: reason says why, in the person's words; run is the id of the run it lasts for (it ends when the run ends); minutes at most, 60 when absent, up to 720. A new hold replaces the one before; it ends when the desk quits.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "reason": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "run": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            "minutes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 720
+            }
+          },
+          "additionalProperties": false,
+          "required": ["reason"]
+        }
+      },
+      {
+        "id": "endue.system.allow-sleep",
+        "title": "System: Let the computer sleep again",
+        "titleMessage": "command.allowSleep",
+        "description": "End the hold keep-awake made, so the computer sleeps as it is set to.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.system.open-settings",
+        "title": "System: Open a settings pane",
+        "titleMessage": "command.openSettings",
+        "description": "Open a pane of the system's settings for the person: wifi (join a network), bluetooth (pair or forget a device), displays or focus. Use it when a command answered unsupported, or for what stays the person's.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "pane": {
+              "enum": ["wifi", "bluetooth", "displays", "focus"]
+            }
+          },
+          "additionalProperties": false,
+          "required": ["pane"]
+        }
       }
     ]
   }

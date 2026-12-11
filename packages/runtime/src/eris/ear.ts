@@ -106,7 +106,8 @@ export async function openMic(
     void audio?.close();
     // endue AI hears the languages it speaks; the rest stay with the core's recogniser.
     const heard = CLOUD_LANGS.includes(lang) ? cloud : undefined;
-    return captureEar(bridge.capture, spokenLanguage(lang), heard);
+    const ear = await captureEar(bridge.capture, spokenLanguage(lang), undefined, heard);
+    return ear === "unlearned" ? null : ear;
   }
   if (!recognition()) {
     void audio?.close();

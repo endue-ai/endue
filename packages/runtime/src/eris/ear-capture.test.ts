@@ -6,7 +6,7 @@ import type { CaptureFrame, CaptureOptions, MicCapture, ShellBridge } from "../b
 import { type CloudEar, DICTATION_DEADLINE_MS } from "./cloud-ear";
 import type { CloudHeard, CloudVoiceHost } from "./cloud-voice";
 import { openMic } from "./ear";
-import { FINAL_WORDS_MS } from "./ear-capture";
+import { captureEar, FINAL_WORDS_MS } from "./ear-capture";
 import type { Ear } from "./talk";
 
 type Refusal = "unheard" | "speech-refused" | null;
@@ -276,6 +276,19 @@ describe("Eris's ear through endue AI (ADR 0515)", () => {
     const closed = ear.close();
     mic.heard("こんにちは", true);
     await expect(closed).resolves.toBe("こんにちは");
+    expect(dictate).not.toHaveBeenCalled();
+  });
+
+  it("a wake capture never sends endue AI anything", async () => {
+    const mic = fakeMic();
+    const { cloud, dictate } = cloudEar(async () => ({ ok: true, text: "never" }));
+    const capture = mic.audio.capture;
+    if (!capture) throw Error("the fake has a capture");
+    const ear = asEar(await captureEar(capture, "en", { onWake: () => {} }, cloud));
+    speak(mic, 1);
+    const closed = ear.close();
+    mic.heard("", true);
+    await closed;
     expect(dictate).not.toHaveBeenCalled();
   });
 });

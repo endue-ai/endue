@@ -39,6 +39,8 @@ declare global {
       files: Record<string, string>;
       step(ms: number): void;
       envelopes: { user: Envelope; eris: Envelope };
+      /** The wake engine (?hey=1). */
+      hey?: import("./hey").HeyFake;
     };
     /** The system surface fixture (system.html): the messages it carried, and the runtime's pages. */
     __system: {

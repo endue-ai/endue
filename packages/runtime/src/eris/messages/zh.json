@@ -83,5 +83,7 @@
   "eris.fleet.hours": "已 {count} 小时",
   "eris.fleet.more": "另有 {count} 个",
   "eris.look.desk": "我给你看看效果。",
-  "eris.look.design": "我把它做成一套设计系统。"
+  "eris.look.design": "我把它做成一套设计系统。",
+  "eris.hey.learn": "请说“嘿，Eris”，我会记住你叫我名字的声音（{n}/3）。",
+  "eris.hey.unlearned": "我没能记住我的名字。请重新打开“聆听”再试一次。"
 }

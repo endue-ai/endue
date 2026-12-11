@@ -44,7 +44,10 @@ temporary folder, with Eris's memory in it. The built-in apps the set names are 
 their real manifests under `apps/`, so the brain sees the commands, words and schemas it sees on a
 real desk; the desk's own commands are registered with the words the runtime gives them
 (`tests/errands/desk.rs`). Nothing runs: every call Eris makes is answered from the errand's
-fixtures, and a call the errand does not answer gets `{}`. The person says yes to every scope
+fixtures, and a call the errand does not answer gets `{}`. The one exception is the system
+calendar's save (ADR 0481), which the core answers itself: each desk has a fake system calendar
+with a Work calendar in iCloud and a design review at three tomorrow, its connectors connected, and
+the save runs against it once its card is approved; it counts as ran with the args its card shows. The person says yes to every scope
 prompt and answers each approval card as the errand writes; a card it does not name is denied.
 
 A turn may make the calls a turn may make (50, ADR 0459) and is stopped after 3 minutes.
@@ -95,3 +98,6 @@ on the desk, so its commands are not offered by name and the brain has to find t
 Since the baseline (#1098, ADR 0470): `system-volume`, `system-appearance` and `system-lock`, the
 computer's own sound, light or dark mode and lock through `endue.system`, 37 errands in all. No
 real run has scored them yet.
+
+Since #1099 (ADR 0471): `system-wifi` and `system-awake`, a radio named in the person's line and a
+hold on sleep, 39 errands in all. No real run has scored them yet.

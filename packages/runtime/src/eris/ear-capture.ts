@@ -56,15 +56,18 @@ export function spectrumOf(samples: Int16Array): Uint8Array {
 export type NoEar = "unheard" | "speech-refused";
 
 /**
- * The ear over `capture`, hearing words in `lang`, through endue AI too while `cloud` is on; null
- * when the person or the OS refused the microphone, or there is none.
+ * The ear over `capture`, hearing words in `lang`; null when the person or the OS refused the
+ * microphone, or there is none. With `wake`, a wake capture (ADR 0503): it hears nothing until her
+ * name, then calls `onWake`; `unlearned` when no saying of her name is learned yet. Otherwise, while
+ * `cloud` is on, endue AI hears the turn too (ADR 0515); a wake capture never sends it anything.
  */
 export async function captureEar(
   capture: NonNullable<ShellBridge["audio"]["capture"]>,
   lang: AudioLang,
+  wake?: { onWake(): void },
   cloud?: CloudEar,
-): Promise<Ear | NoEar | null> {
-  const turn = cloud?.on() ? new TurnAudio() : undefined;
+): Promise<Ear | NoEar | "unlearned" | null> {
+  const turn = !wake && cloud?.on() ? new TurnAudio() : undefined;
   let latest: Bands = SILENT;
   let closed = false;
   let words = "";
@@ -82,6 +85,7 @@ export async function captureEar(
     },
     {
       transcribe: { lang },
+      ...(wake ? { wakeWord: true, onWake: () => wake.onWake() } : {}),
       onHeard: (text, done) => {
         words = text;
         if (!done) return;

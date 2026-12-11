@@ -1,0 +1,23 @@
+{
+  "target": "BridgeEvent",
+  "description": "a run ended with a call held for the person",
+  "instance": {
+    "event": "routines.changed",
+    "data": {
+      "routineId": "morning",
+      "run": {
+        "runId": "r-1",
+        "routineId": "morning",
+        "name": "Morning brief",
+        "start": "time",
+        "state": "done",
+        "startedAt": "2026-12-14T00:00:00Z",
+        "endedAt": "2026-12-14T00:01:10Z",
+        "answer": "Two meetings today. One run failed overnight; a reply to it waits for you.",
+        "calls": 3,
+        "did": ["endue.calendar.today", "desk.agents.runs", "endue.mail.send"],
+        "waits": ["h-1"]
+      }
+    }
+  }
+}

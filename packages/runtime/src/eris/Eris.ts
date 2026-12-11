@@ -10,6 +10,7 @@ import { mountErrands } from "./errand";
 import { moonsOf } from "./faces";
 import { mountFleetCard } from "./fleet-card";
 import { wantsHelpers } from "./helper-intent";
+import { heyFor } from "./hey-mount";
 import { doingOf, labelOf } from "./label";
 import { erisVoices, offerVoice, warmVoice } from "./local-voice";
 import { mindOf } from "./mind";
@@ -133,9 +134,10 @@ export function mountEris(
     if (ctx.bridge.voice) void offerVoice(ctx.bridge.voice, shell, lang, unmounted.signal);
     return aloud(text, lang);
   };
+  const hey = heyFor(ctx, () => talk, wake);
   const talk = new Talk({
     lang: () => ctx.store.get().lang,
-    openEar: async (signal) => {
+    openEar: hey.first(async (signal) => {
       // Made inside the click, so the page lets it run once the person allows the microphone.
       const audio = audioContext();
       const { lang } = ctx.store.get();
@@ -146,7 +148,7 @@ export function mountEris(
       }
       warmVoice(ctx.bridge.voice, lang);
       return (await openMic(lang, audio, ctx.bridge.audio, ear)) ?? "none";
-    },
+    }),
     // A spoken line runs the same agentic loop as a typed one, so its hand-offs are drawn too
     // (ADR 0089), and she speaks once every errand is back.
     answer: async (text) => {
@@ -189,6 +191,7 @@ export function mountEris(
     },
     // Hands-free use is the rail's Listening, wherever the desk can act on the computer.
     handsFree: () => (ctx.store.get().listening ? ctx.bridge.handsFree : undefined),
+    listensAgain: () => !ctx.bridge.audio?.wake,
     // The one line a heard line ended with and its mark, kept until the person speaks again.
     shown: (line, mark) => said.shown(line, mark),
   });
@@ -300,7 +303,8 @@ export function mountEris(
     listen(window, "resize", wake),
     listen(el, "pointerenter", wake),
     watchCard(said.el, wake),
-    defineSummon(ctx),
+    defineSummon(ctx, hey.hold),
+    hey.stop,
     defineStop(ctx, () => stopAll(ctx, talk, turns)),
     defineModelCommands(ctx),
     // Every theme applied: a desk.theme.* setting, a preview, a theme app installed or edited, the

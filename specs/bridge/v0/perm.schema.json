@@ -341,7 +341,7 @@
       "additionalProperties": false
     },
     "ApprovalAction": {
-      "description": "The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123); computer.do is a verb down its app's ladder (ADR 0475). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465).",
+      "description": "The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123); computer.do is a verb down its app's ladder (ADR 0475); computer.windows.act an act on another app's window (ADR 0476). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465).",
       "type": "string",
       "enum": [
         "fs.write",
@@ -361,6 +361,7 @@
         "computer.apps.activate",
         "computer.apps.quit",
         "computer.do",
+        "computer.windows.act",
         "system.act"
       ]
     },
@@ -478,9 +479,16 @@
       "additionalProperties": false
     },
     "ApprovalChange": {
-      "description": "The single change that Undo can reverse.",
+      "description": "The change that Undo can reverse: one file or fact, or one batch saved to the system calendar or reminders (calendar-saved, reminders-saved).",
       "type": "string",
-      "enum": ["file-saved", "file-created", "fact-remembered", "fact-edited"]
+      "enum": [
+        "file-saved",
+        "file-created",
+        "fact-remembered",
+        "fact-edited",
+        "calendar-saved",
+        "reminders-saved"
+      ]
     },
     "PermPendingRequest": {
       "description": "What waits for the person now: every perm.prompt nobody has answered and every perm.approval nobody has approved or denied, for a prompter that comes up while they wait.",

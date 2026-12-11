@@ -1,0 +1,710 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/routines.schema.json",
+  "title": "endue bridge v0: routines",
+  "description": "Routines (ADR 0500): lines Eris runs by herself on this computer when their time comes. Nobody approves for a person who is not there: what cannot be taken back is held until they answer. The runtime alone calls and hears them.",
+  "$defs": {
+    "RoutineId": {
+      "description": "A routine's id: lower-case letters, digits and dashes.",
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+    },
+    "RoutineDay": {
+      "description": "A day of the week.",
+      "type": "string",
+      "enum": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
+    },
+    "RoutineWhen": {
+      "description": "When a routine runs: at times of the day in a time zone (on the days named, every day when none are), or every so many minutes from when it was set.",
+      "type": "object",
+      "properties": {
+        "at": {
+          "description": "Times of the day, HH:MM in 24 hours.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$"
+          },
+          "minItems": 1,
+          "maxItems": 24
+        },
+        "days": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RoutineDay"
+          },
+          "minItems": 1,
+          "maxItems": 7
+        },
+        "zone": {
+          "description": "An IANA time zone, such as Asia/Seoul.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "every": {
+          "description": "Minutes between runs, at least 5 and at most a week.",
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 10080
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "every": true
+            },
+            "required": ["every"]
+          },
+          "then": {
+            "properties": {
+              "at": false,
+              "days": false,
+              "zone": false
+            }
+          },
+          "else": {
+            "properties": {
+              "at": true,
+              "zone": true
+            },
+            "required": ["at", "zone"]
+          }
+        }
+      ]
+    },
+    "RoutineOutput": {
+      "description": "Where a run's answer goes: a notice, a note (a Markdown file per routine in the desk's folder) or a mail draft Eris leaves (a send stays held).",
+      "type": "string",
+      "enum": ["notice", "note", "mail-draft"]
+    },
+    "RoutineMissed": {
+      "description": "What a time missed while the computer slept or the desk was off does at the next start: once runs one run, skip waits for the next time.",
+      "type": "string",
+      "enum": ["once", "skip"]
+    },
+    "RoutineLimits": {
+      "description": "What one run may take, and how often the routine may run.",
+      "type": "object",
+      "properties": {
+        "calls": {
+          "description": "Tool calls a run may make (20 by default).",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        },
+        "minutes": {
+          "description": "Minutes a run may last (10 by default).",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 120
+        },
+        "perDay": {
+          "description": "Runs in any 24 hours (6 by default).",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 288
+        }
+      },
+      "additionalProperties": false
+    },
+    "Routine": {
+      "description": "A routine (ADR 0500): a line Eris runs by herself when its time comes, while the desk runs. What she may do without the person is capped by allow; what cannot be taken back waits for the person.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RoutineId"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "when": {
+          "$ref": "#/$defs/RoutineWhen"
+        },
+        "line": {
+          "description": "The line for Eris: the run's only instruction.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "brain": {
+          "$ref": "brain.schema.json#/$defs/BrainName"
+        },
+        "allow": {
+          "description": "The commands a run may call: command ids, or a prefix ending in .* (endue.mail.*). Narrower than Eris's own; empty lets her only read the desk.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9-]*(\\.[a-z0-9-]+)*(\\.\\*)?$",
+            "maxLength": 128
+          },
+          "maxItems": 64
+        },
+        "output": {
+          "$ref": "#/$defs/RoutineOutput"
+        },
+        "missed": {
+          "$ref": "#/$defs/RoutineMissed"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "limits": {
+          "$ref": "#/$defs/RoutineLimits"
+        }
+      },
+      "required": ["id", "name", "when", "line", "allow", "output", "missed", "enabled"],
+      "additionalProperties": false
+    },
+    "RoutineListed": {
+      "description": "A routine as routines.list shows it.",
+      "type": "object",
+      "properties": {
+        "routine": {
+          "$ref": "#/$defs/Routine"
+        },
+        "nextAt": {
+          "description": "When it runs next; absent when it is paused.",
+          "type": "string",
+          "format": "date-time"
+        },
+        "running": {
+          "type": "boolean"
+        },
+        "runsToday": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["routine", "running", "runsToday"],
+      "additionalProperties": false
+    },
+    "RoutineRunState": {
+      "description": "How a run stands: running, done, failed (the brain or the desk failed), stopped (the person pressed Stop), limited (a limit ended it) or skipped (its time came and a limit or a missed skip kept it from starting).",
+      "type": "string",
+      "enum": ["running", "done", "failed", "stopped", "limited", "skipped"]
+    },
+    "RoutineStart": {
+      "description": "What started a run: its time, a time missed while the desk was off, or the person (Run now).",
+      "type": "string",
+      "enum": ["time", "missed", "person"]
+    },
+    "RoutineLimit": {
+      "description": "The limit a run reached.",
+      "type": "string",
+      "enum": ["calls", "minutes", "per-day"]
+    },
+    "RoutineRun": {
+      "description": "One run of a routine, as its history keeps it.",
+      "type": "object",
+      "properties": {
+        "runId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "routineId": {
+          "$ref": "#/$defs/RoutineId"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "start": {
+          "$ref": "#/$defs/RoutineStart"
+        },
+        "state": {
+          "$ref": "#/$defs/RoutineRunState"
+        },
+        "startedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "endedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "answer": {
+          "description": "What Eris said at the end, cut to 4000 characters.",
+          "type": "string",
+          "maxLength": 4000
+        },
+        "calls": {
+          "description": "The tool calls the run made.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "did": {
+          "description": "The commands the run called, in order.",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 128
+          },
+          "maxItems": 50
+        },
+        "waits": {
+          "description": "The calls held for the person (RoutineHeld ids).",
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "maxItems": 50
+        },
+        "limit": {
+          "$ref": "#/$defs/RoutineLimit"
+        }
+      },
+      "required": [
+        "runId",
+        "routineId",
+        "name",
+        "start",
+        "state",
+        "startedAt",
+        "calls",
+        "did",
+        "waits"
+      ],
+      "additionalProperties": false
+    },
+    "RoutineHeldState": {
+      "description": "waiting for the person, approved (and run), denied, or lapsed a day after it was held.",
+      "type": "string",
+      "enum": ["waiting", "approved", "denied", "lapsed"]
+    },
+    "RoutineHeld": {
+      "description": "A call a run could not make without the person: held, never carded while they were away.",
+      "type": "object",
+      "properties": {
+        "heldId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "routineId": {
+          "$ref": "#/$defs/RoutineId"
+        },
+        "runId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "command": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "title": {
+          "description": "The command's title, for the notice.",
+          "type": "string",
+          "maxLength": 200
+        },
+        "args": {
+          "type": "object"
+        },
+        "heldAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lapsesAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "state": {
+          "$ref": "#/$defs/RoutineHeldState"
+        },
+        "ok": {
+          "description": "Once approved: whether the call succeeded.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "heldId",
+        "routineId",
+        "runId",
+        "command",
+        "title",
+        "args",
+        "heldAt",
+        "lapsesAt",
+        "state"
+      ],
+      "additionalProperties": false
+    },
+    "RoutinesListRequest": {
+      "description": "The routines and the calls waiting for the person. The runtime alone calls routines.*; any other caller is permission_denied.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "routines.list"
+        },
+        "params": {
+          "$ref": "#/$defs/RoutinesListParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "RoutinesListParams": {
+      "description": "Parameters of routines.list.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "RoutinesListResult": {
+      "description": "Result of routines.list: the routines by name, the waiting held calls oldest first.",
+      "type": "object",
+      "properties": {
+        "routines": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RoutineListed"
+          },
+          "maxItems": 500
+        },
+        "held": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RoutineHeld"
+          },
+          "maxItems": 500
+        }
+      },
+      "required": ["routines", "held"],
+      "additionalProperties": false
+    },
+    "RoutinesSetRequest": {
+      "description": "Add a routine, or replace the one with its id. The core checks the time zone and the times.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "routines.set"
+        },
+        "params": {
+          "$ref": "#/$defs/RoutinesSetParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "RoutinesSetParams": {
+      "description": "Parameters of routines.set.",
+      "type": "object",
+      "properties": {
+        "routine": {
+          "$ref": "#/$defs/Routine"
+        }
+      },
+      "required": ["routine"],
+      "additionalProperties": false
+    },
+    "RoutinesSetResult": {
+      "description": "Result of routines.set.",
+      "type": "object",
+      "properties": {
+        "routine": {
+          "$ref": "#/$defs/RoutineListed"
+        }
+      },
+      "required": ["routine"],
+      "additionalProperties": false
+    },
+    "RoutinesRemoveRequest": {
+      "description": "Remove a routine; a run of it going on is stopped, its held calls lapse.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "routines.remove"
+        },
+        "params": {
+          "$ref": "#/$defs/RoutinesRemoveParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "RoutinesRemoveParams": {
+      "description": "Parameters of routines.remove.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RoutineId"
+        }
+      },
+      "required": ["id"],
+      "additionalProperties": false
+    },
+    "RoutinesRemoveResult": {
+      "description": "Result of routines.remove.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "RoutinesRunRequest": {
+      "description": "Run a routine now, as the person's own act (Run now). A run of it going on is not started again.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "routines.run"
+        },
+        "params": {
+          "$ref": "#/$defs/RoutinesRunParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "RoutinesRunParams": {
+      "description": "Parameters of routines.run.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RoutineId"
+        }
+      },
+      "required": ["id"],
+      "additionalProperties": false
+    },
+    "RoutinesRunResult": {
+      "description": "Result of routines.run.",
+      "type": "object",
+      "properties": {
+        "runId": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": ["runId"],
+      "additionalProperties": false
+    },
+    "RoutinesStopRequest": {
+      "description": "Stop a routine's run going on.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "routines.stop"
+        },
+        "params": {
+          "$ref": "#/$defs/RoutinesStopParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "RoutinesStopParams": {
+      "description": "Parameters of routines.stop.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RoutineId"
+        }
+      },
+      "required": ["id"],
+      "additionalProperties": false
+    },
+    "RoutinesStopResult": {
+      "description": "Result of routines.stop: whether a run was going on.",
+      "type": "object",
+      "properties": {
+        "stopped": {
+          "type": "boolean"
+        }
+      },
+      "required": ["stopped"],
+      "additionalProperties": false
+    },
+    "RoutinesRunsRequest": {
+      "description": "The runs board: runs newest first, of one routine or of all, since a time.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "routines.runs"
+        },
+        "params": {
+          "$ref": "#/$defs/RoutinesRunsParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "RoutinesRunsParams": {
+      "description": "Parameters of routines.runs.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/RoutineId"
+        },
+        "since": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        }
+      },
+      "additionalProperties": false
+    },
+    "RoutinesRunsResult": {
+      "description": "Result of routines.runs.",
+      "type": "object",
+      "properties": {
+        "runs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RoutineRun"
+          },
+          "maxItems": 200
+        }
+      },
+      "required": ["runs"],
+      "additionalProperties": false
+    },
+    "RoutineAnswer": {
+      "description": "The person's answer to a held call.",
+      "type": "string",
+      "enum": ["approve", "deny"]
+    },
+    "RoutinesAnswerRequest": {
+      "description": "The person's answer to a held call: approve runs it now as Eris, once; deny drops it. A lapsed one cannot be answered.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "routines.answer"
+        },
+        "params": {
+          "$ref": "#/$defs/RoutinesAnswerParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "RoutinesAnswerParams": {
+      "description": "Parameters of routines.answer.",
+      "type": "object",
+      "properties": {
+        "heldId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "answer": {
+          "$ref": "#/$defs/RoutineAnswer"
+        }
+      },
+      "required": ["heldId", "answer"],
+      "additionalProperties": false
+    },
+    "RoutinesAnswerResult": {
+      "description": "Result of routines.answer: the held call after it.",
+      "type": "object",
+      "properties": {
+        "held": {
+          "$ref": "#/$defs/RoutineHeld"
+        }
+      },
+      "required": ["held"],
+      "additionalProperties": false
+    },
+    "RoutinesPresenceRequest": {
+      "description": "Whether the person is at the desk: the runtime says present on their input (at most once a minute) and absent when the screen locks or the desk goes out of sight. Present counts for five minutes after the last word. While absent, a run's irreversible calls are held; while present, they wait on a card as in any turn.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "routines.presence"
+        },
+        "params": {
+          "$ref": "#/$defs/RoutinesPresenceParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "RoutinesPresenceParams": {
+      "description": "Parameters of routines.presence.",
+      "type": "object",
+      "properties": {
+        "present": {
+          "type": "boolean"
+        }
+      },
+      "required": ["present"],
+      "additionalProperties": false
+    },
+    "RoutinesPresenceResult": {
+      "description": "Result of routines.presence: coming back, the runs that ended while the person was away, oldest first; otherwise none.",
+      "type": "object",
+      "properties": {
+        "away": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/RoutineRun"
+          },
+          "maxItems": 200
+        }
+      },
+      "required": ["away"],
+      "additionalProperties": false
+    },
+    "RoutinesChangedEvent": {
+      "description": "A routine, a run or a held call changed; for the runtime alone.",
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "routines.changed"
+        },
+        "data": {
+          "$ref": "#/$defs/RoutinesChangedData"
+        }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "RoutinesChangedData": {
+      "description": "Payload of routines.changed: the run or the held call that changed, if it was one.",
+      "type": "object",
+      "properties": {
+        "routineId": {
+          "$ref": "#/$defs/RoutineId"
+        },
+        "run": {
+          "$ref": "#/$defs/RoutineRun"
+        },
+        "held": {
+          "$ref": "#/$defs/RoutineHeld"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

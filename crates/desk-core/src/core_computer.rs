@@ -93,6 +93,7 @@ impl Core {
             R::ComputerStop(r) => (r.id, self.computer_stop(caller, r.params)),
             R::ComputerVerbs(r) => (r.id, self.computer_verbs(caller, r.params)),
             R::ComputerDo(r) => (r.id, self.computer_do(caller, r.params)),
+            R::ComputerWindowsAct(r) => (r.id, self.computer_window_act(caller, r.params)),
             R::ComputerAppsLaunch(r) => {
                 let p = r.params;
                 let (launch, reach) = match (p.bundle_id, p.path) {

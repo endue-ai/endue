@@ -14,6 +14,8 @@ mod fake;
 mod support;
 #[path = "computer/verbs.rs"]
 mod verbs;
+#[path = "computer/windows.rs"]
+mod windows;
 
 use std::sync::Arc;
 use std::time::Duration;

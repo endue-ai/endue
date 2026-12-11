@@ -160,10 +160,16 @@ impl Core {
         info: &CommandInfo,
         args: Option<&Map<String, Value>>,
     ) -> bool {
-        if agent_of(caller) != Some(ERIS)
-            || info.provider != DESK
-            || info.irreversible == Some(true)
+        if agent_of(caller) != Some(ERIS) {
+            return false;
+        }
+        // Each waits for its own card, or for the person's line, so it needs no scope prompt.
+        if (info.provider == DESK && info.id == "desk.clipboard.read")
+            || crate::calendar_writes::is_save(info)
         {
+            return true;
+        }
+        if info.provider != DESK || info.irreversible == Some(true) {
             return false;
         }
         match info.id.as_str() {

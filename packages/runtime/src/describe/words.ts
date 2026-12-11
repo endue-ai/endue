@@ -161,7 +161,7 @@ const WORDS: Record<Permission["permission"], string> = {
   "studio:manage": "create and manage your endue agents",
   "computer:see": "see your screen and the apps on it",
   "computer:control": "operate your computer's apps with the mouse and keyboard",
-  "system:read": "read your computer's volume, appearance and battery",
+  "system:read": "read your computer's volume, appearance, battery, Wi-Fi and Bluetooth",
   "system:control": "change your computer's sound, appearance, display, session or power",
   "clipboard:read": "read what you copied",
   "clipboard:write": "put text on your clipboard",
@@ -177,13 +177,15 @@ export function scopeText(permission: Permission): string {
     .join("; ");
 }
 
-/** The computer's parts system:control names, in words (ADR 0465, ADR 0470). */
+/** The computer's parts system:control names, in words (ADR 0465, ADR 0470, ADR 0471). */
 const SYSTEM_GROUPS: Record<string, string> = {
   sound: "sound",
   appearance: "appearance",
-  display: "display",
+  display: "display (brightness)",
   session: "session (lock, log out)",
-  power: "power (sleep, restart, shut down)",
+  power: "power (sleep, restart, shut down, staying awake)",
+  radios: "Wi-Fi and Bluetooth",
+  focus: "do-not-disturb",
 };
 
 /** What a permission lets its holder do: "write files (paths: ~/Notes/**)". */
