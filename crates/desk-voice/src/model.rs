@@ -153,7 +153,7 @@ impl Release {
         Ok(release)
     }
 
-    fn stage(&self, root: &Path) -> PathBuf {
+    pub(crate) fn stage(&self, root: &Path) -> PathBuf {
         root.join(format!("{}.partial", self.revision))
     }
 

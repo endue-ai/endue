@@ -37,6 +37,8 @@ pub struct Desk {
     pub core: Arc<Core>,
     #[cfg(target_os = "macos")]
     pub(crate) voice: crate::eris_voice::ErisVoice,
+    /// Her hearing model where the system has no recogniser of its own (ADR 0492, ADR 0546).
+    pub(crate) hearing: crate::hearing_model::HearingModel,
     pub start: Start,
     pub crash: Crash,
     pub tracing: Tracing,
@@ -87,9 +89,11 @@ impl Desk {
         let pages = Pages::default();
         #[cfg(target_os = "macos")]
         let voice = crate::eris_voice::ErisVoice::start(pages.clone(), core.safe_mode().is_none());
+        let hearing = crate::hearing_model::HearingModel::start(core.safe_mode().is_none());
         let desk = Self {
             #[cfg(target_os = "macos")]
             voice,
+            hearing,
             core,
             start,
             crash,
@@ -123,10 +127,12 @@ impl Desk {
         drop(keep);
     }
 
-    /// End what Eris says and a download of her voice: neither outlives the desk (ADR 0457).
+    /// End what Eris says and a download of her voice or her hearing: none outlives the desk (ADR
+    /// 0457).
     pub fn end_voice(&self) {
         #[cfg(target_os = "macos")]
         self.voice.stop();
+        self.hearing.stop();
     }
 }
 

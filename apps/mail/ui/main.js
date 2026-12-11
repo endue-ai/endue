@@ -2,6 +2,7 @@
 // commands. It uses only the public SDK and bridge API, exactly as a community app would.
 import { defineUiApp } from "@endue-ai/app-sdk";
 import { createMail } from "./mail.js";
+import { offerRecipients, recipients } from "./recipients.js";
 import { createView } from "./view.js";
 import { label } from "./words.js";
 
@@ -37,6 +38,9 @@ defineUiApp({
     label(document, t);
     app = createMail(ctx, view);
     window.addEventListener("pagehide", () => void app?.flush());
+    // Addresses from the contacts, when the person lets Mail read them; otherwise none.
+    const composer = /** @type {HTMLElement} */ (document.getElementById("composer"));
+    void recipients(ctx.bridge).then((list) => offerRecipients(document, composer, list));
     await app.start();
   },
 });

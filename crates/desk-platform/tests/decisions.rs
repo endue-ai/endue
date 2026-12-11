@@ -1,0 +1,136 @@
+//! The decision relay (ADR 0462) against a server on this machine: the body the contract asks for,
+//! both answers read, and a slow relay given up on at the deadline.
+
+use std::io::{BufRead, BufReader, Read, Write};
+use std::net::TcpListener;
+use std::path::Path;
+use std::sync::Arc;
+use std::thread;
+use std::time::{Duration, Instant};
+
+use desk_intent::{Catalogue, Decision, questions};
+use desk_platform::{DECISION_WAIT, Platform, Tokens};
+use serde_json::{Value, json};
+
+struct Account;
+
+impl Tokens for Account {
+    fn token(&self) -> Option<String> {
+        Some("test-account".into())
+    }
+
+    fn refresh(&self, _: &str) -> Option<String> {
+        None
+    }
+}
+
+/// Serve one request after `delay` with `reply`; give back what was asked (line, body).
+fn serve(reply: Value, delay: Duration, call: impl FnOnce(&Platform)) -> (String, Value) {
+    let socket = TcpListener::bind("127.0.0.1:0").unwrap();
+    let base = format!("http://{}", socket.local_addr().unwrap());
+    let platform = Platform::new(&base, Arc::new(Account)).unwrap();
+    thread::scope(|scope| {
+        let server = scope.spawn(move || {
+            let (mut stream, _) = socket.accept().unwrap();
+            let mut reader = BufReader::new(stream.try_clone().unwrap());
+            let mut first = String::new();
+            reader.read_line(&mut first).unwrap();
+            let mut length = 0;
+            let mut line = String::new();
+            loop {
+                line.clear();
+                reader.read_line(&mut line).unwrap();
+                if line == "\r\n" || line.is_empty() {
+                    break;
+                }
+                let (key, value) = line.trim().split_once(':').unwrap();
+                if key.eq_ignore_ascii_case("content-length") {
+                    length = value.trim().parse().unwrap();
+                }
+            }
+            let mut bytes = vec![0; length];
+            reader.read_exact(&mut bytes).unwrap();
+            thread::sleep(delay);
+            let reply = reply.to_string();
+            let head = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                reply.len()
+            );
+            let _ = stream.write_all(format!("{head}{reply}").as_bytes());
+            (first.trim().to_owned(), serde_json::from_slice(&bytes).unwrap())
+        });
+        call(&platform);
+        server.join().unwrap()
+    })
+}
+
+/// The contract's `DecisionRequest` as a validator.
+fn request_schema() -> jsonschema::Validator {
+    let spec = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../specs/platform/v0/decisions.openapi.yaml");
+    let openapi: Value = yaml_serde::from_str(&std::fs::read_to_string(spec).unwrap()).unwrap();
+    let defs = openapi["components"]["schemas"]
+        .to_string()
+        .replace("#/components/schemas/", "#/$defs/");
+    let defs: Value = serde_json::from_str(&defs).unwrap();
+    let schema = json!({ "$defs": defs, "$ref": "#/$defs/DecisionRequest" });
+    jsonschema::validator_for(&schema).unwrap()
+}
+
+#[test]
+fn a_decision_posts_the_questions_and_reads_the_answers() {
+    let apps = vec!["Safari".to_owned(), "Notes".to_owned()];
+    let request = questions(&Catalogue::builtin(), "put Safari on the left half", &apps);
+    let decided = json!({ "success": true, "data": {
+        "decided": true,
+        "answers": { "action": { "choice": "computer.place.left-half", "confidence": 0.93,
+            "probabilities": { "computer.place.left-half": 0.95, "chat": 0.02 } } },
+        "model": "provider/model-1",
+        "ms": 212
+    }});
+    let mut answer = None;
+    let (line, body) = serve(decided, Duration::ZERO, |platform| {
+        answer = Some(platform.decide(&request).unwrap());
+    });
+    assert_eq!(line, "POST /api/v1/ai/desk/decisions HTTP/1.1");
+    assert!(request_schema().is_valid(&body), "{body}");
+    assert_eq!(body, serde_json::to_value(&request).unwrap());
+    let Some(Decision::Decided(decided)) = answer else {
+        panic!("decided")
+    };
+    assert_eq!(decided.model, "provider/model-1");
+    assert_eq!(decided.answers["action"].confidence, Some(0.93));
+    assert_eq!(decided.answers["action"].choice, "computer.place.left-half");
+    assert_eq!(decided.ms, 212);
+}
+
+#[test]
+fn an_undecided_answer_is_a_success() {
+    let request = questions(&Catalogue::builtin(), "too loud", &[]);
+    let undecided =
+        json!({ "success": true, "data": { "decided": false, "reason": "notice", "ms": 3 } });
+    let mut answer = None;
+    serve(undecided, Duration::ZERO, |platform| {
+        answer = Some(platform.decide(&request).unwrap())
+    });
+    let Some(Decision::Undecided(undecided)) = answer else {
+        panic!("undecided")
+    };
+    assert_eq!((undecided.reason.as_str(), undecided.ms), ("notice", 3));
+}
+
+#[test]
+fn a_slow_relay_is_given_up_on_at_the_deadline() {
+    let request = questions(&Catalogue::builtin(), "too loud", &[]);
+    let late =
+        json!({ "success": true, "data": { "decided": false, "reason": "timeout", "ms": 0 } });
+    let mut took = Duration::ZERO;
+    let mut failed = false;
+    serve(late, DECISION_WAIT * 3, |platform| {
+        let start = Instant::now();
+        failed = platform.decide(&request).is_err();
+        took = start.elapsed();
+    });
+    assert!(failed, "no answer in time is an error");
+    assert!(took < DECISION_WAIT * 2, "took {took:?}");
+}

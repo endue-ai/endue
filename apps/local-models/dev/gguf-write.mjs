@@ -59,6 +59,31 @@ export function ggufBytes(meta, tensors = 291) {
   ]);
 }
 
+/**
+ * A GGUF file's header and tensor table, padded to where the tensor data would begin, with no data:
+ * each tensor's offset follows the one before it, aligned as llama.cpp aligns them.
+ * @param {Record<string, unknown>} meta
+ * @param {{ name: string, shape: number[], type: number, bytes: number }[]} tensors `type` is ggml's.
+ * @param {number} [alignment]
+ */
+export function ggufTableBytes(meta, tensors, alignment = 32) {
+  let offset = 0;
+  const infos = tensors.map((t) => {
+    const info = Buffer.concat([
+      str(t.name),
+      u32(t.shape.length),
+      ...t.shape.map(u64),
+      u32(t.type),
+      u64(offset),
+    ]);
+    offset = Math.ceil((offset + t.bytes) / alignment) * alignment;
+    return info;
+  });
+  const head = Buffer.concat([ggufBytes(meta, tensors.length), ...infos]);
+  const pad = Math.ceil(head.length / alignment) * alignment - head.length;
+  return Buffer.concat([head, Buffer.alloc(pad)]);
+}
+
 /** A tokenizer's vocabulary to pad a header like a real one. @param {number} n */
 export const vocabulary = (n) => Array.from({ length: n }, (_, i) => `tok${i}`);
 

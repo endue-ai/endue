@@ -71,6 +71,9 @@ pub struct Desk {
     /// Each desktop's canvas pan, by id; navigating does not change the saved layout.
     #[serde(default)]
     pub pan: BTreeMap<DesktopId, Offset>,
+    /// Each desktop's canvas zoom, by id, where it is not 100% (ADR 0550); not saved.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub zoom: BTreeMap<DesktopId, f64>,
     /// The window in use on each desktop the person left, by id.
     #[serde(default)]
     pub focus_by: BTreeMap<DesktopId, InUse>,
@@ -108,6 +111,7 @@ impl Desk {
             session: BTreeMap::new(),
             desktops: None,
             pan: BTreeMap::new(),
+            zoom: BTreeMap::new(),
             focus_by: BTreeMap::new(),
             adopted: Vec::new(),
             drawer: Vec::new(),
@@ -148,6 +152,11 @@ impl Desk {
         self.id_of(self.desktop.as_str())
     }
 
+    /// The desktop `desktop` names, or the one in front when it names none.
+    pub fn named_or_here(&self, desktop: Option<&str>) -> DesktopId {
+        desktop.map_or_else(|| self.here(), |d| self.id_of(d))
+    }
+
     /// A desktop's layout: as the session moved it, else as the profile saved it.
     pub fn layout_of(&self, r: impl Into<DesktopRef>) -> DesktopLayout {
         let id = self.id_of(r);
@@ -171,6 +180,22 @@ impl Desk {
     /// way a pan is kept.
     pub fn set_pan(&mut self, id: DesktopId, pan: Offset) {
         self.pan.insert(id, crate::pan::bounded(pan));
+    }
+
+    /// A desktop's canvas zoom; none is 100% (ADR 0550).
+    pub fn zoom_of(&self, id: &str) -> f64 {
+        self.zoom.get(id).copied().unwrap_or(crate::zoom::UNZOOMED)
+    }
+
+    /// Zoom desktop `id`'s canvas to `zoom`, within its ends (`zoom::bounded_zoom`); 100% keeps
+    /// nothing.
+    pub fn set_zoom(&mut self, id: DesktopId, zoom: f64) {
+        let zoom = crate::zoom::bounded_zoom(zoom);
+        if zoom == crate::zoom::UNZOOMED {
+            self.zoom.remove(&id);
+        } else {
+            self.zoom.insert(id, zoom);
+        }
     }
 
     /// Whether the session moved something away from what the profile saved: a layout, or the

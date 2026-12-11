@@ -7,7 +7,7 @@ import { chainOf } from "./model.js";
 /**
  * @param {{
  *   doc: Document,
- *   app: Pick<ReturnType<typeof import("./app.js").createPorts>, "state" | "select">,
+ *   app: Pick<ReturnType<typeof import("./app.js").createPorts>, "state" | "select" | "watches">,
  *   say: ReturnType<typeof import("./words.js").createWords>,
  *   clock: { now(): number },
  *   platform: string | undefined,
@@ -24,6 +24,15 @@ export function mountDetail({ doc, app, say, clock, platform }) {
   let shown = "";
 
   close.addEventListener("click", () => app.select(null));
+  const selected = () => state.rows.find(({ id }) => id === state.selected);
+  find("#watch-port").addEventListener("click", () => {
+    const row = selected();
+    if (row) void app.watches.add({ kind: "port", port: row.port });
+  });
+  find("#watch-project").addEventListener("click", () => {
+    const name = selected()?.project?.name;
+    if (name) void app.watches.add({ kind: "project", project: name });
+  });
 
   /** @typedef {import("./model.js").Row} Row */
 
@@ -96,7 +105,7 @@ export function mountDetail({ doc, app, say, clock, platform }) {
   return {
     /** Show the row the app has selected, or nothing. */
     show() {
-      const row = state.rows.find(({ id }) => id === state.selected);
+      const row = selected();
       detail.hidden = !row;
       if (!row) return;
       write(title, t("row.port", { port: row.port }));
@@ -105,6 +114,10 @@ export function mountDetail({ doc, app, say, clock, platform }) {
       write(find("#why span"), say.left(row));
       facts.replaceChildren(...factsOf(row));
       find("#stop-open").hidden = row.pid === null;
+      const on = app.watches.list().filter((one) => one.on);
+      find("#watch-port").hidden = on.some(({ port }) => port === row.port);
+      find("#watch-project").hidden =
+        !row.project || on.some(({ project }) => project === row.project?.name);
       facts.dataset.reach = row.reach;
       const next = moreOf(row);
       const text = `${row.id} ${next.map((el) => /** @type {Element} */ (el).outerHTML).join("")}`;

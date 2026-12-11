@@ -3,6 +3,7 @@
 // counts and durations the stats come from.
 import { errorText, fetchJson, HttpError, request } from "./http.js";
 import { capsFromName, paramsOf, prettyName, quantOf } from "./models.js";
+import { candidatesOf } from "./openai.js";
 import { ndjson } from "./streams.js";
 
 /**
@@ -92,6 +93,8 @@ export async function showModel(sockets, server, id) {
     license: info?.license,
     parameters: info?.parameters,
     system: info?.system,
+    /** Every key of model_info, for Inside. */
+    info: /** @type {Record<string, unknown>} */ (meta),
   };
 }
 
@@ -143,6 +146,7 @@ export async function chat(sockets, server, req, onDelta) {
   if (req.format) body.format = req.format;
   if (req.tools?.length) body.tools = req.tools;
   if (req.keepAlive) body.keep_alive = req.keepAlive;
+  if (req.candidates) Object.assign(body, { logprobs: true, top_logprobs: req.candidates });
   const post = () =>
     request(sockets, `${server.baseUrl}/api/chat`, {
       method: "POST",
@@ -188,7 +192,8 @@ export async function chat(sockets, server, req, onDelta) {
       first ??= Date.now();
       content += m.content;
       pieces++;
-      onDelta({ content: m.content });
+      const candidates = candidatesOf(chunk.logprobs?.[0]?.top_logprobs);
+      onDelta(candidates ? { content: m.content, candidates } : { content: m.content });
     }
     for (const call of m.tool_calls ?? []) {
       first ??= Date.now();
