@@ -71,6 +71,8 @@ export interface DeskState {
   desktops: Desktop[] | null;
   /** Canvas offset per desktop, by id; navigation does not dirty the saved window layout. */
   pan: Partial<Record<DesktopId, { x: number; y: number }>>;
+  /** The canvas's zoom per desktop, by id, the compositor's to draw; none at 100% (ADR 0550). */
+  zoom: Partial<Record<DesktopId, number>>;
   /**
    * The canvas map in the bottom right is folded to its button: the compositor draws the map
    * (#54) and says when the person folds or opens it (`desk://compositor-map`).
@@ -82,11 +84,6 @@ export interface DeskState {
    * the strip under it follows (`MapStrip.ts`).
    */
   mapWidth: number | null;
-  /**
-   * The agent bar is pinned unfolded to its list of names (issue 294): the person's choice, kept
-   * with the session (link.ts). Not pinned, it unfolds while the pointer rests on it.
-   */
-  agentsPinned: boolean;
   /**
    * The edges of the app the pointer is at, as the compositor says where a window's page has
    * the pointer (`desk://compositor-edge`): the chrome a filled window sent away comes back
@@ -220,9 +217,9 @@ export function emptyState(lang: Lang): DeskState {
     session: {},
     desktops: null,
     pan: {},
+    zoom: {},
     mapFolded: false,
     mapWidth: null,
-    agentsPinned: false,
     edges: [],
     focusBy: {},
     spaces: [],

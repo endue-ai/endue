@@ -46,7 +46,9 @@ impl Wm {
         if let (Some(placed), Some(id)) = (placed, self.drawn.focused.clone())
             && !placed.contains(&id)
         {
-            self.drawn.opened_in_reach(&id, self.screen, &self.edges);
+            // In reach where the zoom draws the canvas (ADR 0550).
+            let (screen, edges) = self.in_units(self.zoom());
+            self.drawn.opened_in_reach(&id, screen, &edges);
         }
         value
     }

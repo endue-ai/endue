@@ -329,12 +329,13 @@ word is said (ADR 0503): no `audio.frame` or `audio.heard` reaches the caller be
 recogniser does not run; then `audio.wake` comes once and the line's frames and words follow until
 the caller stops the capture. A wake capture is 16000 Hz, and with no saying learned it is
 `not_found`.
-With `transcribe: { lang }` (`ko`, `en`) the capture is also turned into words on this computer
-(ADR 0406): the caller alone hears `audio.heard`, the words so far, then the final words once,
-before `audio.ended`. Recognition runs on the device, never elsewhere: on macOS the Speech
-framework with on-device recognition required. Without a recogniser for the language the start is
-`unsupported`, and when the OS refuses speech recognition it is `forbidden`; nothing opens for
-either. Every end of the capture ends its recognition too.
+With `transcribe: { lang }` (the desk's language: `ko`, `en`, `ja`, `zh`, `fr` or `de`, ADR 0493)
+the capture is also turned into words on this computer (ADR 0406): the caller alone hears
+`audio.heard`, the words so far, then the final words once, before `audio.ended`. Recognition runs
+on the device, never elsewhere: on macOS the Speech framework with on-device recognition required.
+Without a recogniser for the language the start is `unsupported`, and when the OS refuses speech
+recognition it is `forbidden`; nothing opens for either. Every end of the capture ends its
+recognition too.
 
 **audio.wake.learn** keeps one saying of the wake word (`pcm`, LINEAR16 at 16000 Hz, three seconds at
 most) for the caller's wake captures, as features in its own store, never as audio: three at most, a
@@ -551,6 +552,13 @@ each step and the answer, masked like agent sessions. `list` gives them newest f
 those whose title or a line holds it; `get` gives one with its lines; `resume` goes on in one, in its
 brain session while the brain still has it (`continued`), else in a new session told its summary first;
 `new` starts one; `delete` removes it and its index item; `export` gives it as Markdown or JSON.
+A turn the desk stopped in the middle of is ended, when the desk opens again, by an `error` line marked
+`cut` that names the steps it had done (ADR 0507); it is never run again.
+
+**brain.delegations.*** keep the tasks Eris delegated (ADR 0445, ADR 0507), under `brain:converse`.
+`save` replaces each task with its id or adds it to its batch; `list` gives them newest batch first, 40 a
+page with `next`; `clear` removes every batch none of whose tasks is queued or running. A desk that opens
+again lists the tasks that were queued or running as `interrupted`.
 
 **perm.revoke** gives a grant back. People can revoke any grant at any time; callers learn about it from
 `perm.changed`. With a `perm:manage` scope it revokes another caller's grant, for the person's
@@ -888,6 +896,12 @@ line does, the kind that worked there before first, and answers whether a path w
 or a named place in a display's work area, `work` in `computer.windows`' displays), minimise and
 restore, full screen on and off, close. A window that refuses answers `unsupported` with the reason.
 For an agent, close asks at every call; the rest pass under the app's allowance as any act.
+**computer.files.open** opens a document (`file`, an absolute path) in the app named by bundle id, or in
+the default app for its type (ADR 0477, amending ADR 0047). It never starts a program: a folder (an app
+bundle is one), a symbolic link, a file with an execute bit, and executables, scripts, shortcuts, disk
+images and installer packages by type are refused before the system is asked, again just before the
+open. It needs a read of the file and `computer:control` for the app that opens it; an agent's card
+names both.
 
 **update.status**, **update.check**, **update.download** and **update.apply** drive the desk's own
 updates (ADR 0054). Each needs an `update:manage` scope, which the desk grants to the runtime and the

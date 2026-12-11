@@ -5775,13 +5775,21 @@ pub struct AudioTranscribe {
     pub lang: AudioLang,
 }
 
-/// A language a capture is transcribed in.
+/// A language a capture is transcribed in: one of the desk's six (ADR 0493).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum AudioLang {
     #[serde(rename = "ko")]
     Ko,
     #[serde(rename = "en")]
     En,
+    #[serde(rename = "ja")]
+    Ja,
+    #[serde(rename = "zh")]
+    Zh,
+    #[serde(rename = "fr")]
+    Fr,
+    #[serde(rename = "de")]
+    De,
 }
 
 /// Result of audio.capture.start.
@@ -6529,6 +6537,9 @@ pub struct BrainConversationLine {
     pub brain: Option<BrainName>,
     #[serde(rename = "turnId", default, skip_serializing_if = "Option::is_none")]
     pub turn_id: Option<String>,
+    /// True on the line that ends a turn the desk stopped in the middle of (a quit or a crash): its text says what the turn had done and what it had not. Such a turn is never run again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cut: Option<True>,
 }
 
 /// person: what the person said; eris: her answer; step: a command she ran; error: what she said when the turn failed.
@@ -6637,6 +6648,147 @@ pub struct BrainConversationsResumeParams {
 pub struct BrainConversationsResumeResult {
     pub conversation: BrainConversation,
     pub continued: bool,
+}
+
+/// A delegated task's id, as its receipt gave it (batch-<time>-<n>).
+pub type BrainDelegationTaskId = String;
+
+/// Where a delegated task is. interrupted: it was queued or running when the desk stopped; it waits for Run again.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum BrainDelegationState {
+    #[serde(rename = "queued")]
+    Queued,
+    #[serde(rename = "running")]
+    Running,
+    #[serde(rename = "done")]
+    Done,
+    #[serde(rename = "failed")]
+    Failed,
+    #[serde(rename = "stopped")]
+    Stopped,
+    #[serde(rename = "needs_input")]
+    NeedsInput,
+    #[serde(rename = "interrupted")]
+    Interrupted,
+}
+
+/// Who works on a delegated task: a local agent program or an endue AI agent.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum BrainDelegationSource {
+    #[serde(rename = "local")]
+    Local,
+    #[serde(rename = "endue")]
+    Endue,
+}
+
+/// One task of a batch Eris delegated (ADR 0445, ADR 0507): who works on it, what it is, where it is and the reply so far.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainDelegationTask {
+    pub id: BrainDelegationTaskId,
+    pub batch: BrainDelegationTaskId,
+    pub source: BrainDelegationSource,
+    pub agent: String,
+    pub name: String,
+    pub task: String,
+    #[serde(
+        rename = "changeFiles",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub change_files: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub folder: Option<String>,
+    /// Earlier task numbers of its batch, from 1, whose replies it needs.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub after: Option<Vec<u64>>,
+    pub state: BrainDelegationState,
+    pub text: String,
+    #[serde(
+        rename = "conversationUrl",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub conversation_url: Option<String>,
+    /// RFC 3339, set by the core when it keeps the task.
+    #[serde(rename = "updatedAt", default, skip_serializing_if = "Option::is_none")]
+    pub updated_at: Option<String>,
+}
+
+/// Keep delegated tasks as they change: each replaces the one with its id, or is added.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainDelegationsSaveRequest {
+    pub id: RequestId,
+    pub method: BrainDelegationsSaveRequestMethod,
+    pub params: BrainDelegationsSaveParams,
+}
+
+/// Parameters of brain.delegations.save.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainDelegationsSaveParams {
+    pub tasks: Vec<BrainDelegationTask>,
+    pub scope: BrainConversePermission,
+}
+
+/// Result of brain.delegations.save.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainDelegationsSaveResult {}
+
+/// The delegated tasks the desk keeps, newest batch first, each batch in its order, a page at a time.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainDelegationsListRequest {
+    pub id: RequestId,
+    pub method: BrainDelegationsListRequestMethod,
+    pub params: BrainDelegationsListParams,
+}
+
+/// Parameters of brain.delegations.list.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainDelegationsListParams {
+    /// How many tasks to skip, for the next page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offset: Option<u64>,
+    /// At most this many (default 40).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u64>,
+    pub scope: BrainConversePermission,
+}
+
+/// Result of brain.delegations.list. next: the offset of the next page, when there is one.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainDelegationsListResult {
+    pub tasks: Vec<BrainDelegationTask>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next: Option<u64>,
+}
+
+/// Remove the finished history: every batch none of whose tasks is queued or running.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainDelegationsClearRequest {
+    pub id: RequestId,
+    pub method: BrainDelegationsClearRequestMethod,
+    pub params: BrainDelegationsClearParams,
+}
+
+/// Parameters of brain.delegations.clear.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainDelegationsClearParams {
+    pub scope: BrainConversePermission,
+}
+
+/// Result of brain.delegations.clear: how many tasks went.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainDelegationsClearResult {
+    pub cleared: u64,
 }
 
 /// Remove a conversation: its file and its index entry, in the same call.
@@ -6955,6 +7107,9 @@ pub enum BridgeRequest {
     BrainConversationsNew(BrainConversationsNewRequest),
     BrainConversationsDelete(BrainConversationsDeleteRequest),
     BrainConversationsExport(BrainConversationsExportRequest),
+    BrainDelegationsSave(BrainDelegationsSaveRequest),
+    BrainDelegationsList(BrainDelegationsListRequest),
+    BrainDelegationsClear(BrainDelegationsClearRequest),
     CmdRegister(CmdRegisterRequest),
     CmdUnregister(CmdUnregisterRequest),
     CmdList(CmdListRequest),
@@ -7113,6 +7268,7 @@ pub enum BridgeRequest {
     ComputerWindows(ComputerWindowsRequest),
     ComputerAppsList(ComputerAppsListRequest),
     ComputerAppsLaunch(ComputerAppsLaunchRequest),
+    ComputerFilesOpen(ComputerFilesOpenRequest),
     ComputerAppsActivate(ComputerAppsActivateRequest),
     ComputerAppsQuit(ComputerAppsQuitRequest),
     ComputerAxTree(ComputerAxTreeRequest),
@@ -8335,6 +8491,34 @@ pub struct ComputerAppsLaunchParams {
 
 /// Result of computer.apps.launch: the app, once it runs.
 pub type ComputerAppsLaunchResult = ComputerDone;
+
+/// Open a document in the app named, or in the default app for its type (ADR 0477). Never a program: an app bundle, a folder, a link, an executable, a script, a shortcut, a disk image or an installer package is refused before the system is asked. Needs a read of the file and computer:control for the app that opens it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerFilesOpenRequest {
+    pub id: RequestId,
+    pub method: ComputerFilesOpenRequestMethod,
+    pub params: ComputerFilesOpenParams,
+}
+
+/// Parameters of computer.files.open: file, an absolute path, and app, the bundle id of the app to open it in; without app, the default app for the file's type.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerFilesOpenParams {
+    pub file: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<AppBundleId>,
+    #[serde(
+        rename = "invocationId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub invocation_id: Option<ComputerInvocationId>,
+    pub scope: ComputerControlPermission,
+}
+
+/// Result of computer.files.open: the app that opened the file, once it runs.
+pub type ComputerFilesOpenResult = ComputerDone;
 
 /// Parameters of computer.apps.activate and computer.apps.quit: the running app's pid.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -11628,7 +11812,7 @@ pub struct PermApprovalData {
     pub until_stop_app: Option<String>,
 }
 
-/// The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123); computer.do is a verb down its app's ladder (ADR 0475); computer.windows.act an act on another app's window (ADR 0476). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465).
+/// The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123); computer.do is a verb down its app's ladder (ADR 0475); computer.windows.act an act on another app's window (ADR 0476); computer.files.open a document opened in an app (ADR 0477). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum ApprovalAction {
     #[serde(rename = "fs.write")]
@@ -11667,6 +11851,8 @@ pub enum ApprovalAction {
     ComputerDo,
     #[serde(rename = "computer.windows.act")]
     ComputerWindowsAct,
+    #[serde(rename = "computer.files.open")]
+    ComputerFilesOpen,
     #[serde(rename = "system.act")]
     SystemAct,
 }
@@ -19855,6 +20041,30 @@ pub enum BrainConversationsResumeRequestMethod {
     BrainConversationsResume,
 }
 
+/// The `method` of [`BrainDelegationsSaveRequest`]: always `"brain.delegations.save"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum BrainDelegationsSaveRequestMethod {
+    #[default]
+    #[serde(rename = "brain.delegations.save")]
+    BrainDelegationsSave,
+}
+
+/// The `method` of [`BrainDelegationsListRequest`]: always `"brain.delegations.list"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum BrainDelegationsListRequestMethod {
+    #[default]
+    #[serde(rename = "brain.delegations.list")]
+    BrainDelegationsList,
+}
+
+/// The `method` of [`BrainDelegationsClearRequest`]: always `"brain.delegations.clear"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum BrainDelegationsClearRequestMethod {
+    #[default]
+    #[serde(rename = "brain.delegations.clear")]
+    BrainDelegationsClear,
+}
+
 /// The `method` of [`BrainConversationsDeleteRequest`]: always `"brain.conversations.delete"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum BrainConversationsDeleteRequestMethod {
@@ -20117,6 +20327,14 @@ pub enum ComputerAppsLaunchRequestMethod {
     #[default]
     #[serde(rename = "computer.apps.launch")]
     ComputerAppsLaunch,
+}
+
+/// The `method` of [`ComputerFilesOpenRequest`]: always `"computer.files.open"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerFilesOpenRequestMethod {
+    #[default]
+    #[serde(rename = "computer.files.open")]
+    ComputerFilesOpen,
 }
 
 /// The `method` of [`ComputerAppsActivateRequest`]: always `"computer.apps.activate"`.

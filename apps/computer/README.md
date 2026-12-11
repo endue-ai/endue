@@ -16,7 +16,7 @@ allows, the apps she may operate, Stop and what she did lately. Off until the pe
 | `endue.computer.type` / `keys` / `scroll` | `input.type` / `input.keys` / `input.scroll` | |
 | `endue.computer.move` / `drag` | `input.move` / `input.drag` | points on the screen |
 | `endue.computer.quit` | `apps.quit` | always asks |
-| `endue.computer.open` / `switch` | `apps.launch` or `apps.activate` | |
+| `endue.computer.open` / `switch` | `apps.launch` or `apps.activate`; `files.open` with a file | a document in its app, never a program (ADR 0477) |
 | `endue.computer.verbs` / `do` | `verbs` / `do` | an app's verbs (reads only); one verb down its ladder, as spoken (ADR 0475) |
 | `endue.computer.windows` / `place` / `window` | `windows` / `windows.act` | windows and work areas (reads only); move, size, minimise, full-screen, close (ADR 0476) |
 

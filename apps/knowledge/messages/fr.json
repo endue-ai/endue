@@ -36,6 +36,8 @@
   "error.noConnector": "endue n’a pas de connecteur de sessions d’agents.",
   "error.syncFailed": "La dernière synchronisation a échoué.",
   "error.read": "Impossible de lire les sessions d’agents.",
+  "error.denied": "Connaissances n’a pas l’autorisation de lire vos sessions d’agents. Autorisez-la dans Autorisations, puis réessayez.",
+  "error.unsupported": "Ce bureau ne peut pas lire les sessions d’agents ici.",
   "chip.sessions": {
     "one": "{count} session",
     "many": "{count} de sessions",

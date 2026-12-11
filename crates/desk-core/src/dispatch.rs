@@ -70,6 +70,9 @@ impl Core {
             R::BrainConversationsNew(r) => (r.id, self.conversations_new(caller, r.params)),
             R::BrainConversationsDelete(r) => (r.id, self.conversations_delete(caller, r.params)),
             R::BrainConversationsExport(r) => (r.id, self.conversations_export(caller, r.params)),
+            R::BrainDelegationsSave(r) => (r.id, self.delegations_save(caller, r.params)),
+            R::BrainDelegationsList(r) => (r.id, self.delegations_list(caller, r.params)),
+            R::BrainDelegationsClear(r) => (r.id, self.delegations_clear(caller, r.params)),
             R::InitGet(r) => (r.id, self.init_get(caller)),
             R::UiNotify(r) => (r.id, self.notify(caller, r.params)),
             R::FsWrite(r) => (r.id, self.fs_write(caller, r.params)),
@@ -302,6 +305,7 @@ impl Core {
             | R::ComputerVerbs(_)
             | R::ComputerDo(_)
             | R::ComputerWindowsAct(_)
+            | R::ComputerFilesOpen(_)
             | R::ComputerStop(_)) => self.computer_call(caller, r),
             R::WebOpen(r) => (r.id, self.web_open(caller, r.params)),
             R::WebPlace(r) => (r.id, self.web_place(caller, r.params)),

@@ -30,10 +30,10 @@ const FILLS = /** @type {const} */ ({ label: "aria-label", example: "placeholder
  */
 export function fillWords(root) {
   for (const el of root.querySelectorAll("[data-t]"))
-    el.textContent = t(/** @type {HTMLElement} */ (el).dataset.t ?? "");
+    el.textContent = shortcut(t(/** @type {HTMLElement} */ (el).dataset.t ?? ""));
   for (const [name, attribute] of Object.entries(FILLS))
     for (const el of root.querySelectorAll(`[data-${name}]`))
-      el.setAttribute(attribute, t(/** @type {HTMLElement} */ (el).dataset[name] ?? ""));
+      el.setAttribute(attribute, shortcut(t(/** @type {HTMLElement} */ (el).dataset[name] ?? "")));
 }
 
 /** A number in the desk's language. */
@@ -65,4 +65,16 @@ export function formatName(/** @type {string} */ format) {
   const comic = /^(\w+) comic$/.exec(format);
   if (comic) return t("format.comic", { kind: comic[1] ?? "" });
   return format === "Unknown" ? t("format.unknown") : format;
+}
+
+/**
+ * A shortcut hint in this computer's keys: the catalogs write Mod+, which is ⌘ on a Mac (with ⇧ for
+ * Shift) and Ctrl+ elsewhere. A text without Mod+ comes back as it is.
+ * @param {string} text
+ * @param {string} [platform] navigator.platform
+ */
+export function shortcut(text, platform = globalThis.navigator?.platform ?? "") {
+  if (!text.includes("Mod+")) return text;
+  if (!/^(Mac|iPhone|iPad)/.test(platform)) return text.replaceAll("Mod+", "Ctrl+");
+  return text.replaceAll("Mod+Shift+", "⇧⌘").replaceAll("Mod+", "⌘");
 }

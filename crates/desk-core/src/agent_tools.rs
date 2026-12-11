@@ -159,7 +159,7 @@ impl Core {
 }
 
 /// cmd.invoke of `id` with `args`, under the `cmd:invoke` scope of that one command.
-fn invoke(id: &str, args: Map<String, Value>) -> Result<BridgeRequest, String> {
+pub(crate) fn invoke(id: &str, args: Map<String, Value>) -> Result<BridgeRequest, String> {
     let scope = json!({ "permission": "cmd:invoke", "ids": [id] });
     let request = json!({ "id": 0, "method": "cmd.invoke",
         "params": { "id": id, "args": args, "scope": scope } });
@@ -260,6 +260,10 @@ impl Tools for Core {
 
     fn heard(&self, turn: &str, line: &str) {
         self.heard_line(turn, line);
+    }
+
+    fn quick(&self, turn: &str, line: &str) -> bool {
+        self.quick_line(turn, line)
     }
 
     fn offer(&self, desk: Option<&BrainDesk>, line: &str) -> Option<Vec<ToolDefinition>> {

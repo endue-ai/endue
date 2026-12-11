@@ -199,6 +199,7 @@ export function createSample({ app: { S }, ask, run, clock, platform }) {
     return {
       at: clock.now(),
       answering: found.some((m) => m.answering) || S.get().generating !== null,
+      busy: found.filter((m) => m.answering).map((m) => m.key),
       models: found.map(({ key, name, server, readings }) => ({
         key,
         name,

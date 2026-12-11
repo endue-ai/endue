@@ -97,6 +97,8 @@ export function createView(doc, run, t) {
       get("light").setAttribute("aria-pressed", String(state.appearance === "light"));
       get("dark").setAttribute("aria-pressed", String(state.appearance === "dark"));
       get("power").textContent = powerText(state.power, t);
+      // An unread power source leaves no heading on its own.
+      /** @type {HTMLElement} */ (get("power").closest("section")).hidden = !state.power;
       showMore(doc, state, t);
     },
     /** @param {string} text */

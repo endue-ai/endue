@@ -3512,8 +3512,8 @@ export interface AudioTranscribe {
   lang: AudioLang;
 }
 
-/** A language a capture is transcribed in. */
-export type AudioLang = "ko" | "en";
+/** A language a capture is transcribed in: one of the desk's six (ADR 0493). */
+export type AudioLang = "ko" | "en" | "ja" | "zh" | "fr" | "de";
 
 /** Result of audio.capture.start. */
 export interface AudioCaptureStartResult {
@@ -4019,6 +4019,8 @@ export interface BrainConversationLine {
   attachments?: string[];
   brain?: BrainName;
   turnId?: string;
+  /** True on the line that ends a turn the desk stopped in the middle of (a quit or a crash): its text says what the turn had done and what it had not. Such a turn is never run again. */
+  cut?: true;
 }
 
 /** person: what the person said; eris: her answer; step: a command she ran; error: what she said when the turn failed. */
@@ -4087,6 +4089,96 @@ export interface BrainConversationsResumeParams {
 export interface BrainConversationsResumeResult {
   conversation: BrainConversation;
   continued: boolean;
+}
+
+/** A delegated task's id, as its receipt gave it (batch-<time>-<n>). */
+export type BrainDelegationTaskId = string;
+
+/** Where a delegated task is. interrupted: it was queued or running when the desk stopped; it waits for Run again. */
+export type BrainDelegationState =
+  | "queued"
+  | "running"
+  | "done"
+  | "failed"
+  | "stopped"
+  | "needs_input"
+  | "interrupted";
+
+/** Who works on a delegated task: a local agent program or an endue AI agent. */
+export type BrainDelegationSource = "local" | "endue";
+
+/** One task of a batch Eris delegated (ADR 0445, ADR 0507): who works on it, what it is, where it is and the reply so far. */
+export interface BrainDelegationTask {
+  id: BrainDelegationTaskId;
+  batch: BrainDelegationTaskId;
+  source: BrainDelegationSource;
+  agent: string;
+  name: string;
+  task: string;
+  changeFiles?: boolean;
+  folder?: string;
+  /** Earlier task numbers of its batch, from 1, whose replies it needs. */
+  after?: number[];
+  state: BrainDelegationState;
+  text: string;
+  conversationUrl?: string;
+  /** RFC 3339, set by the core when it keeps the task. */
+  updatedAt?: string;
+}
+
+/** Keep delegated tasks as they change: each replaces the one with its id, or is added. */
+export interface BrainDelegationsSaveRequest {
+  id: RequestId;
+  method: "brain.delegations.save";
+  params: BrainDelegationsSaveParams;
+}
+
+/** Parameters of brain.delegations.save. */
+export interface BrainDelegationsSaveParams {
+  tasks: BrainDelegationTask[];
+  scope: BrainConversePermission;
+}
+
+/** Result of brain.delegations.save. */
+export type BrainDelegationsSaveResult = Record<string, never>;
+
+/** The delegated tasks the desk keeps, newest batch first, each batch in its order, a page at a time. */
+export interface BrainDelegationsListRequest {
+  id: RequestId;
+  method: "brain.delegations.list";
+  params: BrainDelegationsListParams;
+}
+
+/** Parameters of brain.delegations.list. */
+export interface BrainDelegationsListParams {
+  /** How many tasks to skip, for the next page. */
+  offset?: number;
+  /** At most this many (default 40). */
+  limit?: number;
+  scope: BrainConversePermission;
+}
+
+/** Result of brain.delegations.list. next: the offset of the next page, when there is one. */
+export interface BrainDelegationsListResult {
+  tasks: BrainDelegationTask[];
+  next?: number;
+}
+
+/** Remove the finished history: every batch none of whose tasks is queued or running. */
+export interface BrainDelegationsClearRequest {
+  id: RequestId;
+  method: "brain.delegations.clear";
+  params: BrainDelegationsClearParams;
+}
+
+/** Parameters of brain.delegations.clear. */
+export interface BrainDelegationsClearParams {
+  scope: BrainConversePermission;
+}
+
+/** Result of brain.delegations.clear: how many tasks went. */
+export interface BrainDelegationsClearResult {
+  cleared: number;
 }
 
 /** Remove a conversation: its file and its index entry, in the same call. */
@@ -4318,6 +4410,9 @@ export type BridgeRequest =
   | BrainConversationsNewRequest
   | BrainConversationsDeleteRequest
   | BrainConversationsExportRequest
+  | BrainDelegationsSaveRequest
+  | BrainDelegationsListRequest
+  | BrainDelegationsClearRequest
   | CmdRegisterRequest
   | CmdUnregisterRequest
   | CmdListRequest
@@ -4476,6 +4571,7 @@ export type BridgeRequest =
   | ComputerWindowsRequest
   | ComputerAppsListRequest
   | ComputerAppsLaunchRequest
+  | ComputerFilesOpenRequest
   | ComputerAppsActivateRequest
   | ComputerAppsQuitRequest
   | ComputerAxTreeRequest
@@ -5295,6 +5391,24 @@ export interface ComputerAppsLaunchParams {
 
 /** Result of computer.apps.launch: the app, once it runs. */
 export type ComputerAppsLaunchResult = ComputerDone;
+
+/** Open a document in the app named, or in the default app for its type (ADR 0477). Never a program: an app bundle, a folder, a link, an executable, a script, a shortcut, a disk image or an installer package is refused before the system is asked. Needs a read of the file and computer:control for the app that opens it. */
+export interface ComputerFilesOpenRequest {
+  id: RequestId;
+  method: "computer.files.open";
+  params: ComputerFilesOpenParams;
+}
+
+/** Parameters of computer.files.open: file, an absolute path, and app, the bundle id of the app to open it in; without app, the default app for the file's type. */
+export interface ComputerFilesOpenParams {
+  file: string;
+  app?: AppBundleId;
+  invocationId?: ComputerInvocationId;
+  scope: ComputerControlPermission;
+}
+
+/** Result of computer.files.open: the app that opened the file, once it runs. */
+export type ComputerFilesOpenResult = ComputerDone;
 
 /** Parameters of computer.apps.activate and computer.apps.quit: the running app's pid. */
 export interface ComputerAppParams {
@@ -7421,7 +7535,7 @@ export interface PermApprovalData {
   untilStopApp?: string;
 }
 
-/** The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123); computer.do is a verb down its app's ladder (ADR 0475); computer.windows.act an act on another app's window (ADR 0476). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465). */
+/** The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123); computer.do is a verb down its app's ladder (ADR 0475); computer.windows.act an act on another app's window (ADR 0476); computer.files.open a document opened in an app (ADR 0477). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465). */
 export type ApprovalAction =
   | "fs.write"
   | "proc.spawn"
@@ -7441,6 +7555,7 @@ export type ApprovalAction =
   | "computer.apps.quit"
   | "computer.do"
   | "computer.windows.act"
+  | "computer.files.open"
   | "system.act";
 
 /** What the call would do, as text. diff: a unified diff of the file as it is against what the write puts there (a new file is all additions), when both are UTF-8 text and the file is at most 1 MiB; the first 200 changed lines. command: the command line, quoted for a POSIX shell. url: the method and the URL. args: the command's args as JSON. fact: the fact memory.remember would keep. input: the act on the computer in words, such as click left at (120, 340). truncated says that the text was cut. */
@@ -12161,6 +12276,18 @@ export interface BridgeMethodMap {
     params: BrainConversationsExportParams;
     result: BrainConversationsExportResult;
   };
+  "brain.delegations.save": {
+    params: BrainDelegationsSaveParams;
+    result: BrainDelegationsSaveResult;
+  };
+  "brain.delegations.list": {
+    params: BrainDelegationsListParams;
+    result: BrainDelegationsListResult;
+  };
+  "brain.delegations.clear": {
+    params: BrainDelegationsClearParams;
+    result: BrainDelegationsClearResult;
+  };
   "cmd.register": { params: CmdRegisterParams; result: CmdRegisterResult };
   "cmd.unregister": { params: CmdUnregisterParams; result: CmdUnregisterResult };
   "cmd.list": { params: CmdListParams; result: CmdListResult };
@@ -12409,6 +12536,7 @@ export interface BridgeMethodMap {
   "computer.windows": { params: ComputerWindowsParams; result: ComputerWindowsResult };
   "computer.apps.list": { params: ComputerSeeParams; result: ComputerAppsListResult };
   "computer.apps.launch": { params: ComputerAppsLaunchParams; result: ComputerAppsLaunchResult };
+  "computer.files.open": { params: ComputerFilesOpenParams; result: ComputerFilesOpenResult };
   "computer.apps.activate": { params: ComputerAppParams; result: ComputerAppsActivateResult };
   "computer.apps.quit": { params: ComputerAppParams; result: ComputerAppsQuitResult };
   "computer.ax.tree": { params: ComputerAxTreeParams; result: ComputerAxTreeResult };
@@ -12536,6 +12664,9 @@ export const BRIDGE_METHODS = [
   "brain.conversations.new",
   "brain.conversations.delete",
   "brain.conversations.export",
+  "brain.delegations.save",
+  "brain.delegations.list",
+  "brain.delegations.clear",
   "cmd.register",
   "cmd.unregister",
   "cmd.list",
@@ -12694,6 +12825,7 @@ export const BRIDGE_METHODS = [
   "computer.windows",
   "computer.apps.list",
   "computer.apps.launch",
+  "computer.files.open",
   "computer.apps.activate",
   "computer.apps.quit",
   "computer.ax.tree",

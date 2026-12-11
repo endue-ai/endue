@@ -9,6 +9,8 @@
 //   signed through DESK_WINDOWS_SIGN_COMMAND (cargo-packager's signCommand, `%1` the file) when set.
 // - Linux: the executable and CEF's files in /usr/lib/endue-desk, a launcher in /usr/bin; a .deb
 //   and an AppImage. libcef.so ships stripped.
+// - Windows and Linux: Eris's hearing, `eris-hearing`, beside the executable, built from a pinned
+//   whisper.cpp by scripts/eris-hearing/build.mjs (CMake and a C++ compiler on the runner).
 // Every package carries the built-in apps (git's apps/ without tests) beside the shell (#47).
 // Outputs land in <out>/bundle/{macos,dmg,nsis,msi,deb,appimage}/, the layout
 // scripts/release-collect.mjs reads. `--dry-run` prints the config and touches nothing; `--formats`
@@ -46,6 +48,7 @@ import {
   ROOT,
 } from "./cef-package/config.mjs";
 import { stageWindowsTemplates } from "./cef-package/windows.mjs";
+import { buildHearing } from "./eris-hearing/build.mjs";
 import { buildVoice } from "./eris-voice/build.mjs";
 
 const SIGN_MACOS = join(ROOT, "scripts/cef-sign-macos.sh");
@@ -168,6 +171,16 @@ function unsignedPe(file) {
   return ps.status === 0 && ps.stdout.trim() === "NotSigned";
 }
 
+/** Sign `file` through DESK_WINDOWS_SIGN_COMMAND, when it is set and the file is not signed yet. */
+function signPe(r, file) {
+  if (!r.signCommand || !unsignedPe(file)) return;
+  const [bin, ...rest] = r.signCommand.trim().split(" ");
+  run(
+    bin,
+    rest.map((arg) => (arg === "%1" ? file : arg)),
+  );
+}
+
 /** Copies of CEF's runtime files and notices for Windows and Linux, signed or stripped. */
 function stageCef(r) {
   const into = join(r.paths.stage, "cef");
@@ -185,16 +198,9 @@ function stageCef(r) {
     copyFileSync(join(PACKAGER, "linux/launcher.sh"), launcher);
     chmodSync(launcher, 0o755);
   }
-  if (r.os === "windows" && r.signCommand) {
-    const [bin, ...rest] = r.signCommand.trim().split(" ");
+  if (r.os === "windows") {
     for (const name of readdirSync(into)) {
-      const file = join(into, name);
-      if (/\.(dll|exe)$/iu.test(name) && unsignedPe(file)) {
-        run(
-          bin,
-          rest.map((arg) => (arg === "%1" ? file : arg)),
-        );
-      }
+      if (/\.(dll|exe)$/iu.test(name)) signPe(r, join(into, name));
     }
   }
 }
@@ -271,7 +277,11 @@ export function packageCef(r) {
     ]);
   } else {
     stageCef(r);
-    if (r.os === "windows") stageWindowsTemplates(r.paths.stage);
+    const hearing = buildHearing(r.paths.stage, r.os);
+    if (r.os === "windows") {
+      signPe(r, hearing);
+      stageWindowsTemplates(r.paths.stage);
+    }
   }
   const configFile = join(r.paths.stage, "packager.json");
   // Build the signed app first. Our disk image puts its collision-aware installer beside it.

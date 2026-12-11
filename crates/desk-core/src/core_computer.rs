@@ -94,6 +94,7 @@ impl Core {
             R::ComputerVerbs(r) => (r.id, self.computer_verbs(caller, r.params)),
             R::ComputerDo(r) => (r.id, self.computer_do(caller, r.params)),
             R::ComputerWindowsAct(r) => (r.id, self.computer_window_act(caller, r.params)),
+            R::ComputerFilesOpen(r) => (r.id, self.computer_files_open(caller, r.params)),
             R::ComputerAppsLaunch(r) => {
                 let p = r.params;
                 let (launch, reach) = match (p.bundle_id, p.path) {

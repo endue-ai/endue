@@ -32,11 +32,21 @@ For each of ja, zh, fr and de:
   Japanese and she answers in Japanese.
 * [ ] The same in Chinese, French and German.
 
-## Hearing on the desk (until `AudioLang` widens)
+## Hearing on the desk (#1180)
 
-* [ ] On a Japanese desk, hands-free hears English as before: English commands work as on an
-  English desk. Once the spec follow-up in ADR 0493 lands, repeat the hands-free checks in each
-  language with the lines of `crates/desk-spoken/tests/grammar.rs`.
+The desk's own recogniser hears each language: on macOS the Speech framework on the device, in
+`ja-JP`, `zh-CN`, `fr-FR` or `de-DE`; on Windows and Linux whisper.cpp with the approved model.
+
+For each of ja, zh, fr and de, on macOS, then on Windows or Linux with Eris's hearing downloaded:
+
+* [ ] Click Eris and say a line in the desk's language (今日の予定は？, 今天有什么安排？,
+  qu'est-ce que j'ai aujourd'hui ?, was habe ich heute vor?). The words appear under her as said
+  and she answers in that language.
+* [ ] Turn hands-free on and say the scroll and volume lines of `crates/desk-spoken/tests/grammar.rs`
+  (下にスクロール, 向下滚动, défile vers le bas, nach unten scrollen; 音量を下げて, 小声点, baisse le
+  son, leiser). Each acts at once, with no card.
+* [ ] macOS: on a Mac without on-device recognition for the language (System Settings › Keyboard ›
+  Dictation lists the languages it has), clicking Eris opens the talk line instead of listening.
 
 ## Audio stays here (ADR 0406)
 

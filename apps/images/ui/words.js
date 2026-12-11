@@ -43,10 +43,10 @@ const FILLS = /** @type {const} */ ({
  */
 export function fillWords(root) {
   for (const el of root.querySelectorAll("[data-t]"))
-    el.textContent = t(/** @type {HTMLElement} */ (el).dataset.t ?? "");
+    el.textContent = shortcut(t(/** @type {HTMLElement} */ (el).dataset.t ?? ""));
   for (const [name, attribute] of Object.entries(FILLS))
     for (const el of root.querySelectorAll(`[data-${name}]`))
-      el.setAttribute(attribute, t(/** @type {HTMLElement} */ (el).dataset[name] ?? ""));
+      el.setAttribute(attribute, shortcut(t(/** @type {HTMLElement} */ (el).dataset[name] ?? "")));
 }
 
 /** A number in the desk's language. */
@@ -133,3 +133,15 @@ export class Coded extends Error {
 /** What to show of a failure: the words of a coded one, else its English message. */
 export const text = (/** @type {unknown} */ error) =>
   error instanceof Coded ? error : error instanceof Error ? error.message : String(error);
+
+/**
+ * A shortcut hint in this computer's keys: the catalogs write Mod+, which is ⌘ on a Mac (with ⇧ for
+ * Shift) and Ctrl+ elsewhere. A text without Mod+ comes back as it is.
+ * @param {string} text
+ * @param {string} [platform] navigator.platform
+ */
+export function shortcut(text, platform = globalThis.navigator?.platform ?? "") {
+  if (!text.includes("Mod+")) return text;
+  if (!/^(Mac|iPhone|iPad)/.test(platform)) return text.replaceAll("Mod+", "Ctrl+");
+  return text.replaceAll("Mod+Shift+", "⇧⌘").replaceAll("Mod+", "⌘");
+}

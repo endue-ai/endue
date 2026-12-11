@@ -470,7 +470,7 @@
       16,
       220,
       52,
-      365
+      325
      ],
      "style": {
       "background": "rgb(29, 28, 25)",
@@ -478,27 +478,6 @@
       "transform": "matrix(1, 0, 0, 1, 0, -142)"
      },
      "children": [
-      {
-       "tag": "button",
-       "class": "icon-button bar-unfold",
-       "aria-label": "이름 보기",
-       "aria-expanded": "false",
-       "box": [
-        24,
-        228,
-        36,
-        36
-       ],
-       "style": {
-        "border": "solid rgba(0, 0, 0, 0)"
-       },
-       "children": [
-        {
-         "tag": "svg",
-         "icon": "panel"
-        }
-       ]
-      },
       {
        "tag": "div",
        "class": "bar-group",
@@ -512,7 +491,7 @@
          "aria-pressed": "true",
          "box": [
           25,
-          269,
+          229,
           34,
           34
          ],
@@ -536,7 +515,7 @@
          "aria-pressed": "false",
          "box": [
           25,
-          313,
+          273,
           34,
           34
          ],
@@ -560,7 +539,7 @@
          "aria-pressed": "false",
          "box": [
           25,
-          357,
+          317,
           34,
           34
          ],
@@ -583,7 +562,7 @@
          "aria-label": "새 에이전트 만들기",
          "box": [
           24,
-          400,
+          360,
           36,
           36
          ],
@@ -621,7 +600,7 @@
          "aria-pressed": "true",
          "box": [
           25,
-          454,
+          414,
           34,
           34
          ],
@@ -645,7 +624,7 @@
          "aria-pressed": "false",
          "box": [
           25,
-          498,
+          458,
           34,
           34
          ],
@@ -668,7 +647,7 @@
          "aria-label": "새 스페이스 만들기",
          "box": [
           24,
-          541,
+          501,
           36,
           36
          ],
@@ -1353,6 +1332,16 @@
        "children": [
         {
          "tag": "ul",
+         "class": "attach-chips",
+         "aria-label": "다음 말에 첨부됨",
+         "hidden": "",
+         "style": {
+          "display": "none",
+          "color": "rgb(243, 241, 236)"
+         }
+        },
+        {
+         "tag": "ul",
          "class": "popover composer-list",
          "role": "listbox",
          "hidden": "",
@@ -1390,6 +1379,145 @@
             "color": "rgb(243, 241, 236)"
            },
            "text": "Eris에게 말하기"
+          }
+         ]
+        },
+        {
+         "tag": "span",
+         "class": "talk-field-orb",
+         "style": {
+          "display": "none"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "class": "talk-orb",
+           "icon": null
+          }
+         ]
+        },
+        {
+         "tag": "div",
+         "class": "composer-field",
+         "box": [
+          513,
+          860,
+          1,
+          1
+         ],
+         "style": {
+          "opacity": "0",
+          "height": "1px"
+         },
+         "children": [
+          {
+           "tag": "input",
+           "class": "composer-input",
+           "role": "combobox",
+           "aria-label": "Eris에게 말하기",
+           "aria-expanded": "false",
+           "style": {
+            "color": "rgb(243, 241, 236)"
+           },
+           "value": ""
+          },
+          {
+           "tag": "button",
+           "class": "icon-button attach-button",
+           "aria-label": "파일 첨부",
+           "box": [
+            0,
+            0,
+            0,
+            0
+           ],
+           "style": {
+            "display": "none",
+            "border": "solid rgba(0, 0, 0, 0)"
+           },
+           "children": [
+            {
+             "tag": "svg",
+             "icon": "file"
+            }
+           ]
+          }
+         ]
+        },
+        {
+         "tag": "button",
+         "class": "talk-agent-button icon-button",
+         "aria-label": "에이전트",
+         "aria-expanded": "false",
+         "hidden": "",
+         "box": [
+          0,
+          0,
+          0,
+          0
+         ],
+         "style": {
+          "display": "none",
+          "border": "solid rgba(0, 0, 0, 0)"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "plus"
+          }
+         ]
+        },
+        {
+         "tag": "button",
+         "class": "talk-mic icon-button",
+         "aria-label": "Eris에게 말로 하기",
+         "hidden": "",
+         "box": [
+          0,
+          0,
+          0,
+          0
+         ],
+         "style": {
+          "display": "none",
+          "border": "solid rgba(0, 0, 0, 0)"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "mic"
+          }
+         ]
+        },
+        {
+         "tag": "span",
+         "class": "talk-shortcut",
+         "children": [
+          {
+           "tag": "span",
+           "class": "talk-chord",
+           "children": [
+            {
+             "tag": "kbd",
+             "class": "kbd",
+             "style": {
+              "background": "rgb(35, 33, 30)",
+              "color": "rgb(243, 241, 236)",
+              "border": "solid rgb(50, 48, 43)"
+             },
+             "text": "⌥"
+            },
+            {
+             "tag": "kbd",
+             "class": "kbd",
+             "style": {
+              "background": "rgb(35, 33, 30)",
+              "color": "rgb(243, 241, 236)",
+              "border": "solid rgb(50, 48, 43)"
+             },
+             "text": "Space"
+            }
+           ]
           }
          ]
         },
@@ -1474,124 +1602,6 @@
           {
            "tag": "svg",
            "icon": "chevron-down"
-          }
-         ]
-        },
-        {
-         "tag": "span",
-         "class": "talk-field-orb",
-         "style": {
-          "display": "none"
-         },
-         "children": [
-          {
-           "tag": "svg",
-           "class": "talk-orb",
-           "icon": null
-          }
-         ]
-        },
-        {
-         "tag": "div",
-         "class": "composer-field",
-         "box": [
-          513,
-          860,
-          1,
-          1
-         ],
-         "style": {
-          "opacity": "0",
-          "height": "1px"
-         },
-         "children": [
-          {
-           "tag": "input",
-           "class": "composer-input",
-           "role": "combobox",
-           "aria-label": "Eris에게 말하기",
-           "aria-expanded": "false",
-           "style": {
-            "color": "rgb(243, 241, 236)"
-           },
-           "value": ""
-          }
-         ]
-        },
-        {
-         "tag": "button",
-         "class": "talk-agent-button icon-button",
-         "aria-label": "에이전트",
-         "aria-expanded": "false",
-         "hidden": "",
-         "box": [
-          0,
-          0,
-          0,
-          0
-         ],
-         "style": {
-          "display": "none",
-          "border": "solid rgba(0, 0, 0, 0)"
-         },
-         "children": [
-          {
-           "tag": "svg",
-           "icon": "plus"
-          }
-         ]
-        },
-        {
-         "tag": "button",
-         "class": "talk-mic icon-button",
-         "aria-label": "Eris에게 말로 하기",
-         "hidden": "",
-         "box": [
-          0,
-          0,
-          0,
-          0
-         ],
-         "style": {
-          "display": "none",
-          "border": "solid rgba(0, 0, 0, 0)"
-         },
-         "children": [
-          {
-           "tag": "svg",
-           "icon": "mic"
-          }
-         ]
-        },
-        {
-         "tag": "span",
-         "class": "talk-shortcut",
-         "children": [
-          {
-           "tag": "span",
-           "class": "talk-chord",
-           "children": [
-            {
-             "tag": "kbd",
-             "class": "kbd",
-             "style": {
-              "background": "rgb(35, 33, 30)",
-              "color": "rgb(243, 241, 236)",
-              "border": "solid rgb(50, 48, 43)"
-             },
-             "text": "⌥"
-            },
-            {
-             "tag": "kbd",
-             "class": "kbd",
-             "style": {
-              "background": "rgb(35, 33, 30)",
-              "color": "rgb(243, 241, 236)",
-              "border": "solid rgb(50, 48, 43)"
-             },
-             "text": "Space"
-            }
-           ]
           }
          ]
         },

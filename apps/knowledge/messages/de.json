@@ -35,6 +35,8 @@
   "error.noConnector": "endue hat keinen Konnektor für Agent-Sitzungen.",
   "error.syncFailed": "Die letzte Synchronisierung ist fehlgeschlagen.",
   "error.read": "Die Agent-Sitzungen konnten nicht gelesen werden.",
+  "error.denied": "Wissen darf Ihre Agent-Sitzungen nicht lesen. Erlauben Sie es unter Berechtigungen und versuchen Sie es erneut.",
+  "error.unsupported": "Dieser Desk kann hier keine Agent-Sitzungen lesen.",
   "chip.sessions": {
     "one": "{count} Sitzung",
     "other": "{count} Sitzungen"

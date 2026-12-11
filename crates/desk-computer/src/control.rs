@@ -9,6 +9,7 @@ use crate::apps::{App, AppOp, Launch};
 use crate::ax::{AxAction, Element, ElementRef, Setting};
 use crate::input::{Event, Mouse, plan_chord, plan_mouse, plan_text};
 use crate::keys::Chord;
+use crate::open::{Open, check_document};
 use crate::pace::Bucket;
 use crate::screen::{Window, WindowAct};
 use crate::{Clock, Computer, Error, ErrorCode, Permit, RateLimit, StopFlag, SystemClock};
@@ -41,6 +42,8 @@ pub enum Action {
         id: u32,
         act: WindowAct,
     },
+    /// Open a document in an app (ADR 0477); a program is refused before the guard is asked.
+    Open(Open),
 }
 
 impl Action {
@@ -94,6 +97,7 @@ enum Step {
     Launch(Launch),
     App(i32, AppOp),
     Window(u32, WindowAct),
+    Open(Open),
 }
 
 /// A `Computer` behind a guard, a stop flag and a rate limit.
@@ -207,6 +211,12 @@ impl Control {
                     window = self.computer.window(id, &act, &permit)?;
                     Ok(())
                 }
+                Step::Open(open) => {
+                    // Again, now: the file may have changed while the card was up.
+                    check_document(&open.file)?;
+                    app = Some(self.computer.open(&open, &permit)?);
+                    Ok(())
+                }
             });
             if let Err(error) = result {
                 self.release(held, &permit);
@@ -278,6 +288,10 @@ fn plan(action: &Action) -> Result<Vec<Step>, Error> {
                 )));
             }
             vec![Step::Window(*id, *act)]
+        }
+        Action::Open(open) => {
+            check_document(&open.file)?;
+            vec![Step::Open(open.clone())]
         }
     })
 }
