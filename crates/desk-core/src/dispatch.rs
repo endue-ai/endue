@@ -341,6 +341,7 @@ impl Core {
             R::McpSave(r) => (r.id, self.mcp_save(caller, r.params)),
             R::McpSetEnabled(r) => (r.id, self.mcp_set_enabled(caller, r.params)),
             R::McpRemove(r) => (r.id, self.mcp_remove(caller, r.params)),
+            R::McpPreviewImport(r) => (r.id, self.mcp_preview_import(caller, r.params)),
             R::HandsStart(r) => (r.id, self.hands_start(caller, r.params)),
             R::HandsStop(r) => (r.id, self.hands_stop(caller, r.params)),
             R::HandsPointer(r) => (r.id, self.hands_pointer(caller, r.params)),

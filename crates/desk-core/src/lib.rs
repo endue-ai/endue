@@ -166,6 +166,7 @@ mod local_agents;
 mod log;
 mod manifest;
 mod marketplace;
+mod mcp_import;
 mod mcp_local;
 mod media_types;
 pub mod native;

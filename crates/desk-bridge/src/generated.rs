@@ -7536,6 +7536,7 @@ pub enum BridgeRequest {
     McpSave(McpSaveRequest),
     McpSetEnabled(McpSetEnabledRequest),
     McpRemove(McpRemoveRequest),
+    McpPreviewImport(McpPreviewImportRequest),
     HandsStart(HandsStartRequest),
     HandsStop(HandsStopRequest),
     HandsPointer(HandsPointerRequest),
@@ -11711,6 +11712,76 @@ pub struct McpRemoveParams {
 #[serde(deny_unknown_fields)]
 pub struct McpRemoveResult {
     pub revision: u64,
+}
+
+/// Read another tool's own user configuration of MCP servers and answer what could be imported from it, launching nothing and changing nothing. Variable values written there are never answered: only their names. Importing is mcp.save of the drafts the person picks.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpPreviewImportRequest {
+    pub id: RequestId,
+    pub method: McpPreviewImportRequestMethod,
+    pub params: McpPreviewImportParams,
+}
+
+/// Parameters of mcp.previewImport.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpPreviewImportParams {
+    pub source: McpImportSource,
+    pub scope: ConnectorManagePermission,
+}
+
+/// The tool whose user configuration is read: claude-desktop (claude_desktop_config.json), claude-code (.claude.json, its user servers), vscode (the user mcp.json), cursor (~/.cursor/mcp.json) or codex (config.toml).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum McpImportSource {
+    #[serde(rename = "claude-desktop")]
+    ClaudeDesktop,
+    #[serde(rename = "claude-code")]
+    ClaudeCode,
+    #[serde(rename = "vscode")]
+    Vscode,
+    #[serde(rename = "cursor")]
+    Cursor,
+    #[serde(rename = "codex")]
+    Codex,
+}
+
+/// Result of mcp.previewImport. found: whether the file exists. file: the file read, with ~ for the home folder. revision: the device file's revision the drafts were judged against.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpPreviewImportResult {
+    pub found: bool,
+    pub file: String,
+    pub revision: u64,
+    pub drafts: Vec<McpImportDraft>,
+}
+
+/// What importing a draft would do. new: add it under id. same: this device already holds it with the same command line. unsupported: it cannot run as a local program here; reason says why.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum McpImportStatus {
+    #[serde(rename = "new")]
+    New,
+    #[serde(rename = "same")]
+    Same,
+    #[serde(rename = "unsupported")]
+    Unsupported,
+}
+
+/// One server found in the file. name: its name there. id: the desk id it would be saved under (for same, the id that holds it), free of every id the device and init.yaml hold for something else. env: the names of the variables it passes; values: those whose values the file writes, which are not copied and must come from the desk's environment.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpImportDraft {
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<McpServerId>,
+    pub status: McpImportStatus,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub command: Option<String>,
+    pub args: Vec<String>,
+    pub env: Vec<McpEnvName>,
+    pub values: Vec<McpEnvName>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
 }
 
 /// A server was saved, turned on or off, removed or changed state. Sent to callers that hold connector:manage; a missed one is made up by mcp.list.
@@ -21561,6 +21632,14 @@ pub enum McpRemoveRequestMethod {
     #[default]
     #[serde(rename = "mcp.remove")]
     McpRemove,
+}
+
+/// The `method` of [`McpPreviewImportRequest`]: always `"mcp.previewImport"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum McpPreviewImportRequestMethod {
+    #[default]
+    #[serde(rename = "mcp.previewImport")]
+    McpPreviewImport,
 }
 
 /// The `event` of [`McpChangedEvent`]: always `"mcp.changed"`.

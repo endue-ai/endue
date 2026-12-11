@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://endue.ai/specs/bridge/v0/mcp.schema.json",
   "title": "endue bridge v0: local MCP servers",
-  "description": "The local MCP servers the desk attaches (ADR 0098, ADR 0423): mcp.list, mcp.save, mcp.setEnabled and mcp.remove manage them live, from init.yaml and from this device, and mcp.changed reports each change. They need connector:manage and are the person's own: an agent: or mcp: caller is permission_denied. Their tools reach agents only as the commands mcp.<id>.<tool>, through the command registry and its gate.",
+  "description": "The local MCP servers the desk attaches (ADR 0098, ADR 0423): mcp.list, mcp.save, mcp.setEnabled and mcp.remove manage them live, mcp.previewImport reads what another tool already lists, from init.yaml and from this device, and mcp.changed reports each change. They need connector:manage and are the person's own: an agent: or mcp: caller is permission_denied. Their tools reach agents only as the commands mcp.<id>.<tool>, through the command registry and its gate.",
   "$defs": {
     "McpListRequest": {
       "description": "List the local MCP servers: those init.yaml lists and those saved on this device, each with its state in the running desk.",
@@ -275,6 +275,114 @@
         }
       },
       "required": ["revision"],
+      "additionalProperties": false
+    },
+    "McpPreviewImportRequest": {
+      "description": "Read another tool's own user configuration of MCP servers and answer what could be imported from it, launching nothing and changing nothing. Variable values written there are never answered: only their names. Importing is mcp.save of the drafts the person picks.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "mcp.previewImport"
+        },
+        "params": {
+          "$ref": "#/$defs/McpPreviewImportParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "McpPreviewImportParams": {
+      "description": "Parameters of mcp.previewImport.",
+      "type": "object",
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/McpImportSource"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/ConnectorManagePermission"
+        }
+      },
+      "required": ["source", "scope"],
+      "additionalProperties": false
+    },
+    "McpImportSource": {
+      "description": "The tool whose user configuration is read: claude-desktop (claude_desktop_config.json), claude-code (.claude.json, its user servers), vscode (the user mcp.json), cursor (~/.cursor/mcp.json) or codex (config.toml).",
+      "type": "string",
+      "enum": ["claude-desktop", "claude-code", "vscode", "cursor", "codex"]
+    },
+    "McpPreviewImportResult": {
+      "description": "Result of mcp.previewImport. found: whether the file exists. file: the file read, with ~ for the home folder. revision: the device file's revision the drafts were judged against.",
+      "type": "object",
+      "properties": {
+        "found": {
+          "type": "boolean"
+        },
+        "file": {
+          "type": "string"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "drafts": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/McpImportDraft"
+          },
+          "maxItems": 64
+        }
+      },
+      "required": ["found", "file", "revision", "drafts"],
+      "additionalProperties": false
+    },
+    "McpImportStatus": {
+      "description": "What importing a draft would do. new: add it under id. same: this device already holds it with the same command line. unsupported: it cannot run as a local program here; reason says why.",
+      "type": "string",
+      "enum": ["new", "same", "unsupported"]
+    },
+    "McpImportDraft": {
+      "description": "One server found in the file. name: its name there. id: the desk id it would be saved under (for same, the id that holds it), free of every id the device and init.yaml hold for something else. env: the names of the variables it passes; values: those whose values the file writes, which are not copied and must come from the desk's environment.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "id": {
+          "$ref": "#/$defs/McpServerId"
+        },
+        "status": {
+          "$ref": "#/$defs/McpImportStatus"
+        },
+        "command": {
+          "type": "string"
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "env": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/McpEnvName"
+          }
+        },
+        "values": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/McpEnvName"
+          }
+        },
+        "reason": {
+          "type": "string"
+        }
+      },
+      "required": ["name", "status", "args", "env", "values"],
       "additionalProperties": false
     },
     "McpChangedEvent": {
