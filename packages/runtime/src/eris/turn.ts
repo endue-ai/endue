@@ -13,6 +13,7 @@ import { windowsOf } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
 import { surfaceTitle } from "../shell/titles";
 import { focusTab, showApp } from "../shell/windows";
+import { ASK_ENDUE } from "../system/endue-commands";
 import { agentHome } from "../system/endue-ids";
 import type { Avoid, Box } from "./said";
 import { mountTurnCard, type TurnCard } from "./turn-card";
@@ -124,11 +125,22 @@ export function mountTurns(ctx: ShellCtx, announce?: (text: string) => void): Tu
     if (typeof named.window === "string" && named.window) hint.window = titled(named.window);
     const local = typeof named.agent === "string" ? named.agent : undefined;
     const endue = typeof named.agentId === "string" ? named.agentId : undefined;
+    const s = ctx.store.get();
     if (local) {
-      const name = ctx.store.get().localAgents.find((a) => a.id === local)?.name;
+      const name = s.localAgents.find((a) => a.id === local)?.name;
       hint.agent = { id: local, name: name ?? local };
-    } else if (endue) hint.agent = { id: endue, name: endue };
+    } else if (endue) {
+      // As the agent bar names it; the ID only for an agent the desk does not list.
+      const name = s.endue.agents.find((a) => a.id === endue)?.name.trim();
+      hint.agent = { id: endue, name: name || endue };
+    }
     return hint;
+  };
+  /** An ask's answer that says it did not get through: endue AI refused it, and why. */
+  const refusal = (result: unknown): string | undefined => {
+    const said = (result ?? {}) as { state?: unknown; message?: unknown };
+    if (said.state !== "failed") return undefined;
+    return typeof said.message === "string" ? said.message.trim() : "";
   };
   const offRuns = ctx.runtime?.commands?.watchRuns?.(({ id, args, caller }) => {
     if (caller !== ERIS || !card.running()) return undefined;
@@ -142,6 +154,8 @@ export function mountTurns(ctx: ShellCtx, announce?: (text: string) => void): Tu
       }
       const url = (result as { conversationUrl?: unknown } | null)?.conversationUrl;
       if (typeof url === "string" && hint.agent) urls.set(`endue:${hint.agent.id}`, url);
+      const failed = id === ASK_ENDUE && hint.agent ? refusal(result) : undefined;
+      if (failed !== undefined) card.hint(id, { ...hint, failed });
       const more = hintOf(result);
       if (more.window && !hint.window) card.hint(id, { ...hint, window: more.window });
     };

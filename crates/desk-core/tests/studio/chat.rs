@@ -110,6 +110,29 @@ fn the_shell_owns_the_bridge_and_a_replaced_front_desk_never_receives_the_questi
 }
 
 #[test]
+fn a_usage_refusal_before_the_run_exists_says_why() {
+    // endue AI refuses the run before it exists when the account's usage and credits are used up:
+    // the frame names no run, and its reason is the only thing the person can act on.
+    let fake = FakePlatform::start();
+    let agent = fake.state().add_agent("Life tips", "Tips for daily life");
+    let core = desk("studio-chat-refused", &fake);
+    grant(&core, "desk", json!({"permission": "studio:manage"}));
+    let why = "This week's usage is used up. It resets on Monday.";
+    fake.state().chat_stream = format!(
+        "event: error\ndata: {}\n\n",
+        json!({
+            "type": "error", "run_id": null, "code": "INSUFFICIENT_BALANCE", "message": why,
+            "limit_kind": "weekly_budget", "resets_at": "2026-12-13T15:00:00.000Z"
+        })
+    );
+    let reply = call(&core, "desk", "studio.chat.ask", params(&agent, None)).unwrap();
+    assert_eq!(reply["state"], "failed", "{reply}");
+    assert_eq!(reply["message"], why, "{reply}");
+    assert!(reply.get("runId").is_none(), "{reply}");
+    assert!(reply.get("text").is_none(), "{reply}");
+}
+
+#[test]
 fn eris_ask_still_waits_for_review() {
     let fake = FakePlatform::start();
     let agent = fake.state().add_agent("Fixture", "Read the outline");
