@@ -46,6 +46,20 @@
     {
       "permission": "fs:write",
       "paths": ["/**"]
+    },
+    {
+      "permission": "cmd:invoke",
+      "ids": [
+        "desk.apps.open",
+        "desk.windows.list",
+        "desk.windows.float",
+        "desk.windows.pin",
+        "desk.windows.move",
+        "desk.windows.resize",
+        "desk.windows.close",
+        "endue.local-models.open",
+        "endue.local-models.eject"
+      ]
     }
   ],
   "surfaces": [
@@ -54,7 +68,12 @@
       "title": "Local models",
       "titleMessage": "title",
       "placement": "center",
-      "window": { "size": { "width": 1160, "height": 740 } }
+      "window": {
+        "size": {
+          "width": 1160,
+          "height": 740
+        }
+      }
     }
   ],
   "contributes": {
@@ -65,6 +84,13 @@
         "titleMessage": "command.open",
         "keywords": ["llm", "ai", "chat", "ollama", "llama", "offline", "local"],
         "description": "Open Local models, on a thread when one is named."
+      },
+      {
+        "id": "endue.local-models.dock",
+        "title": "Local models: show or hide the dock",
+        "titleMessage": "command.dock",
+        "keywords": ["dock", "loaded", "memory", "unload", "floating"],
+        "description": "Show or hide a small window above the others with each loaded model's speed, context and memory, and Unload."
       },
       {
         "id": "endue.local-models.new-chat",
@@ -355,6 +381,11 @@
         "kind": "boolean",
         "default": false,
         "description": "Show in Inside the five likeliest tokens of each step of an answer this window asks for, with their shares. Answers then ask the server for token probabilities."
+      },
+      "endue.local-models.dock-auto": {
+        "kind": "boolean",
+        "default": false,
+        "description": "Open the dock when a model loads, and close it a minute after the last one unloads."
       }
     }
   }

@@ -1,6 +1,7 @@
 // When samples are taken: while the page is in sight and there is something to read, each `pace()`
-// after the one before started and never before it ended. Otherwise there is no timer and no program.
-// A sample asked for by name is taken out of sight too, one at a time with the rest.
+// after the one before started and never before it ended; out of sight, each `away()` while a watch
+// is on. Otherwise there is no timer and no program. A sample asked for by name is taken out of
+// sight too, one at a time with the rest.
 
 /**
  * @typedef {{ now(): number, setTimeout(fn: () => void, ms: number): any, clearTimeout(id: any): void }} Clock
@@ -26,10 +27,14 @@ export const pageOf = (doc) => ({
  *   page: Page,
  *   wanted: () => boolean,
  *   pace: () => number,
+ *   watching?: () => boolean,
+ *   away?: () => number,
  *   take: (signal: AbortSignal) => Promise<boolean>,
  * }} deps `take` takes one sample and never rejects; false is one that was given up.
  */
-export function createSampler({ clock, page, wanted, pace, take }) {
+export function createSampler(deps) {
+  const { clock, page, wanted, pace, take } = deps;
+  const { watching = () => false, away = pace } = deps;
   let on = false;
   let asked = 0;
   let started = Number.NEGATIVE_INFINITY;
@@ -54,14 +59,16 @@ export function createSampler({ clock, page, wanted, pace, take }) {
   /** Take the next sample when it is due, and none when there is nothing to take. */
   function plan() {
     clock.clearTimeout(timer);
-    if (!on || running || page.hidden() || !wanted()) return;
-    const wait = started + pace() - clock.now();
+    const hidden = page.hidden();
+    if (!on || running || (hidden && !watching()) || !wanted()) return;
+    const wait = started + (hidden ? away() : pace()) - clock.now();
     if (wait > 0) timer = clock.setTimeout(plan, wait);
     else void run();
   }
 
-  /** Out of sight: give up the sample that runs, unless someone waits for it. */
+  /** Out of sight: give up the sample that runs, unless someone waits for it or a watch is on. */
   function rest() {
+    if (watching()) return plan();
     if (running && !asked) stop.abort();
     started = Number.NEGATIVE_INFINITY;
     plan();

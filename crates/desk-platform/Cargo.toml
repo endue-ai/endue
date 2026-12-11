@@ -14,6 +14,8 @@ fake = []
 
 [dependencies]
 desk-env.workspace = true
+# The decision relay's bodies (ADR 0462).
+desk-intent.workspace = true
 # HTTPS over rustls with the host allowlist and the system proxy, as every other desk request.
 desk-sys = { workspace = true, features = ["net"] }
 serde.workspace = true

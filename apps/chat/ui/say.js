@@ -51,3 +51,15 @@ export const anyOf = (names) =>
 /** The same in English, for the message an agent reads. @param {string[]} names */
 export const englishOr = (names) =>
   names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`;
+
+/**
+ * A shortcut hint in this computer's keys: the catalogs write Mod+, which is ⌘ on a Mac (with ⇧ for
+ * Shift) and Ctrl+ elsewhere. A text without Mod+ comes back as it is.
+ * @param {string} text
+ * @param {string} [platform] navigator.platform
+ */
+export function shortcut(text, platform = globalThis.navigator?.platform ?? "") {
+  if (!text.includes("Mod+")) return text;
+  if (!/^(Mac|iPhone|iPad)/.test(platform)) return text.replaceAll("Mod+", "Ctrl+");
+  return text.replaceAll("Mod+Shift+", "⇧⌘").replaceAll("Mod+", "⌘");
+}

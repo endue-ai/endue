@@ -188,6 +188,7 @@ export function mountDesk(options: DeskOptions): Desk {
     root: deskRoot,
     bridge: options.core,
     ...(options.bridge.voice ? { voice: options.bridge.voice } : {}),
+    ...(options.bridge.hearing ? { hearing: options.bridge.hearing } : {}),
     clock,
     platform,
     language: system,

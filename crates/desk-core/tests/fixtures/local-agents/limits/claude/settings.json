@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "model": "opus",
+  "statusLine": {
+    "type": "command",
+    "command": "sh ~/.claude/statusline.sh",
+    "padding": 1
+  },
+  "permissions": { "allow": ["Bash(pnpm test)"], "deny": [] },
+  "env": { "LANG": "ko_KR.UTF-8" }
+}

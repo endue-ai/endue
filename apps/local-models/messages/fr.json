@@ -614,5 +614,22 @@
     "other": "{value} tokens dans le contexte"
   },
   "inside.noCounter": "Ce serveur ne compte pas les tokens des autres apps : les impulsions ne montrent que les réponses demandées ici.",
-  "inside.candidates": "Tokens les plus probables de cette étape"
+  "inside.candidates": "Tokens les plus probables de cette étape",
+  "command.dock": "Modèles locaux : afficher ou masquer le dock",
+  "dock.title": "Modèles chargés",
+  "dock.empty": "Aucun modèle n’est chargé",
+  "dock.unload": "Décharger",
+  "dock.noUnload": "Ce serveur ne décharge pas sur demande",
+  "dock.speed": "Vitesse",
+  "dock.context": "Contexte",
+  "dock.memory": "Mémoire",
+  "dock.none": "Non lu",
+  "dock.contextOf": "{used} sur {size}",
+  "dock.short": "La mémoire manque tant que {name} est chargé.",
+  "dock.line": "Vitesse de {name} sur la dernière minute",
+  "dock.row": "{name} : {speed}, contexte {context}, mémoire {memory}, pression {pressure}",
+  "dock.ask.title": "Décharger {name} ?",
+  "dock.ask.text": "Il répond en ce moment. Le décharger arrête la réponse.",
+  "dock.ask.yes": "Décharger",
+  "dock.ask.no": "Garder chargé"
 }

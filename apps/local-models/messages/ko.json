@@ -576,5 +576,22 @@
     "other": "컨텍스트에 토큰 {value}개"
   },
   "inside.noCounter": "이 서버는 다른 앱의 토큰을 세지 않아, 펄스는 여기서 물은 답만 보여 줍니다.",
-  "inside.candidates": "이번 단계에서 가장 그럴듯한 토큰"
+  "inside.candidates": "이번 단계에서 가장 그럴듯한 토큰",
+  "command.dock": "로컬 모델: 도크 보이기/숨기기",
+  "dock.title": "불러온 모델",
+  "dock.empty": "불러온 모델이 없습니다",
+  "dock.unload": "내리기",
+  "dock.noUnload": "이 서버는 요청으로 모델을 내리지 않습니다",
+  "dock.speed": "속도",
+  "dock.context": "컨텍스트",
+  "dock.memory": "메모리",
+  "dock.none": "읽지 못함",
+  "dock.contextOf": "{size} 중 {used}",
+  "dock.short": "{name}을(를) 불러온 동안 메모리가 부족합니다.",
+  "dock.line": "최근 1분 동안 {name}의 속도",
+  "dock.row": "{name}: {speed}, 컨텍스트 {context}, 메모리 {memory}, 압박 {pressure}",
+  "dock.ask.title": "{name}을(를) 내릴까요?",
+  "dock.ask.text": "지금 답하는 중입니다. 내리면 답이 멈춥니다.",
+  "dock.ask.yes": "내리기",
+  "dock.ask.no": "그대로 두기"
 }

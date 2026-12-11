@@ -18,7 +18,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::coordinates::{is_floating, screen_rect};
+use crate::coordinates::{is_floating, screen_rect, seen_rect};
 use crate::desk::Desk;
 use crate::fill::{own_floating, unfilled};
 use crate::geometry::{MIN, clamp_rect, screen_area};
@@ -27,9 +27,9 @@ use crate::math::round;
 use crate::pan::PanDrag;
 use crate::snap::Aim;
 use crate::types::{Fill, Offset, Placement, Point, Rect, Size};
+use crate::zoom::{in_sight, unzoomed, zoomed};
 
 use super::drag::{Drag, Step};
-use super::motion::{Easing, Motion};
 use super::resize::{Grip, resize_rect_min};
 
 /// What a press does, as the page found it under the pointer.
@@ -108,6 +108,9 @@ pub struct Gesture {
     pan: Option<PanDrag>,
     /// What it showed last.
     live: Option<Live>,
+    /// Screen pixels to one of its units (ADR 0550): the canvas's zoom for a normal window, a
+    /// pan and a tab, 1 for a window drawn as laid out (a floating or a filled one).
+    zoom: f64,
 }
 
 impl Gesture {
@@ -119,7 +122,13 @@ impl Gesture {
             window: None,
             pan: None,
             live: None,
+            zoom: crate::zoom::UNZOOMED,
         }
+    }
+
+    /// Screen pixels to one of its units: how the pointer's moves are read.
+    pub fn zoom(&self) -> f64 {
+        self.zoom
     }
 
     /// The window whose title, grip or tab was grabbed.
@@ -159,10 +168,16 @@ impl Gesture {
         let press = self.drag.from;
         let area = screen_area(screen.w, screen.h);
         let here = desk.here();
+        // A window drawn as laid out takes the pointer as it is; the rest, the canvas's zoom.
+        let canvas = desk.zoom_of(&here);
         let (pan, rail) = (desk.pan_of(&here), desk.rail_shown(here));
+        let held = self.placement(desk).is_some_and(|p| is_floating(&p));
+        self.zoom = if held { 1.0 } else { canvas };
+        // The others in its units: where each is drawn, read as the zoom reads the pointer.
         let others: Vec<Rect> = (desk.windows().iter())
             .filter(|p| Some(p.id.as_str()) != self.window_id())
-            .map(|p| screen_rect(p, pan, screen.w, screen.h, rail))
+            .map(|p| seen_rect(p, pan, canvas, screen.w, screen.h, rail))
+            .map(|r| zoomed(r, 1.0 / self.zoom))
             .collect();
         match &self.kind {
             Kind::Tab { .. } => true,
@@ -267,10 +282,12 @@ impl Gesture {
     }
 
     fn show(&mut self, desk: &Desk, dx: f64, dy: f64, at: Point, screen: Size) -> Option<Live> {
+        // The pointer and the screen in its units: what the zoom shows of the canvas.
+        let (dx, dy, units) = (dx / self.zoom, dy / self.zoom, in_sight(screen, self.zoom));
         let live = match &self.kind {
             Kind::Tab { window, tab } => Live::Tab {
                 window: window.clone(),
-                rect: desk.tab_drop(window, tab, at, screen),
+                rect: desk.tab_drop(window, tab, unzoomed(at, self.zoom), units),
             },
             Kind::Pan => {
                 let pan = self.pan.as_ref()?.moved(dx, dy, &desk.here())?;
@@ -280,7 +297,7 @@ impl Gesture {
                 }
             }
             Kind::Move { window } | Kind::Resize { window, .. } => {
-                let rect = self.rect(dx, dy, screen)?;
+                let rect = self.rect(dx, dy, units)?;
                 let area = screen_area(screen.w, screen.h);
                 let aim = (self.window.as_mut()?.aim.as_mut()).and_then(|a| a.at_in(at, area));
                 Live::Window {
@@ -336,7 +353,7 @@ impl Gesture {
                 rect.map(|_| Done::DetachTab {
                     window,
                     tab: tab.clone(),
-                    at,
+                    at: unzoomed(at, self.zoom),
                 })
             }
             Live::Pan { desktop, pan } => Some(Done::Pan { desktop, pan }),
@@ -374,28 +391,8 @@ impl Gesture {
         }
     }
 
-    /// The window's size while a filled one takes its own back: `rect` with its size on the way
-    /// from the filled one, at `now`.
-    pub fn sized(&self, rect: Rect, now: f64, motion: Motion) -> Rect {
-        let Some((from, at)) = self.window.as_ref().and_then(|w| w.unsnap) else {
-            return rect;
-        };
-        if motion.fast <= 0.0 {
-            return rect;
-        }
-        let k = Easing::EASE_OUT.at(((now - at) / motion.fast).clamp(0.0, 1.0));
-        Rect::new(
-            rect.x,
-            rect.y,
-            from.w + (rect.w - from.w) * k,
-            from.h + (rect.h - from.h) * k,
-        )
-    }
-
-    /// Whether a filled window's size is still on its way back at `now`.
-    pub fn sizing(&self, now: f64, motion: Motion) -> bool {
-        self.dragging()
-            && (self.window.as_ref().and_then(|w| w.unsnap))
-                .is_some_and(|(_, at)| now - at < motion.fast)
+    /// A filled window coming off its fill: its size before and when it came off (`unsnap.rs`).
+    pub(super) fn unsnap(&self) -> Option<(Size, f64)> {
+        self.window.as_ref().and_then(|w| w.unsnap)
     }
 }

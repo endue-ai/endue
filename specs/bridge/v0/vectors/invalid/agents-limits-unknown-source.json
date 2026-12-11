@@ -1,0 +1,13 @@
+{
+  "target": "LimitWindow",
+  "description": "a window read from somewhere else",
+  "instance": {
+    "id": "primary",
+    "label": "5-hour limit",
+    "usedPercent": 14,
+    "windowMinutes": 300,
+    "asOf": "2026-11-05T09:40:00Z",
+    "source": "dashboard",
+    "stale": false
+  }
+}

@@ -45,6 +45,9 @@ export const PARTS: ReadonlyArray<readonly [id: string, selector: string, found?
   ["desk.sweep-marks", ".sweep-mark", "every"],
   ["desk.sweep", ".sweep-bar"],
   ["desk.scrim", ".scrim:not(.is-editing), .desk-describe, dialog[open]", "scrim"],
+  // The talk line, wherever the person moved it, above the canvas map: nothing the compositor draws
+  // of its own covers what the person types (ADR 0555). The bottom edge holds it too, as a bar.
+  ["desk.talk", ".talk-pill"],
   ["desk.settings", "dialog.desk-settings[open]"],
   ["desk.studios", ".theme-studio"],
   [
@@ -118,10 +121,15 @@ function talkLinks(doc: Document): TalkLinkReport[] {
   return links;
 }
 
+/** Parts above the canvas map that a modal's scrim dims with the rest: while one is open the page
+ * leaves them out, and the bar that holds them too draws them under it (ADR 0555). */
+const UNDER_SCRIM = new Set(["desk.talk"]);
+
 /** Report the visible system parts and every agent's links to the windows it looks at. */
 export function systemParts(doc: Document) {
   const parts: PartReport[] = [];
   for (const [id, selector, found] of PARTS) {
+    if (UNDER_SCRIM.has(id) && parts.some((p) => p.id === "desk.scrim")) continue;
     const all = found
       ? [...doc.querySelectorAll<HTMLElement>(selector)]
       : [doc.querySelector<HTMLElement>(selector)];

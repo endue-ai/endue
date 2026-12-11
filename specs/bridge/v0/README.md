@@ -86,7 +86,7 @@ the undos and redos it ran, and
 `settings.changed` for its own keys and `data.changed` for its data subscriptions. `app.changed` goes to
 holders of `app:manage`, `perm.prompt`, `perm.approval`, `perm.approval.done`, `perm.settled` and `agent.changed` to holders of `perm:manage`, `connector.changed` to holders of
 `connector:manage`, `view.changed` to holders of `view:manage`, `update.changed` to holders of
-`update:manage`, `account.changed` to holders of `account:manage`, `agents.run`, `agents.changed` and `agents.usage.changed` to holders of `agents:manage`, and `ui.notified`, `ui.surface.opened` and `ui.surface.closed` to the runtime, which
+`update:manage`, `account.changed` to holders of `account:manage`, `agents.run`, `agents.changed`, `agents.usage.changed` and `agents.limits.changed` to holders of `agents:manage`, and `ui.notified`, `ui.surface.opened` and `ui.surface.closed` to the runtime, which
 shows the notification or mounts and unmounts the surface.
 Everything else about other callers arrives only through `events.subscribe`.
 
@@ -329,12 +329,13 @@ word is said (ADR 0503): no `audio.frame` or `audio.heard` reaches the caller be
 recogniser does not run; then `audio.wake` comes once and the line's frames and words follow until
 the caller stops the capture. A wake capture is 16000 Hz, and with no saying learned it is
 `not_found`.
-With `transcribe: { lang }` (`ko`, `en`) the capture is also turned into words on this computer
-(ADR 0406): the caller alone hears `audio.heard`, the words so far, then the final words once,
-before `audio.ended`. Recognition runs on the device, never elsewhere: on macOS the Speech
-framework with on-device recognition required. Without a recogniser for the language the start is
-`unsupported`, and when the OS refuses speech recognition it is `forbidden`; nothing opens for
-either. Every end of the capture ends its recognition too.
+With `transcribe: { lang }` (the desk's language: `ko`, `en`, `ja`, `zh`, `fr` or `de`, ADR 0493)
+the capture is also turned into words on this computer (ADR 0406): the caller alone hears
+`audio.heard`, the words so far, then the final words once, before `audio.ended`. Recognition runs
+on the device, never elsewhere: on macOS the Speech framework with on-device recognition required.
+Without a recogniser for the language the start is `unsupported`, and when the OS refuses speech
+recognition it is `forbidden`; nothing opens for either. Every end of the capture ends its
+recognition too.
 
 **audio.wake.learn** keeps one saying of the wake word (`pcm`, LINEAR16 at 16000 Hz, three seconds at
 most) for the caller's wake captures, as features in its own store, never as audio: three at most, a
@@ -678,8 +679,8 @@ approved is `approved`, with `approval` (`once` or `task`), `approvalId` and `ta
 `refused` with `reason: not-approved`.
 
 **events.subscribe** starts delivering named events about every caller, not only the caller's own:
-`app.changed`, `perm.changed`, `cmd.changed`, `cmd.invoked`, `settings.changed`, `log.entry` and
-`agents.usage.changed` (which needs no `agents:manage`). The
+`app.changed`, `perm.changed`, `cmd.changed`, `cmd.invoked`, `settings.changed`, `log.entry`,
+`agents.usage.changed` and `agents.limits.changed` (which need no `agents:manage`). The
 `events:subscribe` scope must cover every name, and data permissions still apply: `settings.changed` only
 for keys a `settings:read` grant covers, `log.entry` only with `log:read`. It returns a `subscriptionId`;
 a caller gets each event once however many subscriptions name it. Subscriptions end when the caller
@@ -822,6 +823,22 @@ the bytes already counted, as the program's folders change. A derived cache unde
 keeps the counts; deleting it loses nothing. `agents.usage.changed` names the accounts whose counts
 moved. Only the programs' session folders and their own account records are read: no credential, no
 network, nothing started.
+`agents.limits` answers each account's limit windows as the program last stated them, never guessed
+and never fetched: `usedPercent` (0 to 100), `windowMinutes` and `resetsAt` when stated, `asOf` and
+`source`, `session` where the program writes its windows into its session files (Codex) and `reporter`
+where it states them only to a status command it runs (Claude Code's status line). A window is `stale`
+with `staleReason: aged` when it is more than 15 minutes old and the account's sessions were active
+since, and with `reset` once its `resetsAt` passed with no newer reading; `samples` holds its readings of
+the last hour. An account with nothing stated has `windows: []` and its `capability`.
+`agents.limits.changed` names the accounts whose windows changed, once per write burst.
+`agents.reporter.plan` shows the program's settings file before and after the reporter would be
+installed (or removed) and writes nothing; `agents.reporter.install` writes it only while the file holds
+the reviewed `before`, keeping what it replaces (ADR 0076) and the person's own status command, which
+the reporter runs after itself; `agents.reporter.remove` puts the file back byte for byte, or takes out
+only the reporter's part when the person changed the file since. The reporter writes the limit fields it
+is handed to a file under the desk's folder and prints what the person's command printed; it reads
+nothing else and connects nowhere. A run that ended on its program's own limit message is `failed`
+with `limit` (the window and its reset time, from the newest reading).
 
 **studio.agents.list**, **studio.agents.get**, **studio.agents.create**, **studio.agents.update**,
 **studio.agents.setStatus**, **studio.agents.remove**, **studio.agents.facets**,

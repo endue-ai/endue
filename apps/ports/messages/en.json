@@ -162,5 +162,51 @@
   "refused.cancelled": "The stop was cancelled. Nothing was sent.",
   "wrong.pid": "Give pid as a whole number, as endue.ports.list answers it.",
   "wrong.started": "Give started exactly as endue.ports.list answers it for that pid.",
-  "wrong.tree": "Give tree as true or false."
+  "wrong.tree": "Give tree as true or false.",
+  "command.wait": "Wait until a port is taken or free",
+  "command.left": "List what was left behind",
+  "command.sweep": "Ports: sweep what was left behind",
+  "view.watches": "Watches",
+  "watches.label": "Watches",
+  "watches.note": "While a watch is on, Ports looks every {seconds} seconds, also out of sight, but only while its window is open: closing it ends the watches.",
+  "watches.gap": "Nothing was watched from {since} until Ports opened again.",
+  "watch.network": "Open to the network",
+  "watch.age": {
+    "one": "Left behind for more than {count} minute",
+    "other": "Left behind for more than {count} minutes"
+  },
+  "watch.memory": "Left behind holding more than {megabytes} MB",
+  "watch.port": "Port {port}",
+  "watch.project": "Listeners of {project}",
+  "watch.remove": "Remove",
+  "watch.addPort": "Watch port",
+  "watch.addProject": "Watch project",
+  "notice.taken": "Port {port} is taken",
+  "notice.takenBody": "{process} ({owner}) listens on it.",
+  "notice.freed": "Port {port} is free",
+  "notice.freedBody": "Nothing listens on it now.",
+  "notice.network": "Port {port} is open to the network",
+  "notice.networkBody": "{process} ({owner}) can be reached from other computers.",
+  "notice.started": "{project}: port {port} opened",
+  "notice.ended": "{project}: port {port} closed",
+  "notice.endedBody": "{process} no longer listens on it.",
+  "notice.left": "{process} was left behind",
+  "notice.leftBody": "{reason} It holds {memory} and was left {age} ago.",
+  "notice.many": {
+    "one": "{count} change to what Ports watches",
+    "other": "{count} changes to what Ports watches"
+  },
+  "notice.manyBody": "On ports {ports}.",
+  "notice.manyLeft": "Open Ports to see them.",
+  "sweep.open": "Sweep…",
+  "sweep.title": "Left behind",
+  "sweep.lead": {
+    "one": "{count} process is left behind, holding {memory}.",
+    "other": "{count} processes are left behind, holding {memory} in all."
+  },
+  "sweep.none": "Nothing is left behind.",
+  "sweep.entry": "{ports} · left {age} ago · {memory}",
+  "sweep.checked": "Checked: {memory}",
+  "sweep.stop": "Stop",
+  "wrong.state": "Give state as taken or free."
 }

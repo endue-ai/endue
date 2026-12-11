@@ -1568,7 +1568,7 @@ pub struct AccountManagePermission {
     pub permission: AccountManagePermissionPermission,
 }
 
-/// Find the agent programs on this computer (Claude Code, Codex), read their sessions from the files they keep, import sessions into the desk, ask them for work, read their accounts and count the tokens their sessions used with agents.* (agents.accounts, agents.accounts.label, agents.usage). Receive agents.run, agents.changed and agents.usage.changed. The desk grants it to the runtime only (ADR 0110).
+/// Find the agent programs on this computer (Claude Code, Codex), read their sessions from the files they keep, import sessions into the desk, ask them for work, read their accounts, count the tokens their sessions used and read the limit windows they state with agents.* (agents.accounts, agents.accounts.label, agents.usage, agents.limits), and plan, install and remove the limits reporter (agents.reporter.plan, agents.reporter.install, agents.reporter.remove). Receive agents.run, agents.changed, agents.usage.changed and agents.limits.changed. The desk grants it to the runtime only (ADR 0110).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AgentsManagePermission {
@@ -1718,6 +1718,8 @@ pub enum EventName {
     UpdateChanged,
     #[serde(rename = "agents.usage.changed")]
     AgentsUsageChanged,
+    #[serde(rename = "agents.limits.changed")]
+    AgentsLimitsChanged,
 }
 
 /// One market's index.
@@ -4860,7 +4862,7 @@ pub enum LocalAgentRunState {
     Stopped,
 }
 
-/// One run of agents.ask: who asked (caller), what, where, in which session, with what access, and how it stands. text is the answer so far (the final answer once done), cut at 8000 characters; tools counts the tools the agent used. pid is there while the run is running: the OS process id of its program. A run that ended, or was stopped, has none. The core keeps the last 50 runs while it runs.
+/// One run of agents.ask: who asked (caller), what, where, in which session, with what access, and how it stands. text is the answer so far (the final answer once done), cut at 8000 characters; tools counts the tools the agent used. pid is there while the run is running: the OS process id of its program. limit is there when the run failed on its program's own limit message. A run that ended, or was stopped, has none. The core keeps the last 50 runs while it runs.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LocalAgentRun {
@@ -4892,6 +4894,8 @@ pub struct LocalAgentRun {
         skip_serializing_if = "Option::is_none"
     )]
     pub session_busy: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<LocalAgentRunLimit>,
 }
 
 /// A run's id, given by the core.
@@ -5512,6 +5516,220 @@ pub struct AgentsUsageChangedEvent {
     pub data: AgentsUsageChangedData,
 }
 
+/// Where a limit window was read: session (the program's own session file) or reporter (the program's own status report, handed to the desk's reporter).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum LimitSource {
+    #[serde(rename = "session")]
+    Session,
+    #[serde(rename = "reporter")]
+    Reporter,
+}
+
+/// Why a window is stale: aged (its record is more than 15 minutes old and the account's sessions were active since) or reset (its reset time has passed with no newer record: it reads "Reset; waiting for the program's next report", never 0 percent as fact).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum LimitStaleReason {
+    #[serde(rename = "aged")]
+    Aged,
+    #[serde(rename = "reset")]
+    Reset,
+}
+
+/// An earlier reading of a window.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LimitSample {
+    pub at: String,
+    #[serde(rename = "usedPercent")]
+    pub used_percent: f64,
+}
+
+/// One limit window a program enforces, as the program last stated it: never guessed and never fetched. id is the program's own name for the window; label the program's wording when it gives one, else the reader's English name. usedPercent is as stated, from 0 to 100 (a program that states more reads 100). windowMinutes is the window's length and resetsAt when it resets, each when stated. asOf is when the program stated it. samples are its earlier readings of the 60 minutes before the question, oldest first (for the reporter, what the core saw since it started), so a screen can work out the pace.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LimitWindow {
+    pub id: String,
+    pub label: String,
+    #[serde(rename = "usedPercent")]
+    pub used_percent: f64,
+    #[serde(
+        rename = "windowMinutes",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub window_minutes: Option<u64>,
+    #[serde(rename = "resetsAt", default, skip_serializing_if = "Option::is_none")]
+    pub resets_at: Option<String>,
+    #[serde(rename = "asOf")]
+    pub as_of: String,
+    pub source: LimitSource,
+    pub stale: bool,
+    #[serde(
+        rename = "staleReason",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub stale_reason: Option<LimitStaleReason>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub samples: Option<Vec<LimitSample>>,
+}
+
+/// The credits a program states beside its limits: balance as the program writes it, unlimited when it says so. Each only when stated.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LimitCredits {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub balance: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unlimited: Option<bool>,
+}
+
+/// The limit windows of one account, with its reader's capability: an account whose program has stated nothing yet has no windows, never windows at 0 percent. plan and credits are there when the program states them.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AccountLimits {
+    pub agent: LocalAgentId,
+    pub account: LocalAgentAccountId,
+    pub windows: Vec<LimitWindow>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plan: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub credits: Option<LimitCredits>,
+    pub capability: LocalAgentCapability,
+}
+
+/// Each limit window the programs enforce, per account: how much is used, when it resets, where that was read and when. Read from the programs' own session files and the reporter's files; nothing is fetched.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsLimitsRequest {
+    pub id: RequestId,
+    pub method: AgentsLimitsRequestMethod,
+    pub params: AgentsLimitsParams,
+}
+
+/// Parameters of agents.limits. agent and account keep only their accounts.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsLimitsParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub agent: Option<LocalAgentId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub account: Option<LocalAgentAccountId>,
+    pub scope: AgentsManagePermission,
+}
+
+/// Result of agents.limits: Claude Code's accounts first. Staleness is worked out when it is asked.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsLimitsResult {
+    pub limits: Vec<AccountLimits>,
+}
+
+/// The accounts whose limit windows changed.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsLimitsChangedData {
+    pub accounts: Vec<UsageAccountRef>,
+}
+
+/// A limit window changed: a session file or the reporter stated a new reading. Sent once per changed account per write burst, to holders of agents:manage and to callers that subscribed to it with events:subscribe.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsLimitsChangedEvent {
+    pub event: AgentsLimitsChangedEventEvent,
+    pub data: AgentsLimitsChangedData,
+}
+
+/// What installing (or removing) the reporter would change, for a program that states its limits only to a status command it runs: the settings file and its text before and after. Writes nothing.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsReporterPlanRequest {
+    pub id: RequestId,
+    pub method: AgentsReporterPlanRequestMethod,
+    pub params: AgentsReporterParams,
+}
+
+/// Parameters of agents.reporter.plan and agents.reporter.remove: the account whose program's settings are meant.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsReporterParams {
+    pub agent: LocalAgentId,
+    pub account: LocalAgentAccountId,
+    pub scope: AgentsManagePermission,
+}
+
+/// Result of agents.reporter.plan. supported is false where the program states its limits in its session files, states none, or the desk cannot run the reporter here (then nothing else is said). installed says whether the settings run the reporter now. path is the settings file; exists says whether it is there; before is its text now (empty when it is not there) and after what install would write, or, once installed, what remove would leave.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsReporterPlanResult {
+    pub supported: bool,
+    pub installed: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exists: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub before: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub after: Option<String>,
+}
+
+/// Install the reporter: the person's yes to a plan. The settings file is written only while it holds exactly the reviewed before; the text it replaces is kept first (ADR 0076), and a status command the person had is kept and run after the reporter.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsReporterInstallRequest {
+    pub id: RequestId,
+    pub method: AgentsReporterInstallRequestMethod,
+    pub params: AgentsReporterInstallParams,
+}
+
+/// Parameters of agents.reporter.install: before is the settings text the person reviewed, from agents.reporter.plan.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsReporterInstallParams {
+    pub agent: LocalAgentId,
+    pub account: LocalAgentAccountId,
+    pub before: String,
+    pub scope: AgentsManagePermission,
+}
+
+/// Result of agents.reporter.install: the settings file written, and the version of what it replaced in fs.history when one was kept.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsReporterInstallResult {
+    pub installed: bool,
+    pub path: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<String>,
+}
+
+/// Remove the reporter: the settings file goes back to what it was before the install, byte for byte, when it is as the install left it; when the person changed it since, only the reporter's part is taken out and their changes stay.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsReporterRemoveRequest {
+    pub id: RequestId,
+    pub method: AgentsReporterRemoveRequestMethod,
+    pub params: AgentsReporterParams,
+}
+
+/// Result of agents.reporter.remove: installed is false once the reporter is out.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsReporterRemoveResult {
+    pub installed: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+}
+
+/// A run that ended on its program's own limit message: the window it ran into and when that resets, from the newest reading of the account's windows, each when known.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LocalAgentRunLimit {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub window: Option<String>,
+    #[serde(rename = "resetsAt", default, skip_serializing_if = "Option::is_none")]
+    pub resets_at: Option<String>,
+}
+
 /// List every installed app with its state.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -5775,13 +5993,21 @@ pub struct AudioTranscribe {
     pub lang: AudioLang,
 }
 
-/// A language a capture is transcribed in.
+/// A language a capture is transcribed in: one of the desk's six (ADR 0493).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum AudioLang {
     #[serde(rename = "ko")]
     Ko,
     #[serde(rename = "en")]
     En,
+    #[serde(rename = "ja")]
+    Ja,
+    #[serde(rename = "zh")]
+    Zh,
+    #[serde(rename = "fr")]
+    Fr,
+    #[serde(rename = "de")]
+    De,
 }
 
 /// Result of audio.capture.start.
@@ -7158,6 +7384,10 @@ pub enum BridgeRequest {
     AgentsAccounts(AgentsAccountsRequest),
     AgentsAccountsLabel(AgentsAccountsLabelRequest),
     AgentsUsage(AgentsUsageRequest),
+    AgentsLimits(AgentsLimitsRequest),
+    AgentsReporterPlan(AgentsReporterPlanRequest),
+    AgentsReporterInstall(AgentsReporterInstallRequest),
+    AgentsReporterRemove(AgentsReporterRemoveRequest),
     MemoryList(MemoryListRequest),
     MemoryGet(MemoryGetRequest),
     MemoryRemember(MemoryRememberRequest),
@@ -7425,6 +7655,7 @@ pub enum BridgeEvent {
     StudioChat(StudioChatEvent),
     AgentsChanged(AgentsChangedEvent),
     AgentsUsageChanged(AgentsUsageChangedEvent),
+    AgentsLimitsChanged(AgentsLimitsChangedEvent),
     MemoryChanged(MemoryChangedEvent),
     AgentCancelled(AgentCancelledEvent),
     AgentChanged(AgentChangedEvent),
@@ -19910,6 +20141,46 @@ pub enum AgentsUsageChangedEventEvent {
     #[default]
     #[serde(rename = "agents.usage.changed")]
     AgentsUsageChanged,
+}
+
+/// The `method` of [`AgentsLimitsRequest`]: always `"agents.limits"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AgentsLimitsRequestMethod {
+    #[default]
+    #[serde(rename = "agents.limits")]
+    AgentsLimits,
+}
+
+/// The `event` of [`AgentsLimitsChangedEvent`]: always `"agents.limits.changed"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AgentsLimitsChangedEventEvent {
+    #[default]
+    #[serde(rename = "agents.limits.changed")]
+    AgentsLimitsChanged,
+}
+
+/// The `method` of [`AgentsReporterPlanRequest`]: always `"agents.reporter.plan"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AgentsReporterPlanRequestMethod {
+    #[default]
+    #[serde(rename = "agents.reporter.plan")]
+    AgentsReporterPlan,
+}
+
+/// The `method` of [`AgentsReporterInstallRequest`]: always `"agents.reporter.install"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AgentsReporterInstallRequestMethod {
+    #[default]
+    #[serde(rename = "agents.reporter.install")]
+    AgentsReporterInstall,
+}
+
+/// The `method` of [`AgentsReporterRemoveRequest`]: always `"agents.reporter.remove"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AgentsReporterRemoveRequestMethod {
+    #[default]
+    #[serde(rename = "agents.reporter.remove")]
+    AgentsReporterRemove,
 }
 
 /// The `method` of [`AppListRequest`]: always `"app.list"`.

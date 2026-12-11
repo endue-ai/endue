@@ -79,7 +79,7 @@ pub fn areas(
     };
     let mut areas: Vec<Area> = (windows.iter())
         .map(|w| Area {
-            rect: device(w.rect),
+            rect: device(w.seen()),
             surfaces: (w.panes.iter().filter_map(|p| p.app.as_deref()))
                 .flat_map(|app| made.iter().filter(move |(_, of, _)| of == app))
                 .map(|(host, _, _)| host.clone())

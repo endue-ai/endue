@@ -408,7 +408,7 @@
       "additionalProperties": false
     },
     "AgentsManagePermission": {
-      "description": "Find the agent programs on this computer (Claude Code, Codex), read their sessions from the files they keep, import sessions into the desk, ask them for work, read their accounts and count the tokens their sessions used with agents.* (agents.accounts, agents.accounts.label, agents.usage). Receive agents.run, agents.changed and agents.usage.changed. The desk grants it to the runtime only (ADR 0110).",
+      "description": "Find the agent programs on this computer (Claude Code, Codex), read their sessions from the files they keep, import sessions into the desk, ask them for work, read their accounts, count the tokens their sessions used and read the limit windows they state with agents.* (agents.accounts, agents.accounts.label, agents.usage, agents.limits), and plan, install and remove the limits reporter (agents.reporter.plan, agents.reporter.install, agents.reporter.remove). Receive agents.run, agents.changed, agents.usage.changed and agents.limits.changed. The desk grants it to the runtime only (ADR 0110).",
       "type": "object",
       "properties": { "permission": { "const": "agents:manage" } },
       "required": ["permission"],
@@ -568,7 +568,8 @@
         "settings.changed",
         "log.entry",
         "update.changed",
-        "agents.usage.changed"
+        "agents.usage.changed",
+        "agents.limits.changed"
       ]
     }
   }

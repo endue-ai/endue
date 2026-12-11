@@ -32,6 +32,8 @@
   "error.noConnector": "이 데스크에는 에이전트 세션 커넥터가 없습니다.",
   "error.syncFailed": "마지막 동기화에 실패했습니다.",
   "error.read": "에이전트 세션을 읽지 못했습니다.",
+  "error.denied": "지식 앱에 에이전트 세션을 읽을 권한이 없습니다. 권한에서 허용한 뒤 다시 시도하세요.",
+  "error.unsupported": "이 데스크에서는 에이전트 세션을 읽을 수 없습니다.",
   "chip.sessions": "세션 {count}개",
   "chip.reading": "읽는 중…",
   "chip.error": "읽지 못함",

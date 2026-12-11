@@ -1,7 +1,8 @@
-//! Acceptance tests of #1126 for Eris's hearing model (ADR 0492): whisper.cpp's multilingual small
-//! model at a fixed Hugging Face revision, asked for only where the system has no recogniser of
-//! its own, approved only after a yes and a whole, verified download, and laid out where the
-//! desk's recogniser (`desk_sys::speech::local`) reads it. No test reaches the network.
+//! Acceptance tests of #1126 and #1181 for Eris's hearing model (ADR 0492, ADR 0546): whisper.cpp's
+//! multilingual small model at a fixed Hugging Face revision, asked for only where the system has
+//! no recogniser of its own, approved only after a yes and a whole, verified download, laid out
+//! where the desk's recogniser (`desk_sys::speech::local`) reads it, and removed with its yes. No
+//! test reaches the network.
 
 use std::fs;
 use std::path::Path;
@@ -75,4 +76,35 @@ fn only_a_yes_and_a_whole_download_let_the_recogniser_hear() {
     assert!(hearing.approved_model().is_none());
     assert_eq!(approved(&root), None);
     assert!(root.join(REVISION).join(FILE).is_file());
+}
+
+#[test]
+fn removing_the_model_takes_its_files_and_its_yes() {
+    let dir = tempfile::tempdir().unwrap();
+    let root = dir.path().to_path_buf();
+    let hearing = Voice::hearing(root.clone());
+    hearing.choose(REVISION, Some(true), None).unwrap();
+    hearing.close();
+    downloaded(&root);
+    // A download of another start, cut short.
+    let partial = root.join(format!("{REVISION}.partial"));
+    fs::create_dir_all(&partial).unwrap();
+    fs::write(partial.join(FILE), b"part").unwrap();
+    let hearing = Voice::hearing(root.clone());
+    assert_eq!(status(&hearing)["phase"], "ready");
+    hearing.remove().unwrap();
+    let now = status(&hearing);
+    assert_eq!(now["phase"], "idle");
+    assert_eq!(now["received"], 0);
+    assert_eq!(now["local"], false);
+    // The question was answered: only Settings downloads it again.
+    assert_eq!(now["ask"], false);
+    assert!(hearing.approved_model().is_none());
+    assert_eq!(approved(&root), None);
+    assert!(!root.join(REVISION).exists());
+    assert!(!partial.exists());
+    // The next start finds nothing to hear with, and nothing to ask.
+    let again = status(&Voice::hearing(root));
+    assert_eq!(again["phase"], "idle");
+    assert_eq!(again["ask"], false);
 }

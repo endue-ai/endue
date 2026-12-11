@@ -1,0 +1,21 @@
+[package]
+name = "desk-intent"
+description = "What a short line for Eris asks, without a turn of the brain (ADR 0462): the catalogue of agent commands a decision model picks from, the questions, how answers are read, the thresholds and their scoring. Knows no network."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+desk-spoken = { path = "../desk-spoken" }
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+# The catalogue's arguments are checked against the schemas the apps declare.
+jsonschema.workspace = true
+
+[lints]
+workspace = true
