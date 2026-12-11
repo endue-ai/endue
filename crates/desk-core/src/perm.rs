@@ -234,6 +234,7 @@ pub fn covers(grant: &Permission, scope: &Permission) -> bool {
         (Permission::ProcSpawn(g), Permission::ProcSpawn(s)) => {
             s.commands.iter().all(|c| g.commands.contains(c))
                 && (s.pty != Some(true) || g.pty == Some(true))
+                && (s.unconfined != Some(true) || g.unconfined == Some(true))
         }
         (Permission::NetFetch(g), Permission::NetFetch(s)) => s
             .hosts

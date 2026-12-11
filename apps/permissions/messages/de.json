@@ -58,6 +58,7 @@
   "perm.eventsSubscribe": "endue-Ereignisse beobachten",
   "perm.permManage": "Berechtigungen verwalten",
   "perm.inTerminal": "in einem Terminal",
+  "perm.unconfined": "ohne Einschränkung, mit all Ihren Rechten",
   "perm.anySite": "jede Website",
   "perm.wakeWord": "mit Weckwort",
   "perm.shellLinks": "Links ({schemes}) im Browser öffnen",

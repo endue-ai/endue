@@ -7,7 +7,7 @@
 //! still waiting fail. What happens goes to the server's own log channel.
 
 use std::collections::BTreeMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
@@ -18,6 +18,7 @@ use desk_bridge::{BridgeError, BridgeEvent, BridgeRequest, BridgeResponse, CmdIn
 use desk_core::{Core, Init, mcp_caller};
 use serde_json::{Value, json};
 
+use crate::confined::{self, Mode};
 use crate::process::{Server, ServerConfig};
 use crate::rpc::{Connection, Notification};
 use crate::session::Session;
@@ -133,34 +134,36 @@ fn run(
         "store.set",
         json!({ "key": ALLOWED, "value": setup }),
     );
-    let stderr = log.clone();
-    let spawned = Server::spawn(config, &cwd, move |line| stderr.write("info", line));
-    let (server, stdout, stdin) = match spawned {
-        Ok(spawned) => spawned,
-        Err(why) => {
-            return log.write(
-                "error",
-                format!("cannot start {}: {why}", config.describe()),
-            );
-        }
-    };
-    let closed = tell.clone();
-    let sink = Box::new(move |note: Option<Notification>| {
-        let _ = closed.send(note.map_or(Heard::Closed, Heard::Mcp));
+    let refusals = log.clone();
+    let (mut mode, refused) = confined::mode(core, &caller, config, move |line| {
+        refusals.write("warn", line);
     });
-    let Ok(connection) = Connection::start(stdout, stdin, sink) else {
-        return;
-    };
-    let session = match Session::open(Arc::clone(&connection), START_WAIT) {
-        Ok(session) => Arc::new(session),
-        Err(why) => {
-            connection.close();
-            server.stop(GRACE);
+    let (server, connection, session) = loop {
+        log.write("info", format!("starting: {}", mode.describe()));
+        let why = match start(config, &cwd, &mode, &tell, &log) {
+            Ok(started) => break started,
+            Err(why) => why,
+        };
+        log.write(
+            "error",
+            format!("{} did not start: {why}", config.describe()),
+        );
+        if !matches!(mode, Mode::Confined(_)) {
+            return;
+        }
+        let reason = confined::unconfined_reason(config, &why, &refused);
+        let params = json!({ "permission": confined::unconfined_scope(&config.command),
+            "reason": reason, "duration": "always" });
+        let granted = call(core, &caller, "perm.request", params)
+            .is_ok_and(|answer| answer["granted"] == true);
+        if !granted {
             return log.write(
-                "error",
-                format!("{} did not start: {why}", config.describe()),
+                "warn",
+                "not started: it cannot work confined and the person did not let it run unconfined"
+                    .to_owned(),
             );
         }
+        mode = Mode::Unconfined;
     };
     let listening = Arc::new(AtomicBool::new(true));
     forward(core, &caller, Arc::clone(&listening), tell);
@@ -186,6 +189,34 @@ fn run(
     connection.close();
     server.stop(GRACE);
     log.write("info", format!("stopped: {why}"));
+}
+
+/// Start the server as `mode` says and shake hands with it.
+fn start(
+    config: &ServerConfig,
+    cwd: &Path,
+    mode: &Mode,
+    tell: &Sender<Heard>,
+    log: &Logger,
+) -> Result<(Server, Arc<Connection>, Arc<Session>), String> {
+    let stderr = log.clone();
+    let spawned = Server::spawn(config, cwd, mode.confine(), move |line| {
+        stderr.write("info", line);
+    });
+    let (server, stdout, stdin) = spawned.map_err(|why| why.to_string())?;
+    let closed = tell.clone();
+    let sink = Box::new(move |note: Option<Notification>| {
+        let _ = closed.send(note.map_or(Heard::Closed, Heard::Mcp));
+    });
+    let connection = Connection::start(stdout, stdin, sink).map_err(|why| why.to_string())?;
+    match Session::open(Arc::clone(&connection), START_WAIT) {
+        Ok(session) => Ok((server, connection, Arc::new(session))),
+        Err(why) => {
+            connection.close();
+            server.stop(GRACE);
+            Err(why.to_string())
+        }
+    }
 }
 
 /// Ask the person to let `caller` run the server's program, for always.
@@ -351,7 +382,12 @@ impl Logger {
 }
 
 /// One bridge call as `caller`.
-fn call(core: &Core, caller: &str, method: &str, params: Value) -> Result<Value, BridgeError> {
+pub(crate) fn call(
+    core: &Core,
+    caller: &str,
+    method: &str,
+    params: Value,
+) -> Result<Value, BridgeError> {
     let request = json!({ "id": 0, "method": method, "params": params });
     let request: BridgeRequest = serde_json::from_value(request).map_err(|why| BridgeError {
         code: desk_bridge::ErrorCode::InvalidParams,

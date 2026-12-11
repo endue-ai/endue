@@ -1,0 +1,141 @@
+//! What a caller's confined processes may reach (ADR 0505): the folders of its `fs:read` and
+//! `fs:write` grants, with `~` written out, and the hosts of its `net:fetch` and `net:connect`
+//! grants, asked at each connection so a revoke counts at once. What the sandbox or the proxy
+//! refused goes to the `perm` log as `denied`, with its path or host.
+
+use std::sync::{Arc, Weak};
+
+use desk_bridge::{
+    FsReadPermission, FsWritePermission, NetConnectPermission, NetFetchPermission, Permission,
+};
+use desk_confine::{HostCheck, Policy, Refusal};
+
+use crate::handler::Core;
+use crate::paths::{host_match, reaches};
+
+impl Core {
+    /// The policy for a process `caller` starts confined: its folder grants as they are now, and a
+    /// live check of its host grants. Always a host check, refusing every host when it holds none,
+    /// so a refused host is heard and can be allowed.
+    pub fn confinement(self: &Arc<Self>, caller: &str) -> Policy {
+        let (mut read, mut write) = (Vec::new(), Vec::new());
+        for grant in self.permissions().grants(caller) {
+            match &grant.permission {
+                Permission::FsRead(scope) => read.extend(self.absolute(&scope.paths)),
+                Permission::FsWrite(scope) => write.extend(self.absolute(&scope.paths)),
+                _ => {}
+            }
+        }
+        let core: Weak<Self> = Arc::downgrade(self);
+        let owner = caller.to_owned();
+        let check: HostCheck = Arc::new(move |host, port| {
+            core.upgrade()
+                .is_some_and(|core| core.reaches_host(&owner, host, port))
+        });
+        Policy {
+            read,
+            write,
+            hosts: Some(check),
+            deny: Vec::new(),
+            runtime: Vec::new(),
+        }
+    }
+
+    /// Whether a grant of `caller` lets it reach `host` on `port`: `net:fetch` of the host (HTTP
+    /// and HTTPS go through the proxy by name), or `net:connect` of the host and port.
+    pub fn reaches_host(&self, caller: &str, host: &str, port: u16) -> bool {
+        self.permissions()
+            .grants(caller)
+            .iter()
+            .any(|grant| match &grant.permission {
+                Permission::NetFetch(scope) => scope.hosts.iter().any(|h| host_match(h, host)),
+                Permission::NetConnect(scope) => reaches(&scope.hosts, host, port),
+                _ => false,
+            })
+    }
+
+    /// A refusal of a confined process of `caller`, on the `perm` log: a read as `fs:read` of the
+    /// path, a write as `fs:write`, a web port as `net:fetch` of the host and any other port as
+    /// `net:connect` of host and port. Anything else the sandbox refused names no grant and is
+    /// left to the caller's own log.
+    pub fn log_confined_refusal(&self, caller: &str, refusal: &Refusal) {
+        let (scope, target) = match refusal {
+            Refusal::Read(path) => {
+                let path = self.tilde(path);
+                let scope = Permission::FsRead(FsReadPermission {
+                    permission: Default::default(),
+                    paths: vec![path.clone()],
+                });
+                (scope, path)
+            }
+            Refusal::Write(path) => {
+                let path = self.tilde(path);
+                let scope = Permission::FsWrite(FsWritePermission {
+                    permission: Default::default(),
+                    paths: vec![path.clone()],
+                });
+                (scope, path)
+            }
+            Refusal::Connect { host, port: 80 | 443 } => {
+                let scope = Permission::NetFetch(NetFetchPermission {
+                    permission: Default::default(),
+                    hosts: vec![host.clone()],
+                });
+                (scope, host.clone())
+            }
+            Refusal::Connect { host, port } => {
+                let endpoint = format!("{host}:{port}");
+                let scope = Permission::NetConnect(NetConnectPermission {
+                    permission: Default::default(),
+                    hosts: vec![endpoint.clone()],
+                });
+                (scope, endpoint)
+            }
+            Refusal::Other(_) => return,
+        };
+        self.log_confined(caller, &scope, &target);
+    }
+
+    /// Path patterns as the system names them: `~` and `${home}` become the home folder; patterns
+    /// rooted elsewhere (`${app}`, `${workspace}`) are not a confined process's and are left out.
+    fn absolute(&self, patterns: &[String]) -> Vec<String> {
+        let home = self
+            .home()
+            .to_string_lossy()
+            .trim_end_matches('/')
+            .to_owned();
+        patterns
+            .iter()
+            .filter_map(|pattern| {
+                let rest = pattern
+                    .strip_prefix("${home}")
+                    .or_else(|| pattern.strip_prefix('~'));
+                match rest {
+                    Some(rest) if rest.is_empty() || rest.starts_with('/') => {
+                        Some(format!("{home}{rest}"))
+                    }
+                    Some(_) => None,
+                    None if pattern.starts_with('/') => Some(pattern.clone()),
+                    None => None,
+                }
+            })
+            .collect()
+    }
+
+    /// A path under the home folder written from `~`, as grants name it; others as they are.
+    fn tilde(&self, path: &std::path::Path) -> String {
+        let home = self.home();
+        let real = home.canonicalize().unwrap_or_else(|_| home.to_path_buf());
+        for base in [home, real.as_path()] {
+            if let Ok(rest) = path.strip_prefix(base) {
+                let rest = rest.to_string_lossy();
+                return if rest.is_empty() {
+                    "~".to_owned()
+                } else {
+                    format!("~/{rest}")
+                };
+            }
+        }
+        path.to_string_lossy().into_owned()
+    }
+}

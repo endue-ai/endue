@@ -1,7 +1,8 @@
 // The refusals the person made this session. The core remembers each one (CORE-03) and answers the
 // same request refused at once until a grant covers it, so a mis-click would hold for the rest of the
 // session; listed here, a refusal is taken back with Allow, which grants what was asked for as long
-// as it was asked (perm.grant) and so ends the core's refusal too. Plain data in, plain data out.
+// as it was asked (perm.grant) and so ends the core's refusal too. What a confined process was
+// refused (ADR 0505) is listed the same way, to allow for always. Plain data in, plain data out.
 import { describeCaller, describePermission, durationLabel } from "./describe.js";
 
 /**
@@ -47,6 +48,19 @@ export function createRefusals(saved) {
     add(refusal) {
       const key = refusalKey(refusal);
       list = [...list.filter((r) => refusalKey(r) !== key), refusal];
+    },
+    /**
+     * A `log.entry` on the perm log telling of a confined process refused a path or a host (ADR
+     * 0505): listed like a refusal of the person's, so Allow grants it for always. Whether it was.
+     * @param {any} entry
+     */
+    hear(entry) {
+      const fields = entry?.channel === "perm" ? entry.fields : null;
+      if (fields?.confined !== true || fields.decision !== "denied") return false;
+      const refusal = { caller: fields.caller, permission: fields.scope, duration: "always" };
+      if (!isRefusal(refusal)) return false;
+      this.add(refusal);
+      return true;
     },
     /** @param {string} key @returns {Refusal | undefined} */
     find: (key) => list.find((r) => refusalKey(r) === key),

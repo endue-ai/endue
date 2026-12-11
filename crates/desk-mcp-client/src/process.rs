@@ -2,7 +2,8 @@
 //! MCP SDKs pass by default and the ones `env` names, from the desk's own environment: a server
 //! sees the tokens it was given and no others. An app started from the Finder has the system's
 //! PATH, so the usual install folders come after the desk's own (as the local-agents app does,
-//! ADR 0084), and the program is looked up on that PATH. Stopping kills the process.
+//! ADR 0084), and the program is looked up on that PATH. Given a confinement, it starts under the
+//! system sandbox, reaching only what its caller was granted (ADR 0505). Stopping kills the process.
 
 use std::ffi::OsString;
 use std::io::{BufRead, BufReader, Read};
@@ -11,6 +12,8 @@ use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
 use std::sync::{Mutex, MutexGuard};
 use std::thread;
 use std::time::{Duration, Instant};
+
+use desk_confine::{Confinement, OnRefusal, Policy, install_folder};
 
 /// What the MCP SDKs pass to a server they start, besides what it is given.
 #[cfg(not(windows))]
@@ -72,17 +75,30 @@ impl ServerConfig {
     }
 }
 
+/// What a server is confined to: its caller's policy, the person's home folder (whose keychains
+/// stay shut) and where its refusals go.
+#[derive(Clone)]
+pub struct Confine {
+    pub policy: Policy,
+    pub home: PathBuf,
+    pub on_refusal: OnRefusal,
+}
+
 /// A running server process.
 pub struct Server {
     child: Mutex<Child>,
+    /// Kept while the process runs: its proxy, its refusal monitor and its temporary folder.
+    _confinement: Option<Confinement>,
 }
 
 impl Server {
-    /// Start `config` in `cwd`. Its stderr goes to `log` a line at a time; its stdout and stdin are
-    /// the connection's.
+    /// Start `config` in `cwd`, confined when `confine` is given (`Unsupported` where the system
+    /// cannot confine). Its stderr goes to `log` a line at a time; its stdout and stdin are the
+    /// connection's.
     pub fn spawn(
         config: &ServerConfig,
         cwd: &Path,
+        confine: Option<&Confine>,
         log: impl FnMut(String) + Send + 'static,
     ) -> std::io::Result<(Self, ChildStdout, ChildStdin)> {
         let path = search_path();
@@ -90,9 +106,24 @@ impl Server {
             let why = format!("{}: no such program", config.command);
             std::io::Error::new(std::io::ErrorKind::NotFound, why)
         })?;
+        let confinement = match confine {
+            Some(confine) => {
+                let mut policy = confine.policy.clone();
+                policy
+                    .runtime
+                    .extend(install_folder(&program, &confine.home));
+                let on_refusal = confine.on_refusal.clone();
+                Some(Confinement::start(&policy, &confine.home, on_refusal)?)
+            }
+            None => None,
+        };
+        let (program, args) = match &confinement {
+            Some(confinement) => confinement.command(&program, &config.args),
+            None => (program, config.args.clone()),
+        };
         let mut command = Command::new(program);
         command
-            .args(&config.args)
+            .args(&args)
             .current_dir(cwd)
             .env_clear()
             .stdin(Stdio::piped())
@@ -110,6 +141,9 @@ impl Server {
             }
         }
         command.env("PATH", &path);
+        for (name, value) in confinement.iter().flat_map(Confinement::env) {
+            command.env(name, value);
+        }
         hide_window(&mut command);
         let mut child = command.spawn()?;
         let taken = (child.stdout.take(), child.stdin.take(), child.stderr.take());
@@ -122,6 +156,7 @@ impl Server {
             .spawn(move || forward(stderr, log))?;
         let server = Self {
             child: Mutex::new(child),
+            _confinement: confinement,
         };
         Ok((server, stdout, stdin))
     }

@@ -52,6 +52,7 @@
   "perm.eventsSubscribe": "데스크 이벤트 지켜보기",
   "perm.permManage": "권한 관리",
   "perm.inTerminal": "터미널에서",
+  "perm.unconfined": "격리 없이, 내 모든 권한으로",
   "perm.anySite": "모든 사이트",
   "perm.wakeWord": "호출어 사용",
   "perm.shellLinks": "브라우저에서 링크({schemes}) 열기",

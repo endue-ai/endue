@@ -52,6 +52,7 @@
   "perm.eventsSubscribe": "デスクのイベントの監視",
   "perm.permManage": "権限の管理",
   "perm.inTerminal": "ターミナルで",
+  "perm.unconfined": "隔離なしで、あなたのすべての権限で",
   "perm.anySite": "すべてのサイト",
   "perm.wakeWord": "ウェイクワード付き",
   "perm.shellLinks": "ブラウザでリンク({schemes})を開く",

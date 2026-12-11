@@ -2063,6 +2063,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "desk-confine"
+version = "0.0.0"
+
+[[package]]
 name = "desk-core"
 version = "0.0.0"
 dependencies = [
@@ -2073,6 +2077,7 @@ dependencies = [
  "desk-brain-local",
  "desk-bridge",
  "desk-computer",
+ "desk-confine",
  "desk-env",
  "desk-handsfree",
  "desk-index",
@@ -2180,8 +2185,10 @@ name = "desk-mcp-client"
 version = "0.0.0"
 dependencies = [
  "desk-bridge",
+ "desk-confine",
  "desk-core",
  "desk-env",
+ "desk-ipc",
  "jsonschema",
  "serde_json",
 ]
