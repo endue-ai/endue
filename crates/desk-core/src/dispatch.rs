@@ -303,6 +303,14 @@ impl Core {
             R::SystemState(r) => (r.id, self.system_state(caller, r.params)),
             R::SystemSet(r) => (r.id, self.system_set(caller, r.params)),
             R::SystemAct(r) => (r.id, self.system_act(caller, r.params)),
+            R::RoutinesList(r) => (r.id, self.routines_list(caller, r.params)),
+            R::RoutinesSet(r) => (r.id, self.routines_set(caller, r.params)),
+            R::RoutinesRemove(r) => (r.id, self.routines_remove(caller, r.params)),
+            R::RoutinesRun(r) => (r.id, self.routines_run(caller, r.params)),
+            R::RoutinesStop(r) => (r.id, self.routines_stop(caller, r.params)),
+            R::RoutinesRuns(r) => (r.id, self.routines_runs(caller, r.params)),
+            R::RoutinesAnswer(r) => (r.id, self.routines_answer(caller, r.params)),
+            R::RoutinesPresence(r) => (r.id, self.routines_presence(caller, r.params)),
         }
     }
 }

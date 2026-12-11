@@ -4,6 +4,7 @@
 mod attempt;
 mod held;
 mod images;
+mod sibling;
 
 use std::mem;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -15,13 +16,11 @@ use desk_brain::{Brain, BrainErrorCode, BrainFailure, LeaseHolder};
 use desk_bridge::{BrainDesk, BrainName, BrainTurnKind, BrainTurnReason};
 
 pub use crate::brain_options::{BrainMode, BrainOptions};
-use crate::conversation_sink::Sink;
 pub(crate) use crate::conversation_tools::Tools;
-use crate::desk_context::Line;
 pub use crate::eris_lines::*;
-use crate::events::EventBus;
 use crate::lease::{LeaseClient, LeaseError};
 use crate::sessions::{SessionStore, Speaker};
+use crate::{conversation_sink::Sink, desk_context::Line, events::EventBus};
 use held::Held;
 
 pub(crate) struct Conversation {

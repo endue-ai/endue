@@ -36,6 +36,7 @@ impl Core {
     /// Run the brain's tool calls through this core from now on, each as the agent that asks for
     /// it. Without it the brain gets `echo` only. Call it once the core is shared.
     pub fn route_tools(self: &Arc<Self>) {
+        let _ = self.routines.me.set(Arc::downgrade(self));
         let tools: Weak<dyn Tools> = Arc::downgrade(self) as Weak<Core>;
         if let Some(conversation) = &self.conversation {
             conversation.route(tools.clone());
@@ -213,6 +214,9 @@ impl Tools for Core {
                 );
             }
         };
+        if let Some(refused) = self.routine_gate(turn, &request) {
+            return refused;
+        }
         if is_invoke(&request) {
             return self.invoke_for(turn, &caller, request);
         }
