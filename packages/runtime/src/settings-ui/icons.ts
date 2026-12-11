@@ -4,6 +4,8 @@ const paths: Record<string, string> = {
   general: "M9 3h6l1 3 3 1v6l-3 1-1 3H9l-1-3-3-1V7l3-1 1-3Zm3 4a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z",
   appearance: "M12 2a10 10 0 1 0 0 20V2Zm0 0a10 10 0 0 1 0 20",
   keyboard: "M3 5h18v14H3V5Zm3 4h1m3 0h1m3 0h1m3 0h1M6 12h1m3 0h1m3 0h1m3 0h1M7 16h10",
+  hands:
+    "M8 13V5a1.5 1.5 0 0 1 3 0v6m0-1V3.5a1.5 1.5 0 0 1 3 0V10m0-.5V5a1.5 1.5 0 0 1 3 0v8a7 7 0 0 1-7 7 6 6 0 0 1-5-3l-2.5-4a1.5 1.5 0 0 1 2.5-1.5L8 13",
   notifications: "M6 10a6 6 0 0 1 12 0v5l2 3H4l2-3v-5Zm4 11h4M11 2h2",
   accessibility: "M12 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4ZM4 9l8 2 8-2M12 11v5m0 0-4 6m4-6 4 6",
   connections: "M9 7V3m6 4V3M7 7h10v4a5 5 0 0 1-10 0V7Zm5 9v5",

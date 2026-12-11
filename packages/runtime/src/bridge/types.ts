@@ -265,6 +265,11 @@ export interface ShellBridge {
    * Listening on. Hosts without a computer to act on leave it out.
    */
   handsFree?: import("../eris/talk").HandsFree;
+  /**
+   * Hand gestures in front of the camera (hands.*, ADR 0510): tracking and the system pointer.
+   * Hosts without a camera or a core leave it out, and Settings › Hand gestures does nothing.
+   */
+  hands?: import("../hands/types").HandsHost;
   /** The local name collected during first run; hosts without user information may omit this. */
   user?: { info(): Promise<{ name?: string }> };
   storage: {

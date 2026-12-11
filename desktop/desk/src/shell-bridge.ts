@@ -26,6 +26,7 @@ import type {
 type Audio = Required<ShellBridge["audio"]>;
 type CaptureInForce = Parameters<Parameters<Audio["captures"]>[0]>[0][number];
 
+import { handsHost } from "./shell-hands";
 import { localAgents } from "./shell-local-agents";
 import { studioShell } from "./shell-studio";
 
@@ -288,6 +289,7 @@ export function shellBridge(core: BridgeClient): ShellBridge {
       ...microphone(core),
     },
     // Hands-free use (ADR 0444): the core acts on the computer for each heard line.
+    hands: handsHost(core),
     handsFree: {
       hear: (text, final, lang) => core.call("voice.hear", { text, final, lang }),
     },

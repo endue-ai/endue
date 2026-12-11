@@ -12,6 +12,7 @@ import { type SettingsLanguage, settingsText } from "./copy";
 import { appSettings, coreSettings, declaredSearch } from "./declared";
 import { voiceSettings } from "./eris-voice-row";
 import { FIND as FIND_SETTINGS, revealRow, settingsResults } from "./find";
+import { mountHandsSettings } from "./hands";
 import { settingsIcon } from "./icons";
 import { initFileRow } from "./init-file";
 import { mountKeyboard } from "./keyboard";
@@ -58,6 +59,7 @@ export function installSettingsWindow(
   };
   let voice: ReturnType<typeof voiceSettings> | undefined;
   let keyboard: ReturnType<typeof mountKeyboard> | undefined;
+  let hands: ReturnType<typeof mountHandsSettings> | undefined;
   let connections: ReturnType<typeof mountConnections> | undefined;
   let market: ReturnType<typeof mountMarket> | undefined;
   let account: ReturnType<typeof mountAccount> | undefined;
@@ -69,6 +71,8 @@ export function installSettingsWindow(
     voice = undefined;
     keyboard?.dispose();
     keyboard = undefined;
+    hands?.dispose();
+    hands = undefined;
     connections?.dispose();
     connections = undefined;
     market?.dispose();
@@ -208,6 +212,10 @@ export function installSettingsWindow(
           bridge: ctx.bridge,
         });
         return [keyboard.el];
+      }
+      if (selected === "hands") {
+        hands = mountHandsSettings({ settings, commands, language });
+        return [hands.el];
       }
       if (selected === "connections") {
         connections = mountConnections({ bridge: ctx.bridge, language, focus });

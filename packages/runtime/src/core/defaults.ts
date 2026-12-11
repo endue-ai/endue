@@ -66,6 +66,32 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
     description:
       "The shortcut bar above the agent bar (ADR 0274), top to bottom: { app } opens an app, { command } runs a command (\"desk.palette.open\" is Search). Twelve at most; the bar's + and a shortcut's menu write it.",
   },
+  // Hand gestures in front of the camera (ADR 0510): off until the person turns them on.
+  "desk.hands.enabled": {
+    kind: "boolean",
+    default: false,
+    description:
+      "Hand gestures in front of the camera (ADR 0510): an open palm held still wakes them, a dropped hand puts them to sleep. Off until you turn it on; frames never leave this computer.",
+  },
+  "desk.hands.bindings": {
+    kind: "array",
+    default: [],
+    description:
+      'Your own gesture bindings over the defaults: { gesture, action, args? }, and "action": "" takes a gesture away. An action is hands.wake, hands.sleep, a pointer.* act or a desk command. Settings › Hand gestures writes them.',
+  },
+  "desk.hands.sensitivity": {
+    kind: "number",
+    default: 1,
+    minimum: 0.5,
+    maximum: 2,
+    description: "How small a hand movement counts, 0.5 to 2: above 1, smaller ones do.",
+  },
+  "desk.hands.hand": {
+    kind: "string",
+    default: "right",
+    choices: ["right", "left"],
+    description: "The hand followed first when both are in view.",
+  },
   [LIVE_SURFACES]: {
     kind: "integer",
     default: 8,
