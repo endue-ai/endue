@@ -95,6 +95,7 @@ impl Core {
         };
         processes.entries.insert(proc_id.clone(), entry);
         drop(processes);
+        self.routine_spawned(&proc_id, &options.program);
         let report = reporter(
             proc_id.clone(),
             caller,

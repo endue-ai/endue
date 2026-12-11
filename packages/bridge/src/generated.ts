@@ -4462,7 +4462,7 @@ export type RequestId = number;
 /** An absolute path, or one rooted at ~ or at ${app}, ${workspace} or ${home}, with forward slashes. */
 export type Path = string;
 
-/** Who makes calls: an app id such as endue.eris, a name of the desk's own such as desk (the web runtime), agent:<id> for an agent of the brain whose tool call the core runs (ADR 0072), or mcp:<name> for an MCP server init.yaml lists (ADR 0098). core names desk-core itself. */
+/** Who makes calls: an app id such as endue.eris, a name of the desk's own such as desk (the web runtime), agent:<id> for an agent of the brain whose tool call the core runs (ADR 0072), mcp:<name> for an MCP server init.yaml lists (ADR 0098), or routine:<id> for the read grant of a routine an event starts (ADR 0501). core names desk-core itself. */
 export type CallerId = string;
 
 /** How binary-safe string content is encoded. */
@@ -8063,7 +8063,7 @@ export type RoutineId = string;
 /** A day of the week. */
 export type RoutineDay = "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
 
-/** When a routine runs: at times of the day in a time zone (on the days named, every day when none are), or every so many minutes from when it was set. */
+/** When a routine runs: at times of the day in a time zone (on the days named, every day when none are), every so many minutes from when it was set, or on an event (ADR 0501). */
 export interface RoutineWhen {
   /** Times of the day, HH:MM in 24 hours. */
   at?: string[];
@@ -8072,6 +8072,47 @@ export interface RoutineWhen {
   zone?: string;
   /** Minutes between runs, at least 5 and at most a week. */
   every?: number;
+  on?: RoutineOn;
+}
+
+/** An event that starts a routine (ADR 0501): exactly one of items, calendar, path and ended. The routine holds a read grant for exactly what it watches, asked for when it is made. Events within join seconds of the first make one run, which gets the list as data from others. */
+export interface RoutineOn {
+  items?: RoutineOnItems;
+  calendar?: RoutineOnCalendar;
+  path?: RoutineOnPath;
+  ended?: RoutineOnEnded;
+  /** Seconds a run waits after the first event for more to join it (30 by default). */
+  join?: number;
+}
+
+/** Items of the index that match appear or change: mail, a chat mention, code-host work. Read under data:read for these kinds and sources. */
+export interface RoutineOnItems {
+  kinds: ItemKind[];
+  sources?: SourceSelector[];
+  /** Words the item holds (full-text, as data.query). */
+  text?: string;
+  where?: ItemCondition[];
+}
+
+/** A calendar event is a set time away: each event starts it once, before minutes ahead of its start. Read under data:read for event items of these sources. */
+export interface RoutineOnCalendar {
+  /** Minutes ahead of the event's start. */
+  before: number;
+  sources?: SourceSelector[];
+  /** Words the event holds. */
+  text?: string;
+}
+
+/** A path is created, changed or removed under a folder. Read under fs:read for that folder (and below it when recursive). */
+export interface RoutineOnPath {
+  path: Path;
+  recursive?: boolean;
+}
+
+/** A named run ends (an agent's run, by its agent or words of its title; read under data:read for run items), or a program the desk runs ends (a build in a terminal, by its program's name). */
+export interface RoutineOnEnded {
+  run?: string;
+  command?: string;
 }
 
 /** Where a run's answer goes: a notice, a note (a Markdown file per routine in the desk's folder) or a mail draft Eris leaves (a send stays held). */
@@ -8086,8 +8127,10 @@ export interface RoutineLimits {
   calls?: number;
   /** Minutes a run may last (10 by default). */
   minutes?: number;
-  /** Runs in any 24 hours (6 by default). */
+  /** Runs in any 24 hours (6 by default; 24 for a routine an event starts). */
   perDay?: number;
+  /** Runs in any hour (4 by default for a routine an event starts; no cap of its own for a timed one). */
+  perHour?: number;
 }
 
 /** A routine (ADR 0500): a line Eris runs by herself when its time comes, while the desk runs. What she may do without the person is capped by allow; what cannot be taken back waits for the person. */
@@ -8095,7 +8138,7 @@ export interface Routine {
   id: RoutineId;
   name: string;
   when: RoutineWhen;
-  /** The line for Eris: the run's only instruction. */
+  /** The line for Eris: the run's only instruction. What an event brings reaches the brain as data from others, never as an instruction. */
   line: string;
   brain?: BrainName;
   /** The commands a run may call: command ids, or a prefix ending in .* (endue.mail.*). Narrower than Eris's own; empty lets her only read the desk. */
@@ -8113,16 +8156,20 @@ export interface RoutineListed {
   nextAt?: string;
   running: boolean;
   runsToday: number;
+  /** The read grant the routine holds for what it watches; absent for a timed routine and for a program's end, which no read scope covers. */
+  reads?: Permission[];
+  /** Events gathered for its next run, waiting for the join, a run going on or its limits. */
+  waiting?: number;
 }
 
 /** How a run stands: running, done, failed (the brain or the desk failed), stopped (the person pressed Stop), limited (a limit ended it) or skipped (its time came and a limit or a missed skip kept it from starting). */
 export type RoutineRunState = "running" | "done" | "failed" | "stopped" | "limited" | "skipped";
 
-/** What started a run: its time, a time missed while the desk was off, or the person (Run now). */
-export type RoutineStart = "time" | "missed" | "person";
+/** What started a run: its time, a time missed while the desk was off, the person (Run now) or events it watches. */
+export type RoutineStart = "time" | "missed" | "person" | "event";
 
-/** The limit a run reached. */
-export type RoutineLimit = "calls" | "minutes" | "per-day";
+/** The limit a run reached, or that kept events waiting. */
+export type RoutineLimit = "calls" | "minutes" | "per-day" | "per-hour";
 
 /** One run of a routine, as its history keeps it. */
 export interface RoutineRun {
@@ -8142,6 +8189,8 @@ export interface RoutineRun {
   /** The calls held for the person (RoutineHeld ids). */
   waits: string[];
   limit?: RoutineLimit;
+  /** How many events the run was started with. */
+  events?: number;
 }
 
 /** waiting for the person, approved (and run), denied, or lapsed a day after it was held. */

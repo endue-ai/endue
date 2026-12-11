@@ -9,27 +9,30 @@ use desk_bridge::{
     RoutineRunState, RoutineStart,
 };
 
+use super::events::{Burst, Mark};
 use super::files::{self, Entry, Kept};
-use super::when;
+use super::limits::{Limit, limit, per_hour, problem};
+use super::{reads, when};
 use crate::time::{parse_rfc3339, rfc3339};
 
+/// An hour, for the cap on runs per hour.
+pub(super) const HOUR: Duration = Duration::from_secs(3_600);
 /// A due time older than this when it is seen was missed (the computer slept, the desk was off).
 const MISSED_AFTER: Duration = Duration::from_secs(120);
 /// Runs per day are counted over this long.
-const DAY: Duration = Duration::from_secs(24 * 3_600);
+pub(super) const DAY: Duration = Duration::from_secs(24 * 3_600);
 /// The runs the history keeps.
 const KEEP_RUNS: usize = 200;
 /// The longest answer a run keeps.
 const ANSWER_MAX: usize = 4_000;
-const CALLS: u64 = 20;
-const MINUTES: u64 = 10;
-const PER_DAY: u64 = 6;
 
 /// A run to start now: the routine as it is, and the run as the history has it.
 #[derive(Clone, Debug)]
 pub struct Start {
     pub routine: Routine,
     pub run: RoutineRun,
+    /// What the events that started it brought, in others' words: data, never an instruction.
+    pub events: Vec<String>,
 }
 
 /// A run going on.
@@ -47,6 +50,10 @@ pub struct Book {
     pub(super) runs: Vec<RoutineRun>,
     pub(super) held: Vec<RoutineHeld>,
     pub(super) going: BTreeMap<String, Going>,
+    /// The events each routine an event starts gathered for its next run.
+    pub(super) gathered: BTreeMap<String, Burst>,
+    /// What runs sent and got back, so what they changed never starts them.
+    pub(super) marks: Vec<Mark>,
 }
 
 impl Book {
@@ -73,6 +80,8 @@ impl Book {
             runs,
             held,
             going: BTreeMap::new(),
+            gathered: BTreeMap::new(),
+            marks: Vec::new(),
         }
     }
 
@@ -108,6 +117,7 @@ impl Book {
             return Err(format!("no routine {id}"));
         }
         self.kept.routines.retain(|e| e.routine.id != id);
+        self.gathered.remove(id);
         for held in self.held.iter_mut().filter(|h| h.routine_id == id) {
             if held.state == RoutineHeldState::Waiting {
                 held.state = RoutineHeldState::Lapsed;
@@ -153,8 +163,13 @@ impl Book {
             {
                 continue;
             }
-            if self.runs_in_day(&routine.id, now) >= limit(&routine, Limit::PerDay) {
-                skipped.push((routine, now));
+            if self.runs_within(&routine.id, DAY, now) >= limit(&routine, Limit::PerDay) {
+                skipped.push((routine, now, RoutineLimit::PerDay));
+                continue;
+            }
+            if per_hour(&routine).is_some_and(|cap| self.runs_within(&routine.id, HOUR, now) >= cap)
+            {
+                skipped.push((routine, now, RoutineLimit::PerHour));
                 continue;
             }
             let start = if missed {
@@ -164,11 +179,11 @@ impl Book {
             };
             starts.push(self.begin(routine, start, now));
         }
-        for (routine, now) in skipped {
+        for (routine, now, reached) in skipped {
             let mut run = self.record(&routine, RoutineStart::Time, now);
             run.state = RoutineRunState::Skipped;
             run.ended_at = Some(stamp(now));
-            run.limit = Some(RoutineLimit::PerDay);
+            run.limit = Some(reached);
             self.push(run);
         }
         self.save();
@@ -231,6 +246,7 @@ impl Book {
         record.answer = answer.map(|a| a.chars().take(ANSWER_MAX).collect());
         record.limit = limit;
         let ended = record.clone();
+        self.settle(run, now);
         self.save();
         Some(ended)
     }
@@ -272,7 +288,12 @@ impl Book {
             .map(|(run, _)| run.clone())
     }
 
-    fn begin(&mut self, routine: Routine, start: RoutineStart, now: SystemTime) -> Start {
+    pub(super) fn begin(
+        &mut self,
+        routine: Routine,
+        start: RoutineStart,
+        now: SystemTime,
+    ) -> Start {
         let run = self.record(&routine, start, now);
         self.going.insert(
             run.run_id.clone(),
@@ -284,7 +305,11 @@ impl Book {
             },
         );
         self.push(run.clone());
-        Start { routine, run }
+        Start {
+            routine,
+            run,
+            events: Vec::new(),
+        }
     }
 
     fn record(&mut self, routine: &Routine, start: RoutineStart, now: SystemTime) -> RoutineRun {
@@ -301,6 +326,7 @@ impl Book {
             did: Vec::new(),
             waits: Vec::new(),
             limit: None,
+            events: None,
         }
     }
 
@@ -310,8 +336,9 @@ impl Book {
         self.runs.drain(..over);
     }
 
-    fn runs_in_day(&self, id: &str, now: SystemTime) -> u64 {
-        let from = secs(now.checked_sub(DAY).unwrap_or(UNIX_EPOCH));
+    /// Runs of routine `id` started in the `span` before `now`; skipped ones are not counted.
+    pub(super) fn runs_within(&self, id: &str, span: Duration, now: SystemTime) -> u64 {
+        let from = secs(now.checked_sub(span).unwrap_or(UNIX_EPOCH));
         let counted = self.runs.iter().filter(|r| {
             r.routine_id == id && r.state != RoutineRunState::Skipped && started(r) > from
         });
@@ -324,7 +351,15 @@ impl Book {
             routine: entry.routine.clone(),
             next_at: entry.next.filter(|_| entry.routine.enabled).map(rfc3339),
             running: self.running(id).is_some(),
-            runs_today: self.runs_in_day(id, now),
+            runs_today: self.runs_within(id, DAY, now),
+            reads: entry
+                .routine
+                .when
+                .on
+                .as_ref()
+                .map(reads::reads)
+                .filter(|r| !r.is_empty()),
+            waiting: entry.routine.when.on.as_ref().map(|_| self.gathered(id)),
         })
     }
 
@@ -342,33 +377,6 @@ impl Book {
             files::save(dir, &self.kept, &self.runs, &self.held);
         }
     }
-}
-
-#[derive(Clone, Copy)]
-enum Limit {
-    Calls,
-    Minutes,
-    PerDay,
-}
-
-fn limit(routine: &Routine, which: Limit) -> u64 {
-    let limits = routine.limits.as_ref();
-    match which {
-        Limit::Calls => limits.and_then(|l| l.calls).unwrap_or(CALLS),
-        Limit::Minutes => limits.and_then(|l| l.minutes).unwrap_or(MINUTES),
-        Limit::PerDay => limits.and_then(|l| l.per_day).unwrap_or(PER_DAY),
-    }
-}
-
-/// Why `routine` cannot be kept, in words.
-fn problem(routine: &Routine) -> Option<String> {
-    if routine.line.trim().is_empty() {
-        return Some("a routine needs a line for Eris".to_owned());
-    }
-    if routine.name.trim().is_empty() {
-        return Some("a routine needs a name".to_owned());
-    }
-    when::problem(&routine.when)
 }
 
 fn started(run: &RoutineRun) -> u64 {

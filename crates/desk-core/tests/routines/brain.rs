@@ -107,6 +107,24 @@ pub fn scripted(echo: &Echo, tool: &str, args: Value) -> Arc<Scripted> {
 /// A core on `brain` with example.mail's three commands registered. Nobody holds perm:manage
 /// unless a test grants it; the Prompter says yes.
 pub fn core_on(brain: Arc<dyn Brain>, home: &Path) -> (Arc<Core>, Receiver<Delivery>) {
+    core_built(brain, home, None)
+}
+
+/// `core_on` with an item index in `home`, for routines that watch items.
+pub fn core_indexed(
+    brain: Arc<dyn Brain>,
+    home: &Path,
+) -> (Arc<Core>, Receiver<Delivery>, Arc<desk_index::Index>) {
+    let index = Arc::new(desk_index::Index::open(home.join("index.sqlite")).unwrap());
+    let (core, deliveries) = core_built(brain, home, Some(index.clone()));
+    (core, deliveries, index)
+}
+
+fn core_built(
+    brain: Arc<dyn Brain>,
+    home: &Path,
+    index: Option<Arc<desk_index::Index>>,
+) -> (Arc<Core>, Receiver<Delivery>) {
     let dir = home.join("apps/mail");
     fs::create_dir_all(dir.join("ui")).unwrap();
     fs::write(dir.join("ui/index.html"), "<p>mail</p>").unwrap();
@@ -132,6 +150,10 @@ pub fn core_on(brain: Arc<dyn Brain>, home: &Path) -> (Arc<Core>, Receiver<Deliv
         .with_prompter(SayYes)
         .with_brain(brain, options)
         .with_routines_dir(home.join("data/routines"));
+    let core = match index {
+        Some(index) => core.with_index(index),
+        None => core,
+    };
     core.install_app(&dir, false);
     let core = Arc::new(core);
     core.route_tools();
