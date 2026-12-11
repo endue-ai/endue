@@ -1,7 +1,8 @@
 // The system calendar as a read-only layer beside the file's events: the event items the desk.calendar
 // connector brings into the desk's index (specs/item/v0), read with data.query under the app's
 // data:read grant and followed with data.subscribe. Each of the system's calendars is a source with
-// its own name and colour, which the person can hide; nothing here changes an event. Without the grant
+// its own name and colour, which the person can hide; nothing here changes an event (an agent's edits
+// wait in `layer-edits.js` for a save through the desk). Without the grant
 // (or without the connector) the layer is empty and the app works on files alone.
 import { DAY } from "./ical/values.js";
 
@@ -211,6 +212,9 @@ export function createLayer({ data }, host) {
       const named = typeof calendar === "string" && calendar !== "" ? calendar : undefined;
       return toggle(named, typeof on === "boolean" ? on : undefined);
     },
+    /** The item a layer occurrence's id names (`layer-edits.js`). */
+    item: (/** @type {string} */ id) =>
+      id.startsWith(PREFIX) ? items.get(id.slice(PREFIX.length)) : undefined,
     /** Why an event cannot be edited, when it is the layer's; undefined for a file's. */
     readOnly: (/** @type {string} */ id, /** @type {Zone} */ display) => {
       const item = id.startsWith(PREFIX) ? items.get(id.slice(PREFIX.length)) : undefined;

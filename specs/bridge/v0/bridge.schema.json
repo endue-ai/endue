@@ -68,6 +68,8 @@
         { "$ref": "db.schema.json#/$defs/DbHostKeysDeleteRequest" },
         { "$ref": "audio.schema.json#/$defs/AudioCaptureStartRequest" },
         { "$ref": "audio.schema.json#/$defs/AudioCaptureStopRequest" },
+        { "$ref": "audio.schema.json#/$defs/AudioWakeLearnRequest" },
+        { "$ref": "audio.schema.json#/$defs/AudioWakeForgetRequest" },
         { "$ref": "ui.schema.json#/$defs/UiSurfaceOpenRequest" },
         { "$ref": "ui.schema.json#/$defs/UiSurfaceCloseRequest" },
         { "$ref": "ui.schema.json#/$defs/UiSurfaceSnapshotRequest" },

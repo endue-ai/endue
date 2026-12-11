@@ -54,7 +54,7 @@ type Drawn = { occurrences: Array<{ title: string }> };
 const titles = (state: Drawn) => state.occurrences.map((o) => o.title);
 
 describe("the system calendar's layer", () => {
-  it("lets an agent find visible system events and overlaps, and refuses to edit a system event", async () => {
+  it("lets an agent find visible system events and overlaps, and keeps a system event's edit pending", async () => {
     const overlap = event(
       "review",
       "System review",
@@ -75,9 +75,10 @@ describe("the system calendar's layer", () => {
     expect(await host.command("endue.calendar.conflicts", span)).toMatchObject({
       conflicts: [{ a: { title: "Design review" }, b: { title: "System review" }, minutes: 30 }],
     });
-    await expect(
-      host.command("endue.calendar.delete", { id: system?.id, start: system?.start }),
-    ).rejects.toThrow(/read.only/i);
+    // A deletion waits for a save through the desk (layer-save.test.ts); the file is untouched.
+    expect(
+      await host.command("endue.calendar.delete", { id: system?.id, start: system?.start }),
+    ).toEqual({ calendar: "Work", pending: 1 });
     await host.command("endue.calendar.layer", { calendar: WORK_KEY, on: false });
     expect(await host.command("endue.calendar.events", span)).toMatchObject({
       items: [expect.objectContaining({ title: "Design review" })],

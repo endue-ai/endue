@@ -32,7 +32,13 @@ const committer = (env) => ({
 function repo(url) {
   const dir = mkdtempSync(join(tmpdir(), "git-identity-"));
   dirs.push(dir);
-  const env = { ...process.env, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_NOSYSTEM: "1" };
+  // No test reaches a network: a GitHub URL cannot be asked, so a push checks the whole history.
+  const env = {
+    ...process.env,
+    GIT_CONFIG_GLOBAL: "/dev/null",
+    GIT_CONFIG_NOSYSTEM: "1",
+    GIT_ALLOW_PROTOCOL: "file",
+  };
   const git = (args, extra = {}, input) =>
     execFileSync("git", args, { cwd: dir, env: { ...env, ...extra }, input, encoding: "utf8" });
   git(["init", "-q", "-b", "main"]);
@@ -132,6 +138,32 @@ test("a push to GitHub endue-ai checks the whole branch, even commits this clone
   assert.equal(push.status, 1);
   assert.match(push.stderr.toString(), /refused/);
   assert.ok(!push.stderr.toString().includes(OTHER.GIT_AUTHOR_EMAIL));
+});
+
+test("a new branch is checked from where it leaves the server's main", () => {
+  const r = repo(GITHUB);
+  r.commit(OTHER, "feat: old history the server holds");
+  const server = mkdtempSync(join(tmpdir(), "git-identity-server-"));
+  dirs.push(server);
+  execFileSync("git", ["init", "-q", "--bare", server]);
+  r.git(["config", `url.${server}.insteadOf`, GITHUB]);
+  r.git(["push", "-q", "origin", "main"]);
+  r.git(["checkout", "-q", "-b", "a"]);
+  r.commit(TEAM);
+  const zero = "0".repeat(40);
+  const push = () => {
+    const head = r.git(["rev-parse", "HEAD"]).trim();
+    return r.run(
+      ["pre-push", "origin", GITHUB],
+      TEAM,
+      `refs/heads/a ${head} refs/heads/a ${zero}\n`,
+    );
+  };
+  assert.equal(push().status, 0);
+  r.commit(OTHER, "feat: a commit of its own");
+  const refused = push();
+  assert.equal(refused.status, 1);
+  assert.ok(!refused.stderr.toString().includes(OTHER.GIT_AUTHOR_EMAIL));
 });
 
 test("a push to GitHub endue-ai takes GitHub as the committer of a squash merge", () => {

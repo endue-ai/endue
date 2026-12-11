@@ -7,7 +7,9 @@
 //! runtime stops it for the person, the caller unloads, its grant goes, or its last surface closes.
 //! A capture with `transcribe` also feeds its frames to the on-device recogniser
 //! (`Core::with_speech`, ADR 0406): its caller alone hears `audio.heard`, the words so far, then the
-//! final words before `audio.ended`; every end of the capture ends the recogniser with it.
+//! final words before `audio.ended`; every end of the capture ends the recogniser with it. A capture
+//! with `wakeWord` (`wake`, ADR 0503) is heard by the wake engine alone until the name: then
+//! `audio.wake`, and its frames and words as above.
 
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
@@ -22,6 +24,7 @@ use desk_sys::audio::{AudioInput, Authorization, CaptureOptions, DEFAULT_SAMPLE_
 use desk_sys::speech::{Recogniser, Recognition};
 
 mod captures;
+mod wake;
 mod words;
 
 use captures::{Captures, Entry};
@@ -61,12 +64,7 @@ impl Core {
         caller: &str,
         params: AudioCaptureStartParams,
     ) -> Answer {
-        if params.wake_word == Some(true) {
-            return Err(error(
-                ErrorCode::Unsupported,
-                "the desk has no wake-word engine yet; capture without wakeWord".to_owned(),
-            ));
-        }
+        let wake_word = params.wake_word == Some(true);
         let input = self.audio.input.clone().ok_or_else(|| {
             error(
                 ErrorCode::Unsupported,
@@ -81,18 +79,26 @@ impl Core {
             Some(lang) => Some(words::recogniser(self.audio.speech.as_ref(), lang)?),
             None => None,
         };
-        let scope = Permission::AudioCapture(params.scope);
+        let scope = if wake_word {
+            wake::scope()
+        } else {
+            Permission::AudioCapture(params.scope)
+        };
         self.check_or_ask(caller, &scope, &Target::None, REASON)?;
+        let sample_rate = match params.sample_rate {
+            Some(rate) => u32::try_from(rate).unwrap_or(u32::MAX),
+            None => DEFAULT_SAMPLE_RATE,
+        };
+        let detector = match wake_word {
+            true => Some(self.wake_detector(caller, sample_rate)?),
+            false => None,
+        };
         if input.authorization() == Authorization::NotDetermined {
             input.request_access().map_err(sys_error)?;
         }
         if let Some(speech) = &speech {
             words::allowed(speech.as_ref())?;
         }
-        let sample_rate = match params.sample_rate {
-            Some(rate) => u32::try_from(rate).unwrap_or(u32::MAX),
-            None => DEFAULT_SAMPLE_RATE,
-        };
         let options = CaptureOptions {
             device: None,
             sample_rate,
@@ -115,9 +121,16 @@ impl Core {
             caller: caller.to_owned(),
             events: self.events().clone(),
         };
-        let words = match (&speech, lang) {
-            (Some(speech), Some(lang)) => Some(heard.start(speech.as_ref(), lang, sample_rate)?),
-            _ => None,
+        // A wake capture opens its recogniser only once the name is heard.
+        let (words, before_name) = match (detector, speech, lang) {
+            (Some(detector), speech, lang) => {
+                let speech = speech.zip(lang);
+                (None, Some(wake::BeforeName { detector, speech }))
+            }
+            (None, Some(speech), Some(lang)) => {
+                (Some(heard.start(speech.as_ref(), lang, sample_rate)?), None)
+            }
+            _ => (None, None),
         };
         let report = Reporter {
             key,
@@ -128,6 +141,8 @@ impl Core {
             events: self.events().clone(),
             captures: Arc::downgrade(&self.audio.captures),
             words: Mutex::new(words),
+            before_name: Mutex::new(before_name),
+            heard,
         };
         let capture = input
             .capture(&options, Box::new(move |event| report.on(event)))
@@ -268,12 +283,25 @@ struct Reporter {
     captures: Weak<Mutex<Captures>>,
     /// The recognition fed with the frames, for a capture that transcribes.
     words: Mutex<Option<Box<dyn Recognition>>>,
+    /// A wake capture until the name is heard: its frames go nowhere else.
+    before_name: Mutex<Option<wake::BeforeName>>,
+    heard: words::Heard,
 }
 
 impl Reporter {
     fn on(&self, event: Event) {
         match event {
             Event::Frame(frame) => {
+                let mut before_name = lock(&self.before_name);
+                if let Some(listening) = before_name.as_mut() {
+                    // Nothing before the name, nor the frame that ends it, reaches the caller.
+                    if let Some(words) = listening.hear(&frame.samples, &self.heard, &self.events) {
+                        *before_name = None;
+                        *lock(&self.words) = words;
+                    }
+                    return;
+                }
+                drop(before_name);
                 if let Some(words) = lock(&self.words).as_mut() {
                     words.feed(&frame.samples);
                 }

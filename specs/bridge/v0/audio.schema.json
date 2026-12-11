@@ -5,7 +5,7 @@
   "description": "Microphone capture: audio.frame events carry the captured audio, audio.heard the words an on-device recogniser heard in it, audio.ended says a capture ended, audio.capturing tells the runtime who captures, and audio.wake the wake word. Scoped by audio:capture.",
   "$defs": {
     "AudioCaptureStartRequest": {
-      "description": "Start capturing the microphone. With transcribe, audio.heard events carry the words heard on this computer: unsupported when no on-device recogniser serves the language, forbidden when the OS refuses speech recognition; nothing opens for either. With wakeWord, audio.wake events arrive when the wake word is heard.",
+      "description": "Start capturing the microphone. With transcribe, audio.heard events carry the words heard on this computer: unsupported when no on-device recogniser serves the language, forbidden when the OS refuses speech recognition; nothing opens for either. With wakeWord, only the on-device wake engine hears the capture until her name is said (ADR 0503): no audio.frame and no audio.heard reach the caller before it, and the recogniser does not run; then audio.wake comes once, and the frames and words of the line follow until the caller stops the capture. A wake capture is 16000 Hz; with no saying learned (audio.wake.learn) it is not_found and nothing opens.",
       "type": "object",
       "properties": {
         "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
@@ -19,7 +19,10 @@
       "description": "Parameters of audio.capture.start.",
       "type": "object",
       "properties": {
-        "wakeWord": { "description": "Listen for the wake word.", "type": "boolean" },
+        "wakeWord": {
+          "description": "Listen for the wake word first: nothing reaches the caller before it.",
+          "type": "boolean"
+        },
         "sampleRate": {
           "description": "Samples per second.",
           "type": "integer",
@@ -78,6 +81,72 @@
     },
     "AudioCaptureStopResult": {
       "description": "Result of audio.capture.stop.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "AudioWakeLearnRequest": {
+      "description": "Learn one saying of the wake word, for the caller's wake captures (ADR 0503). The core keeps its features, never the audio, in the caller's own store, three sayings at most: a fourth replaces the oldest. A saying with no speech, or with less than 0.2 or more than 2 seconds of it, is invalid_params. Needs audio:capture with wakeWord.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "audio.wake.learn" },
+        "params": { "$ref": "#/$defs/AudioWakeLearnParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AudioWakeLearnParams": {
+      "description": "Parameters of audio.wake.learn.",
+      "type": "object",
+      "properties": {
+        "pcm": {
+          "description": "The saying: mono LINEAR16 at 16000 Hz, little-endian, base64; three seconds at most.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128000
+        },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AudioCapturePermission" }
+      },
+      "required": ["pcm", "scope"],
+      "additionalProperties": false
+    },
+    "AudioWakeLearnResult": {
+      "description": "Result of audio.wake.learn.",
+      "type": "object",
+      "properties": {
+        "sayings": {
+          "description": "How many sayings the caller's wake word is learned from now.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 3
+        }
+      },
+      "required": ["sayings"],
+      "additionalProperties": false
+    },
+    "AudioWakeForgetRequest": {
+      "description": "Forget every saying of the caller's wake word. Needs audio:capture with wakeWord.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "audio.wake.forget" },
+        "params": { "$ref": "#/$defs/AudioWakeForgetParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AudioWakeForgetParams": {
+      "description": "Parameters of audio.wake.forget.",
+      "type": "object",
+      "properties": {
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AudioCapturePermission" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "AudioWakeForgetResult": {
+      "description": "Result of audio.wake.forget.",
       "type": "object",
       "properties": {},
       "additionalProperties": false

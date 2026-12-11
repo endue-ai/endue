@@ -56,6 +56,7 @@ describe("app.json", () => {
           "desk.buffers.update",
           "desk.palette.pick",
           "desk.files.save",
+          "desk.calendar.save",
         ],
       },
       { permission: "ui:notify" },

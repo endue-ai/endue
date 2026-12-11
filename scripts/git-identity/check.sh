@@ -13,7 +13,7 @@ set -uf -o pipefail
 export LC_ALL=C
 
 # ensure.sh installs this file over an older one only; raise it with every change.
-IDENTITY_VERSION=5
+IDENTITY_VERSION=6
 
 hook="${1:?usage: check.sh pre-commit | commit-msg <file> | pre-push <remote> <url>}"
 shift
@@ -122,6 +122,17 @@ case "$hook" in
   pre-push)
     remote="$1" url="$2" failed=0 input="$(cat)"
     if strict_url "$url"; then mode=strict; else mode=lenient; fi
+    # Strict trusts no tracking ref, only the server: what its main holds is public already, so a new
+    # branch is checked from where it leaves it. A server that cannot be asked leaves the whole history.
+    held=""
+    if [ "$mode" = strict ]; then
+      held="$(git ls-remote "$remote" refs/heads/main 2>/dev/null | awk 'NR == 1 { print $1 }')"
+      case "$held" in "" | *[!0-9a-f]*) held="" ;; esac
+      if [ -n "$held" ] && ! git cat-file -e "$held^{commit}" 2>/dev/null; then
+        echo "endue identity: the server's main is newer than this clone's: git fetch, then push again." >&2
+        held=""
+      fi
+    fi
     while read -r _ lsha rref rsha; do
       [ -n "${lsha:-}" ] || continue
       case "$lsha" in *[!0]*) ;; *) continue ;; esac # a deleted ref pushes no commit
@@ -129,6 +140,7 @@ case "$hook" in
       case "${rsha:-0}" in
         *[!0]*) git cat-file -e "$rsha^{commit}" 2>/dev/null && revs+=("^$rsha") ;;
       esac
+      [ -z "$held" ] || revs+=("^$held")
       # Strict checks the whole history the remote does not hold, whatever this clone tracks: an old
       # branch's commits must never reach a strict repository. Lenient skips what the remote holds.
       if [ "$mode" = lenient ]; then

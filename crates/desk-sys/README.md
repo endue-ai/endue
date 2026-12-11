@@ -14,9 +14,9 @@ Primitives behind cargo features (Linux `audio` needs `libasound2-dev`), no perm
 - `net`: `fetch(&Request) -> Response` (any status), `ws::connect(..) -> Socket`, `sse::open(..) ->
   Stream` (`on_event`, `Closed` last, drop closes); rustls, OS roots; each URL and redirect must match
   `allowed_hosts` or it is `permission_denied`. `proxy::Resolver`: env, else system PAC (boa) or proxy.
-- `calendar`: `CalendarSource` (`authorization`, `request_access`, `calendars`, `events(from, to)`,
-  `reminders(Status)`), RFC 3339 times; `os()` is EventKit on macOS, `unsupported` elsewhere;
-  `fake::FakeCalendar`. Read only; `permission_denied` without reaching the OS until `FullAccess`.
+- `calendar`: `CalendarSource` (`authorization`, `request_access`, `calendars`, `events`, `reminders`,
+  `writable`, `attendees`, `save(&[Change])` whole or not at all), RFC 3339; `os()` EventKit on macOS,
+  else `unsupported`; `fake::FakeCalendar`. `permission_denied` without the OS until `FullAccess`.
 - `notification`: `Notifier` (`authorization`, `request_authorization`, `post`, `on_click` with `Click
   { id }`): `permission_denied` without the OS until `Authorized`; posting never prompts. `os(app_id,
   app_name)`: UserNotifications on macOS (`unsupported` outside an app bundle), toasts on Windows, zbus
@@ -29,7 +29,7 @@ Primitives behind cargo features (Linux `audio` needs `libasound2-dev`), no perm
 - `clipboard`: `Clipboard` (`state`, `read_text`, `read_files`, `read_image`, `write_text(.., Marks)`), `watch`; `os()`; `fake::FakeClipboard`.
 - `audio`: `AudioInput` (`authorization`, `request_access`, `devices`, `capture(&CaptureOptions,
   on_event) -> Capture`): mono `i16` `Frame { samples, level, at_ms }`s of 20 ms at 8 to 48 kHz, `End`
-  last, `stop` or drop; `permission_denied` until `Authorized`. `os()`: cpal; `fake::FakeInput`.
+  last, `stop` or drop; `permission_denied` until `Authorized`. `os()`: cpal; `fake::FakeInput`; `wake` (ADR 0503).
 - `speech` (ADR 0406): `Recogniser` (`supports`, `authorization`, `start -> Recognition { feed, finish }`);
   `os()`: Speech on macOS, on-device only, else `local::Local` (whisper.cpp's helper, ADR 0492); `fake`.
 - `system` (ADR 0465, 0471, 0492): `System` (sound, appearance, power, `act`, radios, brightness, focus, `keep_awake`, `open_pane`); `os()`: macOS's, Linux's or Windows's; `fake`.
@@ -37,4 +37,4 @@ Primitives behind cargo features (Linux `audio` needs `libasound2-dev`), no perm
 
 ## Testing
 `cargo test -p desk-sys --all-features` (`docs/qa/TESTING.md`): fakes, local servers, temp dirs, the test
-binary as child; ignored: EventKit, OS mic, clipboard, proxies, Mac/Windows trash.
+binary as child, recorded speech; ignored: EventKit, OS mic, clipboard, proxies, Mac/Windows trash.

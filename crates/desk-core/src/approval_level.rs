@@ -124,7 +124,7 @@ impl Core {
         action: &Action<'_>,
         task: Option<&str>,
     ) -> bool {
-        if crate::core_routines_gate::standing(action) {
+        if crate::core_routines_gate::standing(action) || action.every_time() {
             return false;
         }
         if let Some(grant) = self.always_granted(caller, scope, action) {

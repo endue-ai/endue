@@ -29,6 +29,7 @@ mod attachments_reads;
 mod brain_choice;
 mod brain_options;
 mod calendar_items;
+mod calendar_writes;
 mod cmd_ids;
 mod computer;
 mod confine;
