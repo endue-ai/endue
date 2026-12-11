@@ -3,7 +3,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ManualClock } from "../clock";
 import type { ShellCtx } from "../shell/context";
 import { emptyState, Store } from "../shell/state";
-import type { Palette } from "./draw";
+import type { Palette } from "./palette";
 
 // What the canvas was last painted with: the body (paint) and Dysnomia (paintMoon).
 const painted = vi.hoisted(() => ({ body: [] as Palette[], moon: [] as Palette[] }));
@@ -12,6 +12,11 @@ vi.mock("./draw", async (original) => ({
   paint: (_c: unknown, _m: unknown, _l: unknown, palette: Palette) => painted.body.push(palette),
   paintMoon: (_c: unknown, _s: unknown, palette: Palette) => painted.moon.push(palette),
 }));
+vi.mock("./cloud", async (original) => ({
+  ...(await original<typeof import("./cloud")>()),
+  paintCloud: () => {},
+}));
+vi.mock("./stars", () => ({ paintStars: () => {} }));
 const { mountEris } = await import("./Eris");
 const { REST_MS } = await import("./states");
 const { REFUSED_LINES } = await import("./talk");

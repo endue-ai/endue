@@ -8,6 +8,9 @@ test.use({ viewport: DESK });
 const STATES = ["idle", "listening", "thinking", "done", "heads-up", "oops"] as const;
 const rings = async (page: Page) =>
   (await page.locator(".eris-mesh").getAttribute("data-rings"))?.split(" ").map(Number) ?? [];
+/** How loud each sheet of her voice cloud is, the nearest first: the user's voice negative. */
+const cloud = async (page: Page) =>
+  (await page.locator(".eris-cloud").getAttribute("data-cloud"))?.split(" ").map(Number) ?? [];
 /** Innermost and outermost ring moving more than 0.05 % of R. */
 const front = (disp: number[]) => {
   const k = disp.map((d, i) => (Math.abs(d) > 0.05 ? i : -1)).filter((i) => i >= 0);
@@ -134,7 +137,7 @@ test("under reduced motion she comes and goes without animation", async ({ page 
   expect((await durations()).every((d) => d === 0)).toBe(true);
 });
 
-test("Eris switches between her six states on the same mesh", async ({ page }) => {
+test("Eris switches between her six states on the same body", async ({ page }) => {
   const digests = new Set<string>();
   for (const state of STATES) {
     await page.evaluate((s) => window.__shell.desk.eris.setState(s), state);
@@ -148,6 +151,10 @@ test("Eris switches between her six states on the same mesh", async ({ page }) =
   }
   expect(digests.size).toBe(STATES.length);
   await expect(page.locator(".eris-halo")).toBeHidden();
+  // Her voice cloud reaches past her box and takes no pointer: what is under it stays in use.
+  const around = page.locator(".eris-cloud");
+  expect(await sizeOf(around)).toEqual({ w: 232, h: 232 });
+  await expect(around).toHaveCSS("pointer-events", "none");
 });
 
 test("soul text (wisp) at 3.0 s, with E·R·I·S in gold and the sentence read once", async ({
@@ -186,15 +193,24 @@ test("soul text (solemn) at 3.0 s", async ({ page }) => {
   expect(await shellTree(page, ".soul")).toMatchSnapshot("soul-solemn-3000ms.json");
 });
 
-test("listening: the user's sound flows from the rim inwards (0.4 s)", async ({ page }) => {
+test("listening: the user's sound flows from the cloud to the rim and inwards (0.4 s)", async ({
+  page,
+}) => {
   await page.evaluate(() => {
     const { desk, bridge, envelopes } = window.__shell;
     desk.eris.setState("listening");
     bridge.fake.play("user", envelopes.user);
   });
+  // The outermost sheet of her voice cloud hears it first; the rim is still (ADR 0570).
   await step(page, 112);
+  const sheets = await cloud(page);
+  expect(sheets[2]).toBeLessThan(0);
+  expect(Math.abs(sheets[2] ?? 0)).toBeGreaterThan(Math.abs(sheets[0] ?? 0));
+  expect((await rings(page)).every((d) => Math.abs(d) < 0.05)).toBe(true);
+  // 210 ms after the sound the rim, then a ring every 70 ms.
+  await step(page, 128);
   const early = front(await rings(page));
-  await step(page, 288);
+  await step(page, 160);
   await expect.poll(() => overPill(page)).toEqual(OVER);
   const late = await rings(page);
   expect(early.outer).toBe(8);
@@ -225,7 +241,11 @@ test("speaking: pulses leave the core and reach the rim with each word (0.3 s)",
   expect(reached[8]).toBeGreaterThan(0);
   // The first glyph appears when the first pulse reaches the rim (220 ms).
   await expect(page.locator(".soul-glyph").first()).not.toHaveCSS("opacity", "0");
+  // Past the rim her voice goes out through the cloud, the nearest sheet first.
   await step(page, 76);
+  const sheets = await cloud(page);
+  expect(sheets[0]).toBeGreaterThan(0);
+  expect(sheets[0]).toBeGreaterThanOrEqual(sheets[2] ?? 0);
   await expect.poll(() => overPill(page)).toEqual(OVER);
   await expect(page.locator(".eris-mesh")).toHaveAttribute("data-voice", "speaking");
   expect(await shellTree(page, ".eris")).toMatchSnapshot("speaking-300ms.json");

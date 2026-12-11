@@ -12,6 +12,11 @@ vi.mock("./draw", async (original) => ({
   paint: () => {},
   paintMoon: () => {},
 }));
+vi.mock("./cloud", async (original) => ({
+  ...(await original<typeof import("./cloud")>()),
+  paintCloud: () => {},
+}));
+vi.mock("./stars", () => ({ paintStars: () => {} }));
 const { mountEris } = await import("./Eris");
 const { BODY } = await import("./draw");
 const { RETURN_MS } = await import("./rest");

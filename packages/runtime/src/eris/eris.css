@@ -1,4 +1,4 @@
-/* Eris: body, core, halo, Dysnomia, drag ring and soul text. */
+/* Eris: body, voice cloud, halo, Dysnomia, drag ring and soul text. */
 
 .eris {
   position: absolute;
@@ -33,35 +33,31 @@
 
 .eris-body { isolation: isolate; position: absolute; inset: 0; }
 .eris-mesh { z-index: 100; position: absolute; inset: 0; width: 128px; height: 138px; }
-
-.eris-core {
-  z-index: 101;
+/* Her voice cloud and her stars (cloud.ts, ADR 0570): a square around her orb's centre that reaches
+   past her box, above her body. It takes no pointer: what lies under it stays in use. */
+.eris-cloud {
+  z-index: 100;
   position: absolute;
-  left: 50%;
-  top: 67px;
-  width: 48px;
-  height: 48px;
-  border-radius: var(--radius-full);
-  background: radial-gradient(
-    circle,
-    color-mix(in srgb, var(--desk-eris-white) 78%, transparent) 0%,
-    color-mix(in srgb, var(--desk-eris-frost) 30%, transparent) 35%,
-    transparent 70%
-  );
+  left: calc(64px - 116px);
+  top: calc(67px - 116px);
+  width: 232px;
+  height: 232px;
   pointer-events: none;
 }
 
+/* Done: a ring of her gold just outside her limb, which her opaque body would hide inside it. */
 .eris-halo {
   position: absolute;
   left: 50%;
   top: 67px;
-  width: 123px;
-  height: 123px;
+  width: 160px;
+  height: 160px;
   border-radius: var(--radius-full);
   background: radial-gradient(
     circle,
-    color-mix(in srgb, var(--desk-eris-frost) 28%, transparent) 0%,
-    transparent 70%
+    transparent 62%,
+    color-mix(in srgb, var(--desk-eris) 22%, transparent) 67%,
+    transparent 86%
   );
   transform: translate(-50%, -50%);
   pointer-events: none;

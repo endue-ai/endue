@@ -48,7 +48,7 @@
     {
      "tag": "canvas",
      "class": "eris-mesh",
-     "data-mesh": "faces=527 back=249 dots=201 h=d0afce2a",
+     "data-mesh": "dots=406 links=230 h=eed2e929",
      "data-rings": "3.61 4.90 6.00 3.22 1.20 1.63 2.21 3.00 4.07",
      "data-voice": "speaking",
      "style": {
@@ -56,12 +56,11 @@
      }
     },
     {
-     "tag": "span",
-     "class": "eris-core",
+     "tag": "canvas",
+     "class": "eris-cloud",
+     "data-cloud": "92.00 55.56 0.00",
      "style": {
-      "color": "rgb(243, 241, 236)",
-      "opacity": "0.984",
-      "transform": "matrix(1.054, 0, 0, 1.054, -24, -24)"
+      "color": "rgb(243, 241, 236)"
      }
     },
     {

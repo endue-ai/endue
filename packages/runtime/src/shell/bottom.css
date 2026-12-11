@@ -240,18 +240,22 @@
 .talk-hint { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 /* With an agent chosen its chip names it: the hint would say it twice (the button still does). */
 .talk-pill[data-address="agent"] .talk-hint { display: none; }
+/* Eris at the size of a control (eris/orb.ts, ADR 0570): the dots of her outer shell, the mesh of
+   her middle one and its gold face, in her gold over the glow of her core. */
 .talk-orb {
   width: var(--talk-orb); height: var(--talk-orb); flex: none;
-  fill: none; stroke: var(--desk-eris-frost); stroke-width: 0.22;
+  fill: none; stroke: var(--desk-eris); stroke-linecap: round;
   border-radius: var(--radius-full);
-  background: radial-gradient(circle at 38% 33%, var(--desk-eris-moon-lit), var(--desk-eris-moon-dark) 54%, transparent 72%);
+  background: radial-gradient(circle, color-mix(in srgb, var(--desk-eris) 30%, transparent), transparent 64%);
 }
+.talk-orb-dots { stroke-width: 1.1; } .talk-orb-far { stroke-width: 0.8; opacity: 0.45; }
+.talk-orb-links { stroke-width: 0.3; opacity: 0.8; } .talk-orb-face { fill: var(--desk-eris-gold-deep); stroke: none; }
 /* She turns while the line is in use. Turning at rest keeps the whole desk drawing (ADR 0164). */
-.talk-orb path { transform-origin: center; animation: talk-orb-turn calc(var(--desk-motion-slow) * 225) linear infinite paused; }
-.talk-pill:is([data-state="hover"], .is-open) .talk-orb path { animation-play-state: running; }
+.talk-orb g { transform-origin: center; animation: talk-orb-turn calc(var(--desk-motion-slow) * 225) linear infinite paused; }
+.talk-pill:is([data-state="hover"], .is-open) .talk-orb g { animation-play-state: running; }
 @keyframes talk-orb-turn { to { transform: rotate(1turn); } }
-[data-motion="reduce"] .talk-orb path { animation: none; }
-@media (prefers-reduced-motion: reduce) { .talk-orb path { animation: none; } }
+[data-motion="reduce"] .talk-orb g { animation: none; }
+@media (prefers-reduced-motion: reduce) { .talk-orb g { animation: none; } }
 .talk-field-orb { display: none; grid-area: orb; }
 .talk-pill.is-open .talk-field-orb { display: flex; }
 /* The chip: the agent the next line goes to (ADR 0460), with its face (floats.css). Cut at 180 at
