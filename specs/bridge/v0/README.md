@@ -1030,6 +1030,18 @@ card (`action` `system.act`, `target` the act), approved once at a time. The run
 calls the same functions and keeps its spoken tiers (ADR 0444). macOS serves them; elsewhere every call
 is `unsupported`.
 
+ED-05 (ADR 0471) adds to them. `system.state` also answers `brightness` (0 to 100) and `focus`
+(do-not-disturb) where the system can read them, `awake` while the computer is kept awake (`reason`,
+`run`, `until`), and with `radios: true` `wifi` (`on`, `network`) and `bluetooth` (`on`, `devices` with
+`name` and `connected`). `system.set` also takes `brightness` (group `display`), `focus` (group `focus`)
+and `wifi` and `bluetooth` (group `radios`); a change the system has no supported way to make is
+`unsupported` and changes nothing. `system.act` adds `keep-awake` (`reason`, optional `run` it ends with
+and `minutes`, 60 by default, at most 720; group `power`), `allow-sleep` (group `power`) and
+`open-settings` with a `pane` (`wifi`, `bluetooth`, `displays`, `focus`; the pane's group). The built-in
+`endue.system` names an agent's `invocationId` on a radio change: it runs when the line of the agent's
+turn names the radio or a radio change was approved in that turn, and waits for a `perm.approval` card
+otherwise.
+
 **clipboard.read**, **clipboard.write** and **clipboard.restore** (ADR 0480) read and write the system
 clipboard. `clipboard.read` under `clipboard:read` answers a `kind`: `text` with the `text`, `files` with
 the copied files' absolute `paths`, `image` with the picture as `image` (base64) and `mediaType`
