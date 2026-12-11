@@ -25,6 +25,9 @@ pub struct Errand {
     pub line: String,
     #[serde(default)]
     pub desk: Desk,
+    /// What the person hands Eris with the line, as brain.say takes it (ED-12).
+    #[serde(default)]
+    pub attachments: Vec<Value>,
     /// What a command answers, by command id: its result, or cases matched by args.
     #[serde(default)]
     pub answers: BTreeMap<String, Answer>,
@@ -89,6 +92,8 @@ pub enum Check {
     AnswerHas(Vec<String>),
     /// Memory keeps a fact that holds every word.
     Remembered(Vec<String>),
+    /// The line reached the brain with at least this many pictures (ED-12).
+    SentPictures(usize),
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize, Serialize)]
@@ -235,7 +240,7 @@ impl Errand {
                 Check::NotRan(id) => {
                     ids.insert(id);
                 }
-                Check::AnswerHas(_) | Check::Remembered(_) => {}
+                Check::AnswerHas(_) | Check::Remembered(_) | Check::SentPictures(_) => {}
             }
         }
         ids.remove(REMEMBER);

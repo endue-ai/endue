@@ -81,6 +81,11 @@ export function computerHandlers(calls: Call[], over: Handlers = {}): Handlers {
     "computer.apps.activate": () => done("activate the app of pid 530"),
     "computer.apps.launch": () => done("launch com.apple.Notes"),
     "computer.stop": (p) => ({ stopped: p.resume !== true }),
+    "computer.verbs": () => ({
+      app: { pid: 412, name: "Safari", bundleId: "com.apple.Safari", active: true },
+      verbs: [{ verb: "go", tier: "now", about: "required", paths: ["keys"] }],
+    }),
+    "computer.do": (p) => ({ done: true, path: "keys", ...done(`${p.verb} in Safari`) }),
   };
   const handlers: Handlers = {};
   for (const [method, answer] of Object.entries(all)) {

@@ -6,6 +6,7 @@ pub const NAME: &str = env!("CARGO_PKG_NAME");
 
 mod claude;
 mod claude_prompt;
+mod claude_stream;
 mod codex;
 mod context;
 mod events;
@@ -14,6 +15,7 @@ mod model;
 mod ollama;
 mod options;
 mod pictures;
+mod program;
 mod store;
 mod time;
 mod tools;

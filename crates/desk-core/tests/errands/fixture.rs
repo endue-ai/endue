@@ -88,7 +88,7 @@ pub fn desk(brain: Arc<dyn Brain>, home: &Path, apps: &BTreeMap<String, PathBuf>
     for command in desk::commands() {
         let params = json!({ "id": command.id, "title": command.id, "agent": true,
             "description": command.description, "argsSchema": command.args,
-            "readOnly": command.read_only });
+            "readOnly": command.read_only, "irreversible": command.irreversible });
         call(&core, "desk", "cmd.register", params)
             .unwrap_or_else(|e| panic!("the desk registers {}: {}", command.id, e.message));
         providers.insert(command.id.to_owned(), "desk".to_owned());

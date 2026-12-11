@@ -15,7 +15,8 @@ Layer: Rust core. It knows no OS: callers hear the words, act on the computer an
   `Ignore`). It keeps the `Mode` (`Command`, `Dictation`, `Resting`, `Named`), runs a partial line
   early only when no longer line can change it, hears an `Answer` only while `set_asking(true)`, and
   holds learned phrases (`teach`, `forget`, `expand`).
-- `Connector::parse(yaml)` and `Connectors::resolve(front, verb) -> Resolution`: a verb's `Ladder`
+- `Connector::parse(yaml)`, `Connectors::verbs(front)` (every verb an app answers to) and
+  `Connectors::resolve(front, verb) -> Resolution`: a verb's `Ladder`
   of `Path`s (`Api`, `Menu`, `Element`, `Keys`, the most direct first) in the app in front, the
   general ladder for an app without a connector, or `Eris`. `Ladder::about(said)` puts what the verb
   was said about into its paths; `builtin()` is the connectors in `connectors/`.

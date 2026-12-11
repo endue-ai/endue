@@ -304,3 +304,28 @@ test("ensure checks push access to the canonical repository", () => {
   );
   assert.match(m.run("", { PATH: `${m.home}:${process.env.PATH}` }).stdout, /installed for/);
 });
+
+test("a strict message names no session link, attribution, account id or home folder", () => {
+  const r = repo(GITHUB);
+  const file = join(r.dir, "MSG");
+  for (const line of [
+    "Claude-Session: https://claude.ai/code/session_01AAAAAAAAAAAAAAAA",
+    "See https://claude.ai/code/project/chan_01AAAAAAAAAAAAAAAA",
+    "Task: https://chatgpt.com/codex/tasks/task_e_0000",
+    "_Requested by **endue-fixture** · thread_",
+    "Read /Users/endue-fixture/Project/x.md",
+    "Read C:\\Users\\endue-fixture\\x.md",
+  ]) {
+    writeFileSync(file, `fix: a change\n\n${line}\n`);
+    const refused = r.run(["commit-msg", file]);
+    assert.equal(refused.status, 1, line);
+    assert.ok(!refused.stderr.toString().includes("endue-fixture"), line);
+  }
+  writeFileSync(
+    file,
+    "fix: a change\n\n/Users/me/a.md, /Users/<me>/b.md and /home/runner/work stay examples.\n\n" +
+      "Co-Authored-By: Claude <noreply@anthropic.com>\nSigned-off-by: endue-team <team@endue.ai>\n",
+  );
+  assert.equal(r.run(["commit-msg", file]).status, 0);
+  assert.equal(repo(GITLAB).run(["commit-msg", file]).status, 0);
+});

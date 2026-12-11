@@ -17,10 +17,13 @@ allows, the apps she may operate, Stop and what she did lately. Off until the pe
 | `endue.computer.move` / `drag` | `input.move` / `input.drag` | points on the screen |
 | `endue.computer.quit` | `apps.quit` | always asks |
 | `endue.computer.open` / `switch` | `apps.launch` or `apps.activate` | |
+| `endue.computer.verbs` | `verbs` | what an app can do: its connector's verbs and the general ones; reads only |
+| `endue.computer.do` | `do` | a verb down its app's ladder, as a spoken command (ADR 0475) |
 
 Acts carry their invocation ID so the core applies the agent's allowlist and records the action
 on the runs board. The app list in `endue.computer.apps` narrows each call (empty allows any app).
-Move and scroll use no approval card. For a card on one app, the person can approve input for
+Move and scroll use no approval card. A verb's tier decides its card: `now` none once the app has an
+allowance, `confirm` and `code` (sending, paying, deleting) one at every call. For a card on one app, the person can approve input for
 the rest of the turn or until they stop computer use or change conversations (ADR 0375).
 
 ## Banner and stop
