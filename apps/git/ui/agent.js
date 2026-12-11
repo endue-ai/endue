@@ -30,16 +30,50 @@ const change = ({ path, origPath, change }) => ({
   ...(origPath ? { origPath } : {}),
 });
 
+/** Git's empty tree: what a repository without a commit is compared with. */
+const EMPTY_TREE = "4b825dc642cb6eb9a060e54bf8d69288fbee4904";
+
+/**
+ * Lines added and removed in the work tree against HEAD (ADR 0544), from `git diff --numstat`; a
+ * binary file counts no lines.
+ * @param {Git} git @param {string | null} head
+ */
+export async function readLines(git, head) {
+  const diff = await git(["diff", "--numstat", "-z", head ? "HEAD" : EMPTY_TREE, "--"], {
+    ok: [128],
+  });
+  let added = 0;
+  let removed = 0;
+  if (diff.code === 0)
+    for (const record of diff.stdout.split("\0")) {
+      const [plus, minus] = record.split("\t");
+      if (/^\d+$/.test(plus ?? "") && /^\d+$/.test(minus ?? "")) {
+        added += Number(plus);
+        removed += Number(minus);
+      }
+    }
+  return { added, removed };
+}
+
 /**
  * @param {Repo} repo
- * @param {StatusView} view
+ * @param {StatusView & { lines?: { added: number, removed: number } }} view
  */
-export function snapshot(repo, { status, stashes, recent }) {
+export function snapshot(repo, { status, stashes, recent, lines }) {
   const { branch, upstream, ahead, behind, oid } = status.head;
   const max = 500;
   const capped = [status.staged, status.unstaged, status.untracked, status.conflicts, stashes].some(
     (items) => items.length > max,
   );
+  // Each changed path once, whichever lists it is in.
+  const files = [
+    ...new Set([
+      ...[status.staged, status.unstaged, status.conflicts].flatMap((list) =>
+        list.map((entry) => entry.path),
+      ),
+      ...status.untracked,
+    ]),
+  ];
   return {
     root: repo.root,
     name: repo.name,
@@ -54,7 +88,9 @@ export function snapshot(repo, { status, stashes, recent }) {
     conflicts: status.conflicts.slice(0, max).map(change),
     stashes: stashes.slice(0, max).map(({ ref, subject }) => ({ ref, subject })),
     recent: recent.map(({ sha, subject }) => ({ sha, subject })),
-    ...(capped ? { truncated: true } : {}),
+    files: files.slice(0, max),
+    ...(lines ?? {}),
+    ...(capped || files.length > max ? { truncated: true } : {}),
   };
 }
 
@@ -133,10 +169,9 @@ export function wireRepositoryTools({ answer, git, run, opened, refresh, pick, c
 
   answer("endue.git.state", async ({ path }) => {
     const repo = typeof path === "string" && path !== "" ? await repositoryAt(run, path) : opened();
-    return snapshot(repo, {
-      repo,
-      ...(await readStatus(at(repo))),
-    });
+    const read = await readStatus(at(repo));
+    const lines = await readLines(at(repo), read.status.head.oid);
+    return snapshot(repo, { repo, ...read, lines });
   });
 
   answer("endue.git.commits", ({ count = 20, skip = 0, all = false }) => {

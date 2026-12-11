@@ -16,11 +16,12 @@ properties; a theme restyles both. See [the guide](../../docs/design-system.md) 
 - `@endue-ai/ui/elements`: `defineElements()`, `elements` (by tag name) and their classes:
   `desk-button`, `desk-input`, `desk-list`, `desk-dialog`, `desk-menu`, `desk-toast`, `desk-table`,
   `desk-agenda`, `desk-stat`, `desk-card`, `desk-markdown`, `desk-progress`, `desk-edit-tier`,
-  `desk-universal-view`, `desk-agent-session`. The session workspace takes a `SessionView` and a slotted composer.
+  `desk-universal-view`, `desk-agent-session` (a `SessionView` and a slotted composer).
 - Universal views (ADR 0087, `specs/view/v0/universal.schema.json`): `@endue-ai/ui/universal` (also in the root)
   reads entries into rows (`rowsOf`) and models `timelineOf`, `calendarOf`, `kanbanOf`, `listOf`, `textOf`,
   `chatOf`, `agentOf`, `attentionOf` (ADR 0542). `<desk-universal-view>` draws them: `view`, `data`, `type`,
-  `time-zone`, `state`, `seen`, `params`; fires `desk-select`, `-move`, `-send`, `-type`, `-action`, `-command`.
+  `time-zone`, `state`, `seen`, `params`, `facets` (ADR 0544); fires `desk-select`, `-move`, `-send`, `-type`,
+  `-action`, `-command`, `-facets` (the entries in view).
 - `desk-progress`: `label`, `value`, `max`, `detail`, `cancelable`, `delay` (300ms), fires `desk-cancel`;
   `desk-edit-tier`: `tier` (`EDIT_TIERS`), `format`, `label`, `detail` (ADR 0071). `just build-ui` builds
   `dist/ui.js`, `ui.iife.js`, `tokens.css`, `base.css` (served under `/_desk/`) and the source tokens.
@@ -35,6 +36,5 @@ properties; a theme restyles both. See [the guide](../../docs/design-system.md) 
 
 ## Testing
 
-`pnpm exec vitest run packages/ui` checks tokens, the theme compiler and gate, sheets, builds, the
-universal models and elements on a small DOM fake. `just test-e2e packages/runtime/e2e/design-system.spec.ts`
-checks the sheets and live preferences in Notes, `forced-colors.spec.ts` the kit. `demo/index.html`: the elements.
+`pnpm exec vitest run packages/ui`: tokens, theme, sheets, builds, universal models and elements on a DOM fake.
+`just test-e2e packages/runtime/e2e/design-system.spec.ts` checks the sheets in Notes, `forced-colors.spec.ts` the kit.

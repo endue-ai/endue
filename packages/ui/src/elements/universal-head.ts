@@ -43,6 +43,8 @@ export type DeskUniversalRangeDetail = { anchor: string; range: CalendarRange };
 export type DeskUniversalActionDetail = DeskUniversalSelectDetail & {
   action: UniversalAction;
   seen: boolean;
+  /** The facet's item a row of the detail's list form runs the action on (ADR 0544). */
+  item?: unknown;
 };
 /** `desk-command`: one of the view's keys ran its command, which belongs to no entry. */
 export type DeskUniversalCommandDetail = { command: string; args?: unknown };

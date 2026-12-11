@@ -75,6 +75,12 @@
           "minimum": 5,
           "maximum": 86400
         },
+        "facets": {
+          "description": "What each entry holds, read from other apps' commands with the entry's fields as args (ADR 0544): a count, a number or a short text on the entry in attention, list, kanban and timeline, and the items as rows in detail. Only the entries in view ask, when they come into view, when they change and every refresh seconds; a facet whose command is not there, is refused or answers unsupported is not drawn.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/UniversalFacet" },
+          "maxItems": 12
+        },
         "provenance": { "$ref": "view.schema.json#/$defs/ViewProvenance" }
       },
       "required": ["type", "source"],
@@ -239,9 +245,93 @@
       "additionalProperties": false
     },
     "UniversalAggregate": {
-      "description": "stat: count the entries (the default), sum their value, or show the latest value by start.",
+      "description": "stat and a facet: count the entries (the default), sum their value, show the latest value by start, or the largest value.",
       "type": "string",
-      "enum": ["count", "sum", "latest"]
+      "enum": ["count", "sum", "latest", "max"]
+    },
+    "UniversalFacet": {
+      "description": "One thing an entry holds, read from a command another app provides (cmd:invoke): command with args, whose strings are templates over the entry and the clock ({id}, {cwd}, {yesterday}); entries, the dotted path to the list in the answer, taking every item where a step lands on a list (absent: the answer if it is a list, its entries if it is universal data, else the answer as one item); where, the items kept (values are templates over the entry); map, the roles of an item; aggregate over the kept items. On an entry it is drawn as text (a template over {count}, {value}, {values}, each kept item's value joined, and {answer.<path>}), or as title and number, with a thin bar where full is the value that fills it; with no item kept nothing is drawn. In detail its items are rows by their title and detail, each with the facet's actions (args read the entry and {item.<path>}); on the entry the first action runs on a click. when limits it to the entries where its conditions hold.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z][a-z0-9-]{0,31}$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "titleMessage": { "$ref": "#/$defs/UniversalMessageId" },
+        "command": { "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId" },
+        "args": { "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandArgs" },
+        "entries": { "$ref": "../../item/v0/query.schema.json#/$defs/FieldPath" },
+        "where": {
+          "type": "array",
+          "items": { "$ref": "../../item/v0/query.schema.json#/$defs/ItemCondition" },
+          "minItems": 1
+        },
+        "map": { "$ref": "#/$defs/UniversalFacetMap" },
+        "aggregate": { "$ref": "#/$defs/UniversalAggregate" },
+        "full": {
+          "description": "The value that fills the bar drawn under the value (100 for a percent).",
+          "type": "integer",
+          "minimum": 1
+        },
+        "text": { "$ref": "#/$defs/UniversalTemplate" },
+        "textMessage": {
+          "description": "A key in the drawing app's messages catalog for text, picked by {count} where it has plural forms; text is the fallback.",
+          "$ref": "#/$defs/UniversalMessageId"
+        },
+        "when": {
+          "type": "array",
+          "items": { "$ref": "../../item/v0/query.schema.json#/$defs/ItemCondition" },
+          "minItems": 1
+        },
+        "actions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/UniversalAction" },
+          "minItems": 1,
+          "maxItems": 4
+        },
+        "refresh": {
+          "description": "Ask again this often, in seconds, while the entry is in view; 10 when absent.",
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 86400
+        },
+        "changed": { "$ref": "#/$defs/UniversalFacetChange" }
+      },
+      "required": ["id", "title", "command"],
+      "additionalProperties": false
+    },
+    "UniversalFacetMap": {
+      "description": "The roles of a facet's item, as dotted paths: title and detail for its row, start for latest, value for aggregate, {values} and the bar. A value of several paths is their numbers added.",
+      "type": "object",
+      "properties": {
+        "title": { "$ref": "../../item/v0/query.schema.json#/$defs/FieldPath" },
+        "detail": { "$ref": "../../item/v0/query.schema.json#/$defs/FieldPath" },
+        "start": { "$ref": "../../item/v0/query.schema.json#/$defs/FieldPath" },
+        "value": { "$ref": "#/$defs/UniversalFacetValue" }
+      },
+      "additionalProperties": false
+    },
+    "UniversalFacetValue": {
+      "description": "Where a facet's item keeps its value: one dotted path, or several whose numbers are added.",
+      "oneOf": [
+        { "$ref": "../../item/v0/query.schema.json#/$defs/FieldPath" },
+        { "$ref": "#/$defs/UniversalFacetPaths" }
+      ]
+    },
+    "UniversalFacetPaths": {
+      "description": "Dotted paths whose numbers are added.",
+      "type": "array",
+      "items": { "$ref": "../../item/v0/query.schema.json#/$defs/FieldPath" },
+      "minItems": 1,
+      "maxItems": 8
+    },
+    "UniversalFacetChange": {
+      "description": "A bridge event the drawing app receives that says some entries' facets changed: event is its name, ids the dotted path in its data to the entry ids it names (taking every item where a step lands on a list).",
+      "type": "object",
+      "properties": {
+        "event": { "type": "string", "pattern": "^[a-z][a-z0-9]*(\\.[a-z][a-z0-9-]*)+$" },
+        "ids": { "$ref": "../../item/v0/query.schema.json#/$defs/FieldPath" }
+      },
+      "required": ["event", "ids"],
+      "additionalProperties": false
     },
     "UniversalOrder": {
       "description": "Earliest first (asc) or latest first (desc).",

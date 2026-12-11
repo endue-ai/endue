@@ -1,6 +1,7 @@
-// A run's detail on the board, for a run Open cannot show elsewhere: one the person started outside
-// the desk's terminals, or one of another source. What it is, who runs it, where, its state and
-// what it answered; Back returns to the board.
+// A run's detail on the board, for a run Open cannot show elsewhere (one the person started outside
+// the desk's terminals, or one of another source) and for desk.fleet.details: what it is, who runs
+// it, where, its state and what it answered, then what it holds (ADR 0544); Back returns to the
+// board.
 
 /**
  * @typedef {import("@endue-ai/bridge").UniversalEntry} Entry
@@ -10,7 +11,8 @@
 /**
  * @param {HTMLElement} box the panel, hidden until a run is shown
  * @param {Say} t
- * @param {{ back(): void, time(iso: string): string }} hooks
+ * @param {{ back(): void, time(iso: string): string, holds(run: Entry): HTMLElement | null }} hooks
+ *   `holds` draws what the run holds
  */
 export function createDetail(box, t, hooks) {
   const doc = box.ownerDocument;
@@ -41,7 +43,9 @@ export function createDetail(box, t, hooks) {
     list.className = "detail-list";
     for (const [id, value] of rows)
       list.append(text("dt", "", t(id)), text("dd", "", String(value)));
+    const holds = hooks.holds(run);
     box.replaceChildren(back, text("h2", "detail-title", String(run.title ?? "")), list);
+    if (holds) box.append(holds);
   };
   return {
     /** @param {Entry} shown */
@@ -59,7 +63,11 @@ export function createDetail(box, t, hooks) {
     get open() {
       return run !== null;
     },
-    /** The language changed. */
+    /** The run shown, or null. */
+    get run() {
+      return run;
+    },
+    /** The language, or what the run holds, changed. */
     label: draw,
   };
 }

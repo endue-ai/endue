@@ -1,0 +1,131 @@
+{
+  "target": "UniversalView",
+  "description": "runs with what each one holds: a counting facet, the largest value with full, and one with entries, where, changed and actions",
+  "instance": {
+    "id": "example.runs",
+    "type": "attention",
+    "types": ["attention", "detail"],
+    "source": {
+      "items": {
+        "kinds": ["run"],
+        "limit": 500
+      }
+    },
+    "options": {
+      "rules": [
+        {
+          "id": "running",
+          "where": [
+            {
+              "field": "status",
+              "op": "eq",
+              "value": "running"
+            }
+          ]
+        }
+      ]
+    },
+    "facets": [
+      {
+        "id": "ports",
+        "title": "Ports",
+        "command": "example.ports.list",
+        "args": {
+          "run": "{id}"
+        },
+        "entries": "listeners",
+        "map": {
+          "title": "process",
+          "value": "port"
+        },
+        "text": "Ports {values}",
+        "when": [
+          {
+            "field": "status",
+            "op": "eq",
+            "value": "running"
+          }
+        ],
+        "actions": [
+          {
+            "command": "example.ports.open",
+            "title": "Open",
+            "args": {
+              "run": "{id}"
+            }
+          }
+        ]
+      },
+      {
+        "id": "limit",
+        "title": "Limit",
+        "command": "example.usage.left",
+        "args": {
+          "agent": "{agent}"
+        },
+        "entries": "accounts.windows",
+        "map": {
+          "value": "usedPercent"
+        },
+        "aggregate": "max",
+        "full": 100,
+        "text": "{value}%"
+      },
+      {
+        "id": "tokens",
+        "title": "Tokens",
+        "titleMessage": "facet.tokens",
+        "command": "example.agents.usage",
+        "args": {
+          "from": "{yesterday}",
+          "to": "{tomorrow}",
+          "groupBy": "session"
+        },
+        "entries": "rows",
+        "where": [
+          {
+            "field": "session",
+            "op": "eq",
+            "value": "{session}"
+          }
+        ],
+        "map": {
+          "title": "title",
+          "value": ["input", "output", "cacheRead", "cacheWrite"]
+        },
+        "aggregate": "sum",
+        "textMessage": "facet.tokensText",
+        "refresh": 60,
+        "changed": {
+          "event": "agents.usage.changed",
+          "ids": "accounts.account"
+        }
+      },
+      {
+        "id": "left",
+        "title": "Left behind",
+        "command": "example.ports.left",
+        "args": {
+          "run": "{id}"
+        },
+        "entries": "left",
+        "map": {
+          "title": "process",
+          "detail": "ports",
+          "value": "ports"
+        },
+        "text": "Left {count} processes holding ports {values}",
+        "actions": [
+          {
+            "command": "example.ports.stop",
+            "title": "Stop",
+            "args": {
+              "pid": "{item.pid}",
+              "started": "{item.started}"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}

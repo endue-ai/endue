@@ -2798,6 +2798,9 @@ pub struct UniversalView {
     /// Load an asset, file, URL or command source again this often, in seconds; an items source is live without it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub refresh: Option<u64>,
+    /// What each entry holds, read from other apps' commands with the entry's fields as args (ADR 0544): a count, a number or a short text on the entry in attention, list, kanban and timeline, and the items as rows in detail. Only the entries in view ask, when they come into view, when they change and every refresh seconds; a facet whose command is not there, is refused or answers unsupported is not drawn.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub facets: Option<Vec<UniversalFacet>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub provenance: Option<ViewProvenance>,
 }
@@ -2948,7 +2951,7 @@ pub struct UniversalMap {
     pub value: Option<FieldPath>,
 }
 
-/// stat: count the entries (the default), sum their value, or show the latest value by start.
+/// stat and a facet: count the entries (the default), sum their value, show the latest value by start, or the largest value.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum UniversalAggregate {
     #[serde(rename = "count")]
@@ -2957,6 +2960,87 @@ pub enum UniversalAggregate {
     Sum,
     #[serde(rename = "latest")]
     Latest,
+    #[serde(rename = "max")]
+    Max,
+}
+
+/// One thing an entry holds, read from a command another app provides (cmd:invoke): command with args, whose strings are templates over the entry and the clock ({id}, {cwd}, {yesterday}); entries, the dotted path to the list in the answer, taking every item where a step lands on a list (absent: the answer if it is a list, its entries if it is universal data, else the answer as one item); where, the items kept (values are templates over the entry); map, the roles of an item; aggregate over the kept items. On an entry it is drawn as text (a template over {count}, {value}, {values}, each kept item's value joined, and {answer.<path>}), or as title and number, with a thin bar where full is the value that fills it; with no item kept nothing is drawn. In detail its items are rows by their title and detail, each with the facet's actions (args read the entry and {item.<path>}); on the entry the first action runs on a click. when limits it to the entries where its conditions hold.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UniversalFacet {
+    pub id: String,
+    pub title: String,
+    #[serde(
+        rename = "titleMessage",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub title_message: Option<UniversalMessageId>,
+    pub command: CommandId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub args: Option<CommandArgs>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub entries: Option<FieldPath>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub r#where: Option<Vec<ItemCondition>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub map: Option<UniversalFacetMap>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub aggregate: Option<UniversalAggregate>,
+    /// The value that fills the bar drawn under the value (100 for a percent).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub full: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<UniversalTemplate>,
+    /// A key in the drawing app's messages catalog for text, picked by {count} where it has plural forms; text is the fallback.
+    #[serde(
+        rename = "textMessage",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub text_message: Option<UniversalMessageId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub when: Option<Vec<ItemCondition>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub actions: Option<Vec<UniversalAction>>,
+    /// Ask again this often, in seconds, while the entry is in view; 10 when absent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub refresh: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub changed: Option<UniversalFacetChange>,
+}
+
+/// The roles of a facet's item, as dotted paths: title and detail for its row, start for latest, value for aggregate, {values} and the bar. A value of several paths is their numbers added.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UniversalFacetMap {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<FieldPath>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub detail: Option<FieldPath>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub start: Option<FieldPath>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub value: Option<UniversalFacetValue>,
+}
+
+/// Where a facet's item keeps its value: one dotted path, or several whose numbers are added.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum UniversalFacetValue {
+    FieldPath(FieldPath),
+    UniversalFacetPaths(UniversalFacetPaths),
+}
+
+/// Dotted paths whose numbers are added.
+pub type UniversalFacetPaths = Vec<FieldPath>;
+
+/// A bridge event the drawing app receives that says some entries' facets changed: event is its name, ids the dotted path in its data to the entry ids it names (taking every item where a step lands on a list).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UniversalFacetChange {
+    pub event: String,
+    pub ids: FieldPath,
 }
 
 /// Earliest first (asc) or latest first (desc).

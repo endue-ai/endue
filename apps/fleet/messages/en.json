@@ -13,6 +13,7 @@
   "command.next": "Fleet: next card",
   "command.previous": "Fleet: previous card",
   "command.type": "Fleet: show as",
+  "command.details": "Fleet: what the run holds",
   "line.approval": "Waiting for your approval: {command}",
   "line.approvalThere": "Waiting for your approval in its terminal",
   "line.answer": "Asked you: {question}",
@@ -69,5 +70,38 @@
   "detail.branch": "Branch",
   "detail.started": "Started",
   "detail.ended": "Ended",
-  "detail.result": "Result"
+  "detail.result": "Result",
+  "facet.tokens": "Tokens",
+  "facet.tokensText": "{value} tokens",
+  "facet.limit": "Limit",
+  "facet.limitText": "{value}% of the tightest limit",
+  "facet.ports": "Ports",
+  "facet.portsText": "Listening on {values}",
+  "facet.destinations": "Destinations",
+  "facet.destinationsText": {
+    "one": "{count} destination",
+    "other": "{count} destinations"
+  },
+  "facet.new": "New destinations",
+  "facet.newText": "{count} new",
+  "facet.changes": "Changes",
+  "facet.changesText": {
+    "one": "{count} file changed, +{answer.added} −{answer.removed}",
+    "other": "{count} files changed, +{answer.added} −{answer.removed}"
+  },
+  "facet.left": "Left behind",
+  "facet.leftText": {
+    "one": "Left {count} process holding port {values}",
+    "other": "Left {count} processes holding ports {values}"
+  },
+  "facet.openUsage": "Open in Usage",
+  "facet.openPorts": "Open in Ports",
+  "facet.openTraffic": "Open in Traffic",
+  "facet.openGit": "Open in Git Studio",
+  "facets.off": "Not shown while off: {sources}",
+  "source.desk.agents": "Usage",
+  "source.endue.usage": "Usage",
+  "source.endue.ports": "Ports",
+  "source.endue.traffic": "Traffic",
+  "source.endue.git": "Git"
 }

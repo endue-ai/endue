@@ -1,7 +1,8 @@
 // Fleet's commands (ADR 0542). desk.fleet.open shows the board and desk.fleet.attention answers the
 // count, both offered to agents; the rest are the person's and act on the run their args name, else
 // on the card in focus: Open, Review and Deny (through Permissions, which approves nothing for
-// them), Stop, Dismiss, Remind me at the reset, the next and previous card and the type shown.
+// them), Stop, Dismiss, Remind me at the reset, what the run holds (ADR 0544), the next and
+// previous card and the type shown.
 import { LOCAL, OBSERVED, personOnly, runOf, sourceOf } from "./runs.js";
 
 const TYPES = new Set(["attention", "kanban", "list", "timeline"]);
@@ -71,6 +72,10 @@ export function wireCommands(commands, board) {
     if (run.status !== "running") throw new Error("Only a running run can be stopped");
     await commands.run("endue.permissions.cancel-run", { run: String(run.id), source: run.source });
     return { stopped: true };
+  });
+  onRun("desk.fleet.details", async (run) => {
+    board.detail(run);
+    return { shown: true };
   });
   onRun("desk.fleet.dismiss", async (run) => {
     await board.seen(String(run.id));

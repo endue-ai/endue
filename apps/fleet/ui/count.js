@@ -5,7 +5,9 @@
  * @typedef {import("@endue-ai/bridge").UniversalView} UniversalView
  * @typedef {import("@endue-ai/bridge").UniversalData} UniversalData
  * @typedef {{ rowsOf: typeof import("@endue-ai/ui").rowsOf,
- *   attentionOf: typeof import("@endue-ai/ui").attentionOf }} Lib what @endue-ai/ui lends the page
+ *   attentionOf: typeof import("@endue-ai/ui").attentionOf,
+ *   fillArgs: typeof import("@endue-ai/app-sdk").fillArgs }} Lib what @endue-ai/ui and the SDK
+ *   lend the page
  * @typedef {{ waiting: number, failed: number, quiet: number, unseen: number, total: number,
  *   changesAt?: string }} Attention
  */

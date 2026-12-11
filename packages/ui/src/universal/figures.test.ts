@@ -50,11 +50,14 @@ describe("universal figures", () => {
     expect(chartOf([], env).points).toEqual([]);
   });
 
-  it("counts, sums or takes the latest value by start", () => {
+  it("counts, sums or takes the latest value by start or the largest", () => {
     const rows = rowsOf(builds, { zone: env.zone });
     expect(statOf(rows)).toEqual({ value: 3, aggregate: "count" });
     expect(statOf(rows, "sum")).toEqual({ value: 720, aggregate: "sum" });
     expect(statOf(rows, "latest")).toEqual({ value: 300, aggregate: "latest" });
+    expect(statOf(rows, "max")).toEqual({ value: 300, aggregate: "max" });
+    expect(statOf(rows.slice(1), "latest").value).toBe(180);
+    expect(statOf(rows.slice(1), "max").value).toBe(240);
     expect(statOf(rowsOf(tasks), "sum")).toEqual({ value: null, aggregate: "sum" });
     expect(statOf([], "count")).toEqual({ value: 0, aggregate: "count" });
   });

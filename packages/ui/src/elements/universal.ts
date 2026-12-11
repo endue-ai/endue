@@ -7,11 +7,12 @@ import {
   type UniversalEnv,
   type UniversalRow,
 } from "../universal";
-import { activeIn, Base, element, reflect, shadow } from "./base";
+import { activeIn, Base, element, shadow } from "./base";
 import { Composer } from "./universal-compose";
 import { universalCss } from "./universal-css";
 import type { Drawing } from "./universal-draw";
 import { Extras } from "./universal-extras";
+import type { FacetValues } from "./universal-facets";
 import {
   type DeskUniversalMoveDetail,
   type DeskUniversalRangeDetail,
@@ -23,9 +24,8 @@ import {
 } from "./universal-head";
 import { keyMove } from "./universal-keys";
 import { present } from "./universal-present";
-import { followLanguage, type UiWord, uiLocale, uiWord } from "./words";
+import { followLanguage, uiLocale, uiWord } from "./words";
 
-const STATES: ReadonlySet<string> = new Set(["loading", "error", "denied"]);
 const TALK = new Set<UniversalType>(["chat", "agent"]);
 type Entry = { node: HTMLElement; row: UniversalRow; lane: number };
 
@@ -41,7 +41,8 @@ type Entry = { node: HTMLElement; row: UniversalRow; lane: number };
  * card: `desk-move`. The switcher fires `desk-type`, the calendar's buttons `desk-range`, and the
  * composer (Enter sends, Shift+Enter breaks the line) `desk-send`. Attention, `fields` and actions
  * read `seen` (entry ids), `params` and `messages` (the app's catalog); an action's button or key
- * fires `desk-action`, a view key `desk-command` (ADR 0542).
+ * fires `desk-action`, a view key `desk-command` (ADR 0542). Facets: `desk-facets` names the entries
+ * in view, `facets` is what they found (ADR 0544).
  */
 export class DeskUniversalView extends Base {
   static readonly styles = universalCss;
@@ -124,9 +125,14 @@ export class DeskUniversalView extends Base {
   }
 
   /** The drawing app's messages, which valueMessage, titleMessage and emptyMessage read. */
-  set messages(messages: ((id: string) => string | undefined) | null) {
+  set messages(messages: Extras["messages"]) {
     this.#x.messages = messages;
     this.#render();
+  }
+
+  /** What each entry's facets found, and which are off: written in place. */
+  set facets(state: FacetValues | null) {
+    this.#x.facets.update(state);
   }
 
   /** What attention drew last: its entries, counts and next change; null for another type. */
@@ -251,7 +257,7 @@ export class DeskUniversalView extends Base {
     for (const entry of this.#entries) this.#x.decorate(entry.node, entry.row, type, view);
     drawn = true;
     this.#body.setAttribute("data-type", type);
-    this.#drawStatus(type);
+    this.#x.status(this.#status, this.#body, type, this.#rows.length === 0, view);
     const talk = TALK.has(type) && (!!view?.send || this.hasAttribute("compose"));
     const hint = view?.options?.placeholder ?? uiWord(this, "write");
     this.#compose.update(talk, uiWord(this, "view.send"), hint);
@@ -310,23 +316,6 @@ export class DeskUniversalView extends Base {
 
   #fire(type: string, detail: unknown): void {
     this.dispatchEvent(new CustomEvent(type, { bubbles: true, composed: true, detail }));
-  }
-
-  #drawStatus(type: UniversalType): void {
-    const state = this.getAttribute("state") ?? "";
-    const busy = STATES.has(state);
-    const empty = this.#rows.length === 0;
-    const text = busy
-      ? (this.getAttribute("message") ?? uiWord(this, `view.${state}` as UiWord))
-      : empty && type !== "attention"
-        ? this.#x.emptyText(this.#view, uiWord(this, "nothing"))
-        : "";
-    this.#status.textContent = text;
-    this.#status.hidden = !text;
-    reflect(this.#status, "data-state", text ? (busy ? state : "empty") : null);
-    // A board's columns, a calendar's days and Needs you are worth seeing empty, a busy source never.
-    const kept = type === "kanban" || type === "calendar" || type === "attention";
-    this.#body.hidden = empty && (busy || !kept);
   }
 
   #entryAt(node: EventTarget | null): Entry | null {

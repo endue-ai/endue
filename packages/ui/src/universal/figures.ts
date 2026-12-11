@@ -61,17 +61,19 @@ const whenText = (at: number, env: UniversalEnv) =>
 export interface StatModel {
   /** The number, or null when there is nothing to count from. */
   value: number | null;
-  /** How it was made: "count", "sum" or "latest". */
+  /** How it was made: "count", "sum", "latest" or "max". */
   aggregate: UniversalAggregate;
 }
 
-/** One number: the rows counted, their values summed, or the latest value by start. */
+/** One number: the rows counted, their values summed, the latest value by start or the largest. */
 export function statOf(rows: UniversalRow[], aggregate: UniversalAggregate = "count"): StatModel {
   if (aggregate === "count") return { value: rows.length, aggregate };
   const valued = rows.filter((row) => row.value !== undefined);
   if (valued.length === 0) return { value: null, aggregate };
   if (aggregate === "sum")
     return { value: valued.reduce((sum, row) => sum + (row.value ?? 0), 0), aggregate };
+  if (aggregate === "max")
+    return { value: Math.max(...valued.map((row) => row.value ?? -Infinity)), aggregate };
   const latest = valued.reduce((a, b) =>
     (b.start ?? -Infinity) >= (a.start ?? -Infinity) ? b : a,
   );

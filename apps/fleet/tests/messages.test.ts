@@ -32,6 +32,14 @@ function read(): Map<string, string | undefined> {
   for (const action of board.actions ?? [])
     if (action.titleMessage) ids.set(action.titleMessage, action.title);
   if (board.emptyMessage) ids.set(board.emptyMessage, board.empty);
+  // The facets' words, and the name of each facet's source that the board and the detail read.
+  for (const facet of board.facets ?? []) {
+    if (facet.titleMessage) ids.set(facet.titleMessage, facet.title);
+    if (facet.textMessage) ids.set(facet.textMessage, facet.text);
+    for (const action of facet.actions ?? [])
+      if (action.titleMessage) ids.set(action.titleMessage, action.title);
+    ids.set(`source.${facet.command.split(".").slice(0, -1).join(".")}`, undefined);
+  }
   return ids;
 }
 
@@ -49,7 +57,10 @@ it("all six languages hold the same ids and the catalogs hold every id Fleet rea
   const ids = read();
   for (const [id, english] of ids) {
     expect(en, id).toHaveProperty([id]);
-    if (english !== undefined) expect(en[id], id).toBe(english);
+    // A plural message says the view's words in its "other" form.
+    const said = en[id];
+    const text = typeof said === "string" ? said : (said as { other?: string } | undefined)?.other;
+    if (english !== undefined) expect(text, id).toBe(english);
   }
   // And nothing but what is read.
   expect(Object.keys(en).filter((id) => !ids.has(id))).toEqual([]);
@@ -58,7 +69,11 @@ it("all six languages hold the same ids and the catalogs hold every id Fleet rea
 it("the other five languages word each message themselves, but the app's name", () => {
   // The same word in some languages: a name, a few words German and French share, and a list's
   // punctuation around an agent and its reason.
-  const shared = new Set(["title", "detail.agent", "detail.branch", "notice.item"]);
+  const shared = new Set([
+    ...["title", "detail.agent", "detail.branch", "notice.item"],
+    // The apps' own names, where a language keeps them.
+    ...["source.endue.ports", "source.endue.git"],
+  ]);
   for (const [language, one] of Object.entries(catalogs)) {
     if (language === "en") continue;
     for (const [id, text] of Object.entries(one))

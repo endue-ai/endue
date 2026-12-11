@@ -13,6 +13,7 @@
   "command.next": "Fleet: nächste Karte",
   "command.previous": "Fleet: vorige Karte",
   "command.type": "Fleet: anzeigen als",
+  "command.details": "Fleet: was der Lauf belegt",
   "line.approval": "Wartet auf deine Genehmigung: {command}",
   "line.approvalThere": "Wartet in seinem Terminal auf deine Genehmigung",
   "line.answer": "Hat dich gefragt: {question}",
@@ -69,5 +70,38 @@
   "detail.branch": "Branch",
   "detail.started": "Gestartet",
   "detail.ended": "Beendet",
-  "detail.result": "Ergebnis"
+  "detail.result": "Ergebnis",
+  "facet.tokens": "Token",
+  "facet.tokensText": "{value} Token",
+  "facet.limit": "Kontingent",
+  "facet.limitText": "{value} % des knappsten Kontingents",
+  "facet.ports": "Offene Ports",
+  "facet.portsText": "Lauscht auf {values}",
+  "facet.destinations": "Ziele",
+  "facet.destinationsText": {
+    "one": "{count} Ziel",
+    "other": "{count} Ziele"
+  },
+  "facet.new": "Neue Ziele",
+  "facet.newText": "{count} neu",
+  "facet.changes": "Änderungen",
+  "facet.changesText": {
+    "one": "{count} Datei geändert, +{answer.added} −{answer.removed}",
+    "other": "{count} Dateien geändert, +{answer.added} −{answer.removed}"
+  },
+  "facet.left": "Zurückgelassen",
+  "facet.leftText": {
+    "one": "{count} Prozess blieb auf Port {values} zurück",
+    "other": "{count} Prozesse blieben auf den Ports {values} zurück"
+  },
+  "facet.openUsage": "In Nutzung öffnen",
+  "facet.openPorts": "In Ports öffnen",
+  "facet.openTraffic": "In Datenverkehr öffnen",
+  "facet.openGit": "In Git Studio öffnen",
+  "facets.off": "Nicht angezeigt, weil aus: {sources}",
+  "source.desk.agents": "Nutzung",
+  "source.endue.usage": "Nutzung",
+  "source.endue.ports": "Ports",
+  "source.endue.traffic": "Datenverkehr",
+  "source.endue.git": "Git"
 }
