@@ -7318,8 +7318,14 @@ export interface PermApprovalDoneData {
   path?: string;
 }
 
-/** The single change that Undo can reverse. */
-export type ApprovalChange = "file-saved" | "file-created" | "fact-remembered" | "fact-edited";
+/** The change that Undo can reverse: one file or fact, or one batch saved to the system calendar or reminders (calendar-saved, reminders-saved). */
+export type ApprovalChange =
+  | "file-saved"
+  | "file-created"
+  | "fact-remembered"
+  | "fact-edited"
+  | "calendar-saved"
+  | "reminders-saved";
 
 /** What waits for the person now: every perm.prompt nobody has answered and every perm.approval nobody has approved or denied, for a prompter that comes up while they wait. */
 export interface PermPendingRequest {

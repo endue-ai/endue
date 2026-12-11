@@ -11512,7 +11512,7 @@ pub struct PermApprovalDoneData {
     pub path: Option<String>,
 }
 
-/// The single change that Undo can reverse.
+/// The change that Undo can reverse: one file or fact, or one batch saved to the system calendar or reminders (calendar-saved, reminders-saved).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum ApprovalChange {
     #[serde(rename = "file-saved")]
@@ -11523,6 +11523,10 @@ pub enum ApprovalChange {
     FactRemembered,
     #[serde(rename = "fact-edited")]
     FactEdited,
+    #[serde(rename = "calendar-saved")]
+    CalendarSaved,
+    #[serde(rename = "reminders-saved")]
+    RemindersSaved,
 }
 
 /// What waits for the person now: every perm.prompt nobody has answered and every perm.approval nobody has approved or denied, for a prompter that comes up while they wait.

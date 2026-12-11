@@ -416,7 +416,9 @@ those calls never wait again until the person revokes it, and is `invalid_params
 `deny` refuses the call `permission_denied` and is not remembered. An approval that is already decided is `not_found`. Without a `perm:manage` holder the
 core's own prompt decides, and refuses by default. Once an approved call ran, `perm.approval.done` says
 whether it succeeded, with `bytesWritten` for a write and the `error` when it failed; `undoable` will
-say when `cmd.undo` (#276) can take a write back.
+say when `cmd.undo` (#276) can take a write back. A receipt with `undoable` and a `change` (a file, a
+fact, or a batch an agent saved to the system calendar or reminders, `calendar-saved` and
+`reminders-saved`, ADR 0481) is taken back through `perm.undoApproval`.
 
 **perm.pending** answers what waits for the person now, under `perm:manage`: every prompt nobody has
 answered and every approval nobody has approved or denied, each oldest first and as its event said it,
