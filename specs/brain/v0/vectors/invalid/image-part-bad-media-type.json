@@ -1,0 +1,18 @@
+{
+  "target": "ToolResultRequest",
+  "description": "a picture is PNG, JPEG or WebP",
+  "instance": {
+    "leaseId": "l1",
+    "callId": "c1",
+    "output": {
+      "image": "(sent as a picture)"
+    },
+    "content": [
+      {
+        "type": "image",
+        "mediaType": "image/gif",
+        "data": "R0lGODlhAQABAAAAACw="
+      }
+    ]
+  }
+}

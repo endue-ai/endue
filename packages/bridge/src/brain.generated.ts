@@ -9,6 +9,13 @@ export interface Session {
   createdAt: string;
   updatedAt: string;
   lease?: Lease;
+  capabilities?: SessionCapabilities;
+}
+
+/** What the brain takes besides text. An absent field means no: endue sends images only to a session whose images is true. */
+export interface SessionCapabilities {
+  /** Whether the brain reads ImagePart in a message or a tool result. */
+  images?: boolean;
 }
 
 /** Whether the session accepts turns. */
@@ -98,14 +105,28 @@ export interface NamedToolChoice {
 /** What the person said or typed. */
 export interface UserMessage {
   role: "user";
-  content: TextPart[];
+  content: ContentPart[];
 }
+
+/** A piece of a message or a tool result, text or a picture. */
+export type ContentPart = TextPart | ImagePart;
 
 /** A piece of text. */
 export interface TextPart {
   type: "text";
   text: string;
 }
+
+/** A picture, inline as base64: at most 5 MiB decoded (6990508 base64 characters). endue sends one only to a session whose capabilities.images is true. */
+export interface ImagePart {
+  type: "image";
+  mediaType: ImageMediaType;
+  /** The picture's bytes as standard base64. */
+  data: string;
+}
+
+/** The picture formats a brain may be sent. */
+export type ImageMediaType = "image/png" | "image/jpeg" | "image/webp";
 
 /** One event in a turn stream. */
 export type TurnEvent =
@@ -166,8 +187,10 @@ export interface TurnErrorEvent {
 export interface ToolResultRequest {
   leaseId: string;
   callId: string;
-  /** The tool's output as any JSON value. */
+  /** The tool's output as any JSON value. A picture it held is sent in content, never here. */
   output: unknown;
+  /** Parts sent beside output, such as the picture a screenshot took; only to a session whose capabilities.images is true when any part is an image. */
+  content?: ContentPart[];
   isError?: boolean;
 }
 
@@ -372,8 +395,23 @@ export const brainSchema = {
         lease: {
           $ref: "#/$defs/Lease",
         },
+        capabilities: {
+          $ref: "#/$defs/SessionCapabilities",
+        },
       },
       required: ["id", "status", "createdAt", "updatedAt"],
+      additionalProperties: false,
+    },
+    SessionCapabilities: {
+      description:
+        "What the brain takes besides text. An absent field means no: endue sends images only to a session whose images is true.",
+      type: "object",
+      properties: {
+        images: {
+          description: "Whether the brain reads ImagePart in a message or a tool result.",
+          type: "boolean",
+        },
+      },
       additionalProperties: false,
     },
     SessionStatus: {
@@ -619,13 +657,24 @@ export const brainSchema = {
         content: {
           type: "array",
           items: {
-            $ref: "#/$defs/TextPart",
+            $ref: "#/$defs/ContentPart",
           },
           minItems: 1,
         },
       },
       required: ["role", "content"],
       additionalProperties: false,
+    },
+    ContentPart: {
+      description: "A piece of a message or a tool result, text or a picture.",
+      oneOf: [
+        {
+          $ref: "#/$defs/TextPart",
+        },
+        {
+          $ref: "#/$defs/ImagePart",
+        },
+      ],
     },
     TextPart: {
       description: "A piece of text.",
@@ -640,6 +689,33 @@ export const brainSchema = {
       },
       required: ["type", "text"],
       additionalProperties: false,
+    },
+    ImagePart: {
+      description:
+        "A picture, inline as base64: at most 5 MiB decoded (6990508 base64 characters). endue sends one only to a session whose capabilities.images is true.",
+      type: "object",
+      properties: {
+        type: {
+          const: "image",
+        },
+        mediaType: {
+          $ref: "#/$defs/ImageMediaType",
+        },
+        data: {
+          description: "The picture's bytes as standard base64.",
+          type: "string",
+          minLength: 4,
+          maxLength: 6990508,
+          pattern: "^[A-Za-z0-9+/]+={0,2}$",
+        },
+      },
+      required: ["type", "mediaType", "data"],
+      additionalProperties: false,
+    },
+    ImageMediaType: {
+      description: "The picture formats a brain may be sent.",
+      type: "string",
+      enum: ["image/png", "image/jpeg", "image/webp"],
     },
     TurnEvent: {
       description: "One event in a turn stream.",
@@ -792,7 +868,18 @@ export const brainSchema = {
           minLength: 1,
         },
         output: {
-          description: "The tool's output as any JSON value.",
+          description:
+            "The tool's output as any JSON value. A picture it held is sent in content, never here.",
+        },
+        content: {
+          description:
+            "Parts sent beside output, such as the picture a screenshot took; only to a session whose capabilities.images is true when any part is an image.",
+          type: "array",
+          items: {
+            $ref: "#/$defs/ContentPart",
+          },
+          minItems: 1,
+          maxItems: 8,
         },
         isError: {
           type: "boolean",
