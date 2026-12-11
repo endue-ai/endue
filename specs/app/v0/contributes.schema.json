@@ -62,8 +62,17 @@
       "description": "One app's connector: its bundle id, the names a line may call it by, and its verbs by name (lowercase letters, digits, dots and dashes).",
       "type": "object",
       "properties": {
-        "app": { "type": "string", "minLength": 3, "maxLength": 255, "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(\\.[A-Za-z0-9_-]+)+$" },
-        "names": { "type": "array", "maxItems": 16, "items": { "type": "string", "minLength": 1, "maxLength": 64 } },
+        "app": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 255,
+          "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]*(\\.[A-Za-z0-9_-]+)+$"
+        },
+        "names": {
+          "type": "array",
+          "maxItems": 16,
+          "items": { "type": "string", "minLength": 1, "maxLength": 64 }
+        },
         "verbs": {
           "type": "object",
           "minProperties": 1,
@@ -79,7 +88,12 @@
       "type": "object",
       "properties": {
         "tier": { "$ref": "#/$defs/ComputerVerbTierName" },
-        "paths": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "$ref": "#/$defs/ComputerVerbPath" } }
+        "paths": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": { "$ref": "#/$defs/ComputerVerbPath" }
+        }
       },
       "required": ["paths"],
       "additionalProperties": false
@@ -99,8 +113,16 @@
       "type": "object",
       "properties": {
         "api": { "type": "string", "minLength": 1, "maxLength": 128 },
-        "args": { "type": "object", "additionalProperties": { "type": "string", "maxLength": 2000 } },
-        "menu": { "type": "array", "minItems": 1, "maxItems": 8, "items": { "type": "string", "minLength": 1, "maxLength": 128 } },
+        "args": {
+          "type": "object",
+          "additionalProperties": { "type": "string", "maxLength": 2000 }
+        },
+        "menu": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": { "type": "string", "minLength": 1, "maxLength": 128 }
+        },
         "element": { "type": "string", "minLength": 1, "maxLength": 128 },
         "role": { "type": "string", "minLength": 1, "maxLength": 64 },
         "keys": { "type": "string", "minLength": 1, "maxLength": 64 },

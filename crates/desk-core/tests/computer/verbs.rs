@@ -47,11 +47,10 @@ fn chords(fake: &FakeComputer) -> Vec<String> {
         .into_iter()
         .filter_map(|event| match event {
             // A chord presses its modifiers first, each a key of its own.
-            Event::KeyDown { key, .. }
-                if matches!(key, Key::Command | Key::Shift | Key::Option | Key::Control) =>
-            {
-                None
-            }
+            Event::KeyDown {
+                key: Key::Command | Key::Shift | Key::Option | Key::Control,
+                ..
+            } => None,
             Event::KeyDown { key, modifiers } => Some(format!("{:?}", Chord { modifiers, key })),
             _ => None,
         })
@@ -179,7 +178,8 @@ fn contribute(core: &Core, home: &Path) {
     fs::create_dir_all(dir.join("ui")).unwrap();
     fs::write(dir.join("ui/index.html"), "<p>player</p>").unwrap();
     let verbs = json!([{ "app": "com.example.Player", "names": ["Player"],
-        "verbs": { "shuffle": { "paths": [{ "keys": "cmd+s" }] } } }]);
+        "verbs": { "shuffle": { "tier": "now", "paths": [{ "keys": "cmd+s" }] },
+            "next": { "paths": [{ "keys": "cmd+n" }] } } }]);
     let manifest = json!({ "id": "example.player", "version": "0.1.0", "kind": "ui",
         "entry": "ui/index.html", "contributes": { "computerVerbs": verbs } });
     fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
@@ -195,7 +195,16 @@ fn an_installed_apps_verbs_count_as_built_in() {
     grant(&core, APP, see(None));
     grant(&core, APP, control(None));
     let listed = verbs(&core, APP, Some("com.example.Player")).unwrap();
-    assert_eq!(verb(&listed, "shuffle")["tier"], "confirm");
+    assert_eq!(
+        verb(&listed, "shuffle")["tier"],
+        "confirm",
+        "an app's file asks no less"
+    );
+    assert_eq!(
+        verb(&listed, "next")["tier"],
+        "now",
+        "the shared table's tier"
+    );
     let done = do_verb(
         &core,
         APP,

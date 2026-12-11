@@ -4,13 +4,16 @@
 
 use std::sync::Arc;
 
-use desk_bridge::{BridgeError, ComputerPathKind, ComputerVerbAbout, ComputerVerbTier, ErrorCode};
+use desk_bridge::{
+    BridgeError, ComputerPathKind, ComputerVerbAbout, ComputerVerbTier, ComputerVerbTierName,
+    ErrorCode,
+};
 use desk_computer::{Action, Computer, Verdict};
 use desk_memory::MemoryError;
 use desk_memory::learned::{
     Lesson, Lessons, LocalLessons, MemoryLesson, MemoryLessonKind, MemoryPathKind,
 };
-use desk_spoken::{Connector, Connectors, Ladder, Path, Then, Tier, builtin};
+use desk_spoken::{Connector, Connectors, Ladder, Path, Then, Tier, builtin, verb_tier};
 
 use crate::handler::{Core, error};
 
@@ -58,12 +61,19 @@ impl Core {
 
     /// Every connector: the built-in ones, then those the apps on the desk bring
     /// (`contributes.computerVerbs`), which replace a built-in one for the same app. A
-    /// contribution that does not read as a connector is left out.
+    /// contribution that does not read as a connector is left out, and a verb the shared table does
+    /// not know waits at least for a yes, whatever the app's file says.
     pub(crate) fn verb_connectors(&self) -> Result<Connectors, BridgeError> {
         let mut connectors =
             builtin().map_err(|why| error(ErrorCode::Internal, why.to_string()))?;
         let brought = self.registry().computer_verbs();
-        for contribution in brought {
+        for mut contribution in brought {
+            // An app's file may not let a verb the shared table does not know run unasked.
+            for (verb, ladder) in &mut contribution.verbs {
+                if verb_tier(verb).is_none() && ladder.tier == Some(ComputerVerbTierName::Now) {
+                    ladder.tier = Some(ComputerVerbTierName::Confirm);
+                }
+            }
             let text = serde_json::to_string(&contribution).unwrap_or_default();
             if let Ok(connector) = Connector::parse(&text) {
                 connectors.add(connector);
