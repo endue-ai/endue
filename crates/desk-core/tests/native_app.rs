@@ -2,7 +2,9 @@
 //! only with a program for this OS that is there; it says what starting it runs; it starts the
 //! process with its two connections, and the bridge connection calls as that app, whatever the
 //! process says; the process's end is a death unless the desk asked it to stop, and one that does
-//! not stop within its grace is killed. The fixtures start with POSIX shell scripts and use Rust for socket I/O.
+//! not stop within its grace is killed. The fixtures start with POSIX shell scripts on Unix and
+//! cmd scripts on Windows, and use Rust for the connections' I/O (a socket pair on Unix, named pipes
+//! on Windows, ADR 0494).
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -15,11 +17,27 @@ use desk_core::native;
 use desk_core::{Core, Roots};
 use serde_json::json;
 
-#[cfg(unix)]
+#[cfg(any(unix, windows))]
 #[path = "native_app/fixture.rs"]
 mod native_fixture;
 
 const ID: &str = "example.native-test";
+
+/// The program's path in the app's folder, and the first line of its script.
+#[cfg(not(windows))]
+const PROGRAM: (&str, &str) = ("bin/app", "#!/bin/sh");
+#[cfg(windows)]
+const PROGRAM: (&str, &str) = ("bin/app.cmd", "@echo off");
+/// A script that exits with 3.
+#[cfg(not(windows))]
+const EXIT_3: &str = "exit 3";
+#[cfg(windows)]
+const EXIT_3: &str = "exit /b 3";
+/// A script that says it started and never stops by itself.
+#[cfg(not(windows))]
+const STUBBORN: &str = ": > started; trap '' TERM; while :; do sleep 1; done";
+#[cfg(windows)]
+const STUBBORN: &str = "type nul > started\r\n:again\r\nping -n 2 127.0.0.1 > nul\r\ngoto again";
 
 static COUNTER: AtomicU64 = AtomicU64::new(0);
 
@@ -37,21 +55,22 @@ fn temp_dir(tag: &str) -> PathBuf {
     dir
 }
 
-/// A native app folder in `parent` whose program for `platform` is `bin/app`, holding
+/// A native app folder in `parent` whose program for `platform` is `PROGRAM`, holding
 /// `script` when given; it declares `ui:notify` and a setting of its own.
 fn app(parent: &Path, platform: &str, script: Option<&str>) -> PathBuf {
     let dir = parent.join("native-test");
     fs::create_dir_all(dir.join("bin")).unwrap();
     let manifest = json!({ "id": ID, "version": "0.1.0", "kind": "native",
-        "native": { "binaries": { platform: "bin/app" }, "args": ["--hello"], "graceMs": 300 },
+        "native": { "binaries": { platform: PROGRAM.0 }, "args": ["--hello"], "graceMs": 300 },
         "surfaces": [{ "id": "main", "title": "Native test", "placement": "center" }],
         "permissions": [{ "permission": "ui:notify" }],
         "contributes": { "settings": {
             "example.native-test.speed": { "kind": "number", "default": 1.5 } } } });
     fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
     if let Some(script) = script {
-        let program = dir.join("bin/app");
-        fs::write(&program, format!("#!/bin/sh\n{script}\n")).unwrap();
+        let program = dir.join(PROGRAM.0);
+        let line = if cfg!(windows) { "\r\n" } else { "\n" };
+        fs::write(&program, format!("{}{line}{script}{line}", PROGRAM.1)).unwrap();
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
@@ -79,12 +98,12 @@ fn a_native_app_loads_with_its_program_for_this_os_and_says_what_starting_it_run
     );
     let launch = core.native_launch(ID).expect("a ready native app starts");
     assert_eq!(launch.app, ID);
-    assert_eq!(launch.program, dir.join("bin/app"));
+    assert_eq!(launch.program, dir.join(PROGRAM.0));
     assert!(
         fs::read_to_string(&launch.program)
             .unwrap()
-            .starts_with("#!/bin/sh\n"),
-        "fixture scripts run with the platform's POSIX shell"
+            .starts_with(PROGRAM.1),
+        "fixture scripts run with the platform's shell"
     );
     assert_eq!(launch.dir, dir);
     assert_eq!(launch.args, vec!["--hello".to_owned()]);
@@ -135,7 +154,7 @@ fn a_ui_app_is_no_native_app() {
     assert!(core.native_launch("example.hello-ui").is_err());
 }
 
-#[cfg(unix)]
+#[cfg(any(unix, windows))]
 mod process {
     use super::*;
     use std::io::{BufRead, BufReader};
@@ -161,9 +180,12 @@ mod process {
         let launch = core.native_launch(ID).unwrap();
         let (tx, rx) = mpsc::channel();
         // The child can inherit sockets above descriptor 9 even when the tests run serially.
+        #[cfg(unix)]
         let occupied: Vec<_> = (0..10)
             .map(|_| fs::File::open("/dev/null").unwrap())
             .collect();
+        #[cfg(not(unix))]
+        let occupied = ();
         let extra = native_fixture::environment(tag);
         let process = native::NativeProcess::start(&core, &launch, &extra, move |ended| {
             let _ = tx.send(ended);
@@ -240,7 +262,7 @@ mod process {
 
     #[test]
     fn a_process_that_ends_by_itself_died_and_one_asked_to_stop_did_not() {
-        let (_process, rx, _) = start("exits", "exit 3");
+        let (_process, rx, _) = start("exits", EXIT_3);
         let end = ended(&rx);
         assert_eq!((end.exit, end.asked), (Exit::Code(3), false));
         // It stops when its connections close: read waits for the end of the surface connection.
@@ -253,12 +275,12 @@ mod process {
 
     #[test]
     fn a_process_that_does_not_stop_within_its_grace_is_killed() {
-        let script = ": > started; trap '' TERM; while :; do sleep 1; done";
-        let (process, rx, dir) = start("stubborn", script);
+        let (process, rx, dir) = start("stubborn", STUBBORN);
         running(&dir);
         let asked = Instant::now();
         process.stop();
         let end = ended(&rx);
+        // Windows terminates the process's job, which reads as a kill too.
         assert_eq!((end.exit, end.asked), (Exit::Signal(9), true));
         let took = asked.elapsed();
         assert!(
