@@ -293,6 +293,74 @@ pub struct AppContributes {
         skip_serializing_if = "Option::is_none"
     )]
     pub palette_providers: Option<Vec<PaletteProvider>>,
+    /// Connectors for other apps on this computer (ADR 0442, ADR 0475): for each app, the verbs it answers to and the deterministic paths to try, in the shape of the desk's built-in connector files. Hands-free use and Eris's computer.do read them as they read the built-in ones; one for an app a built-in connector covers replaces it.
+    #[serde(
+        rename = "computerVerbs",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub computer_verbs: Option<Vec<ComputerVerbsContribution>>,
+}
+
+/// One app's connector: its bundle id, the names a line may call it by, and its verbs by name (lowercase letters, digits, dots and dashes).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerVerbsContribution {
+    pub app: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub names: Option<Vec<String>>,
+    pub verbs: BTreeMap<String, ComputerVerbLadder>,
+}
+
+/// A verb's tier and its paths. A tier may ask for more care than the desk's table, never less; a verb the table does not know confirms.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerVerbLadder {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tier: Option<ComputerVerbTierName>,
+    pub paths: Vec<ComputerVerbPath>,
+}
+
+/// What a verb waits for: now, confirm (a yes) or code (the number on screen, or a card at every call).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum ComputerVerbTierName {
+    #[serde(rename = "now")]
+    Now,
+    #[serde(rename = "confirm")]
+    Confirm,
+    #[serde(rename = "code")]
+    Code,
+}
+
+/// What follows a chord: nothing, typing what the verb is about, or typing it and Return.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum ComputerVerbThen {
+    #[serde(rename = "nothing")]
+    Nothing,
+    #[serde(rename = "type")]
+    Type,
+    #[serde(rename = "type-enter")]
+    TypeEnter,
+}
+
+/// One path: exactly one of api (with its args; {} stands for what the verb is about), menu (the titles down to the item), element (a title, with role), or keys (a chord, with then: nothing, type or type-enter).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerVerbPath {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub api: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub args: Option<BTreeMap<String, String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub menu: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub element: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub role: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keys: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub then: Option<ComputerVerbThen>,
 }
 
 /// A command id: lowercase and dotted, with at least two segments, for example eris.say or desk.palette.open. Unique across callers (bridge cmd.*); an app's contributed commands start with its own id.
@@ -1246,6 +1314,8 @@ pub enum Permission {
     ComputerControl(ComputerControlPermission),
     SystemRead(SystemReadPermission),
     SystemControl(SystemControlPermission),
+    ClipboardRead(ClipboardReadPermission),
+    ClipboardWrite(ClipboardWritePermission),
     WebBrowse(WebBrowsePermission),
     WebControl(WebControlPermission),
 }
@@ -1292,6 +1362,9 @@ pub struct ProcSpawnPermission {
     /// Whether the programs may run in a pseudo-terminal.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pty: Option<bool>,
+    /// Whether the programs may run without confinement, with the person's full rights, where the desk would otherwise confine them to the folders and hosts their caller was granted (ADR 0505). A grant with it covers a request without it, never the reverse. Asked for only by an MCP server that cannot work confined.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unconfined: Option<bool>,
 }
 
 /// Make HTTP(S) requests to the listed hosts.
@@ -1557,6 +1630,20 @@ pub struct SystemControlPermission {
     pub permission: SystemControlPermissionPermission,
     /// The groups the permission covers.
     pub groups: Vec<SystemGroup>,
+}
+
+/// Read the system clipboard with clipboard.read (ADR 0480): text, copied files' paths and a copied picture; an entry its source marked concealed or transient is never read out. Agents never hold it: they read through desk.clipboard.read, which waits for the person unless their line names the clipboard.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipboardReadPermission {
+    pub permission: ClipboardReadPermissionPermission,
+}
+
+/// Put text on the system clipboard with clipboard.write, and put the earlier text back with clipboard.restore (ADR 0480).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipboardWritePermission {
+    pub permission: ClipboardWritePermissionPermission,
 }
 
 /// A group of what system:control changes: sound, appearance, display, session or power.
@@ -5716,7 +5803,35 @@ pub struct BrainSayParams {
     pub text: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub desk: Option<BrainDesk>,
+    /// What the person hands Eris with the line (ED-12, ADR 0485): files they dropped or picked, by path, and bytes they pasted or dropped without a path. The core reads each one for this turn only: a text file goes as an excerpt with its path, a PNG, JPEG or WebP picture as an image part, any other type as its name, type and size. Only the person's own surfaces (the desk, the built-in Eris app) may attach paths, and each grants a read of exactly those files for the turn. Memory keeps their names only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attachments: Option<Vec<BrainAttachment>>,
     pub scope: BrainConversePermission,
+}
+
+/// One thing the person hands Eris with the line: a file by its path, or bytes without one.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum BrainAttachment {
+    BrainAttachedFile(BrainAttachedFile),
+    BrainAttachedBytes(BrainAttachedBytes),
+}
+
+/// A file the person dropped or picked, by its absolute path or one under ~.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainAttachedFile {
+    pub path: String,
+}
+
+/// Bytes the person pasted or dropped without a path (an image from the clipboard, a file from a page): its name, its media type and its bytes as base64, at most 5 MiB decoded.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainAttachedBytes {
+    pub name: String,
+    #[serde(rename = "mediaType")]
+    pub media_type: String,
+    pub data: String,
 }
 
 /// What the person sees as they say the line, as the runtime's window manager holds it (ADR 0109, ADR 0124): the screen and every window, those of the desktop in front first (front to back), then those out of the canvas in OS windows of their own (#235), then those put away in the drawer, then those of the other desktops in their order; the desktops, the current one marked; the windows closed recently; and a summary of what the person can do. The core puts it before the line, with each app's tools, so the brain knows which app a request is for, and keeps those words within a fixed size. The desk command desk.windows.list answers the same snapshot, to an agent in the middle of a turn and to the app's tests, which read windows through it rather than through the page (#82).
@@ -6534,6 +6649,9 @@ pub enum BridgeRequest {
     ComputerInputScroll(ComputerInputScrollRequest),
     ComputerInputType(ComputerInputTypeRequest),
     ComputerInputKeys(ComputerInputKeysRequest),
+    ComputerVerbs(ComputerVerbsRequest),
+    ComputerDo(ComputerDoRequest),
+    ComputerWindowsAct(ComputerWindowsActRequest),
     ComputerStop(ComputerStopRequest),
     WebOpen(WebOpenRequest),
     WebPlace(WebPlaceRequest),
@@ -6550,6 +6668,17 @@ pub enum BridgeRequest {
     SystemState(SystemStateRequest),
     SystemSet(SystemSetRequest),
     SystemAct(SystemActRequest),
+    RoutinesList(RoutinesListRequest),
+    RoutinesSet(RoutinesSetRequest),
+    RoutinesRemove(RoutinesRemoveRequest),
+    RoutinesRun(RoutinesRunRequest),
+    RoutinesStop(RoutinesStopRequest),
+    RoutinesRuns(RoutinesRunsRequest),
+    RoutinesAnswer(RoutinesAnswerRequest),
+    RoutinesPresence(RoutinesPresenceRequest),
+    ClipboardRead(ClipboardReadRequest),
+    ClipboardWrite(ClipboardWriteRequest),
+    ClipboardRestore(ClipboardRestoreRequest),
 }
 
 /// The answer to one request: a result, or an error.
@@ -6672,6 +6801,7 @@ pub enum BridgeEvent {
     AgentChanged(AgentChangedEvent),
     ComputerActivity(ComputerActivityEvent),
     WebChanged(WebChangedEvent),
+    RoutinesChanged(RoutinesChangedEvent),
 }
 
 /// Describe what the caller can bind, show and run.
@@ -6715,6 +6845,102 @@ pub struct CatalogConnector {
 pub struct CatalogKind {
     pub kind: ItemKind,
     pub fields: Vec<FieldPath>,
+}
+
+/// Read what is on the clipboard.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipboardReadRequest {
+    pub id: RequestId,
+    pub method: ClipboardReadRequestMethod,
+    pub params: ClipboardReadParams,
+}
+
+/// Parameters of clipboard.read.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipboardReadParams {
+    pub scope: ClipboardReadPermission,
+}
+
+/// Result of clipboard.read. text: the text. files: paths, the absolute paths of the copied files. image: a copied picture, as image (base64) and mediaType when it can be had as a PNG of at most 5 MiB, else neither. empty: nothing the desk reads. private: an entry its source marked concealed or transient (a password, a one-time code), never read out.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipboardReadResult {
+    pub kind: ClipboardKind,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub paths: Option<Vec<String>>,
+    /// The picture's bytes in base64.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image: Option<String>,
+    #[serde(rename = "mediaType", default, skip_serializing_if = "Option::is_none")]
+    pub media_type: Option<ClipboardReadResultMediaType>,
+}
+
+/// What the clipboard holds: text, files, image, empty or private.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum ClipboardKind {
+    #[serde(rename = "text")]
+    Text,
+    #[serde(rename = "files")]
+    Files,
+    #[serde(rename = "image")]
+    Image,
+    #[serde(rename = "empty")]
+    Empty,
+    #[serde(rename = "private")]
+    Private,
+}
+
+/// Replace what is on the clipboard with text.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipboardWriteRequest {
+    pub id: RequestId,
+    pub method: ClipboardWriteRequestMethod,
+    pub params: ClipboardWriteParams,
+}
+
+/// Parameters of clipboard.write. Text holding a NUL character is invalid_params.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipboardWriteParams {
+    pub text: String,
+    pub scope: ClipboardWritePermission,
+}
+
+/// Result of clipboard.write. undo: the id clipboard.restore takes to put the earlier text back, while no newer write replaced it; absent when the earlier contents were not text.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipboardWriteResult {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub undo: Option<String>,
+}
+
+/// Put back the text a clipboard.write replaced, with its marks. invalid_value when the clipboard changed since that write; not_found when the id is not the latest write's.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipboardRestoreRequest {
+    pub id: RequestId,
+    pub method: ClipboardRestoreRequestMethod,
+    pub params: ClipboardRestoreParams,
+}
+
+/// Parameters of clipboard.restore.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipboardRestoreParams {
+    pub undo: String,
+    pub scope: ClipboardWritePermission,
+}
+
+/// Result of clipboard.restore: the earlier text is back.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipboardRestoreResult {
+    pub restored: True,
 }
 
 /// A registered command as cmd.list returns it.
@@ -6943,7 +7169,7 @@ pub struct CmdToolsRequest {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CmdToolsParams {
-    /// Words that must each appear, ignoring case, in the command's id, title, description or keywords.
+    /// Words of a line in any of the desk's languages. A command matches when a word matches its id, its title in any language its app speaks, its keywords or its description: by stem, and partly; the more words match, and the more telling where, the earlier it comes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub query: Option<String>,
     /// How many tools at most; 50 when absent.
@@ -6951,11 +7177,14 @@ pub struct CmdToolsParams {
     pub limit: Option<u64>,
 }
 
-/// Result of cmd.tools, in registration order.
+/// Result of cmd.tools: with a query, the best match first; without one, in registration order.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CmdToolsResult {
     pub tools: Vec<CommandTool>,
+    /// How many more commands matched past the limit. Absent when none did.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub more: Option<u64>,
 }
 
 /// A command offered to agents as a tool: what it does, the args it takes, what it answers, and whether the caller may run it now.
@@ -7268,12 +7497,14 @@ pub struct ComputerRect {
     pub height: f64,
 }
 
-/// One active display. scale is pixels per point (2 on a Retina display); the main display holds the menu bar and the origin.
+/// One active display. scale is pixels per point (2 on a Retina display); the main display holds the menu bar and the origin. work is the part windows are placed in: the bounds without the menu bar and the Dock.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ComputerDisplay {
     pub id: u64,
     pub bounds: ComputerRect,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub work: Option<ComputerRect>,
     pub scale: f64,
     pub main: bool,
     pub builtin: bool,
@@ -7932,6 +8163,202 @@ pub struct ComputerInputKeysParams {
 
 /// Result of computer.input.keys.
 pub type ComputerInputKeysResult = ComputerDone;
+
+/// The verbs an app answers to (ADR 0442, ADR 0475): its connector's, and the general ladder's it does not override, from the built-in connectors and those the installed apps bring (contributes.computerVerbs). Without app, the app in front. Reads only, under computer:see for that app.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerVerbsRequest {
+    pub id: RequestId,
+    pub method: ComputerVerbsRequestMethod,
+    pub params: ComputerVerbsParams,
+}
+
+/// Parameters of computer.verbs: the app by bundle id, or the app in front.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerVerbsParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<AppBundleId>,
+    pub scope: ComputerSeePermission,
+}
+
+/// What a verb waits for (desk-spoken's table): now runs at once (for an agent, when the app has an allowance), confirm and code wait for the person at every call; code is sending, paying and destroying.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum ComputerVerbTier {
+    #[serde(rename = "now")]
+    Now,
+    #[serde(rename = "confirm")]
+    Confirm,
+    #[serde(rename = "code")]
+    Code,
+}
+
+/// A kind of deterministic path down a verb's ladder: the app's own interface, a menu bar item, an element on screen, a key chord.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum ComputerPathKind {
+    #[serde(rename = "api")]
+    Api,
+    #[serde(rename = "menu")]
+    Menu,
+    #[serde(rename = "element")]
+    Element,
+    #[serde(rename = "keys")]
+    Keys,
+}
+
+/// Whether a verb needs what it is about: required (every path types or passes it), optional (some do), unused.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum ComputerVerbAbout {
+    #[serde(rename = "required")]
+    Required,
+    #[serde(rename = "optional")]
+    Optional,
+    #[serde(rename = "unused")]
+    Unused,
+}
+
+/// One verb: its tier, whether it needs what it is about (the address to go to, the words to send), and its paths in the order they are tried.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerVerb {
+    pub verb: String,
+    pub tier: ComputerVerbTier,
+    pub about: ComputerVerbAbout,
+    pub paths: Vec<ComputerPathKind>,
+}
+
+/// Result of computer.verbs: the app they are for (absent when nothing is in front), and its verbs by name.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerVerbsResult {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<ComputerApp>,
+    pub verbs: Vec<ComputerVerb>,
+}
+
+/// Do a verb in an app down its ladder, the most direct path first and the kind that worked there before ahead of the rest, as a spoken line does (ADR 0442, ADR 0475). Without app, the app in front; a named running app not in front is brought forward first; one not running is not_found. A verb the app does not answer to is not_found before anything acts. An agent's call waits as its tier says: now for nothing when the app has an allowance, confirm and code for a card at every call. Each path tried is scored in the lessons hands-free use reads (ADR 0443).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerDoRequest {
+    pub id: RequestId,
+    pub method: ComputerDoRequestMethod,
+    pub params: ComputerDoParams,
+}
+
+/// Parameters of computer.do: the app by bundle id, the verb, and what it is about (typed where a path types it).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerDoParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<AppBundleId>,
+    pub verb: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub about: Option<String>,
+    #[serde(
+        rename = "invocationId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub invocation_id: Option<ComputerInvocationId>,
+    pub scope: ComputerControlPermission,
+}
+
+/// Result of computer.do. done says whether a path worked, path which; when none did, done is false and nothing more acted, so the caller can go on with look and click. runId is the run of an agent's call.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerDoResult {
+    pub done: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<ComputerPathKind>,
+    pub summary: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<ComputerApp>,
+    #[serde(rename = "runId", default, skip_serializing_if = "Option::is_none")]
+    pub run_id: Option<String>,
+}
+
+/// Act on another app's window by its id (ADR 0476): set its frame (a rectangle, or a named place in a display's work area, on its display or the one named), minimise or restore it, turn full screen on or off, or close it. A window that refuses (a fixed size, its own full-screen space, no close button) answers unsupported, saying why. For an agent, close waits for a card at every call; the rest wait as any act does, passing under the app's allowance.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerWindowsActRequest {
+    pub id: RequestId,
+    pub method: ComputerWindowsActRequestMethod,
+    pub params: ComputerWindowsActParams,
+}
+
+/// What to do to a window.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum ComputerWindowAct {
+    #[serde(rename = "frame")]
+    Frame,
+    #[serde(rename = "minimize")]
+    Minimize,
+    #[serde(rename = "restore")]
+    Restore,
+    #[serde(rename = "full-screen")]
+    FullScreen,
+    #[serde(rename = "exit-full-screen")]
+    ExitFullScreen,
+    #[serde(rename = "close")]
+    Close,
+}
+
+/// A named place in a display's work area: a half, a quarter, all of it (fill), or the middle at the window's size (centre).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum ComputerPlace {
+    #[serde(rename = "left-half")]
+    LeftHalf,
+    #[serde(rename = "right-half")]
+    RightHalf,
+    #[serde(rename = "top-half")]
+    TopHalf,
+    #[serde(rename = "bottom-half")]
+    BottomHalf,
+    #[serde(rename = "top-left")]
+    TopLeft,
+    #[serde(rename = "top-right")]
+    TopRight,
+    #[serde(rename = "bottom-left")]
+    BottomLeft,
+    #[serde(rename = "bottom-right")]
+    BottomRight,
+    #[serde(rename = "fill")]
+    Fill,
+    #[serde(rename = "centre")]
+    Centre,
+}
+
+/// Parameters of computer.windows.act. frame takes frame or place (and display, a display's id, to move it there; with display alone, centre).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerWindowsActParams {
+    pub window: u64,
+    pub act: ComputerWindowAct,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub frame: Option<ComputerRect>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub place: Option<ComputerPlace>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display: Option<u64>,
+    #[serde(
+        rename = "invocationId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub invocation_id: Option<ComputerInvocationId>,
+    pub scope: ComputerControlPermission,
+}
+
+/// Result of computer.windows.act: what was done in words, the window as it is after (absent once closed), and the run of an agent's act.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerWindowsActResult {
+    pub summary: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub window: Option<ComputerWindow>,
+    #[serde(rename = "runId", default, skip_serializing_if = "Option::is_none")]
+    pub run_id: Option<String>,
+}
 
 /// The emergency stop: the running and queued acts end cancelled at their next event, keys and buttons they held are released, and new ones are refused cancelled until the stop is resumed. Resuming is the person's: an agent's resume is permission_denied.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -10725,7 +11152,7 @@ pub struct PermApprovalData {
     pub until_stop_app: Option<String>,
 }
 
-/// The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465).
+/// The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123); computer.do is a verb down its app's ladder (ADR 0475); computer.windows.act an act on another app's window (ADR 0476). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum ApprovalAction {
     #[serde(rename = "fs.write")]
@@ -10760,6 +11187,10 @@ pub enum ApprovalAction {
     ComputerAppsActivate,
     #[serde(rename = "computer.apps.quit")]
     ComputerAppsQuit,
+    #[serde(rename = "computer.do")]
+    ComputerDo,
+    #[serde(rename = "computer.windows.act")]
+    ComputerWindowsAct,
     #[serde(rename = "system.act")]
     SystemAct,
 }
@@ -11168,6 +11599,435 @@ pub struct ProcExitData {
     pub code: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub signal: Option<Signal>,
+}
+
+/// A routine's id: lower-case letters, digits and dashes.
+pub type RoutineId = String;
+
+/// A day of the week.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum RoutineDay {
+    #[serde(rename = "mon")]
+    Mon,
+    #[serde(rename = "tue")]
+    Tue,
+    #[serde(rename = "wed")]
+    Wed,
+    #[serde(rename = "thu")]
+    Thu,
+    #[serde(rename = "fri")]
+    Fri,
+    #[serde(rename = "sat")]
+    Sat,
+    #[serde(rename = "sun")]
+    Sun,
+}
+
+/// When a routine runs: at times of the day in a time zone (on the days named, every day when none are), or every so many minutes from when it was set.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutineWhen {
+    /// Times of the day, HH:MM in 24 hours.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub at: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub days: Option<Vec<RoutineDay>>,
+    /// An IANA time zone, such as Asia/Seoul.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub zone: Option<String>,
+    /// Minutes between runs, at least 5 and at most a week.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub every: Option<u64>,
+}
+
+/// Where a run's answer goes: a notice, a note (a Markdown file per routine in the desk's folder) or a mail draft Eris leaves (a send stays held).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum RoutineOutput {
+    #[serde(rename = "notice")]
+    Notice,
+    #[serde(rename = "note")]
+    Note,
+    #[serde(rename = "mail-draft")]
+    MailDraft,
+}
+
+/// What a time missed while the computer slept or the desk was off does at the next start: once runs one run, skip waits for the next time.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum RoutineMissed {
+    #[serde(rename = "once")]
+    Once,
+    #[serde(rename = "skip")]
+    Skip,
+}
+
+/// What one run may take, and how often the routine may run.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutineLimits {
+    /// Tool calls a run may make (20 by default).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub calls: Option<u64>,
+    /// Minutes a run may last (10 by default).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub minutes: Option<u64>,
+    /// Runs in any 24 hours (6 by default).
+    #[serde(rename = "perDay", default, skip_serializing_if = "Option::is_none")]
+    pub per_day: Option<u64>,
+}
+
+/// A routine (ADR 0500): a line Eris runs by herself when its time comes, while the desk runs. What she may do without the person is capped by allow; what cannot be taken back waits for the person.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Routine {
+    pub id: RoutineId,
+    pub name: String,
+    pub when: RoutineWhen,
+    /// The line for Eris: the run's only instruction.
+    pub line: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub brain: Option<BrainName>,
+    /// The commands a run may call: command ids, or a prefix ending in .* (endue.mail.*). Narrower than Eris's own; empty lets her only read the desk.
+    pub allow: Vec<String>,
+    pub output: RoutineOutput,
+    pub missed: RoutineMissed,
+    pub enabled: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limits: Option<RoutineLimits>,
+}
+
+/// A routine as routines.list shows it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutineListed {
+    pub routine: Routine,
+    /// When it runs next; absent when it is paused.
+    #[serde(rename = "nextAt", default, skip_serializing_if = "Option::is_none")]
+    pub next_at: Option<String>,
+    pub running: bool,
+    #[serde(rename = "runsToday")]
+    pub runs_today: u64,
+}
+
+/// How a run stands: running, done, failed (the brain or the desk failed), stopped (the person pressed Stop), limited (a limit ended it) or skipped (its time came and a limit or a missed skip kept it from starting).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum RoutineRunState {
+    #[serde(rename = "running")]
+    Running,
+    #[serde(rename = "done")]
+    Done,
+    #[serde(rename = "failed")]
+    Failed,
+    #[serde(rename = "stopped")]
+    Stopped,
+    #[serde(rename = "limited")]
+    Limited,
+    #[serde(rename = "skipped")]
+    Skipped,
+}
+
+/// What started a run: its time, a time missed while the desk was off, or the person (Run now).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum RoutineStart {
+    #[serde(rename = "time")]
+    Time,
+    #[serde(rename = "missed")]
+    Missed,
+    #[serde(rename = "person")]
+    Person,
+}
+
+/// The limit a run reached.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum RoutineLimit {
+    #[serde(rename = "calls")]
+    Calls,
+    #[serde(rename = "minutes")]
+    Minutes,
+    #[serde(rename = "per-day")]
+    PerDay,
+}
+
+/// One run of a routine, as its history keeps it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutineRun {
+    #[serde(rename = "runId")]
+    pub run_id: String,
+    #[serde(rename = "routineId")]
+    pub routine_id: RoutineId,
+    pub name: String,
+    pub start: RoutineStart,
+    pub state: RoutineRunState,
+    #[serde(rename = "startedAt")]
+    pub started_at: String,
+    #[serde(rename = "endedAt", default, skip_serializing_if = "Option::is_none")]
+    pub ended_at: Option<String>,
+    /// What Eris said at the end, cut to 4000 characters.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub answer: Option<String>,
+    /// The tool calls the run made.
+    pub calls: u64,
+    /// The commands the run called, in order.
+    pub did: Vec<String>,
+    /// The calls held for the person (RoutineHeld ids).
+    pub waits: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<RoutineLimit>,
+}
+
+/// waiting for the person, approved (and run), denied, or lapsed a day after it was held.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum RoutineHeldState {
+    #[serde(rename = "waiting")]
+    Waiting,
+    #[serde(rename = "approved")]
+    Approved,
+    #[serde(rename = "denied")]
+    Denied,
+    #[serde(rename = "lapsed")]
+    Lapsed,
+}
+
+/// A call a run could not make without the person: held, never carded while they were away.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutineHeld {
+    #[serde(rename = "heldId")]
+    pub held_id: String,
+    #[serde(rename = "routineId")]
+    pub routine_id: RoutineId,
+    #[serde(rename = "runId")]
+    pub run_id: String,
+    pub command: String,
+    /// The command's title, for the notice.
+    pub title: String,
+    pub args: serde_json::Map<String, serde_json::Value>,
+    #[serde(rename = "heldAt")]
+    pub held_at: String,
+    #[serde(rename = "lapsesAt")]
+    pub lapses_at: String,
+    pub state: RoutineHeldState,
+    /// Once approved: whether the call succeeded.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+}
+
+/// The routines and the calls waiting for the person. The runtime alone calls routines.*; any other caller is permission_denied.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesListRequest {
+    pub id: RequestId,
+    pub method: RoutinesListRequestMethod,
+    pub params: RoutinesListParams,
+}
+
+/// Parameters of routines.list.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesListParams {}
+
+/// Result of routines.list: the routines by name, the waiting held calls oldest first.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesListResult {
+    pub routines: Vec<RoutineListed>,
+    pub held: Vec<RoutineHeld>,
+}
+
+/// Add a routine, or replace the one with its id. The core checks the time zone and the times.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesSetRequest {
+    pub id: RequestId,
+    pub method: RoutinesSetRequestMethod,
+    pub params: RoutinesSetParams,
+}
+
+/// Parameters of routines.set.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesSetParams {
+    pub routine: Routine,
+}
+
+/// Result of routines.set.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesSetResult {
+    pub routine: RoutineListed,
+}
+
+/// Remove a routine; a run of it going on is stopped, its held calls lapse.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesRemoveRequest {
+    pub id: RequestId,
+    pub method: RoutinesRemoveRequestMethod,
+    pub params: RoutinesRemoveParams,
+}
+
+/// Parameters of routines.remove.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesRemoveParams {
+    pub id: RoutineId,
+}
+
+/// Result of routines.remove.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesRemoveResult {}
+
+/// Run a routine now, as the person's own act (Run now). A run of it going on is not started again.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesRunRequest {
+    pub id: RequestId,
+    pub method: RoutinesRunRequestMethod,
+    pub params: RoutinesRunParams,
+}
+
+/// Parameters of routines.run.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesRunParams {
+    pub id: RoutineId,
+}
+
+/// Result of routines.run.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesRunResult {
+    #[serde(rename = "runId")]
+    pub run_id: String,
+}
+
+/// Stop a routine's run going on.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesStopRequest {
+    pub id: RequestId,
+    pub method: RoutinesStopRequestMethod,
+    pub params: RoutinesStopParams,
+}
+
+/// Parameters of routines.stop.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesStopParams {
+    pub id: RoutineId,
+}
+
+/// Result of routines.stop: whether a run was going on.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesStopResult {
+    pub stopped: bool,
+}
+
+/// The runs board: runs newest first, of one routine or of all, since a time.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesRunsRequest {
+    pub id: RequestId,
+    pub method: RoutinesRunsRequestMethod,
+    pub params: RoutinesRunsParams,
+}
+
+/// Parameters of routines.runs.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesRunsParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<RoutineId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub since: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u64>,
+}
+
+/// Result of routines.runs.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesRunsResult {
+    pub runs: Vec<RoutineRun>,
+}
+
+/// The person's answer to a held call.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum RoutineAnswer {
+    #[serde(rename = "approve")]
+    Approve,
+    #[serde(rename = "deny")]
+    Deny,
+}
+
+/// The person's answer to a held call: approve runs it now as Eris, once; deny drops it. A lapsed one cannot be answered.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesAnswerRequest {
+    pub id: RequestId,
+    pub method: RoutinesAnswerRequestMethod,
+    pub params: RoutinesAnswerParams,
+}
+
+/// Parameters of routines.answer.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesAnswerParams {
+    #[serde(rename = "heldId")]
+    pub held_id: String,
+    pub answer: RoutineAnswer,
+}
+
+/// Result of routines.answer: the held call after it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesAnswerResult {
+    pub held: RoutineHeld,
+}
+
+/// Whether the person is at the desk: the runtime says present on their input (at most once a minute) and absent when the screen locks or the desk goes out of sight. Present counts for five minutes after the last word. While absent, a run's irreversible calls are held; while present, they wait on a card as in any turn.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesPresenceRequest {
+    pub id: RequestId,
+    pub method: RoutinesPresenceRequestMethod,
+    pub params: RoutinesPresenceParams,
+}
+
+/// Parameters of routines.presence.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesPresenceParams {
+    pub present: bool,
+}
+
+/// Result of routines.presence: coming back, the runs that ended while the person was away, oldest first; otherwise none.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesPresenceResult {
+    pub away: Vec<RoutineRun>,
+}
+
+/// A routine, a run or a held call changed; for the runtime alone.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesChangedEvent {
+    pub event: RoutinesChangedEventEvent,
+    pub data: RoutinesChangedData,
+}
+
+/// Payload of routines.changed: the run or the held call that changed, if it was one.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesChangedData {
+    #[serde(rename = "routineId", default, skip_serializing_if = "Option::is_none")]
+    pub routine_id: Option<RoutineId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run: Option<RoutineRun>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub held: Option<RoutineHeld>,
 }
 
 /// An app explicitly publishes searchable text. command must belong to that app; args are sent only after the person opens the result. Do not publish secrets.
@@ -15922,6 +16782,13 @@ pub struct SystemActParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub to: Option<String>,
     pub scope: SystemControlPermission,
+    /// The built-in endue.system only (ADR 0470): the pending agent command (cmd.invoked's invocationId) this act runs for. The act then takes that agent's tier: restart, shut-down and log-out wait for the person's approval every time; lock, sleep and sleep-display run when the person's line of the agent's turn asked for them and wait otherwise. Any other caller, or an id that is not that app's pending command for this act, is invalid_params.
+    #[serde(
+        rename = "invocationId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub invocation_id: Option<String>,
 }
 
 /// sleep-display: turn the displays off now. lock: lock the login session (the login window asks for the password). sleep: put the computer to sleep. restart, shut-down, log-out: as the system's own menu, apps asked to quit first. screenshot: the whole screen, as a PNG file or on the clipboard.
@@ -16346,7 +17213,20 @@ pub struct UiNotifyParams {
     pub body: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub level: Option<NotifyLevel>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action: Option<NotifyAction>,
     pub scope: UiNotifyPermission,
+}
+
+/// A button on a notice (ADR 0470): pressing it runs one of the notifying app's own commands with these args, as the person. The core refuses a command the caller does not provide. Undo of a change an agent made is what it is for.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NotifyAction {
+    /// The button's words, in the desk's language.
+    pub label: String,
+    pub command: CommandId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub args: Option<serde_json::Map<String, serde_json::Value>>,
 }
 
 /// How a notification is presented; info by default.
@@ -16390,6 +17270,8 @@ pub struct UiNotifiedData {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub body: Option<String>,
     pub level: NotifyLevel,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action: Option<NotifyAction>,
 }
 
 /// A caller's ui.surface.open passed its checks; the runtime mounts the surface as its display policy says.
@@ -17655,6 +18537,22 @@ pub enum SystemControlPermissionPermission {
     SystemControl,
 }
 
+/// The `permission` of [`ClipboardReadPermission`]: always `"clipboard:read"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ClipboardReadPermissionPermission {
+    #[default]
+    #[serde(rename = "clipboard:read")]
+    ClipboardRead,
+}
+
+/// The `permission` of [`ClipboardWritePermission`]: always `"clipboard:write"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ClipboardWritePermissionPermission {
+    #[default]
+    #[serde(rename = "clipboard:write")]
+    ClipboardWrite,
+}
+
 /// The `format` of [`ThemeIndex`]: always `"desk-theme-index/1"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum ThemeIndexFormat {
@@ -18263,6 +19161,38 @@ pub enum CatalogGetRequestMethod {
     CatalogGet,
 }
 
+/// The `method` of [`ClipboardReadRequest`]: always `"clipboard.read"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ClipboardReadRequestMethod {
+    #[default]
+    #[serde(rename = "clipboard.read")]
+    ClipboardRead,
+}
+
+/// The `mediaType` of [`ClipboardReadResult`]: always `"image/png"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ClipboardReadResultMediaType {
+    #[default]
+    #[serde(rename = "image/png")]
+    ImagePng,
+}
+
+/// The `method` of [`ClipboardWriteRequest`]: always `"clipboard.write"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ClipboardWriteRequestMethod {
+    #[default]
+    #[serde(rename = "clipboard.write")]
+    ClipboardWrite,
+}
+
+/// The `method` of [`ClipboardRestoreRequest`]: always `"clipboard.restore"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ClipboardRestoreRequestMethod {
+    #[default]
+    #[serde(rename = "clipboard.restore")]
+    ClipboardRestore,
+}
+
 /// The `method` of [`CmdRegisterRequest`]: always `"cmd.register"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum CmdRegisterRequestMethod {
@@ -18517,6 +19447,30 @@ pub enum ComputerInputKeysRequestMethod {
     #[default]
     #[serde(rename = "computer.input.keys")]
     ComputerInputKeys,
+}
+
+/// The `method` of [`ComputerVerbsRequest`]: always `"computer.verbs"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerVerbsRequestMethod {
+    #[default]
+    #[serde(rename = "computer.verbs")]
+    ComputerVerbs,
+}
+
+/// The `method` of [`ComputerDoRequest`]: always `"computer.do"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerDoRequestMethod {
+    #[default]
+    #[serde(rename = "computer.do")]
+    ComputerDo,
+}
+
+/// The `method` of [`ComputerWindowsActRequest`]: always `"computer.windows.act"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerWindowsActRequestMethod {
+    #[default]
+    #[serde(rename = "computer.windows.act")]
+    ComputerWindowsAct,
 }
 
 /// The `method` of [`ComputerStopRequest`]: always `"computer.stop"`.
@@ -19205,6 +20159,78 @@ pub enum ProcExitEventEvent {
     #[default]
     #[serde(rename = "proc.exit")]
     ProcExit,
+}
+
+/// The `method` of [`RoutinesListRequest`]: always `"routines.list"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum RoutinesListRequestMethod {
+    #[default]
+    #[serde(rename = "routines.list")]
+    RoutinesList,
+}
+
+/// The `method` of [`RoutinesSetRequest`]: always `"routines.set"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum RoutinesSetRequestMethod {
+    #[default]
+    #[serde(rename = "routines.set")]
+    RoutinesSet,
+}
+
+/// The `method` of [`RoutinesRemoveRequest`]: always `"routines.remove"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum RoutinesRemoveRequestMethod {
+    #[default]
+    #[serde(rename = "routines.remove")]
+    RoutinesRemove,
+}
+
+/// The `method` of [`RoutinesRunRequest`]: always `"routines.run"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum RoutinesRunRequestMethod {
+    #[default]
+    #[serde(rename = "routines.run")]
+    RoutinesRun,
+}
+
+/// The `method` of [`RoutinesStopRequest`]: always `"routines.stop"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum RoutinesStopRequestMethod {
+    #[default]
+    #[serde(rename = "routines.stop")]
+    RoutinesStop,
+}
+
+/// The `method` of [`RoutinesRunsRequest`]: always `"routines.runs"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum RoutinesRunsRequestMethod {
+    #[default]
+    #[serde(rename = "routines.runs")]
+    RoutinesRuns,
+}
+
+/// The `method` of [`RoutinesAnswerRequest`]: always `"routines.answer"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum RoutinesAnswerRequestMethod {
+    #[default]
+    #[serde(rename = "routines.answer")]
+    RoutinesAnswer,
+}
+
+/// The `method` of [`RoutinesPresenceRequest`]: always `"routines.presence"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum RoutinesPresenceRequestMethod {
+    #[default]
+    #[serde(rename = "routines.presence")]
+    RoutinesPresence,
+}
+
+/// The `event` of [`RoutinesChangedEvent`]: always `"routines.changed"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum RoutinesChangedEventEvent {
+    #[default]
+    #[serde(rename = "routines.changed")]
+    RoutinesChanged,
 }
 
 /// The `method` of [`SearchReplaceRequest`]: always `"search.replace"`.
@@ -20535,6 +21561,10 @@ pub const SCHEMAS: &[(&str, &str)] = &[
         include_str!("../../../specs/bridge/v0/catalog.schema.json"),
     ),
     (
+        "https://endue.ai/specs/bridge/v0/clipboard.schema.json",
+        include_str!("../../../specs/bridge/v0/clipboard.schema.json"),
+    ),
+    (
         "https://endue.ai/specs/bridge/v0/cmd.schema.json",
         include_str!("../../../specs/bridge/v0/cmd.schema.json"),
     ),
@@ -20593,6 +21623,10 @@ pub const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://endue.ai/specs/bridge/v0/proc.schema.json",
         include_str!("../../../specs/bridge/v0/proc.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/routines.schema.json",
+        include_str!("../../../specs/bridge/v0/routines.schema.json"),
     ),
     (
         "https://endue.ai/specs/bridge/v0/search.schema.json",

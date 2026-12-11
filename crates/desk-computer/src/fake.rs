@@ -12,7 +12,7 @@ use crate::apps::{App, AppOp, Launch};
 use crate::ax::{AxAction, Budget, ElementRef, Node, Query, Setting};
 use crate::input::Event;
 use crate::permissions::Permission;
-use crate::screen::{Capture, Display, Screenshot, Target, Window, WindowScope};
+use crate::screen::{Capture, Display, Screenshot, Target, Window, WindowAct, WindowScope};
 use crate::{Clock, Point, Rect};
 
 mod computer;
@@ -35,6 +35,7 @@ pub enum Call {
     Set(ElementRef, Setting),
     Launch(Launch),
     App(i32, AppOp),
+    Window(u32, WindowAct),
 }
 
 impl Call {
@@ -42,7 +43,12 @@ impl Call {
     pub fn is_act(&self) -> bool {
         matches!(
             self,
-            Call::Post(_) | Call::Perform(..) | Call::Set(..) | Call::Launch(_) | Call::App(..)
+            Call::Post(_)
+                | Call::Perform(..)
+                | Call::Set(..)
+                | Call::Launch(_)
+                | Call::App(..)
+                | Call::Window(..)
         )
     }
 }
@@ -64,11 +70,15 @@ struct State {
     focus: (Option<Vec<u32>>, Option<Vec<u32>>),
     pointer: Point,
     next_pid: i32,
+    /// Windows that keep their size, and those in their own full-screen space.
+    fixed: Vec<u32>,
+    full_screen: Vec<u32>,
     calls: Vec<(Duration, Call)>,
 }
 
 /// A `Computer` in memory. Starts with both permissions granted, `request` granting what is asked,
-/// one 1440 × 900 Retina main display and nothing else.
+/// one 1440 × 900 Retina main display (its work area below a 25-point menu bar, above a 75-point
+/// Dock) and nothing else.
 pub struct FakeComputer {
     state: Mutex<State>,
     clock: Option<Arc<dyn Clock>>,
@@ -79,6 +89,7 @@ impl FakeComputer {
         let display = Display {
             id: 1,
             bounds: Rect::new(0.0, 0.0, 1440.0, 900.0),
+            work: Rect::new(0.0, 25.0, 1440.0, 800.0),
             scale: 2.0,
             main: true,
             builtin: true,
@@ -94,6 +105,12 @@ impl FakeComputer {
             }),
             clock: None,
         }
+    }
+
+    /// Windows that refuse a new size, as a fixed-size window does.
+    pub fn with_fixed(self, ids: Vec<u32>) -> Self {
+        self.state().fixed = ids;
+        self
     }
 
     pub fn with_permissions(self, accessibility: bool, screen_recording: bool) -> Self {

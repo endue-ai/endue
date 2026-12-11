@@ -1,4 +1,4 @@
-import type { Language } from "@endue-ai/bridge";
+import { LANGUAGES, type Language, spokenLanguage } from "@endue-ai/bridge";
 import { describe, expect, test } from "vitest";
 import type { Bands } from "../bridge/types";
 import type { ErisState } from "./states";
@@ -173,17 +173,11 @@ describe("hands-free use", () => {
     expect(t.opened()).toBe(1);
   });
 
-  test("she hears Korean on a Korean desk and English on any other (ADR 0458)", async () => {
-    for (const [lang, spoken] of [
-      ["ko", "ko"],
-      ["de", "en"],
-      ["ja", "en"],
-    ] as const) {
-      const t = handsFree([mic(100, 1500, "down", [])], {}, () => true, lang);
-      t.talk.toggle(0);
-      await t.run(6000);
-      expect(t.heard).toContainEqual(["down", true]);
-      expect([...t.hearsIn]).toEqual([spoken]);
-    }
+  test.each(LANGUAGES)("on a %s desk she hears in the bridge's language", async (lang) => {
+    const t = handsFree([mic(100, 1500, "down", [])], {}, () => true, lang);
+    t.talk.toggle(0);
+    await t.run(6000);
+    expect(t.heard).toContainEqual(["down", true]);
+    expect([...t.hearsIn]).toEqual([spokenLanguage(lang)]);
   });
 });

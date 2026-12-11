@@ -12,6 +12,8 @@ publish.workspace = true
 base64.workspace = true
 desk-brain.workspace = true
 desk-bridge.workspace = true
+# What a caller's confined processes may reach (ADR 0505).
+desk-confine.workspace = true
 # computer.*: the app injects the OS driver; tests use its fake (ADR 0120, ADR 0123).
 desk-computer = { path = "../desk-computer" }
 desk-env.workspace = true
@@ -27,13 +29,15 @@ desk-sessions.workspace = true
 # studio.*: endue AI's platform API (ADR 0122).
 desk-platform = { path = "../desk-platform" }
 desk-app-host.workspace = true
-desk-sys = { workspace = true, features = ["fs", "calendar", "proc", "net", "shell", "keychain", "audio-api", "system"] }
+desk-sys = { workspace = true, features = ["fs", "calendar", "proc", "net", "shell", "keychain", "audio-api", "system", "clipboard"] }
 # Native apps (#59): the environment their processes start with (no features: serde only).
 desk-surface.workspace = true
 desk-update.workspace = true
 # fs.url tokens (ADR 0041); jsonschema already brings it in.
 getrandom = "0.4"
 jsonschema.workspace = true
+# Routines' times of the day in a time zone (ADR 0500).
+jiff.workspace = true
 # Codex compresses older sessions with zstd (ADR 0110); pure Rust, decoder and a small encoder.
 ruzstd.workspace = true
 serde.workspace = true
@@ -46,6 +50,19 @@ yaml_serde.workspace = true
 # Native apps (#59): the child keeps its two connections across exec (`native/process.rs`).
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
+
+# Native apps on Windows (ADR 0494): their named pipes and the job object they run in
+# (`native/pipe.rs`, `native/process_windows.rs`).
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Storage_FileSystem",
+  "Win32_System_IO",
+  "Win32_System_JobObjects",
+  "Win32_System_Pipes",
+  "Win32_System_Threading",
+] }
 
 [dev-dependencies]
 desk-brain-endue.workspace = true

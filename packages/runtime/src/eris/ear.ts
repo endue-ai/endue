@@ -3,15 +3,18 @@
  * (`ear-capture.ts`, ADR 0406) wherever the desk has a core; else, in a plain page, the microphone
  * through Web Audio (an AnalyserNode, fftSize 256, into the nine sound bands) with the page's own
  * speech recognition. A page without recognition opens no microphone: it would hear no words.
+ * The page hears in each of the desk's six languages; the bridge in the language it carries
+ * (`spokenLanguage`, ADR 0493).
  */
+import { spokenLanguage } from "@endue-ai/bridge";
 import type { ShellBridge } from "../bridge/types";
 import { captureEar, MAX_DB, MIN_DB, type NoEar } from "./ear-capture";
+import { LOCALES } from "./mouth";
 import type { Ear, TalkLang } from "./talk";
 import { bandsFromSpectrum } from "./voice";
 
 /** After asking recognition to stop, its final words are awaited this long. */
 const FINAL_WORDS_MS = 900;
-const LOCALE: Record<TalkLang, string> = { ko: "ko-KR", en: "en-US" };
 
 /**
  * An AudioContext made inside the click, so the page lets it run; undefined without Web Audio or
@@ -55,7 +58,7 @@ function recognise(lang: TalkLang): { stop(): Promise<string>; interim(): string
   let finish: (() => void) | undefined;
   try {
     const r = new Make();
-    r.lang = LOCALE[lang];
+    r.lang = LOCALES[lang];
     r.continuous = true;
     r.interimResults = true;
     r.onresult = (e) => {
@@ -98,7 +101,7 @@ export async function openMic(
 ): Promise<Ear | NoEar | null> {
   if (bridge?.capture) {
     void audio?.close();
-    const ear = await captureEar(bridge.capture, lang);
+    const ear = await captureEar(bridge.capture, spokenLanguage(lang));
     return ear === "unlearned" ? null : ear;
   }
   if (!recognition()) {

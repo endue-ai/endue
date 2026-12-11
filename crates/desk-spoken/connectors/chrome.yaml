@@ -1,5 +1,5 @@
 app: com.google.Chrome
-names: [Chrome, Google Chrome, 크롬]
+names: [Chrome, Google Chrome, 크롬, クローム, 谷歌浏览器]
 verbs:
   back:
     paths:

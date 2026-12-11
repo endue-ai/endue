@@ -14,7 +14,7 @@ use crate::apps::{App, AppOp, Launch};
 use crate::ax::{AxAction, Budget, Element, ElementRef, Query, Setting, Tree};
 use crate::input::Event;
 use crate::permissions::{Permission, Permissions, missing};
-use crate::screen::{Capture, Display, Screenshot, Window, WindowScope};
+use crate::screen::{Capture, Display, Screenshot, Window, WindowAct, WindowScope};
 use crate::{Computer, Error, Focus, Permit};
 
 mod apps;
@@ -25,6 +25,8 @@ mod events;
 mod image;
 mod screen;
 mod tcc;
+mod windows;
+mod work;
 
 pub(crate) struct MacOs;
 
@@ -33,6 +35,11 @@ impl MacOs {
         ax::set_timeout();
         Self
     }
+}
+
+/// Whether other apps' window titles can be read (Screen Recording).
+fn screen_recording() -> bool {
+    tcc::screen_recording()
 }
 
 fn require(permission: Permission, what: &str) -> Result<(), Error> {
@@ -135,5 +142,10 @@ impl Computer for MacOs {
 
     fn app(&self, pid: i32, op: AppOp, _: &Permit) -> Result<App, Error> {
         apps::act(pid, op)
+    }
+
+    fn window(&self, id: u32, act: &WindowAct, _: &Permit) -> Result<Option<Window>, Error> {
+        require(Permission::Accessibility, "acting on a window")?;
+        windows::act(id, act)
     }
 }

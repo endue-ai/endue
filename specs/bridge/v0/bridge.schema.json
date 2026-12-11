@@ -267,6 +267,9 @@
         { "$ref": "computer.schema.json#/$defs/ComputerInputScrollRequest" },
         { "$ref": "computer.schema.json#/$defs/ComputerInputTypeRequest" },
         { "$ref": "computer.schema.json#/$defs/ComputerInputKeysRequest" },
+        { "$ref": "computer.schema.json#/$defs/ComputerVerbsRequest" },
+        { "$ref": "computer.schema.json#/$defs/ComputerDoRequest" },
+        { "$ref": "computer.schema.json#/$defs/ComputerWindowsActRequest" },
         { "$ref": "computer.schema.json#/$defs/ComputerStopRequest" },
         { "$ref": "web.schema.json#/$defs/WebOpenRequest" },
         { "$ref": "web.schema.json#/$defs/WebPlaceRequest" },
@@ -282,7 +285,18 @@
         { "$ref": "voice.schema.json#/$defs/VoiceModeRequest" },
         { "$ref": "system.schema.json#/$defs/SystemStateRequest" },
         { "$ref": "system.schema.json#/$defs/SystemSetRequest" },
-        { "$ref": "system.schema.json#/$defs/SystemActRequest" }
+        { "$ref": "system.schema.json#/$defs/SystemActRequest" },
+        { "$ref": "routines.schema.json#/$defs/RoutinesListRequest" },
+        { "$ref": "routines.schema.json#/$defs/RoutinesSetRequest" },
+        { "$ref": "routines.schema.json#/$defs/RoutinesRemoveRequest" },
+        { "$ref": "routines.schema.json#/$defs/RoutinesRunRequest" },
+        { "$ref": "routines.schema.json#/$defs/RoutinesStopRequest" },
+        { "$ref": "routines.schema.json#/$defs/RoutinesRunsRequest" },
+        { "$ref": "routines.schema.json#/$defs/RoutinesAnswerRequest" },
+        { "$ref": "routines.schema.json#/$defs/RoutinesPresenceRequest" },
+        { "$ref": "clipboard.schema.json#/$defs/ClipboardReadRequest" },
+        { "$ref": "clipboard.schema.json#/$defs/ClipboardWriteRequest" },
+        { "$ref": "clipboard.schema.json#/$defs/ClipboardRestoreRequest" }
       ]
     },
     "BridgeResponse": {
@@ -390,7 +404,8 @@
         { "$ref": "agent.schema.json#/$defs/AgentCancelledEvent" },
         { "$ref": "agent.schema.json#/$defs/AgentChangedEvent" },
         { "$ref": "computer.schema.json#/$defs/ComputerActivityEvent" },
-        { "$ref": "web.schema.json#/$defs/WebChangedEvent" }
+        { "$ref": "web.schema.json#/$defs/WebChangedEvent" },
+        { "$ref": "routines.schema.json#/$defs/RoutinesChangedEvent" }
       ]
     }
   }

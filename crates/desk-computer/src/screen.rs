@@ -11,11 +11,92 @@ pub struct Display {
     pub id: u32,
     /// In global points.
     pub bounds: Rect,
+    /// The part windows are placed in: `bounds` without the menu bar and the Dock.
+    pub work: Rect,
     /// Pixels per point (2 on a Retina display).
     pub scale: f64,
     /// The main display holds the menu bar and the origin of global coordinates.
     pub main: bool,
     pub builtin: bool,
+}
+
+/// What to do to another app's window (ADR 0476).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum WindowAct {
+    /// Move and size it to this frame, in global points.
+    Frame(Rect),
+    /// Put it in the Dock.
+    Minimize,
+    /// Bring it back from the Dock.
+    Restore,
+    /// Give it, or take it out of, its own full-screen space.
+    FullScreen(bool),
+    /// Close it, as its close button does: the app may ask to save first.
+    Close,
+}
+
+impl WindowAct {
+    /// The act in words: `move and size it to (0, 25) 720×875`, `minimise it`.
+    pub fn describe(&self) -> String {
+        match self {
+            WindowAct::Frame(frame) => format!("move and size it to {frame}"),
+            WindowAct::Minimize => "minimise it".to_owned(),
+            WindowAct::Restore => "restore it".to_owned(),
+            WindowAct::FullScreen(true) => "make it full screen".to_owned(),
+            WindowAct::FullScreen(false) => "take it out of full screen".to_owned(),
+            WindowAct::Close => "close it".to_owned(),
+        }
+    }
+}
+
+/// A named place in a display's work area.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Place {
+    LeftHalf,
+    RightHalf,
+    TopHalf,
+    BottomHalf,
+    TopLeft,
+    TopRight,
+    BottomLeft,
+    BottomRight,
+    /// All of the work area.
+    Fill,
+    /// The middle of the work area, at `size` (clipped to the area).
+    Centre,
+}
+
+impl Place {
+    /// The frame this place is in `work`; `size` is the window's own, which only `Centre` keeps.
+    pub fn frame(self, work: Rect, size: (f64, f64)) -> Rect {
+        let (x, y, w, h) = (work.x, work.y, work.width, work.height);
+        let (half_w, half_h) = (w / 2.0, h / 2.0);
+        match self {
+            Place::LeftHalf => Rect::new(x, y, half_w, h),
+            Place::RightHalf => Rect::new(x + half_w, y, w - half_w, h),
+            Place::TopHalf => Rect::new(x, y, w, half_h),
+            Place::BottomHalf => Rect::new(x, y + half_h, w, h - half_h),
+            Place::TopLeft => Rect::new(x, y, half_w, half_h),
+            Place::TopRight => Rect::new(x + half_w, y, w - half_w, half_h),
+            Place::BottomLeft => Rect::new(x, y + half_h, half_w, h - half_h),
+            Place::BottomRight => Rect::new(x + half_w, y + half_h, w - half_w, h - half_h),
+            Place::Fill => work,
+            Place::Centre => {
+                let (cw, ch) = (size.0.min(w), size.1.min(h));
+                Rect::new(x + (w - cw) / 2.0, y + (h - ch) / 2.0, cw, ch)
+            }
+        }
+    }
+}
+
+/// The display that holds most of `frame`, else the main one.
+pub fn display_of(displays: &[Display], frame: Rect) -> Option<&Display> {
+    displays
+        .iter()
+        .filter(|d| d.bounds.overlap(frame) > 0.0)
+        .max_by(|a, b| a.bounds.overlap(frame).total_cmp(&b.bounds.overlap(frame)))
+        .or_else(|| displays.iter().find(|d| d.main))
+        .or(displays.first())
 }
 
 /// Which windows `windows` lists.
@@ -182,5 +263,66 @@ pub fn unpremultiply(rgba: &mut [u8]) {
                 *channel = ((u16::from(*channel) * 255 + alpha / 2) / alpha).min(255) as u8;
             }
         }
+    }
+}
+
+#[cfg(test)]
+mod places {
+    use super::*;
+
+    #[test]
+    fn places_fill_the_work_area_on_any_display() {
+        let main = Rect::new(0.0, 25.0, 1440.0, 800.0);
+        assert_eq!(
+            Place::LeftHalf.frame(main, (1.0, 1.0)),
+            Rect::new(0.0, 25.0, 720.0, 800.0)
+        );
+        assert_eq!(
+            Place::RightHalf.frame(main, (1.0, 1.0)),
+            Rect::new(720.0, 25.0, 720.0, 800.0)
+        );
+        assert_eq!(
+            Place::BottomHalf.frame(main, (1.0, 1.0)),
+            Rect::new(0.0, 425.0, 1440.0, 400.0)
+        );
+        assert_eq!(
+            Place::TopRight.frame(main, (1.0, 1.0)),
+            Rect::new(720.0, 25.0, 720.0, 400.0)
+        );
+        assert_eq!(Place::Fill.frame(main, (1.0, 1.0)), main);
+        assert_eq!(
+            Place::Centre.frame(main, (400.0, 2000.0)),
+            Rect::new(520.0, 25.0, 400.0, 800.0)
+        );
+        // A display to the left of and above the main one has negative coordinates.
+        let left = Rect::new(-1920.0, -300.0, 1920.0, 1080.0);
+        assert_eq!(
+            Place::RightHalf.frame(left, (1.0, 1.0)),
+            Rect::new(-960.0, -300.0, 960.0, 1080.0)
+        );
+        assert_eq!(
+            Place::BottomLeft.frame(left, (1.0, 1.0)),
+            Rect::new(-1920.0, 240.0, 960.0, 540.0)
+        );
+        let display = |id, bounds: Rect, main| Display {
+            id,
+            bounds,
+            work: bounds,
+            scale: 1.0,
+            main,
+            builtin: false,
+        };
+        let displays = [
+            display(1, Rect::new(0.0, 0.0, 1440.0, 900.0), true),
+            display(2, left, false),
+        ];
+        assert_eq!(
+            display_of(&displays, Rect::new(-800.0, 0.0, 600.0, 400.0)).map(|d| d.id),
+            Some(2)
+        );
+        assert_eq!(
+            display_of(&displays, Rect::new(5000.0, 0.0, 10.0, 10.0)).map(|d| d.id),
+            Some(1)
+        );
     }
 }

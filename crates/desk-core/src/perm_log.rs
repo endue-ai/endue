@@ -107,6 +107,20 @@ impl Core {
         }
     }
 
+    /// The OS or the proxy refused a confined process of `caller` an access its grants miss
+    /// (ADR 0505): `denied`, with the path or host as its target and `confined` in its fields, so
+    /// the grants window can offer to allow it.
+    pub(crate) fn log_confined(&self, caller: &str, scope: &Permission, target: &str) {
+        let mut fields = entry(caller, scope, Verdict::Denied);
+        fields.insert("target".to_owned(), json!(target));
+        fields.insert("confined".to_owned(), json!(true));
+        let message = format!(
+            "{caller} denied {} {target} (confined)",
+            permission_name(scope)
+        );
+        self.append(PERM_CHANNEL, LogLevel::Warn, message, Some(fields));
+    }
+
     /// A warning on the person's status line, from the core.
     fn notice(&self, title: String, body: String) {
         let n = self.notifications.fetch_add(1, Ordering::Relaxed) + 1;
@@ -114,6 +128,7 @@ impl Core {
             .publish(BridgeEvent::UiNotified(UiNotifiedEvent {
                 event: Default::default(),
                 data: UiNotifiedData {
+                    action: None,
                     notification_id: format!("n-{n}"),
                     caller: "core".to_owned(),
                     title,

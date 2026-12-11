@@ -12,6 +12,7 @@ use desk_bridge::{
     ErrorCode, Permission, RunState,
 };
 use desk_computer::apps::App;
+use desk_computer::screen::WindowAct;
 use desk_computer::{Action, Computer, Done, Point};
 
 use super::{app_at, app_of, frontmost, label, map, run};
@@ -60,6 +61,15 @@ pub(super) struct Acting {
 
 impl Core {
     pub(crate) fn computer_act(&self, caller: &str, act: Act) -> Answer {
+        json(self.act_through(caller, act)?.0)
+    }
+
+    /// Run `act` through the pipeline: what it did, and the last action's own answer.
+    pub(crate) fn act_through(
+        &self,
+        caller: &str,
+        act: Act,
+    ) -> Result<(ComputerDone, Option<Done>), BridgeError> {
         let control = self.computer.control()?;
         let computer = Arc::clone(control.computer());
         let (app, end) = reach(computer.as_ref(), &act.reach)?;
@@ -80,7 +90,14 @@ impl Core {
         if let Some(end_bundle) = end_bundle {
             check(end_bundle)?;
         }
-        let acting = self.acting(caller, &act, bundle.as_deref(), end_bundle)?;
+        let invocation = act.invocation.as_deref();
+        let acting = self.acting(
+            caller,
+            act.method,
+            invocation,
+            bundle.as_deref(),
+            end_bundle,
+        )?;
         // The desk's own windows hold the person's cards and settings: no agent operates them.
         let desk = std::process::id() as i32;
         let ends_in_desk = matches!(&end, Some(Some(app)) if app.pid == desk);
@@ -131,6 +148,16 @@ impl Core {
                     name: app.as_ref().map(|app| app.name.as_str()),
                     label: &label,
                     summary: &summary,
+                    // Closing a window may lose work: asked every time, as quit is.
+                    each: act.actions.iter().any(|a| {
+                        matches!(
+                            a,
+                            Action::Window {
+                                act: WindowAct::Close,
+                                ..
+                            }
+                        )
+                    }),
                 };
                 self.approve_act(acting, &scope, approval)?;
             }
@@ -190,28 +217,32 @@ impl Core {
         if let Some(acting) = &acting {
             self.act_ended(acting, &summary, &label, Ok(()));
         }
-        let (element, reached) = last.map_or((None, None), |done| (done.element, done.app));
-        json(ComputerDone {
+        let (element, reached) = last.as_ref().map_or((None, None), |done| {
+            (done.element.clone(), done.app.clone())
+        });
+        let done = ComputerDone {
             summary,
             events,
             app: reached.or(app).map(map::app),
             element: element.map(|e| map::element(e, None)),
             run_id,
-        })
+        };
+        Ok((done, last))
     }
 
     /// Whose act this is: an agent's own call is a new run of its own; an app's act on an agent's
     /// invocation is that agent's, on the invocation's run, within the agent's allowlist. Any other
     /// call is its caller's own.
-    fn acting(
+    pub(super) fn acting(
         &self,
         caller: &str,
-        act: &Act,
+        method: ApprovalAction,
+        invocation: Option<&str>,
         app: Option<&str>,
         end: Option<Option<&str>>,
     ) -> Result<Option<Acting>, BridgeError> {
         if agent_of(caller).is_some() {
-            let run = self.run_started(caller, super::runs::method_name(act.method), None);
+            let run = self.run_started(caller, super::runs::method_name(method), None);
             return Ok(Some(Acting {
                 agent: caller.to_owned(),
                 run,
@@ -219,7 +250,7 @@ impl Core {
                 turn: None,
             }));
         }
-        let Some(id) = act.invocation.as_deref() else {
+        let Some(id) = invocation else {
             return Ok(None);
         };
         let Some(agent) = self.cmd_agent(caller, id, None)? else {
@@ -242,7 +273,7 @@ impl Core {
 
     /// Hold the act for the person as its agent's, within the agent's turn; its run waits on the
     /// card. A refused act of the agent's own ends its run.
-    fn approve_act(
+    pub(super) fn approve_act(
         &self,
         acting: &Acting,
         scope: &Permission,

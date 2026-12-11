@@ -47,6 +47,7 @@ const apps: Record<string, string> = {
   "endue.astronomy": join(repo, "apps/astronomy"),
   "endue.android-emulator": join(repo, "apps/android-emulator"),
   "endue.memory": join(repo, "apps/memory"),
+  "endue.routines": join(repo, "apps/routines"),
   "endue.database": join(repo, "apps/database"),
   "endue.git-studio": join(repo, "apps/git-studio"),
   "endue.mail": join(repo, "apps/mail"),

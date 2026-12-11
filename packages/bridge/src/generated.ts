@@ -149,6 +149,38 @@ export interface AppContributes {
   profiles?: ProfileContribution[];
   /** Commands the palette asks as the person types, each listing its answers in a group of its own after the commands. Their commands start with the app id; later layers' groups come after earlier ones. */
   paletteProviders?: PaletteProvider[];
+  /** Connectors for other apps on this computer (ADR 0442, ADR 0475): for each app, the verbs it answers to and the deterministic paths to try, in the shape of the desk's built-in connector files. Hands-free use and Eris's computer.do read them as they read the built-in ones; one for an app a built-in connector covers replaces it. */
+  computerVerbs?: ComputerVerbsContribution[];
+}
+
+/** One app's connector: its bundle id, the names a line may call it by, and its verbs by name (lowercase letters, digits, dots and dashes). */
+export interface ComputerVerbsContribution {
+  app: string;
+  names?: string[];
+  verbs: Record<string, ComputerVerbLadder>;
+}
+
+/** A verb's tier and its paths. A tier may ask for more care than the desk's table, never less; a verb the table does not know confirms. */
+export interface ComputerVerbLadder {
+  tier?: ComputerVerbTierName;
+  paths: ComputerVerbPath[];
+}
+
+/** What a verb waits for: now, confirm (a yes) or code (the number on screen, or a card at every call). */
+export type ComputerVerbTierName = "now" | "confirm" | "code";
+
+/** What follows a chord: nothing, typing what the verb is about, or typing it and Return. */
+export type ComputerVerbThen = "nothing" | "type" | "type-enter";
+
+/** One path: exactly one of api (with its args; {} stands for what the verb is about), menu (the titles down to the item), element (a title, with role), or keys (a chord, with then: nothing, type or type-enter). */
+export interface ComputerVerbPath {
+  api?: string;
+  args?: Record<string, string>;
+  menu?: string[];
+  element?: string;
+  role?: string;
+  keys?: string;
+  then?: ComputerVerbThen;
 }
 
 /** A command id: lowercase and dotted, with at least two segments, for example eris.say or desk.palette.open. Unique across callers (bridge cmd.*); an app's contributed commands start with its own id. */
@@ -684,6 +716,8 @@ export type Permission =
   | ComputerControlPermission
   | SystemReadPermission
   | SystemControlPermission
+  | ClipboardReadPermission
+  | ClipboardWritePermission
   | WebBrowsePermission
   | WebControlPermission;
 
@@ -718,6 +752,8 @@ export interface ProcSpawnPermission {
   commands: Command[];
   /** Whether the programs may run in a pseudo-terminal. */
   pty?: boolean;
+  /** Whether the programs may run without confinement, with the person's full rights, where the desk would otherwise confine them to the folders and hosts their caller was granted (ADR 0505). A grant with it covers a request without it, never the reverse. Asked for only by an MCP server that cannot work confined. */
+  unconfined?: boolean;
 }
 
 /** Make HTTP(S) requests to the listed hosts. */
@@ -910,6 +946,16 @@ export interface SystemControlPermission {
   permission: "system:control";
   /** The groups the permission covers. */
   groups: SystemGroup[];
+}
+
+/** Read the system clipboard with clipboard.read (ADR 0480): text, copied files' paths and a copied picture; an entry its source marked concealed or transient is never read out. Agents never hold it: they read through desk.clipboard.read, which waits for the person unless their line names the clipboard. */
+export interface ClipboardReadPermission {
+  permission: "clipboard:read";
+}
+
+/** Put text on the system clipboard with clipboard.write, and put the earlier text back with clipboard.restore (ADR 0480). */
+export interface ClipboardWritePermission {
+  permission: "clipboard:write";
 }
 
 /** A group of what system:control changes: sound, appearance, display, session or power. */
@@ -3488,7 +3534,24 @@ export interface BrainSayRequest {
 export interface BrainSayParams {
   text: string;
   desk?: BrainDesk;
+  /** What the person hands Eris with the line (ED-12, ADR 0485): files they dropped or picked, by path, and bytes they pasted or dropped without a path. The core reads each one for this turn only: a text file goes as an excerpt with its path, a PNG, JPEG or WebP picture as an image part, any other type as its name, type and size. Only the person's own surfaces (the desk, the built-in Eris app) may attach paths, and each grants a read of exactly those files for the turn. Memory keeps their names only. */
+  attachments?: BrainAttachment[];
   scope: BrainConversePermission;
+}
+
+/** One thing the person hands Eris with the line: a file by its path, or bytes without one. */
+export type BrainAttachment = BrainAttachedFile | BrainAttachedBytes;
+
+/** A file the person dropped or picked, by its absolute path or one under ~. */
+export interface BrainAttachedFile {
+  path: string;
+}
+
+/** Bytes the person pasted or dropped without a path (an image from the clipboard, a file from a page): its name, its media type and its bytes as base64, at most 5 MiB decoded. */
+export interface BrainAttachedBytes {
+  name: string;
+  mediaType: string;
+  data: string;
 }
 
 /** What the person sees as they say the line, as the runtime's window manager holds it (ADR 0109, ADR 0124): the screen and every window, those of the desktop in front first (front to back), then those out of the canvas in OS windows of their own (#235), then those put away in the drawer, then those of the other desktops in their order; the desktops, the current one marked; the windows closed recently; and a summary of what the person can do. The core puts it before the line, with each app's tools, so the brain knows which app a request is for, and keeps those words within a fixed size. The desk command desk.windows.list answers the same snapshot, to an agent in the middle of a turn and to the app's tests, which read windows through it rather than through the page (#82). */
@@ -4104,6 +4167,9 @@ export type BridgeRequest =
   | ComputerInputScrollRequest
   | ComputerInputTypeRequest
   | ComputerInputKeysRequest
+  | ComputerVerbsRequest
+  | ComputerDoRequest
+  | ComputerWindowsActRequest
   | ComputerStopRequest
   | WebOpenRequest
   | WebPlaceRequest
@@ -4119,7 +4185,18 @@ export type BridgeRequest =
   | VoiceModeRequest
   | SystemStateRequest
   | SystemSetRequest
-  | SystemActRequest;
+  | SystemActRequest
+  | RoutinesListRequest
+  | RoutinesSetRequest
+  | RoutinesRemoveRequest
+  | RoutinesRunRequest
+  | RoutinesStopRequest
+  | RoutinesRunsRequest
+  | RoutinesAnswerRequest
+  | RoutinesPresenceRequest
+  | ClipboardReadRequest
+  | ClipboardWriteRequest
+  | ClipboardRestoreRequest;
 
 /** The answer to one request: a result, or an error. */
 export type BridgeResponse = BridgeSuccess | BridgeFailure;
@@ -4211,7 +4288,8 @@ export type BridgeEvent =
   | AgentCancelledEvent
   | AgentChangedEvent
   | ComputerActivityEvent
-  | WebChangedEvent;
+  | WebChangedEvent
+  | RoutinesChangedEvent;
 
 /** Describe what the caller can bind, show and run. */
 export interface CatalogGetRequest {
@@ -4244,6 +4322,67 @@ export interface CatalogConnector {
 export interface CatalogKind {
   kind: ItemKind;
   fields: FieldPath[];
+}
+
+/** Read what is on the clipboard. */
+export interface ClipboardReadRequest {
+  id: RequestId;
+  method: "clipboard.read";
+  params: ClipboardReadParams;
+}
+
+/** Parameters of clipboard.read. */
+export interface ClipboardReadParams {
+  scope: ClipboardReadPermission;
+}
+
+/** Result of clipboard.read. text: the text. files: paths, the absolute paths of the copied files. image: a copied picture, as image (base64) and mediaType when it can be had as a PNG of at most 5 MiB, else neither. empty: nothing the desk reads. private: an entry its source marked concealed or transient (a password, a one-time code), never read out. */
+export interface ClipboardReadResult {
+  kind: ClipboardKind;
+  text?: string;
+  paths?: string[];
+  /** The picture's bytes in base64. */
+  image?: string;
+  mediaType?: "image/png";
+}
+
+/** What the clipboard holds: text, files, image, empty or private. */
+export type ClipboardKind = "text" | "files" | "image" | "empty" | "private";
+
+/** Replace what is on the clipboard with text. */
+export interface ClipboardWriteRequest {
+  id: RequestId;
+  method: "clipboard.write";
+  params: ClipboardWriteParams;
+}
+
+/** Parameters of clipboard.write. Text holding a NUL character is invalid_params. */
+export interface ClipboardWriteParams {
+  text: string;
+  scope: ClipboardWritePermission;
+}
+
+/** Result of clipboard.write. undo: the id clipboard.restore takes to put the earlier text back, while no newer write replaced it; absent when the earlier contents were not text. */
+export interface ClipboardWriteResult {
+  undo?: string;
+}
+
+/** Put back the text a clipboard.write replaced, with its marks. invalid_value when the clipboard changed since that write; not_found when the id is not the latest write's. */
+export interface ClipboardRestoreRequest {
+  id: RequestId;
+  method: "clipboard.restore";
+  params: ClipboardRestoreParams;
+}
+
+/** Parameters of clipboard.restore. */
+export interface ClipboardRestoreParams {
+  undo: string;
+  scope: ClipboardWritePermission;
+}
+
+/** Result of clipboard.restore: the earlier text is back. */
+export interface ClipboardRestoreResult {
+  restored: true;
 }
 
 /** A registered command as cmd.list returns it. */
@@ -4390,15 +4529,17 @@ export interface CmdToolsRequest {
 
 /** Parameters of cmd.tools. It needs no scope: an agent sees the agent commands its allowlist could let it run, any other caller the ones its cmd:invoke grants cover. */
 export interface CmdToolsParams {
-  /** Words that must each appear, ignoring case, in the command's id, title, description or keywords. */
+  /** Words of a line in any of the desk's languages. A command matches when a word matches its id, its title in any language its app speaks, its keywords or its description: by stem, and partly; the more words match, and the more telling where, the earlier it comes. */
   query?: string;
   /** How many tools at most; 50 when absent. */
   limit?: number;
 }
 
-/** Result of cmd.tools, in registration order. */
+/** Result of cmd.tools: with a query, the best match first; without one, in registration order. */
 export interface CmdToolsResult {
   tools: CommandTool[];
+  /** How many more commands matched past the limit. Absent when none did. */
+  more?: number;
 }
 
 /** A command offered to agents as a tool: what it does, the args it takes, what it answers, and whether the caller may run it now. */
@@ -4599,10 +4740,11 @@ export interface ComputerRect {
   height: number;
 }
 
-/** One active display. scale is pixels per point (2 on a Retina display); the main display holds the menu bar and the origin. */
+/** One active display. scale is pixels per point (2 on a Retina display); the main display holds the menu bar and the origin. work is the part windows are placed in: the bounds without the menu bar and the Dock. */
 export interface ComputerDisplay {
   id: number;
   bounds: ComputerRect;
+  work?: ComputerRect;
   scale: number;
   main: boolean;
   builtin: boolean;
@@ -5034,6 +5176,114 @@ export interface ComputerInputKeysParams {
 
 /** Result of computer.input.keys. */
 export type ComputerInputKeysResult = ComputerDone;
+
+/** The verbs an app answers to (ADR 0442, ADR 0475): its connector's, and the general ladder's it does not override, from the built-in connectors and those the installed apps bring (contributes.computerVerbs). Without app, the app in front. Reads only, under computer:see for that app. */
+export interface ComputerVerbsRequest {
+  id: RequestId;
+  method: "computer.verbs";
+  params: ComputerVerbsParams;
+}
+
+/** Parameters of computer.verbs: the app by bundle id, or the app in front. */
+export interface ComputerVerbsParams {
+  app?: AppBundleId;
+  scope: ComputerSeePermission;
+}
+
+/** What a verb waits for (desk-spoken's table): now runs at once (for an agent, when the app has an allowance), confirm and code wait for the person at every call; code is sending, paying and destroying. */
+export type ComputerVerbTier = "now" | "confirm" | "code";
+
+/** A kind of deterministic path down a verb's ladder: the app's own interface, a menu bar item, an element on screen, a key chord. */
+export type ComputerPathKind = "api" | "menu" | "element" | "keys";
+
+/** Whether a verb needs what it is about: required (every path types or passes it), optional (some do), unused. */
+export type ComputerVerbAbout = "required" | "optional" | "unused";
+
+/** One verb: its tier, whether it needs what it is about (the address to go to, the words to send), and its paths in the order they are tried. */
+export interface ComputerVerb {
+  verb: string;
+  tier: ComputerVerbTier;
+  about: ComputerVerbAbout;
+  paths: ComputerPathKind[];
+}
+
+/** Result of computer.verbs: the app they are for (absent when nothing is in front), and its verbs by name. */
+export interface ComputerVerbsResult {
+  app?: ComputerApp;
+  verbs: ComputerVerb[];
+}
+
+/** Do a verb in an app down its ladder, the most direct path first and the kind that worked there before ahead of the rest, as a spoken line does (ADR 0442, ADR 0475). Without app, the app in front; a named running app not in front is brought forward first; one not running is not_found. A verb the app does not answer to is not_found before anything acts. An agent's call waits as its tier says: now for nothing when the app has an allowance, confirm and code for a card at every call. Each path tried is scored in the lessons hands-free use reads (ADR 0443). */
+export interface ComputerDoRequest {
+  id: RequestId;
+  method: "computer.do";
+  params: ComputerDoParams;
+}
+
+/** Parameters of computer.do: the app by bundle id, the verb, and what it is about (typed where a path types it). */
+export interface ComputerDoParams {
+  app?: AppBundleId;
+  verb: string;
+  about?: string;
+  invocationId?: ComputerInvocationId;
+  scope: ComputerControlPermission;
+}
+
+/** Result of computer.do. done says whether a path worked, path which; when none did, done is false and nothing more acted, so the caller can go on with look and click. runId is the run of an agent's call. */
+export interface ComputerDoResult {
+  done: boolean;
+  path?: ComputerPathKind;
+  summary: string;
+  app?: ComputerApp;
+  runId?: string;
+}
+
+/** Act on another app's window by its id (ADR 0476): set its frame (a rectangle, or a named place in a display's work area, on its display or the one named), minimise or restore it, turn full screen on or off, or close it. A window that refuses (a fixed size, its own full-screen space, no close button) answers unsupported, saying why. For an agent, close waits for a card at every call; the rest wait as any act does, passing under the app's allowance. */
+export interface ComputerWindowsActRequest {
+  id: RequestId;
+  method: "computer.windows.act";
+  params: ComputerWindowsActParams;
+}
+
+/** What to do to a window. */
+export type ComputerWindowAct =
+  | "frame"
+  | "minimize"
+  | "restore"
+  | "full-screen"
+  | "exit-full-screen"
+  | "close";
+
+/** A named place in a display's work area: a half, a quarter, all of it (fill), or the middle at the window's size (centre). */
+export type ComputerPlace =
+  | "left-half"
+  | "right-half"
+  | "top-half"
+  | "bottom-half"
+  | "top-left"
+  | "top-right"
+  | "bottom-left"
+  | "bottom-right"
+  | "fill"
+  | "centre";
+
+/** Parameters of computer.windows.act. frame takes frame or place (and display, a display's id, to move it there; with display alone, centre). */
+export interface ComputerWindowsActParams {
+  window: number;
+  act: ComputerWindowAct;
+  frame?: ComputerRect;
+  place?: ComputerPlace;
+  display?: number;
+  invocationId?: ComputerInvocationId;
+  scope: ComputerControlPermission;
+}
+
+/** Result of computer.windows.act: what was done in words, the window as it is after (absent once closed), and the run of an agent's act. */
+export interface ComputerWindowsActResult {
+  summary: string;
+  window?: ComputerWindow;
+  runId?: string;
+}
 
 /** The emergency stop: the running and queued acts end cancelled at their next event, keys and buttons they held are released, and new ones are refused cancelled until the stop is resumed. Resuming is the person's: an agent's resume is permission_denied. */
 export interface ComputerStopRequest {
@@ -6850,7 +7100,7 @@ export interface PermApprovalData {
   untilStopApp?: string;
 }
 
-/** The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465). */
+/** The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123); computer.do is a verb down its app's ladder (ADR 0475); computer.windows.act an act on another app's window (ADR 0476). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465). */
 export type ApprovalAction =
   | "fs.write"
   | "proc.spawn"
@@ -6868,6 +7118,8 @@ export type ApprovalAction =
   | "computer.apps.launch"
   | "computer.apps.activate"
   | "computer.apps.quit"
+  | "computer.do"
+  | "computer.windows.act"
   | "system.act";
 
 /** What the call would do, as text. diff: a unified diff of the file as it is against what the write puts there (a new file is all additions), when both are UTF-8 text and the file is at most 1 MiB; the first 200 changed lines. command: the command line, quoted for a POSIX shell. url: the method and the URL. args: the command's args as JSON. fact: the fact memory.remember would keep. input: the act on the computer in words, such as click left at (120, 340). truncated says that the text was cut. */
@@ -7107,6 +7359,264 @@ export interface ProcExitData {
   procId: string;
   code?: number;
   signal?: Signal;
+}
+
+/** A routine's id: lower-case letters, digits and dashes. */
+export type RoutineId = string;
+
+/** A day of the week. */
+export type RoutineDay = "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+
+/** When a routine runs: at times of the day in a time zone (on the days named, every day when none are), or every so many minutes from when it was set. */
+export interface RoutineWhen {
+  /** Times of the day, HH:MM in 24 hours. */
+  at?: string[];
+  days?: RoutineDay[];
+  /** An IANA time zone, such as Asia/Seoul. */
+  zone?: string;
+  /** Minutes between runs, at least 5 and at most a week. */
+  every?: number;
+}
+
+/** Where a run's answer goes: a notice, a note (a Markdown file per routine in the desk's folder) or a mail draft Eris leaves (a send stays held). */
+export type RoutineOutput = "notice" | "note" | "mail-draft";
+
+/** What a time missed while the computer slept or the desk was off does at the next start: once runs one run, skip waits for the next time. */
+export type RoutineMissed = "once" | "skip";
+
+/** What one run may take, and how often the routine may run. */
+export interface RoutineLimits {
+  /** Tool calls a run may make (20 by default). */
+  calls?: number;
+  /** Minutes a run may last (10 by default). */
+  minutes?: number;
+  /** Runs in any 24 hours (6 by default). */
+  perDay?: number;
+}
+
+/** A routine (ADR 0500): a line Eris runs by herself when its time comes, while the desk runs. What she may do without the person is capped by allow; what cannot be taken back waits for the person. */
+export interface Routine {
+  id: RoutineId;
+  name: string;
+  when: RoutineWhen;
+  /** The line for Eris: the run's only instruction. */
+  line: string;
+  brain?: BrainName;
+  /** The commands a run may call: command ids, or a prefix ending in .* (endue.mail.*). Narrower than Eris's own; empty lets her only read the desk. */
+  allow: string[];
+  output: RoutineOutput;
+  missed: RoutineMissed;
+  enabled: boolean;
+  limits?: RoutineLimits;
+}
+
+/** A routine as routines.list shows it. */
+export interface RoutineListed {
+  routine: Routine;
+  /** When it runs next; absent when it is paused. */
+  nextAt?: string;
+  running: boolean;
+  runsToday: number;
+}
+
+/** How a run stands: running, done, failed (the brain or the desk failed), stopped (the person pressed Stop), limited (a limit ended it) or skipped (its time came and a limit or a missed skip kept it from starting). */
+export type RoutineRunState = "running" | "done" | "failed" | "stopped" | "limited" | "skipped";
+
+/** What started a run: its time, a time missed while the desk was off, or the person (Run now). */
+export type RoutineStart = "time" | "missed" | "person";
+
+/** The limit a run reached. */
+export type RoutineLimit = "calls" | "minutes" | "per-day";
+
+/** One run of a routine, as its history keeps it. */
+export interface RoutineRun {
+  runId: string;
+  routineId: RoutineId;
+  name: string;
+  start: RoutineStart;
+  state: RoutineRunState;
+  startedAt: string;
+  endedAt?: string;
+  /** What Eris said at the end, cut to 4000 characters. */
+  answer?: string;
+  /** The tool calls the run made. */
+  calls: number;
+  /** The commands the run called, in order. */
+  did: string[];
+  /** The calls held for the person (RoutineHeld ids). */
+  waits: string[];
+  limit?: RoutineLimit;
+}
+
+/** waiting for the person, approved (and run), denied, or lapsed a day after it was held. */
+export type RoutineHeldState = "waiting" | "approved" | "denied" | "lapsed";
+
+/** A call a run could not make without the person: held, never carded while they were away. */
+export interface RoutineHeld {
+  heldId: string;
+  routineId: RoutineId;
+  runId: string;
+  command: string;
+  /** The command's title, for the notice. */
+  title: string;
+  args: Record<string, unknown>;
+  heldAt: string;
+  lapsesAt: string;
+  state: RoutineHeldState;
+  /** Once approved: whether the call succeeded. */
+  ok?: boolean;
+}
+
+/** The routines and the calls waiting for the person. The runtime alone calls routines.*; any other caller is permission_denied. */
+export interface RoutinesListRequest {
+  id: RequestId;
+  method: "routines.list";
+  params: RoutinesListParams;
+}
+
+/** Parameters of routines.list. */
+export type RoutinesListParams = Record<string, never>;
+
+/** Result of routines.list: the routines by name, the waiting held calls oldest first. */
+export interface RoutinesListResult {
+  routines: RoutineListed[];
+  held: RoutineHeld[];
+}
+
+/** Add a routine, or replace the one with its id. The core checks the time zone and the times. */
+export interface RoutinesSetRequest {
+  id: RequestId;
+  method: "routines.set";
+  params: RoutinesSetParams;
+}
+
+/** Parameters of routines.set. */
+export interface RoutinesSetParams {
+  routine: Routine;
+}
+
+/** Result of routines.set. */
+export interface RoutinesSetResult {
+  routine: RoutineListed;
+}
+
+/** Remove a routine; a run of it going on is stopped, its held calls lapse. */
+export interface RoutinesRemoveRequest {
+  id: RequestId;
+  method: "routines.remove";
+  params: RoutinesRemoveParams;
+}
+
+/** Parameters of routines.remove. */
+export interface RoutinesRemoveParams {
+  id: RoutineId;
+}
+
+/** Result of routines.remove. */
+export type RoutinesRemoveResult = Record<string, never>;
+
+/** Run a routine now, as the person's own act (Run now). A run of it going on is not started again. */
+export interface RoutinesRunRequest {
+  id: RequestId;
+  method: "routines.run";
+  params: RoutinesRunParams;
+}
+
+/** Parameters of routines.run. */
+export interface RoutinesRunParams {
+  id: RoutineId;
+}
+
+/** Result of routines.run. */
+export interface RoutinesRunResult {
+  runId: string;
+}
+
+/** Stop a routine's run going on. */
+export interface RoutinesStopRequest {
+  id: RequestId;
+  method: "routines.stop";
+  params: RoutinesStopParams;
+}
+
+/** Parameters of routines.stop. */
+export interface RoutinesStopParams {
+  id: RoutineId;
+}
+
+/** Result of routines.stop: whether a run was going on. */
+export interface RoutinesStopResult {
+  stopped: boolean;
+}
+
+/** The runs board: runs newest first, of one routine or of all, since a time. */
+export interface RoutinesRunsRequest {
+  id: RequestId;
+  method: "routines.runs";
+  params: RoutinesRunsParams;
+}
+
+/** Parameters of routines.runs. */
+export interface RoutinesRunsParams {
+  id?: RoutineId;
+  since?: string;
+  limit?: number;
+}
+
+/** Result of routines.runs. */
+export interface RoutinesRunsResult {
+  runs: RoutineRun[];
+}
+
+/** The person's answer to a held call. */
+export type RoutineAnswer = "approve" | "deny";
+
+/** The person's answer to a held call: approve runs it now as Eris, once; deny drops it. A lapsed one cannot be answered. */
+export interface RoutinesAnswerRequest {
+  id: RequestId;
+  method: "routines.answer";
+  params: RoutinesAnswerParams;
+}
+
+/** Parameters of routines.answer. */
+export interface RoutinesAnswerParams {
+  heldId: string;
+  answer: RoutineAnswer;
+}
+
+/** Result of routines.answer: the held call after it. */
+export interface RoutinesAnswerResult {
+  held: RoutineHeld;
+}
+
+/** Whether the person is at the desk: the runtime says present on their input (at most once a minute) and absent when the screen locks or the desk goes out of sight. Present counts for five minutes after the last word. While absent, a run's irreversible calls are held; while present, they wait on a card as in any turn. */
+export interface RoutinesPresenceRequest {
+  id: RequestId;
+  method: "routines.presence";
+  params: RoutinesPresenceParams;
+}
+
+/** Parameters of routines.presence. */
+export interface RoutinesPresenceParams {
+  present: boolean;
+}
+
+/** Result of routines.presence: coming back, the runs that ended while the person was away, oldest first; otherwise none. */
+export interface RoutinesPresenceResult {
+  away: RoutineRun[];
+}
+
+/** A routine, a run or a held call changed; for the runtime alone. */
+export interface RoutinesChangedEvent {
+  event: "routines.changed";
+  data: RoutinesChangedData;
+}
+
+/** Payload of routines.changed: the run or the held call that changed, if it was one. */
+export interface RoutinesChangedData {
+  routineId?: RoutineId;
+  run?: RoutineRun;
+  held?: RoutineHeld;
 }
 
 /** An app explicitly publishes searchable text. command must belong to that app; args are sent only after the person opens the result. Do not publish secrets. */
@@ -10116,6 +10626,8 @@ export interface SystemActParams {
   /** screenshot only: an absolute path of the PNG to write, or clipboard; absent, the clipboard. A relative path is invalid_params. */
   to?: string;
   scope: SystemControlPermission;
+  /** The built-in endue.system only (ADR 0470): the pending agent command (cmd.invoked's invocationId) this act runs for. The act then takes that agent's tier: restart, shut-down and log-out wait for the person's approval every time; lock, sleep and sleep-display run when the person's line of the agent's turn asked for them and wait otherwise. Any other caller, or an id that is not that app's pending command for this act, is invalid_params. */
+  invocationId?: string;
 }
 
 /** sleep-display: turn the displays off now. lock: lock the login session (the login window asks for the password). sleep: put the computer to sleep. restart, shut-down, log-out: as the system's own menu, apps asked to quit first. screenshot: the whole screen, as a PNG file or on the clipboard. */
@@ -10419,7 +10931,16 @@ export interface UiNotifyParams {
   title: string;
   body?: string;
   level?: NotifyLevel;
+  action?: NotifyAction;
   scope: UiNotifyPermission;
+}
+
+/** A button on a notice (ADR 0470): pressing it runs one of the notifying app's own commands with these args, as the person. The core refuses a command the caller does not provide. Undo of a change an agent made is what it is for. */
+export interface NotifyAction {
+  /** The button's words, in the desk's language. */
+  label: string;
+  command: CommandId;
+  args?: Record<string, unknown>;
 }
 
 /** How a notification is presented; info by default. */
@@ -10444,6 +10965,7 @@ export interface UiNotifiedData {
   title: string;
   body?: string;
   level: NotifyLevel;
+  action?: NotifyAction;
 }
 
 /** A caller's ui.surface.open passed its checks; the runtime mounts the surface as its display policy says. */
@@ -11427,6 +11949,9 @@ export interface BridgeMethodMap {
   "computer.input.scroll": { params: ComputerInputScrollParams; result: ComputerInputScrollResult };
   "computer.input.type": { params: ComputerInputTypeParams; result: ComputerInputTypeResult };
   "computer.input.keys": { params: ComputerInputKeysParams; result: ComputerInputKeysResult };
+  "computer.verbs": { params: ComputerVerbsParams; result: ComputerVerbsResult };
+  "computer.do": { params: ComputerDoParams; result: ComputerDoResult };
+  "computer.windows.act": { params: ComputerWindowsActParams; result: ComputerWindowsActResult };
   "computer.stop": { params: ComputerStopParams; result: ComputerStopResult };
   "web.open": { params: WebOpenParams; result: WebOpenResult };
   "web.place": { params: WebPlaceParams; result: WebPlaceResult };
@@ -11443,6 +11968,17 @@ export interface BridgeMethodMap {
   "system.state": { params: SystemStateParams; result: SystemStateResult };
   "system.set": { params: SystemSetParams; result: SystemSetResult };
   "system.act": { params: SystemActParams; result: SystemActResult };
+  "routines.list": { params: RoutinesListParams; result: RoutinesListResult };
+  "routines.set": { params: RoutinesSetParams; result: RoutinesSetResult };
+  "routines.remove": { params: RoutinesRemoveParams; result: RoutinesRemoveResult };
+  "routines.run": { params: RoutinesRunParams; result: RoutinesRunResult };
+  "routines.stop": { params: RoutinesStopParams; result: RoutinesStopResult };
+  "routines.runs": { params: RoutinesRunsParams; result: RoutinesRunsResult };
+  "routines.answer": { params: RoutinesAnswerParams; result: RoutinesAnswerResult };
+  "routines.presence": { params: RoutinesPresenceParams; result: RoutinesPresenceResult };
+  "clipboard.read": { params: ClipboardReadParams; result: ClipboardReadResult };
+  "clipboard.write": { params: ClipboardWriteParams; result: ClipboardWriteResult };
+  "clipboard.restore": { params: ClipboardRestoreParams; result: ClipboardRestoreResult };
 }
 
 /** A bridge method name. */
@@ -11688,6 +12224,9 @@ export const BRIDGE_METHODS = [
   "computer.input.scroll",
   "computer.input.type",
   "computer.input.keys",
+  "computer.verbs",
+  "computer.do",
+  "computer.windows.act",
   "computer.stop",
   "web.open",
   "web.place",
@@ -11704,4 +12243,15 @@ export const BRIDGE_METHODS = [
   "system.state",
   "system.set",
   "system.act",
+  "routines.list",
+  "routines.set",
+  "routines.remove",
+  "routines.run",
+  "routines.stop",
+  "routines.runs",
+  "routines.answer",
+  "routines.presence",
+  "clipboard.read",
+  "clipboard.write",
+  "clipboard.restore",
 ] as const satisfies readonly BridgeMethod[];

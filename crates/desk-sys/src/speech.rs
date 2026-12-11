@@ -4,8 +4,10 @@
 //! own grant, and never sends audio off the computer: an OS recogniser that would is not offered.
 //!
 //! `os()` is the operating system's on-device recognition on macOS (`macos`), with on-device
-//! recognition required; there is none on Windows and Linux yet. `fake` is a scripted recogniser
-//! for tests, here and in the crates above.
+//! recognition required. Windows and Linux have none the desk may use, so there it is the desk's
+//! own (`local`, ADR 0492): whisper.cpp in a helper process, over a model downloaded only after the
+//! person said yes. `fake` is a scripted recogniser for tests, here and in the crates above, and
+//! `wer` counts word errors against recorded audio.
 
 use std::time::Duration;
 
@@ -13,10 +15,18 @@ use crate::Error;
 pub use crate::audio::Authorization;
 
 pub mod fake;
+#[cfg(feature = "speech")]
+mod helper;
+#[cfg(feature = "speech")]
+pub mod local;
 #[cfg(all(feature = "speech", target_os = "macos"))]
 mod macos;
+pub mod wer;
+#[cfg(feature = "speech")]
+pub use helper::{wav, words};
 
-/// How long `Recognition::finish` waits for the final words once the audio ended.
+/// How long the OS's `Recognition::finish` waits for the final words once the audio ended; the
+/// local recogniser reads the whole line again and waits `local::FINAL_WAIT`.
 pub const FINAL_WAIT: Duration = Duration::from_millis(1500);
 /// The most characters a recognition reports; the rest is cut.
 pub const MAX_CHARS: usize = 8000;
@@ -48,13 +58,14 @@ pub trait Recogniser: Send + Sync {
 pub trait Recognition: Send {
     /// The next frame of the capture.
     fn feed(&mut self, samples: &[i16]);
-    /// No more audio: the final words, waited for up to `FINAL_WAIT` (the words so far when the
-    /// recogniser is slower). `on_words` is not called after this returns.
+    /// No more audio: the final words, waited for up to `FINAL_WAIT` (`local::FINAL_WAIT` for the
+    /// local recogniser; the words so far when the recogniser is slower). `on_words` is not called after this returns.
     fn finish(self: Box<Self>) -> String;
 }
 
-/// The OS recogniser: on-device speech recognition on macOS. `None` elsewhere. The app needs
-/// `NSSpeechRecognitionUsageDescription` in its Info.plist before it calls `request_access` there.
+/// This computer's recogniser: on-device speech recognition on macOS, where the app needs
+/// `NSSpeechRecognitionUsageDescription` in its Info.plist before it calls `request_access`. The
+/// desk's own elsewhere, which supports no language until its model is downloaded and approved.
 #[cfg(feature = "speech")]
 pub fn os() -> Option<Box<dyn Recogniser>> {
     #[cfg(target_os = "macos")]
@@ -63,7 +74,7 @@ pub fn os() -> Option<Box<dyn Recogniser>> {
     }
     #[cfg(not(target_os = "macos"))]
     {
-        None
+        Some(Box::new(local::Local::installed()))
     }
 }
 

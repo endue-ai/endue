@@ -44,6 +44,71 @@ describe("the tools", () => {
     }
   });
 
+  it("do a verb in an app down its ladder, and list the verbs it has (ADR 0475)", async () => {
+    const { invokeAs, computer } = await mount();
+    const invocationId = await invokeAs("agent:eris", "endue.computer.do", {
+      app: "Safari",
+      verb: "go",
+      about: "https://endue.ai/docs",
+    });
+    expect(computer("computer.do")[0]?.params).toEqual({
+      app: "com.apple.Safari",
+      verb: "go",
+      about: "https://endue.ai/docs",
+      invocationId,
+      scope: { permission: "computer:control" },
+    });
+    await invokeAs("agent:eris", "endue.computer.do", { app: "com.apple.Music", verb: "next" });
+    expect(computer("computer.do")[1]?.params).toMatchObject({ app: "com.apple.Music" });
+    await invokeAs("agent:eris", "endue.computer.do", { verb: "tab.new" });
+    expect(computer("computer.do")[2]?.params).not.toHaveProperty("app");
+    await invokeAs("agent:eris", "endue.computer.verbs", { app: "textedit" });
+    expect(computer("computer.verbs")[0]?.params).toEqual({
+      app: "com.apple.TextEdit",
+      scope: { permission: "computer:see" },
+    });
+  });
+
+  it("lists windows, places one and closes another by app or id (ADR 0476)", async () => {
+    const { host, invokeAs, computer } = await mount();
+    const listed = (await host.invoke("endue.computer.windows", {})) as {
+      displays: unknown[];
+      windows: Array<Record<string, unknown>>;
+    };
+    expect(listed.displays).toEqual([
+      {
+        id: 1,
+        frame: { x: 0, y: 0, width: 1440, height: 900 },
+        work: { x: 0, y: 25, width: 1440, height: 800 },
+        main: true,
+      },
+    ]);
+    expect(listed.windows.map((w) => w.window)).toEqual([21, 22]);
+    expect(listed.windows[0]).toMatchObject({ app: "Safari", title: "Start Page", display: 1 });
+    expect(listed.windows[1]).toMatchObject({ minimized: true });
+    const invocationId = await invokeAs("agent:eris", "endue.computer.place", {
+      place: "left-half",
+    });
+    expect(computer("computer.windows.act")[0]?.params).toEqual({
+      window: 21,
+      act: "frame",
+      place: "left-half",
+      invocationId,
+      scope: { permission: "computer:control" },
+    });
+    await invokeAs("agent:eris", "endue.computer.place", {
+      app: "TextEdit",
+      frame: { x: 720, y: 25, width: 720, height: 800 },
+    });
+    expect(computer("computer.windows.act")[1]?.params).toMatchObject({
+      window: 22,
+      act: "frame",
+      frame: { x: 720, y: 25, width: 720, height: 800 },
+    });
+    await invokeAs("agent:eris", "endue.computer.window", { window: 22, act: "close" });
+    expect(computer("computer.windows.act")[2]?.params).toMatchObject({ window: 22, act: "close" });
+  });
+
   it("reads status for the agent that asked for it", async () => {
     const { invokeAs, computer } = await mount();
     const invocationId = await invokeAs("agent:eris", "endue.computer.status");
@@ -77,7 +142,7 @@ describe("the tools", () => {
       actions: ["AXPress"],
     });
     expect(seen.image).toBe("iVBORw0KGgo=");
-    const acting = /^computer\.(input\.|ax\.perform|apps\.(launch|activate|quit)|stop)/;
+    const acting = /^computer\.(input\.|ax\.perform|apps\.(launch|activate|quit)|stop|do)/;
     expect(calls.filter((c) => acting.test(c.method))).toEqual([]);
   });
 

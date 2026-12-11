@@ -1,0 +1,37 @@
+{
+  "id": "endue.routines",
+  "name": "Routines",
+  "version": "0.1.0",
+  "kind": "ui",
+  "entry": "ui/index.html",
+  "description": "What Eris does by herself on this computer (ADR 0500): routines that run at set times while the desk runs, the calls they held for you with Approve and Deny, and what each run did.",
+  "permissions": [
+    {
+      "permission": "cmd:invoke",
+      "ids": [
+        "desk.routines.list",
+        "desk.routines.add",
+        "desk.routines.change",
+        "desk.routines.pause",
+        "desk.routines.remove",
+        "desk.routines.run",
+        "desk.routines.stop",
+        "desk.routines.runs",
+        "desk.routines.answer"
+      ]
+    }
+  ],
+  "surfaces": [{ "id": "main", "title": "Routines", "placement": "center" }],
+  "contributes": {
+    "commands": [
+      {
+        "id": "endue.routines.open",
+        "title": "Routines: What Eris does by herself",
+        "keywords": ["routine", "schedule", "every", "morning", "automation", "eris"],
+        "description": "Open the Routines window so the person can add, pause or remove what Eris runs by herself, and answer what a routine held.",
+        "agent": true,
+        "runs": { "command": "desk.apps.open", "args": { "app": "endue.routines" } }
+      }
+    ]
+  }
+}

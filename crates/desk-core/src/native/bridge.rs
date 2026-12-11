@@ -7,7 +7,6 @@
 
 use std::io::{self, BufRead, BufReader, Read, Write};
 use std::net::Shutdown;
-use std::os::unix::net::UnixStream;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError, SyncSender};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -19,6 +18,7 @@ use desk_bridge::{
 };
 use serde_json::Value;
 
+use super::Stream;
 use super::events::{Claims, claim_key};
 use crate::handler::Core;
 
@@ -34,7 +34,7 @@ struct Connection {
     queue: SyncSender<Line>,
     claims: Mutex<Claims>,
     closed: AtomicBool,
-    stream: UnixStream,
+    stream: Stream,
 }
 
 impl Connection {
@@ -56,7 +56,7 @@ impl Connection {
 }
 
 /// Serve `stream` as app `app` until either side closes it.
-pub(crate) fn serve(core: Arc<Core>, app: String, stream: UnixStream) -> io::Result<()> {
+pub(crate) fn serve(core: Arc<Core>, app: String, stream: Stream) -> io::Result<()> {
     let (queue, lines) = mpsc::sync_channel::<Line>(QUEUE);
     let connection = Arc::new(Connection {
         app,
@@ -109,7 +109,7 @@ fn send_event(connection: &Connection, event: &BridgeEvent) {
     }
 }
 
-fn read(core: &Core, connection: &Connection, stream: UnixStream) {
+fn read(core: &Core, connection: &Connection, stream: Stream) {
     let mut reader = BufReader::new(stream).take(MOST_LINE as u64);
     let mut line = Vec::new();
     loop {

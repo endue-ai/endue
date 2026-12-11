@@ -1,0 +1,291 @@
+//! Which commands bear on a line, and each as the tool a turn names (ADR 0495), in any of the desk's six languages, with no model:
+//! the line's words against each command's id, its titles in every language its app speaks, its
+//! keywords and its description. Latin words match by stem, and partly by a shared beginning;
+//! Korean, Japanese and Chinese by pairs of characters, which need no dictionary. A word counts
+//! most in the title, the keywords or the id, least in the description; the score is the sum over
+//! the line's words. What Eris ran for a like line before, and it worked, counts too.
+
+use std::collections::{HashMap, HashSet};
+
+use desk_brain::ToolDefinition;
+use desk_bridge::{BrainDesk, CommandInfo, MemoryEntry, MemoryKind};
+use serde_json::json;
+
+use crate::core_tools::tool_name;
+use crate::desk_context;
+use crate::handler::Core;
+
+/// What a word earns where it names the command, and where it only describes it.
+const NAMED: u32 = 3;
+const DESCRIBED: u32 = 1;
+/// A word met whole, and met by its beginning.
+const WHOLE: u32 = 2;
+const PART: u32 = 1;
+/// What a command earns when it worked for a like line, and how many like turns are read.
+const WORKED: u32 = 6;
+const LIKE_TURNS: usize = 5;
+/// The share of the line's words a turn shares to be like it, in percent.
+const LIKE: usize = 50;
+/// The shortest beginning that counts as part of a word.
+const PART_MIN: usize = 4;
+/// What a command earns where its app is: the focused one, another app on the desk, the desk.
+const FOCUSED: u32 = 4;
+const ON_DESK: u32 = 3;
+const THE_DESK: u32 = 3;
+/// The provider of the runtime's own commands.
+const DESK: &str = "desk";
+
+/// Words that say nothing of a command.
+const STOP: &[&str] = &[
+    "a", "an", "the", "to", "of", "in", "on", "at", "for", "and", "or", "my", "me", "it", "is",
+    "be", "with", "please", "can", "you", "what", "how", "this", "that", "i", "le", "la", "les",
+    "de", "des", "du", "un", "une", "et", "mon", "ma", "mes", "der", "die", "das", "und", "ein",
+    "eine", "zu", "mit", "mein", "meine", "bitte",
+];
+/// Endings taken off a Latin word, longest first.
+const ENDINGS: &[&str] = &[
+    "ations", "ation", "ings", "ing", "ies", "ied", "ers", "er", "es", "ed", "ly", "en", "s", "e",
+];
+
+/// The words of `text` as the ranking compares them: Latin words lowercased and stemmed, runs of
+/// Korean, Japanese or Chinese as pairs of characters; each once.
+pub(crate) fn terms(text: &str) -> Vec<String> {
+    let mut terms = Vec::new();
+    let mut word = String::new();
+    let mut wide: Vec<char> = Vec::new();
+    for c in text.chars().chain(std::iter::once(' ')) {
+        if is_wide(c) {
+            flush_word(&mut word, &mut terms);
+            wide.push(c);
+        } else if c.is_alphanumeric() {
+            flush_wide(&mut wide, &mut terms);
+            word.extend(c.to_lowercase());
+        } else {
+            flush_word(&mut word, &mut terms);
+            flush_wide(&mut wide, &mut terms);
+        }
+    }
+    let mut seen = HashSet::new();
+    terms.retain(|t| seen.insert(t.clone()));
+    terms
+}
+
+fn flush_word(word: &mut String, terms: &mut Vec<String>) {
+    if !word.is_empty() && !STOP.contains(&word.as_str()) {
+        terms.push(stem(word));
+    }
+    word.clear();
+}
+
+/// A run of wide characters as its pairs; one character alone says too little.
+fn flush_wide(wide: &mut Vec<char>, terms: &mut Vec<String>) {
+    terms.extend(wide.windows(2).map(|pair| pair.iter().collect::<String>()));
+    wide.clear();
+}
+
+fn stem(word: &str) -> String {
+    let length = word.chars().count();
+    for ending in ENDINGS {
+        if word.ends_with(ending) && length - ending.chars().count() >= 3 {
+            return word[..word.len() - ending.len()].to_owned();
+        }
+    }
+    word.to_owned()
+}
+
+/// Hangul, kana and CJK ideographs: scripts written without spaces between words, or with
+/// particles joined to them.
+fn is_wide(c: char) -> bool {
+    matches!(c as u32,
+        0x1100..=0x11FF | 0x3040..=0x30FF | 0x3130..=0x318F | 0x3400..=0x4DBF
+        | 0x4E00..=0x9FFF | 0xAC00..=0xD7A3 | 0xF900..=0xFAFF)
+}
+
+/// How one term of the line meets one term of a command.
+fn meets(asked: &str, has: &str) -> u32 {
+    if asked == has {
+        return WHOLE;
+    }
+    let latin = |t: &str| t.chars().all(|c| !is_wide(c));
+    if !latin(asked) || !latin(has) {
+        return 0;
+    }
+    let shared = asked
+        .chars()
+        .zip(has.chars())
+        .take_while(|(a, b)| a == b)
+        .count();
+    let shorter = asked.chars().count().min(has.chars().count());
+    if shared >= PART_MIN && shared * 4 >= shorter * 3 {
+        PART
+    } else {
+        0
+    }
+}
+
+/// A command's words, ready to be met.
+pub(crate) struct Said {
+    named: Vec<String>,
+    described: Vec<String>,
+}
+
+impl Said {
+    /// `info` and `words`, what its app's manifest and messages call it.
+    pub(crate) fn of(info: &CommandInfo, words: &[String]) -> Self {
+        let mut named = terms(&info.id.replace(['.', '-'], " "));
+        named.extend(terms(&info.title));
+        for more in words.iter().chain(info.keywords.iter().flatten()) {
+            named.extend(terms(more));
+        }
+        let described = info.description.as_deref().map(terms).unwrap_or_default();
+        Self { named, described }
+    }
+
+    /// The command's score for the line's `terms`: for each, the best it meets, summed.
+    pub(crate) fn score(&self, asked: &[String]) -> u32 {
+        asked
+            .iter()
+            .map(|term| {
+                let best = |terms: &[String], weight: u32| {
+                    terms
+                        .iter()
+                        .map(|t| meets(term, t) * weight)
+                        .max()
+                        .unwrap_or(0)
+                };
+                best(&self.named, NAMED).max(best(&self.described, DESCRIBED))
+            })
+            .sum()
+    }
+}
+
+impl Core {
+    /// `commands` ranked for `line`: the index and score of each that the line bears on, the best
+    /// first, a tie in the order given. What worked for a like line before adds to its score.
+    pub(crate) fn ranked(&self, commands: &[CommandInfo], line: &str) -> Vec<(usize, u32)> {
+        let asked = terms(line);
+        if asked.is_empty() {
+            return Vec::new();
+        }
+        let words = self.registry().words();
+        let worked = self.worked_for(line, &asked);
+        let mut ranked: Vec<(usize, u32)> = commands
+            .iter()
+            .enumerate()
+            .map(|(n, info)| {
+                let said = Said::of(info, words.of(&info.id));
+                let learned = worked.get(info.id.as_str()).copied().unwrap_or(0);
+                (n, said.score(&asked) + learned)
+            })
+            .filter(|(_, score)| *score > 0)
+            .collect();
+        ranked.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+        ranked
+    }
+
+    /// The order in which a turn on `line` names `commands`, by index, when not all fit: each
+    /// command's score for the line plus what its place earns (its app focused, on `desk`, or the
+    /// desk's own), the best first; a tie goes by place (the focused app, the other apps on the
+    /// desk front to back, the desk, the rest) and then registration. Neither on the desk nor borne
+    /// on, a command is not named. No model chooses, so the
+    /// same line on the same desk gives the same order.
+    pub(crate) fn turn_order(
+        &self,
+        commands: &[CommandInfo],
+        desk: Option<&BrainDesk>,
+        line: &str,
+    ) -> Vec<usize> {
+        let scores: HashMap<usize, u32> = self.ranked(commands, line).into_iter().collect();
+        let mut places = desk.map(desk_context::apps).unwrap_or_default();
+        places.push(DESK.to_owned());
+        let focused = desk.is_some_and(|d| d.windows.iter().any(|w| w.focused == Some(true)));
+        let place = |info: &CommandInfo| places.iter().position(|p| *p == info.provider);
+        let earns = |info: &CommandInfo| match place(info) {
+            None => 0,
+            Some(_) if info.provider == DESK => THE_DESK,
+            Some(0) if focused => FOCUSED,
+            Some(_) => ON_DESK,
+        };
+        let mut order: Vec<(u32, usize, usize)> = commands
+            .iter()
+            .enumerate()
+            .map(|(n, info)| {
+                let score = scores.get(&n).copied().unwrap_or(0) + earns(info);
+                (score, place(info).unwrap_or(places.len()), n)
+            })
+            .collect();
+        // A command the line does not bear on, of an app not on the desk, is left to desk-tools.
+        order.retain(|(score, _, _)| *score > 0);
+        order.sort_by(|a, b| b.0.cmp(&a.0).then(a.1.cmp(&b.1)).then(a.2.cmp(&b.2)));
+        order.into_iter().map(|(_, _, n)| n).collect()
+    }
+
+    /// The commands that worked in Eris's turns on lines like `line`, with what each earns.
+    fn worked_for(&self, line: &str, asked: &[String]) -> HashMap<String, u32> {
+        let mut worked = HashMap::new();
+        let Some(memory) = self.memory() else {
+            return worked;
+        };
+        let hits = memory.search(line, Some(MemoryKind::Episode), LIKE_TURNS);
+        for hit in hits.unwrap_or_default() {
+            let MemoryEntry::MemoryEpisode(episode) = hit.entry else {
+                continue;
+            };
+            let theirs = terms(&episode.asked);
+            let shared = asked.iter().filter(|t| theirs.contains(t)).count();
+            if shared * 100 < asked.len() * LIKE {
+                continue;
+            }
+            for step in episode.steps.into_iter().flatten().filter(|s| s.ok) {
+                worked.insert(step.command, WORKED);
+            }
+        }
+        worked
+    }
+}
+
+/// `description` naming the app `app` it acts on, when it does not already (ADR 0495): a turn
+/// may name a command whose app is not in front.
+pub(crate) fn naming(description: String, app: Option<&str>) -> String {
+    match app {
+        Some(app) if !description.to_lowercase().contains(&app.to_lowercase()) => {
+            format!("{app}: {description}")
+        }
+        _ => description,
+    }
+}
+
+/// An agent command as a tool of its own, when its name and its args schema fit a brain turn;
+/// its description names `app`.
+pub(crate) fn direct(info: &CommandInfo, app: Option<&str>) -> Option<ToolDefinition> {
+    let name = tool_name(&info.id)?;
+    let mut schema = info.args_schema.clone().unwrap_or_else(|| {
+        let none = json!({ "type": "object", "properties": {}, "additionalProperties": false });
+        none.as_object().cloned().unwrap_or_default()
+    });
+    match schema.get("type") {
+        None => {
+            schema.insert("type".to_owned(), json!("object"));
+        }
+        Some(kind) if kind != "object" => return None,
+        Some(_) => {}
+    }
+    let described = info.description.clone();
+    let mut description = naming(described.unwrap_or_else(|| info.title.clone()), app);
+    if info.read_only == Some(true) {
+        description.push_str(" It only reads.");
+    }
+    if info.irreversible == Some(true) {
+        // Whether this call waits depends on the person's level and answers (ADR 0464).
+        description.push_str(" A call may wait for the person's approval.");
+    }
+    Some(ToolDefinition {
+        name,
+        description,
+        schema,
+    })
+}
+
+#[cfg(test)]
+#[path = "tool_rank/tests.rs"]
+mod tests;

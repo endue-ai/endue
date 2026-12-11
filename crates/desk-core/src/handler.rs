@@ -129,6 +129,10 @@ pub struct Core {
     pub(crate) voice: crate::core_voice::Voice,
     /// The computer itself for system.* and hands-free use (ADR 0465): `unsupported` until given.
     pub(crate) system: crate::core_system::Seat,
+    /// Routines Eris runs by herself (ADR 0500): the book, the runs going on, the person's presence.
+    pub(crate) routines: crate::core_routines::Seat,
+    /// The clipboard for clipboard.* (ADR 0480): `unsupported` until given.
+    pub(crate) clipboard: crate::core_clipboard::Seat,
     pub(crate) themes: crate::core_themes::Themes,
     /// The look in force for the compositor (theme.tokens, ADR 0146).
     pub(crate) theme_tokens: crate::theme::ThemeTokens,
@@ -205,6 +209,8 @@ impl Core {
             computer: Default::default(),
             voice: Default::default(),
             system: Default::default(),
+            routines: Default::default(),
+            clipboard: Default::default(),
             themes: Default::default(),
             theme_tokens: Default::default(),
             snapshots: Default::default(),

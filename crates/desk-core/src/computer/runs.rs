@@ -193,6 +193,8 @@ pub(crate) fn method_name(method: ApprovalAction) -> &'static str {
         ApprovalAction::ComputerAppsLaunch => "computer.apps.launch",
         ApprovalAction::ComputerAppsActivate => "computer.apps.activate",
         ApprovalAction::ComputerAppsQuit => "computer.apps.quit",
+        ApprovalAction::ComputerDo => "computer.do",
+        ApprovalAction::ComputerWindowsAct => "computer.windows.act",
         _ => "computer",
     }
 }

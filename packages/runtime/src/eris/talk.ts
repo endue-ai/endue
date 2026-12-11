@@ -19,8 +19,8 @@ import type { ErisState } from "./states";
 
 /** `asking`: the microphone question is open, and she does not listen yet. */
 export type TalkPhase = "off" | "asking" | "listening" | "thinking" | "speaking";
-/** A language she hears and speaks; she writes in every one of the desk's (ADR 0458). */
-export type TalkLang = AudioLang;
+/** A language she hears and speaks: every one of the desk's (ADR 0458, ADR 0493). */
+export type TalkLang = Language;
 
 /** Where the user's voice comes from during a turn. */
 export interface Ear {
@@ -69,7 +69,7 @@ export interface HandsFreeHeard {
 
 /** Hands-free use: every heard line goes to it first, and she listens again after each. */
 export interface HandsFree {
-  hear(text: string, final: boolean, lang: TalkLang): Promise<HandsFreeHeard>;
+  hear(text: string, final: boolean, lang: AudioLang): Promise<HandsFreeHeard>;
 }
 
 export interface TalkDeps {

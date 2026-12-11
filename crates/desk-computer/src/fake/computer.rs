@@ -7,8 +7,8 @@ use crate::apps::{App, AppOp, Launch};
 use crate::ax::{self, AxAction, Budget, Element, ElementRef, Node, Query, Setting, Source, Tree};
 use crate::input::Event;
 use crate::permissions::{Permission, Permissions, missing};
-use crate::screen::{Capture, Display, Screenshot, Window, WindowScope};
-use crate::{Computer, Error, Focus, Permit, invalid, not_found};
+use crate::screen::{Capture, Display, Screenshot, Window, WindowAct, WindowScope};
+use crate::{Computer, Error, ErrorCode, Focus, Permit, invalid, not_found};
 
 /// A scripted tree as a walk source.
 struct Scripted<'a>(PhantomData<&'a Node>);
@@ -289,5 +289,39 @@ impl Computer for FakeComputer {
             }
             AppOp::Quit => Ok(state.apps.remove(index)),
         }
+    }
+
+    fn window(&self, id: u32, act: &WindowAct, _: &Permit) -> Result<Option<Window>, Error> {
+        let mut state = self.record(Call::Window(id, *act));
+        need(&state, Permission::Accessibility, "acting on a window")?;
+        let index = state
+            .windows
+            .iter()
+            .position(|w| w.id == id)
+            .ok_or_else(|| not_found(format!("there is no window {id}")))?;
+        let full = state.full_screen.contains(&id);
+        let refuse = |why: &str| Err(Error::new(ErrorCode::Unsupported, why.to_owned()));
+        match act {
+            WindowAct::Frame(_) if state.fixed.contains(&id) => {
+                return refuse("the window keeps its own size");
+            }
+            WindowAct::Frame(_) if full => {
+                return refuse("the window is in its own full-screen space: take it out first");
+            }
+            WindowAct::Frame(frame) => state.windows[index].bounds = *frame,
+            WindowAct::Minimize => state.windows[index].on_screen = false,
+            WindowAct::Restore => state.windows[index].on_screen = true,
+            WindowAct::FullScreen(on) => {
+                state.full_screen.retain(|w| *w != id);
+                if *on {
+                    state.full_screen.push(id);
+                }
+            }
+            WindowAct::Close => {
+                state.windows.remove(index);
+                return Ok(None);
+            }
+        }
+        Ok(Some(state.windows[index].clone()))
     }
 }

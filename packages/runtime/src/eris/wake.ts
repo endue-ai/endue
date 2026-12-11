@@ -7,6 +7,7 @@
  * wake capture opens. A name never learned is learned first (`wake-learn.ts`). Without a microphone
  * it stops trying until the switch is turned off and on again.
  */
+import { spokenLanguage } from "@endue-ai/bridge";
 import type { ShellBridge } from "../bridge/types";
 import { captureEar } from "./ear-capture";
 import type { Ear, TalkLang } from "./talk";
@@ -94,25 +95,27 @@ export class Hey {
       this.#woken = ear;
       this.#deps.turn();
     };
-    void captureEar(this.#deps.capture, this.#deps.lang(), { onWake }).then((got) => {
-      this.#opening = false;
-      if (got === "unlearned") {
-        this.#learning = true;
-        void this.#deps.learn().then(
-          (learned) => this.#learned(learned),
-          () => this.#learned(false),
-        );
-        return;
-      }
-      if (typeof got !== "object" || got === null) {
-        this.#gaveUp = true;
-        return;
-      }
-      ear = got;
-      this.#waiting = got;
-      // Things may have changed while it opened.
-      this.sync();
-    });
+    void captureEar(this.#deps.capture, spokenLanguage(this.#deps.lang()), { onWake }).then(
+      (got) => {
+        this.#opening = false;
+        if (got === "unlearned") {
+          this.#learning = true;
+          void this.#deps.learn().then(
+            (learned) => this.#learned(learned),
+            () => this.#learned(false),
+          );
+          return;
+        }
+        if (typeof got !== "object" || got === null) {
+          this.#gaveUp = true;
+          return;
+        }
+        ear = got;
+        this.#waiting = got;
+        // Things may have changed while it opened.
+        this.sync();
+      },
+    );
   }
 
   #learned(learned: boolean): void {

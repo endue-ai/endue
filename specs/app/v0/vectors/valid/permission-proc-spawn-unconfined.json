@@ -1,0 +1,9 @@
+{
+  "target": "Permission",
+  "description": "an MCP server's program may run without confinement, with the person's full rights",
+  "instance": {
+    "permission": "proc:spawn",
+    "commands": ["npx"],
+    "unconfined": true
+  }
+}

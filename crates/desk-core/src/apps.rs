@@ -20,6 +20,7 @@ use crate::manifest::{fallback_id, inside, validate_dir};
 use crate::settings_check::Schemas;
 
 mod lookup;
+mod words;
 
 #[derive(Debug, Clone)]
 struct Entry {
@@ -53,6 +54,8 @@ pub struct AppRegistry {
     held_off: BTreeMap<String, AppHold>,
     /// The settings `entries` declare, once read.
     schemas: Option<Arc<Schemas>>,
+    /// What the apps' commands are called in every language (ADR 0495), once read.
+    words: Option<Arc<words::Words>>,
 }
 
 impl AppRegistry {
@@ -83,7 +86,7 @@ impl AppRegistry {
             Some(index) => self.entries.remove(index).revision + 1,
             None => 1,
         };
-        self.schemas = None;
+        self.changed();
         self.entries.push(Entry {
             id,
             dir: dir.to_path_buf(),
@@ -107,7 +110,7 @@ impl AppRegistry {
 
     pub fn remove(&mut self, id: &str) -> bool {
         let before = self.entries.len();
-        self.schemas = None;
+        self.changed();
         self.entries.retain(|e| e.id != id);
         self.entries.len() != before
     }
@@ -117,7 +120,7 @@ impl AppRegistry {
         let entry = self.entries.iter().find(|e| e.id == id)?.clone();
         let (_, manifest, error) = load(&entry.dir);
         let index = self.entries.iter().position(|e| e.id == id)?;
-        self.schemas = None;
+        self.changed();
         let slot = &mut self.entries[index];
         slot.revision += 1;
         slot.manifest = manifest;

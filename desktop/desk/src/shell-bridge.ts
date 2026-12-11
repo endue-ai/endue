@@ -7,6 +7,7 @@ import type {
   A2ATaskList,
   AgentCard,
   AgentList,
+  BrainAttachment,
   BrainDesk,
   BrainStatusResult,
   BrainTurnData,
@@ -127,6 +128,7 @@ function say(
   onStep?: (step: BrainStep) => void,
   desk?: BrainDesk,
   turn?: BrainTurnHooks,
+  attachments?: readonly BrainAttachment[],
 ): Promise<BrainReply> {
   return new Promise((resolve, reject) => {
     let turnId: string | undefined;
@@ -172,7 +174,8 @@ function say(
       if (turnId === undefined) early.push(event.data);
       else on(event.data);
     });
-    core.call("brain.say", { text, ...(desk ? { desk } : {}), scope: SCOPE }).then(
+    const attached = attachments?.length ? { attachments: [...attachments] } : {};
+    core.call("brain.say", { text, ...(desk ? { desk } : {}), ...attached, scope: SCOPE }).then(
       (result) => {
         turnId = result.turnId;
         turn?.started?.(result.turnId);
@@ -329,7 +332,7 @@ export function shellBridge(core: BridgeClient): ShellBridge {
           await core.call("settings.set", { key: BRAIN_MODEL_KEYS[brain], value: model });
         },
       },
-      say: (text, onStep, desk, turn) => say(core, text, onStep, desk, turn),
+      say: (text, onStep, desk, turn, attached) => say(core, text, onStep, desk, turn, attached),
       stop: (turnId) =>
         core.call("brain.stop", { turnId, scope: SCOPE }).then((result) => result.stopped),
     },

@@ -1,9 +1,10 @@
 /**
- * The bottom edge, the person's place: the line you talk on, what is running, the drop zone, and
+ * The bottom edge, the person's place: the line you talk on, what is running, the drop zone (what
+ * is dropped there goes with the next line, attachments.ts), and
  * beside the footer the strip under the canvas map with the desktop's name, the Drawer and the way
  * back to the origin (`MapStrip.ts`, issue 296). One role, `role:dock`, holds them all.
  */
-import { edit } from "./actions";
+import { Attachments, addFiles } from "./attachments";
 import { mountComposer } from "./Composer";
 import type { ShellCtx } from "./context";
 import { h, listen } from "./dom";
@@ -21,7 +22,8 @@ export function mountBottom(root: HTMLElement, ctx: ShellCtx): () => void {
     h("span", {}, ctx.tr("dropHere")),
   );
   root.append(el);
-  const parts = [mountComposer(el, ctx), mountRunning(el, ctx), mountTalkChrome(el, ctx)];
+  const attached = new Attachments();
+  const parts = [mountComposer(el, ctx, attached), mountRunning(el, ctx), mountTalkChrome(el, ctx)];
   // After the footer: the tab order meets the strip after the talk pill and the running work.
   parts.push(mountMapStrip(root, ctx));
   root.append(drop);
@@ -45,17 +47,13 @@ export function mountBottom(root: HTMLElement, ctx: ShellCtx): () => void {
       const wasShown = !drop.hidden;
       drop.hidden = true;
       if (!wasShown) return;
+      // They go with the next line, as chips above the talk line (ED-12), and it opens for it.
       const files = [...(d.dataTransfer?.files ?? [])];
-      const now = Math.round(ctx.now());
-      const items = files.map((f, i) => ({
-        id: `file-${now}-${i}`,
-        kind: "file" as const,
-        name: f.name,
-        at: now,
-      }));
-      // The drawer is the window manager's (#83): it holds them first.
-      void edit(ctx, { op: "drawer", items: [...items, ...ctx.store.get().drawer] });
-      ctx.eris.say(ctx.tr("received", { n: files.length }));
+      void addFiles(attached, files).then((n) => {
+        if (!n) return;
+        ctx.store.set((s) => ({ composer: { ...s.composer, open: true } }));
+        ctx.eris.say(ctx.tr("received", { n }));
+      });
     }),
   ];
   return () => {
