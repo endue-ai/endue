@@ -126,8 +126,7 @@ impl Player {
         if let Some(old) = s.request.take() {
             (self.end)(old.id, true);
         }
-        let mut cmd = Command::new("/usr/bin/afplay");
-        cmd.arg(path);
+        let cmd = crate::os_voice::player(path)?;
         self.spawn(&mut s, cmd, false)?;
         s.request = Some(Request {
             id: id.into(),
@@ -155,11 +154,8 @@ impl Player {
             .as_ref()
             .ok_or_else(|| io::Error::other("voice turn ended"))?;
         let text = req.text.clone();
-        let mut cmd = Command::new("/usr/bin/say");
-        // With no recognised voice installed, leave the Mac's chosen default in effect.
-        if let Some(voice) = crate::system_voice::for_language(&req.lang) {
-            cmd.args(["-v", voice]);
-        }
+        // The system's voice: `say`, System.Speech or espeak-ng, reading the text from stdin.
+        let cmd = crate::os_voice::speaker(&req.lang)?;
         self.spawn(s, cmd, false)?;
         let mut input = s
             .child

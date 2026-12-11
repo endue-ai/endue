@@ -1,5 +1,7 @@
-//! Only fixed data files from the official CustomVoice repository reach the cache. The full Hub
-//! commit makes URLs immutable. Unchanged inference files keep the current consent version.
+//! Only fixed data files from a model's official repository reach the cache: the CustomVoice voice
+//! (ADR 0422) and whisper.cpp's multilingual small model, Eris's hearing on Windows and Linux (ADR
+//! 0492). The full Hub commit makes URLs immutable. Unchanged inference files keep the current
+//! consent version.
 use crate::transfer::{Transfer, curl};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -10,9 +12,40 @@ use std::{
 };
 
 const VERIFIED: &str = "verified.json";
-const REPO: &str = "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice";
-const INFO: &str =
-    "https://huggingface.co/api/models/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice?blobs=true";
+
+/// Which model: each has its repository, its Hub listing and the manifest the build ships.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Kind {
+    /// Her voice, Qwen3-TTS CustomVoice (Apache-2.0).
+    Voice,
+    /// Her hearing where the system has no recogniser: whisper.cpp's `ggml-small-q5_1.bin` (MIT).
+    Hearing,
+}
+
+impl Kind {
+    fn repo(self) -> &'static str {
+        match self {
+            Kind::Voice => "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice",
+            Kind::Hearing => "https://huggingface.co/ggerganov/whisper.cpp",
+        }
+    }
+
+    fn info(self) -> &'static str {
+        match self {
+            Kind::Voice => {
+                "https://huggingface.co/api/models/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice?blobs=true"
+            }
+            Kind::Hearing => "https://huggingface.co/api/models/ggerganov/whisper.cpp?blobs=true",
+        }
+    }
+
+    fn manifest(self) -> &'static str {
+        match self {
+            Kind::Voice => include_str!("model.json"),
+            Kind::Hearing => include_str!("hearing.json"),
+        }
+    }
+}
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub(crate) struct Release {
@@ -32,12 +65,12 @@ fn hex(text: &str, n: usize) -> bool {
 
 impl Release {
     #[expect(clippy::expect_used, reason = "the manifest comes with the build")]
-    pub fn initial() -> Self {
-        serde_json::from_str(include_str!("model.json")).expect("bundled Qwen model manifest")
+    pub fn initial(kind: Kind) -> Self {
+        serde_json::from_str(kind.manifest()).expect("bundled model manifest")
     }
 
-    pub fn validate(&self) -> bool {
-        let known = Self::initial();
+    pub fn validate(&self, kind: Kind) -> bool {
+        let known = Self::initial(kind);
         hex(&self.revision, 40)
             && self.files.len() == known.files.len()
             && self.files.iter().zip(known.files).all(|(f, k)| {
@@ -62,7 +95,7 @@ impl Release {
     }
 
     /// Under the installer lock, retire only files our installer owns in older verified releases.
-    fn prune_older(&self, root: &Path) {
+    fn prune_older(&self, root: &Path, kind: Kind) {
         let Ok(entries) = fs::read_dir(root) else {
             return;
         };
@@ -81,7 +114,7 @@ impl Release {
             let Some(old) = Self::installed_manifest(&dir) else {
                 continue;
             };
-            if old.revision != revision || !old.validate() {
+            if old.revision != revision || !old.validate(kind) {
                 continue;
             }
             for asset in old.files {
@@ -93,20 +126,20 @@ impl Release {
         }
     }
 
-    pub fn latest() -> io::Result<Self> {
+    pub fn latest(kind: Kind) -> io::Result<Self> {
         let out = curl()
-            .args(["--max-time", "15", "--max-filesize", "1048576", INFO])
+            .args(["--max-time", "15", "--max-filesize", "8388608", kind.info()])
             .output()?;
         if !out.status.success() {
-            return Err(io::Error::other("could not check the voice model"));
+            return Err(io::Error::other("could not check the model"));
         }
-        Self::from_hub(&serde_json::from_slice(&out.stdout)?)
+        Self::from_hub(&serde_json::from_slice(&out.stdout)?, kind)
     }
 
-    fn from_hub(hub: &serde_json::Value) -> io::Result<Self> {
+    fn from_hub(hub: &serde_json::Value, kind: Kind) -> io::Result<Self> {
         let invalid = || io::Error::other("invalid model release");
         let siblings = hub["siblings"].as_array().ok_or_else(invalid)?;
-        let mut release = Self::initial();
+        let mut release = Self::initial(kind);
         release.revision = hub["sha"].as_str().ok_or_else(invalid)?.into();
         for file in &mut release.files {
             let entry = siblings
@@ -120,7 +153,7 @@ impl Release {
             file.hash = hash.to_owned();
             file.size = entry["size"].as_u64().ok_or_else(invalid)?;
         }
-        if !release.validate() {
+        if !release.validate(kind) {
             return Err(invalid());
         }
         Ok(release)
@@ -141,15 +174,16 @@ impl Release {
         self.files.iter().map(come).sum()
     }
 
-    pub fn install(&self, root: &Path, transfer: &Transfer) -> io::Result<()> {
-        self.install_with(root, |file, path| {
-            transfer.fetch(&file.url(&self.revision), file.size, path)
+    pub fn install(&self, root: &Path, transfer: &Transfer, kind: Kind) -> io::Result<()> {
+        self.install_with(root, kind, |file, path| {
+            transfer.fetch(&file.url(&self.revision, kind), file.size, path)
         })
     }
 
     fn install_with(
         &self,
         root: &Path,
+        kind: Kind,
         fetch: impl Fn(&Asset, &Path) -> io::Result<()>,
     ) -> io::Result<()> {
         fs::create_dir_all(root)?;
@@ -186,19 +220,19 @@ impl Release {
             fs::remove_dir_all(&dest)?;
         }
         fs::rename(stage, dest)?;
-        self.prune_older(root);
+        self.prune_older(root, kind);
         Ok(())
     }
 }
 
 impl Asset {
-    fn url(&self, revision: &str) -> String {
+    fn url(&self, revision: &str, kind: Kind) -> String {
         let route = if self.hash.len() == 64 {
             "resolve"
         } else {
             "raw"
         };
-        format!("{REPO}/{route}/{revision}/{}", self.name)
+        format!("{}/{route}/{revision}/{}", kind.repo(), self.name)
     }
 
     fn verified(&self, path: &Path) -> io::Result<bool> {
@@ -239,7 +273,7 @@ mod tests {
     #[test]
     fn retry_uses_verified_partial_files_and_only_publishes_a_complete_release() {
         let root = tempfile::tempdir().unwrap();
-        let mut release = Release::initial();
+        let mut release = Release::initial(Kind::Voice);
         for f in &mut release.files {
             f.size = 5;
             f.hash = "b6fc4c620b67d95f953a5c1c1230aaab5db5a1b0".into();
@@ -251,7 +285,7 @@ mod tests {
         };
         assert!(
             release
-                .install_with(root.path(), |asset, path| {
+                .install_with(root.path(), Kind::Voice, |asset, path| {
                     if asset.name == "merges.txt" {
                         fs::write(path, b"he")?;
                         return Err(io::Error::other("offline"));
@@ -263,7 +297,9 @@ mod tests {
         assert!(!release.ready(root.path()));
         // One file came whole, and two bytes of the next.
         assert_eq!((release.received(root.path()), release.size()), (7, 30));
-        release.install_with(root.path(), fetch).unwrap();
+        release
+            .install_with(root.path(), Kind::Voice, fetch)
+            .unwrap();
         assert!(release.ready(root.path()));
         assert_eq!(
             *fetched.borrow(),
@@ -274,13 +310,13 @@ mod tests {
                 .collect::<Vec<_>>()
         );
         release
-            .install_with(root.path(), |_, _| panic!("already installed"))
+            .install_with(root.path(), Kind::Voice, |_, _| panic!("already installed"))
             .unwrap();
     }
     #[test]
     fn only_verified_weights_are_retired_after_an_upgrade() {
         let root = tempfile::tempdir().unwrap();
-        let old = Release::initial();
+        let old = Release::initial(Kind::Voice);
         let dir = old.directory(root.path());
         fs::create_dir_all(dir.join("speech_tokenizer")).unwrap();
         for f in &old.files {
@@ -293,7 +329,7 @@ mod tests {
         fs::write(other.join("model.safetensors"), "keep").unwrap();
         let mut current = old.clone();
         current.revision = "0".repeat(40);
-        current.prune_older(root.path());
+        current.prune_older(root.path(), Kind::Voice);
         assert!(!dir.join("model.safetensors").exists());
         assert!(other.join("model.safetensors").is_file() && dir.join("person.txt").is_file());
     }
@@ -304,7 +340,7 @@ mod tests {
         use crate::{Hardware, Voice};
         let model = PathBuf::from(std::env::var_os("ERIS_TEST_MODEL").expect("model directory"));
         let root = tempfile::tempdir().unwrap();
-        let release = Release::initial();
+        let release = Release::initial(Kind::Voice);
         let stage = release.stage(root.path());
         for file in &release.files {
             let dest = stage.join(&file.name);
@@ -312,7 +348,9 @@ mod tests {
             fs::hard_link(model.join(&file.name), dest).unwrap();
         }
         release
-            .install_with(root.path(), |_, _| panic!("unexpected network request"))
+            .install_with(root.path(), Kind::Voice, |_, _| {
+                panic!("unexpected network request")
+            })
             .unwrap();
         let voice = Voice::open(
             root.path().into(),
@@ -330,21 +368,23 @@ mod tests {
     #[test]
     fn a_bad_checksum_never_publishes_a_release() {
         let root = tempfile::tempdir().unwrap();
-        let mut release = Release::initial();
+        let mut release = Release::initial(Kind::Voice);
         release.files[0].size = 5;
         assert!(
             release
-                .install_with(root.path(), |_, path| fs::write(path, b"wrong"))
+                .install_with(root.path(), Kind::Voice, |_, path| fs::write(
+                    path, b"wrong"
+                ))
                 .is_err()
         );
         assert!(!release.directory(root.path()).exists());
     }
     #[test]
     fn only_complete_fixed_model_files_are_accepted() {
-        let mut release = Release::initial();
-        assert!(release.validate());
+        let mut release = Release::initial(Kind::Voice);
+        assert!(release.validate(Kind::Voice));
         release.files[0].name = "../oops".into();
-        assert!(!release.validate());
+        assert!(!release.validate(Kind::Voice));
     }
     #[test]
     fn downloaded_data_must_match_its_object_hash_and_size() {

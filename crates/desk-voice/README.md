@@ -17,3 +17,7 @@ JSON lines with `text` and `lang`. Use `eris-voice MODEL --render out.wav` to re
 To regenerate the shipped English script, run
 `node scripts/eris-voice/record.mjs <eris-voice> <verified-model-directory>` (Aiden, seed 42, English
 and Korean; ADR 0446).
+
+`Voice::hearing` is Eris's hearing where the system has no recogniser (Windows, Linux): whisper.cpp's
+multilingual small model, asked for and downloaded as the voice is; `desk_sys::speech::local` reads it
+(ADR 0492). Off macOS she speaks with the system's voice: System.Speech, or `espeak-ng`/`spd-say`.

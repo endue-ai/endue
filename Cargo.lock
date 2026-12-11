@@ -2410,6 +2410,8 @@ version = "0.0.0"
 name = "desk-voice"
 version = "0.0.0"
 dependencies = [
+ "desk-env",
+ "desk-sys",
  "hex",
  "serde",
  "serde_json",
