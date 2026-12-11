@@ -33,6 +33,37 @@
   "action.dismiss": "Écarter",
   "remind.title": "La limite de {agent} est remise à zéro",
   "remind.body": "Elle peut reprendre : {title}",
+  "notice.approval": "Attend votre approbation : {command}",
+  "notice.approvalThere": "Attend votre approbation dans son terminal : {title}",
+  "notice.answer": "Vous demande : {question}",
+  "notice.limit": "Arrêtée par sa limite, remise à zéro à {time} : {title}",
+  "notice.limitBare": "Arrêtée par sa limite : {title}",
+  "notice.failed": "Échec : {result}",
+  "notice.failedBare": "Échec : {title}",
+  "notice.quiet": {
+    "one": "Aucune activité depuis {count} minute : {title}",
+    "many": "Aucune activité depuis {count} de minutes : {title}",
+    "other": "Aucune activité depuis {count} minutes : {title}"
+  },
+  "notice.done": "Terminée : {result}",
+  "notice.doneBare": "Terminée : {title}",
+  "notice.many": {
+    "one": "{count} exécution vous attend",
+    "many": "{count} d’exécutions vous attendent",
+    "other": "{count} exécutions vous attendent"
+  },
+  "notice.held": {
+    "one": "{count} exécution a attendu pendant les heures calmes",
+    "many": "{count} d’exécutions ont attendu pendant les heures calmes",
+    "other": "{count} exécutions ont attendu pendant les heures calmes"
+  },
+  "notice.item": "{agent} : {reason}",
+  "reason.approval": "approbation",
+  "reason.answer": "question posée",
+  "reason.limit": "limite atteinte",
+  "reason.failed": "échec",
+  "reason.quiet": "inactive",
+  "reason.done": "terminée",
   "detail.back": "Retour au tableau",
   "detail.agent": "Agent",
   "detail.state": "État",

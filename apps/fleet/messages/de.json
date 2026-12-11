@@ -33,6 +33,34 @@
   "action.dismiss": "Ausblenden",
   "remind.title": "Das Limit von {agent} ist zurückgesetzt",
   "remind.body": "Es kann weitergehen: {title}",
+  "notice.approval": "Wartet auf deine Genehmigung: {command}",
+  "notice.approvalThere": "Wartet in seinem Terminal auf deine Genehmigung: {title}",
+  "notice.answer": "Fragt dich: {question}",
+  "notice.limit": "Vom Limit gestoppt, zurückgesetzt um {time}: {title}",
+  "notice.limitBare": "Vom Limit gestoppt: {title}",
+  "notice.failed": "Fehlgeschlagen: {result}",
+  "notice.failedBare": "Fehlgeschlagen: {title}",
+  "notice.quiet": {
+    "one": "Seit {count} Minute keine Aktivität: {title}",
+    "other": "Seit {count} Minuten keine Aktivität: {title}"
+  },
+  "notice.done": "Fertig: {result}",
+  "notice.doneBare": "Fertig: {title}",
+  "notice.many": {
+    "one": "{count} Lauf wartet auf dich",
+    "other": "{count} Läufe warten auf dich"
+  },
+  "notice.held": {
+    "one": "{count} Lauf hat in den Ruhezeiten gewartet",
+    "other": "{count} Läufe haben in den Ruhezeiten gewartet"
+  },
+  "notice.item": "{agent}: {reason}",
+  "reason.approval": "Genehmigung",
+  "reason.answer": "Frage",
+  "reason.limit": "Limit",
+  "reason.failed": "fehlgeschlagen",
+  "reason.quiet": "still",
+  "reason.done": "fertig",
   "detail.back": "Zurück zum Board",
   "detail.agent": "Agent",
   "detail.state": "Status",

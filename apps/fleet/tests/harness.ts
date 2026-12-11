@@ -1,6 +1,6 @@
 // What the tests share: Fleet's page mounted on the SDK's test host in jsdom, the runs in the stub's
 // index, the desk commands Fleet runs answered and written down, the app's store kept in a map,
-// and vitest's fake timers as the clock.
+// the notices it raised and the tones it played, and vitest's fake timers as the clock.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { vi } from "vitest";
@@ -17,6 +17,14 @@ export * from "./fixtures";
 defineElements();
 
 export type Call = { id: string; args: Record<string, unknown> };
+export type Notice = {
+  id: string;
+  title: string;
+  body?: string;
+  action?: { label: string; command: string; args?: Record<string, unknown> };
+};
+/** What the desk's window list and the terminal answer. */
+export type Desk = { windows: unknown[]; sessions: unknown[] };
 
 /** The desk commands Fleet may run, each answered and written down. */
 const DESK = [
@@ -26,6 +34,7 @@ const DESK = [
   "endue.terminal.focus",
   "desk.agents.open",
   "desk.bar.fleet",
+  "desk.notify.dismiss",
 ];
 
 /** Let what is under way run, and the clock move by `ms` meanwhile. */
@@ -39,6 +48,7 @@ export type Options = {
   runs?: Item[];
   store?: Record<string, unknown>;
   settings?: Record<string, unknown>;
+  language?: "en" | "ko";
 };
 
 export async function mount(o: Options = {}) {
@@ -50,8 +60,12 @@ export async function mount(o: Options = {}) {
   document.body.innerHTML = new DOMParser().parseFromString(html, "text/html").body.innerHTML;
 
   const calls: Call[] = [];
+  const notices: Notice[] = [];
+  const played: string[] = [];
+  const desk: Desk = { windows: [], sessions: [] };
+  const page = { focused: false };
   const store = new Map<string, unknown>(Object.entries({ since: SINCE, ...o.store }));
-  const commands = Object.fromEntries(
+  const commands: Record<string, (args: unknown) => unknown> = Object.fromEntries(
     DESK.map((id) => [
       id,
       (args: unknown) => {
@@ -60,12 +74,21 @@ export async function mount(o: Options = {}) {
       },
     ]),
   );
+  commands["desk.windows.list"] = () => {
+    calls.push({ id: "desk.windows.list", args: {} });
+    return { screen: { w: 1280, h: 800 }, windows: desk.windows };
+  };
+  commands["endue.terminal.sessions"] = () => {
+    calls.push({ id: "endue.terminal.sessions", args: {} });
+    return desk.sessions;
+  };
   const host: TestHost = createTestHost({
     appId: "desk.fleet",
     messages: { folder: "messages", catalogs },
     commands,
     manifestCommands: manifest().contributes?.commands ?? [],
     settings: o.settings,
+    ...(o.language ? { language: o.language } : {}),
     grants: manifest().permissions ?? [],
     handlers: {
       "store.get": ({ key }: { key: string }) => (store.has(key) ? { value: store.get(key) } : {}),
@@ -73,7 +96,11 @@ export async function mount(o: Options = {}) {
         store.set(key, structuredClone(value));
         return {};
       },
-      "ui.notify": () => ({ notificationId: "n-1" }),
+      "ui.notify": (notice: Omit<Notice, "id">) => {
+        const id = `n-${notices.length + 1}`;
+        notices.push({ id, ...notice });
+        return { notificationId: id };
+      },
     } as never,
   });
   for (const item of o.runs ?? RUNS) host.upsert(item);
@@ -92,6 +119,8 @@ export async function mount(o: Options = {}) {
             setTimeout: (fn, ms) => setTimeout(fn, ms),
             clearTimeout: (id) => clearTimeout(id as number),
           },
+          play: (tone) => played.push(tone),
+          focused: () => page.focused,
         });
       },
     },
@@ -126,6 +155,13 @@ export async function mount(o: Options = {}) {
     [...(card(id)?.querySelectorAll<HTMLElement>(".entry-action") ?? [])].find(
       (el) => el.textContent === title,
     );
+  const dismissed = () =>
+    calls.filter((call) => call.id === "desk.notify.dismiss").map((call) => call.args.id);
+  /** The notices raised and not withdrawn, as "title: body". */
+  const standing = () =>
+    notices
+      .filter((notice) => !dismissed().includes(notice.id))
+      .map((notice) => `${notice.title}: ${notice.body ?? ""}`);
   /** What the agent bar heard last. */
   const told = () => calls.filter((call) => call.id === "desk.bar.fleet").at(-1)?.args;
   const press = (key: string) => {
@@ -142,6 +178,14 @@ export async function mount(o: Options = {}) {
   return {
     host,
     calls,
+    notices,
+    played,
+    desk,
+    page,
+    dismissed,
+    standing,
+    /** Click a notice's text, as the desk does. */
+    open: (id: string) => host.command("desk.notify.open", { notificationId: id }),
     store,
     fleet,
     element,
