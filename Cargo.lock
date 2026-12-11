@@ -2040,6 +2040,7 @@ dependencies = [
  "proptest",
  "serde",
  "serde_json",
+ "unicode-properties",
  "wgpu",
  "wuff",
  "zeno",
