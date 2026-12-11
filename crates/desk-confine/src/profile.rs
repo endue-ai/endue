@@ -126,7 +126,10 @@ pub fn seatbelt(rules: &Rules) -> String {
     );
     out.push_str("(allow mach-lookup");
     let keychain = (!rules.keychains.is_empty()).then_some(KEYCHAIN_SERVICES);
-    let named = SERVICES.iter().chain(keychain.into_iter().flatten()).copied();
+    let named = SERVICES
+        .iter()
+        .chain(keychain.into_iter().flatten())
+        .copied();
     for service in named.chain(rules.services.iter().map(String::as_str)) {
         let _ = write!(out, "\n  (global-name \"{}\")", escape(service));
     }

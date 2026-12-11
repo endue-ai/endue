@@ -23,7 +23,10 @@ fn its_temporary_folder_goes_with_it_unless_its_program_outlives_the_desk() {
     kept.persist();
     let temp = kept.temp_dir().to_path_buf();
     drop(kept);
-    assert!(temp.is_dir(), "a program that outlives the desk keeps its folder");
+    assert!(
+        temp.is_dir(),
+        "a program that outlives the desk keeps its folder"
+    );
     std::fs::remove_dir_all(temp).unwrap();
 }
 
@@ -51,7 +54,10 @@ fn its_proxy_listens_again_on_the_port_it_was_given() {
 fn the_keychain_is_shut_unless_the_policy_opens_it() {
     let home = Path::new("/home/a");
     let shut = Confinement::prepare(&Policy::default(), home, quiet()).unwrap();
-    let deny = shut.profile().rfind("(deny file-read* file-write*").unwrap();
+    let deny = shut
+        .profile()
+        .rfind("(deny file-read* file-write*")
+        .unwrap();
     assert!(shut.profile()[deny..].contains("/home/a/Library/Keychains"));
     let policy = Policy {
         keychain: true,
@@ -59,7 +65,10 @@ fn the_keychain_is_shut_unless_the_policy_opens_it() {
     };
     let open = Confinement::prepare(&policy, home, quiet()).unwrap();
     assert!(!open.profile().contains("(deny file-read* file-write*"));
-    assert!(open.profile().contains("(global-name \"com.apple.SecurityServer\")"));
+    assert!(
+        open.profile()
+            .contains("(global-name \"com.apple.SecurityServer\")")
+    );
 }
 
 #[test]
@@ -78,7 +87,11 @@ fn a_program_reads_its_install_folder_and_the_app_it_is_inside_of() {
     match confine.start(program) {
         // Where the system confines: the app is read with the program's own folder.
         Ok(confinement) => {
-            assert!(confinement.profile().contains("/Applications/ChatGPT.app\")"));
+            assert!(
+                confinement
+                    .profile()
+                    .contains("/Applications/ChatGPT.app\")")
+            );
             assert!(confinement.profile().contains("codex-cli\")"));
         }
         Err(why) => assert_eq!(why.kind(), std::io::ErrorKind::Unsupported),
