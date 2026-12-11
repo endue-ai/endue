@@ -21,11 +21,45 @@
       "properties": {
         "text": { "type": "string", "minLength": 1, "maxLength": 8000 },
         "desk": { "$ref": "#/$defs/BrainDesk" },
+        "attachments": {
+          "description": "What the person hands Eris with the line (ED-12, ADR 0485): files they dropped or picked, by path, and bytes they pasted or dropped without a path. The core reads each one for this turn only: a text file goes as an excerpt with its path, a PNG, JPEG or WebP picture as an image part, any other type as its name, type and size. Only the person's own surfaces (the desk, the built-in Eris app) may attach paths, and each grants a read of exactly those files for the turn. Memory keeps their names only.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/BrainAttachment" },
+          "minItems": 1,
+          "maxItems": 10
+        },
         "scope": {
           "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission"
         }
       },
       "required": ["text", "scope"],
+      "additionalProperties": false
+    },
+    "BrainAttachment": {
+      "description": "One thing the person hands Eris with the line: a file by its path, or bytes without one.",
+      "oneOf": [
+        { "$ref": "#/$defs/BrainAttachedFile" },
+        { "$ref": "#/$defs/BrainAttachedBytes" }
+      ]
+    },
+    "BrainAttachedFile": {
+      "description": "A file the person dropped or picked, by its absolute path or one under ~.",
+      "type": "object",
+      "properties": {
+        "path": { "type": "string", "minLength": 1, "maxLength": 4096 }
+      },
+      "required": ["path"],
+      "additionalProperties": false
+    },
+    "BrainAttachedBytes": {
+      "description": "Bytes the person pasted or dropped without a path (an image from the clipboard, a file from a page): its name, its media type and its bytes as base64, at most 5 MiB decoded.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "maxLength": 255 },
+        "mediaType": { "type": "string", "minLength": 1, "maxLength": 127 },
+        "data": { "type": "string", "maxLength": 6990508, "contentEncoding": "base64" }
+      },
+      "required": ["name", "mediaType", "data"],
       "additionalProperties": false
     },
     "BrainDesk": {
