@@ -56,8 +56,8 @@ endue AI without a key on the computer, and every miss leaves the desk where ADR
   The first time endue AI would hear her, the desk says once that it does, and that signed out
   everything stays on the computer.
 * endue AI chooses the voice and models. Today that is `gpt-transcribe` and the TTS its voice
-  configuration names; the designed Eris voice (Qwen-Audio-3.1 TTS Plus) comes from endue AI's side
-  without a desk change.
+  configuration names; the designed Eris voice (Qwen-Audio-3.1 TTS Flash, which speaks Korean where
+  the Plus model does not) comes from endue AI's side without a desk change.
 
 ### Consequences
 
