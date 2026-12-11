@@ -104,6 +104,7 @@ fn removing_the_model_takes_its_files_and_its_yes() {
     assert!(!root.join(REVISION).exists());
     assert!(!partial.exists());
     // The next start finds nothing to hear with, and nothing to ask.
-    let again = status(&Voice::hearing(root.clone()));
-    assert_eq!((again["phase"].clone(), again["ask"].clone()), ("idle".into(), false.into()));
+    let again = status(&Voice::hearing(root));
+    assert_eq!(again["phase"], "idle");
+    assert_eq!(again["ask"], false);
 }
