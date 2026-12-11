@@ -48,13 +48,67 @@ main {
 }
 
 #about,
-#journal {
+#journal,
+#credit,
+#db-state {
   max-width: 64ch;
   font-size: var(--desk-text-sm);
 }
-#more {
+#more,
+#credit {
   padding-top: var(--desk-space-3);
   font-size: var(--desk-text-sm);
+}
+
+/* Places: the sentence that offers a database, a word when one is old, the review and the files. */
+#unplaced,
+#stale,
+#review {
+  flex-wrap: wrap;
+  align-items: center;
+  margin-bottom: var(--desk-space-3);
+}
+#unplaced .desk-callout-action,
+#stale .desk-callout-action,
+.db-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--desk-space-2);
+}
+#databases {
+  display: grid;
+  gap: var(--desk-space-3);
+  max-width: 64ch;
+}
+#offers {
+  display: grid;
+  gap: var(--desk-space-4);
+  padding-top: var(--desk-space-3);
+}
+#offers li {
+  display: grid;
+  gap: var(--desk-space-2);
+  justify-items: start;
+}
+.offer-name {
+  font-weight: 600;
+}
+#offers dl {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--desk-space-1) var(--desk-space-3);
+  margin: 0;
+  font-size: var(--desk-text-sm);
+}
+#offers dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#review-state {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+  padding-top: var(--desk-space-3);
 }
 
 /* What the look left out, under everything else. */

@@ -30,14 +30,37 @@
           <button id="empty" type="button" class="desk-btn desk-btn-danger" data-t="clear.sure"></button>
         </span>
       </div>
+      <section id="review" class="desk-callout" role="group" aria-labelledby="review-title" hidden>
+        <div class="desk-callout-body">
+          <h2 id="review-title" class="desk-callout-title" data-t="review.title"></h2>
+          <p data-t="review.body"></p>
+          <ul id="offers"></ul>
+          <p id="review-state" role="status" hidden></p>
+        </div>
+        <span class="desk-callout-action">
+          <button id="review-cancel" type="button" class="desk-btn desk-btn-quiet" data-t="review.cancel"></button>
+        </span>
+      </section>
       <p id="journal" class="desk-muted" role="status" hidden></p>
       <section id="state" class="desk-empty" role="status" hidden></section>
       <div id="lists" hidden>
         <ul id="zones" class="desk-list" data-label="zones"></ul>
         <section>
           <h2 class="desk-list-header" data-t="outside"></h2>
+          <div id="unplaced" class="desk-callout" role="note" hidden>
+            <p class="desk-callout-body" data-t="db.none"></p>
+            <span class="desk-callout-action">
+              <button type="button" class="desk-btn" data-act="choose" data-t="db.choose"></button>
+              <button type="button" class="desk-btn" data-act="review" data-t="db.download"></button>
+            </span>
+          </div>
           <ul id="places" class="desk-list" data-label="outside"></ul>
           <p id="more" class="desk-muted" hidden></p>
+          <p id="credit" class="desk-muted" hidden></p>
+          <div id="stale" class="desk-callout" data-tone="warning" role="group" hidden>
+            <p class="desk-callout-body"></p>
+            <span class="desk-callout-action"><button type="button" class="desk-btn"></button></span>
+          </div>
           <div id="nothing" class="desk-empty" hidden>
             <p class="desk-empty-title" data-t="nothing.title"></p>
             <p data-t="nothing.body"></p>
@@ -45,6 +68,15 @@
         </section>
       </div>
       <section id="about" class="desk-muted" data-label="about"></section>
+      <section id="databases" aria-labelledby="databases-title">
+        <h2 id="databases-title" class="desk-list-header" data-t="db.title"></h2>
+        <ul id="files" class="desk-list" hidden></ul>
+        <p id="db-state" class="desk-muted" role="status" hidden></p>
+        <div class="db-actions">
+          <button type="button" class="desk-btn" data-act="choose" data-t="db.choose"></button>
+          <button type="button" class="desk-btn" data-act="review" data-t="db.download"></button>
+        </div>
+      </section>
     </main>
     <footer id="notes" hidden>
       <p role="status"></p>

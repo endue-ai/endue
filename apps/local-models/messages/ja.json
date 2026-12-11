@@ -572,5 +572,22 @@
     "other": "コンテキストに {value} トークン"
   },
   "inside.noCounter": "このサーバーはほかのアプリのトークンを数えないため、パルスはここで尋ねた応答だけを示します。",
-  "inside.candidates": "このステップで最も確からしいトークン"
+  "inside.candidates": "このステップで最も確からしいトークン",
+  "command.dock": "ローカルモデル: ドックの表示/非表示",
+  "dock.title": "読み込み中のモデル",
+  "dock.empty": "読み込まれたモデルはありません",
+  "dock.unload": "解放",
+  "dock.noUnload": "このサーバーは要求で解放しません",
+  "dock.speed": "速度",
+  "dock.context": "コンテキスト",
+  "dock.memory": "メモリ",
+  "dock.none": "未取得",
+  "dock.contextOf": "{size} 中 {used}",
+  "dock.short": "{name} の読み込み中、メモリが不足しています。",
+  "dock.line": "直近1分間の {name} の速度",
+  "dock.row": "{name}: {speed}、コンテキスト {context}、メモリ {memory}、圧迫 {pressure}",
+  "dock.ask.title": "{name} を解放しますか?",
+  "dock.ask.text": "現在応答中です。解放すると応答が止まります。",
+  "dock.ask.yes": "解放",
+  "dock.ask.no": "そのままにする"
 }

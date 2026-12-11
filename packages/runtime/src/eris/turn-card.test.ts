@@ -5,6 +5,7 @@
 // and changes are announced once per state change.
 import { afterEach, describe, expect, it } from "vitest";
 import type { BrainStep } from "../bridge/types";
+import type { Helper } from "./delegation";
 import { mountTurnCard, THINKING_MS, type TurnActions } from "./turn-card";
 import type { Row } from "./turn-model";
 
@@ -16,6 +17,7 @@ const actions: TurnActions = {
   review: (row: Row) => acted.push(["review", row.key]),
   stopRun: (row: Row) => acted.push(["stop-run", row.key]),
   conversation: (row: Row) => acted.push(["conversation", row.key]),
+  openConversation: (url: string) => acted.push(["open", url]),
 };
 
 function card() {
@@ -232,6 +234,59 @@ describe("the turn card", () => {
     // Once it ends with no step, her card's text says the rest, as before.
     expect(c.end({ text: "Stopped.", reason: "stopped" })).toBe(false);
     expect(c.showing()).toBe(false);
+  });
+
+  it("the_work_she_handed_on_shows_as_it_stands_after_her_answer", () => {
+    const { c, q } = card();
+    c.begin("Say hello to my agents");
+    const hand = tool("c1", "desk.eris.delegate", "desk", "Delegate work");
+    c.step(hand);
+    c.step(result(hand));
+    const job = (id: string, name: string, state: Helper["state"], text = ""): Helper => ({
+      id,
+      batch: "batch-1",
+      source: "endue",
+      agent: id,
+      task: "Hello",
+      name,
+      state,
+      text,
+    });
+    c.work([job("a", "Hardware", "queued"), job("b", "Hacker", "queued")]);
+    c.answer("I sent hello to both. They are queued.");
+    c.end({ text: "I sent hello to both. They are queued." });
+    expect(c.showing()).toBe(true);
+    const states = () =>
+      [...c.el.querySelectorAll<HTMLElement>(".turn-helper")].map((li) => [
+        li.querySelector("strong")?.textContent,
+        li.dataset.state,
+        li.querySelector(".turn-helper-state")?.textContent,
+        li.querySelector(".turn-helper-note")?.textContent ?? "",
+      ]);
+    expect(q(".turn-helpers")?.getAttribute("aria-label")).toBe("Delegated work");
+    expect(states()).toEqual([
+      ["Hardware", "queued", "Queued", ""],
+      ["Hacker", "queued", "Queued", ""],
+    ]);
+    // The results come after her answer ended, and the card says them, with why when it can.
+    c.work([
+      { ...job("a", "Hardware", "needs_input", "May I search the web?"), conversationUrl: "u1" },
+      job("b", "Hacker", "failed"),
+    ]);
+    expect(states()).toEqual([
+      ["Hardware", "needs_input", "Needs your answer", "May I search the web?"],
+      [
+        "Hacker",
+        "failed",
+        "Failed",
+        "endue AI did not say why. Open the conversation to see what happened.",
+      ],
+    ]);
+    q<HTMLButtonElement>('.turn-helper [data-act="conversation"]')?.click();
+    expect(acted).toEqual([["open", "u1"]]);
+    // A new turn starts with no work of its own.
+    c.begin("Thanks");
+    expect(q(".turn-helpers")?.hidden).toBe(true);
   });
 
   it("the_card_is_announced_once_per_state_change", () => {

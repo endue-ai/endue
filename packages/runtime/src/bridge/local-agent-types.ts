@@ -1,6 +1,11 @@
 import type {
+  AccountLimits,
   AgentsImportResult,
+  AgentsLimitsParams,
   AgentsProjectFilesResult,
+  AgentsReporterInstallResult,
+  AgentsReporterPlanResult,
+  AgentsReporterRemoveResult,
   AgentsSessionsResult,
   AgentsTranscriptResult,
   AgentsUsageParams,
@@ -47,7 +52,10 @@ export interface LocalAsk {
 /** What agents.usage asks: a span on quarter hours, a grouping, and one agent or account. */
 export type LocalUsageAsk = Omit<AgentsUsageParams, "scope">;
 
-/** An account whose counted usage moved (agents.usage.changed). */
+/** Which accounts agents.limits answers: every one, one program's, or one account. */
+export type LocalLimitsAsk = Omit<AgentsLimitsParams, "scope">;
+
+/** An account whose counted usage (agents.usage.changed) or limit windows moved. */
 export interface LocalUsageMoved {
   agent: LocalAgentId;
   account: string;
@@ -55,12 +63,13 @@ export interface LocalUsageMoved {
 
 /**
  * What the core reports about local agents: a step of a run, an agent whose imports changed, or
- * the accounts whose counted usage moved.
+ * the accounts whose counted usage or limit windows moved.
  */
 export type LocalAgentEvent =
   | { kind: "run"; data: LocalAgentRunData }
   | { kind: "changed"; agent: LocalAgentId }
-  | { kind: "usage"; accounts: LocalUsageMoved[] };
+  | { kind: "usage"; accounts: LocalUsageMoved[] }
+  | { kind: "limits"; accounts: LocalUsageMoved[] };
 
 /**
  * The agent programs on this computer, as the core finds and reads them (agents.*, ADR 0110):
@@ -92,6 +101,18 @@ export interface LocalAgentsBridge {
   usage?(ask: LocalUsageAsk): Promise<AgentsUsageResult>;
   /** Keep the person's label for an account; without one the program's own comes back. */
   labelAccount?(agent: LocalAgentId, account: string, label?: string): Promise<LocalAgentAccount>;
+  /** Each account's limit windows as its program stated them (agents.limits, #864). */
+  limits?(ask?: LocalLimitsAsk): Promise<AccountLimits[]>;
+  /** The settings file before and after the limits reporter would go in or out; writes nothing. */
+  reporterPlan?(agent: LocalAgentId, account: string): Promise<AgentsReporterPlanResult>;
+  /** Install the reporter: the person's yes to the plan whose `before` they read. */
+  reporterInstall?(
+    agent: LocalAgentId,
+    account: string,
+    before: string,
+  ): Promise<AgentsReporterInstallResult>;
+  /** Take the reporter out, giving the settings file back. */
+  reporterRemove?(agent: LocalAgentId, account: string): Promise<AgentsReporterRemoveResult>;
   /** Hear every run step and import; returns the unsubscribe. */
   onEvent(listener: (event: LocalAgentEvent) => void): () => void;
 }

@@ -86,7 +86,7 @@ the undos and redos it ran, and
 `settings.changed` for its own keys and `data.changed` for its data subscriptions. `app.changed` goes to
 holders of `app:manage`, `perm.prompt`, `perm.approval`, `perm.approval.done`, `perm.settled` and `agent.changed` to holders of `perm:manage`, `connector.changed` to holders of
 `connector:manage`, `view.changed` to holders of `view:manage`, `update.changed` to holders of
-`update:manage`, `account.changed` to holders of `account:manage`, `agents.run`, `agents.changed` and `agents.usage.changed` to holders of `agents:manage`, and `ui.notified`, `ui.surface.opened` and `ui.surface.closed` to the runtime, which
+`update:manage`, `account.changed` to holders of `account:manage`, `agents.run`, `agents.changed`, `agents.usage.changed` and `agents.limits.changed` to holders of `agents:manage`, and `ui.notified`, `ui.surface.opened` and `ui.surface.closed` to the runtime, which
 shows the notification or mounts and unmounts the surface.
 Everything else about other callers arrives only through `events.subscribe`.
 
@@ -679,8 +679,8 @@ approved is `approved`, with `approval` (`once` or `task`), `approvalId` and `ta
 `refused` with `reason: not-approved`.
 
 **events.subscribe** starts delivering named events about every caller, not only the caller's own:
-`app.changed`, `perm.changed`, `cmd.changed`, `cmd.invoked`, `settings.changed`, `log.entry` and
-`agents.usage.changed` (which needs no `agents:manage`). The
+`app.changed`, `perm.changed`, `cmd.changed`, `cmd.invoked`, `settings.changed`, `log.entry`,
+`agents.usage.changed` and `agents.limits.changed` (which need no `agents:manage`). The
 `events:subscribe` scope must cover every name, and data permissions still apply: `settings.changed` only
 for keys a `settings:read` grant covers, `log.entry` only with `log:read`. It returns a `subscriptionId`;
 a caller gets each event once however many subscriptions name it. Subscriptions end when the caller
@@ -823,6 +823,22 @@ the bytes already counted, as the program's folders change. A derived cache unde
 keeps the counts; deleting it loses nothing. `agents.usage.changed` names the accounts whose counts
 moved. Only the programs' session folders and their own account records are read: no credential, no
 network, nothing started.
+`agents.limits` answers each account's limit windows as the program last stated them, never guessed
+and never fetched: `usedPercent` (0 to 100), `windowMinutes` and `resetsAt` when stated, `asOf` and
+`source`, `session` where the program writes its windows into its session files (Codex) and `reporter`
+where it states them only to a status command it runs (Claude Code's status line). A window is `stale`
+with `staleReason: aged` when it is more than 15 minutes old and the account's sessions were active
+since, and with `reset` once its `resetsAt` passed with no newer reading; `samples` holds its readings of
+the last hour. An account with nothing stated has `windows: []` and its `capability`.
+`agents.limits.changed` names the accounts whose windows changed, once per write burst.
+`agents.reporter.plan` shows the program's settings file before and after the reporter would be
+installed (or removed) and writes nothing; `agents.reporter.install` writes it only while the file holds
+the reviewed `before`, keeping what it replaces (ADR 0076) and the person's own status command, which
+the reporter runs after itself; `agents.reporter.remove` puts the file back byte for byte, or takes out
+only the reporter's part when the person changed the file since. The reporter writes the limit fields it
+is handed to a file under the desk's folder and prints what the person's command printed; it reads
+nothing else and connects nowhere. A run that ended on its program's own limit message is `failed`
+with `limit` (the window and its reset time, from the newest reading).
 
 **studio.agents.list**, **studio.agents.get**, **studio.agents.create**, **studio.agents.update**,
 **studio.agents.setStatus**, **studio.agents.remove**, **studio.agents.facets**,
@@ -1137,3 +1153,16 @@ person is at the desk; coming back, it answers the runs that ended while they we
 never runs twice at once, and a run past a limit ends with that `limit`. `routines.changed` tells the
 runtime of each change. Only the runtime calls and hears them; every other caller is
 `permission_denied`.
+
+**hands.start** and **hands.stop** (ADR 0510) open and close the camera for hand gestures. While it
+tracks, `hands.frame` carries every hand in each camera frame (about `fps` a second, 30 by default):
+its `side` (`left`, `right` or `unknown`, as the person knows their hands), a `score` and its 21
+`points` (`x`, `y` as fractions of the frame from its top left, mirrored as the person sees
+themselves, and `c`, the tracker's confidence), wrist first and then each finger from its base to its
+tip. A frame without hands comes too. `hands.ended` comes once when tracking ends (`stopped`,
+`revoked`, `device`). **hands.pointer** moves the system pointer for a gesture (`move`), presses and
+releases the left button (`press`, `release`: a drag), clicks (`click`, `double`, `secondary`) or
+scrolls `lines`, at `x`, `y` as fractions of the main display. A gesture is the person's own act, like
+a key: no approval card; Accessibility not granted or the computer stop raised is `permission_denied`.
+Frames never leave the computer and are never kept. Only the runtime calls and hears them; every other
+caller is refused. macOS serves them; elsewhere `hands.start` is `unsupported`.

@@ -36,6 +36,7 @@ pub mod space_work;
 mod spaces;
 mod stream;
 mod topics;
+mod voice;
 pub mod wire;
 pub mod wire_account;
 pub mod wire_board;
@@ -58,6 +59,10 @@ pub use pictures::{DRAWN_URL, Face, MAX_PICTURE, Picture};
 pub use routines::{MAX_ROUTINES, Routine, RoutinePage, RoutineTrigger, TriggerKind};
 pub use run::{ChatEvent, MAX_STREAM, RUN_CUT};
 pub use topics::{MAX_TOPICS, Topic};
+pub use voice::{
+    DESK_SURFACE, DICTATION_TIMEOUT, MAX_DICTATION_MS, MIN_DICTATION_MS, SPEECH_TIMEOUT,
+    VoiceAudio, VoiceLang, voice_closed,
+};
 pub use work::{ChatWork, ChatWorkGroup, MAX_GROUPS};
 
 pub const NAME: &str = env!("CARGO_PKG_NAME");

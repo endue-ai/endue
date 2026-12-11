@@ -1,0 +1,11 @@
+{
+  "target": "BridgeEvent",
+  "description": "a frame without hands",
+  "instance": {
+    "event": "hands.frame",
+    "data": {
+      "at": 1066,
+      "hands": []
+    }
+  }
+}

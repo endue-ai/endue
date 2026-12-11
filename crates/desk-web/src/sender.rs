@@ -21,6 +21,8 @@ const MAIN_COMMANDS: &[&str] = &[
     "desk_ready",
     "desk_start",
     "eris_voice",
+    // Eris heard and spoken through endue AI while signed in (ADR 0515); the token stays in the core.
+    "eris_cloud_voice",
     "desk_relaunch",
     "desk_trace",
     "take_open_files",
@@ -264,6 +266,7 @@ mod tests {
         );
         for cmd in [
             "eris_voice",
+            "eris_cloud_voice",
             "compositor_desk",
             "compositor_capture",
             "compositor_stats",

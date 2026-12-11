@@ -53,14 +53,14 @@ it("is endue.traffic: a UI app, autoload, one main surface, Traffic and 트래�
   expect(json("messages/ko.json").title).toBe("트래픽");
 });
 
-it("may run only the readers' programs by full path and declares no net permission", () => {
+it("may run only the readers' programs by full path and reaches only the sources' hosts", () => {
   const programs = (["macos", "linux"] as const).flatMap((platform) => {
     const owned = readersFor(platform);
     if (owned === "unsupported") throw new Error(`no readers for ${platform}`);
     return [...PROGRAMS[platform], owned.processes.program];
   });
   const folder = [`\${home}/.endue/traffic/**`];
-  expect(manifest().permissions).toEqual([
+  expect(manifest().permissions?.slice(0, 4)).toEqual([
     { permission: "proc:spawn", commands: programs },
     { permission: "cmd:invoke", ids: Object.values(SOURCES) },
     { permission: "fs:read", paths: folder },
@@ -68,7 +68,7 @@ it("may run only the readers' programs by full path and declares no net permissi
   ]);
   for (const program of programs) expect(program).toMatch(/^\/(usr\/)?s?bin\/\w+$/);
   const declared = JSON.stringify(manifest().permissions);
-  expect(declared).not.toMatch(/"(net|brain):|pty/);
+  expect(declared).not.toMatch(/"brain:|"net:(?!fetch)|pty/);
 
   // Each feeds the owners and only reads.
   const terminal = JSON.parse(readFileSync(join(app, "../terminal/app.json"), "utf8"));
@@ -86,8 +86,19 @@ it("may run only the readers' programs by full path and declares no net permissi
     expect(source, path).not.toMatch(
       /\/bin\/(ba|z|da|k|c|tc|fi)?sh\b|["'`](ba|z|da)?sh["'`]|cmd\.exe|powershell/i,
     );
-    expect(source, path).not.toMatch(/["'`]net\.|\bfetch\(|WebSocket|XMLHttpRequest/);
+    expect(source, path).not.toMatch(/\bfetch\(|WebSocket|XMLHttpRequest|["'`]net\.(?!fetch)/);
+    // Only the download the person starts fetches.
+    if (path !== "ui/download.js") expect(source, path).not.toMatch(/["'`]net\./);
   }
+});
+
+it("adds net:fetch for the sources' hosts and fs:read for a chosen file", () => {
+  const { sources } = json("ui/place-sources.json") as { sources: Array<{ hosts: string[] }> };
+  expect(manifest().permissions?.slice(4)).toEqual([
+    { permission: "net:fetch", hosts: [...new Set(sources.flatMap(({ hosts }) => hosts))] },
+    { permission: "fs:read", paths: ["/**"] },
+  ]);
+  expect(manifest().permissions).toHaveLength(6);
 });
 
 it("contributes its commands and settings", () => {

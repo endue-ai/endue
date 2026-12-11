@@ -154,6 +154,7 @@ impl Reader<'_> {
     fn ask(&mut self, message: Option<String>) {
         if !self.asked {
             self.asked = true;
+            self.turn.message.clone_from(&message);
             (self.on)(ChatEvent::NeedsInput { message });
         }
     }

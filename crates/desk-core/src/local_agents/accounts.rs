@@ -88,7 +88,7 @@ impl LocalAgents {
             agent,
             capability: LocalAgentCapability {
                 tokens: true,
-                limits: agent == LocalAgentId::Codex,
+                limits: agent == LocalAgentId::Codex || self.reporter_supported(agent),
                 account: identity.is_some(),
             },
             organisation: identity.and_then(|i| i.organisation),

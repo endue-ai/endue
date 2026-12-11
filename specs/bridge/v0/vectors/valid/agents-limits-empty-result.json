@@ -1,0 +1,18 @@
+{
+  "target": "AgentsLimitsResult",
+  "description": "an account whose program has stated no limit yet",
+  "instance": {
+    "limits": [
+      {
+        "agent": "codex",
+        "account": "2222222222222222",
+        "windows": [],
+        "capability": {
+          "tokens": true,
+          "limits": true,
+          "account": false
+        }
+      }
+    ]
+  }
+}

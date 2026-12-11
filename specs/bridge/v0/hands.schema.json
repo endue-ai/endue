@@ -1,0 +1,253 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/hands.schema.json",
+  "title": "endue bridge v0: hands",
+  "description": "Hand gestures in front of the camera (ADR 0510): hands.start and hands.stop track the person's hands, hands.frame carries each hand's 21 points to the runtime, hands.ended says tracking ended, and hands.pointer moves and clicks the system pointer for a gesture. Frames never leave the computer and are never kept. The runtime alone calls and hears them. macOS first; elsewhere hands.start is unsupported.",
+  "$defs": {
+    "HandsStartRequest": {
+      "description": "Open the camera and track the person's hands (ADR 0510): hands.frame events then carry each hand's points to the runtime until hands.stop or hands.ended. Only the runtime may call it, which does while the person has hand gestures on: forbidden to every other caller. unsupported where this computer has no hand tracker; permission_denied when the OS refuses the camera, and nothing opens. Starting while tracking answers the tracking in force.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "hands.start"
+        },
+        "params": {
+          "$ref": "#/$defs/HandsStartParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "HandsStartParams": {
+      "description": "Parameters of hands.start.",
+      "type": "object",
+      "properties": {
+        "fps": {
+          "description": "Frames a second to aim for, 15 to 60; 30 when absent. The camera may deliver fewer.",
+          "type": "integer",
+          "minimum": 15,
+          "maximum": 60
+        }
+      },
+      "additionalProperties": false
+    },
+    "HandsStartResult": {
+      "description": "Result of hands.start.",
+      "type": "object",
+      "properties": {
+        "fps": {
+          "description": "Frames a second the tracker aims for.",
+          "type": "integer",
+          "minimum": 1
+        }
+      },
+      "required": ["fps"],
+      "additionalProperties": false
+    },
+    "HandsStopRequest": {
+      "description": "Stop tracking and close the camera; hands.ended follows once. Stopping when nothing tracks answers at once. Only the runtime may call it.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "hands.stop"
+        },
+        "params": {
+          "$ref": "#/$defs/HandsStopParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "HandsStopParams": {
+      "description": "Parameters of hands.stop.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "HandsStopResult": {
+      "description": "Result of hands.stop.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "HandsPointerRequest": {
+      "description": "Act with the system pointer for a hand gesture: move it, press or release the left button, click, or scroll, at a point of the main display. A gesture is the person's own act, as a key they press is (ADR 0444, ADR 0510): it takes no approval card. Only the runtime may call it. permission_denied when the OS has not granted Accessibility, or while the computer stop is raised; unsupported where no computer driver serves.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "hands.pointer"
+        },
+        "params": {
+          "$ref": "#/$defs/HandsPointerParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "HandsPointerParams": {
+      "description": "Parameters of hands.pointer. x and y are fractions of the main display, from its top left corner; lines is for scroll only, positive toward the end of the document.",
+      "type": "object",
+      "properties": {
+        "act": {
+          "$ref": "#/$defs/HandsPointerAct"
+        },
+        "x": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "y": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "lines": {
+          "type": "integer",
+          "minimum": -50,
+          "maximum": 50
+        }
+      },
+      "required": ["act", "x", "y"],
+      "additionalProperties": false
+    },
+    "HandsPointerAct": {
+      "description": "What the pointer does: move there; press or release the left button there (a drag is press, moves, release); click, double click or secondary (right) click there; scroll there by lines.",
+      "type": "string",
+      "enum": ["move", "press", "release", "click", "double", "secondary", "scroll"]
+    },
+    "HandsPointerResult": {
+      "description": "Result of hands.pointer.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "HandsFrameEvent": {
+      "description": "The hands one camera frame shows, for the runtime while it tracks, in order. A frame with no hand comes too, so the runtime knows the hands left.",
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "hands.frame"
+        },
+        "data": {
+          "$ref": "#/$defs/HandsFrameData"
+        }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "HandsFrameData": {
+      "description": "Payload of hands.frame: when the frame was taken, in milliseconds since tracking started, and every hand in it.",
+      "type": "object",
+      "properties": {
+        "at": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "hands": {
+          "type": "array",
+          "maxItems": 4,
+          "items": {
+            "$ref": "#/$defs/Hand"
+          }
+        }
+      },
+      "required": ["at", "hands"],
+      "additionalProperties": false
+    },
+    "Hand": {
+      "description": "One hand: which it is, how sure the tracker is that it is a hand (0 to 1), and its 21 points in the order of HandPoint.",
+      "type": "object",
+      "properties": {
+        "side": {
+          "$ref": "#/$defs/HandSide"
+        },
+        "score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "points": {
+          "type": "array",
+          "minItems": 21,
+          "maxItems": 21,
+          "items": {
+            "$ref": "#/$defs/HandPoint"
+          }
+        }
+      },
+      "required": ["side", "score", "points"],
+      "additionalProperties": false
+    },
+    "HandSide": {
+      "description": "Which hand it is, as the person knows it (their right hand is right); unknown when the tracker cannot tell.",
+      "type": "string",
+      "enum": ["left", "right", "unknown"]
+    },
+    "HandPoint": {
+      "description": "One point of a hand, mirrored as the person sees themselves: x and y are fractions of the frame from its top left corner, c how sure the tracker is (0 to 1; 0 when the point was not found). The 21 points come in this order: wrist; thumb CMC, MCP, IP, tip; index MCP, PIP, DIP, tip; middle, ring and little finger the same.",
+      "type": "object",
+      "properties": {
+        "x": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "y": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "c": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      },
+      "required": ["x", "y", "c"],
+      "additionalProperties": false
+    },
+    "HandsEndedEvent": {
+      "description": "Tracking ended and the camera closed; no hands.frame follows. Comes once per tracking.",
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "hands.ended"
+        },
+        "data": {
+          "$ref": "#/$defs/HandsEndedData"
+        }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "HandsEndedData": {
+      "description": "Payload of hands.ended.",
+      "type": "object",
+      "properties": {
+        "reason": {
+          "$ref": "#/$defs/HandsEndReason"
+        },
+        "message": {
+          "description": "What went wrong, for reason device.",
+          "type": "string"
+        }
+      },
+      "required": ["reason"],
+      "additionalProperties": false
+    },
+    "HandsEndReason": {
+      "description": "Why tracking ended: the runtime stopped it, the OS revoked the camera, or the camera failed or vanished.",
+      "type": "string",
+      "enum": ["stopped", "revoked", "device"]
+    }
+  }
+}

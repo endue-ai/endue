@@ -19,7 +19,8 @@ function desk() {
     bridge: {
       studio: {
         agents: async () => [
-          { id: "ag_cloud", name: "Cloud", status: "active" },
+          { id: "ag_cloud", name: "Cloud", status: "active", description: " Tips for daily life " },
+          { id: "ag_quiet", name: "Quiet", status: "inactive", description: "" },
           { id: "ag_archived", name: "Archived", status: "archived" },
         ],
         spaces: async () => [{ id: "sp_team", name: "Team", frontAgentId: "ag_cloud" }],
@@ -50,7 +51,10 @@ it("finds eligible cloud targets and returns an exact reviewed reply to Eris", a
   expect(defined.get("desk.endue.spaces")?.agent).toMatchObject({ readOnly: true });
   expect(defined.get(ASK_ENDUE)?.agent).toMatchObject({ irreversible: true });
   await expect(run("desk.endue.agents", {})).resolves.toEqual({
-    agents: [{ id: "ag_cloud", name: "Cloud", status: "active" }],
+    agents: [
+      { id: "ag_cloud", name: "Cloud", status: "active", description: "Tips for daily life" },
+      { id: "ag_quiet", name: "Quiet", status: "inactive" },
+    ],
   });
   await expect(run("desk.endue.spaces", {})).resolves.toEqual({
     spaces: [{ id: "sp_team", name: "Team", frontAgentId: "ag_cloud" }],
