@@ -301,6 +301,7 @@ impl Book {
             did: Vec::new(),
             waits: Vec::new(),
             limit: None,
+            events: None,
         }
     }
 
@@ -325,6 +326,8 @@ impl Book {
             next_at: entry.next.filter(|_| entry.routine.enabled).map(rfc3339),
             running: self.running(id).is_some(),
             runs_today: self.runs_in_day(id, now),
+            reads: None,
+            waiting: None,
         })
     }
 
