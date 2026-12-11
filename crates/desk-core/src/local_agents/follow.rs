@@ -112,7 +112,7 @@ impl Tail {
         let limit = if whole { u64::MAX } else { CHUNK };
         // What was read before a failure counts too: the next read goes on after it.
         let _ = Read::by_ref(file).take(limit).read_to_end(&mut bytes);
-        self.at += bytes.len() as u64;
+        self.at += u64::try_from(bytes.len()).unwrap_or(u64::MAX);
         bytes
     }
 }
