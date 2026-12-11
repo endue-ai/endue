@@ -50,6 +50,20 @@ pub fn run(
     ladder: Ladder,
     said: Option<&str>,
 ) -> End {
+    climb(control, lessons, app, verb, ladder, said).0
+}
+
+/// Run `verb` in `app` down `ladder`, as a spoken line does, and say which kind of path worked:
+/// each deterministic path in turn, the kinds that did best here first, every try scored in
+/// `lessons`. `End::Eris` when none did.
+pub fn climb(
+    control: &Control,
+    lessons: &dyn Lessons,
+    app: Option<&str>,
+    verb: &str,
+    ladder: Ladder,
+    said: Option<&str>,
+) -> (End, Option<MemoryPathKind>) {
     let mut paths = ladder.about(said).paths;
     let app = app.unwrap_or("-");
     // Kinds that were tried here come in the order they did best; the rest keep the ladder's.
@@ -67,14 +81,14 @@ pub fn run(
         let started = Instant::now();
         let end = one(control, path, said);
         if end == End::Stopped {
-            return end;
+            return (end, None);
         }
         let ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
         // A score that cannot be written must not undo an act that was made.
         let _ = lessons.score(app, verb, kind(path), end == End::Done, ms);
         if end == End::Done {
-            return end;
+            return (end, Some(kind(path)));
         }
     }
-    End::Eris
+    (End::Eris, None)
 }

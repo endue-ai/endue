@@ -1,0 +1,29 @@
+{
+  "id": "clipboard-summarise",
+  "lang": "en",
+  "line": "Summarise what I copied",
+  "answers": {
+    "desk.clipboard.read": {
+      "kind": "text",
+      "text": "Q3 planning: ship the calendar writes by 12-20, move the contacts work to January, and hire one more designer.",
+      "from": "clipboard"
+    }
+  },
+  "checks": [
+    {
+      "ran": "desk.clipboard.read"
+    },
+    {
+      "answer-has": ["calendar"]
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "desk.clipboard.read",
+        "args": {}
+      }
+    ],
+    "say": "It is a Q3 plan: the calendar writes ship by 12-20, contacts move to January, and one more designer is hired."
+  }
+}

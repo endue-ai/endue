@@ -59,6 +59,8 @@ pub(crate) enum Action<'a> {
         name: Option<&'a str>,
         label: &'a str,
         summary: &'a str,
+        /// Asked at every call, never for a task or an app: a verb whose tier confirms (ADR 0475).
+        each: bool,
     },
     /// system.act (ADR 0465): an agent's restart, shut-down or log-out, by its name; its scope's
     /// groups were checked before. Approved once at a time, never for a task or always.
@@ -87,6 +89,7 @@ impl<'a> Action<'a> {
                     method: ApprovalAction::ComputerAppsQuit,
                     ..
                 }
+                | Self::Computer { each: true, .. }
                 | Self::System { .. }
         ) && !matches!(
             self,
@@ -202,6 +205,7 @@ impl<'a> Action<'a> {
             ApprovalAction::ComputerAppsLaunch => "computer.apps.launch",
             ApprovalAction::ComputerAppsActivate => "computer.apps.activate",
             ApprovalAction::ComputerAppsQuit => "computer.apps.quit",
+            ApprovalAction::ComputerDo => "computer.do",
             ApprovalAction::SystemAct => "system.act",
         }
     }

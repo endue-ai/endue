@@ -20,6 +20,8 @@ pub(crate) trait Tools: Send + Sync {
     fn run(&self, turn: &str, call: &ToolCall) -> (Value, bool);
     fn session(&self, _turn: &str, _mode: &BrainMode, _session: &str) {}
     fn session_closed(&self) {}
+    /// The person's line of the desk's turn `turn`, before the brain hears it.
+    fn heard(&self, _turn: &str, _line: &str) {}
     /// The desk's turn `turn` ended.
     fn ended(&self, _turn: &str) {}
     /// Turn `turn`'s stop (brain.stop, ADR 0409): raised, the turn makes no further call and says
@@ -27,8 +29,9 @@ pub(crate) trait Tools: Send + Sync {
     fn stop(&self, _turn: &str) -> Option<std::sync::Arc<std::sync::atomic::AtomicBool>> {
         None
     }
-    /// The tools a turn offers the brain, those of the apps on `desk` first; `None` offers none.
-    fn offer(&self, _desk: Option<&BrainDesk>) -> Option<Vec<ToolDefinition>> {
+    /// The tools a turn on `line` offers the brain, those it bears on and those of the apps on
+    /// `desk` first; `None` offers none.
+    fn offer(&self, _desk: Option<&BrainDesk>, _line: &str) -> Option<Vec<ToolDefinition>> {
         None
     }
     /// The desk in words for the brain, each app with its tools (ADR 0109).

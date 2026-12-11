@@ -3,7 +3,7 @@
 
 use std::sync::Arc;
 
-use desk_bridge::{CommandContribution, Permission};
+use desk_bridge::{CommandContribution, ComputerVerbsContribution, Permission};
 
 use super::{AppRegistry, Entry};
 use crate::settings_check::Schemas;
@@ -37,6 +37,29 @@ impl AppRegistry {
         let commands = contributes.and_then(|c| c.commands.as_ref());
         let declared = commands.and_then(|all| all.iter().find(|c| c.id == command));
         Some((entry.built_in, declared))
+    }
+
+    /// The connectors for other apps that the apps on and ready bring (`contributes.computerVerbs`,
+    /// ADR 0475), the built-in apps' first, so an installed app's wins for the same app.
+    pub(crate) fn computer_verbs(&self) -> Vec<ComputerVerbsContribution> {
+        let mut on: Vec<&Entry> = self
+            .entries
+            .iter()
+            .filter(|e| e.error.is_none() && self.enabled(e))
+            .collect();
+        on.sort_by_key(|e| !e.built_in);
+        on.into_iter()
+            .filter_map(|e| {
+                e.manifest
+                    .as_ref()?
+                    .contributes
+                    .as_ref()?
+                    .computer_verbs
+                    .as_ref()
+            })
+            .flatten()
+            .cloned()
+            .collect()
     }
 
     /// The settings the installed apps declare.

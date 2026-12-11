@@ -14,6 +14,8 @@ guard and stop flag.
   still acts, and the person's next line clears it.
 - `set_apps` (installed apps a line may name), `set_mode` (`Named` during a call), `teach(phrase,
   steps)` (kept as a lesson and read again at the next start).
+- `climb(control, lessons, app, verb, ladder, said) -> (End, kind)`: one verb down its ladder as a
+  session climbs it, scored the same way; the core's `computer.do` uses it (ADR 0475).
 - `Screen` (trait): `show(&Shown)`, `numbers(&[Tag])`, `list(&[String])`; `NoScreen` draws nothing.
 - `System` is `desk_sys::system::System` (ADR 0465): a spoken sound, appearance, lock, screenshot,
   restart or log-out calls its functions; brightness, Do Not Disturb and `unsupported` go to Eris.

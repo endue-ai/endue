@@ -226,7 +226,9 @@ impl Tools for Core {
 
     fn ended(&self, turn: &str) {
         self.end_task(turn);
+        self.end_turn_reads(turn);
         self.turn_stops.ended(turn);
+        self.turn_ended_for_clipboard(turn);
     }
 
     fn stop(&self, turn: &str) -> Option<Arc<std::sync::atomic::AtomicBool>> {
@@ -279,8 +281,12 @@ impl Tools for Core {
         self.approvals().apps.close();
     }
 
-    fn offer(&self, desk: Option<&BrainDesk>) -> Option<Vec<ToolDefinition>> {
-        Core::offer(self, desk)
+    fn heard(&self, turn: &str, line: &str) {
+        self.heard_line(turn, line);
+    }
+
+    fn offer(&self, desk: Option<&BrainDesk>, line: &str) -> Option<Vec<ToolDefinition>> {
+        Core::offer(self, desk, line)
     }
 
     fn describe(&self, desk: &BrainDesk) -> String {

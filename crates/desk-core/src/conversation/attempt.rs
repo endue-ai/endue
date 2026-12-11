@@ -60,6 +60,7 @@ impl Conversation {
         let routed = self.tools.get().and_then(Weak::upgrade);
         if let Some(tools) = &routed {
             tools.session(sink.turn, &self.options.mode, &session);
+            tools.heard(sink.turn, line.text);
         }
         let said = line.desk.map(|desk| match &routed {
             Some(tools) => tools.describe(desk),
@@ -67,8 +68,14 @@ impl Conversation {
         });
         let request = TurnRequest {
             lease_id: lease_id.clone(),
-            message: desk_context::message(line.text, said),
-            tools: routed.as_ref().and_then(|tools| tools.offer(line.desk)),
+            message: desk_context::message(
+                line.text,
+                said,
+                pictures.attached(line.attached, self.brain.as_ref(), &session),
+            ),
+            tools: routed
+                .as_ref()
+                .and_then(|tools| tools.offer(line.desk, line.text)),
             tool_choice: None,
             context: crate::eris_context::reply_language(
                 routed.as_ref().and_then(|tools| tools.context(line.text)),
@@ -167,7 +174,7 @@ impl Conversation {
         };
         let request = TurnRequest {
             lease_id,
-            message: desk_context::message(line.text, Some(LAST_ANSWER.to_owned())),
+            message: desk_context::message(line.text, Some(LAST_ANSWER.to_owned()), Vec::new()),
             tools: None,
             tool_choice: None,
             context: crate::eris_context::reply_language(None, line.language),

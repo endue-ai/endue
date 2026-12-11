@@ -1,5 +1,5 @@
-//! The person's own Claude Code as a `LocalBrain`'s model (ADR 0109). Every answer is one run of
-//! `claude -p` in the brain's folder: no tools of its own (`--tools ""`), no MCP servers, hooks,
+//! The person's own Claude Code as a `LocalBrain`'s model (ADR 0109). One `claude -p` in the
+//! brain's folder answers a conversation (`claude_stream.rs`, ED-13), or one run each answer: no tools of its own (`--tools ""`), no MCP servers, hooks,
 //! skills or CLAUDE.md (`--strict-mcp-config`, `--safe-mode`), no slash commands, nothing saved
 //! (`--no-session-persistence`), and permissions that never prompt (`--permission-mode dontAsk`).
 //! The desk's tools go in the system prompt and the answer comes back through `--json-schema`
@@ -7,22 +7,25 @@
 //! account, as their terminal does: Desk holds no key.
 
 use std::ffi::OsString;
-use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
-use std::sync::Mutex;
-use std::thread;
+
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use desk_brain::{BrainError, BrainErrorCode, BrainFailure, StopReason};
 use serde_json::Value;
 
 use crate::claude_prompt;
+use crate::claude_stream::Streams;
 use crate::model::{Answer, Model, Piece};
+use crate::ollama;
 use crate::pictures::Files;
+pub(crate) use crate::program::{Output, Program, run_program};
 
 /// How long one answer may take before the run is stopped.
 pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(180);
+/// How long a kept process waits for the conversation's next message before it ends (ED-13).
+pub const DEFAULT_IDLE: Duration = Duration::from_secs(600);
 /// How long a reachability answer is kept, so brain.status does not start a program every time.
 const REACH_KEPT: Duration = Duration::from_secs(30);
 
@@ -34,6 +37,10 @@ pub struct ClaudeCodeOptions {
     /// `--model`: an alias (`sonnet`, `haiku`) or a full name; `None` keeps Claude Code's own.
     pub model: Option<String>,
     pub timeout: Duration,
+    /// Keep one process for a conversation (ED-13, `claude_stream.rs`); false: one run per answer.
+    pub stream: bool,
+    /// How long a kept process may wait for the next message before it ends.
+    pub idle: Duration,
 }
 
 impl ClaudeCodeOptions {
@@ -42,6 +49,8 @@ impl ClaudeCodeOptions {
             program: program.into(),
             model: None,
             timeout: DEFAULT_TIMEOUT,
+            stream: true,
+            idle: DEFAULT_IDLE,
         }
     }
 
@@ -53,6 +62,17 @@ impl ClaudeCodeOptions {
 
     pub fn with_timeout(mut self, timeout: Duration) -> Self {
         self.timeout = timeout;
+        self
+    }
+
+    /// One process for a conversation (the default), or one run per answer.
+    pub fn with_stream(mut self, stream: bool) -> Self {
+        self.stream = stream;
+        self
+    }
+
+    pub fn with_idle(mut self, idle: Duration) -> Self {
+        self.idle = idle;
         self
     }
 }
@@ -98,15 +118,34 @@ pub(crate) struct ClaudeCode {
     options: ClaudeCodeOptions,
     folder: PathBuf,
     reached: Mutex<Option<(Instant, bool)>>,
+    streams: Arc<Streams>,
 }
 
 impl ClaudeCode {
     pub(crate) fn new(options: ClaudeCodeOptions, folder: PathBuf) -> Self {
         Self {
+            streams: Streams::new(options.idle),
             options,
             folder,
             reached: Mutex::new(None),
         }
+    }
+
+    /// The answer of the conversation's own process (ED-13), given back once it holds the answer.
+    fn streamed(
+        &self,
+        tools: &[Value],
+        required: bool,
+        messages: &[Value],
+    ) -> Result<Answer, BrainFailure> {
+        let args = stream_arguments(&self.options, tools, required);
+        let place = (self.folder.as_path(), self.options.timeout);
+        let program = &self.options.program;
+        let (output, lent) = self.streams.answer(program, &args, messages, place)?;
+        let answer = read(&output, tools.is_empty())?;
+        self.streams
+            .keep(lent, &ollama::assistant(&answer.text, &answer.calls));
+        Ok(answer)
     }
 }
 
@@ -122,11 +161,16 @@ impl Model for ClaudeCode {
         // removed when `files` drops, after the run.
         let (files, messages) =
             Files::write(&self.folder, messages).map_err(BrainFailure::Protocol)?;
-        let args = arguments(&self.options, tools, required, !files.paths.is_empty());
-        let prompt = claude_prompt::transcript(&messages);
-        let output = run(&self.options, &args, &prompt, &self.folder)?;
-        drop(files);
-        let answer = read(&output, tools.is_empty())?;
+        let answer = if self.options.stream && files.paths.is_empty() {
+            self.streamed(tools, required, &messages)?
+        } else {
+            // A picture is read with `Read`, which the kept process never has: one run, as before.
+            let args = arguments(&self.options, tools, required, !files.paths.is_empty());
+            let prompt = claude_prompt::transcript(&messages);
+            let output = run(&self.options, &args, &prompt, &self.folder)?;
+            drop(files);
+            read(&output, tools.is_empty())?
+        };
         on(Piece::Opened);
         if answer.calls.is_empty() && !answer.text.is_empty() {
             on(Piece::Text(&answer.text));
@@ -208,11 +252,19 @@ pub(crate) fn arguments(
     args
 }
 
-/// What a run printed, and whether it exited well.
-pub(crate) struct Output {
-    pub success: bool,
-    pub stdout: String,
-    pub stderr: String,
+/// The arguments of a kept process (ED-13): one run's, reading and printing stream-json.
+pub(crate) fn stream_arguments(
+    options: &ClaudeCodeOptions,
+    tools: &[Value],
+    required: bool,
+) -> Vec<String> {
+    let mut args = arguments(options, tools, required, false);
+    if let Some(at) = args.iter().position(|a| a == "--output-format") {
+        args[at + 1] = "stream-json".to_owned();
+    }
+    let stream = ["--input-format", "stream-json", "--verbose"];
+    args.splice(1..1, stream.map(str::to_owned));
+    args
 }
 
 /// Run the program in `folder` with `args`, `stdin` written and closed, until it exits or the
@@ -229,80 +281,6 @@ fn run(
         timeout: options.timeout,
     };
     run_program(&program, args, stdin, folder)
-}
-
-/// A program a brain runs once per answer, as people name it in errors.
-pub(crate) struct Program<'a> {
-    pub path: &'a Path,
-    pub name: &'a str,
-    pub timeout: Duration,
-}
-
-/// Run `program` in `folder` with `args`, `stdin` written and closed, until it exits or its
-/// timeout passes (then it is stopped).
-pub(crate) fn run_program(
-    options: &Program<'_>,
-    args: &[String],
-    stdin: &str,
-    folder: &Path,
-) -> Result<Output, BrainFailure> {
-    let (name, program) = (options.name, options.path.display().to_string());
-    let mut child = Command::new(options.path)
-        .args(args)
-        .current_dir(folder)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|e| BrainFailure::Unreachable(format!("{name} at {program}: {e}")))?;
-    let input = child.stdin.take().map(|mut pipe| {
-        let text = stdin.to_owned();
-        thread::spawn(move || {
-            let _ = pipe.write_all(text.as_bytes());
-        })
-    });
-    let reader = |pipe: Option<Box<dyn Read + Send>>| {
-        thread::spawn(move || {
-            let mut text = String::new();
-            if let Some(mut pipe) = pipe {
-                let _ = pipe.read_to_string(&mut text);
-            }
-            text
-        })
-    };
-    let stdout = reader(
-        child
-            .stdout
-            .take()
-            .map(|p| Box::new(p) as Box<dyn Read + Send>),
-    );
-    let stderr = reader(
-        child
-            .stderr
-            .take()
-            .map(|p| Box::new(p) as Box<dyn Read + Send>),
-    );
-    let deadline = Instant::now() + options.timeout;
-    let status = loop {
-        match child.try_wait() {
-            Ok(Some(status)) => break status,
-            Ok(None) if Instant::now() < deadline => thread::sleep(Duration::from_millis(20)),
-            Ok(None) | Err(_) => {
-                let _ = child.kill();
-                let _ = child.wait();
-                let late = format!("{name} did not answer within {:?}", options.timeout);
-                return Err(BrainFailure::Unreachable(late));
-            }
-        }
-    };
-    if let Some(input) = input {
-        let _ = input.join();
-    }
-    Ok(Output {
-        success: status.success(),
-        stdout: stdout.join().unwrap_or_default(),
-        stderr: stderr.join().unwrap_or_default(),
-    })
 }
 
 /// A run's output as the model's answer. `plain`: the turn had no tools, so no schema was asked.

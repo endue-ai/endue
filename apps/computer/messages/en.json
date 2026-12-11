@@ -16,6 +16,8 @@
   "command.open": "Computer: Open an app",
   "command.switch": "Computer: Switch to an app",
   "command.apps": "Computer: Running apps",
+  "command.verbs": "Computer: What an app can do",
+  "command.do": "Computer: Do a verb in an app",
   "bar.title": "Eris uses your computer",
   "bar.text": "She can look at the screen, find buttons and fields, click, type, press keys and open apps. Each act waits for your approval, and each one is kept on the runs board with a screenshot. Hold Esc while she acts to stop her at once.",
   "os.title": "What macOS lets the desk do",

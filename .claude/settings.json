@@ -20,7 +20,18 @@
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/scripts/agent-hook.mjs\"",
             "timeout": 10,
-            "statusMessage": "Checking for direct Playwright runs (ADR 0018)"
+            "statusMessage": "Checking for private information and direct Playwright runs"
+          }
+        ]
+      },
+      {
+        "matcher": "mcp__.*github.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/scripts/agent-hook.mjs\"",
+            "timeout": 10,
+            "statusMessage": "Checking for private information"
           }
         ]
       }
