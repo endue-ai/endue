@@ -102,6 +102,8 @@ impl Core {
             R::DbHostKeysDelete(r) => (r.id, self.db_host_keys_delete(caller, r.params)),
             R::AudioCaptureStart(r) => (r.id, self.audio_capture_start(caller, r.params)),
             R::AudioCaptureStop(r) => (r.id, self.audio_capture_stop(caller, r.params)),
+            R::AudioWakeLearn(r) => (r.id, self.audio_wake_learn(caller, r.params)),
+            R::AudioWakeForget(r) => (r.id, self.audio_wake_forget(caller, r.params)),
             R::UiSurfaceOpen(r) => (r.id, self.surface_open(caller, r.params)),
             R::UiSurfaceClose(r) => (r.id, self.surface_close(caller, r.params)),
             R::UiSurfaceSnapshot(r) => (r.id, self.surface_snapshot(caller, r.params)),

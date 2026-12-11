@@ -324,13 +324,22 @@ A caller without a grant is asked once, as `perm.request` asks (an app only when
 by default), base64, with its level. `audio.ended` comes once, last, with its reason: a stop, the person,
 the caller stopping, its last surface closing, a revoke, or the device. The runtime hears
 `audio.capturing`, every capture in force and its caller, on each change, so the chrome shows the
-microphone is on. `wakeWord` answers `unsupported` until the core has a wake-word engine (ADR 0245).
+microphone is on. With `wakeWord` only the on-device wake engine hears the capture until the wake
+word is said (ADR 0503): no `audio.frame` or `audio.heard` reaches the caller before it and the
+recogniser does not run; then `audio.wake` comes once and the line's frames and words follow until
+the caller stops the capture. A wake capture is 16000 Hz, and with no saying learned it is
+`not_found`.
 With `transcribe: { lang }` (`ko`, `en`) the capture is also turned into words on this computer
 (ADR 0406): the caller alone hears `audio.heard`, the words so far, then the final words once,
 before `audio.ended`. Recognition runs on the device, never elsewhere: on macOS the Speech
 framework with on-device recognition required. Without a recogniser for the language the start is
 `unsupported`, and when the OS refuses speech recognition it is `forbidden`; nothing opens for
 either. Every end of the capture ends its recognition too.
+
+**audio.wake.learn** keeps one saying of the wake word (`pcm`, LINEAR16 at 16000 Hz, three seconds at
+most) for the caller's wake captures, as features in its own store, never as audio: three at most, a
+fourth replacing the oldest. A saying without 0.2 to 2 seconds of speech is `invalid_params`.
+**audio.wake.forget** clears them. Both need `audio:capture` with `wakeWord`.
 
 **audio.capture.stop** closes a capture. Stopping a capture that already ended is not an error. Another
 caller's capture is `not_found`, except for the runtime, which may stop any (the person's stop).

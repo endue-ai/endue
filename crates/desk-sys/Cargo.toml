@@ -344,6 +344,10 @@ name = "audio"
 required-features = ["audio"]
 
 [[test]]
+name = "wake"
+required-features = ["audio-api"]
+
+[[test]]
 name = "keychain"
 required-features = ["keychain"]
 

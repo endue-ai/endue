@@ -3361,7 +3361,7 @@ export interface AppChangedData {
 /** What happened to the app. */
 export type AppChange = "installed" | "updated" | "removed" | "enabled" | "disabled";
 
-/** Start capturing the microphone. With transcribe, audio.heard events carry the words heard on this computer: unsupported when no on-device recogniser serves the language, forbidden when the OS refuses speech recognition; nothing opens for either. With wakeWord, audio.wake events arrive when the wake word is heard. */
+/** Start capturing the microphone. With transcribe, audio.heard events carry the words heard on this computer: unsupported when no on-device recogniser serves the language, forbidden when the OS refuses speech recognition; nothing opens for either. With wakeWord, only the on-device wake engine hears the capture until her name is said (ADR 0503): no audio.frame and no audio.heard reach the caller before it, and the recogniser does not run; then audio.wake comes once, and the frames and words of the line follow until the caller stops the capture. A wake capture is 16000 Hz; with no saying learned (audio.wake.learn) it is not_found and nothing opens. */
 export interface AudioCaptureStartRequest {
   id: RequestId;
   method: "audio.capture.start";
@@ -3370,7 +3370,7 @@ export interface AudioCaptureStartRequest {
 
 /** Parameters of audio.capture.start. */
 export interface AudioCaptureStartParams {
-  /** Listen for the wake word. */
+  /** Listen for the wake word first: nothing reaches the caller before it. */
   wakeWord?: boolean;
   /** Samples per second. */
   sampleRate?: number;
@@ -3406,6 +3406,41 @@ export interface AudioCaptureStopParams {
 
 /** Result of audio.capture.stop. */
 export type AudioCaptureStopResult = Record<string, never>;
+
+/** Learn one saying of the wake word, for the caller's wake captures (ADR 0503). The core keeps its features, never the audio, in the caller's own store, three sayings at most: a fourth replaces the oldest. A saying with no speech, or with less than 0.2 or more than 2 seconds of it, is invalid_params. Needs audio:capture with wakeWord. */
+export interface AudioWakeLearnRequest {
+  id: RequestId;
+  method: "audio.wake.learn";
+  params: AudioWakeLearnParams;
+}
+
+/** Parameters of audio.wake.learn. */
+export interface AudioWakeLearnParams {
+  /** The saying: mono LINEAR16 at 16000 Hz, little-endian, base64; three seconds at most. */
+  pcm: string;
+  scope: AudioCapturePermission;
+}
+
+/** Result of audio.wake.learn. */
+export interface AudioWakeLearnResult {
+  /** How many sayings the caller's wake word is learned from now. */
+  sayings: number;
+}
+
+/** Forget every saying of the caller's wake word. Needs audio:capture with wakeWord. */
+export interface AudioWakeForgetRequest {
+  id: RequestId;
+  method: "audio.wake.forget";
+  params: AudioWakeForgetParams;
+}
+
+/** Parameters of audio.wake.forget. */
+export interface AudioWakeForgetParams {
+  scope: AudioCapturePermission;
+}
+
+/** Result of audio.wake.forget. */
+export type AudioWakeForgetResult = Record<string, never>;
 
 /** 20 ms of captured audio, for the caller that started the capture, in order. */
 export interface AudioFrameEvent {
@@ -4094,6 +4129,8 @@ export type BridgeRequest =
   | DbHostKeysDeleteRequest
   | AudioCaptureStartRequest
   | AudioCaptureStopRequest
+  | AudioWakeLearnRequest
+  | AudioWakeForgetRequest
   | UiSurfaceOpenRequest
   | UiSurfaceCloseRequest
   | UiSurfaceSnapshotRequest
@@ -11863,6 +11900,8 @@ export interface BridgeMethodMap {
   "db.hostKeys.delete": { params: DbHostKeysDeleteParams; result: DbHostKeysDeleteResult };
   "audio.capture.start": { params: AudioCaptureStartParams; result: AudioCaptureStartResult };
   "audio.capture.stop": { params: AudioCaptureStopParams; result: AudioCaptureStopResult };
+  "audio.wake.learn": { params: AudioWakeLearnParams; result: AudioWakeLearnResult };
+  "audio.wake.forget": { params: AudioWakeForgetParams; result: AudioWakeForgetResult };
   "ui.surface.open": { params: UiSurfaceOpenParams; result: UiSurfaceOpenResult };
   "ui.surface.close": { params: UiSurfaceCloseParams; result: UiSurfaceCloseResult };
   "ui.surface.snapshot": { params: UiSurfaceSnapshotParams; result: UiSurfaceSnapshotResult };
@@ -12250,6 +12289,8 @@ export const BRIDGE_METHODS = [
   "db.hostKeys.delete",
   "audio.capture.start",
   "audio.capture.stop",
+  "audio.wake.learn",
+  "audio.wake.forget",
   "ui.surface.open",
   "ui.surface.close",
   "ui.surface.snapshot",

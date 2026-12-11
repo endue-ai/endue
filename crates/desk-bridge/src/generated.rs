@@ -5543,7 +5543,7 @@ pub enum AppChange {
     Disabled,
 }
 
-/// Start capturing the microphone. With transcribe, audio.heard events carry the words heard on this computer: unsupported when no on-device recogniser serves the language, forbidden when the OS refuses speech recognition; nothing opens for either. With wakeWord, audio.wake events arrive when the wake word is heard.
+/// Start capturing the microphone. With transcribe, audio.heard events carry the words heard on this computer: unsupported when no on-device recogniser serves the language, forbidden when the OS refuses speech recognition; nothing opens for either. With wakeWord, only the on-device wake engine hears the capture until her name is said (ADR 0503): no audio.frame and no audio.heard reach the caller before it, and the recogniser does not run; then audio.wake comes once, and the frames and words of the line follow until the caller stops the capture. A wake capture is 16000 Hz; with no saying learned (audio.wake.learn) it is not_found and nothing opens.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AudioCaptureStartRequest {
@@ -5556,7 +5556,7 @@ pub struct AudioCaptureStartRequest {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AudioCaptureStartParams {
-    /// Listen for the wake word.
+    /// Listen for the wake word first: nothing reaches the caller before it.
     #[serde(rename = "wakeWord", default, skip_serializing_if = "Option::is_none")]
     pub wake_word: Option<bool>,
     /// Samples per second.
@@ -5617,6 +5617,53 @@ pub struct AudioCaptureStopParams {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AudioCaptureStopResult {}
+
+/// Learn one saying of the wake word, for the caller's wake captures (ADR 0503). The core keeps its features, never the audio, in the caller's own store, three sayings at most: a fourth replaces the oldest. A saying with no speech, or with less than 0.2 or more than 2 seconds of it, is invalid_params. Needs audio:capture with wakeWord.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioWakeLearnRequest {
+    pub id: RequestId,
+    pub method: AudioWakeLearnRequestMethod,
+    pub params: AudioWakeLearnParams,
+}
+
+/// Parameters of audio.wake.learn.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioWakeLearnParams {
+    /// The saying: mono LINEAR16 at 16000 Hz, little-endian, base64; three seconds at most.
+    pub pcm: String,
+    pub scope: AudioCapturePermission,
+}
+
+/// Result of audio.wake.learn.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioWakeLearnResult {
+    /// How many sayings the caller's wake word is learned from now.
+    pub sayings: u64,
+}
+
+/// Forget every saying of the caller's wake word. Needs audio:capture with wakeWord.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioWakeForgetRequest {
+    pub id: RequestId,
+    pub method: AudioWakeForgetRequestMethod,
+    pub params: AudioWakeForgetParams,
+}
+
+/// Parameters of audio.wake.forget.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioWakeForgetParams {
+    pub scope: AudioCapturePermission,
+}
+
+/// Result of audio.wake.forget.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioWakeForgetResult {}
 
 /// 20 ms of captured audio, for the caller that started the capture, in order.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -6642,6 +6689,8 @@ pub enum BridgeRequest {
     DbHostKeysDelete(DbHostKeysDeleteRequest),
     AudioCaptureStart(AudioCaptureStartRequest),
     AudioCaptureStop(AudioCaptureStopRequest),
+    AudioWakeLearn(AudioWakeLearnRequest),
+    AudioWakeForget(AudioWakeForgetRequest),
     UiSurfaceOpen(UiSurfaceOpenRequest),
     UiSurfaceClose(UiSurfaceCloseRequest),
     UiSurfaceSnapshot(UiSurfaceSnapshotRequest),
@@ -19308,6 +19357,22 @@ pub enum AudioCaptureStopRequestMethod {
     #[default]
     #[serde(rename = "audio.capture.stop")]
     AudioCaptureStop,
+}
+
+/// The `method` of [`AudioWakeLearnRequest`]: always `"audio.wake.learn"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AudioWakeLearnRequestMethod {
+    #[default]
+    #[serde(rename = "audio.wake.learn")]
+    AudioWakeLearn,
+}
+
+/// The `method` of [`AudioWakeForgetRequest`]: always `"audio.wake.forget"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AudioWakeForgetRequestMethod {
+    #[default]
+    #[serde(rename = "audio.wake.forget")]
+    AudioWakeForget,
 }
 
 /// The `event` of [`AudioFrameEvent`]: always `"audio.frame"`.
