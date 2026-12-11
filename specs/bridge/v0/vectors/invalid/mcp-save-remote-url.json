@@ -1,0 +1,15 @@
+{
+  "target": "BridgeRequest",
+  "description": "only a web service on this computer is spoken to",
+  "instance": {
+    "id": 10,
+    "method": "mcp.save",
+    "params": {
+      "id": "catalog",
+      "url": "http://example.com/mcp",
+      "scope": {
+        "permission": "connector:manage"
+      }
+    }
+  }
+}

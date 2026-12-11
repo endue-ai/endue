@@ -17,6 +17,8 @@ desk-ipc = { path = "../desk-ipc" }
 desk-env.workspace = true
 jsonschema.workspace = true
 serde_json.workspace = true
+# Streamable HTTP to a server on this computer only: plain http, no TLS (ADR 0562).
+ureq = { version = "3.5", default-features = false }
 
 # A small MCP server the tests start as a real process (CARGO_BIN_EXE_desk-mcp-fixture). It is a test
 # fixture, not a program endue ships.

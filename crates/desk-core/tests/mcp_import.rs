@@ -240,3 +240,32 @@ fn only_the_person_previews() {
         );
     }
 }
+
+#[test]
+fn loopback_http_entries_are_imported() {
+    let dir = folder("http");
+    let core = core(&dir);
+    let config = json!({ "mcpServers": {
+        "catalog": { "type": "http", "url": "http://localhost:4317/mcp" },
+        "remote": { "type": "http", "url": "https://mcp.example.com/mcp" },
+        "old": { "type": "sse", "url": "http://127.0.0.1:9/sse" },
+        "signed": { "type": "http", "url": "http://127.0.0.1:5/mcp",
+            "headers": { "Authorization": "Bearer abc" } }
+    } });
+    put(&dir.join("home/.claude.json"), &config.to_string());
+    let answer = preview(&core, "claude-code");
+    let catalog = draft(&answer, "catalog");
+    assert_eq!(catalog["status"], "new");
+    assert_eq!(catalog["url"], "http://localhost:4317/mcp");
+    assert!(catalog.get("command").is_none());
+    for name in ["remote", "old", "signed"] {
+        assert_eq!(draft(&answer, name)["status"], "unsupported", "{name}");
+    }
+    assert!(!answer.to_string().contains("Bearer"));
+    let saved = json!({ "id": "catalog", "url": "http://localhost:4317/mcp" });
+    call(&core, "desk", "mcp.save", saved).unwrap();
+    assert_eq!(
+        draft(&preview(&core, "claude-code"), "catalog")["status"],
+        "same"
+    );
+}

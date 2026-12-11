@@ -35,12 +35,13 @@ function mount() {
   const stub = browserStub({
     "mcp.list": () => ({ revision, servers }),
     "mcp.save": (params) => {
-      const { id, label, command, args = [], env = [] } = params;
+      const { id, label, command, url, args = [], env = [] } = params;
       servers.push({
         id,
         label,
         source: "device",
         command,
+        url,
         args,
         env,
         enabled: false,
@@ -146,6 +147,25 @@ describe("Settings, Local MCP servers", () => {
       revision: 1,
     });
     expect(row(section.el, "files").textContent).toContain("Connecting");
+  });
+
+  it("Add server takes a local server's URL in the command field", async () => {
+    const { section, calls } = mount();
+    await section.ready;
+    const form = section.el.querySelector<HTMLFormElement>("[data-add-mcp]");
+    if (!form) throw new Error("no form");
+    (form.elements.namedItem("id") as HTMLInputElement).value = "web";
+    (form.elements.namedItem("command") as HTMLInputElement).value = " http://127.0.0.1:4317/mcp ";
+    (form.elements.namedItem("args") as HTMLTextAreaElement).value = "ignored";
+    form.dispatchEvent(new Event("submit", { cancelable: true }));
+    await section.idle();
+    const save = calls().find(([method]) => method === "mcp.save");
+    expect(save?.[1]).toMatchObject({ id: "web", url: "http://127.0.0.1:4317/mcp" });
+    expect(save?.[1]).not.toHaveProperty("command");
+    expect(save?.[1]).not.toHaveProperty("args");
+    expect(row(section.el, "web").querySelector(".local-mcp-line")?.textContent).toBe(
+      "http://127.0.0.1:4317/mcp",
+    );
   });
 
   it("mcp.changed redraws, but waits while a form is being filled in", async () => {

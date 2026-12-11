@@ -287,7 +287,7 @@
   "settingsUi.localMcp.add": "サーバーを追加",
   "settingsUi.localMcp.id": "ID",
   "settingsUi.localMcp.label": "名前",
-  "settingsUi.localMcp.command": "コマンド",
+  "settingsUi.localMcp.command": "コマンド、またはローカルサーバーの URL",
   "settingsUi.localMcp.args": "引数（1 行に 1 つ）",
   "settingsUi.localMcp.env": "渡す環境変数の名前（1 行に 1 つ）",
   "settingsUi.localMcp.rights": "サーバーはこのコンピュータであなたの権限で動きます。起動する前にコマンドラインを承認します。",

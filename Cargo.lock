@@ -2215,6 +2215,7 @@ dependencies = [
  "desk-ipc",
  "jsonschema",
  "serde_json",
+ "ureq",
 ]
 
 [[package]]

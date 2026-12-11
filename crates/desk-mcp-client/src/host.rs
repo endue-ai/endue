@@ -14,24 +14,21 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
-use desk_bridge::{BridgeEvent, CmdInvokedData, McpState};
-use desk_core::{Core, Init, mcp_caller};
+use desk_bridge::{CmdInvokedData, McpState};
+use desk_core::{Core, Init, mcp_caller, mcp_loopback};
 use serde_json::json;
 
 use crate::calls::{Logger, call};
 use crate::confined::{self, Mode};
 use crate::grants::{ask, forget, held};
+use crate::http::Link;
 use crate::process::{Server, ServerConfig};
 use crate::rpc::{Connection, Notification};
+use crate::serve::{forward, invoke, refresh};
 use crate::session::Session;
-use crate::tools;
 
 /// How long a server may take to start and shake hands (`npx` may download it first).
 const START_WAIT: Duration = Duration::from_secs(120);
-/// How long listing its tools may take.
-const LIST_WAIT: Duration = Duration::from_secs(30);
-/// How long one tool call may take, as long as a command run from a brain's tool call waits.
-const CALL_WAIT: Duration = Duration::from_secs(300);
 /// How long a server has to exit after its input closes, before it is killed.
 const GRACE: Duration = Duration::from_secs(2);
 
@@ -92,6 +89,7 @@ pub fn configs(init: &Init) -> Vec<ServerConfig> {
         command: server.command.clone(),
         args: server.args.clone().unwrap_or_default(),
         env: server.env.clone().unwrap_or_default(),
+        url: None,
     });
     servers.collect()
 }
@@ -133,11 +131,14 @@ fn run(
     let log = Logger::new(core, &caller);
     // The person allowed one command line on this computer: another one (init.yaml edited, or
     // synced from elsewhere) is asked about again, whatever the grant says of the program.
-    let setup = json!({ "command": config.command, "args": config.args, "env": config.env });
+    let mut setup = json!({ "command": config.command, "args": config.args, "env": config.env });
+    if let Some(url) = &config.url {
+        setup["url"] = json!(url);
+    }
     let allowed = call(core, &caller, "store.get", json!({ "key": ALLOWED }))
         .is_ok_and(|answer| answer["value"] == setup);
     if !allowed {
-        forget(core, &caller, &config.command);
+        forget(core, &caller, config);
     }
     report(McpState::Waiting, None, None);
     if !ask(core, &caller, config) {
@@ -149,8 +150,8 @@ fn run(
         log.write(
             "warn",
             format!(
-                "not started: the person did not allow it to run {}",
-                config.command
+                "not started: the person did not allow {}",
+                config.describe()
             ),
         );
         return;
@@ -165,39 +166,13 @@ fn run(
         return;
     }
     report(McpState::Connecting, None, None);
-    let refusals = log.clone();
-    let (mut mode, refused) = confined::mode(core, &caller, config, move |line| {
-        refusals.write("warn", line);
-    });
-    let mut attempt = 0;
-    let (server, connection, session) = loop {
-        attempt += 1;
-        log.write("info", format!("starting: {}", mode.describe()));
-        let why = match start(config, &cwd, &mode, attempt, &tell, &log) {
-            Ok(started) => break started,
-            Err(why) => why,
-        };
-        log.write(
-            "error",
-            format!("{} did not start: {why}", config.describe()),
-        );
-        if !matches!(mode, Mode::Confined(_)) {
-            return report(McpState::Failed, None, Some(&why));
-        }
-        let reason = confined::unconfined_reason(config, &why, &refused);
-        let params = json!({ "permission": confined::unconfined_scope(&config.command),
-            "reason": reason, "duration": "always" });
-        let granted = call(core, &caller, "perm.request", params)
-            .is_ok_and(|answer| answer["granted"] == true);
-        if !granted {
-            report(McpState::Off, None, Some("it cannot work confined"));
-            return log.write(
-                "warn",
-                "not started: it cannot work confined and the person did not let it run unconfined"
-                    .to_owned(),
-            );
-        }
-        mode = Mode::Unconfined;
+    let opened = match &config.url {
+        Some(url) => web(config, url, &tell, &log),
+        None => stdio(core, &caller, config, &cwd, &tell, &log),
+    };
+    let (server, connection, session, attempt) = match opened {
+        Ok(opened) => opened,
+        Err((state, why)) => return report(state, None, Some(&why)),
     };
     if gone.load(Ordering::SeqCst) {
         connection.close();
@@ -210,7 +185,7 @@ fn run(
     let why = loop {
         match heard.recv_timeout(Duration::from_secs(60)) {
             Ok(Heard::Invoked(data)) => invoke(core, &caller, &session, &routes, data),
-            Ok(Heard::GrantChanged) if !held(core, &caller, &config.command) => {
+            Ok(Heard::GrantChanged) if !held(core, &caller, config) => {
                 break "its grant was revoked";
             }
             Ok(Heard::Mcp(n, note))
@@ -232,8 +207,113 @@ fn run(
     server.stop(GRACE);
     log.write("info", format!("stopped: {why}"));
     match why {
+        "the server exited" if config.url.is_some() => {
+            report(
+                McpState::Failed,
+                None,
+                Some("the service stopped answering"),
+            );
+        }
         "the server exited" => report(McpState::Failed, None, Some(why)),
         _ => report(McpState::Off, None, Some(why)),
+    }
+}
+
+/// What a connected server is: a program the desk started, or a local web service's session.
+enum Running {
+    Process(Server),
+    Web(Arc<Link>),
+}
+
+impl Running {
+    fn stop(&self, grace: Duration) {
+        match self {
+            Self::Process(server) => server.stop(grace),
+            Self::Web(link) => link.close(),
+        }
+    }
+}
+
+type Opened = (Running, Arc<Connection>, Arc<Session>, u32);
+type NotOpened = (McpState, String);
+
+/// Start the program, confined where it can be, and shake hands with it.
+fn stdio(
+    core: &Arc<Core>,
+    caller: &str,
+    config: &ServerConfig,
+    cwd: &Path,
+    tell: &Sender<Heard>,
+    log: &Logger,
+) -> Result<Opened, NotOpened> {
+    let refusals = log.clone();
+    let (mut mode, refused) = confined::mode(core, caller, config, move |line| {
+        refusals.write("warn", line);
+    });
+    let mut attempt = 0;
+    let (server, connection, session) = loop {
+        attempt += 1;
+        log.write("info", format!("starting: {}", mode.describe()));
+        let why = match start(config, cwd, &mode, attempt, tell, log) {
+            Ok(started) => break started,
+            Err(why) => why,
+        };
+        log.write(
+            "error",
+            format!("{} did not start: {why}", config.describe()),
+        );
+        if !matches!(mode, Mode::Confined(_)) {
+            return Err((McpState::Failed, why));
+        }
+        let reason = confined::unconfined_reason(config, &why, &refused);
+        let params = json!({ "permission": confined::unconfined_scope(&config.command),
+            "reason": reason, "duration": "always" });
+        let granted = call(core, caller, "perm.request", params)
+            .is_ok_and(|answer| answer["granted"] == true);
+        if !granted {
+            log.write(
+                "warn",
+                "not started: it cannot work confined and the person did not let it run unconfined"
+                    .to_owned(),
+            );
+            return Err((McpState::Off, "it cannot work confined".to_owned()));
+        }
+        mode = Mode::Unconfined;
+    };
+    Ok((Running::Process(server), connection, session, attempt))
+}
+
+/// Connect to the local web service and shake hands with it.
+fn web(
+    config: &ServerConfig,
+    url: &str,
+    tell: &Sender<Heard>,
+    log: &Logger,
+) -> Result<Opened, NotOpened> {
+    let Some(local) = mcp_loopback(url) else {
+        return Err((McpState::Failed, format!("{url} is not on this computer")));
+    };
+    log.write("info", format!("connecting: {}", config.describe()));
+    let closed = tell.clone();
+    let sink = Box::new(move |note: Option<Notification>| {
+        let _ = closed.send(note.map_or(Heard::Closed(1), |n| Heard::Mcp(1, n)));
+    });
+    let failed = |why: String| {
+        log.write(
+            "error",
+            format!("{} did not answer: {why}", config.describe()),
+        );
+        (McpState::Failed, why)
+    };
+    let (link, connection) =
+        Link::connect(&local.connect, sink).map_err(|e| failed(e.to_string()))?;
+    match Session::open(Arc::clone(&connection), START_WAIT) {
+        Ok(session) => Ok((Running::Web(link), connection, Arc::new(session), 1)),
+        Err(why) => {
+            connection.close();
+            link.close();
+            Err(failed(why.to_string()))
+        }
     }
 }
 
@@ -268,103 +348,3 @@ fn start(
 
 /// Where the command line the person allowed is kept, in the server's own store.
 pub(crate) const ALLOWED: &str = "allowed-setup";
-
-/// Register the server's tools as they are now and unregister the commands of tools it dropped.
-/// Answers the tool each command id runs.
-fn refresh(
-    core: &Core,
-    caller: &str,
-    config: &ServerConfig,
-    session: &Session,
-    before: &BTreeMap<String, String>,
-    log: &Logger,
-) -> BTreeMap<String, String> {
-    let listed = match session.tools(LIST_WAIT) {
-        Ok(tools) => tools::commands(&config.name, &tools),
-        Err(why) => {
-            log.write("error", format!("cannot list its tools: {why}"));
-            return before.clone();
-        }
-    };
-    let registered: Vec<_> = listed
-        .into_iter()
-        .filter(
-            |command| match call(core, caller, "cmd.register", command.register.clone()) {
-                Ok(_) => true,
-                Err(why) => {
-                    log.write(
-                        "warn",
-                        format!("{} is left out: {}", command.tool, why.message),
-                    );
-                    false
-                }
-            },
-        )
-        .collect();
-    let routes = tools::by_id(&registered);
-    for id in before.keys().filter(|id| !routes.contains_key(*id)) {
-        let _ = call(core, caller, "cmd.unregister", json!({ "id": id }));
-    }
-    log.write("info", format!("{} tools registered", routes.len()));
-    routes
-}
-
-/// Run one invocation as a tool call on a thread of its own, then answer it.
-fn invoke(
-    core: &Arc<Core>,
-    caller: &str,
-    session: &Arc<Session>,
-    routes: &BTreeMap<String, String>,
-    data: CmdInvokedData,
-) {
-    let Some(tool) = routes.get(&data.id).cloned() else {
-        let gone = Err(format!("the server no longer has {}", data.id));
-        let _ = call(
-            core,
-            caller,
-            "cmd.answer",
-            tools::answer(&data.invocation_id, gone),
-        );
-        return;
-    };
-    let (core, caller, session) = (Arc::clone(core), caller.to_owned(), Arc::clone(session));
-    let _ = thread::Builder::new()
-        .name("desk-mcp-call".to_owned())
-        .spawn(move || {
-            let args = data.args.unwrap_or_default();
-            let result = session
-                .call(&tool, args, CALL_WAIT)
-                .map_err(|f| f.to_string());
-            let answer = tools::answer(&data.invocation_id, result);
-            let _ = call(&core, &caller, "cmd.answer", answer);
-        });
-}
-
-/// Hand the core events for `caller` to its thread while `listening`: invocations of its commands
-/// and changes to grants (which may be its own).
-fn forward(core: &Core, caller: &str, listening: Arc<AtomicBool>, tell: Sender<Heard>) {
-    let events = core.events().subscribe_to(|event| {
-        matches!(
-            event,
-            BridgeEvent::CmdInvoked(_) | BridgeEvent::PermChanged(_)
-        )
-    });
-    let prefix = format!("mcp.{}.", caller.trim_start_matches("mcp:"));
-    let _ = thread::Builder::new()
-        .name("desk-mcp-events".to_owned())
-        .spawn(move || {
-            while listening.load(Ordering::SeqCst) {
-                let heard = match events.recv_timeout(Duration::from_secs(1)) {
-                    Ok(BridgeEvent::CmdInvoked(event)) if event.data.id.starts_with(&prefix) => {
-                        Heard::Invoked(event.data)
-                    }
-                    Ok(BridgeEvent::PermChanged(_)) => Heard::GrantChanged,
-                    Ok(_) | Err(RecvTimeoutError::Timeout) => continue,
-                    Err(RecvTimeoutError::Disconnected) => break,
-                };
-                if tell.send(heard).is_err() {
-                    break;
-                }
-            }
-        });
-}

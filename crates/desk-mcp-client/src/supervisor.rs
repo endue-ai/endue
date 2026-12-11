@@ -1,7 +1,7 @@
 //! The local MCP servers, kept running as the core says (ADR 0560): one supervisor for the desk's
 //! life reads [`Core::mcp_desired`] and, on each change it hears on [`Core::mcp_watch`], starts the
 //! servers turned on, stops those turned off or removed, and starts again one whose command line
-//! changed. Each server keeps its own thread (`host::run`), so one that fails or waits for the
+//! or address changed. Each server keeps its own thread (`host::run`), so one that fails or waits for the
 //! person leaves the others alone. A removed server's approval is given back, so saving it again
 //! asks the person again.
 
@@ -141,11 +141,11 @@ fn reconcile(core: &Arc<Core>, servers: &Servers, cwd: &Path) {
     for id in stale {
         if let Some(was) = running.remove(&id) {
             let removed = !desired.contains_key(&id);
-            let command = was.started.command.clone();
+            let config = config_of(&was.started);
             ending.extend(was.stop());
             stopped.push(id.clone());
             if removed {
-                forget_approval(core, &id, &command);
+                forget_approval(core, &config);
             }
         }
     }
@@ -153,12 +153,7 @@ fn reconcile(core: &Arc<Core>, servers: &Servers, cwd: &Path) {
         if running.contains_key(id) || stopped.contains(id) {
             continue;
         }
-        let config = ServerConfig {
-            name: id.clone(),
-            command: wanted.command.clone(),
-            args: wanted.args.clone(),
-            env: wanted.env.clone(),
-        };
+        let config = config_of(wanted);
         let (tell, gone, thread) = host::spawn(core, config, cwd.to_path_buf());
         let started = wanted.clone();
         let entry = Running {
@@ -187,15 +182,25 @@ fn reconcile(core: &Arc<Core>, servers: &Servers, cwd: &Path) {
 }
 
 fn same(a: &McpDesired, b: &McpDesired) -> bool {
-    a.command == b.command && a.args == b.args && a.env == b.env
+    a.command == b.command && a.url == b.url && a.args == b.args && a.env == b.env
 }
 
-/// Give back a removed server's grant to run its program and the command line it was allowed.
-fn forget_approval(core: &Core, id: &str, command: &str) {
-    let Some(caller) = mcp_caller(id) else {
+fn config_of(wanted: &McpDesired) -> ServerConfig {
+    ServerConfig {
+        name: wanted.id.clone(),
+        command: wanted.command.clone(),
+        args: wanted.args.clone(),
+        env: wanted.env.clone(),
+        url: wanted.url.clone(),
+    }
+}
+
+/// Give back a removed server's grant and the launch it was allowed.
+fn forget_approval(core: &Core, config: &ServerConfig) {
+    let Some(caller) = mcp_caller(&config.name) else {
         return;
     };
-    forget(core, &caller, command);
+    forget(core, &caller, config);
     let _ = call(
         core,
         &caller,

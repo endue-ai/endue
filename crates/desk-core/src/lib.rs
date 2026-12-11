@@ -231,6 +231,7 @@ pub use local_agents::{LocalAgents, LocalAgentsOptions, UsageProbe, UsageReads, 
 pub use lock::folder_sha256;
 pub use manifest::validate_dir;
 pub use marketplace::ENDUE_MARKET;
+pub use mcp_local::{Loopback, mcp_loopback};
 pub use media_types::media_type;
 pub use perm::{Denied, PermissionEngine, Target, covers};
 pub use sessions::{Said, SessionStore, Speaker};
