@@ -17,6 +17,7 @@ pub mod session;
 pub mod tools;
 
 mod confined;
+mod grants;
 mod host;
 
 pub use host::{Host, configs};

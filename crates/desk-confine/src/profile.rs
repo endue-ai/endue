@@ -99,11 +99,9 @@ pub fn seatbelt(rules: &Rules) -> String {
         .collect();
     rule(&mut out, "allow file-write*", &write);
     rule(&mut out, "allow file-read*", &[subpath(&rules.temp)]);
-    rule(
-        &mut out,
-        "allow file-ioctl",
-        &["(literal \"/dev/tty\")".to_owned()],
-    );
+    // Every program built with dtrace probes asks `/dev/dtracehelper` once as it starts.
+    let ioctl = ["/dev/tty", "/dev/dtracehelper"].map(|d| format!("(literal \"{d}\")"));
+    rule(&mut out, "allow file-ioctl", &ioctl);
     if let Some(port) = rules.proxy_port {
         let _ = writeln!(
             out,

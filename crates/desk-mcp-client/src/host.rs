@@ -19,6 +19,7 @@ use desk_core::{Core, Init, mcp_caller};
 use serde_json::{Value, json};
 
 use crate::confined::{self, Mode};
+use crate::grants::{ask, forget, held};
 use crate::process::{Server, ServerConfig};
 use crate::rpc::{Connection, Notification};
 use crate::session::Session;
@@ -33,12 +34,13 @@ const CALL_WAIT: Duration = Duration::from_secs(300);
 /// How long a server has to exit after its input closes, before it is killed.
 const GRACE: Duration = Duration::from_secs(2);
 
-/// What a server's thread hears.
+/// What a server's thread hears. A server's own messages carry the number of the start that ran it,
+/// so a failed start's last words are not taken for the running server's.
 enum Heard {
     Invoked(CmdInvokedData),
     GrantChanged,
-    Mcp(Notification),
-    Closed,
+    Mcp(u32, Notification),
+    Closed(u32),
     Stop,
 }
 
@@ -138,9 +140,11 @@ fn run(
     let (mut mode, refused) = confined::mode(core, &caller, config, move |line| {
         refusals.write("warn", line);
     });
+    let mut attempt = 0;
     let (server, connection, session) = loop {
+        attempt += 1;
         log.write("info", format!("starting: {}", mode.describe()));
-        let why = match start(config, &cwd, &mode, &tell, &log) {
+        let why = match start(config, &cwd, &mode, attempt, &tell, &log) {
             Ok(started) => break started,
             Err(why) => why,
         };
@@ -174,10 +178,12 @@ fn run(
             Ok(Heard::GrantChanged) if !held(core, &caller, &config.command) => {
                 break "its grant was revoked";
             }
-            Ok(Heard::Mcp(note)) if note.method == "notifications/tools/list_changed" => {
+            Ok(Heard::Mcp(n, note))
+                if n == attempt && note.method == "notifications/tools/list_changed" =>
+            {
                 routes = refresh(core, &caller, config, &session, &routes, &log);
             }
-            Ok(Heard::Closed) => break "the server exited",
+            Ok(Heard::Closed(n)) if n == attempt => break "the server exited",
             Ok(Heard::Stop) | Err(RecvTimeoutError::Disconnected) => break "endue stopped it",
             Ok(_) | Err(RecvTimeoutError::Timeout) => {}
         }
@@ -196,6 +202,7 @@ fn start(
     config: &ServerConfig,
     cwd: &Path,
     mode: &Mode,
+    attempt: u32,
     tell: &Sender<Heard>,
     log: &Logger,
 ) -> Result<(Server, Arc<Connection>, Arc<Session>), String> {
@@ -206,7 +213,7 @@ fn start(
     let (server, stdout, stdin) = spawned.map_err(|why| why.to_string())?;
     let closed = tell.clone();
     let sink = Box::new(move |note: Option<Notification>| {
-        let _ = closed.send(note.map_or(Heard::Closed, Heard::Mcp));
+        let _ = closed.send(note.map_or(Heard::Closed(attempt), |n| Heard::Mcp(attempt, n)));
     });
     let connection = Connection::start(stdout, stdin, sink).map_err(|why| why.to_string())?;
     match Session::open(Arc::clone(&connection), START_WAIT) {
@@ -219,48 +226,8 @@ fn start(
     }
 }
 
-/// Ask the person to let `caller` run the server's program, for always.
-fn ask(core: &Core, caller: &str, config: &ServerConfig) -> bool {
-    let reason = format!(
-        "Start the MCP server {}: {}. Its tools become commands that agents may ask to run.",
-        config.name,
-        config.describe()
-    );
-    let params = json!({ "permission": spawn_scope(&config.command), "reason": reason,
-        "duration": "always" });
-    call(core, caller, "perm.request", params).is_ok_and(|answer| answer["granted"] == true)
-}
-
 /// Where the command line the person allowed is kept, in the server's own store.
 const ALLOWED: &str = "allowed-setup";
-
-/// Give back `caller`'s grants to run `command`, so the person is asked again.
-fn forget(core: &Core, caller: &str, command: &str) {
-    let params = json!({ "permission": spawn_scope(command) });
-    let Ok(answer) = call(core, caller, "perm.query", params) else {
-        return;
-    };
-    for grant in answer["grants"].as_array().into_iter().flatten() {
-        if let Some(id) = grant["grantId"].as_str() {
-            let _ = call(core, caller, "perm.revoke", json!({ "grantId": id }));
-        }
-    }
-}
-
-/// Whether a grant of `caller` still covers running `command`.
-fn held(core: &Core, caller: &str, command: &str) -> bool {
-    let params = json!({ "permission": spawn_scope(command) });
-    let answer = call(core, caller, "perm.query", params);
-    answer.is_ok_and(|a| {
-        a["grants"]
-            .as_array()
-            .is_some_and(|grants| !grants.is_empty())
-    })
-}
-
-fn spawn_scope(command: &str) -> Value {
-    json!({ "permission": "proc:spawn", "commands": [command] })
-}
 
 /// Register the server's tools as they are now and unregister the commands of tools it dropped.
 /// Answers the tool each command id runs.
