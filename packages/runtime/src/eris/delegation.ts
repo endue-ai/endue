@@ -117,18 +117,27 @@ const taskSpec = {
   additionalProperties: false,
 };
 
+/**
+ * How a task ended, in each source's words: a local run's `ending` (done, failed, stopped) and a
+ * cloud turn's `state` (studio.chat.ask: done, needsInput, interrupted, failed). Anything else failed.
+ */
+const ENDINGS: Readonly<Record<string, HelperState>> = {
+  done: "done",
+  stopped: "stopped",
+  interrupted: "interrupted",
+  needsInput: "needs_input",
+};
+
 function outcome(
   source: Assignment["source"],
   raw: unknown,
 ): Pick<Helper, "state" | "text" | "conversationUrl"> {
   const value = fields(raw);
-  const state = source === "local" ? value.ending : value.state;
-  const answer = source === "local" ? value.error || value.answer : value.text;
+  const state = String(source === "local" ? value.ending : value.state);
+  // A cloud turn that did not finish says why in `message`: the failure, or what it asks.
+  const answer = source === "local" ? value.error || value.answer : value.text || value.message;
   return {
-    state:
-      state === "done" || state === "needs_input" || state === "interrupted" || state === "stopped"
-        ? state
-        : "failed",
+    state: Object.hasOwn(ENDINGS, state) ? (ENDINGS[state] as HelperState) : "failed",
     text: typeof answer === "string" ? answer.slice(0, 8000) : "",
     ...(source === "endue" && typeof value.conversationUrl === "string"
       ? { conversationUrl: value.conversationUrl }

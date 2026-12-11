@@ -430,6 +430,7 @@ fn valid_vectors_roundtrip_through_generated_types() {
                 "StudioMessagesListResult" => {
                     roundtrip::<desk_bridge::StudioMessagesListResult>(vector)
                 }
+                "StudioChatAskResult" => roundtrip::<desk_bridge::StudioChatAskResult>(vector),
                 "StudioChatSendResult" => roundtrip::<desk_bridge::StudioChatSendResult>(vector),
                 "StudioChatAttachResult" => {
                     roundtrip::<desk_bridge::StudioChatAttachResult>(vector)

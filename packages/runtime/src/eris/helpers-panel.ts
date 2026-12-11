@@ -1,10 +1,16 @@
 import type { ShellCtx } from "../shell/context";
 import { h, render } from "../shell/dom";
 import { erisText } from "./copy";
-import { defineDelegation, HELPERS, helperRows, helperStateLabel } from "./delegation";
+import { defineDelegation, HELPERS, type Helper, helperRows, helperStateLabel } from "./delegation";
+import { helperNote } from "./turn-helpers";
 
 export function mountHelpers(root: HTMLElement, ctx: ShellCtx) {
   const tr = (key: Parameters<typeof erisText>[1]) => erisText(ctx.store.get().lang, key);
+  /** The whole reply, or why the task did not finish. */
+  const note = (row: Helper) => {
+    const said = helperNote(row);
+    return !said ? "" : "key" in said ? tr(said.key) : row.text;
+  };
   const title = h("h2", { id: "eris-helpers-heading", class: "dialog-title" });
   const rows = h("ul", { class: "eris-helper-list" });
   const empty = h("p", { class: "dialog-hint" });
@@ -58,7 +64,7 @@ export function mountHelpers(root: HTMLElement, ctx: ShellCtx) {
             `${tr(row.source === "local" ? "helpers.local" : "helpers.cloud")} · ${tr(helperStateLabel(row.state))}`,
           ),
           h("p", {}, row.task),
-          row.text ? h("p", { class: "eris-helper-answer" }, row.text) : null,
+          note(row) ? h("p", { class: "eris-helper-answer" }, note(row)) : null,
           link,
         );
       }),

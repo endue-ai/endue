@@ -82,6 +82,31 @@ fn the_shell_owns_the_bridge_and_a_replaced_front_desk_never_receives_the_questi
             "conversationId": "cnv_sp_launch", "runId": "run_fixture", "text": "The outline is ready."
         })
     );
+    // A turn that did not finish says why: what failed, or what the run asks the person.
+    for (stream, state, message) in [
+        (
+            "event: error\ndata: {\"run_id\":\"run_fixture\",\"code\":\"CLOUD_ERROR\",\"message\":\"The model timed out.\"}\n\n",
+            "failed",
+            "The model timed out.",
+        ),
+        (
+            "event: interaction\ndata: {\"run_id\":\"run_fixture\",\"payload\":{\"question\":\"May I search the web?\"}}\n\n",
+            "needsInput",
+            "May I search the web?",
+        ),
+    ] {
+        fake.state().chat_stream = stream.to_owned();
+        let reply = call(
+            &core,
+            "desk",
+            "studio.chat.ask",
+            params("ag_front", Some("sp_launch")),
+        )
+        .unwrap();
+        assert_eq!(reply["state"], state, "{reply}");
+        assert_eq!(reply["message"], message, "{reply}");
+        assert!(reply.get("text").is_none(), "{reply}");
+    }
 }
 
 #[test]
