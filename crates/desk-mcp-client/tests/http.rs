@@ -24,6 +24,8 @@ const SESSION: &str = "session-7f3a";
 struct Seen {
     /// Each POST's `Mcp-Session-Id` and `MCP-Protocol-Version`, in order.
     posts: Vec<(Option<String>, Option<String>)>,
+    /// Each POST's `X-Api-Key`.
+    keys: Vec<Option<String>>,
     deletes: Vec<Option<String>>,
 }
 
@@ -104,6 +106,7 @@ fn serve(mut stream: TcpStream, sse: bool, seen: &Mutex<Seen>, fixture: &Fixture
     let message: Value = serde_json::from_slice(&body).unwrap();
     let posted = (header("mcp-session-id"), header("mcp-protocol-version"));
     seen.lock().unwrap().posts.push(posted);
+    seen.lock().unwrap().keys.push(header("x-api-key"));
     let Some(id) = message
         .get("id")
         .filter(|_| message.get("method").is_some())
@@ -190,7 +193,10 @@ fn setup(tag: &str) -> (Arc<Core>, PathBuf, Person) {
         home: dir.join("home"),
     })
     .with_prompter(person.clone())
-    .with_mcp_file(dir.join("mcp-local.json"));
+    .with_mcp_file(dir.join("mcp-local.json"))
+    .with_mcp_keychain(Some(
+        Arc::new(desk_sys::keychain::fake::FakeKeychain::new()),
+    ));
     for permission in [
         json!({ "permission": "perm:manage" }),
         json!({ "permission": "cmd:invoke", "ids": ["*"] }),
@@ -344,5 +350,29 @@ fn the_person_is_asked_for_the_host() {
     assert!(
         web.seen.lock().unwrap().posts.is_empty(),
         "nothing was sent"
+    );
+}
+
+#[test]
+fn a_secret_header_is_sent() {
+    let web = Web::start(false);
+    let (core, home, _) = setup("header");
+    let _supervisor = Supervisor::attach(&core, home);
+    let url = web.url();
+    call(&core, "mcp.save", json!({ "id": "web", "url": url })).unwrap();
+    let secret = json!({ "id": "web", "name": "X-Api-Key", "value": "local-key" });
+    call(&core, "mcp.setSecret", secret).unwrap();
+    call(
+        &core,
+        "mcp.setEnabled",
+        json!({ "id": "web", "enabled": true }),
+    )
+    .unwrap();
+    until("it is ready", || state(&core)["state"] == "ready");
+    let keys = web.seen.lock().unwrap().keys.clone();
+    assert!(!keys.is_empty());
+    assert!(
+        keys.iter().all(|key| key.as_deref() == Some("local-key")),
+        "{keys:?}"
     );
 }

@@ -13,6 +13,7 @@ import { h, render } from "../shell/dom";
 import * as catalogs from "./catalogs";
 import type { SettingsLanguage } from "./copy";
 import { commandLine, mountMcpImport } from "./local-mcp-import";
+import { type McpSecretsPanel, mountMcpSecrets } from "./local-mcp-secrets";
 import { type McpToolsPanel, mountMcpTools } from "./local-mcp-tools";
 
 const SCOPE = { permission: "connector:manage" } as const;
@@ -59,6 +60,19 @@ export function mountLocalMcp(options: {
       panel = mountMcpTools({ bridge, tr: (key, vars) => tr(key as Copy, vars), id });
       toolPanels.set(id, panel);
     }
+    return panel.el;
+  };
+  // Each server's Secrets panel, kept the same way (ADR 0564).
+  const secretPanels = new Map<string, McpSecretsPanel>();
+  const secretsOf = (server: McpServer) => {
+    let panel = secretPanels.get(server.id);
+    if (!panel) {
+      const tr2 = (key: string, vars?: Record<string, string>) => tr(key as Copy, vars);
+      const web = server.url !== undefined;
+      panel = mountMcpSecrets({ bridge, tr: tr2, id: server.id, web, queue: (w) => queue(w) });
+      secretPanels.set(server.id, panel);
+    }
+    panel.show(server.secrets ?? []);
     return panel.el;
   };
   const importer = mountMcpImport({
@@ -140,6 +154,7 @@ export function mountLocalMcp(options: {
           detail.length ? ` · ${detail.join(" · ")}` : "",
         ),
         toolsOf(server.id),
+        secretsOf(server),
       ),
       h("div", { class: "connection-actions" }, toggle, remove),
     );

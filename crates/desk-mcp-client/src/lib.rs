@@ -26,7 +26,7 @@ mod serve;
 mod supervisor;
 
 pub use host::{Host, configs};
-pub use process::{Confine, Server, ServerConfig};
+pub use process::{Confine, Secret, Server, ServerConfig};
 pub use rpc::{Connection, Failure, Notification};
 pub use session::{PROTOCOL, PROTOCOLS, Session, Tool, ToolResult};
 pub use supervisor::Supervisor;

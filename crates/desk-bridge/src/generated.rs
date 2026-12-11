@@ -7823,6 +7823,7 @@ pub enum BridgeRequest {
     McpPreviewImport(McpPreviewImportRequest),
     McpTools(McpToolsRequest),
     McpSetTool(McpSetToolRequest),
+    McpSetSecret(McpSetSecretRequest),
     HandsStart(HandsStartRequest),
     HandsStop(HandsStopRequest),
     HandsPointer(HandsPointerRequest),
@@ -11910,6 +11911,9 @@ pub struct McpServer {
     pub url: Option<McpLoopbackUrl>,
     pub args: Vec<String>,
     pub env: Vec<McpEnvName>,
+    /// The names of the secrets kept for it in the OS keychain (ADR 0564); never their values.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub secrets: Option<Vec<McpSecretName>>,
     pub enabled: bool,
     pub state: McpState,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -12142,6 +12146,36 @@ pub struct McpSetToolParams {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct McpSetToolResult {
+    pub revision: u64,
+}
+
+/// The name a secret is passed under: a variable for a program, a header for a local web service. Letters, digits, '_' and '-', starting with a letter or '_'; a variable name has no '-'.
+pub type McpSecretName = String;
+
+/// Keep a secret for a server in the OS keychain, or forget it when value is left out. For a program it is a variable passed to it, for a local web service a header sent with each request. Only the name is kept in the device file; no value is ever answered. A new or removed name asks the person to approve the server again; a new value only reconnects it. unsupported without a keychain; not_found for an unknown server; invalid_value for a name its kind refuses.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpSetSecretRequest {
+    pub id: RequestId,
+    pub method: McpSetSecretRequestMethod,
+    pub params: McpSetSecretParams,
+}
+
+/// Parameters of mcp.setSecret.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpSetSecretParams {
+    pub id: McpServerId,
+    pub name: McpSecretName,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub value: Option<String>,
+    pub scope: ConnectorManagePermission,
+}
+
+/// Result of mcp.setSecret: the device file's revision after the call.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpSetSecretResult {
     pub revision: u64,
 }
 
@@ -22017,6 +22051,14 @@ pub enum McpSetToolRequestMethod {
     #[default]
     #[serde(rename = "mcp.setTool")]
     McpSetTool,
+}
+
+/// The `method` of [`McpSetSecretRequest`]: always `"mcp.setSecret"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum McpSetSecretRequestMethod {
+    #[default]
+    #[serde(rename = "mcp.setSecret")]
+    McpSetSecret,
 }
 
 /// The `event` of [`McpChangedEvent`]: always `"mcp.changed"`.

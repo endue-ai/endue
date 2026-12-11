@@ -187,6 +187,8 @@ fn same(a: &McpDesired, b: &McpDesired) -> bool {
         && a.args == b.args
         && a.env == b.env
         && a.tools_off == b.tools_off
+        && a.secrets == b.secrets
+        && a.secret_stamp == b.secret_stamp
 }
 
 fn config_of(wanted: &McpDesired) -> ServerConfig {
@@ -197,6 +199,11 @@ fn config_of(wanted: &McpDesired) -> ServerConfig {
         env: wanted.env.clone(),
         url: wanted.url.clone(),
         tools_off: wanted.tools_off.clone(),
+        secrets: wanted
+            .secrets
+            .iter()
+            .map(|name| (name.clone(), None))
+            .collect(),
     }
 }
 
