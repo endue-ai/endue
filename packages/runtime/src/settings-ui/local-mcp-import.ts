@@ -10,6 +10,9 @@ import { h, render } from "../shell/dom";
 
 const SCOPE = { permission: "connector:manage" } as const;
 const SOURCES: McpImportSource[] = ["claude-desktop", "claude-code", "vscode", "cursor", "codex"];
+/** A source's catalog key: a MessageId takes no hyphen, so `claude-desktop` reads `claudeDesktop`. */
+const sourceKey = (source: McpImportSource) =>
+  source.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase());
 
 /** A server's command line as the person reads it: arguments with spaces in quotes. */
 export function commandLine(server: Pick<McpServer, "command" | "args">): string {
@@ -52,7 +55,7 @@ export function mountMcpImport(options: {
         render(body, () => []);
       },
     },
-    ...SOURCES.map((s) => h("option", { value: s }, tr(`import.from.${s}`))),
+    ...SOURCES.map((s) => h("option", { value: s }, tr(`import.from.${sourceKey(s)}`))),
   );
   const read = h(
     "button",
