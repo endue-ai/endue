@@ -1034,3 +1034,20 @@ and a restore after another copy is `invalid_value`, a stale id `not_found`. Age
 `permission_denied`, and agents read and write through `desk.clipboard.read` (held for a card unless the
 turn's line names the clipboard) and `desk.clipboard.write`. macOS and Windows serve them; elsewhere
 every call is `unsupported`.
+
+**routines.\*** (ADR 0500) are lines Eris runs by herself on this computer while the desk runs. A
+`Routine` names when it runs (`at` times of the day in a `zone`, on the `days` named or every day, or
+`every` so many minutes), the `line` for Eris, the `brain`, what it may call without the person
+(`allow`: command ids or `prefix.*`), where its answer goes (`notice`, `note`, `mail-draft`), what a
+time missed while the computer slept does (`missed`: `once` or `skip`), whether it is `enabled`, and
+its `limits` (calls and minutes per run, runs per day). **routines.list** answers the routines with
+when each runs next and the calls waiting for the person; **routines.set** adds one or replaces the
+one with its id; **routines.remove**, **routines.run** (Run now, the person's act) and
+**routines.stop** act on one; **routines.runs** is the runs board, newest first. Nobody approves for a
+person who is not there: while the person is away a run's irreversible call is not carded but held as
+a `RoutineHeld`, the run ends saying what waits, and **routines.answer** `approve` runs it then, once;
+a held call lapses a day after it was held. **routines.presence** is the runtime saying whether the
+person is at the desk; coming back, it answers the runs that ended while they were away. A routine
+never runs twice at once, and a run past a limit ends with that `limit`. `routines.changed` tells the
+runtime of each change. Only the runtime calls and hears them; every other caller is
+`permission_denied`.

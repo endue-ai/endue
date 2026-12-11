@@ -2,7 +2,7 @@
 //! (`apps.json`), the apps' store (`store.json`), connector secrets (`secrets.json`), the
 //! person's lasting grants (`grants.json`, ADR 0029), set values (`settings.json`, ADR 0031), the log
 //! (`logs/desk.log` and `desk.log.1`, ADR 0031), what each fs.write replaced (`history/`, ADR 0076)
-//! and Eris's memory (`memory/`, ADR 0095).
+//! Eris's memory (`memory/`, ADR 0095) and her routines (`routines/`, ADR 0500).
 
 use std::path::Path;
 
@@ -19,6 +19,7 @@ pub fn open(core: Core, data: &Path) -> Core {
         // Every fs.write keeps the bytes it replaces here first (ADR 0076).
         .with_history_dir(data.join("history"))
         .with_memory_dir(data.join("memory"))
+        .with_routines_dir(data.join("routines"))
 }
 
 #[cfg(test)]

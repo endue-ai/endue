@@ -6619,6 +6619,14 @@ pub enum BridgeRequest {
     SystemState(SystemStateRequest),
     SystemSet(SystemSetRequest),
     SystemAct(SystemActRequest),
+    RoutinesList(RoutinesListRequest),
+    RoutinesSet(RoutinesSetRequest),
+    RoutinesRemove(RoutinesRemoveRequest),
+    RoutinesRun(RoutinesRunRequest),
+    RoutinesStop(RoutinesStopRequest),
+    RoutinesRuns(RoutinesRunsRequest),
+    RoutinesAnswer(RoutinesAnswerRequest),
+    RoutinesPresence(RoutinesPresenceRequest),
     ClipboardRead(ClipboardReadRequest),
     ClipboardWrite(ClipboardWriteRequest),
     ClipboardRestore(ClipboardRestoreRequest),
@@ -6744,6 +6752,7 @@ pub enum BridgeEvent {
     AgentChanged(AgentChangedEvent),
     ComputerActivity(ComputerActivityEvent),
     WebChanged(WebChangedEvent),
+    RoutinesChanged(RoutinesChangedEvent),
 }
 
 /// Describe what the caller can bind, show and run.
@@ -11541,6 +11550,435 @@ pub struct ProcExitData {
     pub code: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub signal: Option<Signal>,
+}
+
+/// A routine's id: lower-case letters, digits and dashes.
+pub type RoutineId = String;
+
+/// A day of the week.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum RoutineDay {
+    #[serde(rename = "mon")]
+    Mon,
+    #[serde(rename = "tue")]
+    Tue,
+    #[serde(rename = "wed")]
+    Wed,
+    #[serde(rename = "thu")]
+    Thu,
+    #[serde(rename = "fri")]
+    Fri,
+    #[serde(rename = "sat")]
+    Sat,
+    #[serde(rename = "sun")]
+    Sun,
+}
+
+/// When a routine runs: at times of the day in a time zone (on the days named, every day when none are), or every so many minutes from when it was set.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutineWhen {
+    /// Times of the day, HH:MM in 24 hours.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub at: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub days: Option<Vec<RoutineDay>>,
+    /// An IANA time zone, such as Asia/Seoul.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub zone: Option<String>,
+    /// Minutes between runs, at least 5 and at most a week.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub every: Option<u64>,
+}
+
+/// Where a run's answer goes: a notice, a note (a Markdown file per routine in the desk's folder) or a mail draft Eris leaves (a send stays held).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum RoutineOutput {
+    #[serde(rename = "notice")]
+    Notice,
+    #[serde(rename = "note")]
+    Note,
+    #[serde(rename = "mail-draft")]
+    MailDraft,
+}
+
+/// What a time missed while the computer slept or the desk was off does at the next start: once runs one run, skip waits for the next time.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum RoutineMissed {
+    #[serde(rename = "once")]
+    Once,
+    #[serde(rename = "skip")]
+    Skip,
+}
+
+/// What one run may take, and how often the routine may run.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutineLimits {
+    /// Tool calls a run may make (20 by default).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub calls: Option<u64>,
+    /// Minutes a run may last (10 by default).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub minutes: Option<u64>,
+    /// Runs in any 24 hours (6 by default).
+    #[serde(rename = "perDay", default, skip_serializing_if = "Option::is_none")]
+    pub per_day: Option<u64>,
+}
+
+/// A routine (ADR 0500): a line Eris runs by herself when its time comes, while the desk runs. What she may do without the person is capped by allow; what cannot be taken back waits for the person.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Routine {
+    pub id: RoutineId,
+    pub name: String,
+    pub when: RoutineWhen,
+    /// The line for Eris: the run's only instruction.
+    pub line: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub brain: Option<BrainName>,
+    /// The commands a run may call: command ids, or a prefix ending in .* (endue.mail.*). Narrower than Eris's own; empty lets her only read the desk.
+    pub allow: Vec<String>,
+    pub output: RoutineOutput,
+    pub missed: RoutineMissed,
+    pub enabled: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limits: Option<RoutineLimits>,
+}
+
+/// A routine as routines.list shows it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutineListed {
+    pub routine: Routine,
+    /// When it runs next; absent when it is paused.
+    #[serde(rename = "nextAt", default, skip_serializing_if = "Option::is_none")]
+    pub next_at: Option<String>,
+    pub running: bool,
+    #[serde(rename = "runsToday")]
+    pub runs_today: u64,
+}
+
+/// How a run stands: running, done, failed (the brain or the desk failed), stopped (the person pressed Stop), limited (a limit ended it) or skipped (its time came and a limit or a missed skip kept it from starting).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum RoutineRunState {
+    #[serde(rename = "running")]
+    Running,
+    #[serde(rename = "done")]
+    Done,
+    #[serde(rename = "failed")]
+    Failed,
+    #[serde(rename = "stopped")]
+    Stopped,
+    #[serde(rename = "limited")]
+    Limited,
+    #[serde(rename = "skipped")]
+    Skipped,
+}
+
+/// What started a run: its time, a time missed while the desk was off, or the person (Run now).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum RoutineStart {
+    #[serde(rename = "time")]
+    Time,
+    #[serde(rename = "missed")]
+    Missed,
+    #[serde(rename = "person")]
+    Person,
+}
+
+/// The limit a run reached.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum RoutineLimit {
+    #[serde(rename = "calls")]
+    Calls,
+    #[serde(rename = "minutes")]
+    Minutes,
+    #[serde(rename = "per-day")]
+    PerDay,
+}
+
+/// One run of a routine, as its history keeps it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutineRun {
+    #[serde(rename = "runId")]
+    pub run_id: String,
+    #[serde(rename = "routineId")]
+    pub routine_id: RoutineId,
+    pub name: String,
+    pub start: RoutineStart,
+    pub state: RoutineRunState,
+    #[serde(rename = "startedAt")]
+    pub started_at: String,
+    #[serde(rename = "endedAt", default, skip_serializing_if = "Option::is_none")]
+    pub ended_at: Option<String>,
+    /// What Eris said at the end, cut to 4000 characters.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub answer: Option<String>,
+    /// The tool calls the run made.
+    pub calls: u64,
+    /// The commands the run called, in order.
+    pub did: Vec<String>,
+    /// The calls held for the person (RoutineHeld ids).
+    pub waits: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<RoutineLimit>,
+}
+
+/// waiting for the person, approved (and run), denied, or lapsed a day after it was held.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum RoutineHeldState {
+    #[serde(rename = "waiting")]
+    Waiting,
+    #[serde(rename = "approved")]
+    Approved,
+    #[serde(rename = "denied")]
+    Denied,
+    #[serde(rename = "lapsed")]
+    Lapsed,
+}
+
+/// A call a run could not make without the person: held, never carded while they were away.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutineHeld {
+    #[serde(rename = "heldId")]
+    pub held_id: String,
+    #[serde(rename = "routineId")]
+    pub routine_id: RoutineId,
+    #[serde(rename = "runId")]
+    pub run_id: String,
+    pub command: String,
+    /// The command's title, for the notice.
+    pub title: String,
+    pub args: serde_json::Map<String, serde_json::Value>,
+    #[serde(rename = "heldAt")]
+    pub held_at: String,
+    #[serde(rename = "lapsesAt")]
+    pub lapses_at: String,
+    pub state: RoutineHeldState,
+    /// Once approved: whether the call succeeded.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+}
+
+/// The routines and the calls waiting for the person. The runtime alone calls routines.*; any other caller is permission_denied.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesListRequest {
+    pub id: RequestId,
+    pub method: RoutinesListRequestMethod,
+    pub params: RoutinesListParams,
+}
+
+/// Parameters of routines.list.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesListParams {}
+
+/// Result of routines.list: the routines by name, the waiting held calls oldest first.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesListResult {
+    pub routines: Vec<RoutineListed>,
+    pub held: Vec<RoutineHeld>,
+}
+
+/// Add a routine, or replace the one with its id. The core checks the time zone and the times.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesSetRequest {
+    pub id: RequestId,
+    pub method: RoutinesSetRequestMethod,
+    pub params: RoutinesSetParams,
+}
+
+/// Parameters of routines.set.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesSetParams {
+    pub routine: Routine,
+}
+
+/// Result of routines.set.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesSetResult {
+    pub routine: RoutineListed,
+}
+
+/// Remove a routine; a run of it going on is stopped, its held calls lapse.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesRemoveRequest {
+    pub id: RequestId,
+    pub method: RoutinesRemoveRequestMethod,
+    pub params: RoutinesRemoveParams,
+}
+
+/// Parameters of routines.remove.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesRemoveParams {
+    pub id: RoutineId,
+}
+
+/// Result of routines.remove.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesRemoveResult {}
+
+/// Run a routine now, as the person's own act (Run now). A run of it going on is not started again.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesRunRequest {
+    pub id: RequestId,
+    pub method: RoutinesRunRequestMethod,
+    pub params: RoutinesRunParams,
+}
+
+/// Parameters of routines.run.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesRunParams {
+    pub id: RoutineId,
+}
+
+/// Result of routines.run.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesRunResult {
+    #[serde(rename = "runId")]
+    pub run_id: String,
+}
+
+/// Stop a routine's run going on.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesStopRequest {
+    pub id: RequestId,
+    pub method: RoutinesStopRequestMethod,
+    pub params: RoutinesStopParams,
+}
+
+/// Parameters of routines.stop.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesStopParams {
+    pub id: RoutineId,
+}
+
+/// Result of routines.stop: whether a run was going on.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesStopResult {
+    pub stopped: bool,
+}
+
+/// The runs board: runs newest first, of one routine or of all, since a time.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesRunsRequest {
+    pub id: RequestId,
+    pub method: RoutinesRunsRequestMethod,
+    pub params: RoutinesRunsParams,
+}
+
+/// Parameters of routines.runs.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesRunsParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<RoutineId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub since: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u64>,
+}
+
+/// Result of routines.runs.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesRunsResult {
+    pub runs: Vec<RoutineRun>,
+}
+
+/// The person's answer to a held call.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum RoutineAnswer {
+    #[serde(rename = "approve")]
+    Approve,
+    #[serde(rename = "deny")]
+    Deny,
+}
+
+/// The person's answer to a held call: approve runs it now as Eris, once; deny drops it. A lapsed one cannot be answered.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesAnswerRequest {
+    pub id: RequestId,
+    pub method: RoutinesAnswerRequestMethod,
+    pub params: RoutinesAnswerParams,
+}
+
+/// Parameters of routines.answer.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesAnswerParams {
+    #[serde(rename = "heldId")]
+    pub held_id: String,
+    pub answer: RoutineAnswer,
+}
+
+/// Result of routines.answer: the held call after it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesAnswerResult {
+    pub held: RoutineHeld,
+}
+
+/// Whether the person is at the desk: the runtime says present on their input (at most once a minute) and absent when the screen locks or the desk goes out of sight. Present counts for five minutes after the last word. While absent, a run's irreversible calls are held; while present, they wait on a card as in any turn.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesPresenceRequest {
+    pub id: RequestId,
+    pub method: RoutinesPresenceRequestMethod,
+    pub params: RoutinesPresenceParams,
+}
+
+/// Parameters of routines.presence.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesPresenceParams {
+    pub present: bool,
+}
+
+/// Result of routines.presence: coming back, the runs that ended while the person was away, oldest first; otherwise none.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesPresenceResult {
+    pub away: Vec<RoutineRun>,
+}
+
+/// A routine, a run or a held call changed; for the runtime alone.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesChangedEvent {
+    pub event: RoutinesChangedEventEvent,
+    pub data: RoutinesChangedData,
+}
+
+/// Payload of routines.changed: the run or the held call that changed, if it was one.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesChangedData {
+    #[serde(rename = "routineId", default, skip_serializing_if = "Option::is_none")]
+    pub routine_id: Option<RoutineId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run: Option<RoutineRun>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub held: Option<RoutineHeld>,
 }
 
 /// An app explicitly publishes searchable text. command must belong to that app; args are sent only after the person opens the result. Do not publish secrets.
@@ -19658,6 +20096,78 @@ pub enum ProcExitEventEvent {
     ProcExit,
 }
 
+/// The `method` of [`RoutinesListRequest`]: always `"routines.list"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum RoutinesListRequestMethod {
+    #[default]
+    #[serde(rename = "routines.list")]
+    RoutinesList,
+}
+
+/// The `method` of [`RoutinesSetRequest`]: always `"routines.set"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum RoutinesSetRequestMethod {
+    #[default]
+    #[serde(rename = "routines.set")]
+    RoutinesSet,
+}
+
+/// The `method` of [`RoutinesRemoveRequest`]: always `"routines.remove"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum RoutinesRemoveRequestMethod {
+    #[default]
+    #[serde(rename = "routines.remove")]
+    RoutinesRemove,
+}
+
+/// The `method` of [`RoutinesRunRequest`]: always `"routines.run"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum RoutinesRunRequestMethod {
+    #[default]
+    #[serde(rename = "routines.run")]
+    RoutinesRun,
+}
+
+/// The `method` of [`RoutinesStopRequest`]: always `"routines.stop"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum RoutinesStopRequestMethod {
+    #[default]
+    #[serde(rename = "routines.stop")]
+    RoutinesStop,
+}
+
+/// The `method` of [`RoutinesRunsRequest`]: always `"routines.runs"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum RoutinesRunsRequestMethod {
+    #[default]
+    #[serde(rename = "routines.runs")]
+    RoutinesRuns,
+}
+
+/// The `method` of [`RoutinesAnswerRequest`]: always `"routines.answer"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum RoutinesAnswerRequestMethod {
+    #[default]
+    #[serde(rename = "routines.answer")]
+    RoutinesAnswer,
+}
+
+/// The `method` of [`RoutinesPresenceRequest`]: always `"routines.presence"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum RoutinesPresenceRequestMethod {
+    #[default]
+    #[serde(rename = "routines.presence")]
+    RoutinesPresence,
+}
+
+/// The `event` of [`RoutinesChangedEvent`]: always `"routines.changed"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum RoutinesChangedEventEvent {
+    #[default]
+    #[serde(rename = "routines.changed")]
+    RoutinesChanged,
+}
+
 /// The `method` of [`SearchReplaceRequest`]: always `"search.replace"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum SearchReplaceRequestMethod {
@@ -21048,6 +21558,10 @@ pub const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://endue.ai/specs/bridge/v0/proc.schema.json",
         include_str!("../../../specs/bridge/v0/proc.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/routines.schema.json",
+        include_str!("../../../specs/bridge/v0/routines.schema.json"),
     ),
     (
         "https://endue.ai/specs/bridge/v0/search.schema.json",

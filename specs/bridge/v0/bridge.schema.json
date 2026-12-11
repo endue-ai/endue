@@ -284,6 +284,14 @@
         { "$ref": "system.schema.json#/$defs/SystemStateRequest" },
         { "$ref": "system.schema.json#/$defs/SystemSetRequest" },
         { "$ref": "system.schema.json#/$defs/SystemActRequest" },
+        { "$ref": "routines.schema.json#/$defs/RoutinesListRequest" },
+        { "$ref": "routines.schema.json#/$defs/RoutinesSetRequest" },
+        { "$ref": "routines.schema.json#/$defs/RoutinesRemoveRequest" },
+        { "$ref": "routines.schema.json#/$defs/RoutinesRunRequest" },
+        { "$ref": "routines.schema.json#/$defs/RoutinesStopRequest" },
+        { "$ref": "routines.schema.json#/$defs/RoutinesRunsRequest" },
+        { "$ref": "routines.schema.json#/$defs/RoutinesAnswerRequest" },
+        { "$ref": "routines.schema.json#/$defs/RoutinesPresenceRequest" },
         { "$ref": "clipboard.schema.json#/$defs/ClipboardReadRequest" },
         { "$ref": "clipboard.schema.json#/$defs/ClipboardWriteRequest" },
         { "$ref": "clipboard.schema.json#/$defs/ClipboardRestoreRequest" }
@@ -394,7 +402,8 @@
         { "$ref": "agent.schema.json#/$defs/AgentCancelledEvent" },
         { "$ref": "agent.schema.json#/$defs/AgentChangedEvent" },
         { "$ref": "computer.schema.json#/$defs/ComputerActivityEvent" },
-        { "$ref": "web.schema.json#/$defs/WebChangedEvent" }
+        { "$ref": "web.schema.json#/$defs/WebChangedEvent" },
+        { "$ref": "routines.schema.json#/$defs/RoutinesChangedEvent" }
       ]
     }
   }
