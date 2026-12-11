@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 import { KILL, killArgs, send } from "../ui/kill.js";
-import { mount } from "./harness";
+import { $, mount } from "./harness";
 import { buttons, family, filled, STARTED } from "./stopping";
 
 describe("gentle first", () => {
@@ -45,6 +45,24 @@ describe("gentle first", () => {
     expect(stops.review?.phase).toBe("waiting");
     await window.pass(2_000);
     expect(stops.review?.force).toBe(true);
+    window.close();
+  });
+
+  it("a signal that could not be sent leaves the process running and says so, with nothing more offered", async () => {
+    const computer = family();
+    const window = await mount({ computer });
+    const { stops } = window.app;
+    void stops.open([{ pid: 900, started: STARTED }]);
+    window.computer.fails = { kill: "permission_denied" };
+    const outcome = await stops.confirm();
+    expect(outcome).toMatchObject({
+      ...{ trouble: true, stopped: [], running: [{ pid: 900 }] },
+      ...{ force: false, direct: false },
+    });
+    expect(stops.review?.phase).toBe("after");
+    expect($("#stop").textContent).toContain("The signal could not be sent");
+    expect(buttons()).not.toContain("Force stop");
+    expect(stops.records()[0]).toMatchObject({ outcome: "running", way: "gentle" });
     window.close();
   });
 

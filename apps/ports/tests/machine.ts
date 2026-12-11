@@ -8,7 +8,8 @@ const without = (text: string, pid: number) => {
     .split("\n")
     .filter((line) => {
       if (line.startsWith("p")) skip = line === `p${pid}`;
-      return !skip;
+      // The end of the text stays, so what is added after it starts on a line of its own.
+      return !skip || line === "";
     })
     .join("\n");
 };

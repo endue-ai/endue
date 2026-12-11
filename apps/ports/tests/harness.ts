@@ -377,6 +377,6 @@ export function press(key: string, on: Element = document.body, more: KeyboardEv
   on.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...more }));
 }
 
-export const view = (name: "radar" | "list") => $(`[data-view="${name}"]`).click();
+export const view = (name: "radar" | "list" | "stopped") => $(`[data-view="${name}"]`).click();
 /** The ports the list's rows show, top to bottom. */
 export const listed = () => $$("#rows [data-id]").map((row) => row.dataset.id ?? "");

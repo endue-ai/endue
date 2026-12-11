@@ -178,6 +178,22 @@ export function defineLocalAgentCommands(
     });
 
   const offs = [
+    // Ends a run that is going on, for an app that shows what runs (Ports, ADR 0520). A run is the
+    // person's to end, so no agent is offered it.
+    commands.define("desk.agents.stop", {
+      title: "Local agents: stop a run",
+      keywords: ["agent", "local", "run", "stop", "cancel", "에이전트", "중지"],
+      owner: "desk",
+      run: async (args) => {
+        const runId = (args as { runId?: unknown } | undefined)?.runId;
+        if (typeof runId !== "string" || runId === "")
+          throw new CommandError("failed", "give the run's runId, as desk.agents.runs lists it");
+        const run = (await local().runs()).find((one) => one.runId === runId);
+        if (!run) throw new CommandError("failed", `${runId} is not a run this desk keeps`);
+        if (ENDED.has(run.state)) throw new CommandError("failed", `${runId} has already ended`);
+        return runAnswer(await local().stop(runId));
+      },
+    }),
     commands.define("desk.agents.open", {
       title: "Local agents: open an agent's screen",
       keywords: ["agent", "local", "claude", "codex", "sessions", "에이전트", "세션"],

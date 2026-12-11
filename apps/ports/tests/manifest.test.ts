@@ -85,7 +85,7 @@ it("adds the signal program, the owners' stop commands and the grace, and offers
     required: ["pid", "started"],
     additionalProperties: false,
     properties: {
-      pid: { type: "integer", minimum: 2 },
+      pid: { type: "integer", minimum: 1 },
       started: { type: "string" },
       tree: { type: "boolean" },
     },
