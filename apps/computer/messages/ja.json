@@ -13,7 +13,7 @@
   "command.drag": "コンピュータ: ドラッグ",
   "command.quit": "コンピュータ: アプリを終了",
   "command.status": "コンピュータ: 権限を確認",
-  "command.open": "コンピュータ: アプリを開く",
+  "command.open": "コンピュータ: アプリや書類を開く",
   "command.switch": "コンピュータ: アプリに切り替え",
   "command.apps": "コンピュータ: 実行中のアプリ",
   "command.verbs": "コンピュータ: アプリでできること",

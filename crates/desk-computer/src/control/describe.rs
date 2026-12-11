@@ -38,6 +38,7 @@ pub(super) fn action(action: &Action) -> String {
         Action::Launch(launch) => format!("launch {launch}"),
         Action::App { pid, op } => format!("{} the app of pid {pid}", op.verb()),
         Action::Window { id, act } => format!("{} (window {id})", act.describe()),
+        Action::Open(open) => open.to_string(),
     }
 }
 

@@ -35,20 +35,46 @@ fn first_absolute(candidates: impl IntoIterator<Item = PathBuf>) -> Option<PathB
 
 /// How the desk is started with `target`, or why it cannot be.
 fn command(target: &str) -> Result<Command, String> {
-    let mut command = match desk_env::DESK_APP
-        .get()
-        .filter(|app| !app.as_os_str().is_empty())
-    {
-        Some(app) => {
-            if !app.is_absolute() {
-                return Err("DESK_APP must be an absolute path to the desk's executable.".into());
-            }
-            Command::new(app)
-        }
-        None => installed(target)?,
-    };
+    let mut command = app(target)?;
     command.arg(target);
     Ok(command)
+}
+
+/// Start the desk with no window (`--background`, as at login), for `endue ask --start`.
+pub fn start_background() -> Result<(), String> {
+    let mut command = app("")?;
+    #[cfg(target_os = "macos")]
+    if desk_env::DESK_APP
+        .get()
+        .is_none_or(|app| app.as_os_str().is_empty())
+    {
+        command.arg("--args");
+    }
+    command.arg("--background");
+    command
+        .spawn()
+        .map(drop)
+        .map_err(|why| format!("could not start endue ({why})"))
+}
+
+/// The desk's executable: `DESK_APP`, or the installed one.
+fn app(target: &str) -> Result<Command, String> {
+    Ok(
+        match desk_env::DESK_APP
+            .get()
+            .filter(|app| !app.as_os_str().is_empty())
+        {
+            Some(app) => {
+                if !app.is_absolute() {
+                    return Err(
+                        "DESK_APP must be an absolute path to the desk's executable.".into(),
+                    );
+                }
+                Command::new(app)
+            }
+            None => installed(target)?,
+        },
+    )
 }
 
 #[cfg(target_os = "macos")]

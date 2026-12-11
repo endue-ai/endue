@@ -111,6 +111,7 @@ fn summarize(path: &Path, size: u64, modified: u64) -> Option<LocalAgentSession>
         size,
         version: None,
         model: None,
+        account: None,
     };
     let compressed = lines::compressed(path);
     let head = if compressed { lines::EDGE } else { HEAD };
@@ -118,14 +119,21 @@ fn summarize(path: &Path, size: u64, modified: u64) -> Option<LocalAgentSession>
     // is its tail's, so its head stops once the session, its model and its first prompt are known.
     let whole = !compressed && size <= head;
     let mut meta = false;
+    let mut spawned = false;
     let mut last: Option<String> = None;
     lines::head_each(path, head, |line| {
+        // A sub-agent's rollout is counted in its parent's session and listed with none of its own.
+        spawned |= line["type"] == "session_meta"
+            && line["payload"]["source"]["subagent"]["thread_spawn"].is_object();
         read_head(&mut session, &line, &mut meta);
         let at = text(&line, &["timestamp"]).and_then(timestamp);
         last = last.take().max(at);
         whole || !(meta && session.model.is_some() && !session.title.is_empty())
     })
     .ok()?;
+    if spawned {
+        return None;
+    }
     let tail = lines::tail(path, size, head).ok()?;
     session.preview = tail
         .iter()

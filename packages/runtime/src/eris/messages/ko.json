@@ -89,5 +89,7 @@
   "eris.cut.title": "Eris의 작업이 중단됐어요",
   "eris.cut.asked": "endue가 멈췄을 때 “{asked}”을(를) 하고 있었어요. 제가 알아서 다시 실행하지는 않을게요.",
   "eris.cut.done": "한 일: {steps}. 나머지와 답변은 끝내지 못했어요.",
-  "eris.cut.nothing": "아직 아무것도 하지 못했어요."
+  "eris.cut.nothing": "아직 아무것도 하지 못했어요.",
+  "eris.hey.learn": "“에리스”라고 불러 주세요. 당신의 목소리로 제 이름을 익힐게요 ({n}/3).",
+  "eris.hey.unlearned": "이름을 익히지 못했어요. 다시 하려면 듣기를 켜 주세요."
 }

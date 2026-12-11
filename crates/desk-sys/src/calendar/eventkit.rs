@@ -1,4 +1,5 @@
-//! The macOS calendar source over EventKit: one `EKEventStore`, read only.
+//! The macOS calendar source over EventKit: one `EKEventStore`, read, and written in batches
+//! (`save.rs`).
 //!
 //! This is the one module in desk-sys allowed `unsafe` (the workspace denies it everywhere else).
 //! objc2's EventKit bindings mark every method `unsafe` because their generator cannot prove the
@@ -20,13 +21,15 @@ use objc2_event_kit::{EKAuthorizationStatus, EKEntityType, EKEventStore, EKRemin
 use objc2_foundation::{NSArray, NSError};
 
 use super::{
-    Authorization, Calendar, CalendarSource, Event, Range, Reminder, Status, denied,
-    sort_calendars, sort_events, sort_reminders,
+    Authorization, Calendar, CalendarSource, Change, Event, Range, Reminder, Saved, Status,
+    Writable, denied, sort_calendars, sort_events, sort_reminders,
 };
 use crate::{Error, ErrorCode};
 
 mod convert;
+mod fields;
 mod rrule;
+mod save;
 
 /// How long `reminders` waits for EventKit's fetch before it gives up.
 const FETCH_TIMEOUT: Duration = Duration::from_secs(30);
@@ -225,6 +228,37 @@ impl CalendarSource for EventKit {
         reminders.retain(|reminder| status_wanted.admits(reminder.completed.is_some()));
         sort_reminders(&mut reminders);
         Ok(reminders)
+    }
+
+    fn writable(&self, calendar: &str) -> Result<Writable, Error> {
+        self.writable_calendar(calendar)
+    }
+
+    fn attendees(&self, event: &str) -> Result<Vec<String>, Error> {
+        self.event_attendees(event)
+    }
+
+    /// Writes need full access to the entity types the batch reaches.
+    fn save(&self, changes: &[Change]) -> Result<Vec<Saved>, Error> {
+        let events = changes.iter().any(|c| {
+            matches!(
+                c,
+                Change::AddEvent { .. } | Change::UpdateEvent { .. } | Change::DeleteEvent { .. }
+            )
+        });
+        let reminders = changes.iter().any(|c| {
+            !matches!(
+                c,
+                Change::AddEvent { .. } | Change::UpdateEvent { .. } | Change::DeleteEvent { .. }
+            )
+        });
+        let mut authorization = Authorization::FullAccess;
+        if events && !status(EKEntityType::Event).can_read() {
+            authorization = status(EKEntityType::Event);
+        } else if reminders && !status(EKEntityType::Reminder).can_read() {
+            authorization = status(EKEntityType::Reminder);
+        }
+        self.save_batch(changes, authorization)
     }
 }
 

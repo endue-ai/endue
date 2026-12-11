@@ -86,9 +86,10 @@ speech = [
 ]
 ## The computer itself (ADR 0465): output volume and mute, the light or dark appearance and the
 ## battery, read and set; sleep the displays, lock, sleep, restart, shut down, log out and a
-## screenshot. macOS's and Linux's own tools by full path, Core Audio and user32 on Windows
+## screenshot; Wi-Fi, Bluetooth, brightness, do-not-disturb, keeping awake and the settings panes
+## (ADR 0471). macOS's and Linux's own tools by full path, Core Audio and user32 on Windows
 ## (ADR 0492), and a fake.
-system = ["dep:windows", "dep:windows-registry"]
+system = ["dep:windows", "dep:windows-registry", "dep:serde_json"]
 ## Secrets in the OS keychain: get, set and delete one string under a service and an account.
 ## keyring-core over the Keychain on macOS, Credential Manager on Windows, the Secret Service on
 ## Linux (zbus, pure Rust crypto), and a fake (ADR 0239).
@@ -118,7 +119,7 @@ time = { version = "0.3.47", optional = true, default-features = false, features
 # Default features only: CoreAudio, WASAPI and ALSA; no JACK, PulseAudio, PipeWire or ASIO.
 cpal = { version = "0.18", optional = true }
 keyring-core = { version = "1", optional = true }
-# The approved hearing model's manifest, for `speech` off macOS.
+# The approved hearing model's manifest, for `speech` off macOS; system_profiler's JSON, for `system`.
 serde_json = { workspace = true, optional = true }
 
 [target.'cfg(unix)'.dependencies]
@@ -150,10 +151,12 @@ objc2-event-kit = { version = "0.3.2", optional = true, default-features = false
   "EKEvent",
   "EKEventStore",
   "EKObject",
+  "EKParticipant",
   "EKRecurrenceDayOfWeek",
   "EKRecurrenceEnd",
   "EKRecurrenceRule",
   "EKReminder",
+  "EKSource",
   "EKTypes",
 ] }
 objc2-foundation = { version = "0.3.2", optional = true, default-features = false, features = [
@@ -309,6 +312,10 @@ name = "calendar"
 required-features = ["calendar"]
 
 [[test]]
+name = "calendar_writes"
+required-features = ["calendar"]
+
+[[test]]
 name = "notification"
 required-features = ["notification"]
 
@@ -335,6 +342,10 @@ required-features = ["clipboard"]
 [[test]]
 name = "audio"
 required-features = ["audio"]
+
+[[test]]
+name = "wake"
+required-features = ["audio-api"]
 
 [[test]]
 name = "keychain"

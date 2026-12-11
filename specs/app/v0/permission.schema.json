@@ -408,7 +408,7 @@
       "additionalProperties": false
     },
     "AgentsManagePermission": {
-      "description": "Find the agent programs on this computer (Claude Code, Codex), read their sessions from the files they keep, import sessions into the desk, and ask them for work with agents.*. Receive agents.run and agents.changed. The desk grants it to the runtime only (ADR 0110).",
+      "description": "Find the agent programs on this computer (Claude Code, Codex), read their sessions from the files they keep, import sessions into the desk, ask them for work, read their accounts and count the tokens their sessions used with agents.* (agents.accounts, agents.accounts.label, agents.usage). Receive agents.run, agents.changed and agents.usage.changed. The desk grants it to the runtime only (ADR 0110).",
       "type": "object",
       "properties": { "permission": { "const": "agents:manage" } },
       "required": ["permission"],
@@ -505,9 +505,9 @@
       "additionalProperties": false
     },
     "SystemGroup": {
-      "description": "A group of what system:control changes: sound, appearance, display, session or power.",
+      "description": "A group of what system:control changes: sound, appearance, display (with brightness), session, power (with keeping the computer awake), radios (Wi-Fi and Bluetooth) or focus (do-not-disturb).",
       "type": "string",
-      "enum": ["sound", "appearance", "display", "session", "power"]
+      "enum": ["sound", "appearance", "display", "session", "power", "radios", "focus"]
     },
     "AppBundleId": {
       "description": "An application's bundle identifier, such as com.apple.TextEdit: letters, digits, dots and hyphens.",
@@ -567,7 +567,8 @@
         "cmd.undone",
         "settings.changed",
         "log.entry",
-        "update.changed"
+        "update.changed",
+        "agents.usage.changed"
       ]
     }
   }

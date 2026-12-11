@@ -126,7 +126,7 @@ pub(crate) fn claims(
             ("inv", "invocationId")
         }
         BridgeRequest::AudioCaptureStart(_) if cli => ("audio", "captureId"),
-        BridgeRequest::BrainSay(_) => ("turn", "turnId"),
+        BridgeRequest::BrainSay(_) | BridgeRequest::BrainRun(_) => ("turn", "turnId"),
         BridgeRequest::FsWatch(_) => ("watch", "watchId"),
         BridgeRequest::DataSubscribe(_) => ("sub", "subscriptionId"),
         BridgeRequest::ProcSpawn(_) => ("proc", "procId"),

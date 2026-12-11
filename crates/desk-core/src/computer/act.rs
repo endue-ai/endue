@@ -36,6 +36,8 @@ pub(crate) enum Reach {
     Pid(i32),
     /// An app by bundle id, running or not.
     Bundle(String),
+    /// An app by bundle id and the name to show while it is not running (opening a document).
+    Named(String, String),
     /// No app known before the act (launching by path).
     Unknown,
 }
@@ -125,6 +127,8 @@ impl Core {
             start_label
         };
         let summary = match &app {
+            // An open names its app already: "open … in Numbers".
+            Some(_) if act.method == ApprovalAction::ComputerFilesOpen => what.clone(),
             Some(app) if !spans_apps => format!("{what} in {}", app.name),
             Some(_) => format!("{what} from {label}"),
             None => what.clone(),
@@ -344,14 +348,18 @@ fn reach(computer: &dyn Computer, reach: &Reach) -> Result<Reached, BridgeError>
             None,
         ),
         Reach::Pid(pid) => (app_of(computer, *pid)?, None),
-        Reach::Bundle(id) => {
+        Reach::Bundle(id) | Reach::Named(id, _) => {
             let apps = computer.apps().map_err(crate::handler::sys_error)?;
             let running = apps
                 .into_iter()
                 .find(|a| a.bundle_id.as_deref() == Some(id));
+            let shown = match reach {
+                Reach::Named(_, name) => name,
+                _ => id,
+            };
             let named = || App {
                 pid: 0,
-                name: id.clone(),
+                name: shown.clone(),
                 bundle_id: Some(id.clone()),
                 path: None,
                 active: false,

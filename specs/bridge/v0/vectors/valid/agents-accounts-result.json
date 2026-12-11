@@ -1,0 +1,32 @@
+{
+  "target": "AgentsAccountsResult",
+  "description": "Claude Code signed in as one person, Codex with no identity of its own",
+  "instance": {
+    "accounts": [
+      {
+        "agent": "claude",
+        "id": "1111111111111111",
+        "label": "person@example.com",
+        "organisation": "Example Studio",
+        "home": "/home/person/.claude",
+        "capability": {
+          "tokens": true,
+          "limits": false,
+          "account": true
+        }
+      },
+      {
+        "agent": "codex",
+        "id": "2222222222222222",
+        "label": "~/.codex",
+        "home": "/home/person/.codex",
+        "plan": "pro",
+        "capability": {
+          "tokens": true,
+          "limits": true,
+          "account": false
+        }
+      }
+    ]
+  }
+}

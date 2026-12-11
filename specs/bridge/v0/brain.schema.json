@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://endue.ai/specs/bridge/v0/brain.schema.json",
   "title": "endue bridge v0: brain",
-  "description": "Talk to the brain through the core: the core holds the session, its lease and the brain client, and streams the answer back as brain.turn events. The core also reads the brain's agent directory (agents, A2A cards, spaces and A2A tasks, specs/brain/v0) and says whether the brain can be reached. Scoped by brain:converse; brain.ask, one question answered through a tool in a session of its own, by brain:ask.",
+  "description": "Talk to the brain through the core: the core holds the session, its lease and the brain client, and streams the answer back as brain.turn events. The core also reads the brain's agent directory (agents, A2A cards, spaces and A2A tasks, specs/brain/v0) and says whether the brain can be reached. Scoped by brain:converse (brain.run, an agent's own turn through the desk's loop, too); brain.ask, one question answered through a tool in a session of its own, by brain:ask.",
   "$defs": {
     "BrainSayRequest": {
       "description": "Say something to the brain in the desk's current session.",
@@ -297,6 +297,44 @@
     },
     "BrainSayResult": {
       "description": "Result of brain.say: the answer arrives as brain.turn events with this id.",
+      "type": "object",
+      "properties": {
+        "turnId": { "type": "string", "minLength": 1 }
+      },
+      "required": ["turnId"],
+      "additionalProperties": false
+    },
+    "BrainRunRequest": {
+      "description": "Run a line through the desk's agent loop as the calling agent, in a conversation of its own (ED-16, ADR 0496): the same brain and the same tools as Eris, none of Eris's grants, memory or session.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.run" },
+        "params": { "$ref": "#/$defs/BrainRunParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainRunParams": {
+      "description": "Parameters of brain.run. Only an agent other than Eris (agent:<id>, never agent:eris) may call it. Each call opens a session of its own; every tool call of the turn runs as the caller, whatever agent the brain names, under the caller's grants and allowlist, and an approval of it waits for the person on the desk. Attachments are bytes only: the caller is not the person, so it attaches no path.",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string", "minLength": 1, "maxLength": 32000 },
+        "attachments": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/BrainAttachedBytes" },
+          "minItems": 1,
+          "maxItems": 10
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission"
+        }
+      },
+      "required": ["text", "scope"],
+      "additionalProperties": false
+    },
+    "BrainRunResult": {
+      "description": "Result of brain.run: the turn arrives as brain.turn events with this id, for the caller only. brain.stop stops it; so does the caller leaving, unless a call of it waits for the person's approval.",
       "type": "object",
       "properties": {
         "turnId": { "type": "string", "minLength": 1 }
@@ -1057,9 +1095,9 @@
       "enum": ["no_brain", "signed_out", "read_only", "too_many_steps", "stopped", "failed"]
     },
     "BrainTurnKind": {
-      "description": "started, delta (more text), completed; error (the turn failed, for example read-only after a takeover); offline (the brain is unreachable, the turn waits) and online (it resumed); tool (Eris hands work to an app command: the core runs the brain's call) and tool-result (the command answered and its answer went back to the brain).",
+      "description": "started, delta (more text), completed; error (the turn failed, for example read-only after a takeover); offline (the brain is unreachable, the turn waits) and online (it resumed); tool (Eris hands work to an app command: the core runs the brain's call) and tool-result (the command answered and its answer went back to the brain); waiting (brain.run only: a call of the turn waits for the person's approval on the desk, text says what waits).",
       "type": "string",
-      "enum": ["started", "delta", "completed", "error", "offline", "online", "tool", "tool-result"]
+      "enum": ["started", "delta", "completed", "error", "offline", "online", "tool", "tool-result", "waiting"]
     },
     "BrainTurnTool": {
       "description": "tool and tool-result only: the command a brain.say turn's tool call runs, so the desk can show Eris going to its app and coming back (ADR 0089).",

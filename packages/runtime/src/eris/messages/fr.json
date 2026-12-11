@@ -101,5 +101,7 @@
   "eris.cut.title": "Eris a été interrompue",
   "eris.cut.asked": "Quand endue s’est arrêté, je travaillais sur « {asked} ». Je ne le relancerai pas de moi-même.",
   "eris.cut.done": "J’avais fait : {steps}. Je n’avais pas fini le reste ni répondu.",
-  "eris.cut.nothing": "Je n’en avais encore rien fait."
+  "eris.cut.nothing": "Je n’en avais encore rien fait.",
+  "eris.hey.learn": "Dites « Hey Eris » pour que j’apprenne mon nom avec votre voix ({n} sur 3).",
+  "eris.hey.unlearned": "Je n’ai pas pu apprendre mon nom. Réactivez l’écoute pour réessayer."
 }

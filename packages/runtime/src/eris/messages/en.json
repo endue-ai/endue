@@ -98,5 +98,7 @@
   "eris.cut.title": "Eris was cut short",
   "eris.cut.asked": "When endue stopped, I was working on “{asked}”. I won’t run it again by myself.",
   "eris.cut.done": "I had done: {steps}. I had not finished the rest or answered.",
-  "eris.cut.nothing": "I had not done any of it yet."
+  "eris.cut.nothing": "I had not done any of it yet.",
+  "eris.hey.learn": "Say “Hey Eris”, so I learn my name in your voice ({n} of 3).",
+  "eris.hey.unlearned": "I couldn't learn my name. Turn Listening on to try again."
 }

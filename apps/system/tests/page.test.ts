@@ -66,6 +66,56 @@ describe("the System page", () => {
     expect(ran).toEqual([["restart", undefined]]);
   });
 
+  it("shows the radios, the brightness, do-not-disturb and the awake hold, and runs them", () => {
+    const { view, ran, get } = page();
+    const state = {
+      volume: 35,
+      muted: false,
+      appearance: "light" as const,
+      power: { battery: false },
+    };
+    view.show(state);
+    expect(get("brightness").disabled).toBe(true);
+    expect(get("focus").disabled).toBe(true);
+    expect(get("awake").textContent).toBe("Sleeps as it is set to.");
+    view.show({
+      ...state,
+      brightness: 40,
+      focus: true,
+      awake: { reason: "Building", until: "2026-12-11T12:00:00.000Z" },
+      wifi: { on: true, network: "Home" },
+      bluetooth: {
+        on: true,
+        devices: [
+          { name: "AirPods", connected: true },
+          { name: "Pad", connected: false },
+        ],
+      },
+    } as never);
+    expect(get("brightness").value).toBe("40");
+    expect(get("focus").checked).toBe(true);
+    expect(get("awake").textContent).toBe("Kept awake: Building");
+    expect(get("allow-sleep").hidden).toBe(false);
+    expect(get("wifi-network").textContent).toBe("Home");
+    expect(
+      [...document.querySelectorAll("#bluetooth-devices li")].map((li) => li.textContent),
+    ).toEqual(["AirPods, connected", "Pad"]);
+    get("wifi").checked = false;
+    get("wifi").dispatchEvent(new Event("change"));
+    get("brightness").value = "60";
+    get("brightness").dispatchEvent(new Event("change"));
+    document.querySelector<HTMLButtonElement>('[data-pane="bluetooth"]')?.click();
+    get("keep-awake").click();
+    get("allow-sleep").click();
+    expect(ran).toEqual([
+      ["wifi", { on: false }],
+      ["brightness", { level: 60 }],
+      ["open-settings", { pane: "bluetooth" }],
+      ["keep-awake", { reason: "You asked to keep it awake" }],
+      ["allow-sleep", undefined],
+    ]);
+  });
+
   it("says where power comes from", () => {
     expect(powerText({ battery: false }, say)).toBe("On the power adapter.");
     expect(powerText({ battery: false, charge: 80, charging: true }, say)).toBe("Charging: 80%.");

@@ -89,5 +89,7 @@
   "eris.cut.title": "Erisの作業が中断されました",
   "eris.cut.asked": "endueが停止したとき、「{asked}」に取り組んでいました。自分からもう一度実行することはしません。",
   "eris.cut.done": "済んだこと: {steps}。残りと返答はまだでした。",
-  "eris.cut.nothing": "まだ何も済んでいませんでした。"
+  "eris.cut.nothing": "まだ何も済んでいませんでした。",
+  "eris.hey.learn": "「エリス」と呼んでください。あなたの声で名前を覚えます（{n}/3）。",
+  "eris.hey.unlearned": "名前を覚えられませんでした。もう一度試すには「聞く」をオンにしてください。"
 }

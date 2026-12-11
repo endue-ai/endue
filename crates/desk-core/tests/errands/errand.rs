@@ -213,6 +213,10 @@ pub fn known() -> BTreeMap<String, Known> {
             }
         }
     }
+    for (id, provider) in desk::CORE_COMMANDS {
+        let (provider, dir) = ((*provider).to_owned(), None);
+        known.insert((*id).to_owned(), Known { provider, dir });
+    }
     for command in desk::commands() {
         let provider = "desk".to_owned();
         known.insert(

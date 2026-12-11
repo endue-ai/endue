@@ -195,6 +195,7 @@ pub(crate) fn method_name(method: ApprovalAction) -> &'static str {
         ApprovalAction::ComputerAppsQuit => "computer.apps.quit",
         ApprovalAction::ComputerDo => "computer.do",
         ApprovalAction::ComputerWindowsAct => "computer.windows.act",
+        ApprovalAction::ComputerFilesOpen => "computer.files.open",
         _ => "computer",
     }
 }

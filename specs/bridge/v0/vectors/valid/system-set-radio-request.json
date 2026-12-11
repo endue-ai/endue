@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "turn Wi-Fi off and the brightness to 40",
+  "instance": {
+    "id": 4,
+    "method": "system.set",
+    "params": {
+      "wifi": false,
+      "brightness": 40,
+      "scope": { "permission": "system:control", "groups": ["radios", "display"] }
+    }
+  }
+}
