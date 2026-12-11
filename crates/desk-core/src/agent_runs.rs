@@ -2,10 +2,11 @@
 //! draw it. The core records a run for every command an agent caller (`agent:<id>`) asks for: it is
 //! `running` from cmd.invoke, `waiting` while held for the person's approval (with the approval's
 //! id), and ends `done`, `failed` or `cancelled` with its answer cut short. The brain directory's A2A
-//! tasks become runs of their target agent when brain.tasks.list answers, and an app reports the
-//! runs of the agents it runs with agent.report (`agent_registry`). This session's runs live here and,
-//! when the desk has one, in the item index too; each change of one is `agent.changed` to the
-//! perm:manage holders.
+//! tasks become runs of their target agent when brain.tasks.list answers, an app reports the runs of
+//! the agents it runs with agent.report (`agent_registry`), and every agents.ask is a run of its
+//! program (`agent_local_runs`). Where a run works, why it waits and its last step are
+//! `agent_run_fields`. This session's runs live here and, when the desk has one, in the item index
+//! too; each change of one is `agent.changed` to the perm:manage holders.
 
 use std::cell::RefCell;
 use std::collections::BTreeMap;
@@ -13,11 +14,13 @@ use std::sync::MutexGuard;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use desk_bridge::{
-    AgentChangedData, AgentChangedEvent, BridgeEvent, Item, ItemSource, RunItem, RunState,
+    AgentChangedData, AgentChangedEvent, BridgeEvent, Item, ItemSource, RunAccess, RunItem,
+    RunState, RunWaitingFor,
 };
 use serde_json::{Map, Value};
 
 use crate::agent_call_log::Call;
+use crate::agent_run_fields::run_item;
 use crate::agents::agent_of;
 use crate::core_perm::perm_manage;
 use crate::handler::Core;
@@ -26,7 +29,7 @@ use crate::time::rfc3339_millis;
 /// The source of the runs the core records itself.
 pub(crate) const RUNS: &str = "desk.agents";
 /// The longest result a run keeps.
-const RESULT_MAX: usize = 500;
+pub(crate) const RESULT_MAX: usize = 500;
 /// The longest prompt a run's title quotes.
 const TITLE_PROMPT: usize = 80;
 
@@ -55,6 +58,8 @@ pub(crate) struct Runs {
     reported: BTreeMap<String, (String, Option<String>)>,
     /// The core's runs still going, by run id: what their line in the log needs (ADR 0463).
     pub(crate) calls: BTreeMap<String, Call>,
+    /// When each run was last written (`agent_run_fields::step_run`).
+    pub(crate) written: BTreeMap<(String, String), SystemTime>,
 }
 
 impl Core {
@@ -83,25 +88,17 @@ impl Core {
             let session = runs.session.get_or_insert_with(|| session_of(started));
             format!("run-{session}-{n}")
         };
-        let item = RunItem {
-            id: run_id.clone(),
-            source: source(RUNS),
-            kind: Default::default(),
+        let mut item = run_item(
+            run_id.clone(),
+            source(RUNS),
             title,
-            updated_at: now.clone(),
-            created_at: None,
-            deep_link: None,
-            body: None,
-            raw: None,
             agent,
-            state: RunState::Running,
-            started_at: now,
-            ended_at: None,
-            result: None,
-            command: Some(id.to_owned()),
-            approval: None,
-            awake: None,
-        };
+            RunState::Running,
+            now.clone(),
+            now.clone(),
+        );
+        item.command = Some(id.to_owned());
+        item.active_at = Some(now);
         self.keep_run(Run {
             item,
             invocation: None,
@@ -124,9 +121,12 @@ impl Core {
         let Some(run) = HELD.with(|h| h.borrow().clone()) else {
             return;
         };
+        let now = self.now_text();
         self.change_run(RUNS, &run, |item| {
             item.state = RunState::Waiting;
             item.approval = Some(approval_id.to_owned());
+            item.waiting_for = Some(RunWaitingFor::Approval);
+            item.active_at = Some(now);
         });
     }
 
@@ -142,9 +142,15 @@ impl Core {
                 }
                 drop(runs);
                 self.call_went_on(run);
+                let now = self.now_text();
                 self.change_run(RUNS, run, |item| {
+                    // Going on after a hold is a step; a call never held only started.
+                    if item.state == RunState::Waiting {
+                        item.active_at = Some(now);
+                    }
                     item.state = RunState::Running;
                     item.approval = None;
+                    item.waiting_for = None;
                 });
             }
             Err(why) => {
@@ -172,7 +178,7 @@ impl Core {
         self.end_run(RUNS, &run, state, text);
     }
 
-    /// End a run: its state, when it ended and its short result.
+    /// End a run: its state, when it ended (its last step) and its short result.
     pub(crate) fn end_run(
         &self,
         connector: &str,
@@ -184,7 +190,10 @@ impl Core {
         self.change_run(connector, run, |item| {
             item.state = state;
             item.approval = None;
+            item.waiting_for = None;
+            item.question = None;
             item.ended_at = Some(now.clone());
+            item.active_at = Some(now.clone());
             item.result = result.map(|r| clip(&r, RESULT_MAX));
         });
     }
@@ -201,6 +210,9 @@ impl Core {
             kept.clone()
         };
         self.publish_run(&changed.item);
+        if changed.item.access == Some(RunAccess::Agent) {
+            self.share_folders();
+        }
     }
 
     /// Keep `run` (a new one, or one reported again) and publish it.
@@ -209,8 +221,12 @@ impl Core {
         run.item.awake = self.awake_for(&run.item);
         let item = run.item.clone();
         let at = key(&item.source.connector, &item.id);
-        self.runs().by_key.insert(at, run);
+        let before = self.runs().by_key.insert(at, run);
         self.publish_run(&item);
+        let writes = |i: &RunItem| i.access == Some(RunAccess::Agent);
+        if writes(&item) || before.is_some_and(|b| writes(&b.item)) {
+            self.share_folders();
+        }
     }
 
     /// The runs of this session, oldest first.
@@ -241,28 +257,24 @@ impl Core {
                     .as_ref()
                     .map(|r| summary(&Value::Object(r.clone())))
             });
-            let item = RunItem {
-                id: task.id.clone(),
-                source: source(RUNS),
-                kind: Default::default(),
-                title: task.goal.clone().map_or_else(
-                    || format!("A task from {}", task.source_agent_id),
-                    |g| clip(&g, 200),
-                ),
-                updated_at: task.updated_at.clone(),
-                created_at: None,
-                deep_link: None,
-                body: None,
-                raw: None,
-                agent: task.target_agent_id.clone(),
+            let title = task.goal.clone().map_or_else(
+                || format!("A task from {}", task.source_agent_id),
+                |g| clip(&g, 200),
+            );
+            let mut item = run_item(
+                task.id.clone(),
+                source(RUNS),
+                title,
+                task.target_agent_id.clone(),
                 state,
-                started_at: task.inserted_at.clone(),
-                ended_at: ended.then(|| task.updated_at.clone()),
-                result: result.map(|r| clip(&r, RESULT_MAX)),
-                command: None,
-                approval: None,
-                awake: None,
-            };
+                task.inserted_at.clone(),
+                task.updated_at.clone(),
+            );
+            item.ended_at = ended.then(|| task.updated_at.clone());
+            item.result = result.map(|r| clip(&r, RESULT_MAX));
+            item.active_at = Some(task.updated_at.clone());
+            // A task that asks for input waits for the person's answer.
+            item.waiting_for = (state == RunState::Waiting).then_some(RunWaitingFor::Answer);
             self.keep_run(Run {
                 item,
                 invocation: None,
@@ -287,7 +299,9 @@ impl Core {
     /// Put the run in the item index, when the desk has one, and tell the perm:manage holders that
     /// its agent's runs changed (`agent.changed`, ADR 0204): what shows the agents at work reads
     /// agent.list again. Call with no lock of the runs held.
-    fn publish_run(&self, item: &RunItem) {
+    pub(crate) fn publish_run(&self, item: &RunItem) {
+        let at = key(&item.source.connector, &item.id);
+        self.runs().written.insert(at, self.clock.now());
         if let Some(index) = &self.index {
             let _ = index.upsert(&[Item::Run(item.clone())]);
         }

@@ -1,7 +1,8 @@
 //! agents.* (ADR 0110): the agent programs on this computer, served from the `LocalAgents` the app
 //! hands the core. Every call checks `agents:manage`; without local agents it answers
 //! `unsupported`. agents.import tells the holders of `agents:manage` with `agents.changed`, and a
-//! run of agents.ask reports its steps to them and to its caller as `agents.run`.
+//! run of agents.ask reports its steps to them and to its caller as `agents.run`, and is a run item
+//! (`agent_local_runs`).
 
 mod limits;
 mod sessions;
@@ -244,6 +245,7 @@ impl Core {
             caller: caller.to_owned(),
             to,
             limit: agents.run_limit(agent),
+            watch: self.local_run_watch(),
         };
         let run = crate::local_agents::start_run(&agents.runs, self.events().clone(), plan)
             .map_err(crate::handler::sys_error)?;
