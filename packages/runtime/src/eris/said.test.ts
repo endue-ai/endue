@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 // Her words on the desk can be read whole and found again (#161 findings 6 and 12, #158 finding
-// 14): the card stays inside the desk wherever she floats, a long line is kept as text, and her
-// last lines come back on "Show what Eris said". With the card of her turn in it (ER-01), the words
-// she heard and her answer each show once, whatever order they come in, and a new turn takes the
-// place of what the last one kept.
+// 14): the card stays inside the desk wherever she floats, a long line is kept as text, and "Show
+// what Eris said" opens her conversations (said-history.test.ts). With the card of her turn in it
+// (ER-01), the words she heard and her answer each show once, whatever order they come in, and a
+// new turn takes the place of what the last one kept.
 import { describe, expect, it } from "vitest";
 import type { BrainStep } from "../bridge/types";
 import type { ShellCtx } from "../shell/context";
 import { emptyState, Store } from "../shell/state";
 import { prose } from "./prose";
-import { isLong, mountSaid, placeSaid, SAID } from "./said";
+import { isLong, mountSaid, placeSaid } from "./said";
 import { REFUSED_LINES } from "./talk";
 import { mountTurnCard, type TurnCard } from "./turn-card";
 
@@ -193,10 +193,6 @@ describe("her card", () => {
     // The answer's own result takes its place.
     d.said.shown("“Restart”", "done");
     expect(result()?.dataset.mark).toBe("done");
-    // Both are in her last lines, with their marks in words.
-    d.commands.get(SAID)?.();
-    expect(d.text()).toContain("“Restart”? Say “yes” or “cancel”. · Waiting for your answer");
-    expect(d.text()).toContain("“Restart” · Done");
     d.said.dispose();
   });
 
@@ -243,7 +239,7 @@ describe("her card", () => {
     d.said.dispose();
   });
 
-  it("keeps a long line until the person closes it, and brings her last lines back", () => {
+  it("keeps a long line until the person closes it, its button or Escape", () => {
     const d = desk();
     const long = "a long answer ".repeat(10).trim();
     expect(d.said.say(long)).toBe(true);
@@ -254,12 +250,9 @@ describe("her card", () => {
     d.card()?.querySelector<HTMLButtonElement>(".eris-said-close")?.click();
     expect(d.card()?.hidden).toBe(true);
     expect(d.said.say("Short.")).toBe(false);
-    d.commands.get(SAID)?.();
+    expect(d.said.say(long)).toBe(true);
     d.said.update(false);
     expect(d.card()?.hidden).toBe(false);
-    expect(
-      [...(d.card()?.querySelectorAll(".eris-said-text p") ?? [])].map((p) => p.textContent),
-    ).toEqual([long, "Short."]);
     d.card()?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     expect(d.card()?.hidden).toBe(true);
     d.said.dispose();

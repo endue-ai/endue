@@ -3,6 +3,7 @@
   "eris.said.close": "Fermer",
   "eris.said.title": "Afficher ce qu’Eris a dit",
   "eris.said.none": "Eris n’a encore rien dit.",
+  "eris.said.noApp": "Les conversations avec Eris s’ouvrent dans l’app Eris. Activez-la pour les lire.",
   "eris.said.chooseBrain": "Choisir un cerveau",
   "eris.said.signIn": "Se connecter",
   "eris.talk.summon": "Parler à Eris",
