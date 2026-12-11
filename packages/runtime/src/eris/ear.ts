@@ -5,6 +5,7 @@
  * speech recognition. A page without recognition opens no microphone: it would hear no words.
  */
 import type { ShellBridge } from "../bridge/types";
+import type { CloudEar } from "./cloud-ear";
 import { captureEar, MAX_DB, MIN_DB, type NoEar } from "./ear-capture";
 import type { Ear, TalkLang } from "./talk";
 import { bandsFromSpectrum } from "./voice";
@@ -95,10 +96,11 @@ export async function openMic(
   lang: TalkLang,
   audio: AudioContext | undefined,
   bridge?: ShellBridge["audio"],
+  cloud?: CloudEar,
 ): Promise<Ear | NoEar | null> {
   if (bridge?.capture) {
     void audio?.close();
-    return captureEar(bridge.capture, lang);
+    return captureEar(bridge.capture, lang, cloud);
   }
   if (!recognition()) {
     void audio?.close();

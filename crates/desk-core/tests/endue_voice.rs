@@ -70,12 +70,27 @@ fn misses_are_typed_and_reach_nothing_they_need_not() {
     with_eris(&fake);
     let core = desk("voice-misses", &fake, Some("token-1"));
     // Languages endue AI does not hear, and turns it would not take, never leave the desk.
-    assert_eq!(core.endue_dictate(WAV, 1500, "ja"), Err(VoiceMiss::Unsupported));
-    assert_eq!(core.endue_dictate(WAV, 100, "ko"), Err(VoiceMiss::Unsupported));
-    assert_eq!(core.endue_dictate(WAV, 19_000, "ko"), Err(VoiceMiss::Unsupported));
-    assert_eq!(core.endue_speech("  ", "ko", 0), Err(VoiceMiss::Unsupported));
+    assert_eq!(
+        core.endue_dictate(WAV, 1500, "ja"),
+        Err(VoiceMiss::Unsupported)
+    );
+    assert_eq!(
+        core.endue_dictate(WAV, 100, "ko"),
+        Err(VoiceMiss::Unsupported)
+    );
+    assert_eq!(
+        core.endue_dictate(WAV, 19_000, "ko"),
+        Err(VoiceMiss::Unsupported)
+    );
+    assert_eq!(
+        core.endue_speech("  ", "ko", 0),
+        Err(VoiceMiss::Unsupported)
+    );
     let long = "가".repeat(1_001);
-    assert_eq!(core.endue_speech(&long, "ko", 0), Err(VoiceMiss::Unsupported));
+    assert_eq!(
+        core.endue_speech(&long, "ko", 0),
+        Err(VoiceMiss::Unsupported)
+    );
     assert!(fake.seen().is_empty(), "nothing reached endue AI");
 
     fake.state()
@@ -94,15 +109,30 @@ fn signed_out_or_without_eris_she_is_not_spoken_there() {
     let fake = FakePlatform::start();
     with_eris(&fake);
     let out = desk("voice-out", &fake, None);
-    assert_eq!(out.endue_dictate(WAV, 1500, "ko"), Err(VoiceMiss::SignedOut));
-    assert_eq!(out.endue_speech("안녕하세요.", "ko", 0), Err(VoiceMiss::SignedOut));
+    assert_eq!(
+        out.endue_dictate(WAV, 1500, "ko"),
+        Err(VoiceMiss::SignedOut)
+    );
+    assert_eq!(
+        out.endue_speech("안녕하세요.", "ko", 0),
+        Err(VoiceMiss::SignedOut)
+    );
 
     let none = FakePlatform::start();
     let core = desk("voice-no-eris", &none, Some("token-1"));
-    assert_eq!(core.endue_speech("안녕하세요.", "ko", 0), Err(VoiceMiss::Closed));
-    assert!(none.seen_at("POST", "/api/v1/ai/voice-listen/speech").is_empty());
+    assert_eq!(
+        core.endue_speech("안녕하세요.", "ko", 0),
+        Err(VoiceMiss::Closed)
+    );
+    assert!(
+        none.seen_at("POST", "/api/v1/ai/voice-listen/speech")
+            .is_empty()
+    );
 
     let bare = Core::new(roots(&home("voice-bare")));
     assert!(!bare.endue_voice_ready());
-    assert_eq!(bare.endue_dictate(WAV, 1500, "ko"), Err(VoiceMiss::SignedOut));
+    assert_eq!(
+        bare.endue_dictate(WAV, 1500, "ko"),
+        Err(VoiceMiss::SignedOut)
+    );
 }

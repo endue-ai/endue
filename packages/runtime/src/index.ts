@@ -27,6 +27,7 @@ export type {
   StudioThreadBridge,
 } from "./bridge/types";
 export { type Clock, ManualClock, realClock, type Tween, tween } from "./clock";
+export type { CloudHeard, CloudSpoken, CloudVoiceHost } from "./eris/cloud-voice";
 export type { ErisVoiceHost, VoiceStatus } from "./eris/local-voice";
 export { comboOf, type KeyLike, type Platform, ShortcutRouter } from "./input";
 export type { Mode } from "./modes/types";

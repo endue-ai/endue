@@ -69,7 +69,8 @@ fn speech_reads_one_sentences_audio() {
 #[test]
 fn a_closed_voice_is_unavailable() {
     let fake = FakePlatform::start();
-    fake.state().fail_next(503, "VOICE_LISTEN_UNAVAILABLE", "closed");
+    fake.state()
+        .fail_next(503, "VOICE_LISTEN_UNAVAILABLE", "closed");
     let err = client(&fake)
         .speech("ag_eris", "안녕하세요.", VoiceLang::Ko, 0)
         .unwrap_err();

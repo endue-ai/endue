@@ -97,10 +97,12 @@ describe("cloudReply", () => {
     give(0);
     await flush();
     expect(played).toEqual(["clip-0"]);
-    expect(asked.map((a) => a.seq)).toEqual([0, 1, 2]);
+    expect(asked.map((a) => a.seq)).toEqual([0, 1]);
     clips[0]?.end();
     await flush();
+    // One sentence ahead: the third is asked as the second starts.
     expect(played).toEqual(["clip-0", "clip-1"]);
+    expect(asked.map((a) => a.seq)).toEqual([0, 1, 2]);
     give(2);
     clips[1]?.end();
     await flush();

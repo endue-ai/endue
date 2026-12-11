@@ -45,6 +45,7 @@
   "eris.voice.useLocal": "使用本地 Qwen3-TTS",
   "eris.voice.useSystem": "使用 macOS 语音",
   "eris.voice.never": "不再询问新的语音模型",
+  "eris.voice.cloudOn": "你已登录 endue，Eris 现在通过 endue AI 听和说：你对她说的话和她的回答会发送到 endue AI。退出登录后，两者都只在这台电脑上处理。",
   "eris.voice.retry": "重新下载",
   "eris.voice.ready": "本地语音已就绪。",
   "eris.voice.idle": "尚未下载本地语音。",

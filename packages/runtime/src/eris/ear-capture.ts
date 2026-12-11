@@ -3,9 +3,11 @@
  * 20 ms frame goes through the same analysis as the Web Audio path (a 256-point spectrum in dBFS,
  * MIN_DB..MAX_DB, into the nine sound bands), so she shows the input level while she listens, and
  * the core's on-device recogniser turns the capture into words (`transcribe`, ADR 0406): the words
- * so far while she listens, the final words when she stops.
+ * so far while she listens, the final words when she stops. With the cloud voice on, endue AI's
+ * words for the whole turn come first when they come in time (`cloud-ear.ts`, ADR 0515).
  */
 import type { Bands, ShellBridge } from "../bridge/types";
+import { type CloudEar, cloudWords, TurnAudio } from "./cloud-ear";
 import type { Ear, TalkLang } from "./talk";
 import { bandsFromSpectrum } from "./voice";
 
@@ -53,13 +55,15 @@ export function spectrumOf(samples: Int16Array): Uint8Array {
 export type NoEar = "unheard" | "speech-refused";
 
 /**
- * The ear over `capture`, hearing words in `lang`; null when the person or the OS refused the
- * microphone, or there is none.
+ * The ear over `capture`, hearing words in `lang`, through endue AI too while `cloud` is on; null
+ * when the person or the OS refused the microphone, or there is none.
  */
 export async function captureEar(
   capture: NonNullable<ShellBridge["audio"]["capture"]>,
   lang: TalkLang,
+  cloud?: CloudEar,
 ): Promise<Ear | NoEar | null> {
+  const turn = cloud?.on() ? new TurnAudio() : undefined;
   let latest: Bands = SILENT;
   let closed = false;
   let words = "";
@@ -67,7 +71,9 @@ export async function captureEar(
   let finalWords: string | undefined;
   const mic = await capture(
     (frame) => {
-      if (!closed) latest = bandsFromSpectrum(spectrumOf(frame.samples), frame.sampleRate);
+      if (closed) return;
+      latest = bandsFromSpectrum(spectrumOf(frame.samples), frame.sampleRate);
+      turn?.add(frame.samples, frame.sampleRate);
     },
     // Stopped from the rail, or the device went: the level falls silent, not on its last frame.
     () => {
@@ -92,13 +98,14 @@ export async function captureEar(
     async close() {
       if (closed) return "";
       closed = true;
+      const fromCloud = cloud && turn ? cloudWords(cloud, turn, lang) : null;
       const heard = new Promise<string>((resolve) => {
         if (finalWords !== undefined) return resolve(finalWords);
         final = resolve;
         setTimeout(() => resolve(words), FINAL_WORDS_MS);
       });
       await mic.stop();
-      return (await heard).trim();
+      return (await fromCloud) ?? (await heard).trim();
     },
   };
 }
