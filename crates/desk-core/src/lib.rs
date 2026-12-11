@@ -102,6 +102,7 @@ mod core_sockets;
 mod core_state;
 mod core_store;
 mod core_studio;
+mod core_system;
 mod core_themes;
 mod core_tools;
 mod core_turn_stop;

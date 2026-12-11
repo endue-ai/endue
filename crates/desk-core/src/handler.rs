@@ -127,6 +127,8 @@ pub struct Core {
     pub(crate) computer: crate::computer::Seat,
     /// Hands-free use (ADR 0444): one session per language, made on the first heard line.
     pub(crate) voice: crate::core_voice::Voice,
+    /// The computer itself for system.* and hands-free use (ADR 0465): `unsupported` until given.
+    pub(crate) system: crate::core_system::Seat,
     pub(crate) themes: crate::core_themes::Themes,
     /// The look in force for the compositor (theme.tokens, ADR 0146).
     pub(crate) theme_tokens: crate::theme::ThemeTokens,
@@ -202,6 +204,7 @@ impl Core {
             studio: Default::default(),
             computer: Default::default(),
             voice: Default::default(),
+            system: Default::default(),
             themes: Default::default(),
             theme_tokens: Default::default(),
             snapshots: Default::default(),

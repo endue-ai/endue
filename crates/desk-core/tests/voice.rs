@@ -1,8 +1,9 @@
 //! voice.* on desk-computer's fake (ADR 0444): the runtime hands a heard line over and the
 //! computer is acted on with no approval card; no other caller may; what matters waits for the
 //! spoken number; a line the grammar does not cover comes back for Eris; numbers go to the
-//! runtime alone; "stop" stops agents too until the person asks Eris again. Nothing posts real
-//! input and no system command runs.
+//! runtime alone; "stop" stops agents too until the person asks Eris again. A spoken system act
+//! goes through desk-sys's system (ADR 0465), here its fake. Nothing posts real input and no
+//! system command runs.
 
 // The fixture the computer.* tests share; this file uses part of it.
 #[allow(dead_code)]
@@ -10,26 +11,16 @@
 mod fake;
 mod support;
 
-use std::sync::{Arc, Mutex};
+use std::sync::Arc;
 
 use desk_bridge::ErrorCode;
 use desk_computer::fake::Call;
 use desk_core::Core;
-use desk_handsfree::System;
-use desk_spoken::SystemOp;
+use desk_sys::system::fake::{Call as SystemCall, FakeSystem};
+use desk_sys::system::{Act, Appearance};
 use fake::*;
 use serde_json::{Value, json};
 use support::*;
-
-#[derive(Default)]
-struct Recorder(Mutex<Vec<SystemOp>>);
-
-impl System for Recorder {
-    fn run(&self, op: SystemOp) -> Result<bool, String> {
-        self.0.lock().unwrap().push(op);
-        Ok(true)
-    }
-}
 
 fn hear(core: &Core, text: &str, lang: &str) -> Value {
     call(
@@ -62,8 +53,8 @@ fn only_the_runtime_hands_heard_lines_over() {
 #[test]
 fn a_spoken_command_acts_at_once_without_a_card() {
     let (home, fake) = (home("voice-acts"), fake());
-    let recorder = Arc::new(Recorder::default());
-    let core = core(&home, &fake).with_voice_system(recorder.clone());
+    let system = Arc::new(FakeSystem::new());
+    let core = core(&home, &fake).with_system(system.clone());
     let approvals = core.events().subscribe_addressed();
 
     let done = hear(&core, "scroll down", "en");
@@ -73,7 +64,7 @@ fn a_spoken_command_acts_at_once_without_a_card() {
     );
     assert_eq!(fake.acts().len(), 1);
     hear(&core, "volume down", "en");
-    assert_eq!(*recorder.0.lock().unwrap(), [SystemOp::VolumeDown]);
+    assert_eq!(system.calls(), [SystemCall::Volume(40)]);
     assert!(named(&approvals, "perm.approval").is_empty());
 
     // Still being said: only a settled command runs, and its final words are not run again.
@@ -144,4 +135,35 @@ fn numbers_go_to_the_runtime_alone() {
     assert_eq!(numbers.data()["tags"].as_array().map(Vec::len), Some(9));
     // The router gives it to no other caller.
     assert!(!numbers.is_for(APP) && !numbers.is_for(MIRA));
+}
+
+#[test]
+fn a_spoken_system_act_goes_through_desk_sys() {
+    let (home, fake) = (home("voice-system"), fake());
+    let system = Arc::new(FakeSystem::new());
+    let core = core(&home, &fake).with_system(system.clone());
+    let approvals = core.events().subscribe_addressed();
+
+    // Now, with no card: the person's own act (ADR 0444).
+    assert_eq!(hear(&core, "volume up", "en")["mark"], "done");
+    assert_eq!(hear(&core, "dark mode on", "en")["mark"], "done");
+    assert_eq!(hear(&core, "lock screen", "en")["mark"], "done");
+    assert_eq!(
+        system.calls(),
+        [
+            SystemCall::Volume(60),
+            SystemCall::Appearance(Appearance::Dark),
+            SystemCall::Act(Act::Lock),
+        ]
+    );
+    // Restart keeps its spoken confirmation and acts on the yes.
+    assert_eq!(hear(&core, "restart", "en")["mark"], "asking");
+    assert_eq!(system.acts(), [Act::Lock]);
+    assert_eq!(hear(&core, "yes", "en")["mark"], "done");
+    assert_eq!(system.acts(), [Act::Lock, Act::Restart]);
+    assert!(named(&approvals, "perm.approval").is_empty());
+
+    // The brightness has no function in desk-sys: the line is Eris's.
+    assert_eq!(hear(&core, "brighter", "en")["heard"], "eris");
+    assert_eq!(system.calls().len(), 4);
 }

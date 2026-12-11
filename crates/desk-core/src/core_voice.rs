@@ -14,7 +14,7 @@ use desk_bridge::{
     VoiceNumbersData, VoiceNumbersEvent, VoiceTag,
 };
 use desk_computer::{Action, Control, Verdict};
-use desk_handsfree::{Heard, OsSystem, Screen, Session, System, Tag};
+use desk_handsfree::{Heard, Screen, Session, Tag};
 use desk_memory::MemoryError;
 use desk_memory::learned::{
     Lesson, Lessons, LocalLessons, MemoryLesson, MemoryLessonKind, MemoryPathKind,
@@ -26,11 +26,10 @@ use crate::handler::{Answer, Core, error, json};
 
 const RUNTIME: &str = "desk";
 
-/// The sessions, one per language heard, and what runs system acts (the OS; a recorder in tests).
+/// The sessions, one per language heard. System acts go through the core's system (ADR 0465).
 #[derive(Default)]
 pub(crate) struct Voice {
     sessions: Mutex<HashMap<Lang, Arc<Session>>>,
-    system: Mutex<Option<Arc<dyn System>>>,
 }
 
 /// Draws by telling the runtime: numbers and lists are its to show.
@@ -136,13 +135,6 @@ fn mark(mark: Mark) -> VoiceMark {
 }
 
 impl Core {
-    /// Run hands-free system acts (sound, appearance, the lock) through `system` instead of the
-    /// OS's own tools, for tests.
-    pub fn with_voice_system(self, system: Arc<dyn System>) -> Self {
-        *self.voice.system.lock().unwrap_or_else(|e| e.into_inner()) = Some(system);
-        self
-    }
-
     fn voice_session(&self, caller: &str, lang: Lang) -> Result<Arc<Session>, BridgeError> {
         if caller != RUNTIME {
             let only = "only the desk itself hands heard lines to hands-free use";
@@ -168,13 +160,7 @@ impl Core {
                 || Arc::new(NoLessons) as Arc<dyn Lessons>,
                 |found| Arc::new(found),
             );
-        let system = self
-            .voice
-            .system
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .clone();
-        let system = system.unwrap_or_else(|| Arc::new(OsSystem));
+        let system = self.system();
         let screen = Arc::new(Events(self.events().clone()));
         let session = Arc::new(Session::new(
             lang, control, connectors, lessons, system, screen,

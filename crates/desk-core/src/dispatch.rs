@@ -300,6 +300,9 @@ impl Core {
             R::DialogSave(r) => (r.id, self.dialog_save(caller, r.params)),
             R::VoiceHear(r) => (r.id, self.voice_hear(caller, r.params)),
             R::VoiceMode(r) => (r.id, self.voice_mode(caller, r.params)),
+            R::SystemState(r) => (r.id, self.system_state(caller, r.params)),
+            R::SystemSet(r) => (r.id, self.system_set(caller, r.params)),
+            R::SystemAct(r) => (r.id, self.system_act(caller, r.params)),
         }
     }
 }
