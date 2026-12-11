@@ -1,4 +1,6 @@
-//! The Windows clipboard through user32 and kernel32, `CF_UNICODETEXT` only. This module is allowed
+//! The Windows clipboard through user32, kernel32 and shell32: `CF_UNICODETEXT`, copied files
+//! (`CF_HDROP`) and pictures (the registered `PNG` format as it is; a bare `CF_DIB` or `CF_BITMAP` is
+//! a picture without a PNG). This module is allowed
 //! `unsafe` (the workspace denies it elsewhere) for the FFI calls; nothing unsafe leaves it, and the
 //! clipboard is opened and closed within each call.
 //!
@@ -13,16 +15,23 @@
 
 use std::ffi::c_void;
 use std::io;
+use std::path::PathBuf;
 use std::ptr;
 use std::thread;
 use std::time::Duration;
 
-use super::{Clipboard, Marks, State, check_text};
+use super::{Clipboard, Marks, Picture, State, check_text};
 use crate::{Error, ErrorCode};
 
 type Handle = *mut c_void;
 
+const CF_BITMAP: u32 = 2;
+const CF_DIB: u32 = 8;
 const CF_UNICODETEXT: u32 = 13;
+const CF_HDROP: u32 = 15;
+const CF_DIBV5: u32 = 17;
+/// `DragQueryFileW`'s index that asks for the count of files.
+const ALL_FILES: u32 = 0xFFFF_FFFF;
 const GMEM_MOVEABLE: u32 = 0x0002;
 /// `OpenClipboard` fails while another app holds the clipboard: try for about 100 ms.
 const OPEN_TRIES: u32 = 10;
@@ -42,6 +51,11 @@ unsafe extern "system" {
     fn RegisterClipboardFormatW(name: *const u16) -> u32;
 }
 
+#[link(name = "shell32")]
+unsafe extern "system" {
+    fn DragQueryFileW(drop: Handle, file: u32, name: *mut u16, chars: u32) -> u32;
+}
+
 #[link(name = "kernel32")]
 unsafe extern "system" {
     fn GlobalAlloc(flags: u32, bytes: usize) -> Handle;
@@ -57,6 +71,7 @@ pub(super) struct WindowsClipboard {
     viewer_ignore: u32,
     history: u32,
     cloud: u32,
+    png: u32,
 }
 
 impl WindowsClipboard {
@@ -66,6 +81,7 @@ impl WindowsClipboard {
             viewer_ignore: register("Clipboard Viewer Ignore")?,
             history: register("CanIncludeInClipboardHistory")?,
             cloud: register("CanUploadToCloudClipboard")?,
+            png: register("PNG")?,
         })
     }
 
@@ -105,6 +121,10 @@ impl Clipboard for WindowsClipboard {
             // SAFETY: no arguments; it reads the window station's counter.
             let before = unsafe { GetClipboardSequenceNumber() };
             let has_text = available(CF_UNICODETEXT);
+            let has_files = available(CF_HDROP);
+            let has_image = [self.png, CF_DIBV5, CF_DIB, CF_BITMAP]
+                .into_iter()
+                .any(available);
             let marks = self.marks()?;
             tries += 1;
             // SAFETY: as above.
@@ -112,6 +132,8 @@ impl Clipboard for WindowsClipboard {
                 return Ok(State {
                     count: u64::from(before),
                     has_text,
+                    has_files,
+                    has_image,
                     marks,
                 });
             }
@@ -132,6 +154,48 @@ impl Clipboard for WindowsClipboard {
         let wide = unsafe { std::slice::from_raw_parts(locked.data.cast::<u16>(), units) };
         let end = wide.iter().position(|&unit| unit == 0).unwrap_or(units);
         Ok(Some(String::from_utf16_lossy(&wide[..end])))
+    }
+
+    fn read_files(&self) -> Result<Option<Vec<PathBuf>>, Error> {
+        let _open = Open::clipboard()?;
+        // SAFETY: the clipboard is open; the handle stays the clipboard's and is only read.
+        let drop = unsafe { GetClipboardData(CF_HDROP) };
+        if drop.is_null() {
+            return Ok(None);
+        }
+        // SAFETY: `drop` is the clipboard's HDROP; a null buffer asks for the count.
+        let count = unsafe { DragQueryFileW(drop, ALL_FILES, ptr::null_mut(), 0) };
+        let mut paths = Vec::new();
+        for index in 0..count {
+            // SAFETY: as above; a null buffer asks for the length without the NUL.
+            let chars = unsafe { DragQueryFileW(drop, index, ptr::null_mut(), 0) };
+            let mut name = vec![0u16; chars as usize + 1];
+            // SAFETY: `name` holds `chars + 1` units, the length and its NUL.
+            let copied = unsafe { DragQueryFileW(drop, index, name.as_mut_ptr(), chars + 1) };
+            name.truncate(copied as usize);
+            paths.push(PathBuf::from(String::from_utf16_lossy(&name)));
+        }
+        Ok((!paths.is_empty()).then_some(paths))
+    }
+
+    fn read_image(&self) -> Result<Option<Picture>, Error> {
+        if available(self.png) {
+            let _open = Open::clipboard()?;
+            // SAFETY: the clipboard is open; the handle stays the clipboard's and is only read.
+            let memory = unsafe { GetClipboardData(self.png) };
+            if !memory.is_null() {
+                let locked =
+                    Locked::new(memory).ok_or_else(|| os_error("GlobalLock on the PNG"))?;
+                // SAFETY: the locked block is `size` bytes long and lives while it is locked.
+                let bytes =
+                    unsafe { std::slice::from_raw_parts(locked.data.cast::<u8>(), locked.size) };
+                return Ok(Some(Picture {
+                    png: Some(bytes.to_vec()),
+                }));
+            }
+        }
+        let bitmap = [CF_DIBV5, CF_DIB, CF_BITMAP].into_iter().any(available);
+        Ok(bitmap.then_some(Picture { png: None }))
     }
 
     fn write_text(&self, text: &str, marks: Marks) -> Result<(), Error> {
