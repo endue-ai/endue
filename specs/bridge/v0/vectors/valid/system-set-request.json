@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "set the volume to 30 and the dark appearance",
+  "instance": {
+    "id": 2,
+    "method": "system.set",
+    "params": {
+      "volume": 30,
+      "appearance": "dark",
+      "scope": { "permission": "system:control", "groups": ["sound", "appearance"] }
+    }
+  }
+}

@@ -682,6 +682,8 @@ export type Permission =
   | StudioManagePermission
   | ComputerSeePermission
   | ComputerControlPermission
+  | SystemReadPermission
+  | SystemControlPermission
   | WebBrowsePermission
   | WebControlPermission;
 
@@ -897,6 +899,21 @@ export interface ComputerControlPermission {
   /** Bundle ids of the apps the permission covers; absent, every app. */
   apps?: AppBundleId[];
 }
+
+/** Read what the computer itself is set to with system.state (ADR 0465): the output volume and mute, the light or dark appearance, and whether it runs on its battery, the charge and the time left. */
+export interface SystemReadPermission {
+  permission: "system:read";
+}
+
+/** Change the computer itself with system.set and system.act (ADR 0465), in the groups named: sound (volume and mute), appearance (light or dark), display (sleep the displays, take a screenshot), session (lock, log out) and power (sleep, restart, shut down). A grant covers only the groups it names. An agent's restart, shut-down and log-out wait for the person's approval (ADR 0078). */
+export interface SystemControlPermission {
+  permission: "system:control";
+  /** The groups the permission covers. */
+  groups: SystemGroup[];
+}
+
+/** A group of what system:control changes: sound, appearance, display, session or power. */
+export type SystemGroup = "sound" | "appearance" | "display" | "session" | "power";
 
 /** An application's bundle identifier, such as com.apple.TextEdit: letters, digits, dots and hyphens. */
 export type AppBundleId = string;
@@ -4062,7 +4079,10 @@ export type BridgeRequest =
   | DialogOpenRequest
   | DialogSaveRequest
   | VoiceHearRequest
-  | VoiceModeRequest;
+  | VoiceModeRequest
+  | SystemStateRequest
+  | SystemSetRequest
+  | SystemActRequest;
 
 /** The answer to one request: a result, or an error. */
 export type BridgeResponse = BridgeSuccess | BridgeFailure;
@@ -6793,7 +6813,7 @@ export interface PermApprovalData {
   untilStopApp?: string;
 }
 
-/** The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123). */
+/** The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465). */
 export type ApprovalAction =
   | "fs.write"
   | "proc.spawn"
@@ -6810,7 +6830,8 @@ export type ApprovalAction =
   | "computer.ax.perform"
   | "computer.apps.launch"
   | "computer.apps.activate"
-  | "computer.apps.quit";
+  | "computer.apps.quit"
+  | "system.act";
 
 /** What the call would do, as text. diff: a unified diff of the file as it is against what the write puts there (a new file is all additions), when both are UTF-8 text and the file is at most 1 MiB; the first 200 changed lines. command: the command line, quoted for a POSIX shell. url: the method and the URL. args: the command's args as JSON. fact: the fact memory.remember would keep. input: the act on the computer in words, such as click left at (120, 340). truncated says that the text was cut. */
 export interface ApprovalPreview {
@@ -9988,6 +10009,93 @@ export interface StudioRoutinesListResult {
 /** What kind of thing starts a routine. */
 export type StudioRoutineTriggerKind = "schedule" | "webhook" | "event";
 
+/** Read the output volume, whether sound is muted, the appearance and the power source. */
+export interface SystemStateRequest {
+  id: RequestId;
+  method: "system.state";
+  params: SystemStateParams;
+}
+
+/** Parameters of system.state. */
+export interface SystemStateParams {
+  scope: SystemReadPermission;
+}
+
+/** Result of system.state, system.set's answer too. */
+export type SystemStateResult = SystemState;
+
+/** What the computer is set to now. */
+export interface SystemState {
+  volume: SystemVolume;
+  /** Whether the output is muted; the volume is kept while it is. */
+  muted: boolean;
+  appearance: SystemAppearance;
+  power: SystemPower;
+}
+
+/** The output volume, from 0 (silent) to 100. */
+export type SystemVolume = number;
+
+/** The system's appearance: light or dark. */
+export type SystemAppearance = "light" | "dark";
+
+/** Where power comes from. battery: running on the battery now. charge, charging and minutesLeft only where the computer has a battery; minutesLeft only while the system has an estimate (to empty on battery, to full while charging). */
+export interface SystemPower {
+  battery: boolean;
+  /** The battery's charge in percent. */
+  charge?: number;
+  charging?: boolean;
+  minutesLeft?: number;
+}
+
+/** Change the volume, the mute or the appearance; what is absent stays. Answers the state after the change. */
+export interface SystemSetRequest {
+  id: RequestId;
+  method: "system.set";
+  params: SystemSetParams;
+}
+
+/** Parameters of system.set. volume and muted need the sound group, appearance the appearance group; at least one is given. */
+export interface SystemSetParams {
+  volume?: SystemVolume;
+  muted?: boolean;
+  appearance?: SystemAppearance;
+  scope: SystemControlPermission;
+}
+
+/** Result of system.set: the state after the change. */
+export type SystemSetResult = SystemState;
+
+/** Do one thing now. sleep-display and screenshot are the display group, lock and log-out the session group, sleep, restart and shut-down the power group. An agent's restart, shut-down and log-out wait for the person's approval (ADR 0078); the person's own spoken command keeps its spoken tier (ADR 0444). */
+export interface SystemActRequest {
+  id: RequestId;
+  method: "system.act";
+  params: SystemActParams;
+}
+
+/** Parameters of system.act. */
+export interface SystemActParams {
+  act: SystemAct;
+  /** screenshot only: an absolute path of the PNG to write, or clipboard; absent, the clipboard. A relative path is invalid_params. */
+  to?: string;
+  scope: SystemControlPermission;
+}
+
+/** sleep-display: turn the displays off now. lock: lock the login session (the login window asks for the password). sleep: put the computer to sleep. restart, shut-down, log-out: as the system's own menu, apps asked to quit first. screenshot: the whole screen, as a PNG file or on the clipboard. */
+export type SystemAct =
+  | "sleep-display"
+  | "lock"
+  | "sleep"
+  | "restart"
+  | "shut-down"
+  | "log-out"
+  | "screenshot";
+
+/** Result of system.act: the act was handed to the system. */
+export interface SystemActResult {
+  done: true;
+}
+
 /** One of the theme's font or image files, given inline. */
 export interface ThemeSaveFile {
   path: ThemeAssetPath;
@@ -11293,6 +11401,9 @@ export interface BridgeMethodMap {
   "dialog.save": { params: DialogSaveParams; result: DialogSaveResult };
   "voice.hear": { params: VoiceHearParams; result: VoiceHearResult };
   "voice.mode": { params: VoiceModeParams; result: VoiceModeResult };
+  "system.state": { params: SystemStateParams; result: SystemStateResult };
+  "system.set": { params: SystemSetParams; result: SystemSetResult };
+  "system.act": { params: SystemActParams; result: SystemActResult };
 }
 
 /** A bridge method name. */
@@ -11549,4 +11660,7 @@ export const BRIDGE_METHODS = [
   "dialog.save",
   "voice.hear",
   "voice.mode",
+  "system.state",
+  "system.set",
+  "system.act",
 ] as const satisfies readonly BridgeMethod[];

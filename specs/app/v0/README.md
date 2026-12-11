@@ -148,6 +148,8 @@ eight `actions` (`{ command, title, args? }`): Enter runs the first, Mod+Enter t
 | `studio:manage` | none | The person's endue AI agents and spaces through `studio.*` (`studio.agents.*`, `studio.catalog.*`, `studio.conversations.list`, `studio.spaces.*`), under the desk's endue ID (ADR 0122, ADR 0129) |
 | `computer:see` | `apps` (optional) | Screenshots, displays, windows, running apps, accessibility trees and the OS permissions through `computer.*` (ADR 0123); `apps` limits it to those bundle ids' windows and trees |
 | `computer:control` | `apps` (optional) | Mouse and keyboard input, accessibility actions, launching, activating and quitting apps and the stop through `computer.*`; `apps` limits it to input to those apps. An agent's every act waits for approval (ADR 0078) |
+| `system:read` | none | The output volume and mute, the appearance and the power source through `system.state` (ADR 0465) |
+| `system:control` | `groups` | `system.set` and `system.act` in the named groups: `sound`, `appearance`, `display`, `session`, `power`; a grant covers only its groups. An agent's restart, shut-down and log-out wait for approval (ADR 0078) |
 | `web:browse` | `hosts` (optional) | `web.open`, `web.place`, `web.load`, `web.go`, `web.focus`, `web.close` and `web.changed` events for the caller's own web views (ADR 0216); `hosts` limits a view's own page to those hosts, absent covers every http and https site |
 | `web:control` | `hosts` (optional) | `web.read` and `web.act` on the caller's own web views (ADR 0272): the page's text and what can be pressed or filled in on it, and scrolling, pressing, typing and choosing in it; `hosts` limits it to pages on those hosts, absent covers every page its views show |
 
