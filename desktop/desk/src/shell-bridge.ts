@@ -27,8 +27,9 @@ import type {
 type Audio = Required<ShellBridge["audio"]>;
 type CaptureInForce = Parameters<Parameters<Audio["captures"]>[0]>[0][number];
 
-import { handsHost } from "./shell-hands";
+import { keptWork } from "./shell-bridge-delegations";
 import { MIC_WAKE, wakeWord } from "./shell-bridge-wake";
+import { handsHost } from "./shell-hands";
 import { localAgents } from "./shell-local-agents";
 import { studioShell } from "./shell-studio";
 
@@ -337,6 +338,7 @@ export function shellBridge(core: BridgeClient): ShellBridge {
       say: (text, onStep, desk, turn, attached) => say(core, text, onStep, desk, turn, attached),
       stop: (turnId) =>
         core.call("brain.stop", { turnId, scope: SCOPE }).then((result) => result.stopped),
+      kept: keptWork(core),
     },
     // A sweep's snapshot (ADR 0296): windows' last frames, kept under ~/.desk/snapshots.
     snapshots: {
