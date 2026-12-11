@@ -1152,6 +1152,10 @@ A server is a program (`command`, `args`, `env`) or, since ADR 0562, a local web
 Turning one on asks for `net:fetch` of its host and port; the desk connects to `127.0.0.1` through no
 proxy and follows no redirect. `mcp.previewImport` drafts such entries with their `url`.
 
+**mcp.tools** (ADR 0563) answers the tools a server listed at its latest connection (`name`, `title`,
+`description`, `readOnly`, `enabled`); **mcp.setTool** turns one off or on as a command, kept on this
+device for `init.yaml` servers too. The server reconnects without asking again.
+
 **mcp.previewImport** (ADR 0561) reads the MCP servers another tool already lists in its own user
 configuration (`source`: `claude-desktop`, `claude-code`, `vscode`, `cursor` or `codex`) and answers
 `found`, the `file` read (with `~` for home), the device `revision` and up to 64 `drafts`: each with its

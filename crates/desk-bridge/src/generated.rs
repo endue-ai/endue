@@ -7821,6 +7821,8 @@ pub enum BridgeRequest {
     McpSetEnabled(McpSetEnabledRequest),
     McpRemove(McpRemoveRequest),
     McpPreviewImport(McpPreviewImportRequest),
+    McpTools(McpToolsRequest),
+    McpSetTool(McpSetToolRequest),
     HandsStart(HandsStartRequest),
     HandsStop(HandsStopRequest),
     HandsPointer(HandsPointerRequest),
@@ -12077,6 +12079,70 @@ pub struct McpImportDraft {
     pub values: Vec<McpEnvName>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reason: Option<String>,
+}
+
+/// The tools a server listed at its latest connection in this desk, each with whether the person lets it be a command. A server that has not connected since the desk started answers none. not_found for an id neither init.yaml nor this device holds.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpToolsRequest {
+    pub id: RequestId,
+    pub method: McpToolsRequestMethod,
+    pub params: McpToolsParams,
+}
+
+/// Parameters of mcp.tools.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpToolsParams {
+    pub id: McpServerId,
+    pub scope: ConnectorManagePermission,
+}
+
+/// Result of mcp.tools.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpToolsResult {
+    pub tools: Vec<McpTool>,
+}
+
+/// One tool of a server. name: its name on the wire. readOnly: the server's own hint that it changes nothing. enabled: false when the person turned it off, so it is no command.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpTool {
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    #[serde(rename = "readOnly")]
+    pub read_only: bool,
+    pub enabled: bool,
+}
+
+/// Turn one tool of a server on or off as a command, kept on this device for init.yaml servers too. Its server reconnects without asking the person again. A choice for a tool the server does not list now is kept. not_found for an unknown server id.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpSetToolRequest {
+    pub id: RequestId,
+    pub method: McpSetToolRequestMethod,
+    pub params: McpSetToolParams,
+}
+
+/// Parameters of mcp.setTool. tool: the tool's name on the wire.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpSetToolParams {
+    pub id: McpServerId,
+    pub tool: String,
+    pub enabled: bool,
+    pub scope: ConnectorManagePermission,
+}
+
+/// Result of mcp.setTool: the device file's revision after the call.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpSetToolResult {
+    pub revision: u64,
 }
 
 /// A server was saved, turned on or off, removed or changed state. Sent to callers that hold connector:manage; a missed one is made up by mcp.list.
@@ -21935,6 +22001,22 @@ pub enum McpPreviewImportRequestMethod {
     #[default]
     #[serde(rename = "mcp.previewImport")]
     McpPreviewImport,
+}
+
+/// The `method` of [`McpToolsRequest`]: always `"mcp.tools"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum McpToolsRequestMethod {
+    #[default]
+    #[serde(rename = "mcp.tools")]
+    McpTools,
+}
+
+/// The `method` of [`McpSetToolRequest`]: always `"mcp.setTool"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum McpSetToolRequestMethod {
+    #[default]
+    #[serde(rename = "mcp.setTool")]
+    McpSetTool,
 }
 
 /// The `event` of [`McpChangedEvent`]: always `"mcp.changed"`.

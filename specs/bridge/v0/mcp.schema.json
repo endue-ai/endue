@@ -400,6 +400,126 @@
       "required": ["name", "status", "args", "env", "values"],
       "additionalProperties": false
     },
+    "McpToolsRequest": {
+      "description": "The tools a server listed at its latest connection in this desk, each with whether the person lets it be a command. A server that has not connected since the desk started answers none. not_found for an id neither init.yaml nor this device holds.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "mcp.tools"
+        },
+        "params": {
+          "$ref": "#/$defs/McpToolsParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "McpToolsParams": {
+      "description": "Parameters of mcp.tools.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/McpServerId"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/ConnectorManagePermission"
+        }
+      },
+      "required": ["id", "scope"],
+      "additionalProperties": false
+    },
+    "McpToolsResult": {
+      "description": "Result of mcp.tools.",
+      "type": "object",
+      "properties": {
+        "tools": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/McpTool"
+          }
+        }
+      },
+      "required": ["tools"],
+      "additionalProperties": false
+    },
+    "McpTool": {
+      "description": "One tool of a server. name: its name on the wire. readOnly: the server's own hint that it changes nothing. enabled: false when the person turned it off, so it is no command.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": "string"
+        },
+        "readOnly": {
+          "type": "boolean"
+        },
+        "enabled": {
+          "type": "boolean"
+        }
+      },
+      "required": ["name", "readOnly", "enabled"],
+      "additionalProperties": false
+    },
+    "McpSetToolRequest": {
+      "description": "Turn one tool of a server on or off as a command, kept on this device for init.yaml servers too. Its server reconnects without asking the person again. A choice for a tool the server does not list now is kept. not_found for an unknown server id.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "mcp.setTool"
+        },
+        "params": {
+          "$ref": "#/$defs/McpSetToolParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "McpSetToolParams": {
+      "description": "Parameters of mcp.setTool. tool: the tool's name on the wire.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/McpServerId"
+        },
+        "tool": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/ConnectorManagePermission"
+        }
+      },
+      "required": ["id", "tool", "enabled", "scope"],
+      "additionalProperties": false
+    },
+    "McpSetToolResult": {
+      "description": "Result of mcp.setTool: the device file's revision after the call.",
+      "type": "object",
+      "properties": {
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["revision"],
+      "additionalProperties": false
+    },
     "McpChangedEvent": {
       "description": "A server was saved, turned on or off, removed or changed state. Sent to callers that hold connector:manage; a missed one is made up by mcp.list.",
       "type": "object",

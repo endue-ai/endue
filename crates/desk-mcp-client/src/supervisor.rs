@@ -182,7 +182,11 @@ fn reconcile(core: &Arc<Core>, servers: &Servers, cwd: &Path) {
 }
 
 fn same(a: &McpDesired, b: &McpDesired) -> bool {
-    a.command == b.command && a.url == b.url && a.args == b.args && a.env == b.env
+    a.command == b.command
+        && a.url == b.url
+        && a.args == b.args
+        && a.env == b.env
+        && a.tools_off == b.tools_off
 }
 
 fn config_of(wanted: &McpDesired) -> ServerConfig {
@@ -192,6 +196,7 @@ fn config_of(wanted: &McpDesired) -> ServerConfig {
         args: wanted.args.clone(),
         env: wanted.env.clone(),
         url: wanted.url.clone(),
+        tools_off: wanted.tools_off.clone(),
     }
 }
 

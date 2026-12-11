@@ -60,6 +60,8 @@ pub struct ServerConfig {
     pub env: Vec<String>,
     /// A local web service to connect to in place of a program (ADR 0562).
     pub url: Option<String>,
+    /// Tools, by wire name, that are not made commands (ADR 0563).
+    pub tools_off: Vec<String>,
 }
 
 impl ServerConfig {

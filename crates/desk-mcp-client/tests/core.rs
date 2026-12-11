@@ -50,6 +50,7 @@ fn attach(core: &Arc<Core>, home: PathBuf) -> Host {
         args: Vec::new(),
         env: Vec::new(),
         url: None,
+        tools_off: Vec::new(),
     };
     Host::attach(core, vec![config], home)
 }
@@ -216,6 +217,7 @@ fn another_command_line_for_the_same_program_is_asked_about_again() {
             args,
             env: Vec::new(),
             url: None,
+            tools_off: Vec::new(),
         };
         let host = Host::attach(&core, vec![config], home.clone());
         until("the tools are registered", || {

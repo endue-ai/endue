@@ -8,7 +8,7 @@ use std::sync::mpsc::{RecvTimeoutError, Sender};
 use std::thread;
 use std::time::Duration;
 
-use desk_bridge::{BridgeEvent, CmdInvokedData};
+use desk_bridge::{BridgeEvent, CmdInvokedData, McpTool};
 use desk_core::Core;
 use serde_json::json;
 
@@ -34,14 +34,24 @@ pub(crate) fn refresh(
     log: &Logger,
 ) -> BTreeMap<String, String> {
     let listed = match session.tools(LIST_WAIT) {
-        Ok(tools) => tools::commands(&config.name, &tools),
+        Ok(tools) => tools,
         Err(why) => {
             log.write("error", format!("cannot list its tools: {why}"));
             return before.clone();
         }
     };
-    let registered: Vec<_> = listed
+    // Settings shows every tool listed; only those the person left on become commands (ADR 0563).
+    let inventory = listed.iter().map(|tool| McpTool {
+        name: tool.name.clone(),
+        title: tool.title.clone(),
+        description: tool.description.clone(),
+        read_only: tool.read_only,
+        enabled: true,
+    });
+    core.mcp_inventory(&config.name, inventory.collect());
+    let registered: Vec<_> = tools::commands(&config.name, &listed)
         .into_iter()
+        .filter(|command| !config.tools_off.contains(&command.tool))
         .filter(
             |command| match call(core, caller, "cmd.register", command.register.clone()) {
                 Ok(_) => true,

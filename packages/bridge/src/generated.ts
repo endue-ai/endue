@@ -4915,6 +4915,8 @@ export type BridgeRequest =
   | McpSetEnabledRequest
   | McpRemoveRequest
   | McpPreviewImportRequest
+  | McpToolsRequest
+  | McpSetToolRequest
   | HandsStartRequest
   | HandsStopRequest
   | HandsPointerRequest;
@@ -7673,6 +7675,53 @@ export interface McpImportDraft {
   env: McpEnvName[];
   values: McpEnvName[];
   reason?: string;
+}
+
+/** The tools a server listed at its latest connection in this desk, each with whether the person lets it be a command. A server that has not connected since the desk started answers none. not_found for an id neither init.yaml nor this device holds. */
+export interface McpToolsRequest {
+  id: RequestId;
+  method: "mcp.tools";
+  params: McpToolsParams;
+}
+
+/** Parameters of mcp.tools. */
+export interface McpToolsParams {
+  id: McpServerId;
+  scope: ConnectorManagePermission;
+}
+
+/** Result of mcp.tools. */
+export interface McpToolsResult {
+  tools: McpTool[];
+}
+
+/** One tool of a server. name: its name on the wire. readOnly: the server's own hint that it changes nothing. enabled: false when the person turned it off, so it is no command. */
+export interface McpTool {
+  name: string;
+  title?: string;
+  description?: string;
+  readOnly: boolean;
+  enabled: boolean;
+}
+
+/** Turn one tool of a server on or off as a command, kept on this device for init.yaml servers too. Its server reconnects without asking the person again. A choice for a tool the server does not list now is kept. not_found for an unknown server id. */
+export interface McpSetToolRequest {
+  id: RequestId;
+  method: "mcp.setTool";
+  params: McpSetToolParams;
+}
+
+/** Parameters of mcp.setTool. tool: the tool's name on the wire. */
+export interface McpSetToolParams {
+  id: McpServerId;
+  tool: string;
+  enabled: boolean;
+  scope: ConnectorManagePermission;
+}
+
+/** Result of mcp.setTool: the device file's revision after the call. */
+export interface McpSetToolResult {
+  revision: number;
 }
 
 /** A server was saved, turned on or off, removed or changed state. Sent to callers that hold connector:manage; a missed one is made up by mcp.list. */
@@ -13167,6 +13216,8 @@ export interface BridgeMethodMap {
   "mcp.setEnabled": { params: McpSetEnabledParams; result: McpSetEnabledResult };
   "mcp.remove": { params: McpRemoveParams; result: McpRemoveResult };
   "mcp.previewImport": { params: McpPreviewImportParams; result: McpPreviewImportResult };
+  "mcp.tools": { params: McpToolsParams; result: McpToolsResult };
+  "mcp.setTool": { params: McpSetToolParams; result: McpSetToolResult };
   "hands.start": { params: HandsStartParams; result: HandsStartResult };
   "hands.stop": { params: HandsStopParams; result: HandsStopResult };
   "hands.pointer": { params: HandsPointerParams; result: HandsPointerResult };
@@ -13468,6 +13519,8 @@ export const BRIDGE_METHODS = [
   "mcp.setEnabled",
   "mcp.remove",
   "mcp.previewImport",
+  "mcp.tools",
+  "mcp.setTool",
   "hands.start",
   "hands.stop",
   "hands.pointer",

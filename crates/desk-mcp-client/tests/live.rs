@@ -204,3 +204,31 @@ fn removing_forgets_the_approval() {
         "removal forgot the approval"
     );
 }
+
+#[test]
+fn a_tool_turned_off_is_no_command() {
+    let (core, home, person) = setup("tool");
+    let _supervisor = Supervisor::attach(&core, home);
+    save(&core, "fixture", FIXTURE, json!([]));
+    turn(&core, "fixture", true);
+    until("its tools are commands", || commands(&core, "fixture") == 5);
+    let tools = call(&core, "mcp.tools", json!({ "id": "fixture" })).unwrap();
+    assert_eq!(tools["tools"].as_array().unwrap().len(), 5);
+    let off = json!({ "id": "fixture", "tool": "echo", "enabled": false });
+    call(&core, "mcp.setTool", off).unwrap();
+    until("echo is no command", || {
+        commands(&core, "fixture") == 4 && state(&core, "fixture")["state"] == "ready"
+    });
+    let tools = call(&core, "mcp.tools", json!({ "id": "fixture" })).unwrap();
+    let echo = tools["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["name"] == "echo")
+        .cloned();
+    assert_eq!(echo.unwrap()["enabled"], false);
+    let on = json!({ "id": "fixture", "tool": "echo", "enabled": true });
+    call(&core, "mcp.setTool", on).unwrap();
+    until("echo is back", || commands(&core, "fixture") == 5);
+    assert_eq!(person.asked.load(Ordering::SeqCst), 1, "asked once in all");
+}

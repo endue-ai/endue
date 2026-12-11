@@ -55,6 +55,13 @@ pub(crate) struct DeviceFile {
     /// The init.yaml servers turned off on this device.
     #[serde(default)]
     pub(crate) off: BTreeSet<String>,
+    /// The tools the person turned off, by wire name, per server id (ADR 0563).
+    #[serde(
+        default,
+        rename = "toolsOff",
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
+    pub(crate) tools_off: BTreeMap<String, BTreeSet<String>>,
 }
 
 fn version() -> u32 {

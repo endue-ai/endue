@@ -90,6 +90,7 @@ pub fn configs(init: &Init) -> Vec<ServerConfig> {
         args: server.args.clone().unwrap_or_default(),
         env: server.env.clone().unwrap_or_default(),
         url: None,
+        tools_off: Vec::new(),
     });
     servers.collect()
 }
