@@ -69,20 +69,9 @@ export function installSettingsWindow(
   // Who is signed in to endue, first in the sidebar: its one way to the account's settings (#993).
   const identity = mountAccountIdentity(ctx.bridge, language, () => navigate("account"));
   const panels = () => {
-    voice?.dispose();
-    voice = undefined;
-    hearing?.dispose();
-    hearing = undefined;
-    keyboard?.dispose();
-    keyboard = undefined;
-    hands?.dispose();
-    hands = undefined;
-    connections?.dispose();
-    connections = undefined;
-    market?.dispose();
-    market = undefined;
-    account?.dispose();
-    account = undefined;
+    for (const pane of [voice, hearing, keyboard, hands, connections, market, account])
+      pane?.dispose();
+    voice = hearing = keyboard = hands = connections = market = account = undefined;
   };
   const close = () => {
     if (!dialog.open) return;
