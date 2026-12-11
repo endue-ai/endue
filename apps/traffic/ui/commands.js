@@ -39,10 +39,12 @@ export const busiest = (/** @type {Destination[]} */ all) =>
  *   destinations: (since?: number) => Promise<Destination[]>,
  *   clear: () => Promise<void>,
  *   t: (id: string, params?: Record<string, string | number>) => string,
- * }} app `newest` answers a look no older than the pace
+ *   judged?: (one: Destination) => { verdict?: "usual" | "new", learning: boolean },
+ * }} app `newest` answers a look no older than the pace; `judged` is how the rules judged a
+ *   destination, and whether its owner's usual set is still learning
  * @returns {Record<string, (args: any) => any>}
  */
-export function commandsOf({ newest, destinations, clear, t }) {
+export function commandsOf({ newest, destinations, clear, t, judged }) {
   /** Whether an owner is of the kind and the run that were asked for. */
   function asked(/** @type {{ owner?: string, run?: string }} */ { owner, run }) {
     if (owner && !KINDS.includes(owner))
@@ -75,7 +77,16 @@ export function commandsOf({ newest, destinations, clear, t }) {
     "endue.traffic.destinations": async (args) => {
       const mine = asked(args);
       const found = (await destinations(time(args.since))).filter(({ owner }) => mine(owner));
-      return { destinations: busiest(found).map(destinationOf) };
+      if (!args.run || !judged) return { destinations: busiest(found).map(destinationOf) };
+      // A run's: each one usual or new for its project, as the rules judged it.
+      const said = busiest(found).map((one) => ({ one, ...judged(one) }));
+      return {
+        ...(said.some(({ learning }) => learning) ? { learning: true } : {}),
+        destinations: said.map(({ one, verdict }) => ({
+          ...destinationOf(one),
+          ...(verdict ? { verdict } : {}),
+        })),
+      };
     },
     "endue.traffic.clear": clear,
   };

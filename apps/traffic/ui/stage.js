@@ -25,12 +25,13 @@ const KINDS = ["run", "agent", "terminal", "container", "app", "shell", "system"
  *     frame: (draw: () => void) => unknown, reduced: () => boolean },
  *   page: import("./sampler.js").Page,
  *   outline: () => import("./outline.js").Outline,
- * }} deps
+ *   learning?: (owner: import("@endue-ai/owners/types.js").Owner) => boolean,
+ * }} deps `learning` is whether an owner's usual set is still learning, while notices are on
  */
-export function mountStage({ ctx, doc, app, places, files, say, host, page, outline }) {
+export function mountStage({ ctx, doc, app, places, files, say, host, page, outline, learning }) {
   const { clock } = host;
   const seen = createSeen(ctx.bridge);
-  const view = createView({ app, places, clock, seen, outline });
+  const view = createView({ app, places, clock, seen, outline, learning });
   const explainer = createExplainer(ctx.bridge, clock);
   const built = () => files.state.using.places?.built ?? files.state.using.networks?.built;
   const detail = mountDetail({ doc, view, app, say, clock, built, explainer });
@@ -135,14 +136,26 @@ export function mountStage({ ctx, doc, app, places, files, say, host, page, outl
               : { kind: "city", value: place.trim() }
             : null;
     view.set({ filter });
-    await Promise.resolve(ctx.commands.run("desk.apps.open", { app: "endue.traffic" })).catch(() =>
-      ctx.surface.show(),
-    );
+    await forward();
     return { shown: true, filter };
   }
 
+  /** The window, brought forward with the desk's command, or by itself where that is refused. */
+  const forward = () =>
+    Promise.resolve(ctx.commands.run("desk.apps.open", { app: "endue.traffic" })).catch(() =>
+      ctx.surface.show(),
+    );
+
+  /** The window at one destination, live and unfiltered: the one a notice is about. @param {string} id */
+  async function openAt(id) {
+    view.set({ at: null, filter: null, selected: id });
+    const row = rows.find((one) => one.id === id);
+    if (row) open(row);
+    await forward();
+  }
+
   return {
-    ...{ view, globe, list, detail, home, seen, restyle, show },
+    ...{ view, globe, list, detail, home, seen, restyle, show, openAt },
     rows: () => rows,
     close() {
       scrubber.close();

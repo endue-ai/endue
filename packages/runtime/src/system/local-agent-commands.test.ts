@@ -171,6 +171,26 @@ describe("desk.agents.* as Eris's tools", () => {
     expect(runs[1]).not.toHaveProperty("pid");
   });
 
+  it("desk.agents.runs answers each run's access, folder and prompt, and ask does not", async () => {
+    const { local, run } = setup();
+    const done = await local.ask({ agent: "claude", prompt: "Quick", access: "read-only" });
+    const running = {
+      ...done,
+      ...{ runId: "run-2", state: "running" as const, pid: 48213, access: "agent" as const },
+      ...{ cwd: "/work/app", prompt: "Fix the build\nthen run the tests" },
+    };
+    vi.spyOn(local, "runs").mockResolvedValue([running]);
+    const { runs } = (await run("desk.agents.runs", {})) as { runs: Record<string, unknown>[] };
+    expect(runs[0]).toMatchObject({
+      ...{ runId: "run-2", access: "agent", cwd: "/work/app" },
+      prompt: "Fix the build\nthen run the tests",
+    });
+    // What ask answers an agent stays as it was.
+    const asked = (await run("desk.agents.ask", { agent: "claude", prompt: "Quick" })) as object;
+    expect(asked).not.toHaveProperty("cwd");
+    expect(asked).not.toHaveProperty("prompt");
+  });
+
   it("desk.agents.stop ends a run that is going on and refuses one that ended", async () => {
     const { defined, local, run } = setup();
     const done = await local.ask({ agent: "claude", prompt: "Quick", access: "read-only" });

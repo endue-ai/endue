@@ -115,6 +115,31 @@ it("an agent cannot change Traffic's lookup-names or keep", async () => {
   hub.dispose();
 });
 
+it("an agent cannot change Traffic's notices, rules, baseline or notice-addresses", async () => {
+  const hub = await desk();
+  hub.settings.setDefaults({
+    "endue.traffic.notices": { kind: "boolean", default: false },
+    "endue.traffic.rules": { kind: "object", default: {} },
+    "endue.traffic.baseline": { kind: "integer", default: 14, minimum: 1, maximum: 90 },
+    "endue.traffic.notice-addresses": { kind: "boolean", default: false },
+  });
+  await hub.commands.settled();
+  const set = (key: string, value: unknown) =>
+    hub.commands.run("desk.settings.set", { key, value });
+  // A run cannot silence the notice about itself.
+  for (const [key, value] of [
+    ["endue.traffic.notices", false],
+    ["endue.traffic.rules", { runReachingOut: { on: false } }],
+    ["endue.traffic.baseline", 90],
+    ["endue.traffic.notice-addresses", true],
+  ] as const) {
+    const before = { ...hub.settings.layer("session") };
+    await expect(set(key, value), key).rejects.toThrow(`Use Settings to change ${key}`);
+    expect(hub.settings.layer("session")).toEqual(before);
+  }
+  hub.dispose();
+});
+
 it("Eris cannot change how often she asks, and the person's choice reaches the core (ADR 0464)", async () => {
   const root = document.createElement("div");
   const core = browserCore({ manifests: [] });

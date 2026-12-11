@@ -18,7 +18,8 @@ const REMEMBER_MS = 5 * 60_000;
  * A connection now. `bytesIn` and `bytesOut` are the system's counters, `movedIn` and `movedOut` what
  * they grew by since the sample before, `rateIn` and `rateOut` that a second. Null is not known.
  * @typedef {import("@endue-ai/owners/types.js").Owner} Owner
- * @typedef {{ id: string, pid: number | null, process: string | null, owner: Owner, remote: string,
+ * @typedef {{ id: string, pid: number | null, process: string | null, started?: string, owner: Owner,
+ *   remote: string,
  *   name?: string, port: number, protocol: "tcp" | "udp", state: string | null,
  *   zone: import("./zones.js").Zone, bytesIn: number | null, bytesOut: number | null,
  *   movedIn: number | null, movedOut: number | null, rateIn: number | null, rateOut: number | null,
@@ -60,7 +61,7 @@ export function createModel() {
 
   return {
     /** @param {import("./look.js").Sample} sample @returns {Look} */
-    take({ at, rows, refused, owners }) {
+    take({ at, rows, refused, owners, starts }) {
       /** @type {Map<string, Connection>} */
       const now = new Map();
       for (const row of rows) {
@@ -79,6 +80,7 @@ export function createModel() {
           id: `${key} ${firstSeen}`,
           pid: row.pid ?? before?.pid ?? null,
           process: row.process ?? before?.process ?? null,
+          ...startOf(row.pid ?? before?.pid ?? null, starts, before),
           owner: ownerOf(row, owners, before),
           remote: row.address,
           ...(row.name ? { name: row.name } : {}),
@@ -102,6 +104,16 @@ export function createModel() {
       };
     },
   };
+}
+
+/** When a connection's process started, as Ports names a process with its pid. */
+function startOf(
+  /** @type {number | null} */ pid,
+  /** @type {Map<number, string> | undefined} */ starts,
+  /** @type {Connection | undefined} */ before,
+) {
+  const started = (pid !== null && starts?.get(pid)) || before?.started;
+  return started ? { started } : {};
 }
 
 /**

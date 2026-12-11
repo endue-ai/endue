@@ -119,6 +119,8 @@ type Options = {
   graphics?: { gpu?: unknown; context: (canvas: HTMLCanvasElement, kind: string) => unknown };
   /** Whether motion is reduced. */
   reduced?: boolean;
+  /** The commands of other apps and the runtime that cmd.list answers: both stops by default. */
+  offered?: string[];
   /** What the desk's brain answers a question: the tool's arguments, or an error to throw. */
   // biome-ignore lint/suspicious/noExplicitAny: brain.ask's parameters.
   brain?: (params: any) => unknown;
@@ -145,6 +147,8 @@ export async function mount(options: Options = {}) {
   const killed: string[] = [];
   /** Every command the app ran, with its arguments. */
   const ran: Array<{ id: string; args: unknown }> = [];
+  /** Every notice the app gave the desk. */
+  const notices: Array<{ title: string; body: string; level: string; id: string }> = [];
   const handlers = new Map<string, (args: unknown) => unknown>();
   const events = new Set<(event: { event: string; data: unknown }) => void>();
   const changes = new Set<(setting: { key: string; value: unknown }) => void>();
@@ -210,6 +214,18 @@ export async function mount(options: Options = {}) {
       return options.web(params);
     }
     if (method === "proc.spawn") return spawn(params);
+    if (method === "ui.notify") {
+      if (params.scope?.permission !== "ui:notify") throw failure("permission_denied");
+      const id = `n${notices.length + 1}`;
+      notices.push({ title: params.title, body: params.body, level: params.level, id });
+      return { notificationId: id };
+    }
+    if (method === "cmd.list") {
+      const offered = options.offered ?? ["endue.ports.stop", "desk.agents.stop"];
+      const asked: string[] = params.scope?.ids ?? [];
+      const commands = offered.filter((id) => asked.includes(id));
+      return { commands: commands.map((id) => ({ id, title: id, provider: "test" })) };
+    }
     if (method === "proc.kill") return void killed.push(params.procId);
     if (method === "brain.ask") {
       if (!options.brain) throw failure("unsupported");
@@ -309,6 +325,7 @@ export async function mount(options: Options = {}) {
       requests,
       killed,
       ran,
+      notices,
     },
     ...{ settle, pass, handlers },
     /** How many frames were asked for. */
