@@ -11,7 +11,7 @@ speed and token counts, every version kept; questions edited, answers corrected 
 branched, named by their model and exported. The inspector (`Mod+.`) holds each chat's preset, system
 prompt, sampling, context, reasoning switch, JSON output and stop strings; the composer meters context.
 Images go to models that see; text files go whole, or, when long, their passages closest to each
-question are found with an embedding model (vectors kept in `rag/`) and shown as the question's sources.
+question are found with an embedding model (vectors kept in `rag/`) and shown as the question's sources. Inside draws a model's structure from its file's tensor table, in 3D or flat, with the pace of its answers.
 
 | Permission | Why |
 | --- | --- |
@@ -29,7 +29,7 @@ question are found with an embedding model (vectors kept in `rag/`) and shown as
 | `ui/presets.js`, `sampling.js`, `controls.js`, `context.js` | Presets (yours in `presets.json`), the inspector's controls, the context count |
 | `ui/gguf.js`, `library.js`, `memory.js`, `proc.js`, `engine.js`, `local.js` | GGUF headers, the model files, fits, programs, llama-server |
 | `ui/hub.js`, `downloads.js`, `attach.js`, `rag.js` | Hugging Face; downloads and pulls; attachments; passages |
-| `ui/live/`, `ui/measure/` | What a loaded model takes: readers, sampler, ring and panel (ADR 0413); Measure: its run, records, verdict and Measurements (ADR 0450) |
+| `ui/live/`, `ui/measure/`, `ui/inside/` | What a loaded model takes: readers, sampler, ring and panel (ADR 0413); Measure: its run, records, verdict and Measurements (ADR 0450); Inside: tensor table, scene, WebGPU, WebGL2 and flat drawing, pace (ADR 0530) |
 | `ui/view-*.js`, `message.js`, `markdown.js`, `highlight.js`, `menu.js` | The window, messages, markdown and code colours |
 | `dev/` | The preview: `serve.mjs`, the SDK shim, made-up servers and llama-server, GGUF files, `shot.mjs` |
 

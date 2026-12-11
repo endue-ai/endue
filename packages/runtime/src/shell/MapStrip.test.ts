@@ -124,10 +124,24 @@ describe("the strip under the canvas map", () => {
     expect(reset()?.disabled).toBe(false);
     const sent = vi.spyOn(wm, "edit");
     reset()?.click();
-    expect(sent).toHaveBeenCalledWith([{ op: "pan", to: { x: 0, y: 0 } }]);
+    expect(sent).toHaveBeenCalledWith([
+      { op: "pan", to: { x: 0, y: 0 } },
+      { op: "zoom", to: 1 },
+    ]);
     await settled(ctx);
     expect(reset()?.disabled).toBe(true);
     expect(strip()?.contains(reset())).toBe(true);
+  });
+
+  it("the origin button takes a zoomed canvas back to 100% too (ADR 0550)", async () => {
+    expect(reset()?.disabled).toBe(true);
+    await edit(ctx, { op: "zoom", to: 0.5 });
+    expect(store.get().zoom["1"]).toBe(0.5);
+    expect(reset()?.disabled).toBe(false);
+    reset()?.click();
+    await settled(ctx);
+    expect(store.get().zoom["1"]).toBeUndefined();
+    expect(reset()?.disabled).toBe(true);
   });
 
   it("a folded map leaves the strip and both buttons as they are", () => {

@@ -92,7 +92,7 @@ misses it, medium is the next step, at 539 MB.
 * Good, because no C++ is linked into the desk: a crash of the model ends a helper, not the desk.
 * Bad, because there is no question or Settings row for the hearing model yet (desk-shell and the
   runtime), and the release does not build or ship `eris-hearing` yet: until both land, Windows and
-  Linux still hear no words, and nothing is downloaded.
+  Linux still hear no words, and nothing is downloaded. ADR 0546 adds both.
 * Bad, because the words so far come every 2 s, not word by word, and each read costs processor time.
 * Bad, because `capture.stop` may wait up to 6 s there for the final words.
 * Bad, because a language without an installed SAPI voice is read by Windows's default voice, and

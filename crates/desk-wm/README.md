@@ -12,7 +12,7 @@ data; no clock (times are passed in), no I/O, no rendering. It reads and writes 
   `snap_for`, `Aim`, `fill_with`, `unfilled`, `own_floating`, `toggle_maximize`, `toggle_floating`, `Settle`; `within_reach`.
 - Tiling and the spread (ADR 0040, ADR 0116): `slot_rect`, `slot_windows` (as large as an app's `WindowHints` ask, ADR 0226, or as `PAGE`), `tile_rects`, `cascade_rects`,
   `SpreadModel`, `spread_slots`, `fitted_stage`, `drawn_box`, `Spread` (on the caller's clock, ADR 0161); `covered_apps`.
-- Canvas (ADR 0082): `drag_pans`, `wheel_pan`, `PanDrag`; the map's `fit_world`, `map_shows`, `MapDrag`.
+- Canvas (ADR 0082): `drag_pans`, `wheel_pan`, `PanDrag`; the map's `fit_world`, `map_shows`, `MapDrag`; its zoom (ADR 0550): `zoom_stepped`, `pan_zoomed_at`, `zoomed`, `in_sight`, `HostWindow::seen`.
 - `tabs` (ADR 0270): `add`, `close`, `set_view`, `kind_of`: a window takes tabs of its own app only.
 - `desktops`, `migrate` (ADR 0117): the named list of at most 32; `read_moved`, `read_recipe`,
   `read_pan`, `read_current` read what four-desktop desks saved; `write_moved` writes the list.
@@ -26,7 +26,7 @@ data; no clock (times are passed in), no I/O, no rendering. It reads and writes 
 - `host` (#81, ADR 0151): `Desk::host_plan` and `host_plan_at` with `Places` (windows back to front,
   the tab each shows, bars, what the page draws), `LiveBudget` (ADR 0134) and `Surfaces`, the protocol steps.
 - `interact` (#80, ADR 0153): `Wm`, which holds the desk (#83, ADR 0158), on the compositor's input
-  (`pressed`, which puts the window under it in use: `press_focus`, `window_at`, `in_use`, ADR 0230; `grab`, `moved`, `released`, `escape`, `run` an `Op`, `reveal`, `pan_to`, `cursor_at`, `frame`; `set_scale`, `pixels`: rests on whole device pixels, ADR 0209), the runtime's `edit`s
+  (`pressed`, which puts the window under it in use: `press_focus`, `window_at`, `in_use`, ADR 0230; `grab`, `moved`, `released`, `escape`, `run` an `Op`, `reveal`, `pan_to`, `zoom_by`, `pan_pressed`, `pan_released`, `cursor_at`, `frame`; `set_scale`, `pixels`: rests on whole device pixels, ADR 0209), the runtime's `edit`s
   (`edits::Edit`, the desktops' `undo`) and `took`; each change publishes the whole `Desk` with its
   `view::View` and the edits' answers (`Published`). `desk-wm-wasm` runs it where there is no compositor.
 

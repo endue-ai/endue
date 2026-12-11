@@ -11,6 +11,7 @@ use std::time::Duration;
 use crate::apps::{App, AppOp, Launch};
 use crate::ax::{AxAction, Budget, ElementRef, Node, Query, Setting};
 use crate::input::Event;
+use crate::open::Open;
 use crate::permissions::Permission;
 use crate::screen::{Capture, Display, Screenshot, Target, Window, WindowAct, WindowScope};
 use crate::{Clock, Point, Rect};
@@ -36,6 +37,7 @@ pub enum Call {
     Launch(Launch),
     App(i32, AppOp),
     Window(u32, WindowAct),
+    Open(Open),
 }
 
 impl Call {
@@ -49,6 +51,7 @@ impl Call {
                 | Call::Launch(_)
                 | Call::App(..)
                 | Call::Window(..)
+                | Call::Open(_)
         )
     }
 }
@@ -73,6 +76,8 @@ struct State {
     /// Windows that keep their size, and those in their own full-screen space.
     fixed: Vec<u32>,
     full_screen: Vec<u32>,
+    /// The default app's bundle id for each extension (lowercase, no dot).
+    defaults: BTreeMap<String, String>,
     calls: Vec<(Duration, Call)>,
 }
 
@@ -160,6 +165,13 @@ impl FakeComputer {
     /// Apps `launch` can start, found by bundle id or path; they get a new pid.
     pub fn with_installed(self, apps: Vec<App>) -> Self {
         self.state().installed = apps;
+        self
+    }
+
+    /// The default app for an extension (`xlsx`), by bundle id; it must be installed to open.
+    pub fn with_default_app(self, extension: &str, bundle_id: &str) -> Self {
+        let key = extension.to_ascii_lowercase();
+        self.state().defaults.insert(key, bundle_id.to_owned());
         self
     }
 

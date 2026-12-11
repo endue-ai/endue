@@ -1,0 +1,16 @@
+{
+  "target": "BridgeRequest",
+  "description": "the person names their Codex account",
+  "instance": {
+    "id": 22,
+    "method": "agents.accounts.label",
+    "params": {
+      "agent": "codex",
+      "account": "2222222222222222",
+      "label": "Work Codex",
+      "scope": {
+        "permission": "agents:manage"
+      }
+    }
+  }
+}

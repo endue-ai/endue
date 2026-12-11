@@ -30,6 +30,8 @@ pub struct Panning {
     to: Option<(String, Offset)>,
     /// Control is held.
     ctrl: bool,
+    /// The middle button's pan (`zoom.rs`, ADR 0550).
+    zooming: zoom::Zooming,
 }
 
 impl Default for Panning {
@@ -39,6 +41,7 @@ impl Default for Panning {
             since: Instant::now(),
             to: None,
             ctrl: false,
+            zooming: zoom::Zooming::default(),
         }
     }
 }
@@ -116,7 +119,9 @@ impl CompositorWindow {
             SurfaceWheelUnit::Line => (WheelMode::Line, dx, dy),
             SurfaceWheelUnit::Page => (WheelMode::Page, dx, dy),
         };
-        let to = wheel_pan(from, dx, dy, mode, self.hosted.wm.screen().h);
+        // By what the screen shows, whatever the canvas's zoom (ADR 0550).
+        let (z, page) = (self.hosted.wm.zoom(), self.hosted.wm.screen().h);
+        let to = wheel_pan(from, dx / z, dy / z, mode, page / z);
         let panning = &mut self.gestures.panning;
         panning.to = Some((here, to));
         panning.latch.panned(at, ms);
@@ -124,3 +129,6 @@ impl CompositorWindow {
         true
     }
 }
+
+#[path = "zoom.rs"]
+mod zoom;

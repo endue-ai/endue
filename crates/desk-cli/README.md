@@ -33,7 +33,7 @@ endue mcp [--agent <id>] [--app <id>]  # serve the running app over stdio
 endue open <path|endue://v1/…>            # open in the app, starting it if needed
 ```
 
-Live commands use the app's socket as `cli`; `DESK_SOCKET` selects another socket. `DESK_APP` selects an absolute app executable for `open`; the rest are in [environment variables](../../docs/environment.md). MCP acts as its client agent. For JavaScript app tests with an installed binary, point `DESK_REPO` at the SDK checkout where you ran `pnpm install`. `--json` returns the documented machine-readable command result. Both executables exit 0 on success, 1 on a failed check or call, and 2 for usage errors.
+Live commands use the app's socket as `cli`; `DESK_SOCKET` selects another socket. `DESK_APP` selects an absolute app executable for `open`; the rest are in [environment variables](../../docs/environment.md). MCP acts as its client agent. `endue ask "<line>"` gives the running app's agent loop a line, as the agent `cli` (`--agent <id>` names another; never Eris), with the app's brain and tools: the answer goes to stdout and each step to stderr, or one JSON line per step with `--json`. Piped stdin and each `--file <path>` go with the line. An irreversible act waits for the person on the app; after `--wait <seconds>` (60) the command exits 3 and the act stays held. Ctrl-C stops the turn. `--start` starts a hidden app when none runs (ADR 0496). For JavaScript app tests with an installed binary, point `DESK_REPO` at the SDK checkout where you ran `pnpm install`. `--json` returns the documented machine-readable command result. Both executables exit 0 on success, 1 on a failed check or call, 2 for usage errors, and 3 when `ask` still waits for the person.
 
 ## Testing
 

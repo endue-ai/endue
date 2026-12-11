@@ -5,7 +5,9 @@
   "answers": { "endue.system.keep-awake": { "done": true } },
   "checks": [{ "ran": { "command": "endue.system.keep-awake" } }],
   "script": {
-    "calls": [{ "command": "endue.system.keep-awake", "args": { "reason": "The backup is running" } }],
+    "calls": [
+      { "command": "endue.system.keep-awake", "args": { "reason": "The backup is running" } }
+    ],
     "say": "I'll keep it awake until the backup is done."
   }
 }

@@ -3,6 +3,7 @@
 // needs. Nothing here touches the disk, so `--dry-run` and the tests render it on any OS.
 import { isAbsolute, join, resolve } from "node:path";
 import { windowsRegistrations } from "../../desktop/desk/shell/packager/windows/registrations.mjs";
+import { LICENCES as HEARING_LICENCES, hearingName } from "../eris-hearing/build.mjs";
 
 export const ROOT = resolve(import.meta.dirname, "../..");
 export const PACKAGER = join(ROOT, "desktop/desk/shell/packager");
@@ -114,8 +115,8 @@ export const runtimeResources = (pin, os, cefFiles) =>
 
 /**
  * The whole config for `target`. `paths`: `binaries` (the cargo build's folder), `out`, `stage`
- * (where the helpers, the CEF copies, the built-in apps and the Linux launcher were put), `cef`
- * (the CEF folder), `dist` (the built shell).
+ * (where the helpers, the CEF copies, the built-in apps, the Linux launcher and, off macOS,
+ * `eris-hearing` were put), `cef` (the CEF folder), `dist` (the built shell).
  */
 export function packagerConfig({ base, pin, target, version, paths, signCommand }) {
   const os = osOf(target);
@@ -156,10 +157,14 @@ export function packagerConfig({ base, pin, target, version, paths, signCommand 
     ];
   } else {
     const cefFiles = join(paths.stage, "cef");
+    const hearing = hearingName(os);
     config.resources = [
       ...runtimeResources(pin, os, cefFiles),
       ...runtime,
+      // Eris's hearing beside the executable, where desk-sys's recogniser looks (ADR 0546).
+      { src: join(paths.stage, hearing), target: hearing },
       ...licences(pin, cefFiles),
+      { src: join(paths.stage, HEARING_LICENCES), target: "licenses/eris-hearing.txt" },
     ];
     if (os === "linux") {
       // The real executable lives in /usr/lib/endue-desk beside libcef.so; /usr/bin has the launcher,

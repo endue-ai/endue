@@ -39,6 +39,13 @@ const MONO: &[&str] = &[
     "Liberation Mono",
     "Courier New",
 ];
+/// Colour emoji families, tried in order for the emoji in any text (`text/emoji.rs`).
+const EMOJI: &[&str] = &[
+    "Apple Color Emoji",
+    "Segoe UI Emoji",
+    "Noto Color Emoji",
+    "Twemoji",
+];
 const SERIF: &[&str] = &[
     "New York",
     "Times New Roman",
@@ -55,6 +62,8 @@ pub struct Fonts {
     pub(crate) swash: SwashCache,
     resolved: HashMap<Arc<str>, (Arc<str>, bool)>,
     weights: HashMap<(Arc<str>, u16), u16>,
+    /// The colour emoji family here, if any.
+    emoji: Option<Arc<str>>,
     /// The theme's.
     theme: Vec<theme::Face>,
 }
@@ -121,6 +130,7 @@ impl Fonts {
 
     fn with_system(system: FontSystem) -> Fonts {
         Fonts {
+            emoji: emoji_family(system.db()),
             system,
             swash: SwashCache::new(),
             resolved: HashMap::new(),
@@ -147,6 +157,7 @@ impl Fonts {
     /// Add a font (TrueType or OpenType bytes).
     pub fn load(&mut self, data: Vec<u8>) {
         self.system.db_mut().load_font_data(data);
+        self.emoji = emoji_family(self.system.db());
         self.resolved.clear();
         self.weights.clear();
     }
@@ -164,6 +175,11 @@ impl Fonts {
     /// The family `sans-serif` means here.
     pub fn sans_family(&self) -> String {
         self.system.db().family_name(&Family::SansSerif).to_owned()
+    }
+
+    /// The colour emoji family the emoji in any text are set in here, if the machine has one.
+    pub(crate) fn emoji_family(&self) -> Option<Arc<str>> {
+        self.emoji.clone()
     }
 
     /// The family `stack` sets text in here.
@@ -276,6 +292,13 @@ fn nearest(weights: &[u16], want: u16) -> u16 {
         above().or_else(below)
     };
     picked.unwrap_or(want)
+}
+
+fn emoji_family(db: &fontdb::Database) -> Option<Arc<str>> {
+    EMOJI
+        .iter()
+        .find(|n| has_family(db, n))
+        .map(|n| Arc::from(*n))
 }
 
 fn has_family(db: &fontdb::Database, family: &str) -> bool {

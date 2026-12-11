@@ -43,6 +43,8 @@ impl Wm {
         let p = &p;
         let drawn = self.glides.get(&p.id).filter(|g| !g.done(now))?.at(now);
         let window = p.id.clone();
+        // Where it is laid out under the press: the canvas's zoom undone (ADR 0550).
+        let at = self.laid_point(p, at);
         if let Some(grip) = grip_at(drawn, at) {
             return Some((p.id.clone(), Kind::Resize { window, grip }, drawn));
         }
@@ -66,11 +68,13 @@ impl Wm {
         Rect::new(from, bar.y, (drawn.right() - end - from).max(0.0), bar.h)
     }
 
-    /// The window topmost at `at` as drawn at `now`, and where it is drawn.
+    /// The window topmost at `at` as drawn at `now` (zoomed with the canvas or not), and where it
+    /// is laid out.
     pub(super) fn topmost_at(&self, at: Point, now: f64) -> Option<(Placement, Rect)> {
         let windows = self.drawn.windows();
         let stack = (self.drawn.used).stack(&windows, self.drawn.focused.as_deref());
         (stack.iter().rev()).find_map(|(_, p)| {
+            let at = self.laid_point(p, at);
             let drawn = self.drawn_rect(&p.id, now).filter(|r| inside(*r, at))?;
             Some(((*p).clone(), drawn))
         })

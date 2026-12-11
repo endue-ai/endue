@@ -41,7 +41,7 @@ pub use tabs::{BORDER, TAB_STRIP, TITLE, TITLE_END, TITLE_START, body_of, strip_
 
 use crate::clearance::{TitleClearance, TopChrome, title_clearance};
 use crate::coordinates::{is_floating, screen_rect};
-use crate::cover::covered_apps;
+use crate::cover::covered_apps_zoomed;
 use crate::desk::Desk;
 use crate::geometry::screen_area;
 use crate::placed::APP_VIEW;
@@ -69,6 +69,17 @@ pub struct HostPane {
 }
 
 impl HostWindow {
+    /// Where `r`, a box of it as the plan lays it out (its rect, a pane's body), is drawn on
+    /// screen: zoomed with the canvas for a normal window (ADR 0550).
+    pub fn on_screen(&self, r: Rect) -> Rect {
+        crate::zoom::zoomed(r, self.zoom)
+    }
+
+    /// Where it is drawn on screen.
+    pub fn seen(&self) -> Rect {
+        self.on_screen(self.rect)
+    }
+
     /// What the page draws of it, at its place in the stack: its title bar's icon and tools, and
     /// what its tab leaves to the page.
     pub fn drawn_by_page(&self) -> Vec<Rect> {
@@ -122,6 +133,8 @@ pub struct HostWindow {
     pub focused: bool,
     pub pinned: bool,
     pub floating: bool,
+    /// The zoom it is drawn at: the canvas's for a normal window, 1 for a floating one (ADR 0550).
+    pub zoom: f64,
     /// The part of the app it fills, a floating window's only.
     pub fill: Option<Fill>,
     /// How far its title keeps clear of the top chips at each end.
@@ -147,6 +160,8 @@ pub struct HostWindow {
 #[derive(Clone, Debug, PartialEq)]
 pub struct Plan {
     pub screen: Size,
+    /// The canvas's zoom, at which normal windows are drawn (`HostWindow::seen`, ADR 0550).
+    pub zoom: f64,
     pub bars: Bars,
     /// Back to front.
     pub windows: Vec<HostWindow>,
@@ -246,7 +261,8 @@ impl Desk {
         let focused = self.focused.as_deref();
         let levels = self.used.levels(&windows, focused);
         let apps = |p: &Placement| self.shown_apps(p);
-        let covered = covered_apps(&windows, &levels, apps, pan, vw, vh, rail);
+        let zoom = self.zoom_of(&here);
+        let covered = covered_apps_zoomed(&windows, &levels, apps, (pan, zoom), vw, vh, rail);
         let mut shown = BTreeSet::new();
         for p in &windows {
             shown.extend(
@@ -287,7 +303,7 @@ impl Desk {
         // windows piled under it.
         let paged = |w: &&HostWindow| !places.own.contains(&w.id);
         let mut under: Vec<Rect> = (hosted.iter().filter(paged))
-            .map(HostWindow::title_text)
+            .map(|w| w.on_screen(w.title_text()))
             .collect();
         under.extend(places.stale.iter().copied());
         // The snap preview is drawn over every window but the one it lies under.
@@ -297,7 +313,8 @@ impl Desk {
             if places.own.contains(&w.id) {
                 continue;
             }
-            let moved = w.page != w.rect;
+            // A zoomed window is drawn elsewhere than the page lays it out too (ADR 0550).
+            let moved = w.page != w.rect || w.zoom != crate::zoom::UNZOOMED;
             let tinted = preview.filter(|(_, by)| *by != w.id).map(|(r, _)| *r);
             for (part, _) in &w.page_parts {
                 if moved {
@@ -306,7 +323,7 @@ impl Desk {
                 }
                 let over = hosted[i + 1..]
                     .iter()
-                    .map(|u| u.rect)
+                    .map(HostWindow::seen)
                     .chain(tinted)
                     .filter_map(|u| intersect(*part, u));
                 under.extend(over);
@@ -314,6 +331,7 @@ impl Desk {
         }
         Plan {
             screen: Size { w: vw, h: vh },
+            zoom,
             bars: bars(vw, vh, &self.layout()),
             windows: hosted,
             shown,
@@ -361,6 +379,11 @@ impl Desk {
             focused,
             pinned: p.pinned,
             floating,
+            zoom: if floating {
+                1.0
+            } else {
+                self.zoom_of(&self.here())
+            },
             fill,
             clearance: title_clearance(fill, top),
             title,

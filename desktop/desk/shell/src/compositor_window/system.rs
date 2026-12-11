@@ -130,9 +130,10 @@ pub fn grip_window(hosted: &Hosted, at: Point) -> Option<String> {
     if over.into_iter().any(inside) {
         return None;
     }
+    // A zoomed window's grips are where the zoom draws them (ADR 0550).
     (plan.windows.iter().rev())
-        .find(|w| inside(w.rect))
-        .filter(|w| grip_at(w.rect, at).is_some())
+        .find(|w| inside(w.seen()))
+        .filter(|w| grip_at(w.rect, desk_wm::unzoomed(at, w.zoom)).is_some())
         .map(|w| w.id.clone())
 }
 
@@ -161,7 +162,7 @@ pub fn draw(
     app_surfaces(scene, chrome, desk, hosted, from, Layer::Edge, drawn)?;
     drawn.order.push(super::PAGE.to_owned());
     let split = pieces(&plan.page, hosted);
-    let windows: Vec<desk_wm::Rect> = plan.windows.iter().map(|w| w.rect).collect();
+    let windows: Vec<desk_wm::Rect> = plan.windows.iter().map(|w| w.seen()).collect();
     let bars = edges(hosted);
     // A window's popup lies above the page's own pieces, which show windows' parts or nothing
     // there, and may reach past its window: it is drawn there, and hears the pointer.
