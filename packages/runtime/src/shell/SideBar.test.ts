@@ -146,7 +146,7 @@ describe("the agent bar at rest (#292)", () => {
     for (const caption of ["Local", "This", "Agents", "Spaces"])
       expect(words).not.toContain(caption);
     expect(bar.querySelector(".bar-caption")).toBeNull();
-    // The unfold control first (issue 294), then the groups with a rule between them.
+    // The groups with a rule between them, and nothing before them (ADR 0555).
     expect(
       [...bar.children].map((part) =>
         part.getAttribute("role") === "group"
@@ -154,7 +154,6 @@ describe("the agent bar at rest (#292)", () => {
           : (part.getAttribute("role") ?? part.getAttribute("data-key")),
       ),
     ).toEqual([
-      "agents-unfold",
       "Agents on this computer",
       "separator",
       "Agents",
@@ -327,7 +326,6 @@ describe("the agent bar at rest (#292)", () => {
         (part) => part.getAttribute("aria-label") ?? part.getAttribute("role"),
       );
     expect(parts()).toEqual([
-      "Show names",
       "Agents on this computer",
       "separator",
       "Agents",
@@ -336,6 +334,23 @@ describe("the agent bar at rest (#292)", () => {
     ]);
     // With no program on this computer, its group and its rule go: one rule is left.
     store.set({ localAgents: [] });
-    expect(parts()).toEqual(["Show names", "Agents", "separator", "Spaces"]);
+    expect(parts()).toEqual(["Agents", "separator", "Spaces"]);
+  });
+
+  it("the agent bar has no Show names and no Keep open: its first control is its first avatar", async () => {
+    const { store, root } = await setup();
+    withDirectory(store);
+    const bar = one(root, ".sidebar");
+    expect(bar.querySelector('[data-key="agents-unfold"]')).toBeNull();
+    expect(bar.querySelector('[data-key="agents-pin"]')).toBeNull();
+    for (const name of ["Show names", "Hide names", "Keep open"])
+      expect(bar.querySelector(`[aria-label="${name}"]`), name).toBeNull();
+    const first = bar.querySelector<HTMLElement>("button");
+    expect(first?.dataset.key).toBe("local-claude");
+    // Pointer and keyboard in it, it stays the folded bar.
+    bar.dispatchEvent(new Event("pointerenter"));
+    first?.focus();
+    expect(bar.classList.contains("is-unfolded")).toBe(false);
+    expect(bar.querySelector(".bar-row, .bar-caption")).toBeNull();
   });
 });

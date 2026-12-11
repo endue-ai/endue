@@ -208,7 +208,8 @@ test.describe("the desk shell", () => {
     await page.keyboard.press("Enter");
     await expect(page.locator(".mode-chip.is-current")).toHaveAttribute("data-mode", "night");
     await page.keyboard.type("hello there");
-    await expect(page.getByRole("option").last()).toHaveText("Eris에게 말하기 · hello there");
+    // A plain line offers nothing to choose: no list above the field, and Enter sends it.
+    await expect(page.getByRole("option")).toHaveCount(0);
     await page.keyboard.press("Enter");
     await expect(page.locator(".absorb")).toHaveText("hello there");
     // It fades where it stands (200 ms) while its trail flies into her (ADR 0408).
@@ -230,6 +231,29 @@ test.describe("the desk shell", () => {
     await page.keyboard.press("Escape");
     await step(page, 220);
     await expect(page.locator(".composer-field")).toHaveCSS("height", "1px");
+  });
+
+  test("open, the talk line's field is its top row and a plain line lists nothing above it", async ({
+    page,
+  }) => {
+    await page.click(".talk-launch");
+    await page.keyboard.type("hello there");
+    await step(page, 400);
+    const box = async (selector: string) => {
+      const b = await page.locator(selector).boundingBox();
+      if (!b) throw new Error(`${selector} is not drawn`);
+      return b;
+    };
+    const [pill, field, who] = await Promise.all([
+      box(".talk-pill"),
+      box(".composer-input"),
+      box(".talk-who"),
+    ]);
+    // The field's row is the pill's first, under its padding alone; who answers is under it.
+    expect(field.y - pill.y).toBeLessThan(16);
+    expect(field.y + field.height).toBeLessThanOrEqual(who.y);
+    await expect(page.locator(".composer-list")).toBeHidden();
+    await expect(page.getByRole("option")).toHaveCount(0);
   });
 
   // Dragging and resizing are desk-wm's (e2e/specs/windows-apps.spec.ts, ADR 0153): the page lays
