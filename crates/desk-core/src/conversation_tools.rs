@@ -29,8 +29,9 @@ pub(crate) trait Tools: Send + Sync {
     fn stop(&self, _turn: &str) -> Option<std::sync::Arc<std::sync::atomic::AtomicBool>> {
         None
     }
-    /// The tools a turn offers the brain, those of the apps on `desk` first; `None` offers none.
-    fn offer(&self, _desk: Option<&BrainDesk>) -> Option<Vec<ToolDefinition>> {
+    /// The tools a turn on `line` offers the brain, those it bears on and those of the apps on
+    /// `desk` first; `None` offers none.
+    fn offer(&self, _desk: Option<&BrainDesk>, _line: &str) -> Option<Vec<ToolDefinition>> {
         None
     }
     /// The desk in words for the brain, each app with its tools (ADR 0109).

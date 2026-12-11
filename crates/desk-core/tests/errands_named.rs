@@ -24,7 +24,6 @@ mod scripted;
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
-use std::sync::Arc;
 use std::time::Duration;
 
 use common::Echo;
@@ -57,18 +56,41 @@ fn report_how_many_errands_name_their_command_first() {
         }
         let brain = scripted::Scripted::new(echo.url(), errand.script.clone());
         let home = folder.join(&errand.id);
-        run::one(&errand, brain.clone(), &home, &apps, Duration::from_secs(30));
+        run::one(
+            &errand,
+            brain.clone(),
+            &home,
+            &apps,
+            Duration::from_secs(30),
+        );
         let asked = brain.asked.lock().unwrap();
-        let first = asked.first().and_then(|turn| turn.tools.clone()).unwrap_or_default();
+        let first = asked
+            .first()
+            .and_then(|turn| turn.tools.clone())
+            .unwrap_or_default();
         let names: Vec<&str> = first.iter().map(|tool| tool.name.as_str()).collect();
-        let missing: Vec<&String> = needed.iter().filter(|n| !names.contains(&n.as_str())).collect();
+        let missing: Vec<&String> = needed
+            .iter()
+            .filter(|n| !names.contains(&n.as_str()))
+            .collect();
         counted += 1;
         if missing.is_empty() {
             named += 1;
         }
-        println!("{:<28} {} {missing:?}", errand.id, if missing.is_empty() { "named" } else { "missing" });
+        println!(
+            "{:<28} {} {missing:?}",
+            errand.id,
+            if missing.is_empty() {
+                "named"
+            } else {
+                "missing"
+            }
+        );
     }
     let share = named * 100 / counted.max(1);
-    println!("{named} of {counted} errands ({share} %) name every command they need in the first turn, on {} apps", apps.len());
+    println!(
+        "{named} of {counted} errands ({share} %) name every command they need in the first turn, on {} apps",
+        apps.len()
+    );
     let _ = std::fs::remove_dir_all(&folder);
 }

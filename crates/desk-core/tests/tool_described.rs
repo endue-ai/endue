@@ -44,11 +44,16 @@ fn every_offered_agent_command_says_what_it_acts_on() {
     let core = Core::new(roots(&home)).with_prompter(SayYes);
     grant(&core, "desk", json!({ "permission": "app:manage" }));
     let apps = built_ins();
-    assert!(apps.len() >= 40, "{} apps offer agents commands", apps.len());
+    assert!(
+        apps.len() >= 40,
+        "{} apps offer agents commands",
+        apps.len()
+    );
     for (dir, manifest) in &apps {
         let app = manifest["id"].as_str().unwrap();
         core.install_app(dir, true);
-        let enable = json!({ "app": app, "enabled": true, "scope": { "permission": "app:manage" } });
+        let enable =
+            json!({ "app": app, "enabled": true, "scope": { "permission": "app:manage" } });
         call(&core, "desk", "app.setEnabled", enable).expect("a built-in turns on");
         for command in agent_commands(manifest) {
             let params = json!({ "id": command["id"], "title": command["title"] });
@@ -68,7 +73,11 @@ fn every_offered_agent_command_says_what_it_acts_on() {
             .iter()
             .filter(|t| t["provider"] == app)
             .collect();
-        assert_eq!(theirs.len(), agent_commands(manifest).len(), "{app}'s commands are listed");
+        assert_eq!(
+            theirs.len(),
+            agent_commands(manifest).len(),
+            "{app}'s commands are listed"
+        );
         for tool in theirs {
             let description = tool["description"].as_str().unwrap_or_default();
             if !description.to_lowercase().contains(&name) {
@@ -76,5 +85,10 @@ fn every_offered_agent_command_says_what_it_acts_on() {
             }
         }
     }
-    assert!(silent.is_empty(), "{} do not name their app:\n{}", silent.len(), silent.join("\n"));
+    assert!(
+        silent.is_empty(),
+        "{} do not name their app:\n{}",
+        silent.len(),
+        silent.join("\n")
+    );
 }

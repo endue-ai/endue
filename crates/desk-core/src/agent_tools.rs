@@ -285,8 +285,8 @@ impl Tools for Core {
         self.heard_line(turn, line);
     }
 
-    fn offer(&self, desk: Option<&BrainDesk>) -> Option<Vec<ToolDefinition>> {
-        Core::offer(self, desk)
+    fn offer(&self, desk: Option<&BrainDesk>, line: &str) -> Option<Vec<ToolDefinition>> {
+        Core::offer(self, desk, line)
     }
 
     fn describe(&self, desk: &BrainDesk) -> String {

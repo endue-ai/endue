@@ -107,8 +107,14 @@ fn desk(echo: &Echo, home: &Path) -> Desk {
 }
 
 /// Install app `id` with agent commands `(name, title, description)` and messages
-/// `(language, { titleMessage: text })`; each command's title message is `command.<name>`.
-fn app(core: &Core, home: &Path, id: &str, commands: &[(&str, &str, &str)], messages: &[(&str, Value)]) {
+/// `(language, { titleMessage: text })`; each command's title message is `command.<name>`, hyphens dropped.
+fn app(
+    core: &Core,
+    home: &Path,
+    id: &str,
+    commands: &[(&str, &str, &str)],
+    messages: &[(&str, Value)],
+) {
     let dir = home.join("apps").join(id);
     fs::create_dir_all(dir.join("ui")).unwrap();
     fs::create_dir_all(dir.join("messages")).unwrap();
@@ -116,13 +122,17 @@ fn app(core: &Core, home: &Path, id: &str, commands: &[(&str, &str, &str)], mess
     let mut catalogs = vec![("en", json!({ "title": id }))];
     catalogs.extend(messages.iter().cloned());
     for (language, catalog) in catalogs {
-        fs::write(dir.join(format!("messages/{language}.json")), catalog.to_string()).unwrap();
+        fs::write(
+            dir.join(format!("messages/{language}.json")),
+            catalog.to_string(),
+        )
+        .unwrap();
     }
     let declared: Vec<Value> = commands
         .iter()
         .map(|(name, title, description)| {
             json!({ "id": format!("{id}.{name}"), "title": title,
-                "titleMessage": format!("command.{name}"), "description": description,
+                "titleMessage": format!("command.{}", name.replace('-', "")), "description": description,
                 "agent": true, "readOnly": true })
         })
         .collect();
@@ -142,20 +152,43 @@ fn tools(core: &Core, params: Value) -> Value {
 
 fn commands(answer: &Value) -> Vec<String> {
     let tools = answer["tools"].as_array().unwrap();
-    tools.iter().map(|t| t["command"].as_str().unwrap().to_owned()).collect()
+    tools
+        .iter()
+        .map(|t| t["command"].as_str().unwrap().to_owned())
+        .collect()
 }
 
 fn notes(core: &Core, home: &Path) {
-    app(core, home, "example.notes", &[
-        ("append", "Notes: add text to a note", "Add text at the end of a note."),
-        ("list", "Notes: list", "Every note in the folder whose text holds a query."),
-        ("trash", "Notes: move to the bin", "Move a note to the bin."),
-    ], &[
-        ("ko", json!({ "command.append": "노트에 텍스트 추가", "command.list": "노트 목록",
-            "command.trash": "노트를 휴지통으로" })),
-        ("ja", json!({ "command.append": "ノートにテキストを追加", "command.list": "ノート一覧",
-            "command.trash": "ノートをゴミ箱へ" })),
-    ]);
+    app(
+        core,
+        home,
+        "example.notes",
+        &[
+            (
+                "append",
+                "Notes: add text to a note",
+                "Add text at the end of a note.",
+            ),
+            (
+                "list",
+                "Notes: list",
+                "Every note in the folder whose text holds a query.",
+            ),
+            ("trash", "Notes: move to the bin", "Move a note to the bin."),
+        ],
+        &[
+            (
+                "ko",
+                json!({ "command.append": "노트에 텍스트 추가", "command.list": "노트 목록",
+            "command.trash": "노트를 휴지통으로" }),
+            ),
+            (
+                "ja",
+                json!({ "command.append": "ノートにテキストを追加", "command.list": "ノート一覧",
+            "command.trash": "ノートをゴミ箱へ" }),
+            ),
+        ],
+    );
 }
 
 #[test]
@@ -165,7 +198,10 @@ fn cmd_tools_ranks_the_best_first_and_counts_the_rest() {
     let desk = desk(&echo, &home);
     notes(&desk.core, &home);
     let answer = tools(&desk.core, json!({ "query": "add text" }));
-    assert_eq!(commands(&answer), ["example.notes.append", "example.notes.list"]);
+    assert_eq!(
+        commands(&answer),
+        ["example.notes.append", "example.notes.list"]
+    );
     assert_eq!(answer.get("more"), None, "nothing past the limit");
     let cut = tools(&desk.core, json!({ "query": "add text", "limit": 1 }));
     assert_eq!(commands(&cut), ["example.notes.append"]);
@@ -177,14 +213,30 @@ fn words_match_by_stem_and_partly() {
     let echo = Echo::start();
     let home = home("rank-stem");
     let desk = desk(&echo, &home);
-    app(&desk.core, &home, "example.shelf", &[
-        ("open", "Open a note", "Show one note."),
-        ("open-shelf", "Open the note shelf", "Show the shelf of notes."),
-    ], &[]);
+    app(
+        &desk.core,
+        &home,
+        "example.library",
+        &[
+            ("open", "Open a note", "Show one note."),
+            (
+                "open-shelf",
+                "Open the note shelf",
+                "Show the shelf of notes.",
+            ),
+        ],
+        &[],
+    );
     let opening = tools(&desk.core, json!({ "query": "opening notes" }));
-    assert!(commands(&opening).contains(&"example.shelf.open".to_owned()));
+    assert!(
+        commands(&opening).contains(&"example.library.open".to_owned()),
+        "{opening}"
+    );
     let partly = tools(&desk.core, json!({ "query": "opening shelves" }));
-    assert_eq!(commands(&partly), ["example.shelf.open-shelf", "example.shelf.open"]);
+    assert_eq!(
+        commands(&partly),
+        ["example.library.open-shelf", "example.library.open"]
+    );
 }
 
 #[test]
@@ -193,25 +245,51 @@ fn a_korean_query_finds_the_command_by_its_korean_title() {
     let home = home("rank-ko");
     let desk = desk(&echo, &home);
     notes(&desk.core, &home);
-    let korean = tools(&desk.core, json!({ "query": "장보기 노트에 우유 추가해 줘" }));
-    assert_eq!(commands(&korean).first().map(String::as_str), Some("example.notes.append"));
-    let japanese = tools(&desk.core, json!({ "query": "買い物ノートに牛乳を追加して" }));
-    assert_eq!(commands(&japanese).first().map(String::as_str), Some("example.notes.append"));
+    let korean = tools(
+        &desk.core,
+        json!({ "query": "장보기 노트에 우유 추가해 줘" }),
+    );
+    assert_eq!(
+        commands(&korean).first().map(String::as_str),
+        Some("example.notes.append")
+    );
+    let japanese = tools(
+        &desk.core,
+        json!({ "query": "買い物ノートに牛乳を追加して" }),
+    );
+    assert_eq!(
+        commands(&japanese).first().map(String::as_str),
+        Some("example.notes.append")
+    );
 }
 
 /// Forty commands of a focused app, and a weather app that is not on the desk.
 fn crowded(core: &Core, home: &Path) {
     let names: Vec<(String, String, String)> = (1..=40)
-        .map(|n| (format!("c{n:02}"), format!("Filler: thing {n}"), format!("Does filler thing {n}.")))
+        .map(|n| {
+            (
+                format!("c{n:02}"),
+                format!("Filler: thing {n}"),
+                format!("Does filler thing {n}."),
+            )
+        })
         .collect();
     let filler: Vec<(&str, &str, &str)> = names
         .iter()
         .map(|(a, b, c)| (a.as_str(), b.as_str(), c.as_str()))
         .collect();
     app(core, home, "example.filler", &filler, &[]);
-    app(core, home, "example.weather", &[
-        ("forecast", "Weather: forecast", "The weather forecast for a place."),
-    ], &[("ko", json!({ "command.forecast": "날씨 예보" }))]);
+    app(
+        core,
+        home,
+        "example.weather",
+        &[(
+            "forecast",
+            "Weather: forecast",
+            "The weather forecast for a place.",
+        )],
+        &[("ko", json!({ "command.forecast": "날씨 예보" }))],
+    );
 }
 
 fn on_filler() -> Value {
@@ -227,7 +305,10 @@ fn turn(desk: &Desk, line: &str) -> Vec<String> {
     let said = call(&desk.core, "desk", "brain.say", params).unwrap();
     let id = said["turnId"].as_str().unwrap().to_owned();
     loop {
-        let delivery = desk.deliveries.recv_timeout(Duration::from_secs(10)).expect("a delivery");
+        let delivery = desk
+            .deliveries
+            .recv_timeout(Duration::from_secs(10))
+            .expect("a delivery");
         let event = serde_json::to_value(delivery.event).unwrap();
         let data = &event["data"];
         if event["event"] == "brain.turn" && data["turnId"] == id.as_str() {
@@ -247,15 +328,21 @@ fn a_turn_names_the_commands_the_line_bears_on_first() {
     let home = home("rank-turn");
     let desk = desk(&echo, &home);
     crowded(&desk.core, &home);
-    let named = turn(&desk, "what is the weather forecast for tomorrow");
+    let named = turn(&desk, "is there a forecast for tomorrow");
     assert_eq!(named.len(), 32, "{named:?}");
     let forecast = named.iter().position(|n| n == "example_weather_forecast");
     let filler = named.iter().position(|n| n.starts_with("example_filler_"));
     assert!(forecast.is_some(), "the forecast is named: {named:?}");
-    assert!(filler.is_some(), "the focused app's commands follow: {named:?}");
+    assert!(
+        filler.is_some(),
+        "the focused app's commands follow: {named:?}"
+    );
     assert!(forecast < filler, "{named:?}");
     let korean = turn(&desk, "내일 날씨 예보 알려 줘");
-    assert!(korean.contains(&"example_weather_forecast".to_owned()), "{korean:?}");
+    assert!(
+        korean.contains(&"example_weather_forecast".to_owned()),
+        "{korean:?}"
+    );
 }
 
 #[test]
@@ -274,15 +361,39 @@ fn a_command_that_worked_for_a_like_line_ranks_higher() {
     let echo = Echo::start();
     let home = home("rank-learned");
     let desk = desk(&echo, &home);
-    app(&desk.core, &home, "example.jot", &[
-        ("append", "Jot: put text in a note", "Put text in a note."),
-        ("prepend", "Jot: put text in a note first", "Put text in a note."),
-    ], &[]);
-    let before = tools(&desk.core, json!({ "query": "put eggs in the shopping note" }));
+    app(
+        &desk.core,
+        &home,
+        "example.jot",
+        &[
+            ("append", "Jot: put text in a note", "Put text in a note."),
+            (
+                "prepend",
+                "Jot: put text in a note first",
+                "Put text in a note.",
+            ),
+        ],
+        &[],
+    );
+    let before = tools(
+        &desk.core,
+        json!({ "query": "put eggs in the shopping note" }),
+    );
     assert_eq!(commands(&before)[0], "example.jot.append");
-    let steps = vec![MemoryStep { command: "example.jot.prepend".to_owned(), ok: true }];
-    let kept = desk.core.record_episode("put milk in the shopping note", "Done.", steps, "agent:eris");
+    let steps = vec![MemoryStep {
+        command: "example.jot.prepend".to_owned(),
+        ok: true,
+    }];
+    let kept = desk.core.record_episode(
+        "put milk in the shopping note",
+        "Done.",
+        steps,
+        "agent:eris",
+    );
     assert!(kept.is_some(), "the desk keeps episodes");
-    let after = tools(&desk.core, json!({ "query": "put eggs in the shopping note" }));
+    let after = tools(
+        &desk.core,
+        json!({ "query": "put eggs in the shopping note" }),
+    );
     assert_eq!(commands(&after)[0], "example.jot.prepend");
 }

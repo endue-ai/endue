@@ -29,6 +29,14 @@ computer); `codex` and `claude` run the agent programs found on `PATH` (or `DESK
 `DESK_CLAUDE_PATH`, with `DESK_CODEX_MODEL`, `DESK_CLAUDE_MODEL`); `local` asks Ollama at
 `DESK_OLLAMA_URL`.
 
+A third run counts, without a brain's judgement, how often the first turn names every command an
+errand needs, on a desk with every built-in app (ADR 0495). Run it before and after a change to which
+tools a turn names, and write both shares into that change's ADR:
+
+```bash
+cargo test -p desk-core --test errands_named -- --ignored --nocapture
+```
+
 ## How an errand runs
 
 Each errand gets a desk of its own: a core whose home is a folder of the run, under the system's
