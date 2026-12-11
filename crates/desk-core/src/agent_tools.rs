@@ -226,6 +226,7 @@ impl Tools for Core {
 
     fn ended(&self, turn: &str) {
         self.end_task(turn);
+        self.end_turn_reads(turn);
         self.turn_stops.ended(turn);
     }
 

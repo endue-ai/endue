@@ -6,7 +6,7 @@ use std::sync::Arc;
 use desk_brain::Brain;
 use desk_bridge::{BrainSayParams, BrainSayResult, ErrorCode, Permission};
 
-use crate::conversation::{BrainOptions, Conversation};
+use crate::conversation::{BrainOptions, Conversation, Said};
 use crate::handler::{Answer, Core, error, json};
 use crate::language::Language;
 use crate::lease::LeaseError;
@@ -69,13 +69,17 @@ impl Core {
             ));
         }
         let person = caller == "desk" || self.trusted_builtin(caller, "endue.eris");
-        let turn_id = picked.conversation.say(
-            text,
-            params.desk,
-            picked.fallback,
+        let given = params.attachments.unwrap_or_default();
+        let read = self.read_attachments(&given, person)?;
+        let reads = self.grant_turn_reads(&read.paths);
+        let said = Said {
+            desk: params.desk,
+            attached: read.items,
             person,
-            if person { self.eris_language() } else { None },
-        );
+            language: if person { self.eris_language() } else { None },
+        };
+        let turn_id = picked.conversation.say(text, said, picked.fallback);
+        self.keep_turn_reads(&turn_id, reads);
         self.turn_stops.said(&turn_id, caller);
         json(BrainSayResult { turn_id })
     }

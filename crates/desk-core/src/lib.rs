@@ -24,6 +24,8 @@ mod approval_provider;
 mod approval_scope;
 mod approval_versions;
 mod approvals;
+mod attachments;
+mod attachments_reads;
 mod brain_choice;
 mod brain_options;
 mod calendar_items;
