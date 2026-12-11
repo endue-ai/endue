@@ -295,6 +295,8 @@ export interface KeptWork {
 
 export interface ShellBridge {
   voice?: import("../eris/local-voice").ErisVoiceHost;
+  /** Her hearing model where the system has no recogniser: Windows and Linux (ADR 0546). */
+  hearing?: import("../eris/hearing-model").ErisHearingHost;
   /**
    * Hands-free use (voice.hear, ADR 0444): every heard line goes to it while the person has
    * Listening on. Hosts without a computer to act on leave it out.

@@ -28,6 +28,7 @@ import {
 } from "./cef-package/config.mjs";
 import { nsisIdentity, wixIdentity } from "./cef-package/windows.mjs";
 import { archiveMacApp, pickFormats, stageApps } from "./cef-package.mjs";
+import { cmakeConfigure, hearingLicences, WHISPER } from "./eris-hearing/build.mjs";
 
 const ROOT = resolve(import.meta.dirname, "..");
 const PACKAGER = join(ROOT, "desktop/desk/shell/packager");
@@ -189,6 +190,60 @@ with tarfile.open(sys.argv[1]) as archive:
       undefined,
       "the launcher is /usr/bin/endue-desk itself, where a Tauri desk restarts after this .deb went in (#47)",
     );
+  });
+
+  it("puts eris-hearing beside the executable and lists its licence on Windows and Linux", () => {
+    // The names desk-sys's recogniser looks for beside the desk's executable (ADR 0492).
+    const local = readFileSync(join(ROOT, "crates/desk-sys/src/speech/local.rs"), "utf8");
+    assert.match(local, /"eris-hearing\.exe"\n\} else \{\n {4}"eris-hearing"/u);
+    const win = targets(render("x86_64-pc-windows-msvc"));
+    assert.equal(win["eris-hearing.exe"], "/o/stage/eris-hearing.exe", "beside endue-desk.exe");
+    assert.equal(win["licenses/eris-hearing.txt"], "/o/stage/eris-hearing-licenses.txt");
+    const linux = targets(render("x86_64-unknown-linux-gnu"));
+    assert.equal(linux["endue-desk"], "/b/endue-desk");
+    assert.equal(linux["eris-hearing"], "/o/stage/eris-hearing", "in /usr/lib/endue-desk with it");
+    assert.equal(linux["licenses/eris-hearing.txt"], "/o/stage/eris-hearing-licenses.txt");
+    const mac = Object.keys(targets(render("aarch64-apple-darwin")));
+    assert.deepEqual(
+      mac.filter((t) => t.includes("hearing")),
+      [],
+      "macOS hears with its own recogniser",
+    );
+  });
+
+  it("builds eris-hearing from a pinned whisper.cpp release, static and for any x86-64 with AVX2", () => {
+    assert.match(WHISPER.tag, /^v\d+\.\d+\.\d+$/u);
+    assert.match(WHISPER.commit, /^[0-9a-f]{40}$/u);
+    assert.equal(WHISPER.repository, "https://github.com/ggml-org/whisper.cpp");
+    for (const os of ["windows", "linux"]) {
+      const args = cmakeConfigure(os, "/src", "/build");
+      assert.deepEqual(args.slice(0, 4), ["-S", "/src", "-B", "/build"]);
+      for (const flag of [
+        "-DBUILD_SHARED_LIBS=OFF",
+        "-DGGML_NATIVE=OFF",
+        "-DGGML_OPENMP=OFF",
+        "-DWHISPER_BUILD_TESTS=OFF",
+        "-DWHISPER_BUILD_SERVER=OFF",
+        "-DWHISPER_SDL2=OFF",
+        "-DWHISPER_CURL=OFF",
+      ]) {
+        assert.ok(args.includes(flag), `${os}: ${flag}`);
+      }
+      const msvc = args.includes("-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded");
+      assert.equal(msvc, os === "windows", `${os}: no Visual C++ runtime DLL beside it`);
+    }
+    assert.throws(() => cmakeConfigure("macos", "/src", "/build"), /Windows and Linux/u);
+    const files = {
+      LICENSE: "MIT License\n\nCopyright (c) The ggml authors\n",
+      "examples/miniaudio.h": "code /* not this */ code\n/*\nminiaudio: MIT No Attribution\n*/\n",
+      "examples/stb_vorbis.c": "code\n/*\nstb_vorbis: MIT License\n*/\n",
+    };
+    const text = hearingLicences((file) => files[file]);
+    assert.match(text, /^eris-hearing is whisper\.cpp's whisper-cli, v\d/u);
+    for (const part of ["The ggml authors", "miniaudio: MIT No Attribution", "stb_vorbis: MIT"]) {
+      assert.ok(text.includes(part), part);
+    }
+    assert.equal(text.includes("not this"), false, "only each header's licence");
   });
 
   it("shows endue while preserving the OS identities of an installed Desk", () => {
