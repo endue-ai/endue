@@ -2,6 +2,8 @@
 //! base64 the bytes travel in. Clients and the desk share these so every brain is held to the same
 //! numbers.
 
+use std::ops::Deref;
+
 use crate::{ContentPart, ImageMediaType, ImagePart, ImagePartType, TextPart, TextPartType};
 
 /// The most bytes one picture holds, decoded (the contract's 6990508 base64 characters).
@@ -32,6 +34,25 @@ impl ContentPart {
         match self {
             Self::Image(part) => Some(part),
             Self::Text(_) => None,
+        }
+    }
+}
+
+/// What a picture reads as where words are read.
+static NO_WORDS: TextPart = TextPart {
+    r#type: TextPartType::Text,
+    text: String::new(),
+};
+
+/// A part reads as its text part, so code that reads a message's words (`part.text`) reads them as
+/// it did before pictures; a picture reads as no words.
+impl Deref for ContentPart {
+    type Target = TextPart;
+
+    fn deref(&self) -> &TextPart {
+        match self {
+            Self::Text(part) => part,
+            Self::Image(_) => &NO_WORDS,
         }
     }
 }
@@ -142,7 +163,10 @@ mod tests {
     fn base64_decodes_and_counts_its_bytes() {
         let bytes = decode(PNG).unwrap();
         assert_eq!(bytes.len(), decoded_len(PNG));
-        assert_eq!(ImageMediaType::sniff(&bytes), Some(ImageMediaType::ImagePng));
+        assert_eq!(
+            ImageMediaType::sniff(&bytes),
+            Some(ImageMediaType::ImagePng)
+        );
         assert_eq!(decode("aGk="), Some(b"hi".to_vec()));
         assert_eq!(decode("aGk"), Some(b"hi".to_vec()));
         assert_eq!(decode("a!=="), None);

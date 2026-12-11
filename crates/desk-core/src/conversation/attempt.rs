@@ -6,6 +6,7 @@ use desk_brain::{
 };
 use desk_bridge::{BrainTurnKind, BrainTurnTool};
 
+use super::images::Pictures;
 use super::{Conversation, Held, State, Stop, lease_stop, stop};
 use crate::agent_tools::echo;
 use crate::conversation_sink::Sink;
@@ -20,6 +21,8 @@ impl Conversation {
         held: &mut Held,
         line: Line<'_>,
     ) -> Result<(), Stop> {
+        // A session created now says whether it takes pictures; an older one is asked when it matters.
+        let mut pictures = Pictures::new(None);
         let session = match state.store.session_id() {
             Some(id) => id.to_owned(),
             None => {
@@ -35,6 +38,8 @@ impl Conversation {
                     .create_session(&request)
                     .map_err(|f| stop(state, f))?;
                 sink.reached();
+                let takes = session.capabilities.as_ref().and_then(|c| c.images);
+                pictures = Pictures::new(Some(takes == Some(true)));
                 state.store.set_session(Some(session.id.clone()));
                 state.opened = false;
                 session.id
@@ -110,6 +115,8 @@ impl Conversation {
                 );
             }
             failing = failed.then(|| (call.clone(), failures + 1));
+            // A picture in the answer goes as a part, never as text (ADR 0465).
+            let (output, content) = pictures.lift(output, self.brain.as_ref(), &session);
             if sink.stopped() {
                 return Err(Stop::Stopped);
             }
@@ -117,6 +124,7 @@ impl Conversation {
                 lease_id,
                 call_id: call.call_id.clone(),
                 output: output.clone(),
+                content: content.clone(),
                 is_error: failed.then_some(true),
             };
             // A tool may wait for the person (a prompt, an approval) longer than the lease lasts:

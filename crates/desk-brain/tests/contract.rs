@@ -102,3 +102,26 @@ fn generated_types_reject_an_unknown_turn_event() {
     let event = json!({ "type": "turn.paused", "turnId": "t1" });
     assert!(serde_json::from_value::<TurnEvent>(event).is_err());
 }
+
+#[test]
+fn an_image_part_round_trips_and_a_text_only_message_is_unchanged() {
+    use desk_brain::{ContentPart, ImageMediaType, ImagePart};
+    let png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+    let part = ContentPart::Image(ImagePart::new(ImageMediaType::ImagePng, png));
+    let wire = serde_json::to_value(&part).unwrap();
+    assert_eq!(
+        wire,
+        json!({ "type": "image", "mediaType": "image/png", "data": png })
+    );
+    assert_eq!(serde_json::from_value::<ContentPart>(wire).unwrap(), part);
+
+    // A message of words only is, byte for byte, what it was before pictures.
+    let before =
+        r#"{"leaseId":"l1","message":{"role":"user","content":[{"type":"text","text":"hello"}]}}"#;
+    let typed: TurnRequest = serde_json::from_str(before).unwrap();
+    assert_eq!(serde_json::to_string(&typed).unwrap(), before);
+    assert_eq!(typed.message.content[0].as_text(), Some("hello"));
+    let result = r#"{"leaseId":"l1","callId":"c1","output":{"text":"hello"}}"#;
+    let typed: ToolResultRequest = serde_json::from_str(result).unwrap();
+    assert_eq!(serde_json::to_string(&typed).unwrap(), result);
+}

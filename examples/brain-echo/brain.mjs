@@ -10,6 +10,7 @@
 // ADR 0089: "check my latest mail" calls endue_mail_latest); "remember that <fact>" calls the desk's
 // desk-remember when offered (ADR 0096). Only a message's last part counts as what was said; the
 // parts before it are context (the desk the person sees, ADR 0109).
+import { contentPart, lastText, seen, toolContent } from "./pictures.mjs";
 import { proposeTheme } from "./theme.mjs";
 import { proposeUniversalView } from "./universal.mjs";
 
@@ -55,14 +56,13 @@ const optional = (v, check) => v === undefined || check(v);
 const ttl = (v) => Number.isInteger(v) && v >= 5 && v <= 3600;
 const holder = (v) =>
   isObject(v) && only(v, ["deskId", "name"]) && id(v.deskId) && optional(v.name, text);
-const part = (v) => isObject(v) && only(v, ["type", "text"]) && v.type === "text" && text(v.text);
 const message = (v) =>
   isObject(v) &&
   only(v, ["role", "content"]) &&
   v.role === "user" &&
   Array.isArray(v.content) &&
   v.content.length > 0 &&
-  v.content.every(part);
+  v.content.every(contentPart);
 
 const TOOL_NAME = /^[A-Za-z0-9_-]{1,64}$/;
 const toolName = (v) => text(v) && TOOL_NAME.test(v);
@@ -125,10 +125,11 @@ const BODIES = {
     optional(b.toolChoice, toolChoice) &&
     optional(b.context, turnContext),
   ToolResultRequest: (b) =>
-    only(b, ["leaseId", "callId", "output", "isError"]) &&
+    only(b, ["leaseId", "callId", "output", "content", "isError"]) &&
     id(b.leaseId) &&
     id(b.callId) &&
     "output" in b &&
+    optional(b.content, toolContent) &&
     optional(b.isError, (v) => typeof v === "boolean"),
 };
 
@@ -281,6 +282,7 @@ export class EchoBrain {
       createdAt: session.createdAt,
       updatedAt: session.updatedAt,
       ...(lease ? { lease } : {}),
+      capabilities: { images: true },
     };
   }
 
@@ -360,7 +362,7 @@ export class EchoBrain {
     session.updatedAt = iso(this.#now());
     // The last part is what the person said; parts before it are context, such as the desk they
     // see (ADR 0109), which brain-echo does not answer.
-    const said = body.message.content.at(-1).text;
+    const said = lastText(body.message.content);
     const turnId = this.#id("turn");
     const started = { type: "turn.started", turnId };
     const answer = (text) => [
@@ -369,6 +371,8 @@ export class EchoBrain {
       { type: "turn.completed", turnId, stopReason: "end_turn" },
     ];
     const ask = (calls) => [started, ...this.#ask(session, turnId, calls)];
+    const pictures = seen(body.message.content);
+    if (pictures) return answer(`I see ${pictures}. ${said}`.trim());
     if (chosen && KNOWN[chosen]) return ask([{ name: chosen, arguments: KNOWN[chosen](said) }]);
     if (chosen || (body.toolChoice && body.toolChoice.type !== "auto")) {
       const names = (body.tools ?? []).map((t) => t.name).join(", ");
@@ -410,7 +414,9 @@ export class EchoBrain {
     const output =
       typeof body.output?.text === "string" ? body.output.text : JSON.stringify(body.output);
     const tool = `The ${call.name} tool`;
-    const said = body.isError ? `${tool} failed: ${output}` : `${tool} said: ${output}`;
+    const pictures = seen(body.content);
+    const shown = pictures ? ` and sent ${pictures}` : "";
+    const said = body.isError ? `${tool} failed: ${output}` : `${tool} said: ${output}${shown}`;
     if (rest.length > 0)
       return [...deltas(turnId, `${said} `), ...this.#ask(session, turnId, rest)];
     return [...deltas(turnId, said), { type: "turn.completed", turnId, stopReason: "end_turn" }];

@@ -81,6 +81,21 @@ describe("the tools", () => {
     expect(calls.filter((c) => acting.test(c.method))).toEqual([]);
   });
 
+  it("look answers its screenshot as an image the core can lift", async () => {
+    const { host } = await mount();
+    const seen = (await host.invoke("endue.computer.look", {})) as Record<string, unknown>;
+    // The core lifts a top-level string `image` with a `mediaType` it knows (ADR 0465).
+    expect(typeof seen.image).toBe("string");
+    expect(seen.mediaType).toBe("image/png");
+    expect(seen.screen).toMatchObject({ width: 1280 });
+    const words = (await host.invoke("endue.computer.look", { screenshot: false })) as Record<
+      string,
+      unknown
+    >;
+    expect(words).not.toHaveProperty("image");
+    expect(words).not.toHaveProperty("mediaType");
+  });
+
   it("carry the person's app list as their scope", async () => {
     const apps = ["com.apple.Safari"];
     const { invokeAs, computer } = await mount({ settings: { apps } });
