@@ -8,8 +8,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 
 use desk_brain::{
-    Brain, BrainFailure, ClientInfo, CreateSessionRequest, LeaseHolder, LeaseRenewRequest,
-    StopReason, TextPart, TurnRequest, UserMessage,
+    Brain, BrainFailure, ClientInfo, ContentPart, CreateSessionRequest, LeaseHolder,
+    LeaseRenewRequest, StopReason, TurnRequest, UserMessage,
 };
 use desk_brain_local::{Answer, Call, LocalBrain, Model, Piece, STATE_FILE};
 use serde_json::{Map, Value, json};
@@ -190,7 +190,7 @@ fn bad_requests_are_invalid_and_unknown_sessions_not_found() {
         lease_id: lease.clone(),
         message: UserMessage {
             role: Default::default(),
-            content: Vec::<TextPart>::new(),
+            content: Vec::<ContentPart>::new(),
         },
         tools: None,
         tool_choice: None,

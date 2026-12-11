@@ -16,6 +16,7 @@ use serde_json::{Value, json};
 use crate::claude::{Output, Program, find_program, first_line, refused, run_program};
 use crate::claude_prompt;
 use crate::model::{Answer, Model, Piece};
+use crate::pictures::Files;
 
 /// How long one answer may take before the run is stopped.
 pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(180);
@@ -102,14 +103,25 @@ impl Model for Codex {
                 BrainFailure::Protocol(format!("the schema cannot be written: {e}"))
             })?;
         }
-        let args = arguments(&self.options, schema.is_some());
-        let prompt = prompt(tools, messages);
+        // Pictures go as files in the brain's folder, named in the prompt and handed to Codex with
+        // --image (ADR 0465); they are removed when `files` drops, after the run.
+        let (files, messages) =
+            Files::write(&self.folder, messages).map_err(BrainFailure::Protocol)?;
+        let mut args = arguments(&self.options, schema.is_some());
+        let dash = args.pop();
+        for path in &files.paths {
+            args.extend(["--image".to_owned(), path.display().to_string()]);
+        }
+        args.extend(dash);
+        let prompt = prompt(tools, &messages);
         let output = run_program(
             &self.program(self.options.timeout),
             &args,
             &prompt,
             &self.folder,
-        )?;
+        );
+        drop(files);
+        let output = output?;
         let written = fs::read_to_string(&last).unwrap_or_default();
         let answer = read(&output, &written, schema.is_none())?;
         on(Piece::Opened);
@@ -143,6 +155,11 @@ impl Model for Codex {
 
     fn address(&self) -> String {
         self.options.program.display().to_string()
+    }
+
+    /// It sees a picture handed to it with --image, a file in its folder.
+    fn images(&self) -> bool {
+        true
     }
 }
 

@@ -161,8 +161,12 @@ fn line(message: &Value) -> String {
     }
 }
 
-/// `message` as the conversation keeps it once the model has read it: a tool's answer, cut.
+/// `message` as the conversation keeps it once the model has read it: a tool's answer, cut, and
+/// no picture's bytes (ADR 0465).
 pub fn kept(mut message: Value) -> Value {
+    if let Some(fields) = message.as_object_mut() {
+        fields.remove("images");
+    }
     if message["role"] == "tool"
         && let Some(content) = message["content"].as_str()
     {

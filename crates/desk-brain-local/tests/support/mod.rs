@@ -13,8 +13,8 @@ use std::thread;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use desk_brain::{
-    BRAIN_SCHEMA_JSON, Brain, BrainFailure, ClientInfo, CreateSessionRequest, LeaseAcquireRequest,
-    LeaseHolder, TextPart, ToolResultRequest, TurnRequest, UserMessage,
+    BRAIN_SCHEMA_JSON, Brain, BrainFailure, ClientInfo, ContentPart, CreateSessionRequest,
+    LeaseAcquireRequest, LeaseHolder, ToolResultRequest, TurnRequest, UserMessage,
 };
 use desk_brain_local::{LocalBrain, LocalBrainOptions};
 use serde_json::{Value, json};
@@ -32,6 +32,7 @@ pub enum Reply {
 }
 
 /// Ollama's `/api/chat`, as far as the tests need it: one scripted reply per request, in order.
+/// `/api/show` is answered apart, unrecorded: a model with the vision capability for `seeing`.
 pub struct FakeOllama {
     pub url: String,
     requests: Arc<Mutex<Vec<(String, Value)>>>,
@@ -39,19 +40,42 @@ pub struct FakeOllama {
 
 impl FakeOllama {
     pub fn start(replies: Vec<Reply>) -> Self {
+        Self::serve(replies, false)
+    }
+
+    /// The same, for a model that reads pictures.
+    pub fn seeing(replies: Vec<Reply>) -> Self {
+        Self::serve(replies, true)
+    }
+
+    fn serve(replies: Vec<Reply>, vision: bool) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let url = format!("http://{}", listener.local_addr().unwrap());
         let requests = Arc::new(Mutex::new(Vec::new()));
         let seen = Arc::clone(&requests);
         let mut replies: VecDeque<Reply> = replies.into();
         thread::spawn(move || {
-            while let Some(reply) = replies.pop_front() {
+            while !replies.is_empty() {
                 let Ok((stream, _)) = listener.accept() else {
                     return;
                 };
                 let request = read_request(&stream);
+                if request.0 == "/api/show" {
+                    let can = if vision {
+                        "\"completion\",\"vision\""
+                    } else {
+                        "\"completion\""
+                    };
+                    answer(
+                        stream,
+                        Reply::Error(200, format!("{{\"capabilities\":[{can}]}}")),
+                    );
+                    continue;
+                }
                 seen.lock().unwrap().push(request);
-                answer(stream, reply);
+                if let Some(reply) = replies.pop_front() {
+                    answer(stream, reply);
+                }
             }
         });
         Self { url, requests }
@@ -240,10 +264,7 @@ pub fn said(text: &str, lease: &str) -> TurnRequest {
         lease_id: lease.to_owned(),
         message: UserMessage {
             role: Default::default(),
-            content: vec![TextPart {
-                r#type: Default::default(),
-                text: text.to_owned(),
-            }],
+            content: vec![ContentPart::text(text)],
         },
         tools: None,
         tool_choice: None,
@@ -283,6 +304,7 @@ pub fn submit(
         lease_id: lease.to_owned(),
         call_id: call_id.to_owned(),
         output,
+        content: None,
         is_error: None,
     };
     let result = brain.submit_tool_result(session, turn_id, &request, &mut |event| {

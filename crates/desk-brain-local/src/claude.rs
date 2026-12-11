@@ -19,6 +19,7 @@ use serde_json::Value;
 
 use crate::claude_prompt;
 use crate::model::{Answer, Model, Piece};
+use crate::pictures::Files;
 
 /// How long one answer may take before the run is stopped.
 pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(180);
@@ -117,9 +118,14 @@ impl Model for ClaudeCode {
         messages: &[Value],
         on: &mut dyn FnMut(Piece<'_>),
     ) -> Result<Answer, BrainFailure> {
-        let args = arguments(&self.options, tools, required);
-        let prompt = claude_prompt::transcript(messages);
+        // Pictures go as files in the brain's folder, which Claude Code reads (ADR 0465); they are
+        // removed when `files` drops, after the run.
+        let (files, messages) =
+            Files::write(&self.folder, messages).map_err(BrainFailure::Protocol)?;
+        let args = arguments(&self.options, tools, required, !files.paths.is_empty());
+        let prompt = claude_prompt::transcript(&messages);
         let output = run(&self.options, &args, &prompt, &self.folder)?;
+        drop(files);
         let answer = read(&output, tools.is_empty())?;
         on(Piece::Opened);
         if answer.calls.is_empty() && !answer.text.is_empty() {
@@ -157,20 +163,28 @@ impl Model for ClaudeCode {
     fn address(&self) -> String {
         self.options.program.display().to_string()
     }
+
+    /// It reads a picture from a file in its folder, with its own read-only Read tool.
+    fn images(&self) -> bool {
+        true
+    }
 }
 
-/// The arguments of one answer. `--tools ""` is always there: Claude Code never acts on its own.
+/// The arguments of one answer. Claude Code never acts on its own: `--tools ""`, or only `Read`
+/// when the run has pictures to read in its folder (`read`, ADR 0465).
 pub(crate) fn arguments(
     options: &ClaudeCodeOptions,
     tools: &[Value],
     required: bool,
+    read: bool,
 ) -> Vec<String> {
+    let own = if read { "Read" } else { "" };
     let mut args: Vec<String> = [
         "-p",
         "--output-format",
         "json",
         "--tools",
-        "",
+        own,
         "--strict-mcp-config",
         "--safe-mode",
         "--disable-slash-commands",
@@ -182,6 +196,9 @@ pub(crate) fn arguments(
     .map(str::to_owned)
     .into();
     args.push(claude_prompt::system(tools));
+    if read {
+        args.extend(["--allowedTools".to_owned(), "Read".to_owned()]);
+    }
     if let Some(schema) = claude_prompt::schema(tools, required) {
         args.extend(["--json-schema".to_owned(), schema]);
     }
