@@ -58,6 +58,7 @@
   "perm.eventsSubscribe": "Watch desk events",
   "perm.permManage": "Manage permissions",
   "perm.inTerminal": "in a terminal",
+  "perm.unconfined": "unconfined, with your full rights",
   "perm.anySite": "any site",
   "perm.wakeWord": "with the wake word",
   "perm.shellLinks": "Open links ({schemes}) in your browser",

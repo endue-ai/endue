@@ -1,5 +1,5 @@
 app: com.apple.mail
-names: [Mail, 메일]
+names: [Mail, 메일, メール, 邮件]
 verbs:
   new:
     paths:

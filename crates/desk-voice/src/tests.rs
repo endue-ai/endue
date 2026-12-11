@@ -220,3 +220,10 @@ fn the_download_ends_with_the_desk() {
     // The yes stays: the next run goes on once she speaks.
     assert!(asked(dir.path()).status().local);
 }
+
+#[cfg(not(target_os = "macos"))]
+#[test]
+fn off_macos_no_hardware_fits_the_local_voice() {
+    // Its helper is a Mac's: Windows and Linux speak with the system's voice (ADR 0492).
+    assert!(!Hardware::mac().offer());
+}

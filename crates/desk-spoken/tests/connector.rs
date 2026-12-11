@@ -1,6 +1,10 @@
-//! Acceptance tests of #967: a connector file's ladder, the general ladder, invalid files refused.
+//! Acceptance tests of #967 and #1127: a connector file's ladder, the general ladder, invalid files
+//! refused, and the built-in apps named in each of the desk's languages.
 
-use desk_spoken::{Connector, Connectors, Ladder, Path, Resolution, Then, Tier};
+use desk_spoken::{
+    Command, Connector, Connectors, Context, Ladder, Lang, Parsed, Path, Resolution, Then, Tier,
+    builtin, parse,
+};
 
 const SAFARI: &str = r#"
 app: com.apple.Safari
@@ -149,4 +153,28 @@ fn a_file_that_does_not_say_exactly_what_to_do_is_refused() {
     assert!(
         !refused("app: a.b\nscript: x\nverbs: { back: { paths: [{ keys: cmd+t }] } }").is_empty()
     );
+}
+
+#[test]
+fn every_connector_names_its_app_in_the_six_languages_where_they_differ() {
+    let context = Context {
+        apps: builtin().expect("the built-in connectors read").apps(),
+    };
+    for (lang, line, bundle) in [
+        (Lang::Ko, "슬랙 열어", "com.tinyspeck.slackmacgap"),
+        (Lang::En, "open finder", "com.apple.finder"),
+        (Lang::Ja, "スラックを開いて", "com.tinyspeck.slackmacgap"),
+        (Lang::Ja, "カレンダーを開いて", "com.apple.iCal"),
+        (Lang::Zh, "打开访达", "com.apple.finder"),
+        (Lang::Zh, "打开邮件", "com.apple.mail"),
+        (Lang::Fr, "ouvre Calendrier", "com.apple.iCal"),
+        (Lang::Fr, "ouvre Musique", "com.apple.Music"),
+        (Lang::De, "öffne Nachrichten", "com.apple.MobileSMS"),
+        (Lang::De, "Kalender öffnen", "com.apple.iCal"),
+    ] {
+        let Parsed::Command(Command::OpenApp(app)) = parse(line, lang, &context) else {
+            panic!("{lang:?}: {line}");
+        };
+        assert_eq!(app.bundle, bundle, "{lang:?}: {line}");
+    }
 }

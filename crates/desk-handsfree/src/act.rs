@@ -29,6 +29,8 @@ impl From<Error> for End {
         match error.code {
             ErrorCode::NotFound => End::NotFound(error.message),
             ErrorCode::Cancelled => End::Stopped,
+            // Computer use is not on this computer: Eris says so, and takes the line.
+            ErrorCode::Unsupported => End::Eris,
             _ => End::Failed(error.message),
         }
     }

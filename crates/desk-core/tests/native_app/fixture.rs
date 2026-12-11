@@ -1,19 +1,30 @@
-//! The socket-speaking native app for the integration tests. A POSIX shell execs this same
-//! test binary so the protocol works even with descriptors that dash cannot redirect.
+//! The native app for the integration tests. A POSIX shell (Unix) or cmd (Windows) runs this same
+//! test binary, so the protocol works even with descriptors that dash cannot redirect; it speaks on
+//! the socket pair (Unix) or the named pipes (Windows) it inherited.
 
 use std::fs::{self, File};
 use std::io::{BufRead, BufReader, Write};
+#[cfg(unix)]
 use std::os::fd::{FromRawFd, RawFd};
+#[cfg(unix)]
 use std::os::unix::net::UnixStream;
 
 use desk_surface::env::{APP_ID, BRIDGE_FD, SURFACE_FD};
 use serde_json::json;
 
+#[cfg(unix)]
+type Stream = UnixStream;
+#[cfg(windows)]
+type Stream = desk_core::native::Pipe;
+
 const EXECUTABLE: &str = "DESK_TEST_NATIVE_EXECUTABLE";
 const CASE: &str = "DESK_TEST_NATIVE_CASE";
 const ARGUMENT: &str = "DESK_TEST_NATIVE_ARGUMENT";
 
+#[cfg(unix)]
 pub(super) const RUN: &str = r#"DESK_TEST_NATIVE_ARGUMENT="$1" exec "$DESK_TEST_NATIVE_EXECUTABLE" --exact native_fixture::serve --ignored --quiet"#;
+#[cfg(windows)]
+pub(super) const RUN: &str = "set DESK_TEST_NATIVE_ARGUMENT=%1\r\n\"%DESK_TEST_NATIVE_EXECUTABLE%\" --exact native_fixture::serve --ignored --quiet\r\nexit /b %ERRORLEVEL%";
 
 pub(super) fn environment(tag: &str) -> [(String, String); 2] {
     [
@@ -25,8 +36,9 @@ pub(super) fn environment(tag: &str) -> [(String, String); 2] {
     ]
 }
 
+#[cfg(unix)]
 #[allow(unsafe_code)]
-fn connection(variable: &str) -> BufReader<UnixStream> {
+fn connection(variable: &str) -> BufReader<Stream> {
     let fd: RawFd = std::env::var(variable).unwrap().parse().unwrap();
     assert!(fd > 9, "the fixture must exercise a high descriptor");
     // SAFETY: NativeProcess passes an open Unix socket and transfers ownership to the child.
@@ -36,6 +48,16 @@ fn connection(variable: &str) -> BufReader<UnixStream> {
         UnixStream::from_raw_fd(fd)
     };
     BufReader::new(stream)
+}
+
+#[cfg(windows)]
+fn connection(variable: &str) -> BufReader<Stream> {
+    let var = if variable == BRIDGE_FD {
+        desk_env::DESK_BRIDGE_FD
+    } else {
+        desk_env::DESK_SURFACE_FD
+    };
+    BufReader::new(desk_core::native::Pipe::inherited(var).expect("the inherited pipe"))
 }
 
 fn bridge() {

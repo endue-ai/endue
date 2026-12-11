@@ -1,5 +1,5 @@
 app: com.apple.iCal
-names: [Calendar, 캘린더, 달력]
+names: [Calendar, 캘린더, 달력, カレンダー, 日历, Calendrier, Kalender]
 verbs:
   new:
     paths:

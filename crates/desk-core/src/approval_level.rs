@@ -177,6 +177,7 @@ mod tests {
             permission: Default::default(),
             commands: commands.iter().map(|c| (*c).to_owned()).collect(),
             pty: None,
+            unconfined: None,
         })
     }
 

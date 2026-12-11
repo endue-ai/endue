@@ -5,8 +5,9 @@
  * the core's on-device recogniser turns the capture into words (`transcribe`, ADR 0406): the words
  * so far while she listens, the final words when she stops.
  */
+import type { AudioLang } from "@endue-ai/bridge";
 import type { Bands, ShellBridge } from "../bridge/types";
-import type { Ear, TalkLang } from "./talk";
+import type { Ear } from "./talk";
 import { bandsFromSpectrum } from "./voice";
 
 /** The analyser's byte range in dBFS: a quiet room reads 0, a near voice about two thirds. */
@@ -58,7 +59,7 @@ export type NoEar = "unheard" | "speech-refused";
  */
 export async function captureEar(
   capture: NonNullable<ShellBridge["audio"]["capture"]>,
-  lang: TalkLang,
+  lang: AudioLang,
 ): Promise<Ear | NoEar | null> {
   let latest: Bands = SILENT;
   let closed = false;

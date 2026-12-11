@@ -3,8 +3,10 @@
 //! restart, shut down, log out and a screenshot. Who may read or change what is decided above this
 //! crate, by group; here a [`System`] only does it.
 //!
-//! `os()` is macOS's own tools (`mac`), and on every other platform a system whose every call is
-//! `unsupported` until ED-26. `fake` is a system in memory for tests, here and in the crates above.
+//! `os()` is macOS's own tools (`mac`), Linux's (`linux`, ADR 0492) and Windows's own calls
+//! (`windows`, ADR 0492), and on any other platform a system whose every call is `unsupported`.
+//! What a computer cannot do is `unsupported` in words that say where the person can do it. `fake`
+//! is a system in memory for tests, here and in the crates above.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -12,7 +14,14 @@ use std::sync::Arc;
 use crate::{Error, ErrorCode};
 
 pub mod fake;
+pub mod linux;
+mod linux_power;
 pub mod mac;
+pub mod windows;
+#[cfg(windows)]
+mod windows_os;
+
+pub use linux_power::power_from;
 
 /// The highest output volume; 0 is silent.
 pub const MAX_VOLUME: u8 = 100;
@@ -112,12 +121,22 @@ pub fn state(system: &dyn System) -> Result<State, Error> {
     })
 }
 
-/// This computer's system: macOS's own tools there, `unsupported` everywhere else.
+/// This computer's system: macOS's and Linux's own tools, Windows's own calls, and `unsupported`
+/// everywhere else.
 pub fn os() -> Arc<dyn System> {
-    if cfg!(target_os = "macos") {
-        Arc::new(mac::Mac)
-    } else {
-        Arc::new(Unsupported)
+    #[cfg(windows)]
+    {
+        Arc::new(windows_os::Windows)
+    }
+    #[cfg(not(windows))]
+    {
+        if cfg!(target_os = "macos") {
+            Arc::new(mac::Mac)
+        } else if cfg!(target_os = "linux") {
+            Arc::new(linux::Linux::new())
+        } else {
+            Arc::new(Unsupported)
+        }
     }
 }
 
@@ -128,7 +147,7 @@ pub struct Unsupported;
 fn unsupported<T>() -> Result<T, Error> {
     Err(Error::new(
         ErrorCode::Unsupported,
-        "the computer's sound, appearance and power are reachable on macOS only for now",
+        "the computer's sound, appearance and power are reachable on macOS, Windows and Linux only",
     ))
 }
 

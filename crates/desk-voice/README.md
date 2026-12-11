@@ -5,6 +5,8 @@ Only the main runtime can use it. First-run audio ships in the onboarding app.
 
 `Voice` downloads the official 0.6B CustomVoice release once the person has said yes, and looks for
 newer ones after that (ADR 0457). `Player` streams an approved reply locally and interrupts it when the turn ends.
+It speaks the desk's six languages: the local voice where its helper has the language (Korean and
+English), the system's voice in the others (ADR 0493).
 The bundled helper reuses its mapped weights between turns. See ADR 0422.
 
 Run `cargo test -p desk-voice`. With the official weights, set `ERIS_TEST_MODEL` and add
@@ -17,3 +19,7 @@ JSON lines with `text` and `lang`. Use `eris-voice MODEL --render out.wav` to re
 To regenerate the shipped English script, run
 `node scripts/eris-voice/record.mjs <eris-voice> <verified-model-directory>` (Aiden, seed 42, English
 and Korean; ADR 0446).
+
+`Voice::hearing` is Eris's hearing where the system has no recogniser (Windows, Linux): whisper.cpp's
+multilingual small model, asked for and downloaded as the voice is; `desk_sys::speech::local` reads it
+(ADR 0492). Off macOS she speaks with the system's voice: System.Speech, or `espeak-ng`/`spd-say`.
