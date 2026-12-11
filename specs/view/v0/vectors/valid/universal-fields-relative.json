@@ -1,0 +1,53 @@
+{
+  "target": "UniversalView",
+  "description": "a card's lines: a reason by rule, the time since its last step that ticks, its project, and the agents of the runs it shares a folder with",
+  "instance": {
+    "id": "example.lines",
+    "type": "list",
+    "source": {
+      "items": {
+        "kinds": ["run"],
+        "limit": 500
+      }
+    },
+    "fields": [
+      {
+        "value": "Asked you: {question}",
+        "valueMessage": "reason.answer",
+        "when": [
+          {
+            "field": "waitingFor",
+            "op": "eq",
+            "value": "answer"
+          }
+        ]
+      },
+      {
+        "value": "No activity for {activeAt|since}",
+        "when": [
+          {
+            "field": "rule",
+            "op": "eq",
+            "value": "quiet"
+          }
+        ]
+      },
+      {
+        "label": "Project",
+        "value": "{project} · {branch}"
+      },
+      {
+        "value": "Last step {activeAt|relative}"
+      },
+      {
+        "value": "Also writing in this folder: {shares@agent}",
+        "when": [
+          {
+            "field": "shares",
+            "op": "exists"
+          }
+        ]
+      }
+    ]
+  }
+}

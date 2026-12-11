@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Fleet</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "@endue-ai/app-sdk": "/_desk/app-sdk.js",
+          "@endue-ai/ui": "/_desk/ui.js"
+        }
+      }
+    </script>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <main id="root">
+      <button id="close" type="button" class="desk-btn leave" aria-keyshortcuts="Escape">
+        <span></span>
+        <kbd>Esc</kbd>
+      </button>
+      <section id="board" class="board"></section>
+      <section id="detail" class="detail" hidden></section>
+    </main>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>

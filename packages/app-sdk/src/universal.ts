@@ -1,10 +1,13 @@
 // ctx.universal: universal views in an app's own surface (ADR 0087). `load` reads a source,
 // `open` draws a view with `<desk-universal-view>` (from @endue-ai/ui, which the page loads) and keeps
 // it current: an items source live over data.subscribe, the others again every `refresh` seconds.
-// Its actions are commands: Enter on an entry runs the first, a board's move runs `move`, the
-// composer runs `send`, each with its args filled from the entry.
+// Its actions are commands: Enter on an entry runs the first offered there, an action's button or
+// key runs it, a view key runs its command, a board's move runs `move`, the composer runs `send`,
+// each with its args filled from the entry (and the rule that kept it and its seen mark). A view
+// with `seen` keeps the marks of the entries an action marked seen in the app's store (ADR 0542).
 import type {
   BridgeCallError,
+  UniversalAction,
   UniversalData,
   UniversalEntry,
   UniversalPage,
@@ -14,12 +17,27 @@ import type {
 } from "@endue-ai/bridge";
 import { fillQuery } from "./universal-clock";
 import { loadUniversal, parseUniversal, type UniversalHost } from "./universal-load";
+import { seenMarks } from "./universal-seen";
 
 /** The element `open` draws in, as far as the SDK uses it (`DeskUniversalView` of @endue-ai/ui). */
 export interface UniversalViewElement extends HTMLElement {
   view: Omit<UniversalView, "source"> | null;
   data: UniversalData | null;
   draft: string;
+  /** The ids of the entries the person has seen, for a view with `seen`. */
+  seen?: ReadonlySet<string>;
+  /** The view's params, which its rules and conditions read. */
+  params?: Record<string, unknown>;
+  /** The app's messages, which a view's valueMessage, titleMessage and emptyMessage read. */
+  messages?: ((id: string) => string | undefined) | null;
+}
+
+/** What `desk-select` and `desk-action` carry, as far as the SDK reads them. */
+interface ActDetail {
+  entry: UniversalEntry;
+  action?: UniversalAction;
+  rule?: string;
+  seen?: boolean;
 }
 
 export interface UniversalOpenOptions {
@@ -39,6 +57,8 @@ export interface UniversalOpenOptions {
    * alone.
    */
   onBehalfOf?: string;
+  /** Hear each document drawn (a load, a move) and each change of the seen marks (ADR 0542). */
+  onData?(data: UniversalData | null, seen: ReadonlySet<string>): void;
 }
 
 /** An open universal view. */
@@ -48,6 +68,8 @@ export interface UniversalHandle {
   readonly data: UniversalData | null;
   /** Load the source again now. */
   reload(): Promise<void>;
+  /** Mark an entry seen, as an action marked `seen` does; nothing for a view without `seen`. */
+  markSeen(id: string): Promise<void>;
   /** Stop reloading and listening, and take the element out. */
   close(): void;
 }
@@ -121,6 +143,8 @@ export function universalItems(
   };
 }
 
+const NONE: ReadonlySet<string> = new Set();
+
 const refused = (error: unknown) =>
   (error as Partial<BridgeCallError> | null)?.code === "permission_denied";
 
@@ -142,6 +166,8 @@ export function universalFor(host: UniversalHost): AppUniversal {
       const element = document.createElement("desk-universal-view") as UniversalViewElement;
       const { source, ...shown } = view;
       element.view = shown;
+      element.params = universalParams(view.params, options.params);
+      element.messages = host.message ?? null;
       element.setAttribute("state", "loading");
       let data: UniversalData | null = null;
       let open = true;
@@ -166,6 +192,7 @@ export function universalFor(host: UniversalHost): AppUniversal {
           if (!open || mine !== loads) return;
           data = loaded;
           element.data = loaded;
+          options.onData?.(loaded, marks?.ids ?? NONE);
           element.setAttribute("state", "ready");
           element.removeAttribute("message");
         } catch (error) {
@@ -176,10 +203,39 @@ export function universalFor(host: UniversalHost): AppUniversal {
           options.onError?.(error, input, reload);
         }
       };
+      const marks = view.seen ? seenMarks(host, view.id) : null;
+      const marked = (ids: ReadonlySet<string>) => {
+        if (!open) return;
+        element.seen = ids;
+        options.onData?.(data, ids);
+      };
+      marks?.load().then(marked).catch(fail);
+      const markSeen = async (id: string) => {
+        if (!marks) return;
+        await marks.mark(id, data);
+        marked(marks.ids);
+      };
+      const act = (action: UniversalAction, { entry, rule, seen }: ActDetail) => {
+        const scope = { ...entry, seen: seen ?? false, ...(rule ? { rule } : {}) };
+        if (action.seen && entry.id !== undefined) markSeen(String(entry.id)).catch(fail);
+        run(action, scope, options.onBehalfOf).catch(fail);
+      };
       element.addEventListener("desk-select", (event) => {
-        const { entry } = (event as CustomEvent<{ entry: UniversalEntry }>).detail;
-        const first = view.actions?.[0];
-        if (first) run(first, { ...entry }, options.onBehalfOf).catch(fail);
+        const detail = (event as CustomEvent<ActDetail>).detail;
+        // The element names the first action offered on the entry; an older one does not.
+        const first = "action" in detail ? detail.action : view.actions?.[0];
+        if (first) act(first, detail);
+      });
+      element.addEventListener("desk-action", (event) => {
+        const detail = (event as CustomEvent<ActDetail & { action: UniversalAction }>).detail;
+        act(detail.action, detail);
+      });
+      element.addEventListener("desk-command", (event) => {
+        const { command, args } = (event as CustomEvent<{ command: string; args?: unknown }>)
+          .detail;
+        run({ command, ...(args === undefined ? {} : { args }) }, {}, options.onBehalfOf).catch(
+          fail,
+        );
       });
       element.addEventListener("desk-move", (event) => {
         const { entry, from, to } = (
@@ -228,6 +284,7 @@ export function universalFor(host: UniversalHost): AppUniversal {
           return data;
         },
         reload,
+        markSeen,
         close: () => {
           open = false;
           if (timer !== undefined) clearInterval(timer);
@@ -276,6 +333,9 @@ function openPage(
     },
     reload: async () => {
       await Promise.all(handles.map((handle) => handle.reload()));
+    },
+    markSeen: async (id) => {
+      await Promise.all(handles.map((handle) => handle.markSeen(id)));
     },
     close: () => {
       for (const handle of handles) handle.close();

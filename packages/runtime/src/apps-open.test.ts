@@ -51,14 +51,14 @@ async function setup(apps: AppInfo[], disabledAtLaunch = false, granted = false)
   const client = new BridgeClient(stub);
   const hub = new PolicyHub(client);
   const opened: Array<{ id: string; args: unknown }> = [];
-  for (const provider of ["desk.views", "desk.universal"]) {
+  for (const provider of ["desk.views", "desk.universal", "desk.fleet"]) {
     const id = `${provider}.open`;
     await client.call("cmd.register", { id, title: id }, { caller: provider });
   }
   client.onEvent((event) => {
     if (event.event !== "cmd.invoked") return;
     const { invocationId, id, args } = event.data;
-    if (id !== "desk.views.open" && id !== "desk.universal.open") return;
+    if (!["desk.views.open", "desk.universal.open", "desk.fleet.open"].includes(id)) return;
     opened.push({ id, args });
     const caller = id.split(".").slice(0, 2).join(".");
     void client.call("cmd.answer", { invocationId, result: { shown: true } }, { caller });
@@ -111,12 +111,13 @@ describe("desk.apps.open", () => {
     expect(launched).toEqual([]);
   });
 
-  it("opens a policy app with an open command (desk.fleet): its board", async () => {
-    const { open, opened } = await setup([installed(fleet as AppManifest)]);
+  it("opens a UI app whose surfaces start hidden (desk.fleet) by its own open command", async () => {
+    const { open, opened, launched, focused } = await setup([installed(fleet as AppManifest)]);
     await open({ app: "desk.fleet" });
-    expect(opened).toEqual([
-      { id: "desk.universal.open", args: { view: expect.objectContaining({ id: "desk.fleet" }) } },
-    ]);
+    // Ready first, so its command answers; then the board shows itself over the desk.
+    expect(launched).toEqual([{ id: "desk.fleet", wait: true }]);
+    expect(opened).toEqual([{ id: "desk.fleet.open", args: {} }]);
+    expect(focused).toEqual([]);
   });
 
   it("turns a data-only app the person turned off on before opening it", async () => {

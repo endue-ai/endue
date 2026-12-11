@@ -81,7 +81,8 @@ const person = (who: { name?: string; email?: string } | undefined) =>
  * status as its group and status; a message's sender as its author and its time as its start; a
  * file's, note's or record's last change as its start; a run's state as its group and status, its
  * agent as its author, its start and end, its result as its detail and the approval it waits for
- * (ADR 0100).
+ * (ADR 0100), and the rest of its fields as they are: where it works, what it waits for, when it was
+ * last active, the runs it shares its folder with and where it is shown (ADR 0542).
  */
 export function entriesFromItems(items: readonly Item[]): UniversalEntry[] {
   return items.map((item) => {
@@ -150,11 +151,35 @@ export function entriesFromItems(items: readonly Item[]): UniversalEntry[] {
           ...(item.result ? { detail: item.result } : {}),
           ...(item.command ? { command: item.command, tags: [item.command] } : {}),
           ...(item.approval ? { approval: item.approval } : {}),
+          ...runFields(item),
         };
       default:
         return { ...base, start: item.updatedAt };
     }
   });
+}
+
+/** The fields of a run an entry carries as they are, for a view's conditions, lines and actions. */
+const RUN_FIELDS = [
+  "result",
+  "awake",
+  "cwd",
+  "project",
+  "branch",
+  "session",
+  "access",
+  "waitingFor",
+  "resumesAt",
+  "activeAt",
+  "question",
+  "shares",
+  "open",
+] as const;
+
+function runFields(item: Extract<Item, { kind: "run" }>): UniversalEntry {
+  return Object.fromEntries(
+    RUN_FIELDS.flatMap((field) => (item[field] === undefined ? [] : [[field, item[field]]])),
+  );
 }
 
 /** What loading a source needs: bridge calls, a command runner, the item index, the frame's fetch. */
@@ -172,6 +197,8 @@ export interface UniversalHost {
   fetch?: (url: string) => Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
   /** The frame's address, for assets; location.href by default. */
   base?: string;
+  /** Message `id` of the app's catalog in the desk's language; undefined when it has none. */
+  message?(id: string): string | undefined;
 }
 
 /**

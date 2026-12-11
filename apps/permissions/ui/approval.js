@@ -12,8 +12,10 @@ import { endsLines } from "./ends.js";
  * @typedef {{ kind: string, lines: PreviewLine[], truncated: boolean }} Preview
  * @typedef {{ kind: "approval", approvalId: string, title: string, caller: Caller, action: string,
  *   target: string, preview: Preview | null, size: string, task: string | null,
- *   always: string | null, app: string | null, waiting: number }}
+ *   always: string | null, app: string | null, waiting: number, same: SameItem[] }}
  *   ApprovalModel
+ * @typedef {{ approvalId: string, who: string, said: string }} SameItem the others of a reviewed
+ *   card's command and scope (ADR 0542): who asks, and the first line of what it would do
  * @typedef {ApprovalModel} CardModel
  */
 
@@ -184,9 +186,10 @@ function said(data, t) {
  * @param {Say} t
  * @param {string} [locale]
  * @param {import("./ends.js").Ends} [ends] what it would end, once read
+ * @param {PermApprovalData[]} [same] the others of its kind a review lists under it
  * @returns {ApprovalModel}
  */
-export function approvalModel(data, apps, waiting, t, locale, ends) {
+export function approvalModel(data, apps, waiting, t, locale, ends, same = []) {
   const caller = describeCaller(data.caller, apps, t);
   const { title, label } = actionOf(data.action, caller.name, t);
   return {
@@ -202,6 +205,11 @@ export function approvalModel(data, apps, waiting, t, locale, ends) {
     always: alwaysLabel(data, t),
     app: data.untilStopApp ? t("approval.untilStop", { app: data.untilStopApp }) : null,
     waiting,
+    same: same.map((other) => ({
+      approvalId: other.approvalId,
+      who: describeCaller(other.caller, apps, t).name,
+      said: (other.preview?.text ?? other.target).split("\n")[0] ?? "",
+    })),
   };
 }
 

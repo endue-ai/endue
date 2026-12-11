@@ -3,6 +3,17 @@
 // may use them directly.
 
 export {
+  type AttentionEntry,
+  type AttentionGroup,
+  type AttentionModel,
+  type AttentionScope,
+  attentionOf,
+  minutesOf,
+  offered,
+  recordOf,
+} from "./attention";
+export { type ConditionScope, conditionValue, holds, holdsOne } from "./conditions";
+export {
   type ChartModel,
   type ChartPoint,
   chartOf,
@@ -50,6 +61,14 @@ export {
   textOf,
 } from "./talk";
 export {
+  type Filled,
+  filledNothing,
+  fillTemplate,
+  type Lookup,
+  relativeText,
+  sinceText,
+} from "./template";
+export {
   addDays,
   addMonths,
   dayLabel,
@@ -73,4 +92,5 @@ export const UNIVERSAL_TYPES = [
   "chart",
   "stat",
   "detail",
+  "attention",
 ] as const;

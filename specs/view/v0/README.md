@@ -50,13 +50,15 @@ draws it (`<desk-universal-view>`), `ctx.universal` in the app SDK loads its sou
 
 | `UniversalView` | Meaning |
 | --- | --- |
-| `type`, `types` | `timeline`, `calendar`, `kanban`, `list`, `text`, `chat`, `agent`, `chart`, `stat` or `detail`; `types` are the ones the person may switch between |
+| `type`, `types` | `timeline`, `calendar`, `kanban`, `list`, `text`, `chat`, `agent`, `chart`, `stat`, `detail` or `attention` (what needs the person, ADR 0542); `types` are the ones the person may switch between |
 | `params` | Values given when it opens, as an item view's: read as `{params.<name>}` in an items query |
 | `source` | One of `data` (inline), `asset` (a file in the app's folder), `url` (http/https, `net.fetch`), `file` (`fs.read`), `command` (`cmd.invoke`: another app serves it) or `items` (an `ItemQuery` on the desk's index, live) |
 | `map` | Which entry field plays which role (`start: due`, `group: column`); a role left out reads its own name |
-| `options` | `groups` (kanban columns), `range` (calendar), `order`, `zone`, `me` (chat), `placeholder`, `chart` (`bar`, `line`, `sparkline`), `aggregate` (stat: `count`, `sum`, `latest`) |
-| `actions`, `move`, `send` | Commands, as in a view: on an entry (`{id}`), on a kanban move (`{move.from}`, `{move.to}`), on sent text (`{send.text}`) |
-| `refresh`, `empty`, `provenance` | Load the source again every so many seconds (5 at least); the empty text; who made it |
+| `options` | `groups` (kanban columns), `range` (calendar), `order`, `zone`, `me` (chat), `placeholder`, `chart` (`bar`, `line`, `sparkline`), `aggregate` (stat: `count`, `sum`, `latest`), `rules` (attention) |
+| `fields` | An entry's lines under its title: `value` a template, `when` conditions, `label`, `valueMessage` |
+| `actions`, `move`, `send` | Commands, as in a view: on an entry (`{id}`), on a kanban move (`{move.from}`, `{move.to}`), on sent text (`{send.text}`); an action may have a `key`, `when` conditions, `seen` and `titleMessage` |
+| `keys`, `seen` | Keys that run commands while the view has the focus; `seen: true` keeps the person's marks per entry |
+| `refresh`, `empty`, `emptyMessage`, `provenance` | Load the source again every so many seconds (5 at least); the empty text and its message id; who made it |
 
 `UniversalData` is the format every source but `items` answers, as YAML or JSON: `entries` (free-form
 objects, 10 000 at most) and optionally `universal: v0`, `title`, `description`, `updatedAt` and a `map`
@@ -67,6 +69,15 @@ are `id`, `title`, `text` (Markdown), `detail`, `start` and `end` (RFC 3339 with
 field travels with the entry to its actions. Items become entries with their kind's fields in their
 roles: an event's `start`, `end` and `allDay`, a task's `due` as its `start` and `status` as its
 `group`, a message's sender as its `author`.
+
+An `attention` view (ADR 0542) draws its `options.rules` in order: a rule `{ id, where, since?, after?,
+counts? }` keeps the entries where every `where` condition holds, each entry under the first rule that
+keeps it, oldest `since` first; `after` is minutes (or `{params.<name>}`) that must have passed since
+it; a rule with `counts: false` is drawn under a line and not counted. `where` and `when` are
+`ItemCondition`s; they read the rule that kept an entry as the field `rule`, its mark as `seen`, and
+`{now}` and `{params.<name>}` in values. A template (`UniversalTemplate`) is the item view's plus the
+format `since` (`{activeAt|since}`, "12 minutes") and `{a@b}`: field `b` of the view's entries whose
+ids field `a` holds. A line whose `when` fails, or that fills to nothing, is left out.
 
 An `items` source's `where` values read the clock and the params, filled when it loads: `{now}`,
 `{today}`, `{tomorrow}` and `{yesterday}` as in item views, and `{params.<name>}`. Its `sources` name

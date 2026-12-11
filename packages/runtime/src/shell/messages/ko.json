@@ -197,5 +197,8 @@
   "shell.handsFreeOn": "핸즈프리가 켜졌습니다. 말한 것이 이 컴퓨터에서 실행됩니다. 끄려면 듣기를 다시 누르세요.",
   "shell.attach": "파일 첨부",
   "shell.attachRemove": "{x} 빼기",
-  "shell.attachedLabel": "다음 말에 첨부됨"
+  "shell.attachedLabel": "다음 말에 첨부됨",
+  "shell.fleet": "Fleet",
+  "shell.fleetNeeds": "Fleet · 확인이 필요한 실행: {n}",
+  "shell.fleetCount": "에이전트 바: Fleet 실행 다시 세기"
 }

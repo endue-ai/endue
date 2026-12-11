@@ -1,6 +1,7 @@
 {
   "title": "权限",
   "command.approve": "权限：批准运行",
+  "command.review": "权限：审阅批准请求",
   "command.deny": "权限：拒绝运行",
   "command.cancelRun": "权限：停止运行",
   "close": "关闭",
@@ -210,5 +211,8 @@
   "approval.offline": "Eris 通过网络回答：关闭 Wi-Fi 后，在恢复之前她无法回答。",
   "approval.ends.unsaved": "这些未保存的更改将会丢失：{names}",
   "approval.ends.runs": "这些代理运行将会停止：{names}",
-  "approval.ends.nothing": "没有未保存的内容，也没有代理运行会停止。"
+  "approval.ends.nothing": "没有未保存的内容，也没有代理运行会停止。",
+  "answer.list": "全部 {count} 个各允许一次",
+  "review.same": "还有 {count} 个相同命令和范围的请求在等待：",
+  "status.approvedList": "已允许 {name} 的 {count} 个调用，各一次。"
 }

@@ -197,5 +197,8 @@
   "shell.handsFreeOn": "ハンズフリーがオンです。話した内容がこのコンピュータで実行されます。オフにするには「聞き取り」をもう一度押してください。",
   "shell.attach": "ファイルを添付",
   "shell.attachRemove": "{x} を外す",
-  "shell.attachedLabel": "次のメッセージに添付"
+  "shell.attachedLabel": "次のメッセージに添付",
+  "shell.fleet": "Fleet",
+  "shell.fleetNeeds": "Fleet · 対応が必要な実行: {n}",
+  "shell.fleetCount": "エージェントバー: Fleet の実行を数え直す"
 }

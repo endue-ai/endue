@@ -30,11 +30,17 @@
         },
         "source": { "$ref": "#/$defs/UniversalSource" },
         "map": { "$ref": "#/$defs/UniversalMap" },
+        "fields": {
+          "description": "An entry's lines under its title in attention, list, kanban and timeline, in order; a line whose when fails, or that fills to nothing, is left out.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/UniversalField" },
+          "maxItems": 24
+        },
         "options": { "$ref": "#/$defs/UniversalOptions" },
         "actions": {
-          "description": "Commands offered on an entry; the first runs on Enter or a click. Strings in args are templates over the entry ({id}, {title}, {raw.owner}).",
+          "description": "Commands offered on an entry; the first runs on Enter or a click. Strings in args are templates over the entry ({id}, {title}, {raw.owner}). attention draws a button for each action offered on every card; the other types on the card in focus.",
           "type": "array",
-          "items": { "$ref": "view.schema.json#/$defs/ViewAction" }
+          "items": { "$ref": "#/$defs/UniversalAction" }
         },
         "move": {
           "description": "kanban: the command run when the person moves an entry to another column; {move.from} and {move.to} are the columns, the rest of the args read the entry.",
@@ -44,10 +50,24 @@
           "description": "chat and agent: the command run when the person sends text from the composer; {send.text} is what they wrote. Without it there is no composer.",
           "$ref": "view.schema.json#/$defs/ViewAction"
         },
+        "keys": {
+          "description": "Keys for commands that belong to no entry (move the focus, switch the presentation), while the view has the focus and no text field does; an action's own key is on the action.",
+          "type": "array",
+          "items": { "$ref": "../../app/v0/contributes.schema.json#/$defs/KeyBinding" },
+          "maxItems": 32
+        },
+        "seen": {
+          "description": "Keep which entries the person has seen, in the store of the app that draws the view, by view id and entry id: an action with seen marks its entry, and conditions read the mark as the field seen. The index is not changed.",
+          "type": "boolean"
+        },
         "empty": {
-          "description": "Shown when the source has no entries.",
+          "description": "Shown when the source has no entries; in attention, when no counting rule keeps one.",
           "type": "string",
           "minLength": 1
+        },
+        "emptyMessage": {
+          "description": "A key in the drawing app's messages catalog for empty; empty is the fallback.",
+          "$ref": "#/$defs/UniversalMessageId"
         },
         "refresh": {
           "description": "Load an asset, file, URL or command source again this often, in seconds; an items source is live without it.",
@@ -102,7 +122,7 @@
       "$ref": "#/$defs/UniversalView"
     },
     "UniversalType": {
-      "description": "timeline: entries in time order along a line, by day. calendar: a month (or week, or day) of dates with the entries that fall on them. kanban: a column per group. list: one row per entry. text: the entries as one document. chat: messages from authors, the person's own on the other side. agent: an agent's run, step by step with each step's status. chart: the entries' value role over time or per group as bars, a line or a sparkline, or counts per group without one. stat: one number: the entries counted, their value summed, or the latest. detail: one entry's fields, the first or the one selected.",
+      "description": "timeline: entries in time order along a line, by day. calendar: a month (or week, or day) of dates with the entries that fall on them. kanban: a column per group. list: one row per entry. text: the entries as one document. chat: messages from authors, the person's own on the other side. agent: an agent's run, step by step with each step's status. chart: the entries' value role over time or per group as bars, a line or a sparkline, or counts per group without one. stat: one number: the entries counted, their value summed, or the latest. detail: one entry's fields, the first or the one selected. attention: what needs the person, the entries options.rules keep, under the first rule that keeps each, each rule's oldest first.",
       "type": "string",
       "enum": [
         "timeline",
@@ -114,7 +134,8 @@
         "agent",
         "chart",
         "stat",
-        "detail"
+        "detail",
+        "attention"
       ]
     },
     "UniversalSource": {
@@ -259,9 +280,126 @@
           "description": "chart: bar (the default), line or sparkline.",
           "$ref": "view.schema.json#/$defs/ChartKind"
         },
-        "aggregate": { "$ref": "#/$defs/UniversalAggregate" }
+        "aggregate": { "$ref": "#/$defs/UniversalAggregate" },
+        "rules": {
+          "description": "attention: why an entry needs the person, in order. An entry is drawn under the first rule that keeps it; an entry no rule keeps is left out.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/UniversalRule" },
+          "minItems": 1,
+          "maxItems": 16
+        }
       },
       "additionalProperties": false
+    },
+    "UniversalRule": {
+      "description": "attention: one reason an entry needs the person. It keeps the entries where every where condition holds; condition values read {now} and {params.<name>}, and the field seen is the view's seen mark.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The rule's name: conditions on fields and actions read it as the field rule of the entries it keeps.",
+          "type": "string",
+          "pattern": "^[a-z][a-z0-9-]*$",
+          "maxLength": 64
+        },
+        "where": {
+          "type": "array",
+          "items": { "$ref": "../../item/v0/query.schema.json#/$defs/ItemCondition" },
+          "minItems": 1
+        },
+        "since": {
+          "description": "The time field the wait is counted from: the rule's entries oldest first. Absent, they keep their order.",
+          "$ref": "../../item/v0/query.schema.json#/$defs/FieldPath"
+        },
+        "after": { "$ref": "#/$defs/UniversalMinutes" },
+        "counts": {
+          "description": "false: drawn under the counting rules and left out of the count.",
+          "type": "boolean"
+        }
+      },
+      "required": ["id", "where"],
+      "additionalProperties": false
+    },
+    "UniversalMinutes": {
+      "description": "attention: keep an entry only once this many minutes have passed since its since field: a number, or {params.<name>}.",
+      "oneOf": [{ "$ref": "#/$defs/UniversalMinuteCount" }, { "$ref": "#/$defs/UniversalParamRef" }]
+    },
+    "UniversalMinuteCount": {
+      "description": "A whole number of minutes.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 525600
+    },
+    "UniversalParamRef": {
+      "description": "A param of the view, {params.<name>}, read when it opens.",
+      "type": "string",
+      "pattern": "^\\{params\\.[a-z][a-zA-Z0-9]*\\}$"
+    },
+    "UniversalField": {
+      "description": "One line of an entry: a template over it, with an optional label.",
+      "type": "object",
+      "properties": {
+        "label": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "value": { "$ref": "#/$defs/UniversalTemplate" },
+        "valueMessage": {
+          "description": "A key in the drawing app's messages catalog for value, whose {placeholders} fill as value's do; value is the fallback.",
+          "$ref": "#/$defs/UniversalMessageId"
+        },
+        "when": {
+          "description": "Conditions on the entry, all of which must hold for the line to show.",
+          "type": "array",
+          "items": { "$ref": "../../item/v0/query.schema.json#/$defs/ItemCondition" },
+          "minItems": 1
+        }
+      },
+      "required": ["value"],
+      "additionalProperties": false
+    },
+    "UniversalMessageId": {
+      "description": "A key in the drawing app's messages catalog, as specs/app/v0's MessageId: camelCase words joined by dots (line.approval). Kept here so the view language reads without the app spec.",
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[a-z][a-zA-Z0-9]*(\\.[a-z][a-zA-Z0-9]*)*$"
+    },
+    "UniversalAction": {
+      "description": "A command offered on an entry: an item view's action, offered only where its conditions hold, and marking the entry seen when it runs.",
+      "type": "object",
+      "properties": {
+        "command": { "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId" },
+        "title": {
+          "description": "Shown on the button and in the action menu.",
+          "type": "string",
+          "minLength": 1
+        },
+        "titleMessage": {
+          "description": "A key in the drawing app's messages catalog for title; title is the fallback.",
+          "$ref": "#/$defs/UniversalMessageId"
+        },
+        "args": {
+          "description": "Passed to the command. Any JSON value; strings in it are templates over the entry ({id})."
+        },
+        "key": {
+          "description": "Runs the action on the entry in focus, while no text field has the focus.",
+          "$ref": "../../app/v0/contributes.schema.json#/$defs/KeyCombo"
+        },
+        "when": {
+          "description": "Conditions on the entry, all of which must hold for the action to be offered; they read the field rule (the attention rule that kept it) and seen too.",
+          "type": "array",
+          "items": { "$ref": "../../item/v0/query.schema.json#/$defs/ItemCondition" },
+          "minItems": 1
+        },
+        "seen": {
+          "description": "Running it marks the entry seen (the view's seen).",
+          "type": "boolean"
+        }
+      },
+      "required": ["command"],
+      "additionalProperties": false
+    },
+    "UniversalTemplate": {
+      "description": "An item view's template over the entry, plus the format since ({activeAt|since}: the time passed, without ago) and the form {a@b}: field b of the view's entries whose ids field a holds, joined by commas. A line with relative or since is drawn again when its text changes.",
+      "type": "string",
+      "maxLength": 1000,
+      "pattern": "^(\\{\\{|\\}\\}|[^{}]|\\{[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z0-9_-]+)*(@[A-Za-z_][A-Za-z0-9_]*(\\.[A-Za-z0-9_-]+)*)?(\\|(time|date|relative|number|since))?\\})*$"
     },
     "UniversalData": {
       "description": "The universal data format: what every source but items answers. A YAML file, an HTTP response, a command's answer and inline data are all this document.",

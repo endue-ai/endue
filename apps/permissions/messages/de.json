@@ -1,6 +1,7 @@
 {
   "title": "Berechtigungen",
   "command.approve": "Berechtigungen: Lauf genehmigen",
+  "command.review": "Berechtigungen: Genehmigung prüfen",
   "command.deny": "Berechtigungen: Lauf ablehnen",
   "command.cancelRun": "Berechtigungen: Lauf stoppen",
   "close": "Schließen",
@@ -222,5 +223,11 @@
   "approval.offline": "Eris antwortet über das Netzwerk: Ohne WLAN antwortet sie nicht mehr, bis es wieder da ist.",
   "approval.ends.unsaved": "Ungesicherte Änderungen gingen verloren in: {names}",
   "approval.ends.runs": "Diese Agentenläufe würden enden: {names}",
-  "approval.ends.nothing": "Nichts ist ungesichert, und kein Agentenlauf würde enden."
+  "approval.ends.nothing": "Nichts ist ungesichert, und kein Agentenlauf würde enden.",
+  "answer.list": "Alle {count} einmal erlauben",
+  "review.same": {
+    "one": "{count} weitere Anfrage mit demselben Befehl und Umfang wartet:",
+    "other": "{count} weitere Anfragen mit demselben Befehl und Umfang warten:"
+  },
+  "status.approvedList": "{count} Aufrufe von {name} erlaubt, jeder einmal."
 }

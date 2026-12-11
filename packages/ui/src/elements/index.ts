@@ -29,13 +29,15 @@ export type {
   DeskTableSelectDetail,
 } from "./table";
 export type {
+  DeskUniversalActionDetail,
+  DeskUniversalCommandDetail,
   DeskUniversalMoveDetail,
   DeskUniversalRangeDetail,
   DeskUniversalSelectDetail,
   DeskUniversalSendDetail,
   DeskUniversalTypeDetail,
   DeskUniversalViewSpec,
-} from "./universal";
+} from "./universal-head";
 export type { EditTier };
 export {
   DeskAgenda,

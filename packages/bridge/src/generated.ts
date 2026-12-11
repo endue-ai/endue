@@ -1635,15 +1635,23 @@ export interface UniversalView {
   types?: UniversalType[];
   source: UniversalSource;
   map?: UniversalMap;
+  /** An entry's lines under its title in attention, list, kanban and timeline, in order; a line whose when fails, or that fills to nothing, is left out. */
+  fields?: UniversalField[];
   options?: UniversalOptions;
-  /** Commands offered on an entry; the first runs on Enter or a click. Strings in args are templates over the entry ({id}, {title}, {raw.owner}). */
-  actions?: ViewAction[];
+  /** Commands offered on an entry; the first runs on Enter or a click. Strings in args are templates over the entry ({id}, {title}, {raw.owner}). attention draws a button for each action offered on every card; the other types on the card in focus. */
+  actions?: UniversalAction[];
   /** kanban: the command run when the person moves an entry to another column; {move.from} and {move.to} are the columns, the rest of the args read the entry. */
   move?: ViewAction;
   /** chat and agent: the command run when the person sends text from the composer; {send.text} is what they wrote. Without it there is no composer. */
   send?: ViewAction;
-  /** Shown when the source has no entries. */
+  /** Keys for commands that belong to no entry (move the focus, switch the presentation), while the view has the focus and no text field does; an action's own key is on the action. */
+  keys?: KeyBinding[];
+  /** Keep which entries the person has seen, in the store of the app that draws the view, by view id and entry id: an action with seen marks its entry, and conditions read the mark as the field seen. The index is not changed. */
+  seen?: boolean;
+  /** Shown when the source has no entries; in attention, when no counting rule keeps one. */
   empty?: string;
+  /** A key in the drawing app's messages catalog for empty; empty is the fallback. */
+  emptyMessage?: UniversalMessageId;
   /** Load an asset, file, URL or command source again this often, in seconds; an items source is live without it. */
   refresh?: number;
   provenance?: ViewProvenance;
@@ -1669,7 +1677,7 @@ export interface UniversalPage {
 /** One section of a page: a universal view; the page's id, params and provenance stand for all, so a section has none of its own (the desk refuses one that does). */
 export type UniversalSection = UniversalView;
 
-/** timeline: entries in time order along a line, by day. calendar: a month (or week, or day) of dates with the entries that fall on them. kanban: a column per group. list: one row per entry. text: the entries as one document. chat: messages from authors, the person's own on the other side. agent: an agent's run, step by step with each step's status. chart: the entries' value role over time or per group as bars, a line or a sparkline, or counts per group without one. stat: one number: the entries counted, their value summed, or the latest. detail: one entry's fields, the first or the one selected. */
+/** timeline: entries in time order along a line, by day. calendar: a month (or week, or day) of dates with the entries that fall on them. kanban: a column per group. list: one row per entry. text: the entries as one document. chat: messages from authors, the person's own on the other side. agent: an agent's run, step by step with each step's status. chart: the entries' value role over time or per group as bars, a line or a sparkline, or counts per group without one. stat: one number: the entries counted, their value summed, or the latest. detail: one entry's fields, the first or the one selected. attention: what needs the person, the entries options.rules keep, under the first rule that keeps each, each rule's oldest first. */
 export type UniversalType =
   | "timeline"
   | "calendar"
@@ -1680,7 +1688,8 @@ export type UniversalType =
   | "agent"
   | "chart"
   | "stat"
-  | "detail";
+  | "detail"
+  | "attention";
 
 /** Where the entries come from. Every source but items answers a UniversalData document (YAML or JSON); items are the desk's index, turned into entries. */
 export type UniversalSource =
@@ -1763,7 +1772,63 @@ export interface UniversalOptions {
   /** chart: bar (the default), line or sparkline. */
   chart?: ChartKind;
   aggregate?: UniversalAggregate;
+  /** attention: why an entry needs the person, in order. An entry is drawn under the first rule that keeps it; an entry no rule keeps is left out. */
+  rules?: UniversalRule[];
 }
+
+/** attention: one reason an entry needs the person. It keeps the entries where every where condition holds; condition values read {now} and {params.<name>}, and the field seen is the view's seen mark. */
+export interface UniversalRule {
+  /** The rule's name: conditions on fields and actions read it as the field rule of the entries it keeps. */
+  id: string;
+  where: ItemCondition[];
+  /** The time field the wait is counted from: the rule's entries oldest first. Absent, they keep their order. */
+  since?: FieldPath;
+  after?: UniversalMinutes;
+  /** false: drawn under the counting rules and left out of the count. */
+  counts?: boolean;
+}
+
+/** attention: keep an entry only once this many minutes have passed since its since field: a number, or {params.<name>}. */
+export type UniversalMinutes = UniversalMinuteCount | UniversalParamRef;
+
+/** A whole number of minutes. */
+export type UniversalMinuteCount = number;
+
+/** A param of the view, {params.<name>}, read when it opens. */
+export type UniversalParamRef = string;
+
+/** One line of an entry: a template over it, with an optional label. */
+export interface UniversalField {
+  label?: string;
+  value: UniversalTemplate;
+  /** A key in the drawing app's messages catalog for value, whose {placeholders} fill as value's do; value is the fallback. */
+  valueMessage?: UniversalMessageId;
+  /** Conditions on the entry, all of which must hold for the line to show. */
+  when?: ItemCondition[];
+}
+
+/** A key in the drawing app's messages catalog, as specs/app/v0's MessageId: camelCase words joined by dots (line.approval). Kept here so the view language reads without the app spec. */
+export type UniversalMessageId = string;
+
+/** A command offered on an entry: an item view's action, offered only where its conditions hold, and marking the entry seen when it runs. */
+export interface UniversalAction {
+  command: CommandId;
+  /** Shown on the button and in the action menu. */
+  title?: string;
+  /** A key in the drawing app's messages catalog for title; title is the fallback. */
+  titleMessage?: UniversalMessageId;
+  /** Passed to the command. Any JSON value; strings in it are templates over the entry ({id}). */
+  args?: unknown;
+  /** Runs the action on the entry in focus, while no text field has the focus. */
+  key?: KeyCombo;
+  /** Conditions on the entry, all of which must hold for the action to be offered; they read the field rule (the attention rule that kept it) and seen too. */
+  when?: ItemCondition[];
+  /** Running it marks the entry seen (the view's seen). */
+  seen?: boolean;
+}
+
+/** An item view's template over the entry, plus the format since ({activeAt|since}: the time passed, without ago) and the form {a@b}: field b of the view's entries whose ids field a holds, joined by commas. A line with relative or since is drawn again when its text changes. */
+export type UniversalTemplate = string;
 
 /** The universal data format: what every source but items answers. A YAML file, an HTTP response, a command's answer and inline data are all this document. */
 export interface UniversalData {

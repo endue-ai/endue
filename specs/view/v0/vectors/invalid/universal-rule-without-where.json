@@ -1,0 +1,22 @@
+{
+  "target": "UniversalView",
+  "description": "a rule keeps entries by its conditions: one without where is refused",
+  "instance": {
+    "id": "example.needs",
+    "type": "attention",
+    "source": {
+      "items": {
+        "kinds": ["run"],
+        "limit": 500
+      }
+    },
+    "options": {
+      "rules": [
+        {
+          "id": "waiting",
+          "since": "activeAt"
+        }
+      ]
+    }
+  }
+}

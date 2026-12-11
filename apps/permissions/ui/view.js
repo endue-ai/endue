@@ -7,6 +7,7 @@
 import { ARM_MS, createArming } from "./arming.js";
 import { isAgent } from "./describe.js";
 import { filterList } from "./model.js";
+import { drawSame } from "./review-view.js";
 
 /**
  * @typedef {import("./model.js").GrantList} GrantList
@@ -18,7 +19,7 @@ import { filterList } from "./model.js";
  * @typedef {import("./controller.js").Choice} Choice
  * @typedef {{ revoke(grantId: string): unknown, allow(key: string): unknown,
  *   answer(choice: Choice): unknown, key(key: string): boolean, close(): unknown,
- *   dismiss(): unknown }} Actions
+ *   dismiss(): unknown, open?(id: string): unknown }} Actions
  */
 
 /**
@@ -365,6 +366,7 @@ export function createView(doc, actions, t, options = {}) {
       const appButton = pick("[data-answer=app]");
       appButton.hidden = !app;
       appButton.textContent = app ?? "";
+      drawSame(card, model.same ?? [], t, (id) => actions.open?.(id));
       pick("#approval-waiting").textContent =
         model.waiting > 0 ? t("waiting", { count: model.waiting }) : "";
       card.hidden = false;

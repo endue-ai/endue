@@ -7,9 +7,11 @@ import { cardsOf, codeOf, idOf } from "./cards.js";
 import { connectionReview } from "./connection-review.js";
 import { describeCaller, describePermission, durationLabel } from "./describe.js";
 import { createEnds } from "./ends.js";
+import { createGrantActions } from "./grants.js";
 import { grantList, parentOffer, promptModel } from "./model.js";
 import { createOverlay } from "./overlay.js";
 import { createRefusals, refusalItems } from "./refusals.js";
+import { createReview } from "./review.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppContext} AppContext
@@ -25,7 +27,7 @@ import { createRefusals, refusalItems } from "./refusals.js";
  * @typedef {{ grants(list: GrantList): void, refusals(items: RefusalItem[]): void,
  *   sheet(open: boolean): void, prompt(model: PromptModel | null): void,
  *   approval(model: CardModel | null): void, status(text: string, act?: { label: string, run(): void }): void }} View
- * @typedef {"once" | "session" | "always" | "parent" | "refuse" | "task" | "app" | "deny"}
+ * @typedef {"once" | "session" | "always" | "parent" | "refuse" | "task" | "app" | "deny" | "list"}
  *   Choice
  * @typedef {{ kind: "prompt", data: PermPromptData } | { kind: "approval", data: PermApprovalData }} Card
  * @typedef {Pick<AppContext["surface"], "show" | "hide">} Surface
@@ -61,6 +63,7 @@ export function createPermissions({ bridge, surface = NO_SURFACE, state, message
   const saved = /** @type {{ refused?: unknown, cards?: unknown } | undefined} */ (state?.get());
   const refusals = createRefusals(saved?.refused);
   const overlay = createOverlay(surface, view, () => queue.length);
+  const reviewing = createReview();
   let answering = false;
   let listing = 0;
 
@@ -75,7 +78,8 @@ export function createPermissions({ bridge, surface = NO_SURFACE, state, message
   /** @param {Card} card @param {number} waiting @returns {PromptModel | CardModel} */
   const modelOf = (card, waiting) => {
     if (card.kind === "prompt") return promptModel(card.data, apps, waiting, t);
-    return approvalModel(card.data, apps, waiting, t, language(), ends.of(card.data));
+    const same = card === queue[0] ? reviewing.same(queue) : [];
+    return approvalModel(card.data, apps, waiting, t, language(), ends.of(card.data), same);
   };
   const ends = createEnds(bridge, () => queue.length > 0 && showPrompt());
   const settle = (/** @type {Card} */ card) => {
@@ -185,75 +189,16 @@ export function createPermissions({ bridge, surface = NO_SURFACE, state, message
     }
   };
 
-  /** @param {string} grantId */
-  const revoke = async (grantId) => {
-    const held = grants?.find((g) => g.grant.grantId === grantId);
-    if (!held) return;
-    const { label } = describePermission(held.grant.permission, t);
-    const { name } = describeCaller(held.caller, apps, t);
-    try {
-      await bridge.call("perm.revoke", { grantId, scope: MANAGE });
-    } catch (error) {
-      view.status(t("status.revokeFailed", { label, name, code: codeOf(error) }));
-      return;
-    }
-    // Undo grants the same permission again, for as long as it was held (SH-13).
-    const undo = async () => {
-      try {
-        await bridge.call("perm.grant", {
-          caller: held.caller,
-          permission: held.grant.permission,
-          duration: held.grant.duration,
-          reason: "The person undid revoking it in Permissions",
-          scope: MANAGE,
-        });
-      } catch (error) {
-        view.status(t("status.undoFailed", { label, name, code: codeOf(error) }));
-        return;
-      }
-      view.status(t("status.undone", { label, name }));
-      await refresh();
-    };
-    view.status(t("status.revoked", { label, name }), {
-      label: t("status.undo"),
-      run: () => void undo(),
-    });
-    await refresh();
-  };
-
-  /**
-   * Take a refusal back: grant what was asked, for as long as it was asked. The core forgets the
-   * refusal with the grant, so the caller's next try works without a question.
-   * @param {string} key
-   */
-  const allow = async (key) => {
-    const refusal = refusals.find(key);
-    if (!refusal) return;
-    const { label } = describePermission(refusal.permission, t);
-    const { name } = describeCaller(refusal.caller, apps, t);
-    try {
-      await bridge.call("perm.grant", {
-        caller: refusal.caller,
-        permission: refusal.permission,
-        duration: refusal.duration,
-        reason: "The person allowed it in Permissions after refusing it",
-        scope: MANAGE,
-      });
-    } catch (error) {
-      view.status(t("status.allowFailed", { name, label, code: codeOf(error) }));
-      return;
-    }
-    refusals.remove(key);
-    keep();
-    view.status(
-      t("status.allowed", {
-        name,
-        what: label,
-        duration: durationLabel(refusal.duration, t),
-      }),
-    );
-    await refresh();
-  };
+  const { revoke, allow } = createGrantActions({
+    bridge,
+    t,
+    view,
+    refresh: () => refresh(),
+    keep,
+    refusals,
+    grants: () => grants,
+    apps: () => apps,
+  });
 
   /**
    * Answer the prompt on screen. "parent" grants the parent folder the core offered instead, for the
@@ -339,12 +284,44 @@ export function createPermissions({ bridge, surface = NO_SURFACE, state, message
     moveOn(said);
   };
 
+  /** Approve the reviewed card and the others of its kind listed under it, each once. */
+  const approveList = async () => {
+    const same = reviewing.same(queue);
+    const cards = queue.filter(
+      (c, i) => i === 0 || (c.kind === "approval" && same.includes(c.data)),
+    );
+    answering = true;
+    const answers = cards.map((card) =>
+      bridge.call("perm.approve", { approvalId: idOf(card), answer: "once", scope: MANAGE }),
+    );
+    const failed = (await Promise.allSettled(answers)).find((r) => r.status === "rejected");
+    answering = false;
+    for (const card of cards) settle(queue.splice(queue.indexOf(card), 1)[0] ?? card);
+    const name = describeCaller(cards[0]?.data.caller ?? "", apps, t).name;
+    const code = failed?.status === "rejected" ? codeOf(failed.reason) : "";
+    moveOn(
+      failed
+        ? t("status.answerFailed", { name, code })
+        : t("status.approvedList", { count: cards.length, name }),
+    );
+  };
+
   /** Answer the card on screen with the person's choice. @param {Choice} choice */
   const answer = async (choice) => {
     const [front] = queue;
     if (!front || answering) return;
     if (front.kind === "prompt") return answerPrompt(front.data, choice);
+    if (choice === "list") return approveList();
     return approve(front.data, choice);
+  };
+
+  /** Show approval `id`'s card in front, with the others of its kind unless `alone`. */
+  const review = (/** @type {string} */ id, alone = false) => {
+    if (answering || !reviewing.bring(queue, id, alone)) return false;
+    keep();
+    overlay.raise();
+    showPrompt();
+    return true;
   };
 
   /**
@@ -388,6 +365,7 @@ export function createPermissions({ bridge, surface = NO_SURFACE, state, message
     revoke,
     allow,
     answer,
+    review,
     key,
     opened,
     hidden,

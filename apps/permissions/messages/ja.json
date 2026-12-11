@@ -1,6 +1,7 @@
 {
   "title": "権限",
   "command.approve": "権限: 実行を承認",
+  "command.review": "権限: 承認要求を確認",
   "command.deny": "権限: 実行を拒否",
   "command.cancelRun": "権限: 実行を停止",
   "close": "閉じる",
@@ -210,5 +211,8 @@
   "approval.offline": "Erisはネットワーク経由で答えます。Wi-Fiをオフにすると、戻るまで答えられません。",
   "approval.ends.unsaved": "保存していない変更が失われます: {names}",
   "approval.ends.runs": "次のエージェントの実行が止まります: {names}",
-  "approval.ends.nothing": "保存していないものも、止まるエージェントの実行もありません。"
+  "approval.ends.nothing": "保存していないものも、止まるエージェントの実行もありません。",
+  "answer.list": "{count}件すべてを一度許可",
+  "review.same": "同じコマンドと範囲の要求がほかに {count}件待機中:",
+  "status.approvedList": "{name} の呼び出し {count}件をそれぞれ一度許可しました。"
 }

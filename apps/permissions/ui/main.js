@@ -3,6 +3,7 @@
 // bridge API, exactly as a community app with perm:manage would.
 import { defineUiApp } from "@endue-ai/app-sdk";
 import { createPermissions } from "./controller.js";
+import { wireReview } from "./review.js";
 import { wireRuns } from "./runs.js";
 import { createView } from "./view.js";
 import { label } from "./words.js";
@@ -22,6 +23,7 @@ defineUiApp({
         key: (key) => app?.key(key) ?? false,
         close: () => app?.close(),
         dismiss: () => app?.dismiss(),
+        open: (id) => app?.review(id, true),
       },
       t,
     );
@@ -42,6 +44,8 @@ defineUiApp({
     window.addEventListener("focus", () => visible() && app?.opened());
     // The fleet board's Approve, Deny and Stop (ADR 0100).
     wireRuns(ctx);
+    // Fleet's Review: an approval's own card, with the others of its command and scope (ADR 0542).
+    wireReview(ctx, (id, alone) => app?.review(id, alone) ?? false);
     await app.ready;
   },
 });

@@ -182,6 +182,9 @@
   padding-inline: calc((var(--bar-width) - var(--bar-button)) / 2 - 1px);
 }
 .sidebar .bar-divider { margin-inline: calc((var(--bar-button) - var(--bar-divider)) / 2); }
+/* Fleet, first in the bar (bar-fleet.ts, ADR 0542): its number on the button's top right, as the
+   rail's counts sit. */
+.bar-fleet-count { top: 0; right: -2px; }
 
 /* Rail */
 

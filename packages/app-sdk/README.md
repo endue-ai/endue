@@ -6,9 +6,9 @@ What an app imports. Layer: Apps (`docs/architecture.md`). Guide: `docs/apps/aut
 - `defineUiApp({ mount(ctx) })`: connect to the runtime, then mount. `ctx` has `appId`, `instance` (its window, ADR 0212), `bridge`
   (`call`, `onEvent`), `state` (`get`, `set`; kept across reloads), `surface`, `commands`, `theme`,
   `settings`, `log`, `events`, `perm`, `data`, `views`, `universal` and `dnd`, typed from `@endue-ai/bridge`.
-- `ctx.universal` (ADR 0087): `parse(text)` (YAML or JSON, `parseYaml`), `load(source)` (`data`, `asset`,
-  `url`, `file`, `command`, `items`), `open(host, view, { setup?, onError? })` draws `<desk-universal-view>`,
-  reloads it and runs its actions (`fillArgs`): `{ element, data, reload, close }`.
+- `ctx.universal` (ADR 0087): `parse(text)` (`parseYaml`), `load(source)` (`data`, `asset`, `url`, `file`, `command`,
+  `items`), `open(host, view, { setup?, onError?, onData? })` draws `<desk-universal-view>`, reloads it, runs its
+  actions (`fillArgs`), keeps `seen` marks in the app's store (ADR 0542): `{ element, data, reload, markSeen, close }`.
 - `ctx.dnd` (ADR 0119): `startDrag({ items, effectAllowed?, image? })` resolves `{ effect, to? }`; `onDrop(target,
   handler, { accept?, at?, effect?, effects? })`, `acceptTypes(target, types)`; `draggable(list, { item })` drags
   past `DRAG_THRESHOLD` px, so a press stays a click. Items: `desk/paths`, `desk/text`, `desk/uri`, `desk/json`.

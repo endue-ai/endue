@@ -1,6 +1,7 @@
 {
   "title": "Autorisations",
   "command.approve": "Autorisations : approuver l’exécution",
+  "command.review": "Autorisations : examiner l’approbation",
   "command.deny": "Autorisations : refuser l’exécution",
   "command.cancelRun": "Autorisations : arrêter l’exécution",
   "close": "Fermer",
@@ -226,5 +227,12 @@
   "approval.offline": "Eris répond par le réseau : Wi-Fi coupé, elle ne répond plus jusqu'à son retour.",
   "approval.ends.unsaved": "Des modifications non enregistrées seraient perdues dans : {names}",
   "approval.ends.runs": "Ces exécutions d'agent s'arrêteraient : {names}",
-  "approval.ends.nothing": "Rien n'est non enregistré, et aucune exécution d'agent ne s'arrêterait."
+  "approval.ends.nothing": "Rien n'est non enregistré, et aucune exécution d'agent ne s'arrêterait.",
+  "answer.list": "Autoriser les {count} une fois",
+  "review.same": {
+    "one": "{count} autre demande de la même commande et portée attend :",
+    "many": "{count} autres demandes de la même commande et portée attendent :",
+    "other": "{count} autres demandes de la même commande et portée attendent :"
+  },
+  "status.approvedList": "{count} appels de {name} autorisés, chacun une fois."
 }
