@@ -201,7 +201,8 @@ pub fn read_one(
             paths,
         )?),
         AgentProgram::Codex => codex::read(&transcript.path, titles, paths)?,
-        AgentProgram::Hermes => None,
+        // Eris's conversations are the core's own (ADR 0506), never read from a transcript here.
+        AgentProgram::Hermes | AgentProgram::Eris => None,
     };
     Ok(session.filter(|s| !s.is_empty()).map(|mut session| {
         session.modified(transcript.modified);

@@ -153,7 +153,12 @@ impl Core {
             }
             MemoryForgetParams::MemoryForgetAll(all) => {
                 let memory = self.writing(caller, all.scope)?;
-                (memory.forget_all(all.kind).map_err(failed)?, None, all.kind)
+                let forgotten = memory.forget_all(all.kind).map_err(failed)?;
+                // "Forget everything" takes the conversations with it (ADR 0506).
+                if all.kind.is_none() {
+                    self.forget_conversations();
+                }
+                (forgotten, None, all.kind)
             }
         };
         if forgotten > 0 {

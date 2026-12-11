@@ -1,10 +1,15 @@
 //! A system in memory, for tests here and in the crates above. It keeps the sound and the
 //! appearance it is set to, answers the power it was given, and records every change and act as a
-//! [`Call`]; it checks a screenshot's target as the OS system does.
+//! [`Call`]; it checks a screenshot's target as the OS system does. It has Wi-Fi on a network named
+//! `Home`, Bluetooth on with one connected and one paired device, brightness 70 and do-not-disturb
+//! off; `lacking` makes one of its calls `unsupported`, as the OS's are where it has no way.
 
 use std::sync::{Mutex, MutexGuard};
 
-use super::{Act, Appearance, MAX_VOLUME, Power, Sound, System, check_shot};
+use super::{
+    Act, Appearance, Bluetooth, BluetoothDevice, MAX_VOLUME, Pane, Power, Sound, System, Wifi,
+    check_shot, no_way,
+};
 use crate::Error;
 
 /// A change or an act the fake was asked for, in order.
@@ -14,6 +19,13 @@ pub enum Call {
     Muted(bool),
     Appearance(Appearance),
     Act(Act),
+    Wifi(bool),
+    Bluetooth(bool),
+    Brightness(u8),
+    Focus(bool),
+    /// keep_awake: the minutes of a hold, or `None` for its release.
+    Awake(Option<u32>),
+    Pane(Pane),
 }
 
 #[derive(Debug)]
@@ -21,6 +33,11 @@ struct Inner {
     sound: Sound,
     appearance: Appearance,
     power: Power,
+    wifi: Option<Wifi>,
+    bluetooth: Bluetooth,
+    brightness: u8,
+    focus: bool,
+    lacking: Vec<&'static str>,
     calls: Vec<Call>,
 }
 
@@ -40,6 +57,26 @@ impl Default for FakeSystem {
                 },
                 appearance: Appearance::Light,
                 power: Power::default(),
+                wifi: Some(Wifi {
+                    on: true,
+                    network: Some("Home".to_owned()),
+                }),
+                bluetooth: Bluetooth {
+                    on: true,
+                    devices: vec![
+                        BluetoothDevice {
+                            name: "AirPods".to_owned(),
+                            connected: true,
+                        },
+                        BluetoothDevice {
+                            name: "Keyboard".to_owned(),
+                            connected: false,
+                        },
+                    ],
+                },
+                brightness: 70,
+                focus: false,
+                lacking: Vec::new(),
                 calls: Vec::new(),
             }),
         }
@@ -54,6 +91,18 @@ impl FakeSystem {
     /// Answer `power` from now on.
     pub fn with_power(self, power: Power) -> Self {
         self.inner().power = power;
+        self
+    }
+
+    /// Answer `unsupported` to the call named `call` (`set_bluetooth`, `focus`, ...) from now on.
+    pub fn lacking(self, call: &'static str) -> Self {
+        self.inner().lacking.push(call);
+        self
+    }
+
+    /// A computer without Wi-Fi.
+    pub fn without_wifi(self) -> Self {
+        self.inner().wifi = None;
         self
     }
 
@@ -76,6 +125,15 @@ impl FakeSystem {
 
     fn inner(&self) -> MutexGuard<'_, Inner> {
         self.inner.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    /// The fake, unless `call` is one it lacks.
+    fn has(&self, call: &str) -> Result<MutexGuard<'_, Inner>, crate::Error> {
+        let inner = self.inner();
+        if inner.lacking.contains(&call) {
+            return no_way(call);
+        }
+        Ok(inner)
     }
 }
 
@@ -119,6 +177,64 @@ impl System for FakeSystem {
             check_shot(shot)?;
         }
         self.inner().calls.push(Call::Act(act.clone()));
+        Ok(())
+    }
+
+    fn wifi(&self) -> Result<Option<Wifi>, Error> {
+        Ok(self.has("wifi")?.wifi.clone())
+    }
+
+    fn set_wifi(&self, on: bool) -> Result<(), Error> {
+        let mut inner = self.has("set_wifi")?;
+        let Some(wifi) = inner.wifi.as_mut() else {
+            return no_way("Wi-Fi");
+        };
+        wifi.on = on;
+        wifi.network = on.then(|| "Home".to_owned());
+        inner.calls.push(Call::Wifi(on));
+        Ok(())
+    }
+
+    fn bluetooth(&self) -> Result<Bluetooth, Error> {
+        Ok(self.has("bluetooth")?.bluetooth.clone())
+    }
+
+    fn set_bluetooth(&self, on: bool) -> Result<(), Error> {
+        let mut inner = self.has("set_bluetooth")?;
+        inner.bluetooth.on = on;
+        inner.calls.push(Call::Bluetooth(on));
+        Ok(())
+    }
+
+    fn brightness(&self) -> Result<u8, Error> {
+        Ok(self.has("brightness")?.brightness)
+    }
+
+    fn set_brightness(&self, level: u8) -> Result<(), Error> {
+        let mut inner = self.has("set_brightness")?;
+        inner.brightness = level.min(100);
+        inner.calls.push(Call::Brightness(level.min(100)));
+        Ok(())
+    }
+
+    fn focus(&self) -> Result<bool, Error> {
+        Ok(self.has("focus")?.focus)
+    }
+
+    fn set_focus(&self, on: bool) -> Result<(), Error> {
+        let mut inner = self.has("set_focus")?;
+        inner.focus = on;
+        inner.calls.push(Call::Focus(on));
+        Ok(())
+    }
+
+    fn keep_awake(&self, minutes: Option<u32>) -> Result<(), Error> {
+        self.has("keep_awake")?.calls.push(Call::Awake(minutes));
+        Ok(())
+    }
+
+    fn open_pane(&self, pane: Pane) -> Result<(), Error> {
+        self.has("open_pane")?.calls.push(Call::Pane(pane));
         Ok(())
     }
 }

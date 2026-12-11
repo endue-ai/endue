@@ -22,6 +22,12 @@
       }
     ],
     "settings": {
+      "conversations.keep-days": {
+        "kind": "integer",
+        "default": 0,
+        "minimum": 0,
+        "description": "How many days conversations with Eris are kept after they last changed. 0 keeps them until you delete them."
+      },
       "endue.eris.shortcut": {
         "kind": "string",
         "default": "Alt+Enter",

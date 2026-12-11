@@ -36,6 +36,46 @@
           <button id="dark" class="desk-btn" type="button" aria-pressed="false" data-t="appearance.dark"></button>
         </div>
       </section>
+      <section aria-labelledby="radios-title">
+        <h2 id="radios-title" data-t="radios.title"></h2>
+        <label class="line">
+          <input id="wifi" class="desk-check" type="checkbox" />
+          <span data-t="radios.wifi"></span>
+          <span id="wifi-network" class="muted"></span>
+        </label>
+        <label class="line">
+          <input id="bluetooth" class="desk-check" type="checkbox" />
+          <span data-t="radios.bluetooth"></span>
+        </label>
+        <ul id="bluetooth-devices" class="devices"></ul>
+        <div class="line wrap">
+          <button class="desk-btn" type="button" data-pane="wifi" data-t="pane.wifi"></button>
+          <button class="desk-btn" type="button" data-pane="bluetooth" data-t="pane.bluetooth"></button>
+        </div>
+      </section>
+      <section aria-labelledby="display-title">
+        <h2 id="display-title" data-t="display.title"></h2>
+        <div class="line">
+          <input id="brightness" type="range" min="0" max="100" step="1" value="0" data-label="display.brightness" />
+          <output id="brightness-value" for="brightness"></output>
+        </div>
+        <label class="line">
+          <input id="focus" class="desk-check" type="checkbox" />
+          <span data-t="display.focus"></span>
+        </label>
+        <div class="line wrap">
+          <button class="desk-btn" type="button" data-pane="displays" data-t="pane.displays"></button>
+          <button class="desk-btn" type="button" data-pane="focus" data-t="pane.focus"></button>
+        </div>
+      </section>
+      <section aria-labelledby="awake-title">
+        <h2 id="awake-title" data-t="awake.title"></h2>
+        <p id="awake" class="muted"></p>
+        <div class="line wrap">
+          <button id="keep-awake" class="desk-btn" type="button" data-t="awake.keep"></button>
+          <button id="allow-sleep" class="desk-btn" type="button" data-t="awake.allow" hidden></button>
+        </div>
+      </section>
       <section aria-labelledby="power-title">
         <h2 id="power-title" data-t="power.title"></h2>
         <p id="power" class="muted"></p>
