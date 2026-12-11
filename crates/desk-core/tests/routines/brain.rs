@@ -135,9 +135,19 @@ pub fn core_on(brain: Arc<dyn Brain>, home: &Path) -> (Arc<Core>, Receiver<Deliv
     core.install_app(&dir, false);
     let core = Arc::new(core);
     core.route_tools();
-    for (id, title) in [("latest", "Latest mail"), ("send", "Send mail"), ("wipe", "Delete")] {
+    for (id, title) in [
+        ("latest", "Latest mail"),
+        ("send", "Send mail"),
+        ("wipe", "Delete"),
+    ] {
         let id = format!("{MAIL}.{id}");
-        call(&core, MAIL, "cmd.register", json!({ "id": id, "title": title })).unwrap();
+        call(
+            &core,
+            MAIL,
+            "cmd.register",
+            json!({ "id": id, "title": title }),
+        )
+        .unwrap();
     }
     let deliveries = core.events().subscribe_addressed();
     (core, deliveries)
@@ -160,8 +170,16 @@ pub fn until_ended(core: &Core, deliveries: &Receiver<Delivery>) -> (Value, Vec<
                 call(core, MAIL, "cmd.answer", answered).unwrap();
             }
             "perm.approval" => approvals.push(data),
-            "routines.changed" if data["run"]["state"].as_str().is_some_and(|s| s != "running") => {
-                assert_eq!(delivery.to, Some(vec!["desk".to_owned()]), "for the runtime alone");
+            "routines.changed"
+                if data["run"]["state"]
+                    .as_str()
+                    .is_some_and(|s| s != "running") =>
+            {
+                assert_eq!(
+                    delivery.to,
+                    Some(vec!["desk".to_owned()]),
+                    "for the runtime alone"
+                );
                 return (data["run"].clone(), approvals);
             }
             _ => {}

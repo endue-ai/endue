@@ -1,11 +1,12 @@
 //! Routines in the core (ADR 0500): routines.* for the runtime alone, a run of a routine's line as
 //! Eris on a scripted brain, the allow list, and nobody approving for a person who is not there.
 
-mod common;
-mod routines;
-mod support;
 #[path = "routines/brain.rs"]
 mod brain;
+mod common;
+#[path = "routines/mod.rs"]
+mod fixtures;
+mod support;
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -41,18 +42,29 @@ fn the_runtime_alone_manages_routines() {
     }
     let refused = set(&core, routine("x", json!([]))).map(|_| ());
     assert!(refused.is_ok(), "the runtime may add one");
-    let as_app = call(&core, MAIL, "routines.set", json!({ "routine": routine("y", json!([])) }));
+    let as_app = call(
+        &core,
+        MAIL,
+        "routines.set",
+        json!({ "routine": routine("y", json!([])) }),
+    );
     assert_eq!(as_app.unwrap_err().code, ErrorCode::PermissionDenied);
     let mut bad = routine("bad", json!([]));
     bad["when"] = json!({ "at": ["09:00"], "zone": "Nowhere/Here" });
     assert_eq!(set(&core, bad).unwrap_err().code, ErrorCode::InvalidParams);
     let mut blank = routine("blank", json!([]));
     blank["line"] = json!("  ");
-    assert_eq!(set(&core, blank).unwrap_err().code, ErrorCode::InvalidParams);
+    assert_eq!(
+        set(&core, blank).unwrap_err().code,
+        ErrorCode::InvalidParams
+    );
     call(&core, "desk", "routines.remove", json!({ "id": "x" })).unwrap();
     let listed = call(&core, "desk", "routines.list", json!({})).unwrap();
     assert_eq!(listed["routines"].as_array().unwrap().len(), 1);
-    assert_eq!(call(&core, "desk", "routines.runs", json!({})).unwrap()["runs"], json!([]));
+    assert_eq!(
+        call(&core, "desk", "routines.runs", json!({})).unwrap()["runs"],
+        json!([])
+    );
 }
 
 #[test]
@@ -65,11 +77,16 @@ fn an_unattended_run_holds_what_cannot_be_taken_back() {
     set(&core, routine("weekly", json!(["example.mail.*"]))).unwrap();
     call(&core, "desk", "routines.run", json!({ "id": "weekly" })).unwrap();
     let (run, approvals) = until_ended(&core, &deliveries);
-    assert!(approvals.is_empty(), "no card for an empty chair: {approvals:?}");
+    assert!(
+        approvals.is_empty(),
+        "no card for an empty chair: {approvals:?}"
+    );
     assert_eq!(run["state"], "done");
     assert_eq!(run["waits"].as_array().unwrap().len(), 1);
     // The brain heard the line, and that the call waits for the person.
-    let asked = brain.asked.lock().unwrap()[0].message.content[0].text.clone();
+    let asked = brain.asked.lock().unwrap()[0].message.content[0]
+        .text
+        .clone();
     assert!(asked.contains("Send the weekly summary."), "{asked}");
     assert!(run["answer"].as_str().unwrap().contains("held"), "{run}");
     let listed = call(&core, "desk", "routines.list", json!({})).unwrap();
@@ -81,13 +98,19 @@ fn an_unattended_run_holds_what_cannot_be_taken_back() {
         let core = Arc::clone(&core);
         let id = held["heldId"].clone();
         std::thread::spawn(move || {
-            call(&core, "desk", "routines.answer", json!({ "heldId": id, "answer": "approve" }))
+            call(
+                &core,
+                "desk",
+                "routines.answer",
+                json!({ "heldId": id, "answer": "approve" }),
+            )
         })
     };
     let invoked = wait_for(&deliveries, "cmd.invoked");
     assert_eq!(invoked.data()["id"], "example.mail.send");
     assert_eq!(invoked.data()["caller"], "agent:eris");
-    let answered = json!({ "invocationId": invoked.data()["invocationId"], "result": { "sent": true } });
+    let answered =
+        json!({ "invocationId": invoked.data()["invocationId"], "result": { "sent": true } });
     call(&core, MAIL, "cmd.answer", answered).unwrap();
     let after = answering.join().unwrap().unwrap();
     assert_eq!(after["held"]["state"], "approved");
@@ -115,7 +138,13 @@ fn with_the_person_there_the_card_shows() {
     let brain = scripted(&echo, "example_mail_send", json!({ "to": "team" }));
     let (core, deliveries) = core_on(brain, &home);
     grant(&core, "desk", manage());
-    call(&core, "desk", "routines.presence", json!({ "present": true })).unwrap();
+    call(
+        &core,
+        "desk",
+        "routines.presence",
+        json!({ "present": true }),
+    )
+    .unwrap();
     set(&core, routine("weekly", json!(["example.mail.*"]))).unwrap();
     call(&core, "desk", "routines.run", json!({ "id": "weekly" })).unwrap();
     let approval = wait_for(&deliveries, "perm.approval");
