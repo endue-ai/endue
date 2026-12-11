@@ -24,9 +24,16 @@ export const TOOLS = [
   "open",
   "switch",
   "apps",
+  "verbs",
+  "do",
 ].map((name) => PREFIX + name);
 /** The tools that only read. */
-export const READS = new Set(["look", "find", "apps", "status"].map((name) => PREFIX + name));
+export const READS = new Set(
+  ["look", "find", "apps", "status", "verbs"].map((name) => PREFIX + name),
+);
+
+/** A bundle id, such as com.apple.Safari. */
+const BUNDLE = /^[A-Za-z0-9][A-Za-z0-9-]*(\.[A-Za-z0-9-]+)+$/;
 
 /** A screenshot an agent reads: at most this many pixels. */
 const SHOT = { maxWidth: 1280, maxHeight: 800 };
@@ -69,6 +76,16 @@ export function createTools(bridge, scopes) {
         a.name.toLowerCase() === lower,
     );
     return found;
+  };
+
+  /** The bundle id a verb is for: a running app's by name, bundle id or pid, or a bundle id. */
+  const bundleOf = async (/** @type {unknown} */ wanted) => {
+    if (wanted === undefined) return {};
+    const found = await app(wanted);
+    if (found?.bundleId) return { app: found.bundleId };
+    const id = String(wanted).trim();
+    if (BUNDLE.test(id)) return { app: id };
+    throw new Error(`${wanted} is not running. Open it first.`);
   };
 
   /** The root of a read: the named app's element, or the frontmost app's focused window. */
@@ -160,7 +177,7 @@ export function createTools(bridge, scopes) {
       const found = await app(args.app);
       if (found) return done(await act("computer.apps.activate", { pid: found.pid }, invocation));
       const id = String(args.app ?? "").trim();
-      if (!/^[A-Za-z0-9][A-Za-z0-9-]*(\.[A-Za-z0-9-]+)+$/.test(id)) {
+      if (!BUNDLE.test(id)) {
         throw new Error(`${id} is not running; give its bundle id, such as com.apple.Safari.`);
       }
       return done(await act("computer.apps.launch", { bundleId: id }, invocation));
@@ -169,6 +186,22 @@ export function createTools(bridge, scopes) {
       const found = await app(args.app);
       if (!found) throw new Error(`${args.app} is not running. Open it first.`);
       return done(await act("computer.apps.activate", { pid: found.pid }, invocation));
+    },
+    async verbs(args) {
+      const answer = await see("computer.verbs", await bundleOf(args.app));
+      const front = answer.app;
+      return {
+        ...(front ? { app: { name: front.name, bundleId: front.bundleId, pid: front.pid } } : {}),
+        verbs: answer.verbs,
+      };
+    },
+    async do(args, invocation) {
+      const verb = String(args.verb ?? "").trim();
+      if (!verb) throw new Error("Say which verb: endue.computer.verbs lists them.");
+      const about = args.about === undefined ? {} : { about: String(args.about) };
+      const params = { ...(await bundleOf(args.app)), verb, ...about };
+      const result = await act("computer.do", params, invocation);
+      return { done: result.done, ...(result.path ? { path: result.path } : {}), ...done(result) };
     },
     async apps() {
       const apps = await running();
