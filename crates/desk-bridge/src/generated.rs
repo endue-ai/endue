@@ -6829,7 +6829,7 @@ pub struct ClipboardWriteResult {
     pub undo: Option<String>,
 }
 
-/// Put back the text a clipboard.write replaced, with its marks. conflict when the clipboard changed since that write; not_found when the id is not the latest write's.
+/// Put back the text a clipboard.write replaced, with its marks. invalid_value when the clipboard changed since that write; not_found when the id is not the latest write's.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ClipboardRestoreRequest {

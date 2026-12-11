@@ -4301,7 +4301,7 @@ export interface ClipboardWriteResult {
   undo?: string;
 }
 
-/** Put back the text a clipboard.write replaced, with its marks. conflict when the clipboard changed since that write; not_found when the id is not the latest write's. */
+/** Put back the text a clipboard.write replaced, with its marks. invalid_value when the clipboard changed since that write; not_found when the id is not the latest write's. */
 export interface ClipboardRestoreRequest {
   id: RequestId;
   method: "clipboard.restore";
