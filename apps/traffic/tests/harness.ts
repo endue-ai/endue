@@ -6,14 +6,14 @@ import { messagesFor } from "../../../packages/app-sdk/src/messages";
 import { createLook } from "../ui/look.js";
 import { createModel } from "../ui/model.js";
 import { startTraffic } from "../ui/start.js";
+import { createDisk, type Disk, failure } from "./disk";
 import { macos, START, TIMES } from "./fixtures";
+
+export { createDisk, type Disk, JOURNAL, PLACES } from "./disk";
 
 export const app = join(import.meta.dirname, "..");
 export const json = (path: string) => JSON.parse(readFileSync(join(app, path), "utf8"));
-export const JOURNAL = "~/.endue/traffic/journal";
 export const SOURCES = { runs: "desk.agents.runs", terminals: "endue.terminal.sessions" };
-
-const failure = (code: string) => Object.assign(new Error(code), { code });
 
 /** The words of one of the app's catalogs. */
 export async function words(language = "en") {
@@ -70,64 +70,6 @@ export async function threeLooks(from = macos) {
   return looks;
 }
 
-/** A folder in memory that answers the bridge's file calls, and what was asked of it. */
-export function createDisk() {
-  const files = new Map<string, string>();
-  const calls: Array<{ method: string; path: string; append: boolean; there: boolean }> = [];
-  const trash = new Map<string, string>();
-  const fails: Record<string, string> = {};
-  const size = (text: string) => Buffer.byteLength(text);
-  const under = (path: string) =>
-    [...files].filter(([name]) => name === path || name.startsWith(`${path}/`));
-
-  // biome-ignore lint/suspicious/noExplicitAny: the bridge's parameters, one shape per method.
-  async function call(method: string, params: any): Promise<any> {
-    const { path, content, append = false, scope } = params;
-    const wanted = method === "fs.list" || method === "fs.read" ? "fs:read" : "fs:write";
-    if (scope?.permission !== wanted || scope.paths.join() !== "~/.endue/traffic/**")
-      throw failure("permission_denied");
-    if (!path.startsWith(JOURNAL)) throw failure("permission_denied");
-    calls.push({ method, path, append, there: files.has(path) });
-    if (fails[method]) throw failure(fails[method]);
-    const found = under(path);
-    if (method === "fs.write") {
-      if (append && !files.has(path)) throw failure("not_found");
-      files.set(path, append ? files.get(path) + content : content);
-      return {};
-    }
-    if (found.length === 0) throw failure("not_found");
-    if (method === "fs.list")
-      return {
-        entries: found.map(([name, text]) => ({
-          ...{ name: name.slice(path.length + 1), kind: "file", size: size(text) },
-        })),
-      };
-    if (method === "fs.read") return { content: files.get(path) };
-    if (method !== "fs.trash") throw new Error(`the test's bridge has no ${method}`);
-    for (const [name, text] of found) {
-      files.delete(name);
-      trash.set(name, text);
-    }
-    return {};
-  }
-
-  return {
-    ...{ call, files, calls, trash, fails },
-    /** The hours there is a file of, the oldest first. */
-    hours: () => [...files.keys()].sort().map((name) => name.slice(JOURNAL.length + 1, -6)),
-    size: () => [...files.values()].reduce((sum, text) => sum + size(text), 0),
-    /** Every line of every file, the oldest hour first. */
-    lines: () =>
-      [...files.keys()]
-        .sort()
-        .flatMap((name) => (files.get(name) ?? "").split("\n"))
-        .filter((line) => line !== "")
-        .map((line) => JSON.parse(line)),
-  };
-}
-
-export type Disk = ReturnType<typeof createDisk>;
-
 /** A clock whose timers run only when the test moves it. */
 export function fakeClock(start = START) {
   let now = start;
@@ -166,6 +108,13 @@ type Options = {
   /** What the person answers when a permission is asked for. */
   grants?: boolean;
   watching?: () => boolean;
+  /** What the app's store holds when it starts. */
+  store?: Record<string, unknown>;
+  /** What the open dialog answers. */
+  dialog?: () => { cancelled: boolean; paths: string[] };
+  /** What a server answers a fetch. */
+  // biome-ignore lint/suspicious/noExplicitAny: net.fetch's parameters.
+  web?: (params: any) => unknown;
 };
 
 export async function mount(options: Options = {}) {
@@ -178,6 +127,9 @@ export async function mount(options: Options = {}) {
   const settings: Record<string, unknown> = { ...options.settings };
   /** Every call of the bridge, by its method. */
   const calls: string[] = [];
+  /** Every call with its parameters. */
+  const asked: Array<{ method: string; params: unknown }> = [];
+  const store = new Map<string, unknown>(Object.entries(options.store ?? {}));
   const spawned: Array<{ program: string; args: string[]; at: number }> = [];
   const requests: Array<Record<string, unknown>> = [];
   const killed: string[] = [];
@@ -231,7 +183,16 @@ export async function mount(options: Options = {}) {
   // biome-ignore lint/suspicious/noExplicitAny: the bridge's parameters, one shape per method.
   async function call(method: string, params: any): Promise<unknown> {
     calls.push(method);
+    asked.push({ method, params });
     if (method.startsWith("fs.")) return disk.call(method, params);
+    if (method === "store.get")
+      return store.has(params.key) ? { value: structuredClone(store.get(params.key)) } : {};
+    if (method === "store.set") return void store.set(params.key, structuredClone(params.value));
+    if (method === "dialog.open") return options.dialog?.() ?? { cancelled: true, paths: [] };
+    if (method === "net.fetch") {
+      if (!options.web) throw failure("offline");
+      return options.web(params);
+    }
     if (method === "proc.spawn") return spawn(params);
     if (method === "proc.kill") return void killed.push(params.procId);
     if (method !== "perm.request") throw new Error(`the test's bridge has no ${method}`);
@@ -300,7 +261,18 @@ export async function mount(options: Options = {}) {
   await settle();
 
   return {
-    ...{ ...started, clock, computer: machine, disk, calls, spawned, requests, killed },
+    ...{
+      ...started,
+      clock,
+      computer: machine,
+      disk,
+      calls,
+      asked,
+      store,
+      spawned,
+      requests,
+      killed,
+    },
     ...{ settle, pass, handlers },
     /** When each sample started: each reads the process table once. */
     samples: () =>
