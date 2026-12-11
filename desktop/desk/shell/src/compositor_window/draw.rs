@@ -18,7 +18,6 @@
 //! window's above every window and under the system layer, a system surface's over its layer, the
 //! page's over everything (`draw_popup.rs`).
 
-use desk_compositor::a11y::ChromeSpread;
 use desk_compositor::glam::{Mat4, Vec2, Vec3};
 use desk_compositor::input::Target;
 use desk_compositor::stage::stage_projection;
@@ -29,7 +28,7 @@ use desk_compositor::{
 use desk_wm::HostWindow;
 
 use super::PAGE;
-use super::draw_map::{MapDrawn, MapSource};
+use super::draw_map::MapSource;
 pub(super) use super::draw_pane::{Into, surface};
 use super::hosted::Hosted;
 use crate::web_host::window_pages;
@@ -65,39 +64,26 @@ pub struct CardButton {
     pub app: String,
 }
 
-/// What a scene was drawn with: the nodes that show surfaces, the cards' buttons, the parts of the
-/// desk's system surface drawn whole above the windows, and the system layer back to front (the
-/// page's own app surfaces by app, the desk's page as `desk`); and the spread's and the canvas
-/// map's nodes.
-#[derive(Debug, Default)]
-pub struct Drawn {
-    pub shown: Shown,
-    pub buttons: Vec<CardButton>,
-    pub parts: Vec<String>,
-    pub order: Vec<String>,
-    /// Each spread card's node a hit test finds, and its window.
-    pub cards: Vec<(NodeId, String)>,
-    /// The spread's bar.
-    pub bar: Vec<NodeId>,
-    /// The spread for assistive technology.
-    pub spread: Option<ChromeSpread>,
-    pub map: Option<MapDrawn>,
-    /// Each app surface drawn live, by host, and where (the web host's screens and the popups
-    /// over them, `draw_popup::flush`); how many of them had their popups drawn; and where those
-    /// are, by host.
-    pub placed: Vec<(String, Rect)>,
-    pub flushed: usize,
-    pub popups: Vec<(String, desk_wm::Rect)>,
-    /// Each app surface drawn in a window drawn from its own page, and that page (ADR 0201).
-    pub pages: Vec<(String, String)>,
-    /// Where the system layer covers every window: its parts, its surfaces, scrims and the map.
-    pub over: Vec<Rect>,
-    /// Each window, by id, and where its frame is drawn: its picture's size while it is resized.
-    pub windows: Vec<(String, Rect)>,
-}
+#[path = "draw_drawn.rs"]
+mod drawn;
+pub use drawn::Drawn;
 
 pub(super) fn rect(r: desk_wm::Rect) -> Rect {
     Rect::new(r.x as f32, r.y as f32, r.w as f32, r.h as f32)
+}
+
+/// Where `r` in a group zoomed `z` times about the screen's corner lies on screen (ADR 0550).
+pub(super) fn zoomed(r: Rect, z: f32) -> Rect {
+    Rect::new(r.x * z, r.y * z, r.width * z, r.height * z)
+}
+
+/// A group in `parent` drawing what is in it `z` times its size about the screen's corner.
+pub(super) fn zoom_group(scene: &mut Scene, parent: NodeId, z: f32) -> Result<NodeId, SceneError> {
+    let group = GroupNode {
+        transform: Mat4::from_scale(Vec3::new(z, z, 1.0)),
+        ..GroupNode::default()
+    };
+    scene.insert(parent, group)
 }
 
 /// A surface's own logical pixels from a node's top left at `origin`: one per CSS pixel.
@@ -275,13 +261,22 @@ pub(super) fn window(
     from: &Sources,
     drawn: &mut Drawn,
 ) -> Result<(), SceneError> {
+    // On a zoomed canvas a normal window keeps its layout and is drawn `z` times it (ADR 0550).
+    let z = w.zoom as f32;
+    let scaled = z != 1.0;
+    let desk = if scaled {
+        zoom_group(scene, desk, z)?
+    } else {
+        desk
+    };
+    let first = drawn.placed.len();
     // At rest on whole device pixels; on its way where it is (#250, `draw_pixels.rs`).
     let moving = hosted.on_its_way(&w.id);
     let laid = rect(w.rect);
     let placed = if moving {
         laid
     } else {
-        rect(pixels::at_rest(w.rect, from.scale))
+        rect(pixels::at_rest(w.rect, from.scale * z))
     };
     let own = window_pages::surface_of(&w.id);
     let paged = (from.surface)(&own);
@@ -292,7 +287,7 @@ pub(super) fn window(
     let at = paged.filter(|_| !follows_snap).map_or(placed, |(_, size)| {
         anchor::pictured(placed, size, from.scale, corner)
     });
-    drawn.windows.push((w.id.clone(), at));
+    drawn.windows.push((w.id.clone(), zoomed(at, z)));
     let made = chrome.window(scene, desk, at, &w.title, None, w.focused)?;
     // Lit around its frame while Eris looks at it or uses it (ADR 0271).
     let lit = hosted.report().map_or(0.0, |r| r.glow_of(&w.id));
@@ -373,6 +368,12 @@ pub(super) fn window(
     }
     // The title over the page's title bar, which hides what lies under the window in the page.
     scene.reorder(made.title, usize::MAX)?;
+    if scaled {
+        let hosts = drawn.placed[first..]
+            .iter()
+            .map(|(host, _)| (host.clone(), z));
+        drawn.zoomed.extend(hosts);
+    }
     Ok(())
 }
 

@@ -17,6 +17,7 @@
 //!   commands, and each frame's places.
 //! - `publish`: the whole desk the runtime takes on each change; `edit`: the runtime's edits (#83).
 //! - `cursor`: the cursor over the grips and title bars and while a gesture runs (#159).
+//! - `zoom`: Command + wheel zooms the canvas, the middle button pans it from anywhere (ADR 0550).
 
 pub mod cursor;
 pub mod drag;
@@ -31,7 +32,9 @@ pub mod pointer;
 pub mod publish;
 pub mod resize;
 mod slide;
+mod unsnap;
 pub mod wm;
+mod zoom;
 
 pub use drag::{DRAG_THRESHOLD, Drag, Phase, Step};
 pub use gesture::{Done, Gesture, Kind, Live};

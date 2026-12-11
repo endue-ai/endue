@@ -3,7 +3,7 @@
 //! runtime keeps no window manager state of its own: it takes each as the desk, and its next
 //! report says which revision it took (`applied`), which is where the page lays the windows out.
 //! A gesture's change is one `Change`: a window's whole geometry (its rect in its mode, the mode,
-//! the fill and where it comes back to), or the pan of a canvas.
+//! the fill and where it comes back to), or the pan of a canvas, or its zoom and pan.
 
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -57,8 +57,20 @@ impl Geometry {
 /// One change a gesture or a window command made.
 #[derive(Clone, Debug, PartialEq)]
 pub enum Change {
-    Window { desktop: String, geometry: Geometry },
-    Pan { desktop: String, pan: Offset },
+    Window {
+        desktop: String,
+        geometry: Geometry,
+    },
+    Pan {
+        desktop: String,
+        pan: Offset,
+    },
+    /// The canvas of `desktop` zoomed to `zoom` at `pan` (ADR 0550).
+    Zoom {
+        desktop: String,
+        zoom: f64,
+        pan: Offset,
+    },
 }
 
 impl Change {
@@ -77,6 +89,10 @@ impl Change {
                 }
             }
             Change::Pan { desktop, pan } => {
+                desk.set_pan(desktop.clone(), *pan);
+            }
+            Change::Zoom { desktop, zoom, pan } => {
+                desk.set_zoom(desktop.clone(), *zoom);
                 desk.set_pan(desktop.clone(), *pan);
             }
         }
