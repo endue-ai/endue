@@ -1,13 +1,15 @@
 //! The client against the fixture server (`tests/fixture/server.rs`), started as a real process over
 //! stdio: the handshake in a version both know, every page of tools, tool calls and error results,
-//! and a server that sees only the environment it was given.
+//! and a server that sees only the environment it was given. Where the system can confine it, the
+//! fixture runs confined with no grants (ADR 0505): it needs none.
 
 use std::sync::Arc;
 use std::sync::mpsc;
 use std::time::Duration;
 
+use desk_confine::{Availability, Policy, availability};
 use desk_mcp_client::{
-    Connection, Failure, Notification, PROTOCOLS, Server, ServerConfig, Session,
+    Confine, Connection, Failure, Notification, PROTOCOLS, Server, ServerConfig, Session,
 };
 use serde_json::{Map, Value, json};
 
@@ -26,10 +28,16 @@ fn config(args: &[&str], env: &[&str]) -> ServerConfig {
 fn open(args: &[&str], env: &[&str]) -> (Server, Result<Session, Failure>, mpsc::Receiver<String>) {
     let (said, stderr) = mpsc::channel();
     let cwd = std::env::temp_dir();
-    let (server, stdout, stdin) = Server::spawn(&config(args, env), &cwd, move |line| {
-        let _ = said.send(line);
-    })
-    .unwrap();
+    let confine = (availability() != Availability::None).then(|| Confine {
+        policy: Policy::default(),
+        home: std::env::home_dir().unwrap_or_default(),
+        on_refusal: Arc::new(|_| {}),
+    });
+    let (server, stdout, stdin) =
+        Server::spawn(&config(args, env), &cwd, confine.as_ref(), move |line| {
+            let _ = said.send(line);
+        })
+        .unwrap();
     let sink = Box::new(|_: Option<Notification>| {});
     let connection = Connection::start(stdout, stdin, sink).unwrap();
     (server, Session::open(Arc::clone(&connection), WAIT), stderr)
