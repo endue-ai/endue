@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use desk_brain::Brain;
-use desk_bridge::{BrainSayParams, BrainSayResult, ErrorCode, Permission};
+use desk_bridge::{BrainSayParams, BrainSayResult, BridgeEvent, ErrorCode, Permission};
 
 use crate::conversation::{BrainOptions, Conversation, Said};
 use crate::handler::{Answer, Core, error, json};
@@ -69,19 +69,40 @@ impl Core {
             ));
         }
         let person = caller == "desk" || self.trusted_builtin(caller, "endue.eris");
+        // The conversation keeps the line as said; a resumed one whose session is gone tells the
+        // new session its summary first (ADR 0506).
+        let primer = crate::conversations_turn::lock(&self.conversations)
+            .primer
+            .take();
+        let sent = match &primer {
+            Some(primer) => format!("{primer}\n\n{text}"),
+            None => text.to_owned(),
+        };
         let given = params.attachments.unwrap_or_default();
         let read = self.read_attachments(&given, person)?;
         let reads = self.grant_turn_reads(&read.paths);
+        let names: Vec<String> = read.items.iter().map(|a| a.name().to_owned()).collect();
         let said = Said {
             desk: params.desk,
             attached: read.items,
             person,
             language: if person { self.eris_language() } else { None },
         };
-        let turn_id = picked.conversation.say(text, said, picked.fallback);
+        let heard = self
+            .events()
+            .subscribe_to(|e| matches!(e, BridgeEvent::BrainTurn(_)));
+        let recorder = crate::conversations_turn::Recorder {
+            store: self.conversations_store(),
+            index: self.index.clone(),
+            conversation: Arc::clone(&picked.conversation),
+            brain: picked.chosen,
+            keep_days: self.conversations_keep_days(),
+        };
+        let turn_id = picked.conversation.say(&sent, said, picked.fallback);
         self.keep_turn_reads(&turn_id, reads);
         self.turn_stops
             .said(&turn_id, caller, person.then_some(text));
+        recorder.said(&turn_id, text, names, heard);
         json(BrainSayResult { turn_id })
     }
 }

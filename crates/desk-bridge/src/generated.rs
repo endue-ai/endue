@@ -2019,7 +2019,7 @@ pub enum ThemeMotionPersonality {
     Calm,
 }
 
-/// The program that ran the session.
+/// The program that ran the session; eris for a conversation with Eris (ADR 0506).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum AgentProgram {
     #[serde(rename = "claude")]
@@ -2028,6 +2028,8 @@ pub enum AgentProgram {
     Codex,
     #[serde(rename = "hermes")]
     Hermes,
+    #[serde(rename = "eris")]
+    Eris,
 }
 
 /// One session: who ran it, where, and the things it touched (its links).
@@ -6203,6 +6205,236 @@ pub enum BrainStatusResult {
     BrainStatusOffline(BrainStatusOffline),
 }
 
+/// A conversation with Eris, as the desk keeps it (ADR 0506).
+pub type BrainConversationId = String;
+
+/// One conversation with Eris in a list: its title (from its first line), when it started and last changed, the brain that last answered, how many lines it holds, and whether brain.say goes on in it now. In a search, match is the line that matched, clipped.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversation {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: BrainConversationId,
+    pub title: String,
+    /// RFC 3339.
+    #[serde(rename = "startedAt")]
+    pub started_at: String,
+    /// RFC 3339.
+    #[serde(rename = "updatedAt")]
+    pub updated_at: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub brain: Option<BrainName>,
+    pub lines: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub current: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub r#match: Option<String>,
+}
+
+/// One line of a conversation: what the person said, what Eris answered, a step she took (the command, its title and whether it worked) or an error she said. Secrets are masked before a line is kept; attachments are named, never kept.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationLine {
+    /// RFC 3339.
+    pub at: String,
+    pub kind: BrainConversationLineKind,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub command: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attachments: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub brain: Option<BrainName>,
+    #[serde(rename = "turnId", default, skip_serializing_if = "Option::is_none")]
+    pub turn_id: Option<String>,
+}
+
+/// person: what the person said; eris: her answer; step: a command she ran; error: what she said when the turn failed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum BrainConversationLineKind {
+    #[serde(rename = "person")]
+    Person,
+    #[serde(rename = "eris")]
+    Eris,
+    #[serde(rename = "step")]
+    Step,
+    #[serde(rename = "error")]
+    Error,
+}
+
+/// What brain.conversations.export writes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum BrainConversationFormat {
+    #[serde(rename = "markdown")]
+    Markdown,
+    #[serde(rename = "json")]
+    Json,
+}
+
+/// The conversations with Eris the desk keeps, newest first; with query, only those that hold it (ADR 0506).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsListRequest {
+    pub id: RequestId,
+    pub method: BrainConversationsListRequestMethod,
+    pub params: BrainConversationsListParams,
+}
+
+/// Parameters of brain.conversations.list.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsListParams {
+    /// Only conversations whose title or a line holds this text, case ignored.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub query: Option<String>,
+    /// How many to skip, for the next page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offset: Option<u64>,
+    /// At most this many (default 50).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u64>,
+    pub scope: BrainConversePermission,
+}
+
+/// Result of brain.conversations.list. next is the offset of the next page, absent on the last.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsListResult {
+    pub conversations: Vec<BrainConversation>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next: Option<u64>,
+}
+
+/// One conversation and its lines.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsGetRequest {
+    pub id: RequestId,
+    pub method: BrainConversationsGetRequestMethod,
+    pub params: BrainConversationsGetParams,
+}
+
+/// Parameters of brain.conversations.get.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsGetParams {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: BrainConversationId,
+    pub scope: BrainConversePermission,
+}
+
+/// Result of brain.conversations.get.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsGetResult {
+    pub conversation: BrainConversation,
+    pub lines: Vec<BrainConversationLine>,
+}
+
+/// Go on in a conversation: brain.say continues in it. continued says the brain still had its session; otherwise the next turn opens a new session that starts from the conversation's summary.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsResumeRequest {
+    pub id: RequestId,
+    pub method: BrainConversationsResumeRequestMethod,
+    pub params: BrainConversationsResumeParams,
+}
+
+/// Parameters of brain.conversations.resume.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsResumeParams {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: BrainConversationId,
+    pub scope: BrainConversePermission,
+}
+
+/// Result of brain.conversations.resume.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsResumeResult {
+    pub conversation: BrainConversation,
+    pub continued: bool,
+}
+
+/// Remove a conversation: its file and its index entry, in the same call.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsDeleteRequest {
+    pub id: RequestId,
+    pub method: BrainConversationsDeleteRequestMethod,
+    pub params: BrainConversationsDeleteParams,
+}
+
+/// Parameters of brain.conversations.delete.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsDeleteParams {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: BrainConversationId,
+    pub scope: BrainConversePermission,
+}
+
+/// Result of brain.conversations.delete.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsDeleteResult {}
+
+/// A conversation as Markdown or JSON, with a file name for it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsExportRequest {
+    pub id: RequestId,
+    pub method: BrainConversationsExportRequestMethod,
+    pub params: BrainConversationsExportParams,
+}
+
+/// Parameters of brain.conversations.export.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsExportParams {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: BrainConversationId,
+    pub format: BrainConversationFormat,
+    pub scope: BrainConversePermission,
+}
+
+/// Result of brain.conversations.export.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsExportResult {
+    pub text: String,
+    #[serde(rename = "fileName")]
+    pub file_name: String,
+}
+
+/// Start a new conversation: brain.say goes on in it, in a new brain session.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsNewRequest {
+    pub id: RequestId,
+    pub method: BrainConversationsNewRequestMethod,
+    pub params: BrainConversationsNewParams,
+}
+
+/// Parameters of brain.conversations.new.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsNewParams {
+    pub scope: BrainConversePermission,
+}
+
+/// Result of brain.conversations.new.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsNewResult {
+    pub conversation: BrainConversation,
+}
+
 /// A brain the desk can choose for Eris (ADR 0094): endue (endue AI), local (Ollama on this machine), echo (examples/brain-echo), claude (the person's own Claude Code, asked without its tools, ADR 0109) or codex (the person's own Codex CLI, asked the same way). A chosen brain that cannot answer hands the turn to the next of endue, codex, claude and local that can.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum BrainName {
@@ -6434,6 +6666,12 @@ pub enum BridgeRequest {
     BrainSpacesList(BrainSpacesListRequest),
     BrainTasksList(BrainTasksListRequest),
     BrainStatus(BrainStatusRequest),
+    BrainConversationsList(BrainConversationsListRequest),
+    BrainConversationsGet(BrainConversationsGetRequest),
+    BrainConversationsResume(BrainConversationsResumeRequest),
+    BrainConversationsNew(BrainConversationsNewRequest),
+    BrainConversationsDelete(BrainConversationsDeleteRequest),
+    BrainConversationsExport(BrainConversationsExportRequest),
     CmdRegister(CmdRegisterRequest),
     CmdUnregister(CmdUnregisterRequest),
     CmdList(CmdListRequest),
@@ -19054,6 +19292,54 @@ pub enum BrainStatusRequestMethod {
     #[default]
     #[serde(rename = "brain.status")]
     BrainStatus,
+}
+
+/// The `method` of [`BrainConversationsListRequest`]: always `"brain.conversations.list"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum BrainConversationsListRequestMethod {
+    #[default]
+    #[serde(rename = "brain.conversations.list")]
+    BrainConversationsList,
+}
+
+/// The `method` of [`BrainConversationsGetRequest`]: always `"brain.conversations.get"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum BrainConversationsGetRequestMethod {
+    #[default]
+    #[serde(rename = "brain.conversations.get")]
+    BrainConversationsGet,
+}
+
+/// The `method` of [`BrainConversationsResumeRequest`]: always `"brain.conversations.resume"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum BrainConversationsResumeRequestMethod {
+    #[default]
+    #[serde(rename = "brain.conversations.resume")]
+    BrainConversationsResume,
+}
+
+/// The `method` of [`BrainConversationsDeleteRequest`]: always `"brain.conversations.delete"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum BrainConversationsDeleteRequestMethod {
+    #[default]
+    #[serde(rename = "brain.conversations.delete")]
+    BrainConversationsDelete,
+}
+
+/// The `method` of [`BrainConversationsExportRequest`]: always `"brain.conversations.export"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum BrainConversationsExportRequestMethod {
+    #[default]
+    #[serde(rename = "brain.conversations.export")]
+    BrainConversationsExport,
+}
+
+/// The `method` of [`BrainConversationsNewRequest`]: always `"brain.conversations.new"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum BrainConversationsNewRequestMethod {
+    #[default]
+    #[serde(rename = "brain.conversations.new")]
+    BrainConversationsNew,
 }
 
 /// The `mode` of [`BrainStatusLocal`]: always `"local"`.
