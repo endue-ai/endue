@@ -4,7 +4,8 @@
 //! `branch`, `session`, `access`), why it waits (`answer`, with the question its agent asked, until
 //! its next step; `limit` on a run that failed on its limit, with when it resets) and its last step.
 //! The core watches a run only once it is shared (`Core::route_tools`, as the app's boot does): the
-//! watch holds the core weakly. `agent.cancel` stops one as agents.stop does.
+//! watch holds the core weakly. `agent.cancel` stops one as agents.stop does. A run's session is
+//! not observed as a session the person started (`agent_observed_runs`).
 
 use std::path::Path;
 use std::sync::Arc;
@@ -56,15 +57,25 @@ impl Core {
     fn local_run_seen(&self, run: &LocalAgentRun, seen: Seen<'_>) {
         let id = run.run_id.as_str();
         match seen {
-            Seen::Started => self.local_run_started(run),
-            Seen::Step => self.step_run(LOCAL_RUNS, id, |item| {
-                item.session.clone_from(&run.session_id);
-                if item.waiting_for == Some(RunWaitingFor::Answer) {
-                    item.state = RunState::Running;
-                    item.waiting_for = None;
-                    item.question = None;
+            Seen::Started => {
+                self.local_run_started(run);
+                self.claim_session(run);
+            }
+            Seen::Step => {
+                let named = self.runs().by_key.get(&key(LOCAL_RUNS, id)).cloned();
+                let named = named.is_some_and(|r| r.item.session == run.session_id);
+                self.step_run(LOCAL_RUNS, id, |item| {
+                    item.session.clone_from(&run.session_id);
+                    if item.waiting_for == Some(RunWaitingFor::Answer) {
+                        item.state = RunState::Running;
+                        item.waiting_for = None;
+                        item.question = None;
+                    }
+                });
+                if !named {
+                    self.claim_session(run);
                 }
-            }),
+            }
             Seen::Asked(question) => {
                 let open = self.runs().by_key.get(&key(LOCAL_RUNS, id)).cloned();
                 if open.is_none_or(|r| ended(r.item.state)) {
@@ -80,6 +91,13 @@ impl Core {
                 });
             }
             Seen::Ended => self.local_run_ended(run),
+        }
+    }
+
+    /// The run's session is the desk's own: the watch of sessions people start leaves it (#869).
+    fn claim_session(&self, run: &LocalAgentRun) {
+        if let Some(session) = &run.session_id {
+            self.observed_claimed(session);
         }
     }
 

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://endue.ai/specs/bridge/v0/agent.schema.json",
   "title": "endue bridge v0: agent",
-  "description": "One registry for every agent and its runs (ADR 0100). agent.list answers the registry (specs/agent/v0) and agent.cancel stops a run, both under perm:manage: they show and stop what agents do with their grants. Runs are items of kind run (specs/item/v0), so data.query and views read them: the core records one for every command an agent caller asks for and for the brain directory's tasks, and an app reports the runs of the agents it runs with agent.report. agent.cancelled tells the reporter to stop a run, and agent.changed tells perm:manage holders that a run changed.",
+  "description": "One registry for every agent and its runs (ADR 0100). agent.list answers the registry (specs/agent/v0) and agent.cancel stops a run, both under perm:manage: they show and stop what agents do with their grants. Runs are items of kind run (specs/item/v0), so data.query and views read them: the core records one for every command an agent caller asks for, for the brain directory's tasks, for every agents.ask (desk.agents.local) and for every session of an agent program the person started themselves (desk.agents.observed, read from its session files), and an app reports the runs of the agents it runs with agent.report. agent.cancelled tells the reporter to stop a run, and agent.changed tells perm:manage holders that a run changed.",
   "$defs": {
     "AgentListParams": {
       "description": "Parameters of agent.list.",
@@ -48,7 +48,7 @@
       "additionalProperties": false
     },
     "AgentCancelRequest": {
-      "description": "Stop a run: a waiting one is refused its approval, a running command is answered cancelled to its caller, and a reported run's reporter hears agent.cancelled. An ended run is left as it is.",
+      "description": "Stop a run: a waiting one is refused its approval, a running command is answered cancelled to its caller, a reported run's reporter hears agent.cancelled, and a run of agents.ask (desk.agents.local) is stopped as agents.stop stops it. A run under desk.agents.observed answers unsupported: the desk never signals a program the person started. An ended run is left as it is.",
       "type": "object",
       "properties": {
         "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },

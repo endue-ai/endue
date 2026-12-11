@@ -1485,10 +1485,16 @@ export type RunState = "running" | "waiting" | "done" | "failed" | "cancelled";
 /** What a local agent's run may do: read-only, or agent (it may change files in its folder). */
 export type RunAccess = "read-only" | "agent";
 
-/** Why a run waits: approval (a waiting run held for the approval it names), answer (a waiting run whose agent asked the person something), limit (a failed run that ended on its account's limit, until resumesAt). */
+/** Why a run waits: approval (a waiting run held for the approval it names; a run under desk.agents.observed names none, since its program asks in its own terminal), answer (a waiting run whose agent asked the person something), limit (a failed run that ended on its account's limit, until resumesAt). */
 export type RunWaitingFor = "approval" | "answer" | "limit";
 
-/** One piece of an agent's work (ADR 0100): a command an agent asked for, a task of the brain's directory, or a run of a program an app runs. Its title says what was asked. */
+/** Where the program of a run is shown (#869): the app whose window holds it, and the process of that window's tab as proc.spawn named it. The core sets it on a run under desk.agents.observed whose program runs under a terminal tab of the desk. */
+export interface RunOpen {
+  plugin: string;
+  process: string;
+}
+
+/** One piece of an agent's work (ADR 0100): a command an agent asked for, a task of the brain's directory, a run of a program an app runs, or a session of an agent program the person started themselves (desk.agents.observed). Its title says what was asked. */
 export interface RunItem {
   id: ItemId;
   source: ItemSource;
@@ -1530,6 +1536,7 @@ export interface RunItem {
   question?: string;
   /** The ids of the other runs with access agent that are running or waiting in the same cwd. The core computes them. */
   shares?: ItemId[];
+  open?: RunOpen;
 }
 
 /** Any other shape (an invoice, a deploy): its fields follow the JSON Schema it names. */
@@ -2816,7 +2823,7 @@ export interface AgentCancelParams {
   scope: PermManagePermission;
 }
 
-/** Stop a run: a waiting one is refused its approval, a running command is answered cancelled to its caller, and a reported run's reporter hears agent.cancelled. An ended run is left as it is. */
+/** Stop a run: a waiting one is refused its approval, a running command is answered cancelled to its caller, a reported run's reporter hears agent.cancelled, and a run of agents.ask (desk.agents.local) is stopped as agents.stop stops it. A run under desk.agents.observed answers unsupported: the desk never signals a program the person started. An ended run is left as it is. */
 export interface AgentCancelRequest {
   id: RequestId;
   method: "agent.cancel";

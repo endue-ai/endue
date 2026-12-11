@@ -164,7 +164,7 @@ fn codex_old(msg: &Value) -> Vec<Step> {
 }
 
 /// What Claude Code's AskUserQuestion asks: each question's words, one per line.
-fn question(input: &Value) -> Option<String> {
+pub(super) fn question(input: &Value) -> Option<String> {
     let asked: Vec<&str> = input["questions"]
         .as_array()
         .into_iter()
