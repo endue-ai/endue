@@ -2102,6 +2102,7 @@ dependencies = [
  "sha2 0.11.1",
  "tempfile",
  "wat",
+ "windows-sys 0.61.2",
  "yaml_serde",
 ]
 
@@ -2275,6 +2276,7 @@ dependencies = [
  "desk-wm",
  "getrandom 0.3.4",
  "global-hotkey",
+ "gtk",
  "http",
  "libc",
  "objc2 0.6.5",
@@ -2298,6 +2300,7 @@ dependencies = [
  "wgpu",
  "windows-sys 0.59.0",
  "winit",
+ "x11rb",
 ]
 
 [[package]]
@@ -2369,9 +2372,12 @@ dependencies = [
  "tungstenite",
  "ureq",
  "url",
+ "wayland-client",
+ "wayland-protocols-wlr",
  "windows",
  "windows-native-keyring-store",
  "windows-registry",
+ "x11rb",
  "zbus 6.2.0",
  "zbus-secret-service-keyring-store",
 ]
