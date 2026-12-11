@@ -1,5 +1,5 @@
 /**
- * The local agents' accounts, counted usage and limit windows as read-only tools (#863, #864):
+ * The local agents' accounts, counted usage and limit windows as read-only tools (issues 863, 864):
  * Eris and agents ask how many tokens each account used, by day, hour, session, model or project,
  * which accounts are on this computer, and how far into each limit window they are. They answer
  * what the core answers (agents.accounts, agents.usage, agents.limits), unchanged. The reporter's
