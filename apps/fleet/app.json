@@ -1,11 +1,11 @@
 {
   "id": "desk.fleet",
   "name": "Fleet",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "kind": "ui",
   "entry": "ui/index.html",
   "messages": "messages",
-  "description": "The control center for agents (ADR 0100, ADR 0542): what needs you first, each run with why and its action, worked through from the keyboard, then every agent's runs as a board, a list and a timeline. The board is a universal view (view.json), so you can copy and change it.",
+  "description": "The control center for agents (ADR 0100, ADR 0542, ADR 0543): what needs you first, each run with why and its action, worked through from the keyboard, then every agent's runs as a board, a list and a timeline; and one notice when an agent needs you, grouped, with a tone you choose and quiet hours. The board is a universal view (view.json), so you can copy and change it.",
   "permissions": [
     {
       "permission": "data:read",
@@ -20,7 +20,10 @@
         "endue.permissions.cancel-run",
         "endue.terminal.focus",
         "desk.agents.open",
-        "desk.bar.fleet"
+        "desk.bar.fleet",
+        "desk.notify.dismiss",
+        "desk.windows.list",
+        "endue.terminal.sessions"
       ]
     },
     {
@@ -44,6 +47,71 @@
         "minimum": 1,
         "maximum": 1440,
         "description": "Minutes without activity after which a running run needs you in Fleet."
+      },
+      "desk.fleet.notify-approval": {
+        "kind": "boolean",
+        "default": true,
+        "description": "Raise a notice when a run waits for your approval."
+      },
+      "desk.fleet.notify-answer": {
+        "kind": "boolean",
+        "default": true,
+        "description": "Raise a notice when a run asks you a question."
+      },
+      "desk.fleet.notify-limit": {
+        "kind": "boolean",
+        "default": true,
+        "description": "Raise a notice when a run stops on its account's limit."
+      },
+      "desk.fleet.notify-failed": {
+        "kind": "boolean",
+        "default": true,
+        "description": "Raise a notice when a run fails."
+      },
+      "desk.fleet.notify-quiet": {
+        "kind": "boolean",
+        "default": false,
+        "description": "Raise a notice when a running run has gone quiet."
+      },
+      "desk.fleet.notify-done": {
+        "kind": "boolean",
+        "default": true,
+        "description": "Raise a notice when a run finishes."
+      },
+      "desk.fleet.notify-after": {
+        "kind": "integer",
+        "default": 60,
+        "minimum": 0,
+        "maximum": 86400,
+        "description": "Seconds a run must have run for its finish to raise a notice."
+      },
+      "desk.fleet.sound": {
+        "kind": "string",
+        "default": "none",
+        "choices": ["none", "needs-you", "finished", "failed"],
+        "description": "The tone a notice plays: none, or one of Fleet's own."
+      },
+      "desk.fleet.sounds": {
+        "kind": "object",
+        "default": {},
+        "description": "Another tone (or none) for one reason, by its name: approval, answer, limit, failed, quiet or done."
+      },
+      "desk.fleet.quiet-hours": {
+        "kind": "object",
+        "default": {},
+        "description": "Hours without notices, as { \"start\": \"HH:MM\", \"end\": \"HH:MM\" } in the desk's time zone; what came up meanwhile is told in one notice at their end. Empty: none."
+      },
+      "desk.fleet.quiet-approvals": {
+        "kind": "boolean",
+        "default": true,
+        "description": "Let a run waiting for your approval raise its notice in the quiet hours, without a tone."
+      },
+      "desk.fleet.remind-after": {
+        "kind": "integer",
+        "default": 0,
+        "minimum": 0,
+        "maximum": 10080,
+        "description": "Minutes after which a run still waiting for you is told once more; 0 for never."
       }
     },
     "commands": [

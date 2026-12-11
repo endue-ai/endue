@@ -11,17 +11,24 @@
  */
 
 /**
- * How many runs each reason holds, and when the clock alone changes that next.
+ * Needs you over the runs at a time: the same rules and model the board draws.
  * @param {Lib} lib
  * @param {UniversalView} view
  * @param {UniversalData | null} data
  * @param {{ now: number, params: Record<string, unknown>, seen: ReadonlySet<string> }} at
- * @returns {Attention}
  */
-export function attentionAt(lib, view, data, { now, params, seen }) {
+export function modelAt(lib, view, data, { now, params, seen }) {
   const rows = lib.rowsOf(data, { ...(view.map ? { map: view.map } : {}), now });
   const scope = { now, params, seen: (/** @type {{ id: string }} */ row) => seen.has(row.id) };
-  const model = lib.attentionOf(rows, view.options?.rules ?? [], scope);
+  return lib.attentionOf(rows, view.options?.rules ?? [], scope);
+}
+
+/**
+ * How many runs each reason holds, and when the clock alone changes that next.
+ * @param {ReturnType<Lib["attentionOf"]>} model
+ * @returns {Attention}
+ */
+export function countOf(model) {
   const counts = model.counts;
   return {
     waiting: counts.waiting ?? 0,
@@ -34,6 +41,16 @@ export function attentionAt(lib, view, data, { now, params, seen }) {
       : { changesAt: new Date(model.changesAt).toISOString() }),
   };
 }
+
+/**
+ * The count at a time.
+ * @param {Lib} lib
+ * @param {UniversalView} view
+ * @param {UniversalData | null} data
+ * @param {{ now: number, params: Record<string, unknown>, seen: ReadonlySet<string> }} at
+ * @returns {Attention}
+ */
+export const attentionAt = (lib, view, data, at) => countOf(modelAt(lib, view, data, at));
 
 /** Whether two answers say the same. @param {Attention | null} a @param {Attention} b */
 export const sameAttention = (a, b) => JSON.stringify(a) === JSON.stringify(b);

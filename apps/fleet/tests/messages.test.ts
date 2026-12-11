@@ -56,8 +56,9 @@ it("all six languages hold the same ids and the catalogs hold every id Fleet rea
 });
 
 it("the other five languages word each message themselves, but the app's name", () => {
-  // The same word in some languages: a name, and a few words German and French share.
-  const shared = new Set(["title", "detail.agent", "detail.branch"]);
+  // The same word in some languages: a name, a few words German and French share, and a list's
+  // punctuation around an agent and its reason.
+  const shared = new Set(["title", "detail.agent", "detail.branch", "notice.item"]);
   for (const [language, one] of Object.entries(catalogs)) {
     if (language === "en") continue;
     for (const [id, text] of Object.entries(one))

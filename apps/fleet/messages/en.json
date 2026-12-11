@@ -33,6 +33,34 @@
   "action.dismiss": "Dismiss",
   "remind.title": "{agent}'s limit has reset",
   "remind.body": "It can go on: {title}",
+  "notice.approval": "Waiting for your approval: {command}",
+  "notice.approvalThere": "Waiting for your approval in its terminal: {title}",
+  "notice.answer": "Asks you: {question}",
+  "notice.limit": "Stopped by its limit, resets at {time}: {title}",
+  "notice.limitBare": "Stopped by its limit: {title}",
+  "notice.failed": "Failed: {result}",
+  "notice.failedBare": "Failed: {title}",
+  "notice.quiet": {
+    "one": "No activity for {count} minute: {title}",
+    "other": "No activity for {count} minutes: {title}"
+  },
+  "notice.done": "Finished: {result}",
+  "notice.doneBare": "Finished: {title}",
+  "notice.many": {
+    "one": "{count} run needs you",
+    "other": "{count} runs need you"
+  },
+  "notice.held": {
+    "one": "{count} run waited through the quiet hours",
+    "other": "{count} runs waited through the quiet hours"
+  },
+  "notice.item": "{agent}: {reason}",
+  "reason.approval": "approval",
+  "reason.answer": "question",
+  "reason.limit": "limit",
+  "reason.failed": "failed",
+  "reason.quiet": "quiet",
+  "reason.done": "finished",
   "detail.back": "Back to the board",
   "detail.agent": "Agent",
   "detail.state": "State",
