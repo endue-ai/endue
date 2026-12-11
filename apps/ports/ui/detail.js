@@ -104,6 +104,7 @@ export function mountDetail({ doc, app, say, clock, platform }) {
       write(find("#why strong"), t("left.title"));
       write(find("#why span"), say.left(row));
       facts.replaceChildren(...factsOf(row));
+      find("#stop-open").hidden = row.pid === null;
       facts.dataset.reach = row.reach;
       const next = moreOf(row);
       const text = `${row.id} ${next.map((el) => /** @type {Element} */ (el).outerHTML).join("")}`;

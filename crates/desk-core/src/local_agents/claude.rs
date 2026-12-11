@@ -85,6 +85,7 @@ fn summarize(path: &Path, size: u64, modified: u64) -> Option<LocalAgentSession>
         size,
         version: s.version,
         model: s.model,
+        account: None,
     })
 }
 

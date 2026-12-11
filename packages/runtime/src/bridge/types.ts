@@ -195,6 +195,8 @@ export type {
   LocalAgentsBridge,
   LocalAsk,
   LocalSessionQuery,
+  LocalUsageAsk,
+  LocalUsageMoved,
 } from "./local-agent-types";
 
 /**

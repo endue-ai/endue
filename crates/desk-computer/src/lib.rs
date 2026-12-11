@@ -31,6 +31,7 @@ pub mod keys;
 mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
+pub mod open;
 mod pace;
 pub mod permissions;
 pub mod screen;

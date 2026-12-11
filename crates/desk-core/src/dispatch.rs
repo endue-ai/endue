@@ -57,6 +57,7 @@ impl Core {
             R::StoreSet(r) => (r.id, self.store_set(caller, r.params)),
             R::BrainSay(r) => (r.id, self.brain_say(caller, r.params)),
             R::BrainAsk(r) => (r.id, self.brain_ask(caller, r.params)),
+            R::BrainRun(r) => (r.id, self.brain_run(caller, r.params)),
             R::BrainStop(r) => (r.id, self.brain_stop(caller, r.params)),
             R::BrainAgentsList(r) => (r.id, self.brain_agents_list(caller, r.params)),
             R::BrainAgentsCard(r) => (r.id, self.brain_agents_card(caller, r.params)),
@@ -166,6 +167,9 @@ impl Core {
             R::AgentsAsk(r) => (r.id, self.agents_ask(caller, r.params)),
             R::AgentsRuns(r) => (r.id, self.agents_runs(caller, r.params)),
             R::AgentsStop(r) => (r.id, self.agents_stop(caller, r.params)),
+            R::AgentsAccounts(r) => (r.id, self.agents_accounts(caller, r.params)),
+            R::AgentsAccountsLabel(r) => (r.id, self.agents_accounts_label(caller, r.params)),
+            R::AgentsUsage(r) => (r.id, self.agents_usage(caller, r.params)),
             R::MemoryList(r) => (r.id, self.memory_list(caller, r.params)),
             R::MemoryGet(r) => (r.id, self.memory_get(caller, r.params)),
             R::MemoryRemember(r) => (r.id, self.memory_remember(caller, r.params)),
@@ -298,6 +302,7 @@ impl Core {
             | R::ComputerVerbs(_)
             | R::ComputerDo(_)
             | R::ComputerWindowsAct(_)
+            | R::ComputerFilesOpen(_)
             | R::ComputerStop(_)) => self.computer_call(caller, r),
             R::WebOpen(r) => (r.id, self.web_open(caller, r.params)),
             R::WebPlace(r) => (r.id, self.web_place(caller, r.params)),

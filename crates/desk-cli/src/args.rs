@@ -9,7 +9,7 @@ use crate::usage::{self, Wrong};
 
 mod forms;
 
-use forms::{CHANNELS, KINDS, carry, cmd_run, fs, mcp, name, number, one_of, theme};
+use forms::{CHANNELS, KINDS, ask, carry, cmd_run, fs, mcp, name, number, one_of, theme};
 
 pub struct Args {
     pub action: Action,
@@ -53,6 +53,8 @@ pub enum Action {
     },
     /// `open <path|link>`: hand it to the running desk, or start the desk with it (#310).
     Open(String),
+    /// `ask <line>`: the running desk's agent loop takes the line as an agent's own turn (ADR 0496).
+    Ask(Ask),
     Remote(Remote),
 }
 
@@ -116,6 +118,16 @@ pub enum Remote {
     },
 }
 
+/// What `endue ask` gives the desk: the line, the files that go with it, as which agent, how long
+/// to wait for the person, and whether to start a desk when none runs.
+pub struct Ask {
+    pub line: String,
+    pub agent: Option<String>,
+    pub files: Vec<PathBuf>,
+    pub wait: Option<u64>,
+    pub start: bool,
+}
+
 /// What `desk fs` asks of the desk's history of a file.
 pub enum FsStep {
     History { path: PathBuf, limit: Option<u64> },
@@ -146,19 +158,27 @@ pub fn parse(args: Vec<String>) -> Result<Args, Wrong> {
     let is_run = args
         .iter()
         .find(|word| *word != "--json")
-        .is_some_and(|word| word == "run");
-    // A prompt after the run command's -- is literal, including the word --json.
+        .is_some_and(|word| word == "run" || word == "ask");
+    // A prompt after the run or ask command's -- is literal, including the word --json.
     let end = args
         .iter()
         .position(|word| is_run && word == "--")
         .unwrap_or(args.len());
     let flags = &args[..end];
     let json = flags.iter().any(|arg| arg == "--json");
+    // ask keeps its -- so a line that starts with a dash is still the line.
+    let marker = (end < args.len() && flags.iter().any(|word| word == "ask")).then_some("--");
     let words: Vec<&str> = flags
         .iter()
         .filter(|word| *word != "--json")
-        .chain(args.get(end + 1..).unwrap_or_default())
         .map(String::as_str)
+        .chain(marker)
+        .chain(
+            args.get(end + 1..)
+                .unwrap_or_default()
+                .iter()
+                .map(String::as_str),
+        )
         .collect();
     let message = match action(&words) {
         Ok(action) => return Ok(Args { action, json }),
@@ -221,6 +241,7 @@ fn action(words: &[&str]) -> Parsed<Action> {
         }
         ["open", target] => Action::Open((*target).to_owned()),
         ["mcp", rest @ ..] => mcp(rest)?,
+        ["ask", rest @ ..] => Action::Ask(ask(rest)?),
         ["ping"] => Action::Remote(Remote::Ping),
         ["cmd", "list"] => Action::Remote(Remote::CmdList),
         ["cmd", "tools", words @ ..] => Action::Remote(Remote::CmdTools {

@@ -86,7 +86,7 @@ the undos and redos it ran, and
 `settings.changed` for its own keys and `data.changed` for its data subscriptions. `app.changed` goes to
 holders of `app:manage`, `perm.prompt`, `perm.approval`, `perm.approval.done`, `perm.settled` and `agent.changed` to holders of `perm:manage`, `connector.changed` to holders of
 `connector:manage`, `view.changed` to holders of `view:manage`, `update.changed` to holders of
-`update:manage`, `account.changed` to holders of `account:manage`, `agents.run` and `agents.changed` to holders of `agents:manage`, and `ui.notified`, `ui.surface.opened` and `ui.surface.closed` to the runtime, which
+`update:manage`, `account.changed` to holders of `account:manage`, `agents.run`, `agents.changed` and `agents.usage.changed` to holders of `agents:manage`, and `ui.notified`, `ui.surface.opened` and `ui.surface.closed` to the runtime, which
 shows the notification or mounts and unmounts the surface.
 Everything else about other callers arrives only through `events.subscribe`.
 
@@ -513,6 +513,19 @@ that does not compile is `invalid_params`. An unreachable brain gives the same `
 `brain:ask`, which reaches no session of the desk's: `brain:converse` does not cover it, nor it
 `brain:converse`. A desk without a brain answers `unsupported`.
 
+**brain.run** runs a line through the desk's agent loop for an agent other than Eris (ED-16, ADR 0496):
+the `endue ask` command calls it after its connection became `agent:<id>`. It returns a `turnId` at once;
+the turn arrives as `brain.turn` events for the caller only, as a `brain.say` turn does, with `tool` and
+`tool-result` steps. Each call opens a session of its own: the desk's session, Eris's memory and her
+episodes are neither read nor written, and the turn offers the desk's tools but not `desk-remember`.
+Every tool call runs as the caller, whatever agent the brain's call names, under the caller's own grants
+and allowlist (`agents.<id>.allow`): a scope is asked for on the desk at its first use, and nothing the
+person granted Eris applies. A call that waits for the person's approval says so with a `waiting` event;
+with nobody to answer, the approval is held, never decided for the person. `attachments` take bytes only.
+It needs `brain:converse`; Eris (`agent:eris`) and any caller that is not an agent get
+`permission_denied`, and a desk without a brain answers `unsupported`. `brain.stop` stops the turn, and so
+does the caller's last connection ending, unless a call of the turn waits for an approval.
+
 **brain.agents.list** returns one page of the person's agents, newest first, as the brain contract's
 `listAgents` answers it (`AgentList` in `specs/brain/v0`, passed through): `spaceId` keeps the agents in
 that space, `status` keeps one status, and `page` (from 1) and `limit` (1 to 100) choose the page, with
@@ -659,7 +672,8 @@ approved is `approved`, with `approval` (`once` or `task`), `approvalId` and `ta
 `refused` with `reason: not-approved`.
 
 **events.subscribe** starts delivering named events about every caller, not only the caller's own:
-`app.changed`, `perm.changed`, `cmd.changed`, `cmd.invoked`, `settings.changed` and `log.entry`. The
+`app.changed`, `perm.changed`, `cmd.changed`, `cmd.invoked`, `settings.changed`, `log.entry` and
+`agents.usage.changed` (which needs no `agents:manage`). The
 `events:subscribe` scope must cover every name, and data permissions still apply: `settings.changed` only
 for keys a `settings:read` grant covers, `log.entry` only with `log:read`. It returns a `subscriptionId`;
 a caller gets each event once however many subscriptions name it. Subscriptions end when the caller
@@ -785,6 +799,23 @@ and no flag that widens the program's own permission settings is ever passed. Ea
 `agents.runs` lists the last 50 runs and `agents.stop` ends one. While a run is running it carries
 `pid`, the OS process id of its program, in the answer of `agents.ask`, in `agents.run` and in
 `agents.runs`; a run that ended or was stopped carries none. Session text never goes to the log.
+`agents.accounts` names each program's accounts: one per program and home folder (a second home set by
+the program's own variable is a second account), its `id` the first 16 hex digits of SHA-256 over the
+program, the home's real path and the identity the program records there outside its credential store,
+its `label` that identity's name or address (the folder when there is none, with `capability.account:
+false`), or the person's own after `agents.accounts.label`, which keeps it in the desk's folder; without
+`label` the program's own comes back. Each session of `agents.sessions` names its `account`.
+`agents.usage` counts the tokens the sessions used between `from` (inclusive) and `to` (exclusive), both
+on a quarter hour, from the programs' own session records, each record once by its own id (a resumed or
+compacted session that repeats turns adds nothing; sub-agents' turns count in their parent and in
+`side`). Its rows are split by agent and account, then by `groupBy`: `day` and `hour` cut at the UTC
+offset `from` is written with, `session` (with the session's title, project, branch and model),
+`model` or `project`. The first call of a run of the desk starts the count off the request thread and
+answers at once with `complete: false` and `countedThrough`; after that a file is read again only past
+the bytes already counted, as the program's folders change. A derived cache under the desk's folder
+keeps the counts; deleting it loses nothing. `agents.usage.changed` names the accounts whose counts
+moved. Only the programs' session folders and their own account records are read: no credential, no
+network, nothing started.
 
 **studio.agents.list**, **studio.agents.get**, **studio.agents.create**, **studio.agents.update**,
 **studio.agents.setStatus**, **studio.agents.remove**, **studio.agents.facets**,
@@ -858,6 +889,12 @@ line does, the kind that worked there before first, and answers whether a path w
 or a named place in a display's work area, `work` in `computer.windows`' displays), minimise and
 restore, full screen on and off, close. A window that refuses answers `unsupported` with the reason.
 For an agent, close asks at every call; the rest pass under the app's allowance as any act.
+**computer.files.open** opens a document (`file`, an absolute path) in the app named by bundle id, or in
+the default app for its type (ADR 0477, amending ADR 0047). It never starts a program: a folder (an app
+bundle is one), a symbolic link, a file with an execute bit, and executables, scripts, shortcuts, disk
+images and installer packages by type are refused before the system is asked, again just before the
+open. It needs a read of the file and `computer:control` for the app that opens it; an agent's card
+names both.
 
 **update.status**, **update.check**, **update.download** and **update.apply** drive the desk's own
 updates (ADR 0054). Each needs an `update:manage` scope, which the desk grants to the runtime and the

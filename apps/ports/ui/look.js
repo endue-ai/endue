@@ -8,8 +8,8 @@ const AT_ONCE = 4;
 
 /**
  * @typedef {Extract<ReturnType<typeof import("@endue-ai/owners/index.js").join>, object>} Answer
- * @typedef {{ at: number, answer: Answer, holders: Set<number> }} Sample `holders` are the pids the
- *   sources named.
+ * @typedef {{ at: number, answer: Answer, holders: Set<number>, user: string }} Sample `holders`
+ *   are the pids the sources named; `user` the person, as the readers' programs ran.
  */
 
 /**
@@ -104,15 +104,16 @@ export function createLook({ run, sources, clock, platform }) {
     const own = folders?.filter((/** @type {any} */ one) => wanted.has(one.pid) && one.folder);
     const names = [...new Set(own?.map((/** @type {any} */ one) => one.folder))];
     const projects = await projectsOf(/** @type {string[]} */ (names), signal);
+    // The system names the processes of the person's own sockets only, so theirs are the person's.
+    const user = held[0]?.user ?? "";
     const answer = join({
       ...{ platform, processes, listeners, folders, foldersOf: pids, history, ...feeds },
       ...(projects ? { projects } : { tools: false }),
-      // The system names the processes of the person's own sockets only, so theirs are the person's.
-      user: held[0]?.user ?? "",
+      user,
       at: new Date(at).toISOString(),
     });
     history = answer.history;
     const holders = [...(feeds.runs ?? []), ...(feeds.terminals ?? [])].map(({ pid }) => pid);
-    return { at, answer, holders: new Set(holders.filter((pid) => pid !== undefined)) };
+    return { at, answer, user, holders: new Set(holders.filter((pid) => pid !== undefined)) };
   };
 }

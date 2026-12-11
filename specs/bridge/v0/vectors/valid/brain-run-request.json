@@ -1,0 +1,21 @@
+{
+  "target": "BridgeRequest",
+  "description": "an agent runs a line through the desk's loop, with a file's bytes (ED-16)",
+  "instance": {
+    "id": 42,
+    "method": "brain.run",
+    "params": {
+      "text": "summarise the attached notes into my Notes app",
+      "attachments": [
+        {
+          "name": "notes.md",
+          "mediaType": "text/markdown",
+          "data": "IyBOb3Rlcw=="
+        }
+      ],
+      "scope": {
+        "permission": "brain:converse"
+      }
+    }
+  }
+}
