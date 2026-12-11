@@ -6,6 +6,7 @@ pub const NAME: &str = env!("CARGO_PKG_NAME");
 
 mod claude;
 mod claude_prompt;
+mod claude_stream;
 mod codex;
 mod context;
 mod events;
@@ -14,15 +15,17 @@ mod model;
 mod ollama;
 mod options;
 mod pictures;
+mod program;
 mod store;
 mod time;
 mod tools;
+mod window;
 
 pub use claude::{ClaudeCodeOptions, find_claude};
 pub use codex::{CodexOptions, find_codex};
 pub use model::{Answer, Call, Model, Piece};
 pub use ollama::ANY_MODEL;
-pub use options::{DEFAULT_BASE_URL, LocalBrainOptions};
+pub use options::{DEFAULT_BASE_URL, DEFAULT_WINDOW, LocalBrainOptions};
 pub use store::STATE_FILE;
 
 use std::fs;
@@ -76,7 +79,7 @@ impl LocalBrain {
         let endpoint = Endpoint::parse(&options.base_url)?;
         options.check_agent()?;
         let model = options.model.clone();
-        let ollama = Ollama::new(endpoint, model);
+        let ollama = Ollama::new(endpoint, model, options.window);
         Self::with_backend(folder.as_ref().to_path_buf(), Box::new(ollama), options)
     }
 
@@ -148,9 +151,9 @@ impl LocalBrain {
 
     /// The session as the contract shows it, with whether its model reads pictures.
     fn shown(&self, mut session: Session) -> Session {
-        let images = self.backend.images();
         session.capabilities = Some(SessionCapabilities {
-            images: Some(images),
+            images: Some(self.backend.images()),
+            window: self.backend.window(),
         });
         session
     }
@@ -190,8 +193,10 @@ impl LocalBrain {
         start: bool,
         on_event: &mut dyn FnMut(TurnEvent),
     ) -> Result<Answer, BrainFailure> {
+        // Past its share of the window, the oldest results go as digests (ADR 0487).
+        let messages = window::fit(messages, self.backend.window());
         self.backend
-            .chat(tools, required, messages, &mut |piece| match piece {
+            .chat(tools, required, &messages, &mut |piece| match piece {
                 Piece::Opened if start => on_event(started(turn_id)),
                 Piece::Opened => {}
                 Piece::Text(text) => on_event(delta(turn_id, text)),
@@ -237,10 +242,15 @@ impl LocalBrain {
             });
             Ok(Some(first))
         })?;
+        let ended = first.is_none();
         if let Some(call) = first {
             on_event(tool_call(turn_id, call));
         }
         on_event(completed(turn_id, answer.stop));
+        if ended {
+            // A quiet moment: the turn is over, and a long conversation is folded (ADR 0487).
+            self.fold(session_id);
+        }
         Ok(())
     }
 }

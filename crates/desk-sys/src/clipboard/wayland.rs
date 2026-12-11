@@ -11,6 +11,7 @@ use std::collections::HashMap;
 use std::fs::File;
 use std::io::{Read, Write};
 use std::os::fd::AsFd;
+use std::path::PathBuf;
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -31,9 +32,10 @@ use wayland_protocols_wlr::data_control::v1::client::zwlr_data_control_source_v1
 };
 
 use super::linux::{
-    ANSWER, Counter, Owned, TEXT_TARGETS, classify, decode, io_error, lock, offered,
+    ANSWER, Counter, Offer, Owned, TEXT_TARGETS, classify, decode, io_error, lock, offered,
+    text_only,
 };
-use super::{Clipboard, Marks, State, check_text};
+use super::{Clipboard, Marks, Picture, State, check_text};
 use crate::Error;
 
 struct Shared {
@@ -97,14 +99,16 @@ impl Clipboard for WaylandClipboard {
         let selection = lock(&shared.selection);
         // The count moves under the same lock the selection does.
         let count = shared.counter.get();
-        let (has_text, marks) = match selection.as_ref() {
+        let offer = match selection.as_ref() {
             Some((_, types)) => classify(types.iter().map(String::as_str)),
-            None => (false, Marks::default()),
+            None => Offer::default(),
         };
         Ok(State {
             count,
-            has_text,
-            marks,
+            has_text: offer.text,
+            has_files: offer.files,
+            has_image: offer.image,
+            marks: offer.marks,
         })
     }
 
@@ -139,6 +143,14 @@ impl Clipboard for WaylandClipboard {
             .map_err(|_| io_error("the app holding the clipboard did not answer within 2 s"))?
             .map_err(io_error)?;
         Ok(Some(decode(kind, &bytes)))
+    }
+
+    fn read_files(&self) -> Result<Option<Vec<PathBuf>>, Error> {
+        Err(text_only("files"))
+    }
+
+    fn read_image(&self) -> Result<Option<Picture>, Error> {
+        Err(text_only("pictures"))
     }
 
     fn write_text(&self, text: &str, marks: Marks) -> Result<(), Error> {

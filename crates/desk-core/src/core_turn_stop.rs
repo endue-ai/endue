@@ -26,6 +26,8 @@ struct Turn {
     stop: Arc<AtomicBool>,
     /// The local agent runs its calls started.
     runs: Vec<String>,
+    /// The person's line, when the person said it: what their words asked for (ADR 0470).
+    line: Option<String>,
 }
 
 /// The turns going on, by id.
@@ -44,9 +46,17 @@ impl TurnStops {
         Arc::clone(&self.lock().entry(turn.to_owned()).or_default().stop)
     }
 
-    /// `caller` said turn `turn`'s line.
-    pub(crate) fn said(&self, turn: &str, caller: &str) {
-        self.lock().entry(turn.to_owned()).or_default().caller = Some(caller.to_owned());
+    /// `caller` said turn `turn`'s line; `line` is its text when the person said it.
+    pub(crate) fn said(&self, turn: &str, caller: &str, line: Option<&str>) {
+        let mut turns = self.lock();
+        let entry = turns.entry(turn.to_owned()).or_default();
+        entry.caller = Some(caller.to_owned());
+        entry.line = line.map(str::to_owned);
+    }
+
+    /// The person's line of turn `turn` while it goes on, when the person said it.
+    pub(crate) fn line(&self, turn: &str) -> Option<String> {
+        self.lock().get(turn).and_then(|t| t.line.clone())
     }
 
     /// A call of turn `turn` started local agent run `run`.

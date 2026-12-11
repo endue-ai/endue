@@ -129,8 +129,11 @@ objc2 = { version = "0.6.2", optional = true }
 objc2-app-kit = { version = "0.3.2", optional = true, default-features = false, features = [
   "std",
   "NSColor",
+  "NSBitmapImageRep",
   "NSColorSpace",
+  "NSImageRep",
   "NSPasteboard",
+  "NSPasteboardItem",
   "objc2-core-foundation",
 ] }
 objc2-event-kit = { version = "0.3.2", optional = true, default-features = false, features = [
@@ -153,7 +156,9 @@ objc2-foundation = { version = "0.3.2", optional = true, default-features = fals
   "NSArray",
   "NSBundle",
   "NSCalendar",
+  "NSData",
   "NSDate",
+  "NSDictionary",
   "NSEnumerator",
   "NSError",
   "NSLocale",
@@ -161,6 +166,7 @@ objc2-foundation = { version = "0.3.2", optional = true, default-features = fals
   "NSSet",
   "NSString",
   "NSTimeZone",
+  "NSURL",
   "NSValue",
 ] }
 objc2-av-foundation = { version = "0.3.2", optional = true, default-features = false, features = [
@@ -301,6 +307,10 @@ required-features = ["clipboard"]
 
 [[test]]
 name = "clipboard_linux"
+required-features = ["clipboard"]
+
+[[test]]
+name = "clipboard_kinds"
 required-features = ["clipboard"]
 
 [[test]]

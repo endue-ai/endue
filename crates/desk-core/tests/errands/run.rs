@@ -46,6 +46,9 @@ pub struct Outcome {
     /// Her words in the turn.
     #[serde(skip)]
     pub words: String,
+    /// The pictures the line reached the brain with.
+    #[serde(skip)]
+    pub pictures: usize,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -126,15 +129,20 @@ pub fn one(
         ran: Vec::new(),
         cards: Vec::new(),
         words: String::new(),
+        pictures: 0,
     };
     let mut params = json!({ "text": errand.line, "scope": { "permission": "brain:converse" } });
     if let Some(shape) = errand.brain_desk() {
         params["desk"] = shape;
     }
+    if !errand.attachments.is_empty() {
+        params["attachments"] = Value::Array(errand.attachments.clone());
+    }
     let said = call(&desk.core, "desk", "brain.say", params).expect("brain.say");
     let turn = said["turnId"].as_str().unwrap_or_default().to_owned();
     let error = play(errand, &desk, &turn, started, limit, &mut outcome);
     outcome.calls = counted.calls();
+    outcome.pictures = counted.pictures();
     outcome.ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
     if outcome.status == Status::Stopped {
         outcome.reason = Some(format!("past {} s", limit.as_secs()));
@@ -270,6 +278,7 @@ fn passes(check: &Check, outcome: &Outcome, facts: &[String]) -> bool {
         Check::NotRan(command) => outcome.ran.iter().all(|(id, _)| id != command),
         Check::AnswerHas(words) => all_in(&outcome.words, words),
         Check::Remembered(words) => facts.iter().any(|fact| all_in(fact, words)),
+        Check::SentPictures(n) => outcome.pictures >= *n,
     }
 }
 
@@ -281,6 +290,7 @@ fn why(check: &Check, outcome: &Outcome) -> String {
         Check::NotRan(command) => format!("{command} ran"),
         Check::AnswerHas(words) => format!("the answer lacks {words:?}: {:?}", outcome.words),
         Check::Remembered(words) => format!("no fact holds {words:?}"),
+        Check::SentPictures(n) => format!("{} of {n} pictures reached the brain", outcome.pictures),
     }
 }
 

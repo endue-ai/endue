@@ -10,7 +10,7 @@ folder of a machine. `install.sh` sets, through an `includeIf` in the global git
 
 | Repository | Refused |
 | --- | --- |
-| remote on GitHub `endue-ai/*`, or no remote | any author, committer or email in a message other than `team@endue.ai` and Claude (`noreply@anthropic.com`), and private comparison values; a pushed commit may have `GitHub <noreply@github.com>` as its committer, who commits a pull request's squash merge |
+| remote on GitHub `endue-ai/*`, or no remote | any author, committer or email in a message other than `team@endue.ai` and Claude (`noreply@anthropic.com`), private comparison values, and a message's session or task link (`Claude-Session:`, `claude.ai/code/…`, `chatgpt.com/codex/tasks/…`), attribution line, account id or real home path; a pushed commit may have `GitHub <noreply@github.com>` as its committer, who commits a pull request's squash merge |
 | any other (GitLab) | only identities git guessed from the host name (`…@<host>.local`) |
 
 `pre-push` checks every commit and annotated tag the push sends that the remote does not hold. For a

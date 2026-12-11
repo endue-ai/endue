@@ -1,4 +1,5 @@
-//! Text on the clipboard: read it, write it, and tell when it changed. Who may read or write is
+//! The clipboard: read its text, copied files and a copied picture, write text, and tell when it
+//! changed. Who may read or write is
 //! decided above this crate; here a clipboard answers `state` without reading the contents, so change
 //! detection hands no text to anyone, and only `read_text` reads them. `Marks` carry the conventions
 //! password managers use to keep a copy out of clipboard histories (concealed) or to say it is
@@ -9,6 +10,7 @@
 //! here and in the crates above. `Changes` and `watch` poll `state`: on Linux its count is advanced
 //! by the display server's own selection events, elsewhere it is the OS's change counter.
 
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::thread::{self, JoinHandle};
@@ -49,7 +51,18 @@ pub struct State {
     pub count: u64,
     /// Whether there is text; contents that are not text (an image, files) are not.
     pub has_text: bool,
+    /// Whether there are copied files (Finder's or Explorer's copy).
+    pub has_files: bool,
+    /// Whether there is a picture (a copied image, a screenshot to the clipboard).
+    pub has_image: bool,
     pub marks: Marks,
+}
+
+/// A picture on the clipboard: its bytes as a PNG, or `None` when the OS holds it in a form this
+/// crate does not turn into one (a bare Windows bitmap).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Picture {
+    pub png: Option<Vec<u8>>,
 }
 
 /// The system clipboard, text only. A failed OS call is `io_error`.
@@ -58,6 +71,10 @@ pub trait Clipboard: Send + Sync {
     fn state(&self) -> Result<State, Error>;
     /// The text on the clipboard, `None` when there is none.
     fn read_text(&self) -> Result<Option<String>, Error>;
+    /// The absolute paths of the copied files, `None` when there are none.
+    fn read_files(&self) -> Result<Option<Vec<PathBuf>>, Error>;
+    /// The picture on the clipboard, `None` when there is none.
+    fn read_image(&self) -> Result<Option<Picture>, Error>;
     /// Replace the clipboard with `text`, marked with `marks`. Text holding a NUL is
     /// `invalid_params`, refused before the clipboard changes.
     fn write_text(&self, text: &str, marks: Marks) -> Result<(), Error>;

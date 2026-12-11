@@ -10,6 +10,8 @@ use std::collections::VecDeque;
 use desk_brain::{Brain, ContentPart, ImageMediaType, ImagePart, SENT_AS_PICTURE};
 use serde_json::Value;
 
+use crate::attachments::Attached;
+
 /// The most pictures a turn holds (ADR 0466).
 pub(crate) const MAX_PICTURES: usize = 4;
 /// The most picture bytes a turn holds, decoded (ADR 0466).
@@ -90,6 +92,35 @@ impl Pictures {
         }
         parts.push(ContentPart::Image(part));
         (output, Some(parts))
+    }
+
+    /// What the person attached to the line (ED-12, ADR 0485) as parts: words as they are, and each
+    /// picture after the words that name it, counted in the turn's pictures, or a line in its place
+    /// for a brain that does not take pictures.
+    pub(super) fn attached(
+        &mut self,
+        attached: &[Attached],
+        brain: &dyn Brain,
+        session: &str,
+    ) -> Vec<ContentPart> {
+        let mut parts = Vec::new();
+        for item in attached {
+            match item {
+                Attached::Words { text, .. } => parts.push(ContentPart::text(text.clone())),
+                Attached::Picture { intro, part, .. } if self.takes(brain, session) => {
+                    let left = self.admit(part.byte_len());
+                    parts.push(ContentPart::text(intro.clone()));
+                    if left > 0 {
+                        parts.push(ContentPart::text(gave_way(left)));
+                    }
+                    parts.push(ContentPart::Image(part.clone()));
+                }
+                Attached::Picture { intro, .. } => {
+                    parts.push(ContentPart::text(format!("{intro} {NO_PICTURES}")));
+                }
+            }
+        }
+        parts
     }
 
     /// Count a new picture of `bytes` in, and the oldest out until the turn is within its budget:

@@ -7,6 +7,7 @@
 //! the text. A read takes `INCR` transfers; a write serves one request's worth of text (about
 //! 16 MB with BIG-REQUESTS) and refuses more.
 
+use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -25,8 +26,10 @@ use x11rb::{COPY_DEPTH_FROM_PARENT, COPY_FROM_PARENT, CURRENT_TIME, NONE};
 
 mod atoms;
 
-use super::linux::{ANSWER, Counter, Owned, classify, decode, io_error, lock, offered};
-use super::{Clipboard, Marks, State, check_text};
+use super::linux::{
+    ANSWER, Counter, Offer, Owned, classify, decode, io_error, lock, offered, text_only,
+};
+use super::{Clipboard, Marks, Picture, State, check_text};
 use crate::Error;
 use atoms::Atoms;
 
@@ -44,7 +47,7 @@ struct Shared {
     owned: Mutex<Option<Owned>>,
     counter: Counter,
     /// The count the targets were read at, with what they said.
-    cache: Mutex<Option<(u64, bool, Marks)>>,
+    cache: Mutex<Option<(u64, Offer)>>,
     /// One read at a time; the events for it go to `heard` while it waits.
     reading: Mutex<()>,
     heard: Mutex<Option<Sender<Event>>>,
@@ -271,16 +274,16 @@ impl Shared {
         Ok((reply.type_, reply.value))
     }
 
-    /// Whether the selection holds text, and its marks, from its targets.
-    fn offer(&self) -> Result<(bool, Marks), Error> {
+    /// What the selection offers, and its marks, from its targets.
+    fn offer(&self) -> Result<Offer, Error> {
         if let Some(owned) = lock(&self.owned).clone() {
             return Ok(classify(offered(owned.marks)));
         }
         if self.owner()? == NONE {
-            return Ok((false, Marks::default()));
+            return Ok(Offer::default());
         }
         let Some((_, bytes)) = self.convert(self.atoms.targets)? else {
-            return Ok((false, Marks::default()));
+            return Ok(Offer::default());
         };
         let atoms = bytes
             .as_chunks::<4>()
@@ -298,22 +301,24 @@ impl Clipboard for X11Clipboard {
         loop {
             let count = shared.counter.get();
             let cached = *lock(&shared.cache);
-            let (has_text, marks) = match cached {
-                Some((at, has_text, marks)) if at == count => (has_text, marks),
+            let offer = match cached {
+                Some((at, offer)) if at == count => offer,
                 _ => {
                     let found = shared.offer()?;
                     tries += 1;
                     if shared.counter.get() != count && tries < STATE_TRIES {
                         continue;
                     }
-                    *lock(&shared.cache) = Some((count, found.0, found.1));
+                    *lock(&shared.cache) = Some((count, found));
                     found
                 }
             };
             return Ok(State {
                 count,
-                has_text,
-                marks,
+                has_text: offer.text,
+                has_files: offer.files,
+                has_image: offer.image,
+                marks: offer.marks,
             });
         }
     }
@@ -335,6 +340,14 @@ impl Clipboard for X11Clipboard {
             }
         }
         Ok(None)
+    }
+
+    fn read_files(&self) -> Result<Option<Vec<PathBuf>>, Error> {
+        Err(text_only("files"))
+    }
+
+    fn read_image(&self) -> Result<Option<Picture>, Error> {
+        Err(text_only("pictures"))
     }
 
     fn write_text(&self, text: &str, marks: Marks) -> Result<(), Error> {

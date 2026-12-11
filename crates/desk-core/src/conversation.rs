@@ -4,6 +4,7 @@
 mod attempt;
 mod held;
 mod images;
+mod window;
 
 use std::mem;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -12,12 +13,12 @@ use std::thread;
 use std::time::Duration;
 
 use desk_brain::{Brain, BrainErrorCode, BrainFailure, LeaseHolder};
-use desk_bridge::{BrainDesk, BrainName, BrainTurnKind, BrainTurnReason};
+use desk_bridge::{BrainName, BrainTurnKind, BrainTurnReason};
 
 pub use crate::brain_options::{BrainMode, BrainOptions};
 use crate::conversation_sink::Sink;
 pub(crate) use crate::conversation_tools::Tools;
-use crate::desk_context::Line;
+pub(crate) use crate::desk_context::{Line, Said};
 pub use crate::eris_lines::*;
 use crate::events::EventBus;
 use crate::lease::{LeaseClient, LeaseError};
@@ -127,25 +128,26 @@ impl Conversation {
     }
 
     /// Start a turn; its events follow as brain.turn with the returned id. `desk` is what the
-    /// person sees (ADR 0109). While the brain cannot be reached, a reachable `fallback` answers.
+    /// person sees (ADR 0109), `attached` what they handed her (ED-12). While the brain cannot be
+    /// reached, a reachable `fallback` answers.
     pub(crate) fn say(
         self: &Arc<Self>,
         text: &str,
-        desk: Option<BrainDesk>,
+        said: Said,
         fallback: Option<Fallback>,
-        person: bool,
-        language: Option<crate::language::Language>,
     ) -> String {
         let turn = format!("t{}", self.turns.fetch_add(1, Ordering::Relaxed) + 1);
         let (this, id, text) = (Arc::clone(self), turn.clone(), text.to_owned());
+        let language = said.language;
         let spawned = thread::Builder::new()
             .name("desk-brain-turn".to_owned())
             .spawn(move || {
-                crate::core_files_gesture::PERSON_TURN.set(person);
+                crate::core_files_gesture::PERSON_TURN.set(said.person);
                 let line = Line {
                     text: &text,
-                    desk: desk.as_ref(),
+                    desk: said.desk.as_ref(),
                     language,
+                    attached: &said.attached,
                 };
                 this.run(&id, line, fallback.as_ref(), None);
                 if let Some(tools) = this.tools.get().and_then(Weak::upgrade) {
@@ -212,7 +214,8 @@ impl Conversation {
     /// Run turn `turn`; `prefix` is said first, before the brain's answer.
     fn run(&self, turn: &str, line: Line<'_>, fallback: Option<&Fallback>, prefix: Option<&str>) {
         let mut state = self.lock();
-        state.store.record(Speaker::Person, line.text);
+        let remembered = crate::attachments::remembered(line.text, line.attached);
+        state.store.record(Speaker::Person, &remembered);
         let mut sink = Sink::new(&self.events, turn);
         sink.prefix = prefix.map(str::to_owned);
         sink.stop = self.tools().and_then(|tools| tools.stop(turn));
@@ -237,7 +240,7 @@ impl Conversation {
                     let answer = mem::take(&mut sink.answer);
                     state.store.record(Speaker::Eris, &answer);
                     if let Some(tools) = self.tools.get().and_then(Weak::upgrade) {
-                        tools.finished(line.text, &answer, mem::take(&mut sink.steps));
+                        tools.finished(&remembered, &answer, mem::take(&mut sink.steps));
                     }
                     // Only now, with the episode kept, does the turn say completed (#575).
                     held.release(&sink);

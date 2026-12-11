@@ -85,7 +85,7 @@
   "shell.justNow": "À l’instant",
   "shell.sayTo": "Dire à Eris · {x}",
   "shell.makeWith": "Créer avec Eris · {x}",
-  "shell.received": "Éléments reçus : {n}. Ils sont dans le tiroir.",
+  "shell.received": "Éléments reçus : {n}. Ils partiront avec votre prochain message.",
   "shell.composerHint": "Écrivez à Eris, ou appuyez sur elle pour parler",
   "shell.composerLabel": "Parler à Eris",
   "shell.cmdOpen": "Ouvrir · {x}",
@@ -196,5 +196,8 @@
   "shell.talkMic": "Parler au micro",
   "shell.talkAnswers": "{x} répond",
   "shell.talkAgentLater": "{x} ne reçoit pas encore les messages de la barre de conversation. Pour l’instant, écrivez dans sa fenêtre.",
-  "shell.handsFreeOn": "Mains libres activé : ce que vous dites agit sur cet ordinateur. Appuyez de nouveau sur Écoute pour désactiver."
+  "shell.handsFreeOn": "Mains libres activé : ce que vous dites agit sur cet ordinateur. Appuyez de nouveau sur Écoute pour désactiver.",
+  "shell.attach": "Joindre un fichier",
+  "shell.attachRemove": "Retirer {x}",
+  "shell.attachedLabel": "Joint à votre prochain message"
 }

@@ -1,8 +1,13 @@
 //! The command grammar: rules of literal words around at most one slot, read without a model.
-//! A rule without a slot wins over one with a slot; among rules of a kind the first wins.
+//! A rule without a slot wins over one with a slot; among rules of a kind the first wins. Each
+//! of the desk's six languages has its own file of rules, and they say the same commands.
 
+mod de;
 mod en;
+mod fr;
+mod ja;
 mod ko;
+mod zh;
 
 use crate::text::{after, before, distance, normalize, same, sounds, squeeze};
 use crate::{AppRef, Command, Lang, keys, numbers};
@@ -55,7 +60,17 @@ pub(crate) fn rules(lang: Lang) -> &'static [Rule] {
     match lang {
         Lang::Ko => ko::RULES,
         Lang::En => en::RULES,
+        Lang::Ja => ja::RULES,
+        Lang::Zh => zh::RULES,
+        Lang::Fr => fr::RULES,
+        Lang::De => de::RULES,
     }
+}
+
+/// A name or an address without the quotes and the full stop a recogniser put around it.
+pub(crate) fn bare(said: String) -> String {
+    said.trim_matches(|c: char| c.is_whitespace() || "\"'“”‘’.!?,«»„「」『』。！？，".contains(c))
+        .to_owned()
 }
 
 /// Read a heard line. Punctuation, case and spacing do not matter.
@@ -68,14 +83,15 @@ pub fn parse(line: &str, lang: Lang, context: &Context) -> Parsed {
     let rules = rules(lang);
     for rule in rules {
         if let Make::Just(make) = rule.make
-            && same(rule.pattern, &line)
+            && same(&normalize(rule.pattern), &line)
         {
             return Parsed::Command(make());
         }
     }
     let mut choose = None;
     for rule in rules {
-        let Some(slot) = slot(rule.pattern, &line) else {
+        let pattern = normalize(rule.pattern);
+        let Some(slot) = slot(&pattern, &line) else {
             continue;
         };
         match rule.make {
@@ -87,7 +103,7 @@ pub fn parse(line: &str, lang: Lang, context: &Context) -> Parsed {
             }
             // Free words are kept as they were said: their case and punctuation are the person's.
             Make::Words(make) => {
-                let words = self::slot(rule.pattern, said).unwrap_or(slot);
+                let words = self::slot(&pattern, said).unwrap_or(slot);
                 return Parsed::Command(make(words.to_owned()));
             }
             Make::App(make, strict) => {
@@ -110,17 +126,22 @@ pub fn parse(line: &str, lang: Lang, context: &Context) -> Parsed {
 }
 
 /// Whether the line is a command no longer line can turn into another: it has no slot, and
-/// no rule's literal start goes on from it.
+/// no rule's literal start that goes on from it says something else ("停" may become "停止",
+/// which is still stop).
 pub(crate) fn settled(line: &str, lang: Lang) -> Option<Command> {
     let line = squeeze(&normalize(line));
+    let literal = |rule: &Rule| squeeze(&normalize(rule.pattern));
     let rules = rules(lang);
     let command = rules.iter().find_map(|rule| match rule.make {
-        Make::Just(make) if squeeze(rule.pattern) == line => Some(make()),
+        Make::Just(make) if literal(rule) == line => Some(make()),
         _ => None,
     })?;
     let goes_on = rules.iter().any(|rule| {
-        let start = squeeze(rule.pattern.split("{}").next().unwrap_or_default());
-        start.len() > line.len() && start.starts_with(&line)
+        let start = squeeze(&normalize(
+            rule.pattern.split("{}").next().unwrap_or_default(),
+        ));
+        let other = !matches!(rule.make, Make::Just(make) if make() == command);
+        other && start.len() > line.len() && start.starts_with(&line)
     });
     (!goes_on).then_some(command)
 }
@@ -188,30 +209,37 @@ mod tests {
 
     #[test]
     fn every_pattern_has_at_most_one_slot_and_fits_its_make() {
-        for lang in [Lang::Ko, Lang::En] {
+        for lang in Lang::ALL {
             for rule in rules(lang) {
                 let slots = rule.pattern.matches("{}").count();
                 let wants = usize::from(!matches!(rule.make, Make::Just(_)));
                 assert_eq!(slots, wants, "{}", rule.pattern);
-                assert_eq!(rule.pattern, normalize(rule.pattern), "{}", rule.pattern);
+                assert_eq!(
+                    rule.pattern,
+                    rule.pattern.to_lowercase(),
+                    "{}",
+                    rule.pattern
+                );
+                assert_eq!(rule.pattern, rule.pattern.trim(), "{}", rule.pattern);
             }
         }
     }
 
     #[test]
     fn no_two_rules_without_a_slot_say_the_same() {
-        for lang in [Lang::Ko, Lang::En] {
+        for lang in Lang::ALL {
             let mut seen = std::collections::HashSet::new();
             for rule in rules(lang) {
                 if matches!(rule.make, Make::Just(_)) {
-                    assert!(seen.insert(squeeze(rule.pattern)), "{}", rule.pattern);
+                    let said = squeeze(&normalize(rule.pattern));
+                    assert!(seen.insert(said), "{lang:?}: {}", rule.pattern);
                 }
             }
         }
     }
 
     #[test]
-    fn both_languages_say_the_same_commands() {
+    fn every_language_says_the_same_commands() {
         let said = |lang| -> std::collections::BTreeSet<String> {
             rules(lang)
                 .iter()
@@ -221,12 +249,16 @@ mod tests {
                 })
                 .collect()
         };
-        assert_eq!(said(Lang::Ko), said(Lang::En));
+        for lang in Lang::ALL {
+            assert_eq!(said(lang), said(Lang::En), "{lang:?}");
+        }
     }
 
     #[test]
     fn stop_is_settled_as_soon_as_it_is_heard() {
         assert_eq!(settled("멈춰", Lang::Ko), Some(Command::Stop));
         assert_eq!(settled("Stop.", Lang::En), Some(Command::Stop));
+        assert_eq!(settled("停", Lang::Zh), Some(Command::Stop));
+        assert_eq!(settled("stop", Lang::De), Some(Command::Stop));
     }
 }

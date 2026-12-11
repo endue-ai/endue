@@ -1,12 +1,47 @@
 //! What a heard line asks for, once the grammar has read it.
 
-/// The language a line was heard in: the recogniser's, one at a time.
+/// The language a line was heard in: the recogniser's, one at a time. The desk's six (ADR 0458).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub enum Lang {
     /// Korean.
     Ko,
     /// English.
     En,
+    /// Japanese.
+    Ja,
+    /// Chinese (Simplified).
+    Zh,
+    /// French.
+    Fr,
+    /// German.
+    De,
+}
+
+impl Lang {
+    /// Every language, in the order the desk lists them.
+    pub const ALL: [Lang; 6] = [Lang::En, Lang::Ko, Lang::Ja, Lang::Zh, Lang::Fr, Lang::De];
+
+    /// Its code: `ko`, `en`, `ja`, `zh`, `fr` or `de`.
+    pub fn code(self) -> &'static str {
+        match self {
+            Lang::Ko => "ko",
+            Lang::En => "en",
+            Lang::Ja => "ja",
+            Lang::Zh => "zh",
+            Lang::Fr => "fr",
+            Lang::De => "de",
+        }
+    }
+
+    /// The language a code names, or `None` for one the desk does not speak.
+    pub fn from_code(code: &str) -> Option<Lang> {
+        Lang::ALL.into_iter().find(|lang| lang.code() == code)
+    }
+
+    /// Whether its lines are written without spaces between words.
+    pub(crate) fn unspaced(self) -> bool {
+        matches!(self, Lang::Ja | Lang::Zh)
+    }
 }
 
 /// An app the line named, found among the apps the caller listed.

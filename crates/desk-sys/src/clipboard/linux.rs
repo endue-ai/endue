@@ -1,13 +1,9 @@
-//! The Linux clipboard, text only: Wayland's data-control protocol (`wayland.rs`) where the
-//! compositor offers it, else X11's `CLIPBOARD` selection (`x11.rs`), through Xwayland on a Wayland
-//! session without data-control (GNOME). Both are pure Rust clients and run a thread of their own
-//! that serves the desk's copy and counts every new selection, so `state` reads a count and the
-//! offered targets, never the text.
-//!
-//! Marks: Linux has no shared convention. KDE's `x-kde-passwordManagerHint` holding `secret` keeps a
-//! copy out of Klipper's history; a concealed or transient write sets it, and it reads back as both
-//! concealed and transient. The desk's copy lives while the desk runs: it is not handed to a
-//! clipboard manager when the desk quits.
+//! The Linux clipboard: text is read and written; copied files and pictures show in its state but
+//! are not read yet. Wayland's data-control protocol (`wayland.rs`) where the compositor offers it,
+//! else X11's `CLIPBOARD` selection (`x11.rs`), through Xwayland on a Wayland session without
+//! data-control (GNOME). Both are pure Rust clients and run a thread of their own that serves the
+//! desk's copy and counts every new selection, so `state` reads a count and the offered targets,
+//! never the text.
 
 use std::ffi::OsStr;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock};
@@ -28,6 +24,21 @@ pub(super) const TEXT_TARGETS: [&str; 5] = [
 
 /// The UTF-8 targets the desk offers for its own copy.
 pub(super) const OFFERED: [&str; 3] = ["text/plain;charset=utf-8", "UTF8_STRING", "text/plain"];
+
+/// The targets of copied files (a file manager's copy): `file://` URIs.
+pub(super) const FILE_TARGETS: [&str; 2] = ["text/uri-list", "x-special/gnome-copied-files"];
+
+/// The picture targets the desk recognises.
+pub(super) const IMAGE_TARGETS: [&str; 4] = ["image/png", "image/jpeg", "image/bmp", "image/tiff"];
+
+/// What a selection's targets offer, without its contents.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub(super) struct Offer {
+    pub text: bool,
+    pub files: bool,
+    pub image: bool,
+    pub marks: Marks,
+}
 
 /// KDE's mark for a copy no history keeps, and the value that means it.
 pub(super) const HINT: &str = "x-kde-passwordManagerHint";
@@ -60,17 +71,29 @@ pub(super) fn servers(wayland: Option<&OsStr>, display: Option<&OsStr>) -> Vec<S
 }
 
 /// Whether `targets` hold text, and the marks they carry.
-pub(super) fn classify<'a>(targets: impl IntoIterator<Item = &'a str>) -> (bool, Marks) {
-    let (mut has_text, mut hint) = (false, false);
+pub(super) fn classify<'a>(targets: impl IntoIterator<Item = &'a str>) -> Offer {
+    let mut offer = Offer::default();
+    let mut hint = false;
     for target in targets {
-        has_text |= TEXT_TARGETS.contains(&target);
+        offer.text |= TEXT_TARGETS.contains(&target);
+        offer.files |= FILE_TARGETS.contains(&target);
+        offer.image |= IMAGE_TARGETS.contains(&target);
         hint |= target == HINT;
     }
-    let marks = Marks {
+    offer.marks = Marks {
         concealed: hint,
         transient: hint,
     };
-    (has_text, marks)
+    offer
+}
+
+/// The `unsupported` a Linux read of copied files or a picture answers: the state says they are
+/// there, but this driver reads text only so far.
+pub(super) fn text_only(what: &str) -> Error {
+    Error::new(
+        ErrorCode::Unsupported,
+        format!("reading copied {what} from the Linux clipboard is not built yet; text is"),
+    )
 }
 
 /// The targets the desk offers for a copy marked `marks`.
@@ -210,18 +233,20 @@ mod tests {
 
     #[test]
     fn text_targets_and_the_kde_hint_are_read_from_the_offer() {
-        assert_eq!(
-            classify(["TARGETS", "image/png"]),
-            (false, Marks::default())
-        );
-        assert!(classify(["UTF8_STRING"]).0);
-        assert!(classify(["text/plain;charset=utf-8"]).0);
-        assert!(classify(["STRING"]).0);
+        let picture = classify(["TARGETS", "image/png"]);
+        assert!(!picture.text && picture.image && !picture.files);
+        assert_eq!(picture.marks, Marks::default());
+        assert!(classify(["text/uri-list", "text/plain"]).files);
+        assert!(classify(["UTF8_STRING"]).text);
+        assert!(classify(["text/plain;charset=utf-8"]).text);
+        assert!(classify(["STRING"]).text);
         let both = Marks {
             concealed: true,
             transient: true,
         };
-        assert_eq!(classify(["text/plain", HINT]), (true, both));
+        let marked = classify(["text/plain", HINT]);
+        assert!(marked.text);
+        assert_eq!(marked.marks, both);
     }
 
     #[test]
