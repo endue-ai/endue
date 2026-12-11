@@ -63,7 +63,7 @@ ends with the desk too. A new hold replaces the one before.
 | Settings panes | supported | `open x-apple.systempreferences:<extension id>` |
 
 The table is what the desk does on both releases; a by-hand check on a Mac confirms it before
-release. Other systems are `unsupported` until ED-26.
+release. Linux and Windows (ADR 0492) answer `unsupported` for all of these for now.
 
 ### Consequences
 
