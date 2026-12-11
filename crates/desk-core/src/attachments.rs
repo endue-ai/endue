@@ -125,10 +125,9 @@ impl Core {
                 "[Attached folder {path}. endue.explorer.list with {{\"path\": \"{path}\"}} lists it.]"
             ));
         }
-        let size = meta.len();
+        let size = usize::try_from(meta.len()).unwrap_or(usize::MAX);
         let kind = media_type(&name);
-        if let Some(media) =
-            ImageMediaType::parse(kind).filter(|_| size as usize <= MAX_IMAGE_BYTES)
+        if let Some(media) = ImageMediaType::parse(kind).filter(|_| size <= MAX_IMAGE_BYTES)
             && let Ok(bytes) = std::fs::read(&real)
         {
             let data = base64::engine::general_purpose::STANDARD.encode(&bytes);
@@ -140,15 +139,17 @@ impl Core {
             };
         }
         let mut head = Vec::with_capacity(READ_BYTES);
-        let opened =
-            File::open(&real).and_then(|f| f.take(READ_BYTES as u64).read_to_end(&mut head));
+        let opened = File::open(&real).and_then(|f| {
+            f.take(u64::try_from(READ_BYTES).unwrap_or(u64::MAX))
+                .read_to_end(&mut head)
+        });
         if opened.is_err() {
             return words(format!("[Attached file {path}: it could not be read.]"));
         }
         let budget = TEXT_CHARS.min(*left);
-        if let Some((shown, used)) = excerpt(&head, size as usize, budget) {
+        if let Some((shown, used)) = excerpt(&head, size, budget) {
             *left -= shown.chars().count().min(*left);
-            let more = size as usize - used;
+            let more = size.saturating_sub(used);
             let mut text = format!("[Attached file {path} ({size} bytes):]\n{shown}");
             if more > 0 {
                 text.push_str(&format!(

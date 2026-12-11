@@ -28,7 +28,7 @@ fn reads() -> std::sync::MutexGuard<'static, Vec<TurnRead>> {
 
 impl Core {
     fn me(&self) -> usize {
-        std::ptr::from_ref(self) as usize
+        std::ptr::from_ref(self).addr()
     }
 
     /// Grant the reader a read of exactly `paths` for a turn about to start: the grants' ids.

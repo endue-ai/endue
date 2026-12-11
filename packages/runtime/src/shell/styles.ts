@@ -6,6 +6,7 @@ import "./kit.css";
 import "../wallpaper/wallpaper.css";
 import "./chrome.css";
 import "./bottom.css";
+import "./attachments.css";
 import "./floats.css";
 import "../system/system.css";
 import "../system/shortcuts.css";

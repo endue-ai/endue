@@ -37,10 +37,7 @@
     },
     "BrainAttachment": {
       "description": "One thing the person hands Eris with the line: a file by its path, or bytes without one.",
-      "oneOf": [
-        { "$ref": "#/$defs/BrainAttachedFile" },
-        { "$ref": "#/$defs/BrainAttachedBytes" }
-      ]
+      "oneOf": [{ "$ref": "#/$defs/BrainAttachedFile" }, { "$ref": "#/$defs/BrainAttachedBytes" }]
     },
     "BrainAttachedFile": {
       "description": "A file the person dropped or picked, by its absolute path or one under ~.",

@@ -85,7 +85,7 @@
   "shell.justNow": "방금",
   "shell.sayTo": "Eris에게 말하기 · {x}",
   "shell.makeWith": "Eris와 만들기 · {x}",
-  "shell.received": "{n}개를 받았습니다. 서랍에 두었습니다.",
+  "shell.received": "{n}개를 받았습니다. 다음 말과 함께 보낼게요.",
   "shell.composerHint": "Eris에게 글로 쓰거나, Eris를 눌러 말하세요",
   "shell.composerLabel": "Eris에게 말하기",
   "shell.cmdOpen": "열기 · {x}",
@@ -196,5 +196,8 @@
   "shell.talkMic": "Eris에게 말로 하기",
   "shell.talkAnswers": "답하는 곳: {x}",
   "shell.talkAgentLater": "{x}의 창이 대화를 지원하면 말하는 줄에서 보낼 수 있습니다. 지금은 {x}의 창에서 쓰세요.",
-  "shell.handsFreeOn": "핸즈프리가 켜졌습니다. 말한 것이 이 컴퓨터에서 실행됩니다. 끄려면 듣기를 다시 누르세요."
+  "shell.handsFreeOn": "핸즈프리가 켜졌습니다. 말한 것이 이 컴퓨터에서 실행됩니다. 끄려면 듣기를 다시 누르세요.",
+  "shell.attach": "파일 첨부",
+  "shell.attachRemove": "{x} 빼기",
+  "shell.attachedLabel": "다음 말에 첨부됨"
 }

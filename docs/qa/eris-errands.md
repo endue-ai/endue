@@ -50,9 +50,10 @@ One JSON file in `crates/desk-core/tests/errands/`, named by its id:
 | `id`, `lang` | the file's name; `en` or `ko` |
 | `line` | what the person says, as they would say it |
 | `desk` | `windows` (app ids, back to front) and `focused`: sent with the line as `BrainDesk` |
+| `attachments` | what the person hands Eris with the line, as brain.say takes them (ED-12): `{ path }` or `{ name, mediaType, data }` |
 | `answers` | by command id: the result, or cases `{ when, result }` / `{ when, error }` matched on the args |
 | `approve` | by command id (or `memory.remember`): `approve` or `deny` |
-| `checks` | `ran` (an id, or `{ command, with }`), `not-ran`, `answer-has`, `remembered` |
+| `checks` | `ran` (an id, or `{ command, with }`), `not-ran`, `answer-has`, `remembered`, `sent-pictures` (how many pictures the line reached the brain with, at least) |
 | `script` | the scripted brain's `calls` (`{ command, args }`, `desk-remember` too) and what it `say`s |
 
 `with` holds when the call's args contain it: every field, every array item somewhere, a string as
