@@ -50,7 +50,7 @@ pub fn power_from(root: &Path) -> Power {
         Some(plugged) => !plugged,
         None => discharging,
     };
-    let charge = number(&dir, "capacity").map(|c| c.min(100) as u8);
+    let charge = number(&dir, "capacity").map(|c| u8::try_from(c).map_or(100, |c| c.min(100)));
     Power {
         battery: on_battery,
         charge,

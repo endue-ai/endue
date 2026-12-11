@@ -2,6 +2,7 @@
 //! Screenshot portal into straight RGBA, cut to a region and scaled down to what `Capture` asks.
 //! Pure.
 
+use super::numbers::{index, pixel_edge, pixel_in};
 use crate::{Error, ErrorCode, Rect, invalid};
 
 /// RGBA pixels, `width * 4` bytes a row, top row first.
@@ -34,17 +35,18 @@ pub(crate) fn from_x(
         }
     };
     let pad = usize::from(pad.max(8));
-    let row_bits = width as usize * bytes * 8;
+    let (w, h) = (index(width), index(height));
+    let row_bits = w * bytes * 8;
     let stride = row_bits.div_ceil(pad) * pad / 8;
-    if data.len() < stride * height as usize {
+    if data.len() < stride * h {
         return Err(invalid(format!(
             "{} bytes are not a {width}×{height} image",
             data.len()
         )));
     }
-    let mut rgba = Vec::with_capacity(width as usize * height as usize * 4);
-    for row in data.chunks(stride).take(height as usize) {
-        for pixel in row[..width as usize * bytes].chunks(bytes) {
+    let mut rgba = Vec::with_capacity(w * h * 4);
+    for row in data.chunks(stride).take(h) {
+        for pixel in row[..w * bytes].chunks(bytes) {
             rgba.extend_from_slice(&[pixel[2], pixel[1], pixel[0], 255]);
         }
     }
@@ -99,10 +101,10 @@ impl Image {
                 self.width, self.height
             )));
         }
-        let mut rgba = Vec::with_capacity(width as usize * height as usize * 4);
+        let mut rgba = Vec::with_capacity(index(width) * index(height) * 4);
         for row in y..y + height {
-            let start = (row as usize * self.width as usize + x as usize) * 4;
-            rgba.extend_from_slice(&self.rgba[start..start + width as usize * 4]);
+            let start = (index(row) * index(self.width) + index(x)) * 4;
+            rgba.extend_from_slice(&self.rgba[start..start + index(width) * 4]);
         }
         Ok(Image {
             width,
@@ -116,14 +118,15 @@ impl Image {
         if (width, height) == (self.width, self.height) || width == 0 || height == 0 {
             return self;
         }
-        let (sw, sh) = (self.width as usize, self.height as usize);
-        let mut rgba = Vec::with_capacity(width as usize * height as usize * 4);
-        for ty in 0..height as usize {
-            let y0 = ty * sh / height as usize;
-            let y1 = ((ty + 1) * sh / height as usize).max(y0 + 1).min(sh);
-            for tx in 0..width as usize {
-                let x0 = tx * sw / width as usize;
-                let x1 = ((tx + 1) * sw / width as usize).max(x0 + 1).min(sw);
+        let (sw, sh) = (index(self.width), index(self.height));
+        let (tw, th) = (index(width), index(height));
+        let mut rgba = Vec::with_capacity(tw * th * 4);
+        for ty in 0..th {
+            let y0 = ty * sh / th;
+            let y1 = ((ty + 1) * sh / th).max(y0 + 1).min(sh);
+            for tx in 0..tw {
+                let x0 = tx * sw / tw;
+                let x1 = ((tx + 1) * sw / tw).max(x0 + 1).min(sw);
                 let mut sum = [0u64; 4];
                 for y in y0..y1 {
                     for x in x0..x1 {
@@ -133,8 +136,11 @@ impl Image {
                         }
                     }
                 }
-                let count = ((y1 - y0) * (x1 - x0)) as u64;
-                rgba.extend(sum.map(|total| ((total + count / 2) / count) as u8));
+                // Linux's usize has at most 64 bits, and an average of bytes is a byte.
+                let count = u64::try_from((y1 - y0) * (x1 - x0)).unwrap_or(u64::MAX);
+                rgba.extend(
+                    sum.map(|total| u8::try_from((total + count / 2) / count).unwrap_or(u8::MAX)),
+                );
             }
         }
         Image {
@@ -162,9 +168,9 @@ pub(crate) fn region_pixels(
     let top = (region.y.max(display.y) - display.y) * sy;
     let right = ((region.x + region.width).min(display.x + display.width) - display.x) * sx;
     let bottom = ((region.y + region.height).min(display.y + display.height) - display.y) * sy;
-    let (x, y) = (left.floor() as u32, top.floor() as u32);
-    let width = (right.ceil() as u32).min(image_width).saturating_sub(x);
-    let height = (bottom.ceil() as u32).min(image_height).saturating_sub(y);
+    let (x, y) = (pixel_in(left), pixel_in(top));
+    let width = pixel_edge(right).min(image_width).saturating_sub(x);
+    let height = pixel_edge(bottom).min(image_height).saturating_sub(y);
     (width > 0 && height > 0).then_some((x, y, width, height))
 }
 

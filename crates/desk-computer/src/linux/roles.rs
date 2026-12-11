@@ -104,13 +104,28 @@ pub(crate) fn ax_actions(names: &[String]) -> Vec<String> {
 /// AT-SPI states (`AtspiStateType`) the driver reads.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum State {
-    Active = 1,
-    Checked = 4,
-    Enabled = 8,
-    Focused = 12,
-    MultiLine = 17,
-    Sensitive = 24,
-    Showing = 25,
+    Active,
+    Checked,
+    Enabled,
+    Focused,
+    MultiLine,
+    Sensitive,
+    Showing,
+}
+
+impl State {
+    /// Its bit in a state set: its `AtspiStateType` number.
+    fn bit(self) -> usize {
+        match self {
+            Self::Active => 1,
+            Self::Checked => 4,
+            Self::Enabled => 8,
+            Self::Focused => 12,
+            Self::MultiLine => 17,
+            Self::Sensitive => 24,
+            Self::Showing => 25,
+        }
+    }
 }
 
 /// `GetState`'s answer: the state set as 32-bit words, lowest bits first.
@@ -119,7 +134,7 @@ pub(crate) struct States(pub Vec<u32>);
 
 impl States {
     pub(crate) fn has(&self, state: State) -> bool {
-        let bit = state as usize;
+        let bit = state.bit();
         self.0
             .get(bit / 32)
             .is_some_and(|word| word & (1 << (bit % 32)) != 0)

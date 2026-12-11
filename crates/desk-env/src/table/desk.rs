@@ -54,6 +54,9 @@ variables! { Development, DEVELOPMENT:
     DESK_ENDUE_AUTH_URL: Text = "the platform's";
     /// The address of endue AI's platform.
     DESK_ENDUE_PLATFORM_URL: Text = "https://platform.endue.ai";
+    /// The endue ID access token that desk-platform's `score_decisions` example asks endue AI's
+    /// decision relay with.
+    DESK_ENDUE_TOKEN: Text;
     /// Which processes wait for every stage of Chromium's pipeline before they draw, in a
     /// development build.
     DESK_FULL_PIPELINE: Words["all", "renderers", "none"] = "none";

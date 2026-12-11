@@ -43,9 +43,9 @@ impl Core {
         let mut at = Some(process.pid);
         for _ in 0..DEPTH {
             let pid = at?;
-            if let Some((plugin, process)) = tabs.get(&pid) {
+            if let Some((app, process)) = tabs.get(&pid) {
                 return Some(RunOpen {
-                    plugin: plugin.clone(),
+                    app: app.clone(),
                     process: process.clone(),
                 });
             }

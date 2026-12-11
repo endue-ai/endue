@@ -41,6 +41,7 @@ read counts as unset, and one line in the log says so.
 | `DESK_ECHO_URL` | text | http://127.0.0.1:8787/v0 | The address `examples/brain-echo` answers at. |
 | `DESK_ENDUE_AUTH_URL` | text | the platform's | The address of endue ID's realm. |
 | `DESK_ENDUE_PLATFORM_URL` | text | https://platform.endue.ai | The address of endue AI's platform. |
+| `DESK_ENDUE_TOKEN` | text | none | The endue ID access token that desk-platform's `score_decisions` example asks endue AI's decision relay with. |
 | `DESK_FULL_PIPELINE` | all or renderers or none | none | Which processes wait for every stage of Chromium's pipeline before they draw, in a development build. |
 | `DESK_INIT` | path | ~/.desk/init.yaml | The init.yaml the desk starts with. |
 | `DESK_LOGIN_ITEMS` | path | none | The folder a development build keeps its login item in. |
@@ -80,6 +81,9 @@ read counts as unset, and one line in the log says so.
 | `DESK_SYS_TEST_SPAWN_PATH` | path | none | The `PATH` a child of desk-sys's tests gives its program. |
 | `DESK_SYS_TEST_VALUE` | text | none | A value that a child of desk-sys's tests prints. |
 | `DESK_TEST_CALLBACK_PANIC` | path | none | The data folder of the child of the shell's test of a panic in a callback. |
+| `DESK_TEST_HEARING_AUDIO` | path | none | The folder of recorded speech, `en/` and `ko/`, that desk-sys's test of hearing on Windows and Linux transcribes. |
+| `DESK_TEST_HEARING_HELPER` | path | none | whisper.cpp's `whisper-cli`, which desk-sys's test of hearing on Windows and Linux runs. |
+| `DESK_TEST_HEARING_MODEL` | path | none | The whisper model desk-sys's test of hearing on Windows and Linux runs with. |
 | `DESK_TEST_NATIVE_ARGUMENT` | text | none | The argument of the native app in desk-core's tests. |
 | `DESK_TEST_NATIVE_CASE` | text | none | What the native app in desk-core's tests does. |
 | `DESK_TEST_NATIVE_EXECUTABLE` | path | none | The program of the native app in desk-core's tests. |

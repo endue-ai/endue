@@ -14,6 +14,7 @@ use x11rb::protocol::xproto::{
 use x11rb::protocol::xtest::ConnectionExt as _;
 
 use super::keysyms::{self, KeyMap};
+use super::numbers::coordinate;
 use super::x11::{X11, failed};
 use crate::input::Event;
 use crate::{Error, ErrorCode, Point, invalid};
@@ -34,7 +35,7 @@ impl X11 {
 
     fn fake(&self, kind: u8, detail: u8, at: Option<Point>) -> Result<(), Error> {
         let (x, y) = at
-            .map(|p| (p.x.round() as i16, p.y.round() as i16))
+            .map(|p| (coordinate(p.x), coordinate(p.y)))
             .unwrap_or((0, 0));
         self.conn
             .xtest_fake_input(kind, detail, 0, self.root, x, y, 0)

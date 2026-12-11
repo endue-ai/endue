@@ -88,10 +88,17 @@ fn a_failed_turn_is_logged_without_the_persons_line() {
     )
     .unwrap();
     let entries = tail["entries"].as_array().unwrap();
-    assert_eq!(entries.len(), 1, "{entries:?}");
-    let entry = &entries[0];
+    // Why the line went to the brain at all is the one entry before it, at debug (ADR 0472).
+    let (why, failed): (Vec<&Value>, Vec<&Value>) =
+        entries.iter().partition(|e| e["level"] == "debug");
+    assert_eq!(why.len(), 1, "{entries:?}");
+    assert_eq!(why[0]["fields"]["quickTurn"], id);
+    assert_eq!(failed.len(), 1, "{entries:?}");
+    let entry = failed[0];
     assert_eq!(entry["level"], "warn");
     assert_eq!(entry["fields"]["reason"], "no_brain");
     assert_eq!(entry["fields"]["turn"], id);
-    assert!(!entry.to_string().contains(line), "{entry}");
+    for entry in entries {
+        assert!(!entry.to_string().contains(line), "{entry}");
+    }
 }

@@ -31,6 +31,15 @@ pub use more::{Bluetooth, BluetoothDevice, Pane, Wifi, no_way};
 /// The highest output volume; 0 is silent.
 pub const MAX_VOLUME: u8 = 100;
 
+/// The volume nearest `percent`, a half going up: 0 below 0 and for NaN, [`MAX_VOLUME`] past it.
+fn volume_near(percent: f32) -> u8 {
+    let percent = percent.round();
+    (0..=MAX_VOLUME)
+        .rev()
+        .find(|&volume| f32::from(volume) <= percent)
+        .unwrap_or(0)
+}
+
 /// The output's sound.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Sound {
@@ -241,4 +250,20 @@ pub(crate) fn check_shot(shot: &Shot) -> Result<(), Error> {
         ));
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_nearest_volume_is_what_a_cast_of_the_clamped_float_gave() {
+        let cast = |v: f32| v.round().clamp(0.0, f32::from(MAX_VOLUME)) as u8;
+        let far = [1e30, -1e30, f32::INFINITY, f32::NEG_INFINITY, f32::NAN];
+        let steps = (-50..=1500).map(|n| n as f32 / 10.0);
+        for v in far.into_iter().chain(steps) {
+            assert_eq!(volume_near(v), cast(v), "{v}");
+        }
+        assert_eq!((volume_near(f32::NAN), volume_near(250.0)), (0, MAX_VOLUME));
+    }
 }

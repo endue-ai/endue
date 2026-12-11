@@ -2525,7 +2525,7 @@ pub enum RunWaitingFor {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RunOpen {
-    pub plugin: String,
+    pub app: String,
     pub process: String,
 }
 

@@ -216,7 +216,7 @@ pub(crate) async fn children(a11y: &Connection, obj: &Obj) -> Vec<Obj> {
 pub(crate) async fn child_count(a11y: &Connection, obj: &Obj) -> u32 {
     property::<i32>(a11y, obj, ACCESSIBLE, "ChildCount")
         .await
-        .map(|n| n.max(0) as u32)
+        .map(|n| u32::try_from(n).unwrap_or(0))
         .unwrap_or(0)
 }
 

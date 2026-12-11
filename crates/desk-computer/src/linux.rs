@@ -24,6 +24,7 @@ mod bus;
 mod desktop;
 mod frames;
 mod keysyms;
+mod numbers;
 mod parts;
 mod pixels;
 mod place;
@@ -182,7 +183,7 @@ impl Computer for Linux {
             .into_iter()
             .enumerate()
             .map(|(index, (pid, app, element))| Window {
-                id: index as u32 + 1,
+                id: u32::try_from(index + 1).unwrap_or(u32::MAX),
                 pid,
                 app,
                 bundle_id: apps::desktop_id_of(pid),
@@ -238,10 +239,10 @@ impl Computer for Linux {
                 frames::shift_node(&mut tree.root, *by);
             }
         } else {
-            let windows: Vec<u32> = (0..tree.root.children.len() as u32).collect();
+            let windows: Vec<u32> = (0..numbers::position(tree.root.children.len())).collect();
             let offsets = self.offsets(root.pid, &windows);
             for (index, child) in tree.root.children.iter_mut().enumerate() {
-                if let Some(by) = offsets.get(&(index as u32)) {
+                if let Some(by) = offsets.get(&numbers::position(index)) {
                     frames::shift_node(child, *by);
                 }
             }

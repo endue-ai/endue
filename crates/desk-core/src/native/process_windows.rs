@@ -80,7 +80,7 @@ impl NativeProcess {
         let (surface, surface_child) = Pipe::pair()?;
         let (bridge, bridge_child) = Pipe::pair()?;
         let job = Job::new()?;
-        let value = |end: &OwnedHandle| (end.as_raw_handle() as usize).to_string();
+        let value = |end: &OwnedHandle| end.as_raw_handle().addr().to_string();
         let mut command = Command::new(&launch.program);
         command
             .args(&launch.args)
@@ -224,7 +224,8 @@ impl Job {
         // SAFETY: an all-zero limit information is valid; only the flag is set.
         let mut limits: JOBOBJECT_EXTENDED_LIMIT_INFORMATION = unsafe { std::mem::zeroed() };
         limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-        let size = std::mem::size_of_val(&limits) as u32;
+        // The structure's size, which no Windows structure takes past 32 bits.
+        let size = u32::try_from(std::mem::size_of_val(&limits)).unwrap_or(u32::MAX);
         // SAFETY: `limits` is the class's struct and outlives the call.
         let set = unsafe {
             SetInformationJobObject(

@@ -132,7 +132,7 @@ describe("run entries", () => {
       activeAt: "2026-11-05T09:39:00Z",
       question: "Which branch?",
       shares: ["desk.agents.local:r2"],
-      open: { plugin: "endue.terminal", process: "p-7" },
+      open: { app: "endue.terminal", process: "p-7" },
     };
     const [entry] = entriesFromItems([item]);
     expect(entry).toMatchObject({
@@ -146,7 +146,7 @@ describe("run entries", () => {
       activeAt: "2026-11-05T09:39:00Z",
       question: "Which branch?",
       shares: ["desk.agents.local:r2"],
-      open: { plugin: "endue.terminal", process: "p-7" },
+      open: { app: "endue.terminal", process: "p-7" },
       result: "Asked a question",
       // The roles stay as they were.
       status: "waiting",

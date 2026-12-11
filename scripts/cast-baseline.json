@@ -10,7 +10,7 @@
   "crates/desk-bridge": 0,
   "crates/desk-cli": 1,
   "crates/desk-compositor": 91,
-  "crates/desk-computer": 39,
+  "crates/desk-computer": 38,
   "crates/desk-confine": 0,
   "crates/desk-core": 54,
   "crates/desk-crash": 1,
@@ -19,6 +19,7 @@
   "crates/desk-handsfree": 1,
   "crates/desk-image-studio": 36,
   "crates/desk-index": 7,
+  "crates/desk-intent": 0,
   "crates/desk-ipc": 1,
   "crates/desk-link": 1,
   "crates/desk-mcp": 0,
@@ -38,5 +39,5 @@
   "crates/desk-web": 2,
   "crates/desk-wm": 33,
   "crates/desk-wm-wasm": 1,
-  "desktop/desk/shell": 198
+  "desktop/desk/shell": 196
 }

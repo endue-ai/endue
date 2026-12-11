@@ -325,8 +325,8 @@
   "settingsUi.localMcp.import.values": "{names}의 값은 복사하지 않습니다. 데스크 환경에 설정하세요.",
   "settingsUi.localMcp.import.submit": "선택한 서버 가져오기",
   "settingsUi.localMcp.import.done": "{count}개를 가져왔습니다. 각각 켜서 승인하세요.",
-  "settingsUi.localMcp.import.from.claude-desktop": "Claude Desktop",
-  "settingsUi.localMcp.import.from.claude-code": "Claude Code",
+  "settingsUi.localMcp.import.from.claudeDesktop": "Claude Desktop",
+  "settingsUi.localMcp.import.from.claudeCode": "Claude Code",
   "settingsUi.localMcp.import.from.vscode": "VS Code",
   "settingsUi.localMcp.import.from.cursor": "Cursor",
   "settingsUi.localMcp.import.from.codex": "Codex"

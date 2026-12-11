@@ -195,7 +195,13 @@ fn calls(event: &Event, streams: &[Stream]) -> Result<Vec<(&'static str, Body)>,
             Body::Motion(stream.node, x, y),
         ))
     };
-    let key = |keysym: u32, state: u32| ("NotifyKeyboardKeysym", Body::Key(keysym as i32, state));
+    // The portal takes a keysym as D-Bus's int32: the same 32 bits.
+    let key = |keysym: u32, state: u32| {
+        (
+            "NotifyKeyboardKeysym",
+            Body::Key(keysym.cast_signed(), state),
+        )
+    };
     Ok(match event {
         Event::Move { to } | Event::Drag { to, .. } => vec![motion(*to)?],
         Event::Down { button, .. } => vec![(
