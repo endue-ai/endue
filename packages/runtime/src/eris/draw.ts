@@ -1,9 +1,12 @@
 /**
- * Turn a mesh, a look and a ring frame into a list of projected triangles, paint it on a canvas, and
- * digest it for snapshots. The model is plain numbers, so its digest is the same on every OS.
+ * Turn her body, a look and a frame of sound into projected dots and links, paint them on a canvas,
+ * and digest them for snapshots (ADR 0570). The model is plain numbers, so its digest is the same on
+ * every OS.
  */
-import { dot, fromBasis, LIGHT, type Mesh, position, type Vec3 } from "./mesh";
+import { basisFor, type Link, type Mesh, SHELLS } from "./mesh";
+import { ink, type Palette, tonesOf } from "./palette";
 import type { Look } from "./states";
+import { QUIET, type Sound } from "./swell";
 
 export interface Geometry {
   width: number;
@@ -13,83 +16,130 @@ export interface Geometry {
   R: number;
 }
 
-/** The 520×560 reference body drawn at 128×138, and the 200×200 state icon. */
+/** The 520×560 reference body drawn at 128×138. */
 export const BODY: Geometry = { width: 128, height: 138, cx: 64, cy: 67, R: (200 * 128) / 520 };
-export const ICON: Geometry = { width: 200, height: 200, cx: 100, cy: 104, R: 72 };
 
-export interface Tri {
-  pts: [number, number, number, number, number, number];
-  fill: number;
-  line: number;
-  kind: "front" | "back";
-}
+/** Dot sizes are given for a sphere of this radius (mesh.ts). */
+const DRAWN_AT = 102;
+/** A thread shows while its ends are within this much of R times its reach. */
+const THREAD_FADE = 22 / DRAWN_AT;
+/** The ground and the limb end this far outside the outer shell, as a share of R. */
+const LIMB = 1 + 3 / DRAWN_AT;
+
+/** A smaller sphere keeps its dots larger than to scale, so each still reads. */
+export const dotScale = (g: Geometry) => Math.max(0.62, Math.sqrt(g.R / DRAWN_AT));
 
 export interface FrameModel {
-  tris: Tri[];
-  dots: { x: number; y: number; alpha: number }[];
+  dots: { x: number; y: number; r: number; alpha: number; gold: boolean }[];
+  links: { x1: number; y1: number; x2: number; y2: number; alpha: number }[];
+  /** The gold face of the middle shell. */
+  face: { pts: [number, number, number, number, number, number]; alpha: number };
   /**
-   * The opaque disc under the mesh: her body hides whatever UI sits behind it. It shrinks with the
-   * rim when the user's voice pulls the rim in, so no band of ground shows outside her.
+   * The opaque disc under her dots: her body hides whatever UI sits behind it. It swells with her,
+   * so no dot is ever drawn over the desk.
    */
   ground: { x: number; y: number; r: number };
+  /** How strongly her limb is lit (1 = at rest). */
+  limb: number;
+  /** The glow of her core, from the centre out. */
+  glow: { r: number; alpha: number };
 }
 
 export interface FrameInput {
   mesh: Mesh;
   look: Look;
   geometry: Geometry;
-  /** Seconds-based spin angle about the view axis. */
+  /** How far the outer shell has turned, radians. */
   spin: number;
-  disp: readonly number[];
-  glow: readonly number[];
+  /** What the sound does to her; quiet when left out. */
+  sound?: Sound;
+  /** Her core's glow: its size and its opacity (1 = at rest). */
+  core?: { scale: number; opacity: number };
+  /** The clock the outer dots twinkle by, in ms. */
+  now?: number;
 }
+
+const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x));
 
 export function frameModel(input: FrameInput): FrameModel {
-  const { mesh, look, geometry: g, spin } = input;
-  const vertices = mesh.vertices.map((v) => position(mesh, v, spin));
-  const tris: Tri[] = [];
-  for (const face of mesh.faces) {
-    const n = fromBasis(mesh, face.n, spin);
-    const front = n[2] > 0.02;
-    if (!front && (n[2] >= 0 || n[2] <= -0.45)) continue;
-    const displacement = look.push * face.s + (input.disp[face.ring] ?? 0);
-    const pts = face.v.flatMap((i) => {
-      const p = vertices[i] as Vec3;
-      return [g.cx + (p[0] + n[0] * displacement) * g.R, g.cy - (p[1] + n[1] * displacement) * g.R];
-    }) as Tri["pts"];
-    const shine = Math.max(0, dot(n, LIGHT));
-    const wave = input.glow[face.ring] ?? 0;
-    const fill = (0.025 + 0.13 * shine + 0.25 * shine ** 10) * (0.33 + 0.67 * face.s);
-    const line = 0.035 + 0.39 * face.s ** 1.3 * (0.4 + 0.6 * shine);
-    tris.push({
-      pts,
-      kind: front ? "front" : "back",
-      fill: front ? Math.min(1, (fill + 0.19 * wave) * look.brightness) : 0,
-      line: front ? Math.min(1, (line + 0.4 * wave) * look.brightness) : 0.045,
-    });
-  }
-  const dots = mesh.vertices.flatMap((v, i) => {
-    const p = vertices[i] as Vec3;
-    return p[2] > 0 && v.s > 0.7
-      ? [{ x: g.cx + p[0] * g.R, y: g.cy - p[1] * g.R, alpha: 0.19 * v.s }]
-      : [];
+  const { mesh, look, geometry: g } = input;
+  const sound = input.sound ?? QUIET;
+  const core = input.core ?? { scale: 1, opacity: 1 };
+  const [right, up, eye] = basisFor(look.view);
+  const size = dotScale(g);
+  const seconds = (input.now ?? 0) / 1000;
+  const at = mesh.dots.map((d) => {
+    const swell = sound.scale[d.shell] ?? 1;
+    const a = d.th + input.spin * (SHELLS[d.shell]?.turn ?? 1);
+    const x = d.rho * Math.cos(a) * swell;
+    const y = d.h * swell;
+    const z = d.rho * Math.sin(a) * swell;
+    return {
+      x: g.cx + (x * right[0] + y * right[1] + z * right[2]) * g.R,
+      y: g.cy - (x * up[0] + y * up[1] + z * up[2]) * g.R,
+      // How near the eye it is, in R: the far side is dimmer and smaller.
+      d: x * eye[0] + y * eye[1] + z * eye[2],
+    };
   });
-  const rim = Math.min(0, input.disp[8] ?? 0);
-  const ground = { x: g.cx, y: g.cy, r: g.R * (1 + rim) };
-  return { tris, dots, ground };
-}
-
-/** Colours read from the theme tokens (--desk-eris-*) once per mount and again per theme. */
-export interface Palette {
-  frost: string;
-  warning: string;
-  danger: string;
-  white: string;
-  moonDark: string;
-  moonLit: string;
-  shade: string;
-  /** The desk's background: the opaque ground her translucent faces are blended over. */
-  ground: string;
+  const none = { x: g.cx, y: g.cy, d: 0 };
+  const dots = mesh.dots.map((d, i) => {
+    const p = at[i] ?? none;
+    let alpha = d.alpha * clamp(0.56 + 0.5 * p.d, 0.1, 1);
+    let r = d.size * size * (0.82 + 0.28 * p.d);
+    if (d.shell === 0) {
+      // The outer shell twinkles with a voice: the person's as it arrives, hers as it leaves.
+      const twinkle = 0.5 + 0.5 * Math.sin(seconds * 9 + d.tw);
+      alpha *= 1 + (0.9 * sound.hear + 0.5 * sound.say[0]) * twinkle;
+      r *= 1 + 0.35 * (sound.hear + sound.say[0]) * twinkle;
+    } else {
+      const say = sound.say[d.shell] ?? 0;
+      alpha *= 1 + 0.5 * say;
+      r *= 1 + 0.25 * say;
+    }
+    return { x: p.x, y: p.y, r, alpha: Math.min(1, alpha * look.brightness), gold: d.gold };
+  });
+  const lift = (1 + 0.6 * sound.say[1]) * look.brightness;
+  const reach = 1.7 + 1.5 * look.mull + 1.1 * sound.say[1];
+  const join = (l: Link, thread: boolean): FrameModel["links"] => {
+    const a = at[l.a] ?? none;
+    const b = at[l.b] ?? none;
+    let alpha = l.w * clamp(0.5 + 0.25 * (a.d + b.d), 0.07, 1) * lift;
+    if (thread) {
+      const far = Math.hypot(b.x - a.x, b.y - a.y, (b.d - a.d) * g.R) / (THREAD_FADE * g.R);
+      alpha *= clamp(reach - far, 0, 1);
+    }
+    return alpha < 0.01 ? [] : [{ x1: a.x, y1: a.y, x2: b.x, y2: b.y, alpha: Math.min(1, alpha) }];
+  };
+  const [fa, fb, fc] = mesh.face.map((i) => at[i] ?? none) as [
+    typeof none,
+    typeof none,
+    typeof none,
+  ];
+  const outer = sound.scale[0];
+  const room = Math.min(g.cx, g.width - g.cx, g.cy, g.height - g.cy) - 1;
+  return {
+    dots,
+    links: [
+      ...mesh.links.flatMap((l) => join(l, false)),
+      ...mesh.threads.flatMap((l) => join(l, true)),
+    ],
+    face: {
+      pts: [fa.x, fa.y, fb.x, fb.y, fc.x, fc.y],
+      alpha: clamp(0.55 + (0.5 * (fa.d + fb.d + fc.d)) / 3, 0.12, 1) * Math.min(1, look.brightness),
+    },
+    ground: { x: g.cx, y: g.cy, r: g.R * LIMB * outer },
+    limb: (1 + 1.2 * sound.say[0] + 0.9 * sound.hear) * look.brightness,
+    glow: {
+      r: Math.min(
+        room,
+        1.255 * g.R * outer * core.scale * (1 + 0.16 * sound.say[2] + 0.05 * sound.hearIn),
+      ),
+      alpha: Math.min(
+        1,
+        (0.5 * core.opacity + 0.3 * sound.say[2] + 0.12 * sound.hearIn) * look.brightness,
+      ),
+    },
+  };
 }
 
 export function paint(
@@ -100,78 +150,71 @@ export function paint(
   g: Geometry,
 ): void {
   ctx.clearRect(0, 0, g.width, g.height);
-  const width = Math.max(0.6, 1.3 * (g.R / 200));
-  ctx.lineWidth = width;
-  ctx.lineJoin = "round";
-  const lineColor = palette[look.lines] || palette.frost;
-  const path = (p: Tri["pts"]) => {
+  const tones = tonesOf(palette, look.lines);
+  const { x, y, r } = model.ground;
+  const disc = (radius: number) => {
     ctx.beginPath();
-    ctx.moveTo(p[0], p[1]);
-    ctx.lineTo(p[2], p[3]);
-    ctx.lineTo(p[4], p[5]);
-    ctx.closePath();
+    ctx.arc(x, y, Math.max(0, radius), 0, 2 * Math.PI);
+    ctx.fill();
   };
-  // Her body is opaque: the ground under the disc and under every face (faces pushed past the rim
-  // included), then the faces' own translucent frost on top. The UI behind her never shows through.
-  if (palette.ground) {
+  // Her body is opaque: the ground first, under the glow and every dot. The UI behind her never
+  // shows through.
+  if (palette.ground && r > 0) {
     ctx.globalAlpha = 1;
     ctx.fillStyle = palette.ground;
-    ctx.beginPath();
-    ctx.arc(model.ground.x, model.ground.y, Math.max(0, model.ground.r), 0, 2 * Math.PI);
-    // One path, one fill: every face wound the way the arc runs, so nonzero filling unions them
-    // with no seams, at the cost of a single draw call per frame.
-    for (const t of model.tris) {
-      const [x0, y0, x1, y1, x2, y2] = t.pts;
-      const turn = (x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0);
-      ctx.moveTo(x0, y0);
-      if (turn >= 0) {
-        ctx.lineTo(x1, y1);
-        ctx.lineTo(x2, y2);
-      } else {
-        ctx.lineTo(x2, y2);
-        ctx.lineTo(x1, y1);
-      }
-      ctx.closePath();
-    }
-    ctx.fill();
+    disc(r);
   }
-  const { x, y, r } = model.ground;
-  if (palette.moonDark && r > 0) {
-    const glass = ctx.createRadialGradient(x - r * 0.3, y - r * 0.36, 0, x, y, r);
-    glass.addColorStop(0, palette.moonLit);
-    glass.addColorStop(0.34, palette.moonDark);
-    glass.addColorStop(0.88, palette.moonDark);
-    glass.addColorStop(1, palette.shade);
-    ctx.globalAlpha = 0.94;
-    ctx.fillStyle = glass;
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  for (const t of model.tris) {
-    path(t.pts);
-    if (t.fill > 0) {
-      ctx.globalAlpha = t.fill;
-      ctx.fillStyle = look.lines === "frost" ? palette.white || palette.frost : lineColor;
-      ctx.fill();
-    }
-    ctx.globalAlpha = Math.min(1, t.line * (look.lines === "frost" ? 1 : 1.8));
-    ctx.strokeStyle = lineColor;
-    ctx.stroke();
+  ctx.globalAlpha = 1;
+  if (model.glow.r > 0 && model.glow.alpha > 0) {
+    const glow = ctx.createRadialGradient(x, y, 0, x, y, model.glow.r);
+    glow.addColorStop(0, ink(tones.line, model.glow.alpha));
+    glow.addColorStop(0.5, ink(tones.line, model.glow.alpha * 0.24));
+    glow.addColorStop(1, ink(tones.line, 0));
+    ctx.fillStyle = glow;
+    disc(model.glow.r);
   }
   if (r > 0) {
-    ctx.globalAlpha = look.lines === "frost" ? 0.65 : 0.94;
-    ctx.strokeStyle = lineColor;
-    ctx.lineWidth = Math.max(0.8, g.R / 75);
+    const limb = ctx.createRadialGradient(x, y, r * 0.62, x, y, r);
+    limb.addColorStop(0, ink(tones.line, 0));
+    limb.addColorStop(0.8, ink(tones.line, Math.min(0.3, 0.07 * model.limb)));
+    limb.addColorStop(0.96, ink(tones.line, Math.min(0.5, 0.15 * model.limb)));
+    limb.addColorStop(1, ink(tones.line, 0));
+    ctx.fillStyle = limb;
+    disc(r);
+  }
+  ctx.lineWidth = Math.max(0.5, 0.55 * dotScale(g));
+  ctx.lineCap = "round";
+  ctx.strokeStyle = ink(tones.line);
+  for (const l of model.links) {
+    ctx.globalAlpha = l.alpha;
     ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.moveTo(l.x1, l.y1);
+    ctx.lineTo(l.x2, l.y2);
     ctx.stroke();
   }
-  ctx.fillStyle = palette.white;
+  const [x0, y0, x1, y1, x2, y2] = model.face.pts;
+  const face = ctx.createLinearGradient(
+    Math.min(x0, x1, x2),
+    Math.min(y0, y1, y2),
+    Math.max(x0, x1, x2),
+    Math.max(y0, y1, y2),
+  );
+  face.addColorStop(0, palette.goldLight || ink(tones.line));
+  face.addColorStop(1, palette.goldDeep || ink(tones.line));
+  ctx.globalAlpha = model.face.alpha;
+  ctx.fillStyle = face;
+  ctx.beginPath();
+  ctx.moveTo(x0, y0);
+  ctx.lineTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.closePath();
+  ctx.fill();
+  const [plain, gold] = [ink(tones.dot), ink(tones.goldDot)];
   for (const d of model.dots) {
     ctx.globalAlpha = d.alpha;
+    ctx.fillStyle = d.gold ? gold : plain;
     ctx.beginPath();
-    ctx.arc(d.x, d.y, 1.5 * Math.max(0.5, g.R / 200), 0, 2 * Math.PI);
+    ctx.arc(d.x, d.y, d.r, 0, 2 * Math.PI);
     ctx.fill();
   }
   ctx.globalAlpha = 1;
@@ -184,13 +227,16 @@ export function digest(model: FrameModel): string {
     h ^= n & 0xffff;
     h = Math.imul(h, 0x01000193) >>> 0;
   };
-  for (const t of model.tris) {
-    for (const p of t.pts) mix(Math.round(p * 2));
-    mix(Math.round(t.fill * 50));
-    mix(Math.round(t.line * 50));
+  for (const d of model.dots) {
+    mix(Math.round(d.x * 2));
+    mix(Math.round(d.y * 2));
+    mix(Math.round(d.alpha * 50));
   }
-  const front = model.tris.filter((t) => t.kind !== "back").length;
-  return `faces=${front} back=${model.tris.length - front} dots=${model.dots.length} h=${h.toString(16)}`;
+  for (const l of model.links) mix(Math.round(l.alpha * 50));
+  for (const p of model.face.pts) mix(Math.round(p * 2));
+  mix(Math.round(model.ground.r * 2));
+  mix(Math.round(model.glow.alpha * 50));
+  return `dots=${model.dots.length} links=${model.links.length} h=${h.toString(16)}`;
 }
 
 /** A dark, faceted octahedron. The broad silver facet points upper left before its orbital turn. */

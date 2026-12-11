@@ -7,6 +7,11 @@ vi.mock("./draw", async (original) => ({
   paint: () => {},
   paintMoon: () => {},
 }));
+vi.mock("./cloud", async (original) => ({
+  ...(await original<typeof import("./cloud")>()),
+  paintCloud: () => {},
+}));
+vi.mock("./stars", () => ({ paintStars: () => {} }));
 const { createScene } = await import("./scene");
 const { Voice } = await import("./voice");
 

@@ -1,7 +1,9 @@
 /**
  * Sound enters through the rings. Nine log-spaced bands drive the nine sound rings: the user's voice
  * travels from the rim inwards and is absorbed by the core; Eris's voice leaves the core as one pulse
- * per syllable and reaches the rim when the matching glyph appears. Pure: time comes in as arguments.
+ * per syllable and reaches the rim when the matching glyph appears. Outside the rim is her voice
+ * cloud (ADR 0570): the user's voice passes its sheets first, hers last. Pure: time comes in as
+ * arguments.
  */
 import type { AudioLevels, Bands } from "../bridge/types";
 
@@ -9,8 +11,10 @@ import type { AudioLevels, Bands } from "../bridge/types";
 export const MAX_DISPLACEMENT = 0.06;
 export const ATTACK_MS = 30;
 export const RELEASE_MS = 180;
-/** User wave: one ring every 70 ms, rim first. */
+/** User wave: one cloud sheet, then one ring, every 70 ms: the outermost sheet first, then the rim. */
 export const INWARD_STEP_MS = 70;
+/** The sheets of the voice cloud outside the rim (cloud.ts). */
+export const CLOUD_SHEETS = 3;
 /** Eris pulse: rises for 45 ms per ring and reaches the rim (ring 8) 220 ms after it leaves the core. */
 export const PULSE_RISE_MS = 45;
 export const PULSE_TO_RIM_MS = 220;
@@ -72,6 +76,11 @@ export interface RingFrame {
   mode: "idle" | "listening" | "thinking" | "speaking" | "both";
   /** Both voices at once for 150 ms: Eris takes it as a signal to stop. */
   interrupted: boolean;
+  /**
+   * The voice cloud, per sheet, the nearest her first: the user's nine bands as their voice passes
+   * the sheet on its way in, and how strong hers is there on its way out, each 0..1.
+   */
+  cloud: { user: number[][]; eris: number[] };
 }
 
 interface Sample {
@@ -80,6 +89,7 @@ interface Sample {
   loud: number;
 }
 
+const QUIET: number[] = new Array<number>(9).fill(0);
 const mean = (b: Bands) => b.reduce((a, v) => a + v, 0) / Math.max(1, b.length);
 
 function pulse(tau: number): number {
@@ -165,6 +175,26 @@ export class Voice {
                 ? "thinking"
                 : "idle",
       interrupted: this.#overlapSince !== undefined && now - this.#overlapSince >= 150,
+      cloud: this.#cloud(now),
+    };
+  }
+
+  /** The cloud's sheets: the user's voice at the outermost at once, her pulses there after the rim. */
+  #cloud(now: number): RingFrame["cloud"] {
+    const sheets = Array.from({ length: CLOUD_SHEETS }, (_, s) => s);
+    return {
+      user: sheets.map(
+        (s) => this.#at(now - INWARD_STEP_MS * (CLOUD_SHEETS - 1 - s))?.user ?? QUIET,
+      ),
+      eris: sheets.map((s) =>
+        Math.min(
+          1,
+          this.#pulses.reduce(
+            (a, p) => a + p.amp * pulse(now - p.at - OUTWARD_STEP_MS * (9 + s)),
+            0,
+          ),
+        ),
+      ),
     };
   }
 
@@ -203,15 +233,15 @@ export class Voice {
     return found;
   }
 
-  /** Rim first, 70 ms per ring, pulled inwards; the core swells to absorb it. */
+  /** After the cloud's sheets the rim, 70 ms per ring, pulled inwards; the core swells to absorb it. */
   #inward(now: number): { disp: number[]; core: number } {
     const disp = Array.from({ length: 9 }, (_, k) => {
-      const s = this.#at(now - INWARD_STEP_MS * (8 - k));
+      const s = this.#at(now - INWARD_STEP_MS * (CLOUD_SHEETS + 8 - k));
       if (!s) return 0;
       const e = Math.min(1, 0.5 * (s.user[k] ?? 0) + 0.5 * s.loud * 1.6);
       return -MAX_DISPLACEMENT * e;
     });
-    const coreSample = this.#at(now - INWARD_STEP_MS * 9);
+    const coreSample = this.#at(now - INWARD_STEP_MS * (CLOUD_SHEETS + 9));
     return { disp, core: 0.22 * Math.min(1, (coreSample?.loud ?? 0) * 1.6) };
   }
 

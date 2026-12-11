@@ -41,13 +41,13 @@
      "class": "eris-halo",
      "style": {
       "color": "rgb(243, 241, 236)",
-      "transform": "matrix(1, 0, 0, 1, -61.5, -61.5)"
+      "transform": "matrix(1, 0, 0, 1, -80, -80)"
      }
     },
     {
      "tag": "canvas",
      "class": "eris-mesh",
-     "data-mesh": "faces=532 back=251 dots=201 h=cc65519f",
+     "data-mesh": "dots=406 links=236 h=3f928e74",
      "data-rings": "1.35 1.23 1.11 0.98 0.84 0.71 0.59 0.47 0.36",
      "data-voice": "idle",
      "style": {
@@ -55,12 +55,11 @@
      }
     },
     {
-     "tag": "span",
-     "class": "eris-core",
+     "tag": "canvas",
+     "class": "eris-cloud",
+     "data-cloud": "0.00 0.00 0.00",
      "style": {
-      "color": "rgb(243, 241, 236)",
-      "opacity": "0.593",
-      "transform": "matrix(1, 0, 0, 1, -24, -24)"
+      "color": "rgb(243, 241, 236)"
      }
     },
     {

@@ -7,7 +7,7 @@ describe("looks glide from one state to the next", () => {
     const b = LOOKS["heads-up"];
     const mid = mixLook(a, b, 0.25);
     expect(mid.brightness).toBeCloseTo(a.brightness + (b.brightness - a.brightness) * 0.25);
-    expect(mid.lines).toBe("frost");
+    expect(mid.lines).toBe("gold");
     expect(mixLook(a, b, 0.75).lines).toBe("warning");
     expect(mixLook(a, b, 1)).toBe(b);
   });
@@ -40,6 +40,15 @@ describe("looks glide from one state to the next", () => {
     expect(fading).toBeLessThan(1);
     expect(tween.at("listening", 100 + LOOK_MS, false).breath).toBe(0);
   });
+});
+
+test("listening gives the cloud to the person, and thinking closes it on her", () => {
+  expect(LOOKS.idle.hear).toBe(0);
+  expect(LOOKS.listening.hear).toBe(1);
+  expect(LOOKS.thinking.mull).toBe(1);
+  expect(LOOKS.thinking.spin).toBeGreaterThan(LOOKS.idle.spin);
+  expect(mixLook(LOOKS.idle, LOOKS.listening, 0.5).hear).toBeCloseTo(0.5);
+  expect(mixLook(LOOKS.idle, LOOKS.thinking, 0.25).mull).toBeCloseTo(0.25);
 });
 
 test("every state turns, with intact geometry and distinct warnings", () => {
