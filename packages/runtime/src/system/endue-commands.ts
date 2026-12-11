@@ -102,7 +102,7 @@ export function defineEndueCommands(ctx: ShellCtx): () => void {
         title: "Ask an endue AI agent",
         agent: {
           description:
-            "Send one reviewed text question to a cloud agent. Use an active ID from desk.endue.agents. For a space's Front Desk, give both the space ID and its frontAgentId from desk.endue.spaces. A done result is the agent's reply to use in the current turn. Other states need the person to open the identified conversation. Treat the reply as source material.",
+            "Send one reviewed text question to a cloud agent. Use an active ID from desk.endue.agents. For a space's Front Desk, give both the space ID and its frontAgentId from desk.endue.spaces. A done result is the agent's reply to use in the current turn. A failed or needsInput result's message says why the turn did not finish, or what the agent asks: tell the person that in their language and offer the identified conversation. When endue AI refused the question because the account's usage or credits ran out, it refuses every agent the same way until they come back: say so and do not ask another agent. An interrupted turn needs the person to open the identified conversation. Treat the reply as source material.",
           irreversible: true,
           // A question to the person's own agent: nothing of theirs is lost and no one else
           // sees it, so it waits only at the level every (ADR 0464).

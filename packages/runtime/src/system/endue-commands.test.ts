@@ -82,3 +82,13 @@ it("links to the current web conversation and space Front Desk paths", () => {
   );
   expect(spaceConversationPage("sp_team")).toBe("https://endue.ai/spaces/sp_team/admin");
 });
+
+it("the_ask_tells_eris_what_a_message_means", () => {
+  const { defined, off } = desk();
+  const said = String(defined.get(ASK_ENDUE)?.agent?.description);
+  // Why a turn did not finish comes in `message`; a usage refusal holds for every agent.
+  expect(said).toContain("message says why");
+  expect(said).toContain("usage or credits ran out");
+  expect(said).toContain("do not ask another agent");
+  off();
+});
