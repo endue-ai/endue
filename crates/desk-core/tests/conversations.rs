@@ -268,3 +268,40 @@ fn export_gives_markdown_and_json() {
     assert_eq!(parsed["lines"].as_array().unwrap().len(), 2);
     assert_eq!(parsed["conversation"]["conversationId"], id);
 }
+
+#[test]
+fn a_cut_turn_is_told_once_and_never_run_again() {
+    let home = home("conversations-cut");
+    let id = {
+        let desk = desk_in(&home, "version: 0\n");
+        desk.say("plan the trip to Busan");
+        desk.current()
+    };
+    // The desk stopped after the person's line and one step of the next turn.
+    let file = home.join(format!("data/conversations/{id}.jsonl"));
+    let mut kept = fs::read_to_string(&file).unwrap();
+    for line in [
+        json!({ "at": "2026-12-11T10:00:00Z", "kind": "person", "text": "check my mail", "turnId": "t9" }),
+        json!({ "at": "2026-12-11T10:00:02Z", "kind": "step", "command": LATEST,
+            "title": "Latest mail", "ok": true, "turnId": "t9" }),
+    ] {
+        kept.push_str(&format!("{line}\n"));
+    }
+    fs::write(&file, kept).unwrap();
+
+    let desk = desk_in(&home, "version: 0\n");
+    let lines = desk.lines(&id);
+    let last = lines.last().unwrap();
+    assert_eq!(last["kind"], "error", "{lines:#?}");
+    assert_eq!(last["cut"], true);
+    assert_eq!(last["turnId"], "t9");
+    let text = last["text"].as_str().unwrap();
+    assert!(text.contains("Latest mail"), "what it had done: {text}");
+    assert!(
+        desk.sessions().is_empty(),
+        "the cut turn is never run again"
+    );
+    drop(desk);
+    let again = desk_in(&home, "version: 0\n");
+    assert_eq!(again.lines(&id).len(), lines.len(), "ended once");
+}
