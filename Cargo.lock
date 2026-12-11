@@ -2355,6 +2355,7 @@ dependencies = [
  "proptest",
  "rustls",
  "rustls-platform-verifier",
+ "serde_json",
  "shared_child",
  "system-configuration",
  "time",

@@ -66,9 +66,11 @@ audio = ["audio-api", "dep:cpal", "dep:block2", "dep:objc2", "dep:objc2-av-found
 ## Audio types, processing and the in-memory input used by the core.
 audio-api = []
 ## Speech into words on this computer (ADR 0406): the Speech framework's recogniser with on-device
-## recognition required on macOS, none elsewhere yet; the trait and its fake come with `audio-api`.
+## recognition required on macOS; on Windows and Linux the desk's own, whisper.cpp in a helper over a
+## model the person said yes to (ADR 0492). The trait and its fake come with `audio-api`.
 speech = [
   "audio-api",
+  "dep:serde_json",
   "dep:block2",
   "dep:objc2",
   "dep:objc2-foundation",
@@ -77,8 +79,9 @@ speech = [
 ]
 ## The computer itself (ADR 0465): output volume and mute, the light or dark appearance and the
 ## battery, read and set; sleep the displays, lock, sleep, restart, shut down, log out and a
-## screenshot. macOS's own tools by full path, `unsupported` elsewhere, and a fake.
-system = []
+## screenshot. macOS's and Linux's own tools by full path, Core Audio and user32 on Windows
+## (ADR 0492), and a fake.
+system = ["dep:windows", "dep:windows-registry"]
 ## Secrets in the OS keychain: get, set and delete one string under a service and an account.
 ## keyring-core over the Keychain on macOS, Credential Manager on Windows, the Secret Service on
 ## Linux (zbus, pure Rust crypto), and a fake (ADR 0239).
@@ -108,6 +111,8 @@ time = { version = "0.3.47", optional = true, default-features = false, features
 # Default features only: CoreAudio, WASAPI and ALSA; no JACK, PulseAudio, PipeWire or ASIO.
 cpal = { version = "0.18", optional = true }
 keyring-core = { version = "1", optional = true }
+# The approved hearing model's manifest, for `speech` off macOS.
+serde_json = { workspace = true, optional = true }
 
 [target.'cfg(unix)'.dependencies]
 libc = { version = "0.2", optional = true }
@@ -197,9 +202,23 @@ objc2-user-notifications = { version = "0.3.2", optional = true, default-feature
   "UNUserNotificationCenter",
 ] }
 
-# WinRT toasts, for `notification` on Windows; the Run key, for `login`; Internet Settings, for `net`.
+# WinRT toasts, for `notification` on Windows; the Run key, for `login`; Internet Settings, for `net`;
+# Core Audio, power, the lock and the appearance's broadcast, and the Personalize key, for `system`.
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.62", optional = true, features = ["Data_Xml_Dom", "Foundation", "UI_Notifications"] }
+windows = { version = "0.62", optional = true, features = [
+  "Data_Xml_Dom",
+  "Foundation",
+  "UI_Notifications",
+  "Win32_Foundation",
+  "Win32_Media_Audio",
+  "Win32_Media_Audio_Endpoints",
+  "Win32_System_Com",
+  "Win32_System_Com_StructuredStorage",
+  "Win32_System_Power",
+  "Win32_System_Shutdown",
+  "Win32_System_Variant",
+  "Win32_UI_WindowsAndMessaging",
+] }
 windows-registry = { version = "0.6", optional = true }
 # Credential Manager, for `keychain` on Windows.
 windows-native-keyring-store = { version = "1", optional = true, default-features = false }
@@ -299,6 +318,18 @@ required-features = ["shell"]
 [[test]]
 name = "system"
 required-features = ["system"]
+
+[[test]]
+name = "system_linux"
+required-features = ["system"]
+
+[[test]]
+name = "system_windows"
+required-features = ["system"]
+
+[[test]]
+name = "speech_local"
+required-features = ["speech"]
 
 [lints]
 workspace = true
