@@ -81,6 +81,14 @@ export function createWords({ t, language }) {
         : t("network.number", { number });
     },
 
+    /** Two letters from an owner's name, or from its kind's, that tell it apart beside its colour. */
+    letters(/** @type {import("@endue-ai/owners/types.js").Owner} */ owner) {
+      const field = NAMED[/** @type {keyof typeof NAMED} */ (owner.kind)];
+      const name = (field && owner[field]) || t(`owner.${owner.kind}`);
+      const [a = "?", b = ""] = Array.from(String(name).replace(/[^\p{L}\p{N}]/gu, ""));
+      return a.toLocaleUpperCase(language()) + b.toLocaleLowerCase(language());
+    },
+
     /** Names in one sentence: "a, b and c". */
     list: (/** @type {string[]} */ names) => new Intl.ListFormat(language()).format(names),
   };

@@ -8,13 +8,13 @@ export const START = Date.parse("2026-11-29T09:00:00Z");
 export const TIMES = [START, START + 2_000, START + 5_000];
 
 /** nettop's own columns, and the end of a TCP line, a UDP line and a process's. */
-const HEAD =
+export const HEAD =
   "time,,interface,state,bytes_in,bytes_out,rx_dupe,rx_ooo,re-tx,rtt_avg,rcvsize,tx_win,tc_class,tc_mgt,cc_algo,P,C,R,W,arch,";
-const TCP = "0,0,0,12.50 ms,131072,131072,BE,-,cubic,-,-,-,-,so,";
+export const TCP = "0,0,0,12.50 ms,131072,131072,BE,-,cubic,-,-,-,-,so,";
 const UDP = ",,,,786896,,BE,,,,,,,so,";
 const QUIC = ",,,40.94 ms,0,,BE,,,,,,,ch,";
 const LISTEN = ",,,,,,,,-,cubic,-,-,-,-,so,";
-const PROC = "0,0,0,,,,,,,,,,,,";
+export const PROC = "0,0,0,,,,,,,,,,,,";
 
 const macosLooks = [
   `${HEAD}

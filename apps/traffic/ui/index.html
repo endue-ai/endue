@@ -20,6 +20,7 @@
     <header class="desk-bar">
       <p id="count" class="desk-muted"></p>
       <span class="desk-bar-spacer"></span>
+      <button id="follow" type="button" class="desk-btn desk-btn-quiet" aria-pressed="false" data-t="follow"></button>
       <button id="clear" type="button" class="desk-btn desk-btn-quiet" data-t="clear.ask"></button>
     </header>
     <main>
@@ -45,29 +46,108 @@
       <section id="state" class="desk-empty" role="status" hidden></section>
       <div id="lists" hidden>
         <ul id="zones" class="desk-list" data-label="zones"></ul>
-        <section>
-          <h2 class="desk-list-header" data-t="outside"></h2>
-          <div id="unplaced" class="desk-callout" role="note" hidden>
-            <p class="desk-callout-body" data-t="db.none"></p>
+        <div id="home" class="desk-callout" role="group" aria-labelledby="home-ask" hidden>
+          <div class="desk-callout-body">
+            <p id="home-ask" data-t="home.ask"></p>
+            <form id="home-form" class="home-form">
+              <input id="home-city" class="desk-field" type="text" list="home-cities" autocomplete="off" data-label="home.city" data-example="home.example" />
+              <datalist id="home-cities"></datalist>
+              <button type="submit" class="desk-btn" data-t="home.use"></button>
+            </form>
+            <p id="home-note" class="desk-muted" role="status" hidden></p>
+          </div>
+          <span class="desk-callout-action">
+            <button type="button" class="desk-btn" data-act="home-pick" data-t="home.pick"></button>
+          </span>
+        </div>
+        <div class="stage">
+          <section class="globe-side" aria-labelledby="globe-title">
+            <h2 id="globe-title" class="desk-list-header" data-t="globe.title"></h2>
+            <div id="globe-box" class="globe-box" tabindex="0" role="group"></div>
+            <div id="home-said" class="home-said" hidden>
+              <p class="desk-muted"></p>
+              <button type="button" class="desk-btn desk-btn-quiet" data-t="home.change"></button>
+            </div>
+            <section id="scrubber" class="scrubber" aria-labelledby="scrub-said">
+              <canvas id="strip" class="strip" aria-hidden="true"></canvas>
+              <input id="scrub" type="range" min="0" max="1440" step="1" value="1440" data-label="scrub.label" />
+              <div class="scrub-bar">
+                <p id="scrub-said" class="desk-muted" role="status"></p>
+                <span class="desk-bar-spacer"></span>
+                <div class="desk-chips" role="group" data-label="scrub.speed">
+                  <button type="button" class="desk-chip" data-speed="1"></button>
+                  <button type="button" class="desk-chip" data-speed="5"></button>
+                  <button type="button" class="desk-chip" data-speed="15"></button>
+                  <button type="button" class="desk-chip" data-speed="60"></button>
+                </div>
+                <button id="play" type="button" class="desk-btn desk-btn-quiet" aria-pressed="false"></button>
+              </div>
+            </section>
+          </section>
+          <section class="list-side" aria-labelledby="outside-title">
+            <h2 id="outside-title" class="desk-list-header" data-t="outside"></h2>
+            <div class="list-bar">
+              <div class="desk-chips" role="group" data-label="group">
+                <button type="button" class="desk-chip" data-group="owner" data-t="group.owner"></button>
+                <button type="button" class="desk-chip" data-group="place" data-t="group.place"></button>
+              </div>
+              <div class="desk-chips" role="group" data-label="sort">
+                <button type="button" class="desk-chip" data-sort="rate" data-t="sort.rate"></button>
+                <button type="button" class="desk-chip" data-sort="total" data-t="sort.total"></button>
+                <button type="button" class="desk-chip" data-sort="first" data-t="sort.first"></button>
+              </div>
+            </div>
+            <div id="filtered" class="filtered" hidden>
+              <p class="desk-muted" role="status"></p>
+              <button type="button" class="desk-btn desk-btn-quiet" data-t="filter.clear"></button>
+            </div>
+            <div id="unplaced" class="desk-callout" role="note" hidden>
+              <p class="desk-callout-body" data-t="db.none"></p>
+              <span class="desk-callout-action">
+                <button type="button" class="desk-btn" data-act="choose" data-t="db.choose"></button>
+                <button type="button" class="desk-btn" data-act="review" data-t="db.download"></button>
+              </span>
+            </div>
+            <div id="list-box" class="list-box">
+              <ul id="places" class="desk-list" data-label="outside"></ul>
+            </div>
+            <p id="credit" class="desk-muted" hidden></p>
+            <div id="stale" class="desk-callout" data-tone="warning" role="group" hidden>
+              <p class="desk-callout-body"></p>
+              <span class="desk-callout-action"><button type="button" class="desk-btn"></button></span>
+            </div>
+            <div id="nothing" class="desk-empty" hidden>
+              <p class="desk-empty-title" data-t="nothing.title"></p>
+              <p data-t="nothing.body"></p>
+            </div>
+          </section>
+        </div>
+        <section id="detail" class="detail" aria-labelledby="detail-title" hidden>
+          <div class="detail-bar">
+            <h2 id="detail-title" class="detail-title"></h2>
+            <span class="desk-bar-spacer"></span>
+            <button id="explain" type="button" class="desk-btn" data-t="explain.ask"></button>
+            <button id="detail-close" type="button" class="desk-btn desk-btn-quiet" data-t="detail.close"></button>
+          </div>
+          <dl id="detail-facts" class="facts"></dl>
+          <h3 class="desk-list-header" data-t="detail.journal"></h3>
+          <ul id="detail-sparks" class="sparks"></ul>
+          <p id="detail-caveat" class="desk-muted"></p>
+          <div id="explain-review" class="desk-callout" role="group" aria-labelledby="explain-title" hidden>
+            <div class="desk-callout-body">
+              <p id="explain-title" data-t="explain.review"></p>
+              <dl id="explain-values" class="facts"></dl>
+            </div>
             <span class="desk-callout-action">
-              <button type="button" class="desk-btn" data-act="choose" data-t="db.choose"></button>
-              <button type="button" class="desk-btn" data-act="review" data-t="db.download"></button>
+              <button id="explain-cancel" type="button" class="desk-btn desk-btn-quiet" data-t="explain.cancel"></button>
+              <button id="explain-send" type="button" class="desk-btn desk-btn-primary" data-t="explain.send"></button>
             </span>
           </div>
-          <ul id="places" class="desk-list" data-label="outside"></ul>
-          <p id="more" class="desk-muted" hidden></p>
-          <p id="credit" class="desk-muted" hidden></p>
-          <div id="stale" class="desk-callout" data-tone="warning" role="group" hidden>
-            <p class="desk-callout-body"></p>
-            <span class="desk-callout-action"><button type="button" class="desk-btn"></button></span>
-          </div>
-          <div id="nothing" class="desk-empty" hidden>
-            <p class="desk-empty-title" data-t="nothing.title"></p>
-            <p data-t="nothing.body"></p>
-          </div>
+          <p id="explain-answer" class="explain-answer" role="status" hidden></p>
         </section>
       </div>
       <section id="about" class="desk-muted" data-label="about"></section>
+      <p id="drawn" class="desk-muted" hidden></p>
       <section id="databases" aria-labelledby="databases-title">
         <h2 id="databases-title" class="desk-list-header" data-t="db.title"></h2>
         <ul id="files" class="desk-list" hidden></ul>

@@ -68,7 +68,7 @@ it("may run only the readers' programs by full path and reaches only the sources
   ]);
   for (const program of programs) expect(program).toMatch(/^\/(usr\/)?s?bin\/\w+$/);
   const declared = JSON.stringify(manifest().permissions);
-  expect(declared).not.toMatch(/"brain:|"net:(?!fetch)|pty/);
+  expect(declared).not.toMatch(/"net:(?!fetch)|pty/);
 
   // Each feeds the owners and only reads.
   const terminal = JSON.parse(readFileSync(join(app, "../terminal/app.json"), "utf8"));
@@ -86,7 +86,9 @@ it("may run only the readers' programs by full path and reaches only the sources
     expect(source, path).not.toMatch(
       /\/bin\/(ba|z|da|k|c|tc|fi)?sh\b|["'`](ba|z|da)?sh["'`]|cmd\.exe|powershell/i,
     );
-    expect(source, path).not.toMatch(/\bfetch\(|WebSocket|XMLHttpRequest|["'`]net\.(?!fetch)/);
+    expect(source, path).not.toMatch(/WebSocket|XMLHttpRequest|["'`]net\.(?!fetch)/);
+    // The page's own asset is the one thing fetched, from the app's folder.
+    if (path !== "ui/main.js") expect(source, path).not.toMatch(/\bfetch\(/);
     // Only the download the person starts fetches.
     if (path !== "ui/download.js") expect(source, path).not.toMatch(/["'`]net\./);
   }
@@ -94,15 +96,32 @@ it("may run only the readers' programs by full path and reaches only the sources
 
 it("adds net:fetch for the sources' hosts and fs:read for a chosen file", () => {
   const { sources } = json("ui/place-sources.json") as { sources: Array<{ hosts: string[] }> };
-  expect(manifest().permissions?.slice(4)).toEqual([
+  expect(manifest().permissions?.slice(4, 6)).toEqual([
     { permission: "net:fetch", hosts: [...new Set(sources.flatMap(({ hosts }) => hosts))] },
     { permission: "fs:read", paths: ["/**"] },
   ]);
-  expect(manifest().permissions).toHaveLength(6);
+});
+
+it("carries the outline as one asset whose source and licence the README names", () => {
+  const assets = files(join(app, "assets"));
+  expect(assets.map((path) => relative(app, path))).toEqual(["assets/outline.txt"]);
+  expect(statSync(join(app, "assets/outline.txt")).size).toBeLessThan(1024 * 1024);
+  const main = readFileSync(join(app, "ui/main.js"), "utf8");
+  expect(main).toContain('fetch(new URL("../assets/outline.txt", import.meta.url))');
+  const readme = readFileSync(join(app, "README.md"), "utf8");
+  expect(readme).toMatch(/Natural Earth/);
+  expect(readme).toMatch(/public domain/i);
+  expect(readme).toContain("dev/make-outline.mjs");
+  // The permissions gain the brain's question and the command that brings the window forward, only.
+  expect(manifest().permissions?.slice(6)).toEqual([
+    { permission: "brain:ask" },
+    { permission: "cmd:invoke", ids: ["desk.apps.open"] },
+  ]);
+  expect(manifest().permissions).toHaveLength(8);
 });
 
 it("contributes its commands and settings", () => {
-  for (const id of ["connections", "destinations"]) {
+  for (const id of ["connections", "destinations", "show"]) {
     expect(command(id), id).toMatchObject({ agent: true, readOnly: true });
     expect(command(id)?.description, id).toBeTruthy();
     expect(command(id)?.args, id).toMatchObject({ type: "object", additionalProperties: false });
@@ -113,14 +132,19 @@ it("contributes its commands and settings", () => {
   };
   expect(args("connections")).toEqual(["owner", "pid", "run"]);
   expect(args("destinations")).toEqual(["owner", "run", "since"]);
+  expect(args("show")).toEqual(["owner", "place", "run"]);
   expect(command("clear")).toMatchObject({ irreversible: true });
   expect(command("clear")?.agent).toBeFalsy();
   expect(command("clear")?.readOnly).toBeFalsy();
-  expect(manifest().contributes?.commands).toHaveLength(3);
+  expect(manifest().contributes?.commands).toHaveLength(4);
 
   expect(manifest().contributes?.settings).toEqual({
     "endue.traffic.interval": expect.objectContaining({
       ...{ kind: "integer", default: 2, minimum: 1, maximum: 30 },
+    }),
+    "endue.traffic.home": expect.objectContaining({
+      ...{ kind: "object", default: {} },
+      description: expect.stringMatching(/never looked up/i),
     }),
     "endue.traffic.keep": expect.objectContaining({
       ...{ kind: "integer", default: 24, minimum: 1, maximum: 168 },
