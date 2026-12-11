@@ -4480,15 +4480,17 @@ export interface CmdToolsRequest {
 
 /** Parameters of cmd.tools. It needs no scope: an agent sees the agent commands its allowlist could let it run, any other caller the ones its cmd:invoke grants cover. */
 export interface CmdToolsParams {
-  /** Words that must each appear, ignoring case, in the command's id, title, description or keywords. */
+  /** Words of a line in any of the desk's languages. A command matches when a word matches its id, its title in any language its app speaks, its keywords or its description: by stem, and partly; the more words match, and the more telling where, the earlier it comes. */
   query?: string;
   /** How many tools at most; 50 when absent. */
   limit?: number;
 }
 
-/** Result of cmd.tools, in registration order. */
+/** Result of cmd.tools: with a query, the best match first; without one, in registration order. */
 export interface CmdToolsResult {
   tools: CommandTool[];
+  /** How many more commands matched past the limit. Absent when none did. */
+  more?: number;
 }
 
 /** A command offered to agents as a tool: what it does, the args it takes, what it answers, and whether the caller may run it now. */

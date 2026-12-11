@@ -7107,7 +7107,7 @@ pub struct CmdToolsRequest {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CmdToolsParams {
-    /// Words that must each appear, ignoring case, in the command's id, title, description or keywords.
+    /// Words of a line in any of the desk's languages. A command matches when a word matches its id, its title in any language its app speaks, its keywords or its description: by stem, and partly; the more words match, and the more telling where, the earlier it comes.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub query: Option<String>,
     /// How many tools at most; 50 when absent.
@@ -7115,11 +7115,14 @@ pub struct CmdToolsParams {
     pub limit: Option<u64>,
 }
 
-/// Result of cmd.tools, in registration order.
+/// Result of cmd.tools: with a query, the best match first; without one, in registration order.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct CmdToolsResult {
     pub tools: Vec<CommandTool>,
+    /// How many more commands matched past the limit. Absent when none did.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub more: Option<u64>,
 }
 
 /// A command offered to agents as a tool: what it does, the args it takes, what it answers, and whether the caller may run it now.
