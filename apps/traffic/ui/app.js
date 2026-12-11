@@ -20,9 +20,11 @@ const AGAIN_MS = 30_000;
  * @param {any} ctx the SDK's context
  * @param {{ clock: import("./sampler.js").Clock, page: import("./sampler.js").Page,
  *   platform: string | undefined, say: ReturnType<typeof import("./words.js").createWords>,
- *   watching?: () => boolean }} host `watching` is whether it also looks out of sight
+ *   watching?: () => boolean,
+ *   judged?: Parameters<typeof commandsOf>[0]["judged"] }} host `watching` is whether it also looks
+ *   out of sight; `judged` how the rules judged a destination
  */
-export function createTraffic(ctx, { clock, page, platform, say, watching = () => false }) {
+export function createTraffic(ctx, { clock, page, platform, say, watching = () => false, judged }) {
   const state = {
     /** @type {import("./model.js").Look | null} */
     look: null,
@@ -34,6 +36,9 @@ export function createTraffic(ctx, { clock, page, platform, say, watching = () =
     cleared: null,
     /** How many times it was cleared. */
     clears: 0,
+    /** The agent runs and terminal tabs the commands last answered, by run and by session. */
+    runs: /** @type {Map<string, any>} */ (new Map()),
+    tabs: /** @type {Map<string, any>} */ (new Map()),
   };
   /** @type {Set<() => void>} */
   const heard = new Set();
@@ -73,6 +78,10 @@ export function createTraffic(ctx, { clock, page, platform, say, watching = () =
   function accept(sample) {
     const taken = model.take(sample);
     Object.assign(state, { look: taken, problem: null, off: sources.off() });
+    const { runs, terminals } = sample.feeds ?? {};
+    if (runs) state.runs = new Map(runs.map((/** @type {any} */ run) => [run.runId, run]));
+    if (terminals)
+      state.tabs = new Map(terminals.map((/** @type {any} */ tab) => [tab.session, tab]));
     const ended = journal.add(taken);
     // Out of sight the page may be unloaded at any time.
     if (ended || page.hidden()) void save();
@@ -115,6 +124,8 @@ export function createTraffic(ctx, { clock, page, platform, say, watching = () =
     },
     /** Write what is not written yet. */
     save,
+    /** What `watching` answers is another: plan the next look again. */
+    replan: () => sampler.plan(),
     close() {
       offPage?.();
       sampler.close();
@@ -142,6 +153,7 @@ export function createTraffic(ctx, { clock, page, platform, say, watching = () =
 
   const commands = commandsOf({
     t: say.t,
+    judged,
     async newest() {
       const at = state.look?.at ?? Number.NEGATIVE_INFINITY;
       const old = Math.abs(clock.now() - at) >= seconds * 1000;

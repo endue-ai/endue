@@ -56,6 +56,12 @@ function runAnswer(run: LocalAgentRun) {
   };
 }
 
+/** A run as desk.agents.runs lists it: also its access, folder and prompt, so an app can tell whose it is. */
+const listedAnswer = (run: LocalAgentRun) => ({
+  ...runAnswer(run),
+  ...{ access: run.access, cwd: run.cwd, prompt: run.prompt },
+});
+
 const sessionAnswer = (s: LocalAgentSession) => ({
   id: s.id,
   title: s.title,
@@ -300,7 +306,7 @@ export function defineLocalAgentCommands(
         const agent = (args as { agent?: unknown } | undefined)?.agent;
         const id: LocalAgentId | undefined =
           typeof agent === "string" && isLocalAgent(agent) ? agent : undefined;
-        return { runs: (await local().runs(id)).slice(0, 20).map(runAnswer) };
+        return { runs: (await local().runs(id)).slice(0, 20).map(listedAnswer) };
       },
     ),
     define(

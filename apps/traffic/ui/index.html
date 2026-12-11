@@ -133,6 +133,8 @@
           <h3 class="desk-list-header" data-t="detail.journal"></h3>
           <ul id="detail-sparks" class="sparks"></ul>
           <p id="detail-caveat" class="desk-muted"></p>
+          <div id="detail-actions" class="detail-bar" role="group" data-label="actions.label"></div>
+          <p id="detail-said" class="desk-muted" role="status" hidden></p>
           <div id="explain-review" class="desk-callout" role="group" aria-labelledby="explain-title" hidden>
             <div class="desk-callout-body">
               <p id="explain-title" data-t="explain.review"></p>
@@ -148,6 +150,16 @@
       </div>
       <section id="about" class="desk-muted" data-label="about"></section>
       <p id="drawn" class="desk-muted" hidden></p>
+      <section id="notices" aria-labelledby="notices-title">
+        <h2 id="notices-title" class="desk-list-header" data-t="notices.title"></h2>
+        <p id="notices-said" class="desk-muted" role="status"></p>
+        <p id="notices-missing" class="desk-muted" hidden></p>
+        <div class="db-actions">
+          <button id="notices-switch" type="button" class="desk-btn"></button>
+        </div>
+        <h3 id="marked-title" class="desk-list-header" data-t="marked.title" hidden></h3>
+        <ul id="marked" class="desk-list" aria-labelledby="marked-title" hidden></ul>
+      </section>
       <section id="databases" aria-labelledby="databases-title">
         <h2 id="databases-title" class="desk-list-header" data-t="db.title"></h2>
         <ul id="files" class="desk-list" hidden></ul>
