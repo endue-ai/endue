@@ -1,5 +1,5 @@
 app: com.apple.finder
-names: [Finder, 파인더]
+names: [Finder, 파인더, ファインダー, 访达]
 verbs:
   back:
     paths:

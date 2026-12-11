@@ -2,7 +2,7 @@
 //! refused, and the built-in apps named in each of the desk's languages.
 
 use desk_spoken::{
-    Command, Connector, Connectors, Context, Lang, Ladder, Parsed, Path, Resolution, Then, Tier,
+    Command, Connector, Connectors, Context, Ladder, Lang, Parsed, Path, Resolution, Then, Tier,
     builtin, parse,
 };
 

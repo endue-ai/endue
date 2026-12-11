@@ -1,5 +1,5 @@
 app: com.spotify.client
-names: [Spotify, 스포티파이]
+names: [Spotify, 스포티파이, スポティファイ]
 verbs:
   play:
     paths:

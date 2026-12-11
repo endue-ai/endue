@@ -106,7 +106,14 @@ fn table() -> Vec<(Command, [&'static str; 6])> {
         ),
         (
             Command::Pick(12),
-            ["12번", "number 12", "12番", "第12个", "numéro 12", "Nummer 12"],
+            [
+                "12번",
+                "number 12",
+                "12番",
+                "第12个",
+                "numéro 12",
+                "Nummer 12",
+            ],
         ),
         (
             Command::Pick(47),
@@ -446,7 +453,11 @@ fn what_the_grammar_does_not_cover_is_unknown() {
         (Lang::Fr, "réponds au devis d’hier"),
         (Lang::De, "antworte auf das Angebot von gestern"),
     ] {
-        assert_eq!(parse(line, lang, &context), Parsed::Unknown, "{lang:?}: {line}");
+        assert_eq!(
+            parse(line, lang, &context),
+            Parsed::Unknown,
+            "{lang:?}: {line}"
+        );
     }
 }
 

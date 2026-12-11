@@ -1,5 +1,5 @@
 app: com.tinyspeck.slackmacgap
-names: [Slack, 슬랙]
+names: [Slack, 슬랙, スラック]
 verbs:
   new:
     paths:
