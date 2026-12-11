@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
+
+import { LANGUAGES, type Language } from "@endue-ai/bridge";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { voiceSettings } from "../settings-ui/eris-voice-row";
-import { LANGUAGES, type Language } from "@endue-ai/bridge";
 import {
   type ErisVoiceHost,
   hasLocalVoice,

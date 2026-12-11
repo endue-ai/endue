@@ -137,11 +137,14 @@ describe("Eris's ear through audio.capture", () => {
 });
 
 describe("Eris's ear in each of the desk's six languages", () => {
-  it.each(LANGUAGES)("over the bridge, a %s desk is heard in the bridge's language", async (lang) => {
-    const mic = fakeMic();
-    asEar(await openMic(lang, undefined, mic.audio));
-    expect(mic.options()?.transcribe).toEqual({ lang: spokenLanguage(lang) });
-  });
+  it.each(LANGUAGES)(
+    "over the bridge, a %s desk is heard in the bridge's language",
+    async (lang) => {
+      const mic = fakeMic();
+      asEar(await openMic(lang, undefined, mic.audio));
+      expect(mic.options()?.transcribe).toEqual({ lang: spokenLanguage(lang) });
+    },
+  );
 
   it.each([
     ["ko", "ko-KR"],

@@ -1,4 +1,4 @@
-import { LANGUAGES } from "@endue-ai/bridge";
+import { LANGUAGES, type Language } from "@endue-ai/bridge";
 import { describe, expect, test, vi } from "vitest";
 import { speakAloud, syllablePulses, syllables, voiceIf } from "./mouth";
 import type { Speech } from "./talk";
@@ -44,7 +44,9 @@ describe("her voice as the profile allows it", () => {
   });
 
   test("she speaks every one of the desk's languages (ADR 0493)", () => {
-    const speak = vi.fn((): Speech => ({ done: Promise.resolve(), stop: () => {} }));
+    const speak = vi.fn(
+      (_text: string, _lang: Language): Speech => ({ done: Promise.resolve(), stop: () => {} }),
+    );
     const say = voiceIf(() => true, speak);
     for (const lang of LANGUAGES) expect(say("…", lang)).not.toBeNull();
     expect(speak.mock.calls.map((call) => call[1])).toEqual([...LANGUAGES]);
