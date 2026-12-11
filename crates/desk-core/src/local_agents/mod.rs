@@ -4,6 +4,7 @@
 //! (`run`). Finding an agent never starts it; nothing here writes outside the desk's folder.
 //! `core_agents` serves this as agents.* on the bridge.
 
+mod accounts;
 mod args;
 mod claude;
 mod claude_desktop;
@@ -16,6 +17,7 @@ pub(crate) mod models;
 mod output;
 mod project;
 mod run;
+pub(crate) mod usage;
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -29,6 +31,7 @@ pub(crate) use discover::program_for;
 pub(crate) use images::Images;
 pub(crate) use imports::Imports;
 pub(crate) use run::{AskPlan, Runs, start as start_run, stop as stop_run};
+pub use usage::{UsageProbe, UsageReads};
 
 /// The PATH a run's program gets: the folders programs are looked for in, the desk's PATH after.
 pub(crate) fn run_path(agents: &LocalAgents) -> Option<String> {
@@ -104,6 +107,8 @@ pub struct LocalAgents {
     pub(crate) codex_index: Mutex<codex::Index>,
     pub(crate) imports: Mutex<Imports>,
     pub(crate) runs: Arc<Mutex<Runs>>,
+    pub(crate) usage: usage::Usage,
+    accounts: accounts::Accounts,
 }
 
 /// One session file as it was read, kept while its size and modification time stay the same.
@@ -127,6 +132,8 @@ impl LocalAgents {
     pub fn new(options: LocalAgentsOptions) -> Self {
         let imports = Imports::open(options.data.clone());
         Self {
+            usage: usage::Usage::new(&options),
+            accounts: accounts::Accounts::default(),
             options,
             scans: Mutex::default(),
             desktop: Mutex::default(),
@@ -134,6 +141,13 @@ impl LocalAgents {
             imports: Mutex::new(imports),
             runs: Arc::default(),
         }
+    }
+
+    /// Watch the usage count with `probe` (tests).
+    #[must_use]
+    pub fn with_probe(mut self, probe: UsageProbe) -> Self {
+        self.usage.set_probe(probe);
+        self
     }
 
     /// What an agent's program is called, who makes it, and its data folder.
@@ -150,8 +164,10 @@ impl LocalAgents {
             LocalAgentId::Claude => claude::scan(self),
             LocalAgentId::Codex => codex::scan(self),
         };
+        let account = self.account_id(agent);
         let imports = crate::sync::lock(&self.imports);
         for f in &mut found {
+            f.session.account = Some(account.clone());
             if let Some(at) = imports.imported_at(agent, &f.session.id) {
                 f.session.imported = true;
                 f.session.imported_at = Some(at);

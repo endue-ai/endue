@@ -97,7 +97,7 @@ pub(crate) fn only_to(computer: Arc<dyn Computer>, pid: i32) -> impl Fn(&Action)
                 .ok()
                 .and_then(|apps| apps.into_iter().find(|app| app.active))
                 .is_some_and(|front| front.pid == pid),
-            Action::Mouse(_) | Action::Launch(_) | Action::Window { .. } => false,
+            Action::Mouse(_) | Action::Launch(_) | Action::Window { .. } | Action::Open(_) => false,
         };
         if reaches {
             Verdict::Allow

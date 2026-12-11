@@ -1,11 +1,11 @@
-//! The forms of the subcommands that take flags or steps (export and import, theme, fs, mcp, cmd
-//! run) and the values in them. Each says what is wrong with a value in one sentence.
+//! The forms of the subcommands that take flags or steps (export and import, theme, fs, mcp, ask,
+//! cmd run) and the values in them. Each says what is wrong with a value in one sentence.
 
 use std::path::PathBuf;
 
 use serde_json::{Map, Value};
 
-use super::{Action, FsStep, Miss, Parsed, Remote, ThemeStep};
+use super::{Action, Ask, FsStep, Miss, Parsed, Remote, ThemeStep};
 
 /// What `desk describe` can name.
 pub(super) const KINDS: [&str; 5] = ["key", "command", "setting", "app", "grant"];
@@ -101,6 +101,67 @@ pub(super) fn mcp(mut rest: &[&str]) -> Parsed<Action> {
         rest = more;
     }
     Ok(Action::Mcp { agent, apps })
+}
+
+/// `ask [--agent <id>] [--file <path>]... [--wait <seconds>] [--start] [--] <line>`: the flags
+/// first, then the words of the line, joined by spaces. Eris is the person's own agent, not one a
+/// script may speak as.
+pub(super) fn ask(mut rest: &[&str]) -> Parsed<Ask> {
+    let mut ask = Ask {
+        line: String::new(),
+        agent: None,
+        files: Vec::new(),
+        wait: None,
+        start: false,
+    };
+    while let [flag, more @ ..] = rest {
+        rest = match (*flag, more) {
+            ("--", more) => {
+                rest = more;
+                break;
+            }
+            ("--start", _) if ask.start => return Err(twice(flag)),
+            ("--start", more) => {
+                ask.start = true;
+                more
+            }
+            ("--agent" | "--file" | "--wait", []) => {
+                return Err(format!("{flag} needs a value").into());
+            }
+            ("--agent", _) if ask.agent.is_some() => return Err(twice(flag)),
+            ("--wait", _) if ask.wait.is_some() => return Err(twice(flag)),
+            ("--agent", [value, ..]) if *value == "eris" => {
+                return Err("--agent: eris is the person's own agent; name another"
+                    .to_owned()
+                    .into());
+            }
+            ("--agent", [value, ..]) if desk_core::agent_caller(value).is_none() => {
+                return Err(format!("--agent: '{value}' is not an agent id").into());
+            }
+            ("--agent", [value, more @ ..]) => {
+                ask.agent = Some((*value).to_owned());
+                more
+            }
+            ("--file", [value, more @ ..]) => {
+                ask.files.push(PathBuf::from(name(value)?));
+                more
+            }
+            ("--wait", [value, more @ ..]) => {
+                ask.wait = Some(number("--wait", value)?);
+                more
+            }
+            (word, _) if word.starts_with("--") => {
+                let takes = "ask takes --agent <id>, --file <path>, --wait <seconds> and --start";
+                return Err(format!("'{word}' is not expected: {takes}").into());
+            }
+            _ => break,
+        };
+    }
+    ask.line = rest.join(" ").trim().to_owned();
+    if ask.line.is_empty() {
+        return Err("ask needs a line to say".to_owned().into());
+    }
+    Ok(ask)
 }
 
 /// `cmd run <id> [--args <json object>] [--timeout <seconds>]`, each flag once, before or after the id.

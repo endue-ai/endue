@@ -4,6 +4,7 @@ import type {
   AgentCard,
   AgentList,
   AgentStatus,
+  AudioLang,
   BrainAttachment,
   BrainDesk,
   SpaceList,
@@ -52,9 +53,20 @@ export interface CaptureFrame {
 
 /** What a capture turns into words (ADR 0406). */
 export interface CaptureOptions {
-  transcribe?: { lang: "ko" | "en" };
+  transcribe?: { lang: AudioLang };
   /** The words so far (`final` false), then the final words once (`final` true). */
   onHeard?(text: string, final: boolean): void;
+  /** Hear nothing until her name (ADR 0503): no frame and no word comes before `onWake`. */
+  wakeWord?: boolean;
+  /** Her name was heard, once; the line's frames and words follow. */
+  onWake?(confidence: number): void;
+}
+
+/** Her name as the person says it, learned on this computer (audio.wake.*, ADR 0503). */
+export interface WakeWord {
+  /** Learn one saying (16 kHz LINEAR16); resolves with how many it is learned from, three at most. */
+  learn(samples: Int16Array): Promise<number>;
+  forget(): Promise<void>;
 }
 
 /** A capture the runtime started. */
@@ -183,6 +195,8 @@ export type {
   LocalAgentsBridge,
   LocalAsk,
   LocalSessionQuery,
+  LocalUsageAsk,
+  LocalUsageMoved,
 } from "./local-agent-types";
 
 /**
@@ -259,6 +273,26 @@ export interface StudioShellBridge {
   open(url: string): Promise<void>;
 }
 
+/** A delegated task as the core keeps it (brain.delegations.*, ADR 0507). */
+export type KeptTask = import("@endue-ai/bridge").BrainDelegationTask;
+
+/** A turn a stopped desk cut short: what it was asked and the steps it had taken. */
+export interface CutTurn {
+  turnId: string;
+  asked: string;
+  done: string[];
+}
+
+export interface KeptWork {
+  save(tasks: readonly KeptTask[]): Promise<void>;
+  /** A page of tasks, newest batch first; `next` is the offset of the following page. */
+  list(offset?: number): Promise<{ tasks: KeptTask[]; next?: number }>;
+  /** Remove finished batches; how many tasks went. */
+  clear(): Promise<number>;
+  /** The current conversation's cut turn, when its last line is one. */
+  cutTurn(): Promise<CutTurn | null>;
+}
+
 export interface ShellBridge {
   voice?: import("../eris/local-voice").ErisVoiceHost;
   /** Her hearing model where the system has no recogniser: Windows and Linux (ADR 0546). */
@@ -268,6 +302,8 @@ export interface ShellBridge {
    * Listening on. Hosts without a computer to act on leave it out.
    */
   handsFree?: import("../eris/talk").HandsFree;
+  /** Whether the screen is locked: now, then on each change; hosts that cannot tell leave it out. */
+  screen?: { locked(listener: (locked: boolean) => void): () => void };
   /** The local name collected during first run; hosts without user information may omit this. */
   user?: { info(): Promise<{ name?: string }> };
   storage: {
@@ -294,12 +330,17 @@ export interface ShellBridge {
       onFrame: (frame: CaptureFrame) => void,
       onEnded?: () => void,
       options?: CaptureOptions,
-    ): Promise<MicCapture | "unheard" | "speech-refused" | null>;
+    ): Promise<MicCapture | "unheard" | "speech-refused" | "unlearned" | null>;
     /**
      * Hear the captures in force, whoever started them: the list now, then on every change;
      * returns the unsubscribe.
      */
     captures?(listener: (captures: readonly CaptureInForce[]) => void): () => void;
+    /**
+     * Her name, where the desk has a wake engine; with it, a `wakeWord` capture answers
+     * `unlearned` until a saying is learned.
+     */
+    wake?: WakeWord;
     /** Stop any capture, for the person (the rail's microphone). */
     stopCapture?(captureId: string): Promise<void>;
   };
@@ -332,6 +373,11 @@ export interface ShellBridge {
      * it ends as `stopped`. False when the turn had already ended. Hosts without it leave it out.
      */
     stop?(turnId: string): Promise<boolean>;
+    /**
+     * What the core keeps of Eris's work across restarts (ADR 0507): her delegated tasks
+     * (brain.delegations.*) and the turn a stopped desk cut short. Hosts without a core leave it out.
+     */
+    kept?: KeptWork;
   };
   /**
    * Pictures of windows for a sweep's snapshot, and a place to keep them (ADR 0296): `window` is an

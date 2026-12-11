@@ -57,6 +57,7 @@ impl Core {
             R::StoreSet(r) => (r.id, self.store_set(caller, r.params)),
             R::BrainSay(r) => (r.id, self.brain_say(caller, r.params)),
             R::BrainAsk(r) => (r.id, self.brain_ask(caller, r.params)),
+            R::BrainRun(r) => (r.id, self.brain_run(caller, r.params)),
             R::BrainStop(r) => (r.id, self.brain_stop(caller, r.params)),
             R::BrainAgentsList(r) => (r.id, self.brain_agents_list(caller, r.params)),
             R::BrainAgentsCard(r) => (r.id, self.brain_agents_card(caller, r.params)),
@@ -69,6 +70,9 @@ impl Core {
             R::BrainConversationsNew(r) => (r.id, self.conversations_new(caller, r.params)),
             R::BrainConversationsDelete(r) => (r.id, self.conversations_delete(caller, r.params)),
             R::BrainConversationsExport(r) => (r.id, self.conversations_export(caller, r.params)),
+            R::BrainDelegationsSave(r) => (r.id, self.delegations_save(caller, r.params)),
+            R::BrainDelegationsList(r) => (r.id, self.delegations_list(caller, r.params)),
+            R::BrainDelegationsClear(r) => (r.id, self.delegations_clear(caller, r.params)),
             R::InitGet(r) => (r.id, self.init_get(caller)),
             R::UiNotify(r) => (r.id, self.notify(caller, r.params)),
             R::FsWrite(r) => (r.id, self.fs_write(caller, r.params)),
@@ -102,6 +106,8 @@ impl Core {
             R::DbHostKeysDelete(r) => (r.id, self.db_host_keys_delete(caller, r.params)),
             R::AudioCaptureStart(r) => (r.id, self.audio_capture_start(caller, r.params)),
             R::AudioCaptureStop(r) => (r.id, self.audio_capture_stop(caller, r.params)),
+            R::AudioWakeLearn(r) => (r.id, self.audio_wake_learn(caller, r.params)),
+            R::AudioWakeForget(r) => (r.id, self.audio_wake_forget(caller, r.params)),
             R::UiSurfaceOpen(r) => (r.id, self.surface_open(caller, r.params)),
             R::UiSurfaceClose(r) => (r.id, self.surface_close(caller, r.params)),
             R::UiSurfaceSnapshot(r) => (r.id, self.surface_snapshot(caller, r.params)),
@@ -164,6 +170,9 @@ impl Core {
             R::AgentsAsk(r) => (r.id, self.agents_ask(caller, r.params)),
             R::AgentsRuns(r) => (r.id, self.agents_runs(caller, r.params)),
             R::AgentsStop(r) => (r.id, self.agents_stop(caller, r.params)),
+            R::AgentsAccounts(r) => (r.id, self.agents_accounts(caller, r.params)),
+            R::AgentsAccountsLabel(r) => (r.id, self.agents_accounts_label(caller, r.params)),
+            R::AgentsUsage(r) => (r.id, self.agents_usage(caller, r.params)),
             R::MemoryList(r) => (r.id, self.memory_list(caller, r.params)),
             R::MemoryGet(r) => (r.id, self.memory_get(caller, r.params)),
             R::MemoryRemember(r) => (r.id, self.memory_remember(caller, r.params)),
@@ -296,6 +305,7 @@ impl Core {
             | R::ComputerVerbs(_)
             | R::ComputerDo(_)
             | R::ComputerWindowsAct(_)
+            | R::ComputerFilesOpen(_)
             | R::ComputerStop(_)) => self.computer_call(caller, r),
             R::WebOpen(r) => (r.id, self.web_open(caller, r.params)),
             R::WebPlace(r) => (r.id, self.web_place(caller, r.params)),

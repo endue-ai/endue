@@ -1,6 +1,6 @@
 [package]
 name = "desk-sys"
-description = "Primitives: fs (notify, trash), proc (portable-pty), net (fetch, WebSocket and server-sent events through the system proxy and PAC), shell, calendar (EventKit), notification (UserNotifications, toasts, freedesktop), login (LaunchAgent, Run key, XDG autostart), clipboard (NSPasteboard, user32, Wayland data-control, X11) and audio (cpal, wake word), speech (on-device recognition), system (sound, appearance, power), each behind a cargo feature."
+description = "Primitives: fs (notify, trash), proc (portable-pty), net (fetch, WebSocket and server-sent events through the system proxy and PAC), shell, calendar (EventKit), contacts (Contacts), notification (UserNotifications, toasts, freedesktop), login (LaunchAgent, Run key, XDG autostart), clipboard (NSPasteboard, user32, Wayland data-control, X11) and audio (cpal, wake word), speech (on-device recognition), system (sound, appearance, power), each behind a cargo feature."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -39,6 +39,15 @@ calendar = [
   "dep:objc2",
   "dep:objc2-app-kit",
   "dep:objc2-event-kit",
+  "dep:objc2-foundation",
+]
+## The person's contacts, read only: name, addresses, numbers and organisation, and a note, birthday
+## or photo only when asked for each. The Contacts framework on macOS, `unsupported` elsewhere, and a
+## fake.
+contacts = [
+  "dep:block2",
+  "dep:objc2",
+  "dep:objc2-contacts",
   "dep:objc2-foundation",
 ]
 ## Native notifications: post, ask the OS for permission and report a click. UserNotifications on
@@ -158,6 +167,17 @@ objc2-event-kit = { version = "0.3.2", optional = true, default-features = false
   "EKReminder",
   "EKSource",
   "EKTypes",
+] }
+objc2-contacts = { version = "0.3.2", optional = true, default-features = false, features = [
+  "std",
+  "block2",
+  "CNContact",
+  "CNContactFetchRequest",
+  "CNContactFormatter",
+  "CNContactStore",
+  "CNFetchRequest",
+  "CNLabeledValue",
+  "CNPhoneNumber",
 ] }
 objc2-foundation = { version = "0.3.2", optional = true, default-features = false, features = [
   "std",
@@ -316,6 +336,10 @@ name = "calendar_writes"
 required-features = ["calendar"]
 
 [[test]]
+name = "contacts"
+required-features = ["contacts"]
+
+[[test]]
 name = "notification"
 required-features = ["notification"]
 
@@ -342,6 +366,10 @@ required-features = ["clipboard"]
 [[test]]
 name = "audio"
 required-features = ["audio"]
+
+[[test]]
+name = "wake"
+required-features = ["audio-api"]
 
 [[test]]
 name = "keychain"

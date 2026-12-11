@@ -43,7 +43,7 @@ pub struct Spreading {
     /// The bar's nodes as last drawn: a press there is neither a card's nor the scrim's.
     pub bar: Vec<NodeId>,
     /// The modifiers held, which the keys' and the wheel's meaning depends on.
-    mods: Modifiers,
+    pub(super) mods: Modifiers,
     /// Where the pointer is, in device pixels: the spread and the map take moves the router then
     /// does not hear.
     pub at: Vec2,
@@ -71,7 +71,7 @@ impl CompositorWindow {
                 SpreadWindow {
                     id: w.id.clone(),
                     title: w.title.clone(),
-                    rect: w.rect,
+                    rect: w.seen(),
                     asleep: !apps.is_empty() && apps.iter().all(|p| away(p)),
                 }
             })

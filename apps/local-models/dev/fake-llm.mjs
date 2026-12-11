@@ -120,9 +120,14 @@ function ollamaHandler(o) {
       if (!m) return json(res, 404, { error: `model '${body.model}' not found` });
       return json(res, 200, {
         capabilities: m.caps,
+        // What Ollama states of a model's shape; this one leaves the feed-forward width out.
         model_info: {
           "general.architecture": m.family,
           [`${m.family}.context_length`]: m.ctx,
+          [`${m.family}.block_count`]: 36,
+          [`${m.family}.attention.head_count`]: 32,
+          [`${m.family}.attention.head_count_kv`]: 8,
+          [`${m.family}.embedding_length`]: 4096,
           "general.parameter_count": 8_190_735_360,
         },
         template: "{{ .System }}{{ .Prompt }}",

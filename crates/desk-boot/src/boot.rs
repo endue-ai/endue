@@ -132,6 +132,10 @@ pub fn boot(input: BootInput) -> Booted {
     if let Ok(calendar) = desk_sys::calendar::os() {
         core = core.with_calendar(Arc::from(calendar));
     }
+    // The OS contacts make the built-in connector desk.contacts (ADR 0482), the same way.
+    if let Ok(contacts) = desk_sys::contacts::os() {
+        core = core.with_contacts(Arc::from(contacts));
+    }
     // The microphones audio.capture.* reads (ADR 0245): cpal, with AVFoundation's grant on macOS.
     // Nothing opens a device or asks the OS until a capture starts.
     if let Ok(input) = desk_sys::audio::os() {
@@ -229,6 +233,8 @@ pub fn boot(input: BootInput) -> Booted {
 
     let started = Instant::now();
     core.start_connectors();
+    // agents.usage tells who listens when the count moves (#863); it counts nothing yet.
+    core.start_local_agents();
     core.start_connector_scheduler(CONNECTOR_TICK);
     core.keep_broken_views();
     let start = Start::new(&core, &data, last);

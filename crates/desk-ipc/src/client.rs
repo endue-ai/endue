@@ -5,6 +5,7 @@ use std::collections::VecDeque;
 use std::io::{self, BufRead, BufReader, Write};
 use std::os::unix::net::UnixStream;
 use std::path::Path;
+use std::time::Duration;
 
 use desk_bridge::{BridgeEvent, BridgeRequest, BridgeResponse, RequestId};
 
@@ -48,6 +49,13 @@ impl Client {
         self.writer
             .write_all(wire::agent_line(id, agent).as_bytes())?;
         self.answer(id).map(|(answer, _)| answer)
+    }
+
+    /// Stop waiting for the desk after `timeout` (`None`: wait as long as it takes). A read that
+    /// times out fails with `WouldBlock` or `TimedOut`, and a line that was half read is lost, so a
+    /// caller gives up on the connection then.
+    pub fn set_read_timeout(&self, timeout: Option<Duration>) -> io::Result<()> {
+        self.reader.get_ref().set_read_timeout(timeout)
     }
 
     /// The answer with `id`; events that arrive first are kept for `next_event`.
