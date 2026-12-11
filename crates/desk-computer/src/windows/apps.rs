@@ -25,8 +25,8 @@ use ::windows::Win32::UI::WindowsAndMessaging::{
 use ::windows::core::{HSTRING, Owned, PCWSTR, w};
 
 use super::launch::{executable, same_program};
-use super::process;
 use super::screen::{self, Top};
+use super::{coords, process};
 use crate::apps::{App, AppOp, Launch};
 use crate::{Error, ErrorCode, not_found};
 
@@ -168,7 +168,7 @@ pub(super) fn launch(launch: &Launch) -> Result<App, Error> {
     }
     let file = HSTRING::from(program.as_str());
     let mut info = SHELLEXECUTEINFOW {
-        cbSize: size_of::<SHELLEXECUTEINFOW>() as u32,
+        cbSize: coords::byte_size::<SHELLEXECUTEINFOW>(),
         fMask: SEE_MASK_NOCLOSEPROCESS | SEE_MASK_FLAG_NO_UI | SEE_MASK_NOASYNC,
         lpVerb: w!("open"),
         lpFile: PCWSTR(file.as_ptr()),
@@ -199,8 +199,13 @@ pub(super) fn launch(launch: &Launch) -> Result<App, Error> {
         // SAFETY: the process handle the shell answered, closed when `process` drops.
         let process = unsafe { Owned::new(info.hProcess) };
         unsafe {
-            WaitForInputIdle(*process, LAUNCH_WAIT.as_millis() as u32);
-            Some(GetProcessId(*process) as i32).filter(|pid| *pid != 0)
+            WaitForInputIdle(
+                *process,
+                u32::try_from(LAUNCH_WAIT.as_millis()).unwrap_or(u32::MAX),
+            );
+            i32::try_from(GetProcessId(*process))
+                .ok()
+                .filter(|pid| *pid != 0)
         }
     };
     // A program may hand its window to another process (a store app's alias, a single instance

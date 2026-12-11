@@ -12,7 +12,8 @@ authorizes callers and supplies the guard. Errors are desk-sys's `Error { code, 
   `focused`, `tree(&ElementRef, Budget)`, `find(.., &Query, ..)`, `apps`; acts take a `Permit`:
   `post(Event)`, `perform(AxAction)`, `set(Setting)`, `launch(Launch)`, `app(pid, AppOp)`.
 - `os()`: macOS (AXUIElement, CGEvent, ScreenCaptureKit on 14+ else CGWindowListCreateImage,
-  NSWorkspace); `unsupported` for every call elsewhere. `fake::FakeComputer` records `Call`s and
+  NSWorkspace); Windows (UI Automation, SendInput, GDI, physical pixels; ADR 0490); `unsupported`
+  for every call elsewhere. `fake::FakeComputer` records `Call`s and
   answers scripted screens, trees and apps; `fake::FakeClock` for rate-limit tests.
 - `Control::new(computer, guard)`: the only way to act. `act(Action)` (and `mouse`, `key`, `text`)
   plans the events, asks the `Guard` (`Verdict::Refuse` is `permission_denied`), queues one action
@@ -30,6 +31,8 @@ authorizes callers and supplies the guard. Errors are desk-sys's `Error { code, 
 
 `cargo test -p desk-computer`: `tests/fake.rs` and `tests/control.rs` (`Control` over the fake:
 order, scripted screens and trees, permissions, guard, stop flag, rate limit), `tests/api.rs`
-(budgets, finder, chunking, chords, capture sizes), `tests/unsupported.rs` (off macOS), `tests/voice.rs` (numbers, menu items, both pressed through `Control`).
+(budgets, finder, chunking, chords, capture sizes), `tests/unsupported.rs` (off macOS and Windows), `tests/voice.rs` (numbers, menu items, both pressed through `Control`).
 `tests/macos.rs` is ignored: read-only checks of the real OS, run on a Mac with
-`cargo test -p desk-computer --test macos -- --ignored`; it never posts input.
+`cargo test -p desk-computer --test macos -- --ignored`; it never posts input. `tests/windows.rs`
+is ignored too: the same reads and a Notepad run, by hand on Windows with
+`docs/qa/computer-use-windows.md`.

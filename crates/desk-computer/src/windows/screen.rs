@@ -50,7 +50,9 @@ pub(super) fn virtual_screen() -> Rect {
 
 unsafe extern "system" fn monitor(handle: HMONITOR, _: HDC, _: *mut RECT, data: LPARAM) -> BOOL {
     // SAFETY: `data` is the `Vec` `displays` passed, alive for the enumeration.
-    let found = unsafe { &mut *(data.0 as *mut Vec<HMONITOR>) };
+    let found = unsafe {
+        &mut *std::ptr::with_exposed_provenance_mut::<Vec<HMONITOR>>(data.0.cast_unsigned())
+    };
     found.push(handle);
     BOOL(1)
 }
@@ -63,7 +65,11 @@ pub(super) fn displays() -> Result<Vec<Display>, Error> {
             None,
             None,
             Some(monitor),
-            LPARAM(&mut handles as *mut Vec<HMONITOR> as isize),
+            LPARAM(
+                std::ptr::from_mut(&mut handles)
+                    .expose_provenance()
+                    .cast_signed(),
+            ),
         )
     };
     if !ok.as_bool() {
@@ -77,7 +83,7 @@ pub(super) fn displays() -> Result<Vec<Display>, Error> {
         .enumerate()
         .filter_map(|(index, handle)| {
             let mut info = MONITORINFOEXW::default();
-            info.monitorInfo.cbSize = size_of::<MONITORINFOEXW>() as u32;
+            info.monitorInfo.cbSize = coords::byte_size::<MONITORINFOEXW>();
             // SAFETY: a monitor handle from the enumeration and an EX structure sized as such.
             let ok = unsafe {
                 GetMonitorInfoW(handle, &mut info as *mut MONITORINFOEXW as *mut MONITORINFO)
@@ -86,7 +92,8 @@ pub(super) fn displays() -> Result<Vec<Display>, Error> {
                 let end = info.szDevice.iter().position(|&u| u == 0).unwrap_or(32);
                 let device = String::from_utf16_lossy(&info.szDevice[..end]);
                 Display {
-                    id: coords::display_number(&device).unwrap_or(index as u32 + 1),
+                    id: coords::display_number(&device)
+                        .unwrap_or_else(|| u32::try_from(index + 1).unwrap_or(u32::MAX)),
                     bounds: rect(info.monitorInfo.rcMonitor),
                     scale: 1.0,
                     main: info.monitorInfo.dwFlags & MONITORINFOF_PRIMARY != 0,
@@ -130,12 +137,13 @@ impl Top {
 
 /// A window handle as a `Window::id`: handles are 32-bit values on 64-bit Windows too.
 pub(super) fn id(hwnd: HWND) -> u32 {
-    hwnd.0 as usize as u32
+    u32::try_from(hwnd.0.addr() & 0xFFFF_FFFF).unwrap_or(0)
 }
 
 unsafe extern "system" fn window(hwnd: HWND, data: LPARAM) -> BOOL {
     // SAFETY: `data` is the `Vec` `top_level` passed, alive for the enumeration.
-    let found = unsafe { &mut *(data.0 as *mut Vec<HWND>) };
+    let found =
+        unsafe { &mut *std::ptr::with_exposed_provenance_mut::<Vec<HWND>>(data.0.cast_unsigned()) };
     found.push(hwnd);
     BOOL(1)
 }
@@ -147,7 +155,11 @@ pub(super) fn top_level() -> Vec<Top> {
     let _ = unsafe {
         EnumWindows(
             Some(window),
-            LPARAM(&mut handles as *mut Vec<HWND> as isize),
+            LPARAM(
+                std::ptr::from_mut(&mut handles)
+                    .expose_provenance()
+                    .cast_signed(),
+            ),
         )
     };
     handles.into_iter().filter_map(describe).collect()
@@ -159,13 +171,13 @@ fn describe(hwnd: HWND) -> Option<Top> {
         if !IsWindowVisible(hwnd).as_bool() {
             return None;
         }
-        let ex = GetWindowLongW(hwnd, GWL_EXSTYLE) as u32;
+        let ex = GetWindowLongW(hwnd, GWL_EXSTYLE).cast_unsigned();
         let mut cloaked = 0u32;
         let _ = DwmGetWindowAttribute(
             hwnd,
             DWMWA_CLOAKED,
             (&mut cloaked as *mut u32).cast(),
-            size_of::<u32>() as u32,
+            coords::byte_size::<u32>(),
         );
         let mut alpha = 255u8;
         if ex & WS_EX_LAYERED.0 != 0 {
@@ -197,7 +209,7 @@ pub(super) fn bounds(hwnd: HWND) -> Rect {
             hwnd,
             DWMWA_EXTENDED_FRAME_BOUNDS,
             (&mut frame as *mut RECT).cast(),
-            size_of::<RECT>() as u32,
+            coords::byte_size::<RECT>(),
         )
     };
     if drawn.is_err() {

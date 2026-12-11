@@ -54,7 +54,7 @@ fn mouse(flags: MOUSE_EVENT_FLAGS, at: Option<Point>, data: i32) -> INPUT {
             mi: MOUSEINPUT {
                 dx,
                 dy,
-                mouseData: data as u32,
+                mouseData: data.cast_unsigned(),
                 dwFlags: flags,
                 time: 0,
                 dwExtraInfo: DESK_MARK,
@@ -118,7 +118,8 @@ fn build(event: &Event) -> Result<Vec<INPUT>, Error> {
                 flags |= KEYEVENTF_KEYUP;
             }
             // SAFETY: a pure table lookup.
-            let scan = unsafe { MapVirtualKeyW(u32::from(vk), MAPVK_VK_TO_VSC) } as u16;
+            let scan = u16::try_from(unsafe { MapVirtualKeyW(u32::from(vk), MAPVK_VK_TO_VSC) })
+                .unwrap_or(0);
             vec![key(vk, scan, flags)]
         }
         Event::Text { text } => keymap::strokes(text)
@@ -147,8 +148,8 @@ fn receiver(event: &Event) -> HWND {
         match at {
             Some(at) => {
                 let point = POINT {
-                    x: at.x.round() as i32,
-                    y: at.y.round() as i32,
+                    x: coords::whole(at.x),
+                    y: coords::whole(at.y),
                 };
                 GetAncestor(WindowFromPoint(point), GA_ROOT)
             }
@@ -167,9 +168,10 @@ pub(super) fn post(event: &Event) -> Result<(), Error> {
             process::may_drive(pid, "synthesized input")?;
         }
     }
+    let size = i32::try_from(size_of::<INPUT>()).unwrap_or(i32::MAX);
     // SAFETY: a slice of initialized INPUTs and their size.
-    let sent = unsafe { SendInput(&inputs, size_of::<INPUT>() as i32) };
-    if sent as usize != inputs.len() {
+    let sent = unsafe { SendInput(&inputs, size) };
+    if coords::count(sent) != inputs.len() {
         return Err(Error::new(
             ErrorCode::IoError,
             format!(

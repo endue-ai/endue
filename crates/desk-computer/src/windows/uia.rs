@@ -268,7 +268,7 @@ pub(super) fn resolve(target: &ElementRef, what: &str) -> Result<(Live, Handle),
         handle = live
             .children(&handle)
             .into_iter()
-            .nth(index as usize)
+            .nth(usize::try_from(index).unwrap_or(usize::MAX))
             .ok_or_else(gone)?;
     }
     if target.role.is_some() {

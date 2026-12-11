@@ -116,7 +116,7 @@ const RPC_S_SERVER_UNAVAILABLE: u32 = 0x8007_06BA;
 
 /// The bridge's code for a failed UIA call's HRESULT.
 pub(crate) fn code(hresult: i32) -> ErrorCode {
-    match hresult as u32 {
+    match hresult.cast_unsigned() {
         E_ACCESSDENIED => ErrorCode::PermissionDenied,
         UIA_E_ELEMENTNOTAVAILABLE | RPC_E_DISCONNECTED | RPC_S_SERVER_UNAVAILABLE => {
             ErrorCode::NotFound

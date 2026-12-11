@@ -39,7 +39,7 @@ pub(super) fn exists(pid: i32) -> Result<(), Error> {
 pub(super) fn image(pid: i32) -> Option<String> {
     let process = open(pid)?;
     let mut buffer = vec![0u16; 1024];
-    let mut size = buffer.len() as u32;
+    let mut size = u32::try_from(buffer.len()).unwrap_or(0);
     // SAFETY: `buffer` holds `size` UTF-16 units; the call writes the length back.
     unsafe {
         QueryFullProcessImageNameW(
@@ -50,7 +50,9 @@ pub(super) fn image(pid: i32) -> Option<String> {
         )
     }
     .ok()?;
-    Some(String::from_utf16_lossy(&buffer[..size as usize]))
+    Some(String::from_utf16_lossy(
+        buffer.get(..usize::try_from(size).ok()?)?,
+    ))
 }
 
 /// The executable's file name, `notepad.exe`: what an app reports as its `bundle_id`.
@@ -73,7 +75,7 @@ pub(super) fn of_window(hwnd: HWND) -> i32 {
     let mut pid = 0u32;
     // SAFETY: a window handle (a stale one answers 0) and a valid out-pointer.
     unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid)) };
-    pid as i32
+    i32::try_from(pid).unwrap_or(0)
 }
 
 /// The integrity level of a process's token, `None` when the token cannot be read.
@@ -90,7 +92,7 @@ fn level(process: HANDLE) -> Option<u32> {
         return None;
     }
     // u64 words keep the label's pointers aligned.
-    let mut buffer = vec![0u64; (size as usize).div_ceil(8)];
+    let mut buffer = vec![0u64; usize::try_from(size).ok()?.div_ceil(8)];
     // SAFETY: `buffer` holds at least `size` bytes.
     unsafe {
         GetTokenInformation(

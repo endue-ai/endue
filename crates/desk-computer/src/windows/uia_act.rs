@@ -189,7 +189,7 @@ fn path_of(live: &mut Live, element: &IUIAutomationElement, pid: i32) -> Option<
                     .CompareElements(sibling, &current)
                     .is_ok_and(|same| same.as_bool())
             })?;
-            path.push(index as u32);
+            path.push(u32::try_from(index).ok()?);
             if at_top {
                 path.reverse();
                 return Some(path);

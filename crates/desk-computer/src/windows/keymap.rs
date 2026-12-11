@@ -65,8 +65,7 @@ pub(crate) fn virtual_key(key: Key) -> Option<u16> {
 fn char_key(c: char) -> Option<u16> {
     let c = c.to_ascii_lowercase();
     Some(match c {
-        'a'..='z' => c.to_ascii_uppercase() as u16,
-        '0'..='9' => c as u16,
+        'a'..='z' | '0'..='9' => return u16::try_from(u32::from(c.to_ascii_uppercase())).ok(),
         ';' => 0xBA,
         '=' => 0xBB,
         ',' => 0xBC,

@@ -36,10 +36,10 @@ impl Canvas {
     fn new(like: HDC, width: u32, height: u32) -> Result<Self, Error> {
         let info = BITMAPINFO {
             bmiHeader: BITMAPINFOHEADER {
-                biSize: size_of::<BITMAPINFOHEADER>() as u32,
-                biWidth: width as i32,
+                biSize: coords::byte_size::<BITMAPINFOHEADER>(),
+                biWidth: i32::try_from(width).unwrap_or(i32::MAX),
                 // Negative: rows top first.
-                biHeight: -(height as i32),
+                biHeight: -i32::try_from(height).unwrap_or(i32::MAX),
                 biPlanes: 1,
                 biBitCount: 32,
                 biCompression: BI_RGB.0,
@@ -85,13 +85,13 @@ impl Canvas {
                 self.dc,
                 0,
                 0,
-                self.width as i32,
-                self.height as i32,
+                i32::try_from(self.width).unwrap_or(i32::MAX),
+                i32::try_from(self.height).unwrap_or(i32::MAX),
                 Some(from),
-                source.x as i32,
-                source.y as i32,
-                source.width as i32,
-                source.height as i32,
+                coords::whole(source.x),
+                coords::whole(source.y),
+                coords::whole(source.width),
+                coords::whole(source.height),
                 SRCCOPY | CAPTUREBLT,
             )
         };
@@ -103,7 +103,7 @@ impl Canvas {
     }
 
     fn rgba(&self) -> Vec<u8> {
-        let length = self.width as usize * self.height as usize * 4;
+        let length = coords::count(self.width) * coords::count(self.height) * 4;
         // SAFETY: the DIB section holds `length` bytes until `drop`.
         let bgra = unsafe { std::slice::from_raw_parts(self.bits, length) };
         coords::bgra_to_rgba(bgra, self.width, self.height, false)
@@ -191,7 +191,11 @@ fn window(capture: &Capture, id: u32) -> Result<Screenshot, Error> {
     }
     let (width, height) = capture.pixels(bounds, 1.0)?;
     let screen = ScreenDc::get()?;
-    let full = Canvas::new(screen.0, whole.width as u32, whole.height as u32)?;
+    let full = Canvas::new(
+        screen.0,
+        coords::size(whole.width),
+        coords::size(whole.height),
+    )?;
     if !print(top.hwnd, full.dc) {
         return Err(failed(&format!("drawing window {id}")));
     }
