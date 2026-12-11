@@ -1292,6 +1292,9 @@ pub struct ProcSpawnPermission {
     /// Whether the programs may run in a pseudo-terminal.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pty: Option<bool>,
+    /// Whether the programs may run without confinement, with the person's full rights, where the desk would otherwise confine them to the folders and hosts their caller was granted (ADR 0505). A grant with it covers a request without it, never the reverse. Asked for only by an MCP server that cannot work confined.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unconfined: Option<bool>,
 }
 
 /// Make HTTP(S) requests to the listed hosts.

@@ -110,6 +110,7 @@ impl<'a> Action<'a> {
                     permission: Default::default(),
                     commands: vec![program.to_owned()],
                     pty: None,
+                    unconfined: None,
                 })
             }),
             Self::Web { .. } if !matches!(scope, Permission::WebControl(w) if w.hosts.is_some()) => {
