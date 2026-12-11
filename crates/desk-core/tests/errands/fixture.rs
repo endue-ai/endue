@@ -1,6 +1,7 @@
 //! A desk for one errand: a home of its own in the run's folder with Eris's memory in it, the
 //! built-in apps the set names installed from their real manifests with their agent commands
-//! registered, and the desk's own commands registered as the runtime registers them. The person
+//! registered, the desk's own commands registered as the runtime registers them, and a system
+//! calendar on a fake with its connectors connected (`calendar`). The person
 //! says yes to every scope prompt; approval cards are the errand's to answer (run.rs).
 
 use std::collections::BTreeMap;
@@ -12,6 +13,8 @@ use std::time::Duration;
 
 use desk_brain::Brain;
 use desk_core::{BrainOptions, Core, Delivery, Roots};
+use desk_sys::calendar::fake::FakeCalendar;
+use desk_sys::calendar::{Calendar, Event};
 use serde_json::{Value, json};
 
 use super::desk;
@@ -60,17 +63,25 @@ pub fn desk(brain: Arc<dyn Brain>, home: &Path, apps: &BTreeMap<String, PathBuf>
     let core = Core::new(roots)
         .with_prompter(SayYes)
         .with_memory_dir(home.join("data/memory"))
+        .with_calendar(Arc::new(calendar()))
         .with_brain(brain, options);
     let core = Arc::new(core);
     core.route_tools();
+    core.start_connectors();
     for permission in [
         "brain:converse",
         "memory:read",
         "memory:write",
         "perm:manage",
         "app:manage",
+        "connector:manage",
     ] {
         grant(&core, "desk", json!({ "permission": permission }));
+    }
+    for connector in ["desk.calendar", "desk.reminders"] {
+        let params =
+            json!({ "connector": connector, "scope": { "permission": "connector:manage" } });
+        call(&core, "desk", "connector.connect", params).expect("the system calendar connects");
     }
     let mut providers = BTreeMap::new();
     for (app, dir) in apps {
@@ -99,6 +110,33 @@ pub fn desk(brain: Arc<dyn Brain>, home: &Path, apps: &BTreeMap<String, PathBuf>
         deliveries,
         providers,
     }
+}
+
+/// The person's system calendar: Work in iCloud with a design review at three tomorrow (the day the
+/// errands' brain takes as tomorrow, 2026-12-10, in Seoul), and the Home list.
+fn calendar() -> FakeCalendar {
+    let calendar = |id: &str, title: &str| Calendar {
+        id: id.to_owned(),
+        title: title.to_owned(),
+        color: None,
+    };
+    let review = Event {
+        id: "ev-review".to_owned(),
+        calendar: "cal-work".to_owned(),
+        title: "Design review".to_owned(),
+        start: "2026-12-10T15:00:00+09:00".to_owned(),
+        end: "2026-12-10T16:00:00+09:00".to_owned(),
+        all_day: false,
+        location: None,
+        recurrence: None,
+    };
+    FakeCalendar::new()
+        .with_calendars(vec![
+            calendar("cal-work", "Work"),
+            calendar("list-home", "Home"),
+        ])
+        .with_accounts(&[("cal-work", "iCloud"), ("list-home", "iCloud")])
+        .with_events(vec![review])
 }
 
 /// The agent commands an app's manifest declares, with their titles.

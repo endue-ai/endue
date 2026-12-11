@@ -5,7 +5,7 @@
   "kind": "ui",
   "entry": "ui/index.html",
   "messages": "messages",
-  "description": "Opens iCalendar (RFC 5545) files in month, week, day and agenda views: repeating events, time zones, reminders, and an editor that writes back everything it read. The system calendar's events show beside them, read-only.",
+  "description": "Opens iCalendar (RFC 5545) files in month, week, day and agenda views: repeating events, time zones, reminders, and an editor that writes back everything it read. The system calendar's events show beside them, and an agent's changes to them are saved through the desk.",
   "permissions": [
     {
       "permission": "fs:read",
@@ -22,7 +22,8 @@
         "desk.files.open",
         "desk.buffers.update",
         "desk.palette.pick",
-        "desk.files.save"
+        "desk.files.save",
+        "desk.calendar.save"
       ]
     },
     {
@@ -224,7 +225,7 @@
         "title": "Calendar: list events",
         "titleMessage": "command.events",
         "keywords": ["calendar", "agenda", "event"],
-        "description": "Read events between from and to in the open calendars (or the default file) and visible system calendars as event items. File events give raw.path for editing. System events are read-only. text narrows their titles, places or notes.",
+        "description": "Read events between from and to in the open calendars (or the default file) and visible system calendars as event items. File events give raw.path for editing. A system event changes through update or delete by its id, then save with its calendar's title. text narrows their titles, places or notes.",
         "args": {
           "type": "object",
           "properties": {
@@ -340,7 +341,7 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 4096,
-              "description": "An open calendar's file path or buffer ID"
+              "description": "An open calendar's file path or buffer ID, or a system calendar's title"
             }
           },
           "required": ["title", "start"],
@@ -379,7 +380,7 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 4096,
-              "description": "An open calendar's file path or buffer ID"
+              "description": "An open calendar's file path or buffer ID, or a system calendar's title"
             },
             "scope": {
               "enum": ["one", "following", "all"],
@@ -458,7 +459,7 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 4096,
-              "description": "An open calendar's file path or buffer ID"
+              "description": "An open calendar's file path or buffer ID, or a system calendar's title"
             },
             "scope": {
               "enum": ["one", "following", "all"],
@@ -483,7 +484,7 @@
         "title": "Calendar: save the calendar",
         "titleMessage": "command.save",
         "keywords": ["calendar", "agenda", "event"],
-        "description": "Save pending edits to the named calendar after review. Agents give its path or buffer ID and need write access. The desk keeps the previous file version. Answers the path or null when there are no edits.",
+        "description": "Save pending edits to the named calendar after review. Agents give its path or buffer ID and need write access. The desk keeps the previous file version. Answers the path or null when there are no edits. A system calendar's batch goes to the desk, which shows the person one card for it.",
         "args": {
           "type": "object",
           "properties": {
@@ -491,7 +492,7 @@
               "type": "string",
               "minLength": 1,
               "maxLength": 4096,
-              "description": "An open calendar's file path or buffer ID"
+              "description": "An open calendar's file path or buffer ID, or a system calendar's title"
             }
           },
           "additionalProperties": false

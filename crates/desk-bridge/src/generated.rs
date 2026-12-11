@@ -1646,7 +1646,7 @@ pub struct ClipboardWritePermission {
     pub permission: ClipboardWritePermissionPermission,
 }
 
-/// A group of what system:control changes: sound, appearance, display, session or power.
+/// A group of what system:control changes: sound, appearance, display (with brightness), session, power (with keeping the computer awake), radios (Wi-Fi and Bluetooth) or focus (do-not-disturb).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum SystemGroup {
     #[serde(rename = "sound")]
@@ -1659,6 +1659,10 @@ pub enum SystemGroup {
     Session,
     #[serde(rename = "power")]
     Power,
+    #[serde(rename = "radios")]
+    Radios,
+    #[serde(rename = "focus")]
+    Focus,
 }
 
 /// An application's bundle identifier, such as com.apple.TextEdit: letters, digits, dots and hyphens.
@@ -2527,6 +2531,9 @@ pub struct RunItem {
     /// The approval it waits for (perm.approval's approvalId), while waiting.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub approval: Option<String>,
+    /// Why the computer is kept awake for this run (system.act keep-awake, ADR 0471), while it is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub awake: Option<String>,
 }
 
 /// Any other shape (an invoice, a deploy): its fields follow the JSON Schema it names.
@@ -5536,7 +5543,7 @@ pub enum AppChange {
     Disabled,
 }
 
-/// Start capturing the microphone. With transcribe, audio.heard events carry the words heard on this computer: unsupported when no on-device recogniser serves the language, forbidden when the OS refuses speech recognition; nothing opens for either. With wakeWord, audio.wake events arrive when the wake word is heard.
+/// Start capturing the microphone. With transcribe, audio.heard events carry the words heard on this computer: unsupported when no on-device recogniser serves the language, forbidden when the OS refuses speech recognition; nothing opens for either. With wakeWord, only the on-device wake engine hears the capture until her name is said (ADR 0503): no audio.frame and no audio.heard reach the caller before it, and the recogniser does not run; then audio.wake comes once, and the frames and words of the line follow until the caller stops the capture. A wake capture is 16000 Hz; with no saying learned (audio.wake.learn) it is not_found and nothing opens.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AudioCaptureStartRequest {
@@ -5549,7 +5556,7 @@ pub struct AudioCaptureStartRequest {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AudioCaptureStartParams {
-    /// Listen for the wake word.
+    /// Listen for the wake word first: nothing reaches the caller before it.
     #[serde(rename = "wakeWord", default, skip_serializing_if = "Option::is_none")]
     pub wake_word: Option<bool>,
     /// Samples per second.
@@ -5610,6 +5617,53 @@ pub struct AudioCaptureStopParams {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AudioCaptureStopResult {}
+
+/// Learn one saying of the wake word, for the caller's wake captures (ADR 0503). The core keeps its features, never the audio, in the caller's own store, three sayings at most: a fourth replaces the oldest. A saying with no speech, or with less than 0.2 or more than 2 seconds of it, is invalid_params. Needs audio:capture with wakeWord.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioWakeLearnRequest {
+    pub id: RequestId,
+    pub method: AudioWakeLearnRequestMethod,
+    pub params: AudioWakeLearnParams,
+}
+
+/// Parameters of audio.wake.learn.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioWakeLearnParams {
+    /// The saying: mono LINEAR16 at 16000 Hz, little-endian, base64; three seconds at most.
+    pub pcm: String,
+    pub scope: AudioCapturePermission,
+}
+
+/// Result of audio.wake.learn.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioWakeLearnResult {
+    /// How many sayings the caller's wake word is learned from now.
+    pub sayings: u64,
+}
+
+/// Forget every saying of the caller's wake word. Needs audio:capture with wakeWord.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioWakeForgetRequest {
+    pub id: RequestId,
+    pub method: AudioWakeForgetRequestMethod,
+    pub params: AudioWakeForgetParams,
+}
+
+/// Parameters of audio.wake.forget.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioWakeForgetParams {
+    pub scope: AudioCapturePermission,
+}
+
+/// Result of audio.wake.forget.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioWakeForgetResult {}
 
 /// 20 ms of captured audio, for the caller that started the capture, in order.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -6635,6 +6689,8 @@ pub enum BridgeRequest {
     DbHostKeysDelete(DbHostKeysDeleteRequest),
     AudioCaptureStart(AudioCaptureStartRequest),
     AudioCaptureStop(AudioCaptureStopRequest),
+    AudioWakeLearn(AudioWakeLearnRequest),
+    AudioWakeForget(AudioWakeForgetRequest),
     UiSurfaceOpen(UiSurfaceOpenRequest),
     UiSurfaceClose(UiSurfaceCloseRequest),
     UiSurfaceSnapshot(UiSurfaceSnapshotRequest),
@@ -11505,7 +11561,7 @@ pub struct PermApprovalDoneData {
     pub path: Option<String>,
 }
 
-/// The single change that Undo can reverse.
+/// The change that Undo can reverse: one file or fact, or one batch saved to the system calendar or reminders (calendar-saved, reminders-saved).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum ApprovalChange {
     #[serde(rename = "file-saved")]
@@ -11516,6 +11572,10 @@ pub enum ApprovalChange {
     FactRemembered,
     #[serde(rename = "fact-edited")]
     FactEdited,
+    #[serde(rename = "calendar-saved")]
+    CalendarSaved,
+    #[serde(rename = "reminders-saved")]
+    RemindersSaved,
 }
 
 /// What waits for the person now: every perm.prompt nobody has answered and every perm.approval nobody has approved or denied, for a prompter that comes up while they wait.
@@ -16882,6 +16942,9 @@ pub struct SystemStateRequest {
 #[serde(deny_unknown_fields)]
 pub struct SystemStateParams {
     pub scope: SystemReadPermission,
+    /// Also read Wi-Fi and Bluetooth, which can take a second or more.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub radios: Option<bool>,
 }
 
 /// Result of system.state, system.set's answer too.
@@ -16896,10 +16959,67 @@ pub struct SystemState {
     pub muted: bool,
     pub appearance: SystemAppearance,
     pub power: SystemPower,
+    /// The built-in display's brightness, where the system can read it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub brightness: Option<SystemLevel>,
+    /// Whether do-not-disturb is on, where the system can read it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub focus: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub awake: Option<SystemAwake>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wifi: Option<SystemWifi>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bluetooth: Option<SystemBluetooth>,
 }
 
 /// The output volume, from 0 (silent) to 100.
 pub type SystemVolume = u64;
+
+/// A level from 0 to 100.
+pub type SystemLevel = u64;
+
+/// The computer is kept awake (system.act keep-awake): why, for which run, until when at the latest.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SystemAwake {
+    pub reason: SystemAwakeReason,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run: Option<SystemAwakeRun>,
+    /// When the hold ends at the latest (RFC 3339).
+    pub until: String,
+}
+
+/// Why the computer is kept awake, in the words the person reads.
+pub type SystemAwakeReason = String;
+
+/// The id of the run (a RunItem's id) the hold lasts for: it ends when the run ends.
+pub type SystemAwakeRun = String;
+
+/// Wi-Fi, with system.state's radios; absent where the computer has none or it cannot be read. network: the name of the network it is on, absent when on none or the system hides it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SystemWifi {
+    pub on: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub network: Option<String>,
+}
+
+/// Bluetooth, with system.state's radios; absent where it cannot be read. devices: the paired devices and whether each is connected now.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SystemBluetooth {
+    pub on: bool,
+    pub devices: Vec<SystemBluetoothDevice>,
+}
+
+/// A paired Bluetooth device.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SystemBluetoothDevice {
+    pub name: String,
+    pub connected: bool,
+}
 
 /// The system's appearance: light or dark.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -16928,7 +17048,7 @@ pub struct SystemPower {
     pub minutes_left: Option<u64>,
 }
 
-/// Change the volume, the mute or the appearance; what is absent stays. Answers the state after the change.
+/// Change the volume, the mute, the appearance, the brightness, do-not-disturb or a radio; what is absent stays. Answers the state after the change. A change the system has no supported way to make is unsupported, and nothing changed.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SystemSetRequest {
@@ -16937,7 +17057,7 @@ pub struct SystemSetRequest {
     pub params: SystemSetParams,
 }
 
-/// Parameters of system.set. volume and muted need the sound group, appearance the appearance group; at least one is given.
+/// Parameters of system.set. volume and muted need the sound group, appearance the appearance group, brightness the display group, focus the focus group, wifi and bluetooth the radios group; at least one is given.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SystemSetParams {
@@ -16947,13 +17067,31 @@ pub struct SystemSetParams {
     pub muted: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub appearance: Option<SystemAppearance>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub brightness: Option<SystemLevel>,
+    /// Turn do-not-disturb on or off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub focus: Option<bool>,
+    /// Turn Wi-Fi on or off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wifi: Option<bool>,
+    /// Turn Bluetooth on or off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bluetooth: Option<bool>,
+    /// The built-in endue.system only (ADR 0471): the pending agent command (endue.system.wifi or endue.system.bluetooth) this change runs for; the call then changes that one radio and nothing else. It runs when the person's line of the agent's turn names the radio, or a radio change was approved in that turn already, and waits for the person's approval otherwise. Any other caller or id is invalid_params.
+    #[serde(
+        rename = "invocationId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub invocation_id: Option<String>,
     pub scope: SystemControlPermission,
 }
 
 /// Result of system.set: the state after the change.
 pub type SystemSetResult = SystemState;
 
-/// Do one thing now. sleep-display and screenshot are the display group, lock and log-out the session group, sleep, restart and shut-down the power group. An agent's restart, shut-down and log-out wait for the person's approval (ADR 0078); the person's own spoken command keeps its spoken tier (ADR 0444).
+/// Do one thing now. keep-awake and allow-sleep are the power group; open-settings is the group of its pane (wifi and bluetooth radios, displays display, focus focus). sleep-display and screenshot are the display group, lock and log-out the session group, sleep, restart and shut-down the power group. An agent's restart, shut-down and log-out wait for the person's approval (ADR 0078); the person's own spoken command keeps its spoken tier (ADR 0444).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SystemActRequest {
@@ -16970,6 +17108,18 @@ pub struct SystemActParams {
     /// screenshot only: an absolute path of the PNG to write, or clipboard; absent, the clipboard. A relative path is invalid_params.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub to: Option<String>,
+    /// keep-awake only, and needed there.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<SystemAwakeReason>,
+    /// keep-awake only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run: Option<SystemAwakeRun>,
+    /// keep-awake only: how long at most; absent, 60.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub minutes: Option<u64>,
+    /// open-settings only, and needed there.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pane: Option<SystemPane>,
     pub scope: SystemControlPermission,
     /// The built-in endue.system only (ADR 0470): the pending agent command (cmd.invoked's invocationId) this act runs for. The act then takes that agent's tier: restart, shut-down and log-out wait for the person's approval every time; lock, sleep and sleep-display run when the person's line of the agent's turn asked for them and wait otherwise. Any other caller, or an id that is not that app's pending command for this act, is invalid_params.
     #[serde(
@@ -16980,7 +17130,7 @@ pub struct SystemActParams {
     pub invocation_id: Option<String>,
 }
 
-/// sleep-display: turn the displays off now. lock: lock the login session (the login window asks for the password). sleep: put the computer to sleep. restart, shut-down, log-out: as the system's own menu, apps asked to quit first. screenshot: the whole screen, as a PNG file or on the clipboard.
+/// sleep-display: turn the displays off now. lock: lock the login session (the login window asks for the password). sleep: put the computer to sleep. restart, shut-down, log-out: as the system's own menu, apps asked to quit first. screenshot: the whole screen, as a PNG file or on the clipboard. keep-awake: keep the computer from sleeping for a reason, until allow-sleep, its run ends, its minutes pass or the desk quits; a new hold replaces the one before. allow-sleep: end the hold. open-settings: open a pane of the system's settings, where the person joins a network, pairs a device or sets what the system offers no other way to set.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum SystemAct {
     #[serde(rename = "sleep-display")]
@@ -16997,6 +17147,25 @@ pub enum SystemAct {
     LogOut,
     #[serde(rename = "screenshot")]
     Screenshot,
+    #[serde(rename = "keep-awake")]
+    KeepAwake,
+    #[serde(rename = "allow-sleep")]
+    AllowSleep,
+    #[serde(rename = "open-settings")]
+    OpenSettings,
+}
+
+/// A pane of the system's settings.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum SystemPane {
+    #[serde(rename = "wifi")]
+    Wifi,
+    #[serde(rename = "bluetooth")]
+    Bluetooth,
+    #[serde(rename = "displays")]
+    Displays,
+    #[serde(rename = "focus")]
+    Focus,
 }
 
 /// Result of system.act: the act was handed to the system.
@@ -19188,6 +19357,22 @@ pub enum AudioCaptureStopRequestMethod {
     #[default]
     #[serde(rename = "audio.capture.stop")]
     AudioCaptureStop,
+}
+
+/// The `method` of [`AudioWakeLearnRequest`]: always `"audio.wake.learn"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AudioWakeLearnRequestMethod {
+    #[default]
+    #[serde(rename = "audio.wake.learn")]
+    AudioWakeLearn,
+}
+
+/// The `method` of [`AudioWakeForgetRequest`]: always `"audio.wake.forget"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AudioWakeForgetRequestMethod {
+    #[default]
+    #[serde(rename = "audio.wake.forget")]
+    AudioWakeForget,
 }
 
 /// The `event` of [`AudioFrameEvent`]: always `"audio.frame"`.

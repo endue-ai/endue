@@ -13,6 +13,7 @@ import { parseRule } from "./ical/rrule.js";
 import { DAY, MINUTE, rfc3339 } from "./ical/values.js";
 import { ianaZone } from "./ical/zones.js";
 import { isLayerId } from "./layer.js";
+import { createLayerEdits } from "./layer-edits.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppContext} AppContext
@@ -34,7 +35,7 @@ const MAX_DAYS = 366;
  * @param {unknown} value
  * @param {Zone} zone
  */
-function timeArg(value, zone) {
+export function timeArg(value, zone) {
   if (typeof value !== "string") return undefined;
   const text = value.trim();
   const date = /^(\d{4})-(\d{2})-(\d{2})$/.exec(text);
@@ -127,6 +128,7 @@ function prepare(/** @type {Record<string, unknown>} */ args, /** @type {Zone} *
  * @param {(cal: Cal, byAgent: boolean) => Promise<unknown>} host.save
  */
 export function createAgentCommands(ctx, host) {
+  const system = createLayerEdits(ctx, { layer: host.layer, display: host.display, timeArg });
   const provide = (
     /** @type {string} */ id,
     /** @type {(args: Record<string, unknown>, invocation?: Invocation) => unknown} */ run,
@@ -268,6 +270,7 @@ export function createAgentCommands(ctx, host) {
   });
 
   provide("endue.calendar.add", async (args) => {
+    if (system.names(args.calendar)) return system.add(args);
     const { fields, start, end, zone } = prepare(args, host.display());
     if (start === undefined || end === undefined) throw new Error("Give the event's start.");
     const { title } = fields;
@@ -300,7 +303,6 @@ export function createAgentCommands(ctx, host) {
 
   /** The event named by its id and start in any open writable calendar. */
   const namedEvent = (/** @type {Record<string, unknown>} */ args) => {
-    if (isLayerId(args.id)) throw new Error("The system calendar event is read-only here.");
     const cal = calendarOf(args.calendar);
     const open = cal ? [cal] : host.calendars();
     if (open.length === 0)
@@ -324,6 +326,7 @@ export function createAgentCommands(ctx, host) {
   };
 
   provide("endue.calendar.update", async (args) => {
+    if (isLayerId(args.id)) return system.update(args);
     const { cal, occ, scope } = namedEvent(args);
     const display = host.display();
     const fields = fieldsOf(occ, display);
@@ -372,6 +375,7 @@ export function createAgentCommands(ctx, host) {
   });
 
   provide("endue.calendar.delete", async (args) => {
+    if (isLayerId(args.id)) return system.remove(args);
     const { cal, occ, scope } = namedEvent(args);
     const context = { now: host.now(), uid: host.uid, display: host.display() };
     host.change(cal, deleteEvent(cal.doc, occ, scope, context), `Deleted ${occ.title}.`);
@@ -379,6 +383,8 @@ export function createAgentCommands(ctx, host) {
   });
 
   provide("endue.calendar.save", async (args, invocation) => {
+    if (system.names(args.calendar))
+      return system.save(args.calendar, invocation?.onBehalfOf ?? invocation?.caller);
     const byAgent = invocation?.caller.startsWith("agent:") === true;
     if (byAgent && args.calendar === undefined)
       throw new Error("Give the calendar file path or buffer ID.");

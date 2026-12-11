@@ -80,6 +80,7 @@ impl Core {
                 syncing: false,
             };
             self.builtins().0.insert(id.to_owned(), built_in);
+            self.register_calendar_commands(id);
         }
     }
 
@@ -108,7 +109,12 @@ impl Core {
                     .collect(),
                 resources: vec![ConnectorResource {
                     kind: kind_of(id),
-                    actions: None,
+                    // A connected built-in that writes acts through its save (ADR 0481).
+                    actions: builtins
+                        .0
+                        .contains_key(id)
+                        .then(|| crate::calendar_writes::actions(id))
+                        .flatten(),
                     live: None,
                 }],
             })
@@ -157,6 +163,7 @@ impl Core {
         };
         let listed = self.listing(id, &built_in);
         self.builtins().0.insert(id.to_owned(), built_in);
+        self.register_calendar_commands(id);
         self.persist_builtin(id);
         self.set_title(id, INSTANCE, params.title);
         self.announce_connected(id, INSTANCE, listed.status);
@@ -178,6 +185,7 @@ impl Core {
             self.forget_sessions();
         }
         self.builtins().0.remove(id);
+        self.unregister_calendar_commands(id);
         self.persist_builtin(id);
         self.set_title(id, INSTANCE, None);
         self.announce_disconnected(id, INSTANCE);
@@ -213,7 +221,7 @@ impl Core {
     }
 
     /// Sync one built-in: `syncing`, then `connected` with the time, or `error` with why.
-    fn sync_builtin(&self, id: &str) {
+    pub(crate) fn sync_builtin(&self, id: &str) {
         let syncing = {
             let mut builtins = self.builtins();
             let Some(built_in) = builtins.0.get_mut(id).filter(|b| !b.syncing) else {
@@ -369,7 +377,7 @@ fn missing(id: &str) -> desk_bridge::BridgeError {
 }
 
 /// Why a built-in cannot read, and where the person changes it.
-fn refused(id: &str) -> String {
+pub(crate) fn refused(id: &str) -> String {
     let what = if id == CALENDAR {
         "Calendars"
     } else {

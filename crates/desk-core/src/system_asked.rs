@@ -51,9 +51,51 @@ pub(crate) fn asks_for(line: &str, act: SystemAct) -> bool {
     }
 }
 
+/// A radio an agent turns on or off (ADR 0471).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Radio {
+    Wifi,
+    Bluetooth,
+}
+
+impl Radio {
+    /// Its command's name in `endue.system`.
+    pub(crate) fn name(self) -> &'static str {
+        match self {
+            Self::Wifi => "wifi",
+            Self::Bluetooth => "bluetooth",
+        }
+    }
+}
+
+const WIFI_EN: &[&str] = &["wifi", "wi-fi", "wlan", "wireless"];
+const WIFI_KO: &[&str] = &["와이파이", "무선랜"];
+const BLUETOOTH_EN: &[&str] = &["bluetooth"];
+const BLUETOOTH_KO: &[&str] = &["블루투스"];
+
+/// Whether `line` names `radio`: then turning it on or off needs no card.
+pub(crate) fn names_radio(line: &str, radio: Radio) -> bool {
+    let words = words(line);
+    match radio {
+        Radio::Wifi => has(&words, WIFI_EN, WIFI_KO),
+        Radio::Bluetooth => has(&words, BLUETOOTH_EN, BLUETOOTH_KO),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_line_names_a_radio_in_english_or_korean() {
+        assert!(names_radio("와이파이 꺼 줘", Radio::Wifi));
+        assert!(names_radio("Turn Wi-Fi off, please", Radio::Wifi));
+        assert!(names_radio("turn bluetooth on", Radio::Bluetooth));
+        assert!(names_radio("블루투스 켜줘", Radio::Bluetooth));
+        assert!(!names_radio("turn bluetooth on", Radio::Wifi));
+        assert!(!names_radio("run endue.system.wifi", Radio::Wifi));
+        assert!(!names_radio("화면 밝기 올려 줘", Radio::Bluetooth));
+    }
 
     #[test]
     fn a_line_names_the_lock_in_english_or_korean() {

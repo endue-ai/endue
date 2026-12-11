@@ -6,6 +6,10 @@
 
 use serde_json::{Value, json};
 
+/// The commands the core answers itself, with their providers: the system calendar's save, which a
+/// connected `desk.calendar` declares (ADR 0481). An errand's desk has the calendar of `fixture.rs`.
+pub const CORE_COMMANDS: &[(&str, &str)] = &[("desk.calendar.save", "desk.calendar")];
+
 pub struct DeskCommand {
     pub id: &'static str,
     pub description: &'static str,

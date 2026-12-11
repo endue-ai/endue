@@ -324,13 +324,22 @@ A caller without a grant is asked once, as `perm.request` asks (an app only when
 by default), base64, with its level. `audio.ended` comes once, last, with its reason: a stop, the person,
 the caller stopping, its last surface closing, a revoke, or the device. The runtime hears
 `audio.capturing`, every capture in force and its caller, on each change, so the chrome shows the
-microphone is on. `wakeWord` answers `unsupported` until the core has a wake-word engine (ADR 0245).
+microphone is on. With `wakeWord` only the on-device wake engine hears the capture until the wake
+word is said (ADR 0503): no `audio.frame` or `audio.heard` reaches the caller before it and the
+recogniser does not run; then `audio.wake` comes once and the line's frames and words follow until
+the caller stops the capture. A wake capture is 16000 Hz, and with no saying learned it is
+`not_found`.
 With `transcribe: { lang }` (`ko`, `en`) the capture is also turned into words on this computer
 (ADR 0406): the caller alone hears `audio.heard`, the words so far, then the final words once,
 before `audio.ended`. Recognition runs on the device, never elsewhere: on macOS the Speech
 framework with on-device recognition required. Without a recogniser for the language the start is
 `unsupported`, and when the OS refuses speech recognition it is `forbidden`; nothing opens for
 either. Every end of the capture ends its recognition too.
+
+**audio.wake.learn** keeps one saying of the wake word (`pcm`, LINEAR16 at 16000 Hz, three seconds at
+most) for the caller's wake captures, as features in its own store, never as audio: three at most, a
+fourth replacing the oldest. A saying without 0.2 to 2 seconds of speech is `invalid_params`.
+**audio.wake.forget** clears them. Both need `audio:capture` with `wakeWord`.
 
 **audio.capture.stop** closes a capture. Stopping a capture that already ended is not an error. Another
 caller's capture is `not_found`, except for the runtime, which may stop any (the person's stop).
@@ -416,7 +425,9 @@ those calls never wait again until the person revokes it, and is `invalid_params
 `deny` refuses the call `permission_denied` and is not remembered. An approval that is already decided is `not_found`. Without a `perm:manage` holder the
 core's own prompt decides, and refuses by default. Once an approved call ran, `perm.approval.done` says
 whether it succeeded, with `bytesWritten` for a write and the `error` when it failed; `undoable` will
-say when `cmd.undo` (#276) can take a write back.
+say when `cmd.undo` (#276) can take a write back. A receipt with `undoable` and a `change` (a file, a
+fact, or a batch an agent saved to the system calendar or reminders, `calendar-saved` and
+`reminders-saved`, ADR 0481) is taken back through `perm.undoApproval`.
 
 **perm.pending** answers what waits for the person now, under `perm:manage`: every prompt nobody has
 answered and every approval nobody has approved or denied, each oldest first and as its event said it,
@@ -1029,6 +1040,18 @@ name is `permission_denied`. An agent's `restart`, `shut-down` and `log-out` wai
 card (`action` `system.act`, `target` the act), approved once at a time. The runtime's hands-free use
 calls the same functions and keeps its spoken tiers (ADR 0444). macOS serves them; elsewhere every call
 is `unsupported`.
+
+ED-05 (ADR 0471) adds to them. `system.state` also answers `brightness` (0 to 100) and `focus`
+(do-not-disturb) where the system can read them, `awake` while the computer is kept awake (`reason`,
+`run`, `until`), and with `radios: true` `wifi` (`on`, `network`) and `bluetooth` (`on`, `devices` with
+`name` and `connected`). `system.set` also takes `brightness` (group `display`), `focus` (group `focus`)
+and `wifi` and `bluetooth` (group `radios`); a change the system has no supported way to make is
+`unsupported` and changes nothing. `system.act` adds `keep-awake` (`reason`, optional `run` it ends with
+and `minutes`, 60 by default, at most 720; group `power`), `allow-sleep` (group `power`) and
+`open-settings` with a `pane` (`wifi`, `bluetooth`, `displays`, `focus`; the pane's group). The built-in
+`endue.system` names an agent's `invocationId` on a radio change: it runs when the line of the agent's
+turn names the radio or a radio change was approved in that turn, and waits for a `perm.approval` card
+otherwise.
 
 **clipboard.read**, **clipboard.write** and **clipboard.restore** (ADR 0480) read and write the system
 clipboard. `clipboard.read` under `clipboard:read` answers a `kind`: `text` with the `text`, `files` with

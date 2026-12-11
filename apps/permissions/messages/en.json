@@ -178,6 +178,7 @@
   "status.allowedOnce": "Allowed {name} once: {action} {target}.",
   "approval.title.system": "{name} wants to act on the computer itself",
   "approval.action.system": "Computer",
+  "approval.offline": "Eris answers over the network: with Wi-Fi off she stops answering until it is back.",
   "approval.ends.unsaved": "Unsaved changes would be lost in: {names}",
   "approval.ends.runs": "These agent runs would stop: {names}",
   "approval.ends.nothing": "Nothing is unsaved, and no agent run would stop."

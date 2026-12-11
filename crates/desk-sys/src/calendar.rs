@@ -1,6 +1,6 @@
-//! Calendar primitives: the person's calendars, events and reminders, read only. desk-core checks
-//! the Desk grant; here a source refuses with `permission_denied` until the OS grants read access,
-//! without reaching the OS store. `os()` is EventKit on macOS and `unsupported` elsewhere; `fake` is
+//! Calendar primitives: the person's calendars, events and reminders, read, and written as batches
+//! (`write`). desk-core checks the Desk grant; here a source refuses with `permission_denied` until
+//! the OS grants access, without reaching the OS store. `os()` is EventKit on macOS and `unsupported` elsewhere; `fake` is
 //! a source in memory for tests, here and in the crates above.
 //!
 //! The structs mirror `specs/item/v0` event and task by field name. Every time is an RFC 3339
@@ -16,6 +16,9 @@ use crate::{Error, ErrorCode};
 #[cfg(target_os = "macos")]
 mod eventkit;
 pub mod fake;
+mod write;
+
+pub use write::{Change, Entry, EventFields, ReminderFields, Saved, Span, Writable};
 
 /// Whether the OS lets Desk read calendars and reminders; `EKAuthorizationStatus` by name. macOS
 /// before 14 says `Authorized`, which is `FullAccess` here.
@@ -106,6 +109,27 @@ pub trait CalendarSource: Send + Sync {
     fn events(&self, from: &str, to: &str) -> Result<Vec<Event>, Error>;
     /// The reminders with `status`, ordered by due date (undated last), then title.
     fn reminders(&self, status: Status) -> Result<Vec<Reminder>, Error>;
+    /// The account a calendar or list belongs to and whether it takes changes; `not_found` for an
+    /// unknown id.
+    fn writable(&self, _calendar: &str) -> Result<Writable, Error> {
+        Err(Error::new(
+            ErrorCode::Unsupported,
+            "this source does not write",
+        ))
+    }
+    /// The people besides the person an event is with, by name or address.
+    fn attendees(&self, _event: &str) -> Result<Vec<String>, Error> {
+        Ok(Vec::new())
+    }
+    /// Save `changes` whole or not at all, in order: one `Saved` per change. Needs `FullAccess`
+    /// (`permission_denied` before the backend otherwise); a calendar that takes no changes is
+    /// `permission_denied`, an unknown id `not_found`, and then nothing of the batch is saved.
+    fn save(&self, _changes: &[Change]) -> Result<Vec<Saved>, Error> {
+        Err(Error::new(
+            ErrorCode::Unsupported,
+            "this source does not write",
+        ))
+    }
 }
 
 /// The OS source: EventKit on macOS.
