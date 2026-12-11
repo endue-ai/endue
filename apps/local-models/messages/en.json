@@ -599,5 +599,22 @@
     "other": "{value} tokens in the context"
   },
   "inside.noCounter": "This server does not count other apps' tokens, so pulses show only answers asked here.",
-  "inside.candidates": "Likeliest tokens of this step"
+  "inside.candidates": "Likeliest tokens of this step",
+  "command.dock": "Local models: show or hide the dock",
+  "dock.title": "Loaded models",
+  "dock.empty": "No model is loaded",
+  "dock.unload": "Unload",
+  "dock.noUnload": "This server does not unload on request",
+  "dock.speed": "Speed",
+  "dock.context": "Context",
+  "dock.memory": "Memory",
+  "dock.none": "Not read",
+  "dock.contextOf": "{used} of {size}",
+  "dock.short": "Memory is short while {name} is loaded.",
+  "dock.line": "Speed of {name} over the last minute",
+  "dock.row": "{name}: {speed}, context {context}, memory {memory}, pressure {pressure}",
+  "dock.ask.title": "Unload {name}?",
+  "dock.ask.text": "It is answering now. Unloading stops the answer.",
+  "dock.ask.yes": "Unload",
+  "dock.ask.no": "Keep loaded"
 }
