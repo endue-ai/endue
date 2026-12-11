@@ -98,6 +98,13 @@
             "$ref": "#/$defs/McpEnvName"
           }
         },
+        "secrets": {
+          "description": "The names of the secrets kept for it in the OS keychain (ADR 0564); never their values.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/McpSecretName"
+          }
+        },
         "enabled": {
           "type": "boolean"
         },
@@ -510,6 +517,62 @@
     },
     "McpSetToolResult": {
       "description": "Result of mcp.setTool: the device file's revision after the call.",
+      "type": "object",
+      "properties": {
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["revision"],
+      "additionalProperties": false
+    },
+    "McpSecretName": {
+      "description": "The name a secret is passed under: a variable for a program, a header for a local web service. Letters, digits, '_' and '-', starting with a letter or '_'; a variable name has no '-'.",
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_-]{0,127}$"
+    },
+    "McpSetSecretRequest": {
+      "description": "Keep a secret for a server in the OS keychain, or forget it when value is left out. For a program it is a variable passed to it, for a local web service a header sent with each request. Only the name is kept in the device file; no value is ever answered. A new or removed name asks the person to approve the server again; a new value only reconnects it. unsupported without a keychain; not_found for an unknown server; invalid_value for a name its kind refuses.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "mcp.setSecret"
+        },
+        "params": {
+          "$ref": "#/$defs/McpSetSecretParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "McpSetSecretParams": {
+      "description": "Parameters of mcp.setSecret.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/McpServerId"
+        },
+        "name": {
+          "$ref": "#/$defs/McpSecretName"
+        },
+        "value": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8192
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/ConnectorManagePermission"
+        }
+      },
+      "required": ["id", "name", "scope"],
+      "additionalProperties": false
+    },
+    "McpSetSecretResult": {
+      "description": "Result of mcp.setSecret: the device file's revision after the call.",
       "type": "object",
       "properties": {
         "revision": {

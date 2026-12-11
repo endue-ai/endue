@@ -22,7 +22,7 @@ use crate::calls::{Logger, call};
 use crate::confined::{self, Mode};
 use crate::grants::{ask, forget, held};
 use crate::http::Link;
-use crate::process::{Server, ServerConfig};
+use crate::process::{Secret, Server, ServerConfig};
 use crate::rpc::{Connection, Notification};
 use crate::serve::{forward, invoke, refresh};
 use crate::session::Session;
@@ -91,6 +91,7 @@ pub fn configs(init: &Init) -> Vec<ServerConfig> {
         env: server.env.clone().unwrap_or_default(),
         url: None,
         tools_off: Vec::new(),
+        secrets: Vec::new(),
     });
     servers.collect()
 }
@@ -136,6 +137,14 @@ fn run(
     if let Some(url) = &config.url {
         setup["url"] = json!(url);
     }
+    if !config.secrets.is_empty() {
+        let names: Vec<&str> = config
+            .secrets
+            .iter()
+            .map(|(name, _)| name.as_str())
+            .collect();
+        setup["secrets"] = json!(names);
+    }
     let allowed = call(core, &caller, "store.get", json!({ "key": ALLOWED }))
         .is_ok_and(|answer| answer["value"] == setup);
     if !allowed {
@@ -167,6 +176,14 @@ fn run(
         return;
     }
     report(McpState::Connecting, None, None);
+    // Its secrets come from the keychain just now, and live only in this thread (ADR 0564).
+    let config = &match with_secrets(core, config) {
+        Ok(config) => config,
+        Err(why) => {
+            log.write("error", format!("not started: {why}"));
+            return report(McpState::Failed, None, Some(&why));
+        }
+    };
     let opened = match &config.url {
         Some(url) => web(config, url, &tell, &log),
         None => stdio(core, &caller, config, &cwd, &tell, &log),
@@ -218,6 +235,15 @@ fn run(
         "the server exited" => report(McpState::Failed, None, Some(why)),
         _ => report(McpState::Off, None, Some(why)),
     }
+}
+
+/// `config` with its secrets' values read from the keychain; the reason when one cannot be.
+fn with_secrets(core: &Core, config: &ServerConfig) -> Result<ServerConfig, String> {
+    let mut config = config.clone();
+    for (name, value) in &mut config.secrets {
+        *value = Some(Secret(core.mcp_secret(&config.name, name)?));
+    }
+    Ok(config)
 }
 
 /// What a connected server is: a program the desk started, or a local web service's session.
@@ -306,8 +332,13 @@ fn web(
         );
         (McpState::Failed, why)
     };
-    let (link, connection) =
-        Link::connect(&local.connect, sink).map_err(|e| failed(e.to_string()))?;
+    let headers = config.secrets.iter().filter_map(|(name, value)| {
+        value
+            .as_ref()
+            .map(|Secret(value)| (name.clone(), value.clone()))
+    });
+    let (link, connection) = Link::connect(&local.connect, headers.collect(), sink)
+        .map_err(|e| failed(e.to_string()))?;
     match Session::open(Arc::clone(&connection), START_WAIT) {
         Ok(session) => Ok((Running::Web(link), connection, Arc::new(session), 1)),
         Err(why) => {

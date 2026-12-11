@@ -29,6 +29,8 @@ const UNREACHABLE: i64 = -32000;
 pub struct Link {
     agent: Agent,
     url: String,
+    /// Headers sent with every request: the server's secrets (ADR 0564).
+    headers: Vec<(String, String)>,
     session: Mutex<Option<String>>,
     protocol: Mutex<Option<String>>,
     /// Where replies go to the connection's reader; None once closed.
@@ -37,8 +39,13 @@ pub struct Link {
 }
 
 impl Link {
-    /// Open a connection to the server at `url` (already a 127.0.0.1 address).
-    pub fn connect(url: &str, sink: Sink) -> std::io::Result<(Arc<Self>, Arc<Connection>)> {
+    /// Open a connection to the server at `url` (already a 127.0.0.1 address), sending `headers`
+    /// with every request.
+    pub fn connect(
+        url: &str,
+        headers: Vec<(String, String)>,
+        sink: Sink,
+    ) -> std::io::Result<(Arc<Self>, Arc<Connection>)> {
         let config = Agent::config_builder()
             .proxy(None)
             .max_redirects(0)
@@ -49,6 +56,7 @@ impl Link {
         let link = Arc::new(Self {
             agent: Agent::new_with_config(config),
             url: url.to_owned(),
+            headers,
             session: Mutex::new(None),
             protocol: Mutex::new(None),
             out: Mutex::new(Some(writer)),
@@ -69,11 +77,14 @@ impl Link {
         }
         lock(&self.out).take();
         if let Some(session) = lock(&self.session).clone() {
-            let _ = self
+            let mut request = self
                 .agent
                 .delete(&self.url)
-                .header("mcp-session-id", &session)
-                .call();
+                .header("mcp-session-id", &session);
+            for (name, value) in &self.headers {
+                request = request.header(name, value);
+            }
+            let _ = request.call();
         }
     }
 
@@ -88,6 +99,9 @@ impl Link {
             .post(&self.url)
             .header("content-type", "application/json")
             .header("accept", "application/json, text/event-stream");
+        for (name, value) in &self.headers {
+            request = request.header(name, value);
+        }
         if let Some(session) = lock(&self.session).clone() {
             request = request.header("mcp-session-id", &session);
         }

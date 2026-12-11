@@ -40,6 +40,10 @@ pub struct McpDesired {
     pub enabled: bool,
     /// The tools the person turned off, by wire name (ADR 0563).
     pub tools_off: Vec<String>,
+    /// The names of its secrets in the OS keychain, read with `Core::mcp_secret` (ADR 0564).
+    pub secrets: Vec<String>,
+    /// Changes with each new secret value, so a server is reconnected with it.
+    pub secret_stamp: u64,
 }
 
 /// What the supervisor last said of a server.
@@ -57,7 +61,17 @@ pub(crate) struct McpSeat {
     observed: Mutex<BTreeMap<String, Observed>>,
     /// The tools each server listed at its latest connection.
     pub(crate) inventory: Mutex<BTreeMap<String, Vec<McpTool>>>,
+    /// Where servers' secrets are kept; None keeps none (ADR 0564).
+    pub(crate) keychain: Mutex<Option<std::sync::Arc<dyn desk_sys::keychain::Keychain>>>,
     watchers: Mutex<Vec<Sender<()>>>,
+}
+
+/// The names of server `id`'s secrets.
+pub(crate) fn secrets_of(file: &crate::mcp_local::DeviceFile, id: &str) -> Vec<String> {
+    file.secrets
+        .get(id)
+        .map(|names| names.iter().cloned().collect())
+        .unwrap_or_default()
 }
 
 /// The tools turned off for server `id`.
@@ -101,6 +115,8 @@ impl Core {
             args: server.args.unwrap_or_default(),
             env: server.env.unwrap_or_default(),
             tools_off: off_of(&local.file, &id),
+            secrets: secrets_of(&local.file, &id),
+            secret_stamp: local.file.secret_stamps.get(&id).copied().unwrap_or(0),
             id,
         });
         let mut desired: Vec<_> = init.collect();
@@ -114,6 +130,8 @@ impl Core {
                     env: server.env.clone(),
                     enabled: server.enabled,
                     tools_off: off_of(&local.file, id),
+                    secrets: secrets_of(&local.file, id),
+                    secret_stamp: local.file.secret_stamps.get(id).copied().unwrap_or(0),
                 });
             }
         }
@@ -192,6 +210,7 @@ impl Core {
                 url: launch.url.clone(),
                 args: launch.args.clone(),
                 env: launch.env.clone(),
+                secrets: Some(secrets_of(&local.file, id)).filter(|names| !names.is_empty()),
                 enabled,
                 state,
                 tools: seen.and_then(|s| s.tools),
@@ -319,10 +338,13 @@ impl Core {
             return Err(error(ErrorCode::NotFound, format!("no MCP server {id}")));
         }
         local.file.tools_off.remove(&id);
+        local.file.secret_stamps.remove(&id);
+        let secrets = local.file.secrets.remove(&id).unwrap_or_default();
         local.commit();
         let revision = local.file.revision;
         drop(local);
         lock(&self.mcp.observed).remove(&id);
+        self.mcp_forget_secrets(&id, &secrets);
         self.mcp_changed(&id, true);
         json(McpRemoveResult { revision })
     }

@@ -23,6 +23,7 @@ fn config(args: &[&str], env: &[&str]) -> ServerConfig {
         env: env.iter().map(|e| (*e).to_owned()).collect(),
         url: None,
         tools_off: Vec::new(),
+        secrets: Vec::new(),
     }
 }
 

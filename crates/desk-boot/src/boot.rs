@@ -182,6 +182,8 @@ pub fn boot(input: BootInput) -> Booted {
     // The desk's own key for the account's connectors, in the same keychain alone (ADR 0407).
     core = core.with_account_connectors(keychain.clone());
     // Database passwords an app keeps for db.open, in the same keychain (ADR 0311).
+    // Local MCP servers' secrets, in the same keychain (ADR 0564).
+    core = core.with_mcp_keychain(keychain.clone());
     core = core.with_db_passwords(keychain, Some(data.join("db-passwords.json")));
     // The SSH host keys an app's tunnels trust, by host and port (ADR 0359).
     core = core.with_db_ssh_hosts(Some(data.join("db-ssh-hosts.json")));

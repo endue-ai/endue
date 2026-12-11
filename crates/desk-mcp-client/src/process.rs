@@ -62,21 +62,42 @@ pub struct ServerConfig {
     pub url: Option<String>,
     /// Tools, by wire name, that are not made commands (ADR 0563).
     pub tools_off: Vec<String>,
+    /// Its secrets from the OS keychain (ADR 0564), by name: variables for a program, headers for a
+    /// local web service. A value is filled in just before it starts.
+    pub secrets: Vec<(String, Option<Secret>)>,
+}
+
+/// A secret's value, which `Debug` never shows.
+#[derive(Clone, PartialEq, Eq)]
+pub struct Secret(pub String);
+
+impl std::fmt::Debug for Secret {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("Secret(..)")
+    }
 }
 
 impl ServerConfig {
     /// The command line and the variables passed, for people.
     pub fn describe(&self) -> String {
         if let Some(url) = &self.url {
-            return format!("the service at {url} on this computer");
+            let mut line = format!("the service at {url} on this computer");
+            if !self.secrets.is_empty() {
+                let names: Vec<&str> = self.secrets.iter().map(|(name, _)| name.as_str()).collect();
+                line.push_str(&format!(", sent {}", names.join(", ")));
+            }
+            return line;
         }
         let mut line = self.command.clone();
         for arg in &self.args {
             line.push(' ');
             line.push_str(arg);
         }
-        if !self.env.is_empty() {
-            line.push_str(&format!(", given {}", self.env.join(", ")));
+        let names: Vec<&str> = (self.env.iter().map(String::as_str))
+            .chain(self.secrets.iter().map(|(name, _)| name.as_str()))
+            .collect();
+        if !names.is_empty() {
+            line.push_str(&format!(", given {}", names.join(", ")));
         }
         line
     }
@@ -148,6 +169,11 @@ impl Server {
             }
         }
         command.env("PATH", &path);
+        for (name, value) in &config.secrets {
+            if let Some(Secret(value)) = value {
+                command.env(name, value);
+            }
+        }
         for (name, value) in confinement.iter().flat_map(Confinement::env) {
             command.env(name, value);
         }
