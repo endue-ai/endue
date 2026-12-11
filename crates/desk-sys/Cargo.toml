@@ -353,6 +353,10 @@ name = "proc_table"
 required-features = ["proc"]
 
 [[test]]
+name = "proc_confined"
+required-features = ["proc"]
+
+[[test]]
 name = "net"
 required-features = ["net"]
 
