@@ -1,8 +1,9 @@
 /** Eris's delegated tasks across restarts (ADR 0507): the core keeps every row the scheduler
  * changes, a start fills the list from it (a task a stopped desk left queued or running comes back
- * `interrupted`, and nothing starts by itself), Run again schedules the same task for the same agent
- * with the replies its prerequisites gave, older rows load a page at a time, and Clear empties the
- * finished history. Hosts without a core keep the list in memory, as before. */
+ * `interrupted`, and nothing starts by itself; one whose run outlived the desk is joined, ADR 0580),
+ * Run again schedules the same task for the same agent with the replies its prerequisites gave,
+ * older rows load a page at a time, and Clear empties the finished history. Hosts without a core
+ * keep the list in memory, as before. */
 import type { KeptTask, KeptWork } from "../bridge/types";
 import { CommandError } from "../commands";
 import type { ShellCtx } from "../shell/context";
@@ -70,12 +71,14 @@ export interface Keeper {
 
 /**
  * Keep the list in `kept` and define Run again and Clear. `again` schedules a row with its
- * prerequisites' ends; `busy` says whether a row still waits for or has a worker.
+ * prerequisites' ends; `busy` says whether a row still waits for or has a worker; `join` takes the
+ * kept rows before anything may run again (ADR 0580), and the list is ready once it has.
  */
 export function keepHelpers(
   ctx: ShellCtx,
   again: (row: Helper, given: Given[]) => void,
   busy: (row: Helper) => boolean,
+  join: (rows: readonly Helper[]) => Promise<void> = async () => undefined,
 ): Keeper {
   const kept: KeptWork | undefined = ctx.bridge?.brain?.kept;
   const { commands } = ctx.runtime;
@@ -98,6 +101,8 @@ export function keepHelpers(
           next = page.next;
           add(page.tasks);
         })
+        .catch(() => undefined)
+        .then(() => join(store.get().helpers))
         .catch(() => undefined)
         .finally(() => {
           loaded = true;

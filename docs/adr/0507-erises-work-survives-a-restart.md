@@ -50,7 +50,7 @@ a batch of sixteen replies is larger. Moving the scheduler is a larger change fo
 * Good, because a restart shows the list as it was, with interrupted work marked and its replies.
 * Good, because the cut turn is told once and only once, from what was recorded.
 * Bad, because a local agent's run that outlived the desk is not joined again yet: its output reaches
-  the desk through pipes. That follows in #1176.
+  the desk through pipes. That follows in #1176, and ADR 0580 joins it.
 
 ### Confirmation
 
@@ -60,4 +60,5 @@ and `packages/runtime/src/eris/cut-turn.test.ts`.
 
 ## More Information
 
-Amends ADR 0445. Builds on ADR 0506 (conversations with Eris).
+Amends ADR 0445. Builds on ADR 0506 (conversations with Eris). Amended by ADR 0580: a task whose
+run outlived the desk is joined, not interrupted.

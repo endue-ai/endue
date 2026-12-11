@@ -1,8 +1,9 @@
 //! The agent programs on this computer (ADR 0110): Claude Code and Codex, found by their own data
 //! folders and programs, their sessions read from the files they keep (`claude`, `codex`), copied
 //! into the desk's own folder (`imports`) and asked for work through their non-interactive modes
-//! (`run`), and the sessions people start themselves watched as runs (`observe`). Finding an agent
-//! never starts it; nothing here writes outside the desk's folder.
+//! (`run`), whose programs outlive the desk and are joined again at its next start (ADR 0580), and
+//! the sessions people start themselves watched as runs (`observe`). Finding an agent never starts
+//! it; nothing here writes outside the desk's folder.
 //! `core_agents` serves this as agents.* on the bridge.
 
 mod accounts;
@@ -11,6 +12,7 @@ mod claude;
 mod claude_desktop;
 mod codex;
 mod discover;
+mod follow;
 mod images;
 mod imports;
 pub(crate) mod limits;
@@ -18,8 +20,11 @@ pub(crate) mod lines;
 pub(crate) mod models;
 pub(crate) mod observe;
 mod output;
+mod program;
 mod project;
 mod run;
+mod run_files;
+mod run_steps;
 pub(crate) mod usage;
 mod watch;
 
@@ -141,9 +146,11 @@ pub(crate) struct Found {
 }
 
 impl LocalAgents {
+    /// The agents as `options` find them, with the runs an earlier desk left going joined again.
     pub fn new(options: LocalAgentsOptions) -> Self {
         let imports = Imports::open(options.data.clone());
-        Self {
+        let folder = run_files::Folder::new(options.data.as_deref());
+        let agents = Self {
             usage: usage::Usage::new(&options),
             observer: observe::Observer::new(&options),
             accounts: accounts::Accounts::default(),
@@ -152,8 +159,10 @@ impl LocalAgents {
             desktop: Mutex::default(),
             codex_index: Mutex::default(),
             imports: Mutex::new(imports),
-            runs: Arc::default(),
-        }
+            runs: Arc::new(Mutex::new(Runs::new(folder))),
+        };
+        run::join(&agents.runs, |agent| agents.run_limit(agent));
+        agents
     }
 
     /// Watch the usage count and the watch of sessions with `probe` (tests).
