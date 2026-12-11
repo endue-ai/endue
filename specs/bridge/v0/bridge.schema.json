@@ -267,6 +267,7 @@
         { "$ref": "computer.schema.json#/$defs/ComputerInputKeysRequest" },
         { "$ref": "computer.schema.json#/$defs/ComputerVerbsRequest" },
         { "$ref": "computer.schema.json#/$defs/ComputerDoRequest" },
+        { "$ref": "computer.schema.json#/$defs/ComputerWindowsActRequest" },
         { "$ref": "computer.schema.json#/$defs/ComputerStopRequest" },
         { "$ref": "web.schema.json#/$defs/WebOpenRequest" },
         { "$ref": "web.schema.json#/$defs/WebPlaceRequest" },

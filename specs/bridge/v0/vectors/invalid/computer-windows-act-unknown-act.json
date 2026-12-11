@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "an act the window acts do not name",
+  "instance": {
+    "id": 6,
+    "method": "computer.windows.act",
+    "params": {
+      "window": 7,
+      "act": "maximise",
+      "scope": { "permission": "computer:control" }
+    }
+  }
+}

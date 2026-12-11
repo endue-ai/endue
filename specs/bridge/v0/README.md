@@ -833,6 +833,10 @@ it needs what it is about, and its kinds of path; **computer.do** runs one down 
 line does, the kind that worked there before first, and answers whether a path worked and which (ADR
 0442, ADR 0475). For an agent the tier decides the card: `now` needs none when the app has an allowance,
 `confirm` and `code` show one at every call that offers only once or deny.
+**computer.windows.act** acts on another app's window by its id (ADR 0476): its frame (a rectangle,
+or a named place in a display's work area, `work` in `computer.windows`' displays), minimise and
+restore, full screen on and off, close. A window that refuses answers `unsupported` with the reason.
+For an agent, close asks at every call; the rest pass under the app's allowance as any act.
 
 **update.status**, **update.check**, **update.download** and **update.apply** drive the desk's own
 updates (ADR 0054). Each needs an `update:manage` scope, which the desk grants to the runtime and the
