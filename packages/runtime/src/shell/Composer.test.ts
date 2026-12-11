@@ -211,6 +211,41 @@ describe("the talk line", () => {
     expect(input.value).toBe("");
   });
 
+  /** The options the list shows, if it shows. */
+  const shown = () => {
+    const list = root.querySelector<HTMLElement>(".composer-list");
+    return list?.hidden ? [] : [...(list?.children ?? [])].map((o) => o.textContent);
+  };
+
+  it("a plain line shows no list, and Enter still sends it", async () => {
+    // Nothing above the field repeats what Enter does (ADR 0555).
+    type("hello there");
+    expect(shown()).toEqual([]);
+    expect(input.getAttribute("aria-expanded")).toBe("false");
+    expect(input.getAttribute("aria-activedescendant")).toBe("");
+    key("Enter");
+    await vi.waitFor(() => expect(brainSay).toHaveBeenCalledOnce());
+    expect(brainSay.mock.calls[0]?.[0]).toBe("hello there");
+    // A command found is a choice: the list shows it, the line's own option last.
+    commands.mockReturnValue([{ id: "hello", title: "Hello", keywords: ["hello"] }]);
+    type("hello");
+    expect(shown()).toEqual(["Hello", "en:sayTo"]);
+    expect(input.getAttribute("aria-expanded")).toBe("true");
+  });
+
+  it("with an agent chosen, the line's own option names it", () => {
+    chooseMira();
+    ctx.tr = ((key: string, vars?: Record<string, string>) =>
+      vars ? `${key} ${JSON.stringify(vars)}` : key) as ShellCtx["tr"];
+    commands.mockReturnValue([{ id: "hello", title: "Hello", keywords: ["hello"] }]);
+    type("hello");
+    expect(shown()).toEqual(["Hello", 'sayToAgent {"agent":"Mira","x":"hello"}']);
+    // A plain line to Mira lists nothing either.
+    commands.mockReturnValue([]);
+    type("are you there?");
+    expect(shown()).toEqual([]);
+  });
+
   it("a_line_goes_to_eris_and_not_to_the_window_in_use", async () => {
     await wm.edit([{ op: "adopt", id: "endue.notes", title: "Notes" }]);
     store.set({ focused: "endue.notes" });

@@ -6,6 +6,7 @@ import { join } from "node:path";
 import Ajv2020 from "ajv/dist/2020.js";
 import { describe, expect, it } from "vitest";
 import { wireCommands } from "../ui/commands.js";
+import { wireDock } from "../ui/dock/wire.js";
 
 const root = join(import.meta.dirname, "../../..");
 const folder = join(root, "apps/local-models");
@@ -49,7 +50,17 @@ describe("app.json", () => {
 
   it("answers every command it declares", () => {
     const registered: string[] = [];
-    wireCommands({ commands: { on: (id: string) => registered.push(id) } }, {} as never);
+    const ctx = {
+      appId: "endue.local-models",
+      commands: { on: (id: string) => registered.push(id), run: async () => undefined },
+      settings: { get: async () => undefined, onChange: () => () => {} },
+    };
+    wireCommands(ctx, {} as never);
+    // The dock's command is the main page's too (ADR 0531).
+    const S = { get: () => ({ servers: [], models: [], engines: [] }), on: () => () => {} };
+    const store = { readJson: async () => undefined, writeJson: async () => undefined };
+    const channel = { post() {}, close() {}, onmessage: null };
+    wireDock(ctx, { S, store } as never, { channel }).close();
     expect(registered.sort()).toEqual(manifest.contributes.commands.map(({ id }) => id).sort());
   });
 });

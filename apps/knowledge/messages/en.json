@@ -35,6 +35,8 @@
   "error.noConnector": "This desk has no agent sessions connector.",
   "error.syncFailed": "The last sync failed.",
   "error.read": "The agent sessions could not be read.",
+  "error.denied": "Knowledge does not have permission to read your agent sessions. Allow it in Permissions, then try again.",
+  "error.unsupported": "This desk cannot read agent sessions here.",
   "chip.sessions": {
     "one": "{count} session",
     "other": "{count} sessions"
