@@ -46,10 +46,10 @@ program and nothing on the wire, and the OS already says when a process started.
   `proc_pidinfo`, Windows `GetProcessTimes`. A zombie or an exited process has ended. A stop
   signals only while both still match; elsewhere no start time is known and no run is joined.
 * **Joining.** At a start the core reads every record: a running one whose program is still the
-  same is `running` again under its id, its files read from their start (text, tools, session), and
-  it ends as any run, done with its answer when the program gave one; the exit code of a program the
-  desk did not start is unknown. A record whose program is gone is removed, and one a stop had not
-  yet ended is ended. Run ids continue after the highest kept one.
+  same is `running` again under its id, its files read from their start (text, tools, session)
+  before it is listed, and it ends as any run, done with its answer when the program gave one; the
+  exit code of a program the desk did not start is unknown. A record whose program is gone is
+  removed, and one a stop had not yet ended is ended. Run ids continue after the highest kept one.
 * **Tasks.** A delegated read-only task for Claude Code or Codex, on a desk whose core found that
   program, is now a run of `agents.ask` in the Local agents app's work folder (`folder` inside it),
   not the app's spawn; the app's timeout and PATH settings do not apply to it. It is handed over
@@ -72,7 +72,9 @@ program and nothing on the wire, and the OS already says when a process started.
 * Neutral, because Eris's allowlist, where the person keeps one, must cover `desk.agents.ask` for
   her delegated read-only Claude Code and Codex tasks, where it covered `endue.local-agents.ask`.
 * Bad, because a joined run's run item (ADR 0540) is not ended and other holders of
-  `agents:manage` do not hear its end, until the core hands its runs the bus at start.
+  `agents:manage` do not hear its end, until the core hands its runs the bus at start; with no
+  watch, nothing claims its session either, so the watch of sessions people start (ADR 0541) may
+  show it as theirs until it ends.
 * Bad, because a run whose program ended while the desk was closed is not read again: its answer
   is lost and its task waits for Run again.
 * Bad, because between the core starting a run and the runtime keeping its id a crash leaves the

@@ -20,10 +20,10 @@ use desk_bridge::{
     LocalAgentAccess, LocalAgentId, LocalAgentRun, LocalAgentRunKind, LocalAgentRunState,
 };
 
-use super::follow;
+use super::follow::{self, Tail};
 use super::program::{self, Launch, Program, Signal};
 use super::run_files::{Folder, Record, number};
-use super::run_steps::{publish, step};
+use super::run_steps::{self, publish, step};
 use super::watch::{RunWatch, Seen};
 use super::{clip, limits::RunLimit};
 use crate::events::EventBus;
@@ -196,7 +196,10 @@ pub(crate) fn start(
         }
     };
     run.pid = Some(u64::from(program.pid));
-    let files = (table.folder.out(&run_id), table.folder.err(&run_id));
+    let files = (
+        Tail::new(table.folder.out(&run_id)),
+        Tail::new(table.folder.err(&run_id)),
+    );
     // The follower waits for the table, so it finds the entry once it is in.
     if let Err(e) = follow::start(&run_id, Arc::downgrade(runs), Some(child), program, files) {
         program.signal(Signal::Kill);
@@ -232,8 +235,9 @@ pub(crate) fn start(
 }
 
 /// Join the runs a desk before this one left going (ADR 0580): each whose program is still the one
-/// it started is `running` again under its id, read from its files from their start; the files of
-/// the others go, and a program a stop had not yet ended is ended. Ids go on after the highest.
+/// it started is `running` again under its id, with what its files hold so far read before it is
+/// listed; the files of the others go, and a program a stop had not yet ended is ended. Ids go on
+/// after the highest.
 pub(crate) fn join(runs: &Arc<Mutex<Runs>>, limit: impl Fn(LocalAgentId) -> RunLimit) {
     let mut table = lock(runs);
     let mut records = table.folder.records();
@@ -253,8 +257,11 @@ pub(crate) fn join(runs: &Arc<Mutex<Runs>>, limit: impl Fn(LocalAgentId) -> RunL
         run.text.clear();
         run.tools = 0;
         run.pid = Some(u64::from(record.program.pid));
-        let files = (table.folder.out(&id), table.folder.err(&id));
-        table.entries.push_back(Entry {
+        let mut files = (
+            Tail::new(table.folder.out(&id)),
+            Tail::new(table.folder.err(&id)),
+        );
+        let mut entry = Entry {
             limit: limit(run.agent),
             run,
             program: Some(record.program),
@@ -266,7 +273,10 @@ pub(crate) fn join(runs: &Arc<Mutex<Runs>>, limit: impl Fn(LocalAgentId) -> RunL
             answer: None,
             fatal: None,
             watch: None,
-        });
+        };
+        run_steps::output(&mut entry, &files.0.read(true));
+        run_steps::errors(&mut entry, &files.1.read(true));
+        table.entries.push_back(entry);
         joined.push((id, record.program, files));
     }
     drop(table);

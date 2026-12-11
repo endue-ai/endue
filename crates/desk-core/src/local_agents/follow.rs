@@ -22,14 +22,14 @@ const LOOK: Duration = Duration::from_millis(50);
 /// The most a look reads of a file while the program goes on; the rest waits for the next.
 const CHUNK: u64 = 1024 * 1024;
 
-/// Follow run `id`, whose program writes to `files` (output, errors); `child` when the desk
-/// started it.
+/// Follow run `id`, whose program writes to `files` (output, errors) from where they were read;
+/// `child` when the desk started it.
 pub(super) fn start(
     id: &str,
     runs: Weak<Mutex<Runs>>,
     child: Option<Child>,
     program: Program,
-    files: (PathBuf, PathBuf),
+    files: (Tail, Tail),
 ) -> io::Result<()> {
     let id = id.to_owned();
     thread::Builder::new()
@@ -43,9 +43,8 @@ fn follow(
     runs: &Weak<Mutex<Runs>>,
     mut child: Option<Child>,
     program: Program,
-    (out, err): (PathBuf, PathBuf),
+    (mut out, mut err): (Tail, Tail),
 ) {
-    let (mut out, mut err) = (Tail::new(out), Tail::new(err));
     loop {
         // Whether it ended, looked at before what it wrote is read, so all of that is read.
         let ended = match &mut child {
@@ -82,14 +81,14 @@ fn follow(
 }
 
 /// The part of a file not read yet.
-struct Tail {
+pub(super) struct Tail {
     path: PathBuf,
     file: Option<File>,
     at: u64,
 }
 
 impl Tail {
-    fn new(path: PathBuf) -> Self {
+    pub(super) fn new(path: PathBuf) -> Self {
         Self {
             path,
             file: None,
@@ -98,7 +97,7 @@ impl Tail {
     }
 
     /// What was written since the last read: all of it when `whole`, else at most `CHUNK`.
-    fn read(&mut self, whole: bool) -> Vec<u8> {
+    pub(super) fn read(&mut self, whole: bool) -> Vec<u8> {
         if self.file.is_none() {
             self.file = File::open(&self.path).ok();
         }
