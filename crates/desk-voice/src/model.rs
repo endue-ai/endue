@@ -12,6 +12,7 @@ use std::{
 };
 
 const VERIFIED: &str = "verified.json";
+const HUB: &str = "https://huggingface.co";
 
 /// Which model: each has its repository, its Hub listing and the manifest the build ships.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -23,19 +24,11 @@ pub(crate) enum Kind {
 }
 
 impl Kind {
-    fn repo(self) -> &'static str {
+    /// The model's repository on Hugging Face.
+    fn id(self) -> &'static str {
         match self {
-            Kind::Voice => "https://huggingface.co/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice",
-            Kind::Hearing => "https://huggingface.co/ggerganov/whisper.cpp",
-        }
-    }
-
-    fn info(self) -> &'static str {
-        match self {
-            Kind::Voice => {
-                "https://huggingface.co/api/models/Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice?blobs=true"
-            }
-            Kind::Hearing => "https://huggingface.co/api/models/ggerganov/whisper.cpp?blobs=true",
+            Kind::Voice => "Qwen/Qwen3-TTS-12Hz-0.6B-CustomVoice",
+            Kind::Hearing => "ggerganov/whisper.cpp",
         }
     }
 
@@ -128,7 +121,8 @@ impl Release {
 
     pub fn latest(kind: Kind) -> io::Result<Self> {
         let out = curl()
-            .args(["--max-time", "15", "--max-filesize", "8388608", kind.info()])
+            .args(["--max-time", "15", "--max-filesize", "8388608"])
+            .arg(format!("{HUB}/api/models/{}?blobs=true", kind.id()))
             .output()?;
         if !out.status.success() {
             return Err(io::Error::other("could not check the model"));
@@ -232,7 +226,7 @@ impl Asset {
         } else {
             "raw"
         };
-        format!("{}/{route}/{revision}/{}", kind.repo(), self.name)
+        format!("{HUB}/{}/{route}/{revision}/{}", kind.id(), self.name)
     }
 
     fn verified(&self, path: &Path) -> io::Result<bool> {
