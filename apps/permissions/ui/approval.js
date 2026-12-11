@@ -37,6 +37,8 @@ const ACTIONS = {
   "computer.apps.launch": ["approval.title.launch", "approval.action.launch"],
   "computer.apps.activate": ["approval.title.activate", "approval.action.activate"],
   "computer.apps.quit": ["approval.title.quit", "approval.action.quit"],
+  // A verb down its app's ladder (ADR 0475): the preview says the verb and what it is about.
+  "computer.do": ["approval.title.do", "approval.action.do"],
 };
 
 /**
