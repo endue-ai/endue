@@ -345,36 +345,6 @@
   flex-basis: 100%;
 }
 
-/* The flat diagram: the parts in their chart colours, the one in focus edged in text colour. */
-.lm-in-shape {
-  cursor: pointer;
-}
-
-.lm-in-shape[data-lit] rect {
-  stroke: var(--desk-text);
-  stroke-width: 1;
-}
-
-.lm-in-type {
-  font-size: calc(var(--desk-text-2xs) / 2);
-  font-family: var(--desk-font-mono);
-  fill: var(--desk-text);
-  pointer-events: none;
-}
-
-.lm-in-ring {
-  stroke: var(--desk-text);
-}
-
-.lm-in-pulses line {
-  stroke: var(--desk-text);
-  stroke-width: 0.8;
-}
-
-.lm-in-flowband {
-  fill: var(--desk-text);
-}
-
 @media (max-width: 640px) {
   .lm-in-body {
     grid-template-columns: minmax(0, 1fr);
