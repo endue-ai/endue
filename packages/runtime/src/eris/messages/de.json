@@ -76,14 +76,27 @@
   "eris.helpers.interrupted": "Unterbrochen",
   "eris.helpers.blocked": "Eine nötige Vorarbeit wurde nicht fertig. Diese Aufgabe konnte nicht starten.",
   "eris.helpers.tooLong": "Die Antworten der Vorarbeit sind zu lang. Wählen Sie die wichtigen Teile aus und übergeben Sie die Aufgabe erneut.",
+  "eris.helpers.runAgain": "Erneut ausführen",
+  "eris.helpers.clear": "Erledigte leeren",
+  "eris.helpers.more": "Ältere Aufgaben anzeigen",
   "eris.fleet.title": {
     "one": "Arbeitet mit {count} Agenten",
     "other": "Arbeitet mit {count} Agenten"
   },
   "eris.fleet.justNow": "Gerade begonnen",
-  "eris.fleet.minutes": { "one": "Seit {count} Minute", "other": "Seit {count} Minuten" },
-  "eris.fleet.hours": { "one": "Seit {count} Stunde", "other": "Seit {count} Stunden" },
+  "eris.fleet.minutes": {
+    "one": "Seit {count} Minute",
+    "other": "Seit {count} Minuten"
+  },
+  "eris.fleet.hours": {
+    "one": "Seit {count} Stunde",
+    "other": "Seit {count} Stunden"
+  },
   "eris.fleet.more": "Und {count} weitere",
   "eris.look.desk": "Ich zeige Ihnen, wie es aussieht.",
-  "eris.look.design": "Ich mache daraus ein Designsystem."
+  "eris.look.design": "Ich mache daraus ein Designsystem.",
+  "eris.cut.title": "Eris wurde unterbrochen",
+  "eris.cut.asked": "Als endue anhielt, arbeitete ich an „{asked}“. Ich starte es nicht von selbst neu.",
+  "eris.cut.done": "Erledigt hatte ich: {steps}. Den Rest und die Antwort noch nicht.",
+  "eris.cut.nothing": "Ich hatte noch nichts davon erledigt."
 }

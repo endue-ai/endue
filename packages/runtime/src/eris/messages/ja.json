@@ -76,11 +76,18 @@
   "eris.helpers.interrupted": "中断",
   "eris.helpers.blocked": "先行するタスクが完了しなかったため、このタスクを開始できませんでした。",
   "eris.helpers.tooLong": "先行するタスクの返答が長すぎます。必要な部分を選んで、もう一度任せてください。",
+  "eris.helpers.runAgain": "もう一度実行",
+  "eris.helpers.clear": "完了した作業を消去",
+  "eris.helpers.more": "以前の作業を表示",
   "eris.fleet.title": "{count}人のエージェントと作業中",
   "eris.fleet.justNow": "開始したばかり",
   "eris.fleet.minutes": "{count}分経過",
   "eris.fleet.hours": "{count}時間経過",
   "eris.fleet.more": "ほか{count}人",
   "eris.look.desk": "デスクに当ててみますね。",
-  "eris.look.design": "デザインシステムにしてみますね。"
+  "eris.look.design": "デザインシステムにしてみますね。",
+  "eris.cut.title": "Erisの作業が中断されました",
+  "eris.cut.asked": "endueが停止したとき、「{asked}」に取り組んでいました。自分からもう一度実行することはしません。",
+  "eris.cut.done": "済んだこと: {steps}。残りと返答はまだでした。",
+  "eris.cut.nothing": "まだ何も済んでいませんでした。"
 }
