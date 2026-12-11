@@ -49,8 +49,11 @@ fi
         )
         .unwrap();
         fs::set_permissions(&bin, fs::Permissions::from_mode(0o755)).unwrap();
-        let brain =
-            LocalBrain::claude_code(home.join("brain"), ClaudeCodeOptions::new(bin)).unwrap();
+        let brain = LocalBrain::claude_code(
+            home.join("brain"),
+            ClaudeCodeOptions::new(bin).with_stream(false),
+        )
+        .unwrap();
         let core = Arc::new(
             Core::new(roots(&home))
                 .with_log_dir(home.join("logs"))
