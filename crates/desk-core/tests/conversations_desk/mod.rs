@@ -239,7 +239,7 @@ impl Desk {
         while !self
             .lines(&self.current())
             .last()
-            .is_some_and(|l| l["kind"] != "person")
+            .is_some_and(|l| l["kind"] == "eris" || l["kind"] == "error")
         {
             assert!(
                 started.elapsed() < Duration::from_secs(5),
