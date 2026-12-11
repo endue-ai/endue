@@ -1,3 +1,4 @@
+import { LANGUAGES } from "@endue-ai/bridge";
 import { describe, expect, test, vi } from "vitest";
 import { speakAloud, syllablePulses, syllables, voiceIf } from "./mouth";
 import type { Speech } from "./talk";
@@ -42,12 +43,11 @@ describe("her voice as the profile allows it", () => {
     expect(spoken).toEqual(["Good morning"]);
   });
 
-  test("a reply in a language she does not speak is shown only (ADR 0458)", () => {
+  test("she speaks every one of the desk's languages (ADR 0493)", () => {
     const speak = vi.fn((): Speech => ({ done: Promise.resolve(), stop: () => {} }));
     const say = voiceIf(() => true, speak);
-    for (const lang of ["ja", "zh", "fr", "de"] as const) expect(say("…", lang)).toBeNull();
-    expect(speak).not.toHaveBeenCalled();
-    expect(say("안녕하세요", "ko")).not.toBeNull();
+    for (const lang of LANGUAGES) expect(say("…", lang)).not.toBeNull();
+    expect(speak.mock.calls.map((call) => call[1])).toEqual([...LANGUAGES]);
   });
 });
 
@@ -75,6 +75,29 @@ test("the first system reply uses a male voice for the requested language, else 
     speakAloud("Hello", "en");
     expect(speak.mock.lastCall?.[0].lang).toBe("en-US");
     expect(speak.mock.lastCall?.[0].voice).toBeUndefined();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+test.each([
+  ["ja", "ja-JP", "Otoya (日本語（日本）)", "Kyoko"],
+  ["zh", "zh-CN", "Li-mu", "Tingting"],
+  ["fr", "fr-FR", "Thomas", "Audrey"],
+  ["de", "de-DE", "Markus", "Anna"],
+] as const)("a %s reply is said in %s, a male system voice first", (lang, locale, male, other) => {
+  const voice = (name: string) => ({ name, lang: locale, localService: true });
+  const albert = { name: "Albert", lang: "en-US", localService: true };
+  const voices = vi.fn(() => [albert, voice(other), voice(male)]);
+  const speak = vi.fn();
+  vi.stubGlobal("SpeechSynthesisUtterance", class {});
+  vi.stubGlobal("speechSynthesis", { getVoices: voices, cancel: vi.fn(), speak });
+  try {
+    speakAloud("…", lang);
+    expect(speak.mock.lastCall?.[0]).toMatchObject({ lang: locale, voice: { name: male } });
+    voices.mockReturnValue([albert, voice(other)]);
+    speakAloud("…", lang);
+    expect(speak.mock.lastCall?.[0]).toMatchObject({ lang: locale, voice: { name: other } });
   } finally {
     vi.unstubAllGlobals();
   }
