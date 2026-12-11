@@ -50,6 +50,7 @@ mod fs_reach;
 pub mod fuzzing;
 mod install_guard;
 pub mod lock;
+mod socket_run;
 mod tool_rank;
 
 mod app_landing;

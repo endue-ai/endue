@@ -3830,6 +3830,25 @@ export interface BrainSayResult {
   turnId: string;
 }
 
+/** Run a line through the desk's agent loop as the calling agent, in a conversation of its own (ED-16, ADR 0496): the same brain and the same tools as Eris, none of Eris's grants, memory or session. */
+export interface BrainRunRequest {
+  id: RequestId;
+  method: "brain.run";
+  params: BrainRunParams;
+}
+
+/** Parameters of brain.run. Only an agent other than Eris (agent:<id>, never agent:eris) may call it. Each call opens a session of its own; every tool call of the turn runs as the caller, whatever agent the brain names, under the caller's grants and allowlist, and an approval of it waits for the person on the desk. Attachments are bytes only: the caller is not the person, so it attaches no path. */
+export interface BrainRunParams {
+  text: string;
+  attachments?: BrainAttachedBytes[];
+  scope: BrainConversePermission;
+}
+
+/** Result of brain.run: the turn arrives as brain.turn events with this id, for the caller only. brain.stop stops it; so does the caller leaving, unless a call of it waits for the person's approval. */
+export interface BrainRunResult {
+  turnId: string;
+}
+
 /** Stop a brain.say turn the caller started (FT-06, ADR 0409): the core starts no further tool call of it, drops what the brain still streams, stops a local agent run it started, and ends it with an error whose reason is stopped. A call already sent to a command runs on; it cannot be taken back. */
 export interface BrainStopRequest {
   id: RequestId;
@@ -4179,7 +4198,7 @@ export type BrainTurnReason =
   | "stopped"
   | "failed";
 
-/** started, delta (more text), completed; error (the turn failed, for example read-only after a takeover); offline (the brain is unreachable, the turn waits) and online (it resumed); tool (Eris hands work to an app command: the core runs the brain's call) and tool-result (the command answered and its answer went back to the brain). */
+/** started, delta (more text), completed; error (the turn failed, for example read-only after a takeover); offline (the brain is unreachable, the turn waits) and online (it resumed); tool (Eris hands work to an app command: the core runs the brain's call) and tool-result (the command answered and its answer went back to the brain); waiting (brain.run only: a call of the turn waits for the person's approval on the desk, text says what waits). */
 export type BrainTurnKind =
   | "started"
   | "delta"
@@ -4188,7 +4207,8 @@ export type BrainTurnKind =
   | "offline"
   | "online"
   | "tool"
-  | "tool-result";
+  | "tool-result"
+  | "waiting";
 
 /** tool and tool-result only: the command a brain.say turn's tool call runs, so the desk can show Eris going to its app and coming back (ADR 0089). */
 export interface BrainTurnTool {
@@ -4285,6 +4305,7 @@ export type BridgeRequest =
   | InitGetRequest
   | BrainSayRequest
   | BrainAskRequest
+  | BrainRunRequest
   | BrainStopRequest
   | BrainAgentsListRequest
   | BrainAgentsCardRequest
@@ -12060,6 +12081,7 @@ export interface BridgeMethodMap {
   "init.get": { params: InitGetParams; result: InitGetResult };
   "brain.say": { params: BrainSayParams; result: BrainSayResult };
   "brain.ask": { params: BrainAskParams; result: BrainAskResult };
+  "brain.run": { params: BrainRunParams; result: BrainRunResult };
   "brain.stop": { params: BrainStopParams; result: BrainStopResult };
   "brain.agents.list": { params: BrainAgentsListParams; result: BrainAgentsListResult };
   "brain.agents.card": { params: BrainAgentsCardParams; result: BrainAgentsCardResult };
@@ -12452,6 +12474,7 @@ export const BRIDGE_METHODS = [
   "init.get",
   "brain.say",
   "brain.ask",
+  "brain.run",
   "brain.stop",
   "brain.agents.list",
   "brain.agents.card",

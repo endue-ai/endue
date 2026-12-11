@@ -512,6 +512,19 @@ that does not compile is `invalid_params`. An unreachable brain gives the same `
 `brain:ask`, which reaches no session of the desk's: `brain:converse` does not cover it, nor it
 `brain:converse`. A desk without a brain answers `unsupported`.
 
+**brain.run** runs a line through the desk's agent loop for an agent other than Eris (ED-16, ADR 0496):
+the `endue ask` command calls it after its connection became `agent:<id>`. It returns a `turnId` at once;
+the turn arrives as `brain.turn` events for the caller only, as a `brain.say` turn does, with `tool` and
+`tool-result` steps. Each call opens a session of its own: the desk's session, Eris's memory and her
+episodes are neither read nor written, and the turn offers the desk's tools but not `desk-remember`.
+Every tool call runs as the caller, whatever agent the brain's call names, under the caller's own grants
+and allowlist (`agents.<id>.allow`): a scope is asked for on the desk at its first use, and nothing the
+person granted Eris applies. A call that waits for the person's approval says so with a `waiting` event;
+with nobody to answer, the approval is held, never decided for the person. `attachments` take bytes only.
+It needs `brain:converse`; Eris (`agent:eris`) and any caller that is not an agent get
+`permission_denied`, and a desk without a brain answers `unsupported`. `brain.stop` stops the turn, and so
+does the caller's last connection ending, unless a call of the turn waits for an approval.
+
 **brain.agents.list** returns one page of the person's agents, newest first, as the brain contract's
 `listAgents` answers it (`AgentList` in `specs/brain/v0`, passed through): `spaceId` keeps the agents in
 that space, `status` keeps one status, and `page` (from 1) and `limit` (1 to 100) choose the page, with

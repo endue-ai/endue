@@ -6260,6 +6260,33 @@ pub struct BrainSayResult {
     pub turn_id: String,
 }
 
+/// Run a line through the desk's agent loop as the calling agent, in a conversation of its own (ED-16, ADR 0496): the same brain and the same tools as Eris, none of Eris's grants, memory or session.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainRunRequest {
+    pub id: RequestId,
+    pub method: BrainRunRequestMethod,
+    pub params: BrainRunParams,
+}
+
+/// Parameters of brain.run. Only an agent other than Eris (agent:<id>, never agent:eris) may call it. Each call opens a session of its own; every tool call of the turn runs as the caller, whatever agent the brain names, under the caller's grants and allowlist, and an approval of it waits for the person on the desk. Attachments are bytes only: the caller is not the person, so it attaches no path.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainRunParams {
+    pub text: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attachments: Option<Vec<BrainAttachedBytes>>,
+    pub scope: BrainConversePermission,
+}
+
+/// Result of brain.run: the turn arrives as brain.turn events with this id, for the caller only. brain.stop stops it; so does the caller leaving, unless a call of it waits for the person's approval.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainRunResult {
+    #[serde(rename = "turnId")]
+    pub turn_id: String,
+}
+
 /// Stop a brain.say turn the caller started (FT-06, ADR 0409): the core starts no further tool call of it, drops what the brain still streams, stops a local agent run it started, and ends it with an error whose reason is stopped. A call already sent to a command runs on; it cannot be taken back.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -6783,7 +6810,7 @@ pub enum BrainTurnReason {
     Failed,
 }
 
-/// started, delta (more text), completed; error (the turn failed, for example read-only after a takeover); offline (the brain is unreachable, the turn waits) and online (it resumed); tool (Eris hands work to an app command: the core runs the brain's call) and tool-result (the command answered and its answer went back to the brain).
+/// started, delta (more text), completed; error (the turn failed, for example read-only after a takeover); offline (the brain is unreachable, the turn waits) and online (it resumed); tool (Eris hands work to an app command: the core runs the brain's call) and tool-result (the command answered and its answer went back to the brain); waiting (brain.run only: a call of the turn waits for the person's approval on the desk, text says what waits).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum BrainTurnKind {
     #[serde(rename = "started")]
@@ -6802,6 +6829,8 @@ pub enum BrainTurnKind {
     Tool,
     #[serde(rename = "tool-result")]
     ToolResult,
+    #[serde(rename = "waiting")]
+    Waiting,
 }
 
 /// tool and tool-result only: the command a brain.say turn's tool call runs, so the desk can show Eris going to its app and coming back (ADR 0089).
@@ -6913,6 +6942,7 @@ pub enum BridgeRequest {
     InitGet(InitGetRequest),
     BrainSay(BrainSayRequest),
     BrainAsk(BrainAskRequest),
+    BrainRun(BrainRunRequest),
     BrainStop(BrainStopRequest),
     BrainAgentsList(BrainAgentsListRequest),
     BrainAgentsCard(BrainAgentsCardRequest),
@@ -19654,6 +19684,14 @@ pub enum BrainSayRequestMethod {
     #[default]
     #[serde(rename = "brain.say")]
     BrainSay,
+}
+
+/// The `method` of [`BrainRunRequest`]: always `"brain.run"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum BrainRunRequestMethod {
+    #[default]
+    #[serde(rename = "brain.run")]
+    BrainRun,
 }
 
 /// The `method` of [`BrainStopRequest`]: always `"brain.stop"`.
