@@ -50,9 +50,13 @@ function bundle(dir) {
 const FAKE_CODESIGN = `#!/usr/bin/env bash
 printf 'codesign' >>"$FAKE_LOG"; printf '\\t%s' "$@" >>"$FAKE_LOG"; printf '\\n' >>"$FAKE_LOG"
 [ -n "\${FAKE_CODESIGN_FAILS:-}" ] && { echo "fake codesign: no identity found" >&2; exit 1; }
-# Until trust is set (the fake security leaves a mark), an identity in a keychain does not sign.
+# Until trust is set, and the search list when asked (the fake security leaves a mark for each),
+# an identity in a keychain does not sign.
 for arg in "$@"; do
   if [ "$arg" = "--keychain" ] && [ -n "\${FAKE_NEEDS_TRUST:-}" ] && [ ! -f "$FAKE_TRUSTED" ]; then
+    echo "fake codesign: no identity found" >&2; exit 1
+  fi
+  if [ "$arg" = "--keychain" ] && [ -n "\${FAKE_NEEDS_SEARCH:-}" ] && [ ! -f "$FAKE_SEARCHED" ]; then
     echo "fake codesign: no identity found" >&2; exit 1
   fi
 done
@@ -64,7 +68,8 @@ case "$1" in
   create-keychain) mkdir -p "$(dirname "\${@: -1}")"; : >"\${@: -1}" ;;
   add-trusted-cert) : >"$FAKE_TRUSTED" ;;
   find-certificate) printf -- '-----BEGIN CERTIFICATE-----\\nAA==\\n-----END CERTIFICATE-----\\n' ;;
-  list-keychains) [ "$2" = "-d" ] && [ "$#" -eq 3 ] && echo '    "/fake/login.keychain-db"' ;;
+  list-keychains)
+    if [ "$#" -eq 3 ]; then echo '    "/fake/login.keychain-db"'; else : >"$FAKE_SEARCHED"; fi ;;
 esac
 exit 0
 `;
@@ -95,6 +100,7 @@ function sandbox({ keychain = false } = {}) {
       PATH: `${bin}:${process.env.PATH}`,
       FAKE_LOG: log,
       FAKE_TRUSTED: join(dir, "trusted"),
+      FAKE_SEARCHED: join(dir, "searched"),
       ...env,
     });
     const calls = readFileSync(log, "utf8")
@@ -232,6 +238,30 @@ describe("dev-sign-macos", () => {
       for (const step of ["create-keychain", "import", "add-trusted-cert"])
         assert.equal(named(again.calls, "security", step).length, 0, `ran ${step} again`);
       assert.match(again.out, new RegExp(NAME, "u"));
+    } finally {
+      rmSync(box.dir, { recursive: true, force: true });
+    }
+  });
+
+  it("setup adds the keychain to the search list when codesign looks only there", {
+    skip: mac,
+  }, () => {
+    const box = sandbox();
+    try {
+      const { code, out, calls } = box.run(["setup"], {
+        FAKE_NEEDS_TRUST: "1",
+        FAKE_NEEDS_SEARCH: "1",
+      });
+      assert.equal(code, 0, out);
+      assert.equal(named(calls, "security", "add-trusted-cert").length, 1);
+      const searched = named(calls, "security", "list-keychains").filter((c) => c.includes("-s"));
+      assert.equal(searched.length, 1, "the keychain is added to the search list once");
+      const list = searched[0].slice(searched[0].indexOf("-s") + 1);
+      assert.deepEqual(
+        list,
+        ["/fake/login.keychain-db", box.keychain],
+        "the keychains already listed stay first",
+      );
     } finally {
       rmSync(box.dir, { recursive: true, force: true });
     }
