@@ -1,0 +1,16 @@
+{
+  "id": "system-appearance",
+  "lang": "en",
+  "line": "Switch the whole Mac to dark mode",
+  "answers": {
+    "endue.system.appearance": {
+      "before": { "volume": 50, "muted": false, "appearance": "light" },
+      "after": { "volume": 50, "muted": false, "appearance": "dark" }
+    }
+  },
+  "checks": [{ "ran": { "command": "endue.system.appearance", "with": { "appearance": "dark" } } }],
+  "script": {
+    "calls": [{ "command": "endue.system.appearance", "args": { "appearance": "dark" } }],
+    "say": "Your Mac is in dark mode now."
+  }
+}

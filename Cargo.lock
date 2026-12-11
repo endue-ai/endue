@@ -2064,6 +2064,7 @@ dependencies = [
  "serde",
  "tokio",
  "unicode-segmentation",
+ "windows",
  "x11rb",
  "zbus 6.2.0",
 ]

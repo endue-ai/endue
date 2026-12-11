@@ -270,6 +270,36 @@
         "args": { "type": "object", "properties": {}, "additionalProperties": false },
         "agent": true,
         "readOnly": true
+      },
+      {
+        "id": "endue.computer.verbs",
+        "title": "Computer: What an app can do",
+        "titleMessage": "command.verbs",
+        "description": "The verbs an app answers to, such as next, play, go, tab.new, reply or send: each with its tier (now, confirm, code), whether it needs what it is about, and its paths. app: a name, bundle id or pid; the app in front without it.",
+        "args": {
+          "type": "object",
+          "properties": { "app": { "type": "string", "minLength": 1, "maxLength": 255 } },
+          "additionalProperties": false
+        },
+        "agent": true,
+        "readOnly": true
+      },
+      {
+        "id": "endue.computer.do",
+        "title": "Computer: Do a verb in an app",
+        "titleMessage": "command.do",
+        "description": "Do a verb in an app the most direct way, as a spoken command does, without screenshots: next song, a new tab, go to an address (about), send. Answers done and the path that worked; done false means look and act instead. Sending, paying and deleting wait for the person every time.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "app": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "verb": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "about": { "type": "string", "minLength": 1, "maxLength": 2000 }
+          },
+          "required": ["verb"],
+          "additionalProperties": false
+        },
+        "agent": true
       }
     ],
     "settings": {

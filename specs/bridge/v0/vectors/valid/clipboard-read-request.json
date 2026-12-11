@@ -1,0 +1,11 @@
+{
+  "target": "BridgeRequest",
+  "description": "read what is on the clipboard",
+  "instance": {
+    "id": 1,
+    "method": "clipboard.read",
+    "params": {
+      "scope": { "permission": "clipboard:read" }
+    }
+  }
+}

@@ -58,6 +58,10 @@ const ERIS_DESK_COMMANDS: &[&str] = &[
     "desk.session.save",
     "desk.undo",
     "desk.redo",
+    // Reading waits for a card unless her line names the clipboard (ADR 0480); writing is undone
+    // from its notice.
+    "desk.clipboard.read",
+    "desk.clipboard.write",
 ];
 
 /// The longest agent id, so that `agent:<id>` stays within the 128 characters of a caller id.

@@ -85,7 +85,7 @@
   "shell.justNow": "刚刚",
   "shell.sayTo": "告诉 Eris · {x}",
   "shell.makeWith": "和 Eris 一起制作 · {x}",
-  "shell.received": "已收到 {n} 个，放在抽屉里了。",
+  "shell.received": "已收到 {n} 个，会随你的下一句话一起发送。",
   "shell.composerHint": "输入文字，或点按 Eris 说话",
   "shell.composerLabel": "和 Eris 对话",
   "shell.cmdOpen": "打开 · {x}",
@@ -196,5 +196,8 @@
   "shell.talkMic": "对 Eris 说话",
   "shell.talkAnswers": "由 {x} 回答",
   "shell.talkAgentLater": "{x} 的窗口支持对话后，就能从对话栏向它发送内容。目前请在 {x} 的窗口中输入。",
-  "shell.handsFreeOn": "免提已开启：你说的话会在这台电脑上执行。再按一次“聆听”即可关闭。"
+  "shell.handsFreeOn": "免提已开启：你说的话会在这台电脑上执行。再按一次“聆听”即可关闭。",
+  "shell.attach": "附加文件",
+  "shell.attachRemove": "移除 {x}",
+  "shell.attachedLabel": "附在下一句话上"
 }

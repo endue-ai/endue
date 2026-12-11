@@ -179,6 +179,21 @@ describe("the shell bridge over the core", () => {
     ]);
   });
 
+  test("brain.say sends what the person attached with the line (ED-12)", async () => {
+    const { stub, bridge, calls } = setup({ "brain.say": () => ({ turnId: "t7" }) });
+    const attachments = [
+      { path: "~/Documents/notes.md" },
+      { name: "pasted.png", mediaType: "image/png", data: "iVBORw0KGgo=" },
+    ];
+    const reply = bridge.brain.say("look", undefined, undefined, undefined, attachments);
+    await tick();
+    stub.emit(turn("t7", "completed"));
+    await reply;
+    expect(calls()).toEqual([
+      { method: "brain.say", params: { text: "look", attachments, scope: SCOPE } },
+    ]);
+  });
+
   test("brain.say keeps its turn's events that arrive before the call answers", async () => {
     let emit: (event: BridgeEvent) => void = () => undefined;
     const { stub, bridge } = setup({

@@ -1,0 +1,36 @@
+/* What goes with the next line (ED-12, attachments.ts): chips in a row above the talk line, each
+   with its name and a remove button, and Attach at the end of the field. */
+.attach-chips {
+  position: absolute;
+  bottom: calc(100% + var(--space-2));
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.attach-chips[hidden] { display: none; }
+.attach-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-width: 100%;
+  background: var(--desk-card);
+}
+.attach-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.attach-remove {
+  display: inline-flex;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--desk-text-muted);
+  cursor: pointer;
+}
+.attach-remove:hover { color: var(--desk-text); }
+.attach-remove:focus-visible { outline: 2px solid var(--desk-accent); outline-offset: 1px; }
+.composer-field:has(.attach-button) { display: flex; align-items: center; }
+.composer .attach-button { flex: none; margin-right: var(--space-1); }
+.composer:not(.is-open) .attach-button { display: none; }

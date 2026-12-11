@@ -1,0 +1,9 @@
+{
+  "target": "BrainSayParams",
+  "description": "attachments, when present, hold at least one",
+  "instance": {
+    "text": "look",
+    "attachments": [],
+    "scope": { "permission": "brain:converse" }
+  }
+}

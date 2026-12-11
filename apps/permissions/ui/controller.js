@@ -6,6 +6,7 @@ import { answeredLabel, approvalModel } from "./approval.js";
 import { cardsOf, codeOf, idOf } from "./cards.js";
 import { connectionReview } from "./connection-review.js";
 import { describeCaller, describePermission, durationLabel } from "./describe.js";
+import { createEnds } from "./ends.js";
 import { grantList, parentOffer, promptModel } from "./model.js";
 import { createOverlay } from "./overlay.js";
 import { createRefusals, refusalItems } from "./refusals.js";
@@ -75,8 +76,9 @@ export function createPermissions({ bridge, surface = NO_SURFACE, state, message
   /** @param {Card} card @param {number} waiting @returns {PromptModel | CardModel} */
   const modelOf = (card, waiting) => {
     if (card.kind === "prompt") return promptModel(card.data, apps, waiting, t);
-    return approvalModel(card.data, apps, waiting, t, language());
+    return approvalModel(card.data, apps, waiting, t, language(), ends.of(card.data));
   };
+  const ends = createEnds(bridge, () => queue.length > 0 && showPrompt());
   const settle = (/** @type {Card} */ card) => {
     settled.add(`${card.kind}:${idOf(card)}`);
     if (settled.size > SETTLED) settled.delete(settled.values().next().value);
@@ -338,10 +340,7 @@ export function createPermissions({ bridge, surface = NO_SURFACE, state, message
     moveOn(said);
   };
 
-  /**
-   * Answer the card on screen with the person's choice.
-   * @param {Choice} choice
-   */
+  /** Answer the card on screen with the person's choice. @param {Choice} choice */
   const answer = async (choice) => {
     const [front] = queue;
     if (!front || answering) return;

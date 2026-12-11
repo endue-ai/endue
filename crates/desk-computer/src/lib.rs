@@ -3,8 +3,8 @@
 //!
 //! - `Computer` is the platform: permissions (TCC), displays, windows, screenshots, the
 //!   accessibility tree (read, find, perform, set), synthesized input and apps. `os()` is macOS
-//!   (Accessibility, CGEvent, ScreenCaptureKit, NSWorkspace); elsewhere every call answers
-//!   `unsupported`. `fake::FakeComputer` records calls and returns scripted screens and trees.
+//!   (Accessibility, CGEvent, ScreenCaptureKit, NSWorkspace) or Windows (UI Automation, SendInput,
+//!   GDI); elsewhere every call answers `unsupported`. `fake::FakeComputer` records calls and returns scripted screens and trees.
 //! - `Control` is the only way to act. Every action passes a caller-supplied `Guard` first (the
 //!   core's approval flow, ADR 0078), then the `StopFlag` and the input `RateLimit`, one action at
 //!   a time. A `Computer`'s acting methods take a `Permit`, which only `Control` can make.
@@ -34,8 +34,10 @@ mod macos;
 mod pace;
 pub mod permissions;
 pub mod screen;
-#[cfg(not(any(target_os = "macos", target_os = "linux")))]
+#[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
 mod unsupported;
+/// The Windows driver; its pure parts (key codes, roles, integrity levels) build and test everywhere.
+mod windows;
 
 pub use computer::{Computer, Focus, Permit, os};
 pub use control::{Action, Control, Done, Guard, Verdict};

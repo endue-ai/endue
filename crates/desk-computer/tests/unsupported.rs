@@ -1,6 +1,6 @@
-//! Where there is no driver (not macOS, not Linux), `os()` answers `unsupported` for every call,
-//! through `Control` too. Linux without a graphical session is `tests/linux.rs`.
-#![cfg(not(any(target_os = "macos", target_os = "linux")))]
+//! Where there is no driver (not macOS, Linux or Windows), `os()` answers `unsupported` for every
+//! call, through `Control` too. Linux without a graphical session is `tests/linux.rs`.
+#![cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
 
 use desk_computer::ax::{Budget, ElementRef, Query};
 use desk_computer::permissions::Permission;
