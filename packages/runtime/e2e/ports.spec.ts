@@ -163,7 +163,7 @@ const host = `
         language: () => "en",
         onChange: () => () => {},
       },
-      settings: { get: async () => undefined, onChange: () => () => {} },
+      settings: { get: async () => undefined, set: async () => {}, onChange: () => () => {} },
       commands: { on() {}, run: async (id) => answers.sources[id] },
       log: { write: async () => {} },
       state: { get() {}, set() {} },
@@ -312,5 +312,45 @@ for (const scheme of ["dark", "light"] as const) {
     await page.screenshot({ path: info.outputPath(`stop-review-360-${scheme}.png`) });
     await review.getByRole("button", { name: "Cancel" }).click();
     await expect(review).toBeHidden();
+  });
+}
+
+for (const scheme of ["dark", "light"] as const) {
+  test(`the watches and the sweep hold at 360px in ${scheme}`, async ({ page }, info) => {
+    await open(page, scheme, { width: 360, height: 720 });
+    /** The names of whatever scrolls sideways. */
+    const wider = (names: string[]) =>
+      page.evaluate(
+        (all) =>
+          all
+            .map((name) => [name, document.querySelector(name)] as const)
+            .filter(([, el]) => el && el.scrollWidth > el.clientWidth)
+            .map(([name, el]) => `${name}: ${el?.scrollWidth} > ${el?.clientWidth}`),
+        names,
+      );
+
+    await page.getByRole("button", { name: "Watches" }).click();
+    const watches = page.locator("#watches");
+    await expect(watches.getByRole("switch")).toHaveCount(3);
+    await watches.getByRole("switch").first().check();
+    await expect(watches.getByRole("switch").first()).toBeChecked();
+    expect(await wider(["html", "body", "#board", "#watches", "#watches ul"])).toEqual([]);
+    await page.screenshot({ path: info.outputPath(`watches-360-${scheme}.png`) });
+
+    await page.getByRole("button", { name: "Sweep…" }).click();
+    const sweep = page.getByRole("dialog");
+    await expect(sweep).toBeVisible();
+    const boxes = sweep.getByRole("checkbox");
+    expect(await boxes.count()).toBeGreaterThan(1);
+    for (const box of await boxes.all()) await expect(box).not.toBeChecked();
+    await boxes.first().check();
+    await expect(sweep).toContainText("Checked:");
+    expect(await wider(["html", "body", "#sweep", "#sweep ul"])).toEqual([]);
+    const filled = sweep.locator(".desk-btn-primary:visible, .desk-btn-danger:visible");
+    await expect(filled).toHaveCount(1);
+    await expect(filled).toHaveText("Stop");
+    await page.screenshot({ path: info.outputPath(`sweep-360-${scheme}.png`) });
+    await sweep.getByRole("button", { name: "Cancel" }).click();
+    await expect(sweep).toBeHidden();
   });
 }

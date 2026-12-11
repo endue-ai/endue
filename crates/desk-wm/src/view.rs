@@ -10,7 +10,7 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 
 use crate::coordinates::screen_rect;
-use crate::cover::covered_apps;
+use crate::cover::covered_apps_zoomed;
 use crate::desk::{Arranger, Desk};
 use crate::desktops::{Desktop, DesktopId};
 use crate::layout::DesktopLayout;
@@ -90,11 +90,11 @@ impl View {
                 z: *z,
             })
             .collect();
-        let covered = covered_apps(
+        let covered = covered_apps_zoomed(
             &shown,
             &levels,
             |p| desk.shown_apps(p),
-            pan,
+            (pan, desk.zoom_of(&here)),
             screen.w,
             screen.h,
             rail,

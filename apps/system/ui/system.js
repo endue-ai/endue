@@ -166,3 +166,17 @@ export function explain(/** @type {any} */ error) {
   if (code === "unsupported") return "This computer does not let the desk do that yet.";
   return text;
 }
+
+/**
+ * What the page says of a failure, in the desk's language; explain() is the English an agent reads.
+ * @param {any} error
+ * @param {T} t
+ */
+export function worded(error, t) {
+  const code = error?.code;
+  const text = error instanceof Error ? error.message : String(error);
+  if (code === "permission_denied" && /did not approve/.test(text)) return t("error.declined");
+  if (code === "permission_denied") return t("error.denied");
+  if (code === "unsupported") return t("error.unsupported");
+  return t("error.failed", { why: text });
+}

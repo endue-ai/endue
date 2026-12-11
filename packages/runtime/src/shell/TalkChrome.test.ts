@@ -188,7 +188,7 @@ it("the_pill_widens_under_the_pointer", () => {
   get(root, ".talk-launch").dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
   expect(pill.dataset.state).toBe("hover");
 });
-it("the_open_line_is_two_rows", async () => {
+it("open, the field's row comes first: tab order field, agents, microphone, chip, who answers", async () => {
   const { root, store } = setup();
   store.set({
     agents: [{ id: "mira", name: "Mira", slug: "mira", status: "active" } as never],
@@ -202,16 +202,20 @@ it("the_open_line_is_two_rows", async () => {
   get<HTMLButtonElement>(root, ".talk-launch").click();
   const pill = get(root, ".talk-pill");
   expect(pill.classList.contains("is-open")).toBe(true);
-  // Row 1: grip, chip, who answers. Row 2: orb, field, agents, microphone, key.
-  for (const part of [".talk-grip", ".talk-chip", ".talk-who"])
-    expect(get(root, part).hidden).toBe(false);
+  // Row 1: orb, field, agents, microphone, key. Row 2: grip, chip, who answers (ADR 0555).
   for (const part of [".talk-agent-button", ".talk-mic", ".talk-shortcut"])
     expect(get(root, part).hidden).toBe(false);
+  for (const part of [".talk-grip", ".talk-chip", ".talk-who"])
+    expect(get(root, part).hidden).toBe(false);
   expect(get(root, ".talk-launch").hidden).toBe(true);
-  // Tab order open: chip, field, agents, microphone.
-  const order = [".talk-chip-pin", ".composer-input", ".talk-agent-button", ".talk-mic"].map((q) =>
-    get(root, q),
-  );
+  // Tab order open, as the rows read: field, agents, microphone, then the chip and who answers.
+  const order = [
+    ".composer-input",
+    ".talk-agent-button",
+    ".talk-mic",
+    ".talk-chip-pin",
+    ".talk-who",
+  ].map((q) => get(root, q));
   for (let i = 1; i < order.length; i++) {
     const before = order[i - 1] as HTMLElement;
     expect(

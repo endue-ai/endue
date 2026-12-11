@@ -227,3 +227,31 @@ fn off_macos_no_hardware_fits_the_local_voice() {
     // Its helper is a Mac's: Windows and Linux speak with the system's voice (ADR 0492).
     assert!(!Hardware::mac().offer());
 }
+
+#[test]
+fn removing_during_a_download_waits_for_it_to_stop_and_leaves_nothing() {
+    let dir = tempfile::tempdir().unwrap();
+    let voice = chosen(dir.path());
+    let stage = held(&voice.state).release.stage(dir.path());
+    let (tx, rx) = mpsc::channel();
+    let (root, part) = (dir.path().to_path_buf(), stage.clone());
+    let running = download(&voice, move |transfer| {
+        // As the installer does: the lock held while the files are written.
+        let lock = fs::File::create(root.join("download.lock"))?;
+        lock.lock()?;
+        fs::create_dir_all(&part)?;
+        fs::write(part.join("model.safetensors"), b"part")?;
+        tx.send(()).unwrap();
+        while !transfer.stopped() {
+            thread::sleep(Duration::from_millis(5));
+        }
+        Err(refused())
+    });
+    rx.recv().unwrap();
+    voice.remove().unwrap();
+    assert!(!stage.exists());
+    assert!(!voice.status().local);
+    assert_eq!(voice.status().phase, Phase::Idle);
+    running.join().unwrap();
+    assert!(!held(&voice.state).busy);
+}

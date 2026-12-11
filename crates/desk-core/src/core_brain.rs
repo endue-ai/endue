@@ -98,6 +98,10 @@ impl Core {
             brain: picked.chosen,
             keep_days: self.conversations_keep_days(),
         };
+        // The person's own line, unprimed and with nothing handed, may skip the brain (ADR 0472).
+        if person && primer.is_none() && said.attached.is_empty() {
+            self.quick.offer(&sent);
+        }
         let turn_id = picked.conversation.say(&sent, said, picked.fallback);
         self.keep_turn_reads(&turn_id, reads);
         self.turn_stops

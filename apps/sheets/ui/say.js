@@ -115,7 +115,7 @@ export function fill(/** @type {Document} */ doc, /** @type {T} */ t) {
     /** @type {(el: Element, text: string) => void} */ set,
   ) => {
     for (const el of doc.querySelectorAll(`[data-${name}]`))
-      set(el, t(/** @type {HTMLElement} */ (el).dataset[name] ?? ""));
+      set(el, shortcut(t(/** @type {HTMLElement} */ (el).dataset[name] ?? "")));
   };
   each("t", (el, text) => {
     el.textContent = text;
@@ -125,4 +125,16 @@ export function fill(/** @type {Document} */ doc, /** @type {T} */ t) {
   each("example", (el, text) => el.setAttribute("placeholder", text));
   doc.querySelector(".corner")?.setAttribute("aria-label", t("grid.corner"));
   doc.title = t("title");
+}
+
+/**
+ * A shortcut hint in this computer's keys: the catalogs write Mod+, which is ⌘ on a Mac (with ⇧ for
+ * Shift) and Ctrl+ elsewhere. A text without Mod+ comes back as it is.
+ * @param {string} text
+ * @param {string} [platform] navigator.platform
+ */
+export function shortcut(text, platform = globalThis.navigator?.platform ?? "") {
+  if (!text.includes("Mod+")) return text;
+  if (!/^(Mac|iPhone|iPad)/.test(platform)) return text.replaceAll("Mod+", "Ctrl+");
+  return text.replaceAll("Mod+Shift+", "⇧⌘").replaceAll("Mod+", "⌘");
 }

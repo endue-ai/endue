@@ -38,6 +38,9 @@ export function messagesFor(thread, upTo) {
   return out;
 }
 
+/** The likeliest tokens of each step asked for while `endue.local-models.inside-candidates` is on. */
+const CANDIDATES = 5;
+
 /** Whether to ask Ollama for its reasoning in a field of its own. @param {Target} t @param {Thread} thread */
 const thinkOf = (t, thread) =>
   t.server?.kind === "ollama" && t.model?.caps.includes("reasoning")
@@ -89,6 +92,7 @@ export function createRunner({ S, sockets, resolve, toast, persist }) {
       });
     const before = { tokens: node.stats?.tokens ?? 0, content: node.content };
     const messages = messagesFor(thread, o.into ? o.into.id : parentId);
+    const prompt = messages.findLast((m) => m.role === "user")?.content ?? "";
     if (o.into) delete node.error;
     const controller = new AbortController();
     running = controller;
@@ -122,10 +126,15 @@ export function createRunner({ S, sockets, resolve, toast, persist }) {
           think: thinkOf(target, thread),
           format: thread.format,
           signal: controller.signal,
+          ...(S.get().candidates ? { candidates: CANDIDATES } : {}),
           ...o.extra,
         },
         (delta) => {
           firstAt ??= Date.now();
+          // Each piece is a token, for Inside's pulses; the chat redraws once a frame below.
+          const text = delta.content ?? delta.reasoning;
+          if (text)
+            S.signal("token", { key: thread.model, text, candidates: delta.candidates, prompt });
           if (delta.reasoning) {
             thinkingFrom ??= Date.now();
             node.reasoning = (node.reasoning ?? "") + delta.reasoning;

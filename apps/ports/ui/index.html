@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="./style.css" />
     <link rel="stylesheet" href="./list.css" />
     <link rel="stylesheet" href="./stop.css" />
+    <link rel="stylesheet" href="./watch.css" />
     <script type="importmap">
       {
         "imports": {
@@ -25,6 +26,7 @@
           <button type="button" class="desk-tab" data-view="radar" data-t="view.radar"></button>
           <button type="button" class="desk-tab" data-view="list" data-t="view.list"></button>
           <button type="button" class="desk-tab" data-view="stopped" data-t="view.stopped"></button>
+          <button type="button" class="desk-tab" data-view="watches" data-t="view.watches"></button>
         </div>
         <label class="find">
           <input id="text" class="desk-field" type="search" autocomplete="off" spellcheck="false" data-label="filter.text" data-example="filter.example" />
@@ -46,6 +48,7 @@
           <span data-t="filter.left"></span>
           <kbd class="desk-kbd" aria-hidden="true">L</kbd>
         </button>
+        <button id="sweep-open" type="button" class="desk-btn desk-btn-quiet" data-t="sweep.open" hidden></button>
         <button id="network" type="button" class="desk-chip" aria-pressed="false">
           <span data-t="filter.network"></span>
           <kbd class="desk-kbd" aria-hidden="true">N</kbd>
@@ -74,6 +77,11 @@
         <p class="desk-empty" data-t="stopped.empty"></p>
         <ul class="desk-list"></ul>
       </section>
+      <section id="watches" data-label="watches.label" hidden>
+        <p class="desk-muted"></p>
+        <p class="desk-muted" hidden></p>
+        <ul class="desk-list"></ul>
+      </section>
       <section id="state" class="desk-empty" role="status" hidden></section>
       <aside id="detail" class="desk-details" data-label="detail.label" hidden>
         <header>
@@ -84,7 +92,11 @@
           <p class="desk-callout-body"><strong class="desk-callout-title"></strong><span></span></p>
         </div>
         <dl id="facts"></dl>
-        <p class="act"><button id="stop-open" type="button" class="desk-btn" data-t="stop.open"></button></p>
+        <p class="act">
+          <button id="stop-open" type="button" class="desk-btn" data-t="stop.open"></button>
+          <button id="watch-port" type="button" class="desk-btn" data-t="watch.addPort"></button>
+          <button id="watch-project" type="button" class="desk-btn" data-t="watch.addProject"></button>
+        </p>
         <div id="more"></div>
       </aside>
     </main>
@@ -93,6 +105,7 @@
       <button type="button" class="desk-btn desk-btn-quiet" data-t="again.ask"></button>
     </footer>
     <dialog id="stop" class="desk-dialog" aria-labelledby="stop-title"></dialog>
+    <dialog id="sweep" class="desk-dialog" aria-labelledby="sweep-title"></dialog>
     <p id="said" class="sr-only" aria-live="polite"></p>
     <script type="module" src="./main.js"></script>
   </body>

@@ -159,5 +159,48 @@
   "refused.cancelled": "停止をキャンセルしました。何も送っていません。",
   "wrong.pid": "pid は endue.ports.list が答えた整数で指定してください。",
   "wrong.started": "started はその pid について endue.ports.list が答えたとおりに指定してください。",
-  "wrong.tree": "tree は true か false で指定してください。"
+  "wrong.tree": "tree は true か false で指定してください。",
+  "command.wait": "ポートが使われるか空くまで待つ",
+  "command.left": "放置されたプロセスの一覧",
+  "command.sweep": "ポート: 放置されたプロセスを片付ける",
+  "view.watches": "監視",
+  "watches.label": "監視",
+  "watches.note": "監視がひとつでもオンなら、見えていないときも {seconds} 秒ごとに確認します。ただしウィンドウが開いている間だけで、閉じると監視も終わります。",
+  "watches.gap": "{since} からポートが再び開くまで、何も監視していませんでした。",
+  "watch.network": "ネットワークに公開",
+  "watch.age": {
+    "other": "{count} 分を超えて放置"
+  },
+  "watch.memory": "{megabytes} MB を超えて使ったまま放置",
+  "watch.port": "ポート {port}",
+  "watch.project": "{project} のリスナー",
+  "watch.remove": "削除",
+  "watch.addPort": "ポートを監視",
+  "watch.addProject": "プロジェクトを監視",
+  "notice.taken": "ポート {port} が使われています",
+  "notice.takenBody": "{process}（{owner}）がこのポートで待ち受けています。",
+  "notice.freed": "ポート {port} が空きました",
+  "notice.freedBody": "このポートを使っているものはもうありません。",
+  "notice.network": "ポート {port} がネットワークに公開されています",
+  "notice.networkBody": "{process}（{owner}）にほかのコンピュータから接続できます。",
+  "notice.started": "{project}: ポート {port} が開きました",
+  "notice.ended": "{project}: ポート {port} が閉じました",
+  "notice.endedBody": "{process} はもうこのポートを使っていません。",
+  "notice.left": "{process} が放置されています",
+  "notice.leftBody": "{reason} {memory} を使っていて、{age} 前から放置されています。",
+  "notice.many": {
+    "other": "監視しているものに {count} 件の変化"
+  },
+  "notice.manyBody": "ポート {ports}。",
+  "notice.manyLeft": "ポートを開いて確認してください。",
+  "sweep.open": "片付け…",
+  "sweep.title": "放置",
+  "sweep.lead": {
+    "other": "{count} 個のプロセスが放置され、合わせて {memory} を使っています。"
+  },
+  "sweep.none": "放置されたプロセスはありません。",
+  "sweep.entry": "{ports} · {age} 前から放置 · {memory}",
+  "sweep.checked": "選択中: {memory}",
+  "sweep.stop": "停止",
+  "wrong.state": "state は taken か free で指定してください。"
 }

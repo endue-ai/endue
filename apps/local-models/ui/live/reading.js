@@ -8,7 +8,8 @@
  * @typedef {Known | Missing} Reading
  * @typedef {Record<string, Reading>} Readings
  * @typedef {{ key: string, name: string, server: string, readings: Readings }} ModelReadings
- * @typedef {{ at: number, answering: boolean, models: ModelReadings[] }} Sample
+ * @typedef {{ at: number, answering: boolean, busy?: string[], models: ModelReadings[] }} Sample
+ *   `busy`: the models whose server is answering a request now.
  * @typedef {number | null | undefined} Field A number; null when it is there and cannot be read;
  *   undefined when it is not there.
  * @typedef {{ setTimeout(fn: () => void, ms: number): any, clearTimeout(id: any): void, now(): number }} Clock

@@ -14,7 +14,7 @@ use std::collections::BTreeSet;
 
 use serde::{Deserialize, Serialize};
 
-use crate::coordinates::{is_floating, screen_rect};
+use crate::coordinates::{is_floating, seen_rect};
 use crate::types::{Offset, Placement, Rect};
 
 /// Added to the level of a window floating by choice: it stays put while the canvas moves under
@@ -137,12 +137,27 @@ pub fn covered_apps(
     vh: f64,
     rail: bool,
 ) -> BTreeSet<String> {
+    let canvas = (pan, crate::zoom::UNZOOMED);
+    covered_apps_zoomed(windows, levels, apps_of, canvas, vw, vh, rail)
+}
+
+/// The same with the canvas at `pan` zoomed to `zoom` (ADR 0550): what is in sight is what the
+/// screen shows of each window as it is drawn.
+pub fn covered_apps_zoomed(
+    windows: &[Placement],
+    levels: &[usize],
+    apps_of: impl Fn(&Placement) -> Vec<String>,
+    (pan, zoom): (Offset, f64),
+    vw: f64,
+    vh: f64,
+    rail: bool,
+) -> BTreeSet<String> {
     let screen = Rect::new(0.0, 0.0, vw, vh);
     let drawn: Vec<(Option<Rect>, usize, Vec<String>)> = windows
         .iter()
         .zip(levels)
         .map(|(p, z)| {
-            let rect = clip(screen_rect(p, pan, vw, vh, rail), screen);
+            let rect = clip(seen_rect(p, pan, zoom, vw, vh, rail), screen);
             (rect, *z, apps_of(p))
         })
         .collect();

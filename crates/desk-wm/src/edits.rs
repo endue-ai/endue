@@ -219,6 +219,12 @@ pub enum Edit {
         desktop: Option<String>,
         to: Offset,
     },
+    /// A desktop's canvas (the one in front when none) zoomed to `to`, its pan kept (ADR 0550).
+    Zoom {
+        #[serde(default)]
+        desktop: Option<String>,
+        to: f64,
+    },
     /// A wheel step from the current pan, which may be ahead of the page's last revision.
     PanBy {
         by: Offset,
@@ -273,18 +279,14 @@ pub fn apply(desk: &mut Desk, kept: &mut Kept, edit: &Edit, screen: Size) -> Val
         Edit::Release { id } => desk.release(id),
         Edit::Open { id, placement } => desk.open_surface(id, placement.clone()),
         Edit::Place { desktop, placement } => {
-            let at = desktop
-                .as_deref()
-                .map_or_else(|| desk.here(), |d| desk.id_of(d));
+            let at = desk.named_or_here(desktop.as_deref());
             desk.edit_at(at.as_str(), |l| {
                 l.surfaces.retain(|p| p.id != placement.id);
                 l.surfaces.push(placement.clone());
             });
         }
         Edit::Unplace { desktop, id } => {
-            let at = desktop
-                .as_deref()
-                .map_or_else(|| desk.here(), |d| desk.id_of(d));
+            let at = desk.named_or_here(desktop.as_deref());
             desk.edit_at(at.as_str(), |l| l.surfaces.retain(|p| &p.id != id));
         }
         Edit::SetGeometry { geometry } => {
@@ -357,16 +359,13 @@ pub fn apply(desk: &mut Desk, kept: &mut Kept, edit: &Edit, screen: Size) -> Val
             return json!(kept.undo.move_to(desk, window, id.into(), before.as_ref()));
         }
         Edit::UndoDesktop => return json!(kept.undo.undo(desk)),
-        Edit::Pan { desktop, to } => {
-            let id = desktop
-                .as_deref()
-                .map_or_else(|| desk.here(), |d| desk.id_of(d));
-            desk.set_pan(id, *to);
-        }
+        Edit::Pan { desktop, to } => desk.set_pan(desk.named_or_here(desktop.as_deref()), *to),
+        Edit::Zoom { desktop, to } => desk.set_zoom(desk.named_or_here(desktop.as_deref()), *to),
         Edit::PanBy { by } => {
+            // By what the screen shows, whatever the zoom (ADR 0550).
             let id = desk.here();
-            let pan = desk.pan_of(&id);
-            desk.set_pan(id, Offset::new(pan.x + by.x, pan.y + by.y));
+            let (pan, zoom) = (desk.pan_of(&id), desk.zoom_of(&id));
+            desk.set_pan(id, Offset::new(pan.x + by.x / zoom, pan.y + by.y / zoom));
         }
         Edit::Reveal { id } => return json!(desk.reveal(id, screen.w, screen.h)),
         Edit::Arrange { kind, now } => {

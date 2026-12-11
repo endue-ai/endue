@@ -110,6 +110,8 @@ pub struct Core {
     pub(crate) processes: Arc<Mutex<Processes>>,
     /// The conversations with Eris (ADR 0506).
     pub(crate) conversations: Arc<Mutex<crate::conversations::Conversations>>,
+    /// The tasks Eris delegated (ADR 0507).
+    pub(crate) delegations: Mutex<crate::delegations::Delegations>,
     /// The microphones and the captures callers started (ADR 0245).
     pub(crate) audio: crate::core_audio::Audio,
     pub(crate) sockets: Arc<Mutex<Sockets>>,
@@ -133,6 +135,8 @@ pub struct Core {
     pub(crate) computer: crate::computer::Seat,
     /// Hands-free use (ADR 0444): one session per language, made on the first heard line.
     pub(crate) voice: crate::core_voice::Voice,
+    /// A short line's cheap path before the brain (ADR 0472).
+    pub(crate) quick: crate::core_quick::Quick,
     /// The computer itself for system.* and hands-free use (ADR 0465): `unsupported` until given.
     pub(crate) system: crate::core_system::Seat,
     /// Routines Eris runs by herself (ADR 0500): the book, the runs going on, the person's presence.
@@ -203,6 +207,7 @@ impl Core {
             views: Mutex::new(ViewsSeen::default()),
             processes: Arc::new(Mutex::new(Processes::default())),
             conversations: Arc::default(),
+            delegations: Mutex::default(),
             audio: Default::default(),
             sockets: Arc::new(Mutex::new(Sockets::default())),
             databases: Arc::new(Mutex::new(Databases::default())),
@@ -218,6 +223,7 @@ impl Core {
             studio: Default::default(),
             computer: Default::default(),
             voice: Default::default(),
+            quick: Default::default(),
             system: Default::default(),
             routines: Default::default(),
             clipboard: Default::default(),

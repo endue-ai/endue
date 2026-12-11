@@ -43,6 +43,7 @@ pub(crate) fn line(kind: Kind, turn: &str) -> BrainConversationLine {
         attachments: None,
         brain: None,
         turn_id: Some(turn.to_owned()),
+        cut: None,
     }
 }
 

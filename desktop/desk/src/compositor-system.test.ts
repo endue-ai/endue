@@ -64,6 +64,28 @@ describe("the desk's system parts", () => {
       { id: "desk.bottom", x: 548, y: 732, width: 184, height: 48 },
       { id: "desk.canvas", x: 1054, y: 736, width: 202, height: 32 },
       { id: "desk.safe", x: 552, y: 24, width: 175, height: 35 },
+      // The talk pill again, above the canvas map (ADR 0555).
+      { id: "desk.talk", x: 548, y: 732, width: 184, height: 48 },
+    ]);
+  });
+
+  it("the talk line is a part above the canvas map, and goes under a modal's scrim with the bottom edge", () => {
+    // Moved to the bottom right and open, the pill lies where the map is: the map is drawn over the
+    // bars, so the line the person types in is a part of the front (ADR 0555).
+    const bottom = document.createElement("footer");
+    bottom.className = "bottom";
+    document.body.append(bottom);
+    at("composer talk-pill is-open is-placed", [560, 700, 640, 96], bottom);
+    const pill = { x: 560, y: 700, width: 640, height: 96 };
+    expect(systemParts(document).parts).toEqual([
+      { id: "desk.bottom", ...pill },
+      { id: "desk.talk", ...pill },
+    ]);
+    // A modal dims the whole desk, the line included: the bottom edge alone draws it, as a bar.
+    at("scrim desktops-dialog", [0, 0, 1280, 800]);
+    expect(systemParts(document).parts).toEqual([
+      { id: "desk.bottom", ...pill },
+      { id: "desk.scrim", x: 0, y: 0, width: 1280, height: 800 },
     ]);
   });
 

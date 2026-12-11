@@ -32,6 +32,8 @@
   "error.noConnector": "endue 没有智能体会话连接器。",
   "error.syncFailed": "上次同步失败。",
   "error.read": "无法读取智能体会话。",
+  "error.denied": "知识库没有读取智能体会话的权限。请在“权限”中允许后重试。",
+  "error.unsupported": "此桌面无法在这里读取智能体会话。",
   "chip.sessions": "{count} 个会话",
   "chip.reading": "正在读取…",
   "chip.error": "未读取",

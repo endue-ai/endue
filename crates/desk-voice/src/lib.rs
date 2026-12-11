@@ -200,6 +200,42 @@ impl Voice {
         s.transfer.stop();
     }
 
+    /// Take the model off this computer: the yes to it, a download that runs, and its files, also
+    /// those of a download cut short. The question stays answered: Settings downloads it again
+    /// (ADR 0546).
+    pub fn remove(&self) -> io::Result<()> {
+        let version = held(&self.state).release.revision.clone();
+        self.choose(&version, Some(false), None)?;
+        // The installer writes under this lock; stopped, it lets go at once.
+        let lock = fs::OpenOptions::new()
+            .create(true)
+            .truncate(false)
+            .write(true)
+            .open(self.root.join("download.lock"))?;
+        let until = Instant::now() + Duration::from_secs(5);
+        loop {
+            match lock.try_lock() {
+                Ok(()) => break,
+                Err(fs::TryLockError::WouldBlock) if Instant::now() < until => {
+                    thread::sleep(Duration::from_millis(50));
+                }
+                Err(fs::TryLockError::WouldBlock) => {
+                    return Err(io::Error::other("the model is still being written"));
+                }
+                Err(fs::TryLockError::Error(e)) => return Err(e),
+            }
+        }
+        let mut s = held(&self.state);
+        for dir in [s.release.directory(&self.root), s.release.stage(&self.root)] {
+            match fs::remove_dir_all(dir) {
+                Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
+                _ => {}
+            }
+        }
+        s.phase = Phase::Idle;
+        Ok(())
+    }
+
     /// Fail closed at the point of use, including between discovery of a new version and an answer.
     pub fn approved_model(&self) -> Option<PathBuf> {
         let s = held(&self.state);

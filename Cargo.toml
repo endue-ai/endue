@@ -29,6 +29,7 @@ desk-crash = { path = "crates/desk-crash" }
 desk-env = { path = "crates/desk-env" }
 desk-handoff = { path = "crates/desk-handoff" }
 desk-index = { path = "crates/desk-index" }
+desk-intent = { path = "crates/desk-intent" }
 desk-memory = { path = "crates/desk-memory" }
 desk-pg = { path = "crates/desk-pg" }
 desk-ssh = { path = "crates/desk-ssh" }
@@ -61,6 +62,8 @@ png = "0.18"
 # desk-compositor chrome text (ADR 0146): shaping, fallback and system fonts; the atlas packer.
 cosmic-text = "0.19"
 etagere = "0.3"
+# desk-compositor: the Unicode emoji properties, to set emoji in the colour emoji font.
+unicode-properties = { version = "0.1", default-features = false, features = ["emoji"] }
 # A theme's fonts (#910, ADR 0428) are WOFF2 files, and cosmic-text reads only TrueType and
 # OpenType. This decodes them, with no unsafe code of its own.
 wuff = { version = "0.2.10", default-features = false, features = ["brotli"] }
