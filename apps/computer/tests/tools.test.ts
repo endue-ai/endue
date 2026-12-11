@@ -109,6 +109,32 @@ describe("the tools", () => {
     expect(computer("computer.windows.act")[2]?.params).toMatchObject({ window: 22, act: "close" });
   });
 
+  it("open takes a file with a named app, or alone for its default app (ADR 0477)", async () => {
+    const { invokeAs, computer } = await mount();
+    const invocationId = await invokeAs("agent:eris", "endue.computer.open", {
+      file: "/Users/person/Documents/budget.xlsx",
+    });
+    expect(computer("computer.files.open")[0]?.params).toEqual({
+      file: "/Users/person/Documents/budget.xlsx",
+      invocationId,
+      scope: { permission: "computer:control" },
+    });
+    await invokeAs("agent:eris", "endue.computer.open", {
+      file: "/Users/person/Documents/report.md",
+      app: "TextEdit",
+    });
+    expect(computer("computer.files.open")[1]?.params).toMatchObject({
+      file: "/Users/person/Documents/report.md",
+      app: "com.apple.TextEdit",
+    });
+    await invokeAs("agent:eris", "endue.computer.open", {
+      file: "/Users/person/Documents/report.md",
+      app: "com.microsoft.Word",
+    });
+    expect(computer("computer.files.open")[2]?.params).toMatchObject({ app: "com.microsoft.Word" });
+    expect(computer("computer.apps.launch")).toEqual([]);
+  });
+
   it("reads status for the agent that asked for it", async () => {
     const { invokeAs, computer } = await mount();
     const invocationId = await invokeAs("agent:eris", "endue.computer.status");

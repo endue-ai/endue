@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "brain.delegations.clear",
+  "instance": {
+    "id": 42,
+    "method": "brain.delegations.clear",
+    "params": {
+      "scope": {
+        "permission": "brain:converse"
+      }
+    }
+  }
+}

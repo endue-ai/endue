@@ -4,8 +4,13 @@ import { mountPage } from "./page.js";
 import { pageOf } from "./sampler.js";
 import { createWords } from "./words.js";
 
-/** The commands that only answer: they show no window. */
-const READS = new Set(["endue.ports.list", "endue.ports.who", "endue.ports.free"]);
+/** The commands that show no window: those that only answer, and a stop, whose review shows it. */
+const QUIET = new Set([
+  "endue.ports.list",
+  "endue.ports.who",
+  "endue.ports.free",
+  "endue.ports.stop",
+]);
 
 /**
  * @param {any} ctx the SDK's context
@@ -20,12 +25,13 @@ const READS = new Set(["endue.ports.list", "endue.ports.who", "endue.ports.free"
 export function startPorts(ctx, host) {
   const { doc } = host;
   const say = createWords(ctx.messages);
-  const app = createPorts(ctx, { ...host, page: pageOf(doc), say });
+  const show = () => ctx.surface.show();
+  const app = createPorts(ctx, { ...host, page: pageOf(doc), say, show });
   const page = mountPage({ ...host, app, say, kept: ctx.surface.restored });
   for (const id of app.commands)
-    ctx.commands.on(id, (/** @type {any} */ args) => {
-      if (!READS.has(id)) ctx.surface.show();
-      return app.run(id, args);
+    ctx.commands.on(id, (/** @type {any} */ args, /** @type {any} */ from) => {
+      if (!QUIET.has(id)) show();
+      return app.run(id, args, from);
     });
   ctx.surface.onUnload(page.keep);
   const offs = [ctx.messages.onChange(page.restyle), ctx.theme.on(page.restyle)];

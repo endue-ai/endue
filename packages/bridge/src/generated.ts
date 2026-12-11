@@ -902,7 +902,7 @@ export interface AccountManagePermission {
   permission: "account:manage";
 }
 
-/** Find the agent programs on this computer (Claude Code, Codex), read their sessions from the files they keep, import sessions into the desk, and ask them for work with agents.*. Receive agents.run and agents.changed. The desk grants it to the runtime only (ADR 0110). */
+/** Find the agent programs on this computer (Claude Code, Codex), read their sessions from the files they keep, import sessions into the desk, ask them for work, read their accounts and count the tokens their sessions used with agents.* (agents.accounts, agents.accounts.label, agents.usage). Receive agents.run, agents.changed and agents.usage.changed. The desk grants it to the runtime only (ADR 0110). */
 export interface AgentsManagePermission {
   permission: "agents:manage";
 }
@@ -1001,7 +1001,8 @@ export type EventName =
   | "cmd.undone"
   | "settings.changed"
   | "log.entry"
-  | "update.changed";
+  | "update.changed"
+  | "agents.usage.changed";
 
 /** One market's index. */
 export interface ThemeIndex {
@@ -2909,6 +2910,8 @@ export interface LocalAgentSession {
   size: number;
   version?: string;
   model?: string;
+  /** The account the session ran under (agents.accounts). */
+  account?: LocalAgentAccountId;
 }
 
 /** Who a turn is: the person (user), the agent (assistant), or a tool the agent used (tool). */
@@ -3217,6 +3220,132 @@ export interface AgentsChangedData {
 export interface AgentsChangedEvent {
   event: "agents.changed";
   data: AgentsChangedData;
+}
+
+/** An account's id: the first 16 hex digits of SHA-256 over the program, the real path of its home folder and the identity the program records there. Stable across restarts; opaque. */
+export type LocalAgentAccountId = string;
+
+/** What a program's own files on this computer record: tokens (each turn's token counts), limits (its limit windows) and account (who it is signed in as). A screen says what a program does not record instead of guessing it. */
+export interface LocalAgentCapability {
+  tokens: boolean;
+  limits: boolean;
+  account: boolean;
+}
+
+/** One account of a program on this computer: the program, the home folder it keeps its data in, and the identity it records there outside its credential store. label is the name or address the program records for display, or the person's own when they replaced it; a home that records no identity is labelled by its folder and its capability says account: false. A second home folder of one program is a second account. organisation and plan are there when the program records them. */
+export interface LocalAgentAccount {
+  agent: LocalAgentId;
+  id: LocalAgentAccountId;
+  label: string;
+  organisation?: string;
+  /** The program's data folder for this account, an absolute path. */
+  home: string;
+  plan?: string;
+  capability: LocalAgentCapability;
+}
+
+/** The accounts of the agent programs on this computer, one per program and home folder. Read from the programs' own files; no credential is opened and nothing is fetched. */
+export interface AgentsAccountsRequest {
+  id: RequestId;
+  method: "agents.accounts";
+  params: AgentsAccountsParams;
+}
+
+/** Parameters of agents.accounts: every program's accounts, or agent's. */
+export interface AgentsAccountsParams {
+  agent?: LocalAgentId;
+  scope: AgentsManagePermission;
+}
+
+/** Result of agents.accounts: Claude Code's accounts first. None found is an empty list. */
+export interface AgentsAccountsResult {
+  accounts: LocalAgentAccount[];
+}
+
+/** Replace an account's label with the person's own, kept in the desk's folder across restarts; without label the program's own comes back. */
+export interface AgentsAccountsLabelRequest {
+  id: RequestId;
+  method: "agents.accounts.label";
+  params: AgentsAccountsLabelParams;
+}
+
+/** Parameters of agents.accounts.label. */
+export interface AgentsAccountsLabelParams {
+  agent: LocalAgentId;
+  account: LocalAgentAccountId;
+  label?: string;
+  scope: AgentsManagePermission;
+}
+
+/** Result of agents.accounts.label: the account with its label as it now reads. */
+export interface AgentsAccountsLabelResult {
+  account: LocalAgentAccount;
+}
+
+/** How agents.usage splits each account's rows: by day or hour (cut at the UTC offset from is written with), by session, by model or by project (the folder the session's records name). */
+export type UsageGroupBy = "day" | "hour" | "session" | "model" | "project";
+
+/** The tokens one account used in one group, counted from the program's own session files. Exactly the group's key is there: day (YYYY-MM-DD), hour (the hour's first instant), session, model or project; a session row also names the session's title, project, branch and last model. input excludes what was read from the cache (cacheRead) and written to it (cacheWrite); reasoning is there only where the program records it apart, and is a part of output. turns counts every counted turn, sub-agents' included; side says how many of them were sub-agents'. firstAt and lastAt are the group's first and last counted turn. */
+export interface UsageRow {
+  agent: LocalAgentId;
+  account: LocalAgentAccountId;
+  day?: string;
+  hour?: string;
+  session?: LocalAgentSessionId;
+  model?: string;
+  project?: string;
+  title?: string;
+  branch?: string;
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number;
+  reasoning?: number;
+  turns: number;
+  side: number;
+  firstAt: string;
+  lastAt: string;
+}
+
+/** The tokens the local agent sessions used between from and to, by account and then by groupBy, counted from the programs' own session files. The first call of a run of the desk starts the count and answers at once with what is counted so far; agents.usage.changed says when more is in. */
+export interface AgentsUsageRequest {
+  id: RequestId;
+  method: "agents.usage";
+  params: AgentsUsageParams;
+}
+
+/** Parameters of agents.usage. from (inclusive) and to (exclusive) fall on a quarter hour, to after from; days and hours are cut at from's UTC offset. agent and account keep only their rows. */
+export interface AgentsUsageParams {
+  agent?: LocalAgentId;
+  account?: LocalAgentAccountId;
+  from: string;
+  to: string;
+  groupBy: UsageGroupBy;
+  scope: AgentsManagePermission;
+}
+
+/** Result of agents.usage: every row of the span, unpaged, split by agent and account first. complete is false while the first count goes on: session files are counted most recently changed first, and every one changed at or after countedThrough is in (absent until one is). */
+export interface AgentsUsageResult {
+  rows: UsageRow[];
+  complete: boolean;
+  countedThrough?: string;
+}
+
+/** One account, named by its program and id. */
+export interface UsageAccountRef {
+  agent: LocalAgentId;
+  account: LocalAgentAccountId;
+}
+
+/** The accounts whose counts moved. */
+export interface AgentsUsageChangedData {
+  accounts: UsageAccountRef[];
+}
+
+/** Counted usage moved: the first count went further, or a session file grew. Sent to holders of agents:manage and to callers that subscribed to it with events:subscribe. */
+export interface AgentsUsageChangedEvent {
+  event: "agents.usage.changed";
+  data: AgentsUsageChangedData;
 }
 
 /** List every installed app with its state. */
@@ -3701,6 +3830,25 @@ export interface BrainSayResult {
   turnId: string;
 }
 
+/** Run a line through the desk's agent loop as the calling agent, in a conversation of its own (ED-16, ADR 0496): the same brain and the same tools as Eris, none of Eris's grants, memory or session. */
+export interface BrainRunRequest {
+  id: RequestId;
+  method: "brain.run";
+  params: BrainRunParams;
+}
+
+/** Parameters of brain.run. Only an agent other than Eris (agent:<id>, never agent:eris) may call it. Each call opens a session of its own; every tool call of the turn runs as the caller, whatever agent the brain names, under the caller's grants and allowlist, and an approval of it waits for the person on the desk. Attachments are bytes only: the caller is not the person, so it attaches no path. */
+export interface BrainRunParams {
+  text: string;
+  attachments?: BrainAttachedBytes[];
+  scope: BrainConversePermission;
+}
+
+/** Result of brain.run: the turn arrives as brain.turn events with this id, for the caller only. brain.stop stops it; so does the caller leaving, unless a call of it waits for the person's approval. */
+export interface BrainRunResult {
+  turnId: string;
+}
+
 /** Stop a brain.say turn the caller started (FT-06, ADR 0409): the core starts no further tool call of it, drops what the brain still streams, stops a local agent run it started, and ends it with an error whose reason is stopped. A call already sent to a command runs on; it cannot be taken back. */
 export interface BrainStopRequest {
   id: RequestId;
@@ -3871,6 +4019,8 @@ export interface BrainConversationLine {
   attachments?: string[];
   brain?: BrainName;
   turnId?: string;
+  /** True on the line that ends a turn the desk stopped in the middle of (a quit or a crash): its text says what the turn had done and what it had not. Such a turn is never run again. */
+  cut?: true;
 }
 
 /** person: what the person said; eris: her answer; step: a command she ran; error: what she said when the turn failed. */
@@ -3939,6 +4089,96 @@ export interface BrainConversationsResumeParams {
 export interface BrainConversationsResumeResult {
   conversation: BrainConversation;
   continued: boolean;
+}
+
+/** A delegated task's id, as its receipt gave it (batch-<time>-<n>). */
+export type BrainDelegationTaskId = string;
+
+/** Where a delegated task is. interrupted: it was queued or running when the desk stopped; it waits for Run again. */
+export type BrainDelegationState =
+  | "queued"
+  | "running"
+  | "done"
+  | "failed"
+  | "stopped"
+  | "needs_input"
+  | "interrupted";
+
+/** Who works on a delegated task: a local agent program or an endue AI agent. */
+export type BrainDelegationSource = "local" | "endue";
+
+/** One task of a batch Eris delegated (ADR 0445, ADR 0507): who works on it, what it is, where it is and the reply so far. */
+export interface BrainDelegationTask {
+  id: BrainDelegationTaskId;
+  batch: BrainDelegationTaskId;
+  source: BrainDelegationSource;
+  agent: string;
+  name: string;
+  task: string;
+  changeFiles?: boolean;
+  folder?: string;
+  /** Earlier task numbers of its batch, from 1, whose replies it needs. */
+  after?: number[];
+  state: BrainDelegationState;
+  text: string;
+  conversationUrl?: string;
+  /** RFC 3339, set by the core when it keeps the task. */
+  updatedAt?: string;
+}
+
+/** Keep delegated tasks as they change: each replaces the one with its id, or is added. */
+export interface BrainDelegationsSaveRequest {
+  id: RequestId;
+  method: "brain.delegations.save";
+  params: BrainDelegationsSaveParams;
+}
+
+/** Parameters of brain.delegations.save. */
+export interface BrainDelegationsSaveParams {
+  tasks: BrainDelegationTask[];
+  scope: BrainConversePermission;
+}
+
+/** Result of brain.delegations.save. */
+export type BrainDelegationsSaveResult = Record<string, never>;
+
+/** The delegated tasks the desk keeps, newest batch first, each batch in its order, a page at a time. */
+export interface BrainDelegationsListRequest {
+  id: RequestId;
+  method: "brain.delegations.list";
+  params: BrainDelegationsListParams;
+}
+
+/** Parameters of brain.delegations.list. */
+export interface BrainDelegationsListParams {
+  /** How many tasks to skip, for the next page. */
+  offset?: number;
+  /** At most this many (default 40). */
+  limit?: number;
+  scope: BrainConversePermission;
+}
+
+/** Result of brain.delegations.list. next: the offset of the next page, when there is one. */
+export interface BrainDelegationsListResult {
+  tasks: BrainDelegationTask[];
+  next?: number;
+}
+
+/** Remove the finished history: every batch none of whose tasks is queued or running. */
+export interface BrainDelegationsClearRequest {
+  id: RequestId;
+  method: "brain.delegations.clear";
+  params: BrainDelegationsClearParams;
+}
+
+/** Parameters of brain.delegations.clear. */
+export interface BrainDelegationsClearParams {
+  scope: BrainConversePermission;
+}
+
+/** Result of brain.delegations.clear: how many tasks went. */
+export interface BrainDelegationsClearResult {
+  cleared: number;
 }
 
 /** Remove a conversation: its file and its index entry, in the same call. */
@@ -4050,7 +4290,7 @@ export type BrainTurnReason =
   | "stopped"
   | "failed";
 
-/** started, delta (more text), completed; error (the turn failed, for example read-only after a takeover); offline (the brain is unreachable, the turn waits) and online (it resumed); tool (Eris hands work to an app command: the core runs the brain's call) and tool-result (the command answered and its answer went back to the brain). */
+/** started, delta (more text), completed; error (the turn failed, for example read-only after a takeover); offline (the brain is unreachable, the turn waits) and online (it resumed); tool (Eris hands work to an app command: the core runs the brain's call) and tool-result (the command answered and its answer went back to the brain); waiting (brain.run only: a call of the turn waits for the person's approval on the desk, text says what waits). */
 export type BrainTurnKind =
   | "started"
   | "delta"
@@ -4059,7 +4299,8 @@ export type BrainTurnKind =
   | "offline"
   | "online"
   | "tool"
-  | "tool-result";
+  | "tool-result"
+  | "waiting";
 
 /** tool and tool-result only: the command a brain.say turn's tool call runs, so the desk can show Eris going to its app and coming back (ADR 0089). */
 export interface BrainTurnTool {
@@ -4156,6 +4397,7 @@ export type BridgeRequest =
   | InitGetRequest
   | BrainSayRequest
   | BrainAskRequest
+  | BrainRunRequest
   | BrainStopRequest
   | BrainAgentsListRequest
   | BrainAgentsCardRequest
@@ -4168,6 +4410,9 @@ export type BridgeRequest =
   | BrainConversationsNewRequest
   | BrainConversationsDeleteRequest
   | BrainConversationsExportRequest
+  | BrainDelegationsSaveRequest
+  | BrainDelegationsListRequest
+  | BrainDelegationsClearRequest
   | CmdRegisterRequest
   | CmdUnregisterRequest
   | CmdListRequest
@@ -4221,6 +4466,9 @@ export type BridgeRequest =
   | AgentsAskRequest
   | AgentsRunsRequest
   | AgentsStopRequest
+  | AgentsAccountsRequest
+  | AgentsAccountsLabelRequest
+  | AgentsUsageRequest
   | MemoryListRequest
   | MemoryGetRequest
   | MemoryRememberRequest
@@ -4323,6 +4571,7 @@ export type BridgeRequest =
   | ComputerWindowsRequest
   | ComputerAppsListRequest
   | ComputerAppsLaunchRequest
+  | ComputerFilesOpenRequest
   | ComputerAppsActivateRequest
   | ComputerAppsQuitRequest
   | ComputerAxTreeRequest
@@ -4451,6 +4700,7 @@ export type BridgeEvent =
   | AgentsRunEvent
   | StudioChatEvent
   | AgentsChangedEvent
+  | AgentsUsageChangedEvent
   | MemoryChangedEvent
   | AgentCancelledEvent
   | AgentChangedEvent
@@ -5141,6 +5391,24 @@ export interface ComputerAppsLaunchParams {
 
 /** Result of computer.apps.launch: the app, once it runs. */
 export type ComputerAppsLaunchResult = ComputerDone;
+
+/** Open a document in the app named, or in the default app for its type (ADR 0477). Never a program: an app bundle, a folder, a link, an executable, a script, a shortcut, a disk image or an installer package is refused before the system is asked. Needs a read of the file and computer:control for the app that opens it. */
+export interface ComputerFilesOpenRequest {
+  id: RequestId;
+  method: "computer.files.open";
+  params: ComputerFilesOpenParams;
+}
+
+/** Parameters of computer.files.open: file, an absolute path, and app, the bundle id of the app to open it in; without app, the default app for the file's type. */
+export interface ComputerFilesOpenParams {
+  file: string;
+  app?: AppBundleId;
+  invocationId?: ComputerInvocationId;
+  scope: ComputerControlPermission;
+}
+
+/** Result of computer.files.open: the app that opened the file, once it runs. */
+export type ComputerFilesOpenResult = ComputerDone;
 
 /** Parameters of computer.apps.activate and computer.apps.quit: the running app's pid. */
 export interface ComputerAppParams {
@@ -7267,7 +7535,7 @@ export interface PermApprovalData {
   untilStopApp?: string;
 }
 
-/** The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123); computer.do is a verb down its app's ladder (ADR 0475); computer.windows.act an act on another app's window (ADR 0476). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465). */
+/** The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123); computer.do is a verb down its app's ladder (ADR 0475); computer.windows.act an act on another app's window (ADR 0476); computer.files.open a document opened in an app (ADR 0477). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465). */
 export type ApprovalAction =
   | "fs.write"
   | "proc.spawn"
@@ -7287,6 +7555,7 @@ export type ApprovalAction =
   | "computer.apps.quit"
   | "computer.do"
   | "computer.windows.act"
+  | "computer.files.open"
   | "system.act";
 
 /** What the call would do, as text. diff: a unified diff of the file as it is against what the write puts there (a new file is all additions), when both are UTF-8 text and the file is at most 1 MiB; the first 200 changed lines. command: the command line, quoted for a POSIX shell. url: the method and the URL. args: the command's args as JSON. fact: the fact memory.remember would keep. input: the act on the computer in words, such as click left at (120, 340). truncated says that the text was cut. */
@@ -11927,6 +12196,7 @@ export interface BridgeMethodMap {
   "init.get": { params: InitGetParams; result: InitGetResult };
   "brain.say": { params: BrainSayParams; result: BrainSayResult };
   "brain.ask": { params: BrainAskParams; result: BrainAskResult };
+  "brain.run": { params: BrainRunParams; result: BrainRunResult };
   "brain.stop": { params: BrainStopParams; result: BrainStopResult };
   "brain.agents.list": { params: BrainAgentsListParams; result: BrainAgentsListResult };
   "brain.agents.card": { params: BrainAgentsCardParams; result: BrainAgentsCardResult };
@@ -11956,6 +12226,18 @@ export interface BridgeMethodMap {
   "brain.conversations.export": {
     params: BrainConversationsExportParams;
     result: BrainConversationsExportResult;
+  };
+  "brain.delegations.save": {
+    params: BrainDelegationsSaveParams;
+    result: BrainDelegationsSaveResult;
+  };
+  "brain.delegations.list": {
+    params: BrainDelegationsListParams;
+    result: BrainDelegationsListResult;
+  };
+  "brain.delegations.clear": {
+    params: BrainDelegationsClearParams;
+    result: BrainDelegationsClearResult;
   };
   "cmd.register": { params: CmdRegisterParams; result: CmdRegisterResult };
   "cmd.unregister": { params: CmdUnregisterParams; result: CmdUnregisterResult };
@@ -12016,6 +12298,9 @@ export interface BridgeMethodMap {
   "agents.ask": { params: AgentsAskParams; result: AgentsAskResult };
   "agents.runs": { params: AgentsRunsParams; result: AgentsRunsResult };
   "agents.stop": { params: AgentsStopParams; result: AgentsStopResult };
+  "agents.accounts": { params: AgentsAccountsParams; result: AgentsAccountsResult };
+  "agents.accounts.label": { params: AgentsAccountsLabelParams; result: AgentsAccountsLabelResult };
+  "agents.usage": { params: AgentsUsageParams; result: AgentsUsageResult };
   "memory.list": { params: MemoryListParams; result: MemoryListResult };
   "memory.get": { params: MemoryGetParams; result: MemoryGetResult };
   "memory.remember": { params: MemoryRememberParams; result: MemoryRememberResult };
@@ -12202,6 +12487,7 @@ export interface BridgeMethodMap {
   "computer.windows": { params: ComputerWindowsParams; result: ComputerWindowsResult };
   "computer.apps.list": { params: ComputerSeeParams; result: ComputerAppsListResult };
   "computer.apps.launch": { params: ComputerAppsLaunchParams; result: ComputerAppsLaunchResult };
+  "computer.files.open": { params: ComputerFilesOpenParams; result: ComputerFilesOpenResult };
   "computer.apps.activate": { params: ComputerAppParams; result: ComputerAppsActivateResult };
   "computer.apps.quit": { params: ComputerAppParams; result: ComputerAppsQuitResult };
   "computer.ax.tree": { params: ComputerAxTreeParams; result: ComputerAxTreeResult };
@@ -12316,6 +12602,7 @@ export const BRIDGE_METHODS = [
   "init.get",
   "brain.say",
   "brain.ask",
+  "brain.run",
   "brain.stop",
   "brain.agents.list",
   "brain.agents.card",
@@ -12328,6 +12615,9 @@ export const BRIDGE_METHODS = [
   "brain.conversations.new",
   "brain.conversations.delete",
   "brain.conversations.export",
+  "brain.delegations.save",
+  "brain.delegations.list",
+  "brain.delegations.clear",
   "cmd.register",
   "cmd.unregister",
   "cmd.list",
@@ -12381,6 +12671,9 @@ export const BRIDGE_METHODS = [
   "agents.ask",
   "agents.runs",
   "agents.stop",
+  "agents.accounts",
+  "agents.accounts.label",
+  "agents.usage",
   "memory.list",
   "memory.get",
   "memory.remember",
@@ -12483,6 +12776,7 @@ export const BRIDGE_METHODS = [
   "computer.windows",
   "computer.apps.list",
   "computer.apps.launch",
+  "computer.files.open",
   "computer.apps.activate",
   "computer.apps.quit",
   "computer.ax.tree",

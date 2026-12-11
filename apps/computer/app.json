@@ -240,12 +240,15 @@
       },
       {
         "id": "endue.computer.open",
-        "title": "Computer: Open an app",
+        "title": "Computer: Open an app or a document",
         "titleMessage": "command.open",
-        "description": "Open an app, or bring it forward when it runs: by bundle id (com.apple.Safari) or by the name of a running app. The person approves it unless this app has an allowance.",
+        "description": "Open an app, or bring it forward when it runs: by bundle id (com.apple.Safari) or by the name of a running app. With file (an absolute path), open that document in app, or in the default app for its type; programs, scripts, shortcuts, disk images and installers are refused. The person approves it unless this app has an allowance.",
         "args": {
           "type": "object",
-          "properties": { "app": { "type": "string", "minLength": 1, "maxLength": 255 } },
+          "properties": {
+            "app": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "file": { "type": "string", "minLength": 2, "maxLength": 1024, "pattern": "^/" }
+          },
           "additionalProperties": false
         },
         "agent": true

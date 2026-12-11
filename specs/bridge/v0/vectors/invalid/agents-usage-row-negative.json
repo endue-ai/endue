@@ -1,0 +1,17 @@
+{
+  "target": "UsageRow",
+  "description": "a count below zero",
+  "instance": {
+    "agent": "claude",
+    "account": "1111111111111111",
+    "day": "2026-11-03",
+    "input": 43,
+    "output": -5,
+    "cacheRead": 6600,
+    "cacheWrite": 600,
+    "turns": 4,
+    "side": 0,
+    "firstAt": "2026-11-03T09:00:10Z",
+    "lastAt": "2026-11-03T10:10:00Z"
+  }
+}
