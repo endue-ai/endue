@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { vi } from "vitest";
 import { REDUCED } from "../ui/soul-text.js";
 import { Talk } from "../ui/talk.js";
+import { type CoreOptions, fakeCore } from "./fake-core";
 import "./english";
 
 export function mounted(
@@ -12,6 +13,8 @@ export function mounted(
     read?: (params: Record<string, unknown>) => unknown;
     granted?: boolean;
     failSend?: boolean;
+    /** What the core keeps of the conversations (fake-core.ts). */
+    core?: CoreOptions;
   } = {},
 ) {
   const doc = document;
@@ -21,6 +24,7 @@ export function mounted(
   let listen = (_event: unknown) => {};
   let saved = options.saved;
   let turn = 0;
+  const core = fakeCore(options.core);
   const bridge = {
     onEvent: (fn: typeof listen) => {
       listen = fn;
@@ -28,6 +32,8 @@ export function mounted(
     },
     call: async (method: string, params: Record<string, unknown>) => {
       calls.push({ method, params });
+      if (method.startsWith("brain.conversations.") || method === "search.replace")
+        return core.bridge.call(method, params);
       if (method === "brain.say") {
         if (options.failSend) throw new Error("offline");
         return { turnId: `t${++turn}` };

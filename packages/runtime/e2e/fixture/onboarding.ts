@@ -7,11 +7,15 @@
 //   ?brain=echo (default) | offline                how brain.say answers: like brain-echo, or offline
 //   ?account=signed-out (default) | signed-in | none   the desk's endue ID; none serves no account.*
 //   ?lang=en (default), ko, ja…                     the OS's language (desk.language's `system`, ADR 0250)
-// The account follows the account.changed events the tests emit, as the core's would.
+// The account follows the account.changed events the tests emit, as the core's would. Every line said
+// is kept in the current conversation, and its echo once it completes, as the core keeps them
+// (brain.conversations.*, ADR 0506).
 import {
   type AccountStatus,
   type AppInfo,
   type AppManifest,
+  type BrainConversation,
+  type BrainConversationLine,
   type BrainTurnKind,
   BridgeClient,
   type BridgeEvent,
@@ -81,10 +85,99 @@ const OFFLINE =
   "I can't reach endue right now. Check your connection, and I'll pick up where we left off.";
 let turns = 0;
 
+/** The conversations the core keeps, in memory: each line said, and its echo once it completed. */
+interface Kept {
+  id: string;
+  title: string;
+  startedAt: string;
+  updatedAt: string;
+  lines: BrainConversationLine[];
+}
+let kept: Kept[] = [];
+let current: string | undefined;
+let ticks = 0;
+/** Each change a minute after the last, from 11 December 2026: newest first is the order said. */
+const stamp = () => new Date(Date.UTC(2026, 11, 11, 9) + ++ticks * 60_000).toISOString();
+function start(): Kept {
+  const at = stamp();
+  const conversation = {
+    id: `c-${kept.length + 1}`,
+    title: "",
+    startedAt: at,
+    updatedAt: at,
+    lines: [],
+  };
+  kept.push(conversation);
+  current = conversation.id;
+  return conversation;
+}
+function keep(kind: "person" | "eris", text: string, turnId: string): void {
+  const into = kept.find((c) => c.id === current) ?? start();
+  const at = stamp();
+  if (!into.title && kind === "person") into.title = text.split("\n")[0]?.slice(0, 80) ?? "";
+  into.lines.push({ at, kind, text, turnId });
+  into.updatedAt = at;
+}
+const described = (c: Kept, match?: string): BrainConversation => ({
+  conversationId: c.id,
+  title: c.title,
+  startedAt: c.startedAt,
+  updatedAt: c.updatedAt,
+  lines: c.lines.length,
+  ...(c.id === current ? { current: true } : {}),
+  ...(match ? { match } : {}),
+});
+const found = (id: string) => {
+  const c = kept.find((k) => k.id === id);
+  if (!c) throw new Error(`no conversation ${id}`);
+  return c;
+};
+const conversationHandlers: StubHandlers = {
+  "brain.conversations.list": ({ query: words, offset = 0, limit = 50 }) => {
+    const q = words?.toLowerCase();
+    const newest = [...kept].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
+    const listed = newest.flatMap((c) => {
+      if (!q) return [described(c)];
+      const line = [c.title, ...c.lines.map((l) => l.text ?? "")].find((t) =>
+        t.toLowerCase().includes(q),
+      );
+      return line ? [described(c, line)] : [];
+    });
+    const next = offset + limit < listed.length ? offset + limit : undefined;
+    return { conversations: listed.slice(offset, offset + limit), ...(next ? { next } : {}) };
+  },
+  "brain.conversations.get": ({ conversationId }) => {
+    const c = found(conversationId);
+    return { conversation: described(c), lines: c.lines };
+  },
+  "brain.conversations.resume": ({ conversationId }) => {
+    current = found(conversationId).id;
+    return { conversation: described(found(current)), continued: false };
+  },
+  "brain.conversations.new": () => ({ conversation: described(start()) }),
+  "brain.conversations.delete": ({ conversationId }) => {
+    found(conversationId);
+    kept = kept.filter((c) => c.id !== conversationId);
+    if (current === conversationId) current = undefined;
+    return {};
+  },
+  "brain.conversations.export": ({ conversationId, format }) => {
+    const c = found(conversationId);
+    const text = c.lines.map((l) => `${l.kind}: ${l.text}`).join("\n");
+    return {
+      text: `# ${c.title}\n\n${text}\n`,
+      fileName: `${c.id}.${format === "json" ? "json" : "md"}`,
+    };
+  },
+  "settings.get": () => ({}),
+  "search.replace": () => ({}),
+};
+
 /** Answer like brain-echo on the page clock: started at 50 ms, a word every 50 ms, then completed. */
 function brainSay(text: string): { turnId: string } {
   turns += 1;
   const turnId = `t${turns}`;
+  keep("person", text, turnId);
   const turn = (at: number, kind: BrainTurnKind, said?: string) =>
     setTimeout(
       () =>
@@ -101,6 +194,7 @@ function brainSay(text: string): { turnId: string } {
     turn(50, "started");
     for (const [i, word] of words.entries()) turn(100 + i * 50, "delta", word);
     turn(100 + words.length * 50, "completed");
+    setTimeout(() => keep("eris", text, turnId), 100 + words.length * 50);
   }
   return { turnId };
 }
@@ -146,6 +240,7 @@ const accountHandlers: StubHandlers = {
 const clock = new ManualClock();
 const stub = browserStub({
   ...(query.get("account") === "none" ? {} : accountHandlers),
+  ...conversationHandlers,
   "perm.query": () => ({ grants: [] }),
   "app.list": () => ({ apps }),
   "perm.request": () => {
