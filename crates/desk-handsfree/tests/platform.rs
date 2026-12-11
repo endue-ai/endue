@@ -1,13 +1,20 @@
 //! Acceptance tests of #1126: hands-free use works wherever computer use does, and says so where
 //! it does not. Asked of desk-computer at runtime, not of the platform the desk was built for.
 
+#[cfg(not(target_os = "macos"))]
 use std::sync::Arc;
 
 use desk_computer::fake::FakeComputer;
+#[cfg(not(target_os = "macos"))]
 use desk_computer::{Action, Control, Verdict};
-use desk_handsfree::{Heard, NoScreen, Session, computer_use};
+use desk_handsfree::computer_use;
+#[cfg(not(target_os = "macos"))]
+use desk_handsfree::{Heard, NoScreen, Session};
+#[cfg(not(target_os = "macos"))]
 use desk_memory::learned::LocalLessons;
+#[cfg(not(target_os = "macos"))]
 use desk_spoken::{Lang, builtin};
+#[cfg(not(target_os = "macos"))]
 use desk_sys::system::fake::{Call, FakeSystem};
 
 #[test]
