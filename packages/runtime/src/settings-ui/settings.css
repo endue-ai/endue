@@ -168,7 +168,9 @@
 .connection > .settings-footnote { margin-bottom: 8px; }
 .connection.focused .settings-group-rows { border-color: var(--settings-accent); }
 .connection-state { font-weight: 600; color: var(--desk-success); }
-.connection-state.error { color: var(--desk-danger); }
+.connection-state.error, .connection-state.mcp-failed { color: var(--desk-danger); }
+.connection-state.mcp-off, .connection-state.mcp-waiting, .connection-state.mcp-connecting { color: var(--settings-muted); }
+.local-mcp-line { display: block; margin-top: 2px; color: var(--settings-muted); font-size: var(--desk-text-2xs); overflow-wrap: anywhere; }
 .connection-state.stale, .connection-state.paused, .connection-state.syncing { color: var(--settings-muted); }
 .connection-actions { display: flex; gap: 6px; flex-shrink: 0; }
 /* The kit's button and field, at the settings window's size: they keep the design system's colours. */

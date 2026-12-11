@@ -106,7 +106,7 @@ pub(crate) fn unconfined_reason(config: &ServerConfig, why: &str, heard: &Heard)
 
 fn held_unconfined(core: &Core, caller: &str, command: &str) -> bool {
     let params = json!({ "permission": unconfined_scope(command) });
-    crate::host::call(core, caller, "perm.query", params).is_ok_and(|answer| {
+    crate::calls::call(core, caller, "perm.query", params).is_ok_and(|answer| {
         answer["grants"]
             .as_array()
             .is_some_and(|grants| !grants.is_empty())

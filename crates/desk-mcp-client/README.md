@@ -7,6 +7,9 @@ granted where the system can confine it (ADR 0505, macOS now); elsewhere its log
 
 ## Public API
 
+- `Supervisor::attach(&core, home)` (ADR 0560): runs what `Core::mcp_desired` says for the desk's life,
+  follows `Core::mcp_watch`, starts, stops and restarts servers live, gives back a removed server's
+  approval, and reports each server's state with `Core::mcp_report`. The app uses it.
 - `Host::attach(&core, configs(&core.init()), home)`: one thread per server. It asks `perm.request`
   for `proc:spawn` of the command (for always), starts the server, registers its tools, answers each
   `cmd.invoked` with a tool call, registers again on `tools/list_changed`, and stops when the grant is

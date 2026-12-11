@@ -14,10 +14,11 @@ use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
 
-use desk_bridge::{BridgeError, BridgeEvent, BridgeRequest, BridgeResponse, CmdInvokedData};
+use desk_bridge::{BridgeEvent, CmdInvokedData, McpState};
 use desk_core::{Core, Init, mcp_caller};
-use serde_json::{Value, json};
+use serde_json::json;
 
+use crate::calls::{Logger, call};
 use crate::confined::{self, Mode};
 use crate::grants::{ask, forget, held};
 use crate::process::{Server, ServerConfig};
@@ -36,7 +37,7 @@ const GRACE: Duration = Duration::from_secs(2);
 
 /// What a server's thread hears. A server's own messages carry the number of the start that ran it,
 /// so a failed start's last words are not taken for the running server's.
-enum Heard {
+pub(crate) enum Heard {
     Invoked(CmdInvokedData),
     GrantChanged,
     Mcp(u32, Notification),
@@ -53,16 +54,11 @@ pub struct Host {
 impl Host {
     /// Attach every server in `servers` to `core`, each on its own thread, started in `cwd`.
     pub fn attach(core: &Arc<Core>, servers: Vec<ServerConfig>, cwd: PathBuf) -> Self {
-        let servers = servers
-            .into_iter()
-            .map(|config| {
-                let (tell, heard) = mpsc::channel();
-                let (core, cwd, own) = (Arc::clone(core), cwd.clone(), tell.clone());
-                let name = format!("desk-mcp-{}", config.name);
-                let run = move || run(&core, &config, cwd, own, &heard);
-                (tell, thread::Builder::new().name(name).spawn(run).ok())
-            })
-            .collect();
+        let servers = servers.into_iter().map(|config| {
+            let (tell, _, thread) = spawn(core, config, cwd.clone());
+            (tell, thread)
+        });
+        let servers = servers.collect();
         Self { servers }
     }
 
@@ -100,16 +96,39 @@ pub fn configs(init: &Init) -> Vec<ServerConfig> {
     servers.collect()
 }
 
-/// One server's life, as `mcp:<name>`.
+/// A server's thread for the supervisor: it sends `Stop` on the sender, and sets the flag so a thread
+/// still waiting for the person's answer starts nothing once it comes.
+pub(crate) fn spawn(
+    core: &Arc<Core>,
+    config: ServerConfig,
+    cwd: PathBuf,
+) -> (Sender<Heard>, Arc<AtomicBool>, Option<JoinHandle<()>>) {
+    let (tell, heard) = mpsc::channel();
+    let gone = Arc::new(AtomicBool::new(false));
+    let (core, own, flag) = (Arc::clone(core), tell.clone(), Arc::clone(&gone));
+    let name = format!("desk-mcp-{}", config.name);
+    let run = move || run(&core, &config, cwd, own, &heard, &flag);
+    (
+        tell,
+        gone,
+        thread::Builder::new().name(name).spawn(run).ok(),
+    )
+}
+
+/// One server's life, as `mcp:<name>`. Each step is reported to the core for Settings (`mcp.list`).
 fn run(
     core: &Arc<Core>,
     config: &ServerConfig,
     cwd: PathBuf,
     tell: Sender<Heard>,
     heard: &Receiver<Heard>,
+    gone: &AtomicBool,
 ) {
     let Some(caller) = mcp_caller(&config.name) else {
         return;
+    };
+    let report = |state, tools, why: Option<&str>| {
+        core.mcp_report(&config.name, state, tools, why.map(str::to_owned));
     };
     let log = Logger::new(core, &caller);
     // The person allowed one command line on this computer: another one (init.yaml edited, or
@@ -120,7 +139,13 @@ fn run(
     if !allowed {
         forget(core, &caller, &config.command);
     }
+    report(McpState::Waiting, None, None);
     if !ask(core, &caller, config) {
+        report(
+            McpState::Off,
+            None,
+            Some("the person did not allow it to run"),
+        );
         log.write(
             "warn",
             format!(
@@ -136,6 +161,10 @@ fn run(
         "store.set",
         json!({ "key": ALLOWED, "value": setup }),
     );
+    if gone.load(Ordering::SeqCst) {
+        return;
+    }
+    report(McpState::Connecting, None, None);
     let refusals = log.clone();
     let (mut mode, refused) = confined::mode(core, &caller, config, move |line| {
         refusals.write("warn", line);
@@ -153,7 +182,7 @@ fn run(
             format!("{} did not start: {why}", config.describe()),
         );
         if !matches!(mode, Mode::Confined(_)) {
-            return;
+            return report(McpState::Failed, None, Some(&why));
         }
         let reason = confined::unconfined_reason(config, &why, &refused);
         let params = json!({ "permission": confined::unconfined_scope(&config.command),
@@ -161,6 +190,7 @@ fn run(
         let granted = call(core, &caller, "perm.request", params)
             .is_ok_and(|answer| answer["granted"] == true);
         if !granted {
+            report(McpState::Off, None, Some("it cannot work confined"));
             return log.write(
                 "warn",
                 "not started: it cannot work confined and the person did not let it run unconfined"
@@ -169,9 +199,14 @@ fn run(
         }
         mode = Mode::Unconfined;
     };
+    if gone.load(Ordering::SeqCst) {
+        connection.close();
+        return server.stop(GRACE);
+    }
     let listening = Arc::new(AtomicBool::new(true));
     forward(core, &caller, Arc::clone(&listening), tell);
     let mut routes = refresh(core, &caller, config, &session, &BTreeMap::new(), &log);
+    report(McpState::Ready, u64::try_from(routes.len()).ok(), None);
     let why = loop {
         match heard.recv_timeout(Duration::from_secs(60)) {
             Ok(Heard::Invoked(data)) => invoke(core, &caller, &session, &routes, data),
@@ -182,6 +217,7 @@ fn run(
                 if n == attempt && note.method == "notifications/tools/list_changed" =>
             {
                 routes = refresh(core, &caller, config, &session, &routes, &log);
+                report(McpState::Ready, u64::try_from(routes.len()).ok(), None);
             }
             Ok(Heard::Closed(n)) if n == attempt => break "the server exited",
             Ok(Heard::Stop) | Err(RecvTimeoutError::Disconnected) => break "endue stopped it",
@@ -195,6 +231,10 @@ fn run(
     connection.close();
     server.stop(GRACE);
     log.write("info", format!("stopped: {why}"));
+    match why {
+        "the server exited" => report(McpState::Failed, None, Some(why)),
+        _ => report(McpState::Off, None, Some(why)),
+    }
 }
 
 /// Start the server as `mode` says and shake hands with it.
@@ -227,7 +267,7 @@ fn start(
 }
 
 /// Where the command line the person allowed is kept, in the server's own store.
-const ALLOWED: &str = "allowed-setup";
+pub(crate) const ALLOWED: &str = "allowed-setup";
 
 /// Register the server's tools as they are now and unregister the commands of tools it dropped.
 /// Answers the tool each command id runs.
@@ -327,42 +367,4 @@ fn forward(core: &Core, caller: &str, listening: Arc<AtomicBool>, tell: Sender<H
                 }
             }
         });
-}
-
-/// `log.write` on the server's own channel.
-#[derive(Clone)]
-struct Logger {
-    core: Arc<Core>,
-    caller: String,
-}
-
-impl Logger {
-    fn new(core: &Arc<Core>, caller: &str) -> Self {
-        let (core, caller) = (Arc::clone(core), caller.to_owned());
-        Self { core, caller }
-    }
-
-    fn write(&self, level: &str, message: String) {
-        let params = json!({ "level": level, "message": message });
-        let _ = call(&self.core, &self.caller, "log.write", params);
-    }
-}
-
-/// One bridge call as `caller`.
-pub(crate) fn call(
-    core: &Core,
-    caller: &str,
-    method: &str,
-    params: Value,
-) -> Result<Value, BridgeError> {
-    let request = json!({ "id": 0, "method": method, "params": params });
-    let request: BridgeRequest = serde_json::from_value(request).map_err(|why| BridgeError {
-        code: desk_bridge::ErrorCode::InvalidParams,
-        message: why.to_string(),
-        permission: None,
-    })?;
-    match core.handle(caller, request) {
-        BridgeResponse::BridgeSuccess(ok) => Ok(ok.result),
-        BridgeResponse::BridgeFailure(failed) => Err(failed.error),
-    }
 }

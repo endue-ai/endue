@@ -16,11 +16,14 @@ pub mod rpc;
 pub mod session;
 pub mod tools;
 
+mod calls;
 mod confined;
 mod grants;
 mod host;
+mod supervisor;
 
 pub use host::{Host, configs};
 pub use process::{Confine, Server, ServerConfig};
 pub use rpc::{Connection, Failure, Notification};
 pub use session::{PROTOCOL, PROTOCOLS, Session, Tool, ToolResult};
+pub use supervisor::Supervisor;

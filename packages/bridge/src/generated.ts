@@ -4756,6 +4756,10 @@ export type BridgeRequest =
   | ClipboardReadRequest
   | ClipboardWriteRequest
   | ClipboardRestoreRequest
+  | McpListRequest
+  | McpSaveRequest
+  | McpSetEnabledRequest
+  | McpRemoveRequest
   | HandsStartRequest
   | HandsStopRequest
   | HandsPointerRequest;
@@ -4855,7 +4859,8 @@ export type BridgeEvent =
   | AgentChangedEvent
   | ComputerActivityEvent
   | WebChangedEvent
-  | RoutinesChangedEvent;
+  | RoutinesChangedEvent
+  | McpChangedEvent;
 
 /** Describe what the caller can bind, show and run. */
 export interface CatalogGetRequest {
@@ -7365,6 +7370,122 @@ export interface AppRemoveParams {
 
 /** Result of app.remove. */
 export type AppRemoveResult = Record<string, never>;
+
+/** List the local MCP servers: those init.yaml lists and those saved on this device, each with its state in the running desk. */
+export interface McpListRequest {
+  id: RequestId;
+  method: "mcp.list";
+  params: McpListParams;
+}
+
+/** Parameters of mcp.list. */
+export interface McpListParams {
+  scope: ConnectorManagePermission;
+}
+
+/** Result of mcp.list. revision: the device file's revision, which mcp.save may name to refuse a stale edit. */
+export interface McpListResult {
+  revision: number;
+  servers: McpServer[];
+}
+
+/** A server's id, as the caller mcp:<id> and the commands mcp.<id>.<tool> use it: a lowercase letter, then lowercase letters, digits and '-', at most 32. */
+export type McpServerId = string;
+
+/** Where a server is defined: init (init.yaml, mcp.servers; its file belongs to its author) or device (saved in Settings on this computer). */
+export type McpSource = "init" | "device";
+
+/** A server's state in the running desk. off: not enabled, or the person did not allow it. waiting: asking the person for approval. connecting: starting and listing its tools. ready: its tools are commands. failed: it did not start or it stopped; error says why. */
+export type McpState = "off" | "waiting" | "connecting" | "ready" | "failed";
+
+/** One local MCP server. command, args and env are the launch description the person approves; env names variables passed from the desk's environment, never values. tools: how many of its tools are registered as commands while ready. error: the latest reason it is off or failed. */
+export interface McpServer {
+  id: McpServerId;
+  source: McpSource;
+  label?: string;
+  command: string;
+  args: string[];
+  env: McpEnvName[];
+  enabled: boolean;
+  state: McpState;
+  tools?: number;
+  error?: string;
+}
+
+/** The name of an environment variable to pass from the desk's environment. */
+export type McpEnvName = string;
+
+/** Save a device server's definition, new or changed. A new server is saved off. Saving the definition it already has changes nothing. An id init.yaml holds, or a revision that is not the current one, is invalid_value. A changed command, args or env stops a running server and asks the person again before it runs. */
+export interface McpSaveRequest {
+  id: RequestId;
+  method: "mcp.save";
+  params: McpSaveParams;
+}
+
+/** Parameters of mcp.save. revision: the revision mcp.list answered; when given and stale, the save is refused. */
+export interface McpSaveParams {
+  id: McpServerId;
+  label?: string;
+  command: string;
+  args?: string[];
+  env?: McpEnvName[];
+  revision?: number;
+  scope: ConnectorManagePermission;
+}
+
+/** Result of mcp.save: the device file's revision after the call. */
+export interface McpSaveResult {
+  revision: number;
+}
+
+/** Turn a server on or off, from init.yaml or from this device, without a restart. On asks the person to approve its command line before it runs; off stops it and withdraws its commands at once. The choice is kept on this device; init.yaml is never written. not_found for an id neither lists. */
+export interface McpSetEnabledRequest {
+  id: RequestId;
+  method: "mcp.setEnabled";
+  params: McpSetEnabledParams;
+}
+
+/** Parameters of mcp.setEnabled. */
+export interface McpSetEnabledParams {
+  id: McpServerId;
+  enabled: boolean;
+  scope: ConnectorManagePermission;
+}
+
+/** Result of mcp.setEnabled: the device file's revision after the call. */
+export interface McpSetEnabledResult {
+  revision: number;
+}
+
+/** Remove a device server: it stops, its commands go and its approval is forgotten. An init.yaml server cannot be removed here (invalid_value): turn it off, or edit init.yaml. not_found for an unknown id. */
+export interface McpRemoveRequest {
+  id: RequestId;
+  method: "mcp.remove";
+  params: McpRemoveParams;
+}
+
+/** Parameters of mcp.remove. */
+export interface McpRemoveParams {
+  id: McpServerId;
+  scope: ConnectorManagePermission;
+}
+
+/** Result of mcp.remove: the device file's revision after the call. */
+export interface McpRemoveResult {
+  revision: number;
+}
+
+/** A server was saved, turned on or off, removed or changed state. Sent to callers that hold connector:manage; a missed one is made up by mcp.list. */
+export interface McpChangedEvent {
+  event: "mcp.changed";
+  data: McpChangedData;
+}
+
+/** Payload of mcp.changed: the server it is about and the device file's revision. */
+export interface McpChangedData {
+  id: McpServerId;
+  revision: number;
+}
 
 /** Entries newest first, a page at a time. */
 export interface MemoryListRequest {
@@ -12841,6 +12962,10 @@ export interface BridgeMethodMap {
   "clipboard.read": { params: ClipboardReadParams; result: ClipboardReadResult };
   "clipboard.write": { params: ClipboardWriteParams; result: ClipboardWriteResult };
   "clipboard.restore": { params: ClipboardRestoreParams; result: ClipboardRestoreResult };
+  "mcp.list": { params: McpListParams; result: McpListResult };
+  "mcp.save": { params: McpSaveParams; result: McpSaveResult };
+  "mcp.setEnabled": { params: McpSetEnabledParams; result: McpSetEnabledResult };
+  "mcp.remove": { params: McpRemoveParams; result: McpRemoveResult };
   "hands.start": { params: HandsStartParams; result: HandsStartResult };
   "hands.stop": { params: HandsStopParams; result: HandsStopResult };
   "hands.pointer": { params: HandsPointerParams; result: HandsPointerResult };
@@ -13137,6 +13262,10 @@ export const BRIDGE_METHODS = [
   "clipboard.read",
   "clipboard.write",
   "clipboard.restore",
+  "mcp.list",
+  "mcp.save",
+  "mcp.setEnabled",
+  "mcp.remove",
   "hands.start",
   "hands.stop",
   "hands.pointer",

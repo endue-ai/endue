@@ -1,0 +1,232 @@
+/**
+ * Settings, Connections, "Local MCP servers" (ADR 0423, ADR 0560): the MCP servers init.yaml lists and
+ * those saved on this computer, each with its source, command line, state and tool count. A switch
+ * turns one on or off at once, without a restart; **Add server** saves one (off) and turns it on,
+ * which asks the person to approve its command line before it runs. Only a server saved here can be
+ * removed: an init.yaml one is turned off here, its file untouched. Environment variables are passed
+ * by name; no value is ever typed here.
+ */
+import { BridgeCallError, type BridgeClient, type McpServer } from "@endue-ai/bridge";
+import { type KeyOf, moduleText } from "../i18n/messages";
+import { h, render } from "../shell/dom";
+import * as catalogs from "./catalogs";
+import type { SettingsLanguage } from "./copy";
+
+const SCOPE = { permission: "connector:manage" } as const;
+
+const text = moduleText("settingsUi", catalogs);
+type Id = KeyOf<keyof typeof catalogs.en, "settingsUi">;
+type Copy = KeyOf<Id, "localMcp">;
+
+export interface LocalMcpSection {
+  el: HTMLElement;
+  ready: Promise<void>;
+  idle(): Promise<void>;
+  dispose(): void;
+}
+
+/** Lines of a text area as a list: trimmed, empty ones left out. */
+export function linesOf(value: string): string[] {
+  return value
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
+}
+
+/** A server's command line as the person reads it: arguments with spaces in quotes. */
+export function commandLine(server: Pick<McpServer, "command" | "args">): string {
+  const quote = (word: string) => (/\s/.test(word) ? `"${word}"` : word);
+  return [server.command, ...server.args].map(quote).join(" ");
+}
+
+export function mountLocalMcp(options: {
+  bridge: BridgeClient;
+  language: SettingsLanguage;
+}): LocalMcpSection {
+  const { bridge, language } = options;
+  const tr = (key: Copy, vars?: Record<string, string>) =>
+    text(language, `localMcp.${key}` as Id, vars);
+  const el = h("section", { class: "settings-group connection local-mcp", "data-local-mcp": "" });
+  const alert = h("p", { class: "connection-alert", role: "alert" });
+  let servers: McpServer[] = [];
+  let revision = 0;
+  let pending: Promise<void> = Promise.resolve();
+  let disposed = false;
+
+  async function load() {
+    if (disposed) return;
+    try {
+      const listed = await bridge.call("mcp.list", { scope: SCOPE });
+      servers = listed.servers;
+      revision = listed.revision;
+    } catch {
+      servers = [];
+    }
+    draw();
+  }
+  const queue = (work: () => Promise<unknown>) => {
+    pending = pending.then(async () => {
+      alert.textContent = "";
+      try {
+        await work();
+      } catch (error) {
+        alert.textContent = error instanceof BridgeCallError ? error.message : String(error);
+      }
+      await load();
+    });
+    return pending;
+  };
+
+  const row = (server: McpServer) => {
+    const state = server.state;
+    const detail = [
+      server.source === "init" ? tr("source.init") : tr("source.device"),
+      state === "ready" && server.tools !== undefined
+        ? tr("tools", { count: String(server.tools) })
+        : "",
+      state === "failed" || state === "off" ? (server.error ?? "") : "",
+    ].filter(Boolean);
+    const toggle = h("input", {
+      class: "desk-check",
+      type: "checkbox",
+      checked: server.enabled,
+      "aria-label": tr("on"),
+      "data-key": `mcp-on-${server.id}`,
+      onChange: (event: Event) => {
+        const enabled = (event.target as HTMLInputElement).checked;
+        void queue(() => bridge.call("mcp.setEnabled", { id: server.id, enabled, scope: SCOPE }));
+      },
+    });
+    const remove =
+      server.source === "device"
+        ? h(
+            "button",
+            {
+              type: "button",
+              class: "btn btn-xs btn-outline",
+              "data-remove": server.id,
+              onClick: () =>
+                void queue(() => bridge.call("mcp.remove", { id: server.id, scope: SCOPE })),
+            },
+            tr("remove"),
+          )
+        : null;
+    return h(
+      "div",
+      { class: "settings-row connection-instance", "data-mcp-server": server.id },
+      h(
+        "div",
+        { class: "settings-row-label" },
+        h("span", {}, server.label ?? server.id),
+        h("code", { class: "local-mcp-line" }, commandLine(server)),
+        h(
+          "p",
+          {},
+          h("b", { class: `connection-state mcp-${state}` }, tr(`state.${state}` as Copy)),
+          detail.length ? ` · ${detail.join(" · ")}` : "",
+        ),
+      ),
+      h("div", { class: "connection-actions" }, toggle, remove),
+    );
+  };
+
+  const field = (name: string, label: string, multiline = false) =>
+    h(
+      "label",
+      { class: "connection-field" },
+      h("span", {}, label),
+      multiline
+        ? h("textarea", { class: "input", name, rows: 2, spellcheck: "false" })
+        : h("input", {
+            class: "input",
+            type: "text",
+            name,
+            autocomplete: "off",
+            spellcheck: "false",
+          }),
+    );
+
+  const addForm = () => {
+    const form = h(
+      "form",
+      { class: "connection-form", "data-add-mcp": "" },
+      field("id", tr("id")),
+      field("label", tr("label")),
+      field("command", tr("command")),
+      field("args", tr("args"), true),
+      field("env", tr("env"), true),
+      h("small", {}, tr("rights")),
+      h("button", { type: "submit", class: "btn btn-xs btn-primary" }, tr("save")),
+    );
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const value = (name: string) =>
+        (form.elements.namedItem(name) as HTMLInputElement | HTMLTextAreaElement).value;
+      const id = value("id").trim();
+      const label = value("label").trim();
+      const params = {
+        id,
+        ...(label ? { label } : {}),
+        command: value("command").trim(),
+        args: linesOf(value("args")),
+        env: linesOf(value("env")),
+        revision,
+        scope: SCOPE,
+      };
+      void queue(async () => {
+        await bridge.call("mcp.save", params);
+        await bridge.call("mcp.setEnabled", { id, enabled: true, scope: SCOPE });
+        form.reset();
+      });
+    });
+    return h(
+      "details",
+      { class: "connection-add", open: servers.length === 0 },
+      h("summary", {}, tr("add")),
+      form,
+    );
+  };
+
+  function draw() {
+    render(el, () => [
+      h("h2", {}, tr("title")),
+      h("p", { class: "settings-footnote" }, tr("lead")),
+      h(
+        "div",
+        { class: "settings-group-rows" },
+        servers.length === 0 ? h("p", { class: "connection-none" }, tr("none")) : servers.map(row),
+        alert,
+        addForm(),
+      ),
+    ]);
+  }
+
+  // A change from elsewhere (a server became ready) redraws, but never under a form being filled in.
+  let stale = false;
+  const typing = () =>
+    el.contains(el.ownerDocument.activeElement) && el.ownerDocument.activeElement?.closest("form");
+  const refresh = () => {
+    if (typing()) stale = true;
+    else void queue(async () => {});
+  };
+  const off = bridge.onEvent((event) => {
+    if (event.event === "mcp.changed") refresh();
+  });
+  el.addEventListener("focusout", () => {
+    if (!stale) return;
+    stale = false;
+    queueMicrotask(refresh);
+  });
+  const ready = load();
+  pending = ready;
+  return {
+    el,
+    ready,
+    idle: () => pending,
+    dispose: () => {
+      disposed = true;
+      off();
+      el.remove();
+    },
+  };
+}

@@ -7532,6 +7532,10 @@ pub enum BridgeRequest {
     ClipboardRead(ClipboardReadRequest),
     ClipboardWrite(ClipboardWriteRequest),
     ClipboardRestore(ClipboardRestoreRequest),
+    McpList(McpListRequest),
+    McpSave(McpSaveRequest),
+    McpSetEnabled(McpSetEnabledRequest),
+    McpRemove(McpRemoveRequest),
     HandsStart(HandsStartRequest),
     HandsStop(HandsStopRequest),
     HandsPointer(HandsPointerRequest),
@@ -7662,6 +7666,7 @@ pub enum BridgeEvent {
     ComputerActivity(ComputerActivityEvent),
     WebChanged(WebChangedEvent),
     RoutinesChanged(RoutinesChangedEvent),
+    McpChanged(McpChangedEvent),
 }
 
 /// Describe what the caller can bind, show and run.
@@ -11552,6 +11557,177 @@ pub struct AppRemoveParams {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AppRemoveResult {}
+
+/// List the local MCP servers: those init.yaml lists and those saved on this device, each with its state in the running desk.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpListRequest {
+    pub id: RequestId,
+    pub method: McpListRequestMethod,
+    pub params: McpListParams,
+}
+
+/// Parameters of mcp.list.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpListParams {
+    pub scope: ConnectorManagePermission,
+}
+
+/// Result of mcp.list. revision: the device file's revision, which mcp.save may name to refuse a stale edit.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpListResult {
+    pub revision: u64,
+    pub servers: Vec<McpServer>,
+}
+
+/// A server's id, as the caller mcp:<id> and the commands mcp.<id>.<tool> use it: a lowercase letter, then lowercase letters, digits and '-', at most 32.
+pub type McpServerId = String;
+
+/// Where a server is defined: init (init.yaml, mcp.servers; its file belongs to its author) or device (saved in Settings on this computer).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum McpSource {
+    #[serde(rename = "init")]
+    Init,
+    #[serde(rename = "device")]
+    Device,
+}
+
+/// A server's state in the running desk. off: not enabled, or the person did not allow it. waiting: asking the person for approval. connecting: starting and listing its tools. ready: its tools are commands. failed: it did not start or it stopped; error says why.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum McpState {
+    #[serde(rename = "off")]
+    Off,
+    #[serde(rename = "waiting")]
+    Waiting,
+    #[serde(rename = "connecting")]
+    Connecting,
+    #[serde(rename = "ready")]
+    Ready,
+    #[serde(rename = "failed")]
+    Failed,
+}
+
+/// One local MCP server. command, args and env are the launch description the person approves; env names variables passed from the desk's environment, never values. tools: how many of its tools are registered as commands while ready. error: the latest reason it is off or failed.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpServer {
+    pub id: McpServerId,
+    pub source: McpSource,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    pub command: String,
+    pub args: Vec<String>,
+    pub env: Vec<McpEnvName>,
+    pub enabled: bool,
+    pub state: McpState,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tools: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+}
+
+/// The name of an environment variable to pass from the desk's environment.
+pub type McpEnvName = String;
+
+/// Save a device server's definition, new or changed. A new server is saved off. Saving the definition it already has changes nothing. An id init.yaml holds, or a revision that is not the current one, is invalid_value. A changed command, args or env stops a running server and asks the person again before it runs.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpSaveRequest {
+    pub id: RequestId,
+    pub method: McpSaveRequestMethod,
+    pub params: McpSaveParams,
+}
+
+/// Parameters of mcp.save. revision: the revision mcp.list answered; when given and stale, the save is refused.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpSaveParams {
+    pub id: McpServerId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    pub command: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub args: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub env: Option<Vec<McpEnvName>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub revision: Option<u64>,
+    pub scope: ConnectorManagePermission,
+}
+
+/// Result of mcp.save: the device file's revision after the call.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpSaveResult {
+    pub revision: u64,
+}
+
+/// Turn a server on or off, from init.yaml or from this device, without a restart. On asks the person to approve its command line before it runs; off stops it and withdraws its commands at once. The choice is kept on this device; init.yaml is never written. not_found for an id neither lists.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpSetEnabledRequest {
+    pub id: RequestId,
+    pub method: McpSetEnabledRequestMethod,
+    pub params: McpSetEnabledParams,
+}
+
+/// Parameters of mcp.setEnabled.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpSetEnabledParams {
+    pub id: McpServerId,
+    pub enabled: bool,
+    pub scope: ConnectorManagePermission,
+}
+
+/// Result of mcp.setEnabled: the device file's revision after the call.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpSetEnabledResult {
+    pub revision: u64,
+}
+
+/// Remove a device server: it stops, its commands go and its approval is forgotten. An init.yaml server cannot be removed here (invalid_value): turn it off, or edit init.yaml. not_found for an unknown id.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpRemoveRequest {
+    pub id: RequestId,
+    pub method: McpRemoveRequestMethod,
+    pub params: McpRemoveParams,
+}
+
+/// Parameters of mcp.remove.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpRemoveParams {
+    pub id: McpServerId,
+    pub scope: ConnectorManagePermission,
+}
+
+/// Result of mcp.remove: the device file's revision after the call.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpRemoveResult {
+    pub revision: u64,
+}
+
+/// A server was saved, turned on or off, removed or changed state. Sent to callers that hold connector:manage; a missed one is made up by mcp.list.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpChangedEvent {
+    pub event: McpChangedEventEvent,
+    pub data: McpChangedData,
+}
+
+/// Payload of mcp.changed: the server it is about and the device file's revision.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpChangedData {
+    pub id: McpServerId,
+    pub revision: u64,
+}
 
 /// Entries newest first, a page at a time.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -21355,6 +21531,46 @@ pub enum AppRemoveRequestMethod {
     AppRemove,
 }
 
+/// The `method` of [`McpListRequest`]: always `"mcp.list"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum McpListRequestMethod {
+    #[default]
+    #[serde(rename = "mcp.list")]
+    McpList,
+}
+
+/// The `method` of [`McpSaveRequest`]: always `"mcp.save"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum McpSaveRequestMethod {
+    #[default]
+    #[serde(rename = "mcp.save")]
+    McpSave,
+}
+
+/// The `method` of [`McpSetEnabledRequest`]: always `"mcp.setEnabled"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum McpSetEnabledRequestMethod {
+    #[default]
+    #[serde(rename = "mcp.setEnabled")]
+    McpSetEnabled,
+}
+
+/// The `method` of [`McpRemoveRequest`]: always `"mcp.remove"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum McpRemoveRequestMethod {
+    #[default]
+    #[serde(rename = "mcp.remove")]
+    McpRemove,
+}
+
+/// The `event` of [`McpChangedEvent`]: always `"mcp.changed"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum McpChangedEventEvent {
+    #[default]
+    #[serde(rename = "mcp.changed")]
+    McpChanged,
+}
+
 /// The `method` of [`MemoryListRequest`]: always `"memory.list"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum MemoryListRequestMethod {
@@ -23061,6 +23277,10 @@ pub const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://endue.ai/specs/bridge/v0/market.schema.json",
         include_str!("../../../specs/bridge/v0/market.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/mcp.schema.json",
+        include_str!("../../../specs/bridge/v0/mcp.schema.json"),
     ),
     (
         "https://endue.ai/specs/bridge/v0/memory.schema.json",
