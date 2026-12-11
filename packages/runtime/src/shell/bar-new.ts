@@ -1,10 +1,9 @@
 /**
  * The agent bar's New agent, at the end of the agents, and New space and Browse spaces, at the end
- * of the spaces, as endue.ai's own left bar has them. Folded, each is an icon button the bar's
- * tooltip names, as it names every control (issue 1017); unfolded (bar-unfold.ts), each is a row
- * of the list (bar-list.ts) with its dashed face and its name. New agent opens the Agents app on
- * its New agent page (`endue.agents.new`), or endue.ai's when the desk has no Agents; New space
- * opens the desk's space creation form.
+ * of the spaces, as endue.ai's own left bar has them. Each is an icon button the bar's tooltip
+ * names, as it names every control (issue 1017). New agent opens the Agents app on its New agent
+ * page (`endue.agents.new`), or endue.ai's when the desk has no Agents; New space opens the desk's
+ * space creation form.
  */
 import { endueText } from "../surface/endue/copy";
 import { NEW_SPACE_VIEW, SPACE_DIRECTORY_VIEW, WEB } from "../system/endue";
@@ -28,35 +27,14 @@ export { AGENTS, NEW_AGENT } from "../system/endue-studio";
 /** The new agent page for a host without the native Agents app. */
 export const NEW_AGENT_PAGE = `${WEB}/agents/new`;
 
-/**
- * Folded, an icon button whose name is its tooltip; unfolded, a row of the list with a dashed face,
- * round for an agent and with a button's corners for a space, and its name beside it, a space's
- * lower.
- */
+/** An icon button whose name is its tooltip. */
 function newControl(
   kind: "agent" | "space",
   key: string,
   label: string,
-  caption: string,
-  unfolded: boolean,
   onClick: () => void,
   glyph: "plus" | "target" = "plus",
 ): HTMLButtonElement {
-  if (unfolded) {
-    const space = kind === "space" ? " bar-row-space" : "";
-    return h(
-      "button",
-      {
-        class: `menu-item bar-row${space} bar-new bar-new-${kind}`,
-        type: "button",
-        "data-key": key,
-        "aria-label": label,
-        onClick,
-      },
-      h("span", { class: "bar-face bar-new-face", "aria-hidden": "true" }, icon(glyph, 16)),
-      h("span", { class: "bar-row-text" }, h("span", { class: "bar-row-name" }, caption)),
-    );
-  }
   const button = h(
     "button",
     {
@@ -83,48 +61,28 @@ export async function openNewAgent(ctx: ShellCtx): Promise<void> {
   }
 }
 
-/** New agent, last in the agents' group, in the bar's form (`unfolded`). */
-export function newAgentControl(ctx: ShellCtx, lang: Lang, unfolded = false): HTMLButtonElement {
-  return newControl(
-    "agent",
-    "agents-new",
-    barWord(lang, "newAgentLabel"),
-    barWord(lang, "newAgent"),
-    unfolded,
-    () => {
-      ctx.store.set({ popover: null });
-      void openNewAgent(ctx).catch(() => undefined);
-    },
-  );
+/** New agent, last in the agents' group. */
+export function newAgentControl(ctx: ShellCtx, lang: Lang): HTMLButtonElement {
+  return newControl("agent", "agents-new", barWord(lang, "newAgentLabel"), () => {
+    ctx.store.set({ popover: null });
+    void openNewAgent(ctx).catch(() => undefined);
+  });
 }
 
 /** New space, last in the spaces group, opens the native form. */
-export function newSpaceControl(ctx: ShellCtx, lang: Lang, unfolded = false): HTMLButtonElement {
-  return newControl(
-    "space",
-    "spaces-new",
-    barWord(lang, "newSpaceLabel"),
-    barWord(lang, "newSpace"),
-    unfolded,
-    () => {
-      ctx.store.set({ popover: null });
-      void openView(ctx, NEW_SPACE_VIEW);
-    },
-  );
+export function newSpaceControl(ctx: ShellCtx, lang: Lang): HTMLButtonElement {
+  return newControl("space", "spaces-new", barWord(lang, "newSpaceLabel"), () => {
+    ctx.store.set({ popover: null });
+    void openView(ctx, NEW_SPACE_VIEW);
+  });
 }
 
-export function browseSpacesControl(
-  ctx: ShellCtx,
-  lang: Lang,
-  unfolded: boolean,
-): HTMLButtonElement {
+export function browseSpacesControl(ctx: ShellCtx, lang: Lang): HTMLButtonElement {
   const label = endueText(lang, "dirBrowse");
   return newControl(
     "space",
     "spaces-browse",
     label,
-    label,
-    unfolded,
     () => {
       ctx.store.set({ popover: null });
       void openView(ctx, SPACE_DIRECTORY_VIEW);
