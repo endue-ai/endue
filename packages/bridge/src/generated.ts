@@ -4755,7 +4755,10 @@ export type BridgeRequest =
   | RoutinesPresenceRequest
   | ClipboardReadRequest
   | ClipboardWriteRequest
-  | ClipboardRestoreRequest;
+  | ClipboardRestoreRequest
+  | HandsStartRequest
+  | HandsStopRequest
+  | HandsPointerRequest;
 
 /** The answer to one request: a result, or an error. */
 export type BridgeResponse = BridgeSuccess | BridgeFailure;
@@ -4818,6 +4821,8 @@ export type BridgeEvent =
   | AudioWakeEvent
   | VoiceNumbersEvent
   | VoiceListEvent
+  | HandsFrameEvent
+  | HandsEndedEvent
   | PermChangedEvent
   | PermPromptEvent
   | PermApprovalEvent
@@ -7097,6 +7102,111 @@ export interface FsChangedData {
 
 /** What happened to the path. */
 export type FsChange = "created" | "modified" | "removed";
+
+/** Open the camera and track the person's hands (ADR 0510): hands.frame events then carry each hand's points to the runtime until hands.stop or hands.ended. Only the runtime may call it, which does while the person has hand gestures on: forbidden to every other caller. unsupported where this computer has no hand tracker; permission_denied when the OS refuses the camera, and nothing opens. Starting while tracking answers the tracking in force. */
+export interface HandsStartRequest {
+  id: RequestId;
+  method: "hands.start";
+  params: HandsStartParams;
+}
+
+/** Parameters of hands.start. */
+export interface HandsStartParams {
+  /** Frames a second to aim for, 15 to 60; 30 when absent. The camera may deliver fewer. */
+  fps?: number;
+}
+
+/** Result of hands.start. */
+export interface HandsStartResult {
+  /** Frames a second the tracker aims for. */
+  fps: number;
+}
+
+/** Stop tracking and close the camera; hands.ended follows once. Stopping when nothing tracks answers at once. Only the runtime may call it. */
+export interface HandsStopRequest {
+  id: RequestId;
+  method: "hands.stop";
+  params: HandsStopParams;
+}
+
+/** Parameters of hands.stop. */
+export type HandsStopParams = Record<string, never>;
+
+/** Result of hands.stop. */
+export type HandsStopResult = Record<string, never>;
+
+/** Act with the system pointer for a hand gesture: move it, press or release the left button, click, or scroll, at a point of the main display. A gesture is the person's own act, as a key they press is (ADR 0444, ADR 0510): it takes no approval card. Only the runtime may call it. permission_denied when the OS has not granted Accessibility, or while the computer stop is raised; unsupported where no computer driver serves. */
+export interface HandsPointerRequest {
+  id: RequestId;
+  method: "hands.pointer";
+  params: HandsPointerParams;
+}
+
+/** Parameters of hands.pointer. x and y are fractions of the main display, from its top left corner; lines is for scroll only, positive toward the end of the document. */
+export interface HandsPointerParams {
+  act: HandsPointerAct;
+  x: number;
+  y: number;
+  lines?: number;
+}
+
+/** What the pointer does: move there; press or release the left button there (a drag is press, moves, release); click, double click or secondary (right) click there; scroll there by lines. */
+export type HandsPointerAct =
+  | "move"
+  | "press"
+  | "release"
+  | "click"
+  | "double"
+  | "secondary"
+  | "scroll";
+
+/** Result of hands.pointer. */
+export type HandsPointerResult = Record<string, never>;
+
+/** The hands one camera frame shows, for the runtime while it tracks, in order. A frame with no hand comes too, so the runtime knows the hands left. */
+export interface HandsFrameEvent {
+  event: "hands.frame";
+  data: HandsFrameData;
+}
+
+/** Payload of hands.frame: when the frame was taken, in milliseconds since tracking started, and every hand in it. */
+export interface HandsFrameData {
+  at: number;
+  hands: Hand[];
+}
+
+/** One hand: which it is, how sure the tracker is that it is a hand (0 to 1), and its 21 points in the order of HandPoint. */
+export interface Hand {
+  side: HandSide;
+  score: number;
+  points: HandPoint[];
+}
+
+/** Which hand it is, as the person knows it (their right hand is right); unknown when the tracker cannot tell. */
+export type HandSide = "left" | "right" | "unknown";
+
+/** One point of a hand, mirrored as the person sees themselves: x and y are fractions of the frame from its top left corner, c how sure the tracker is (0 to 1; 0 when the point was not found). The 21 points come in this order: wrist; thumb CMC, MCP, IP, tip; index MCP, PIP, DIP, tip; middle, ring and little finger the same. */
+export interface HandPoint {
+  x: number;
+  y: number;
+  c: number;
+}
+
+/** Tracking ended and the camera closed; no hands.frame follows. Comes once per tracking. */
+export interface HandsEndedEvent {
+  event: "hands.ended";
+  data: HandsEndedData;
+}
+
+/** Payload of hands.ended. */
+export interface HandsEndedData {
+  reason: HandsEndReason;
+  /** What went wrong, for reason device. */
+  message?: string;
+}
+
+/** Why tracking ended: the runtime stopped it, the OS revoked the camera, or the camera failed or vanished. */
+export type HandsEndReason = "stopped" | "revoked" | "device";
 
 /** Read the setup in force. */
 export interface InitGetRequest {
@@ -12680,6 +12790,9 @@ export interface BridgeMethodMap {
   "clipboard.read": { params: ClipboardReadParams; result: ClipboardReadResult };
   "clipboard.write": { params: ClipboardWriteParams; result: ClipboardWriteResult };
   "clipboard.restore": { params: ClipboardRestoreParams; result: ClipboardRestoreResult };
+  "hands.start": { params: HandsStartParams; result: HandsStartResult };
+  "hands.stop": { params: HandsStopParams; result: HandsStopResult };
+  "hands.pointer": { params: HandsPointerParams; result: HandsPointerResult };
 }
 
 /** A bridge method name. */
@@ -12973,4 +13086,7 @@ export const BRIDGE_METHODS = [
   "clipboard.read",
   "clipboard.write",
   "clipboard.restore",
+  "hands.start",
+  "hands.stop",
+  "hands.pointer",
 ] as const satisfies readonly BridgeMethod[];

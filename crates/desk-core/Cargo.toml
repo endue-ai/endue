@@ -31,7 +31,7 @@ desk-sessions.workspace = true
 # studio.*: endue AI's platform API (ADR 0122).
 desk-platform = { path = "../desk-platform" }
 desk-app-host.workspace = true
-desk-sys = { workspace = true, features = ["fs", "calendar", "proc", "net", "shell", "keychain", "audio-api", "system", "clipboard", "contacts"] }
+desk-sys = { workspace = true, features = ["fs", "calendar", "proc", "net", "shell", "keychain", "audio-api", "system", "clipboard", "contacts", "hands"] }
 # Native apps (#59): the environment their processes start with (no features: serde only).
 desk-surface.workspace = true
 desk-update.workspace = true

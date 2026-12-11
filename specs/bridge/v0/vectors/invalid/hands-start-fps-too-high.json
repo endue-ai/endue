@@ -1,0 +1,11 @@
+{
+  "target": "BridgeRequest",
+  "description": "60 frames a second at most",
+  "instance": {
+    "id": 6,
+    "method": "hands.start",
+    "params": {
+      "fps": 120
+    }
+  }
+}

@@ -21,7 +21,7 @@
 	<key>NSRemindersUsageDescription</key>
 	<string>endue shows your reminders in the views you open. They stay on this Mac.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>An app you opened asks for the camera. The picture stays on this Mac.</string>
+	<string>endue follows your hand gestures when you turn them on, and an app you opened may ask for the camera. The picture stays on this Mac.</string>
 	<key>NSSupportsAutomaticGraphicsSwitching</key>
 	<true/>
 	<key>LSEnvironment</key>

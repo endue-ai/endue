@@ -10,6 +10,7 @@ export const SECTIONS = [
   "general",
   "appearance",
   "keyboard",
+  "hands",
   "notifications",
   "accessibility",
   "apps",
@@ -26,6 +27,8 @@ const TERMS: Record<SettingsSection, string> = {
   appearance:
     "appearance theme light dark system dark mode wallpaper live pond aurora 화면 테마 라이트 다크 자동 배경화면 라이브 연못 오로라",
   keyboard: "keyboard keys shortcuts bindings 키보드 단축키 키바인딩",
+  hands:
+    "hands hand gestures gesture camera motion pinch palm swipe 손 제스처 동작 모션 카메라 집기 손바닥",
   notifications: "notifications focus do not disturb system background 알림 방해금지 집중 시스템",
   accessibility: "accessibility contrast motion animation 손쉬운 사용 대비 동작 애니메이션",
   apps: "apps app options 앱 옵션",
@@ -87,6 +90,7 @@ const SECTION_COPY: Record<SettingsSection, readonly SettingsCopy[]> = {
     "noResults",
     "trySearch",
   ],
+  hands: ["hands", "handsDescription"],
   notifications: [
     "notifications",
     "notificationsDescription",

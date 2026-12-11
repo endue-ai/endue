@@ -13,6 +13,8 @@ import type { ShellBridge } from "../bridge/types";
 import { type Clock, realClock } from "../clock";
 import { type ErisHandle, mountEris } from "../eris/Eris";
 import { mountHelpers } from "../eris/helpers-panel";
+import { runGesture } from "../gesture";
+import { installHands } from "../hands/control";
 import { detectPlatform, type Platform } from "../input";
 import type { SurfacePages } from "../pages/types";
 import type { FileFilter } from "../policies/files-open";
@@ -265,6 +267,16 @@ export function mountDesk(options: DeskOptions): Desk {
       desk: { host: root, settings: runtime.settings, policy: () => runtime.policy(), platform },
     }),
     syncProfiles(ctx),
+    // Hand gestures in front of the camera, while desk.hands.enabled is on (ADR 0510).
+    options.bridge.hands
+      ? installHands({
+          host: options.bridge.hands,
+          settings: runtime.settings,
+          run: (id, args) => runGesture(runtime, id, args),
+          notify: (input) => runtime.notify(input),
+          language: () => store.get().lang,
+        })
+      : () => {},
     restored.off,
     placed.off,
     runtime.onQuit(() => dismiss(ctx)),
