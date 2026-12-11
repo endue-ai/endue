@@ -1,0 +1,21 @@
+{
+  "target": "BridgeRequest",
+  "description": "a weekday-morning routine at nine in Seoul that may read the calendar and the runs",
+  "instance": {
+    "id": 1,
+    "method": "routines.set",
+    "params": {
+      "routine": {
+        "id": "morning",
+        "name": "Morning brief",
+        "when": { "at": ["09:00"], "days": ["mon", "tue", "wed", "thu", "fri"], "zone": "Asia/Seoul" },
+        "line": "Tell me what is on today and which runs failed overnight.",
+        "allow": ["endue.calendar.*", "desk.agents.runs"],
+        "output": "notice",
+        "missed": "once",
+        "enabled": true,
+        "limits": { "calls": 20, "minutes": 10, "perDay": 1 }
+      }
+    }
+  }
+}
