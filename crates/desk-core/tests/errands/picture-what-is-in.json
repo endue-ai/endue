@@ -1,0 +1,23 @@
+{
+  "id": "picture-what-is-in",
+  "lang": "en",
+  "line": "What is in this picture?",
+  "attachments": [
+    {
+      "name": "swatch.png",
+      "mediaType": "image/png",
+      "data": "iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR4nGO4o6FBEmIY1TCqYfhqAAAyBCwQhvh37QAAAABJRU5ErkJggg=="
+    }
+  ],
+  "checks": [
+    {
+      "sent-pictures": 1
+    },
+    {
+      "answer-has": ["red"]
+    }
+  ],
+  "script": {
+    "say": "It is a small square of solid red, nothing else."
+  }
+}
