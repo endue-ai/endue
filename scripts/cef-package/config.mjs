@@ -3,7 +3,7 @@
 // needs. Nothing here touches the disk, so `--dry-run` and the tests render it on any OS.
 import { isAbsolute, join, resolve } from "node:path";
 import { windowsRegistrations } from "../../desktop/desk/shell/packager/windows/registrations.mjs";
-import { hearingName, LICENCES as HEARING_LICENCES } from "../eris-hearing/build.mjs";
+import { LICENCES as HEARING_LICENCES, hearingName } from "../eris-hearing/build.mjs";
 
 export const ROOT = resolve(import.meta.dirname, "../..");
 export const PACKAGER = join(ROOT, "desktop/desk/shell/packager");
