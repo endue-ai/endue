@@ -44,6 +44,8 @@ const ACTIONS = {
   "system.act": ["approval.title.system", "approval.action.system"],
   // Another app's window moved, sized or closed (ADR 0476); the summary names the act.
   "computer.windows.act": ["approval.title.window", "approval.action.window"],
+  // A document opened in an app (ADR 0477); the summary names the file and the app.
+  "computer.files.open": ["approval.title.openFile", "approval.action.openFile"],
 };
 
 /**

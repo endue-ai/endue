@@ -13,7 +13,7 @@
   "command.drag": "컴퓨터: 드래그",
   "command.quit": "컴퓨터: 앱 종료",
   "command.status": "컴퓨터: 권한 확인",
-  "command.open": "컴퓨터: 앱 열기",
+  "command.open": "컴퓨터: 앱이나 문서 열기",
   "command.switch": "컴퓨터: 앱 전환",
   "command.apps": "컴퓨터: 실행 중인 앱",
   "command.verbs": "컴퓨터: 앱에서 할 수 있는 일",
