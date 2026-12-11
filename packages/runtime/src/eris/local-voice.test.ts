@@ -1,7 +1,16 @@
 // @vitest-environment jsdom
+
+import { LANGUAGES, type Language } from "@endue-ai/bridge";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { voiceSettings } from "../settings-ui/eris-voice-row";
-import { type ErisVoiceHost, offerVoice, replyVoice, type VoiceStatus } from "./local-voice";
+import {
+  type ErisVoiceHost,
+  hasLocalVoice,
+  offerVoice,
+  replyVoice,
+  type VoiceStatus,
+  warmVoice,
+} from "./local-voice";
 
 beforeAll(() => {
   const proto = HTMLDialogElement.prototype;
@@ -46,7 +55,7 @@ afterEach(() => {
 });
 
 /** The open question, its answer by its words, and what it says. */
-async function question(voice: ErisVoiceHost, lang: "ko" | "en" = "en") {
+async function question(voice: ErisVoiceHost, lang: Language = "en") {
   const gone = new AbortController();
   const closed = offerVoice(voice, document.body, lang, gone.signal);
   await vi.waitFor(() => expect(document.querySelector("dialog[open]")).toBeTruthy());
@@ -182,4 +191,28 @@ it("stopping an utterance during native failure does not restart it in Web Speec
   fail();
   await speech?.done;
   expect(stop).toHaveBeenCalledOnce();
+});
+
+it("the local voice is offered and warmed only where it has the language (ADR 0493)", async () => {
+  expect(LANGUAGES.filter(hasLocalVoice)).toEqual(["en", "ko"]);
+  for (const lang of ["ja", "zh", "fr", "de"] as const) {
+    const voice = { ...host(), warm: vi.fn() };
+    await offerVoice(voice, document.body, lang, new AbortController().signal);
+    warmVoice(voice, lang);
+    expect(voice.status).not.toHaveBeenCalled();
+    expect(voice.warm).not.toHaveBeenCalled();
+    expect(document.querySelector("dialog")).toBeNull();
+  }
+  const voice = { ...host(), warm: vi.fn() };
+  warmVoice(voice, "ko");
+  expect(voice.warm).toHaveBeenCalledTimes(1);
+  const asked = await question(voice, "ko");
+  await asked.press("나중에");
+});
+
+it("a reply in a language the local voice lacks still goes to the host, which speaks it", () => {
+  const voice = host();
+  const say = replyVoice(voice);
+  for (const lang of LANGUAGES) say("…", lang);
+  expect(voice.speak.mock.calls.map((call) => (call as unknown[])[1])).toEqual([...LANGUAGES]);
 });

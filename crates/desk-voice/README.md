@@ -5,6 +5,8 @@ Only the main runtime can use it. First-run audio ships in the onboarding app.
 
 `Voice` downloads the official 0.6B CustomVoice release once the person has said yes, and looks for
 newer ones after that (ADR 0457). `Player` streams an approved reply locally and interrupts it when the turn ends.
+It speaks the desk's six languages: the local voice where its helper has the language (Korean and
+English), the system's voice in the others (ADR 0493).
 The bundled helper reuses its mapped weights between turns. See ADR 0422.
 
 Run `cargo test -p desk-voice`. With the official weights, set `ERIS_TEST_MODEL` and add

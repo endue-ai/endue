@@ -287,6 +287,8 @@ impl Core {
             | R::ComputerInputScroll(_)
             | R::ComputerInputType(_)
             | R::ComputerInputKeys(_)
+            | R::ComputerVerbs(_)
+            | R::ComputerDo(_)
             | R::ComputerStop(_)) => self.computer_call(caller, r),
             R::WebOpen(r) => (r.id, self.web_open(caller, r.params)),
             R::WebPlace(r) => (r.id, self.web_place(caller, r.params)),
@@ -303,6 +305,9 @@ impl Core {
             R::SystemState(r) => (r.id, self.system_state(caller, r.params)),
             R::SystemSet(r) => (r.id, self.system_set(caller, r.params)),
             R::SystemAct(r) => (r.id, self.system_act(caller, r.params)),
+            R::ClipboardRead(r) => (r.id, self.clipboard_read(caller, r.params)),
+            R::ClipboardWrite(r) => (r.id, self.clipboard_write(caller, r.params)),
+            R::ClipboardRestore(r) => (r.id, self.clipboard_restore(caller, r.params)),
             R::HandsStart(r) => (r.id, self.hands_start(caller, r.params)),
             R::HandsStop(r) => (r.id, self.hands_stop(caller, r.params)),
             R::HandsPointer(r) => (r.id, self.hands_pointer(caller, r.params)),

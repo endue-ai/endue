@@ -149,6 +149,38 @@ export interface AppContributes {
   profiles?: ProfileContribution[];
   /** Commands the palette asks as the person types, each listing its answers in a group of its own after the commands. Their commands start with the app id; later layers' groups come after earlier ones. */
   paletteProviders?: PaletteProvider[];
+  /** Connectors for other apps on this computer (ADR 0442, ADR 0475): for each app, the verbs it answers to and the deterministic paths to try, in the shape of the desk's built-in connector files. Hands-free use and Eris's computer.do read them as they read the built-in ones; one for an app a built-in connector covers replaces it. */
+  computerVerbs?: ComputerVerbsContribution[];
+}
+
+/** One app's connector: its bundle id, the names a line may call it by, and its verbs by name (lowercase letters, digits, dots and dashes). */
+export interface ComputerVerbsContribution {
+  app: string;
+  names?: string[];
+  verbs: Record<string, ComputerVerbLadder>;
+}
+
+/** A verb's tier and its paths. A tier may ask for more care than the desk's table, never less; a verb the table does not know confirms. */
+export interface ComputerVerbLadder {
+  tier?: ComputerVerbTierName;
+  paths: ComputerVerbPath[];
+}
+
+/** What a verb waits for: now, confirm (a yes) or code (the number on screen, or a card at every call). */
+export type ComputerVerbTierName = "now" | "confirm" | "code";
+
+/** What follows a chord: nothing, typing what the verb is about, or typing it and Return. */
+export type ComputerVerbThen = "nothing" | "type" | "type-enter";
+
+/** One path: exactly one of api (with its args; {} stands for what the verb is about), menu (the titles down to the item), element (a title, with role), or keys (a chord, with then: nothing, type or type-enter). */
+export interface ComputerVerbPath {
+  api?: string;
+  args?: Record<string, string>;
+  menu?: string[];
+  element?: string;
+  role?: string;
+  keys?: string;
+  then?: ComputerVerbThen;
 }
 
 /** A command id: lowercase and dotted, with at least two segments, for example eris.say or desk.palette.open. Unique across callers (bridge cmd.*); an app's contributed commands start with its own id. */
@@ -684,6 +716,8 @@ export type Permission =
   | ComputerControlPermission
   | SystemReadPermission
   | SystemControlPermission
+  | ClipboardReadPermission
+  | ClipboardWritePermission
   | WebBrowsePermission
   | WebControlPermission;
 
@@ -910,6 +944,16 @@ export interface SystemControlPermission {
   permission: "system:control";
   /** The groups the permission covers. */
   groups: SystemGroup[];
+}
+
+/** Read the system clipboard with clipboard.read (ADR 0480): text, copied files' paths and a copied picture; an entry its source marked concealed or transient is never read out. Agents never hold it: they read through desk.clipboard.read, which waits for the person unless their line names the clipboard. */
+export interface ClipboardReadPermission {
+  permission: "clipboard:read";
+}
+
+/** Put text on the system clipboard with clipboard.write, and put the earlier text back with clipboard.restore (ADR 0480). */
+export interface ClipboardWritePermission {
+  permission: "clipboard:write";
 }
 
 /** A group of what system:control changes: sound, appearance, display, session or power. */
@@ -3453,7 +3497,24 @@ export interface BrainSayRequest {
 export interface BrainSayParams {
   text: string;
   desk?: BrainDesk;
+  /** What the person hands Eris with the line (ED-12, ADR 0485): files they dropped or picked, by path, and bytes they pasted or dropped without a path. The core reads each one for this turn only: a text file goes as an excerpt with its path, a PNG, JPEG or WebP picture as an image part, any other type as its name, type and size. Only the person's own surfaces (the desk, the built-in Eris app) may attach paths, and each grants a read of exactly those files for the turn. Memory keeps their names only. */
+  attachments?: BrainAttachment[];
   scope: BrainConversePermission;
+}
+
+/** One thing the person hands Eris with the line: a file by its path, or bytes without one. */
+export type BrainAttachment = BrainAttachedFile | BrainAttachedBytes;
+
+/** A file the person dropped or picked, by its absolute path or one under ~. */
+export interface BrainAttachedFile {
+  path: string;
+}
+
+/** Bytes the person pasted or dropped without a path (an image from the clipboard, a file from a page): its name, its media type and its bytes as base64, at most 5 MiB decoded. */
+export interface BrainAttachedBytes {
+  name: string;
+  mediaType: string;
+  data: string;
 }
 
 /** What the person sees as they say the line, as the runtime's window manager holds it (ADR 0109, ADR 0124): the screen and every window, those of the desktop in front first (front to back), then those out of the canvas in OS windows of their own (#235), then those put away in the drawer, then those of the other desktops in their order; the desktops, the current one marked; the windows closed recently; and a summary of what the person can do. The core puts it before the line, with each app's tools, so the brain knows which app a request is for, and keeps those words within a fixed size. The desk command desk.windows.list answers the same snapshot, to an agent in the middle of a turn and to the app's tests, which read windows through it rather than through the page (#82). */
@@ -4067,6 +4128,8 @@ export type BridgeRequest =
   | ComputerInputScrollRequest
   | ComputerInputTypeRequest
   | ComputerInputKeysRequest
+  | ComputerVerbsRequest
+  | ComputerDoRequest
   | ComputerStopRequest
   | WebOpenRequest
   | WebPlaceRequest
@@ -4083,6 +4146,9 @@ export type BridgeRequest =
   | SystemStateRequest
   | SystemSetRequest
   | SystemActRequest
+  | ClipboardReadRequest
+  | ClipboardWriteRequest
+  | ClipboardRestoreRequest
   | HandsStartRequest
   | HandsStopRequest
   | HandsPointerRequest;
@@ -4212,6 +4278,67 @@ export interface CatalogConnector {
 export interface CatalogKind {
   kind: ItemKind;
   fields: FieldPath[];
+}
+
+/** Read what is on the clipboard. */
+export interface ClipboardReadRequest {
+  id: RequestId;
+  method: "clipboard.read";
+  params: ClipboardReadParams;
+}
+
+/** Parameters of clipboard.read. */
+export interface ClipboardReadParams {
+  scope: ClipboardReadPermission;
+}
+
+/** Result of clipboard.read. text: the text. files: paths, the absolute paths of the copied files. image: a copied picture, as image (base64) and mediaType when it can be had as a PNG of at most 5 MiB, else neither. empty: nothing the desk reads. private: an entry its source marked concealed or transient (a password, a one-time code), never read out. */
+export interface ClipboardReadResult {
+  kind: ClipboardKind;
+  text?: string;
+  paths?: string[];
+  /** The picture's bytes in base64. */
+  image?: string;
+  mediaType?: "image/png";
+}
+
+/** What the clipboard holds: text, files, image, empty or private. */
+export type ClipboardKind = "text" | "files" | "image" | "empty" | "private";
+
+/** Replace what is on the clipboard with text. */
+export interface ClipboardWriteRequest {
+  id: RequestId;
+  method: "clipboard.write";
+  params: ClipboardWriteParams;
+}
+
+/** Parameters of clipboard.write. Text holding a NUL character is invalid_params. */
+export interface ClipboardWriteParams {
+  text: string;
+  scope: ClipboardWritePermission;
+}
+
+/** Result of clipboard.write. undo: the id clipboard.restore takes to put the earlier text back, while no newer write replaced it; absent when the earlier contents were not text. */
+export interface ClipboardWriteResult {
+  undo?: string;
+}
+
+/** Put back the text a clipboard.write replaced, with its marks. invalid_value when the clipboard changed since that write; not_found when the id is not the latest write's. */
+export interface ClipboardRestoreRequest {
+  id: RequestId;
+  method: "clipboard.restore";
+  params: ClipboardRestoreParams;
+}
+
+/** Parameters of clipboard.restore. */
+export interface ClipboardRestoreParams {
+  undo: string;
+  scope: ClipboardWritePermission;
+}
+
+/** Result of clipboard.restore: the earlier text is back. */
+export interface ClipboardRestoreResult {
+  restored: true;
 }
 
 /** A registered command as cmd.list returns it. */
@@ -4358,15 +4485,17 @@ export interface CmdToolsRequest {
 
 /** Parameters of cmd.tools. It needs no scope: an agent sees the agent commands its allowlist could let it run, any other caller the ones its cmd:invoke grants cover. */
 export interface CmdToolsParams {
-  /** Words that must each appear, ignoring case, in the command's id, title, description or keywords. */
+  /** Words of a line in any of the desk's languages. A command matches when a word matches its id, its title in any language its app speaks, its keywords or its description: by stem, and partly; the more words match, and the more telling where, the earlier it comes. */
   query?: string;
   /** How many tools at most; 50 when absent. */
   limit?: number;
 }
 
-/** Result of cmd.tools, in registration order. */
+/** Result of cmd.tools: with a query, the best match first; without one, in registration order. */
 export interface CmdToolsResult {
   tools: CommandTool[];
+  /** How many more commands matched past the limit. Absent when none did. */
+  more?: number;
 }
 
 /** A command offered to agents as a tool: what it does, the args it takes, what it answers, and whether the caller may run it now. */
@@ -5002,6 +5131,67 @@ export interface ComputerInputKeysParams {
 
 /** Result of computer.input.keys. */
 export type ComputerInputKeysResult = ComputerDone;
+
+/** The verbs an app answers to (ADR 0442, ADR 0475): its connector's, and the general ladder's it does not override, from the built-in connectors and those the installed apps bring (contributes.computerVerbs). Without app, the app in front. Reads only, under computer:see for that app. */
+export interface ComputerVerbsRequest {
+  id: RequestId;
+  method: "computer.verbs";
+  params: ComputerVerbsParams;
+}
+
+/** Parameters of computer.verbs: the app by bundle id, or the app in front. */
+export interface ComputerVerbsParams {
+  app?: AppBundleId;
+  scope: ComputerSeePermission;
+}
+
+/** What a verb waits for (desk-spoken's table): now runs at once (for an agent, when the app has an allowance), confirm and code wait for the person at every call; code is sending, paying and destroying. */
+export type ComputerVerbTier = "now" | "confirm" | "code";
+
+/** A kind of deterministic path down a verb's ladder: the app's own interface, a menu bar item, an element on screen, a key chord. */
+export type ComputerPathKind = "api" | "menu" | "element" | "keys";
+
+/** Whether a verb needs what it is about: required (every path types or passes it), optional (some do), unused. */
+export type ComputerVerbAbout = "required" | "optional" | "unused";
+
+/** One verb: its tier, whether it needs what it is about (the address to go to, the words to send), and its paths in the order they are tried. */
+export interface ComputerVerb {
+  verb: string;
+  tier: ComputerVerbTier;
+  about: ComputerVerbAbout;
+  paths: ComputerPathKind[];
+}
+
+/** Result of computer.verbs: the app they are for (absent when nothing is in front), and its verbs by name. */
+export interface ComputerVerbsResult {
+  app?: ComputerApp;
+  verbs: ComputerVerb[];
+}
+
+/** Do a verb in an app down its ladder, the most direct path first and the kind that worked there before ahead of the rest, as a spoken line does (ADR 0442, ADR 0475). Without app, the app in front; a named running app not in front is brought forward first; one not running is not_found. A verb the app does not answer to is not_found before anything acts. An agent's call waits as its tier says: now for nothing when the app has an allowance, confirm and code for a card at every call. Each path tried is scored in the lessons hands-free use reads (ADR 0443). */
+export interface ComputerDoRequest {
+  id: RequestId;
+  method: "computer.do";
+  params: ComputerDoParams;
+}
+
+/** Parameters of computer.do: the app by bundle id, the verb, and what it is about (typed where a path types it). */
+export interface ComputerDoParams {
+  app?: AppBundleId;
+  verb: string;
+  about?: string;
+  invocationId?: ComputerInvocationId;
+  scope: ComputerControlPermission;
+}
+
+/** Result of computer.do. done says whether a path worked, path which; when none did, done is false and nothing more acted, so the caller can go on with look and click. runId is the run of an agent's call. */
+export interface ComputerDoResult {
+  done: boolean;
+  path?: ComputerPathKind;
+  summary: string;
+  app?: ComputerApp;
+  runId?: string;
+}
 
 /** The emergency stop: the running and queued acts end cancelled at their next event, keys and buttons they held are released, and new ones are refused cancelled until the stop is resumed. Resuming is the person's: an agent's resume is permission_denied. */
 export interface ComputerStopRequest {
@@ -6923,7 +7113,7 @@ export interface PermApprovalData {
   untilStopApp?: string;
 }
 
-/** The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465). */
+/** The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123); computer.do is a verb down its app's ladder (ADR 0475). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465). */
 export type ApprovalAction =
   | "fs.write"
   | "proc.spawn"
@@ -6941,6 +7131,7 @@ export type ApprovalAction =
   | "computer.apps.launch"
   | "computer.apps.activate"
   | "computer.apps.quit"
+  | "computer.do"
   | "system.act";
 
 /** What the call would do, as text. diff: a unified diff of the file as it is against what the write puts there (a new file is all additions), when both are UTF-8 text and the file is at most 1 MiB; the first 200 changed lines. command: the command line, quoted for a POSIX shell. url: the method and the URL. args: the command's args as JSON. fact: the fact memory.remember would keep. input: the act on the computer in words, such as click left at (120, 340). truncated says that the text was cut. */
@@ -10189,6 +10380,8 @@ export interface SystemActParams {
   /** screenshot only: an absolute path of the PNG to write, or clipboard; absent, the clipboard. A relative path is invalid_params. */
   to?: string;
   scope: SystemControlPermission;
+  /** The built-in endue.system only (ADR 0470): the pending agent command (cmd.invoked's invocationId) this act runs for. The act then takes that agent's tier: restart, shut-down and log-out wait for the person's approval every time; lock, sleep and sleep-display run when the person's line of the agent's turn asked for them and wait otherwise. Any other caller, or an id that is not that app's pending command for this act, is invalid_params. */
+  invocationId?: string;
 }
 
 /** sleep-display: turn the displays off now. lock: lock the login session (the login window asks for the password). sleep: put the computer to sleep. restart, shut-down, log-out: as the system's own menu, apps asked to quit first. screenshot: the whole screen, as a PNG file or on the clipboard. */
@@ -10492,7 +10685,16 @@ export interface UiNotifyParams {
   title: string;
   body?: string;
   level?: NotifyLevel;
+  action?: NotifyAction;
   scope: UiNotifyPermission;
+}
+
+/** A button on a notice (ADR 0470): pressing it runs one of the notifying app's own commands with these args, as the person. The core refuses a command the caller does not provide. Undo of a change an agent made is what it is for. */
+export interface NotifyAction {
+  /** The button's words, in the desk's language. */
+  label: string;
+  command: CommandId;
+  args?: Record<string, unknown>;
 }
 
 /** How a notification is presented; info by default. */
@@ -10517,6 +10719,7 @@ export interface UiNotifiedData {
   title: string;
   body?: string;
   level: NotifyLevel;
+  action?: NotifyAction;
 }
 
 /** A caller's ui.surface.open passed its checks; the runtime mounts the surface as its display policy says. */
@@ -11498,6 +11701,8 @@ export interface BridgeMethodMap {
   "computer.input.scroll": { params: ComputerInputScrollParams; result: ComputerInputScrollResult };
   "computer.input.type": { params: ComputerInputTypeParams; result: ComputerInputTypeResult };
   "computer.input.keys": { params: ComputerInputKeysParams; result: ComputerInputKeysResult };
+  "computer.verbs": { params: ComputerVerbsParams; result: ComputerVerbsResult };
+  "computer.do": { params: ComputerDoParams; result: ComputerDoResult };
   "computer.stop": { params: ComputerStopParams; result: ComputerStopResult };
   "web.open": { params: WebOpenParams; result: WebOpenResult };
   "web.place": { params: WebPlaceParams; result: WebPlaceResult };
@@ -11514,6 +11719,9 @@ export interface BridgeMethodMap {
   "system.state": { params: SystemStateParams; result: SystemStateResult };
   "system.set": { params: SystemSetParams; result: SystemSetResult };
   "system.act": { params: SystemActParams; result: SystemActResult };
+  "clipboard.read": { params: ClipboardReadParams; result: ClipboardReadResult };
+  "clipboard.write": { params: ClipboardWriteParams; result: ClipboardWriteResult };
+  "clipboard.restore": { params: ClipboardRestoreParams; result: ClipboardRestoreResult };
   "hands.start": { params: HandsStartParams; result: HandsStartResult };
   "hands.stop": { params: HandsStopParams; result: HandsStopResult };
   "hands.pointer": { params: HandsPointerParams; result: HandsPointerResult };
@@ -11760,6 +11968,8 @@ export const BRIDGE_METHODS = [
   "computer.input.scroll",
   "computer.input.type",
   "computer.input.keys",
+  "computer.verbs",
+  "computer.do",
   "computer.stop",
   "web.open",
   "web.place",
@@ -11776,6 +11986,9 @@ export const BRIDGE_METHODS = [
   "system.state",
   "system.set",
   "system.act",
+  "clipboard.read",
+  "clipboard.write",
+  "clipboard.restore",
   "hands.start",
   "hands.stop",
   "hands.pointer",

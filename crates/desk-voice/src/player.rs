@@ -10,6 +10,16 @@ use std::{
 };
 
 type End = dyn Fn(String, bool) + Send + Sync;
+
+/// The desk's languages (ADR 0458): she speaks every one.
+pub(crate) const SPOKEN: [&str; 6] = ["en", "ko", "ja", "zh", "fr", "de"];
+/// The languages the local helper speaks; the rest go to the system's voice.
+const LOCAL: [&str; 2] = ["ko", "en"];
+
+/// Whether the local voice has `lang`.
+pub(crate) fn has_local(lang: &str) -> bool {
+    LOCAL.contains(&lang)
+}
 struct Request {
     id: String,
     text: String,
@@ -73,11 +83,13 @@ impl Player {
         Ok(())
     }
 
+    /// Say `text` in `lang`, one of the desk's six: with the approved local model where its
+    /// helper has the language, with the system's voice otherwise (ADR 0493).
     pub fn start(&self, model: Option<&Path>, id: &str, text: &str, lang: &str) -> io::Result<()> {
-        if id.is_empty() || id.len() > 128 || text.trim().is_empty() || !matches!(lang, "ko" | "en")
-        {
+        if id.is_empty() || id.len() > 128 || text.trim().is_empty() || !SPOKEN.contains(&lang) {
             return Err(io::Error::other("invalid voice request"));
         }
+        let model = model.filter(|_| has_local(lang));
         let mut s = held(&self.state);
         let previous = s.request.take();
         if previous.is_some() || s.model.as_deref() != model {
@@ -272,6 +284,16 @@ mod tests {
         player.stop(None);
         assert_eq!(rx.try_recv(), Ok(("now".into(), true)));
     }
+    #[test]
+    fn every_language_of_the_desk_is_spoken_and_the_local_voice_only_where_it_has_it() {
+        assert!(SPOKEN.iter().all(|lang| crate::system_voice::known(lang)));
+        let local: Vec<_> = SPOKEN.into_iter().filter(|lang| has_local(lang)).collect();
+        assert_eq!(local, ["en", "ko"]);
+        let player = Player::new("no-helper".into(), |_, _| {});
+        let refused = player.start(None, "id", "hola", "es").unwrap_err();
+        assert_eq!(refused.to_string(), "invalid voice request");
+    }
+
     #[test]
     fn completed_turns_share_a_helper_and_late_stops_cannot_interrupt_the_next_request() {
         let dir = tempfile::tempdir().unwrap();

@@ -85,7 +85,7 @@
   "shell.justNow": "Gerade eben",
   "shell.sayTo": "Eris sagen · {x}",
   "shell.makeWith": "Mit Eris erstellen · {x}",
-  "shell.received": "{n} erhalten. Alles liegt in der Schublade.",
+  "shell.received": "{n} erhalten. Sie gehen mit deiner nächsten Nachricht mit.",
   "shell.composerHint": "Eris schreiben oder anklicken und sprechen",
   "shell.composerLabel": "Mit Eris sprechen",
   "shell.cmdOpen": "Öffnen · {x}",
@@ -196,5 +196,8 @@
   "shell.talkMic": "Eris etwas sagen",
   "shell.talkAnswers": "{x} antwortet",
   "shell.talkAgentLater": "Das Fenster von {x} nimmt noch nichts aus der Gesprächsleiste an. Schreiben Sie {x} vorerst direkt im Fenster.",
-  "shell.handsFreeOn": "Freisprechen ist eingeschaltet: Was Sie sagen, wird auf diesem Computer ausgeführt. Zum Ausschalten noch einmal auf „Zuhören“ drücken."
+  "shell.handsFreeOn": "Freisprechen ist eingeschaltet: Was Sie sagen, wird auf diesem Computer ausgeführt. Zum Ausschalten noch einmal auf „Zuhören“ drücken.",
+  "shell.attach": "Datei anhängen",
+  "shell.attachRemove": "{x} entfernen",
+  "shell.attachedLabel": "An deine nächste Nachricht angehängt"
 }

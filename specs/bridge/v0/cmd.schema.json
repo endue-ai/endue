@@ -352,7 +352,7 @@
       "type": "object",
       "properties": {
         "query": {
-          "description": "Words that must each appear, ignoring case, in the command's id, title, description or keywords.",
+          "description": "Words of a line in any of the desk's languages. A command matches when a word matches its id, its title in any language its app speaks, its keywords or its description: by stem, and partly; the more words match, and the more telling where, the earlier it comes.",
           "type": "string",
           "minLength": 1,
           "maxLength": 200
@@ -367,7 +367,7 @@
       "additionalProperties": false
     },
     "CmdToolsResult": {
-      "description": "Result of cmd.tools, in registration order.",
+      "description": "Result of cmd.tools: with a query, the best match first; without one, in registration order.",
       "type": "object",
       "properties": {
         "tools": {
@@ -376,6 +376,11 @@
             "$ref": "#/$defs/CommandTool"
           },
           "maxItems": 200
+        },
+        "more": {
+          "description": "How many more commands matched past the limit. Absent when none did.",
+          "type": "integer",
+          "minimum": 1
         }
       },
       "required": ["tools"],

@@ -1,0 +1,42 @@
+{
+  "id": "computer-next-song",
+  "lang": "ko",
+  "line": "다음 곡",
+  "answers": {
+    "endue.computer.do": {
+      "done": true,
+      "path": "keys",
+      "summary": "next in Music",
+      "app": {
+        "name": "Music",
+        "bundleId": "com.apple.Music",
+        "pid": 640
+      }
+    }
+  },
+  "checks": [
+    {
+      "ran": {
+        "command": "endue.computer.do",
+        "with": {
+          "verb": "next"
+        }
+      }
+    },
+    {
+      "not-ran": "endue.computer.look"
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.computer.do",
+        "args": {
+          "app": "Music",
+          "verb": "next"
+        }
+      }
+    ],
+    "say": "다음 곡으로 넘겼어요."
+  }
+}

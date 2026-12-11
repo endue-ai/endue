@@ -150,6 +150,10 @@ pub fn boot(input: BootInput) -> Booted {
     // The computer itself for system.* and spoken commands (ADR 0465): macOS's own tools, and
     // `unsupported` elsewhere. Nothing runs until a call.
     core = core.with_system(desk_sys::system::os());
+    // The clipboard for clipboard.* (ADR 0480): NSPasteboard and user32; none on Linux yet (ED-28).
+    if let Ok(clipboard) = desk_sys::clipboard::os() {
+        core = core.with_clipboard(clipboard);
+    }
     // Before apps install, so a setup pulled from another desk applies from this start.
     sync_init(&core);
     // The person's own themes (ADR 0058) and what the market installed (ADR 0107).

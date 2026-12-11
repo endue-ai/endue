@@ -4,6 +4,7 @@ import type {
   AgentCard,
   AgentList,
   AgentStatus,
+  BrainAttachment,
   BrainDesk,
   SpaceList,
   StudioAgent,
@@ -319,13 +320,15 @@ export interface ShellBridge {
     };
     /**
      * One turn of Eris's loop: its hand-offs reach `onStep` as they happen, then the reply. `desk`
-     * is what the person sees as they say it (ADR 0109), so Eris knows which app it is for.
+     * is what the person sees as they say it (ADR 0109), so Eris knows which app it is for;
+     * `attachments`, what the person hands her with the line (ED-12, ADR 0485).
      */
     say(
       text: string,
       onStep?: (step: BrainStep) => void,
       desk?: BrainDesk,
       turn?: BrainTurnHooks,
+      attachments?: readonly BrainAttachment[],
     ): Promise<BrainReply>;
     /**
      * Stop a turn this desk started (FT-06): it calls nothing more, its local agent runs stop, and

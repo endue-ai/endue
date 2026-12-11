@@ -44,6 +44,31 @@ describe("the tools", () => {
     }
   });
 
+  it("do a verb in an app down its ladder, and list the verbs it has (ADR 0475)", async () => {
+    const { invokeAs, computer } = await mount();
+    const invocationId = await invokeAs("agent:eris", "endue.computer.do", {
+      app: "Safari",
+      verb: "go",
+      about: "https://endue.ai/docs",
+    });
+    expect(computer("computer.do")[0]?.params).toEqual({
+      app: "com.apple.Safari",
+      verb: "go",
+      about: "https://endue.ai/docs",
+      invocationId,
+      scope: { permission: "computer:control" },
+    });
+    await invokeAs("agent:eris", "endue.computer.do", { app: "com.apple.Music", verb: "next" });
+    expect(computer("computer.do")[1]?.params).toMatchObject({ app: "com.apple.Music" });
+    await invokeAs("agent:eris", "endue.computer.do", { verb: "tab.new" });
+    expect(computer("computer.do")[2]?.params).not.toHaveProperty("app");
+    await invokeAs("agent:eris", "endue.computer.verbs", { app: "textedit" });
+    expect(computer("computer.verbs")[0]?.params).toEqual({
+      app: "com.apple.TextEdit",
+      scope: { permission: "computer:see" },
+    });
+  });
+
   it("reads status for the agent that asked for it", async () => {
     const { invokeAs, computer } = await mount();
     const invocationId = await invokeAs("agent:eris", "endue.computer.status");
@@ -77,7 +102,7 @@ describe("the tools", () => {
       actions: ["AXPress"],
     });
     expect(seen.image).toBe("iVBORw0KGgo=");
-    const acting = /^computer\.(input\.|ax\.perform|apps\.(launch|activate|quit)|stop)/;
+    const acting = /^computer\.(input\.|ax\.perform|apps\.(launch|activate|quit)|stop|do)/;
     expect(calls.filter((c) => acting.test(c.method))).toEqual([]);
   });
 
