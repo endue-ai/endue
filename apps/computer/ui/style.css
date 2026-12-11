@@ -113,3 +113,7 @@ footer {
   padding: var(--desk-space-2) var(--desk-space-3);
   border-top: var(--desk-border-width) solid var(--desk-border);
 }
+
+.permission .note {
+  color: var(--desk-warning-text);
+}
