@@ -34,6 +34,7 @@ fn core(dir: &Path) -> Core {
         data: None,
         path: None,
         extra_path: Vec::new(),
+        app_path: Vec::new(),
         home: home.clone(),
     };
     let core = Core::new(Roots { home })
