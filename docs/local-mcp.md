@@ -196,6 +196,9 @@ Per-tool choices (`mcp.tools`, `mcp.setTool`, tools kept off per server) landed 
 [ADR 0563](adr/0563-the-person-picks-which-tools-of-a-local-mcp-server-are-commands.md) (#1248).
 Secrets in the OS keychain (`mcp.setSecret`; variables for programs, headers for web services) landed as
 [ADR 0564](adr/0564-local-mcp-server-secrets-live-in-the-os-keychain.md) (#1250).
+Resources and prompts, read by the person in Settings (`mcp.resources`, `mcp.readResource`, `mcp.prompts`,
+`mcp.getPrompt`; not commands), landed as
+[ADR 0566](adr/0566-the-person-reads-a-local-mcp-servers-resources-and-prompts.md) (#1252).
 
 | Increment | Evidence required |
 | --- | --- |

@@ -22,6 +22,7 @@ mod calls;
 mod confined;
 mod grants;
 mod host;
+mod reads;
 mod serve;
 mod supervisor;
 

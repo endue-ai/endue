@@ -1,0 +1,15 @@
+{
+  "target": "BridgeRequest",
+  "description": "read one resource of a local MCP server",
+  "instance": {
+    "id": 15,
+    "method": "mcp.readResource",
+    "params": {
+      "id": "notes",
+      "uri": "notes://inbox/today",
+      "scope": {
+        "permission": "connector:manage"
+      }
+    }
+  }
+}

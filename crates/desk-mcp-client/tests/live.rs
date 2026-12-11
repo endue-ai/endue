@@ -251,8 +251,12 @@ fn run(core: &Core, id: &str, args: Value) -> String {
         Err(why) => return why.message,
     };
     let invocation = started["invocationId"].as_str().unwrap().to_owned();
+    // A call that meets a reconnect may never be answered; the caller asks again.
     loop {
-        if let BridgeEvent::CmdAnswered(answered) = events.recv_timeout(WAIT).unwrap()
+        let Ok(event) = events.recv_timeout(Duration::from_secs(5)) else {
+            return "no answer".to_owned();
+        };
+        if let BridgeEvent::CmdAnswered(answered) = event
             && answered.data.invocation_id == invocation
         {
             return serde_json::to_value(answered.data).unwrap().to_string();
@@ -291,4 +295,28 @@ fn a_secret_reaches_the_program() {
     until("it is asked again", || {
         person.asked.load(Ordering::SeqCst) == 2
     });
+}
+
+#[test]
+fn resources_and_prompts_are_read() {
+    let (core, home, _) = setup("reads");
+    let _supervisor = Supervisor::attach(&core, home);
+    save(&core, "fixture", FIXTURE, json!([]));
+    let early = call(&core, "mcp.resources", json!({ "id": "fixture" })).unwrap_err();
+    assert_eq!(serde_json::to_value(early.code).unwrap(), "unsupported");
+    turn(&core, "fixture", true);
+    until("it is ready", || {
+        state(&core, "fixture")["state"] == "ready"
+    });
+    let listed = call(&core, "mcp.resources", json!({ "id": "fixture" })).unwrap();
+    assert_eq!(listed["resources"][0]["uri"], "fixture://notes/today");
+    let uri = json!({ "id": "fixture", "uri": "fixture://notes/today" });
+    let read = call(&core, "mcp.readResource", uri).unwrap();
+    assert_eq!(read["contents"][0]["text"], "buy milk");
+    let prompts = call(&core, "mcp.prompts", json!({ "id": "fixture" })).unwrap();
+    assert_eq!(prompts["prompts"][0]["arguments"][0]["required"], true);
+    let asked = json!({ "id": "fixture", "name": "summarize", "arguments": { "topic": "rust" } });
+    let got = call(&core, "mcp.getPrompt", asked).unwrap();
+    assert_eq!(got["messages"][0]["text"], "Summarize rust.");
+    assert_eq!(got["messages"][0]["role"], "user");
 }

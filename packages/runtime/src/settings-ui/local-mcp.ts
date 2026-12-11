@@ -13,6 +13,7 @@ import { h, render } from "../shell/dom";
 import * as catalogs from "./catalogs";
 import type { SettingsLanguage } from "./copy";
 import { commandLine, mountMcpImport } from "./local-mcp-import";
+import { type McpReadsPanel, mountMcpReads } from "./local-mcp-reads";
 import { type McpSecretsPanel, mountMcpSecrets } from "./local-mcp-secrets";
 import { type McpToolsPanel, mountMcpTools } from "./local-mcp-tools";
 
@@ -73,6 +74,16 @@ export function mountLocalMcp(options: {
       secretPanels.set(server.id, panel);
     }
     panel.show(server.secrets ?? []);
+    return panel.el;
+  };
+  // Each server's Resources and prompts panel, kept the same way (ADR 0566).
+  const readPanels = new Map<string, McpReadsPanel>();
+  const readsOf = (id: string) => {
+    let panel = readPanels.get(id);
+    if (!panel) {
+      panel = mountMcpReads({ bridge, tr: (key, vars) => tr(key as Copy, vars), id });
+      readPanels.set(id, panel);
+    }
     return panel.el;
   };
   const importer = mountMcpImport({
@@ -155,6 +166,7 @@ export function mountLocalMcp(options: {
         ),
         toolsOf(server.id),
         secretsOf(server),
+        readsOf(server.id),
       ),
       h("div", { class: "connection-actions" }, toggle, remove),
     );

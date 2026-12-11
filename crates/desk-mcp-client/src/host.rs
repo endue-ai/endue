@@ -200,6 +200,11 @@ fn run(
     forward(core, &caller, Arc::clone(&listening), tell);
     let mut routes = refresh(core, &caller, config, &session, &BTreeMap::new(), &log);
     report(McpState::Ready, u64::try_from(routes.len()).ok(), None);
+    let reader = crate::reads::Reader {
+        server: config.name.clone(),
+        session: Arc::clone(&session),
+    };
+    core.mcp_attach_reader(&config.name, Arc::new(reader));
     let why = loop {
         match heard.recv_timeout(Duration::from_secs(60)) {
             Ok(Heard::Invoked(data)) => invoke(core, &caller, &session, &routes, data),
@@ -218,6 +223,7 @@ fn run(
         }
     };
     listening.store(false, Ordering::SeqCst);
+    core.mcp_detach_reader(&config.name);
     for id in routes.keys() {
         let _ = call(core, &caller, "cmd.unregister", json!({ "id": id }));
     }
