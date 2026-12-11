@@ -902,7 +902,7 @@ export interface AccountManagePermission {
   permission: "account:manage";
 }
 
-/** Find the agent programs on this computer (Claude Code, Codex), read their sessions from the files they keep, import sessions into the desk, and ask them for work with agents.*. Receive agents.run and agents.changed. The desk grants it to the runtime only (ADR 0110). */
+/** Find the agent programs on this computer (Claude Code, Codex), read their sessions from the files they keep, import sessions into the desk, ask them for work, read their accounts and count the tokens their sessions used with agents.* (agents.accounts, agents.accounts.label, agents.usage). Receive agents.run, agents.changed and agents.usage.changed. The desk grants it to the runtime only (ADR 0110). */
 export interface AgentsManagePermission {
   permission: "agents:manage";
 }
@@ -1001,7 +1001,8 @@ export type EventName =
   | "cmd.undone"
   | "settings.changed"
   | "log.entry"
-  | "update.changed";
+  | "update.changed"
+  | "agents.usage.changed";
 
 /** One market's index. */
 export interface ThemeIndex {
@@ -2909,6 +2910,8 @@ export interface LocalAgentSession {
   size: number;
   version?: string;
   model?: string;
+  /** The account the session ran under (agents.accounts). */
+  account?: LocalAgentAccountId;
 }
 
 /** Who a turn is: the person (user), the agent (assistant), or a tool the agent used (tool). */
@@ -3217,6 +3220,132 @@ export interface AgentsChangedData {
 export interface AgentsChangedEvent {
   event: "agents.changed";
   data: AgentsChangedData;
+}
+
+/** An account's id: the first 16 hex digits of SHA-256 over the program, the real path of its home folder and the identity the program records there. Stable across restarts; opaque. */
+export type LocalAgentAccountId = string;
+
+/** What a program's own files on this computer record: tokens (each turn's token counts), limits (its limit windows) and account (who it is signed in as). A screen says what a program does not record instead of guessing it. */
+export interface LocalAgentCapability {
+  tokens: boolean;
+  limits: boolean;
+  account: boolean;
+}
+
+/** One account of a program on this computer: the program, the home folder it keeps its data in, and the identity it records there outside its credential store. label is the name or address the program records for display, or the person's own when they replaced it; a home that records no identity is labelled by its folder and its capability says account: false. A second home folder of one program is a second account. organisation and plan are there when the program records them. */
+export interface LocalAgentAccount {
+  agent: LocalAgentId;
+  id: LocalAgentAccountId;
+  label: string;
+  organisation?: string;
+  /** The program's data folder for this account, an absolute path. */
+  home: string;
+  plan?: string;
+  capability: LocalAgentCapability;
+}
+
+/** The accounts of the agent programs on this computer, one per program and home folder. Read from the programs' own files; no credential is opened and nothing is fetched. */
+export interface AgentsAccountsRequest {
+  id: RequestId;
+  method: "agents.accounts";
+  params: AgentsAccountsParams;
+}
+
+/** Parameters of agents.accounts: every program's accounts, or agent's. */
+export interface AgentsAccountsParams {
+  agent?: LocalAgentId;
+  scope: AgentsManagePermission;
+}
+
+/** Result of agents.accounts: Claude Code's accounts first. None found is an empty list. */
+export interface AgentsAccountsResult {
+  accounts: LocalAgentAccount[];
+}
+
+/** Replace an account's label with the person's own, kept in the desk's folder across restarts; without label the program's own comes back. */
+export interface AgentsAccountsLabelRequest {
+  id: RequestId;
+  method: "agents.accounts.label";
+  params: AgentsAccountsLabelParams;
+}
+
+/** Parameters of agents.accounts.label. */
+export interface AgentsAccountsLabelParams {
+  agent: LocalAgentId;
+  account: LocalAgentAccountId;
+  label?: string;
+  scope: AgentsManagePermission;
+}
+
+/** Result of agents.accounts.label: the account with its label as it now reads. */
+export interface AgentsAccountsLabelResult {
+  account: LocalAgentAccount;
+}
+
+/** How agents.usage splits each account's rows: by day or hour (cut at the UTC offset from is written with), by session, by model or by project (the folder the session's records name). */
+export type UsageGroupBy = "day" | "hour" | "session" | "model" | "project";
+
+/** The tokens one account used in one group, counted from the program's own session files. Exactly the group's key is there: day (YYYY-MM-DD), hour (the hour's first instant), session, model or project; a session row also names the session's title, project, branch and last model. input excludes what was read from the cache (cacheRead) and written to it (cacheWrite); reasoning is there only where the program records it apart, and is a part of output. turns counts every counted turn, sub-agents' included; side says how many of them were sub-agents'. firstAt and lastAt are the group's first and last counted turn. */
+export interface UsageRow {
+  agent: LocalAgentId;
+  account: LocalAgentAccountId;
+  day?: string;
+  hour?: string;
+  session?: LocalAgentSessionId;
+  model?: string;
+  project?: string;
+  title?: string;
+  branch?: string;
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number;
+  reasoning?: number;
+  turns: number;
+  side: number;
+  firstAt: string;
+  lastAt: string;
+}
+
+/** The tokens the local agent sessions used between from and to, by account and then by groupBy, counted from the programs' own session files. The first call of a run of the desk starts the count and answers at once with what is counted so far; agents.usage.changed says when more is in. */
+export interface AgentsUsageRequest {
+  id: RequestId;
+  method: "agents.usage";
+  params: AgentsUsageParams;
+}
+
+/** Parameters of agents.usage. from (inclusive) and to (exclusive) fall on a quarter hour, to after from; days and hours are cut at from's UTC offset. agent and account keep only their rows. */
+export interface AgentsUsageParams {
+  agent?: LocalAgentId;
+  account?: LocalAgentAccountId;
+  from: string;
+  to: string;
+  groupBy: UsageGroupBy;
+  scope: AgentsManagePermission;
+}
+
+/** Result of agents.usage: every row of the span, unpaged, split by agent and account first. complete is false while the first count goes on: session files are counted most recently changed first, and every one changed at or after countedThrough is in (absent until one is). */
+export interface AgentsUsageResult {
+  rows: UsageRow[];
+  complete: boolean;
+  countedThrough?: string;
+}
+
+/** One account, named by its program and id. */
+export interface UsageAccountRef {
+  agent: LocalAgentId;
+  account: LocalAgentAccountId;
+}
+
+/** The accounts whose counts moved. */
+export interface AgentsUsageChangedData {
+  accounts: UsageAccountRef[];
+}
+
+/** Counted usage moved: the first count went further, or a session file grew. Sent to holders of agents:manage and to callers that subscribed to it with events:subscribe. */
+export interface AgentsUsageChangedEvent {
+  event: "agents.usage.changed";
+  data: AgentsUsageChangedData;
 }
 
 /** List every installed app with its state. */
@@ -4221,6 +4350,9 @@ export type BridgeRequest =
   | AgentsAskRequest
   | AgentsRunsRequest
   | AgentsStopRequest
+  | AgentsAccountsRequest
+  | AgentsAccountsLabelRequest
+  | AgentsUsageRequest
   | MemoryListRequest
   | MemoryGetRequest
   | MemoryRememberRequest
@@ -4451,6 +4583,7 @@ export type BridgeEvent =
   | AgentsRunEvent
   | StudioChatEvent
   | AgentsChangedEvent
+  | AgentsUsageChangedEvent
   | MemoryChangedEvent
   | AgentCancelledEvent
   | AgentChangedEvent
@@ -12016,6 +12149,9 @@ export interface BridgeMethodMap {
   "agents.ask": { params: AgentsAskParams; result: AgentsAskResult };
   "agents.runs": { params: AgentsRunsParams; result: AgentsRunsResult };
   "agents.stop": { params: AgentsStopParams; result: AgentsStopResult };
+  "agents.accounts": { params: AgentsAccountsParams; result: AgentsAccountsResult };
+  "agents.accounts.label": { params: AgentsAccountsLabelParams; result: AgentsAccountsLabelResult };
+  "agents.usage": { params: AgentsUsageParams; result: AgentsUsageResult };
   "memory.list": { params: MemoryListParams; result: MemoryListResult };
   "memory.get": { params: MemoryGetParams; result: MemoryGetResult };
   "memory.remember": { params: MemoryRememberParams; result: MemoryRememberResult };
@@ -12381,6 +12517,9 @@ export const BRIDGE_METHODS = [
   "agents.ask",
   "agents.runs",
   "agents.stop",
+  "agents.accounts",
+  "agents.accounts.label",
+  "agents.usage",
   "memory.list",
   "memory.get",
   "memory.remember",

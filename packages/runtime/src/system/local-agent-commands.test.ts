@@ -43,6 +43,8 @@ describe("desk.agents.* as Eris's tools", () => {
       "desk.agents.ask",
       "desk.agents.dispatch",
       "desk.agents.runs",
+      "desk.agents.accounts",
+      "desk.agents.usage",
     ]);
     for (const [, spec] of tools) {
       expect(spec.owner).toBe("desk");
@@ -189,5 +191,55 @@ describe("desk.agents.* as Eris's tools", () => {
     };
     const done = await askAndWait(local, { agent: "codex", prompt: "Quick" }, 1000);
     expect(done.state).toBe("done");
+  });
+
+  it("desk.agents.usage and desk.agents.accounts are read-only tools over the bridge", async () => {
+    const local = localAgentsStub({ epoch: 0, stepMs: 0 });
+    const account = {
+      agent: "codex" as const,
+      id: "2222222222222222",
+      label: "~/.codex",
+      home: "/home/person/.codex",
+      capability: { tokens: true, limits: true, account: false },
+    };
+    const answer = {
+      rows: [
+        {
+          agent: "codex" as const,
+          account: account.id,
+          model: "gpt-5.5",
+          input: 1750,
+          output: 350,
+          cacheRead: 550,
+          cacheWrite: 0,
+          reasoning: 60,
+          turns: 5,
+          side: 2,
+          firstAt: "2026-11-03T16:00:30Z",
+          lastAt: "2026-11-04T13:10:00Z",
+        },
+      ],
+      complete: true,
+    };
+    local.accounts = vi.fn(async () => [account]);
+    local.usage = vi.fn(async () => answer);
+    const { defined, run } = setup(local);
+    for (const id of ["desk.agents.usage", "desk.agents.accounts"]) {
+      expect(defined.get(id)?.agent?.readOnly).toBe(true);
+      expect(defined.get(id)?.agent?.args).toMatchObject({ type: "object" });
+    }
+    expect(await run("desk.agents.accounts", {})).toEqual({ accounts: [account] });
+    const span = { from: "2026-11-03T00:00:00Z", to: "2026-11-05T00:00:00Z", groupBy: "model" };
+    expect(await run("desk.agents.usage", { ...span, agent: "codex" })).toEqual(answer);
+    expect(local.usage).toHaveBeenCalledWith({ ...span, agent: "codex" });
+
+    await expect(run("desk.agents.usage", { ...span, groupBy: "week" })).rejects.toThrow(/groupBy/);
+    await expect(run("desk.agents.usage", { ...span, from: "yesterday" })).rejects.toThrow(/from/);
+    await expect(run("desk.agents.usage", { groupBy: "day" })).rejects.toThrow(/from/);
+    await expect(
+      run("desk.agents.usage", { ...span, from: "2026-11-03T00:10:00Z" }),
+    ).rejects.toThrow(/quarter/);
+    await expect(run("desk.agents.usage", { ...span, to: span.from })).rejects.toThrow(/after/);
+    expect(local.usage).toHaveBeenCalledTimes(1);
   });
 });
