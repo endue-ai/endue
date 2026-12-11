@@ -303,6 +303,9 @@ impl Core {
             R::SystemState(r) => (r.id, self.system_state(caller, r.params)),
             R::SystemSet(r) => (r.id, self.system_set(caller, r.params)),
             R::SystemAct(r) => (r.id, self.system_act(caller, r.params)),
+            R::HandsStart(r) => (r.id, self.hands_start(caller, r.params)),
+            R::HandsStop(r) => (r.id, self.hands_stop(caller, r.params)),
+            R::HandsPointer(r) => (r.id, self.hands_pointer(caller, r.params)),
         }
     }
 }

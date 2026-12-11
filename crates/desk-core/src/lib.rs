@@ -76,6 +76,7 @@ mod core_events;
 mod core_files_gesture;
 mod core_fs;
 mod core_fs_url;
+mod core_hands;
 mod core_history;
 mod core_host;
 mod core_http;
