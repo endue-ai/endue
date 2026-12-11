@@ -1,15 +1,20 @@
 //! A calendar source in memory, for tests here and in the crates above. It follows the same rules as
 //! the OS source: nothing is read before authorization allows it, ranges are half-open RFC 3339, and
-//! results are ordered the same way.
+//! results are ordered the same way. Writes (`fake/save.rs`) change its events and reminders, a
+//! batch whole or not at all.
 
-use std::sync::Mutex;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Mutex, MutexGuard};
 
 use super::{
-    Authorization, Calendar, CalendarSource, Event, Range, Reminder, Status, denied, parse_time,
-    sort_calendars, sort_events, sort_reminders,
+    Authorization, Calendar, CalendarSource, Change, Event, Range, Reminder, Saved, Status,
+    Writable, denied, parse_time, sort_calendars, sort_events, sort_reminders,
 };
-use crate::Error;
+use crate::{Error, ErrorCode};
+
+#[path = "fake/save.rs"]
+mod save;
 
 /// A `CalendarSource` over the calendars, events and reminders it was given. Starts with
 /// `FullAccess`; `request_access` turns `NotDetermined` into the answer set by `with_answer`
@@ -19,9 +24,20 @@ pub struct FakeCalendar {
     authorization: Mutex<Authorization>,
     answer: Authorization,
     calendars: Vec<Calendar>,
-    events: Vec<Event>,
-    reminders: Vec<Reminder>,
+    data: Mutex<Data>,
+    accounts: BTreeMap<String, String>,
+    read_only: BTreeSet<String>,
+    attendees: BTreeMap<String, Vec<String>>,
     calls: AtomicUsize,
+    saves: AtomicUsize,
+}
+
+/// The events (each occurrence of a repeating one, sharing its id) and reminders it holds.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct Data {
+    pub(crate) events: Vec<Event>,
+    pub(crate) reminders: Vec<Reminder>,
+    pub(crate) next: usize,
 }
 
 impl FakeCalendar {
@@ -30,9 +46,12 @@ impl FakeCalendar {
             authorization: Mutex::new(Authorization::FullAccess),
             answer: Authorization::FullAccess,
             calendars: Vec::new(),
-            events: Vec::new(),
-            reminders: Vec::new(),
+            data: Mutex::default(),
+            accounts: BTreeMap::new(),
+            read_only: BTreeSet::new(),
+            attendees: BTreeMap::new(),
             calls: AtomicUsize::new(0),
+            saves: AtomicUsize::new(0),
         }
     }
 
@@ -53,14 +72,45 @@ impl FakeCalendar {
     }
 
     /// Events whose `start` or `end` does not parse are never in a range.
-    pub fn with_events(mut self, events: Vec<Event>) -> Self {
-        self.events = events;
+    pub fn with_events(self, events: Vec<Event>) -> Self {
+        self.data().events = events;
         self
     }
 
-    pub fn with_reminders(mut self, reminders: Vec<Reminder>) -> Self {
-        self.reminders = reminders;
+    pub fn with_reminders(self, reminders: Vec<Reminder>) -> Self {
+        self.data().reminders = reminders;
         self
+    }
+
+    /// The account each calendar (by id) belongs to.
+    pub fn with_accounts(mut self, accounts: &[(&str, &str)]) -> Self {
+        let pairs = accounts
+            .iter()
+            .map(|(c, a)| ((*c).to_owned(), (*a).to_owned()));
+        self.accounts = pairs.collect();
+        self
+    }
+
+    /// Calendars (by id) that take no changes, as a subscribed one.
+    pub fn with_read_only(mut self, calendars: &[&str]) -> Self {
+        self.read_only = calendars.iter().map(|c| (*c).to_owned()).collect();
+        self
+    }
+
+    /// The people besides the person an event (by id) is with.
+    pub fn with_attendees(mut self, event: &str, people: &[&str]) -> Self {
+        let people = people.iter().map(|p| (*p).to_owned()).collect();
+        self.attendees.insert(event.to_owned(), people);
+        self
+    }
+
+    /// How many `save` calls changed something.
+    pub fn saves(&self) -> usize {
+        self.saves.load(Ordering::SeqCst)
+    }
+
+    fn data(&self) -> MutexGuard<'_, Data> {
+        self.data.lock().unwrap_or_else(|e| e.into_inner())
     }
 
     /// How many `calendars`, `events` and `reminders` calls reached the data.
@@ -108,6 +158,7 @@ impl CalendarSource for FakeCalendar {
         let range = Range::parse(from, to)?;
         self.reach("events")?;
         let mut events: Vec<Event> = self
+            .data()
             .events
             .iter()
             .filter(
@@ -125,6 +176,7 @@ impl CalendarSource for FakeCalendar {
     fn reminders(&self, status: Status) -> Result<Vec<Reminder>, Error> {
         self.reach("reminders")?;
         let mut reminders: Vec<Reminder> = self
+            .data()
             .reminders
             .iter()
             .filter(|reminder| status.admits(reminder.completed.is_some()))
@@ -132,5 +184,36 @@ impl CalendarSource for FakeCalendar {
             .collect();
         sort_reminders(&mut reminders);
         Ok(reminders)
+    }
+
+    fn writable(&self, calendar: &str) -> Result<Writable, Error> {
+        if !self.calendars.iter().any(|c| c.id == calendar) {
+            let none = format!("no calendar {calendar}");
+            return Err(Error::new(ErrorCode::NotFound, none));
+        }
+        Ok(Writable {
+            account: self.accounts.get(calendar).cloned(),
+            writable: !self.read_only.contains(calendar),
+        })
+    }
+
+    fn attendees(&self, event: &str) -> Result<Vec<String>, Error> {
+        Ok(self.attendees.get(event).cloned().unwrap_or_default())
+    }
+
+    fn save(&self, changes: &[Change]) -> Result<Vec<Saved>, Error> {
+        let authorization = self.authorization();
+        if !authorization.can_read() {
+            return Err(super::write::write_denied(authorization));
+        }
+        let mut data = self.data();
+        let mut draft = data.clone();
+        let mut saved = Vec::new();
+        for change in changes {
+            saved.push(save::apply(&mut draft, change, &self.read_only)?);
+        }
+        *data = draft;
+        self.saves.fetch_add(1, Ordering::SeqCst);
+        Ok(saved)
     }
 }

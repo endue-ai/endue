@@ -1,7 +1,8 @@
 //! The commands of an endue connector app (ADR 0409): it has no script, so the core registers the
 //! commands its endue block acts with while the app is on and answers them itself. An invocation
 //! calls its tool on the account connector its `instance` argument names, with the desk's own key and
-//! one Idempotency-Key made for the invocation, the same on the one retry after a lost answer.
+//! one Idempotency-Key made for the invocation, the same on the one retry after a lost answer. The
+//! built-in connectors' saves are answered by the core too (`calendar_writes`, ADR 0481).
 
 use std::sync::Arc;
 
@@ -61,7 +62,7 @@ impl Core {
 
     /// `cmd.invoked` to the provider, or, for an endue app, the command run by the core itself.
     pub(crate) fn deliver_invoked(&self, provider: String, data: CmdInvokedData) {
-        if self.invoke_endue(&provider, &data) {
+        if self.invoke_endue(&provider, &data) || self.invoke_calendar(&provider, &data) {
             return;
         }
         let to = self.recipients(EventName::CmdInvoked, vec![provider]);
