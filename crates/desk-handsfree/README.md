@@ -15,8 +15,8 @@ guard and stop flag.
 - `set_apps` (installed apps a line may name), `set_mode` (`Named` during a call), `teach(phrase,
   steps)` (kept as a lesson and read again at the next start).
 - `Screen` (trait): `show(&Shown)`, `numbers(&[Tag])`, `list(&[String])`; `NoScreen` draws nothing.
-- `System` (trait) runs a `SystemOp`; `OsSystem` runs the fixed command `mac_command(op)` names
-  (`osascript`, `pmset`, `screencapture` by full path), or answers `false` where macOS has none.
+- `System` is `desk_sys::system::System` (ADR 0465): a spoken sound, appearance, lock, screenshot,
+  restart or log-out calls its functions; brightness, Do Not Disturb and `unsupported` go to Eris.
 
 What it learns: a misheard app name once the person picks the app, a taught phrase, and how each
 path did (`desk_memory::learned::Lessons`).
@@ -26,4 +26,4 @@ path did (`desk_memory::learned::Lessons`).
 `cargo test -p desk-handsfree`: `tests/session.rs` drives a session over `FakeComputer`: acts at once,
 partial lines, dictation, numbers and the grid, the number for sending, ladders and their scores,
 lines for Eris, a learned word, a taught phrase after a restart, stop, call mode, a refused act.
-No test runs a system command.
+No test runs a system command: they act on `desk_sys::system::fake::FakeSystem`.

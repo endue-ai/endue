@@ -11,6 +11,7 @@ mod screen;
 mod session;
 mod system;
 
+/// What a session acts on the computer itself through (ADR 0465).
+pub use desk_sys::system::System;
 pub use screen::{NoScreen, Screen, Tag};
 pub use session::{Heard, Session};
-pub use system::{OsSystem, System, mac_command};
