@@ -15,11 +15,7 @@ use desk_bridge::{
 };
 use desk_computer::{Action, Control, Verdict};
 use desk_handsfree::{Heard, Screen, Session, Tag};
-use desk_memory::MemoryError;
-use desk_memory::learned::{
-    Lesson, Lessons, LocalLessons, MemoryLesson, MemoryLessonKind, MemoryPathKind,
-};
-use desk_spoken::{Lang, Mark, Mode, Shown, builtin};
+use desk_spoken::{Lang, Mark, Mode, Shown};
 
 use crate::events::EventBus;
 use crate::handler::{Answer, Core, error, json};
@@ -66,37 +62,6 @@ impl Screen for Events {
         };
         self.0
             .publish_to(vec![RUNTIME.to_owned()], BridgeEvent::VoiceList(event));
-    }
-}
-
-/// A desk without a memory folder learns nothing and still acts.
-struct NoLessons;
-
-impl Lessons for NoLessons {
-    fn learn(&self, _: Lesson, _: &str) -> Result<MemoryLesson, MemoryError> {
-        Err(MemoryError::Io("this desk keeps no memory".to_owned()))
-    }
-    fn lessons(&self, _: Option<MemoryLessonKind>) -> Result<Vec<MemoryLesson>, MemoryError> {
-        Ok(Vec::new())
-    }
-    fn judge(&self, id: &str, _: bool) -> Result<MemoryLesson, MemoryError> {
-        Err(MemoryError::NotFound(format!("no lesson {id}")))
-    }
-    fn forget_lesson(&self, _: &str) -> Result<bool, MemoryError> {
-        Ok(false)
-    }
-    fn score(
-        &self,
-        _: &str,
-        _: &str,
-        _: MemoryPathKind,
-        _: bool,
-        _: u64,
-    ) -> Result<(), MemoryError> {
-        Ok(())
-    }
-    fn ranking(&self, _: &str, _: &str) -> Result<Vec<MemoryPathKind>, MemoryError> {
-        Ok(Vec::new())
     }
 }
 
@@ -152,14 +117,8 @@ impl Core {
         // guard allows it, and the person's next line may run after their own "stop".
         let computer = self.computer.computer()?;
         let control = Arc::new(Control::new(computer, |_: &Action| Verdict::Allow));
-        let connectors = builtin().map_err(|why| error(ErrorCode::Internal, why.to_string()))?;
-        let lessons: Arc<dyn Lessons> = self
-            .memory()
-            .and_then(|memory| LocalLessons::open(memory.dir()).ok())
-            .map_or_else(
-                || Arc::new(NoLessons) as Arc<dyn Lessons>,
-                |found| Arc::new(found),
-            );
+        let connectors = self.verb_connectors()?;
+        let lessons = self.path_lessons();
         let system = self.system();
         let screen = Arc::new(Events(self.events().clone()));
         let session = Arc::new(Session::new(

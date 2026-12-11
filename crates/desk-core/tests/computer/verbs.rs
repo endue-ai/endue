@@ -10,7 +10,7 @@ use desk_brain_endue::HttpBrain;
 use desk_bridge::ErrorCode;
 use desk_computer::fake::FakeComputer;
 use desk_computer::input::Event;
-use desk_computer::keys::Chord;
+use desk_computer::keys::{Chord, Key};
 use desk_core::{BrainOptions, Core};
 use desk_memory::learned::{Lessons, LocalLessons, MemoryPathKind};
 use serde_json::{Value, json};
@@ -46,6 +46,12 @@ fn chords(fake: &FakeComputer) -> Vec<String> {
     fake.posted()
         .into_iter()
         .filter_map(|event| match event {
+            // A chord presses its modifiers first, each a key of its own.
+            Event::KeyDown { key, .. }
+                if matches!(key, Key::Command | Key::Shift | Key::Option | Key::Control) =>
+            {
+                None
+            }
             Event::KeyDown { key, modifiers } => Some(format!("{:?}", Chord { modifiers, key })),
             _ => None,
         })
@@ -66,7 +72,9 @@ fn verbs(core: &Core, caller: &str, app: Option<&str>) -> Result<Value, desk_bri
 
 fn verb<'a>(answer: &'a Value, name: &str) -> &'a Value {
     let all = answer["verbs"].as_array().unwrap();
-    all.iter().find(|v| v["verb"] == name).unwrap_or_else(|| panic!("no {name}: {answer}"))
+    all.iter()
+        .find(|v| v["verb"] == name)
+        .unwrap_or_else(|| panic!("no {name}: {answer}"))
 }
 
 fn do_verb(core: &Core, caller: &str, params: Value) -> Result<Value, desk_bridge::BridgeError> {
@@ -126,7 +134,11 @@ fn do_brings_the_named_app_forward_first() {
         matches!(acts.first(), Some(desk_computer::fake::Call::App(640, _))),
         "activated first: {acts:?}"
     );
-    let missing = do_verb(&core, APP, json!({ "app": "com.example.Gone", "verb": "play" }));
+    let missing = do_verb(
+        &core,
+        APP,
+        json!({ "app": "com.example.Gone", "verb": "play" }),
+    );
     assert_eq!(missing.unwrap_err().code, ErrorCode::NotFound);
 }
 
@@ -141,15 +153,19 @@ fn an_unknown_verb_is_not_found_and_an_app_without_a_connector_gets_the_general_
     let acts = fake.acts().len();
     let none = do_verb(&core, APP, json!({ "app": TEXTEDIT, "verb": "play" })).unwrap_err();
     assert_eq!(none.code, ErrorCode::NotFound);
-    let wordless = do_verb(&core, APP, json!({ "verb": "go" })).unwrap_err();
-    assert_eq!(wordless.code, ErrorCode::InvalidParams, "go needs an address");
+    let wordless = do_verb(&core, APP, json!({ "app": SAFARI, "verb": "go" })).unwrap_err();
+    assert_eq!(
+        wordless.code,
+        ErrorCode::InvalidParams,
+        "go needs an address"
+    );
     assert_eq!(fake.acts().len(), acts, "nothing acted");
 }
 
 #[test]
 fn a_typed_and_a_spoken_verb_learn_from_each_other() {
     let (home, fake) = (home("verbs-learn"), player());
-    let core = core(&home, &fake);
+    let core = core(&home, &fake).with_memory_dir(home.join("memory"));
     grant(&core, APP, control(None));
     do_verb(&core, APP, json!({ "app": MUSIC, "verb": "next" })).unwrap();
     let memory = core.memory().expect("the test desk keeps a memory");
@@ -180,7 +196,11 @@ fn an_installed_apps_verbs_count_as_built_in() {
     grant(&core, APP, control(None));
     let listed = verbs(&core, APP, Some("com.example.Player")).unwrap();
     assert_eq!(verb(&listed, "shuffle")["tier"], "confirm");
-    let done = do_verb(&core, APP, json!({ "app": "com.example.Player", "verb": "shuffle" }));
+    let done = do_verb(
+        &core,
+        APP,
+        json!({ "app": "com.example.Player", "verb": "shuffle" }),
+    );
     assert_eq!(done.unwrap()["path"], "keys");
     assert_eq!(chords(&fake), [chord("cmd+s")]);
 }
@@ -192,7 +212,11 @@ fn the_desk_itself_is_refused() {
     let (home, fake) = (home("verbs-desk"), player_with(more));
     let core = core(&home, &fake);
     grant(&core, MIRA, control(None));
-    let refused = do_verb(&core, MIRA, json!({ "app": "ai.endue.desk", "verb": "tab.new" }));
+    let refused = do_verb(
+        &core,
+        MIRA,
+        json!({ "app": "ai.endue.desk", "verb": "tab.new" }),
+    );
     assert_eq!(refused.unwrap_err().code, ErrorCode::PermissionDenied);
     assert!(fake.acts().is_empty());
 }
@@ -238,7 +262,12 @@ fn a_now_verb_asks_once_without_an_allowance_and_code_asks_every_time() {
     assert!(send.data().get("task").is_none(), "{}", send.data());
     approve_as_desk(&core, &send, "once");
     let again = wait_for(&deliveries, "perm.approval");
-    assert!(again.data()["preview"]["text"].as_str().unwrap().starts_with("send in Mail"));
+    assert!(
+        again.data()["preview"]["text"]
+            .as_str()
+            .unwrap()
+            .starts_with("send in Mail")
+    );
     let before = chords(&fake).len();
     approve_as_desk(&core, &again, "deny");
     loop {
@@ -251,6 +280,11 @@ fn a_now_verb_asks_once_without_an_allowance_and_code_asks_every_time() {
     assert_eq!(sent.len(), before, "a denied send posts nothing");
     assert_eq!(
         sent,
-        [chord("cmd+right"), chord("cmd+left"), chord("cmd+n"), chord("cmd+shift+d")]
+        [
+            chord("cmd+right"),
+            chord("cmd+left"),
+            chord("cmd+n"),
+            chord("cmd+shift+d")
+        ]
     );
 }
