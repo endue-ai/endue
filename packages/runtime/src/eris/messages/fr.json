@@ -118,5 +118,15 @@
   "eris.cut.done": "J’avais fait : {steps}. Je n’avais pas fini le reste ni répondu.",
   "eris.cut.nothing": "Je n’en avais encore rien fait.",
   "eris.hey.learn": "Dites « Hey Eris » pour que j’apprenne mon nom avec votre voix ({n} sur 3).",
-  "eris.hey.unlearned": "Je n’ai pas pu apprendre mon nom. Réactivez l’écoute pour réessayer."
+  "eris.hey.unlearned": "Je n’ai pas pu apprendre mon nom. Réactivez l’écoute pour réessayer.",
+  "eris.waits.held": "{name} attend votre réponse : {title}",
+  "eris.waits.input": "{name} a besoin de votre réponse",
+  "eris.waits.failed": "{name} n’a pas pu finir",
+  "eris.waits.ready": "{name} est terminé",
+  "eris.waits.count": {
+    "one": "{count} chose vous attend",
+    "many": "{count} choses vous attendent",
+    "other": "{count} choses vous attendent"
+  },
+  "eris.waits.list": "{waiting} : {items}"
 }
