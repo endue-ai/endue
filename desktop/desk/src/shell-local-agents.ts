@@ -28,11 +28,24 @@ export function localAgents(core: BridgeClient): LocalAgentsBridge {
     runs: async (agent) =>
       (await core.call("agents.runs", { ...(agent ? { agent } : {}), ...AGENTS })).runs,
     stop: async (runId) => (await core.call("agents.stop", { runId, ...AGENTS })).run,
+    accounts: async () => (await core.call("agents.accounts", AGENTS)).accounts,
+    usage: (ask) => core.call("agents.usage", { ...ask, ...AGENTS }),
+    labelAccount: async (agent, account, label) =>
+      (
+        await core.call("agents.accounts.label", {
+          agent,
+          account,
+          ...(label === undefined ? {} : { label }),
+          ...AGENTS,
+        })
+      ).account,
     onEvent: (listener) =>
       core.onEvent((event) => {
         if (event.event === "agents.run") listener({ kind: "run", data: event.data });
         else if (event.event === "agents.changed")
           listener({ kind: "changed", agent: event.data.agent });
+        else if (event.event === "agents.usage.changed")
+          listener({ kind: "usage", accounts: event.data.accounts });
       }),
   };
 }

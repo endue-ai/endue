@@ -4,6 +4,7 @@
 //! the node's transform, opacity and clips like any other node.
 
 mod atlas;
+mod emoji;
 mod fonts;
 mod layout;
 mod style;

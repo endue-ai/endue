@@ -91,6 +91,16 @@ const MORE: Array<
     "/work/site",
     "node astro dev --host",
   ],
+  [
+    746,
+    745,
+    "??",
+    "Fri Nov 27 18:30:04 2026",
+    40960,
+    "127.0.0.1:24678",
+    "/work/site",
+    "node esbuild --service=0.24.0 --ping",
+  ],
 ];
 const PROJECTS = { worker: "main", shop: "fix/checkout", site: "main" };
 const lines = (write: (one: (typeof MORE)[number]) => string) => MORE.map(write).join("");
@@ -198,7 +208,7 @@ async function open(page: Page, scheme: Scheme, size: { width: number; height: n
   await serve("/endue.owners/lib/", "owners/lib");
   await page.goto("/ports-fixture/index.html");
   await expect(page.locator("html")).toHaveAttribute("data-scheme", scheme);
-  await expect(page.locator("#count")).toHaveText("14 ports");
+  await expect(page.locator("#count")).toHaveText("15 ports");
 }
 
 /** Nothing scrolls sideways, and no group of controls has two filled buttons. */
@@ -246,7 +256,7 @@ for (const scheme of ["dark", "light"] as const) {
 
     // The list, and a row's detail by a press.
     await page.getByRole("button", { name: "List" }).click();
-    await expect(rows.getByRole("row")).toHaveCount(14);
+    await expect(rows.getByRole("row")).toHaveCount(15);
     await holds(page, 360);
     await shot("list-360");
     await rows.getByRole("row", { name: /^Port 3000, / }).click();
@@ -269,5 +279,38 @@ for (const scheme of ["dark", "light"] as const) {
     await expect(canvas).toBeVisible();
     await holds(page, 1100);
     await shot("radar-1100");
+  });
+}
+
+for (const scheme of ["dark", "light"] as const) {
+  test(`the stop review holds at 360px with one filled button in ${scheme}`, async ({
+    page,
+  }, info) => {
+    await open(page, scheme, { width: 360, height: 720 });
+    await page.getByRole("button", { name: "List" }).click();
+    await page
+      .locator("#rows")
+      .getByRole("row", { name: /^Port 4321, / })
+      .click();
+    await page.locator("#detail").getByRole("button", { name: "Stop…" }).click();
+    const review = page.getByRole("dialog");
+    await expect(review).toBeVisible();
+    await review.getByRole("checkbox").check();
+    await expect(review).toContainText("746");
+    await expect(review).toContainText("24678");
+    const wider = await page.evaluate(() =>
+      ["html", "body", "#stop", "#stop ul"]
+        .map((name) => [name, document.querySelector(name)] as const)
+        .filter(([, el]) => el && el.scrollWidth > el.clientWidth)
+        .map(([name, el]) => `${name}: ${el?.scrollWidth} > ${el?.clientWidth}`),
+    );
+    expect(wider).toEqual([]);
+    const filled = review.locator(".desk-btn-primary:visible, .desk-btn-danger:visible");
+    await expect(filled).toHaveCount(1);
+    await expect(filled).toHaveText("Stop");
+    await expect(review.getByRole("button", { name: "Force stop" })).toHaveCount(0);
+    await page.screenshot({ path: info.outputPath(`stop-review-360-${scheme}.png`) });
+    await review.getByRole("button", { name: "Cancel" }).click();
+    await expect(review).toBeHidden();
   });
 }

@@ -40,7 +40,8 @@ covers the question that will actually be sent, including any prerequisite repli
 Eris can accept another line after the receipt. A satellite appears when a worker command
 passes admission and leaves when it answers. The desk delivers the result in a notification.
 `desk.eris.helpers` opens the work list or returns recent results for Eris to summarize.
-The scheduler and its detailed history live for the running desk session. The cloud conversation
+The scheduler lives for the running desk session; since ADR 0507 the core keeps its tasks and
+history across restarts, and a restart marks unfinished tasks interrupted. The cloud conversation
 remains available on endue AI when its reply requires further input.
 
 ## More Information

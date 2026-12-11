@@ -3,10 +3,13 @@ import type {
   AgentsProjectFilesResult,
   AgentsSessionsResult,
   AgentsTranscriptResult,
+  AgentsUsageParams,
+  AgentsUsageResult,
   CodexEffort,
   CodexModel,
   LocalAgent,
   LocalAgentAccess,
+  LocalAgentAccount,
   LocalAgentId,
   LocalAgentRun,
   LocalAgentRunData,
@@ -41,10 +44,23 @@ export interface LocalAsk {
   effort?: CodexEffort;
 }
 
-/** What the core reports about local agents: a step of a run, or an agent whose imports changed. */
+/** What agents.usage asks: a span on quarter hours, a grouping, and one agent or account. */
+export type LocalUsageAsk = Omit<AgentsUsageParams, "scope">;
+
+/** An account whose counted usage moved (agents.usage.changed). */
+export interface LocalUsageMoved {
+  agent: LocalAgentId;
+  account: string;
+}
+
+/**
+ * What the core reports about local agents: a step of a run, an agent whose imports changed, or
+ * the accounts whose counted usage moved.
+ */
 export type LocalAgentEvent =
   | { kind: "run"; data: LocalAgentRunData }
-  | { kind: "changed"; agent: LocalAgentId };
+  | { kind: "changed"; agent: LocalAgentId }
+  | { kind: "usage"; accounts: LocalUsageMoved[] };
 
 /**
  * The agent programs on this computer, as the core finds and reads them (agents.*, ADR 0110):
@@ -70,6 +86,12 @@ export interface LocalAgentsBridge {
   ask(ask: LocalAsk): Promise<LocalAgentRun>;
   runs(agent?: LocalAgentId): Promise<LocalAgentRun[]>;
   stop(runId: string): Promise<LocalAgentRun>;
+  /** Each program's accounts on this computer (agents.accounts, #863). */
+  accounts?(): Promise<LocalAgentAccount[]>;
+  /** The tokens counted from the programs' session files (agents.usage). */
+  usage?(ask: LocalUsageAsk): Promise<AgentsUsageResult>;
+  /** Keep the person's label for an account; without one the program's own comes back. */
+  labelAccount?(agent: LocalAgentId, account: string, label?: string): Promise<LocalAgentAccount>;
   /** Hear every run step and import; returns the unsubscribe. */
   onEvent(listener: (event: LocalAgentEvent) => void): () => void;
 }
