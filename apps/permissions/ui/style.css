@@ -216,3 +216,24 @@ select:disabled {
 .preview .file {
   color: var(--desk-text-muted);
 }
+/* A review's list of the other approvals of one command and scope (ADR 0542). */
+.same-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.same-item {
+  display: flex;
+  gap: var(--desk-space-2);
+  width: 100%;
+  min-width: 0;
+  text-align: start;
+}
+.same-item code {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

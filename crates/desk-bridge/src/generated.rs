@@ -2765,20 +2765,36 @@ pub struct UniversalView {
     pub source: UniversalSource,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub map: Option<UniversalMap>,
+    /// An entry's lines under its title in attention, list, kanban and timeline, in order; a line whose when fails, or that fills to nothing, is left out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fields: Option<Vec<UniversalField>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub options: Option<UniversalOptions>,
-    /// Commands offered on an entry; the first runs on Enter or a click. Strings in args are templates over the entry ({id}, {title}, {raw.owner}).
+    /// Commands offered on an entry; the first runs on Enter or a click. Strings in args are templates over the entry ({id}, {title}, {raw.owner}). attention draws a button for each action offered on every card; the other types on the card in focus.
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub actions: Option<Vec<ViewAction>>,
+    pub actions: Option<Vec<UniversalAction>>,
     /// kanban: the command run when the person moves an entry to another column; {move.from} and {move.to} are the columns, the rest of the args read the entry.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub r#move: Option<ViewAction>,
     /// chat and agent: the command run when the person sends text from the composer; {send.text} is what they wrote. Without it there is no composer.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub send: Option<ViewAction>,
-    /// Shown when the source has no entries.
+    /// Keys for commands that belong to no entry (move the focus, switch the presentation), while the view has the focus and no text field does; an action's own key is on the action.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub keys: Option<Vec<KeyBinding>>,
+    /// Keep which entries the person has seen, in the store of the app that draws the view, by view id and entry id: an action with seen marks its entry, and conditions read the mark as the field seen. The index is not changed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seen: Option<bool>,
+    /// Shown when the source has no entries; in attention, when no counting rule keeps one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub empty: Option<String>,
+    /// A key in the drawing app's messages catalog for empty; empty is the fallback.
+    #[serde(
+        rename = "emptyMessage",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub empty_message: Option<UniversalMessageId>,
     /// Load an asset, file, URL or command source again this often, in seconds; an items source is live without it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub refresh: Option<u64>,
@@ -2814,7 +2830,7 @@ pub struct UniversalPage {
 /// One section of a page: a universal view; the page's id, params and provenance stand for all, so a section has none of its own (the desk refuses one that does).
 pub type UniversalSection = UniversalView;
 
-/// timeline: entries in time order along a line, by day. calendar: a month (or week, or day) of dates with the entries that fall on them. kanban: a column per group. list: one row per entry. text: the entries as one document. chat: messages from authors, the person's own on the other side. agent: an agent's run, step by step with each step's status. chart: the entries' value role over time or per group as bars, a line or a sparkline, or counts per group without one. stat: one number: the entries counted, their value summed, or the latest. detail: one entry's fields, the first or the one selected.
+/// timeline: entries in time order along a line, by day. calendar: a month (or week, or day) of dates with the entries that fall on them. kanban: a column per group. list: one row per entry. text: the entries as one document. chat: messages from authors, the person's own on the other side. agent: an agent's run, step by step with each step's status. chart: the entries' value role over time or per group as bars, a line or a sparkline, or counts per group without one. stat: one number: the entries counted, their value summed, or the latest. detail: one entry's fields, the first or the one selected. attention: what needs the person, the entries options.rules keep, under the first rule that keeps each, each rule's oldest first.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum UniversalType {
     #[serde(rename = "timeline")]
@@ -2837,6 +2853,8 @@ pub enum UniversalType {
     Stat,
     #[serde(rename = "detail")]
     Detail,
+    #[serde(rename = "attention")]
+    Attention,
 }
 
 /// Where the entries come from. Every source but items answers a UniversalData document (YAML or JSON); items are the desk's index, turned into entries.
@@ -2975,7 +2993,95 @@ pub struct UniversalOptions {
     pub chart: Option<ChartKind>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub aggregate: Option<UniversalAggregate>,
+    /// attention: why an entry needs the person, in order. An entry is drawn under the first rule that keeps it; an entry no rule keeps is left out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rules: Option<Vec<UniversalRule>>,
 }
+
+/// attention: one reason an entry needs the person. It keeps the entries where every where condition holds; condition values read {now} and {params.<name>}, and the field seen is the view's seen mark.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UniversalRule {
+    /// The rule's name: conditions on fields and actions read it as the field rule of the entries it keeps.
+    pub id: String,
+    pub r#where: Vec<ItemCondition>,
+    /// The time field the wait is counted from: the rule's entries oldest first. Absent, they keep their order.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub since: Option<FieldPath>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub after: Option<UniversalMinutes>,
+    /// false: drawn under the counting rules and left out of the count.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub counts: Option<bool>,
+}
+
+/// attention: keep an entry only once this many minutes have passed since its since field: a number, or {params.<name>}.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum UniversalMinutes {
+    UniversalMinuteCount(UniversalMinuteCount),
+    UniversalParamRef(UniversalParamRef),
+}
+
+/// A whole number of minutes.
+pub type UniversalMinuteCount = u64;
+
+/// A param of the view, {params.<name>}, read when it opens.
+pub type UniversalParamRef = String;
+
+/// One line of an entry: a template over it, with an optional label.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UniversalField {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    pub value: UniversalTemplate,
+    /// A key in the drawing app's messages catalog for value, whose {placeholders} fill as value's do; value is the fallback.
+    #[serde(
+        rename = "valueMessage",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub value_message: Option<UniversalMessageId>,
+    /// Conditions on the entry, all of which must hold for the line to show.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub when: Option<Vec<ItemCondition>>,
+}
+
+/// A key in the drawing app's messages catalog, as specs/app/v0's MessageId: camelCase words joined by dots (line.approval). Kept here so the view language reads without the app spec.
+pub type UniversalMessageId = String;
+
+/// A command offered on an entry: an item view's action, offered only where its conditions hold, and marking the entry seen when it runs.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UniversalAction {
+    pub command: CommandId,
+    /// Shown on the button and in the action menu.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    /// A key in the drawing app's messages catalog for title; title is the fallback.
+    #[serde(
+        rename = "titleMessage",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub title_message: Option<UniversalMessageId>,
+    /// Passed to the command. Any JSON value; strings in it are templates over the entry ({id}).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub args: Option<serde_json::Value>,
+    /// Runs the action on the entry in focus, while no text field has the focus.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key: Option<KeyCombo>,
+    /// Conditions on the entry, all of which must hold for the action to be offered; they read the field rule (the attention rule that kept it) and seen too.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub when: Option<Vec<ItemCondition>>,
+    /// Running it marks the entry seen (the view's seen).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seen: Option<bool>,
+}
+
+/// An item view's template over the entry, plus the format since ({activeAt|since}: the time passed, without ago) and the form {a@b}: field b of the view's entries whose ids field a holds, joined by commas. A line with relative or since is drawn again when its text changes.
+pub type UniversalTemplate = String;
 
 /// The universal data format: what every source but items answers. A YAML file, an HTTP response, a command's answer and inline data are all this document.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

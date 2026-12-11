@@ -197,5 +197,8 @@
   "shell.handsFreeOn": "Freisprechen ist eingeschaltet: Was Sie sagen, wird auf diesem Computer ausgeführt. Zum Ausschalten noch einmal auf „Zuhören“ drücken.",
   "shell.attach": "Datei anhängen",
   "shell.attachRemove": "{x} entfernen",
-  "shell.attachedLabel": "An deine nächste Nachricht angehängt"
+  "shell.attachedLabel": "An deine nächste Nachricht angehängt",
+  "shell.fleet": "Fleet",
+  "shell.fleetNeeds": "Fleet · Läufe, die dich brauchen: {n}",
+  "shell.fleetCount": "Agentenleiste: Fleets Läufe neu zählen"
 }

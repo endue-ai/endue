@@ -109,6 +109,11 @@ export interface DeskState {
   localAgents: LocalAgent[];
   /** Their runs, newest first, as agents.runs and agents.run events tell them. */
   localRuns: LocalAgentRun[];
+  /**
+   * Fleet on the agent bar (bar-fleet.ts, ADR 0542): whether its commands are registered, and how
+   * many runs need the person (desk.fleet.attention's total).
+   */
+  fleet: { on: boolean; total: number };
   /** The runs Eris handed out with her desk.agents.* tools, so their screens say so. */
   erisRuns: string[];
   helpers: Helper[];
@@ -233,6 +238,7 @@ export function emptyState(lang: Lang): DeskState {
     endue: emptyEndue(),
     localAgents: [],
     localRuns: [],
+    fleet: { on: false, total: 0 },
     erisRuns: [],
     helpers: [],
     erisWindows: [],

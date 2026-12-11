@@ -20,10 +20,23 @@ export interface Drawing {
   lane(): void;
   /** The element's own word in the page's language. */
   say(key: UiWord): string;
+  /**
+   * Put a node per row in `list`, each filled by `fill` after it is made: every row, or from
+   * WINDOW_FROM rows only those in view, each `height` pixels tall (universal-window.ts).
+   */
+  place(
+    list: HTMLElement,
+    rows: readonly UniversalRow[],
+    height: number,
+    fill: (node: HTMLElement, row: UniversalRow) => void,
+  ): void;
 }
 
+/** A list row's height once the list is windowed. */
+export const LIST_ROW = 56;
+
 /** A span with a class and its text, or null when there is no text. */
-function span(className: string, text: string): HTMLElement | null {
+export function span(className: string, text: string): HTMLElement | null {
   if (!text) return null;
   const node = element("span", { class: className });
   node.textContent = text;
@@ -55,18 +68,16 @@ function markdown(source: string): HTMLElement | null {
   return node;
 }
 
-const titleOf = (row: UniversalRow, d: Drawing) =>
+export const titleOf = (row: UniversalRow, d: Pick<Drawing, "say">) =>
   row.title || row.text.split("\n")[0] || d.say("view.untitled");
 
 /** One row per entry: its title, a detail line, tags and status. */
 export function drawList(rows: UniversalRow[], d: Drawing): HTMLElement {
   const list = element("div", { role: "list", class: "list" });
-  for (const row of rows) {
-    const node = d.make(row);
+  d.place(list, rows, LIST_ROW, (node, row) => {
     add(node, span("entry-title", titleOf(row, d)), span("entry-detail", row.detail), tags(row));
     add(node, badge(row));
-    list.append(node);
-  }
+  });
   return list;
 }
 

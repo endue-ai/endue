@@ -1,71 +1,257 @@
 {
   "id": "desk.fleet",
   "name": "Fleet",
-  "version": "0.1.0",
-  "kind": "policy",
+  "version": "0.2.0",
+  "kind": "ui",
+  "entry": "ui/index.html",
   "messages": "messages",
-  "description": "The control center for agents (ADR 0100): one board of every agent's runs, from Eris's errands to local agents and apps over MCP, with what waits for your approval first. The board is a universal view, so you can change it.",
+  "description": "The control center for agents (ADR 0100, ADR 0542): what needs you first, each run with why and its action, worked through from the keyboard, then every agent's runs as a board, a list and a timeline. The board is a universal view (view.json), so you can copy and change it.",
+  "permissions": [
+    {
+      "permission": "data:read",
+      "kinds": ["run"]
+    },
+    {
+      "permission": "cmd:invoke",
+      "ids": [
+        "desk.fleet.*",
+        "endue.permissions.review",
+        "endue.permissions.deny",
+        "endue.permissions.cancel-run",
+        "endue.terminal.focus",
+        "desk.agents.open",
+        "desk.bar.fleet"
+      ]
+    },
+    {
+      "permission": "ui:notify"
+    }
+  ],
+  "surfaces": [
+    {
+      "id": "main",
+      "title": "Fleet",
+      "titleMessage": "title",
+      "placement": "overlay",
+      "hidden": true
+    }
+  ],
   "contributes": {
+    "settings": {
+      "desk.fleet.quiet-after": {
+        "kind": "integer",
+        "default": 10,
+        "minimum": 1,
+        "maximum": 1440,
+        "description": "Minutes without activity after which a running run needs you in Fleet."
+      }
+    },
     "commands": [
       {
         "id": "desk.fleet.open",
         "title": "Fleet: open the agents' board",
         "titleMessage": "command.open",
-        "description": "Open the Fleet board with agents' runs and approvals.",
-        "args": { "type": "object" },
-        "agent": true,
-        "keywords": ["agents", "runs", "approvals", "control center", "fleet"],
-        "runs": {
-          "command": "desk.universal.open",
-          "args": {
-            "view": {
-              "id": "desk.fleet",
-              "title": "Fleet",
-              "description": "Every agent's runs: what waits for your approval, what runs, what finished and what it answered.",
-              "type": "kanban",
-              "types": ["kanban", "list", "timeline"],
-              "source": {
-                "items": {
-                  "kinds": ["run"],
-                  "sort": [
-                    {
-                      "field": "startedAt",
-                      "dir": "desc"
-                    }
-                  ],
-                  "limit": 500
-                }
-              },
-              "options": {
-                "groups": ["waiting", "running", "done", "failed", "cancelled"]
-              },
-              "actions": [
-                {
-                  "command": "endue.permissions.approve",
-                  "title": "Approve",
-                  "args": {
-                    "approval": "{approval}"
-                  }
-                },
-                {
-                  "command": "endue.permissions.deny",
-                  "title": "Deny",
-                  "args": {
-                    "approval": "{approval}"
-                  }
-                },
-                {
-                  "command": "endue.permissions.cancel-run",
-                  "title": "Stop",
-                  "args": {
-                    "run": "{id}",
-                    "source": "{source}"
-                  }
-                }
-              ],
-              "empty": "No agent has run anything yet. When Eris, a local agent or an app over MCP works, it shows here."
+        "description": "Open Fleet on what needs you: the runs waiting for your approval or answer, those that failed or finished, those gone quiet; then every run as a board, a list or a timeline.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "enum": ["attention", "kanban", "list", "timeline"]
             }
-          }
+          },
+          "additionalProperties": false
+        },
+        "agent": true,
+        "keywords": ["agents", "runs", "approvals", "control center", "fleet", "needs you"]
+      },
+      {
+        "id": "desk.fleet.attention",
+        "title": "Fleet: how many runs need you",
+        "titleMessage": "command.attention",
+        "description": "How many agents' runs need the person now: waiting for an approval or an answer, failed, gone quiet, finished and not yet seen, and their total.",
+        "args": {
+          "type": "object",
+          "additionalProperties": false
+        },
+        "result": {
+          "type": "object",
+          "properties": {
+            "waiting": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "failed": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "quiet": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "unseen": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "total": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "changesAt": {
+              "type": "string",
+              "description": "When the count next changes by the clock alone (a run going quiet)"
+            }
+          },
+          "required": ["waiting", "failed", "quiet", "unseen", "total"]
+        },
+        "agent": true,
+        "readOnly": true,
+        "keywords": ["agents", "runs", "count", "needs you"]
+      },
+      {
+        "id": "desk.fleet.open-run",
+        "title": "Fleet: open the run",
+        "titleMessage": "command.openRun",
+        "keywords": ["agents", "run", "open", "terminal"],
+        "description": "Mark a run seen and show where it runs: its terminal tab, its local agent's screen, else its detail on the board.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "run": {
+              "type": "string",
+              "minLength": 1,
+              "description": "A run's item id, as the board shows it; the card in focus when absent"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "desk.fleet.review",
+        "title": "Fleet: review the run's approval",
+        "titleMessage": "command.review",
+        "keywords": ["agents", "approval", "review"],
+        "description": "Open the review of the approval a run waits for, with the other approvals of its command and scope; it approves nothing by itself.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "run": {
+              "type": "string",
+              "minLength": 1,
+              "description": "A run's item id, as the board shows it; the card in focus when absent"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "desk.fleet.deny",
+        "title": "Fleet: deny the run's approval",
+        "titleMessage": "command.deny",
+        "keywords": ["agents", "approval", "deny"],
+        "description": "Deny the approval a run waits for.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "run": {
+              "type": "string",
+              "minLength": 1,
+              "description": "A run's item id, as the board shows it; the card in focus when absent"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "desk.fleet.stop",
+        "title": "Fleet: stop the run",
+        "titleMessage": "command.stop",
+        "keywords": ["agents", "run", "stop", "cancel"],
+        "description": "Stop a run the desk started; one the person started outside the desk is stopped where it runs.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "run": {
+              "type": "string",
+              "minLength": 1,
+              "description": "A run's item id, as the board shows it; the card in focus when absent"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "desk.fleet.dismiss",
+        "title": "Fleet: dismiss the run",
+        "titleMessage": "command.dismiss",
+        "keywords": ["agents", "run", "dismiss", "seen"],
+        "description": "Mark a failed or finished run seen, so it leaves what needs you.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "run": {
+              "type": "string",
+              "minLength": 1,
+              "description": "A run's item id, as the board shows it; the card in focus when absent"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "desk.fleet.remind",
+        "title": "Fleet: remind me when the limit resets",
+        "titleMessage": "command.remind",
+        "keywords": ["agents", "limit", "reset", "remind"],
+        "description": "Keep a run stopped by its account's limit and raise one notice when the limit resets.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "run": {
+              "type": "string",
+              "minLength": 1,
+              "description": "A run's item id, as the board shows it; the card in focus when absent"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "desk.fleet.next",
+        "title": "Fleet: next card",
+        "titleMessage": "command.next",
+        "keywords": ["agents", "next"],
+        "description": "Move the focus to the next card on the board.",
+        "args": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "desk.fleet.previous",
+        "title": "Fleet: previous card",
+        "titleMessage": "command.previous",
+        "keywords": ["agents", "previous"],
+        "description": "Move the focus to the card before.",
+        "args": {
+          "type": "object",
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "desk.fleet.type",
+        "title": "Fleet: show as",
+        "titleMessage": "command.type",
+        "keywords": ["agents", "view", "type"],
+        "description": "Show the board as Needs you, a board, a list or a timeline.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "type": {
+              "enum": ["attention", "kanban", "list", "timeline"]
+            }
+          },
+          "required": ["type"],
+          "additionalProperties": false
         }
       }
     ]

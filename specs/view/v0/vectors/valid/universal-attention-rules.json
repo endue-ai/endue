@@ -1,0 +1,96 @@
+{
+  "target": "UniversalView",
+  "description": "what needs the person: waiting runs by how long they waited, failed and done ones not seen, running ones quiet for a param's minutes, and the rest running under them, not counted",
+  "instance": {
+    "id": "example.needs",
+    "type": "attention",
+    "types": ["attention", "list"],
+    "params": {
+      "quiet": {
+        "kind": "integer",
+        "default": 10,
+        "minimum": 1,
+        "maximum": 1440
+      }
+    },
+    "source": {
+      "items": {
+        "kinds": ["run"],
+        "limit": 500
+      }
+    },
+    "options": {
+      "rules": [
+        {
+          "id": "waiting",
+          "where": [
+            {
+              "field": "status",
+              "op": "eq",
+              "value": "waiting"
+            }
+          ],
+          "since": "activeAt"
+        },
+        {
+          "id": "failed",
+          "where": [
+            {
+              "field": "status",
+              "op": "eq",
+              "value": "failed"
+            },
+            {
+              "field": "seen",
+              "op": "ne",
+              "value": true
+            }
+          ],
+          "since": "end"
+        },
+        {
+          "id": "quiet",
+          "where": [
+            {
+              "field": "status",
+              "op": "eq",
+              "value": "running"
+            }
+          ],
+          "since": "activeAt",
+          "after": "{params.quiet}"
+        },
+        {
+          "id": "done",
+          "where": [
+            {
+              "field": "status",
+              "op": "eq",
+              "value": "done"
+            },
+            {
+              "field": "seen",
+              "op": "ne",
+              "value": true
+            }
+          ],
+          "since": "end",
+          "after": 0
+        },
+        {
+          "id": "running",
+          "where": [
+            {
+              "field": "status",
+              "op": "eq",
+              "value": "running"
+            }
+          ],
+          "counts": false
+        }
+      ]
+    },
+    "seen": true,
+    "empty": "Nothing needs you."
+  }
+}

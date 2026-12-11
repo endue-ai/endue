@@ -44,6 +44,26 @@
         }
       },
       {
+        "id": "endue.permissions.review",
+        "title": "Permissions: review the approval",
+        "titleMessage": "command.review",
+        "keywords": ["agents", "approval", "review", "fleet"],
+        "description": "Show the card of an approval an agent's run waits for (its approval id, from the fleet board), with every other waiting approval of the same command and scope listed under it to allow together or open one by one. Without alone it lists them; it answers nothing itself.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "approval": {
+              "type": "string"
+            },
+            "alone": {
+              "type": "boolean"
+            }
+          },
+          "required": ["approval"],
+          "additionalProperties": false
+        }
+      },
+      {
         "id": "endue.permissions.deny",
         "title": "Permissions: deny the run",
         "titleMessage": "command.deny",

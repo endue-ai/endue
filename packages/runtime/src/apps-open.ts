@@ -1,9 +1,11 @@
 /**
  * desk.apps.open (ADR 0109): bring an app up and give it the focus. A UI app launches its
- * frame (apps.ts). A data-only app, a view or a policy, has no frame: it opens what its own
- * `<id>.open` command shows (desk.today's day, desk.fleet's board). That command is an alias
- * (policies/aliases.ts), run here by its target, since an app just turned on has no alias yet. An
- * app with neither has nothing to show. Every windowed app can open a fresh window (ADR 0441).
+ * frame (apps.ts); one whose every surface starts hidden (desk.fleet's overlay, ADR 0542) shows
+ * itself by its own `<id>.open` command once it is ready. A data-only app, a view or a policy,
+ * has no frame: it opens what its own `<id>.open` command shows (desk.today's day). That command is
+ * an alias (policies/aliases.ts), run here by its target, since an app just turned on has no alias
+ * yet. An app with neither has nothing to show. Every windowed app can open a fresh window
+ * (ADR 0441).
  */
 import type { AppInfo, BridgeClient, CommandCall } from "@endue-ai/bridge";
 import { OPEN_APP } from "./agent-specs";
@@ -30,6 +32,16 @@ async function requestOpenScope(bridge: BridgeClient, app: string): Promise<void
 /** What opens a data-only app: its own `<id>.open` command's target. */
 export function openerOf(info: AppInfo): CommandCall | undefined {
   return info.manifest?.contributes?.commands?.find((c) => c.id === `${info.id}.open`)?.runs;
+}
+
+/** The `<id>.open` a UI app answers itself, when every surface of it starts hidden. */
+export function shownByOpen(info: AppInfo | undefined): string | undefined {
+  const manifest = info?.manifest;
+  const surfaces = manifest?.surfaces ?? [];
+  if (manifest?.kind !== "ui" || surfaces.length === 0 || !surfaces.every((s) => s.hidden))
+    return undefined;
+  const id = `${info?.id}.open`;
+  return manifest.contributes?.commands?.some((c) => c.id === id && !c.runs) ? id : undefined;
 }
 
 export interface OpenAppDeps {
@@ -132,8 +144,13 @@ export function defineOpenApp(deps: OpenAppDeps): () => void {
         return { windows };
       }
       if (info?.status !== "ready" || !info.manifest || hasSurface(info, true)) {
-        await launch(id, waitForReady === true, askScope);
-        focus(id);
+        const shows = shownByOpen(info);
+        await launch(id, waitForReady === true || shows !== undefined, askScope);
+        if (!shows) {
+          focus(id);
+          return;
+        }
+        await commands.run(shows, {});
         return;
       }
       const opens = openerOf(info);

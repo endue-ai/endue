@@ -12,7 +12,8 @@
  * New agent and New space are icon buttons, and the tooltip names each (issue 1017). A press on an
  * agent opens its window and calls it up: its profile floats beside the bar and the talk line goes
  * to it (agent-floats.ts, ADR 0460). An agent called up is on while its profile floats: the bar
- * marks it with a dot (bar-avatar.ts, issue 1220).
+ * marks it with a dot (bar-avatar.ts, issue 1220). Fleet comes first, with how many runs need the
+ * person (bar-fleet.ts, ADR 0542), while it is on.
  */
 import type { A2ATask, Agent, LocalAgent, Space } from "@endue-ai/bridge";
 import { localText } from "../surface/local-agent/copy";
@@ -20,6 +21,7 @@ import { type Presence, presenceOf, selectSpace, spaceAgents } from "../system/a
 import { badgeOf, isRunning, LOCAL_VIEW, localPresence } from "../system/local-agents";
 import { callAgent } from "./agent-floats";
 import { type BarEntry, barControl, onDesk } from "./bar-avatar";
+import { fleetControl, watchFleet } from "./bar-fleet";
 import { newAgentControl, newSpaceControl } from "./bar-new";
 import { mountBarTip, workLine } from "./bar-tip";
 import type { ShellCtx } from "./context";
@@ -202,6 +204,12 @@ export function mountSideBar(root: HTMLElement, ctx: ShellCtx): () => void {
     // Signed in, the person's endue agents and spaces take the directory's place (ADR 0129).
     const groups = s.endue.state === "off" ? directoryGroups(s) : endueGroups(ctx, s);
     render(el, () => [
+      s.fleet.on
+        ? [
+            h("div", { class: "bar-group", role: "group", "data-fleet": "" }, fleetControl(ctx, s)),
+            h("div", { class: "bar-divider", role: "separator" }),
+          ]
+        : null,
       s.localAgents.length
         ? [
             h(
@@ -269,9 +277,12 @@ export function mountSideBar(root: HTMLElement, ctx: ShellCtx): () => void {
         ]),
         s.endue.agent,
         s.endue.space,
+        s.fleet,
       ],
       draw,
     ),
+    // A desk without a command registry (a test's) has no Fleet.
+    typeof ctx.runtime.commands?.define === "function" ? watchFleet(ctx) : () => {},
   ];
   return () => {
     for (const off of offs) off();

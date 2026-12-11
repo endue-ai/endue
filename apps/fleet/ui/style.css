@@ -1,0 +1,135 @@
+/* desk.fleet: Needs you and every run over the desk. Colours, type, corners and motion come from the
+   desk's theme; <desk-universal-view> styles itself from the same tokens, and the controls are the
+   design system's kit (base.css). */
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--desk-background);
+  color: var(--desk-text);
+  font: var(--desk-text-sm) / 20px var(--desk-font-sans);
+}
+
+/* Inset past the shell's floating chrome, as Universal View's overlay is, so the switcher and the
+   cards stay reachable; at 360px the inset shrinks to the 4px grid. */
+#root {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  height: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 88px 96px 96px;
+}
+
+@media (max-width: 640px) {
+  #root {
+    padding: 56px 12px 12px;
+  }
+}
+
+/* The way out: Close at the top right, saying that Escape does the same. */
+.leave {
+  position: absolute;
+  top: 40px;
+  right: 96px;
+  z-index: 1;
+}
+
+@media (max-width: 640px) {
+  .leave {
+    top: 12px;
+    right: 12px;
+  }
+}
+
+.leave kbd {
+  padding: 1px 6px;
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-sm);
+  color: var(--desk-text-muted);
+}
+
+.board {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+}
+
+desk-universal-view {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* Each agent keeps one of the design system's chart colours on its ring, picked by its id. */
+desk-universal-view::part(hue-1) {
+  border-color: var(--desk-chart-1);
+}
+desk-universal-view::part(hue-2) {
+  border-color: var(--desk-chart-2);
+}
+desk-universal-view::part(hue-3) {
+  border-color: var(--desk-chart-3);
+}
+desk-universal-view::part(hue-4) {
+  border-color: var(--desk-chart-4);
+}
+desk-universal-view::part(hue-5) {
+  border-color: var(--desk-chart-5);
+}
+desk-universal-view::part(hue-6) {
+  border-color: var(--desk-chart-6);
+}
+desk-universal-view::part(hue-7) {
+  border-color: var(--desk-chart-7);
+}
+desk-universal-view::part(hue-8) {
+  border-color: var(--desk-chart-8);
+}
+desk-universal-view::part(hue-9) {
+  border-color: var(--desk-chart-9);
+}
+desk-universal-view::part(hue-10) {
+  border-color: var(--desk-chart-10);
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.detail[hidden] {
+  display: none;
+}
+
+.detail-back {
+  align-self: flex-start;
+}
+
+.detail-title {
+  margin: 0;
+  font-size: var(--desk-text-lg);
+  overflow-wrap: anywhere;
+}
+
+.detail-list {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 4px 16px;
+  margin: 0;
+}
+
+.detail-list dt {
+  color: var(--desk-text-muted);
+}
+
+.detail-list dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

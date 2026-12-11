@@ -197,5 +197,8 @@
   "shell.handsFreeOn": "免提已开启：你说的话会在这台电脑上执行。再按一次“聆听”即可关闭。",
   "shell.attach": "附加文件",
   "shell.attachRemove": "移除 {x}",
-  "shell.attachedLabel": "附在下一句话上"
+  "shell.attachedLabel": "附在下一句话上",
+  "shell.fleet": "Fleet",
+  "shell.fleetNeeds": "Fleet · 需要你处理的运行：{n}",
+  "shell.fleetCount": "智能体栏：重新统计 Fleet 的运行"
 }

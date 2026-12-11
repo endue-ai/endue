@@ -197,5 +197,8 @@
   "shell.handsFreeOn": "Hands-free is on: what you say acts on this computer. Press Listening again to turn it off.",
   "shell.attach": "Attach a file",
   "shell.attachRemove": "Remove {x}",
-  "shell.attachedLabel": "Attached to your next line"
+  "shell.attachedLabel": "Attached to your next line",
+  "shell.fleet": "Fleet",
+  "shell.fleetNeeds": "Fleet · Needs you: {n}",
+  "shell.fleetCount": "Agent bar: count Fleet's runs again"
 }

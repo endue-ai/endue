@@ -1,0 +1,475 @@
+{
+  "id": "desk.fleet",
+  "title": "Fleet",
+  "description": "Every agent's runs, what needs you first: what waits for your approval or your answer, what failed or finished while you were away, and what has gone quiet.",
+  "type": "attention",
+  "types": ["attention", "kanban", "list", "timeline"],
+  "params": {
+    "quiet": {
+      "kind": "integer",
+      "default": 10,
+      "minimum": 1,
+      "maximum": 1440,
+      "title": "Minutes without activity before a running run needs you"
+    },
+    "since": {
+      "kind": "string",
+      "default": "1970-01-01T00:00:00Z",
+      "title": "Runs that ended before this time count as seen"
+    }
+  },
+  "source": {
+    "items": {
+      "kinds": ["run"],
+      "sort": [
+        {
+          "field": "startedAt",
+          "dir": "desc"
+        }
+      ],
+      "limit": 500
+    }
+  },
+  "options": {
+    "groups": ["waiting", "running", "done", "failed", "cancelled"],
+    "rules": [
+      {
+        "id": "waiting",
+        "where": [
+          {
+            "field": "status",
+            "op": "eq",
+            "value": "waiting"
+          }
+        ],
+        "since": "updatedAt"
+      },
+      {
+        "id": "failed",
+        "where": [
+          {
+            "field": "status",
+            "op": "eq",
+            "value": "failed"
+          },
+          {
+            "field": "seen",
+            "op": "ne",
+            "value": true
+          },
+          {
+            "field": "end",
+            "op": "gte",
+            "value": "{params.since}"
+          }
+        ],
+        "since": "end"
+      },
+      {
+        "id": "quiet",
+        "where": [
+          {
+            "field": "status",
+            "op": "eq",
+            "value": "running"
+          }
+        ],
+        "since": "activeAt",
+        "after": "{params.quiet}"
+      },
+      {
+        "id": "done",
+        "where": [
+          {
+            "field": "status",
+            "op": "eq",
+            "value": "done"
+          },
+          {
+            "field": "seen",
+            "op": "ne",
+            "value": true
+          },
+          {
+            "field": "end",
+            "op": "gte",
+            "value": "{params.since}"
+          }
+        ],
+        "since": "end"
+      },
+      {
+        "id": "running",
+        "where": [
+          {
+            "field": "status",
+            "op": "eq",
+            "value": "running"
+          }
+        ],
+        "counts": false
+      }
+    ]
+  },
+  "fields": [
+    {
+      "value": "Waiting for your approval: {command}",
+      "valueMessage": "line.approval",
+      "when": [
+        {
+          "field": "rule",
+          "op": "eq",
+          "value": "waiting"
+        },
+        {
+          "field": "waitingFor",
+          "op": "ne",
+          "value": "answer"
+        },
+        {
+          "field": "command",
+          "op": "exists"
+        }
+      ]
+    },
+    {
+      "value": "Waiting for your approval in its terminal",
+      "valueMessage": "line.approvalThere",
+      "when": [
+        {
+          "field": "rule",
+          "op": "eq",
+          "value": "waiting"
+        },
+        {
+          "field": "waitingFor",
+          "op": "ne",
+          "value": "answer"
+        },
+        {
+          "field": "command",
+          "op": "exists",
+          "value": false
+        }
+      ]
+    },
+    {
+      "value": "Asked you: {question}",
+      "valueMessage": "line.answer",
+      "when": [
+        {
+          "field": "waitingFor",
+          "op": "eq",
+          "value": "answer"
+        }
+      ]
+    },
+    {
+      "value": "Stopped by its limit; resets at {resumesAt|time}",
+      "valueMessage": "line.limit",
+      "when": [
+        {
+          "field": "waitingFor",
+          "op": "eq",
+          "value": "limit"
+        }
+      ]
+    },
+    {
+      "value": "Failed: {result}",
+      "valueMessage": "line.failed",
+      "when": [
+        {
+          "field": "rule",
+          "op": "eq",
+          "value": "failed"
+        },
+        {
+          "field": "waitingFor",
+          "op": "ne",
+          "value": "limit"
+        },
+        {
+          "field": "result",
+          "op": "exists"
+        }
+      ]
+    },
+    {
+      "value": "Failed",
+      "valueMessage": "line.failedBare",
+      "when": [
+        {
+          "field": "rule",
+          "op": "eq",
+          "value": "failed"
+        },
+        {
+          "field": "waitingFor",
+          "op": "ne",
+          "value": "limit"
+        },
+        {
+          "field": "result",
+          "op": "exists",
+          "value": false
+        }
+      ]
+    },
+    {
+      "value": "No activity for {activeAt|since}",
+      "valueMessage": "line.quiet",
+      "when": [
+        {
+          "field": "rule",
+          "op": "eq",
+          "value": "quiet"
+        }
+      ]
+    },
+    {
+      "value": "Finished: {result}",
+      "valueMessage": "line.done",
+      "when": [
+        {
+          "field": "rule",
+          "op": "eq",
+          "value": "done"
+        },
+        {
+          "field": "result",
+          "op": "exists"
+        }
+      ]
+    },
+    {
+      "value": "Finished",
+      "valueMessage": "line.doneBare",
+      "when": [
+        {
+          "field": "rule",
+          "op": "eq",
+          "value": "done"
+        },
+        {
+          "field": "result",
+          "op": "exists",
+          "value": false
+        }
+      ]
+    },
+    {
+      "value": "{project} · {branch}",
+      "when": [
+        {
+          "field": "project",
+          "op": "exists"
+        },
+        {
+          "field": "branch",
+          "op": "exists"
+        }
+      ]
+    },
+    {
+      "value": "{project}",
+      "when": [
+        {
+          "field": "project",
+          "op": "exists"
+        },
+        {
+          "field": "branch",
+          "op": "exists",
+          "value": false
+        }
+      ]
+    },
+    {
+      "value": "{cwd}",
+      "when": [
+        {
+          "field": "source.connector",
+          "op": "eq",
+          "value": "desk.agents.observed"
+        },
+        {
+          "field": "open",
+          "op": "exists",
+          "value": false
+        },
+        {
+          "field": "project",
+          "op": "exists",
+          "value": false
+        }
+      ]
+    },
+    {
+      "value": "Started {start|relative}",
+      "valueMessage": "line.started"
+    },
+    {
+      "value": "Last active {activeAt|relative}",
+      "valueMessage": "line.active",
+      "when": [
+        {
+          "field": "status",
+          "op": "in",
+          "value": ["running", "waiting"]
+        }
+      ]
+    },
+    {
+      "value": "Also writing in this folder: {shares@agent}",
+      "valueMessage": "line.shares"
+    }
+  ],
+  "actions": [
+    {
+      "command": "desk.fleet.review",
+      "title": "Review",
+      "titleMessage": "action.review",
+      "key": "a",
+      "args": {
+        "run": "{id}"
+      },
+      "when": [
+        {
+          "field": "approval",
+          "op": "exists"
+        }
+      ]
+    },
+    {
+      "command": "desk.fleet.deny",
+      "title": "Deny",
+      "titleMessage": "action.deny",
+      "key": "d",
+      "args": {
+        "run": "{id}"
+      },
+      "when": [
+        {
+          "field": "approval",
+          "op": "exists"
+        }
+      ]
+    },
+    {
+      "command": "desk.fleet.open-run",
+      "title": "Open",
+      "titleMessage": "action.open",
+      "key": "Enter",
+      "seen": true,
+      "args": {
+        "run": "{id}"
+      },
+      "when": [
+        {
+          "field": "approval",
+          "op": "exists",
+          "value": false
+        }
+      ]
+    },
+    {
+      "command": "desk.fleet.remind",
+      "title": "Remind me at the reset",
+      "titleMessage": "action.remind",
+      "args": {
+        "run": "{id}"
+      },
+      "when": [
+        {
+          "field": "waitingFor",
+          "op": "eq",
+          "value": "limit"
+        },
+        {
+          "field": "resumesAt",
+          "op": "exists"
+        }
+      ]
+    },
+    {
+      "command": "desk.fleet.stop",
+      "title": "Stop",
+      "titleMessage": "action.stop",
+      "key": "s",
+      "args": {
+        "run": "{id}"
+      },
+      "when": [
+        {
+          "field": "status",
+          "op": "eq",
+          "value": "running"
+        },
+        {
+          "field": "source.connector",
+          "op": "ne",
+          "value": "desk.agents.observed"
+        }
+      ]
+    },
+    {
+      "command": "desk.fleet.dismiss",
+      "title": "Dismiss",
+      "titleMessage": "action.dismiss",
+      "key": "x",
+      "seen": true,
+      "args": {
+        "run": "{id}"
+      },
+      "when": [
+        {
+          "field": "rule",
+          "op": "in",
+          "value": ["failed", "done"]
+        }
+      ]
+    }
+  ],
+  "keys": [
+    {
+      "key": "j",
+      "command": "desk.fleet.next"
+    },
+    {
+      "key": "k",
+      "command": "desk.fleet.previous"
+    },
+    {
+      "key": "1",
+      "command": "desk.fleet.type",
+      "args": {
+        "type": "attention"
+      }
+    },
+    {
+      "key": "2",
+      "command": "desk.fleet.type",
+      "args": {
+        "type": "kanban"
+      }
+    },
+    {
+      "key": "3",
+      "command": "desk.fleet.type",
+      "args": {
+        "type": "list"
+      }
+    },
+    {
+      "key": "4",
+      "command": "desk.fleet.type",
+      "args": {
+        "type": "timeline"
+      }
+    }
+  ],
+  "seen": true,
+  "empty": "Nothing needs you.",
+  "emptyMessage": "empty"
+}

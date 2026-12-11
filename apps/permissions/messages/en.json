@@ -1,6 +1,7 @@
 {
   "title": "Permissions",
   "command.approve": "Permissions: approve the run",
+  "command.review": "Permissions: review the approval",
   "command.deny": "Permissions: deny the run",
   "command.cancelRun": "Permissions: stop the run",
   "close": "Close",
@@ -222,5 +223,11 @@
   "approval.offline": "Eris answers over the network: with Wi-Fi off she stops answering until it is back.",
   "approval.ends.unsaved": "Unsaved changes would be lost in: {names}",
   "approval.ends.runs": "These agent runs would stop: {names}",
-  "approval.ends.nothing": "Nothing is unsaved, and no agent run would stop."
+  "approval.ends.nothing": "Nothing is unsaved, and no agent run would stop.",
+  "answer.list": "Allow all {count} once",
+  "review.same": {
+    "one": "{count} more of the same command and scope waits:",
+    "other": "{count} more of the same command and scope wait:"
+  },
+  "status.approvedList": "Allowed {count} calls of {name}, each once."
 }

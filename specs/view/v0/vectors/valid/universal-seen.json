@@ -1,0 +1,38 @@
+{
+  "target": "UniversalView",
+  "description": "a list that keeps what the person has seen, its empty words from the app's catalog",
+  "instance": {
+    "id": "example.inbox",
+    "type": "list",
+    "source": {
+      "items": {
+        "kinds": ["message"]
+      }
+    },
+    "seen": true,
+    "empty": "All read.",
+    "emptyMessage": "empty.inbox",
+    "actions": [
+      {
+        "command": "example.inbox.open",
+        "title": "Open",
+        "seen": true,
+        "args": {
+          "id": "{id}"
+        }
+      }
+    ],
+    "fields": [
+      {
+        "value": "New",
+        "when": [
+          {
+            "field": "seen",
+            "op": "ne",
+            "value": true
+          }
+        ]
+      }
+    ]
+  }
+}
