@@ -1,0 +1,183 @@
+//! The computer itself (ADR 0465): sound (output volume and mute), the light or dark appearance,
+//! power (the battery), and acts that happen once: sleep the displays, lock the session, sleep,
+//! restart, shut down, log out and a screenshot. Who may read or change what is decided above this
+//! crate, by group; here a [`System`] only does it.
+//!
+//! `os()` is macOS's own tools (`mac`), and on every other platform a system whose every call is
+//! `unsupported` until ED-26. `fake` is a system in memory for tests, here and in the crates above.
+
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use crate::{Error, ErrorCode};
+
+pub mod fake;
+pub mod mac;
+
+/// The highest output volume; 0 is silent.
+pub const MAX_VOLUME: u8 = 100;
+
+/// The output's sound.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Sound {
+    /// From 0 to [`MAX_VOLUME`].
+    pub volume: u8,
+    /// Muted keeps the volume.
+    pub muted: bool,
+}
+
+/// The system's appearance.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Appearance {
+    Light,
+    Dark,
+}
+
+/// Where power comes from. A computer without a battery has none of the optional fields.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Power {
+    /// Running on the battery now.
+    pub battery: bool,
+    /// The battery's charge in percent.
+    pub charge: Option<u8>,
+    pub charging: Option<bool>,
+    /// To empty on battery, to full while charging, while the system has an estimate.
+    pub minutes_left: Option<u32>,
+}
+
+/// Everything [`System`] reads, at once.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct State {
+    pub sound: Sound,
+    pub appearance: Appearance,
+    pub power: Power,
+}
+
+/// Where a screenshot goes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Shot {
+    Clipboard,
+    /// A new PNG file at an absolute path.
+    File(PathBuf),
+}
+
+impl Shot {
+    /// `clipboard`, or an absolute path; absent is the clipboard. A relative path is
+    /// `invalid_params`.
+    pub fn parse(to: Option<&str>) -> Result<Self, Error> {
+        match to {
+            None | Some("clipboard") => Ok(Self::Clipboard),
+            Some(path) => {
+                let shot = Self::File(PathBuf::from(path));
+                check_shot(&shot)?;
+                Ok(shot)
+            }
+        }
+    }
+}
+
+/// Something done once, now.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Act {
+    SleepDisplay,
+    /// Lock the login session, not only the display.
+    Lock,
+    Sleep,
+    Restart,
+    ShutDown,
+    LogOut,
+    Screenshot(Shot),
+}
+
+/// The computer itself. A failed OS call is `io_error`; a platform without a way is `unsupported`.
+pub trait System: Send + Sync {
+    fn sound(&self) -> Result<Sound, Error>;
+    /// Set the output volume; above [`MAX_VOLUME`] is [`MAX_VOLUME`].
+    fn set_volume(&self, volume: u8) -> Result<(), Error>;
+    fn set_muted(&self, muted: bool) -> Result<(), Error>;
+    fn appearance(&self) -> Result<Appearance, Error>;
+    fn set_appearance(&self, appearance: Appearance) -> Result<(), Error>;
+    fn power(&self) -> Result<Power, Error>;
+    /// Do `act`. A screenshot to a relative path is `invalid_params` and to a file that is there
+    /// already `already_exists`, before anything happens: a screenshot never overwrites.
+    fn act(&self, act: &Act) -> Result<(), Error>;
+}
+
+/// Sound, appearance and power, read one after the other.
+pub fn state(system: &dyn System) -> Result<State, Error> {
+    Ok(State {
+        sound: system.sound()?,
+        appearance: system.appearance()?,
+        power: system.power()?,
+    })
+}
+
+/// This computer's system: macOS's own tools there, `unsupported` everywhere else.
+pub fn os() -> Arc<dyn System> {
+    if cfg!(target_os = "macos") {
+        Arc::new(mac::Mac)
+    } else {
+        Arc::new(Unsupported)
+    }
+}
+
+/// A system that has no way to do anything: every call is `unsupported`.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct Unsupported;
+
+fn unsupported<T>() -> Result<T, Error> {
+    Err(Error::new(
+        ErrorCode::Unsupported,
+        "the computer's sound, appearance and power are reachable on macOS only for now",
+    ))
+}
+
+impl System for Unsupported {
+    fn sound(&self) -> Result<Sound, Error> {
+        unsupported()
+    }
+    fn set_volume(&self, _: u8) -> Result<(), Error> {
+        unsupported()
+    }
+    fn set_muted(&self, _: bool) -> Result<(), Error> {
+        unsupported()
+    }
+    fn appearance(&self) -> Result<Appearance, Error> {
+        unsupported()
+    }
+    fn set_appearance(&self, _: Appearance) -> Result<(), Error> {
+        unsupported()
+    }
+    fn power(&self) -> Result<Power, Error> {
+        unsupported()
+    }
+    fn act(&self, _: &Act) -> Result<(), Error> {
+        unsupported()
+    }
+}
+
+/// The checks every system makes on a screenshot's target before it acts.
+pub(crate) fn check_shot(shot: &Shot) -> Result<(), Error> {
+    let Shot::File(path) = shot else {
+        return Ok(());
+    };
+    if !path.is_absolute() {
+        return Err(Error::new(
+            ErrorCode::InvalidParams,
+            format!(
+                "a screenshot goes to an absolute path, not {}",
+                path.display()
+            ),
+        ));
+    }
+    if Path::new(path).symlink_metadata().is_ok() {
+        return Err(Error::new(
+            ErrorCode::AlreadyExists,
+            format!(
+                "{} is there already; a screenshot never overwrites",
+                path.display()
+            ),
+        ));
+    }
+    Ok(())
+}

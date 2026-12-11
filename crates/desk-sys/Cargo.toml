@@ -1,6 +1,6 @@
 [package]
 name = "desk-sys"
-description = "Primitives: fs (notify, trash), proc (portable-pty), net (fetch, WebSocket and server-sent events through the system proxy and PAC), shell, calendar (EventKit), notification (UserNotifications, toasts, freedesktop), login (LaunchAgent, Run key, XDG autostart), clipboard (NSPasteboard, user32) and audio (cpal, wake word), speech (on-device recognition), each behind a cargo feature."
+description = "Primitives: fs (notify, trash), proc (portable-pty), net (fetch, WebSocket and server-sent events through the system proxy and PAC), shell, calendar (EventKit), notification (UserNotifications, toasts, freedesktop), login (LaunchAgent, Run key, XDG autostart), clipboard (NSPasteboard, user32) and audio (cpal, wake word), speech (on-device recognition), system (sound, appearance, power), each behind a cargo feature."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -75,6 +75,10 @@ speech = [
   "dep:objc2-speech",
   "dep:objc2-avf-audio",
 ]
+## The computer itself (ADR 0465): output volume and mute, the light or dark appearance and the
+## battery, read and set; sleep the displays, lock, sleep, restart, shut down, log out and a
+## screenshot. macOS's own tools by full path, `unsupported` elsewhere, and a fake.
+system = []
 ## Secrets in the OS keychain: get, set and delete one string under a service and an account.
 ## keyring-core over the Keychain on macOS, Credential Manager on Windows, the Secret Service on
 ## Linux (zbus, pure Rust crypto), and a fake (ADR 0239).
@@ -291,6 +295,10 @@ required-features = ["keychain"]
 [[test]]
 name = "shell"
 required-features = ["shell"]
+
+[[test]]
+name = "system"
+required-features = ["system"]
 
 [lints]
 workspace = true
