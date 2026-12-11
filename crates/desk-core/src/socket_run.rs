@@ -88,7 +88,7 @@ impl Core {
         // Held while the turn starts, so its end finds it listed.
         let mut runs = self.brain_runs.lock();
         let turn = conversation.say(text, said, None);
-        self.turn_stops.said(&turn, caller);
+        self.turn_stops.said(&turn, caller, None);
         let run = Run {
             caller: caller.to_owned(),
             _tools: tools,
