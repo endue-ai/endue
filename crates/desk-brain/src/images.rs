@@ -147,7 +147,7 @@ pub fn decode(data: &str) -> Option<Vec<u8>> {
         held += 6;
         if held >= 8 {
             held -= 8;
-            out.push(((bits >> held) & 0xFF) as u8);
+            out.push((bits >> held).to_le_bytes()[0]);
         }
     }
     Some(out)
