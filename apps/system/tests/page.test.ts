@@ -4,7 +4,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CONFIRM_MS, createView, label, powerText } from "../ui/view.js";
-import { say } from "./say";
+import { mount } from "./harness";
+import { say, sayIn } from "./say";
 
 const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8");
 
@@ -114,6 +115,41 @@ describe("the System page", () => {
       ["keep-awake", { reason: "You asked to keep it awake" }],
       ["allow-sleep", undefined],
     ]);
+  });
+
+  it("restart, shut down and log out are a group of their own", () => {
+    page();
+    const sectionOf = (act: string) =>
+      document.querySelector(`[data-act="${act}"]`)?.closest("section");
+    const ends = sectionOf("restart");
+    expect(ends).toBeTruthy();
+    expect(sectionOf("shut-down")).toBe(ends);
+    expect(sectionOf("log-out")).toBe(ends);
+    for (const act of ["sleep-display", "lock", "sleep", "screenshot"])
+      expect(sectionOf(act), act).not.toBe(ends);
+    expect(ends?.querySelector("h2")?.textContent).toBe(say("ends.title"));
+    expect(ends?.textContent).toContain(say("ends.note"));
+  });
+
+  it("the power section is hidden until the power source is read", () => {
+    const { view, get } = page();
+    const section = get("power").closest("section") as HTMLElement;
+    expect(section.hidden).toBe(true);
+    view.show({ volume: 10, muted: false, appearance: "light", power: { battery: false } });
+    expect(section.hidden).toBe(false);
+    view.show({ volume: 10, muted: false, appearance: "light" });
+    expect(section.hidden).toBe(true);
+  });
+
+  it("a refusal on the page is said in the desk's language; the command keeps the English line", async () => {
+    const m = await mount(["volume"]);
+    m.host.language("ko");
+    await m.host.settle();
+    await m.app.page.run("volume", { level: 5 });
+    expect(m.said.at(-1)).toBe(sayIn("ko")("error.unsupported"));
+    await expect(m.host.invoke("endue.system.volume", { level: 5 })).rejects.toThrow(
+      "This computer does not let the desk do that yet.",
+    );
   });
 
   it("says where power comes from", () => {

@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { Permission } from "../../../packages/bridge/src/index";
 import {
@@ -8,7 +10,7 @@ import {
   fileManagerOf,
 } from "../ui/describe.js";
 import { appInfo } from "./harness";
-import { say } from "./say";
+import { say, sayIn } from "./say";
 
 describe("permissions in words", () => {
   it("puts every permission and its scope in words", () => {
@@ -56,6 +58,67 @@ describe("permissions in words", () => {
     }
     const unknown = { permission: "camera:capture" } as unknown as Permission;
     expect(describePermission(unknown, say)).toEqual({ label: "camera:capture", scope: "" });
+  });
+
+  it("puts every permission the bridge knows in words: none shows its id", () => {
+    const bridge = readFileSync(
+      join(import.meta.dirname, "../../../packages/bridge/src/generated.ts"),
+      "utf8",
+    );
+    const ids = [
+      ...new Set([...bridge.matchAll(/^\s+permission: "([a-z]+:[a-z]+)";$/gm)].map((m) => m[1])),
+    ];
+    expect(ids.length).toBeGreaterThan(35);
+    const bare: Record<string, unknown> = {
+      paths: [],
+      commands: [],
+      hosts: [],
+      ids: [],
+      keys: [],
+      names: [],
+      groups: [],
+    };
+    for (const id of ids) {
+      const { label } = describePermission(
+        { ...bare, permission: id } as unknown as Permission,
+        say,
+      );
+      expect(label, id).not.toBe(id);
+      expect(label, id).not.toMatch(/^perm\./);
+    }
+  });
+
+  it("says what data:read, computer:see, computer:control and system:control reach", () => {
+    const cases: Array<[Permission, string, string]> = [
+      [{ permission: "data:read" }, "Read your items", "every item"],
+      [
+        { permission: "data:read", kinds: ["record", "event"], sources: ["desk.agent-sessions"] },
+        "Read your items",
+        "records, events, from desk.agent-sessions",
+      ],
+      [{ permission: "computer:see" }, "See the screen", "every app"],
+      [
+        { permission: "computer:control", apps: ["com.apple.TextEdit"] },
+        "Use the mouse and keyboard",
+        "com.apple.TextEdit",
+      ],
+      [{ permission: "computer:control" }, "Use the mouse and keyboard", "every app"],
+      [
+        { permission: "system:control", groups: ["sound", "power"] },
+        "Change the computer's settings",
+        "sound, power",
+      ],
+      [{ permission: "memory:write" }, "Change Eris's memory", ""],
+    ];
+    for (const [permission, label, scope] of cases)
+      expect(describePermission(permission, say), JSON.stringify(permission)).toEqual({
+        label,
+        scope,
+      });
+    const ko = sayIn("ko");
+    expect(describePermission({ permission: "computer:control" }, ko).label).not.toMatch(
+      /[a-z]:[a-z]/,
+    );
   });
 
   it("puts shell:open in words: links in the browser, files in the platform's file manager", () => {

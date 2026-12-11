@@ -5,9 +5,10 @@ import { join } from "node:path";
 import { messagesFor } from "../../../packages/app-sdk/src/messages";
 import { type Fixture, macos } from "../../owners/tests/fixtures";
 import { startPorts } from "../ui/start.js";
-import { end } from "./machine";
+import { fakeClock, recorder } from "./fakes";
+import { end, onPort, take } from "./machine";
 
-export { end };
+export { end, take };
 
 export const app = join(import.meta.dirname, "..");
 export const json = (path: string) => JSON.parse(readFileSync(join(app, path), "utf8"));
@@ -57,11 +58,18 @@ export const computer = (from: Fixture = macos, more: Partial<Computer> = {}): C
 export function listening(
   pid: number,
   ports: number[],
-  { command = "node server.js", started = "Sun Nov 29 08:00:00 2026", ppid = 1, folder = "" } = {},
+  {
+    command = "node server.js",
+    started = "Sun Nov 29 08:00:00 2026",
+    ppid = 1,
+    folder = "",
+    address = "127.0.0.1",
+    rss = 2048,
+  } = {},
 ) {
   return {
-    processes: `${pid} ${ppid} ${pid} 0 ?? person ${started} 0.1 2048 ${command}\n`,
-    listeners: `p${pid}\n${ports.map((port) => `f3\ntIPv4\nn127.0.0.1:${port}\n`).join("")}`,
+    processes: `${pid} ${ppid} ${pid} 0 ?? person ${started} 0.1 ${rss} ${command}\n`,
+    listeners: `p${pid}\n${ports.map((port) => `f3\ntIPv4\nn${address}:${port}\n`).join("")}`,
     folders: `p${pid}\nfcwd\nn${folder || "/Users/person/work/app"}\n`,
   };
 }
@@ -91,51 +99,6 @@ export function crowd(count: number, total = count): Computer {
     listeners: text("listeners", all.slice(0, count)),
     folders: text("folders", all.slice(0, count)),
   });
-}
-
-/** A clock whose timers run only when the test moves it. */
-function fakeClock(start: number) {
-  let now = start;
-  let next = 1;
-  const timers = new Map<number, { at: number; fn: () => void }>();
-  return {
-    now: () => now,
-    setTimeout(fn: () => void, ms: number) {
-      timers.set(next, { at: now + ms, fn });
-      return next++;
-    },
-    clearTimeout(id: number) {
-      timers.delete(id);
-    },
-    advance(ms: number) {
-      const end = now + ms;
-      for (;;) {
-        const due = [...timers].filter(([, t]) => t.at <= end).sort((a, b) => a[1].at - b[1].at)[0];
-        if (!due) break;
-        timers.delete(due[0]);
-        now = Math.max(now, due[1].at);
-        due[1].fn();
-      }
-      now = end;
-    },
-    pending: () => timers.size,
-  };
-}
-
-/** A canvas's 2D context that only writes down what is drawn. */
-function recorder() {
-  const calls: Array<[name: string, ...args: unknown[]]> = [];
-  const context = new Proxy({} as Record<string, unknown>, {
-    get(target, name: string) {
-      if (name in target) return target[name];
-      return (...args: unknown[]) => {
-        calls.push([name, ...args]);
-        return name === "measureText" ? { width: String(args[0]).length * 6 } : undefined;
-      };
-    },
-  });
-  const count = (name: string) => calls.filter(([called]) => called === name).length;
-  return { context, calls, count, paints: () => count("clearRect") };
 }
 
 type Options = {
@@ -173,6 +136,8 @@ export async function mount(options: Options = {}) {
   const logs: Array<{ level: string; message: string; fields?: unknown }> = [];
   const killed: string[] = [];
   const signals: Array<{ signal: string; pids: number[]; at: number }> = [];
+  const notices: Array<{ title: string; body?: string; notificationId: string; at: number }> = [];
+  const written: Array<[key: string, value: unknown]> = [];
   let kept: unknown;
   const handlers = new Map<string, (args: unknown, from?: unknown) => unknown>();
   const events = new Set<(event: { event: string; data: unknown }) => void>();
@@ -196,6 +161,8 @@ export async function mount(options: Options = {}) {
     if (name === "xcode-select") return [name, macos.tools];
     if (name === "git") return [`git ${args[1]}`, machine.git[args[1] ?? ""] ?? ""];
     if (name === "pwdx" || args.includes("cwd")) return [`${name} folders`, machine.folders];
+    const port = args.find((arg) => arg.startsWith("-iTCP:"))?.slice("-iTCP:".length);
+    if (port) return [`${name} port ${port}`, onPort(machine.listeners, Number(port))];
     return [`${name} listeners`, machine.listeners];
   }
 
@@ -218,6 +185,11 @@ export async function mount(options: Options = {}) {
       requests.push(params);
       if (granted) machine.fails = {};
       return { granted };
+    }
+    if (method === "ui.notify") {
+      const notificationId = `n${notices.length + 1}`;
+      notices.push({ ...params, notificationId, at: clock.now() });
+      return { notificationId };
     }
     if (method === "proc.kill") {
       killed.push(params.procId);
@@ -275,6 +247,10 @@ export async function mount(options: Options = {}) {
     },
     settings: {
       get: async (key: string) => settings[key],
+      async set(key: string, value: unknown) {
+        settings[key] = value;
+        written.push([key, value]);
+      },
       onChange(heard: (setting: { key: string; value: unknown }) => void) {
         changes.add(heard);
         return () => changes.delete(heard);
@@ -324,6 +300,11 @@ export async function mount(options: Options = {}) {
     ...{ ...started, clock, computer: machine, paint, logs, requests, killed, settle, pass },
     /** Every signal sent through the signal program, and to which pids. */
     signals,
+    /** Every ui.notify, with the id it was answered and when. */
+    notices,
+    /** Every settings.set the app made, and a setting as it stands. */
+    written,
+    setting: (key: string) => settings[key],
     /** What the app keeps in its store. */
     kept: () => kept,
     /** Every program that was run, by its name and what it was asked. */
@@ -377,6 +358,7 @@ export function press(key: string, on: Element = document.body, more: KeyboardEv
   on.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true, ...more }));
 }
 
-export const view = (name: "radar" | "list" | "stopped") => $(`[data-view="${name}"]`).click();
+export const view = (name: "radar" | "list" | "stopped" | "watches") =>
+  $(`[data-view="${name}"]`).click();
 /** The ports the list's rows show, top to bottom. */
 export const listed = () => $$("#rows [data-id]").map((row) => row.dataset.id ?? "");

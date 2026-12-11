@@ -36,7 +36,9 @@ impl Core {
     /// Keep conversations in `dir` (`conversations/` in the data folder). Without it they last as
     /// long as the core.
     pub fn with_conversations_dir(self, dir: PathBuf) -> Self {
-        *lock(&self.conversations) = Conversations::open(dir);
+        let mut store = Conversations::open(dir);
+        store.end_cut_turn();
+        *lock(&self.conversations) = store;
         self
     }
 

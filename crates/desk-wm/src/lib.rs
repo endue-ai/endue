@@ -16,7 +16,7 @@
 //!   0116).
 //! - `cover`, `placed`: which apps are out of sight (ADR 0070) and which a layout places.
 //! - `reach`: a window's title bar kept within reach of the pointer after a drop or a move.
-//! - `pan`, `minimap`: the canvas pan and the canvas map (ADR 0082).
+//! - `pan`, `zoom`, `minimap`: the canvas pan, its zoom (ADR 0550) and the canvas map (ADR 0082).
 //! - `tabs`: a window's tabs (ADR 0270): adding, closing, and what kind a window takes; `desktops`,
 //!   `migrate`: the named list of desktops (ADR 0117) and what profiles and sessions stored;
 //!   `layout`: a desktop's layout and the profile's saved ones; `drawer`, `buffers`: the drawer's
@@ -66,14 +66,15 @@ pub mod types;
 pub mod undo;
 pub mod view;
 pub mod window_key;
+pub mod zoom;
 
 pub use arrange::{
     GridShape, TARGET_ASPECT, arrange_area, cascade_rects, cascade_size, grid_shape, row_sizes,
     tile_rects,
 };
 pub use clearance::{TitleClearance, TopChrome, title_clearance};
-pub use coordinates::{ORIGIN, is_floating, screen_rect, stored_rect};
-pub use cover::{covered_apps, z_of};
+pub use coordinates::{ORIGIN, is_floating, screen_rect, seen_rect, stored_rect};
+pub use cover::{covered_apps, covered_apps_zoomed, z_of};
 pub use desk::{
     ArrangeKind, Arranged, Arranger, Desk, InUse, Kept, Moved, OnRemove, Removal, Restored,
     default_placement,
@@ -120,3 +121,7 @@ pub use tiling::{CASCADE, GAP, PAGE, free_slot, slot_rect, slot_rect_in, slot_si
 pub use types::*;
 pub use view::{Shown, View};
 pub use window_key::app_of;
+pub use zoom::{
+    UNZOOMED, ZOOM_LEAST, ZOOM_MOST, bounded_zoom, in_sight, pan_zoomed_at, unzoomed, wheel_factor,
+    zoom_stepped, zoomed,
+};

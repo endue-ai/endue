@@ -8,7 +8,7 @@ const MAX_PORT = 65_535;
 const FIRST_FREE = 1024;
 
 /** A row as an agent is answered it. */
-const answerOf = (/** @type {Row} */ row) => ({
+export const answerOf = (/** @type {Row} */ row) => ({
   ...{ port: row.port, protocol: "tcp", address: row.address },
   reach: row.reach === "local" ? "this computer only" : "your network",
   ...{ process: row.process, pid: row.pid, started: row.started, owner: row.owner },

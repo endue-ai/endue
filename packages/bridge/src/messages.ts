@@ -18,11 +18,21 @@ export const LANGUAGE_NAMES: Record<Language, string> = {
   de: "Deutsch",
 };
 
-/** The languages the bridge's hearing carries (`AudioLang`: audio.capture and voice.hear). */
-const HEARD: Partial<Record<Language, AudioLang>> = { ko: "ko", en: "en" };
 /**
- * The language the bridge hears in where the desk reads `language`: its own where the bridge
- * carries it, else English. Eris speaks, and a page hears, every one of the six (ADR 0493).
+ * The languages the bridge's hearing carries (`AudioLang`: audio.capture and voice.hear): every
+ * one the desk reads, so a seventh does not type-check until the bridge carries it too.
+ */
+const HEARD: Record<Language, AudioLang> = {
+  en: "en",
+  ko: "ko",
+  ja: "ja",
+  zh: "zh",
+  fr: "fr",
+  de: "de",
+};
+/**
+ * The language the bridge hears in where the desk reads `language`: the desk's own, English only
+ * for a value that is no desk language. Eris hears and speaks every one of the six (ADR 0493).
  */
 export const spokenLanguage = (language: Language): AudioLang => HEARD[language] ?? "en";
 

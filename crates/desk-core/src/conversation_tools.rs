@@ -22,6 +22,10 @@ pub(crate) trait Tools: Send + Sync {
     fn session_closed(&self) {}
     /// The person's line of the desk's turn `turn`, before the brain hears it.
     fn heard(&self, _turn: &str, _line: &str) {}
+    /// Whether turn `turn` took the person's `line` without the brain (ADR 0472).
+    fn quick(&self, _turn: &str, _line: &str) -> bool {
+        false
+    }
     /// The desk's turn `turn` ended.
     fn ended(&self, _turn: &str) {}
     /// Turn `turn`'s stop (brain.stop, ADR 0409): raised, the turn makes no further call and says

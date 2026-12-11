@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "a capture that turns speech into words on this computer, in Chinese",
+  "instance": {
+    "id": 9,
+    "method": "audio.capture.start",
+    "params": { "transcribe": { "lang": "zh" }, "scope": { "permission": "audio:capture" } }
+  }
+}

@@ -70,8 +70,11 @@ export const FILE_TYPES = {
 
 export class GgufError extends Error {}
 
-/** A cursor over a file read in chunks. @param {ReadAt} readAt */
-function cursor(readAt) {
+/**
+ * A cursor over a file read in chunks: each read is a range from where the bytes it holds end.
+ * @param {ReadAt} readAt @param {number} [chunk] The fewest bytes a read asks for.
+ */
+export function cursor(readAt, chunk = CHUNK) {
   let buf = new Uint8Array(0);
   let base = 0;
   let pos = 0;
@@ -80,7 +83,7 @@ function cursor(readAt) {
   async function need(n) {
     if (pos - base + n <= buf.length) return;
     const keep = buf.subarray(pos - base);
-    const more = await readAt(base + buf.length, Math.max(CHUNK, n - keep.length));
+    const more = await readAt(base + buf.length, Math.max(chunk, n - keep.length));
     if (keep.length + more.length < n) throw new GgufError("The file ends inside its header");
     const next = new Uint8Array(keep.length + more.length);
     next.set(keep);
@@ -163,7 +166,9 @@ function cursor(readAt) {
   };
 }
 
-/** @param {ReturnType<typeof cursor>} c @param {number} type @returns {Promise<Value>} */
+/** @typedef {ReturnType<typeof cursor>} Cursor */
+
+/** @param {Cursor} c @param {number} type @returns {Promise<Value>} */
 async function value(c, type) {
   if (type !== T.ARRAY) return c.scalar(type);
   const inner = await c.u32();
@@ -181,8 +186,10 @@ async function value(c, type) {
 }
 
 /** Read a GGUF header. @param {ReadAt} readAt @returns {Promise<Header>} */
-export async function readGguf(readAt) {
-  const c = cursor(readAt);
+export const readGguf = (readAt) => headerAt(cursor(readAt));
+
+/** Read a GGUF header where a cursor stands, the file's start. @param {Cursor} c @returns {Promise<Header>} */
+export async function headerAt(c) {
   const magic = await c.u32();
   if (magic !== 0x46554747) throw new GgufError("Not a GGUF file");
   const version = await c.u32();

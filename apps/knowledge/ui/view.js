@@ -169,7 +169,9 @@ export function createView(/** @type {HTMLElement} */ root, /** @type {Actions} 
     if (empty.hidden) return;
     const text =
       s.status === "error"
-        ? s.message || t(s.problem || "error.read")
+        ? s.problem
+          ? t(s.problem)
+          : s.message || t("error.read")
         : t(WORDS[/** @type {keyof typeof WORDS} */ (s.status)] ?? "");
     fill(empty, [
       el("h1", {}, off ? t("empty.off.title") : t("title")),

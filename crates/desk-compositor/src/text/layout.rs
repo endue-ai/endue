@@ -3,6 +3,7 @@
 //! alignment, wrapping and the box. Colour and position are not in the key; they are applied when
 //! the glyphs are placed.
 
+use crate::text::emoji;
 use crate::text::fonts::Fonts;
 use crate::text::style::{TextAlign, TextNode};
 use cosmic_text::{
@@ -10,6 +11,7 @@ use cosmic_text::{
     Metrics, Shaping, Weight, Wrap,
 };
 use std::collections::HashMap;
+use std::ops::Range;
 use std::sync::Arc;
 
 /// One shaped glyph and the baseline it sits on, below the box's top edge.
@@ -114,6 +116,8 @@ pub(crate) fn lay_out(fonts: &mut Fonts, node: &TextNode) -> Layout {
         TextAlign::Center => Some(Align::Center),
         TextAlign::End => Some(Align::End),
     };
+    // Emoji go to the colour emoji font even where the text's own font has an outline of them.
+    let emoji_family = fonts.emoji_family().filter(|e| **e != *family);
     let mut buffer = Buffer::new(&mut fonts.system, Metrics::new(size, line_height));
     let mut buffer = buffer.borrow_with(&mut fonts.system);
     let width = node.rect.width.max(0.0);
@@ -125,7 +129,18 @@ pub(crate) fn lay_out(fonts: &mut Fonts, node: &TextNode) -> Layout {
         buffer.set_ellipsize(Ellipsize::End(EllipsizeHeightLimit::Lines(1)));
         buffer.set_size(Some(width), None);
     }
-    buffer.set_text(&node.text, &attrs, Shaping::Advanced, align);
+    let runs = emoji_family
+        .as_ref()
+        .map(|_| emoji::runs(&node.text))
+        .unwrap_or_default();
+    match emoji_family.as_deref() {
+        Some(emoji_family) if !runs.is_empty() => {
+            let emoji_attrs = attrs.clone().family(Family::Name(emoji_family));
+            let spans = spans(&node.text, &runs, &attrs, &emoji_attrs);
+            buffer.set_rich_text(spans, &attrs, Shaping::Advanced, align);
+        }
+        _ => buffer.set_text(&node.text, &attrs, Shaping::Advanced, align),
+    }
     buffer.shape_until_scroll(true);
     let top = if node.wrap {
         0.0
@@ -156,4 +171,26 @@ pub(crate) fn lay_out(fonts: &mut Fonts, node: &TextNode) -> Layout {
         }
     }
     layout
+}
+
+/// `text` as spans: the emoji `runs` in `emoji`'s attributes, the rest in `text`'s.
+fn spans<'s, 'a>(
+    text: &'s str,
+    runs: &[Range<usize>],
+    plain: &Attrs<'a>,
+    emoji: &Attrs<'a>,
+) -> Vec<(&'s str, Attrs<'a>)> {
+    let mut spans = Vec::with_capacity(runs.len() * 2 + 1);
+    let mut at = 0;
+    for run in runs {
+        if run.start > at {
+            spans.push((&text[at..run.start], plain.clone()));
+        }
+        spans.push((&text[run.clone()], emoji.clone()));
+        at = run.end;
+    }
+    if at < text.len() {
+        spans.push((&text[at..], plain.clone()));
+    }
+    spans
 }

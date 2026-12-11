@@ -350,6 +350,11 @@
         "minimum": 1,
         "maximum": 10,
         "description": "Seconds between the live readings of a loaded model while the window is in sight."
+      },
+      "endue.local-models.inside-candidates": {
+        "kind": "boolean",
+        "default": false,
+        "description": "Show in Inside the five likeliest tokens of each step of an answer this window asks for, with their shares. Answers then ask the server for token probabilities."
       }
     }
   }

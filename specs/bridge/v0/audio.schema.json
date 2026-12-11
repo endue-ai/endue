@@ -45,9 +45,9 @@
       "additionalProperties": false
     },
     "AudioLang": {
-      "description": "A language a capture is transcribed in.",
+      "description": "A language a capture is transcribed in: one of the desk's six (ADR 0493).",
       "type": "string",
-      "enum": ["ko", "en"]
+      "enum": ["ko", "en", "ja", "zh", "fr", "de"]
     },
     "AudioCaptureStartResult": {
       "description": "Result of audio.capture.start.",
