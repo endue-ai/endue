@@ -133,6 +133,9 @@ impl Core {
         action: Action<'_>,
         held: bool,
     ) -> Result<(), BridgeError> {
+        if let Some(out) = held.then(|| self.routine_hold(&action)).flatten() {
+            return out;
+        }
         let task = current_task();
         if !held || self.pass_unasked(caller, scope, &action, task.as_deref()) {
             return Ok(());

@@ -4290,6 +4290,7 @@ export type BridgeRequest =
   | ComputerInputKeysRequest
   | ComputerVerbsRequest
   | ComputerDoRequest
+  | ComputerWindowsActRequest
   | ComputerStopRequest
   | WebOpenRequest
   | WebPlaceRequest
@@ -4306,6 +4307,14 @@ export type BridgeRequest =
   | SystemStateRequest
   | SystemSetRequest
   | SystemActRequest
+  | RoutinesListRequest
+  | RoutinesSetRequest
+  | RoutinesRemoveRequest
+  | RoutinesRunRequest
+  | RoutinesStopRequest
+  | RoutinesRunsRequest
+  | RoutinesAnswerRequest
+  | RoutinesPresenceRequest
   | ClipboardReadRequest
   | ClipboardWriteRequest
   | ClipboardRestoreRequest;
@@ -4400,7 +4409,8 @@ export type BridgeEvent =
   | AgentCancelledEvent
   | AgentChangedEvent
   | ComputerActivityEvent
-  | WebChangedEvent;
+  | WebChangedEvent
+  | RoutinesChangedEvent;
 
 /** Describe what the caller can bind, show and run. */
 export interface CatalogGetRequest {
@@ -4851,10 +4861,11 @@ export interface ComputerRect {
   height: number;
 }
 
-/** One active display. scale is pixels per point (2 on a Retina display); the main display holds the menu bar and the origin. */
+/** One active display. scale is pixels per point (2 on a Retina display); the main display holds the menu bar and the origin. work is the part windows are placed in: the bounds without the menu bar and the Dock. */
 export interface ComputerDisplay {
   id: number;
   bounds: ComputerRect;
+  work?: ComputerRect;
   scale: number;
   main: boolean;
   builtin: boolean;
@@ -5345,6 +5356,53 @@ export interface ComputerDoResult {
   path?: ComputerPathKind;
   summary: string;
   app?: ComputerApp;
+  runId?: string;
+}
+
+/** Act on another app's window by its id (ADR 0476): set its frame (a rectangle, or a named place in a display's work area, on its display or the one named), minimise or restore it, turn full screen on or off, or close it. A window that refuses (a fixed size, its own full-screen space, no close button) answers unsupported, saying why. For an agent, close waits for a card at every call; the rest wait as any act does, passing under the app's allowance. */
+export interface ComputerWindowsActRequest {
+  id: RequestId;
+  method: "computer.windows.act";
+  params: ComputerWindowsActParams;
+}
+
+/** What to do to a window. */
+export type ComputerWindowAct =
+  | "frame"
+  | "minimize"
+  | "restore"
+  | "full-screen"
+  | "exit-full-screen"
+  | "close";
+
+/** A named place in a display's work area: a half, a quarter, all of it (fill), or the middle at the window's size (centre). */
+export type ComputerPlace =
+  | "left-half"
+  | "right-half"
+  | "top-half"
+  | "bottom-half"
+  | "top-left"
+  | "top-right"
+  | "bottom-left"
+  | "bottom-right"
+  | "fill"
+  | "centre";
+
+/** Parameters of computer.windows.act. frame takes frame or place (and display, a display's id, to move it there; with display alone, centre). */
+export interface ComputerWindowsActParams {
+  window: number;
+  act: ComputerWindowAct;
+  frame?: ComputerRect;
+  place?: ComputerPlace;
+  display?: number;
+  invocationId?: ComputerInvocationId;
+  scope: ComputerControlPermission;
+}
+
+/** Result of computer.windows.act: what was done in words, the window as it is after (absent once closed), and the run of an agent's act. */
+export interface ComputerWindowsActResult {
+  summary: string;
+  window?: ComputerWindow;
   runId?: string;
 }
 
@@ -7163,7 +7221,7 @@ export interface PermApprovalData {
   untilStopApp?: string;
 }
 
-/** The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123); computer.do is a verb down its app's ladder (ADR 0475). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465). */
+/** The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123); computer.do is a verb down its app's ladder (ADR 0475); computer.windows.act an act on another app's window (ADR 0476). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465). */
 export type ApprovalAction =
   | "fs.write"
   | "proc.spawn"
@@ -7182,6 +7240,7 @@ export type ApprovalAction =
   | "computer.apps.activate"
   | "computer.apps.quit"
   | "computer.do"
+  | "computer.windows.act"
   | "system.act";
 
 /** What the call would do, as text. diff: a unified diff of the file as it is against what the write puts there (a new file is all additions), when both are UTF-8 text and the file is at most 1 MiB; the first 200 changed lines. command: the command line, quoted for a POSIX shell. url: the method and the URL. args: the command's args as JSON. fact: the fact memory.remember would keep. input: the act on the computer in words, such as click left at (120, 340). truncated says that the text was cut. */
@@ -7421,6 +7480,264 @@ export interface ProcExitData {
   procId: string;
   code?: number;
   signal?: Signal;
+}
+
+/** A routine's id: lower-case letters, digits and dashes. */
+export type RoutineId = string;
+
+/** A day of the week. */
+export type RoutineDay = "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+
+/** When a routine runs: at times of the day in a time zone (on the days named, every day when none are), or every so many minutes from when it was set. */
+export interface RoutineWhen {
+  /** Times of the day, HH:MM in 24 hours. */
+  at?: string[];
+  days?: RoutineDay[];
+  /** An IANA time zone, such as Asia/Seoul. */
+  zone?: string;
+  /** Minutes between runs, at least 5 and at most a week. */
+  every?: number;
+}
+
+/** Where a run's answer goes: a notice, a note (a Markdown file per routine in the desk's folder) or a mail draft Eris leaves (a send stays held). */
+export type RoutineOutput = "notice" | "note" | "mail-draft";
+
+/** What a time missed while the computer slept or the desk was off does at the next start: once runs one run, skip waits for the next time. */
+export type RoutineMissed = "once" | "skip";
+
+/** What one run may take, and how often the routine may run. */
+export interface RoutineLimits {
+  /** Tool calls a run may make (20 by default). */
+  calls?: number;
+  /** Minutes a run may last (10 by default). */
+  minutes?: number;
+  /** Runs in any 24 hours (6 by default). */
+  perDay?: number;
+}
+
+/** A routine (ADR 0500): a line Eris runs by herself when its time comes, while the desk runs. What she may do without the person is capped by allow; what cannot be taken back waits for the person. */
+export interface Routine {
+  id: RoutineId;
+  name: string;
+  when: RoutineWhen;
+  /** The line for Eris: the run's only instruction. */
+  line: string;
+  brain?: BrainName;
+  /** The commands a run may call: command ids, or a prefix ending in .* (endue.mail.*). Narrower than Eris's own; empty lets her only read the desk. */
+  allow: string[];
+  output: RoutineOutput;
+  missed: RoutineMissed;
+  enabled: boolean;
+  limits?: RoutineLimits;
+}
+
+/** A routine as routines.list shows it. */
+export interface RoutineListed {
+  routine: Routine;
+  /** When it runs next; absent when it is paused. */
+  nextAt?: string;
+  running: boolean;
+  runsToday: number;
+}
+
+/** How a run stands: running, done, failed (the brain or the desk failed), stopped (the person pressed Stop), limited (a limit ended it) or skipped (its time came and a limit or a missed skip kept it from starting). */
+export type RoutineRunState = "running" | "done" | "failed" | "stopped" | "limited" | "skipped";
+
+/** What started a run: its time, a time missed while the desk was off, or the person (Run now). */
+export type RoutineStart = "time" | "missed" | "person";
+
+/** The limit a run reached. */
+export type RoutineLimit = "calls" | "minutes" | "per-day";
+
+/** One run of a routine, as its history keeps it. */
+export interface RoutineRun {
+  runId: string;
+  routineId: RoutineId;
+  name: string;
+  start: RoutineStart;
+  state: RoutineRunState;
+  startedAt: string;
+  endedAt?: string;
+  /** What Eris said at the end, cut to 4000 characters. */
+  answer?: string;
+  /** The tool calls the run made. */
+  calls: number;
+  /** The commands the run called, in order. */
+  did: string[];
+  /** The calls held for the person (RoutineHeld ids). */
+  waits: string[];
+  limit?: RoutineLimit;
+}
+
+/** waiting for the person, approved (and run), denied, or lapsed a day after it was held. */
+export type RoutineHeldState = "waiting" | "approved" | "denied" | "lapsed";
+
+/** A call a run could not make without the person: held, never carded while they were away. */
+export interface RoutineHeld {
+  heldId: string;
+  routineId: RoutineId;
+  runId: string;
+  command: string;
+  /** The command's title, for the notice. */
+  title: string;
+  args: Record<string, unknown>;
+  heldAt: string;
+  lapsesAt: string;
+  state: RoutineHeldState;
+  /** Once approved: whether the call succeeded. */
+  ok?: boolean;
+}
+
+/** The routines and the calls waiting for the person. The runtime alone calls routines.*; any other caller is permission_denied. */
+export interface RoutinesListRequest {
+  id: RequestId;
+  method: "routines.list";
+  params: RoutinesListParams;
+}
+
+/** Parameters of routines.list. */
+export type RoutinesListParams = Record<string, never>;
+
+/** Result of routines.list: the routines by name, the waiting held calls oldest first. */
+export interface RoutinesListResult {
+  routines: RoutineListed[];
+  held: RoutineHeld[];
+}
+
+/** Add a routine, or replace the one with its id. The core checks the time zone and the times. */
+export interface RoutinesSetRequest {
+  id: RequestId;
+  method: "routines.set";
+  params: RoutinesSetParams;
+}
+
+/** Parameters of routines.set. */
+export interface RoutinesSetParams {
+  routine: Routine;
+}
+
+/** Result of routines.set. */
+export interface RoutinesSetResult {
+  routine: RoutineListed;
+}
+
+/** Remove a routine; a run of it going on is stopped, its held calls lapse. */
+export interface RoutinesRemoveRequest {
+  id: RequestId;
+  method: "routines.remove";
+  params: RoutinesRemoveParams;
+}
+
+/** Parameters of routines.remove. */
+export interface RoutinesRemoveParams {
+  id: RoutineId;
+}
+
+/** Result of routines.remove. */
+export type RoutinesRemoveResult = Record<string, never>;
+
+/** Run a routine now, as the person's own act (Run now). A run of it going on is not started again. */
+export interface RoutinesRunRequest {
+  id: RequestId;
+  method: "routines.run";
+  params: RoutinesRunParams;
+}
+
+/** Parameters of routines.run. */
+export interface RoutinesRunParams {
+  id: RoutineId;
+}
+
+/** Result of routines.run. */
+export interface RoutinesRunResult {
+  runId: string;
+}
+
+/** Stop a routine's run going on. */
+export interface RoutinesStopRequest {
+  id: RequestId;
+  method: "routines.stop";
+  params: RoutinesStopParams;
+}
+
+/** Parameters of routines.stop. */
+export interface RoutinesStopParams {
+  id: RoutineId;
+}
+
+/** Result of routines.stop: whether a run was going on. */
+export interface RoutinesStopResult {
+  stopped: boolean;
+}
+
+/** The runs board: runs newest first, of one routine or of all, since a time. */
+export interface RoutinesRunsRequest {
+  id: RequestId;
+  method: "routines.runs";
+  params: RoutinesRunsParams;
+}
+
+/** Parameters of routines.runs. */
+export interface RoutinesRunsParams {
+  id?: RoutineId;
+  since?: string;
+  limit?: number;
+}
+
+/** Result of routines.runs. */
+export interface RoutinesRunsResult {
+  runs: RoutineRun[];
+}
+
+/** The person's answer to a held call. */
+export type RoutineAnswer = "approve" | "deny";
+
+/** The person's answer to a held call: approve runs it now as Eris, once; deny drops it. A lapsed one cannot be answered. */
+export interface RoutinesAnswerRequest {
+  id: RequestId;
+  method: "routines.answer";
+  params: RoutinesAnswerParams;
+}
+
+/** Parameters of routines.answer. */
+export interface RoutinesAnswerParams {
+  heldId: string;
+  answer: RoutineAnswer;
+}
+
+/** Result of routines.answer: the held call after it. */
+export interface RoutinesAnswerResult {
+  held: RoutineHeld;
+}
+
+/** Whether the person is at the desk: the runtime says present on their input (at most once a minute) and absent when the screen locks or the desk goes out of sight. Present counts for five minutes after the last word. While absent, a run's irreversible calls are held; while present, they wait on a card as in any turn. */
+export interface RoutinesPresenceRequest {
+  id: RequestId;
+  method: "routines.presence";
+  params: RoutinesPresenceParams;
+}
+
+/** Parameters of routines.presence. */
+export interface RoutinesPresenceParams {
+  present: boolean;
+}
+
+/** Result of routines.presence: coming back, the runs that ended while the person was away, oldest first; otherwise none. */
+export interface RoutinesPresenceResult {
+  away: RoutineRun[];
+}
+
+/** A routine, a run or a held call changed; for the runtime alone. */
+export interface RoutinesChangedEvent {
+  event: "routines.changed";
+  data: RoutinesChangedData;
+}
+
+/** Payload of routines.changed: the run or the held call that changed, if it was one. */
+export interface RoutinesChangedData {
+  routineId?: RoutineId;
+  run?: RoutineRun;
+  held?: RoutineHeld;
 }
 
 /** An app explicitly publishes searchable text. command must belong to that app; args are sent only after the person opens the result. Do not publish secrets. */
@@ -11777,6 +12094,7 @@ export interface BridgeMethodMap {
   "computer.input.keys": { params: ComputerInputKeysParams; result: ComputerInputKeysResult };
   "computer.verbs": { params: ComputerVerbsParams; result: ComputerVerbsResult };
   "computer.do": { params: ComputerDoParams; result: ComputerDoResult };
+  "computer.windows.act": { params: ComputerWindowsActParams; result: ComputerWindowsActResult };
   "computer.stop": { params: ComputerStopParams; result: ComputerStopResult };
   "web.open": { params: WebOpenParams; result: WebOpenResult };
   "web.place": { params: WebPlaceParams; result: WebPlaceResult };
@@ -11793,6 +12111,14 @@ export interface BridgeMethodMap {
   "system.state": { params: SystemStateParams; result: SystemStateResult };
   "system.set": { params: SystemSetParams; result: SystemSetResult };
   "system.act": { params: SystemActParams; result: SystemActResult };
+  "routines.list": { params: RoutinesListParams; result: RoutinesListResult };
+  "routines.set": { params: RoutinesSetParams; result: RoutinesSetResult };
+  "routines.remove": { params: RoutinesRemoveParams; result: RoutinesRemoveResult };
+  "routines.run": { params: RoutinesRunParams; result: RoutinesRunResult };
+  "routines.stop": { params: RoutinesStopParams; result: RoutinesStopResult };
+  "routines.runs": { params: RoutinesRunsParams; result: RoutinesRunsResult };
+  "routines.answer": { params: RoutinesAnswerParams; result: RoutinesAnswerResult };
+  "routines.presence": { params: RoutinesPresenceParams; result: RoutinesPresenceResult };
   "clipboard.read": { params: ClipboardReadParams; result: ClipboardReadResult };
   "clipboard.write": { params: ClipboardWriteParams; result: ClipboardWriteResult };
   "clipboard.restore": { params: ClipboardRestoreParams; result: ClipboardRestoreResult };
@@ -12047,6 +12373,7 @@ export const BRIDGE_METHODS = [
   "computer.input.keys",
   "computer.verbs",
   "computer.do",
+  "computer.windows.act",
   "computer.stop",
   "web.open",
   "web.place",
@@ -12063,6 +12390,14 @@ export const BRIDGE_METHODS = [
   "system.state",
   "system.set",
   "system.act",
+  "routines.list",
+  "routines.set",
+  "routines.remove",
+  "routines.run",
+  "routines.stop",
+  "routines.runs",
+  "routines.answer",
+  "routines.presence",
   "clipboard.read",
   "clipboard.write",
   "clipboard.restore",

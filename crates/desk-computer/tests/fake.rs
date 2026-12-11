@@ -338,3 +338,65 @@ fn the_rate_limit_holds() {
         last - before
     );
 }
+
+#[test]
+fn the_fake_moves_sizes_minimises_and_closes_windows() {
+    use desk_computer::screen::{Window, WindowAct, WindowScope};
+    let window = |id: u32| Window {
+        id,
+        pid: PID,
+        app: "Notes".to_owned(),
+        bundle_id: Some("com.apple.Notes".to_owned()),
+        title: Some(format!("Note {id}")),
+        bounds: Rect::new(100.0, 100.0, 600.0, 400.0),
+        layer: 0,
+        on_screen: true,
+        alpha: 1.0,
+    };
+    let fake = Arc::new(
+        FakeComputer::new()
+            .with_windows(vec![window(1), window(2)])
+            .with_fixed(vec![2]),
+    );
+    let control = Control::new(fake.clone(), allow);
+    let act = |id, act| control.act(Action::Window { id, act });
+    let left = Rect::new(0.0, 25.0, 720.0, 800.0);
+    let done = act(1, WindowAct::Frame(left)).unwrap();
+    assert_eq!(done.window.map(|w| w.bounds), Some(left));
+    assert_eq!(
+        done.summary,
+        "move and size it to (0, 25) 720×800 (window 1): 1 event"
+    );
+    act(1, WindowAct::Minimize).unwrap();
+    let shown = |fake: &FakeComputer| fake.windows(WindowScope::OnScreen).unwrap().len();
+    assert_eq!(shown(&fake), 1, "a minimised window is off screen");
+    act(1, WindowAct::Restore).unwrap();
+    assert_eq!(shown(&fake), 2);
+    act(1, WindowAct::FullScreen(true)).unwrap();
+    let refused = act(1, WindowAct::Frame(left)).unwrap_err();
+    assert_eq!(refused.code, ErrorCode::Unsupported);
+    assert!(
+        refused.message.contains("full-screen"),
+        "{}",
+        refused.message
+    );
+    act(1, WindowAct::FullScreen(false)).unwrap();
+    act(1, WindowAct::Frame(left)).unwrap();
+    let fixed = act(2, WindowAct::Frame(left)).unwrap_err();
+    assert_eq!(fixed.code, ErrorCode::Unsupported);
+    assert!(fixed.message.contains("size"), "{}", fixed.message);
+    let bad = act(1, WindowAct::Frame(Rect::new(0.0, 0.0, 0.0, 10.0))).unwrap_err();
+    assert_eq!(bad.code, ErrorCode::InvalidParams);
+    let closed = act(1, WindowAct::Close).unwrap();
+    assert!(closed.window.is_none());
+    assert_eq!(fake.windows(WindowScope::All).unwrap().len(), 1);
+    assert!(
+        fake.acts()
+            .iter()
+            .any(|c| matches!(c, Call::Window(1, WindowAct::Close)))
+    );
+    assert_eq!(
+        act(9, WindowAct::Close).unwrap_err().code,
+        ErrorCode::NotFound
+    );
+}
