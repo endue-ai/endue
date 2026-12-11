@@ -33,6 +33,34 @@ const ringOf = (page: Page, agent: string) =>
     .locator(`.sidebar [data-agent="${agent}"]`)
     .evaluate((avatar) => getComputedStyle(avatar).boxShadow);
 
+/**
+ * The mark at the agent bar's inner left edge beside a control (its `::before`), null without one:
+ * its size, colour, corners, how far it is from the bar's left, how far its middle is below the
+ * control's, and the room left between it and the control's ring.
+ */
+const markOf = (page: Page, selector: string) =>
+  page.evaluate((sel) => {
+    const el = document.querySelector<HTMLElement>(`.sidebar ${sel}`);
+    const bar = document.querySelector<HTMLElement>(".sidebar");
+    if (!el || !bar) throw new Error(`no ${sel}`);
+    const before = getComputedStyle(el, "::before");
+    if (before.content === "none") return null;
+    const at = el.getBoundingClientRect();
+    const left = at.left + Number.parseFloat(before.left);
+    const top = at.top + Number.parseFloat(before.top);
+    // The ring is the box shadow's widest spread (chrome.css), none at rest.
+    const spreads = [...getComputedStyle(el).boxShadow.matchAll(/(-?[\d.]+)px(?=,|$)/g)];
+    const ring = Math.max(0, ...spreads.map((m) => Number.parseFloat(m[1] ?? "0")));
+    return {
+      size: [before.width, before.height],
+      colour: before.backgroundColor,
+      fromBar: left - bar.getBoundingClientRect().left,
+      corners: before.borderRadius,
+      belowMiddle: top + Number.parseFloat(before.height) / 2 - (at.top + at.height / 2),
+      clearOfRing: at.left - ring - (left + Number.parseFloat(before.width)),
+    };
+  }, selector);
+
 /** Top-left corners of the system layer's parts. */
 const corners = (page: Page) =>
   page.evaluate(() =>
@@ -132,30 +160,17 @@ test.describe("the agent bar reads the agent directory", () => {
     expect(await ringOf(page, id(2))).toBe("none");
     await expect(page.locator(".avatar-dot")).toHaveCount(0);
     // The selected one has a 3 by 18 bar in the primary colour at the bar's inner left edge.
-    const mark = (selector: string) =>
-      page.evaluate((sel) => {
-        const el = document.querySelector<HTMLElement>(`.sidebar ${sel}`);
-        const bar = document.querySelector<HTMLElement>(".sidebar");
-        if (!el || !bar) throw new Error(`no ${sel}`);
-        const before = getComputedStyle(el, "::before");
-        if (before.content === "none") return null;
-        return {
-          size: [before.width, before.height],
-          colour: before.backgroundColor,
-          fromBar:
-            el.getBoundingClientRect().left +
-            Number.parseFloat(before.left) -
-            bar.getBoundingClientRect().left,
-        };
-      }, selector);
+    const mark = (selector: string) => markOf(page, selector);
     const selected = {
       size: ["3px", "18px"],
       colour: await colourOf(page, "--desk-primary"),
       // Inside the bar's 1px border.
       fromBar: 1,
     };
-    expect(await mark(`[data-agent="${id(1)}"]`)).toEqual(selected);
-    expect(await mark('[data-space="sp_home"]')).toEqual(selected);
+    const bare = (m: Awaited<ReturnType<typeof markOf>>) =>
+      m && { size: m.size, colour: m.colour, fromBar: m.fromBar };
+    expect(bare(await mark(`[data-agent="${id(1)}"]`))).toEqual(selected);
+    expect(bare(await mark('[data-space="sp_home"]'))).toEqual(selected);
     expect(await mark(`[data-agent="${id(2)}"]`)).toBeNull();
     expect(await mark('[data-space="sp_studio"]')).toBeNull();
     await page.click('[data-space="sp_studio"]');
@@ -165,6 +180,62 @@ test.describe("the agent bar reads the agent directory", () => {
       "working",
     );
     await expect(page.locator(`[data-agent="${id(5)}"]`)).toHaveAttribute("data-presence", "idle");
+  });
+
+  test("an agent called up on the desk has a white dot at the bar's edge, and the selected one keeps its bar", async ({
+    page,
+  }, info) => {
+    // Mira is selected and works, Theo rests, Juno waits; none is on the desk yet.
+    for (const n of [1, 2, 3])
+      expect((await markOf(page, `[data-agent="${id(n)}"]`))?.size ?? null).toEqual(
+        n === 1 ? ["3px", "18px"] : null,
+      );
+    await page.evaluate(
+      (views) => window.__shell.desk.store.set({ floats: views.map((view) => ({ view })) }),
+      [1, 2, 3].map((n) => `agent:${id(n)}`),
+    );
+    const primary = await colourOf(page, "--desk-primary");
+    // A 4 by 4 dot in the primary colour (white in the dark scheme), level with the avatar's
+    // middle, inside the bar's 1px border and clear of a ring.
+    for (const n of [2, 3]) {
+      const dot = await markOf(page, `[data-agent="${id(n)}"]`);
+      if (!dot) throw new Error(`no dot beside agent ${n}`);
+      const { corners, clearOfRing, ...rest } = dot;
+      expect(rest, `agent ${n}`).toEqual({
+        size: ["4px", "4px"],
+        colour: primary,
+        fromBar: 1,
+        belowMiddle: 0,
+      });
+      // Round: its corners are at least half its side.
+      expect(Number.parseFloat(corners), `agent ${n}`).toBeGreaterThanOrEqual(2);
+      expect(clearOfRing, `agent ${n}`).toBeGreaterThanOrEqual(0);
+    }
+    // Selected and on the desk, Mira keeps the selected one's bar.
+    expect((await markOf(page, `[data-agent="${id(1)}"]`))?.size).toEqual(["3px", "18px"]);
+    await expect(page.locator(`.sidebar [data-agent="${id(2)}"]`)).toHaveAttribute(
+      "aria-description",
+      "데스크에 띄움",
+    );
+    // The bar as the PR shows it, in the dark scheme and the light.
+    await page.mouse.move(720, 780);
+    for (const scheme of ["dark", "light"]) {
+      await page.evaluate(
+        (s) => window.__shell.desk.runtime.settings.set("desk.theme.scheme", s),
+        scheme,
+      );
+      await expect(page.locator("html")).toHaveAttribute("data-scheme", scheme);
+      const shot = info.outputPath(`agent-bar-on-desk-${scheme}.png`);
+      await page.locator("#desk .sidebar").screenshot({ path: shot });
+      await info.attach(`The agent bar with agents on the desk (${scheme})`, {
+        path: shot,
+        contentType: "image/png",
+      });
+    }
+    // Put away, the dots go.
+    await page.evaluate(() => window.__shell.desk.store.set({ floats: [] }));
+    expect(await markOf(page, `[data-agent="${id(2)}"]`)).toBeNull();
+    expect(await markOf(page, `[data-agent="${id(3)}"]`)).toBeNull();
   });
 
   test("follows the directory: a new working A2A task lights the agent's ring", async ({

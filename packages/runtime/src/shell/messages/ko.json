@@ -189,6 +189,7 @@
   "shell.floatOpen": "{x} 창 열기",
   "shell.floatClose": "{x} 프로필 내리기",
   "shell.floatsLabel": "데스크에 띄운 에이전트",
+  "shell.onDesk": "데스크에 띄움",
   "shell.talkPlaceholderAgent": "{x}에게 써 보세요",
   "shell.talkMic": "Eris에게 말로 하기",
   "shell.talkAnswers": "답하는 곳: {x}",

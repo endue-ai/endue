@@ -189,6 +189,7 @@
   "shell.floatOpen": "Fenster von {x} öffnen",
   "shell.floatClose": "Profil von {x} wegräumen",
   "shell.floatsLabel": "Agenten auf dem Schreibtisch",
+  "shell.onDesk": "Auf dem Schreibtisch",
   "shell.talkPlaceholderAgent": "An {x} schreiben",
   "shell.talkMic": "Eris etwas sagen",
   "shell.talkAnswers": "{x} antwortet",

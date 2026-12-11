@@ -206,6 +206,32 @@ describe("the agent bar at rest (#292)", () => {
     expect(marked(".is-selected")).toEqual([agentId(2), "sp_home"]);
   });
 
+  it("an agent called up on the desk is on: marked, its tooltip and description say so, until its profile is put away", async () => {
+    const { store, root } = await setup();
+    withDirectory(store);
+    const on = () =>
+      [...root.querySelectorAll<HTMLElement>(".sidebar .is-on-desk")].map(
+        (el) => el.dataset.agent ?? el.dataset.space ?? el.dataset.localAgent,
+      );
+    expect(on()).toEqual([]);
+    store.set({ floats: [{ view: `agent:${agentId(2)}` }, { view: "local:codex" }] });
+    expect(on()).toEqual(["codex", agentId(2)]);
+    const theo = one(root, `[data-agent="${agentId(2)}"]`);
+    expect(theo.getAttribute("aria-label")).toBe("Theo");
+    expect(theo.getAttribute("aria-description")).toBe("On the desk");
+    over(theo);
+    expect(lines(root)).toEqual(["Theo", "On the desk"]);
+    over(one(root, `[data-agent="${agentId(1)}"]`));
+    expect(lines(root)).toEqual(["Mira · working", "Sort the inbox · 4:12"]);
+    expect(one(root, '[data-local-agent="claude"]').hasAttribute("aria-description")).toBe(false);
+    // A press on the bar calls an agent up; its profile put away, the agent is off again.
+    one(root, '[data-local-agent="claude"]').click();
+    expect(on()).toEqual(["claude", "codex", agentId(2)]);
+    store.set({ floats: [] });
+    expect(on()).toEqual([]);
+    expect(root.querySelector(".sidebar [aria-description]")).toBeNull();
+  });
+
   it("names an avatar in the bar's own tooltip on hover and on focus", async () => {
     const { store, root } = await setup();
     withDirectory(store);
