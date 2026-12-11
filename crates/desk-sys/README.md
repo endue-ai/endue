@@ -10,7 +10,7 @@ Primitives behind cargo features (Linux `audio` needs `libasound2-dev`), no perm
   `watch_debounced(path, WatchOptions, on_changes)`, `watch_changes` and `watch` (dropping stops it).
 - `proc`: `spawn(&SpawnOptions { program, args, cwd, env, pty }, on_event) -> Process`, no shell: a name on
   the desk's PATH, then `env`'s (absolute folders; `~/` is under home, for the child too); `Event::Output`s,
-  `Event::Exit` last; `write`, `resize`, `kill(Signal)`; reaped, drop kills; a PTY with no locale: UTF-8 `LANG`.
+  `Event::Exit` last; `write`, `resize`, `kill(Signal)`; reaped, drop kills; a PTY with no locale: UTF-8 `LANG`. `table()`: every process's `ProcessInfo { pid, parent, executable, name, cwd }` from /proc or libproc, no program started (`runs(program)`).
 - `net`: `fetch(&Request) -> Response` (any status), `ws::connect(..) -> Socket`, `sse::open(..) ->
   Stream` (`on_event`, `Closed` last, drop closes); rustls, OS roots; each URL and redirect must match
   `allowed_hosts` or it is `permission_denied`. `proxy::Resolver`: env, else system PAC (boa) or proxy.

@@ -2510,7 +2510,7 @@ pub enum RunAccess {
     Agent,
 }
 
-/// Why a run waits: approval (a waiting run held for the approval it names), answer (a waiting run whose agent asked the person something), limit (a failed run that ended on its account's limit, until resumesAt).
+/// Why a run waits: approval (a waiting run held for the approval it names; a run under desk.agents.observed names none, since its program asks in its own terminal), answer (a waiting run whose agent asked the person something), limit (a failed run that ended on its account's limit, until resumesAt).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum RunWaitingFor {
     #[serde(rename = "approval")]
@@ -2521,7 +2521,15 @@ pub enum RunWaitingFor {
     Limit,
 }
 
-/// One piece of an agent's work (ADR 0100): a command an agent asked for, a task of the brain's directory, or a run of a program an app runs. Its title says what was asked.
+/// Where the program of a run is shown (#869): the app whose window holds it, and the process of that window's tab as proc.spawn named it. The core sets it on a run under desk.agents.observed whose program runs under a terminal tab of the desk.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RunOpen {
+    pub plugin: String,
+    pub process: String,
+}
+
+/// One piece of an agent's work (ADR 0100): a command an agent asked for, a task of the brain's directory, a run of a program an app runs, or a session of an agent program the person started themselves (desk.agents.observed). Its title says what was asked.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RunItem {
@@ -2590,6 +2598,8 @@ pub struct RunItem {
     /// The ids of the other runs with access agent that are running or waiting in the same cwd. The core computes them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shares: Option<Vec<ItemId>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub open: Option<RunOpen>,
 }
 
 /// Any other shape (an invoice, a deploy): its fields follow the JSON Schema it names.
@@ -4678,7 +4688,7 @@ pub struct AgentCancelParams {
     pub scope: PermManagePermission,
 }
 
-/// Stop a run: a waiting one is refused its approval, a running command is answered cancelled to its caller, and a reported run's reporter hears agent.cancelled. An ended run is left as it is.
+/// Stop a run: a waiting one is refused its approval, a running command is answered cancelled to its caller, a reported run's reporter hears agent.cancelled, and a run of agents.ask (desk.agents.local) is stopped as agents.stop stops it. A run under desk.agents.observed answers unsupported: the desk never signals a program the person started. An ended run is left as it is.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AgentCancelRequest {
@@ -7620,6 +7630,7 @@ pub enum BridgeRequest {
     McpSave(McpSaveRequest),
     McpSetEnabled(McpSetEnabledRequest),
     McpRemove(McpRemoveRequest),
+    McpPreviewImport(McpPreviewImportRequest),
     HandsStart(HandsStartRequest),
     HandsStop(HandsStopRequest),
     HandsPointer(HandsPointerRequest),
@@ -11795,6 +11806,76 @@ pub struct McpRemoveParams {
 #[serde(deny_unknown_fields)]
 pub struct McpRemoveResult {
     pub revision: u64,
+}
+
+/// Read another tool's own user configuration of MCP servers and answer what could be imported from it, launching nothing and changing nothing. Variable values written there are never answered: only their names. Importing is mcp.save of the drafts the person picks.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpPreviewImportRequest {
+    pub id: RequestId,
+    pub method: McpPreviewImportRequestMethod,
+    pub params: McpPreviewImportParams,
+}
+
+/// Parameters of mcp.previewImport.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpPreviewImportParams {
+    pub source: McpImportSource,
+    pub scope: ConnectorManagePermission,
+}
+
+/// The tool whose user configuration is read: claude-desktop (claude_desktop_config.json), claude-code (.claude.json, its user servers), vscode (the user mcp.json), cursor (~/.cursor/mcp.json) or codex (config.toml).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum McpImportSource {
+    #[serde(rename = "claude-desktop")]
+    ClaudeDesktop,
+    #[serde(rename = "claude-code")]
+    ClaudeCode,
+    #[serde(rename = "vscode")]
+    Vscode,
+    #[serde(rename = "cursor")]
+    Cursor,
+    #[serde(rename = "codex")]
+    Codex,
+}
+
+/// Result of mcp.previewImport. found: whether the file exists. file: the file read, with ~ for the home folder. revision: the device file's revision the drafts were judged against.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpPreviewImportResult {
+    pub found: bool,
+    pub file: String,
+    pub revision: u64,
+    pub drafts: Vec<McpImportDraft>,
+}
+
+/// What importing a draft would do. new: add it under id. same: this device already holds it with the same command line. unsupported: it cannot run as a local program here; reason says why.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum McpImportStatus {
+    #[serde(rename = "new")]
+    New,
+    #[serde(rename = "same")]
+    Same,
+    #[serde(rename = "unsupported")]
+    Unsupported,
+}
+
+/// One server found in the file. name: its name there. id: the desk id it would be saved under (for same, the id that holds it), free of every id the device and init.yaml hold for something else. env: the names of the variables it passes; values: those whose values the file writes, which are not copied and must come from the desk's environment.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct McpImportDraft {
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<McpServerId>,
+    pub status: McpImportStatus,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub command: Option<String>,
+    pub args: Vec<String>,
+    pub env: Vec<McpEnvName>,
+    pub values: Vec<McpEnvName>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
 }
 
 /// A server was saved, turned on or off, removed or changed state. Sent to callers that hold connector:manage; a missed one is made up by mcp.list.
@@ -21645,6 +21726,14 @@ pub enum McpRemoveRequestMethod {
     #[default]
     #[serde(rename = "mcp.remove")]
     McpRemove,
+}
+
+/// The `method` of [`McpPreviewImportRequest`]: always `"mcp.previewImport"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum McpPreviewImportRequestMethod {
+    #[default]
+    #[serde(rename = "mcp.previewImport")]
+    McpPreviewImport,
 }
 
 /// The `event` of [`McpChangedEvent`]: always `"mcp.changed"`.

@@ -65,7 +65,13 @@ export function createView(doc, actions, t) {
           el(
             "li",
             { class: "permission", "data-granted": String(p.granted) },
-            el("div", { class: "what" }, el("strong", { text: p.label }), el("p", { text: p.why })),
+            el(
+              "div",
+              { class: "what" },
+              el("strong", { text: p.label }),
+              el("p", { text: p.why }),
+              p.note ? el("p", { class: "note", text: p.note }) : null,
+            ),
             el("span", { class: "state", text: t(p.granted ? "perm.allowed" : "perm.notYet") }),
             p.granted ? null : button(t("perm.ask"), () => actions.ask(p.id)),
             button(t("perm.open"), () => actions.openSettings(p.id)),

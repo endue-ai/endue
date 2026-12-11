@@ -301,5 +301,22 @@
   "settingsUi.localMcp.state.waiting": "Waiting for your approval",
   "settingsUi.localMcp.state.connecting": "Connecting",
   "settingsUi.localMcp.state.ready": "Ready",
-  "settingsUi.localMcp.state.failed": "Failed"
+  "settingsUi.localMcp.state.failed": "Failed",
+  "settingsUi.localMcp.import.title": "Import from another app",
+  "settingsUi.localMcp.import.lead": "Reads that app's own settings and shows the MCP servers it lists. Nothing runs until you turn a server on.",
+  "settingsUi.localMcp.import.source": "App",
+  "settingsUi.localMcp.import.read": "Show its servers",
+  "settingsUi.localMcp.import.missing": "{file} was not found.",
+  "settingsUi.localMcp.import.empty": "{file} lists no MCP servers.",
+  "settingsUi.localMcp.import.same": "Already added as {id}",
+  "settingsUi.localMcp.import.unsupported": "Can't import: {reason}",
+  "settingsUi.localMcp.import.as": "Adds as {id}",
+  "settingsUi.localMcp.import.values": "Values for {names} are not copied: set them in the desk's environment.",
+  "settingsUi.localMcp.import.submit": "Import selected",
+  "settingsUi.localMcp.import.done": "Imported {count}. Turn each on to approve it.",
+  "settingsUi.localMcp.import.from.claude-desktop": "Claude Desktop",
+  "settingsUi.localMcp.import.from.claude-code": "Claude Code",
+  "settingsUi.localMcp.import.from.vscode": "VS Code",
+  "settingsUi.localMcp.import.from.cursor": "Cursor",
+  "settingsUi.localMcp.import.from.codex": "Codex"
 }

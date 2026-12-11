@@ -151,7 +151,7 @@ impl Summary {
 
 /// What the person asked in a `user` line: its text, unless it is the desk's own (meta lines,
 /// slash commands and their output, tool results).
-fn prompt(line: &Value) -> Option<String> {
+pub(super) fn prompt(line: &Value) -> Option<String> {
     if line["isMeta"] == true {
         return None;
     }

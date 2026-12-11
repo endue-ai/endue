@@ -1,0 +1,23 @@
+{
+  "target": "Item",
+  "description": "a session the person started in a desk terminal tab, observed from its files",
+  "instance": {
+    "id": "5b1c2d3e-0f1a-4b2c-9d3e-4f5a6b7c8d9e.1",
+    "source": {
+      "connector": "desk.agents.observed",
+      "instance": "default"
+    },
+    "kind": "run",
+    "title": "Fix the flaky upload test",
+    "updatedAt": "2026-11-05T09:40:00Z",
+    "agent": "claude",
+    "state": "running",
+    "startedAt": "2026-11-05T09:30:00Z",
+    "cwd": "/home/person/work/api",
+    "project": "api",
+    "branch": "feature-x",
+    "session": "5b1c2d3e-0f1a-4b2c-9d3e-4f5a6b7c8d9e",
+    "activeAt": "2026-11-05T09:39:58Z",
+    "open": { "plugin": "endue.terminal", "process": "p-3" }
+  }
+}

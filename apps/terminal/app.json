@@ -62,7 +62,7 @@
         "title": "Focus the terminal",
         "titleMessage": "command.focus",
         "keywords": ["shell"],
-        "description": "Show and focus a terminal: the one named, else the one on screen, else a new one.",
+        "description": "Show and focus a terminal: the one named, or the one whose shell is the process named, else the one on screen, else a new one.",
         "args": {
           "type": "object",
           "properties": {
@@ -70,6 +70,12 @@
               "type": "string",
               "minLength": 1,
               "description": "A terminal's session id, as endue.terminal.sessions lists it; the one on screen when absent"
+            },
+            "process": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "description": "The process the desk started for a terminal's shell, as proc.spawn named it (a run's open.process); a terminal holding none is an error and nothing is focused"
             }
           }
         },

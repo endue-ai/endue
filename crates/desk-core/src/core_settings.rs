@@ -75,12 +75,16 @@ impl Core {
         self.set_values()
             .set(caller, &params.key, params.value.clone())
             .map_err(|message| error(ErrorCode::InvalidParams, message))?;
+        let watch = caller == "desk" && params.key == crate::agent_observed_runs::WATCH;
         self.settings_changed(Setting {
             owner: caller.to_owned(),
             key: params.key,
             value: params.value,
             migrated_from: None,
         });
+        if watch {
+            self.watch_setting_changed();
+        }
         json(SettingsSetResult {})
     }
 

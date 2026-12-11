@@ -1485,10 +1485,16 @@ export type RunState = "running" | "waiting" | "done" | "failed" | "cancelled";
 /** What a local agent's run may do: read-only, or agent (it may change files in its folder). */
 export type RunAccess = "read-only" | "agent";
 
-/** Why a run waits: approval (a waiting run held for the approval it names), answer (a waiting run whose agent asked the person something), limit (a failed run that ended on its account's limit, until resumesAt). */
+/** Why a run waits: approval (a waiting run held for the approval it names; a run under desk.agents.observed names none, since its program asks in its own terminal), answer (a waiting run whose agent asked the person something), limit (a failed run that ended on its account's limit, until resumesAt). */
 export type RunWaitingFor = "approval" | "answer" | "limit";
 
-/** One piece of an agent's work (ADR 0100): a command an agent asked for, a task of the brain's directory, or a run of a program an app runs. Its title says what was asked. */
+/** Where the program of a run is shown (#869): the app whose window holds it, and the process of that window's tab as proc.spawn named it. The core sets it on a run under desk.agents.observed whose program runs under a terminal tab of the desk. */
+export interface RunOpen {
+  plugin: string;
+  process: string;
+}
+
+/** One piece of an agent's work (ADR 0100): a command an agent asked for, a task of the brain's directory, a run of a program an app runs, or a session of an agent program the person started themselves (desk.agents.observed). Its title says what was asked. */
 export interface RunItem {
   id: ItemId;
   source: ItemSource;
@@ -1530,6 +1536,7 @@ export interface RunItem {
   question?: string;
   /** The ids of the other runs with access agent that are running or waiting in the same cwd. The core computes them. */
   shares?: ItemId[];
+  open?: RunOpen;
 }
 
 /** Any other shape (an invoice, a deploy): its fields follow the JSON Schema it names. */
@@ -2816,7 +2823,7 @@ export interface AgentCancelParams {
   scope: PermManagePermission;
 }
 
-/** Stop a run: a waiting one is refused its approval, a running command is answered cancelled to its caller, and a reported run's reporter hears agent.cancelled. An ended run is left as it is. */
+/** Stop a run: a waiting one is refused its approval, a running command is answered cancelled to its caller, a reported run's reporter hears agent.cancelled, and a run of agents.ask (desk.agents.local) is stopped as agents.stop stops it. A run under desk.agents.observed answers unsupported: the desk never signals a program the person started. An ended run is left as it is. */
 export interface AgentCancelRequest {
   id: RequestId;
   method: "agent.cancel";
@@ -4797,6 +4804,7 @@ export type BridgeRequest =
   | McpSaveRequest
   | McpSetEnabledRequest
   | McpRemoveRequest
+  | McpPreviewImportRequest
   | HandsStartRequest
   | HandsStopRequest
   | HandsPointerRequest;
@@ -7510,6 +7518,45 @@ export interface McpRemoveParams {
 /** Result of mcp.remove: the device file's revision after the call. */
 export interface McpRemoveResult {
   revision: number;
+}
+
+/** Read another tool's own user configuration of MCP servers and answer what could be imported from it, launching nothing and changing nothing. Variable values written there are never answered: only their names. Importing is mcp.save of the drafts the person picks. */
+export interface McpPreviewImportRequest {
+  id: RequestId;
+  method: "mcp.previewImport";
+  params: McpPreviewImportParams;
+}
+
+/** Parameters of mcp.previewImport. */
+export interface McpPreviewImportParams {
+  source: McpImportSource;
+  scope: ConnectorManagePermission;
+}
+
+/** The tool whose user configuration is read: claude-desktop (claude_desktop_config.json), claude-code (.claude.json, its user servers), vscode (the user mcp.json), cursor (~/.cursor/mcp.json) or codex (config.toml). */
+export type McpImportSource = "claude-desktop" | "claude-code" | "vscode" | "cursor" | "codex";
+
+/** Result of mcp.previewImport. found: whether the file exists. file: the file read, with ~ for the home folder. revision: the device file's revision the drafts were judged against. */
+export interface McpPreviewImportResult {
+  found: boolean;
+  file: string;
+  revision: number;
+  drafts: McpImportDraft[];
+}
+
+/** What importing a draft would do. new: add it under id. same: this device already holds it with the same command line. unsupported: it cannot run as a local program here; reason says why. */
+export type McpImportStatus = "new" | "same" | "unsupported";
+
+/** One server found in the file. name: its name there. id: the desk id it would be saved under (for same, the id that holds it), free of every id the device and init.yaml hold for something else. env: the names of the variables it passes; values: those whose values the file writes, which are not copied and must come from the desk's environment. */
+export interface McpImportDraft {
+  name: string;
+  id?: McpServerId;
+  status: McpImportStatus;
+  command?: string;
+  args: string[];
+  env: McpEnvName[];
+  values: McpEnvName[];
+  reason?: string;
 }
 
 /** A server was saved, turned on or off, removed or changed state. Sent to callers that hold connector:manage; a missed one is made up by mcp.list. */
@@ -13003,6 +13050,7 @@ export interface BridgeMethodMap {
   "mcp.save": { params: McpSaveParams; result: McpSaveResult };
   "mcp.setEnabled": { params: McpSetEnabledParams; result: McpSetEnabledResult };
   "mcp.remove": { params: McpRemoveParams; result: McpRemoveResult };
+  "mcp.previewImport": { params: McpPreviewImportParams; result: McpPreviewImportResult };
   "hands.start": { params: HandsStartParams; result: HandsStartResult };
   "hands.stop": { params: HandsStopParams; result: HandsStopResult };
   "hands.pointer": { params: HandsPointerParams; result: HandsPointerResult };
@@ -13303,6 +13351,7 @@ export const BRIDGE_METHODS = [
   "mcp.save",
   "mcp.setEnabled",
   "mcp.remove",
+  "mcp.previewImport",
   "hands.start",
   "hands.stop",
   "hands.pointer",

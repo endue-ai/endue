@@ -779,13 +779,18 @@ and gives the token to the brain as its bearer token; no token crosses the bridg
 answers every agent the desk knows as an `AgentRecord` (`specs/agent/v0`) with its state, Eris first;
 `agent.cancel` stops a run by its item id (and `source` when it is not `desk.agents`): a waiting run is
 denied, a running command answered `cancelled`, a reported run's reporter hears `agent.cancelled`, and a
-local agent's run (source `desk.agents.local`) is stopped as `agents.stop` stops it. Both need
+local agent's run (source `desk.agents.local`) is stopped as `agents.stop` stops it; a session the person
+started (source `desk.agents.observed`) answers `unsupported`, since the desk never signals a program it
+did not start. Both need
 `perm:manage`. `agent.report` keeps a run of an agent the caller runs, under the caller's own source;
 it needs no scope. With it come where the run works (`cwd`, `project`, `branch`, `session`, `access`),
 why it waits (`waitingFor`: `answer` with `question`, or `limit` with `resumesAt`; an approval is the
 core's own) and `activeAt` (the time of the report when absent); `shares` is the core's alone. Runs are
 items of kind `run`: the core records one for every command an agent caller asks for, for every
-`agents.ask` (under `desk.agents.local`, by its `runId`) and for the brain directory's tasks. Each time a
+`agents.ask` (under `desk.agents.local`, by its `runId`), for every session of an agent program the
+person started themselves, read from the program's session files while `desk.agents.watch` is on
+(under `desk.agents.observed`, as `<session>.<n>`, with `open` when a desk terminal tab holds it, #869)
+and for the brain directory's tasks. Each time a
 run is kept, waits, goes on or ends, `agent.changed` (the agent and the run) tells every `perm:manage`
 holder, which reads `agent.list` again.
 
@@ -1141,6 +1146,14 @@ is `invalid_value`. `mcp.setEnabled` turns any server on or off without a restar
 is turned off on this device only); `mcp.remove` removes a device server and gives back its approval.
 All take `connector:manage`; an `agent:` or `mcp:` caller is `permission_denied`. Each change reaches
 the holders as **mcp.changed** (`id`, `revision`).
+
+**mcp.previewImport** (ADR 0561) reads the MCP servers another tool already lists in its own user
+configuration (`source`: `claude-desktop`, `claude-code`, `vscode`, `cursor` or `codex`) and answers
+`found`, the `file` read (with `~` for home), the device `revision` and up to 64 `drafts`: each with its
+`name` there, the desk `id` it would take (free of every id held for something else), `status` (`new`,
+`same` when this device already holds it, `unsupported` with a `reason` for a remote server), command
+line, `env` names and `values`, the names whose values the file writes. Values are never answered or
+copied. It launches and writes nothing; importing is `mcp.save` of the drafts the person picks.
 
 **routines.\*** (ADR 0500) are lines Eris runs by herself on this computer while the desk runs. A
 `Routine` names when it runs (`at` times of the day in a `zone`, on the `days` named or every day, or

@@ -1,6 +1,7 @@
 //! Process primitives: spawn a program without a shell, in pipes or a PTY, write to it, resize the
-//! PTY, signal it, and hear its output and exit. No permission checks happen here: desk-core
-//! authorizes every call first.
+//! PTY, signal it, and hear its output and exit; and read the OS process table (`table`), which
+//! starts and signals nothing. No permission checks happen here: desk-core authorizes every call
+//! first.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -13,6 +14,9 @@ mod events;
 mod pipe;
 mod program;
 mod pty;
+mod table;
+
+pub use table::{ProcessInfo, table};
 
 /// What to start. The program runs directly, never through a shell, with the arguments as given.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]

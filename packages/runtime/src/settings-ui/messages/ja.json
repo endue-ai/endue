@@ -301,5 +301,22 @@
   "settingsUi.localMcp.state.waiting": "承認待ち",
   "settingsUi.localMcp.state.connecting": "接続中",
   "settingsUi.localMcp.state.ready": "準備完了",
-  "settingsUi.localMcp.state.failed": "失敗"
+  "settingsUi.localMcp.state.failed": "失敗",
+  "settingsUi.localMcp.import.title": "ほかのアプリから読み込む",
+  "settingsUi.localMcp.import.lead": "そのアプリの設定を読み、登録された MCP サーバーを表示します。サーバーをオンにするまで何も実行されません。",
+  "settingsUi.localMcp.import.source": "アプリ",
+  "settingsUi.localMcp.import.read": "サーバーを表示",
+  "settingsUi.localMcp.import.missing": "{file} が見つかりません。",
+  "settingsUi.localMcp.import.empty": "{file} に MCP サーバーはありません。",
+  "settingsUi.localMcp.import.same": "{id} として追加済み",
+  "settingsUi.localMcp.import.unsupported": "読み込めません: {reason}",
+  "settingsUi.localMcp.import.as": "{id} として追加",
+  "settingsUi.localMcp.import.values": "{names} の値はコピーしません。デスクの環境に設定してください。",
+  "settingsUi.localMcp.import.submit": "選んだサーバーを読み込む",
+  "settingsUi.localMcp.import.done": "{count} 件を読み込みました。それぞれオンにして承認してください。",
+  "settingsUi.localMcp.import.from.claude-desktop": "Claude Desktop",
+  "settingsUi.localMcp.import.from.claude-code": "Claude Code",
+  "settingsUi.localMcp.import.from.vscode": "VS Code",
+  "settingsUi.localMcp.import.from.cursor": "Cursor",
+  "settingsUi.localMcp.import.from.codex": "Codex"
 }

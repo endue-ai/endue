@@ -26,7 +26,8 @@ defineUiApp({
     );
     label(document, t);
     onChange(() => label(document, t));
-    app = createComputer(ctx, view);
+    // The page reads the permissions again when its window is focused or shown (#1214).
+    app = createComputer(ctx, view, { window, document });
     await app.ready;
   },
 });
