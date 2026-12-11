@@ -15,7 +15,8 @@ folder of a machine. `install.sh` sets, through an `includeIf` in the global git
 
 `pre-push` checks every commit and annotated tag the push sends that the remote does not hold. For a
 strict remote that is the branch's whole history, whatever the clone tracks, so an old branch can
-never reach it.
+never reach it; only what the server's `main` holds, as `git ls-remote` answers, is public already
+and skipped. A server that cannot be asked leaves the whole history checked.
 
 Supply extra comparison values to the Git process with `ENDUE_IDENTITY_BLOCK`, one per line.
 The hook reads them in memory and reports the reason for a refusal. Existing external
