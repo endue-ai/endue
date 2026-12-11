@@ -19,6 +19,7 @@ It listens on `http://127.0.0.1:8787/v0`, where endue's echo brain looks (`DESK_
 | a local agent's name (Claude, Codex, Gemini, Grok, Qwen, Copilot, Cursor, OpenCode) when `endue_local-agents_ask` is offered | Eris hands work to a local agent (ADR 0099): a `tool.call` to it with `{ agent, prompt }`, the whole message as the prompt; after the result, "The <name> tool said: <output>" |
 | words that name an offered command | Eris's loop (ADR 0089): a `tool.call` with `{}` to the command tool whose name's words after the first are all in the message ("check my latest mail" calls `endue_mail_latest`); after the result, "The <name> tool said: <output>", the output's `text` when it has one |
 | `remember that <fact>` with `desk-remember` offered | Eris keeps a fact (ADR 0096): a `tool.call` to `desk-remember` with `{ text: <fact> }`; a turn's `context` is accepted and not used |
+| a picture (`ImagePart`) in the message or a tool result's `content` | "I see a picture (image/png, 70 bytes)." before the words, or "… and sent a picture (…)" after the tool's output; sessions say `capabilities.images: true` (endue ADR 0465) |
 
 `propose_theme` (`theme.mjs`) answers `{ name, description, theme }` from the words in the message's last
 line, English or Korean: warm, amber, ocean, forest and pastel pick the colours; night, paper, grain, glass
@@ -27,14 +28,12 @@ and terminal the rest (따뜻, 호박, 바다, 숲, 파스텔, 밤, 종이, 질�
 calendar, chat, document or run its type; a URL, a data file, a folder or item kinds (issues, events,
 notes, …) its source. "show this repo's issues as a board" is a kanban over task items.
 
-Leases follow the contract: `lease_held` when another desk has the session, `takeover` ends it (its holder
-gets `lease_lost`), a lease past `expiresAt` is `lease_expired`. Any bearer token is accepted.
-
-The directory is fixed sample data: `GET /spaces` (Home, Studio), `GET /agents` (Mira, Theo, Juno inactive;
+Leases: `lease_held` for another desk's session, `takeover` ends it (`lease_lost`), past `expiresAt` it is
+`lease_expired`. Any bearer token is accepted. The directory is fixed sample data: `GET /spaces` (Home, Studio), `GET /agents` (Mira, Theo, Juno inactive;
 Kai, Lena), `GET /agents/{agentId}/card`, `GET /a2a/tasks` (four hand-overs). Lists filter by `spaceId`,
 `targetAgentId` and `status`, newest first, paged by `page` and `limit` (1 to 100, default 20).
 
 `BRAIN_ECHO_DELAY_MS` (40) paces events; `BRAIN_ECHO_SECOND_MS` (1000) is a lease second in ms (tests: 20).
-`brain.mjs` is the state machine, `theme.mjs` and `universal.mjs` the tools, `directory.mjs` the directory,
-`server.mjs` the HTTP. Tests: `cargo test -p desk-brain --test conformance --test directory -p desk-core
---test brain_ask`; `universal.mjs` in `packages/runtime/src/propose/universal-echo.test.ts`; `tests/`.
+`brain.mjs` is the state machine, `pictures.mjs` its image parts, `theme.mjs` and `universal.mjs` the
+tools, `directory.mjs` the directory, `server.mjs` the HTTP. Tests: `cargo test -p desk-brain --test
+conformance --test directory -p desk-core --test brain_ask`; `universal-echo.test.ts`; `tests/`.
