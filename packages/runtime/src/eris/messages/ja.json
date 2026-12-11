@@ -84,5 +84,11 @@
   "eris.look.desk": "デスクに当ててみますね。",
   "eris.look.design": "デザインシステムにしてみますね。",
   "eris.hey.learn": "「エリス」と呼んでください。あなたの声で名前を覚えます（{n}/3）。",
-  "eris.hey.unlearned": "名前を覚えられませんでした。もう一度試すには「聞く」をオンにしてください。"
+  "eris.hey.unlearned": "名前を覚えられませんでした。もう一度試すには「聞く」をオンにしてください。",
+  "eris.waits.held": "{name}があなたの返事を待っています：{title}",
+  "eris.waits.input": "{name}にあなたの返事が必要です",
+  "eris.waits.failed": "{name}は終わりませんでした",
+  "eris.waits.ready": "{name}が終わりました",
+  "eris.waits.count": "待っていること{count}件",
+  "eris.waits.list": "{waiting}：{items}"
 }

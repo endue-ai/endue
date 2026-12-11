@@ -1,12 +1,14 @@
 import type { ShellCtx } from "../shell/context";
 import { erisText } from "./copy";
 import type { Hold } from "./push";
+import { waitingFor, waitingLine, waitingNow } from "./waiting";
 
 export const SUMMON = "desk.eris.summon";
 
 /**
  * Open Eris's talk line when the shell summons her; with `hold`, her shortcut held down listens
- * until it is let go (`hold: "down"`, then `hold: "up"`, push.ts).
+ * until it is let go (`hold: "down"`, then `hold: "up"`, push.ts). What waits on the person she
+ * lists first (ADR 0502); a failed run, once listed, has been seen.
  */
 export function defineSummon(ctx: ShellCtx, hold?: Hold): () => void {
   const { commands } = ctx.runtime;
@@ -25,6 +27,11 @@ export function defineSummon(ctx: ShellCtx, hold?: Hold): () => void {
         if (toggle && ctx.store.get().composer.open) {
           ctx.store.set({ composer: { open: false, text: "", selected: 0 } });
           return;
+        }
+        const waits = waitingNow(ctx.store);
+        if (waits.length > 0) {
+          ctx.eris.say(waitingLine(ctx.store.get().lang, waits));
+          waitingFor(ctx.store).seen();
         }
         return commands.run("desk.shell.talk");
       },
