@@ -16,7 +16,7 @@ publish.workspace = true
 ## watch.
 fs = ["dep:notify", "dep:trash"]
 ## Processes: spawn without a shell, in pipes or a PTY (with a UTF-8 `LANG` when no locale is set), write,
-## resize, signals.
+## resize, signals; and the OS process table, read only (`/proc` on Linux, libproc on macOS).
 proc = ["dep:portable-pty", "dep:shared_child", "dep:libc", "dep:objc2-foundation"]
 ## HTTP(S) fetch, WebSocket (tungstenite) and server-sent event streams over rustls, with a host
 ## allowlist checked on every redirect, through the system proxy and PAC (boa) or the environment's.
@@ -346,6 +346,10 @@ required-features = ["proc"]
 
 [[test]]
 name = "proc_locale"
+required-features = ["proc"]
+
+[[test]]
+name = "proc_table"
 required-features = ["proc"]
 
 [[test]]

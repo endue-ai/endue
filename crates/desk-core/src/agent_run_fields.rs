@@ -55,6 +55,7 @@ pub(crate) fn run_item(
         active_at: None,
         question: None,
         shares: None,
+        open: None,
     }
 }
 

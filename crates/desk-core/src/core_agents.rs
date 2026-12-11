@@ -2,7 +2,8 @@
 //! hands the core. Every call checks `agents:manage`; without local agents it answers
 //! `unsupported`. agents.import tells the holders of `agents:manage` with `agents.changed`, and a
 //! run of agents.ask reports its steps to them and to its caller as `agents.run`, and is a run item
-//! (`agent_local_runs`).
+//! (`agent_local_runs`). The first call starts the watch of the sessions people start themselves
+//! (`agent_observed_runs`).
 
 mod limits;
 mod sessions;
@@ -41,11 +42,14 @@ impl Core {
         scope: AgentsManagePermission,
     ) -> Result<&Arc<LocalAgents>, BridgeError> {
         self.check(caller, &Permission::AgentsManage(scope), &Target::None)?;
-        self.local_agents.as_ref().ok_or_else(|| {
+        let agents = self.local_agents.as_ref().ok_or_else(|| {
             let message =
                 "agents.* is not served: this desk looks for no agent programs".to_owned();
             error(ErrorCode::Unsupported, message)
-        })
+        })?;
+        // The first call starts the watch of the sessions people start (#869), never the boot.
+        self.observe_sessions();
+        Ok(agents)
     }
 
     /// `agent` when it is found on this computer, else not_found.
