@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "mcp.save needs a command",
+  "instance": {
+    "id": 5,
+    "method": "mcp.save",
+    "params": {
+      "id": "notes",
+      "scope": {
+        "permission": "connector:manage"
+      }
+    }
+  }
+}

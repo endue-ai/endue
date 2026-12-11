@@ -4,7 +4,8 @@
  * secret setting is a password field, emptied as soon as the call is made; the core keeps the value
  * and never lists it back (ADR 0036, ADR 0106). `desk.connectors.open { connector?, kinds? }` opens it
  * with that connector, or the ones that bring those kinds, first. Above them, "endue account" uses
- * the endue account's own connectors with a key of the desk's (ADR 0407, `endue-connectors.ts`).
+ * the endue account's own connectors with a key of the desk's (ADR 0407, `endue-connectors.ts`). Below
+ * them, the local MCP servers (ADR 0560, `local-mcp.ts`).
  */
 import {
   BridgeCallError,
@@ -18,6 +19,7 @@ import { h, render } from "../shell/dom";
 import * as catalogs from "./catalogs";
 import type { SettingsLanguage } from "./copy";
 import { mountEndueConnectors } from "./endue-connectors";
+import { mountLocalMcp } from "./local-mcp";
 
 const SCOPE = { permission: "connector:manage" } as const;
 
@@ -68,7 +70,8 @@ export function mountConnections(options: {
   const el = h("div", { class: "settings-panel-body settings-connections" });
   const endue = mountEndueConnectors({ bridge, language });
   const list = h("div", { class: "settings-connections-list" });
-  el.append(endue.el, list);
+  const mcp = mountLocalMcp({ bridge, language });
+  el.append(endue.el, list, mcp.el);
   let connectors: ConnectorInfo[] = [];
   let pending: Promise<void> = Promise.resolve();
   let disposed = false;
@@ -275,16 +278,17 @@ export function mountConnections(options: {
     stale = false;
     queueMicrotask(refresh);
   });
-  const ready = Promise.all([load(), endue.ready]).then(() => {});
+  const ready = Promise.all([load(), endue.ready, mcp.ready]).then(() => {});
   pending = ready;
   return {
     el,
     ready,
-    idle: () => Promise.all([pending, endue.idle()]).then(() => {}),
+    idle: () => Promise.all([pending, endue.idle(), mcp.idle()]).then(() => {}),
     dispose: () => {
       disposed = true;
       off();
       endue.dispose();
+      mcp.dispose();
       el.remove();
     },
   };

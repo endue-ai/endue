@@ -8,8 +8,10 @@ import { Trouble } from "./run.js";
 /**
  * @typedef {import("@endue-ai/owners/types.js").Owner} Owner
  * @typedef {import("./readers.js").Row} Row
- * @typedef {{ at: number, rows: Row[], refused: number,
- *   owners: Map<number, Owner> }} Sample `at` is when the counters were read, `owners` is by pid
+ * @typedef {{ at: number, rows: Row[], refused: number, owners: Map<number, Owner>,
+ *   starts?: Map<number, string>, feeds?: { runs?: any[], terminals?: any[] } }} Sample `at` is when
+ *   the counters were read; `owners` and `starts` (when each process started, as ps says) are by pid;
+ *   `feeds` are the rows of the commands that answered
  */
 
 /**
@@ -79,6 +81,7 @@ export function createLook({ run, sources, clock, platform, names }) {
     const at = new Date(table.at).toISOString();
     const answer = join({ platform, processes: all, user, at, ...feeds });
     const owners = new Map(answer.processes.map(({ pid, owner }) => [pid, owner]));
-    return { ...table, rows: known.on(table.rows), owners };
+    const starts = new Map(answer.processes.map(({ pid, started }) => [pid, started]));
+    return { ...table, rows: known.on(table.rows), owners, starts, feeds };
   };
 }

@@ -267,6 +267,10 @@ impl Wm {
             let g = self.gesture.as_ref()?;
             return Some(g.sized(*rect, now, self.motion));
         }
+        // One of a group's others goes along with it (ADR 0565).
+        if let Some(rect) = self.gesture.as_ref().and_then(|g| g.along_rect(id)) {
+            return Some(rect);
+        }
         if let Some((stopped, rect)) = &self.stopped
             && stopped == id
         {

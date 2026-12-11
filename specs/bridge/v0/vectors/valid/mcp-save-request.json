@@ -1,0 +1,19 @@
+{
+  "target": "BridgeRequest",
+  "description": "save a device server, passing one variable by name",
+  "instance": {
+    "id": 2,
+    "method": "mcp.save",
+    "params": {
+      "id": "notes",
+      "label": "Notes",
+      "command": "/opt/local/bin/notes-mcp",
+      "args": ["--root", "/work/notes"],
+      "env": ["NOTES_TOKEN"],
+      "revision": 3,
+      "scope": {
+        "permission": "connector:manage"
+      }
+    }
+  }
+}

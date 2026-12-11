@@ -107,6 +107,7 @@ export function mountList({ doc, view, say, open }) {
       { class: "traffic-head" },
       part("title"),
       h(doc, "span", { class: "traffic-new" }),
+      h(doc, "span", { class: "traffic-learning desk-muted" }),
     );
     const text = h(doc, "div", { class: "desk-list-text" }, head, part("desc"));
     const button = h(
@@ -151,6 +152,9 @@ export function mountList({ doc, view, say, open }) {
     const word = /** @type {HTMLElement} */ (button.querySelector(".traffic-new"));
     word.hidden = !row.isNew;
     write(word, row.isNew ? t("new") : "");
+    const learning = /** @type {HTMLElement} */ (button.querySelector(".traffic-learning"));
+    learning.hidden = !row.learning;
+    write(learning, row.learning ? t("learning") : "");
     write(/** @type {Element} */ (button.querySelector(".desk-list-desc")), said.desc);
     write(/** @type {Element} */ (button.querySelector(".desk-list-meta")), said.meta);
     if (row.id === view.state.selected) button.setAttribute("aria-current", "true");

@@ -232,7 +232,8 @@ main {
   gap: var(--desk-space-2);
   min-width: 0;
 }
-.traffic-new {
+.traffic-new,
+.traffic-learning {
   flex: none;
   font-size: var(--desk-text-xs);
   font-weight: 600;

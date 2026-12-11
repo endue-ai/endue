@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "remove a device server",
+  "instance": {
+    "id": 4,
+    "method": "mcp.remove",
+    "params": {
+      "id": "notes",
+      "scope": {
+        "permission": "connector:manage"
+      }
+    }
+  }
+}

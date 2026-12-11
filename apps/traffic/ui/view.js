@@ -15,8 +15,8 @@ export const RING_MS = 1_600;
  *   colour: number, address: string, name?: string, where: import("./places.js").Answer | undefined,
  *   point: import("./outline.js").Point | undefined, rateIn: number, rateOut: number,
  *   totalIn: number | null, totalOut: number | null, firstSeen: number, connections: number,
- *   open: number, ports: number[], processes: Array<{ pid: number | null, process: string }>,
- *   lastByte: number, seenKey: string, isNew: boolean }} Row
+ *   open: number, ports: number[], processes: Array<{ pid: number | null, process: string,
+ *   started?: string }>, lastByte: number, seenKey: string, isNew: boolean, learning?: boolean }} Row
  * @typedef {{ kind: "owner" | "run" | "country" | "city" | "place", value: string }} Filter
  */
 
@@ -31,9 +31,10 @@ export const spotOf = (/** @type {{ lon: number, lat: number }} */ { lon, lat })
  *   clock: Pick<import("./sampler.js").Clock, "now">,
  *   seen: ReturnType<typeof import("./seen.js").createSeen>,
  *   outline: () => import("./outline.js").Outline,
- * }} deps
+ *   learning?: (owner: import("@endue-ai/owners/types.js").Owner) => boolean,
+ * }} deps `learning` is whether an owner's usual set is still learning, while notices are on
  */
-export function createView({ app, places, clock, seen, outline }) {
+export function createView({ app, places, clock, seen, outline, learning = () => false }) {
   const live = createLive();
   const state = {
     /** The minute shown, or null for now. @type {number | null} */
@@ -148,6 +149,7 @@ export function createView({ app, places, clock, seen, outline }) {
         firstSeen: Math.min(one.firstSeen, total?.firstSeen ?? one.firstSeen),
         ...{ connections: one.open, open: one.open, ports: one.ports, processes: one.processes },
         ...{ lastByte: one.lastByte, seenKey, isNew: seen.isNew(seenKey) },
+        learning: learning(one.owner),
       });
     });
     const order = ORDER[state.sort];

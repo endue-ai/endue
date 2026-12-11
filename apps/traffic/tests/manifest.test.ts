@@ -112,12 +112,42 @@ it("carries the outline as one asset whose source and licence the README names",
   expect(readme).toMatch(/Natural Earth/);
   expect(readme).toMatch(/public domain/i);
   expect(readme).toContain("dev/make-outline.mjs");
-  // The permissions gain the brain's question and the command that brings the window forward, only.
-  expect(manifest().permissions?.slice(6)).toEqual([
+  // The permissions gain the brain's question and the command that brings the window forward.
+  expect(manifest().permissions?.slice(6, 8)).toEqual([
     { permission: "brain:ask" },
     { permission: "cmd:invoke", ids: ["desk.apps.open"] },
   ]);
-  expect(manifest().permissions).toHaveLength(8);
+});
+
+it("adds ui:notify and the two stop commands, and the notice settings", () => {
+  expect(manifest().permissions?.slice(8)).toEqual([
+    { permission: "ui:notify" },
+    { permission: "cmd:invoke", ids: ["endue.ports.stop", "desk.agents.stop"] },
+  ]);
+  expect(manifest().permissions).toHaveLength(10);
+  const settings = manifest().contributes?.settings ?? {};
+  expect(settings["endue.traffic.baseline"]).toMatchObject({
+    ...{ kind: "integer", default: 14, minimum: 1, maximum: 90 },
+  });
+  expect(settings["endue.traffic.notice-addresses"]).toMatchObject({
+    ...{ kind: "boolean", default: false },
+  });
+  expect(settings["endue.traffic.notices"]).toMatchObject({ kind: "boolean", default: false });
+  // Every rule is off until notices are turned on once.
+  const rules = settings["endue.traffic.rules"] as {
+    kind: string;
+    default: Record<string, unknown>;
+  };
+  expect(rules.kind).toBe("object");
+  expect(rules.default).toEqual({
+    newNetwork: { on: false },
+    newCountry: { on: false },
+    largeUpload: { on: false, megabytes: 50, minutes: 5 },
+    runReachingOut: { on: false },
+    listed: { on: false, addresses: [] },
+  });
+  for (const key of ["notices", "rules", "baseline", "notice-addresses"])
+    expect(settings[`endue.traffic.${key}`]?.description, key).toMatch(/Agents cannot change/);
 });
 
 it("contributes its commands and settings", () => {
@@ -153,6 +183,10 @@ it("contributes its commands and settings", () => {
       ...{ kind: "boolean", default: false },
       description: expect.stringMatching(/each lookup asks the DNS server/i),
     }),
+    "endue.traffic.notices": expect.anything(),
+    "endue.traffic.rules": expect.anything(),
+    "endue.traffic.baseline": expect.anything(),
+    "endue.traffic.notice-addresses": expect.anything(),
   });
 });
 

@@ -1126,6 +1126,17 @@ and a restore after another copy is `invalid_value`, a stale id `not_found`. Age
 turn's line names the clipboard) and `desk.clipboard.write`. macOS and Windows serve them; elsewhere
 every call is `unsupported`.
 
+**mcp.list**, **mcp.save**, **mcp.setEnabled** and **mcp.remove** (ADR 0560) manage the local MCP
+servers live: those `init.yaml` lists (`mcp.servers`, read only) and those saved on this device in
+`mcp-local.json`. `mcp.list` answers each server's `id`, `source` (`init` or `device`), command line,
+`env` names, `enabled`, `state` (`off`, `waiting` for the person's approval, `connecting`, `ready`,
+`failed`), `tools` and latest `error`, and the device file's `revision`. `mcp.save` saves a device server,
+new ones off; an unchanged definition changes nothing, and an id `init.yaml` holds or a stale `revision`
+is `invalid_value`. `mcp.setEnabled` turns any server on or off without a restart (an `init.yaml` server
+is turned off on this device only); `mcp.remove` removes a device server and gives back its approval.
+All take `connector:manage`; an `agent:` or `mcp:` caller is `permission_denied`. Each change reaches
+the holders as **mcp.changed** (`id`, `revision`).
+
 **routines.\*** (ADR 0500) are lines Eris runs by herself on this computer while the desk runs. A
 `Routine` names when it runs (`at` times of the day in a `zone`, on the `days` named or every day, or
 `every` so many minutes), the `line` for Eris, the `brain`, what it may call without the person

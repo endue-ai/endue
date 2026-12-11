@@ -1,0 +1,206 @@
+//! The supervisor (ADR 0560): servers saved, turned on and off, changed and removed through mcp.* take
+//! effect at once, without a restart, and one that fails leaves the others ready.
+
+use std::path::PathBuf;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::time::{Duration, Instant};
+
+use desk_bridge::{BridgeError, BridgeRequest, BridgeResponse, Permission};
+use desk_core::{Core, Prompter, Roots};
+use desk_mcp_client::Supervisor;
+use serde_json::{Value, json};
+
+const WAIT: Duration = Duration::from_secs(30);
+const FIXTURE: &str = env!("CARGO_BIN_EXE_desk-mcp-fixture");
+
+/// Answers every spawn question with `yes`, and counts them.
+#[derive(Clone, Default)]
+struct Person {
+    no: Arc<AtomicBool>,
+    asked: Arc<AtomicUsize>,
+}
+
+impl Prompter for Person {
+    fn ask(&self, _: &str, permission: &Permission, _: &str) -> bool {
+        if matches!(permission, Permission::ProcSpawn(_)) {
+            self.asked.fetch_add(1, Ordering::SeqCst);
+        }
+        !self.no.load(Ordering::SeqCst)
+    }
+}
+
+fn setup(tag: &str) -> (Arc<Core>, PathBuf, Person) {
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_nanos();
+    let dir = std::env::temp_dir().join(format!("desk-mcp-live-{tag}-{nanos}"));
+    std::fs::create_dir_all(dir.join("home")).unwrap();
+    let person = Person::default();
+    let core = Core::new(Roots {
+        home: dir.join("home"),
+    })
+    .with_prompter(person.clone())
+    .with_mcp_file(dir.join("mcp-local.json"));
+    for permission in [
+        json!({ "permission": "perm:manage" }),
+        json!({ "permission": "cmd:invoke", "ids": ["*"] }),
+        json!({ "permission": "connector:manage" }),
+    ] {
+        core.grant("desk", serde_json::from_value(permission).unwrap());
+    }
+    (Arc::new(core), dir.join("home"), person)
+}
+
+fn call(core: &Core, method: &str, mut params: Value) -> Result<Value, BridgeError> {
+    if method.starts_with("mcp.") {
+        params["scope"] = json!({ "permission": "connector:manage" });
+    }
+    let request = json!({ "id": 1, "method": method, "params": params });
+    let request: BridgeRequest = serde_json::from_value(request).unwrap();
+    match core.handle("desk", request) {
+        BridgeResponse::BridgeSuccess(ok) => Ok(ok.result),
+        BridgeResponse::BridgeFailure(failed) => Err(failed.error),
+    }
+}
+
+fn commands(core: &Core, id: &str) -> usize {
+    let scope = json!({ "permission": "cmd:invoke", "ids": ["*"] });
+    let listed = call(core, "cmd.list", json!({ "scope": scope })).unwrap();
+    let prefix = format!("mcp.{id}.");
+    let ids = listed["commands"].as_array().unwrap().iter();
+    ids.filter(|c| c["id"].as_str().is_some_and(|i| i.starts_with(&prefix)))
+        .count()
+}
+
+fn state(core: &Core, id: &str) -> Value {
+    let listed = call(core, "mcp.list", json!({})).unwrap();
+    let servers = listed["servers"].as_array().unwrap();
+    servers
+        .iter()
+        .find(|s| s["id"] == id)
+        .cloned()
+        .unwrap_or(Value::Null)
+}
+
+fn until(what: &str, mut done: impl FnMut() -> bool) {
+    let deadline = Instant::now() + WAIT;
+    while !done() {
+        assert!(Instant::now() < deadline, "timed out waiting until {what}");
+        std::thread::sleep(Duration::from_millis(25));
+    }
+}
+
+fn save(core: &Core, id: &str, command: &str, args: Value) {
+    call(
+        core,
+        "mcp.save",
+        json!({ "id": id, "command": command, "args": args }),
+    )
+    .unwrap();
+}
+
+fn turn(core: &Core, id: &str, enabled: bool) {
+    call(
+        core,
+        "mcp.setEnabled",
+        json!({ "id": id, "enabled": enabled }),
+    )
+    .unwrap();
+}
+
+#[test]
+fn enabling_connects_without_a_restart() {
+    let (core, home, _) = setup("enable");
+    let _supervisor = Supervisor::attach(&core, home);
+    save(&core, "fixture", FIXTURE, json!([]));
+    assert_eq!(state(&core, "fixture")["state"], "off");
+    turn(&core, "fixture", true);
+    until("its tools are commands", || commands(&core, "fixture") == 5);
+    until("it is ready", || {
+        state(&core, "fixture")["state"] == "ready"
+    });
+    assert_eq!(state(&core, "fixture")["tools"], 5);
+}
+
+#[test]
+fn disabling_withdraws_the_commands_at_once() {
+    let (core, home, person) = setup("disable");
+    let _supervisor = Supervisor::attach(&core, home);
+    save(&core, "fixture", FIXTURE, json!([]));
+    turn(&core, "fixture", true);
+    until("its tools are commands", || commands(&core, "fixture") == 5);
+    turn(&core, "fixture", false);
+    until("its commands are gone", || commands(&core, "fixture") == 0);
+    assert_eq!(state(&core, "fixture")["state"], "off");
+    turn(&core, "fixture", true);
+    until("it is back", || commands(&core, "fixture") == 5);
+    assert_eq!(
+        person.asked.load(Ordering::SeqCst),
+        1,
+        "the same line is not asked twice"
+    );
+}
+
+#[test]
+fn a_changed_command_line_asks_again() {
+    let (core, home, person) = setup("changed");
+    let _supervisor = Supervisor::attach(&core, home);
+    save(&core, "fixture", FIXTURE, json!([]));
+    turn(&core, "fixture", true);
+    until("it is ready", || {
+        state(&core, "fixture")["state"] == "ready"
+    });
+    person.no.store(true, Ordering::SeqCst);
+    save(&core, "fixture", FIXTURE, json!(["--other"]));
+    until("it is off", || state(&core, "fixture")["state"] == "off");
+    assert_eq!(person.asked.load(Ordering::SeqCst), 2);
+    assert_eq!(commands(&core, "fixture"), 0);
+    let why = state(&core, "fixture")["error"]
+        .as_str()
+        .unwrap_or_default()
+        .to_owned();
+    assert!(why.contains("did not allow"), "{why}");
+}
+
+#[test]
+fn one_failing_server_leaves_the_others_ready() {
+    let (core, home, _) = setup("failing");
+    let _supervisor = Supervisor::attach(&core, home);
+    save(&core, "fixture", FIXTURE, json!([]));
+    save(&core, "missing", "/nonexistent/desk-mcp-missing", json!([]));
+    turn(&core, "missing", true);
+    turn(&core, "fixture", true);
+    until("the missing one failed", || {
+        state(&core, "missing")["state"] == "failed"
+    });
+    assert!(state(&core, "missing")["error"].is_string());
+    until("the fixture is ready", || {
+        state(&core, "fixture")["state"] == "ready"
+    });
+}
+
+#[test]
+fn removing_forgets_the_approval() {
+    let (core, home, person) = setup("remove");
+    let _supervisor = Supervisor::attach(&core, home);
+    save(&core, "fixture", FIXTURE, json!([]));
+    turn(&core, "fixture", true);
+    until("it is ready", || {
+        state(&core, "fixture")["state"] == "ready"
+    });
+    call(&core, "mcp.remove", json!({ "id": "fixture" })).unwrap();
+    until("its commands are gone", || commands(&core, "fixture") == 0);
+    assert_eq!(state(&core, "fixture"), Value::Null);
+    save(&core, "fixture", FIXTURE, json!([]));
+    turn(&core, "fixture", true);
+    until("it is ready again", || {
+        state(&core, "fixture")["state"] == "ready"
+    });
+    assert_eq!(
+        person.asked.load(Ordering::SeqCst),
+        2,
+        "removal forgot the approval"
+    );
+}

@@ -185,6 +185,9 @@ release.
 
 ## Implementation order and acceptance
 
+Increment 1 landed as [ADR 0560](adr/0560-local-mcp-servers-are-managed-live-from-settings.md) (#1212):
+`mcp.*` on the bridge, `mcp-local.json`, the supervisor and the Settings section, stdio only.
+
 | Increment | Evidence required |
 | --- | --- |
 | 1. Device registry, live stdio and Settings | Start with init/bridge schema vectors and codegen. An existing init fixture preserves its ID after a one-time review. Importing the same JSON twice spawns nothing. Connect once, find and call a selected tool as Eris, disable it during a call, and confirm it is absent after restarting Desk. A changed argv or key binding asks again. |

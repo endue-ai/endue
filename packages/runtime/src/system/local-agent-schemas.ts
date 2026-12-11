@@ -97,8 +97,8 @@ export const schemas = {
   runs: {
     description:
       "The work handed to local agents, the newest first: the agent, how it stands (running, " +
-      "done, failed, stopped), its answer, the session it worked in and, while it runs, its " +
-      "program's process id (pid).",
+      "done, failed, stopped), its answer, the session it worked in, its access (read-only or " +
+      "agent), its folder (cwd) and prompt, and while it runs, its program's process id (pid).",
     args: object({ agent: AGENT }),
     readOnly: true,
   },

@@ -1,17 +1,18 @@
-//! The MCP servers init.yaml lists (ADR 0098), attached once the runtime first reports ready, so the
+//! The local MCP servers (ADR 0098, ADR 0560), attached once the runtime first reports ready, so the
 //! permissions view is there to ask the person for each server's first grant. Each server runs as
-//! `mcp:<name>`; edits to `mcp.servers` apply at the next start, as `apps.disabled` does.
+//! `mcp:<name>`. From then on a supervisor follows the core: servers turned on, off, changed or
+//! removed in Settings take effect at once, without a restart.
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use desk_core::Core;
-use desk_mcp_client::{Host, configs};
+use desk_mcp_client::Supervisor;
 
 pub struct McpServers {
     core: Arc<Core>,
     home: PathBuf,
-    host: Mutex<Option<Host>>,
+    supervisor: Mutex<Option<Supervisor>>,
 }
 
 impl McpServers {
@@ -19,19 +20,18 @@ impl McpServers {
         Self {
             core: Arc::clone(core),
             home,
-            host: Mutex::new(None),
+            supervisor: Mutex::new(None),
         }
     }
 
-    /// Attach the servers, the first time only.
+    /// Start the supervisor, the first time only.
     pub fn attach_once(&self) {
-        let mut host = self
-            .host
+        let mut supervisor = self
+            .supervisor
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner());
-        if host.is_none() {
-            let servers = configs(&self.core.init());
-            *host = Some(Host::attach(&self.core, servers, self.home.clone()));
+        if supervisor.is_none() {
+            *supervisor = Some(Supervisor::attach(&self.core, self.home.clone()));
         }
     }
 }

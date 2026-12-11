@@ -143,6 +143,8 @@ pub struct Core {
     pub(crate) routines: crate::core_routines::Seat,
     /// The clipboard for clipboard.* (ADR 0480): `unsupported` until given.
     pub(crate) clipboard: crate::core_clipboard::Seat,
+    /// The local MCP servers (ADR 0560): the device file and what the supervisor reports.
+    pub(crate) mcp: crate::core_mcp::McpSeat,
     /// Hand gestures in front of the camera (ADR 0510): the tracker, its tracking and the pointer.
     pub(crate) hands: crate::core_hands::Hands,
     pub(crate) themes: crate::core_themes::Themes,
@@ -229,6 +231,7 @@ impl Core {
             system: Default::default(),
             routines: Default::default(),
             clipboard: Default::default(),
+            mcp: Default::default(),
             hands: Default::default(),
             themes: Default::default(),
             theme_tokens: Default::default(),

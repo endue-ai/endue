@@ -18,7 +18,9 @@
     { "permission": "net:fetch", "hosts": ["download.db-ip.com"] },
     { "permission": "fs:read", "paths": ["/**"] },
     { "permission": "brain:ask" },
-    { "permission": "cmd:invoke", "ids": ["desk.apps.open"] }
+    { "permission": "cmd:invoke", "ids": ["desk.apps.open"] },
+    { "permission": "ui:notify" },
+    { "permission": "cmd:invoke", "ids": ["endue.ports.stop", "desk.agents.stop"] }
   ],
   "surfaces": [
     {
@@ -54,6 +56,34 @@
         "kind": "boolean",
         "default": false,
         "description": "Look up the names of the addresses programs connect to. Each lookup asks the DNS server, which then knows the address."
+      },
+      "endue.traffic.notices": {
+        "kind": "boolean",
+        "default": false,
+        "description": "Tell me when a program or an agent's run sends data somewhere it has not before, by the rules of endue.traffic.rules. Off: no rule is on. While a rule is on, Traffic also looks every 15 seconds with its window out of sight, as long as its page lives. Agents cannot change it."
+      },
+      "endue.traffic.rules": {
+        "kind": "object",
+        "default": {
+          "newNetwork": { "on": false },
+          "newCountry": { "on": false },
+          "largeUpload": { "on": false, "megabytes": 50, "minutes": 5 },
+          "runReachingOut": { "on": false },
+          "listed": { "on": false, "addresses": [] }
+        },
+        "description": "Traffic's notice rules, each on or off: newNetwork and newCountry (outside an owner's usual set), largeUpload (more than megabytes sent to one destination within minutes), runReachingOut (an agent run with agent access outside its project's usual set) and listed (an address or range such as 203.0.113.0/24). The first time notices are turned on in Traffic's window, every rule is turned on. Agents cannot change them."
+      },
+      "endue.traffic.baseline": {
+        "kind": "integer",
+        "default": 14,
+        "minimum": 1,
+        "maximum": 90,
+        "description": "How many days of what an owner reached make its usual set. A set younger than a day is still learning and raises nothing. Agents cannot change it."
+      },
+      "endue.traffic.notice-addresses": {
+        "kind": "boolean",
+        "default": false,
+        "description": "Put the address in Traffic's notices. Off, a notice names the network and the country only. Agents cannot change it."
       }
     },
     "commands": [
@@ -82,7 +112,7 @@
         "title": "List destinations",
         "titleMessage": "command.destinations",
         "keywords": ["network", "destination", "traffic", "트래픽", "목적지"],
-        "description": "The addresses past this computer's own network that its programs reached, from Traffic's journal, the busiest first: the owner, the ports, the bytes each way (null when the system counts none), and when it was first and last seen. Traffic journals only while its window shows.",
+        "description": "The addresses past this computer's own network that its programs reached, from Traffic's journal, the busiest first: the owner, the ports, the bytes each way (null when the system counts none), and when it was first and last seen. With run, each also carries verdict, usual or new for the run's project as Traffic's rules judged it, and learning is true while that project's usual set is under a day old. Traffic journals only while its window shows.",
         "agent": true,
         "readOnly": true,
         "args": {

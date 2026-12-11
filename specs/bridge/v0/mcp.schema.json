@@ -1,0 +1,310 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/mcp.schema.json",
+  "title": "endue bridge v0: local MCP servers",
+  "description": "The local MCP servers the desk attaches (ADR 0098, ADR 0423): mcp.list, mcp.save, mcp.setEnabled and mcp.remove manage them live, from init.yaml and from this device, and mcp.changed reports each change. They need connector:manage and are the person's own: an agent: or mcp: caller is permission_denied. Their tools reach agents only as the commands mcp.<id>.<tool>, through the command registry and its gate.",
+  "$defs": {
+    "McpListRequest": {
+      "description": "List the local MCP servers: those init.yaml lists and those saved on this device, each with its state in the running desk.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "mcp.list"
+        },
+        "params": {
+          "$ref": "#/$defs/McpListParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "McpListParams": {
+      "description": "Parameters of mcp.list.",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/ConnectorManagePermission"
+        }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "McpListResult": {
+      "description": "Result of mcp.list. revision: the device file's revision, which mcp.save may name to refuse a stale edit.",
+      "type": "object",
+      "properties": {
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "servers": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/McpServer"
+          }
+        }
+      },
+      "required": ["revision", "servers"],
+      "additionalProperties": false
+    },
+    "McpServerId": {
+      "description": "A server's id, as the caller mcp:<id> and the commands mcp.<id>.<tool> use it: a lowercase letter, then lowercase letters, digits and '-', at most 32.",
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9-]{0,31}$"
+    },
+    "McpSource": {
+      "description": "Where a server is defined: init (init.yaml, mcp.servers; its file belongs to its author) or device (saved in Settings on this computer).",
+      "type": "string",
+      "enum": ["init", "device"]
+    },
+    "McpState": {
+      "description": "A server's state in the running desk. off: not enabled, or the person did not allow it. waiting: asking the person for approval. connecting: starting and listing its tools. ready: its tools are commands. failed: it did not start or it stopped; error says why.",
+      "type": "string",
+      "enum": ["off", "waiting", "connecting", "ready", "failed"]
+    },
+    "McpServer": {
+      "description": "One local MCP server. command, args and env are the launch description the person approves; env names variables passed from the desk's environment, never values. tools: how many of its tools are registered as commands while ready. error: the latest reason it is off or failed.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/McpServerId"
+        },
+        "source": {
+          "$ref": "#/$defs/McpSource"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "command": {
+          "type": "string",
+          "minLength": 1
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "env": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/McpEnvName"
+          }
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "state": {
+          "$ref": "#/$defs/McpState"
+        },
+        "tools": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "error": {
+          "type": "string"
+        }
+      },
+      "required": ["id", "source", "command", "args", "env", "enabled", "state"],
+      "additionalProperties": false
+    },
+    "McpEnvName": {
+      "description": "The name of an environment variable to pass from the desk's environment.",
+      "type": "string",
+      "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,127}$"
+    },
+    "McpSaveRequest": {
+      "description": "Save a device server's definition, new or changed. A new server is saved off. Saving the definition it already has changes nothing. An id init.yaml holds, or a revision that is not the current one, is invalid_value. A changed command, args or env stops a running server and asks the person again before it runs.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "mcp.save"
+        },
+        "params": {
+          "$ref": "#/$defs/McpSaveParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "McpSaveParams": {
+      "description": "Parameters of mcp.save. revision: the revision mcp.list answered; when given and stale, the save is refused.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/McpServerId"
+        },
+        "label": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "command": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "args": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "maxLength": 4096
+          },
+          "maxItems": 128
+        },
+        "env": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/McpEnvName"
+          },
+          "maxItems": 64
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/ConnectorManagePermission"
+        }
+      },
+      "required": ["id", "command", "scope"],
+      "additionalProperties": false
+    },
+    "McpSaveResult": {
+      "description": "Result of mcp.save: the device file's revision after the call.",
+      "type": "object",
+      "properties": {
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["revision"],
+      "additionalProperties": false
+    },
+    "McpSetEnabledRequest": {
+      "description": "Turn a server on or off, from init.yaml or from this device, without a restart. On asks the person to approve its command line before it runs; off stops it and withdraws its commands at once. The choice is kept on this device; init.yaml is never written. not_found for an id neither lists.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "mcp.setEnabled"
+        },
+        "params": {
+          "$ref": "#/$defs/McpSetEnabledParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "McpSetEnabledParams": {
+      "description": "Parameters of mcp.setEnabled.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/McpServerId"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/ConnectorManagePermission"
+        }
+      },
+      "required": ["id", "enabled", "scope"],
+      "additionalProperties": false
+    },
+    "McpSetEnabledResult": {
+      "description": "Result of mcp.setEnabled: the device file's revision after the call.",
+      "type": "object",
+      "properties": {
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["revision"],
+      "additionalProperties": false
+    },
+    "McpRemoveRequest": {
+      "description": "Remove a device server: it stops, its commands go and its approval is forgotten. An init.yaml server cannot be removed here (invalid_value): turn it off, or edit init.yaml. not_found for an unknown id.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "mcp.remove"
+        },
+        "params": {
+          "$ref": "#/$defs/McpRemoveParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "McpRemoveParams": {
+      "description": "Parameters of mcp.remove.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/McpServerId"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/ConnectorManagePermission"
+        }
+      },
+      "required": ["id", "scope"],
+      "additionalProperties": false
+    },
+    "McpRemoveResult": {
+      "description": "Result of mcp.remove: the device file's revision after the call.",
+      "type": "object",
+      "properties": {
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["revision"],
+      "additionalProperties": false
+    },
+    "McpChangedEvent": {
+      "description": "A server was saved, turned on or off, removed or changed state. Sent to callers that hold connector:manage; a missed one is made up by mcp.list.",
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "mcp.changed"
+        },
+        "data": {
+          "$ref": "#/$defs/McpChangedData"
+        }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "McpChangedData": {
+      "description": "Payload of mcp.changed: the server it is about and the device file's revision.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/McpServerId"
+        },
+        "revision": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["id", "revision"],
+      "additionalProperties": false
+    }
+  }
+}

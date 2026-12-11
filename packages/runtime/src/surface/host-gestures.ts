@@ -4,12 +4,15 @@
  * here (no text selected, the click after a drag swallowed), and an accepted press tells the window
  * manager what it starts. It moves, resizes and snaps the window on its own input, draws the preview
  * and the glide, and publishes where the window ends up (`shell/wm-host.ts`); nothing here moves it.
- * The runtime's own drag, resize, snap preview and glide went with the windowed desk (#83).
+ * The runtime's own drag, resize, snap preview and glide went with the windowed desk (#83). A
+ * window picked with others (a sweep, a plain drag on the desk) moves with them: its title bar
+ * grabs their group (ADR 0565).
  */
 import type { SurfacePlacement } from "../modes/types";
 import type { ShellCtx } from "../shell/context";
 import { h } from "../shell/dom";
 import { draggable } from "../shell/drag";
+import { titleGrab } from "../sweep/group";
 import { RESIZE_DIRECTIONS, resizeCursor } from "./resize";
 
 const nothing = () => undefined;
@@ -18,7 +21,7 @@ export function hostGestures(
   el: HTMLElement,
   bar: HTMLElement,
   placement: () => SurfacePlacement,
-  ctx: Pick<ShellCtx, "wm" | "tr">,
+  ctx: Pick<ShellCtx, "wm" | "tr"> & Partial<Pick<ShellCtx, "store">>,
   /** The window's top left on the desk while it lies in a page of its own (ADR 0201). */
   origin: () => { x: number; y: number } | undefined = () => undefined,
 ): () => void {
@@ -33,7 +36,11 @@ export function hostGestures(
     draggable(bar, {
       // Shift + drag on a title bar pans the canvas instead (Pan.ts).
       accept: (e) => !e.shiftKey && !onButton(e) && !placement().pinned,
-      press: (e) => host.grab({ kind: "move", window: placement().id }, at(e)),
+      press: (e) => {
+        const id = placement().id;
+        const store = ctx.store?.get();
+        host.grab(store ? titleGrab(store, id) : { kind: "move", window: id }, at(e));
+      },
       move: nothing,
       end: nothing,
     }),

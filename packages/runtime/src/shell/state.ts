@@ -250,7 +250,7 @@ export function emptyState(lang: Lang): DeskState {
     composer: { open: false, text: "", selected: 0 },
     talkTo: null,
     floats: [],
-    sweep: { mode: "select", selected: [], context: null },
+    sweep: { mode: "select", selected: [], floats: [], context: null },
     focused: null,
     tab: null,
   };

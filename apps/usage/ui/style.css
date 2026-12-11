@@ -1,0 +1,382 @@
+/* Usage: layout only. Every colour, size and space is a theme token; a program is its chart colour
+   and its letters. The page holds at 360px: the accounts go above the limits, and only the sessions'
+   table scrolls sideways, inside its own box. */
+body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+p,
+h2,
+h3,
+ul,
+figure {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+h2,
+h3 {
+  font-size: var(--desk-text-sm);
+}
+
+#main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+}
+#main[hidden],
+#strip[hidden] {
+  display: none;
+}
+.desk-bar {
+  flex: none;
+}
+#counting {
+  font-size: var(--desk-text-sm);
+}
+
+#board {
+  display: grid;
+  flex: 1;
+  grid-template-columns: minmax(200px, 260px) minmax(0, 1fr);
+  min-height: 0;
+}
+#accounts {
+  min-width: 0;
+  overflow: auto;
+  border-right: 1px solid var(--desk-border);
+}
+#content {
+  display: grid;
+  align-content: start;
+  gap: var(--desk-space-6);
+  min-width: 0;
+  padding: var(--desk-space-4);
+  overflow: auto;
+}
+
+/* A program's letters, on its colour. */
+.mark {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--desk-space-6);
+  margin-right: var(--desk-space-2);
+  padding: 0 var(--desk-space-1);
+  border-radius: var(--desk-radius-sm);
+  background: var(--mark);
+  color: var(--desk-background);
+  font-size: var(--desk-text-2xs);
+  font-weight: 600;
+}
+.num {
+  font-variant-numeric: tabular-nums;
+}
+.pick {
+  display: grid;
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+.pick.is-selected {
+  background: var(--desk-row-active-bg);
+}
+
+/* The limits: a ring per window, what it says beside it. */
+#limits {
+  display: grid;
+  gap: var(--desk-space-5);
+}
+.account {
+  display: grid;
+  gap: var(--desk-space-3);
+  min-width: 0;
+}
+.account > .desk-list-header {
+  display: flex;
+  align-items: center;
+}
+.gauges {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+  gap: var(--desk-space-4);
+}
+.gauge {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--desk-space-3);
+}
+.dial {
+  display: grid;
+  place-items: center;
+  width: var(--desk-space-16);
+  height: var(--desk-space-16);
+}
+.dial > * {
+  grid-area: 1 / 1;
+}
+.dial .num {
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
+}
+.ring {
+  width: 100%;
+  height: 100%;
+}
+.ring .track {
+  stroke: var(--desk-border);
+  stroke-width: 6;
+}
+.ring .arc {
+  stroke: var(--mark);
+  stroke-width: 6;
+  stroke-linecap: round;
+}
+.ring .arc[data-value=""],
+.ring .arc[data-value="0"] {
+  visibility: hidden;
+}
+.ring[data-hollow="true"] .arc {
+  stroke-width: 2;
+}
+.ring .tick {
+  stroke: var(--desk-text);
+  stroke-width: 2;
+}
+.facts {
+  display: grid;
+  gap: var(--desk-space-1);
+  min-width: 0;
+  font-size: var(--desk-text-sm);
+}
+.forecast,
+.none {
+  color: var(--desk-text-muted);
+}
+
+/* The reporter's card and the change it makes; its buttons go under the words when narrow. */
+.reporter {
+  flex-wrap: wrap;
+}
+.reporter .desk-callout-body {
+  flex: 1 1 16rem;
+}
+.reporter .desk-callout-action {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--desk-space-2);
+}
+.change {
+  display: grid;
+  gap: var(--desk-space-1);
+  margin-top: var(--desk-space-2);
+}
+.change figcaption {
+  font-size: var(--desk-text-xs);
+  overflow-wrap: anywhere;
+}
+.change pre {
+  margin: 0;
+  padding: var(--desk-space-2);
+  overflow: auto;
+  border-radius: var(--desk-radius-sm);
+  background: var(--desk-code-surface);
+  font-family: var(--desk-font-mono);
+  font-size: var(--desk-text-xs);
+}
+.change del {
+  color: var(--desk-danger-text);
+  text-decoration: none;
+}
+.change ins {
+  color: var(--desk-success-text);
+  text-decoration: none;
+}
+
+/* The history: the total, a bar per program, model or project, the grid and the sessions. */
+#history {
+  display: grid;
+  gap: var(--desk-space-3);
+  min-width: 0;
+}
+#history > .desk-bar {
+  flex-wrap: wrap;
+  gap: var(--desk-space-2);
+  padding: 0;
+}
+#total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--desk-space-2);
+  font-size: var(--desk-text-lg);
+}
+.bar {
+  display: grid;
+  grid-template-columns: minmax(0, 10rem) minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--desk-space-2);
+  font-size: var(--desk-text-sm);
+}
+.bar .name {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.stack {
+  width: 100%;
+  height: var(--desk-space-3);
+}
+.stack rect,
+.grid rect[data-mark] {
+  fill: var(--mark);
+}
+.price {
+  color: var(--desk-text-muted);
+}
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--desk-space-3);
+  font-size: var(--desk-text-xs);
+}
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-1);
+}
+.swatch {
+  background: var(--mark);
+  width: var(--desk-space-3);
+  height: var(--desk-space-3);
+  border-radius: var(--desk-radius-sm);
+}
+#heat {
+  min-width: 0;
+  overflow-x: auto;
+}
+.grid {
+  display: block;
+  width: 100%;
+  min-width: 18rem;
+  max-width: 40rem;
+}
+.grid .day {
+  fill: var(--desk-text-muted);
+  font-size: var(--desk-text-2xs);
+}
+.grid .nil {
+  fill: var(--desk-hover);
+}
+.sessions {
+  max-height: 30rem;
+  overflow: auto;
+}
+.sessions th button {
+  font: inherit;
+}
+.sessions .gap td {
+  padding: 0;
+  border: 0;
+}
+
+/* The strip: a bar per account, its tightest window. */
+#strip {
+  flex: 1;
+  padding: var(--desk-space-2) var(--desk-space-3);
+  overflow: hidden;
+}
+.strip {
+  display: grid;
+  gap: var(--desk-space-2);
+}
+.strip-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--desk-space-1) var(--desk-space-2);
+  font-size: var(--desk-text-xs);
+}
+.strip-name {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.strip-bar {
+  grid-column: 1 / -1;
+  height: var(--desk-space-1);
+  overflow: hidden;
+  border-radius: var(--desk-radius-full);
+  background: var(--desk-border);
+}
+.strip-fill {
+  background: var(--mark);
+  display: block;
+  height: 100%;
+}
+.strip-facts {
+  grid-row: 1;
+  grid-column: 2;
+}
+
+/* Narrow: the accounts go above the limits, the bars lose their name column. */
+@media (max-width: 640px) {
+  #board {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    overflow: auto;
+  }
+  #accounts {
+    max-height: 40vh;
+    border-right: 0;
+    border-bottom: 1px solid var(--desk-border);
+  }
+  #content {
+    overflow: visible;
+  }
+  .bar {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+  .bar .stack {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
+
+/* Forced colours: the marks keep their shape, drawn in the system's text colour. */
+@media (forced-colors: active) {
+  .mark {
+    border: 1px solid CanvasText;
+  }
+  .ring .arc,
+  .ring .tick {
+    stroke: CanvasText;
+  }
+  .stack rect,
+  .grid rect[data-mark] {
+    fill: CanvasText;
+  }
+  .strip-fill,
+  .swatch {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .grid .nil {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+  .strip-bar {
+    border: 1px solid CanvasText;
+  }
+}

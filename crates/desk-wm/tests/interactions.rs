@@ -1,15 +1,15 @@
-//! Interactions on the compositor's input (#80): ported from `surface/resize.test.ts`,
-//! `shell/drag.test.ts` and the gestures `surface/interactions.ts` and `shell/Pan.ts` run, as
-//! `packages/runtime/e2e/shell-{interactions,snap,canvas}.spec.ts` check them on the DOM window
-//! manager, case by case. The DOM cases read elements, classes and pointer events; here the same
-//! rules run on the window manager the compositor drives (`desk_wm::interact::Wm`): a press, the
-//! page's grab (what its DOM found under the press), the pointer's moves and the release, in app
-//! pixels, and what it publishes, draws and holds. `interactions/wm.rs` has the seam to the
-//! runtime and the window commands, `interactions/mid_glide.rs` a press on a window mid-glide.
+//! Interactions on the compositor's input (#80): ported case by case from `surface/resize.test.ts`,
+//! `shell/drag.test.ts`, the gestures of `surface/interactions.ts` and `shell/Pan.ts`, and
+//! `packages/runtime/e2e/shell-{interactions,snap,canvas}.spec.ts`. Here the rules run on
+//! `desk_wm::interact::Wm`: a press, the page's grab, the moves and the release, in app pixels, and
+//! what it publishes, draws and holds. `interactions/wm.rs` has the seam to the runtime,
+//! `interactions/group.rs` a selection moved as one (ADR 0565).
 
 mod common;
 #[path = "interactions/cursor.rs"]
 mod cursor;
+#[path = "interactions/group.rs"]
+mod group;
 #[path = "interactions/magnet.rs"]
 mod magnet;
 #[path = "interactions/mid_glide.rs"]

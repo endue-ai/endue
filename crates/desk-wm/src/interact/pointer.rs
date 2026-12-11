@@ -260,6 +260,8 @@ impl Wm {
         let mut out = Vec::new();
         match done {
             Some(Done::Place { id, rect, floating }) => {
+                // A group's others go where the drop takes them, ahead of the one publish.
+                let along = gesture.along_at(rect);
                 // A filled window's size may still be on its way back: it goes on from there, in
                 // the units of the mode it drops into (ADR 0550).
                 let zoom = gesture.zoom();
@@ -276,8 +278,15 @@ impl Wm {
                     _ => rect,
                 };
                 out.push(Out::Held(None));
+                for m in &along {
+                    let to = self.in_reach_at(m.rect, m.zoom);
+                    self.put(&m.id, to, m.floating);
+                }
                 out.extend(self.place(&id, rect, floating));
                 self.glide(&id, from, now);
+                for m in along {
+                    self.glide(&m.id, m.rect, now);
+                }
             }
             Some(Done::Snap { id, fill, from }) => {
                 let from = gesture.sized(from, now, motion);
@@ -307,6 +316,12 @@ impl Wm {
     /// Window `id` dropped at `rect` on screen, stored in the mode `floating` says, out of any
     /// fill; on whole device pixels (#250).
     pub(super) fn place(&mut self, id: &str, rect: crate::types::Rect, floating: bool) -> Vec<Out> {
+        self.put(id, rect, floating);
+        self.publish_window(id)
+    }
+
+    /// The same, published with the next change.
+    fn put(&mut self, id: &str, rect: crate::types::Rect, floating: bool) {
         let rect = crate::pixels::on_pixels(rect, self.scale);
         let pan = self.drawn.pan_of(&self.drawn.here());
         let (vw, vh) = (self.screen.w, self.screen.h);
@@ -317,7 +332,6 @@ impl Wm {
             p.restore = None;
             p.fill = None;
         });
-        self.publish_window(id)
     }
 
     /// Publish window `id`'s geometry as the desk now has it.

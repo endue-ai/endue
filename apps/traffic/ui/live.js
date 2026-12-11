@@ -9,7 +9,7 @@ export const FADE_MS = 30_000;
  * connection or held one whose counters the system does not keep.
  * @typedef {{ id: string, owner: import("@endue-ai/owners/types.js").Owner, address: string,
  *   name?: string, rateIn: number, rateOut: number, open: number, ports: number[],
- *   processes: Array<{ pid: number | null, process: string }>, firstSeen: number,
+ *   processes: Array<{ pid: number | null, process: string, started?: string }>, firstSeen: number,
  *   lastByte: number }} Live
  */
 
@@ -51,7 +51,10 @@ export function createLive() {
         if (!entry.ports.includes(one.port)) entry.ports.push(one.port);
         const process = one.process;
         if (process && !entry.processes.some(({ pid }) => pid === one.pid))
-          entry.processes.push({ pid: one.pid, process });
+          entry.processes.push({
+            ...{ pid: one.pid, process },
+            ...(one.started ? { started: one.started } : {}),
+          });
         entry.name ??= one.name;
         entry.firstSeen = Math.min(entry.firstSeen, one.firstSeen);
         entry.moved ||= moved(one, look.at);
