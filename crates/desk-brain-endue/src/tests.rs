@@ -5,7 +5,8 @@ use std::net::TcpListener;
 use std::thread;
 
 use desk_brain::{
-    A2ATaskStatus, AgentStatus, NamedToolChoice, TextPart, ToolChoice, ToolDefinition, UserMessage,
+    A2ATaskStatus, AgentStatus, ContentPart, NamedToolChoice, ToolChoice, ToolDefinition,
+    UserMessage,
 };
 use serde_json::json;
 
@@ -56,10 +57,7 @@ fn a_turn_sends_its_tools_and_tool_choice_in_the_contract_form() {
         lease_id: "l1".to_owned(),
         message: UserMessage {
             role: Default::default(),
-            content: vec![TextPart {
-                r#type: Default::default(),
-                text: "warm paper".to_owned(),
-            }],
+            content: vec![ContentPart::text("warm paper")],
         },
         tools: Some(vec![ToolDefinition {
             name: "propose_theme".to_owned(),

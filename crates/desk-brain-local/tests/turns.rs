@@ -3,13 +3,17 @@
 
 mod support;
 
-use desk_brain::Brain;
+use desk_brain::{
+    Brain, ContentPart, ImageMediaType, ImagePart, SENT_AS_PICTURE, ToolResultRequest,
+};
 use desk_brain_local::{LocalBrain, LocalBrainOptions};
 use serde_json::json;
 use support::{
     FakeOllama, Folder, MODEL, Reply, brain, calls, done, kinds, open, refused, say, submit, text,
     turn,
 };
+
+use support::brain as brain_at;
 
 #[test]
 fn a_turn_streams_the_model_text_as_contract_events() {
@@ -255,4 +259,72 @@ fn the_turn_context_reaches_the_model_as_a_system_message() {
             .all(|m| m["role"] != "system"),
         "{body}"
     );
+}
+
+const PNG: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+
+#[test]
+fn an_image_goes_to_the_model_in_its_images_field() {
+    let ollama = FakeOllama::seeing(vec![
+        Reply::Stream(vec![calls(&[("look", json!({}))]), done("stop")]),
+        Reply::Stream(vec![say("A red dot."), done("stop")]),
+    ]);
+    let folder = Folder::new();
+    let brain = brain(&ollama.url, &folder);
+    let (session, lease) = open(&brain, "desk-a");
+    let shown = brain.get_session(&session).unwrap();
+    assert_eq!(shown.capabilities.and_then(|c| c.images), Some(true));
+
+    let (result, events) = turn(&brain, &session, &lease, "what is on screen?");
+    result.unwrap();
+    let turn_id = events[0]["turnId"].as_str().unwrap().to_owned();
+    let call = events.iter().find(|e| e["type"] == "tool.call").unwrap();
+    let call_id = call["call"]["callId"].as_str().unwrap().to_owned();
+    let request = ToolResultRequest {
+        lease_id: lease.clone(),
+        call_id,
+        output: json!({ "image": SENT_AS_PICTURE, "mediaType": "image/png" }),
+        content: Some(vec![ContentPart::Image(ImagePart::new(
+            ImageMediaType::ImagePng,
+            PNG,
+        ))]),
+        is_error: None,
+    };
+    brain
+        .submit_tool_result(&session, &turn_id, &request, &mut |_| {})
+        .unwrap();
+
+    let asked = &ollama.requests()[1].1["messages"];
+    let result = asked.as_array().unwrap().last().unwrap();
+    assert_eq!(result["role"], "tool");
+    assert_eq!(result["images"], json!([PNG]));
+    assert!(!result["content"].as_str().unwrap().contains(PNG));
+    // The conversation keeps the words, never the bytes.
+    for entry in std::fs::read_dir(folder.path()).unwrap() {
+        let kept = std::fs::read_to_string(entry.unwrap().path()).unwrap_or_default();
+        assert!(!kept.contains(PNG));
+    }
+
+    // A model without the vision capability gets the words and one line.
+    let blind = FakeOllama::start(vec![Reply::Stream(vec![
+        say("I cannot see it."),
+        done("stop"),
+    ])]);
+    let other = Folder::new();
+    let brain = brain_at(&blind.url, &other);
+    let (session, lease) = open(&brain, "desk-a");
+    let shown = brain.get_session(&session).unwrap();
+    assert_eq!(shown.capabilities.and_then(|c| c.images), Some(false));
+    let mut request = support::said("what is this?", &lease);
+    request
+        .message
+        .content
+        .push(ContentPart::Image(ImagePart::new(
+            ImageMediaType::ImagePng,
+            PNG,
+        )));
+    brain.create_turn(&session, &request, &mut |_| {}).unwrap();
+    let message = &blind.requests()[0].1["messages"][0];
+    assert!(message.get("images").is_none());
+    assert!(message["content"].as_str().unwrap().contains("left out"));
 }

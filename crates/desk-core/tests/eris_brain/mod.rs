@@ -148,6 +148,20 @@ pub fn core_with(
     home: &Path,
     bin: Option<PathBuf>,
 ) -> (Arc<Core>, Receiver<Delivery>) {
+    build(brain, home, bin, false)
+}
+
+/// `core_on`, keeping Eris's memory under `home` (ADR 0096).
+pub fn core_remembering(brain: Arc<dyn Brain>, home: &Path) -> (Arc<Core>, Receiver<Delivery>) {
+    build(brain, home, None, true)
+}
+
+fn build(
+    brain: Arc<dyn Brain>,
+    home: &Path,
+    bin: Option<PathBuf>,
+    memory: bool,
+) -> (Arc<Core>, Receiver<Delivery>) {
     let dir = home.join("apps/mail");
     fs::create_dir_all(dir.join("ui")).unwrap();
     fs::write(dir.join("ui/index.html"), "<p>mail</p>").unwrap();
@@ -165,9 +179,11 @@ pub fn core_with(
         retry: Duration::from_millis(50),
         ..BrainOptions::default()
     };
-    let mut core = Core::new(roots(home))
-        .with_prompter(SayYes)
-        .with_brain(brain, options);
+    let mut core = Core::new(roots(home)).with_prompter(SayYes);
+    if memory {
+        core = core.with_memory_dir(home.join("data/memory"));
+    }
+    let mut core = core.with_brain(brain, options);
     if let Some(bin) = bin {
         let agents = LocalAgentsOptions {
             home: home.to_path_buf(),

@@ -7,7 +7,7 @@
 //! cut short, ends with a line that names the command listing the rest, so the same desk always
 //! gives the same words (desk_context_parts.rs). The person's line follows as its own part.
 
-use desk_brain::{TextPart, UserMessage};
+use desk_brain::{ContentPart, UserMessage};
 use desk_bridge::{BrainDesk, BrainDeskDesktop, BrainDeskWindow};
 
 #[path = "desk_context_parts.rs"]
@@ -34,16 +34,12 @@ pub(crate) struct Line<'a> {
 
 /// A turn's message: the desk in words (`desk`, when the line came with it), then the line.
 pub(crate) fn message(text: &str, desk: Option<String>) -> UserMessage {
-    let part = |text: String| TextPart {
-        r#type: Default::default(),
-        text,
-    };
     UserMessage {
         role: Default::default(),
         content: desk
             .into_iter()
             .chain([text.to_owned()])
-            .map(part)
+            .map(ContentPart::text)
             .collect(),
     }
 }

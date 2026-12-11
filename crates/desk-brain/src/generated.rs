@@ -19,6 +19,17 @@ pub struct Session {
     pub updated_at: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub lease: Option<Lease>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub capabilities: Option<SessionCapabilities>,
+}
+
+/// What the brain takes besides text. An absent field means no: endue sends images only to a session whose images is true.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SessionCapabilities {
+    /// Whether the brain reads ImagePart in a message or a tool result.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub images: Option<bool>,
 }
 
 /// Whether the session accepts turns.
@@ -158,7 +169,15 @@ pub struct NamedToolChoice {
 #[serde(deny_unknown_fields)]
 pub struct UserMessage {
     pub role: UserMessageRole,
-    pub content: Vec<TextPart>,
+    pub content: Vec<ContentPart>,
+}
+
+/// A piece of a message or a tool result, text or a picture.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum ContentPart {
+    Text(TextPart),
+    Image(ImagePart),
 }
 
 /// A piece of text.
@@ -167,6 +186,28 @@ pub struct UserMessage {
 pub struct TextPart {
     pub r#type: TextPartType,
     pub text: String,
+}
+
+/// A picture, inline as base64: at most 5 MiB decoded (6990508 base64 characters). endue sends one only to a session whose capabilities.images is true.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ImagePart {
+    pub r#type: ImagePartType,
+    #[serde(rename = "mediaType")]
+    pub media_type: ImageMediaType,
+    /// The picture's bytes as standard base64.
+    pub data: String,
+}
+
+/// The picture formats a brain may be sent.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum ImageMediaType {
+    #[serde(rename = "image/png")]
+    ImagePng,
+    #[serde(rename = "image/jpeg")]
+    ImageJpeg,
+    #[serde(rename = "image/webp")]
+    ImageWebp,
 }
 
 /// One event in a turn stream.
@@ -265,8 +306,11 @@ pub struct ToolResultRequest {
     pub lease_id: String,
     #[serde(rename = "callId")]
     pub call_id: String,
-    /// The tool's output as any JSON value.
+    /// The tool's output as any JSON value. A picture it held is sent in content, never here.
     pub output: serde_json::Value,
+    /// Parts sent beside output, such as the picture a screenshot took; only to a session whose capabilities.images is true when any part is an image.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub content: Option<Vec<ContentPart>>,
     #[serde(rename = "isError", default, skip_serializing_if = "Option::is_none")]
     pub is_error: Option<bool>,
 }
@@ -591,6 +635,14 @@ pub enum TextPartType {
     Text,
 }
 
+/// The `type` of [`ImagePart`]: always `"image"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ImagePartType {
+    #[default]
+    #[serde(rename = "image")]
+    Image,
+}
+
 /// The `type` of [`TurnStartedEvent`]: always `"turn.started"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum TurnStartedEventType {
@@ -662,6 +714,9 @@ pub const BRAIN_SCHEMA_JSON: &str = r##"{
         },
         "lease": {
           "$ref": "#/$defs/Lease"
+        },
+        "capabilities": {
+          "$ref": "#/$defs/SessionCapabilities"
         }
       },
       "required": [
@@ -670,6 +725,17 @@ pub const BRAIN_SCHEMA_JSON: &str = r##"{
         "createdAt",
         "updatedAt"
       ],
+      "additionalProperties": false
+    },
+    "SessionCapabilities": {
+      "description": "What the brain takes besides text. An absent field means no: endue sends images only to a session whose images is true.",
+      "type": "object",
+      "properties": {
+        "images": {
+          "description": "Whether the brain reads ImagePart in a message or a tool result.",
+          "type": "boolean"
+        }
+      },
       "additionalProperties": false
     },
     "SessionStatus": {
@@ -942,7 +1008,7 @@ pub const BRAIN_SCHEMA_JSON: &str = r##"{
         "content": {
           "type": "array",
           "items": {
-            "$ref": "#/$defs/TextPart"
+            "$ref": "#/$defs/ContentPart"
           },
           "minItems": 1
         }
@@ -952,6 +1018,17 @@ pub const BRAIN_SCHEMA_JSON: &str = r##"{
         "content"
       ],
       "additionalProperties": false
+    },
+    "ContentPart": {
+      "description": "A piece of a message or a tool result, text or a picture.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/TextPart"
+        },
+        {
+          "$ref": "#/$defs/ImagePart"
+        }
+      ]
     },
     "TextPart": {
       "description": "A piece of text.",
@@ -969,6 +1046,40 @@ pub const BRAIN_SCHEMA_JSON: &str = r##"{
         "text"
       ],
       "additionalProperties": false
+    },
+    "ImagePart": {
+      "description": "A picture, inline as base64: at most 5 MiB decoded (6990508 base64 characters). endue sends one only to a session whose capabilities.images is true.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "image"
+        },
+        "mediaType": {
+          "$ref": "#/$defs/ImageMediaType"
+        },
+        "data": {
+          "description": "The picture's bytes as standard base64.",
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 6990508,
+          "pattern": "^[A-Za-z0-9+/]+={0,2}$"
+        }
+      },
+      "required": [
+        "type",
+        "mediaType",
+        "data"
+      ],
+      "additionalProperties": false
+    },
+    "ImageMediaType": {
+      "description": "The picture formats a brain may be sent.",
+      "type": "string",
+      "enum": [
+        "image/png",
+        "image/jpeg",
+        "image/webp"
+      ]
     },
     "TurnEvent": {
       "description": "One event in a turn stream.",
@@ -1147,7 +1258,16 @@ pub const BRAIN_SCHEMA_JSON: &str = r##"{
           "minLength": 1
         },
         "output": {
-          "description": "The tool's output as any JSON value."
+          "description": "The tool's output as any JSON value. A picture it held is sent in content, never here."
+        },
+        "content": {
+          "description": "Parts sent beside output, such as the picture a screenshot took; only to a session whose capabilities.images is true when any part is an image.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/ContentPart"
+          },
+          "minItems": 1,
+          "maxItems": 8
         },
         "isError": {
           "type": "boolean"

@@ -397,7 +397,18 @@ components:
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
         lease: { $ref: "#/components/schemas/Lease" }
+        capabilities: { $ref: "#/components/schemas/SessionCapabilities" }
       required: [id, status, createdAt, updatedAt]
+      additionalProperties: false
+    SessionCapabilities:
+      description: >-
+        What the brain takes besides text. An absent field means no: endue sends images only to a
+        session whose images is true.
+      type: object
+      properties:
+        images:
+          description: Whether the brain reads ImagePart in a message or a tool result.
+          type: boolean
       additionalProperties: false
     SessionStatus:
       description: Whether the session accepts turns.
@@ -544,10 +555,15 @@ components:
         role: { const: user }
         content:
           type: array
-          items: { $ref: "#/components/schemas/TextPart" }
+          items: { $ref: "#/components/schemas/ContentPart" }
           minItems: 1
       required: [role, content]
       additionalProperties: false
+    ContentPart:
+      description: A piece of a message or a tool result, text or a picture.
+      oneOf:
+        - $ref: "#/components/schemas/TextPart"
+        - $ref: "#/components/schemas/ImagePart"
     TextPart:
       description: A piece of text.
       type: object
@@ -556,6 +572,26 @@ components:
         text: { type: string }
       required: [type, text]
       additionalProperties: false
+    ImagePart:
+      description: >-
+        A picture, inline as base64: at most 5 MiB decoded (6990508 base64 characters). endue sends
+        one only to a session whose capabilities.images is true.
+      type: object
+      properties:
+        type: { const: image }
+        mediaType: { $ref: "#/components/schemas/ImageMediaType" }
+        data:
+          description: The picture's bytes as standard base64.
+          type: string
+          minLength: 4
+          maxLength: 6990508
+          pattern: "^[A-Za-z0-9+/]+={0,2}$"
+      required: [type, mediaType, data]
+      additionalProperties: false
+    ImageMediaType:
+      description: The picture formats a brain may be sent.
+      type: string
+      enum: [image/png, image/jpeg, image/webp]
     TurnEvent:
       description: One event in a turn stream.
       oneOf:
@@ -637,7 +673,16 @@ components:
         leaseId: { type: string, minLength: 1 }
         callId: { type: string, minLength: 1 }
         output:
-          description: The tool's output as any JSON value.
+          description: >-
+            The tool's output as any JSON value. A picture it held is sent in content, never here.
+        content:
+          description: >-
+            Parts sent beside output, such as the picture a screenshot took; only to a session whose
+            capabilities.images is true when any part is an image.
+          type: array
+          items: { $ref: "#/components/schemas/ContentPart" }
+          minItems: 1
+          maxItems: 8
         isError: { type: boolean }
       required: [leaseId, callId, output]
       additionalProperties: false

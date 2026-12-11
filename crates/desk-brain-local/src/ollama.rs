@@ -22,6 +22,8 @@ pub struct Ollama {
     pub endpoint: Endpoint,
     pub model: String,
     listed: Mutex<Option<(Instant, Vec<String>)>>,
+    /// Whether the model reads pictures, by model, as `/api/show` said (ADR 0466).
+    sees: Mutex<Option<(Instant, String, bool)>>,
 }
 
 impl Ollama {
@@ -30,6 +32,7 @@ impl Ollama {
             endpoint,
             model,
             listed: Mutex::new(None),
+            sees: Mutex::new(None),
         }
     }
 
@@ -78,6 +81,42 @@ impl Model for Ollama {
     fn address(&self) -> String {
         self.endpoint.url()
     }
+
+    /// A model that lists the vision capability in `/api/show` reads pictures; asked again after
+    /// `LIST_KEPT`, and not while the server does not answer.
+    fn images(&self) -> bool {
+        let Ok(model) = self.resolve() else {
+            return false;
+        };
+        let mut sees = self.sees.lock().unwrap_or_else(|p| p.into_inner());
+        if let Some((at, named, yes)) = sees.as_ref()
+            && *named == model
+            && at.elapsed() < LIST_KEPT
+        {
+            return *yes;
+        }
+        let Ok(yes) = vision(&self.endpoint, &model) else {
+            return false;
+        };
+        *sees = Some((Instant::now(), model, yes));
+        yes
+    }
+}
+
+/// Whether `model` lists `vision` among its capabilities (`/api/show`).
+pub fn vision(endpoint: &Endpoint, model: &str) -> Result<bool, BrainFailure> {
+    let response = post(endpoint, "/api/show", &json!({ "model": model })).map_err(unreachable)?;
+    let status = response.status;
+    let text = response.text().map_err(unreachable)?;
+    if status >= 300 {
+        return Err(refused(status, error_message(status, &text)));
+    }
+    let shown: Value = serde_json::from_str(&text)
+        .map_err(|e| BrainFailure::Protocol(format!("Ollama's model card: {e}")))?;
+    let capabilities = shown["capabilities"].as_array().into_iter().flatten();
+    Ok(capabilities
+        .filter_map(Value::as_str)
+        .any(|c| c == "vision"))
 }
 
 /// A 404 for the model is a model the server does not hold: the server cannot answer it, which is

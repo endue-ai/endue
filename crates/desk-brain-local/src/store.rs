@@ -189,6 +189,8 @@ impl Stored {
             created_at: self.created_at.clone(),
             updated_at: self.updated_at.clone(),
             lease: self.current(now).cloned(),
+            // What the model takes is the brain's to say (lib.rs), not the stored session's.
+            capabilities: None,
         }
     }
 

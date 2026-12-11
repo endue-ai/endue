@@ -27,7 +27,7 @@ fn code(failure: BrainFailure) -> Option<(u16, BrainErrorCode)> {
 #[test]
 fn claude_code_always_runs_without_its_own_tools_and_never_prompts() {
     let options = ClaudeCodeOptions::new("/bin/claude").with_model("haiku");
-    let args = arguments(&options, &[tool("endue_git_state")], false);
+    let args = arguments(&options, &[tool("endue_git_state")], false, false);
     let at = args.iter().position(|a| a == "--tools").unwrap();
     assert_eq!(args[at + 1], "", "no built-in tool");
     for flag in [
@@ -42,7 +42,7 @@ fn claude_code_always_runs_without_its_own_tools_and_never_prompts() {
     assert_eq!(args[at + 1], "dontAsk");
     assert!(args.windows(2).any(|w| w == ["--model", "haiku"]));
     assert!(args.contains(&"--json-schema".to_owned()));
-    let plain = arguments(&ClaudeCodeOptions::new("/bin/claude"), &[], false);
+    let plain = arguments(&ClaudeCodeOptions::new("/bin/claude"), &[], false, false);
     assert!(
         !plain.contains(&"--json-schema".to_owned()),
         "no tools, no schema"

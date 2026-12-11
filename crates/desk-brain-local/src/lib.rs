@@ -13,6 +13,7 @@ mod http;
 mod model;
 mod ollama;
 mod options;
+mod pictures;
 mod store;
 mod time;
 mod tools;
@@ -30,7 +31,8 @@ use std::sync::{Mutex, MutexGuard};
 
 use desk_brain::{
     Brain, BrainFailure, CreateSessionRequest, Lease, LeaseAcquireRequest, LeaseRenewRequest,
-    Session, SpaceList, StopReason, ToolCall, ToolResultRequest, TurnEvent, TurnRequest,
+    Session, SessionCapabilities, SpaceList, StopReason, ToolCall, ToolResultRequest, TurnEvent,
+    TurnRequest,
 };
 use serde_json::Value;
 
@@ -144,6 +146,15 @@ impl LocalBrain {
         &self.model
     }
 
+    /// The session as the contract shows it, with whether its model reads pictures.
+    fn shown(&self, mut session: Session) -> Session {
+        let images = self.backend.images();
+        session.capabilities = Some(SessionCapabilities {
+            images: Some(images),
+        });
+        session
+    }
+
     fn lock(&self) -> MutexGuard<'_, State> {
         self.state
             .lock()
@@ -239,11 +250,14 @@ impl Brain for LocalBrain {
         if request.client.name.is_empty() || request.client.version.is_empty() {
             return Err(invalid("The client needs a name and a version."));
         }
-        self.change(|state, now| Ok(state.create_session(request.title.clone(), now)))
+        let session =
+            self.change(|state, now| Ok(state.create_session(request.title.clone(), now)));
+        session.map(|s| self.shown(s))
     }
 
     fn get_session(&self, session_id: &str) -> Result<Session, BrainFailure> {
-        self.read(|state, now| Ok(state.session(session_id)?.session(now)))
+        let session = self.read(|state, now| Ok(state.session(session_id)?.session(now)));
+        session.map(|s| self.shown(s))
     }
 
     fn create_turn(
@@ -257,13 +271,7 @@ impl Brain for LocalBrain {
                 "A turn needs a lease and at least one message part.",
             ));
         }
-        let text: String = request
-            .message
-            .content
-            .iter()
-            .map(|part| part.text.as_str())
-            .collect();
-        let user = ollama::user(&text);
+        let user = pictures::user(&request.message.content, self.backend.images());
         let offer = tools::for_turn(&self.tools, request)?;
         let (turn_id, mut messages) = self.change(|state, now| {
             state.session(session_id)?.writer(&request.lease_id, now)?;
@@ -314,10 +322,12 @@ impl Brain for LocalBrain {
                     expected.call_id, request.call_id
                 )));
             }
-            let result = ollama::tool(
+            let result = pictures::tool(
                 &expected.name,
                 &request.output,
                 request.is_error == Some(true),
+                request.content.as_deref(),
+                self.backend.images(),
             );
             if waiting.results.len() + 1 < waiting.calls.len() {
                 waiting.results.push(result);

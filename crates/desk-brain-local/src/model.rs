@@ -47,4 +47,9 @@ pub trait Model: Send + Sync {
 
     /// Where the model is, for people: Ollama's URL, or the Claude Code program.
     fn address(&self) -> String;
+
+    /// Whether the model reads pictures: `images` on a message (ADR 0466). Not, unless it says so.
+    fn images(&self) -> bool {
+        false
+    }
 }

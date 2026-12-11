@@ -50,6 +50,17 @@ does not know tools answers in text. endue's `brain.ask` sends one tool with `to
 session of its own and takes the `tool.call`'s arguments as the answer: it never posts a result, so that
 turn stays at `tool_call` and the session is not used again.
 
+## Pictures
+
+A message's `content` and a tool result's optional `content` hold `TextPart`s and `ImagePart`s
+(`{ type: "image", mediaType, data }`): PNG, JPEG or WebP, the bytes inline as base64, at most 5 MiB
+decoded (6990508 characters). A tool result keeps its JSON in `output` and its pictures in `content`;
+endue lifts a command's top-level `image` and `mediaType` into an `ImagePart` and leaves
+`"image": "(sent as a picture)"` in `output`. A brain says it reads pictures in `Session.capabilities`
+(`{ images: true }`); absent means no, and such a session gets the words only, with one line saying a
+picture was left out. A turn sends at most 4 pictures and 8 MiB of them; past that the oldest give way
+to that line (endue ADR 0466). Audio and video are not parts yet.
+
 ## Leases
 
 Only the lease holder may send turns or tool results. A lease lasts `ttlSeconds` (5 to 3600) and is

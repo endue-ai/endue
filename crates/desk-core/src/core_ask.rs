@@ -13,8 +13,8 @@ use std::thread;
 use std::time::Duration;
 
 use desk_brain::{
-    BrainFailure, ClientInfo, CreateSessionRequest, LeaseAcquireRequest, NamedToolChoice, TextPart,
-    ToolChoice, ToolDefinition, TurnEvent, TurnRequest, UserMessage,
+    BrainFailure, ClientInfo, ContentPart, CreateSessionRequest, LeaseAcquireRequest,
+    NamedToolChoice, ToolChoice, ToolDefinition, TurnEvent, TurnRequest, UserMessage,
 };
 use desk_bridge::{
     BrainAskParams, BrainAskResult, BrainAskTool, BrainTurnData, BrainTurnEvent, BrainTurnKind,
@@ -184,10 +184,7 @@ impl Ask {
             lease_id,
             message: UserMessage {
                 role: Default::default(),
-                content: vec![TextPart {
-                    r#type: Default::default(),
-                    text: self.prompt.clone(),
-                }],
+                content: vec![ContentPart::text(self.prompt.clone())],
             },
             tools: Some(vec![tool]),
             tool_choice: Some(ToolChoice::NamedTool(choice)),

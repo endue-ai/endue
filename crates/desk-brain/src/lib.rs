@@ -4,7 +4,9 @@
 pub const NAME: &str = env!("CARGO_PKG_NAME");
 
 mod generated;
+mod images;
 pub use generated::*;
+pub use images::{MAX_IMAGE_BYTES, SENT_AS_PICTURE, decode, decoded_len};
 
 use std::fmt;
 

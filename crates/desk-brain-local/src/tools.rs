@@ -145,21 +145,36 @@ mod tests {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let url = format!("http://{}", listener.local_addr().unwrap());
         let server = thread::spawn(move || {
-            let (stream, _) = listener.accept().unwrap();
-            let mut reader = BufReader::new(stream.try_clone().unwrap());
-            let mut length = 0;
-            loop {
-                let mut line = String::new();
-                reader.read_line(&mut line).unwrap();
-                if line == "\r\n" {
-                    break;
+            // The model card (`/api/show`, whether it reads pictures) is answered on the way.
+            let (stream, body) = loop {
+                let (stream, _) = listener.accept().unwrap();
+                let mut reader = BufReader::new(stream.try_clone().unwrap());
+                let (mut length, mut first) = (0, String::new());
+                reader.read_line(&mut first).unwrap();
+                loop {
+                    let mut line = String::new();
+                    reader.read_line(&mut line).unwrap();
+                    if line == "\r\n" {
+                        break;
+                    }
+                    if let Some(value) = line.to_ascii_lowercase().strip_prefix("content-length:") {
+                        length = value.trim().parse().unwrap();
+                    }
                 }
-                if let Some(value) = line.to_ascii_lowercase().strip_prefix("content-length:") {
-                    length = value.trim().parse().unwrap();
+                let mut body = vec![0; length];
+                reader.read_exact(&mut body).unwrap();
+                if !first.contains("/api/show") {
+                    break (stream, body);
                 }
-            }
-            let mut body = vec![0; length];
-            reader.read_exact(&mut body).unwrap();
+                let card = r#"{"capabilities":["completion"]}"#;
+                let head = "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nConnection: close";
+                write!(
+                    &stream,
+                    "{head}\r\nContent-Length: {}\r\n\r\n{card}",
+                    card.len()
+                )
+                .unwrap();
+            };
             let call =
                 json!({ "function": { "name": "propose_theme", "arguments": { "name": "Warm" } } });
             let lines = format!(

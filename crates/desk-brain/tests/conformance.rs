@@ -11,8 +11,8 @@ use std::thread;
 use std::time::Duration;
 
 use desk_brain::{
-    Brain, BrainErrorCode, BrainFailure, ClientInfo, CreateSessionRequest, LeaseAcquireRequest,
-    LeaseHolder, TextPart, TurnEvent, TurnRequest, UserMessage,
+    Brain, BrainErrorCode, BrainFailure, ClientInfo, ContentPart, CreateSessionRequest,
+    LeaseAcquireRequest, LeaseHolder, ToolResultRequest, TurnEvent, TurnRequest, UserMessage,
 };
 use desk_brain_endue::HttpBrain;
 use desk_brain_endue::http::send;
@@ -246,10 +246,7 @@ fn the_http_client_holds_a_conversation() {
         lease_id: lease.lease_id.clone(),
         message: UserMessage {
             role: Default::default(),
-            content: vec![TextPart {
-                r#type: Default::default(),
-                text: "hello there".to_owned(),
-            }],
+            content: vec![ContentPart::text("hello there")],
         },
         tools: None,
         tool_choice: None,
@@ -287,4 +284,95 @@ fn the_http_client_holds_a_conversation() {
         }),
         Err(BrainFailure::Unreachable(_))
     ));
+}
+
+#[test]
+fn brain_echo_takes_an_image_and_says_its_size() {
+    let echo = Echo::start();
+    let brain = HttpBrain::new(&echo.url).unwrap();
+    let client = ClientInfo {
+        name: "conformance".to_owned(),
+        version: "0".to_owned(),
+    };
+    let session = brain
+        .create_session(&CreateSessionRequest {
+            title: None,
+            client,
+        })
+        .unwrap();
+    assert_eq!(session.capabilities.and_then(|c| c.images), Some(true));
+    let holder = LeaseHolder {
+        desk_id: "desk-a".to_owned(),
+        name: None,
+    };
+    let acquire = LeaseAcquireRequest {
+        holder,
+        ttl_seconds: 60,
+        takeover: None,
+    };
+    let lease = brain.acquire_lease(&session.id, &acquire).unwrap().lease_id;
+    let words = |events: &[TurnEvent]| -> String {
+        events
+            .iter()
+            .filter_map(|event| match event {
+                TurnEvent::TextDelta(delta) => Some(delta.text.as_str()),
+                _ => None,
+            })
+            .collect()
+    };
+
+    // A message with a picture: the echo names its media type and byte count.
+    let mut turn: TurnRequest =
+        serde_json::from_value(vector("valid/turn-request-with-image.json")).unwrap();
+    turn.lease_id = lease.clone();
+    let mut events = Vec::new();
+    brain
+        .create_turn(&session.id, &turn, &mut |e| events.push(e))
+        .unwrap();
+    assert_eq!(
+        words(&events),
+        "I see a picture (image/png, 70 bytes). what does this show?"
+    );
+
+    // A tool result with one: the picture goes in content, beside output.
+    let mut events = Vec::new();
+    brain
+        .create_turn(&session.id, &said_typed("tool: look", &lease), &mut |e| {
+            events.push(e)
+        })
+        .unwrap();
+    let (turn_id, call_id) = events
+        .iter()
+        .find_map(|e| match e {
+            TurnEvent::ToolCall(call) => Some((call.turn_id.clone(), call.call.call_id.clone())),
+            _ => None,
+        })
+        .unwrap();
+    let mut result: ToolResultRequest =
+        serde_json::from_value(vector("valid/tool-result-request-with-image.json")).unwrap();
+    result.lease_id = lease;
+    result.call_id = call_id;
+    let mut rest = Vec::new();
+    brain
+        .submit_tool_result(&session.id, &turn_id, &result, &mut |e| rest.push(e))
+        .unwrap();
+    let said = words(&rest);
+    assert!(
+        said.ends_with("and sent a picture (image/png, 70 bytes)"),
+        "{said}"
+    );
+    assert!(said.contains("(sent as a picture)"), "{said}");
+}
+
+fn said_typed(text: &str, lease: &str) -> TurnRequest {
+    TurnRequest {
+        lease_id: lease.to_owned(),
+        message: UserMessage {
+            role: Default::default(),
+            content: vec![ContentPart::text(text)],
+        },
+        tools: None,
+        tool_choice: None,
+        context: None,
+    }
 }

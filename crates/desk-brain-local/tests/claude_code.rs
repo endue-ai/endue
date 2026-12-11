@@ -10,7 +10,9 @@ use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 
-use desk_brain::{Brain, TextPart, ToolDefinition, TurnRequest, UserMessage};
+use desk_brain::{
+    Brain, ContentPart, ImageMediaType, ImagePart, ToolDefinition, TurnRequest, UserMessage,
+};
 use desk_brain_local::{ClaudeCodeOptions, CodexOptions, LocalBrain};
 use serde_json::{Value, json};
 use support::{Contract, Folder, kinds, open, submit, text};
@@ -20,6 +22,7 @@ dir="$(dirname "$0")"
 if [ "$1" = "--version" ]; then echo "9.9.9 (Claude Code)"; exit 0; fi
 n=$(ls "$dir" | grep -c '^stdin-')
 printf '%s\n' "$@" > "$dir/args-$n"
+ls > "$dir/files-$n"
 cat > "$dir/stdin-$n"
 cat "$dir/reply-$n.json"
 "#;
@@ -42,10 +45,7 @@ fn read(program: &Path, file: &str) -> String {
 }
 
 fn turn_request(lease: &str, parts: &[&str]) -> TurnRequest {
-    let part = |text: &&str| TextPart {
-        r#type: Default::default(),
-        text: (*text).to_owned(),
-    };
+    let part = |text: &&str| ContentPart::text(*text);
     let tool = ToolDefinition {
         name: "endue_git_state".to_owned(),
         description: "The branch and the changed files. It only reads.".to_owned(),
@@ -136,6 +136,53 @@ fn a_structured_call_goes_to_the_desk_and_its_result_back_to_claude_code() {
         stdin.contains(answered) || stdin.contains(other_order),
         "{stdin}"
     );
+}
+
+const PNG: &str = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+
+#[test]
+fn an_image_goes_to_the_agent_program_as_a_file_it_reads() {
+    let folder = Folder::new();
+    let said = json!({ "type": "result", "is_error": false, "result": "",
+        "structured_output": { "say": "A red dot.", "calls": [] } });
+    let program = fake(folder.path(), &[said]);
+    let brain_folder = folder.path().join("brain");
+    let options = ClaudeCodeOptions::new(&program);
+    let brain = LocalBrain::claude_code(&brain_folder, options).unwrap();
+    let (session, lease) = open(&brain, "desk-a");
+    let shown = brain.get_session(&session).unwrap();
+    assert_eq!(shown.capabilities.and_then(|c| c.images), Some(true));
+
+    let mut request = turn_request(&lease, &["what does the picture show?"]);
+    let picture = ImagePart::new(ImageMediaType::ImagePng, PNG);
+    request.message.content.push(ContentPart::Image(picture));
+    brain.create_turn(&session, &request, &mut |_| {}).unwrap();
+
+    // While it ran, the picture was a file in its folder, and the prompt named it.
+    assert!(
+        read(&program, "files-0")
+            .lines()
+            .any(|f| f == "picture-1.png")
+    );
+    let stdin = read(&program, "stdin-0");
+    assert!(stdin.contains("picture-1.png in your folder"), "{stdin}");
+    assert!(
+        !stdin.contains(PNG),
+        "the bytes go as a file, never in the prompt"
+    );
+    // It may read that file, and nothing else of its own.
+    let args = read(&program, "args-0");
+    assert!(
+        args.starts_with("-p\n--output-format\njson\n--tools\nRead\n"),
+        "{args}"
+    );
+    assert!(args.contains("\n--allowedTools\nRead\n"), "{args}");
+    // The turn is over: the file is gone, and the state keeps no bytes.
+    assert!(!brain_folder.join("picture-1.png").exists());
+    for entry in fs::read_dir(&brain_folder).unwrap() {
+        let kept = fs::read_to_string(entry.unwrap().path()).unwrap_or_default();
+        assert!(!kept.contains(PNG));
+    }
 }
 
 /// A fake `codex`: says hello in the file it is told to answer in.

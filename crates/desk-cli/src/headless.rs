@@ -4,8 +4,8 @@ use std::sync::mpsc;
 use std::time::Duration;
 
 use desk_brain::{
-    Brain, BrainFailure, ClientInfo, CreateSessionRequest, LeaseAcquireRequest, LeaseHolder,
-    StopReason, TextPart, TurnEvent, TurnRequest, UserMessage,
+    Brain, BrainFailure, ClientInfo, ContentPart, CreateSessionRequest, LeaseAcquireRequest,
+    LeaseHolder, StopReason, TurnEvent, TurnRequest, UserMessage,
 };
 use desk_brain_endue::HttpBrain;
 
@@ -94,10 +94,7 @@ fn turn(brain: &impl Brain, prompt: String) -> Result<String, &'static str> {
         lease_id: lease.lease_id,
         message: UserMessage {
             role: Default::default(),
-            content: vec![TextPart {
-                r#type: Default::default(),
-                text: prompt,
-            }],
+            content: vec![ContentPart::text(prompt)],
         },
         tools: None,
         tool_choice: None,

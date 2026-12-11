@@ -13,7 +13,8 @@ import { BrainError, EchoBrain, scaledClock } from "./brain.mjs";
 import { getAgentCard, listA2ATasks, listAgents, listSpaces } from "./directory.mjs";
 
 const PREFIX = "/v0";
-const MAX_BODY = 1024 * 1024;
+// A turn may carry pictures of up to 5 MiB each (endue ADR 0466).
+const MAX_BODY = 16 * 1024 * 1024;
 
 /**
  * A route: its method, its path's pattern, and its handler, which answers [status, body] or
