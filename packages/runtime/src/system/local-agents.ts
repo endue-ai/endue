@@ -74,6 +74,7 @@ export function watchLocalAgents(ctx: Ctx): () => void {
   const local = ctx.bridge.localAgents;
   if (!local) return () => undefined;
   return local.onEvent((event) => {
+    if (event.kind === "usage") return;
     if (event.kind === "changed") {
       void loadLocalAgents(ctx);
       return;

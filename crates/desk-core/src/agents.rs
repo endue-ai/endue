@@ -166,6 +166,7 @@ impl Core {
         // Each waits for its own card, or for the person's line, so it needs no scope prompt.
         if (info.provider == DESK && info.id == "desk.clipboard.read")
             || crate::calendar_writes::is_save(info)
+            || crate::core_contacts::is_find(info)
         {
             return true;
         }

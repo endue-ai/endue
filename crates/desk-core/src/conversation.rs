@@ -33,8 +33,8 @@ pub(crate) struct Conversation {
     holder: LeaseHolder,
     state: Mutex<State>,
     /// Turn and ask numbers, shared by every brain a desk chooses from, so ids never repeat.
-    turns: Arc<AtomicU64>,
-    asks: Arc<AtomicU64>,
+    pub(crate) turns: Arc<AtomicU64>,
+    pub(crate) asks: Arc<AtomicU64>,
     tools: OnceLock<Weak<dyn Tools>>,
 }
 

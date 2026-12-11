@@ -1568,7 +1568,7 @@ pub struct AccountManagePermission {
     pub permission: AccountManagePermissionPermission,
 }
 
-/// Find the agent programs on this computer (Claude Code, Codex), read their sessions from the files they keep, import sessions into the desk, and ask them for work with agents.*. Receive agents.run and agents.changed. The desk grants it to the runtime only (ADR 0110).
+/// Find the agent programs on this computer (Claude Code, Codex), read their sessions from the files they keep, import sessions into the desk, ask them for work, read their accounts and count the tokens their sessions used with agents.* (agents.accounts, agents.accounts.label, agents.usage). Receive agents.run, agents.changed and agents.usage.changed. The desk grants it to the runtime only (ADR 0110).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AgentsManagePermission {
@@ -1716,6 +1716,8 @@ pub enum EventName {
     LogEntry,
     #[serde(rename = "update.changed")]
     UpdateChanged,
+    #[serde(rename = "agents.usage.changed")]
+    AgentsUsageChanged,
 }
 
 /// One market's index.
@@ -4815,6 +4817,9 @@ pub struct LocalAgentSession {
     pub version: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub model: Option<String>,
+    /// The account the session ran under (agents.accounts).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub account: Option<LocalAgentAccountId>,
 }
 
 /// Who a turn is: the person (user), the agent (assistant), or a tool the agent used (tool).
@@ -5313,6 +5318,198 @@ pub struct AgentsChangedData {
 pub struct AgentsChangedEvent {
     pub event: AgentsChangedEventEvent,
     pub data: AgentsChangedData,
+}
+
+/// An account's id: the first 16 hex digits of SHA-256 over the program, the real path of its home folder and the identity the program records there. Stable across restarts; opaque.
+pub type LocalAgentAccountId = String;
+
+/// What a program's own files on this computer record: tokens (each turn's token counts), limits (its limit windows) and account (who it is signed in as). A screen says what a program does not record instead of guessing it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LocalAgentCapability {
+    pub tokens: bool,
+    pub limits: bool,
+    pub account: bool,
+}
+
+/// One account of a program on this computer: the program, the home folder it keeps its data in, and the identity it records there outside its credential store. label is the name or address the program records for display, or the person's own when they replaced it; a home that records no identity is labelled by its folder and its capability says account: false. A second home folder of one program is a second account. organisation and plan are there when the program records them.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LocalAgentAccount {
+    pub agent: LocalAgentId,
+    pub id: LocalAgentAccountId,
+    pub label: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub organisation: Option<String>,
+    /// The program's data folder for this account, an absolute path.
+    pub home: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plan: Option<String>,
+    pub capability: LocalAgentCapability,
+}
+
+/// The accounts of the agent programs on this computer, one per program and home folder. Read from the programs' own files; no credential is opened and nothing is fetched.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsAccountsRequest {
+    pub id: RequestId,
+    pub method: AgentsAccountsRequestMethod,
+    pub params: AgentsAccountsParams,
+}
+
+/// Parameters of agents.accounts: every program's accounts, or agent's.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsAccountsParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub agent: Option<LocalAgentId>,
+    pub scope: AgentsManagePermission,
+}
+
+/// Result of agents.accounts: Claude Code's accounts first. None found is an empty list.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsAccountsResult {
+    pub accounts: Vec<LocalAgentAccount>,
+}
+
+/// Replace an account's label with the person's own, kept in the desk's folder across restarts; without label the program's own comes back.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsAccountsLabelRequest {
+    pub id: RequestId,
+    pub method: AgentsAccountsLabelRequestMethod,
+    pub params: AgentsAccountsLabelParams,
+}
+
+/// Parameters of agents.accounts.label.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsAccountsLabelParams {
+    pub agent: LocalAgentId,
+    pub account: LocalAgentAccountId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub label: Option<String>,
+    pub scope: AgentsManagePermission,
+}
+
+/// Result of agents.accounts.label: the account with its label as it now reads.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsAccountsLabelResult {
+    pub account: LocalAgentAccount,
+}
+
+/// How agents.usage splits each account's rows: by day or hour (cut at the UTC offset from is written with), by session, by model or by project (the folder the session's records name).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum UsageGroupBy {
+    #[serde(rename = "day")]
+    Day,
+    #[serde(rename = "hour")]
+    Hour,
+    #[serde(rename = "session")]
+    Session,
+    #[serde(rename = "model")]
+    Model,
+    #[serde(rename = "project")]
+    Project,
+}
+
+/// The tokens one account used in one group, counted from the program's own session files. Exactly the group's key is there: day (YYYY-MM-DD), hour (the hour's first instant), session, model or project; a session row also names the session's title, project, branch and last model. input excludes what was read from the cache (cacheRead) and written to it (cacheWrite); reasoning is there only where the program records it apart, and is a part of output. turns counts every counted turn, sub-agents' included; side says how many of them were sub-agents'. firstAt and lastAt are the group's first and last counted turn.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UsageRow {
+    pub agent: LocalAgentId,
+    pub account: LocalAgentAccountId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub day: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hour: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub session: Option<LocalAgentSessionId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub branch: Option<String>,
+    pub input: u64,
+    pub output: u64,
+    #[serde(rename = "cacheRead")]
+    pub cache_read: u64,
+    #[serde(rename = "cacheWrite")]
+    pub cache_write: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reasoning: Option<u64>,
+    pub turns: u64,
+    pub side: u64,
+    #[serde(rename = "firstAt")]
+    pub first_at: String,
+    #[serde(rename = "lastAt")]
+    pub last_at: String,
+}
+
+/// The tokens the local agent sessions used between from and to, by account and then by groupBy, counted from the programs' own session files. The first call of a run of the desk starts the count and answers at once with what is counted so far; agents.usage.changed says when more is in.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsUsageRequest {
+    pub id: RequestId,
+    pub method: AgentsUsageRequestMethod,
+    pub params: AgentsUsageParams,
+}
+
+/// Parameters of agents.usage. from (inclusive) and to (exclusive) fall on a quarter hour, to after from; days and hours are cut at from's UTC offset. agent and account keep only their rows.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsUsageParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub agent: Option<LocalAgentId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub account: Option<LocalAgentAccountId>,
+    pub from: String,
+    pub to: String,
+    #[serde(rename = "groupBy")]
+    pub group_by: UsageGroupBy,
+    pub scope: AgentsManagePermission,
+}
+
+/// Result of agents.usage: every row of the span, unpaged, split by agent and account first. complete is false while the first count goes on: session files are counted most recently changed first, and every one changed at or after countedThrough is in (absent until one is).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsUsageResult {
+    pub rows: Vec<UsageRow>,
+    pub complete: bool,
+    #[serde(
+        rename = "countedThrough",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub counted_through: Option<String>,
+}
+
+/// One account, named by its program and id.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct UsageAccountRef {
+    pub agent: LocalAgentId,
+    pub account: LocalAgentAccountId,
+}
+
+/// The accounts whose counts moved.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsUsageChangedData {
+    pub accounts: Vec<UsageAccountRef>,
+}
+
+/// Counted usage moved: the first count went further, or a session file grew. Sent to holders of agents:manage and to callers that subscribed to it with events:subscribe.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsUsageChangedEvent {
+    pub event: AgentsUsageChangedEventEvent,
+    pub data: AgentsUsageChangedData,
 }
 
 /// List every installed app with its state.
@@ -6063,6 +6260,33 @@ pub struct BrainSayResult {
     pub turn_id: String,
 }
 
+/// Run a line through the desk's agent loop as the calling agent, in a conversation of its own (ED-16, ADR 0496): the same brain and the same tools as Eris, none of Eris's grants, memory or session.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainRunRequest {
+    pub id: RequestId,
+    pub method: BrainRunRequestMethod,
+    pub params: BrainRunParams,
+}
+
+/// Parameters of brain.run. Only an agent other than Eris (agent:<id>, never agent:eris) may call it. Each call opens a session of its own; every tool call of the turn runs as the caller, whatever agent the brain names, under the caller's grants and allowlist, and an approval of it waits for the person on the desk. Attachments are bytes only: the caller is not the person, so it attaches no path.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainRunParams {
+    pub text: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attachments: Option<Vec<BrainAttachedBytes>>,
+    pub scope: BrainConversePermission,
+}
+
+/// Result of brain.run: the turn arrives as brain.turn events with this id, for the caller only. brain.stop stops it; so does the caller leaving, unless a call of it waits for the person's approval.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainRunResult {
+    #[serde(rename = "turnId")]
+    pub turn_id: String,
+}
+
 /// Stop a brain.say turn the caller started (FT-06, ADR 0409): the core starts no further tool call of it, drops what the brain still streams, stops a local agent run it started, and ends it with an error whose reason is stopped. A call already sent to a command runs on; it cannot be taken back.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -6586,7 +6810,7 @@ pub enum BrainTurnReason {
     Failed,
 }
 
-/// started, delta (more text), completed; error (the turn failed, for example read-only after a takeover); offline (the brain is unreachable, the turn waits) and online (it resumed); tool (Eris hands work to an app command: the core runs the brain's call) and tool-result (the command answered and its answer went back to the brain).
+/// started, delta (more text), completed; error (the turn failed, for example read-only after a takeover); offline (the brain is unreachable, the turn waits) and online (it resumed); tool (Eris hands work to an app command: the core runs the brain's call) and tool-result (the command answered and its answer went back to the brain); waiting (brain.run only: a call of the turn waits for the person's approval on the desk, text says what waits).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum BrainTurnKind {
     #[serde(rename = "started")]
@@ -6605,6 +6829,8 @@ pub enum BrainTurnKind {
     Tool,
     #[serde(rename = "tool-result")]
     ToolResult,
+    #[serde(rename = "waiting")]
+    Waiting,
 }
 
 /// tool and tool-result only: the command a brain.say turn's tool call runs, so the desk can show Eris going to its app and coming back (ADR 0089).
@@ -6716,6 +6942,7 @@ pub enum BridgeRequest {
     InitGet(InitGetRequest),
     BrainSay(BrainSayRequest),
     BrainAsk(BrainAskRequest),
+    BrainRun(BrainRunRequest),
     BrainStop(BrainStopRequest),
     BrainAgentsList(BrainAgentsListRequest),
     BrainAgentsCard(BrainAgentsCardRequest),
@@ -6781,6 +7008,9 @@ pub enum BridgeRequest {
     AgentsAsk(AgentsAskRequest),
     AgentsRuns(AgentsRunsRequest),
     AgentsStop(AgentsStopRequest),
+    AgentsAccounts(AgentsAccountsRequest),
+    AgentsAccountsLabel(AgentsAccountsLabelRequest),
+    AgentsUsage(AgentsUsageRequest),
     MemoryList(MemoryListRequest),
     MemoryGet(MemoryGetRequest),
     MemoryRemember(MemoryRememberRequest),
@@ -6883,6 +7113,7 @@ pub enum BridgeRequest {
     ComputerWindows(ComputerWindowsRequest),
     ComputerAppsList(ComputerAppsListRequest),
     ComputerAppsLaunch(ComputerAppsLaunchRequest),
+    ComputerFilesOpen(ComputerFilesOpenRequest),
     ComputerAppsActivate(ComputerAppsActivateRequest),
     ComputerAppsQuit(ComputerAppsQuitRequest),
     ComputerAxTree(ComputerAxTreeRequest),
@@ -7041,6 +7272,7 @@ pub enum BridgeEvent {
     AgentsRun(AgentsRunEvent),
     StudioChat(StudioChatEvent),
     AgentsChanged(AgentsChangedEvent),
+    AgentsUsageChanged(AgentsUsageChangedEvent),
     MemoryChanged(MemoryChangedEvent),
     AgentCancelled(AgentCancelledEvent),
     AgentChanged(AgentChangedEvent),
@@ -8104,6 +8336,34 @@ pub struct ComputerAppsLaunchParams {
 
 /// Result of computer.apps.launch: the app, once it runs.
 pub type ComputerAppsLaunchResult = ComputerDone;
+
+/// Open a document in the app named, or in the default app for its type (ADR 0477). Never a program: an app bundle, a folder, a link, an executable, a script, a shortcut, a disk image or an installer package is refused before the system is asked. Needs a read of the file and computer:control for the app that opens it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerFilesOpenRequest {
+    pub id: RequestId,
+    pub method: ComputerFilesOpenRequestMethod,
+    pub params: ComputerFilesOpenParams,
+}
+
+/// Parameters of computer.files.open: file, an absolute path, and app, the bundle id of the app to open it in; without app, the default app for the file's type.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerFilesOpenParams {
+    pub file: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<AppBundleId>,
+    #[serde(
+        rename = "invocationId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub invocation_id: Option<ComputerInvocationId>,
+    pub scope: ComputerControlPermission,
+}
+
+/// Result of computer.files.open: the app that opened the file, once it runs.
+pub type ComputerFilesOpenResult = ComputerDone;
 
 /// Parameters of computer.apps.activate and computer.apps.quit: the running app's pid.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -11397,7 +11657,7 @@ pub struct PermApprovalData {
     pub until_stop_app: Option<String>,
 }
 
-/// The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123); computer.do is a verb down its app's ladder (ADR 0475); computer.windows.act an act on another app's window (ADR 0476). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465).
+/// The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123); computer.do is a verb down its app's ladder (ADR 0475); computer.windows.act an act on another app's window (ADR 0476); computer.files.open a document opened in an app (ADR 0477). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum ApprovalAction {
     #[serde(rename = "fs.write")]
@@ -11436,6 +11696,8 @@ pub enum ApprovalAction {
     ComputerDo,
     #[serde(rename = "computer.windows.act")]
     ComputerWindowsAct,
+    #[serde(rename = "computer.files.open")]
+    ComputerFilesOpen,
     #[serde(rename = "system.act")]
     SystemAct,
 }
@@ -19303,6 +19565,38 @@ pub enum AgentsChangedEventEvent {
     AgentsChanged,
 }
 
+/// The `method` of [`AgentsAccountsRequest`]: always `"agents.accounts"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AgentsAccountsRequestMethod {
+    #[default]
+    #[serde(rename = "agents.accounts")]
+    AgentsAccounts,
+}
+
+/// The `method` of [`AgentsAccountsLabelRequest`]: always `"agents.accounts.label"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AgentsAccountsLabelRequestMethod {
+    #[default]
+    #[serde(rename = "agents.accounts.label")]
+    AgentsAccountsLabel,
+}
+
+/// The `method` of [`AgentsUsageRequest`]: always `"agents.usage"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AgentsUsageRequestMethod {
+    #[default]
+    #[serde(rename = "agents.usage")]
+    AgentsUsage,
+}
+
+/// The `event` of [`AgentsUsageChangedEvent`]: always `"agents.usage.changed"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AgentsUsageChangedEventEvent {
+    #[default]
+    #[serde(rename = "agents.usage.changed")]
+    AgentsUsageChanged,
+}
+
 /// The `method` of [`AppListRequest`]: always `"app.list"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum AppListRequestMethod {
@@ -19421,6 +19715,14 @@ pub enum BrainSayRequestMethod {
     #[default]
     #[serde(rename = "brain.say")]
     BrainSay,
+}
+
+/// The `method` of [`BrainRunRequest`]: always `"brain.run"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum BrainRunRequestMethod {
+    #[default]
+    #[serde(rename = "brain.run")]
+    BrainRun,
 }
 
 /// The `method` of [`BrainStopRequest`]: always `"brain.stop"`.
@@ -19765,6 +20067,14 @@ pub enum ComputerAppsLaunchRequestMethod {
     #[default]
     #[serde(rename = "computer.apps.launch")]
     ComputerAppsLaunch,
+}
+
+/// The `method` of [`ComputerFilesOpenRequest`]: always `"computer.files.open"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerFilesOpenRequestMethod {
+    #[default]
+    #[serde(rename = "computer.files.open")]
+    ComputerFilesOpen,
 }
 
 /// The `method` of [`ComputerAppsActivateRequest`]: always `"computer.apps.activate"`.

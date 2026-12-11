@@ -17,12 +17,22 @@
         "/usr/bin/xcode-select",
         "/usr/bin/ps",
         "/usr/bin/pwdx",
-        "/usr/bin/ss"
+        "/usr/bin/ss",
+        "/bin/kill"
       ]
     },
     {
       "permission": "cmd:invoke",
-      "ids": ["desk.agents.runs", "endue.terminal.sessions", "endue.docker-studio.containers"]
+      "ids": [
+        "desk.agents.runs",
+        "endue.terminal.sessions",
+        "endue.docker-studio.containers",
+        "desk.agents.stop",
+        "endue.terminal.interrupt",
+        "endue.docker-studio.stop",
+        "endue.terminal.new",
+        "endue.terminal.send"
+      ]
     },
     { "permission": "ui:notify" }
   ],
@@ -43,6 +53,13 @@
         "minimum": 1,
         "maximum": 30,
         "description": "How often Ports looks while its window shows, in seconds."
+      },
+      "endue.ports.grace": {
+        "kind": "integer",
+        "default": 5,
+        "minimum": 1,
+        "maximum": 60,
+        "description": "How long a stopped process has to end after the terminate signal, in seconds, before Force stop is offered."
       }
     },
     "commands": [
@@ -120,6 +137,28 @@
             "near": { "type": "integer", "minimum": 1, "maximum": 65535, "default": 3000 },
             "count": { "type": "integer", "minimum": 1, "maximum": 20, "default": 1 }
           },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.ports.stop",
+        "title": "Stop a process that holds a port",
+        "titleMessage": "command.stop",
+        "keywords": ["stop", "kill", "port", "free", "EADDRINUSE", "중지", "포트"],
+        "description": "Stop a process of the person's, named by its pid and the started endue.ports.list or who answered for it, and with tree everything it started. The person reviews the stop in Ports and presses Stop; terminate comes first, and a run, terminal tab or container stops through its owner. Answers what ended, what still runs and which ports are free. System processes, another user's, init and endue's own are refused.",
+        "agent": true,
+        "irreversible": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "pid": { "type": "integer", "minimum": 1, "description": "The process's id" },
+            "started": {
+              "type": "string",
+              "description": "When it started, exactly as endue.ports.list answers it"
+            },
+            "tree": { "type": "boolean", "description": "Also what it started" }
+          },
+          "required": ["pid", "started"],
           "additionalProperties": false
         }
       },

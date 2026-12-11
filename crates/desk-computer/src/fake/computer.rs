@@ -1,11 +1,13 @@
 //! `FakeComputer`'s answers.
 
 use std::marker::PhantomData;
+use std::path::Path;
 
 use super::{Call, FakeComputer, State};
 use crate::apps::{App, AppOp, Launch};
 use crate::ax::{self, AxAction, Budget, Element, ElementRef, Node, Query, Setting, Source, Tree};
 use crate::input::Event;
+use crate::open::{Open, Opener};
 use crate::permissions::{Permission, Permissions, missing};
 use crate::screen::{Capture, Display, Screenshot, Window, WindowAct, WindowScope};
 use crate::{Computer, Error, ErrorCode, Focus, Permit, invalid, not_found};
@@ -83,6 +85,27 @@ fn bring_forward(apps: &mut [App], pid: i32) -> Option<App> {
         }
     }
     apps.iter().find(|app| app.pid == pid).cloned()
+}
+
+/// Bring the app `launch` names forward, starting it from the installed ones when it is not running.
+fn start(state: &mut State, launch: &Launch) -> Result<App, Error> {
+    let names = |app: &App| match launch {
+        Launch::BundleId(id) => app.bundle_id.as_deref() == Some(id),
+        Launch::Path(path) => app.path.as_deref() == Some(path),
+    };
+    if let Some(pid) = state.apps.iter().find(|app| names(app)).map(|app| app.pid) {
+        return bring_forward(&mut state.apps, pid).ok_or_else(|| not_found("gone"));
+    }
+    let mut app = state
+        .installed
+        .iter()
+        .find(|app| names(app))
+        .cloned()
+        .ok_or_else(|| not_found(format!("no app {launch} is installed")))?;
+    app.pid = state.next_pid;
+    state.next_pid += 1;
+    state.apps.push(app.clone());
+    bring_forward(&mut state.apps, app.pid).ok_or_else(|| not_found("gone"))
 }
 
 impl Computer for FakeComputer {
@@ -252,23 +275,7 @@ impl Computer for FakeComputer {
 
     fn launch(&self, launch: &Launch, _: &Permit) -> Result<App, Error> {
         let mut state = self.record(Call::Launch(launch.clone()));
-        let names = |app: &App| match launch {
-            Launch::BundleId(id) => app.bundle_id.as_deref() == Some(id),
-            Launch::Path(path) => app.path.as_deref() == Some(path),
-        };
-        if let Some(pid) = state.apps.iter().find(|app| names(app)).map(|app| app.pid) {
-            return bring_forward(&mut state.apps, pid).ok_or_else(|| not_found("gone"));
-        }
-        let mut app = state
-            .installed
-            .iter()
-            .find(|app| names(app))
-            .cloned()
-            .ok_or_else(|| not_found(format!("no app {launch} is installed")))?;
-        app.pid = state.next_pid;
-        state.next_pid += 1;
-        state.apps.push(app.clone());
-        bring_forward(&mut state.apps, app.pid).ok_or_else(|| not_found("gone"))
+        start(&mut state, launch)
     }
 
     fn app(&self, pid: i32, op: AppOp, _: &Permit) -> Result<App, Error> {
@@ -323,5 +330,38 @@ impl Computer for FakeComputer {
             }
         }
         Ok(Some(state.windows[index].clone()))
+    }
+
+    fn opener(&self, file: &Path, app: Option<&str>) -> Result<Opener, Error> {
+        let state = self.state();
+        let bundle =
+            match app {
+                Some(id) => id.to_owned(),
+                None => {
+                    let extension = file
+                        .extension()
+                        .and_then(|e| e.to_str())
+                        .map(str::to_ascii_lowercase)
+                        .unwrap_or_default();
+                    state.defaults.get(&extension).cloned().ok_or_else(|| {
+                        not_found(format!("no app opens {} files", file.display()))
+                    })?
+                }
+            };
+        let known = state.apps.iter().chain(state.installed.iter());
+        known
+            .into_iter()
+            .find(|a| a.bundle_id.as_deref() == Some(bundle.as_str()))
+            .map(|a| Opener {
+                name: a.name.clone(),
+                bundle_id: bundle.clone(),
+                path: a.path.clone(),
+            })
+            .ok_or_else(|| not_found(format!("no app {bundle} is installed")))
+    }
+
+    fn open(&self, open: &Open, _: &Permit) -> Result<App, Error> {
+        let mut state = self.record(Call::Open(open.clone()));
+        start(&mut state, &Launch::BundleId(open.app.bundle_id.clone()))
     }
 }

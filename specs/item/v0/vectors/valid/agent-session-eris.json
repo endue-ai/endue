@@ -4,11 +4,16 @@
   "instance": {
     "agent": "eris",
     "sessionId": "c-20261211-0915-a1b2",
+    "subagent": false,
     "file": "~/Library/Application Support/ai.endue.desktop/conversations/c-20261211-0915-a1b2.jsonl",
     "startedAt": "2026-12-11T09:15:00Z",
     "endedAt": "2026-12-11T09:21:00Z",
     "turns": 3,
     "toolCalls": 2,
-    "tools": { "endue.computer.look": 1, "endue.files.open": 1 }
+    "tools": {
+      "endue.computer.look": 1,
+      "endue.files.open": 1
+    },
+    "links": []
   }
 }

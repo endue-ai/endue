@@ -13,7 +13,7 @@
   "command.drag": "Ordinateur : glisser",
   "command.quit": "Ordinateur : quitter une app",
   "command.status": "Ordinateur : vérifier les autorisations",
-  "command.open": "Ordinateur : ouvrir une app",
+  "command.open": "Ordinateur : ouvrir une app ou un document",
   "command.switch": "Ordinateur : passer à une app",
   "command.apps": "Ordinateur : apps en cours d’exécution",
   "command.verbs": "Ordinateur : ce qu’une app sait faire",

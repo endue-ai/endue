@@ -205,6 +205,11 @@ export function createTools(bridge, scopes) {
       return { ...status, allowedApps: status.allowedApps ?? [] };
     },
     async open(args, invocation) {
+      if (args.file !== undefined) {
+        // A document in the app named, or its default app (ADR 0477); the core refuses programs.
+        const params = { file: String(args.file), ...(await bundleOf(args.app)) };
+        return done(await act("computer.files.open", params, invocation));
+      }
       const found = await app(args.app);
       if (found) return done(await act("computer.apps.activate", { pid: found.pid }, invocation));
       const id = String(args.app ?? "").trim();

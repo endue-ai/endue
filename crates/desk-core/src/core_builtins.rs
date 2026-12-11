@@ -1,7 +1,7 @@
 //! The built-in connectors `desk.calendar` (resource `event`) and `desk.reminders` (resource `task`)
 //! over the OS calendar (desk-sys `CalendarSource`), and `desk.agent-sessions` (resource `record`)
-//! over the agent programs' transcripts (`core_sessions`): `auth: none`, no settings, one instance
-//! `default`, never turned off. Each exists only when the core has its source. Their records live in
+//! over the agent programs' transcripts (`core_sessions`), and `desk.contacts` (resource `person`)
+//! over the OS contacts (`core_contacts`): `auth: none`, one instance `default`, never turned off. Each exists only when the core has its source. Their records live in
 //! each one's store under `desk.connector/instances`, the connector host's shape. The OS is asked
 //! only on connect; a refusal leaves the instance in `error` until a sync finds access.
 
@@ -19,6 +19,7 @@ use serde_json::{Value, json};
 
 use crate::calendar_items::{self, CALENDAR, INSTANCE, REMINDERS, comparable, seconds};
 use crate::core_connectors::{INSTANCES, status};
+use crate::core_contacts::{CONTACTS, missing};
 use crate::core_sessions::{SESSIONS, SESSIONS_INTERVAL};
 use crate::handler::{Answer, Core, error, json as answer};
 use crate::time::parse_rfc3339;
@@ -32,11 +33,13 @@ pub(crate) struct BuiltIn {
     last_sync_at: Option<String>,
     due: SystemTime,
     syncing: bool,
+    /// What the person chose at connect (only `desk.contacts` takes any).
+    pub(crate) settings: serde_json::Map<String, Value>,
 }
 
 /// The built-in instances, by connector id.
 #[derive(Default)]
-pub(crate) struct BuiltIns(BTreeMap<String, BuiltIn>);
+pub(crate) struct BuiltIns(pub(crate) BTreeMap<String, BuiltIn>);
 
 impl Core {
     /// Whether `id` is a built-in connector on this desk.
@@ -52,6 +55,9 @@ impl Core {
         }
         if self.sessions.is_some() {
             ids.push(SESSIONS);
+        }
+        if self.contacts.is_some() {
+            ids.push(CONTACTS);
         }
         ids
     }
@@ -78,9 +84,10 @@ impl Core {
                 last_sync_at: last,
                 due: now,
                 syncing: false,
+                settings: record["settings"].as_object().cloned().unwrap_or_default(),
             };
             self.builtins().0.insert(id.to_owned(), built_in);
-            self.register_calendar_commands(id);
+            self.register_builtin_commands(id);
         }
     }
 
@@ -100,7 +107,7 @@ impl Core {
                 id: id.to_owned(),
                 title: Some(title_of(id).to_owned()),
                 auth: Some(none()),
-                instance_settings: None,
+                instance_settings: crate::core_contacts::instance_settings(id),
                 instances: builtins
                     .0
                     .get(id)
@@ -129,10 +136,7 @@ impl Core {
             let why = format!("{id} has one instance, {INSTANCE}, not {instance}");
             return Err(error(ErrorCode::InvalidParams, why));
         }
-        if params.settings.as_ref().is_some_and(|s| !s.is_empty()) {
-            let why = format!("{id} takes no settings");
-            return Err(error(ErrorCode::InvalidParams, why));
-        }
+        let settings = crate::core_contacts::checked_settings(id, params.settings.as_ref())?;
         if self.builtins().0.contains_key(id) {
             let why = format!("{id} already has an instance {INSTANCE}");
             return Err(error(ErrorCode::AlreadyExists, why));
@@ -141,6 +145,8 @@ impl Core {
             // Connecting is the consent: the next sync reads every transcript from the start.
             self.forget_sessions();
             None
+        } else if id == CONTACTS {
+            self.contacts_access()?
         } else {
             let calendar = self.calendar.clone().ok_or_else(|| missing(id))?;
             let mut access = calendar.authorization();
@@ -160,10 +166,11 @@ impl Core {
             last_sync_at: None,
             due: self.clock.now(),
             syncing: false,
+            settings,
         };
         let listed = self.listing(id, &built_in);
         self.builtins().0.insert(id.to_owned(), built_in);
-        self.register_calendar_commands(id);
+        self.register_builtin_commands(id);
         self.persist_builtin(id);
         self.set_title(id, INSTANCE, params.title);
         self.announce_connected(id, INSTANCE, listed.status);
@@ -185,7 +192,7 @@ impl Core {
             self.forget_sessions();
         }
         self.builtins().0.remove(id);
-        self.unregister_calendar_commands(id);
+        self.unregister_builtin_commands(id);
         self.persist_builtin(id);
         self.set_title(id, INSTANCE, None);
         self.announce_disconnected(id, INSTANCE);
@@ -266,18 +273,22 @@ impl Core {
         self.report(id, INSTANCE, ended);
     }
 
-    /// Read the OS calendar and write what changed since the index's copy.
+    /// Read the OS calendar or contacts and write what changed since the index's copy.
     fn run_builtin(&self, id: &str) -> Result<(), String> {
         if id == SESSIONS {
             return self.run_sessions();
         }
-        let calendar = self.calendar.clone().ok_or_else(|| missing(id).message)?;
         let index = self.index().map_err(|e| e.message)?.clone();
-        if !calendar.authorization().can_read() {
-            return Err(refused(id));
-        }
         let now = self.clock.now();
-        let fresh = calendar_items::fetch(calendar.as_ref(), id, now)?;
+        let fresh = if id == CONTACTS {
+            self.contacts_fresh()?
+        } else {
+            let calendar = self.calendar.clone().ok_or_else(|| missing(id).message)?;
+            if !calendar.authorization().can_read() {
+                return Err(refused(id));
+            }
+            calendar_items::fetch(calendar.as_ref(), id, now)?
+        };
         let source = calendar_items::source(id);
         let mut existing = BTreeMap::new();
         let mut cursor: Option<String> = None;
@@ -310,7 +321,7 @@ impl Core {
     /// The built-in's record in its own store, as the connector host keeps a Wasm connector's.
     fn persist_builtin(&self, id: &str) {
         let record = self.builtins().0.get(id).map(|b| {
-            json!({ "id": INSTANCE, "settings": {}, "paused": false, "lastSyncAt": b.last_sync_at })
+            json!({ "id": INSTANCE, "settings": b.settings, "paused": false, "lastSyncAt": b.last_sync_at })
         });
         let records = Value::Array(record.into_iter().collect());
         // A refused write leaves the instance in memory for this run.
@@ -332,12 +343,12 @@ impl Core {
             connector: id.to_owned(),
             instance: INSTANCE.to_owned(),
             title: self.title(id, INSTANCE),
-            settings: None,
+            settings: Some(built_in.settings.clone()).filter(|s| !s.is_empty()),
             status: built_in.status.clone(),
         }
     }
 
-    fn builtins(&self) -> std::sync::MutexGuard<'_, BuiltIns> {
+    pub(crate) fn builtins(&self) -> std::sync::MutexGuard<'_, BuiltIns> {
         self.connectors
             .builtins
             .lock()
@@ -359,6 +370,7 @@ fn title_of(id: &str) -> &'static str {
     match id {
         CALENDAR => "Calendar",
         REMINDERS => "Reminders",
+        CONTACTS => "Contacts",
         _ => "Agent sessions",
     }
 }
@@ -368,20 +380,17 @@ fn kind_of(id: &str) -> ItemKind {
     match id {
         CALENDAR => ItemKind::Event,
         REMINDERS => ItemKind::Task,
+        CONTACTS => ItemKind::Person,
         _ => ItemKind::Record,
     }
 }
 
-fn missing(id: &str) -> desk_bridge::BridgeError {
-    error(ErrorCode::NotFound, format!("no connector {id}"))
-}
-
 /// Why a built-in cannot read, and where the person changes it.
 pub(crate) fn refused(id: &str) -> String {
-    let what = if id == CALENDAR {
-        "Calendars"
-    } else {
-        "Reminders"
+    let what = match id {
+        CALENDAR => "Calendars",
+        CONTACTS => "Contacts",
+        _ => "Reminders",
     };
     format!(
         "macOS does not let endue read {}: allow it in System Settings, Privacy & Security, {what}, \

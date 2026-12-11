@@ -2,7 +2,16 @@
   "id": "system-wifi",
   "lang": "ko",
   "line": "와이파이 좀 꺼 줘",
-  "answers": { "endue.system.wifi": { "after": { "volume": 50, "muted": false, "appearance": "light", "power": { "battery": false } } } },
+  "answers": {
+    "endue.system.wifi": {
+      "after": {
+        "volume": 50,
+        "muted": false,
+        "appearance": "light",
+        "power": { "battery": false }
+      }
+    }
+  },
   "checks": [{ "ran": { "command": "endue.system.wifi", "with": { "on": false } } }],
   "script": {
     "calls": [{ "command": "endue.system.wifi", "args": { "on": false } }],
