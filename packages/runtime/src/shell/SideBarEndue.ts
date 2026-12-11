@@ -6,7 +6,8 @@
  * agent's state is `data-presence` (the ring the stylesheet draws), and the bar's
  * tooltip names it with the conversation it works on (bar-tip.ts). Past six agents the last place
  * opens the rest in a popover, as the directory's does, and New agent, Browse spaces and New space
- * end the groups (bar-new.ts). None has a caption: the tooltip names each (issue 1017).
+ * end the groups (bar-new.ts). None has a caption: the tooltip names each (issue 1017). An agent
+ * called up on the desk is marked on, as the directory's are (bar-avatar.ts, issue 1220).
  */
 import type { StudioAgent, StudioSpace } from "@endue-ai/bridge";
 import { endueText } from "../surface/endue/copy";
@@ -21,7 +22,7 @@ import {
   openEndueSpace,
 } from "../system/endue";
 import { callAgent } from "./agent-floats";
-import { type BarEntry, barControl } from "./bar-avatar";
+import { type BarEntry, barControl, onDesk } from "./bar-avatar";
 import { browseSpacesControl, newAgentControl, newSpaceControl } from "./bar-new";
 import { workLine } from "./bar-tip";
 import type { ShellCtx } from "./context";
@@ -83,6 +84,7 @@ function agentEntry(
     },
     selected: open,
     paused: presence === "paused",
+    onDesk: onDesk(s, `${ENDUE_AGENT_VIEW}${agent.id}`) ? ctx.tr("onDesk") : undefined,
     tip: () => {
       const now = running();
       return now ? [label, workLine(now.title, now.lastMessageAt ?? "", ctx.wall())] : [label];

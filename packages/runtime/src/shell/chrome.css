@@ -154,7 +154,7 @@
 
 /* The selected agent or space: a 3 by 18 bar at the agent bar's inner left edge. A pseudo-element,
    so the desk keeps its one primary fill. The selected space keeps its soft fill too. */
-.float-bar .avatar.is-selected::before,
+.float-bar .avatar:is(.is-selected, .is-on-desk)::before,
 .float-bar .space.is-selected::before {
   content: "";
   position: absolute;
@@ -164,6 +164,15 @@
   height: 18px;
   border-radius: 0 var(--radius-full) var(--radius-full) 0;
   background: var(--desk-primary);
+}
+/* An agent called up on the desk, its profile floating there, is on (issue 1220): a 4 by 4 dot in
+   the same place and colour, like a dock's running dot, in the gap between the bar's border and the
+   avatar and clear of a working or waiting ring. Selected too, it keeps the selected one's bar. */
+.float-bar .avatar.is-on-desk:not(.is-selected)::before {
+  top: calc(50% - 2px);
+  width: 4px;
+  height: 4px;
+  border-radius: var(--radius-full);
 }
 .float-bar .space.is-selected { --face: var(--desk-primary-soft); color: var(--desk-text); }
 

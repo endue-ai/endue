@@ -25,6 +25,8 @@ function mounted() {
 
 const ids = (root: HTMLElement, attribute: string) =>
   [...root.querySelectorAll<HTMLElement>(`[${attribute}]`)].map((el) => el.getAttribute(attribute));
+const marked = (root: HTMLElement, agent: string | null, mark: string) =>
+  root.querySelector(`[data-endue-agent="${agent}"]`)?.classList.contains(mark) ?? false;
 
 describe("the agent bar once signed in to endue (ADR 0129)", () => {
   it("keeps the agent directory while signed out", async () => {
@@ -172,6 +174,24 @@ describe("the agent bar once signed in to endue (ADR 0129)", () => {
     ).toBe("true");
     root.querySelector<HTMLButtonElement>('[data-endue-space="sp_sample002"]')?.click();
     expect(store.get().focused).toBe("endue-space:sp_sample002");
+  });
+
+  it("an endue agent called up on the desk is on", async () => {
+    const { root, store, signIn } = mounted();
+    signIn();
+    await settle();
+    await settle();
+    const on = () => ids(root, "data-endue-agent").filter((id) => marked(root, id, "is-on-desk"));
+    expect(on()).toEqual([]);
+    store.set({ floats: [{ view: `endue-agent:${sampleAgentId(1)}` }] });
+    expect(on()).toEqual([sampleAgentId(1)]);
+    const miso = root.querySelector(`[data-endue-agent="${sampleAgentId(1)}"]`);
+    expect(miso?.getAttribute("aria-description")).toBe("On the desk");
+    // A press calls Scout up and selects it: on, and the selected one too.
+    root.querySelector<HTMLButtonElement>(`[data-endue-agent="${sampleAgentId(3)}"]`)?.click();
+    expect(on()).toEqual([sampleAgentId(1), sampleAgentId(3)]);
+    expect(marked(root, sampleAgentId(3), "is-selected")).toBe(true);
+    expect(marked(root, sampleAgentId(1), "is-selected")).toBe(false);
   });
 
   it("says endue cannot be reached, and gives the directory back on signing out", async () => {

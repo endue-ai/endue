@@ -11,14 +11,15 @@
  * (bar-new.ts). The bar has no captions and does not unfold (ADR 0555): the rest is a round "+N",
  * New agent and New space are icon buttons, and the tooltip names each (issue 1017). A press on an
  * agent opens its window and calls it up: its profile floats beside the bar and the talk line goes
- * to it (agent-floats.ts, ADR 0460).
+ * to it (agent-floats.ts, ADR 0460). An agent called up is on while its profile floats: the bar
+ * marks it with a dot (bar-avatar.ts, issue 1220).
  */
 import type { A2ATask, Agent, LocalAgent, Space } from "@endue-ai/bridge";
 import { localText } from "../surface/local-agent/copy";
 import { type Presence, presenceOf, selectSpace, spaceAgents } from "../system/agents";
 import { badgeOf, isRunning, LOCAL_VIEW, localPresence } from "../system/local-agents";
 import { callAgent } from "./agent-floats";
-import { type BarEntry, barControl } from "./bar-avatar";
+import { type BarEntry, barControl, onDesk } from "./bar-avatar";
 import { newAgentControl, newSpaceControl } from "./bar-new";
 import { mountBarTip, workLine } from "./bar-tip";
 import type { ShellCtx } from "./context";
@@ -69,6 +70,7 @@ export function mountSideBar(root: HTMLElement, ctx: ShellCtx): () => void {
         "aria-pressed": String(a.id === s.agentId),
       },
       selected: a.id === s.agentId,
+      onDesk: onDesk(s, `agent:${a.id}`) ? ctx.tr("onDesk") : undefined,
       tip: () => {
         const now = working();
         return now ? [label, workLine(now.goal, now.insertedAt, ctx.wall())] : [label];
@@ -98,6 +100,7 @@ export function mountSideBar(root: HTMLElement, ctx: ShellCtx): () => void {
         "aria-pressed": String(open),
       },
       selected: open,
+      onDesk: onDesk(s, `${LOCAL_VIEW}${a.id}`) ? ctx.tr("onDesk") : undefined,
       tip: () => {
         const now = going();
         return now ? [label, workLine(now.prompt, now.startedAt, ctx.wall())] : [label];
@@ -251,6 +254,7 @@ export function mountSideBar(root: HTMLElement, ctx: ShellCtx): () => void {
         s.directory,
         s.popover === "agents-more",
         s.lang,
+        s.floats.map((f) => f.view),
         s.localAgents,
         s.localRuns.filter(isRunning).map((r) => [r.agent, r.prompt]),
         s.focused?.startsWith(LOCAL_VIEW) || s.focused?.startsWith("endue-") ? s.focused : null,
