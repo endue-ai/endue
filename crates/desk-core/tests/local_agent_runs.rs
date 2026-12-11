@@ -5,7 +5,6 @@
 #![cfg(unix)]
 
 #[path = "fixtures/local-agents/kit.rs"]
-#[allow(dead_code, unused_imports)]
 mod kit;
 #[path = "fixtures/local-agents/limits_kit.rs"]
 mod limits_kit;

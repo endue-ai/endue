@@ -1,10 +1,12 @@
 /**
- * The local agents' accounts and counted usage as read-only tools (#863): Eris and agents ask how
- * many tokens each account used, by day, hour, session, model or project, and which accounts are
- * on this computer. Both answer what the core answers (agents.accounts, agents.usage), unchanged.
+ * The local agents' accounts, counted usage and limit windows as read-only tools (#863, #864):
+ * Eris and agents ask how many tokens each account used, by day, hour, session, model or project,
+ * which accounts are on this computer, and how far into each limit window they are. They answer
+ * what the core answers (agents.accounts, agents.usage, agents.limits), unchanged. The reporter's
+ * plan is a tool too; installing and removing it are the person's commands, not agents' tools.
  */
-import type { UsageGroupBy } from "@endue-ai/bridge";
-import type { LocalUsageAsk } from "../bridge/types";
+import type { LocalAgentId, UsageGroupBy } from "@endue-ai/bridge";
+import type { LocalLimitsAsk, LocalUsageAsk } from "../bridge/types";
 import { CommandError } from "../commands";
 import type { Fields } from "./local-agent-schemas";
 import { isLocalAgent } from "./local-ids";
@@ -50,6 +52,42 @@ export const usageSchemas = {
     } as Fields,
     readOnly: true,
   },
+  limits: {
+    description:
+      "Each local agent account's limit windows as its program last stated them, never guessed: " +
+      "usedPercent (0 to 100), windowMinutes and resetsAt when stated, asOf (when stated), " +
+      "source (session: Codex's session files; reporter: Claude Code's status line, once the " +
+      "person installed the desk's reporter), stale with staleReason (aged: older than 15 " +
+      "minutes while the account worked since; reset: its reset time passed, so it is not 0 " +
+      "percent but unknown until the program reports again) and samples of the last hour. An " +
+      "account with no windows has not stated any; its capability says whether it can.",
+    args: {
+      type: "object",
+      properties: {
+        agent: { type: "string", enum: ["claude", "codex"] },
+        account: { type: "string", pattern: ACCOUNT.source },
+      },
+      additionalProperties: false,
+    } as Fields,
+    readOnly: true,
+  },
+  reporter: {
+    description:
+      "Whether the desk's limits reporter can be installed for an account (Claude Code only; " +
+      "Codex writes its limits in its session files), whether it is, and the program's settings " +
+      "file before and after installing (or, once installed, removing) it. Writes nothing; " +
+      "installing is the person's own choice in the Usage app.",
+    args: {
+      type: "object",
+      properties: {
+        agent: { type: "string", enum: ["claude", "codex"] },
+        account: { type: "string", pattern: ACCOUNT.source },
+      },
+      required: ["agent", "account"],
+      additionalProperties: false,
+    } as Fields,
+    readOnly: true,
+  },
 };
 
 const fail = (why: string): never => {
@@ -86,4 +124,33 @@ export function usageArgs(args: unknown): LocalUsageAsk {
     ask.account = a.account as string;
   }
   return ask;
+}
+
+function agentOf(value: unknown): LocalAgentId {
+  if (typeof value !== "string" || !isLocalAgent(value)) return fail("agent is claude or codex");
+  return value as LocalAgentId;
+}
+
+function accountOf(value: unknown): string {
+  if (typeof value !== "string" || !ACCOUNT.test(value))
+    return fail("account is an id from desk.agents.accounts");
+  return value;
+}
+
+/** The args of desk.agents.limits as agents.limits takes them. */
+export function limitsArgs(args: unknown): LocalLimitsAsk {
+  const a = (args ?? {}) as Record<string, unknown>;
+  const ask: LocalLimitsAsk = {};
+  if (a.agent !== undefined) ask.agent = agentOf(a.agent);
+  if (a.account !== undefined) ask.account = accountOf(a.account);
+  return ask;
+}
+
+/** The account a reporter command names, and the reviewed text for install. */
+export function reporterArgs(args: unknown, install = false) {
+  const a = (args ?? {}) as Record<string, unknown>;
+  const named = { agent: agentOf(a.agent), account: accountOf(a.account) };
+  if (!install) return { ...named, before: "" };
+  if (typeof a.before !== "string") fail("before is the settings text from the plan");
+  return { ...named, before: a.before as string };
 }

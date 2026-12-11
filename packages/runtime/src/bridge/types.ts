@@ -193,6 +193,7 @@ export type {
   LocalAgentEvent,
   LocalAgentsBridge,
   LocalAsk,
+  LocalLimitsAsk,
   LocalSessionQuery,
   LocalUsageAsk,
   LocalUsageMoved,

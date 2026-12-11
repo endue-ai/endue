@@ -3,8 +3,6 @@
   "description": "hear when the agents' limit windows change, without agents:manage",
   "instance": {
     "permission": "events:subscribe",
-    "names": [
-      "agents.limits.changed"
-    ]
+    "names": ["agents.limits.changed"]
   }
 }

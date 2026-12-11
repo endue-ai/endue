@@ -115,8 +115,8 @@ fn the_reporter_keeps_only_the_limit_fields_and_prints_the_wrapped_output() {
     assert_eq!(kept, written);
 }
 
-/// A folder of shims: the listed programs log their name and arguments and run the real one; the
-/// refused ones log and fail.
+/// A folder of shims: the listed programs log their name (`@@run`) and each argument (`@@arg`, an
+/// argument's later lines following it) and run the real one; the refused ones log and fail.
 fn shims(dir: &Path, log: &Path) -> PathBuf {
     let bin = dir.join("shims");
     fs::create_dir_all(&bin).unwrap();
@@ -128,7 +128,7 @@ fn shims(dir: &Path, log: &Path) -> PathBuf {
             "exit 127".to_owned()
         };
         let script = format!(
-            "#!/bin/sh\nprintf '%s' '{name}' >> '{log}'\nfor a in \"$@\"; do printf ' [%s]' \"$a\" >> '{log}'; done\nprintf '\\n' >> '{log}'\n{run}\n",
+            "#!/bin/sh\nprintf '@@run %s\\n' '{name}' >> '{log}'\nfor a in \"$@\"; do printf '@@arg %s\\n' \"$a\" >> '{log}'; done\n{run}\n",
             log = log.display()
         );
         let path = bin.join(name);
@@ -162,12 +162,13 @@ fn the_reporter_runs_only_its_listed_programs_and_touches_one_file() {
     let log = fs::read_to_string(&log).unwrap();
     assert!(!log.is_empty(), "the shims saw nothing");
     let report_text = report.display().to_string();
+    let mut name = "";
     for line in log.lines() {
-        let name = line.split(' ').next().unwrap();
-        assert!(LISTED.contains(&name), "the reporter ran {name}: {line}");
-        // Every path it hands a program is its report file or that file's temporary beside it.
-        for arg in line.split(" [").skip(1) {
-            let arg = arg.trim_end_matches(']');
+        if let Some(ran) = line.strip_prefix("@@run ") {
+            name = ran;
+            assert!(LISTED.contains(&name), "the reporter ran {name}");
+        } else if let Some(arg) = line.strip_prefix("@@arg ") {
+            // Every path it hands a program is its report file or that file's temporary beside it.
             if arg.starts_with('/') {
                 assert!(arg.starts_with(&report_text), "{name} was handed {arg}");
             }

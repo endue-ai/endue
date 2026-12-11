@@ -45,6 +45,8 @@ pub(crate) struct AskPlan {
     pub(crate) caller: String,
     /// Who hears the run's steps.
     pub(crate) to: Vec<String>,
+    /// Whether a failure is the program's limit, and which window.
+    pub(crate) limit: super::limits::RunLimit,
 }
 
 struct Entry {
@@ -56,6 +58,7 @@ struct Entry {
     images: super::Images,
     answer: Option<String>,
     fatal: Option<String>,
+    limit: super::limits::RunLimit,
 }
 
 #[derive(Default)]
@@ -132,6 +135,7 @@ pub(crate) fn start(
         error: None,
         pid: None,
         session_busy: None,
+        limit: None,
     };
     let mut env = std::collections::BTreeMap::new();
     if let Some(path) = &plan.path {
@@ -160,6 +164,7 @@ pub(crate) fn start(
         images: plan.images,
         answer: None,
         fatal: None,
+        limit: plan.limit,
     });
     publish(
         &events,
@@ -309,7 +314,8 @@ fn read_line(entry: &mut Entry, line: &[u8], events: &EventBus) {
 }
 
 /// The run's end: stopped when agents.stop ended it, failed when the program said so or exited
-/// with an error and no answer, else done with its answer.
+/// with an error and no answer (with the window it ran into, when it was its limit), else done
+/// with its answer.
 fn end(entry: &mut Entry, code: Option<i32>, events: &EventBus) {
     let run = &mut entry.run;
     run.pid = None;
@@ -339,6 +345,7 @@ fn end(entry: &mut Entry, code: Option<i32>, events: &EventBus) {
             {
                 run.session_busy = Some(true);
             }
+            run.limit = (entry.limit)(&why);
             run.error = Some(clip(&why, 2000).0);
             LocalAgentRunKind::Failed
         } else {
