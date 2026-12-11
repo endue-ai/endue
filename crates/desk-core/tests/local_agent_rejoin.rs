@@ -135,7 +135,11 @@ fn a_run_keeps_its_output_in_a_file_of_its_own_while_it_runs() {
 
     assert_eq!(
         files(&home),
-        [format!("{id}.err"), format!("{id}.json"), format!("{id}.out")]
+        [
+            format!("{id}.err"),
+            format!("{id}.json"),
+            format!("{id}.out")
+        ]
     );
     let record: Value =
         serde_json::from_slice(&fs::read(kept(&home).join(format!("{id}.json"))).unwrap()).unwrap();
@@ -167,7 +171,9 @@ fn a_run_that_outlived_the_desk_is_joined_at_the_next_start_and_never_started_tw
     assert_eq!(listed[0]["sessionId"], SESSION);
 
     fs::write(bin.join("go"), "").unwrap();
-    until("the joined run never ended", || runs(&core)[0]["state"] != "running");
+    until("the joined run never ended", || {
+        runs(&core)[0]["state"] != "running"
+    });
     let run = &runs(&core)[0];
     assert_eq!(run["state"], "done", "{run}");
     assert_eq!(run["text"], "Two tests fail.");
@@ -238,7 +244,9 @@ fn a_joined_run_is_stopped_as_any_run() {
     let stopped = agents(&core, "agents.stop", json!({ "runId": id })).unwrap();
     assert_eq!(stopped["run"]["state"], "stopped");
     assert!(stopped["run"].get("pid").is_none(), "{stopped}");
-    until("the program was not asked to end", || bin.join("termed").exists());
+    until("the program was not asked to end", || {
+        bin.join("termed").exists()
+    });
     until("the program did not end", || !alive(pid));
     assert_eq!(runs(&core)[0]["state"], "stopped");
     until("the run's files stayed", || files(&home).is_empty());
