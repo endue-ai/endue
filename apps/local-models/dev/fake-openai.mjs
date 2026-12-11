@@ -7,12 +7,24 @@ import { json, jsonAnswer, listen, readBody, sleep } from "./fake-common.mjs";
 import { createCounters } from "./fake-counters.mjs";
 import { fakeEmbedding } from "./fake-embed.mjs";
 
+/** @typedef {{ id: string, n_params: number, size: number, n_ctx_train: number, n_vocab?: number, n_embd?: number }} ServedModel */
+
+/** @type {ServedModel} */
 export const OPENAI_MODEL = {
   id: "mistral-small-3.2-24b-instruct-2506-Q4_K_M.gguf",
   n_params: 23_572_403_200,
   size: 14_333_910_240,
   n_ctx_train: 131072,
+  n_vocab: 131072,
+  n_embd: 5120,
 };
+
+/** Made-up likeliest tokens of a step: the one written first, then four it weighed. @param {string} token */
+const weighed = (token) =>
+  [token, " the", " a", ",", " and"].map((t, i) => ({
+    token: t,
+    logprob: Math.log([0.62, 0.17, 0.1, 0.06, 0.05][i]),
+  }));
 
 /**
  * What a test says of the chat request `n`, counted from 0: `onChat` is waited for before its first
@@ -27,7 +39,7 @@ const wordsOf = (/** @type {unknown} */ text) => String(text ?? "").match(/\S+/g
 
 /**
  * `gate.wait`, when set, holds the status answers back until it resolves.
- * @param {{ tokenMs: number, requests: { path: string, body: any }[], model?: typeof OPENAI_MODEL, ctx?: number, ready?: () => boolean, gate?: { wait?: Promise<unknown> } } & Hooks} o
+ * @param {{ tokenMs: number, requests: { path: string, body: any }[], model?: ServedModel, ctx?: number, ready?: () => boolean, gate?: { wait?: Promise<unknown> } } & Hooks} o
  */
 export function openaiHandler(o) {
   const M = o.model ?? OPENAI_MODEL;
@@ -79,6 +91,7 @@ export function openaiHandler(o) {
               n_params: M.n_params,
               size: M.size,
               n_ctx_train: M.n_ctx_train,
+              ...(M.n_vocab ? { n_vocab: M.n_vocab, n_embd: M.n_embd } : {}),
             },
           },
         ],
@@ -136,7 +149,26 @@ export function openaiHandler(o) {
           object: "chat.completion.chunk",
           created: 0,
           model: M.id,
-          choices: [{ index: 0, delta: { content: t }, finish_reason: null }],
+          choices: [
+            {
+              index: 0,
+              delta: { content: t },
+              finish_reason: null,
+              ...(body.logprobs
+                ? {
+                    logprobs: {
+                      content: [
+                        {
+                          token: t,
+                          logprob: Math.log(0.62),
+                          top_logprobs: weighed(t).slice(0, body.top_logprobs ?? 0),
+                        },
+                      ],
+                    },
+                  }
+                : {}),
+            },
+          ],
         });
         count++;
         counted.token();
@@ -179,7 +211,7 @@ export function openaiHandler(o) {
 /**
  * One OpenAI-compatible server for one model, the way llama-server serves a file: /health answers 503
  * until `ready()` says it loaded.
- * @param {number} port @param {{ tokenMs?: number, model: typeof OPENAI_MODEL, ctx?: number, ready?: () => boolean } & Hooks} o
+ * @param {number} port @param {{ tokenMs?: number, model: ServedModel, ctx?: number, ready?: () => boolean } & Hooks} o
  */
 export async function startOpenAiServer(port, o) {
   /** @type {{ path: string, body: any }[]} */

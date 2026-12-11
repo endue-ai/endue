@@ -32,8 +32,10 @@
  *   tools?: unknown[],
  *   keepAlive?: string,
  *   signal?: AbortSignal,
- * }} ChatRequest
- * @typedef {{ content?: string, reasoning?: string, toolCall?: ToolCall }} Delta
+ *   candidates?: number,
+ * }} ChatRequest `candidates` asks for that many likeliest tokens of each step with their probabilities.
+ * @typedef {{ token: string, p: number }} Candidate A token the model weighed, and its probability.
+ * @typedef {{ content?: string, reasoning?: string, toolCall?: ToolCall, candidates?: Candidate[] }} Delta
  * @typedef {{
  *   promptTokens?: number,
  *   tokens?: number,

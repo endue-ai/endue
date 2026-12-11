@@ -216,8 +216,9 @@ impl CompositorWindow {
                 };
                 let desk = self.hosted.wm.desk();
                 let pan = desk.pan_of(&desk.here());
-                let page = self.hosted.wm.screen().h;
-                self.map_pan(wheel_pan(pan, dx, dy, mode, page));
+                // By what the screen shows, whatever the canvas's zoom (ADR 0550).
+                let (page, z) = (self.hosted.wm.screen().h, self.hosted.wm.zoom());
+                self.map_pan(wheel_pan(pan, dx / z, dy / z, mode, page / z));
                 true
             }
             _ => false,
@@ -256,8 +257,8 @@ impl CompositorWindow {
         if drawn.view != Some(node) {
             let local = at - Vec2::new(layout.canvas.x, layout.canvas.y);
             let world = to_world(f64::from(local.x), f64::from(local.y), layout.fit);
-            let screen = self.hosted.wm.screen();
-            start = pan_centred_on(world, screen.w, screen.h);
+            let sight = desk_wm::in_sight(self.hosted.wm.screen(), self.hosted.wm.zoom());
+            start = pan_centred_on(world, sight.w, sight.h);
             self.map_pan(start);
         }
         let drag = MapDrag {

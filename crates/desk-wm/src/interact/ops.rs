@@ -87,7 +87,9 @@ impl Wm {
                 } else {
                     moved
                 };
-                let moved = self.in_reach(moved);
+                // The title bar in reach on screen, whatever the canvas's zoom (ADR 0550).
+                let zoom = if floating { 1.0 } else { self.zoom() };
+                let moved = self.in_reach_at(moved, zoom);
                 self.place(&id, moved, floating)
             }
             Op::Spread | Op::PopOut { .. } | Op::Dock | Op::OutFrame { .. } | Op::Focus => {

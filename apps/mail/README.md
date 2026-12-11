@@ -27,7 +27,7 @@ asks first when the draft holds text (agents' `endue.mail.discard` does not); da
 
 | Permission | Why |
 | --- | --- |
-| `data:read` (`message`) | List, search and follow messages in the index; asked once on a refusal |
+| `data:read` (`message`; `person` of `desk.contacts`) | List, search and follow messages in the index, asked once on a refusal; suggest To, Cc and Bcc from the contacts when granted, never asked (ADR 0482) |
 | `cmd:invoke` (`*.mail.send`, `*.mail.move`, `*.mail.flag`, `desk.palette.pick`) | Act through the connector; ask for search words |
 | `ui:notify`; `connector:manage` | Say that new mail arrived, when `endue.mail.notify` is on; name the installed message connectors when no account is connected (`connector.list`), or say none brings messages |
 

@@ -16,7 +16,7 @@
  *   of?: number,
  * }} Measuring The file being measured, and where its run is.
  * @typedef {{
- *   view: "chat" | "models" | "discover" | "server" | "compare" | "settings",
+ *   view: "chat" | "models" | "discover" | "inside" | "server" | "compare" | "settings",
  *   servers: Server[],
  *   models: Model[],
  *   scanning: boolean,
@@ -42,7 +42,8 @@
  *   measuring: Measuring | null,
  *   measureError: { path: string, text: string } | null,
  *   language: string,
- * }} State
+ *   candidates: boolean,
+ * }} State `candidates` is `endue.local-models.inside-candidates`: answers ask for each step's likeliest tokens.
  */
 
 /** @returns {State} */
@@ -74,6 +75,7 @@ export function initialState() {
     measuring: null,
     measureError: null,
     language: "en",
+    candidates: false,
   };
 }
 
