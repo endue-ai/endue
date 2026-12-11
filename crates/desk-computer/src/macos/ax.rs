@@ -47,7 +47,7 @@ pub(super) fn set_timeout() {
     }
 }
 
-fn ax_error(error: AXError, what: &str) -> Error {
+pub(super) fn ax_error(error: AXError, what: &str) -> Error {
     let code = match error {
         AXError::ActionUnsupported
         | AXError::AttributeUnsupported
@@ -65,7 +65,7 @@ fn ax_error(error: AXError, what: &str) -> Error {
     )
 }
 
-fn attribute(element: &AXUIElement, name: &str) -> Result<CFRetained<CFType>, AXError> {
+pub(super) fn attribute(element: &AXUIElement, name: &str) -> Result<CFRetained<CFType>, AXError> {
     let name = CFString::from_str(name);
     let mut value: *const CFType = std::ptr::null();
     // SAFETY: `value` is a valid out-pointer; on success it holds a +1 reference we take over.
@@ -103,7 +103,7 @@ fn role(element: &AXUIElement) -> Result<String, AXError> {
 }
 
 /// An AXValue holding a CGPoint or CGSize.
-fn ax_value<T: Default>(value: &CFType, kind: AXValueType) -> Option<T> {
+pub(super) fn ax_value<T: Default>(value: &CFType, kind: AXValueType) -> Option<T> {
     let value = value.downcast_ref::<AXValue>()?;
     let mut out = T::default();
     // SAFETY: `out` is a `T` of the layout `kind` names (CGPoint or CGSize).
@@ -205,7 +205,7 @@ impl Source for Live {
     }
 }
 
-fn application(pid: i32) -> Handle {
+pub(super) fn application(pid: i32) -> Handle {
     // SAFETY: makes an element for a pid; nothing is sent to the app yet.
     unsafe { AXUIElement::new_application(pid) }
 }

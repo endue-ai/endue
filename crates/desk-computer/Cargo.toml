@@ -24,6 +24,8 @@ unicode-segmentation = "1.13"
 # NSWorkspace for apps and System Settings.
 [target.'cfg(target_os = "macos")'.dependencies]
 block2 = "0.6"
+# The work areas come from NSScreen, which answers on the main thread only (ADR 0476).
+dispatch2 = { version = "0.3", default-features = false, features = ["std", "block2"] }
 libc = "0.2"
 objc2 = "0.6.2"
 objc2-foundation = { version = "0.3.2", default-features = false, features = [
@@ -32,14 +34,19 @@ objc2-foundation = { version = "0.3.2", default-features = false, features = [
   "NSBundle",
   "NSEnumerator",
   "NSError",
+  "NSDictionary",
+  "NSGeometry",
   "NSString",
   "NSURL",
+  "NSValue",
 ] }
 objc2-app-kit = { version = "0.3.2", default-features = false, features = [
   "std",
   "block2",
   "libc",
+  "NSGraphics",
   "NSRunningApplication",
+  "NSScreen",
   "NSWorkspace",
 ] }
 objc2-core-foundation = { version = "0.3.2", default-features = false, features = [

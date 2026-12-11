@@ -7,7 +7,7 @@ use crate::apps::{App, AppOp, Launch};
 use crate::ax::{AxAction, Budget, Element, ElementRef, Query, Setting, Tree};
 use crate::input::Event;
 use crate::permissions::{Permission, Permissions};
-use crate::screen::{Capture, Display, Screenshot, Window, WindowScope};
+use crate::screen::{Capture, Display, Screenshot, Window, WindowAct, WindowScope};
 use crate::{Error, ErrorCode, Point};
 
 /// Proof that `Control` let an act through. It cannot be made outside this crate, so no caller
@@ -93,6 +93,16 @@ pub trait Computer: Send + Sync {
     fn launch(&self, launch: &Launch, permit: &Permit) -> Result<App, Error>;
     /// Activate, hide or quit a running app; answers it as it was asked.
     fn app(&self, pid: i32, op: AppOp, permit: &Permit) -> Result<App, Error>;
+    /// Act on the window `id` (ADR 0476); answers it as it is after, `None` once closed.
+    /// `unsupported`, saying why, when the window refuses: a fixed size, its own full-screen
+    /// space, no close button.
+    fn window(&self, id: u32, act: &WindowAct, permit: &Permit) -> Result<Option<Window>, Error> {
+        let _ = (id, act, permit);
+        Err(Error::new(
+            ErrorCode::Unsupported,
+            "this computer cannot act on other apps' windows",
+        ))
+    }
 }
 
 /// This computer: macOS's Accessibility, CGEvent, ScreenCaptureKit and NSWorkspace.
