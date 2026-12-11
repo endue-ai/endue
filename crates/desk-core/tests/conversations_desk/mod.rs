@@ -203,7 +203,15 @@ impl Desk {
 
     /// Say `text` and wait until its conversation holds the answer.
     pub fn say(&self, text: &str) {
-        let params = json!({ "text": text, "scope": converse() });
+        self.say_with(text, json!({}));
+    }
+
+    /// `say`, with `extra` params such as attachments.
+    pub fn say_with(&self, text: &str, extra: Value) {
+        let mut params = json!({ "text": text, "scope": converse() });
+        for (key, value) in extra.as_object().unwrap() {
+            params[key] = value.clone();
+        }
         let turn = call(&self.core, "desk", "brain.say", params).unwrap()["turnId"].clone();
         loop {
             let delivery = (self.deliveries.recv_timeout(Duration::from_secs(10)))

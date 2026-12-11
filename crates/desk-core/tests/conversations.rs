@@ -43,6 +43,15 @@ fn a_turn_is_appended_with_its_steps_and_brain() {
         !file.unwrap().contains(token),
         "the file holds only the masked line"
     );
+    let note = json!({ "name": "notes.txt", "mediaType": "text/plain", "data": "aGVsbG8=" });
+    desk.say_with("read this", json!({ "attachments": [note] }));
+    let lines = desk.lines(&id);
+    assert_eq!(lines[3]["text"], "read this");
+    assert_eq!(
+        lines[3]["attachments"],
+        json!(["notes.txt"]),
+        "attachments by name"
+    );
 }
 
 #[test]

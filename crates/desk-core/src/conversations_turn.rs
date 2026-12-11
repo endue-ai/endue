@@ -53,14 +53,21 @@ pub(crate) fn lock(store: &Mutex<Conversations>) -> MutexGuard<'_, Conversations
 }
 
 impl Recorder {
-    /// Keep the person's `text` in the current conversation, and hear turn `turn` out on a thread
-    /// of its own from `events`, subscribed before the turn started.
-    pub(crate) fn said(self, turn: &str, text: &str, events: Receiver<BridgeEvent>) {
+    /// Keep the person's `text`, with the names of what they `attached`, in the current conversation,
+    /// and hear turn `turn` out on a thread of its own from `events`, subscribed before it started.
+    pub(crate) fn said(
+        self,
+        turn: &str,
+        text: &str,
+        attached: Vec<String>,
+        events: Receiver<BridgeEvent>,
+    ) {
         let id = {
             let mut store = lock(&self.store);
             let id = store.current_or_new(now());
             let mut person = line(Kind::Person, turn);
             person.text = Some(text.to_owned());
+            person.attachments = (!attached.is_empty()).then_some(attached);
             store.append(&id, person, now());
             id
         };

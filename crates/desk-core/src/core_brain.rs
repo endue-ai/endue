@@ -81,6 +81,7 @@ impl Core {
         let given = params.attachments.unwrap_or_default();
         let read = self.read_attachments(&given, person)?;
         let reads = self.grant_turn_reads(&read.paths);
+        let names: Vec<String> = read.items.iter().map(|a| a.name().to_owned()).collect();
         let said = Said {
             desk: params.desk,
             attached: read.items,
@@ -101,7 +102,7 @@ impl Core {
         self.keep_turn_reads(&turn_id, reads);
         self.turn_stops
             .said(&turn_id, caller, person.then_some(text));
-        recorder.said(&turn_id, text, heard);
+        recorder.said(&turn_id, text, names, heard);
         json(BrainSayResult { turn_id })
     }
 }
