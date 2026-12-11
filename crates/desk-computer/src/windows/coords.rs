@@ -16,7 +16,7 @@ const ABSOLUTE_MAX: f64 = 65_535.0;
 /// outside the screen lands on its edge.
 pub(crate) fn absolute(point: Point, screen: Rect) -> (i32, i32) {
     let axis = |at: f64, start: f64, length: f64| {
-        if !(length >= 1.0) {
+        if length.is_nan() || length < 1.0 {
             return 0;
         }
         let pixel = (at - start).round().clamp(0.0, length - 1.0);
@@ -49,7 +49,7 @@ pub(crate) fn bgra_to_rgba(bgra: &[u8], width: u32, height: u32, bottom_up: bool
         let Some(line) = bgra.get(source * row..(source + 1) * row) else {
             break;
         };
-        for pixel in line.chunks_exact(4) {
+        for pixel in line.as_chunks::<4>().0 {
             rgba.extend_from_slice(&[pixel[2], pixel[1], pixel[0], 255]);
         }
     }
@@ -86,7 +86,13 @@ mod tests {
         // A second monitor left of the primary and higher: the virtual screen starts at -2560, -360.
         let two = Rect::new(-2560.0, -360.0, 4480.0, 1440.0);
         assert_eq!(absolute(Point::new(-2560.0, -360.0), two), (0, 0));
-        for (px, py) in [(-2560.0, -360.0), (-1.0, 0.0), (0.0, 0.0), (1919.0, 1079.0), (100.4, 7.6)] {
+        for (px, py) in [
+            (-2560.0, -360.0),
+            (-1.0, 0.0),
+            (0.0, 0.0),
+            (1919.0, 1079.0),
+            (100.4, 7.6),
+        ] {
             let (x, y) = absolute(Point::new(px, py), two);
             assert_eq!(
                 (pixel(x, two.width) + two.x, pixel(y, two.height) + two.y),
@@ -97,7 +103,10 @@ mod tests {
         // Outside lands on the edge.
         assert_eq!(absolute(Point::new(-9000.0, -9000.0), two), (0, 0));
         let (x, y) = absolute(Point::new(9000.0, 9000.0), two);
-        assert_eq!((pixel(x, two.width), pixel(y, two.height)), (4479.0, 1439.0));
+        assert_eq!(
+            (pixel(x, two.width), pixel(y, two.height)),
+            (4479.0, 1439.0)
+        );
         // An empty screen does not divide by zero.
         assert_eq!(absolute(Point::new(5.0, 5.0), Rect::default()), (0, 0));
     }

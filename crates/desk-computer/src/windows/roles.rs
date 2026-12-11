@@ -180,7 +180,11 @@ mod tests {
             default_action: true,
             ..none
         };
-        assert_eq!(toggle.actions(), ["AXPress"], "one press, however many ways");
+        assert_eq!(
+            toggle.actions(),
+            ["AXPress"],
+            "one press, however many ways"
+        );
         let item = Patterns {
             selection_item: true,
             ..none

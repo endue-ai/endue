@@ -118,12 +118,7 @@ pub(crate) struct Stroke {
 /// is two units; the window gets two `WM_CHAR`s and joins them.
 pub(crate) fn strokes(text: &str) -> Vec<Stroke> {
     text.encode_utf16()
-        .flat_map(|unit| {
-            [
-                Stroke { unit, down: true },
-                Stroke { unit, down: false },
-            ]
-        })
+        .flat_map(|unit| [Stroke { unit, down: true }, Stroke { unit, down: false }])
         .collect()
 }
 
@@ -210,12 +205,22 @@ mod tests {
         };
         assert_eq!(
             units("한글"),
-            vec![(0xD55C, true), (0xD55C, false), (0xAE00, true), (0xAE00, false)]
+            vec![
+                (0xD55C, true),
+                (0xD55C, false),
+                (0xAE00, true),
+                (0xAE00, false)
+            ]
         );
         // An emoji outside the BMP is a surrogate pair: both halves, in order.
         assert_eq!(
             units("😀"),
-            vec![(0xD83D, true), (0xD83D, false), (0xDE00, true), (0xDE00, false)]
+            vec![
+                (0xD83D, true),
+                (0xD83D, false),
+                (0xDE00, true),
+                (0xDE00, false)
+            ]
         );
         // Conjoining jamo and a combining mark go out as written, for the app to compose.
         assert_eq!(units("\u{1100}\u{1161}").len(), 4);

@@ -1,0 +1,182 @@
+//! Synthesized input through SendInput. The pointer moves in absolute coordinates over the
+//! virtual screen; keys are virtual keys; text is `KEYEVENTF_UNICODE` strokes, which reach the
+//! focused window as characters past the keyboard layout and any input method. Every input carries
+//! `DESK_MARK` in `dwExtraInfo`, so a hook can tell the desk's input from the person's.
+//!
+//! SendInput into a window above the desk's integrity level is dropped without an error, so each
+//! event first checks the process that would receive it: the window under the pointer for the
+//! mouse, the foreground window for keys and text.
+#![allow(unsafe_code)]
+
+use ::windows::Win32::Foundation::{HWND, POINT};
+use ::windows::Win32::UI::Input::KeyboardAndMouse::{
+    INPUT, INPUT_0, INPUT_KEYBOARD, INPUT_MOUSE, KEYBD_EVENT_FLAGS, KEYBDINPUT,
+    KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, MAPVK_VK_TO_VSC, MOUSE_EVENT_FLAGS,
+    MOUSEEVENTF_ABSOLUTE, MOUSEEVENTF_HWHEEL, MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP,
+    MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP, MOUSEEVENTF_MOVE, MOUSEEVENTF_RIGHTDOWN,
+    MOUSEEVENTF_RIGHTUP, MOUSEEVENTF_VIRTUALDESK, MOUSEEVENTF_WHEEL, MOUSEINPUT, MapVirtualKeyW,
+    SendInput, VIRTUAL_KEY,
+};
+use ::windows::Win32::UI::WindowsAndMessaging::{
+    GA_ROOT, GetAncestor, GetCursorPos, GetForegroundWindow, WindowFromPoint,
+};
+
+use super::{coords, keymap, process, screen};
+use crate::input::{Button, Event};
+use crate::{Error, ErrorCode, Point, invalid};
+
+/// `desk` in ASCII, in every input's `dwExtraInfo`.
+const DESK_MARK: usize = 0x6465_736B;
+/// One notch of a wheel.
+const WHEEL_DELTA: i32 = 120;
+
+pub(super) fn pointer_position() -> Result<Point, Error> {
+    let mut at = POINT::default();
+    // SAFETY: a valid out-pointer.
+    unsafe { GetCursorPos(&mut at) }.map_err(|e| {
+        Error::new(
+            ErrorCode::IoError,
+            format!("Windows did not say where the pointer is: {}", e.message()),
+        )
+    })?;
+    Ok(Point::new(f64::from(at.x), f64::from(at.y)))
+}
+
+fn mouse(flags: MOUSE_EVENT_FLAGS, at: Option<Point>, data: i32) -> INPUT {
+    let (mut dx, mut dy, mut flags) = (0, 0, flags);
+    if let Some(at) = at {
+        (dx, dy) = coords::absolute(at, screen::virtual_screen());
+        flags |= MOUSEEVENTF_MOVE | MOUSEEVENTF_ABSOLUTE | MOUSEEVENTF_VIRTUALDESK;
+    }
+    INPUT {
+        r#type: INPUT_MOUSE,
+        Anonymous: INPUT_0 {
+            mi: MOUSEINPUT {
+                dx,
+                dy,
+                mouseData: data as u32,
+                dwFlags: flags,
+                time: 0,
+                dwExtraInfo: DESK_MARK,
+            },
+        },
+    }
+}
+
+fn key(vk: u16, scan: u16, flags: KEYBD_EVENT_FLAGS) -> INPUT {
+    INPUT {
+        r#type: INPUT_KEYBOARD,
+        Anonymous: INPUT_0 {
+            ki: KEYBDINPUT {
+                wVk: VIRTUAL_KEY(vk),
+                wScan: scan,
+                dwFlags: flags,
+                time: 0,
+                dwExtraInfo: DESK_MARK,
+            },
+        },
+    }
+}
+
+fn buttons(button: Button) -> (MOUSE_EVENT_FLAGS, MOUSE_EVENT_FLAGS) {
+    match button {
+        Button::Left => (MOUSEEVENTF_LEFTDOWN, MOUSEEVENTF_LEFTUP),
+        Button::Right => (MOUSEEVENTF_RIGHTDOWN, MOUSEEVENTF_RIGHTUP),
+        Button::Middle => (MOUSEEVENTF_MIDDLEDOWN, MOUSEEVENTF_MIDDLEUP),
+    }
+}
+
+/// The inputs of one event. A double click is two presses in a row at one place; Windows counts
+/// them itself, so `clicks` needs no field here.
+fn build(event: &Event) -> Result<Vec<INPUT>, Error> {
+    Ok(match event {
+        Event::Move { to } | Event::Drag { to, .. } => {
+            vec![mouse(MOUSE_EVENT_FLAGS(0), Some(*to), 0)]
+        }
+        Event::Down { at, button, .. } => vec![mouse(buttons(*button).0, Some(*at), 0)],
+        Event::Up { at, button, .. } => vec![mouse(buttons(*button).1, Some(*at), 0)],
+        // The wheel is positive away from the person (up); `dy` > 0 is down. HWHEEL is positive
+        // to the right, as `dx` is.
+        Event::Scroll { dx, dy } => {
+            let mut inputs = Vec::new();
+            if *dy != 0 {
+                inputs.push(mouse(MOUSEEVENTF_WHEEL, None, -dy * WHEEL_DELTA));
+            }
+            if *dx != 0 {
+                inputs.push(mouse(MOUSEEVENTF_HWHEEL, None, dx * WHEEL_DELTA));
+            }
+            inputs
+        }
+        Event::KeyDown { key: k, .. } | Event::KeyUp { key: k, .. } => {
+            let vk = keymap::virtual_key(*k)
+                .ok_or_else(|| invalid(format!("{k:?} has no key on Windows")))?;
+            let mut flags = KEYBD_EVENT_FLAGS(0);
+            if keymap::extended(vk) {
+                flags |= KEYEVENTF_EXTENDEDKEY;
+            }
+            if matches!(event, Event::KeyUp { .. }) {
+                flags |= KEYEVENTF_KEYUP;
+            }
+            // SAFETY: a pure table lookup.
+            let scan = unsafe { MapVirtualKeyW(u32::from(vk), MAPVK_VK_TO_VSC) } as u16;
+            vec![key(vk, scan, flags)]
+        }
+        Event::Text { text } => keymap::strokes(text)
+            .into_iter()
+            .map(|stroke| {
+                let mut flags = KEYEVENTF_UNICODE;
+                if !stroke.down {
+                    flags |= KEYEVENTF_KEYUP;
+                }
+                key(0, stroke.unit, flags)
+            })
+            .collect(),
+    })
+}
+
+/// The top-level window that would receive `event`.
+fn receiver(event: &Event) -> HWND {
+    let at = match event {
+        Event::Move { to } | Event::Drag { to, .. } => Some(*to),
+        Event::Down { at, .. } | Event::Up { at, .. } => Some(*at),
+        Event::Scroll { .. } => pointer_position().ok(),
+        _ => None,
+    };
+    // SAFETY: plain window queries; a point off every window answers null.
+    unsafe {
+        match at {
+            Some(at) => {
+                let point = POINT {
+                    x: at.x.round() as i32,
+                    y: at.y.round() as i32,
+                };
+                GetAncestor(WindowFromPoint(point), GA_ROOT)
+            }
+            None => GetForegroundWindow(),
+        }
+    }
+}
+
+/// Post one event, after checking the window that receives it may be driven.
+pub(super) fn post(event: &Event) -> Result<(), Error> {
+    let inputs = build(event)?;
+    let target = receiver(event);
+    if !target.is_invalid() {
+        let pid = process::of_window(target);
+        if pid != 0 {
+            process::may_drive(pid, "synthesized input")?;
+        }
+    }
+    // SAFETY: a slice of initialized INPUTs and their size.
+    let sent = unsafe { SendInput(&inputs, size_of::<INPUT>() as i32) };
+    if sent as usize != inputs.len() {
+        return Err(Error::new(
+            ErrorCode::IoError,
+            format!(
+                "Windows took {sent} of {} inputs; another desktop (a UAC prompt, the lock screen) may have the input",
+                inputs.len()
+            ),
+        ));
+    }
+    Ok(())
+}

@@ -62,17 +62,29 @@ mod tests {
         assert!(error.message.starts_with("typing: "), "{}", error.message);
         assert!(error.message.contains("pid 42"), "{}", error.message);
         assert!(error.message.contains("administrator"), "{}", error.message);
-        assert!(error.message.contains("high integrity"), "{}", error.message);
+        assert!(
+            error.message.contains("high integrity"),
+            "{}",
+            error.message
+        );
         assert!(error.message.contains("(medium)"), "{}", error.message);
 
         let system = check(HIGH, Some(SYSTEM), 4, "a press").unwrap_err();
         assert_eq!(system.code, ErrorCode::PermissionDenied);
-        assert!(system.message.contains("system integrity"), "{}", system.message);
+        assert!(
+            system.message.contains("system integrity"),
+            "{}",
+            system.message
+        );
 
         let unread = check(MEDIUM, None, 9, "a press").unwrap_err();
         assert_eq!(unread.code, ErrorCode::PermissionDenied);
         assert!(unread.message.contains("cannot read"), "{}", unread.message);
-        assert!(unread.message.contains("administrator"), "{}", unread.message);
+        assert!(
+            unread.message.contains("administrator"),
+            "{}",
+            unread.message
+        );
     }
 
     #[test]
