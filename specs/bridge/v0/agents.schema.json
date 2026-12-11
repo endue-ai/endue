@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://endue.ai/specs/bridge/v0/agents.schema.json",
   "title": "endue bridge v0: agents",
-  "description": "The agent programs on this computer, served by the core (ADR 0110): Claude Code and Codex, found by their own data folders and programs, their sessions read from the files the programs keep, imported into the desk, and asked for work through their non-interactive modes. agents.list, agents.sessions and agents.transcript only read; agents.import copies sessions into the desk's own folder; agents.ask runs the program, read-only unless the call asks for agent access, and reports the run as agents.run events. Every call needs agents:manage, which the desk grants to the runtime only; agents.run and agents.changed go to its holders. Not the brain's agent directory, which brain.agents.* serves.",
+  "description": "The agent programs on this computer, served by the core (ADR 0110): Claude Code and Codex, found by their own data folders and programs, their sessions read from the files the programs keep, imported into the desk, and asked for work through their non-interactive modes. agents.list, agents.sessions, agents.transcript, agents.accounts and agents.usage only read (agents.usage counts the tokens each session used from the programs' own records, by account; nothing is fetched and no credential is opened); agents.accounts.label keeps the person's name for an account; agents.import copies sessions into the desk's own folder; agents.ask runs the program, read-only unless the call asks for agent access, and reports the run as agents.run events. Every call needs agents:manage, which the desk grants to the runtime only; agents.run, agents.changed and agents.usage.changed go to its holders, and agents.usage.changed also to callers that subscribe to it. Not the brain's agent directory, which brain.agents.* serves.",
   "$defs": {
     "LocalAgentId": {
       "description": "A program the core knows: claude (Claude Code, Anthropic) or codex (Codex, OpenAI).",
@@ -108,7 +108,11 @@
           "minimum": 0
         },
         "version": { "type": "string", "maxLength": 80 },
-        "model": { "type": "string", "maxLength": 128 }
+        "model": { "type": "string", "maxLength": 128 },
+        "account": {
+          "description": "The account the session ran under (agents.accounts).",
+          "$ref": "#/$defs/LocalAgentAccountId"
+        }
       },
       "required": ["id", "agent", "title", "updatedAt", "archived", "imported", "size"],
       "additionalProperties": false
@@ -597,6 +601,213 @@
       "properties": {
         "event": { "const": "agents.changed" },
         "data": { "$ref": "#/$defs/AgentsChangedData" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "LocalAgentAccountId": {
+      "description": "An account's id: the first 16 hex digits of SHA-256 over the program, the real path of its home folder and the identity the program records there. Stable across restarts; opaque.",
+      "type": "string",
+      "pattern": "^[0-9a-f]{16}$"
+    },
+    "LocalAgentCapability": {
+      "description": "What a program's own files on this computer record: tokens (each turn's token counts), limits (its limit windows) and account (who it is signed in as). A screen says what a program does not record instead of guessing it.",
+      "type": "object",
+      "properties": {
+        "tokens": { "type": "boolean" },
+        "limits": { "type": "boolean" },
+        "account": { "type": "boolean" }
+      },
+      "required": ["tokens", "limits", "account"],
+      "additionalProperties": false
+    },
+    "LocalAgentAccount": {
+      "description": "One account of a program on this computer: the program, the home folder it keeps its data in, and the identity it records there outside its credential store. label is the name or address the program records for display, or the person's own when they replaced it; a home that records no identity is labelled by its folder and its capability says account: false. A second home folder of one program is a second account. organisation and plan are there when the program records them.",
+      "type": "object",
+      "properties": {
+        "agent": { "$ref": "#/$defs/LocalAgentId" },
+        "id": { "$ref": "#/$defs/LocalAgentAccountId" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "organisation": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "home": {
+          "description": "The program's data folder for this account, an absolute path.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "plan": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "capability": { "$ref": "#/$defs/LocalAgentCapability" }
+      },
+      "required": ["agent", "id", "label", "home", "capability"],
+      "additionalProperties": false
+    },
+    "AgentsAccountsRequest": {
+      "description": "The accounts of the agent programs on this computer, one per program and home folder. Read from the programs' own files; no credential is opened and nothing is fetched.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "agents.accounts" },
+        "params": { "$ref": "#/$defs/AgentsAccountsParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AgentsAccountsParams": {
+      "description": "Parameters of agents.accounts: every program's accounts, or agent's.",
+      "type": "object",
+      "properties": {
+        "agent": { "$ref": "#/$defs/LocalAgentId" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AgentsManagePermission" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "AgentsAccountsResult": {
+      "description": "Result of agents.accounts: Claude Code's accounts first. None found is an empty list.",
+      "type": "object",
+      "properties": {
+        "accounts": { "type": "array", "items": { "$ref": "#/$defs/LocalAgentAccount" } }
+      },
+      "required": ["accounts"],
+      "additionalProperties": false
+    },
+    "AgentsAccountsLabelRequest": {
+      "description": "Replace an account's label with the person's own, kept in the desk's folder across restarts; without label the program's own comes back.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "agents.accounts.label" },
+        "params": { "$ref": "#/$defs/AgentsAccountsLabelParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AgentsAccountsLabelParams": {
+      "description": "Parameters of agents.accounts.label.",
+      "type": "object",
+      "properties": {
+        "agent": { "$ref": "#/$defs/LocalAgentId" },
+        "account": { "$ref": "#/$defs/LocalAgentAccountId" },
+        "label": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AgentsManagePermission" }
+      },
+      "required": ["agent", "account", "scope"],
+      "additionalProperties": false
+    },
+    "AgentsAccountsLabelResult": {
+      "description": "Result of agents.accounts.label: the account with its label as it now reads.",
+      "type": "object",
+      "properties": { "account": { "$ref": "#/$defs/LocalAgentAccount" } },
+      "required": ["account"],
+      "additionalProperties": false
+    },
+    "UsageGroupBy": {
+      "description": "How agents.usage splits each account's rows: by day or hour (cut at the UTC offset from is written with), by session, by model or by project (the folder the session's records name).",
+      "type": "string",
+      "enum": ["day", "hour", "session", "model", "project"]
+    },
+    "UsageRow": {
+      "description": "The tokens one account used in one group, counted from the program's own session files. Exactly the group's key is there: day (YYYY-MM-DD), hour (the hour's first instant), session, model or project; a session row also names the session's title, project, branch and last model. input excludes what was read from the cache (cacheRead) and written to it (cacheWrite); reasoning is there only where the program records it apart, and is a part of output. turns counts every counted turn, sub-agents' included; side says how many of them were sub-agents'. firstAt and lastAt are the group's first and last counted turn.",
+      "type": "object",
+      "properties": {
+        "agent": { "$ref": "#/$defs/LocalAgentId" },
+        "account": { "$ref": "#/$defs/LocalAgentAccountId" },
+        "day": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
+        "hour": { "type": "string", "format": "date-time" },
+        "session": { "$ref": "#/$defs/LocalAgentSessionId" },
+        "model": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "project": { "type": "string", "minLength": 1, "maxLength": 4096 },
+        "title": { "type": "string", "maxLength": 200 },
+        "branch": { "type": "string", "maxLength": 256 },
+        "input": { "type": "integer", "minimum": 0 },
+        "output": { "type": "integer", "minimum": 0 },
+        "cacheRead": { "type": "integer", "minimum": 0 },
+        "cacheWrite": { "type": "integer", "minimum": 0 },
+        "reasoning": { "type": "integer", "minimum": 0 },
+        "turns": { "type": "integer", "minimum": 0 },
+        "side": { "type": "integer", "minimum": 0 },
+        "firstAt": { "type": "string", "format": "date-time" },
+        "lastAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "agent",
+        "account",
+        "input",
+        "output",
+        "cacheRead",
+        "cacheWrite",
+        "turns",
+        "side",
+        "firstAt",
+        "lastAt"
+      ],
+      "additionalProperties": false
+    },
+    "AgentsUsageRequest": {
+      "description": "The tokens the local agent sessions used between from and to, by account and then by groupBy, counted from the programs' own session files. The first call of a run of the desk starts the count and answers at once with what is counted so far; agents.usage.changed says when more is in.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "agents.usage" },
+        "params": { "$ref": "#/$defs/AgentsUsageParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AgentsUsageParams": {
+      "description": "Parameters of agents.usage. from (inclusive) and to (exclusive) fall on a quarter hour, to after from; days and hours are cut at from's UTC offset. agent and account keep only their rows.",
+      "type": "object",
+      "properties": {
+        "agent": { "$ref": "#/$defs/LocalAgentId" },
+        "account": { "$ref": "#/$defs/LocalAgentAccountId" },
+        "from": { "type": "string", "format": "date-time" },
+        "to": { "type": "string", "format": "date-time" },
+        "groupBy": { "$ref": "#/$defs/UsageGroupBy" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AgentsManagePermission" }
+      },
+      "required": ["from", "to", "groupBy", "scope"],
+      "additionalProperties": false
+    },
+    "AgentsUsageResult": {
+      "description": "Result of agents.usage: every row of the span, unpaged, split by agent and account first. complete is false while the first count goes on: session files are counted most recently changed first, and every one changed at or after countedThrough is in (absent until one is).",
+      "type": "object",
+      "properties": {
+        "rows": { "type": "array", "items": { "$ref": "#/$defs/UsageRow" } },
+        "complete": { "type": "boolean" },
+        "countedThrough": { "type": "string", "format": "date-time" }
+      },
+      "required": ["rows", "complete"],
+      "additionalProperties": false
+    },
+    "UsageAccountRef": {
+      "description": "One account, named by its program and id.",
+      "type": "object",
+      "properties": {
+        "agent": { "$ref": "#/$defs/LocalAgentId" },
+        "account": { "$ref": "#/$defs/LocalAgentAccountId" }
+      },
+      "required": ["agent", "account"],
+      "additionalProperties": false
+    },
+    "AgentsUsageChangedData": {
+      "description": "The accounts whose counts moved.",
+      "type": "object",
+      "properties": {
+        "accounts": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/UsageAccountRef" }
+        }
+      },
+      "required": ["accounts"],
+      "additionalProperties": false
+    },
+    "AgentsUsageChangedEvent": {
+      "description": "Counted usage moved: the first count went further, or a session file grew. Sent to holders of agents:manage and to callers that subscribed to it with events:subscribe.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "agents.usage.changed" },
+        "data": { "$ref": "#/$defs/AgentsUsageChangedData" }
       },
       "required": ["event", "data"],
       "additionalProperties": false

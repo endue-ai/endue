@@ -11,6 +11,7 @@ import type {
   LocalAgentRunData,
   LocalAgentSession,
 } from "@endue-ai/bridge";
+import { sampleAccounts, sampleTurns, usageOf } from "./local-agents-usage";
 import type { LocalAgentEvent, LocalAgentsBridge, LocalAsk } from "./types";
 
 export interface LocalStubOptions {
@@ -121,6 +122,8 @@ class StubError extends Error {
 
 export function localAgentsStub(options: LocalStubOptions): LocalStub {
   const fixture = sampleLocalFixture(options.epoch);
+  const accounts = sampleAccounts();
+  const turns = sampleTurns(options.epoch);
   const listeners = new Set<(event: LocalAgentEvent) => void>();
   const step = options.stepMs ?? 300;
   let next = 0;
@@ -314,6 +317,14 @@ export function localAgentsStub(options: LocalStubOptions): LocalStub {
       run.endedAt = now();
       send(run, { kind: "stopped", run: structuredClone(run) });
       return structuredClone(run);
+    },
+    accounts: async () => wire(accounts),
+    usage: async (ask) => wire(usageOf(turns, accounts, ask)),
+    async labelAccount(agent, id, label) {
+      const account = accounts.find((a) => a.agent === agent && a.id === id);
+      if (!account) throw new StubError("not_found", `${agent} has no account ${id}`);
+      account.label = label ?? (agent === "claude" ? "you@example.com" : "~/.codex");
+      return structuredClone(account);
     },
     onEvent(listener) {
       listeners.add(listener);

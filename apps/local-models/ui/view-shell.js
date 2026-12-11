@@ -4,6 +4,7 @@ import { fill, h, icon, iconButton } from "./dom.js";
 import { t } from "./say.js";
 import { chatView } from "./view-chat.js";
 import { discoverView } from "./view-discover.js";
+import { insideView } from "./view-inside.js";
 import { modelsView } from "./view-models.js";
 import { pickerView } from "./view-picker.js";
 
@@ -17,6 +18,7 @@ export const SECTIONS = [
   { id: "chat", label: "section.chat", short: "section.chat.short", icon: "chat" },
   { id: "models", label: "section.models", short: "section.models.short", icon: "cube" },
   { id: "discover", label: "section.discover", short: "section.discover.short", icon: "compass" },
+  { id: "inside", label: "section.inside", short: "section.inside.short", icon: "layers" },
 ];
 
 /** @param {App} app @param {HTMLElement} root */
@@ -33,6 +35,7 @@ export function mountShell(app, root) {
   const make = (/** @type {ViewName} */ id) => {
     if (id === "models") return modelsView(app);
     if (id === "discover") return discoverView(app);
+    if (id === "inside") return insideView(app);
     return chatView(app);
   };
 

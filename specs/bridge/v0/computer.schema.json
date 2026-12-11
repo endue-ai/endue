@@ -384,6 +384,33 @@
       "description": "Result of computer.apps.launch: the app, once it runs.",
       "$ref": "#/$defs/ComputerDone"
     },
+    "ComputerFilesOpenRequest": {
+      "description": "Open a document in the app named, or in the default app for its type (ADR 0477). Never a program: an app bundle, a folder, a link, an executable, a script, a shortcut, a disk image or an installer package is refused before the system is asked. Needs a read of the file and computer:control for the app that opens it.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.files.open" },
+        "params": { "$ref": "#/$defs/ComputerFilesOpenParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerFilesOpenParams": {
+      "description": "Parameters of computer.files.open: file, an absolute path, and app, the bundle id of the app to open it in; without app, the default app for the file's type.",
+      "type": "object",
+      "properties": {
+        "file": { "type": "string", "minLength": 2, "maxLength": 1024, "pattern": "^/" },
+        "app": { "$ref": "../../app/v0/permission.schema.json#/$defs/AppBundleId" },
+        "invocationId": { "$ref": "#/$defs/ComputerInvocationId" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerControlPermission" }
+      },
+      "required": ["file", "scope"],
+      "additionalProperties": false
+    },
+    "ComputerFilesOpenResult": {
+      "description": "Result of computer.files.open: the app that opened the file, once it runs.",
+      "$ref": "#/$defs/ComputerDone"
+    },
     "ComputerAppParams": {
       "description": "Parameters of computer.apps.activate and computer.apps.quit: the running app's pid.",
       "type": "object",

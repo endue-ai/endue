@@ -1,9 +1,9 @@
 # desk-platform
 
 The client of endue AI's platform API subset that endue calls (`specs/platform/v0`, ADR 0122): the
-person's agents, what Studio shows of one, the catalog, conversations and an agent's side, the
-spaces (ADR 0129), account settings (ADR 0130), the account's connectors through the desk's own
-key (ADR 0407) and Eris's voice (ADR 0515). desk-core serves it as `studio.*`, `account.settings.*` and `account.connectors.*`.
+person's agents, what Studio shows of one, the catalog, conversations, an agent's side, the spaces
+(ADR 0129), account settings (ADR 0130), connectors on the desk's own key (ADR 0407) and Eris's voice
+(ADR 0515). desk-core serves it as `studio.*`, `account.settings.*` and `account.connectors.*`.
 
 ## Public API
 
@@ -22,7 +22,7 @@ key (ADR 0407) and Eris's voice (ADR 0515). desk-core serves it as `studio.*`, `
   `update_me`, `preferences`, `notifications` and their updates (`wire_account`).
 - The desk's key (`wire_connectors`): `create_key`, `revoke_key`; `with_key(secret)` → `Connectors`
   (`list`, `tools`, `call`, each with its `RateLimit`), never the session. No `Debug` prints a secret.
-- Eris's voice (ADR 0515): `dictate`, `speech` (base64 in and out, short deadlines), `voice_closed`.
+- `decide` (ADR 0462, 1.2 s at most, example `score_decisions`); voice: `dictate`, `speech`.
 - `PlatformError { kind, status, code, message }`; `ErrorKind`: `SignedOut`, `Offline`, `Forbidden`,
   `NotFound`, `Invalid`, `Conflict`, `RateLimited { wait_secs }`, `Failed`.
 - `fake::FakePlatform` (feature `fake`, tests only): the platform on 127.0.0.1, in memory.

@@ -102,6 +102,10 @@ export function createWords({ t, language }) {
       ].join(", ");
     },
 
+    /** Who asked for a stop: the person, or the agent, server or app by its name. */
+    asker: (/** @type {string} */ id) =>
+      id === "person" ? t("asker.person") : id.replace(/^(?:agent|mcp):/, ""),
+
     /** Names in one sentence: "a, b and c". */
     list: (/** @type {string[]} */ names) => new Intl.ListFormat(language()).format(names),
   };

@@ -21,6 +21,8 @@ pub fn open(core: Core, data: &Path) -> Core {
         .with_memory_dir(data.join("memory"))
         // The conversations with Eris (ADR 0506).
         .with_conversations_dir(data.join("conversations"))
+        // The tasks Eris delegated (ADR 0507).
+        .with_delegations_dir(data.join("delegations"))
         .with_routines_dir(data.join("routines"))
 }
 

@@ -116,12 +116,8 @@ fn tools(w: &HostWindow, above: &[HostWindow], page: Option<&SurfaceTree>) -> Ve
         {
             continue;
         }
-        let at = Rect::new(
-            (b.x - dx) as f32,
-            (b.y - dy) as f32,
-            b.width as f32,
-            b.height as f32,
-        );
+        // Where the canvas's zoom draws it (ADR 0550).
+        let at = rect(w.on_screen(desk_wm::Rect::new(b.x - dx, b.y - dy, b.width, b.height)));
         all.push(ChromeButton {
             label: name.clone(),
             rect: at,
@@ -196,7 +192,7 @@ pub fn chrome(
         .map(|(i, w)| {
             let panes = (w.panes.iter())
                 .map(|p| {
-                    let body = rect(p.body);
+                    let body = rect(w.on_screen(p.body));
                     let shows = match &p.app {
                         Some(app) => pane_shows(hosted, shown, app, &p.title, body),
                         None => PaneShows::Page,
@@ -204,7 +200,7 @@ pub fn chrome(
                     ChromePane {
                         id: p.id.clone(),
                         title: p.title.clone(),
-                        rect: rect(p.rect),
+                        rect: rect(w.on_screen(p.rect)),
                         shows,
                     }
                 })
@@ -212,10 +208,10 @@ pub fn chrome(
             ChromeWindow {
                 id: w.id.clone(),
                 title: w.title.clone(),
-                rect: rect(w.rect),
-                title_bar: rect(w.title_bar),
+                rect: rect(w.seen()),
+                title_bar: rect(w.on_screen(w.title_bar)),
                 focused: w.focused,
-                raise: middle(rect(w.title_text())),
+                raise: middle(rect(w.on_screen(w.title_text()))),
                 buttons: tools(w, &plan.windows[i + 1..], page),
                 panes,
             }

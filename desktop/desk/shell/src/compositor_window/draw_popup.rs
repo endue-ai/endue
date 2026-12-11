@@ -14,7 +14,7 @@
 use desk_compositor::glam::Vec2;
 use desk_compositor::{NodeId, Rect, Scene, SceneError, SurfaceNode};
 
-use super::draw::{Drawn, Shown, Sources, Texture, target};
+use super::draw::{Drawn, Shown, Sources, Texture, target, zoom_group, zoomed};
 
 /// A popup: where it is in its surface's view (CSS px), and its texture.
 pub type Popup = (Rect, Texture);
@@ -93,7 +93,15 @@ pub fn flush(
     let fresh = drawn.placed[drawn.flushed.min(drawn.placed.len())..].to_vec();
     drawn.flushed = drawn.placed.len();
     for (host, to) in fresh {
-        if let Some(at) = over(scene, parent, (to, bounds), &host, from, &mut drawn.shown)? {
+        // A surface the canvas's zoom scales has its popup scaled with it (ADR 0550).
+        let z = (drawn.zoomed.iter().find(|(h, _)| *h == host)).map_or(1.0, |(_, z)| *z);
+        let (into, within) = if z == 1.0 || (from.popup)(&host).is_none() {
+            (parent, bounds)
+        } else {
+            (zoom_group(scene, parent, z)?, zoomed(bounds, 1.0 / z))
+        };
+        if let Some(at) = over(scene, into, (to, within), &host, from, &mut drawn.shown)? {
+            let at = zoomed(at, z);
             let r = |v: f32| f64::from(v);
             let at = desk_wm::Rect::new(r(at.x), r(at.y), r(at.width), r(at.height));
             drawn.popups.push((host, at));

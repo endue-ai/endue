@@ -52,6 +52,7 @@ export function deskPatch(published: Published): Partial<DeskState> {
     session: desk.session,
     desktops: desk.desktops,
     pan: desk.pan,
+    zoom: desk.zoom ?? {},
     focusBy: desk.focusBy,
     adopted: desk.adopted,
     drawer: desk.drawer,

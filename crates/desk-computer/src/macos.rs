@@ -13,6 +13,7 @@
 use crate::apps::{App, AppOp, Launch};
 use crate::ax::{AxAction, Budget, Element, ElementRef, Query, Setting, Tree};
 use crate::input::Event;
+use crate::open::{Open, Opener};
 use crate::permissions::{Permission, Permissions, missing};
 use crate::screen::{Capture, Display, Screenshot, Window, WindowAct, WindowScope};
 use crate::{Computer, Error, Focus, Permit};
@@ -23,6 +24,7 @@ mod capture;
 mod cf;
 mod events;
 mod image;
+mod open;
 mod screen;
 mod tcc;
 mod windows;
@@ -147,5 +149,13 @@ impl Computer for MacOs {
     fn window(&self, id: u32, act: &WindowAct, _: &Permit) -> Result<Option<Window>, Error> {
         require(Permission::Accessibility, "acting on a window")?;
         windows::act(id, act)
+    }
+
+    fn opener(&self, file: &std::path::Path, app: Option<&str>) -> Result<Opener, Error> {
+        open::opener(file, app)
+    }
+
+    fn open(&self, open: &Open, _: &Permit) -> Result<App, Error> {
+        open::open(open)
     }
 }

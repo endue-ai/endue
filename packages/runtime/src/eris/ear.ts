@@ -3,7 +3,7 @@
  * (`ear-capture.ts`, ADR 0406) wherever the desk has a core; else, in a plain page, the microphone
  * through Web Audio (an AnalyserNode, fftSize 256, into the nine sound bands) with the page's own
  * speech recognition. A page without recognition opens no microphone: it would hear no words.
- * The page hears in each of the desk's six languages; the bridge in the language it carries
+ * Both hear in the desk's own language, each of its six: the bridge carries it as is
  * (`spokenLanguage`, ADR 0493).
  */
 import { spokenLanguage } from "@endue-ai/bridge";
