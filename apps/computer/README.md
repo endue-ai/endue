@@ -35,6 +35,6 @@ with `computer.activity`), with Stop; the stop key is Escape held, or `endue.com
 
 ## Testing
 
-`pnpm exec vitest run apps/computer`: `tools.test.ts` (the tools map to computer.*),
-`banner.test.ts` and `banner-dom.test.ts` (shown while she operates, Stop), `page.test.ts` (the OS
-status, ask, open System Settings, the app list), `approval-card.test.ts`, `manifest.test.ts`.
+`pnpm exec vitest run apps/computer`: `tools.test.ts` (tools map to computer.*), `banner*.test.ts`
+(shown while she operates, Stop), `page.test.ts` (OS status, read again on focus and while one is
+missing, ask, settings, Screen Recording's restart, the app list), `approval-card`, `manifest`.
