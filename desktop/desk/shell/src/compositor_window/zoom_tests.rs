@@ -2,7 +2,7 @@
 //! screen's corner, its app and the page's parts of it heard at their own points there; where it
 //! lies at 100%, nothing of it.
 
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
 use desk_compositor::glam::Vec2;
 use desk_compositor::input::Target;
@@ -19,7 +19,7 @@ use crate::compositor_window::test_windows::side_by_side;
 /// Notes' window at 104,190 on a 1440 × 900 app, its canvas zoomed to `zoom`.
 fn zoomed_to(zoom: f64) -> Hosted {
     let report: DeskReport = serde_json::from_value(json!({
-        "seq": 1, "width": 1440, "height": 900,
+        "seq": 1, "width": 1440, "height": 900, "applied": 2,
         "frames": [{ "app": "endue.notes", "host": "main.endue-notes",
             "src": "desk-app-surface://main.endue-notes/index.html", "loads": 1, "state": "live" }],
     }))
@@ -35,8 +35,11 @@ fn zoomed_to(zoom: f64) -> Hosted {
             to: zoom,
         }],
     );
-    hosted.apply(report, Instant::now());
-    hosted.replan(Instant::now());
+    let now = Instant::now();
+    hosted.apply(report, now);
+    // The page has been quiet long enough to have painted what it laid out: Notes's parts are
+    // drawn with Notes.
+    hosted.tick(now + Duration::from_millis(desk_wm::host::QUIET_MS as u64 + 50));
     hosted
 }
 
@@ -72,9 +75,18 @@ fn a_normal_window_is_drawn_and_heard_where_the_zoom_puts_it() {
     let plan = hosted.plan().unwrap();
     assert_eq!(plan.zoom, 0.5);
     let window = plan.window("endue.notes").unwrap();
-    assert_eq!((window.rect.x, window.rect.y), (104.0, 190.0), "laid out as at 100%");
+    assert_eq!(
+        (window.rect.x, window.rect.y),
+        (104.0, 190.0),
+        "laid out as at 100%"
+    );
     let made = drawn(&hosted);
-    let (_, frame) = made.1.windows.iter().find(|(id, _)| id == "endue.notes").unwrap();
+    let (_, frame) = made
+        .1
+        .windows
+        .iter()
+        .find(|(id, _)| id == "endue.notes")
+        .unwrap();
     assert_eq!((frame.x, frame.y), (52.0, 95.0), "drawn at half");
     // The app at its own point: 115,241 at 100% (its body from 105,227) is 57.5,120.5 now.
     let (surface, at) = heard(&made, Vec2::new(57.5, 120.5)).unwrap();
@@ -93,9 +105,17 @@ fn a_normal_window_is_drawn_and_heard_where_the_zoom_puts_it() {
 #[test]
 fn at_100_the_window_is_drawn_as_before() {
     let made = drawn(&zoomed_to(1.0));
-    let (_, frame) = made.1.windows.iter().find(|(id, _)| id == "endue.notes").unwrap();
+    let (_, frame) = made
+        .1
+        .windows
+        .iter()
+        .find(|(id, _)| id == "endue.notes")
+        .unwrap();
     assert_eq!((frame.x, frame.y), (104.0, 190.0));
     assert!(made.1.zoomed.is_empty());
     let (surface, at) = heard(&made, Vec2::new(115.0, 241.0)).unwrap();
-    assert_eq!((surface.as_str(), at), ("main.endue-notes", Vec2::new(10.0, 14.0)));
+    assert_eq!(
+        (surface.as_str(), at),
+        ("main.endue-notes", Vec2::new(10.0, 14.0))
+    );
 }
