@@ -164,6 +164,7 @@ fn links_folders_and_missing_files_are_refused() {
     assert_eq!(error.code, ErrorCode::NotFound);
     let error = open(Path::new("budget.xlsx")).0.unwrap_err();
     assert_eq!(error.code, ErrorCode::InvalidParams);
+    assert!(open(&target).0.is_ok(), "the file itself opens");
     let _ = fs::remove_dir_all(dir);
 }
 
