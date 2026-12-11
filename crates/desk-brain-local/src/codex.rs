@@ -161,6 +161,10 @@ impl Model for Codex {
     fn images(&self) -> bool {
         true
     }
+
+    fn window(&self) -> Option<u64> {
+        Some(crate::window::PROGRAM_WINDOW)
+    }
 }
 
 /// The arguments of one answer: a read-only sandbox, so Codex never acts on its own; the prompt is

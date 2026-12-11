@@ -165,6 +165,11 @@
         },
         "scope": {
           "$ref": "../../app/v0/permission.schema.json#/$defs/SystemControlPermission"
+        },
+        "invocationId": {
+          "description": "The built-in endue.system only (ADR 0470): the pending agent command (cmd.invoked's invocationId) this act runs for. The act then takes that agent's tier: restart, shut-down and log-out wait for the person's approval every time; lock, sleep and sleep-display run when the person's line of the agent's turn asked for them and wait otherwise. Any other caller, or an id that is not that app's pending command for this act, is invalid_params.",
+          "type": "string",
+          "minLength": 1
         }
       },
       "required": ["act", "scope"],

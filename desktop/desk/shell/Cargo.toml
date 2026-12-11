@@ -105,8 +105,14 @@ objc2-io-surface = { version = "0.3", default-features = false, features = ["std
 [target.'cfg(not(target_os = "macos"))'.dependencies]
 cef = { workspace = true, features = ["accelerated_osr"] }
 
+# Linux: GTK for the tray's own thread (tray-icon draws through libappindicator, which needs GTK's
+# loop) and the X server's `_NET_WORKAREA` for the work area; both already under tray-icon and winit.
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.19"
+x11rb = "0.13"
+
 [target.'cfg(target_os = "windows")'.dependencies]
-windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Globalization", "Win32_System_Environment", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.59", features = ["Win32_Foundation", "Win32_Globalization", "Win32_Graphics_Gdi", "Win32_System_Environment", "Win32_UI_WindowsAndMessaging"] }
 
 [lints]
 workspace = true

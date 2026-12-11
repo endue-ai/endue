@@ -121,6 +121,7 @@
   "approval.title.launch": "{name} möchte eine App öffnen",
   "approval.title.activate": "{name} möchte die App wechseln",
   "approval.title.quit": "{name} möchte eine App beenden",
+  "approval.title.do": "{name} möchte etwas in einer App ausführen",
   "approval.title.other": "{name} möchte {action}",
   "approval.action.fsWrite": "Datei schreiben",
   "approval.action.procSpawn": "Programm ausführen",
@@ -138,6 +139,7 @@
   "approval.action.launch": "Öffnen",
   "approval.action.activate": "Wechseln zu",
   "approval.action.quit": "Beenden",
+  "approval.action.do": "Ausführen",
   "approval.what": "{action}:",
   "approval.size": "Größe: {size}",
   "approval.untilStop": "In {app} erlauben, bis ich stoppe",
@@ -170,5 +172,10 @@
   "status.allowedTask": "{name} für dieses Gespräch erlaubt: {action} {target}.",
   "status.allowedAlways": "{name} immer erlaubt: {action} {target}. Zurücknehmen in der Liste der Berechtigungen.",
   "status.allowedApp": "{name} in {app} erlaubt, bis Sie stoppen.",
-  "status.allowedOnce": "{name} einmal erlaubt: {action} {target}."
+  "status.allowedOnce": "{name} einmal erlaubt: {action} {target}.",
+  "approval.title.system": "{name} möchte den Computer selbst bedienen",
+  "approval.action.system": "Computer",
+  "approval.ends.unsaved": "Ungesicherte Änderungen gingen verloren in: {names}",
+  "approval.ends.runs": "Diese Agentenläufe würden enden: {names}",
+  "approval.ends.nothing": "Nichts ist ungesichert, und kein Agentenlauf würde enden."
 }

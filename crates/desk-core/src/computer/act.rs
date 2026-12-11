@@ -80,7 +80,14 @@ impl Core {
         if let Some(end_bundle) = end_bundle {
             check(end_bundle)?;
         }
-        let acting = self.acting(caller, &act, bundle.as_deref(), end_bundle)?;
+        let invocation = act.invocation.as_deref();
+        let acting = self.acting(
+            caller,
+            act.method,
+            invocation,
+            bundle.as_deref(),
+            end_bundle,
+        )?;
         // The desk's own windows hold the person's cards and settings: no agent operates them.
         let desk = std::process::id() as i32;
         let ends_in_desk = matches!(&end, Some(Some(app)) if app.pid == desk);
@@ -131,6 +138,7 @@ impl Core {
                     name: app.as_ref().map(|app| app.name.as_str()),
                     label: &label,
                     summary: &summary,
+                    each: false,
                 };
                 self.approve_act(acting, &scope, approval)?;
             }
@@ -203,15 +211,16 @@ impl Core {
     /// Whose act this is: an agent's own call is a new run of its own; an app's act on an agent's
     /// invocation is that agent's, on the invocation's run, within the agent's allowlist. Any other
     /// call is its caller's own.
-    fn acting(
+    pub(super) fn acting(
         &self,
         caller: &str,
-        act: &Act,
+        method: ApprovalAction,
+        invocation: Option<&str>,
         app: Option<&str>,
         end: Option<Option<&str>>,
     ) -> Result<Option<Acting>, BridgeError> {
         if agent_of(caller).is_some() {
-            let run = self.run_started(caller, super::runs::method_name(act.method), None);
+            let run = self.run_started(caller, super::runs::method_name(method), None);
             return Ok(Some(Acting {
                 agent: caller.to_owned(),
                 run,
@@ -219,7 +228,7 @@ impl Core {
                 turn: None,
             }));
         }
-        let Some(id) = act.invocation.as_deref() else {
+        let Some(id) = invocation else {
             return Ok(None);
         };
         let Some(agent) = self.cmd_agent(caller, id, None)? else {
@@ -242,7 +251,7 @@ impl Core {
 
     /// Hold the act for the person as its agent's, within the agent's turn; its run waits on the
     /// card. A refused act of the agent's own ends its run.
-    fn approve_act(
+    pub(super) fn approve_act(
         &self,
         acting: &Acting,
         scope: &Permission,

@@ -1,17 +1,11 @@
-//! The Korean rules. `en.rs` says the same commands (a test compares them): a new command is
-//! a row in each.
+//! The Korean rules. Every language's file says the same commands (a test compares them): a
+//! new command is a row in each.
 
-use super::{Make, Rule};
+use super::{Make, Rule, bare};
 use crate::{Amount, Command, Dir, FixOp, ListenOp, SystemOp, WindowOp};
 
 const fn rule(pattern: &'static str, make: Make) -> Rule {
     Rule { pattern, make }
-}
-
-/// A name or an address without the quotes and the full stop a recogniser put around it.
-fn bare(said: String) -> String {
-    said.trim_matches(|c: char| c.is_whitespace() || "\"'“”‘’.!?,".contains(c))
-        .to_owned()
 }
 
 pub(super) const RULES: &[Rule] = &[

@@ -12,6 +12,8 @@ use desk_brain::{
 pub struct Counted {
     inner: Arc<dyn Brain>,
     calls: AtomicUsize,
+    /// The pictures the person's lines reached the brain with (ED-12).
+    pictures: AtomicUsize,
 }
 
 impl Counted {
@@ -19,11 +21,16 @@ impl Counted {
         Arc::new(Self {
             inner,
             calls: AtomicUsize::new(0),
+            pictures: AtomicUsize::new(0),
         })
     }
 
     pub fn calls(&self) -> usize {
         self.calls.load(Ordering::SeqCst)
+    }
+
+    pub fn pictures(&self) -> usize {
+        self.pictures.load(Ordering::SeqCst)
     }
 
     fn count<'a>(&'a self, on: &'a mut dyn FnMut(TurnEvent)) -> impl FnMut(TurnEvent) + 'a {
@@ -51,6 +58,12 @@ impl Brain for Counted {
         request: &TurnRequest,
         on: &mut dyn FnMut(TurnEvent),
     ) -> Result<(), BrainFailure> {
+        let pictures = request
+            .message
+            .content
+            .iter()
+            .filter(|p| p.as_image().is_some());
+        self.pictures.fetch_add(pictures.count(), Ordering::SeqCst);
         self.inner
             .create_turn(session, request, &mut self.count(on))
     }

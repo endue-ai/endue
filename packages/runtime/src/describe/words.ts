@@ -163,6 +163,8 @@ const WORDS: Record<Permission["permission"], string> = {
   "computer:control": "operate your computer's apps with the mouse and keyboard",
   "system:read": "read your computer's volume, appearance and battery",
   "system:control": "change your computer's sound, appearance, display, session or power",
+  "clipboard:read": "read what you copied",
+  "clipboard:write": "put text on your clipboard",
   "web:browse": "show web pages",
   "web:control": "read the web pages it shows and scroll, click and type in them",
 };
@@ -175,8 +177,23 @@ export function scopeText(permission: Permission): string {
     .join("; ");
 }
 
+/** The computer's parts system:control names, in words (ADR 0465, ADR 0470). */
+const SYSTEM_GROUPS: Record<string, string> = {
+  sound: "sound",
+  appearance: "appearance",
+  display: "display",
+  session: "session (lock, log out)",
+  power: "power (sleep, restart, shut down)",
+};
+
 /** What a permission lets its holder do: "write files (paths: ~/Notes/**)". */
 export function permissionWords(permission: Permission): string {
+  if (permission.permission === "system:control" && permission.groups.length > 0) {
+    const parts = permission.groups.map((group) => SYSTEM_GROUPS[group] ?? group);
+    const list =
+      parts.length === 1 ? parts[0] : `${parts.slice(0, -1).join(", ")} and ${parts.at(-1)}`;
+    return `change your computer's ${list}`;
+  }
   const scope = scopeText(permission);
   const words = WORDS[permission.permission] ?? permission.permission;
   return scope ? `${words} (${scope})` : words;

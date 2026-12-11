@@ -13,8 +13,10 @@ mod screen;
 mod session;
 mod system;
 
+pub use act::End;
 /// What a session acts on the computer itself through (ADR 0465).
 pub use desk_sys::system::System;
 pub use here::computer_use;
+pub use ladder::climb;
 pub use screen::{NoScreen, Screen, Tag};
 pub use session::{Heard, Session};

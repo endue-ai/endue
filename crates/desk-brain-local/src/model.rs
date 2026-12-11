@@ -52,4 +52,10 @@ pub trait Model: Send + Sync {
     fn images(&self) -> bool {
         false
     }
+
+    /// How many tokens one call holds, what is sent and the answer together (ADR 0487). `None`:
+    /// the model does not say, and nothing sent is shortened.
+    fn window(&self) -> Option<u64> {
+        None
+    }
 }

@@ -16,9 +16,9 @@ use serde_json::{Map, Value, json};
 
 use crate::agents::agent_of;
 use crate::cmd_ids::{mcp_server_of, own_ids};
-use crate::desk_context;
 use crate::handler::{Answer, Core, error, json};
 use crate::perm::{Target, covers};
+use crate::tool_rank::{direct, naming};
 
 /// The tool that lists the desk's tools (cmd.tools).
 pub(crate) const DESK_TOOLS: &str = "desk-tools";
@@ -107,19 +107,36 @@ impl Core {
         Ok(info)
     }
 
+    /// The agent commands `caller` may see; with a query, those it bears on, the best first
+    /// (ADR 0495), and how many matched past the limit.
     pub(crate) fn cmd_tools(&self, caller: &str, params: CmdToolsParams) -> Answer {
         let limit = usize::try_from(params.limit.unwrap_or(LIMIT).min(200)).unwrap_or(200);
-        let query = params.query.unwrap_or_default().to_lowercase();
-        let words: Vec<&str> = query.split_whitespace().collect();
         let allow = agent_of(caller).map(|agent| self.allowlist(agent));
-        let tools = self
-            .agent_commands()
+        let commands = self.agent_commands();
+        let order: Vec<usize> = match params.query.as_deref() {
+            Some(query) => self
+                .ranked(&commands, query)
+                .into_iter()
+                .map(|(n, _)| n)
+                .collect(),
+            None => (0..commands.len()).collect(),
+        };
+        let words = self.registry().words();
+        let mut commands: Vec<Option<CommandInfo>> = commands.into_iter().map(Some).collect();
+        let mut tools: Vec<CommandTool> = order
             .into_iter()
-            .filter(|info| matches(info, &words))
-            .filter_map(|info| self.tool_for(caller, allow.as_deref(), info))
-            .take(limit)
+            .filter_map(|n| commands.get_mut(n).and_then(Option::take))
+            .filter_map(|info| {
+                let name = words.name(&info.provider);
+                self.tool_for(caller, allow.as_deref(), info, name)
+            })
             .collect();
-        json(CmdToolsResult { tools })
+        let more = u64::try_from(tools.len().saturating_sub(limit)).unwrap_or(u64::MAX);
+        tools.truncate(limit);
+        json(CmdToolsResult {
+            tools,
+            more: (more > 0).then_some(more),
+        })
     }
 
     /// The registered commands marked `agent`, in registration order.
@@ -140,10 +157,14 @@ impl Core {
 
     /// The tools the desk's brain turns offer: none without agent commands or memory; else
     /// desk-tools and desk-run, desk-remember on a desk with memory (ADR 0096), and every agent
-    /// command by name when all of them fit in the turn. When they do not, the commands of the
-    /// apps on `desk` (the focused one's first) and the desk's own come by name as far as they
-    /// fit (ADR 0109), and desk-tools finds the rest.
-    pub(crate) fn offer(&self, desk: Option<&BrainDesk>) -> Option<Vec<ToolDefinition>> {
+    /// command by name when all of them fit in the turn. When they do not, as many as fit in the
+    /// order `turn_order` gives (ADR 0495): what `line` bears on, and where the command's app is
+    /// on `desk` (ADR 0109); desk-tools finds the others.
+    pub(crate) fn offer(
+        &self,
+        desk: Option<&BrainDesk>,
+        line: &str,
+    ) -> Option<Vec<ToolDefinition>> {
         let commands = self.agent_commands();
         // Eris keeps facts on a desk with memory, whether or not apps offer commands (ADR 0096).
         let remember = self.memory().is_some();
@@ -158,17 +179,18 @@ impl Core {
             tools.push(crate::eris_context::desk_remember());
         }
         let room = TURN_TOOLS - tools.len();
-        let named: Vec<ToolDefinition> = commands.iter().filter_map(direct).collect();
+        let words = self.registry().words();
+        let tool = |info: &CommandInfo| direct(info, words.name(&info.provider));
+        let named: Vec<ToolDefinition> = commands.iter().filter_map(tool).collect();
         if named.len() <= room {
             tools.extend(named);
             return Some(tools);
         }
-        let mut first = desk.map(desk_context::apps).unwrap_or_default();
-        first.push(DESK.to_owned());
-        for provider in &first {
-            let left = TURN_TOOLS - tools.len();
-            let theirs = commands.iter().filter(|c| &c.provider == provider);
-            tools.extend(theirs.filter_map(direct).take(left));
+        for n in self.turn_order(&commands, desk, line) {
+            if tools.len() == TURN_TOOLS {
+                break;
+            }
+            tools.extend(commands.get(n).and_then(tool));
         }
         Some(tools)
     }
@@ -187,6 +209,7 @@ impl Core {
         caller: &str,
         allow: Option<&[Permission]>,
         info: CommandInfo,
+        app: Option<&str>,
     ) -> Option<CommandTool> {
         let scope = invoke_scope(&info.id);
         let held = {
@@ -208,7 +231,7 @@ impl Core {
         inside.then(|| CommandTool {
             name: tool_name(&info.id),
             granted: held,
-            description: info.description.unwrap_or_default(),
+            description: naming(info.description.unwrap_or_default(), app),
             args_schema: info.args_schema,
             result_schema: info.result_schema,
             read_only: info.read_only,
@@ -273,60 +296,14 @@ pub(crate) fn tool_name(id: &str) -> Option<String> {
     (id.len() <= NAME_MAX).then(|| id.replace('.', "_"))
 }
 
-/// Whether every word appears in the command's id, title, description or keywords.
-fn matches(info: &CommandInfo, words: &[&str]) -> bool {
-    let mut text = format!("{} {}", info.id, info.title);
-    for more in info
-        .description
-        .iter()
-        .chain(info.keywords.iter().flatten())
-    {
-        text.push(' ');
-        text.push_str(more);
-    }
-    let text = text.to_lowercase();
-    words.iter().all(|word| text.contains(word))
-}
-
-/// An agent command as a tool of its own, when its name and its args schema fit a brain turn.
-fn direct(info: &CommandInfo) -> Option<ToolDefinition> {
-    let name = tool_name(&info.id)?;
-    let mut schema = info.args_schema.clone().unwrap_or_else(|| {
-        let none = json!({ "type": "object", "properties": {}, "additionalProperties": false });
-        none.as_object().cloned().unwrap_or_default()
-    });
-    match schema.get("type") {
-        None => {
-            schema.insert("type".to_owned(), json!("object"));
-        }
-        Some(kind) if kind != "object" => return None,
-        Some(_) => {}
-    }
-    let mut description = info
-        .description
-        .clone()
-        .unwrap_or_else(|| info.title.clone());
-    if info.read_only == Some(true) {
-        description.push_str(" It only reads.");
-    }
-    if info.irreversible == Some(true) {
-        // Whether this call waits depends on the person's level and answers (ADR 0464).
-        description.push_str(" A call may wait for the person's approval.");
-    }
-    Some(ToolDefinition {
-        name,
-        description,
-        schema,
-    })
-}
-
 fn desk_tools() -> ToolDefinition {
     ToolDefinition {
         name: DESK_TOOLS.to_owned(),
         description: "List the commands of the desk's apps you can run as tools: what each \
             does, its args (argsSchema), what it answers (resultSchema), whether it only reads, \
             whether a call may wait for the person's approval (irreversible) and whether a grant \
-            of yours covers it already (granted). Words in query narrow the list."
+            of yours covers it already (granted). Words in query, in any language, find the \
+            commands they bear on, the best first; more says how many matched past limit."
             .to_owned(),
         schema: object(json!({
             "type": "object",

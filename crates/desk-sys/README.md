@@ -26,7 +26,7 @@ Primitives behind cargo features (Linux `audio` needs `libasound2-dev`), no perm
 - `login`: `apply(items, wanted, &desk(program)) -> Change` writes only on a difference; `check(..)` is
   `Status { registered, wanted, matches }`. `os(ID)`: a LaunchAgent (macOS), the Run key, XDG autostart;
   `fake::FakeLoginItems`. `launched_at_login` reads `BACKGROUND`; `program()`: the exe or `$APPIMAGE`.
-- `clipboard`: `Clipboard` (`state`, `read_text`, `write_text(.., Marks)`), `watch`; `os()`; `fake::FakeClipboard`.
+- `clipboard`: `Clipboard` (`state`, `read_text`, `read_files`, `read_image`, `write_text(.., Marks)`), `watch`; `os()`; `fake::FakeClipboard`.
 - `audio`: `AudioInput` (`authorization`, `request_access`, `devices`, `capture(&CaptureOptions,
   on_event) -> Capture`): mono `i16` `Frame { samples, level, at_ms }`s of 20 ms at 8 to 48 kHz, `End`
   last, `stop` or drop; `permission_denied` until `Authorized`. `os()`: cpal; `fake::FakeInput`.

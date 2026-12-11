@@ -32,21 +32,46 @@ fn a_tool_name_is_the_id_with_underscores_and_fits_a_turn() {
 }
 
 #[test]
-fn every_word_of_a_query_must_appear() {
-    let state = info("endue.git.state", None);
-    assert!(matches(&state, &[]));
-    assert!(matches(&state, &["git", "branch"]));
-    assert!(matches(&state, &["does"]));
-    assert!(!matches(&state, &["git", "push"]));
+fn a_query_meets_the_id_the_title_the_keywords_and_the_description() {
+    use crate::tool_rank::{Said, terms};
+    let state = Said::of(&info("endue.git.state", None), &[]);
+    let score = |line: &str| state.score(&terms(line));
+    assert!(score("git branch") > score("git"));
+    assert!(score("does") > 0);
+    assert!(
+        score("branch") > score("does"),
+        "a keyword says more than the description"
+    );
+    assert_eq!(score("push"), 0);
 }
 
 #[test]
 fn a_direct_tool_takes_an_object_schema_and_says_it_only_reads() {
-    let tool = direct(&info("endue.git.state", None)).unwrap();
+    let tool = direct(&info("endue.git.state", None), None).unwrap();
     assert_eq!(tool.name, "endue_git_state");
     assert_eq!(tool.schema["type"], "object");
     assert!(tool.description.ends_with("It only reads."));
-    let typed = direct(&info("endue.git.diff", Some(json!({ "properties": {} })))).unwrap();
+    let typed = direct(
+        &info("endue.git.diff", Some(json!({ "properties": {} }))),
+        None,
+    )
+    .unwrap();
     assert_eq!(typed.schema["type"], "object");
-    assert!(direct(&info("endue.git.log", Some(json!({ "type": "array" })))).is_none());
+    assert!(
+        direct(
+            &info("endue.git.log", Some(json!({ "type": "array" }))),
+            None
+        )
+        .is_none()
+    );
+}
+
+#[test]
+fn a_direct_tool_names_its_app_when_its_description_does_not() {
+    let named = direct(&info("endue.git.state", None), Some("Git")).unwrap();
+    assert!(named.description.starts_with("Git: Does it."));
+    let mut said = info("endue.git.state", None);
+    said.description = Some("The git branch.".to_owned());
+    let kept = direct(&said, Some("Git")).unwrap();
+    assert!(kept.description.starts_with("The git branch."));
 }
