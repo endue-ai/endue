@@ -1,0 +1,25 @@
+{
+  "target": "BridgeRequest",
+  "description": "a task state the contract does not name",
+  "instance": {
+    "id": 43,
+    "method": "brain.delegations.save",
+    "params": {
+      "tasks": [
+        {
+          "id": "batch-mj3k2a-1",
+          "batch": "batch-mj3k2a",
+          "source": "local",
+          "agent": "codex",
+          "name": "Codex",
+          "task": "Read the release notes",
+          "state": "paused",
+          "text": ""
+        }
+      ],
+      "scope": {
+        "permission": "brain:converse"
+      }
+    }
+  }
+}
