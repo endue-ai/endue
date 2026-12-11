@@ -22,6 +22,7 @@ mod pipeline;
 mod resample;
 #[cfg(feature = "audio")]
 mod system;
+pub mod wake;
 
 /// The sample rate a capture delivers unless asked for another, what speech recognition expects.
 pub const DEFAULT_SAMPLE_RATE: u32 = 16_000;

@@ -24,8 +24,10 @@ fn wav(name: &str) -> Vec<i16> {
             return match format {
                 7 => body.iter().map(|&b| mulaw(b)).collect(),
                 1 => body
-                    .chunks_exact(2)
-                    .map(|s| i16::from_le_bytes([s[0], s[1]]))
+                    .as_chunks::<2>()
+                    .0
+                    .iter()
+                    .map(|s| i16::from_le_bytes(*s))
                     .collect(),
                 other => panic!("{name}: WAV format {other}"),
             };

@@ -343,13 +343,13 @@ fn device_failure_ends_with_the_error() {
 }
 
 #[test]
-fn wake_word_is_unsupported() {
+fn a_wake_capture_its_manifest_does_not_declare_opens_nothing() {
     let input = Arc::new(fake_mic());
     let core = core_with(&input).with_prompter(SayYes);
     let wake = json!({ "permission": "audio:capture", "wakeWord": true });
     grant(&core, HELLO, wake.clone());
     let refused = start(&core, HELLO, json!({ "wakeWord": true, "scope": wake })).unwrap_err();
-    assert_eq!(refused.code, ErrorCode::Unsupported, "{refused:?}");
+    assert_eq!(refused.code, ErrorCode::PermissionDenied, "{refused:?}");
     assert_eq!(input.captures_opened(MIC), 0);
 }
 
