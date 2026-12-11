@@ -1,7 +1,7 @@
 // Whether endue AI hears and speaks for Eris while signed in (ADR 0515): a profile says so in
 // `eris.manner.cloudVoice`; one written before it was there reads as on, and only `false` turns it off.
 import { describe, expect, it } from "vitest";
-import { baseMode, cloudVoiceOn, profileMode } from "./profiles";
+import { activeMode, baseMode, cloudVoiceOn, profileMode } from "./profiles";
 import type { ModeEris } from "./types";
 
 const eris = (manner: Partial<ModeEris["manner"]>): ModeEris => ({
@@ -27,5 +27,15 @@ describe("eris.manner.cloudVoice", () => {
       base,
     );
     expect(cloudVoiceOn(own.eris)).toBe(false);
+  });
+});
+
+describe("activeMode", () => {
+  it("is the mode the desk wears, or the first one when its id is gone", () => {
+    const one = baseMode({});
+    const two = { ...baseMode({}), manifest: { ...one.manifest, id: "focus" } };
+    expect(activeMode({ modes: [one, two], modeId: "focus" })).toBe(two);
+    expect(activeMode({ modes: [one, two], modeId: "gone" })).toBe(one);
+    expect(activeMode({ modes: [], modeId: "focus" })).toBeUndefined();
   });
 });

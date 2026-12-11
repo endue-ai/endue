@@ -1,4 +1,5 @@
 import type { BrainTurnReason, WordTime } from "../bridge/types";
+import { activeMode } from "../modes/profiles";
 import { moveEris } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
 import { attr, h, listen } from "../shell/dom";
@@ -123,10 +124,7 @@ export function mountEris(
     ctx,
   );
   const unmounted = new AbortController();
-  const erisMode = () => {
-    const s = ctx.store.get();
-    return (s.modes.find((m) => m.manifest.id === s.modeId) ?? s.modes[0])?.eris;
-  };
+  const erisMode = () => activeMode(ctx.store.get())?.eris;
   const told = () =>
     ctx.runtime.notify({ caller: "desk", title: erisText(ctx.store.get().lang, "voice.cloudOn") });
   const { aloud, ear } = erisVoices(ctx.bridge.voice, erisMode, told);
