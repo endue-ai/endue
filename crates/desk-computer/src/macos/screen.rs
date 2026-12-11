@@ -60,11 +60,16 @@ pub(super) fn scale(id: CGDirectDisplayID) -> f64 {
 
 pub(super) fn displays() -> Result<Vec<Display>, Error> {
     let main = CGMainDisplayID();
+    let work = super::work::areas();
     let mut displays: Vec<Display> = display_ids()?
         .into_iter()
         .map(|id| Display {
             id,
             bounds: rect(CGDisplayBounds(id)),
+            work: work
+                .get(&id)
+                .copied()
+                .unwrap_or_else(|| rect(CGDisplayBounds(id))),
             scale: scale(id),
             main: id == main,
             builtin: CGDisplayIsBuiltin(id),

@@ -4132,6 +4132,7 @@ export type BridgeRequest =
   | ComputerInputKeysRequest
   | ComputerVerbsRequest
   | ComputerDoRequest
+  | ComputerWindowsActRequest
   | ComputerStopRequest
   | WebOpenRequest
   | WebPlaceRequest
@@ -4693,10 +4694,11 @@ export interface ComputerRect {
   height: number;
 }
 
-/** One active display. scale is pixels per point (2 on a Retina display); the main display holds the menu bar and the origin. */
+/** One active display. scale is pixels per point (2 on a Retina display); the main display holds the menu bar and the origin. work is the part windows are placed in: the bounds without the menu bar and the Dock. */
 export interface ComputerDisplay {
   id: number;
   bounds: ComputerRect;
+  work?: ComputerRect;
   scale: number;
   main: boolean;
   builtin: boolean;
@@ -5187,6 +5189,53 @@ export interface ComputerDoResult {
   path?: ComputerPathKind;
   summary: string;
   app?: ComputerApp;
+  runId?: string;
+}
+
+/** Act on another app's window by its id (ADR 0476): set its frame (a rectangle, or a named place in a display's work area, on its display or the one named), minimise or restore it, turn full screen on or off, or close it. A window that refuses (a fixed size, its own full-screen space, no close button) answers unsupported, saying why. For an agent, close waits for a card at every call; the rest wait as any act does, passing under the app's allowance. */
+export interface ComputerWindowsActRequest {
+  id: RequestId;
+  method: "computer.windows.act";
+  params: ComputerWindowsActParams;
+}
+
+/** What to do to a window. */
+export type ComputerWindowAct =
+  | "frame"
+  | "minimize"
+  | "restore"
+  | "full-screen"
+  | "exit-full-screen"
+  | "close";
+
+/** A named place in a display's work area: a half, a quarter, all of it (fill), or the middle at the window's size (centre). */
+export type ComputerPlace =
+  | "left-half"
+  | "right-half"
+  | "top-half"
+  | "bottom-half"
+  | "top-left"
+  | "top-right"
+  | "bottom-left"
+  | "bottom-right"
+  | "fill"
+  | "centre";
+
+/** Parameters of computer.windows.act. frame takes frame or place (and display, a display's id, to move it there; with display alone, centre). */
+export interface ComputerWindowsActParams {
+  window: number;
+  act: ComputerWindowAct;
+  frame?: ComputerRect;
+  place?: ComputerPlace;
+  display?: number;
+  invocationId?: ComputerInvocationId;
+  scope: ComputerControlPermission;
+}
+
+/** Result of computer.windows.act: what was done in words, the window as it is after (absent once closed), and the run of an agent's act. */
+export interface ComputerWindowsActResult {
+  summary: string;
+  window?: ComputerWindow;
   runId?: string;
 }
 
@@ -7005,7 +7054,7 @@ export interface PermApprovalData {
   untilStopApp?: string;
 }
 
-/** The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123); computer.do is a verb down its app's ladder (ADR 0475). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465). */
+/** The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123); computer.do is a verb down its app's ladder (ADR 0475); computer.windows.act an act on another app's window (ADR 0476). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465). */
 export type ApprovalAction =
   | "fs.write"
   | "proc.spawn"
@@ -7024,6 +7073,7 @@ export type ApprovalAction =
   | "computer.apps.activate"
   | "computer.apps.quit"
   | "computer.do"
+  | "computer.windows.act"
   | "system.act";
 
 /** What the call would do, as text. diff: a unified diff of the file as it is against what the write puts there (a new file is all additions), when both are UTF-8 text and the file is at most 1 MiB; the first 200 changed lines. command: the command line, quoted for a POSIX shell. url: the method and the URL. args: the command's args as JSON. fact: the fact memory.remember would keep. input: the act on the computer in words, such as click left at (120, 340). truncated says that the text was cut. */
@@ -11595,6 +11645,7 @@ export interface BridgeMethodMap {
   "computer.input.keys": { params: ComputerInputKeysParams; result: ComputerInputKeysResult };
   "computer.verbs": { params: ComputerVerbsParams; result: ComputerVerbsResult };
   "computer.do": { params: ComputerDoParams; result: ComputerDoResult };
+  "computer.windows.act": { params: ComputerWindowsActParams; result: ComputerWindowsActResult };
   "computer.stop": { params: ComputerStopParams; result: ComputerStopResult };
   "web.open": { params: WebOpenParams; result: WebOpenResult };
   "web.place": { params: WebPlaceParams; result: WebPlaceResult };
@@ -11859,6 +11910,7 @@ export const BRIDGE_METHODS = [
   "computer.input.keys",
   "computer.verbs",
   "computer.do",
+  "computer.windows.act",
   "computer.stop",
   "web.open",
   "web.place",

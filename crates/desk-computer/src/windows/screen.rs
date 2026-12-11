@@ -95,6 +95,8 @@ pub(super) fn displays() -> Result<Vec<Display>, Error> {
                     id: coords::display_number(&device)
                         .unwrap_or_else(|| u32::try_from(index + 1).unwrap_or(u32::MAX)),
                     bounds: rect(info.monitorInfo.rcMonitor),
+                    // Without the taskbar and the bars docked to the edges.
+                    work: rect(info.monitorInfo.rcWork),
                     scale: 1.0,
                     main: info.monitorInfo.dwFlags & MONITORINFOF_PRIMARY != 0,
                     builtin: false,

@@ -12,6 +12,7 @@ use desk_bridge::{
     ErrorCode, Permission, RunState,
 };
 use desk_computer::apps::App;
+use desk_computer::screen::WindowAct;
 use desk_computer::{Action, Computer, Done, Point};
 
 use super::{app_at, app_of, frontmost, label, map, run};
@@ -60,6 +61,15 @@ pub(super) struct Acting {
 
 impl Core {
     pub(crate) fn computer_act(&self, caller: &str, act: Act) -> Answer {
+        json(self.act_through(caller, act)?.0)
+    }
+
+    /// Run `act` through the pipeline: what it did, and the last action's own answer.
+    pub(crate) fn act_through(
+        &self,
+        caller: &str,
+        act: Act,
+    ) -> Result<(ComputerDone, Option<Done>), BridgeError> {
         let control = self.computer.control()?;
         let computer = Arc::clone(control.computer());
         let (app, end) = reach(computer.as_ref(), &act.reach)?;
@@ -138,7 +148,16 @@ impl Core {
                     name: app.as_ref().map(|app| app.name.as_str()),
                     label: &label,
                     summary: &summary,
-                    each: false,
+                    // Closing a window may lose work: asked every time, as quit is.
+                    each: act.actions.iter().any(|a| {
+                        matches!(
+                            a,
+                            Action::Window {
+                                act: WindowAct::Close,
+                                ..
+                            }
+                        )
+                    }),
                 };
                 self.approve_act(acting, &scope, approval)?;
             }
@@ -198,14 +217,17 @@ impl Core {
         if let Some(acting) = &acting {
             self.act_ended(acting, &summary, &label, Ok(()));
         }
-        let (element, reached) = last.map_or((None, None), |done| (done.element, done.app));
-        json(ComputerDone {
+        let (element, reached) = last.as_ref().map_or((None, None), |done| {
+            (done.element.clone(), done.app.clone())
+        });
+        let done = ComputerDone {
             summary,
             events,
             app: reached.or(app).map(map::app),
             element: element.map(|e| map::element(e, None)),
             run_id,
-        })
+        };
+        Ok((done, last))
     }
 
     /// Whose act this is: an agent's own call is a new run of its own; an app's act on an agent's

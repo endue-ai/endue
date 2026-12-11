@@ -230,6 +230,7 @@ impl<'a> Action<'a> {
             ApprovalAction::ComputerAppsActivate => "computer.apps.activate",
             ApprovalAction::ComputerAppsQuit => "computer.apps.quit",
             ApprovalAction::ComputerDo => "computer.do",
+            ApprovalAction::ComputerWindowsAct => "computer.windows.act",
             ApprovalAction::SystemAct => "system.act",
         }
     }

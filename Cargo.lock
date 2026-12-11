@@ -2051,6 +2051,7 @@ dependencies = [
  "block2 0.6.2",
  "desk-env",
  "desk-sys",
+ "dispatch2",
  "futures-core",
  "libc",
  "objc2 0.6.5",

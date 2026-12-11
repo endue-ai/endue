@@ -6602,6 +6602,7 @@ pub enum BridgeRequest {
     ComputerInputKeys(ComputerInputKeysRequest),
     ComputerVerbs(ComputerVerbsRequest),
     ComputerDo(ComputerDoRequest),
+    ComputerWindowsAct(ComputerWindowsActRequest),
     ComputerStop(ComputerStopRequest),
     WebOpen(WebOpenRequest),
     WebPlace(WebPlaceRequest),
@@ -7438,12 +7439,14 @@ pub struct ComputerRect {
     pub height: f64,
 }
 
-/// One active display. scale is pixels per point (2 on a Retina display); the main display holds the menu bar and the origin.
+/// One active display. scale is pixels per point (2 on a Retina display); the main display holds the menu bar and the origin. work is the part windows are placed in: the bounds without the menu bar and the Dock.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ComputerDisplay {
     pub id: u64,
     pub bounds: ComputerRect,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub work: Option<ComputerRect>,
     pub scale: f64,
     pub main: bool,
     pub builtin: bool,
@@ -8212,6 +8215,89 @@ pub struct ComputerDoResult {
     pub summary: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub app: Option<ComputerApp>,
+    #[serde(rename = "runId", default, skip_serializing_if = "Option::is_none")]
+    pub run_id: Option<String>,
+}
+
+/// Act on another app's window by its id (ADR 0476): set its frame (a rectangle, or a named place in a display's work area, on its display or the one named), minimise or restore it, turn full screen on or off, or close it. A window that refuses (a fixed size, its own full-screen space, no close button) answers unsupported, saying why. For an agent, close waits for a card at every call; the rest wait as any act does, passing under the app's allowance.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerWindowsActRequest {
+    pub id: RequestId,
+    pub method: ComputerWindowsActRequestMethod,
+    pub params: ComputerWindowsActParams,
+}
+
+/// What to do to a window.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum ComputerWindowAct {
+    #[serde(rename = "frame")]
+    Frame,
+    #[serde(rename = "minimize")]
+    Minimize,
+    #[serde(rename = "restore")]
+    Restore,
+    #[serde(rename = "full-screen")]
+    FullScreen,
+    #[serde(rename = "exit-full-screen")]
+    ExitFullScreen,
+    #[serde(rename = "close")]
+    Close,
+}
+
+/// A named place in a display's work area: a half, a quarter, all of it (fill), or the middle at the window's size (centre).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum ComputerPlace {
+    #[serde(rename = "left-half")]
+    LeftHalf,
+    #[serde(rename = "right-half")]
+    RightHalf,
+    #[serde(rename = "top-half")]
+    TopHalf,
+    #[serde(rename = "bottom-half")]
+    BottomHalf,
+    #[serde(rename = "top-left")]
+    TopLeft,
+    #[serde(rename = "top-right")]
+    TopRight,
+    #[serde(rename = "bottom-left")]
+    BottomLeft,
+    #[serde(rename = "bottom-right")]
+    BottomRight,
+    #[serde(rename = "fill")]
+    Fill,
+    #[serde(rename = "centre")]
+    Centre,
+}
+
+/// Parameters of computer.windows.act. frame takes frame or place (and display, a display's id, to move it there; with display alone, centre).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerWindowsActParams {
+    pub window: u64,
+    pub act: ComputerWindowAct,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub frame: Option<ComputerRect>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub place: Option<ComputerPlace>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display: Option<u64>,
+    #[serde(
+        rename = "invocationId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub invocation_id: Option<ComputerInvocationId>,
+    pub scope: ComputerControlPermission,
+}
+
+/// Result of computer.windows.act: what was done in words, the window as it is after (absent once closed), and the run of an agent's act.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerWindowsActResult {
+    pub summary: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub window: Option<ComputerWindow>,
     #[serde(rename = "runId", default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<String>,
 }
@@ -11008,7 +11094,7 @@ pub struct PermApprovalData {
     pub until_stop_app: Option<String>,
 }
 
-/// The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123); computer.do is a verb down its app's ladder (ADR 0475). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465).
+/// The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123); computer.do is a verb down its app's ladder (ADR 0475); computer.windows.act an act on another app's window (ADR 0476). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum ApprovalAction {
     #[serde(rename = "fs.write")]
@@ -11045,6 +11131,8 @@ pub enum ApprovalAction {
     ComputerAppsQuit,
     #[serde(rename = "computer.do")]
     ComputerDo,
+    #[serde(rename = "computer.windows.act")]
+    ComputerWindowsAct,
     #[serde(rename = "system.act")]
     SystemAct,
 }
@@ -18872,6 +18960,14 @@ pub enum ComputerDoRequestMethod {
     #[default]
     #[serde(rename = "computer.do")]
     ComputerDo,
+}
+
+/// The `method` of [`ComputerWindowsActRequest`]: always `"computer.windows.act"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerWindowsActRequestMethod {
+    #[default]
+    #[serde(rename = "computer.windows.act")]
+    ComputerWindowsAct,
 }
 
 /// The `method` of [`ComputerStopRequest`]: always `"computer.stop"`.
