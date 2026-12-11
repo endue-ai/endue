@@ -4,6 +4,7 @@ import type {
   AgentCard,
   AgentList,
   AgentStatus,
+  AudioLang,
   BrainAttachment,
   BrainDesk,
   SpaceList,
@@ -52,7 +53,7 @@ export interface CaptureFrame {
 
 /** What a capture turns into words (ADR 0406). */
 export interface CaptureOptions {
-  transcribe?: { lang: "ko" | "en" };
+  transcribe?: { lang: AudioLang };
   /** The words so far (`final` false), then the final words once (`final` true). */
   onHeard?(text: string, final: boolean): void;
   /** Hear nothing until her name (ADR 0503): no frame and no word comes before `onWake`. */
