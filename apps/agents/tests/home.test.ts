@@ -134,6 +134,46 @@ describe("the Home", () => {
     expect(onlyRia.map((c) => c.count)).toEqual([0, 0, 1, 0]);
   });
 
+  it("a run stopped by its limit says so on its card", async () => {
+    const { home } = await mount();
+    const { cards } = home();
+    const sessions = localSessions();
+    // 18:00 on the computer's own clock, the day the run ended.
+    const resetsAt = new Date(2026, 10, 7, 18, 0).toISOString();
+    const ended = new Date(2026, 10, 7, 13, 20).toISOString();
+    const limited = run({
+      ...{ runId: "run-5", agent: "codex", state: "failed", endedAt: ended },
+      error: "You've hit your usage limit. Try again at 6:00 PM.",
+      limit: { window: "primary", resetsAt },
+    });
+    const other = run({
+      runId: "run-6",
+      prompt: "Tidy up",
+      state: "failed",
+      error: "codex exited 1",
+    });
+    const onSession = run({
+      ...{ runId: "run-9", sessionId: sessions.claude?.[0]?.id, state: "failed", endedAt: ended },
+      limit: { window: "five_hour", resetsAt },
+    });
+    const rows = localRows(sessions, [onSession, limited, other], cards);
+    const preview = (key: string) => rows.find((row) => row.key.endsWith(key))?.preview;
+    expect(preview(":run-5")).toBe("Stopped by its limit; resets at 18:00");
+    expect(preview(`:${sessions.claude?.[0]?.id}`)).toBe("Stopped by its limit; resets at 18:00");
+    // A run that failed otherwise reads as before; a limit with no reset time says only why.
+    expect(preview(":run-6")).toBe("Failed: codex exited 1");
+    const bare = localRows({}, [run({ runId: "run-4", state: "failed", limit: {} })], cards);
+    expect(bare[0]?.preview).toBe("Stopped by its limit");
+    // A reset a day or more after the run names its weekday.
+    const later = run({
+      ...{ runId: "run-2", state: "failed", endedAt: ended },
+      limit: { resetsAt: new Date(2026, 10, 9, 18, 0).toISOString() },
+    });
+    expect(localRows({}, [later], cards)[0]?.preview).toBe(
+      "Stopped by its limit; resets at Mon 18:00",
+    );
+  });
+
   it("the controller reads every running and waiting conversation, and toggles agent chips", async () => {
     const { app, home, params } = await mount();
     expect(params("studio.conversations.list")).toEqual([

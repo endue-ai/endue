@@ -33,7 +33,7 @@ it("the bridge hears only reads, subscriptions, settings and ui", async () => {
     if (call.method === "cmd.invoke") expect(reads.has(idOf(call) ?? ""), idOf(call)).toBe(true);
     else
       expect(call.method).toMatch(
-        /^(events\.(subscribe|unsubscribe)|settings\.\w+|ui\.[\w.]+|perm\.\w+|cmd\.answer)$/,
+        /^(events\.(subscribe|unsubscribe)|settings\.\w+|store\.(get|set)|ui\.[\w.]+|perm\.\w+|cmd\.answer)$/,
       );
   }
   expect([...methods].sort()).toEqual([
@@ -41,6 +41,7 @@ it("the bridge hears only reads, subscriptions, settings and ui", async () => {
     "events.subscribe",
     "perm.request",
     "settings.get",
+    "store.get",
   ]);
   // Asked for the declared scopes, and only those.
   const asked = usage.host.calls
@@ -80,12 +81,15 @@ it("no timer asks the core", async () => {
   expect(left()).toBe("1h 45m");
   expect(count()).toBe(before);
 
-  // One change event makes one refresh: the accounts and the span's rows, or the limits.
+  // One change event makes one refresh: the accounts, the span's rows and the runs, or the limits.
   const invoked = () => usage.calls.map((call) => call.id);
   const was = invoked().length;
   usage.emit("usage");
   await pass();
-  expect(invoked().slice(was)).toEqual([READS.accounts, READS.usage, READS.usage, READS.usage]);
+  expect(invoked().slice(was)).toEqual([
+    ...[READS.accounts, READS.usage, READS.usage, READS.usage],
+    READS.runs,
+  ]);
   const then = invoked().length;
   usage.emit("limits");
   await pass();

@@ -4,7 +4,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { DEFAULT_THEME_SETTINGS, resolveTheme } from "../src/theme";
 
 // Usage (#865): the app's own page on a stubbed SDK whose desk commands answer the vectors of #863 and
-// #864, at the vectors' clock, in a window 360 wide.
+// #864, at the vectors' clock, in a window 360 wide; and a run its limit stopped (#866).
 const app = join(import.meta.dirname, "../../../apps/usage");
 const vectors = join(import.meta.dirname, "../../../specs/bridge/v0/vectors/valid");
 const vector = (name: string) =>
@@ -20,12 +20,21 @@ const themeOf = (scheme: "dark" | "light") =>
     { dark: scheme === "dark", highContrast: false, reducedMotion: true },
   );
 
+/** A run its limit stopped, with a prompt long enough to wrap at 360px. */
+const STOPPED = {
+  ...vector("agents-run-limit").data.run,
+  prompt:
+    "Review the open changes in the payments service and list every place that retries a charge",
+};
+
 /** The SDK the page imports: one context whose desk commands answer the vectors. */
-function host() {
+function host(runs: unknown[] = []) {
   const answers = {
     "desk.agents.accounts": vector("agents-accounts-result"),
     "desk.agents.limits": vector("agents-limits-result"),
     "desk.agents.reporter": vector("agents-reporter-plan-result"),
+    "desk.agents.runs": { runs },
+    "desk.agents.list": { agents: [] },
     usage: Object.fromEntries(
       ["day", "hour", "session", "model", "project"].map((by) => [
         by,
@@ -61,6 +70,7 @@ function host() {
       settings: { get: async () => undefined, set: async () => {}, onChange: () => () => {} },
       state: { get: () => undefined, set: () => {} },
       perm: { request: async () => ({ granted: true }) },
+      bridge: { call: async () => ({}) },
       events: { subscribe: async () => () => {} },
       commands: {
         on() {},
@@ -75,10 +85,10 @@ function host() {
 `;
 }
 
-async function serve(page: Page) {
+async function serve(page: Page, runs: unknown[] = []) {
   await page.clock.setFixedTime(NOW);
   await page.route("**/_desk/app-sdk.js", (route) =>
-    route.fulfill({ contentType: "text/javascript", body: host() }),
+    route.fulfill({ contentType: "text/javascript", body: host(runs) }),
   );
   await page.route("**/usage-fixture/**", (route) => {
     const { pathname } = new URL(route.request().url());
@@ -143,6 +153,33 @@ for (const scheme of ["dark", "light"] as const) {
       .evaluate((el) => getComputedStyle(el).stroke);
     expect(stroke).not.toBe("none");
     expect(grounds.size).toBeGreaterThan(0);
+    expect(errors).toEqual([]);
+  });
+}
+
+for (const scheme of ["dark", "light"] as const) {
+  test(`a stopped run's row holds at 360px in ${scheme}`, async ({ page }, info) => {
+    const errors: string[] = [];
+    page.on("pageerror", (err) => errors.push(err.message));
+    await serve(page, [STOPPED, vector("agents-runs-result").runs[0]]);
+    for (const forcedColors of ["none", "active"] as const) {
+      await page.setViewportSize({ width: 360, height: 760 });
+      await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce", forcedColors });
+      await page.goto("/usage-fixture/index.html");
+      const row = page.locator("#stopped li.stopped");
+      await expect(row).toHaveCount(1);
+      await expect(row).toContainText("payments service");
+      await expect(row.locator(".desk-list-desc")).toHaveText(
+        /^Stopped by its limit; resets at \d\d:\d\d$/,
+      );
+      const remind = row.locator('[data-act="remind"]');
+      await expect(remind).toHaveText("Tell me when it resets");
+      // The button sits under the words, inside the row.
+      const [box, button] = await Promise.all([row.boundingBox(), remind.boundingBox()]);
+      expect(button && box && button.x + button.width <= box.x + box.width + 1).toBe(true);
+      await fits(page);
+      await row.screenshot({ path: info.outputPath(`stopped-360-${scheme}-${forcedColors}.png`) });
+    }
     expect(errors).toEqual([]);
   });
 }

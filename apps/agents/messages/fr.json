@@ -123,6 +123,8 @@
   "row.using": "Utilise {tool}",
   "row.failed": "Échec",
   "row.failedWhy": "Échec : {why}",
+  "row.limited": "Arrêtée par sa limite ; réinitialisée à {time}",
+  "row.limitedNow": "Arrêtée par sa limite",
   "row.newConversation": "Nouvelle conversation",
   "session.untitled": "Session sans titre",
   "row.programStopped": "le programme s’est arrêté",

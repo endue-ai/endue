@@ -18,6 +18,8 @@ import { spanOf } from "./spans.js";
  * @typedef {"loading" | "ready" | "none" | "off" | "denied" | "failed"} Status
  * @typedef {{ model: UsageRow[], session: UsageRow[], hour: UsageRow[], project?: UsageRow[],
  *   complete: boolean, countedThrough?: string }} Usage
+ * @typedef {{ runId: string, agent: Account["agent"], state: string, prompt?: string,
+ *   limit?: { window?: string, resetsAt?: string } }} Run
  */
 
 /**
@@ -39,6 +41,8 @@ export function createUsage({ source, clock, onUpdate }) {
     plans: new Map(),
     /** @type {Usage | undefined} */
     usage: undefined,
+    /** The newest runs of the local agents. @type {Run[]} */
+    runs: [],
     /** When the usage was last read. */
     readAt: 0,
     /** @type {SpanName} */
@@ -80,6 +84,11 @@ export function createUsage({ source, clock, onUpdate }) {
     state.limits = new Map(limits.map((one) => [one.account, one]));
   }
 
+  /** The runs; a desk that lists none is no reason to fail the page. */
+  async function readRuns() {
+    state.runs = await source.runs().catch(() => []);
+  }
+
   async function readPlans() {
     const plans = await Promise.all(
       state.accounts.map(async (account) => {
@@ -100,11 +109,11 @@ export function createUsage({ source, clock, onUpdate }) {
         state.status = "none";
         return;
       }
-      await Promise.all([readLimits(), readUsage(), readPlans()]);
+      await Promise.all([readLimits(), readUsage(), readPlans(), readRuns()]);
       return;
     }
     state.accounts = await source.accounts();
-    await readUsage();
+    await Promise.all([readUsage(), readRuns()]);
   }
 
   /** Read `what` now, or after the read under way. @param {"usage" | "limits" | "all"} what */
