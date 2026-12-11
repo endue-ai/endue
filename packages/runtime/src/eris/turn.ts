@@ -2,15 +2,18 @@
  * Eris's turns on the desk (FT-06, ADR 0409): each line the talk line or her ear gives her opens
  * the card of its turn (`turn-card.ts`). The desk tells the card what each call names (the window
  * or agent in its arguments, as the errands read them, `Commands.watchRuns`), which approval waits
- * for the person, and what the card's buttons do: Stop asks the core to stop the turn, a row brings
- * its window forward, Review the approval, and an agent's row stops its run or opens its
- * conversation. The card keeps clear of the field the person types in and of the talk line.
+ * for the person, the work the turn handed to other agents as it stands (the receipts of
+ * `desk.eris.delegate`, followed in the store after the turn ends), and what the card's buttons do:
+ * Stop asks the core to stop the turn, a row brings its window forward, Review the approval, and an
+ * agent's row stops its run or opens its conversation. The card keeps clear of the field the person
+ * types in and of the talk line.
  */
 import type { BrainReply, BrainStep, BrainTurnHooks } from "../bridge/types";
 import { windowsOf } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
 import { surfaceTitle } from "../shell/titles";
 import { focusTab, showApp } from "../shell/windows";
+import { ASK_ENDUE } from "../system/endue-commands";
 import { agentHome } from "../system/endue-ids";
 import type { Avoid, Box } from "./said";
 import { mountTurnCard, type TurnCard } from "./turn-card";
@@ -18,6 +21,8 @@ import type { Component, Hint, Row } from "./turn-model";
 
 /** Who runs a command of the desk's as Eris's tool call (`system/local-agent-commands.ts`). */
 const ERIS = "agent:eris";
+/** Her hand-off of work to other agents; its receipt names the batch (`delegation.ts`). */
+const DELEGATE = "desk.eris.delegate";
 
 /** One turn, as the code that sends the line feeds it. */
 export interface TurnHandle {
@@ -56,6 +61,10 @@ export function mountTurns(ctx: ShellCtx, announce?: (text: string) => void): Tu
   let stopAsked = false;
   /** Where each endue agent's row continues: the conversation its answer names. */
   const urls = new Map<string, string>();
+  /** The batches of work the newest turn handed to other agents. */
+  const batches = new Set<string>();
+  const handed = (s: ReturnType<typeof ctx.store.get>) =>
+    s.helpers.filter((row) => batches.has(row.batch));
   const titled = (id: string) => ({ id, title: surfaceTitle(ctx, id) });
 
   const press = (row: Row) => {
@@ -100,8 +109,13 @@ export function mountTurns(ctx: ShellCtx, announce?: (text: string) => void): Tu
         if (run) void ctx.bridge.localAgents?.stop(run.runId);
       },
       conversation,
+      openConversation: (url) => void ctx.bridge.studio?.open(url),
     },
     announce,
+  );
+  const offWork = ctx.store.watch(
+    (s) => (batches.size ? handed(s) : null),
+    (rows) => card.work(rows ?? []),
   );
 
   /** What a call's arguments (or answer) name: a window, a local agent, an endue agent. */
@@ -111,19 +125,37 @@ export function mountTurns(ctx: ShellCtx, announce?: (text: string) => void): Tu
     if (typeof named.window === "string" && named.window) hint.window = titled(named.window);
     const local = typeof named.agent === "string" ? named.agent : undefined;
     const endue = typeof named.agentId === "string" ? named.agentId : undefined;
+    const s = ctx.store.get();
     if (local) {
-      const name = ctx.store.get().localAgents.find((a) => a.id === local)?.name;
+      const name = s.localAgents.find((a) => a.id === local)?.name;
       hint.agent = { id: local, name: name ?? local };
-    } else if (endue) hint.agent = { id: endue, name: endue };
+    } else if (endue) {
+      // As the agent bar names it; the ID only for an agent the desk does not list.
+      const name = s.endue.agents.find((a) => a.id === endue)?.name.trim();
+      hint.agent = { id: endue, name: name || endue };
+    }
     return hint;
+  };
+  /** An ask's answer that says it did not get through: endue AI refused it, and why. */
+  const refusal = (result: unknown): string | undefined => {
+    const said = (result ?? {}) as { state?: unknown; message?: unknown };
+    if (said.state !== "failed") return undefined;
+    return typeof said.message === "string" ? said.message.trim() : "";
   };
   const offRuns = ctx.runtime?.commands?.watchRuns?.(({ id, args, caller }) => {
     if (caller !== ERIS || !card.running()) return undefined;
     const hint = hintOf(args);
     if (hint.window || hint.agent) card.hint(id, hint);
     return (result) => {
+      const batch = (result as { batch?: unknown } | null)?.batch;
+      if (id === DELEGATE && typeof batch === "string") {
+        batches.add(batch);
+        card.work(handed(ctx.store.get()));
+      }
       const url = (result as { conversationUrl?: unknown } | null)?.conversationUrl;
       if (typeof url === "string" && hint.agent) urls.set(`endue:${hint.agent.id}`, url);
+      const failed = id === ASK_ENDUE && hint.agent ? refusal(result) : undefined;
+      if (failed !== undefined) card.hint(id, { ...hint, failed });
       const more = hintOf(result);
       if (more.window && !hint.window) card.hint(id, { ...hint, window: more.window });
     };
@@ -137,6 +169,7 @@ export function mountTurns(ctx: ShellCtx, announce?: (text: string) => void): Tu
       turnId = undefined;
       stopAsked = false;
       urls.clear();
+      batches.clear();
       const open = new Set(windowsOf(ctx.store.get()).map((w) => w.id));
       const waiting: Component[] = about
         .filter((id) => open.has(id))
@@ -186,6 +219,7 @@ export function mountTurns(ctx: ShellCtx, announce?: (text: string) => void): Tu
     },
     dispose() {
       offRuns?.();
+      offWork();
     },
   };
 }

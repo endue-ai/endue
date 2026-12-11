@@ -86,14 +86,11 @@
             "manner": {
               "interrupt": "attention-only",
               "voice": true,
-              "greeting": "Good morning."
+              "greeting": ""
             }
-          },
-          "triggers": {
-            "manual": true
           }
         },
-        "description": "What a profile lays out: its icon, author and version, the layout every desktop starts from, its desktops as a list (each with an id, a name and its own layout; four named 1 to 4 when it names none), Eris's scope and manner, its roles and triggers. A profile's value layers over this one."
+        "description": "What a profile lays out: its icon, author and version, the layout every desktop starts from, its desktops as a list (each with an id, a name and its own layout; four named 1 to 4 when it names none), Eris's scope and manner (ADR 0502), and its roles. A profile's value layers over this one."
       },
       "desk.shell.layouts": {
         "kind": "object",
@@ -239,11 +236,7 @@
                 "role": "scheduler",
                 "agent": "mira"
               }
-            ],
-            "triggers": {
-              "manual": true,
-              "time": "07:00-10:00"
-            }
+            ]
           }
         }
       },
@@ -294,10 +287,6 @@
                 "voice": false,
                 "greeting": "Focus time."
               }
-            },
-            "triggers": {
-              "manual": true,
-              "calendar": "focus"
             }
           }
         }
@@ -424,10 +413,6 @@
                 "voice": false,
                 "greeting": "Good night."
               }
-            },
-            "triggers": {
-              "manual": true,
-              "time": "22:00-06:00"
             }
           }
         }

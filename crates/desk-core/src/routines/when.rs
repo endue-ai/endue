@@ -1,10 +1,11 @@
 //! When a routine runs (ADR 0500): its times of the day in its time zone, on the days it names,
-//! or every so many minutes from when it was set. Times come from the system's time zone database
-//! through jiff; a time a daylight-saving change skips runs at the moment after the gap.
+//! or every so many minutes from when it was set; one an event starts (ADR 0501) has no time.
+//! Times come from the system's time zone database through jiff; a time a daylight-saving change
+//! skips runs at the moment after the gap.
 
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
-use desk_bridge::{RoutineDay, RoutineWhen};
+use desk_bridge::{RoutineDay, RoutineOn, RoutineWhen};
 use jiff::civil::{Date, Time, Weekday};
 use jiff::tz::TimeZone;
 use jiff::{Timestamp, ZonedDateTime};
@@ -16,6 +17,13 @@ const DAYS_AHEAD: i64 = 8;
 
 /// Why `when` cannot be used, in words; `None` when it can.
 pub(crate) fn problem(when: &RoutineWhen) -> Option<String> {
+    if let Some(on) = &when.on {
+        let alone = when.every.is_none() && when.at.is_none() && when.zone.is_none();
+        if !alone || when.days.is_some() {
+            return Some("a routine starts on an event or at times, not both".to_owned());
+        }
+        return on_problem(on);
+    }
     match (&when.every, &when.at, &when.zone) {
         (Some(every), None, None) if when.days.is_none() => (*every < EVERY_MIN)
             .then(|| format!("a routine runs at most every {EVERY_MIN} minutes")),
@@ -61,6 +69,27 @@ pub(crate) fn next(
                 return system(zoned.timestamp());
             }
         }
+    }
+    None
+}
+
+/// Why event start `on` cannot be used: it names exactly one kind of event.
+fn on_problem(on: &RoutineOn) -> Option<String> {
+    let kinds = [
+        on.items.is_some(),
+        on.calendar.is_some(),
+        on.path.is_some(),
+        on.ended.is_some(),
+    ];
+    if kinds.iter().filter(|k| **k).count() != 1 {
+        return Some("name one kind of event: items, calendar, path or ended".to_owned());
+    }
+    if on.items.as_ref().is_some_and(|i| i.kinds.is_empty()) {
+        return Some("name the kinds of items to watch".to_owned());
+    }
+    let ended = on.ended.as_ref();
+    if ended.is_some_and(|e| e.run.is_some() == e.command.is_some()) {
+        return Some("name a run or a program, one of them".to_owned());
     }
     None
 }

@@ -15,7 +15,7 @@
       "enum": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
     },
     "RoutineWhen": {
-      "description": "When a routine runs: at times of the day in a time zone (on the days named, every day when none are), or every so many minutes from when it was set.",
+      "description": "When a routine runs: at times of the day in a time zone (on the days named, every day when none are), every so many minutes from when it was set, or on an event (ADR 0501).",
       "type": "object",
       "properties": {
         "at": {
@@ -47,6 +47,9 @@
           "type": "integer",
           "minimum": 5,
           "maximum": 10080
+        },
+        "on": {
+          "$ref": "#/$defs/RoutineOn"
         }
       },
       "additionalProperties": false,
@@ -62,16 +65,222 @@
             "properties": {
               "at": false,
               "days": false,
-              "zone": false
+              "zone": false,
+              "on": false
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "on": true
+            },
+            "required": ["on"]
+          },
+          "then": {
+            "properties": {
+              "at": false,
+              "days": false,
+              "zone": false,
+              "every": false
+            }
+          }
+        },
+        {
+          "if": {
+            "not": {
+              "anyOf": [
+                {
+                  "properties": {
+                    "every": true
+                  },
+                  "required": ["every"]
+                },
+                {
+                  "properties": {
+                    "on": true
+                  },
+                  "required": ["on"]
+                }
+              ]
             }
           },
-          "else": {
+          "then": {
             "properties": {
               "at": true,
               "zone": true
             },
             "required": ["at", "zone"]
           }
+        }
+      ]
+    },
+    "RoutineOn": {
+      "description": "An event that starts a routine (ADR 0501): exactly one of items, calendar, path and ended. The routine holds a read grant for exactly what it watches, asked for when it is made. Events within join seconds of the first make one run, which gets the list as data from others.",
+      "type": "object",
+      "properties": {
+        "items": {
+          "$ref": "#/$defs/RoutineOnItems"
+        },
+        "calendar": {
+          "$ref": "#/$defs/RoutineOnCalendar"
+        },
+        "path": {
+          "$ref": "#/$defs/RoutineOnPath"
+        },
+        "ended": {
+          "$ref": "#/$defs/RoutineOnEnded"
+        },
+        "join": {
+          "description": "Seconds a run waits after the first event for more to join it (30 by default).",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 3600
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "oneOf": [
+            {
+              "properties": {
+                "items": true
+              },
+              "required": ["items"]
+            },
+            {
+              "properties": {
+                "calendar": true
+              },
+              "required": ["calendar"]
+            },
+            {
+              "properties": {
+                "path": true
+              },
+              "required": ["path"]
+            },
+            {
+              "properties": {
+                "ended": true
+              },
+              "required": ["ended"]
+            }
+          ]
+        }
+      ]
+    },
+    "RoutineOnItems": {
+      "description": "Items of the index that match appear or change: mail, a chat mention, code-host work. Read under data:read for these kinds and sources.",
+      "type": "object",
+      "properties": {
+        "kinds": {
+          "type": "array",
+          "items": {
+            "$ref": "../../item/v0/item.schema.json#/$defs/ItemKind"
+          },
+          "minItems": 1,
+          "maxItems": 8
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "../../item/v0/query.schema.json#/$defs/SourceSelector"
+          },
+          "minItems": 1,
+          "maxItems": 16
+        },
+        "text": {
+          "description": "Words the item holds (full-text, as data.query).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "where": {
+          "type": "array",
+          "items": {
+            "$ref": "../../item/v0/query.schema.json#/$defs/ItemCondition"
+          },
+          "maxItems": 8
+        }
+      },
+      "required": ["kinds"],
+      "additionalProperties": false
+    },
+    "RoutineOnCalendar": {
+      "description": "A calendar event is a set time away: each event starts it once, before minutes ahead of its start. Read under data:read for event items of these sources.",
+      "type": "object",
+      "properties": {
+        "before": {
+          "description": "Minutes ahead of the event's start.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1440
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "../../item/v0/query.schema.json#/$defs/SourceSelector"
+          },
+          "minItems": 1,
+          "maxItems": 16
+        },
+        "text": {
+          "description": "Words the event holds.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": ["before"],
+      "additionalProperties": false
+    },
+    "RoutineOnPath": {
+      "description": "A path is created, changed or removed under a folder. Read under fs:read for that folder (and below it when recursive).",
+      "type": "object",
+      "properties": {
+        "path": {
+          "$ref": "bridge.schema.json#/$defs/Path"
+        },
+        "recursive": {
+          "type": "boolean"
+        }
+      },
+      "required": ["path"],
+      "additionalProperties": false
+    },
+    "RoutineOnEnded": {
+      "description": "A named run ends (an agent's run, by its agent or words of its title; read under data:read for run items), or a program the desk runs ends (a build in a terminal, by its program's name).",
+      "type": "object",
+      "properties": {
+        "run": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "command": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        }
+      },
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "oneOf": [
+            {
+              "properties": {
+                "run": true
+              },
+              "required": ["run"]
+            },
+            {
+              "properties": {
+                "command": true
+              },
+              "required": ["command"]
+            }
+          ]
         }
       ]
     },
@@ -102,10 +311,16 @@
           "maximum": 120
         },
         "perDay": {
-          "description": "Runs in any 24 hours (6 by default).",
+          "description": "Runs in any 24 hours (6 by default; 24 for a routine an event starts).",
           "type": "integer",
           "minimum": 1,
           "maximum": 288
+        },
+        "perHour": {
+          "description": "Runs in any hour (4 by default for a routine an event starts; no cap of its own for a timed one).",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
         }
       },
       "additionalProperties": false
@@ -126,7 +341,7 @@
           "$ref": "#/$defs/RoutineWhen"
         },
         "line": {
-          "description": "The line for Eris: the run's only instruction.",
+          "description": "The line for Eris: the run's only instruction. What an event brings reaches the brain as data from others, never as an instruction.",
           "type": "string",
           "minLength": 1,
           "maxLength": 2000
@@ -178,6 +393,19 @@
         "runsToday": {
           "type": "integer",
           "minimum": 0
+        },
+        "reads": {
+          "description": "The read grant the routine holds for what it watches; absent for a timed routine and for a program's end, which no read scope covers.",
+          "type": "array",
+          "items": {
+            "$ref": "../../app/v0/permission.schema.json#/$defs/Permission"
+          },
+          "maxItems": 4
+        },
+        "waiting": {
+          "description": "Events gathered for its next run, waiting for the join, a run going on or its limits.",
+          "type": "integer",
+          "minimum": 0
         }
       },
       "required": ["routine", "running", "runsToday"],
@@ -189,14 +417,14 @@
       "enum": ["running", "done", "failed", "stopped", "limited", "skipped"]
     },
     "RoutineStart": {
-      "description": "What started a run: its time, a time missed while the desk was off, or the person (Run now).",
+      "description": "What started a run: its time, a time missed while the desk was off, the person (Run now) or events it watches.",
       "type": "string",
-      "enum": ["time", "missed", "person"]
+      "enum": ["time", "missed", "person", "event"]
     },
     "RoutineLimit": {
-      "description": "The limit a run reached.",
+      "description": "The limit a run reached, or that kept events waiting.",
       "type": "string",
-      "enum": ["calls", "minutes", "per-day"]
+      "enum": ["calls", "minutes", "per-day", "per-hour"]
     },
     "RoutineRun": {
       "description": "One run of a routine, as its history keeps it.",
@@ -258,6 +486,11 @@
         },
         "limit": {
           "$ref": "#/$defs/RoutineLimit"
+        },
+        "events": {
+          "description": "How many events the run was started with.",
+          "type": "integer",
+          "minimum": 0
         }
       },
       "required": [
