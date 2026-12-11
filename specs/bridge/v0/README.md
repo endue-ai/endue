@@ -1024,7 +1024,7 @@ the copied files' absolute `paths`, `image` with the picture as `image` (base64)
 marked concealed or transient, which is never read out. Files come before text, and text before an image.
 `clipboard.write` under `clipboard:write` puts `text` on it and answers `undo`, the id
 `clipboard.restore` takes to put the earlier text and its marks back; only the latest write's id is kept,
-and a restore after another copy is `conflict`. Agents never call them: an `agent:*` caller is
+and a restore after another copy is `invalid_value`, a stale id `not_found`. Agents never call them: an `agent:*` caller is
 `permission_denied`, and agents read and write through `desk.clipboard.read` (held for a card unless the
 turn's line names the clipboard) and `desk.clipboard.write`. macOS and Windows serve them; elsewhere
 every call is `unsupported`.

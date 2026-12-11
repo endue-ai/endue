@@ -169,10 +169,10 @@ impl Clipboard for WindowsClipboard {
         for index in 0..count {
             // SAFETY: as above; a null buffer asks for the length without the NUL.
             let chars = unsafe { DragQueryFileW(drop, index, ptr::null_mut(), 0) };
-            let mut name = vec![0u16; chars as usize + 1];
+            let mut name = vec![0u16; usize::try_from(chars).unwrap_or_default() + 1];
             // SAFETY: `name` holds `chars + 1` units, the length and its NUL.
             let copied = unsafe { DragQueryFileW(drop, index, name.as_mut_ptr(), chars + 1) };
-            name.truncate(copied as usize);
+            name.truncate(usize::try_from(copied).unwrap_or_default());
             paths.push(PathBuf::from(String::from_utf16_lossy(&name)));
         }
         Ok((!paths.is_empty()).then_some(paths))
