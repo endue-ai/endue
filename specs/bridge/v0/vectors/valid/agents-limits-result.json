@@ -1,0 +1,85 @@
+{
+  "target": "AgentsLimitsResult",
+  "description": "Claude Code by its reporter, one window reset; Codex from its session files, one window without a reset time",
+  "instance": {
+    "limits": [
+      {
+        "agent": "claude",
+        "account": "1111111111111111",
+        "windows": [
+          {
+            "id": "five_hour",
+            "label": "5-hour limit",
+            "usedPercent": 23.5,
+            "windowMinutes": 300,
+            "resetsAt": "2026-11-05T12:00:00Z",
+            "asOf": "2026-11-05T09:58:00Z",
+            "source": "reporter",
+            "stale": false,
+            "samples": [
+              {
+                "at": "2026-11-05T09:20:00Z",
+                "usedPercent": 18.4
+              },
+              {
+                "at": "2026-11-05T09:41:00Z",
+                "usedPercent": 21.2
+              }
+            ]
+          },
+          {
+            "id": "seven_day",
+            "label": "Weekly limit",
+            "usedPercent": 41.2,
+            "windowMinutes": 10080,
+            "resetsAt": "2026-11-05T09:00:00Z",
+            "asOf": "2026-11-04T22:10:00Z",
+            "source": "reporter",
+            "stale": true,
+            "staleReason": "reset"
+          }
+        ],
+        "capability": {
+          "tokens": true,
+          "limits": true,
+          "account": true
+        }
+      },
+      {
+        "agent": "codex",
+        "account": "2222222222222222",
+        "windows": [
+          {
+            "id": "primary",
+            "label": "5-hour limit",
+            "usedPercent": 14.5,
+            "windowMinutes": 300,
+            "resetsAt": "2026-11-05T13:20:00Z",
+            "asOf": "2026-11-05T09:40:00Z",
+            "source": "session",
+            "stale": false
+          },
+          {
+            "id": "secondary",
+            "label": "Weekly limit",
+            "usedPercent": 4.5,
+            "windowMinutes": 10080,
+            "asOf": "2026-11-05T09:40:00Z",
+            "source": "session",
+            "stale": false
+          }
+        ],
+        "plan": "pro",
+        "credits": {
+          "balance": "0",
+          "unlimited": false
+        },
+        "capability": {
+          "tokens": true,
+          "limits": true,
+          "account": false
+        }
+      }
+    ]
+  }
+}

@@ -82,4 +82,32 @@ describe("the Knowledge page in the desk's language", () => {
     expect(document.documentElement.lang).toBe("de");
     useMessages(await words("en"));
   });
+
+  it("a refusal is said in the desk's language", async () => {
+    useMessages(await words("ko"));
+    const root = document.createElement("div");
+    document.body.replaceChildren(root);
+    const noop = () => {};
+    const view = createView(root, {
+      connect: noop,
+      sync: noop,
+      select: noop,
+      focus: noop,
+      mode: noop,
+      search: noop,
+      filter: noop,
+      writeNotes: async () => ({ folder: "", written: 0 }),
+      openNote: async () => {},
+    });
+    view.render({
+      ...screen(null),
+      status: "error",
+      message: "connector.list: permission_denied: endue.knowledge holds no grant",
+      problem: "error.denied",
+    });
+    const text = root.textContent ?? "";
+    expect(text).toContain(catalog("ko")["error.denied"]);
+    expect(text).not.toContain("permission_denied");
+    useMessages(await words("en"));
+  });
 });

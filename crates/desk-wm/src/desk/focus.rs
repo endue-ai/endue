@@ -5,7 +5,7 @@
 //! (ADR 0040). Buffers name the same stops. `reveal` brings a window wholly into sight, as the
 //! spread does before it gives a window the focus (ADR 0116).
 
-use crate::coordinates::{is_floating, screen_rect};
+use crate::coordinates::{is_floating, seen_rect};
 use crate::math::{signed, step_round};
 use crate::placed::APP_VIEW;
 use crate::types::Offset;
@@ -93,8 +93,9 @@ impl Desk {
             return false;
         };
         let here = self.here();
-        let pan = self.pan_of(&here);
-        let r = screen_rect(&p, pan, vw, vh, self.rail_shown(here.as_str()));
+        let (pan, zoom) = (self.pan_of(&here), self.zoom_of(&here));
+        // As the zoom draws it (ADR 0550): what it takes to bring it in on screen, on the canvas.
+        let r = seen_rect(&p, pan, zoom, vw, vh, self.rail_shown(here.as_str()));
         let fit = |at: f64, length: f64, room: f64| {
             if length >= room || at < 0.0 {
                 -at
@@ -108,7 +109,10 @@ impl Desk {
         if dx == 0.0 && dy == 0.0 {
             return false;
         }
-        self.set_pan(here.clone(), Offset::new(pan.x + dx, pan.y + dy));
+        self.set_pan(
+            here.clone(),
+            Offset::new(pan.x + dx / zoom, pan.y + dy / zoom),
+        );
         // A window past the canvas's extent stays out of sight: the pan did not move.
         self.pan_of(&here) != pan
     }

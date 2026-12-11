@@ -76,7 +76,7 @@
           <button id="allow-sleep" class="desk-btn" type="button" data-t="awake.allow" hidden></button>
         </div>
       </section>
-      <section aria-labelledby="power-title">
+      <section aria-labelledby="power-title" hidden>
         <h2 id="power-title" data-t="power.title"></h2>
         <p id="power" class="muted"></p>
       </section>
@@ -88,6 +88,10 @@
           <button class="desk-btn" type="button" data-act="sleep" data-t="act.sleep"></button>
           <button class="desk-btn" type="button" data-act="screenshot" data-t="act.screenshot"></button>
         </div>
+      </section>
+      <section class="ends" aria-labelledby="ends-title">
+        <h2 id="ends-title" data-t="ends.title"></h2>
+        <p class="muted" data-t="ends.note"></p>
         <div class="line wrap">
           <button class="desk-btn desk-btn-danger" type="button" data-act="restart" data-t="act.restart"></button>
           <button class="desk-btn desk-btn-danger" type="button" data-act="shut-down" data-t="act.shut-down"></button>

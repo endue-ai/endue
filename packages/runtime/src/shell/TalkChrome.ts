@@ -1,11 +1,12 @@
 /**
  * Presentation around the existing composer; sending, IME and command matching stay in Composer.
  * At rest the talk line is one row, `[orb] [Talk to Eris] [chip] … [key]`, and under the pointer
- * the grip leads it; open, two: `[grip] [chip] … [who answers ▾]` over `[orb] [field] [agents +]
- * [microphone] [key]` (FT-04, ADR 0407). The grip shows only under the pointer, "who answers" opens
- * the agents as + does, and the key is one keycap per key (ER-03). The chip names what the next line
- * goes to (`talk-address.ts`): Eris, or the agent chosen (ADR 0460). An agent at work is joined
- * to the windows it looks at by links of its own (`agent-links.ts`), not to the talk line.
+ * the grip leads it; open, two, the field first: `[orb] [field] [agents +] [microphone] [key]` over
+ * `[grip] [chip] … [who answers ▾]` (FT-04, ADR 0407, ADR 0555). The grip shows only under the
+ * pointer, "who answers" opens the agents as + does, and the key is one keycap per key (ER-03). The
+ * chip names what the next line goes to (`talk-address.ts`): Eris, or the agent chosen (ADR 0460).
+ * An agent at work is joined to the windows it looks at by links of its own (`agent-links.ts`), not
+ * to the talk line.
  */
 import { helpersButton } from "../eris/helpers-panel";
 import { DENSITIES, generateMesh, position, VIEW_IDLE } from "../eris/mesh";
@@ -141,8 +142,8 @@ export function mountTalkChrome(root: HTMLElement, ctx: ShellCtx): () => void {
     icon("mic", 16),
   );
   const chip = talkChip(ctx, () => draw());
-  // Tab order open: chip, field, agents, microphone.
-  el.append(launch, grip, chip.el, who, fieldOrb, agentButton, mic, shortcut, agents);
+  // Tab order open, as the rows read: field, agents, microphone, then the chip and who answers.
+  el.append(launch, fieldOrb, agentButton, mic, shortcut, grip, chip.el, who, agents);
   const field = el.querySelector<HTMLElement>(".composer-field");
   if (field) {
     agentButton.before(field);

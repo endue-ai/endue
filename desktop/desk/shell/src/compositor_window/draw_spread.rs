@@ -54,7 +54,7 @@ impl Stage<'_, '_> {
         // Under the scrim, as the system layer stacks it (ADR 0160): the edge bars' surfaces, the
         // page outside the windows and its named parts whole (its bars, Eris), and the overlays.
         // Nothing of it takes the pointer while the spread is open.
-        let windows: Vec<desk_wm::Rect> = plan.windows.iter().map(|w| w.rect).collect();
+        let windows: Vec<desk_wm::Rect> = plan.windows.iter().map(|w| w.seen()).collect();
         let split = pieces(&plan.page, self.hosted);
         let mut own = Drawn::default();
         let (scene, chrome, desk, hosted, from) = (
@@ -97,7 +97,8 @@ impl Stage<'_, '_> {
             else {
                 continue;
             };
-            let at = rect(host.rect);
+            // Where it is drawn, the canvas's zoom too (ADR 0550).
+            let at = rect(host.seen());
             let posed = GroupNode {
                 transform: pose_transform(
                     at,

@@ -7,22 +7,20 @@
  * stylesheet draws as a ring around the avatar: working with a working A2A task or a run going on,
  * waiting while it is inactive or a task waits on it for an answer. The bar's tooltip names each
  * control, and says what a working agent does and for how long (bar-tip.ts). Past six agents, the
- * last place opens the rest in a popover. The bar unfolds into a list that says all of it at once,
- * each avatar a row under its group's caption (bar-unfold.ts, bar-list.ts). New agent ends the
- * agents and New space the spaces (bar-new.ts). Folded, the bar has no captions: the rest is a round
- * "+N", New agent and New space are icon buttons, and the tooltip names each (issue 1017); unfolded,
- * they are rows of the list. A press on an agent opens its window and calls it up: its profile
- * floats beside the bar and the talk line goes to it (agent-floats.ts, ADR 0460).
+ * last place opens the rest in a popover. New agent ends the agents and New space the spaces
+ * (bar-new.ts). The bar has no captions and does not unfold (ADR 0555): the rest is a round "+N",
+ * New agent and New space are icon buttons, and the tooltip names each (issue 1017). A press on an
+ * agent opens its window and calls it up: its profile floats beside the bar and the talk line goes
+ * to it (agent-floats.ts, ADR 0460).
  */
 import type { A2ATask, Agent, LocalAgent, Space } from "@endue-ai/bridge";
 import { localText } from "../surface/local-agent/copy";
 import { type Presence, presenceOf, selectSpace, spaceAgents } from "../system/agents";
 import { badgeOf, isRunning, LOCAL_VIEW, localPresence } from "../system/local-agents";
 import { callAgent } from "./agent-floats";
-import { type BarEntry, barCaption, barControl, oneLine, tickTimes } from "./bar-list";
+import { type BarEntry, barControl } from "./bar-avatar";
 import { newAgentControl, newSpaceControl } from "./bar-new";
 import { mountBarTip, workLine } from "./bar-tip";
-import { mountBarUnfold } from "./bar-unfold";
 import type { ShellCtx } from "./context";
 import { type Child, h, render } from "./dom";
 import { icon } from "./icons";
@@ -51,7 +49,6 @@ export function mountSideBar(root: HTMLElement, ctx: ShellCtx): () => void {
   const more = h("div", { class: "agents-more-slot" });
   root.append(el, more);
   const tip = mountBarTip(root, el, { id: "agents-tooltip", edge: "left", controls: "button" });
-  const unfold = mountBarUnfold(el, ctx, () => draw());
 
   const agent = (a: Agent, s: DeskState): BarEntry => {
     const presence = barPresence(a, s.tasks);
@@ -61,7 +58,6 @@ export function mountSideBar(root: HTMLElement, ctx: ShellCtx): () => void {
     );
     const working = () =>
       ctx.store.get().tasks.find((t) => t.targetAgentId === a.id && t.status === "working");
-    const task = working();
     return {
       face: "avatar",
       glyph: initial(a.name),
@@ -73,11 +69,6 @@ export function mountSideBar(root: HTMLElement, ctx: ShellCtx): () => void {
         "aria-pressed": String(a.id === s.agentId),
       },
       selected: a.id === s.agentId,
-      name: a.name,
-      note: task
-        ? (oneLine(task.goal) ?? ctx.tr("agentWorking"))
-        : ctx.tr(presence === "waiting" ? "agentWaiting" : "agentIdle"),
-      since: task?.insertedAt,
       tip: () => {
         const now = working();
         return now ? [label, workLine(now.goal, now.insertedAt, ctx.wall())] : [label];
@@ -94,7 +85,6 @@ export function mountSideBar(root: HTMLElement, ctx: ShellCtx): () => void {
     const label = localText(s.lang, working ? "working" : "idle", { name: a.name });
     const open = s.focused === `${LOCAL_VIEW}${a.id}`;
     const going = () => ctx.store.get().localRuns.find((r) => r.agent === a.id && isRunning(r));
-    const run = going();
     return {
       face: "avatar local-avatar",
       glyph: badgeOf(a.id),
@@ -108,9 +98,6 @@ export function mountSideBar(root: HTMLElement, ctx: ShellCtx): () => void {
         "aria-pressed": String(open),
       },
       selected: open,
-      name: a.name,
-      note: run ? (oneLine(run.prompt) ?? ctx.tr("agentWorking")) : ctx.tr("agentIdle"),
-      since: run?.startedAt,
       tip: () => {
         const now = going();
         return now ? [label, workLine(now.prompt, now.startedAt, ctx.wall())] : [label];
@@ -129,15 +116,12 @@ export function mountSideBar(root: HTMLElement, ctx: ShellCtx): () => void {
       "aria-pressed": String(sp.id === s.spaceId),
     },
     selected: sp.id === s.spaceId,
-    name: sp.name,
-    space: true,
     tip: () => (sp.description ? [sp.name, sp.description] : [sp.name]),
     onClick: () => void selectSpace(ctx, sp.id),
   });
 
   /** The agent directory's agents and spaces (specs/brain/v0): what the bar shows signed out. */
-  const directoryGroups = (s: DeskState, unfolded: boolean): BarGroups => {
-    const now = ctx.wall();
+  const directoryGroups = (s: DeskState): BarGroups => {
     const agents = spaceAgents(s);
     const shown = agents.length > VISIBLE ? agents.slice(0, VISIBLE - 1) : agents;
     const hidden = agents.slice(shown.length);
@@ -150,7 +134,6 @@ export function mountSideBar(root: HTMLElement, ctx: ShellCtx): () => void {
         "aria-label": moreLabel,
         "aria-expanded": String(s.popover === "agents-more"),
       },
-      name: moreLabel,
       // Open, the list says it.
       tip: () => (s.popover === "agents-more" ? [] : [moreLabel]),
       onClick: () => ctx.store.set({ popover: s.popover === "agents-more" ? null : "agents-more" }),
@@ -164,9 +147,8 @@ export function mountSideBar(root: HTMLElement, ctx: ShellCtx): () => void {
           "aria-label": ctx.tr("agents"),
           "aria-busy": String(s.directory === "loading"),
         },
-        barCaption(unfolded, ctx.tr("agents")),
-        shown.map((a) => barControl(agent(a, s), unfolded, now)),
-        hidden.length ? barControl(rest, unfolded, now) : null,
+        shown.map((a) => barControl(agent(a, s))),
+        hidden.length ? barControl(rest) : null,
         s.directory === "offline"
           ? h(
               "span",
@@ -179,15 +161,14 @@ export function mountSideBar(root: HTMLElement, ctx: ShellCtx): () => void {
               icon("link", 16),
             )
           : null,
-        newAgentControl(ctx, s.lang, unfolded),
+        newAgentControl(ctx, s.lang),
       ),
       h("div", { class: "bar-divider", role: "separator" }),
       h(
         "div",
         { class: "bar-group", role: "group", "aria-label": ctx.tr("spaces") },
-        barCaption(unfolded, ctx.tr("spaces")),
-        s.spaces.map((sp) => barControl(space(sp, s), unfolded, now)),
-        newSpaceControl(ctx, s.lang, unfolded),
+        s.spaces.map((sp) => barControl(space(sp, s))),
+        newSpaceControl(ctx, s.lang),
       ),
     ];
     const more =
@@ -215,13 +196,9 @@ export function mountSideBar(root: HTMLElement, ctx: ShellCtx): () => void {
 
   const draw = () => {
     const s = ctx.store.get();
-    const unfolded = unfold.unfolded();
-    const now = ctx.wall();
     // Signed in, the person's endue agents and spaces take the directory's place (ADR 0129).
-    const groups =
-      s.endue.state === "off" ? directoryGroups(s, unfolded) : endueGroups(ctx, s, unfolded);
+    const groups = s.endue.state === "off" ? directoryGroups(s) : endueGroups(ctx, s);
     render(el, () => [
-      unfold.controls(),
       s.localAgents.length
         ? [
             h(
@@ -232,8 +209,7 @@ export function mountSideBar(root: HTMLElement, ctx: ShellCtx): () => void {
                 "aria-label": localText(s.lang, "groupLabel"),
                 "data-local-agents": "",
               },
-              barCaption(unfolded, ctx.tr("thisComputer")),
-              s.localAgents.map((a) => barControl(local(a, s), unfolded, now)),
+              s.localAgents.map((a) => barControl(local(a, s))),
             ),
             h("div", { class: "bar-divider", role: "separator" }),
           ]
@@ -261,13 +237,9 @@ export function mountSideBar(root: HTMLElement, ctx: ShellCtx): () => void {
         : [],
     );
     tip.refresh();
-    unfold.settle();
-    // A row may count a time now: `tickTimes` looks, and the ticker sleeps again.
-    ctx.ticker.wake();
   };
   draw();
   const offs = [
-    tickTimes(el, ctx),
     ctx.store.watch(
       (s) => [
         s.spaceId,
@@ -299,7 +271,6 @@ export function mountSideBar(root: HTMLElement, ctx: ShellCtx): () => void {
   ];
   return () => {
     for (const off of offs) off();
-    unfold.dispose();
     tip.dispose();
     el.remove();
     more.remove();

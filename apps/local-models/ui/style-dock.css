@@ -1,0 +1,204 @@
+/* The dock: a small window above the others with a row per loaded model. Its smallest size is the
+   desk's smallest window, 240 by 160; five rows show, a sixth scrolls. The memory bar takes the
+   warning token when memory is short, with the pressure word beside it, never colour alone. */
+
+body.lm-dock-page {
+  margin: 0;
+  overflow: hidden;
+  background: var(--desk-background);
+  color: var(--desk-text);
+  font-family: var(--desk-font-sans);
+}
+
+.lm-dock {
+  display: flex;
+  flex-direction: column;
+  block-size: 100vh;
+  min-inline-size: 0;
+}
+
+.lm-dock-title {
+  margin: 0;
+  padding: var(--desk-space-2) var(--desk-space-3);
+  border-bottom: 1px solid var(--lm-line);
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
+}
+
+.lm-dock-empty {
+  margin: auto;
+  padding: var(--desk-space-3);
+  font-size: var(--desk-text-sm);
+  color: var(--desk-text-muted);
+  text-align: center;
+}
+
+.lm-dock-empty[hidden],
+.lm-dock-rows[hidden],
+.lm-dock-short[hidden],
+.lm-dock-ask[hidden] {
+  display: none;
+}
+
+.lm-dock-rows {
+  flex: 1;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+
+.lm-dock-row {
+  display: grid;
+  gap: 2px;
+  padding: var(--desk-space-1) var(--desk-space-3) var(--desk-space-2);
+  border-bottom: 1px solid var(--lm-line-soft);
+  font-size: var(--desk-text-xs);
+  line-height: 1.35;
+}
+
+.lm-dock-top,
+.lm-dock-line {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+  min-inline-size: 0;
+}
+
+/* The name and its quantisation run on as one text, so a long name wraps around it. */
+.lm-dock-open {
+  display: block;
+  flex: 1;
+  min-inline-size: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+
+.lm-dock-name {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.lm-dock-unload {
+  flex: none;
+  min-height: 0;
+  padding: 2px var(--desk-space-2);
+  font-size: var(--desk-text-xs);
+}
+
+.lm-dock-quant {
+  margin-inline-start: var(--desk-space-2);
+  white-space: nowrap;
+  color: var(--desk-text-muted);
+}
+
+.lm-dock-label,
+.lm-dock-pressure,
+.lm-dock-nounload {
+  flex: none;
+  color: var(--desk-text-muted);
+}
+
+.lm-dock-nounload {
+  flex: 0 1 auto;
+  max-inline-size: 50%;
+  text-align: end;
+}
+
+.lm-dock-speed,
+.lm-dock-value {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.lm-dock-line .lm-spark {
+  flex: 1;
+  min-inline-size: 0;
+  block-size: 14px;
+}
+
+.lm-dock-bar {
+  flex: 1;
+  min-inline-size: 24px;
+  block-size: 6px;
+  overflow: hidden;
+  border-radius: var(--desk-radius-full);
+  background: var(--desk-muted);
+}
+
+.lm-dock-fill {
+  display: block;
+  block-size: 100%;
+  inline-size: 0;
+  border-radius: inherit;
+  background: var(--desk-chart-1);
+}
+
+.lm-dock-row[data-short] .lm-dock-memory .lm-dock-fill {
+  background: var(--desk-warning);
+}
+
+.lm-dock-row[data-short] .lm-dock-pressure,
+.lm-dock-short {
+  color: var(--desk-warning-text);
+}
+
+.lm-dock-short {
+  margin: 0;
+}
+
+.lm-dock-ask {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--desk-space-2);
+  background: var(--desk-scrim);
+}
+
+.lm-dock-ask-box {
+  display: grid;
+  gap: var(--desk-space-2);
+  max-inline-size: 100%;
+  padding: var(--desk-space-3);
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-lg);
+  background: var(--desk-popover);
+  box-shadow: var(--desk-shadow-md);
+  font-size: var(--desk-text-sm);
+}
+
+.lm-dock-ask-box p {
+  margin: 0;
+}
+
+.lm-dock-ask-title {
+  font-weight: 600;
+}
+
+.lm-dock-ask-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--desk-space-2);
+}
+
+@media (forced-colors: active) {
+  .lm-dock-bar {
+    border: 1px solid CanvasText;
+  }
+
+  .lm-dock-fill,
+  .lm-dock-row[data-short] .lm-dock-memory .lm-dock-fill {
+    forced-color-adjust: none;
+    background: Highlight;
+  }
+}

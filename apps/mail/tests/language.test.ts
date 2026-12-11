@@ -3,7 +3,7 @@
 // mailboxes, the rows, the reader's invitation, the status line, and a composer that keeps what was typed.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { createView } from "../ui/view.js";
 import { Failure, label } from "../ui/words.js";
 import { ACCOUNT, CONNECTOR, ME, mount } from "./harness";
@@ -15,6 +15,15 @@ const html = readFileSync(join(import.meta.dirname, "../ui/index.html"), "utf8")
 const INVITE_THREAD = `${ACCOUNT}#m-invite`;
 
 describe("the mail app's language", () => {
+  // The page shows an invitation's time in the computer's zone; these expectations are Seoul's.
+  // Vitest runs each file in a process of its own, so the zone set here reaches no other file.
+  beforeAll(() => {
+    vi.stubEnv("TZ", "Asia/Seoul");
+  });
+  afterAll(() => {
+    vi.unstubAllEnvs();
+  });
+
   it("words the navigation, the rows and the invitation, and again when the language changes", async () => {
     const m = await mount({ language: "ko", settings: { addresses: [ME] } });
     const ko = sayIn("ko");

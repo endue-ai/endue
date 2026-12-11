@@ -15,6 +15,7 @@ import {
   type WindowPages,
   windowPages,
 } from "@endue-ai/runtime";
+import { nativeHearing } from "./eris-hearing";
 import { firstRunVoice, nativeVoice } from "./eris-voice";
 import "@endue-ai/runtime/desk.css";
 import "@endue-ai/runtime/shell.css";
@@ -98,7 +99,10 @@ const desk = mountDesk({
   root,
   bridge: {
     ...shellBridge(core),
-    ...(navigator.userAgent.includes("Macintosh") ? { voice: nativeVoice() } : {}),
+    // macOS hears with its own recogniser; elsewhere Eris's hearing model is asked for (ADR 0546).
+    ...(navigator.userAgent.includes("Macintosh")
+      ? { voice: nativeVoice() }
+      : { hearing: nativeHearing() }),
   },
   core,
   // Native apps draw only through the compositor (#59), which is the desk (#83).

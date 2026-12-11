@@ -218,8 +218,10 @@ impl Wm {
                 out.push(Out::Redraw);
             }
             Some(Live::Tab { rect, .. }) => {
-                // This is a new window's outline and follows the drop point directly.
-                let rect = rect.map(|r| self.in_reach(r));
+                // This is a new window's outline and follows the drop point directly, drawn on
+                // screen where the zoom puts it (ADR 0550).
+                let zoom = gesture.zoom();
+                let rect = rect.map(|r| crate::zoom::zoomed(self.in_reach_at(r, zoom), zoom));
                 self.preview.show(
                     rect,
                     rect.unwrap_or_default(),
@@ -258,13 +260,19 @@ impl Wm {
         let mut out = Vec::new();
         match done {
             Some(Done::Place { id, rect, floating }) => {
-                // A filled window's size may still be on its way back: it goes on from there.
-                let from = gesture.sized(rect, now, motion);
+                // A filled window's size may still be on its way back: it goes on from there, in
+                // the units of the mode it drops into (ADR 0550).
+                let zoom = gesture.zoom();
+                let from = self.kept_in_mode(gesture.sized(rect, now, motion), zoom, floating);
+                let rect = self.kept_in_mode(rect, zoom, floating);
+                let zoom = if floating { 1.0 } else { self.zoom() };
                 // A move glides on into reach of the pointer; a resize leaves the window where
                 // its edges are, but for a top edge taken past where its title bar is in reach.
                 let rect = match &gesture.kind {
-                    Kind::Move { .. } => self.in_reach(rect),
-                    Kind::Resize { grip, .. } if grip.north() => self.top_in_reach(&id, rect),
+                    Kind::Move { .. } => self.in_reach_at(rect, zoom),
+                    Kind::Resize { grip, .. } if grip.north() => {
+                        self.top_in_reach_at(&id, rect, zoom)
+                    }
                     _ => rect,
                 };
                 out.push(Out::Held(None));
@@ -280,11 +288,7 @@ impl Wm {
                 self.glide(&id, from, now);
             }
             Some(Done::DetachTab { window, tab, at }) => {
-                if self
-                    .drawn
-                    .detach_tab(&window, &tab, at, self.screen, &self.edges)
-                    .is_some()
-                {
+                if self.detach_at(&window, &tab, at, gesture.zoom()) {
                     out.push(self.publish(None));
                 }
             }

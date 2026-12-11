@@ -16,25 +16,30 @@ use desk_bridge::{
 use super::manage;
 use crate::handler::{Answer, Core, error, json};
 use crate::local_agents::LocalAgents;
-use crate::local_agents::usage::{Ask, span};
+use crate::local_agents::usage::{Ask, Kind, span};
 
 impl Core {
-    /// Let the count of agents.usage tell who listens when it moves, once the core is shared.
+    /// Let the count of agents.usage and agents.limits tell who listens when it moves, once the
+    /// core is shared.
     pub fn start_local_agents(self: &Arc<Self>) {
         let Some(agents) = &self.local_agents else {
             return;
         };
         let core = Arc::downgrade(self);
-        agents.usage.on_change(Arc::new(move |moved| {
-            if let Some(core) = core.upgrade() {
-                core.agents_usage_changed(&moved);
+        agents.usage.on_change(Arc::new(move |kind, moved| {
+            let Some(core) = core.upgrade() else {
+                return;
+            };
+            match kind {
+                Kind::Usage => core.agents_usage_changed(&moved),
+                Kind::Limits => core.agents_limits_changed(&moved),
             }
         }));
     }
 
     pub(crate) fn agents_accounts(&self, caller: &str, params: AgentsAccountsParams) -> Answer {
         let agents = self.agents_for(caller, params.scope)?;
-        agents.usage.refresh();
+        agents.count();
         let accounts = agents
             .accounts()
             .into_iter()
@@ -77,7 +82,7 @@ impl Core {
             .map(|a| (a, agents.account_id(a)))
             .filter(|(_, id)| params.account.as_ref().is_none_or(|want| want == id))
             .collect();
-        agents.usage.refresh();
+        agents.count();
         let ask = Ask {
             span,
             group: params.group_by,

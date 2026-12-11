@@ -30,6 +30,17 @@ pub fn screen_rect(p: &Placement, pan: Offset, vw: f64, vh: f64, rail: bool) -> 
     }
 }
 
+/// Where `p` is seen on screen with the canvas at `pan` and `zoom` (ADR 0550): a normal window
+/// zoomed with the canvas, a floating one where `screen_rect` puts it.
+pub fn seen_rect(p: &Placement, pan: Offset, zoom: f64, vw: f64, vh: f64, rail: bool) -> Rect {
+    let r = screen_rect(p, pan, vw, vh, rail);
+    if is_floating(p) {
+        r
+    } else {
+        crate::zoom::zoomed(r, zoom)
+    }
+}
+
 /// What a window drawn at `r` on screen stores, in the space of its mode.
 pub fn stored_rect(r: Rect, floating: bool, pan: Offset, vw: f64, vh: f64) -> Rect {
     if floating {
