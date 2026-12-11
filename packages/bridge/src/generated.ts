@@ -4119,6 +4119,7 @@ export type BridgeRequest =
   | ComputerWindowsRequest
   | ComputerAppsListRequest
   | ComputerAppsLaunchRequest
+  | ComputerFilesOpenRequest
   | ComputerAppsActivateRequest
   | ComputerAppsQuitRequest
   | ComputerAxTreeRequest
@@ -4928,6 +4929,24 @@ export interface ComputerAppsLaunchParams {
 
 /** Result of computer.apps.launch: the app, once it runs. */
 export type ComputerAppsLaunchResult = ComputerDone;
+
+/** Open a document in the app named, or in the default app for its type (ADR 0477). Never a program: an app bundle, a folder, a link, an executable, a script, a shortcut, a disk image or an installer package is refused before the system is asked. Needs a read of the file and computer:control for the app that opens it. */
+export interface ComputerFilesOpenRequest {
+  id: RequestId;
+  method: "computer.files.open";
+  params: ComputerFilesOpenParams;
+}
+
+/** Parameters of computer.files.open: file, an absolute path, and app, the bundle id of the app to open it in; without app, the default app for the file's type. */
+export interface ComputerFilesOpenParams {
+  file: string;
+  app?: AppBundleId;
+  invocationId?: ComputerInvocationId;
+  scope: ComputerControlPermission;
+}
+
+/** Result of computer.files.open: the app that opened the file, once it runs. */
+export type ComputerFilesOpenResult = ComputerDone;
 
 /** Parameters of computer.apps.activate and computer.apps.quit: the running app's pid. */
 export interface ComputerAppParams {
@@ -7054,7 +7073,7 @@ export interface PermApprovalData {
   untilStopApp?: string;
 }
 
-/** The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123); computer.do is a verb down its app's ladder (ADR 0475); computer.windows.act an act on another app's window (ADR 0476). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465). */
+/** The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123); computer.do is a verb down its app's ladder (ADR 0475); computer.windows.act an act on another app's window (ADR 0476); computer.files.open a document opened in an app (ADR 0477). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465). */
 export type ApprovalAction =
   | "fs.write"
   | "proc.spawn"
@@ -7074,6 +7093,7 @@ export type ApprovalAction =
   | "computer.apps.quit"
   | "computer.do"
   | "computer.windows.act"
+  | "computer.files.open"
   | "system.act";
 
 /** What the call would do, as text. diff: a unified diff of the file as it is against what the write puts there (a new file is all additions), when both are UTF-8 text and the file is at most 1 MiB; the first 200 changed lines. command: the command line, quoted for a POSIX shell. url: the method and the URL. args: the command's args as JSON. fact: the fact memory.remember would keep. input: the act on the computer in words, such as click left at (120, 340). truncated says that the text was cut. */
@@ -11632,6 +11652,7 @@ export interface BridgeMethodMap {
   "computer.windows": { params: ComputerWindowsParams; result: ComputerWindowsResult };
   "computer.apps.list": { params: ComputerSeeParams; result: ComputerAppsListResult };
   "computer.apps.launch": { params: ComputerAppsLaunchParams; result: ComputerAppsLaunchResult };
+  "computer.files.open": { params: ComputerFilesOpenParams; result: ComputerFilesOpenResult };
   "computer.apps.activate": { params: ComputerAppParams; result: ComputerAppsActivateResult };
   "computer.apps.quit": { params: ComputerAppParams; result: ComputerAppsQuitResult };
   "computer.ax.tree": { params: ComputerAxTreeParams; result: ComputerAxTreeResult };
@@ -11897,6 +11918,7 @@ export const BRIDGE_METHODS = [
   "computer.windows",
   "computer.apps.list",
   "computer.apps.launch",
+  "computer.files.open",
   "computer.apps.activate",
   "computer.apps.quit",
   "computer.ax.tree",

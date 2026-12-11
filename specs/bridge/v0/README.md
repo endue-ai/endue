@@ -839,6 +839,12 @@ line does, the kind that worked there before first, and answers whether a path w
 or a named place in a display's work area, `work` in `computer.windows`' displays), minimise and
 restore, full screen on and off, close. A window that refuses answers `unsupported` with the reason.
 For an agent, close asks at every call; the rest pass under the app's allowance as any act.
+**computer.files.open** opens a document (`file`, an absolute path) in the app named by bundle id, or in
+the default app for its type (ADR 0477, amending ADR 0047). It never starts a program: a folder (an app
+bundle is one), a symbolic link, a file with an execute bit, and executables, scripts, shortcuts, disk
+images and installer packages by type are refused before the system is asked, again just before the
+open. It needs a read of the file and `computer:control` for the app that opens it; an agent's card
+names both.
 
 **update.status**, **update.check**, **update.download** and **update.apply** drive the desk's own
 updates (ADR 0054). Each needs an `update:manage` scope, which the desk grants to the runtime and the
