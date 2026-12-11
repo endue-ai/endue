@@ -24,19 +24,25 @@ describe("readable Eris conversation", () => {
     expect(h.doc.activeElement).toBe(h.input);
   });
 
-  it("restores only the last 50 messages through a frame reload without sending them again", async () => {
-    const h = mounted();
-    for (let i = 0; i < 26; i++) {
-      await h.send(`question ${i}`);
-      h.emit("started");
-      h.emit("delta", `answer ${i}`);
-      h.emit("completed");
-    }
-    const restored = mounted({ saved: h.saved() });
-    expect(restored.doc.querySelectorAll("#conversation article")).toHaveLength(50);
-    expect(restored.text()).not.toContain("question 0");
-    expect(restored.text()).toContain("question 25");
-    expect(restored.calls).toHaveLength(0);
+  it("shows the last 50 lines of a long conversation the core keeps, without sending them again", async () => {
+    const lines = Array.from({ length: 30 }, (_, i) => [
+      { kind: "person" as const, text: `question ${i}` },
+      { kind: "eris" as const, text: `answer ${i}` },
+    ]).flat();
+    const h = mounted({
+      core: {
+        conversations: [
+          { id: "c-long", title: "question 0", updatedAt: "2026-12-01T10:00:00Z", lines },
+        ],
+        current: "c-long",
+      },
+    });
+    await h.app.recall();
+    const shown = [...h.doc.querySelectorAll("#conversation article p")].map((p) => p.textContent);
+    expect(shown).toHaveLength(50);
+    expect(shown[0]).toBe("question 5");
+    expect(shown.at(-1)).toBe("answer 29");
+    expect(h.calls.some((c) => c.method === "brain.say")).toBe(false);
   });
 
   it("keeps the question and visible failure when the brain rejects a send", async () => {
@@ -47,14 +53,37 @@ describe("readable Eris conversation", () => {
     expect(h.text()).toContain(say("talk.failed"));
   });
 
-  it("marks an interrupted turn after a reload without replaying the question", async () => {
-    const h = mounted();
-    await h.send("keep this pending question");
-    h.emit("offline", "Waiting for connection");
-    const restored = mounted({ saved: h.saved() });
-    expect(restored.text()).toContain("keep this pending question");
-    expect(restored.text()).toContain(say("conversation.interrupted"));
-    expect(restored.calls).toHaveLength(0);
+  it("after a reload shows what the core kept of an interrupted turn, without asking her again", async () => {
+    const h = mounted({
+      saved: {
+        conversation: { version: 1, messages: [{ role: "user", text: "old", pending: true }] },
+      },
+      core: {
+        conversations: [
+          {
+            id: "c-1",
+            title: "keep this pending question",
+            updatedAt: "2026-12-01T10:00:00Z",
+            lines: [{ kind: "person", text: "keep this pending question" }],
+          },
+        ],
+        current: "c-1",
+      },
+    });
+    await h.app.recall();
+    expect(h.text()).toContain("keep this pending question");
+    expect(h.text()).not.toContain("old");
+    expect(h.calls.some((c) => c.method === "brain.say")).toBe(false);
+  });
+
+  it("a turn streaming on the page stays when the store is read meanwhile", async () => {
+    const h = mounted({ core: { conversations: [] } });
+    await h.send("still answering");
+    h.emit("started");
+    h.emit("delta", "half of it ");
+    await h.app.recall();
+    expect(h.text()).toContain("still answering");
+    expect(h.text()).toContain("half of it");
   });
 
   it("keeps offline progress and renders answer markup only as text", async () => {

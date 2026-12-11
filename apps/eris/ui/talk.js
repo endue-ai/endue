@@ -1,12 +1,15 @@
 // Talking to Eris: what the person types rises into her centre and is absorbed, and the brain's
 // answer comes back as soul text under her, word by word while it streams (brain.say, brain.turn).
 // A long answer is read in the history alone, so it is never shown twice (#161, finding 12); Stop,
-// or Escape in the field, stops her turn in the core (brain.stop) and ends the wait for it.
+// or Escape in the field, stops her turn in the core (brain.stop) and ends the wait for it. The
+// history is the conversation she goes on in as the core keeps it (recall, ADR 0575).
 
 import { createContext, wording } from "./context.js";
 import { createConversation } from "./conversation.js";
+import { messagesOf } from "./lines.js";
 import { t } from "./say.js";
 import { leave, renderLine, wordsFromText } from "./soul-text.js";
+import { conversationsOf } from "./store.js";
 
 const CONVERSE = { permission: "brain:converse" };
 /** The smallest gap between two words appearing, when deltas arrive faster than that. */
@@ -35,8 +38,8 @@ export class Talk {
   #shown = 0;
   #nextAt = 0;
   #index = 100;
-  #completed;
   #conversation;
+  #store;
   #context;
   #question = "";
   /** The answer outgrew soul text: the history alone shows the rest. */
@@ -45,20 +48,11 @@ export class Talk {
   #stopped = new Set();
   /** Counts sends and stops, so a send's late turn id after a Stop is known as stopped. */
   #ticket = 0;
+  /** Counts reads of the store, so an older one never replaces what a newer one or a turn shows. */
+  #recalls = 0;
 
   /** `show(pose)` switches Eris's pose; `style` is the soul text style. */
-  constructor({
-    doc,
-    bridge,
-    timeline,
-    show,
-    style,
-    reduced,
-    commands,
-    state,
-    completed = () => {},
-  }) {
-    this.#completed = completed;
+  constructor({ doc, bridge, timeline, show, style, reduced, commands, state }) {
     this.#doc = doc;
     this.#bridge = bridge;
     this.#timeline = timeline;
@@ -67,6 +61,19 @@ export class Talk {
     this.#reduced = reduced;
     this.#conversation = createConversation(doc, state);
     this.#context = createContext(doc, bridge, commands);
+    this.#store = conversationsOf(bridge);
+  }
+
+  /**
+   * Show the conversation she goes on in as the core keeps it: what any face of hers heard and
+   * said, after a reload too. While a turn of this page's own streams, what it shows stays.
+   */
+  async recall() {
+    if (this.#busy) return;
+    const mine = ++this.#recalls;
+    const found = await this.#store.current().catch(() => undefined);
+    if (found === undefined || mine !== this.#recalls || this.#busy) return;
+    this.#conversation.show(found ? messagesOf(found.lines ?? []) : []);
   }
 
   /** The desk's language changed: the history's names are worded again. */
@@ -122,6 +129,7 @@ export class Talk {
       return;
     }
     this.#question = text;
+    this.#recalls += 1;
     this.#conversation.begin(text, this.#context.name());
     this.#setBusy(true);
     this.#turn = null;
@@ -150,18 +158,6 @@ export class Talk {
   /** Ask the core to stop the turn; one that already ended answers stopped: false. */
   #halt(turnId) {
     void this.#bridge.call("brain.stop", { turnId, scope: CONVERSE }).catch(() => {});
-  }
-
-  showExchange(prompt, answer) {
-    if (this.#busy) throw new Error("Wait for Eris to finish before opening another exchange.");
-    this.#el("say-text").value = prompt;
-    this.#conversation.begin(prompt);
-    this.#conversation.answer(answer, true);
-    this.#begin();
-    this.#text = answer;
-    this.#write(true);
-    this.#announce(answer);
-    this.#show("idle");
   }
 
   /** Whether the answer is too long for soul text: then it leaves, and the history shows it. */
@@ -194,7 +190,6 @@ export class Talk {
         this.#conversation.answer(this.#text);
         break;
       case "completed":
-        this.#completed({ id: turnId, prompt: this.#question, answer: this.#text });
         this.#write(true);
         this.#announce(this.#text.trim());
         this.#conversation.answer(this.#text, true);
@@ -300,14 +295,15 @@ export class Talk {
   #rise(text) {
     const pose = this.#el("pose").getBoundingClientRect();
     const input = this.#el("say-text").getBoundingClientRect();
-    const centre = pose.top + pose.height / 2;
+    // #root holds the rise; the tabs above it move its top down the page.
+    const centre = pose.top + pose.height / 2 - this.#el("root").getBoundingClientRect().top;
     const rise = this.#doc.createElement("div");
     rise.className = "user-rise";
     rise.setAttribute("aria-hidden", "true");
     rise.textContent = text.length > 60 ? `${text.slice(0, 57)}...` : text;
     rise.style.top = `${centre}px`;
     this.#el("root").append(rise);
-    const from = Math.max(0, input.top - centre);
+    const from = Math.max(0, input.top - this.#el("root").getBoundingClientRect().top - centre);
     const frames = this.#reduced
       ? [{ opacity: 1 }, { opacity: 0 }]
       : [

@@ -52,8 +52,9 @@ export function explain(/** @type {any} */ error) {
 /**
  * @param {Context} ctx
  * @param {View} view
+ * @param {import("./page.js").Presence} [presence] the page's window and document, which it watches
  */
-export function createComputer(ctx, view) {
+export function createComputer(ctx, view, presence) {
   const { bridge, settings, commands } = ctx;
   /** @type {string[]} */
   let apps = [];
@@ -97,7 +98,7 @@ export function createComputer(ctx, view) {
     });
   }
 
-  const page = createPage(ctx, view);
+  const page = createPage(ctx, view, presence);
   for (const [id, title, act] of [
     [STOP, "Computer: Stop Eris using the computer", page.stop],
     [RESUME, "Computer: Let Eris use the computer again", page.resume],

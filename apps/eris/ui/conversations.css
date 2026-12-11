@@ -1,0 +1,179 @@
+/* The Conversations tab (conversations.js): the kit's list, search field, buttons, menu and callout,
+   laid out for a narrow panel. Every colour, size and corner comes from the theme's tokens. */
+#conversations {
+  min-height: 0;
+  padding: var(--desk-space-2) var(--desk-space-4) var(--desk-space-4);
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  scrollbar-gutter: stable;
+}
+
+.conversations-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--desk-space-2);
+}
+
+#found {
+  margin: var(--desk-space-2) 0 0;
+  font-size: var(--desk-text-xs);
+}
+
+#found:empty {
+  display: none;
+}
+
+#list {
+  margin: var(--desk-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+#list .desk-list-row {
+  padding: 0;
+}
+
+.conversation-open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--desk-space-2);
+  min-width: 0;
+  border: 0;
+  background: none;
+  color: var(--desk-text);
+  font: inherit;
+  text-align: start;
+}
+
+#list [aria-current="true"] .desk-list-meta {
+  color: var(--desk-text);
+}
+
+#more {
+  margin-top: var(--desk-space-2);
+}
+
+.conversations-kept {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--desk-space-1) var(--desk-space-2);
+  margin: var(--desk-space-4) 0 0;
+  font-size: var(--desk-text-xs);
+}
+
+.opened-head {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+}
+
+#opened-title {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  color: var(--desk-text);
+  font-size: var(--desk-text-sm);
+  font-weight: 600;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+#lines article {
+  margin: var(--desk-space-2) 0;
+  padding: var(--desk-space-2) var(--desk-space-3);
+  border-radius: var(--desk-radius-lg);
+  background: var(--desk-muted);
+}
+
+#lines article[data-kind="person"] {
+  border-left: 2px solid var(--desk-chart-3);
+}
+
+#lines article[data-kind="error"] {
+  border-left: 2px solid var(--desk-danger);
+}
+
+/* A step she took is one quiet sentence between the lines, not a card of its own. */
+#lines article[data-kind="step"] {
+  padding: 0 var(--desk-space-3);
+  background: none;
+}
+
+#lines strong {
+  color: var(--desk-text);
+  font-size: var(--desk-text-2xs);
+}
+
+#lines p {
+  margin: var(--desk-space-1) 0 0;
+  color: var(--desk-text);
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+#lines small {
+  display: block;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-2xs);
+}
+
+#lines:focus-visible {
+  outline: none;
+}
+
+#opened-status {
+  margin: var(--desk-space-2) 0 0;
+  font-size: var(--desk-text-xs);
+}
+
+#opened-status:empty {
+  display: none;
+}
+
+.opened-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--desk-space-2);
+  margin-top: var(--desk-space-3);
+}
+
+.opened-export {
+  position: relative;
+}
+
+#export-menu {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(100% + var(--desk-space-1));
+  left: 0;
+  display: grid;
+  min-width: 100%;
+}
+
+#export-menu .desk-row {
+  border: 0;
+  background: none;
+  color: var(--desk-text);
+  font: inherit;
+  text-align: start;
+  white-space: nowrap;
+}
+
+#export-menu .desk-row:hover {
+  background: var(--desk-row-active-bg);
+}
+
+#confirm {
+  flex-wrap: wrap;
+  margin-top: var(--desk-space-3);
+}
+
+#confirm-text {
+  margin: 0;
+}
+
+#confirm .desk-callout-action {
+  gap: var(--desk-space-2);
+}

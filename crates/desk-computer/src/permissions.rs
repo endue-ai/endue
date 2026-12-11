@@ -2,8 +2,11 @@
 //! Settings > Privacy & Security: Accessibility (reading and acting on other apps' interfaces, and
 //! posting input events) and Screen Recording (screenshots, and other apps' window titles).
 //!
-//! TCC grants them to the responsible process: the signed bundle `ai.endue.desktop` for the app, and
-//! the terminal that launched it under `just dev` (ADR 0120). `Permissions::bundle_id` says which.
+//! TCC grants them to the responsible process (ADR 0120): the app's bundle, `ai.endue.desktop`,
+//! also under `just dev`, which opens the development app through Launch Services
+//! (`scripts/dev-macos.sh`); and the terminal that started the program when it runs outside an app
+//! bundle (a test binary, or the desk's binary started by hand). `Permissions::bundle_id` says
+//! which.
 
 /// One OS permission.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -46,8 +49,9 @@ pub struct Permissions {
     pub accessibility: bool,
     /// `CGPreflightScreenCaptureAccess` on macOS.
     pub screen_recording: bool,
-    /// The bundle TCC asks about, when the process runs from an app bundle; `None` under `just dev`
-    /// or a test binary, where the OS asks about the launching terminal instead.
+    /// The bundle TCC asks about, when the process runs from an app bundle (as under `just dev`);
+    /// `None` for a program run outside one, such as a test binary, where the OS asks about the
+    /// terminal that started it instead.
     pub bundle_id: Option<String>,
 }
 

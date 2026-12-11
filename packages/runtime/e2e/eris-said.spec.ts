@@ -2,8 +2,8 @@ import { expect, type Page, test } from "@playwright/test";
 import { openShell, step } from "./shell-helpers";
 
 // Eris's words on the desk at the app's 1280×800 (#161 findings 6, 11 and 12; #158 finding 14):
-// her answer can be read whole and found again, and nothing says she listens before the person
-// allows the microphone.
+// her answer can be read whole and found again in her conversations (#1156), and nothing says she
+// listens before the person allows the microphone.
 test.use({ viewport: { width: 1280, height: 800 } });
 
 const PROMPT =
@@ -92,7 +92,7 @@ test("an answer of 240 characters wraps inside the desk and is still there after
   await expect(page.locator(".soul-live")).toHaveText(REPLY);
 });
 
-test("closed, her answer comes back with Show what Eris said", async ({ page }) => {
+test("closed, Show what Eris said leads to her conversations", async ({ page }) => {
   await openShell(page, "?lang=en");
   await tell(page, PROMPT);
   await page.getByRole("button", { name: "Close" }).click();
@@ -103,7 +103,12 @@ test("closed, her answer comes back with Show what Eris said", async ({ page }) 
   await expect(page.getByRole("option").first()).toHaveText("Show what Eris said");
   await page.keyboard.press("Enter");
   await step(page, 100);
-  expect(await card(page)).toMatchObject({ text: REPLY, inside: true });
+  // Her conversations open in the Eris app, where the core keeps them (ADR 0575); this desk has no
+  // Eris app, so her card says where they are instead of lines of its own.
+  expect(await card(page)).toMatchObject({
+    text: "Conversations with Eris open in the Eris app. Turn it on to read them.",
+    inside: true,
+  });
 });
 
 test("a short line wraps inside the desk wherever she floats", async ({ page }) => {

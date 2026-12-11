@@ -1,9 +1,26 @@
 // The Computer page (ADR 0123): what macOS allows (Accessibility, Screen Recording) with why and
 // the bundle it asks about, Ask and Open System Settings, Stop and Resume, the apps Eris may
-// operate, and what was done lately; off macOS it says computer use is not available.
-import { describe, expect, it } from "vitest";
-import { mount, StubError } from "./harness";
+// operate, and what was done lately; off macOS it says computer use is not available. It reads the
+// permissions again when it is seen and while one is missing, and says what the person does next.
+import { describe, expect, it, vi } from "vitest";
+import { POLL } from "../ui/page.js";
+import { mount, StubError, seen } from "./harness";
 import { say } from "./say";
+
+/** What computer.permissions.status answers, which a test changes, and how often it was read. */
+function os(screenRecording = false) {
+  const state = { accessibility: true, screenRecording, reads: 0 };
+  const status = () => {
+    state.reads += 1;
+    return {
+      accessibility: state.accessibility,
+      screenRecording: state.screenRecording,
+      bundleId: "ai.endue.desktop",
+      stopped: false,
+    };
+  };
+  return { state, handlers: { "computer.permissions.status": status } };
+}
 
 describe("the Computer page", () => {
   it("shows what the OS allows, why each is asked, and which app macOS asks about", async () => {
@@ -16,12 +33,14 @@ describe("the Computer page", () => {
         label: say("perm.accessibility"),
         granted: true,
         why: say("why.accessibility"),
+        note: "",
       },
       {
         id: "screen-recording",
         label: say("perm.screenRecording"),
         granted: false,
         why: say("why.screenRecording"),
+        note: "",
       },
     ]);
     expect(shown.message).toBe(say("os.bundle", { bundle: "ai.endue.desktop" }));
@@ -31,7 +50,9 @@ describe("the Computer page", () => {
   it("asks macOS and opens System Settings for a permission", async () => {
     const { app, computer, said } = await mount();
     await app.page.ask("screen-recording");
+    expect(said.at(-1)).toBe(say("done.asked"));
     await app.page.openSettings("screen-recording");
+    expect(computer("computer.permissions.request")).toHaveLength(1);
     const see = { permission: "computer:see" };
     expect(computer("computer.permissions.request")[0]?.params).toEqual({
       permission: "screen-recording",
@@ -87,5 +108,86 @@ describe("the Computer page", () => {
       ["Eris", "type", "Notes", "failed"],
       ["Eris", "type", "Notes", "done"],
     ]);
+  });
+
+  it("reads the permissions again when the page gains focus", async () => {
+    const { state, handlers } = os(true);
+    const page = seen();
+    const { host } = await mount({ handlers, presence: page.presence });
+    const first = state.reads;
+    page.focus();
+    await host.settle();
+    expect(state.reads).toBe(first + 1);
+    page.hide();
+    await host.settle();
+    expect(state.reads).toBe(first + 1);
+    page.show();
+    await host.settle();
+    expect(state.reads).toBe(first + 2);
+  });
+
+  it("polls while a permission is missing and stops once both are allowed or the page is hidden", async () => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval"] });
+    try {
+      const { state, handlers } = os(false);
+      const page = seen();
+      const { host, last } = await mount({ handlers, presence: page.presence });
+      const tick = async (times: number) => {
+        await vi.advanceTimersByTimeAsync(POLL * times);
+        await host.settle();
+      };
+      const first = state.reads;
+      await tick(1);
+      expect(state.reads).toBe(first + 1);
+      await tick(2);
+      expect(state.reads).toBe(first + 3);
+      page.hide();
+      await tick(3);
+      expect(state.reads).toBe(first + 3);
+      page.show();
+      await host.settle();
+      expect(state.reads).toBe(first + 4);
+      state.screenRecording = true;
+      await tick(1);
+      expect(state.reads).toBe(first + 5);
+      expect(last().permissions.every((p) => p.granted)).toBe(true);
+      await tick(3);
+      expect(state.reads).toBe(first + 5);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("Screen Recording asked and still not allowed says it applies after a restart", async () => {
+    const { state, handlers } = os(false);
+    const { app, last } = await mount({ handlers });
+    const note = (id: string) => last().permissions.find((p) => p.id === id)?.note;
+    expect(note("screen-recording")).toBe("");
+    await app.page.ask("screen-recording");
+    expect(note("screen-recording")).toBe(say("perm.restart"));
+    expect(note("accessibility")).toBe("");
+    state.screenRecording = true;
+    await app.page.refresh();
+    expect(note("screen-recording")).toBe("");
+  });
+
+  it("Open System Settings for Screen Recording asks first when it never asked", async () => {
+    const { app, calls } = await mount();
+    await app.page.openSettings("screen-recording");
+    await app.page.openSettings("screen-recording");
+    await app.page.openSettings("accessibility");
+    const asked = calls
+      .filter((c) => /^computer\.permissions\.(request|open)$/.test(c.method))
+      .map((c) => [c.method, c.params.permission]);
+    expect(asked).toEqual([
+      ["computer.permissions.request", "screen-recording"],
+      ["computer.permissions.open", "screen-recording"],
+      ["computer.permissions.open", "screen-recording"],
+      ["computer.permissions.open", "accessibility"],
+    ]);
+    expect(calls.find((c) => c.method === "computer.permissions.request")?.params).toEqual({
+      permission: "screen-recording",
+      scope: { permission: "computer:see" },
+    });
   });
 });

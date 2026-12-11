@@ -1,8 +1,18 @@
 body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100vh;
   margin: 0;
   background: var(--desk-card);
   color: var(--desk-text-muted);
   font: calc(var(--desk-text-sm) - 1px)/1.5 var(--desk-font-sans);
+}
+
+/* Now and Conversations (tabs.js): a compact segmented row over the view it shows. */
+#views {
+  justify-self: center;
+  margin-top: var(--desk-space-2);
+  --desk-tab-height: calc(var(--desk-control-sm) - var(--desk-space-1));
 }
 
 /* Scroll bars and controls follow the theme's scheme (the SDK sets data-scheme on the root). */
@@ -17,7 +27,7 @@ body {
   grid-template-rows: auto minmax(0, 1fr) auto auto;
   justify-items: center;
   align-items: center;
-  height: 100vh;
+  min-height: 0;
   padding: 0 16px 16px;
   box-sizing: border-box;
   overflow: hidden;

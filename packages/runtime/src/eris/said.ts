@@ -3,9 +3,10 @@
  * finding 14). A card under her, or above her when there is more room there, inside the desk with
  * 16 px to spare: a short line is soul text and leaves with it; a long one is kept as text, wrapped
  * and scrolling, until the person closes it (its button, Escape) or she says something else. "Show
- * what Eris said" (`desk.eris.said`) brings back her last lines. The card is one of the page's
- * overlays (`popover`), so the compositor draws it above every window and it takes its own presses
- * (ADR 0160, ADR 0166).
+ * what Eris said" (`desk.eris.said`) opens her conversations in the Eris app at the one she goes on
+ * in, as the core keeps it (ADR 0506, ADR 0575): the card keeps no lines of its own. The card is one
+ * of the page's overlays (`popover`), so the compositor draws it above every window and it takes its
+ * own presses (ADR 0160, ADR 0166).
  */
 import type { BrainTurnReason } from "../bridge/types";
 import type { ShellCtx } from "../shell/context";
@@ -18,9 +19,9 @@ import type { TurnCard } from "./turn-card";
 
 /** A line longer than this, or of more than one line, is kept in the card as text. */
 export const KEEP_CHARS = 60;
-/** How many of her lines "Show what Eris said" brings back. */
-export const RECALL_LINES = 12;
 export const SAID = "desk.eris.said";
+/** The Eris app, whose Conversations tab shows what she said (`endue.eris.conversations`). */
+const ERIS_APP = "endue.eris";
 /** Her frames call `update`, so it writes only what changed: a write each frame never let her rest. */
 const hide = (el: Element, hidden: boolean) => attr(el, "hidden", hidden ? "" : null);
 const MARGIN = 16;
@@ -174,7 +175,7 @@ export const FIXES: Partial<
  */
 type Mark = NonNullable<HandsFreeHeard["mark"]>;
 
-/** Each mark's words, read after the line and kept with it in her last lines. */
+/** Each mark's words, read after the line. */
 const MARK_KEY = {
   done: "heard.done",
   working: "heard.working",
@@ -188,7 +189,7 @@ export function mountSaid(
   soul: HTMLElement,
   turn?: TurnCard,
 ): Said {
-  const tr = (key: "label" | "close" | "title" | "none" | "chooseBrain" | "signIn" | "again") =>
+  const tr = (key: "label" | "close" | "title" | "noApp" | "chooseBrain" | "signIn" | "again") =>
     erisText(ctx.store.get().lang, `said.${key}`);
   const markWord = (mark: Mark) => erisText(ctx.store.get().lang, MARK_KEY[mark]);
   const text = h("div", { class: "eris-said-text", hidden: true });
@@ -226,7 +227,6 @@ export function mountSaid(
     close,
   );
   root.append(el);
-  let lines: string[] = [];
   let kept: string[] | null = null;
   let showing = false;
   let placed = "";
@@ -247,15 +247,15 @@ export function mountSaid(
     hide(el, !kept && !soulShown && !!heard.hidden && !!result.hidden && !card);
     hide(close, !kept && !card && !!result.hidden);
   };
-  /** Keep `next` as text: an answer read from its start, her last lines from the newest. */
-  const keep = (next: string[] | null, newest = false) => {
+  /** Keep `next` as text, read from its start. */
+  const keep = (next: string[] | null) => {
     kept = next;
     fixes.hidden = true;
     fixes.replaceChildren();
     text.hidden = !next;
     text.replaceChildren(...(next ?? []).flatMap((line) => prose(document, line)));
     update(showing);
-    text.scrollTop = newest ? text.scrollHeight : 0;
+    text.scrollTop = 0;
   };
   /** The person closed her card: its text and the turn's card. */
   const closeAll = () => {
@@ -267,7 +267,18 @@ export function mountSaid(
     result.hidden = true;
     delete result.dataset.mark;
   };
-  const recall = () => keep(lines.length ? lines.slice(-RECALL_LINES) : [tr("none")], true);
+  // A shell context without commands (a test's) keeps her card all the same.
+  const commands = ctx.runtime?.commands;
+  /** Her conversations, where the core keeps them: the Eris app's window, at the current one. */
+  const recall = async () => {
+    keep(null);
+    try {
+      await commands?.run("desk.apps.open", { app: ERIS_APP });
+      await commands?.run(`${ERIS_APP}.conversations`, { conversation: "current" });
+    } catch {
+      keep([tr("noApp")]);
+    }
+  };
 
   const offs = [
     listen(el, "keydown", (e) => {
@@ -278,8 +289,6 @@ export function mountSaid(
       closeAll();
     }),
   ];
-  // A shell context without commands (a test's) keeps her card all the same.
-  const commands = ctx.runtime?.commands;
   if (commands)
     offs.push(
       commands.define(SAID, {
@@ -294,7 +303,6 @@ export function mountSaid(
     el,
     say(line) {
       const said = line.trim();
-      if (said) lines = [...lines, said].slice(-RECALL_LINES);
       // Her answer is in the turn's card while it shows; the soul text is not for it either.
       if (turn?.showing()) {
         keep(null);
@@ -306,7 +314,6 @@ export function mountSaid(
     },
     fail(line, reason, again) {
       const said = line.trim();
-      if (said) lines = [...lines, said].slice(-RECALL_LINES);
       keep([said]);
       const fix = FIXES[reason];
       const button = (label: string, data: string, run: () => void) =>
@@ -344,7 +351,6 @@ export function mountSaid(
       const said = line.trim();
       if (!said) return;
       const word = markWord(mark);
-      lines = [...lines, `${said} · ${word}`].slice(-RECALL_LINES);
       resultText.textContent = said;
       resultMark.replaceChildren(
         mark === "done" ? icon("check", 14) : h("span", { class: "eris-said-dot" }),
