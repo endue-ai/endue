@@ -85,8 +85,8 @@ it("a yes downloads the version it showed, shows how much has come, and closes o
   const hearing = host();
   const downloading = { ...initial, ask: false, local: true, phase: "downloading" as const };
   hearing.choose.mockResolvedValue({ ...downloading, received: 45_000_000 });
-  hearing.status.mockResolvedValue({ ...downloading, received: 95_000_000 });
   const { dialog, press, closed } = await question(hearing);
+  hearing.status.mockResolvedValue({ ...downloading, received: 95_000_000 });
   press("Download");
   expect(hearing.choose).toHaveBeenCalledWith(initial.version, true);
   await vi.waitFor(() => expect(dialog.textContent).toContain("95 MB of 190 MB"));
@@ -102,8 +102,8 @@ it("hiding a download leaves it running and lets the turn go on", async () => {
   const hearing = host();
   const downloading = { ...initial, ask: false, local: true, phase: "downloading" as const };
   hearing.choose.mockResolvedValue(downloading);
-  hearing.status.mockResolvedValue(downloading);
   const { press, closed, button } = await question(hearing);
+  hearing.status.mockResolvedValue(downloading);
   press("Download");
   await vi.waitFor(() => expect(button("Hide")).toBeTruthy());
   press("Hide");
@@ -117,8 +117,8 @@ it("a failed download says so and can be tried again", async () => {
   const hearing = host();
   const failed = { ...initial, ask: false, local: true, phase: "error" as const };
   hearing.choose.mockResolvedValue(failed);
-  hearing.status.mockResolvedValue(failed);
   const { dialog, press, closed, button } = await question(hearing);
+  hearing.status.mockResolvedValue(failed);
   press("Download");
   await vi.waitFor(() => expect(button("Retry download")).toBeTruthy());
   expect(dialog.textContent).toContain(erisText("en", "hearing.error"));
