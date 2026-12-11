@@ -79,7 +79,9 @@ fn a_structured_call_goes_to_the_desk_and_its_result_back_to_claude_code() {
                 "structured_output": { "say": "You are on main; nothing changed.", "calls": [] } }),
         ],
     );
-    let options = ClaudeCodeOptions::new(&program).with_model("haiku");
+    let options = ClaudeCodeOptions::new(&program)
+        .with_model("haiku")
+        .with_stream(false);
     let brain = LocalBrain::claude_code(folder.path().join("brain"), options).unwrap();
     assert_eq!(brain.model(), "haiku");
     assert_eq!(brain.base_url(), program.display().to_string());
@@ -147,7 +149,7 @@ fn an_image_goes_to_the_agent_program_as_a_file_it_reads() {
         "structured_output": { "say": "A red dot.", "calls": [] } });
     let program = fake(folder.path(), &[said]);
     let brain_folder = folder.path().join("brain");
-    let options = ClaudeCodeOptions::new(&program);
+    let options = ClaudeCodeOptions::new(&program).with_stream(false);
     let brain = LocalBrain::claude_code(&brain_folder, options).unwrap();
     let (session, lease) = open(&brain, "desk-a");
     let shown = brain.get_session(&session).unwrap();
@@ -198,7 +200,7 @@ fn must_call(choice: Option<Value>) -> [bool; 2] {
     let said = json!({ "type": "result", "is_error": false, "result": "",
         "structured_output": { "say": "Hello.", "calls": [] } });
     let program = fake(folder.path(), &[said]);
-    let options = ClaudeCodeOptions::new(&program);
+    let options = ClaudeCodeOptions::new(&program).with_stream(false);
     let claude = LocalBrain::claude_code(folder.path().join("claude"), options).unwrap();
     let codex_program = program.with_file_name("codex");
     fs::write(&codex_program, FAKE_CODEX).unwrap();
@@ -253,7 +255,9 @@ fn the_installed_claude_code_calls_the_tool_the_desk_points_at_then_answers() {
     let program = desk_brain_local::find_claude(std::env::var_os("PATH"), home)
         .expect("Claude Code is installed");
     let folder = Folder::new();
-    let options = ClaudeCodeOptions::new(program).with_model("haiku");
+    let options = ClaudeCodeOptions::new(program)
+        .with_model("haiku")
+        .with_stream(false);
     let brain = LocalBrain::claude_code(folder.path(), options).unwrap();
     let (session, lease) = open(&brain, "desk-a");
     let desk = "[The desk as the person sees it while saying the line below.]\n\
