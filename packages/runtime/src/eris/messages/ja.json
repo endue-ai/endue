@@ -3,6 +3,7 @@
   "eris.said.close": "閉じる",
   "eris.said.title": "Eris の発言を表示",
   "eris.said.none": "Eris はまだ何も話していません。",
+  "eris.said.noApp": "Eris との会話は Eris アプリで開きます。読むにはアプリをオンにしてください。",
   "eris.said.chooseBrain": "頭脳を選択",
   "eris.said.signIn": "サインイン",
   "eris.talk.summon": "Eris に話しかける",

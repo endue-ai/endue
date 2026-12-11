@@ -1,34 +1,26 @@
-// A readable, bounded log. Frame state keeps finished exchanges through a reload, without
-// replaying them to the brain. Only the current answer's text node changes while it streams.
+// A readable, bounded log of the conversation Eris goes on in. The core keeps it (ADR 0506): the
+// page shows what the core holds (show) and streams a turn of its own into it, and keeps nothing
+// of it in the frame's state (ADR 0575). Only the current answer's text node changes while it streams.
 import { t } from "./say.js";
 
 const LIMIT = 50;
 const TEXT_LIMIT = 20000;
 
+/** @typedef {{ role: "user" | "assistant", text: string }} Message */
+
 export function createConversation(doc, state) {
   const root = doc.getElementById("conversation");
-  const saved = state?.get()?.conversation;
-  const messages =
-    saved?.version === 1 && Array.isArray(saved.messages)
-      ? saved.messages
-          .filter((m) => m && ["user", "assistant"].includes(m.role) && typeof m.text === "string")
-          .slice(-LIMIT)
-          .map((m) => ({
-            role: m.role,
-            text: m.pending ? t("conversation.interrupted") : m.text.slice(0, TEXT_LIMIT),
-          }))
-      : [];
+  // Before #1156 the page kept its messages in the frame's state; the core keeps them now.
+  const saved = state?.get();
+  if (saved && typeof saved === "object" && "conversation" in saved) {
+    const { conversation: _old, ...rest } = saved;
+    state.set(rest);
+  }
+  /** @type {Message[]} */
+  const messages = [];
   let current;
   let paragraph;
   let status;
-  const keep = () =>
-    state?.set({
-      ...state.get(),
-      conversation: {
-        version: 1,
-        messages: messages.map((m) => ({ ...m })),
-      },
-    });
   const follows = () => root.scrollHeight - root.scrollTop - root.clientHeight < 40;
   const down = (follow) => {
     if (follow) root.scrollTop = root.scrollHeight;
@@ -44,7 +36,6 @@ export function createConversation(doc, state) {
     root.append(article);
     return { article, text };
   };
-  for (const message of messages) row(message);
   const add = (message) => {
     messages.push(message);
     while (messages.length > LIMIT) {
@@ -53,7 +44,16 @@ export function createConversation(doc, state) {
     }
     return row(message);
   };
+  const clip = (text) => (text.length > TEXT_LIMIT ? text.slice(0, TEXT_LIMIT) : text);
   return {
+    /** Show `shown`, the last of them, in place of what is there: the conversation the core keeps. */
+    show(/** @type {Message[]} */ shown) {
+      messages.length = 0;
+      root.replaceChildren();
+      current = undefined;
+      for (const message of shown.slice(-LIMIT)) add({ ...message, text: clip(message.text) });
+      down(true);
+    },
     /** The desk's language changed: who spoke is worded again. */
     words() {
       for (const who of root.querySelectorAll("article > strong"))
@@ -67,13 +67,12 @@ export function createConversation(doc, state) {
         role: "user",
         text: attachment ? t("conversation.attached", { text, path: attachment }) : text,
       });
-      current = { role: "assistant", text: "", pending: true };
+      current = { role: "assistant", text: "" };
       const made = add(current);
       paragraph = made.text;
       status = doc.createElement("small");
       status.textContent = t("conversation.waiting");
       made.article.append(status);
-      keep();
       down(follow);
     },
     answer(text, final = false) {
@@ -85,21 +84,15 @@ export function createConversation(doc, state) {
           : text;
       paragraph.textContent = current.text;
       status.textContent = final ? "" : t("conversation.answering");
-      if (final) {
-        delete current.pending;
-        keep();
-      }
       down(follow);
     },
     notice(text, failed = false) {
       if (!current) return;
       status.textContent = text;
       if (failed) {
-        delete current.pending;
         current.text += (current.text ? "\n" : "") + text;
         paragraph.textContent = current.text;
         status.textContent = "";
-        keep();
       }
     },
   };

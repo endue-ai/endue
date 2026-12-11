@@ -1,9 +1,13 @@
-// The Eris surface: her status pose, and a conversation typed to her. The runtime switches the pose
-// with the `state` command, for example runtime.apps.command("endue.eris", "state", "thinking").
+// The Eris surface: her status pose and the conversation she goes on in (Now), and every
+// conversation the core keeps (Conversations, ADR 0575). The runtime switches the pose with the
+// `state` command, for example runtime.apps.command("endue.eris", "state", "thinking"); the desk
+// opens the Conversations tab at one with `endue.eris.conversations` ({ conversation: id | "current" }).
 import { defineUiApp } from "@endue-ai/app-sdk";
+import { mountConversations } from "./conversations.js";
 import { label, t, useMessages } from "./say.js";
-import { conversationSearch } from "./search.js";
 import { REDUCED, WISP } from "./soul-text.js";
+import { clearOwnSearch } from "./store.js";
+import { mountTabs } from "./tabs.js";
 import { Talk } from "./talk.js";
 import { Timeline } from "./timeline.js";
 
@@ -30,7 +34,7 @@ function show(state) {
 }
 
 defineUiApp({
-  async mount({ bridge, commands, state, messages }) {
+  async mount({ bridge, commands, state, messages, settings }) {
     useMessages(messages);
     await messages.ready;
     label(document);
@@ -40,7 +44,6 @@ defineUiApp({
       state.set({ ...state.get(), pose: String(next) });
     });
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let history;
     const talk = new Talk({
       doc: document,
       bridge,
@@ -50,20 +53,31 @@ defineUiApp({
       show,
       style: reduced ? REDUCED : WISP,
       reduced,
-      completed: (turn) => {
-        void history?.add(turn);
-      },
+    });
+    const conversations = mountConversations({ doc: document, bridge, commands, settings });
+    /** What the desk asked the Conversations tab to show, for the next time it shows. */
+    let asked;
+    const tabs = mountTabs(document, (name) => {
+      if (name === "now") void talk.recall();
+      else {
+        void conversations.show(asked);
+        asked = undefined;
+      }
+    });
+    commands.on("endue.eris.conversations", (args) => {
+      asked = args && typeof args === "object" ? args : undefined;
+      tabs.show("conversations");
     });
     messages.onChange(() => {
       label(document);
       show(posed);
       talk.words();
-      void history?.words();
+      conversations.words();
     });
-    history = await conversationSearch({ bridge, commands }, (prompt, answer) =>
-      talk.showExchange(prompt, answer),
-    );
+    // Before #1156 the page published its exchanges to the palette; the core's index has them now.
+    void clearOwnSearch(bridge).catch(() => {});
     talk.start();
+    void talk.recall();
     document.getElementById("say").inert = false;
   },
 });

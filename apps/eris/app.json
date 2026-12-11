@@ -5,28 +5,42 @@
   "kind": "ui",
   "entry": "ui/index.html",
   "messages": "messages",
-  "description": "Eris, the secretary: her status poses, a conversation typed to her, and the soul text and orb other apps reuse.",
+  "description": "Eris, the secretary: her status poses, the conversation she goes on in, every conversation the core keeps to search, continue, export or delete, and the soul text and orb other apps reuse.",
   "permissions": [
     { "permission": "brain:converse" },
-    { "permission": "cmd:invoke", "ids": ["desk.files.attach"] },
+    { "permission": "cmd:invoke", "ids": ["desk.files.attach", "desk.settings.open"] },
     { "permission": "fs:read", "paths": ["${home}/**"] },
-    { "permission": "fs:read", "paths": ["/**"] }
+    { "permission": "fs:read", "paths": ["/**"] },
+    { "permission": "fs:write", "paths": ["/**"] }
   ],
   "surfaces": [{ "id": "main", "title": "Eris", "titleMessage": "title", "placement": "right" }],
   "contributes": {
     "commands": [
       {
-        "id": "endue.eris.search-open",
-        "title": "Open a conversation from search",
-        "titleMessage": "command.searchOpen"
+        "id": "endue.eris.conversations",
+        "title": "Conversations with Eris",
+        "titleMessage": "command.conversations",
+        "keywords": ["history", "chat", "eris"],
+        "description": "Open the conversations Eris keeps, at one when `conversation` names it: its id, or current for the one she goes on in.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "conversation": {
+              "type": "string",
+              "minLength": 1,
+              "description": "A conversation's id, or current"
+            }
+          },
+          "additionalProperties": false
+        }
       }
     ],
     "settings": {
-      "conversations.keep-days": {
+      "endue.eris.conversations.keep-days": {
         "kind": "integer",
         "default": 0,
         "minimum": 0,
-        "description": "How many days conversations with Eris are kept after they last changed. 0 keeps them until you delete them."
+        "description": "How many days conversations with Eris are kept after they last changed. 0 keeps them until you delete them. The Eris app deletes older ones when it lists them."
       },
       "endue.eris.shortcut": {
         "kind": "string",

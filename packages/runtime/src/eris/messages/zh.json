@@ -3,6 +3,7 @@
   "eris.said.close": "关闭",
   "eris.said.title": "显示 Eris 说的话",
   "eris.said.none": "Eris 还没有说过话。",
+  "eris.said.noApp": "与 Eris 的对话在 Eris 应用中打开。请打开该应用以查看。",
   "eris.said.chooseBrain": "选择大脑",
   "eris.said.signIn": "登录",
   "eris.talk.summon": "和 Eris 对话",
