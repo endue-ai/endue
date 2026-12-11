@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="/_desk/base.css" />
     <link rel="stylesheet" href="./style.css" />
     <link rel="stylesheet" href="./list.css" />
+    <link rel="stylesheet" href="./stop.css" />
     <script type="importmap">
       {
         "imports": {
@@ -23,6 +24,7 @@
         <div class="desk-tabs" role="group" data-label="view.label">
           <button type="button" class="desk-tab" data-view="radar" data-t="view.radar"></button>
           <button type="button" class="desk-tab" data-view="list" data-t="view.list"></button>
+          <button type="button" class="desk-tab" data-view="stopped" data-t="view.stopped"></button>
         </div>
         <label class="find">
           <input id="text" class="desk-field" type="search" autocomplete="off" spellcheck="false" data-label="filter.text" data-example="filter.example" />
@@ -68,6 +70,10 @@
         <div id="head" role="row"></div>
         <div id="rows" role="rowgroup"><div id="all" role="presentation"></div></div>
       </section>
+      <section id="stopped" data-label="stopped.label" hidden>
+        <p class="desk-empty" data-t="stopped.empty"></p>
+        <ul class="desk-list"></ul>
+      </section>
       <section id="state" class="desk-empty" role="status" hidden></section>
       <aside id="detail" class="desk-details" data-label="detail.label" hidden>
         <header>
@@ -78,6 +84,7 @@
           <p class="desk-callout-body"><strong class="desk-callout-title"></strong><span></span></p>
         </div>
         <dl id="facts"></dl>
+        <p class="act"><button id="stop-open" type="button" class="desk-btn" data-t="stop.open"></button></p>
         <div id="more"></div>
       </aside>
     </main>
@@ -85,6 +92,7 @@
       <p role="status"></p>
       <button type="button" class="desk-btn desk-btn-quiet" data-t="again.ask"></button>
     </footer>
+    <dialog id="stop" class="desk-dialog" aria-labelledby="stop-title"></dialog>
     <p id="said" class="sr-only" aria-live="polite"></p>
     <script type="module" src="./main.js"></script>
   </body>

@@ -7,23 +7,28 @@ import { matching, rowsOf } from "./model.js";
 import { createRunner, Trouble } from "./run.js";
 import { createSampler } from "./sampler.js";
 import { createSources } from "./sources.js";
+import { stopCommandOf } from "./stop-command.js";
+import { createStops } from "./stops.js";
 
 /** The seconds between two samples, unless `endue.ports.interval` says otherwise. */
 const PACE = 2;
+/** The seconds terminate has before Force stop is offered, unless `endue.ports.grace` says otherwise. */
+const GRACE = 5;
 /** How long after a sample that failed the next is taken. */
 const AGAIN_MS = 30_000;
 
 /** @typedef {import("./model.js").Row} Row */
 /** Why there is nothing to show. @typedef {{ kind: "refused" | "missing" | "failed" | "unsupported", program: string }} Problem */
 /** What changed: a sample came, the filters did, the detail did, or the text field wants the keys. */
-/** @typedef {"sample" | "filters" | "detail" | "find"} Change */
+/** @typedef {"sample" | "filters" | "detail" | "find" | "stop"} Change */
 
 /**
  * @param {any} ctx the SDK's context
  * @param {{ clock: import("./sampler.js").Clock, page: import("./sampler.js").Page,
- *   platform: string | undefined, say: ReturnType<typeof import("./words.js").createWords> }} host
+ *   platform: string | undefined, say: ReturnType<typeof import("./words.js").createWords>,
+ *   show?: () => void }} host `show` brings the window in front
  */
-export function createPorts(ctx, { clock, page, platform, say }) {
+export function createPorts(ctx, { clock, page, platform, say, show = () => {} }) {
   const state = {
     /** @type {import("./look.js").Sample | null} */
     sample: null,
@@ -51,6 +56,7 @@ export function createPorts(ctx, { clock, page, platform, say }) {
     void Promise.resolve(ctx.log.write(level, message, fields)).catch(() => {});
 
   let seconds = PACE;
+  let grace = GRACE;
   const sources = createSources({ ask: (id) => ctx.commands.run(id), clock, log });
   const runner = createRunner({ bridge: ctx.bridge, clock });
   const look = createLook({ run: runner.run, sources, clock, platform });
@@ -94,14 +100,30 @@ export function createPorts(ctx, { clock, page, platform, say }) {
     tell("sample");
   }
 
+  const stops = createStops({
+    ...{ clock, run: runner.run, platform, state, log, show, t: say.t },
+    grace: () => grace,
+    invoke: (id, args) => ctx.commands.run(id, args),
+    store: ctx.state,
+    tell: () => tell("stop"),
+    /** Samples until one was taken at `since` or later. */
+    async fresh(since) {
+      for (let tries = 0; tries < 3 && (state.sample?.at ?? -1) < since; tries += 1)
+        await sampler.ask();
+    },
+  });
+
   const ports = {
     state,
+    stops,
     /** Hear every change. @param {(change: Change) => void} hear */
     on: (hear) => heard.add(hear),
     start() {
       void Promise.resolve(ctx.settings.get("interval")).then(setPace, () => {});
+      void Promise.resolve(ctx.settings.get("grace")).then(setGrace, () => {});
       ctx.settings.onChange((/** @type {any} */ { key, value }) => {
         if (key === "interval") setPace(value);
+        if (key === "grace") setGrace(value);
       });
       if (look) sampler.start();
     },
@@ -109,11 +131,11 @@ export function createPorts(ctx, { clock, page, platform, say }) {
       sampler.close();
       runner.close();
     },
-    /** Run one of the app's commands. @param {string} id @param {any} [args] */
-    run(id, args) {
+    /** Run one of the app's commands. @param {string} id @param {any} [args] @param {any} [from] */
+    run(id, args, from) {
       const command = commands[id];
       if (!command) throw new Error(`no command ${id}`);
-      return command(args ?? {});
+      return command(args ?? {}, from);
     },
     /** Show only what `filters` lets through. @param {import("./model.js").Filters} filters */
     narrow(filters) {
@@ -141,22 +163,31 @@ export function createPorts(ctx, { clock, page, platform, say }) {
     },
   };
 
-  const commands = commandsOf({
-    ...{ rows: () => state.rows, filters: () => state.filters, narrow: ports.narrow, t: say.t },
-    find: () => tell("find"),
-    async newest() {
-      const at = state.sample?.at ?? Number.NEGATIVE_INFINITY;
-      const old = clock.now() - at >= seconds * 1000;
-      if (look && (old || state.problem)) await sampler.ask();
-      if (state.problem || !state.sample) throw new Error(problemText(state.problem, say));
-      return { at: state.sample.at, rows: state.rows };
-    },
-  });
+  async function newest() {
+    const at = state.sample?.at ?? Number.NEGATIVE_INFINITY;
+    const old = clock.now() - at >= seconds * 1000;
+    if (look && (old || state.problem)) await sampler.ask();
+    if (state.problem || !state.sample) throw new Error(problemText(state.problem, say));
+    return { at: state.sample.at, rows: state.rows };
+  }
+  /** @type {Record<string, (args: any, from?: any) => any>} */
+  const commands = {
+    ...commandsOf({
+      ...{ rows: () => state.rows, filters: () => state.filters, narrow: ports.narrow, t: say.t },
+      ...{ find: () => tell("find"), newest },
+    }),
+    ...stopCommandOf({ stops, newest, t: say.t }),
+  };
 
   function setPace(/** @type {unknown} */ value) {
     const fits = Number.isInteger(value) && Number(value) >= 1 && Number(value) <= 30;
     seconds = fits ? Number(value) : PACE;
     sampler.plan();
+  }
+
+  function setGrace(/** @type {unknown} */ value) {
+    const fits = Number.isInteger(value) && Number(value) >= 1 && Number(value) <= 60;
+    grace = fits ? Number(value) : GRACE;
   }
 
   /** Ask for a permission, on the person's own press. @param {object} permission */

@@ -9,6 +9,8 @@ import { mountList } from "./list.js";
 import { markOf } from "./marks.js";
 import { KINDS } from "./model.js";
 import { mountRadar } from "./radar-view.js";
+import { mountStop } from "./stop-view.js";
+import { mountStopped } from "./stopped-view.js";
 
 const FILTER = "endue.ports.filter-";
 
@@ -39,8 +41,11 @@ export function mountPage(deps) {
   const radar = mountRadar(deps);
   const list = mountList(deps);
   const detail = mountDetail(deps);
-  /** @type {"radar" | "list"} */
-  let view = kept?.view === "list" ? "list" : "radar";
+  const stop = mountStop(deps);
+  const stopped = mountStopped(deps);
+  const VIEWS = ["radar", "list", "stopped"];
+  /** @type {string} */
+  let view = VIEWS.includes(kept?.view) ? kept.view : "radar";
   if (kept?.order) Object.assign(list.order, kept.order);
   if (kept?.filters) app.narrow(kept.filters);
   let open = false;
@@ -171,10 +176,12 @@ export function mountPage(deps) {
 
   /** Show what the app holds now. */
   function show(sampled = false) {
-    const said = standing();
+    const said = view === "stopped" ? undefined : standing();
     sentence(said);
     find("#radar").hidden = Boolean(said) || view !== "radar";
     find("#list").hidden = Boolean(said) || view !== "list";
+    find("#stopped").hidden = view !== "stopped";
+    if (view === "stopped") stopped.show();
     const [count, total] = [state.shown.length, state.rows.length];
     const counted = count === total ? t("count", { count }) : t("countSome", { count, total });
     write(find("#count"), said ? "" : counted);
@@ -182,7 +189,7 @@ export function mountPage(deps) {
     notes();
     const [main, other] = view === "radar" ? [radar, list] : [list, radar];
     other.clear();
-    if (said) main.clear();
+    if (said || view === "stopped") main.clear();
     else main.show(sampled);
     showDetail();
   }
@@ -205,7 +212,10 @@ export function mountPage(deps) {
 
   app.on((change) => {
     if (change === "find") text.focus();
-    else if (change === "detail") {
+    else if (change === "stop") {
+      stop.show();
+      if (view === "stopped") stopped.show();
+    } else if (change === "detail") {
       showDetail();
       if (view === "radar") radar.draw();
       else list.show();
@@ -214,7 +224,7 @@ export function mountPage(deps) {
 
   for (const el of views)
     el.addEventListener("click", () => {
-      view = el.dataset.view === "list" ? "list" : "radar";
+      view = VIEWS.includes(el.dataset.view ?? "") ? (el.dataset.view ?? "radar") : "radar";
       show();
     });
   text.addEventListener("input", () => app.run(`${FILTER}text`, { text: text.value.trim() }));
