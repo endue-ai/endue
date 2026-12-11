@@ -54,14 +54,16 @@ impl Unseen {
         let mut unseen = Unseen::default();
         let mut seen = BTreeSet::new();
         for (i, window) in plan.windows.iter().enumerate() {
-            let above: Vec<desk_wm::Rect> = plan.windows[i + 1..].iter().map(|w| w.rect).collect();
+            let above: Vec<desk_wm::Rect> =
+                plan.windows[i + 1..].iter().map(|w| w.seen()).collect();
             let open = |r| {
                 window.focused
                     || intersect(r, screen).is_some_and(|r| !subtract(r, &above).is_empty())
             };
             for pane in &window.panes {
                 let Some(app) = &pane.app else { continue };
-                if open(pane.body) {
+                // Where the canvas's zoom draws it (ADR 0550).
+                if open(window.on_screen(pane.body)) {
                     seen.insert(app.clone());
                 } else {
                     unseen.apps.insert(app.clone());

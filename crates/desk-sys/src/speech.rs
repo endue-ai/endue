@@ -36,7 +36,8 @@ pub type OnWords = Box<dyn FnMut(String) + Send>;
 
 /// Turns speech into words on this computer.
 pub trait Recogniser: Send + Sync {
-    /// Whether it recognises `lang` (`ko`, `en`) on this device, without sending audio anywhere.
+    /// Whether it recognises `lang` (`ko`, `en`, `ja`, `zh`, `fr` or `de`) on this device, without
+    /// sending audio anywhere.
     fn supports(&self, lang: &str) -> bool;
     /// The OS's speech-recognition grant. Never prompts.
     fn authorization(&self) -> Authorization;
@@ -75,6 +76,20 @@ pub fn os() -> Option<Box<dyn Recogniser>> {
     #[cfg(not(target_os = "macos"))]
     {
         Some(Box::new(local::Local::installed()))
+    }
+}
+
+/// The locale the OS's recogniser hears a desk language in (ADR 0493); `None` for a code that is
+/// not one of the desk's six. The desk's Chinese is Simplified, as written in mainland China.
+pub fn locale(lang: &str) -> Option<&'static str> {
+    match lang {
+        "ko" => Some("ko-KR"),
+        "en" => Some("en-US"),
+        "ja" => Some("ja-JP"),
+        "zh" => Some("zh-CN"),
+        "fr" => Some("fr-FR"),
+        "de" => Some("de-DE"),
+        _ => None,
     }
 }
 

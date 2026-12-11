@@ -83,12 +83,6 @@ describe("the agent bar once signed in to endue (ADR 0129)", () => {
     await settle();
     await settle();
     expect(avatar(scout)?.querySelector("img.avatar-face")).not.toBeNull();
-    // Unfolded, a row shows the same face beside the name.
-    store.set({ agentsPinned: true });
-    const row = root.querySelector<HTMLElement>(`.bar-row[data-endue-agent="${miso}"]`);
-    expect(row?.querySelector(".bar-face img.avatar-face")?.getAttribute("src")).toBe(
-      studio.pictures[miso],
-    );
   });
 
   it("signed in, the bar has no caption and no dot, and the ring's state is `data-presence`", async () => {
@@ -105,8 +99,7 @@ describe("the agent bar once signed in to endue (ADR 0129)", () => {
           ? part.getAttribute("aria-label")
           : part.getAttribute("role"),
       ),
-    ).toEqual([null, "Agents", "separator", "Spaces"]);
-    expect(bar?.firstElementChild?.getAttribute("data-key")).toBe("agents-unfold");
+    ).toEqual(["Agents", "separator", "Spaces"]);
     const presence = (n: number) =>
       root.querySelector<HTMLElement>(`[data-endue-agent="${sampleAgentId(n)}"]`)?.dataset.presence;
     // As `enduePresence` says: Miso's conversation runs, Scout is online, Mailie is disabled.
@@ -131,9 +124,9 @@ describe("the agent bar once signed in to endue (ADR 0129)", () => {
     expect(lines()).toEqual(["Scout · Online"]);
     over('[data-endue-space="sp_sample001"]');
     expect(lines()).toEqual(["Launch space", "Ship the launch page and its first mail"]);
-    // The unfold control, three agents and two spaces, then New agent and New space.
+    // Three agents and two spaces, then New agent, Browse spaces and New space.
     expect(root.querySelector('[aria-label="Browse spaces"]')).not.toBeNull();
-    expect(root.querySelectorAll(".sidebar button")).toHaveLength(9);
+    expect(root.querySelectorAll(".sidebar button")).toHaveLength(8);
     expect(root.querySelector(".sidebar button[title]")).toBeNull();
   });
 
@@ -165,59 +158,6 @@ describe("the agent bar once signed in to endue (ADR 0129)", () => {
     expect(tooltip?.textContent).toBe("Create a new space");
     // A space without a glyph of its own shows its letter (its face: endue-windows.spec.ts).
     expect(root.querySelector('[data-endue-space="sp_sample002"]')?.textContent).toBe("R");
-  });
-
-  it("signed in, the list names the endue agents with their presence and the conversation one works on", async () => {
-    const { root, store, signIn } = mounted();
-    signIn();
-    await settle();
-    await settle();
-    expect(root.querySelector(".bar-row")).toBeNull();
-    store.set({ agentsPinned: true });
-    const says = (selector: string) => {
-      const row = root.querySelector<HTMLElement>(`.bar-row${selector}`);
-      return [".bar-row-name", ".bar-row-note", ".bar-row-time"].map(
-        (part) => row?.querySelector(part)?.textContent ?? null,
-      );
-    };
-    // Miso's conversation runs, its last message 2 minutes before; the others say their presence.
-    expect(says(`[data-endue-agent="${sampleAgentId(1)}"]`)).toEqual([
-      "Miso",
-      "Move Friday's dentist",
-      "2:00",
-    ]);
-    expect(says(`[data-endue-agent="${sampleAgentId(3)}"]`)).toEqual(["Scout", "Online", null]);
-    expect(says(`[data-endue-agent="${sampleAgentId(2)}"]`)).toEqual(["Mailie", "Paused", null]);
-    // A row is the avatar's own control: its key, its name, its state and its colour.
-    const miso = root.querySelector<HTMLElement>(
-      `.bar-row[data-endue-agent="${sampleAgentId(1)}"]`,
-    );
-    expect(miso?.dataset.key).toBe(`endue-agent-${sampleAgentId(1)}`);
-    expect(miso?.getAttribute("aria-label")).toBe("Miso · Working");
-    expect(miso?.querySelector<HTMLElement>(".bar-face")?.dataset.presence).toBe("working");
-    expect(miso?.style.getPropertyValue("--endue-accent")).toBe("#B6A3F5");
-    // A space's row says its name, under the caption its group has.
-    expect(says('[data-endue-space="sp_sample001"]')).toEqual(["Launch", null, null]);
-    expect(
-      root.querySelector('.bar-row[data-endue-space="sp_sample001"]')?.getAttribute("aria-label"),
-    ).toBe("Launch space");
-    expect([...root.querySelectorAll(".bar-caption")].map((c) => c.textContent)).toEqual([
-      "Agents",
-      "Spaces",
-    ]);
-    // The words are endue's own for the others: an agent that waits for the person, one offline.
-    store.set((s) => ({
-      endue: {
-        ...s.endue,
-        conversations: s.endue.conversations.map((c) =>
-          c.agentId === sampleAgentId(3) ? { ...c, activity: "waiting" as const } : c,
-        ),
-      },
-    }));
-    expect(says(`[data-endue-agent="${sampleAgentId(3)}"]`)).toEqual(["Scout", "Needs you", null]);
-    // Pressing a row opens the window its avatar opens.
-    root.querySelector<HTMLElement>(`.bar-row[data-endue-agent="${sampleAgentId(3)}"]`)?.click();
-    expect(store.get().focused).toBe(`endue-agent:${sampleAgentId(3)}`);
   });
 
   it("opens an agent's or a space's window on a click", async () => {

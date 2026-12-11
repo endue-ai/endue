@@ -1,0 +1,31 @@
+/* Inside's flat diagram, drawn where the page has neither WebGPU nor WebGL2: the parts in their
+   chart colours, the one in focus edged in text colour, the ring, the pulses and the flow. */
+
+.lm-in-shape {
+  cursor: pointer;
+}
+
+.lm-in-shape[data-lit] rect {
+  stroke: var(--desk-text);
+  stroke-width: 1;
+}
+
+.lm-in-type {
+  font-size: calc(var(--desk-text-2xs) / 2);
+  font-family: var(--desk-font-mono);
+  fill: var(--desk-text);
+  pointer-events: none;
+}
+
+.lm-in-ring {
+  stroke: var(--desk-text);
+}
+
+.lm-in-pulses line {
+  stroke: var(--desk-text);
+  stroke-width: 0.8;
+}
+
+.lm-in-flowband {
+  fill: var(--desk-text);
+}

@@ -148,24 +148,6 @@ describe("the agent bar's New agent and New space", () => {
     expect(ran).toEqual([]);
     expect(opened()).toEqual([]);
   });
-
-  it("unfolded, they are rows of the list, each named beside its dashed face", async () => {
-    const { root, store } = mounted(async () => undefined, "en", { agentsPinned: true });
-    expect(root.querySelector(".sidebar.is-unfolded")).not.toBeNull();
-    const agent = control(root, "agents-new");
-    expect(agent.classList.contains("bar-row")).toBe(true);
-    expect(agent.classList.contains("menu-item")).toBe(true);
-    expect(agent.querySelector(".bar-row-name")?.textContent).toBe("New agent");
-    expect(agent.querySelector(".bar-new-face")).not.toBeNull();
-    expect(groupOf(agent)).toEqual({ name: "Agents", last: agent });
-    const space = control(root, "spaces-new");
-    expect(space.classList.contains("bar-row-space")).toBe(true);
-    expect(groupOf(space)).toEqual({ name: "Spaces", last: space });
-    // The same press in either form.
-    space.click();
-    await settle();
-    expect(store.get().focused).toBe("endue-new-space");
-  });
 });
 
 describe("the place past six agents", () => {

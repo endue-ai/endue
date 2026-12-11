@@ -101,8 +101,8 @@ export function iconButton(name, label, onClick, attrs = {}) {
 
 /** Name an element for the eye (its tooltip) and for a screen reader again. @param {Element} el @param {string} label */
 export function relabel(el, label) {
-  el.setAttribute("title", label);
-  el.setAttribute("aria-label", label);
+  el.setAttribute("title", shortcut(label));
+  el.setAttribute("aria-label", shortcut(label));
 }
 
 /** Copy text to the clipboard; false when the page may not. @param {string} text */
@@ -129,4 +129,16 @@ export function ago(at, now = Date.now()) {
   if (s < 86400) return t("ago.hours", { count: Math.round(s / 3600) });
   if (s < 172800) return t("ago.yesterday");
   return dateOf(at, { month: "short", day: "numeric" });
+}
+
+/**
+ * A shortcut hint in this computer's keys: the catalogs write Mod+, which is ⌘ on a Mac (with ⇧ for
+ * Shift) and Ctrl+ elsewhere. A text without Mod+ comes back as it is.
+ * @param {string} text
+ * @param {string} [platform] navigator.platform
+ */
+export function shortcut(text, platform = globalThis.navigator?.platform ?? "") {
+  if (!text.includes("Mod+")) return text;
+  if (!/^(Mac|iPhone|iPad)/.test(platform)) return text.replaceAll("Mod+", "Ctrl+");
+  return text.replaceAll("Mod+Shift+", "⇧⌘").replaceAll("Mod+", "⌘");
 }

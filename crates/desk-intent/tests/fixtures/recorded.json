@@ -1,0 +1,240 @@
+[
+  {
+    "lang": "en",
+    "line": "too loud",
+    "expect": "system.volume.down",
+    "answer": {
+      "decided": true,
+      "answers": {
+        "action": {
+          "choice": "system.volume.down",
+          "confidence": 0.97
+        }
+      },
+      "model": "provider/model-1",
+      "ms": 200
+    }
+  },
+  {
+    "lang": "en",
+    "line": "make it louder",
+    "expect": "system.volume.up",
+    "answer": {
+      "decided": true,
+      "answers": {
+        "action": {
+          "choice": "system.volume.up",
+          "confidence": 0.95
+        }
+      },
+      "model": "provider/model-1",
+      "ms": 200
+    }
+  },
+  {
+    "lang": "en",
+    "line": "mute",
+    "expect": "system.mute",
+    "answer": {
+      "decided": true,
+      "answers": {
+        "action": {
+          "choice": "system.mute",
+          "confidence": 0.99
+        }
+      },
+      "model": "provider/model-1",
+      "ms": 200
+    }
+  },
+  {
+    "lang": "en",
+    "line": "switch to dark mode",
+    "expect": "system.dark",
+    "answer": {
+      "decided": true,
+      "answers": {
+        "action": {
+          "choice": "system.dark",
+          "confidence": 0.93
+        }
+      },
+      "model": "provider/model-1",
+      "ms": 200
+    }
+  },
+  {
+    "lang": "en",
+    "line": "lock the screen",
+    "expect": "system.lock",
+    "answer": {
+      "decided": true,
+      "answers": {
+        "action": {
+          "choice": "system.lock",
+          "confidence": 0.9
+        }
+      },
+      "model": "provider/model-1",
+      "ms": 200
+    }
+  },
+  {
+    "lang": "en",
+    "line": "turn wifi back on",
+    "expect": "system.wifi",
+    "on": "on",
+    "answer": {
+      "decided": true,
+      "answers": {
+        "action": {
+          "choice": "system.wifi",
+          "confidence": 0.88
+        },
+        "on": {
+          "choice": "on",
+          "confidence": 0.88
+        }
+      },
+      "model": "provider/model-1",
+      "ms": 200
+    }
+  },
+  {
+    "lang": "en",
+    "line": "I can't hear it",
+    "expect": "system.volume.up",
+    "answer": {
+      "decided": true,
+      "answers": {
+        "action": {
+          "choice": "system.mute",
+          "confidence": 0.62
+        }
+      },
+      "model": "provider/model-1",
+      "ms": 200
+    }
+  },
+  {
+    "lang": "en",
+    "line": "switch bluetooth off",
+    "expect": "system.bluetooth",
+    "on": "off",
+    "answer": {
+      "decided": true,
+      "answers": {
+        "action": {
+          "choice": "system.bluetooth",
+          "confidence": 0.71
+        },
+        "on": {
+          "choice": "on",
+          "confidence": 0.71
+        }
+      },
+      "model": "provider/model-1",
+      "ms": 200
+    }
+  },
+  {
+    "lang": "en",
+    "line": "what's on my calendar today",
+    "expect": "chat",
+    "answer": {
+      "decided": true,
+      "answers": {
+        "action": {
+          "choice": "chat",
+          "confidence": 0.96
+        }
+      },
+      "model": "provider/model-1",
+      "ms": 200
+    }
+  },
+  {
+    "lang": "en",
+    "line": "turn it down a little",
+    "expect": "system.volume.down",
+    "answer": {
+      "decided": false,
+      "reason": "timeout",
+      "ms": 700
+    }
+  },
+  {
+    "lang": "ko",
+    "line": "소리 좀 줄여줄래",
+    "expect": "system.volume.down",
+    "answer": {
+      "decided": true,
+      "answers": {
+        "action": {
+          "choice": "system.volume.down",
+          "confidence": 0.9
+        }
+      },
+      "model": "provider/model-1",
+      "ms": 200
+    }
+  },
+  {
+    "lang": "ko",
+    "line": "블루투스 켜 줘",
+    "expect": "system.bluetooth",
+    "on": "on",
+    "answer": {
+      "decided": true,
+      "answers": {
+        "action": {
+          "choice": "system.bluetooth",
+          "confidence": 0.81
+        },
+        "on": {
+          "choice": "on",
+          "confidence": 0.81
+        }
+      },
+      "model": "provider/model-1",
+      "ms": 200
+    }
+  },
+  {
+    "lang": "ko",
+    "line": "와이파이 꺼 줘",
+    "expect": "system.wifi",
+    "on": "off",
+    "answer": {
+      "decided": true,
+      "answers": {
+        "action": {
+          "choice": "system.wifi",
+          "confidence": 0.8
+        },
+        "on": {
+          "choice": "on",
+          "confidence": 0.8
+        }
+      },
+      "model": "provider/model-1",
+      "ms": 200
+    }
+  },
+  {
+    "lang": "ko",
+    "line": "오늘 날씨 어때",
+    "expect": "chat",
+    "answer": {
+      "decided": true,
+      "answers": {
+        "action": {
+          "choice": "chat",
+          "confidence": 0.97
+        }
+      },
+      "model": "provider/model-1",
+      "ms": 200
+    }
+  }
+]

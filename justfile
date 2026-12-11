@@ -141,6 +141,14 @@ build-shell: build-sdk build-ui
     cargo build -p desk-shell --bins
     @# A fresh bundle each time: macOS kills a signed binary that was rewritten in place (SIGKILL at launch).
     @if [ "$(uname -s)" = Darwin ]; then cargo run -q -p desk-shell --features bundle --bin desk-shell-bundle -- target/bundle debug; fi
+    @# Signed so macOS keeps its permissions across rebuilds: with `just dev-signing`'s identity, else ad-hoc (#1174).
+    @if [ "$(uname -s)" = Darwin ]; then bash scripts/dev-sign-macos.sh app target/bundle/endue.app; fi
+
+# Once per Mac: a code-signing identity of this Mac's own for development builds, so macOS keeps the
+# permissions given to `just dev` (Screen Recording, Accessibility, the microphone) across rebuilds.
+# macOS asks for your password once, to trust it; DESK_SIGNING_IDENTITY names another identity instead
+dev-signing:
+    bash scripts/dev-sign-macos.sh setup
 
 # Lint and test the CEF shell crate, which downloads and builds CEF (so `just check` leaves it out);
 # it embeds the app SDK and the UI bundle, so those build first

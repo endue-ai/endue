@@ -97,8 +97,6 @@ interface SavedShell extends SavedOpen {
   mapFolded?: true;
   /** The canvas map's width once the person resized it (ADR 0273); absent at its default. */
   mapWidth?: number;
-  /** The agent bar is pinned unfolded to its list (issue 294); absent while it is not. */
-  agentsPinned?: true;
   /**
    * The app windows open and not in the drawer, by surface id (#76): desk.session counts a part's
    * `shows`, so they mount at the next start instead of starting asleep (ADR 0070).
@@ -145,7 +143,6 @@ export function keepShell(
         ...(placeOf(layer[PLACE]) ? { talkPlace: placeOf(layer[PLACE]) as TalkPlace } : {}),
         ...(s.mapFolded ? { mapFolded: true as const } : {}),
         ...(s.mapWidth === null ? {} : { mapWidth: s.mapWidth }),
-        ...(s.agentsPinned ? { agentsPinned: true as const } : {}),
         ...openWindows(s),
         ...placed?.saved(),
       };
@@ -166,7 +163,6 @@ export function keepShell(
             s.pan,
             s.mapFolded,
             s.mapWidth,
-            s.agentsPinned,
             openWindows(s),
           ],
           listener,
@@ -212,7 +208,6 @@ async function restore(
     spaceId: typeof saved.spaceId === "string" ? saved.spaceId : s.spaceId,
     mapFolded: saved.mapFolded === true,
     mapWidth: mapWidthOf(saved.mapWidth),
-    agentsPinned: saved.agentsPinned === true,
   }));
   // The desktop in front, the pans, the drawer and the windows' slots: the window manager reads
   // them as they were kept, a session dated by the clock (before wall-clock ages) dated now.

@@ -48,6 +48,7 @@ describe("the window in another language", () => {
       ko["section.chat.short"],
       ko["section.models.short"],
       ko["section.discover.short"],
+      ko["section.inside.short"],
     ]);
     const field = $(".lm-input") as HTMLTextAreaElement;
     expect(field.placeholder).toBe(ko["composer.placeholder"]);

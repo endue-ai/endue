@@ -65,10 +65,16 @@ impl Screen for Events {
     }
 }
 
-fn lang(lang: AudioLang) -> Lang {
+/// The grammar's language for the bridge's: the desk's six, by the same codes (ADR 0493). The
+/// recogniser hears a capture in its code too (`core_audio`).
+pub(crate) fn lang(lang: AudioLang) -> Lang {
     match lang {
         AudioLang::Ko => Lang::Ko,
         AudioLang::En => Lang::En,
+        AudioLang::Ja => Lang::Ja,
+        AudioLang::Zh => Lang::Zh,
+        AudioLang::Fr => Lang::Fr,
+        AudioLang::De => Lang::De,
     }
 }
 

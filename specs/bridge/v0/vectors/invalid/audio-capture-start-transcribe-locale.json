@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "transcribe names a locale, not one of the desk's language codes",
+  "instance": {
+    "id": 9,
+    "method": "audio.capture.start",
+    "params": { "transcribe": { "lang": "ja-JP" }, "scope": { "permission": "audio:capture" } }
+  }
+}

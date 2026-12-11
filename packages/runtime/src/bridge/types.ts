@@ -4,6 +4,7 @@ import type {
   AgentCard,
   AgentList,
   AgentStatus,
+  AudioLang,
   BrainAttachment,
   BrainDesk,
   SpaceList,
@@ -52,7 +53,7 @@ export interface CaptureFrame {
 
 /** What a capture turns into words (ADR 0406). */
 export interface CaptureOptions {
-  transcribe?: { lang: "ko" | "en" };
+  transcribe?: { lang: AudioLang };
   /** The words so far (`final` false), then the final words once (`final` true). */
   onHeard?(text: string, final: boolean): void;
   /** Hear nothing until her name (ADR 0503): no frame and no word comes before `onWake`. */
@@ -193,6 +194,7 @@ export type {
   LocalAgentEvent,
   LocalAgentsBridge,
   LocalAsk,
+  LocalLimitsAsk,
   LocalSessionQuery,
   LocalUsageAsk,
   LocalUsageMoved,
@@ -294,6 +296,8 @@ export interface KeptWork {
 
 export interface ShellBridge {
   voice?: import("../eris/local-voice").ErisVoiceHost;
+  /** Her hearing model where the system has no recogniser: Windows and Linux (ADR 0546). */
+  hearing?: import("../eris/hearing-model").ErisHearingHost;
   /**
    * Hands-free use (voice.hear, ADR 0444): every heard line goes to it while the person has
    * Listening on. Hosts without a computer to act on leave it out.

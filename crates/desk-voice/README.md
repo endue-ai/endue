@@ -21,5 +21,8 @@ To regenerate the shipped English script, run
 and Korean; ADR 0446).
 
 `Voice::hearing` is Eris's hearing where the system has no recogniser (Windows, Linux): whisper.cpp's
-multilingual small model, asked for and downloaded as the voice is; `desk_sys::speech::local` reads it
-(ADR 0492). Off macOS she speaks with the system's voice: System.Speech, or `espeak-ng`/`spd-say`.
+multilingual small model, asked for and downloaded as the voice is, and taken off the computer with
+`Voice::remove`; `desk_sys::speech::local` reads it (ADR 0492, ADR 0546). The runtime asks for it
+and Settings shows it off macOS; the release builds its helper, `eris-hearing`
+(`scripts/eris-hearing/build.mjs`). Off macOS she speaks with the system's voice: System.Speech,
+or `espeak-ng`/`spd-say`.

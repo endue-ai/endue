@@ -2,7 +2,7 @@
 // whose controls run the same functions as the person. The view is handed in, so the tests mount the
 // app on the SDK's test host without a DOM.
 import { createMore } from "./more.js";
-import { ACTS, CHANGES, createSystem, explain, PREFIX } from "./system.js";
+import { ACTS, CHANGES, createSystem, explain, PREFIX, worded } from "./system.js";
 
 /**
  * @typedef {import("./system.js").State} State
@@ -84,12 +84,16 @@ export function createApp(ctx, view) {
         if (done?.unsupported) await more.openSettings({ pane: done.pane });
         if (!CHANGES.includes(name)) view.status("");
       } catch (error) {
-        view.status(explain(error));
+        view.status(worded(error, ctx.messages.t));
       }
     },
   };
-  const ready = more.radios().catch((/** @type {unknown} */ error) => {
-    view.status(explain(error));
+  const ready = more.radios().catch((/** @type {any} */ error) => {
+    view.status(
+      error?.code === "unsupported"
+        ? ctx.messages.t("error.unread")
+        : worded(error, ctx.messages.t),
+    );
   });
   return { system, page, ready };
 }

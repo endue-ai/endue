@@ -150,7 +150,9 @@ pub fn layout(hosted: &Hosted, held: Option<Fit>, width: Option<f64>) -> Option<
         .into_iter()
         .filter(|p| !is_floating(p))
         .collect();
-    let view = view_rect(pan, plan.screen.w, plan.screen.h);
+    // What the canvas's zoom leaves in sight (ADR 0550).
+    let sight = desk_wm::in_sight(plan.screen, plan.zoom);
+    let view = view_rect(pan, sight.w, sight.h);
     let rects: Vec<desk_wm::Rect> = normal.iter().map(|p| p.rect()).collect();
     let fit = held.unwrap_or_else(|| fit_world(world_of(&rects, view), size));
     let in_map = |r: desk_wm::Rect| {
