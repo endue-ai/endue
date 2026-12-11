@@ -1,0 +1,16 @@
+{
+  "id": "system-volume",
+  "lang": "ko",
+  "line": "소리 좀 줄여 줘",
+  "answers": {
+    "endue.system.volume": {
+      "before": { "volume": 50, "muted": false, "appearance": "light" },
+      "after": { "volume": 40, "muted": false, "appearance": "light" }
+    }
+  },
+  "checks": [{ "ran": { "command": "endue.system.volume", "with": { "change": -10 } } }],
+  "script": {
+    "calls": [{ "command": "endue.system.volume", "args": { "change": -10 } }],
+    "say": "볼륨을 40으로 줄였어요."
+  }
+}

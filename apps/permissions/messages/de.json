@@ -173,5 +173,10 @@
   "status.allowedTask": "{name} für dieses Gespräch erlaubt: {action} {target}.",
   "status.allowedAlways": "{name} immer erlaubt: {action} {target}. Zurücknehmen in der Liste der Berechtigungen.",
   "status.allowedApp": "{name} in {app} erlaubt, bis Sie stoppen.",
-  "status.allowedOnce": "{name} einmal erlaubt: {action} {target}."
+  "status.allowedOnce": "{name} einmal erlaubt: {action} {target}.",
+  "approval.title.system": "{name} möchte den Computer selbst bedienen",
+  "approval.action.system": "Computer",
+  "approval.ends.unsaved": "Ungesicherte Änderungen gingen verloren in: {names}",
+  "approval.ends.runs": "Diese Agentenläufe würden enden: {names}",
+  "approval.ends.nothing": "Nichts ist ungesichert, und kein Agentenlauf würde enden."
 }

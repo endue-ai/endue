@@ -16,6 +16,8 @@ export interface Session {
 export interface SessionCapabilities {
   /** Whether the brain reads ImagePart in a message or a tool result. */
   images?: boolean;
+  /** How many tokens one call to the brain's model holds, what it is sent and its answer together. endue keeps a turn's tool results within a share of it (ADR 0487). Absent: the brain does not say. */
+  window?: number;
 }
 
 /** Whether the session accepts turns. */
@@ -410,6 +412,12 @@ export const brainSchema = {
         images: {
           description: "Whether the brain reads ImagePart in a message or a tool result.",
           type: "boolean",
+        },
+        window: {
+          description:
+            "How many tokens one call to the brain's model holds, what it is sent and its answer together. endue keeps a turn's tool results within a share of it (ADR 0487). Absent: the brain does not say.",
+          type: "integer",
+          minimum: 1024,
         },
       },
       additionalProperties: false,

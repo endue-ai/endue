@@ -4,6 +4,7 @@
 mod attempt;
 mod held;
 mod images;
+mod window;
 
 use std::mem;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};

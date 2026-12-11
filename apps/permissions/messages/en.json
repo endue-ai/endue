@@ -173,5 +173,10 @@
   "status.allowedTask": "Allowed {name} for this conversation: {action} {target}.",
   "status.allowedAlways": "Always allowed {name}: {action} {target}. It is in the list of grants.",
   "status.allowedApp": "Allowed {name} in {app} until you stop.",
-  "status.allowedOnce": "Allowed {name} once: {action} {target}."
+  "status.allowedOnce": "Allowed {name} once: {action} {target}.",
+  "approval.title.system": "{name} wants to act on the computer itself",
+  "approval.action.system": "Computer",
+  "approval.ends.unsaved": "Unsaved changes would be lost in: {names}",
+  "approval.ends.runs": "These agent runs would stop: {names}",
+  "approval.ends.nothing": "Nothing is unsaved, and no agent run would stop."
 }

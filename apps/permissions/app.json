@@ -10,7 +10,8 @@
     { "permission": "perm:manage" },
     { "permission": "events:subscribe", "names": ["perm.changed", "log.entry"] },
     { "permission": "log:read" },
-    { "permission": "app:manage" }
+    { "permission": "app:manage" },
+    { "permission": "cmd:invoke", "ids": ["desk.buffers.list", "desk.runs.list"] }
   ],
   "surfaces": [
     {

@@ -128,6 +128,7 @@ impl Core {
             .publish(BridgeEvent::UiNotified(UiNotifiedEvent {
                 event: Default::default(),
                 data: UiNotifiedData {
+                    action: None,
                     notification_id: format!("n-{n}"),
                     caller: "core".to_owned(),
                     title,
