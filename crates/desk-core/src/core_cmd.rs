@@ -61,7 +61,12 @@ pub(crate) struct Commands {
 
 impl Core {
     pub(crate) fn cmd_register(&self, caller: &str, params: CmdRegisterParams) -> Answer {
-        let info = self.described(caller, params)?;
+        self.register_info(self.described(caller, params)?)
+    }
+
+    /// Register a command described for its provider; the core describes its own (ADR 0481).
+    pub(crate) fn register_info(&self, info: CommandInfo) -> Answer {
+        let caller = info.provider.clone();
         let change = {
             let mut commands = self.commands();
             match commands.by_id.get(&info.id) {
@@ -80,7 +85,7 @@ impl Core {
         };
         let id = info.id.clone();
         self.commands().by_id.insert(id.clone(), info);
-        self.cmd_changed(&id, change, caller);
+        self.cmd_changed(&id, change, &caller);
         json(CmdRegisterResult {})
     }
 
@@ -168,6 +173,7 @@ impl Core {
         if let Some(schema) = &info.args_schema {
             check_args(schema, args.as_ref())?;
         }
+        let args = self.calendar_card_args(id, args)?;
         let operation_review = self.operation_reviewed(review, &info, args.as_ref())?;
         let delegation = self.delegation(kind, &info);
         let review = review && delegation.is_none();
