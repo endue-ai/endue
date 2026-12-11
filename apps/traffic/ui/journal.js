@@ -197,6 +197,25 @@ export function createJournal({ bridge, clock, keep, log }) {
      * @returns {Destination[]}
      */
     destinations: (since) => [...sum(since).places.values()],
+    /**
+     * The destinations' lines of the minutes from `from` up to `to`, the open minute's so far with them.
+     * @param {number} from @param {number} to @returns {import("./journal-lines.js").Place[]}
+     */
+    lines(from, to) {
+      /** @type {import("./journal-lines.js").Place[]} */
+      const out = [];
+      const take = (/** @type {Line[]} */ lines) => {
+        for (const line of lines) {
+          if ("zone" in line) continue;
+          const at = Date.parse(line.minute);
+          if (at >= from && at < to) out.push(line);
+        }
+      };
+      for (const [key, hour] of hours)
+        if (timeOf(key) + HOUR > from && timeOf(key) < to) take(hour.lines);
+      take(open?.lines() ?? []);
+      return out;
+    },
     /** When it last was not looking, between two minutes it looked in. */
     gap() {
       const minutes = [...sum(undefined).minutes].sort((a, b) => b - a);

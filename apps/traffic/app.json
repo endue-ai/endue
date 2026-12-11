@@ -6,7 +6,7 @@
   "entry": "ui/index.html",
   "autoload": true,
   "messages": "messages",
-  "description": "See where this computer's programs and agents connect to, and how much goes each way. Places come from a database you bring, read on this computer.",
+  "description": "See where this computer's programs and agents connect to, and how much goes each way. Places come from a database you bring, read on this computer, and are drawn on a globe with an arc to each.",
   "permissions": [
     {
       "permission": "proc:spawn",
@@ -16,7 +16,9 @@
     { "permission": "fs:read", "paths": ["${home}/.endue/traffic/**"] },
     { "permission": "fs:write", "paths": ["${home}/.endue/traffic/**"] },
     { "permission": "net:fetch", "hosts": ["download.db-ip.com"] },
-    { "permission": "fs:read", "paths": ["/**"] }
+    { "permission": "fs:read", "paths": ["/**"] },
+    { "permission": "brain:ask" },
+    { "permission": "cmd:invoke", "ids": ["desk.apps.open"] }
   ],
   "surfaces": [
     {
@@ -42,6 +44,11 @@
         "minimum": 1,
         "maximum": 168,
         "description": "How many hours of its journal Traffic keeps. Older hours go to the Trash."
+      },
+      "endue.traffic.home": {
+        "kind": "object",
+        "default": {},
+        "description": "Where Traffic's arcs start: { lat, lon, label }, picked in its window on the globe or by a city's name. Empty until then, and the arcs start at the pole. The computer's own address is never looked up to find it."
       },
       "endue.traffic.lookup-names": {
         "kind": "boolean",
@@ -88,6 +95,29 @@
             "since": {
               "type": "string",
               "description": "Only what was seen from this time on, as ISO 8601, such as 2026-12-08T09:30:00Z"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.traffic.show",
+        "title": "Show Traffic",
+        "titleMessage": "command.show",
+        "keywords": ["network", "traffic", "globe", "map", "트래픽", "지구본"],
+        "description": "Bring the Traffic window forward, its globe and list filtered to one owner kind, one agent run or one place (a two-letter country code or a city's name). It changes nothing but the window's view.",
+        "agent": true,
+        "readOnly": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "owner": {
+              "enum": ["run", "agent", "terminal", "container", "app", "shell", "system", "unknown"]
+            },
+            "run": { "type": "string", "description": "A run's id, as desk.agents.runs lists it" },
+            "place": {
+              "type": "string",
+              "description": "A two-letter country code, such as JP, or a city's name, such as Tokyo"
             }
           },
           "additionalProperties": false
