@@ -181,13 +181,13 @@ pub fn draw(
                     &mut drawn.shown,
                 )?;
             }
-            for over in bars.iter().filter_map(|b| intersect(open, *b)) {
+            for over in covered(open, &bars) {
                 unheard(scene, desk, over, from)?;
             }
         }
         // What the page draws of a window stays with its window, under the edge bars: drawn over
         // a bar, a window's icon and tools would show where the bar's app hears the press.
-        for over in windows.iter().filter_map(|w| intersect(*piece, *w)) {
+        for over in covered(*piece, &windows) {
             for clear in subtract(over, &bars) {
                 unheard(scene, desk, clear, from)?;
             }
@@ -224,6 +224,16 @@ pub fn draw(
         whole(scene, desk, id, boxes, from, drawn)?;
     }
     app_surfaces(scene, chrome, desk, hosted, from, Layer::Overlay, drawn)
+}
+
+/// What of `piece` lies over `windows`, each pixel in one box only: where windows overlap, the
+/// page's pixels there are drawn once. Drawn once a window, a soft shadow of the page's (a bar's
+/// tooltip, a popover) over a pile of windows darkened with every window under it.
+pub fn covered(piece: desk_wm::Rect, windows: &[desk_wm::Rect]) -> Vec<desk_wm::Rect> {
+    (windows.iter().enumerate())
+        .filter_map(|(i, w)| Some((i, intersect(piece, *w)?)))
+        .flat_map(|(i, over)| subtract(over, &windows[..i]))
+        .collect()
 }
 
 /// The page's pixels of part `id`, in its boxes.
@@ -331,3 +341,7 @@ mod stack_tests;
 
 #[path = "talk_link.rs"]
 mod talk_link;
+
+#[cfg(test)]
+#[path = "system_pile_tests.rs"]
+mod pile_tests;
