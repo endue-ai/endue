@@ -778,11 +778,16 @@ and gives the token to the brain as its bearer token; no token crosses the bridg
 **agent.list**, **agent.cancel** and **agent.report** are the agent registry (ADR 0100). `agent.list`
 answers every agent the desk knows as an `AgentRecord` (`specs/agent/v0`) with its state, Eris first;
 `agent.cancel` stops a run by its item id (and `source` when it is not `desk.agents`): a waiting run is
-denied, a running command answered `cancelled`, a reported run's reporter hears `agent.cancelled`. Both
-need `perm:manage`. `agent.report` keeps a run of an agent the caller runs, under the caller's own source;
-it needs no scope. Runs are items of kind `run`: the core records one for every command an agent caller
-asks for and for the brain directory's tasks. Each time a run is kept, waits, goes on or ends,
-`agent.changed` (the agent and the run) tells every `perm:manage` holder, which reads `agent.list` again.
+denied, a running command answered `cancelled`, a reported run's reporter hears `agent.cancelled`, and a
+local agent's run (source `desk.agents.local`) is stopped as `agents.stop` stops it. Both need
+`perm:manage`. `agent.report` keeps a run of an agent the caller runs, under the caller's own source;
+it needs no scope. With it come where the run works (`cwd`, `project`, `branch`, `session`, `access`),
+why it waits (`waitingFor`: `answer` with `question`, or `limit` with `resumesAt`; an approval is the
+core's own) and `activeAt` (the time of the report when absent); `shares` is the core's alone. Runs are
+items of kind `run`: the core records one for every command an agent caller asks for, for every
+`agents.ask` (under `desk.agents.local`, by its `runId`) and for the brain directory's tasks. Each time a
+run is kept, waits, goes on or ends, `agent.changed` (the agent and the run) tells every `perm:manage`
+holder, which reads `agent.list` again.
 
 **agents.list**, **agents.sessions**, **agents.transcript**, **agents.import**, **agents.ask**,
 **agents.runs** and **agents.stop** are the agent programs on this computer (ADR 0110): Claude Code

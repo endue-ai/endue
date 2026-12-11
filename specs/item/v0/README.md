@@ -26,7 +26,7 @@ Times are RFC 3339 with an offset (`Z`, `+09:00`). Kinds keep few fields of thei
 | `person` | `emails?`, `phones?`, `org?` |
 | `entry` | A feed entry: `url`, `feed`, `publishedAt`, `summary?` |
 | `metric` | A time series: `series`, `unit?`, `points` (`{ t, v }`, oldest first) |
-| `run` | One piece of an agent's work (ADR 0100): `agent` (an `AgentId`, `specs/agent/v0`), `state` (`running`, `waiting`, `done`, `failed`, `cancelled`), `startedAt`, `endedAt?`, `result?` (500 characters at most), `command?`, `approval?` (while waiting) |
+| `run` | One piece of an agent's work (ADR 0100): `agent` (an `AgentId`, `specs/agent/v0`), `state` (`running`, `waiting`, `done`, `failed`, `cancelled`), `startedAt`, `endedAt?`, `result?` (500 characters at most), `command?`, `approval?` (while waiting); where it works and why it waits (#868): `cwd?`, `project?`, `branch?`, `session?`, `access?` (`read-only`, `agent`), `waitingFor?` (`approval` with `approval`, `answer` with `question?`, `limit` on a failed run with `resumesAt?`), `activeAt?` (its last step) and `shares?` (the other runs with `access: agent` going on in the same `cwd`, computed by the core) |
 | `record` | Any other shape: `schema` (the URI of the JSON Schema it follows) and `fields` |
 
 `ItemQuery` narrows by `kinds`, `sources` (a connector id, `connector/instance`, or `$name` in a view

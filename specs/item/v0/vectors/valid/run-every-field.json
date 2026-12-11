@@ -1,0 +1,27 @@
+{
+  "target": "Item",
+  "description": "a local agent run in a work tree, asking the person, with another run writing in its folder",
+  "instance": {
+    "id": "run-7",
+    "source": {
+      "connector": "desk.agents.local",
+      "instance": "default"
+    },
+    "kind": "run",
+    "title": "Review the open changes",
+    "updatedAt": "2026-11-05T09:40:00Z",
+    "agent": "claude",
+    "state": "waiting",
+    "startedAt": "2026-11-05T09:30:00Z",
+    "cwd": "/home/person/work/api",
+    "project": "api",
+    "branch": "feature-x",
+    "session": "5b1c2d3e-0f1a-4b2c-9d3e-4f5a6b7c8d9e",
+    "access": "agent",
+    "waitingFor": "answer",
+    "resumesAt": "2026-11-05T13:20:00Z",
+    "activeAt": "2026-11-05T09:39:58Z",
+    "question": "Should the retry keep the old timeout?",
+    "shares": ["run-8"]
+  }
+}

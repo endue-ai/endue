@@ -313,9 +313,19 @@
       "additionalProperties": false
     },
     "RunState": {
-      "description": "Where a run stands: running, waiting for the person's approval, or ended done, failed or cancelled.",
+      "description": "Where a run stands: running, waiting for the person (an approval or an answer, see waitingFor), or ended done, failed or cancelled.",
       "type": "string",
       "enum": ["running", "waiting", "done", "failed", "cancelled"]
+    },
+    "RunAccess": {
+      "description": "What a local agent's run may do: read-only, or agent (it may change files in its folder).",
+      "type": "string",
+      "enum": ["read-only", "agent"]
+    },
+    "RunWaitingFor": {
+      "description": "Why a run waits: approval (a waiting run held for the approval it names), answer (a waiting run whose agent asked the person something), limit (a failed run that ended on its account's limit, until resumesAt).",
+      "type": "string",
+      "enum": ["approval", "answer", "limit"]
     },
     "RunItem": {
       "description": "One piece of an agent's work (ADR 0100): a command an agent asked for, a task of the brain's directory, or a run of a program an app runs. Its title says what was asked.",
@@ -358,10 +368,65 @@
           "type": "string",
           "minLength": 1,
           "maxLength": 200
+        },
+        "cwd": {
+          "description": "The folder the run works in, an absolute path.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "project": {
+          "description": "The name of the work tree cwd is in: its folder's name, or its main repository's for a linked work tree.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "branch": {
+          "description": "The branch the work tree's HEAD names; absent when HEAD is detached.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 255
+        },
+        "session": {
+          "description": "The id of the agent session the run belongs to.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "access": { "$ref": "#/$defs/RunAccess" },
+        "waitingFor": { "$ref": "#/$defs/RunWaitingFor" },
+        "resumesAt": {
+          "description": "With waitingFor limit: when the account's limit resets.",
+          "$ref": "#/$defs/Timestamp"
+        },
+        "activeAt": {
+          "description": "When the run last produced a step (text, a tool, a change of state).",
+          "$ref": "#/$defs/Timestamp"
+        },
+        "question": {
+          "description": "With waitingFor answer: what the agent asked the person.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        },
+        "shares": {
+          "description": "The ids of the other runs with access agent that are running or waiting in the same cwd. The core computes them.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/ItemId" },
+          "uniqueItems": true
         }
       },
       "required": ["id", "source", "kind", "title", "updatedAt", "agent", "state", "startedAt"],
-      "additionalProperties": false
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": { "waitingFor": { "const": "approval" } },
+            "required": ["waitingFor"]
+          },
+          "then": { "properties": { "approval": true }, "required": ["approval"] }
+        }
+      ]
     },
     "RecordItem": {
       "description": "Any other shape (an invoice, a deploy): its fields follow the JSON Schema it names.",
