@@ -1,9 +1,10 @@
 //! The agent registry (ADR 0100): one record for every agent, computed when asked, never stored.
 //! `agent.list` names Eris, init.yaml's `agents.<id>`, every agent caller that holds a grant or
 //! has a run, the brain directory's agents that have runs, and the agents apps report runs of
-//! (`<app>/<id>`), and the agent programs asked through agents.ask. An agent's state comes from its
-//! runs: waiting (for an approval or an answer) over working over error (its last run failed) over
-//! idle. `agent.cancel` stops a run, a local agent's through agents.stop; `agent.report` keeps an
+//! (`<app>/<id>`), and the agent programs asked through agents.ask or watched in sessions people
+//! start (#869). An agent's state comes from its runs: waiting (for an approval or an answer) over
+//! working over error (its last run failed) over idle. `agent.cancel` stops a run, a local agent's
+//! through agents.stop, and answers `unsupported` for an observed one; `agent.report` keeps an
 //! app's run under its own source, with where it works and why it waits. Both list and cancel take
 //! `perm:manage`: they show and stop what agents do with their grants. The runs themselves are
 //! `agent_runs`.
@@ -17,6 +18,7 @@ use desk_bridge::{
 };
 
 use crate::agent_local_runs::{LOCAL_RUNS, local_name};
+use crate::agent_observed_runs::OBSERVED;
 use crate::agent_run_fields::{reported, run_item};
 use crate::agent_runs::{RUNS, Run, key, source};
 use crate::agents::{AGENT, agent_of};
@@ -54,7 +56,7 @@ impl Core {
             add(&mut agents, &id, &name, AgentSource::Local).brain = brain;
         }
         for item in runs.iter().map(|r| &r.item) {
-            if item.source.connector == LOCAL_RUNS {
+            if [LOCAL_RUNS, OBSERVED].contains(&item.source.connector.as_str()) {
                 add(
                     &mut agents,
                     &item.agent,
@@ -76,6 +78,10 @@ impl Core {
         let connector = params
             .source
             .map_or_else(|| RUNS.to_owned(), |s| s.connector);
+        // A session the person started runs where they started it: the desk signals none.
+        if connector == OBSERVED {
+            return Err(Self::observed_cancel());
+        }
         let run = self
             .runs()
             .by_key

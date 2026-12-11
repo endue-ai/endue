@@ -2,7 +2,8 @@
  * Settings, Connections, "Local MCP servers" (ADR 0423, ADR 0560): the MCP servers init.yaml lists and
  * those saved on this computer, each with its source, command line, state and tool count. A switch
  * turns one on or off at once, without a restart; **Add server** saves one (off) and turns it on,
- * which asks the person to approve its command line before it runs. Only a server saved here can be
+ * which asks the person to approve its command line before it runs; **Import from another app**
+ * brings in what Claude, VS Code, Cursor or Codex already lists (local-mcp-import.ts). Only a server saved here can be
  * removed: an init.yaml one is turned off here, its file untouched. Environment variables are passed
  * by name; no value is ever typed here.
  */
@@ -11,6 +12,7 @@ import { type KeyOf, moduleText } from "../i18n/messages";
 import { h, render } from "../shell/dom";
 import * as catalogs from "./catalogs";
 import type { SettingsLanguage } from "./copy";
+import { commandLine, mountMcpImport } from "./local-mcp-import";
 
 const SCOPE = { permission: "connector:manage" } as const;
 
@@ -33,11 +35,7 @@ export function linesOf(value: string): string[] {
     .filter(Boolean);
 }
 
-/** A server's command line as the person reads it: arguments with spaces in quotes. */
-export function commandLine(server: Pick<McpServer, "command" | "args">): string {
-  const quote = (word: string) => (/\s/.test(word) ? `"${word}"` : word);
-  return [server.command, ...server.args].map(quote).join(" ");
-}
+export { commandLine } from "./local-mcp-import";
 
 export function mountLocalMcp(options: {
   bridge: BridgeClient;
@@ -52,6 +50,11 @@ export function mountLocalMcp(options: {
   let revision = 0;
   let pending: Promise<void> = Promise.resolve();
   let disposed = false;
+  const importer = mountMcpImport({
+    bridge,
+    tr: (key, vars) => tr(key as Copy, vars),
+    queue: (work) => queue(work),
+  });
 
   async function load() {
     if (disposed) return;
@@ -197,6 +200,7 @@ export function mountLocalMcp(options: {
         servers.length === 0 ? h("p", { class: "connection-none" }, tr("none")) : servers.map(row),
         alert,
         addForm(),
+        importer.el,
       ),
     ]);
   }

@@ -2111,6 +2111,7 @@ dependencies = [
  "serde_json",
  "sha2 0.11.1",
  "tempfile",
+ "toml",
  "wat",
  "windows-sys 0.61.2",
  "yaml_serde",
