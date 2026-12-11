@@ -13,11 +13,11 @@ agents, answers side by side), **Board** (a kanban of cards To do â†’ Running â†
 See ADR 0084 and the Agents Home in `apps/agents` (ADR 0112).
 The app is `autoload`: installed but off until the person turns it on (the first-run rule: Claude
 and Codex are not on by default). Programs run through `proc.spawn` without a shell; the prompt is one
-argument a leading dash cannot turn into an option. With `endue.local-agents.access` `read-only` (the
-default) Claude runs in plan mode and Codex in its read-only sandbox, and the desk asks once before
-running a program nothing holds read-only. No flag that widens a program's permissions is ever passed.
-Agents can read `detect`, `list`, `board`, `activity` and a named `transcript`. `ask` is read-only,
-`work` waits for approval, `stop` is for owned work runs, and `add-card` prepares a card (ADR 0381).
+argument a leading dash cannot turn into an option. With `endue.local-agents.access` `read-only` (the default)
+Claude runs in plan mode and Codex in its read-only sandbox; the desk asks once before running a program nothing
+holds read-only. No flag widens a program's permissions; `endue.local-agents.confined` (macOS, ADR 0590) runs each
+in the desk's sandbox, Codex's own off. Agents can read `detect`, `list`, `board`, `activity` and a `transcript`;
+`ask` is read-only, `work` waits for approval, `stop` is for owned work runs, `add-card` prepares a card (ADR 0381).
 
 | Permission | Why |
 | --- | --- |

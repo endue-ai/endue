@@ -8,7 +8,7 @@ Primitives behind cargo features (Linux `audio` needs `libasound2-dev`), no perm
   permissions, links copied as links); `mkdir(path, parents)` (the folders made); `rename(from, to)`;
   `copy` and `rename` never overwrite; `trash(path)` (trash crate, NSFileManager on macOS, no delete);
   `watch_debounced(path, WatchOptions, on_changes)`, `watch_changes` and `watch` (dropping stops it).
-- `proc`: `spawn(&SpawnOptions { program, args, cwd, env, pty }, on_event) -> Process`, no shell: a name on
+- `proc`: `spawn(&SpawnOptions { program, args, cwd, env, pty, confine }, on_event) -> Process`, no shell (`confine`: under the OS sandbox, ADR 0590; `unsupported` where none): a name on
   the desk's PATH, then `env`'s (absolute folders; `~/` is under home, for the child too); `Event::Output`s,
   `Event::Exit` last; `write`, `resize`, `kill(Signal)`; reaped, drop kills; a PTY with no locale: UTF-8 `LANG`. `table()`: every process's `ProcessInfo { pid, parent, executable, name, cwd }` from /proc or libproc, no program started (`runs(program)`).
 - `net`: `fetch(&Request) -> Response` (any status), `ws::connect(..) -> Socket`, `sse::open(..) ->
