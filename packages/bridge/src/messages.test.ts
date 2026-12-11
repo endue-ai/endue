@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { type Catalogs, LANGUAGES, messageText, resolveLanguage, spokenLanguage } from "./messages";
+import {
+  type Catalogs,
+  LANGUAGES,
+  type Language,
+  messageText,
+  resolveLanguage,
+  spokenLanguage,
+} from "./messages";
 
 const catalogs: Catalogs = {
   en: {
@@ -69,7 +76,11 @@ describe("resolveLanguage", () => {
 });
 
 describe("spokenLanguage", () => {
-  it("the bridge hears Korean and English: English where the desk reads another (ADR 0493)", () => {
-    expect(LANGUAGES.map(spokenLanguage)).toEqual(["en", "ko", "en", "en", "en", "en"]);
+  it("the bridge hears each of the desk's six languages as itself (ADR 0493, #1180)", () => {
+    expect(LANGUAGES.map(spokenLanguage)).toEqual(["en", "ko", "ja", "zh", "fr", "de"]);
+  });
+
+  it("a value that is no desk language is heard in English", () => {
+    expect(spokenLanguage("es" as Language)).toBe("en");
   });
 });

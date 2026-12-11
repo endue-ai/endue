@@ -329,12 +329,13 @@ word is said (ADR 0503): no `audio.frame` or `audio.heard` reaches the caller be
 recogniser does not run; then `audio.wake` comes once and the line's frames and words follow until
 the caller stops the capture. A wake capture is 16000 Hz, and with no saying learned it is
 `not_found`.
-With `transcribe: { lang }` (`ko`, `en`) the capture is also turned into words on this computer
-(ADR 0406): the caller alone hears `audio.heard`, the words so far, then the final words once,
-before `audio.ended`. Recognition runs on the device, never elsewhere: on macOS the Speech
-framework with on-device recognition required. Without a recogniser for the language the start is
-`unsupported`, and when the OS refuses speech recognition it is `forbidden`; nothing opens for
-either. Every end of the capture ends its recognition too.
+With `transcribe: { lang }` (the desk's language: `ko`, `en`, `ja`, `zh`, `fr` or `de`, ADR 0493)
+the capture is also turned into words on this computer (ADR 0406): the caller alone hears
+`audio.heard`, the words so far, then the final words once, before `audio.ended`. Recognition runs
+on the device, never elsewhere: on macOS the Speech framework with on-device recognition required.
+Without a recogniser for the language the start is `unsupported`, and when the OS refuses speech
+recognition it is `forbidden`; nothing opens for either. Every end of the capture ends its
+recognition too.
 
 **audio.wake.learn** keeps one saying of the wake word (`pcm`, LINEAR16 at 16000 Hz, three seconds at
 most) for the caller's wake captures, as features in its own store, never as audio: three at most, a
