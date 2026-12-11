@@ -11,6 +11,8 @@ mod app_approvals;
 mod common;
 #[path = "computer/fake.rs"]
 mod fake;
+#[path = "computer/open.rs"]
+mod open;
 mod support;
 #[path = "computer/verbs.rs"]
 mod verbs;

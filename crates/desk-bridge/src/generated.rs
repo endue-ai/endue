@@ -7113,6 +7113,7 @@ pub enum BridgeRequest {
     ComputerWindows(ComputerWindowsRequest),
     ComputerAppsList(ComputerAppsListRequest),
     ComputerAppsLaunch(ComputerAppsLaunchRequest),
+    ComputerFilesOpen(ComputerFilesOpenRequest),
     ComputerAppsActivate(ComputerAppsActivateRequest),
     ComputerAppsQuit(ComputerAppsQuitRequest),
     ComputerAxTree(ComputerAxTreeRequest),
@@ -8335,6 +8336,34 @@ pub struct ComputerAppsLaunchParams {
 
 /// Result of computer.apps.launch: the app, once it runs.
 pub type ComputerAppsLaunchResult = ComputerDone;
+
+/// Open a document in the app named, or in the default app for its type (ADR 0477). Never a program: an app bundle, a folder, a link, an executable, a script, a shortcut, a disk image or an installer package is refused before the system is asked. Needs a read of the file and computer:control for the app that opens it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerFilesOpenRequest {
+    pub id: RequestId,
+    pub method: ComputerFilesOpenRequestMethod,
+    pub params: ComputerFilesOpenParams,
+}
+
+/// Parameters of computer.files.open: file, an absolute path, and app, the bundle id of the app to open it in; without app, the default app for the file's type.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerFilesOpenParams {
+    pub file: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<AppBundleId>,
+    #[serde(
+        rename = "invocationId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub invocation_id: Option<ComputerInvocationId>,
+    pub scope: ComputerControlPermission,
+}
+
+/// Result of computer.files.open: the app that opened the file, once it runs.
+pub type ComputerFilesOpenResult = ComputerDone;
 
 /// Parameters of computer.apps.activate and computer.apps.quit: the running app's pid.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -11628,7 +11657,7 @@ pub struct PermApprovalData {
     pub until_stop_app: Option<String>,
 }
 
-/// The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123); computer.do is a verb down its app's ladder (ADR 0475); computer.windows.act an act on another app's window (ADR 0476). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465).
+/// The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123); computer.do is a verb down its app's ladder (ADR 0475); computer.windows.act an act on another app's window (ADR 0476); computer.files.open a document opened in an app (ADR 0477). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum ApprovalAction {
     #[serde(rename = "fs.write")]
@@ -11667,6 +11696,8 @@ pub enum ApprovalAction {
     ComputerDo,
     #[serde(rename = "computer.windows.act")]
     ComputerWindowsAct,
+    #[serde(rename = "computer.files.open")]
+    ComputerFilesOpen,
     #[serde(rename = "system.act")]
     SystemAct,
 }
@@ -20036,6 +20067,14 @@ pub enum ComputerAppsLaunchRequestMethod {
     #[default]
     #[serde(rename = "computer.apps.launch")]
     ComputerAppsLaunch,
+}
+
+/// The `method` of [`ComputerFilesOpenRequest`]: always `"computer.files.open"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerFilesOpenRequestMethod {
+    #[default]
+    #[serde(rename = "computer.files.open")]
+    ComputerFilesOpen,
 }
 
 /// The `method` of [`ComputerAppsActivateRequest`]: always `"computer.apps.activate"`.

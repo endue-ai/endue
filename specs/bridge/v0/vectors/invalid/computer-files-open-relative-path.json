@@ -1,0 +1,12 @@
+{
+  "target": "BridgeRequest",
+  "description": "a file given as a relative path",
+  "instance": {
+    "id": 6,
+    "method": "computer.files.open",
+    "params": {
+      "file": "Documents/budget.xlsx",
+      "scope": { "permission": "computer:control" }
+    }
+  }
+}

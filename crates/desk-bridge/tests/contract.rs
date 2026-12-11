@@ -444,6 +444,12 @@ fn valid_vectors_roundtrip_through_generated_types() {
                 "StudioConversationsReadResult" => {
                     roundtrip::<desk_bridge::StudioConversationsReadResult>(vector)
                 }
+                "BrainConversationsListResult" => {
+                    roundtrip::<desk_bridge::BrainConversationsListResult>(vector)
+                }
+                "BrainConversationsGetResult" => {
+                    roundtrip::<desk_bridge::BrainConversationsGetResult>(vector)
+                }
                 "MessageCatalog" => roundtrip::<desk_bridge::MessageCatalog>(vector),
                 "AccountConnectors" => roundtrip::<desk_bridge::AccountConnectors>(vector),
                 other => panic!("{}: no Rust type mapped for {other}", vector.file),
