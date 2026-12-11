@@ -24,6 +24,7 @@ import {
   sessionsArgs,
   transcriptArgs,
 } from "./local-agent-schemas";
+import { usageArgs, usageSchemas } from "./local-agent-usage";
 import { applyRunStep, isLocalAgent, selectLocalAgent } from "./local-agents";
 
 /** How long a tool waits for a run before it answers that the run goes on. */
@@ -177,6 +178,22 @@ export function defineLocalAgentCommands(
     });
 
   const offs = [
+    // Ends a run that is going on, for an app that shows what runs (Ports, ADR 0520). A run is the
+    // person's to end, so no agent is offered it.
+    commands.define("desk.agents.stop", {
+      title: "Local agents: stop a run",
+      keywords: ["agent", "local", "run", "stop", "cancel", "에이전트", "중지"],
+      owner: "desk",
+      run: async (args) => {
+        const runId = (args as { runId?: unknown } | undefined)?.runId;
+        if (typeof runId !== "string" || runId === "")
+          throw new CommandError("failed", "give the run's runId, as desk.agents.runs lists it");
+        const run = (await local().runs()).find((one) => one.runId === runId);
+        if (!run) throw new CommandError("failed", `${runId} is not a run this desk keeps`);
+        if (ENDED.has(run.state)) throw new CommandError("failed", `${runId} has already ended`);
+        return runAnswer(await local().stop(runId));
+      },
+    }),
     commands.define("desk.agents.open", {
       title: "Local agents: open an agent's screen",
       keywords: ["agent", "local", "claude", "codex", "sessions", "에이전트", "세션"],
@@ -277,6 +294,29 @@ export function defineLocalAgentCommands(
         const id: LocalAgentId | undefined =
           typeof agent === "string" && isLocalAgent(agent) ? agent : undefined;
         return { runs: (await local().runs(id)).slice(0, 20).map(runAnswer) };
+      },
+    ),
+    define(
+      "desk.agents.accounts",
+      "Local agents: their accounts",
+      ["accounts", "usage", "계정"],
+      usageSchemas.accounts,
+      async () => {
+        const read = local().accounts;
+        if (!read) throw new CommandError("failed", "this desk does not read the agents' accounts");
+        return { accounts: await read() };
+      },
+    ),
+    define(
+      "desk.agents.usage",
+      "Local agents: the tokens they used",
+      ["usage", "tokens", "사용량"],
+      usageSchemas.usage,
+      async (args) => {
+        const ask = usageArgs(args);
+        const read = local().usage;
+        if (!read) throw new CommandError("failed", "this desk does not count the agents' usage");
+        return read(ask);
       },
     ),
   ];

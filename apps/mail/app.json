@@ -12,6 +12,11 @@
       "kinds": ["message"]
     },
     {
+      "permission": "data:read",
+      "kinds": ["person"],
+      "sources": ["desk.contacts"]
+    },
+    {
       "permission": "cmd:invoke",
       "ids": ["*.mail.send", "*.mail.move", "*.mail.flag", "desk.palette.pick"]
     },

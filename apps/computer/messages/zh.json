@@ -13,7 +13,7 @@
   "command.drag": "电脑：拖动",
   "command.quit": "电脑：退出应用",
   "command.status": "电脑：检查权限",
-  "command.open": "电脑：打开应用",
+  "command.open": "电脑：打开应用或文档",
   "command.switch": "电脑：切换到应用",
   "command.apps": "电脑：正在运行的应用",
   "command.verbs": "电脑：应用能做什么",

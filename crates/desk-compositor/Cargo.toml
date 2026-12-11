@@ -18,6 +18,8 @@ bytemuck.workspace = true
 pollster.workspace = true
 cosmic-text.workspace = true
 etagere.workspace = true
+# Which characters are emoji, so they are set in the colour emoji font (`text/emoji.rs`).
+unicode-properties.workspace = true
 wuff.workspace = true
 # The canvas map's line icons (`icons.rs`).
 zeno.workspace = true
