@@ -301,5 +301,22 @@
   "settingsUi.localMcp.state.waiting": "等待你的批准",
   "settingsUi.localMcp.state.connecting": "正在连接",
   "settingsUi.localMcp.state.ready": "就绪",
-  "settingsUi.localMcp.state.failed": "失败"
+  "settingsUi.localMcp.state.failed": "失败",
+  "settingsUi.localMcp.import.title": "从其他应用导入",
+  "settingsUi.localMcp.import.lead": "读取该应用自己的设置，列出其中的 MCP 服务器。在你打开服务器之前不会运行任何程序。",
+  "settingsUi.localMcp.import.source": "应用",
+  "settingsUi.localMcp.import.read": "显示服务器",
+  "settingsUi.localMcp.import.missing": "找不到 {file}。",
+  "settingsUi.localMcp.import.empty": "{file} 中没有 MCP 服务器。",
+  "settingsUi.localMcp.import.same": "已作为 {id} 添加",
+  "settingsUi.localMcp.import.unsupported": "无法导入：{reason}",
+  "settingsUi.localMcp.import.as": "将添加为 {id}",
+  "settingsUi.localMcp.import.values": "不会复制 {names} 的值：请在桌面的环境中设置。",
+  "settingsUi.localMcp.import.submit": "导入所选",
+  "settingsUi.localMcp.import.done": "已导入 {count} 个。逐个打开以批准。",
+  "settingsUi.localMcp.import.from.claude-desktop": "Claude Desktop",
+  "settingsUi.localMcp.import.from.claude-code": "Claude Code",
+  "settingsUi.localMcp.import.from.vscode": "VS Code",
+  "settingsUi.localMcp.import.from.cursor": "Cursor",
+  "settingsUi.localMcp.import.from.codex": "Codex"
 }

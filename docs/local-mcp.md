@@ -187,6 +187,9 @@ release.
 
 Increment 1 landed as [ADR 0560](adr/0560-local-mcp-servers-are-managed-live-from-settings.md) (#1212):
 `mcp.*` on the bridge, `mcp-local.json`, the supervisor and the Settings section, stdio only.
+Importing from Claude Desktop, Claude Code, VS Code, Cursor and Codex landed as
+[ADR 0561](adr/0561-mcp-servers-are-imported-from-other-apps-by-preview.md) (#1231): `mcp.previewImport`
+reads one known user file per app, answers drafts without any value, and importing is `mcp.save`.
 
 | Increment | Evidence required |
 | --- | --- |

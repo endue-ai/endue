@@ -62,7 +62,15 @@ export function wireCommands(commands, app, showFind = () => {}, scrollback = ()
     return session.id;
   });
   // Show and focus: the tab, and the window in front with the keys, from wherever it is (#160).
+  // With `process`, the tab whose shell the desk started as that process (#869), or none.
   commands.on("endue.terminal.focus", async (args) => {
+    const { process } = /** @type {{ process?: unknown }} */ (args ?? {});
+    if (process !== undefined) {
+      const held = app.sessions().find((s) => s.procId !== null && s.procId === process);
+      if (!held) throw new Error(`No terminal holds the process ${String(process)}.`);
+      app.present(held.id);
+      return held.id;
+    }
     const id = sessionOf(args) ?? app.shown() ?? (await app.open()).id;
     app.present(id);
     return id;

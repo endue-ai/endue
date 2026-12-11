@@ -1,8 +1,9 @@
 //! The agent programs on this computer (ADR 0110): Claude Code and Codex, found by their own data
 //! folders and programs, their sessions read from the files they keep (`claude`, `codex`), copied
 //! into the desk's own folder (`imports`) and asked for work through their non-interactive modes
-//! (`run`), whose programs outlive the desk and are joined again at its next start (ADR 0580).
-//! Finding an agent never starts it; nothing here writes outside the desk's folder.
+//! (`run`), whose programs outlive the desk and are joined again at its next start (ADR 0580), and
+//! the sessions people start themselves watched as runs (`observe`). Finding an agent never starts
+//! it; nothing here writes outside the desk's folder.
 //! `core_agents` serves this as agents.* on the bridge.
 
 mod accounts;
@@ -17,6 +18,7 @@ mod imports;
 pub(crate) mod limits;
 pub(crate) mod lines;
 pub(crate) mod models;
+pub(crate) mod observe;
 mod output;
 mod program;
 mod project;
@@ -37,6 +39,7 @@ pub(crate) use args::{CodexInput, args as run_args, is_value};
 pub(crate) use discover::{about, program_for};
 pub(crate) use images::Images;
 pub(crate) use imports::Imports;
+pub use observe::WatchCounts;
 pub(crate) use run::{AskPlan, Runs, start as start_run, stop as stop_run};
 pub use usage::{UsageProbe, UsageReads};
 pub(crate) use watch::{RunWatch, Seen};
@@ -120,6 +123,8 @@ pub struct LocalAgents {
     pub(crate) imports: Mutex<Imports>,
     pub(crate) runs: Arc<Mutex<Runs>>,
     pub(crate) usage: usage::Usage,
+    /// The sessions people start themselves, watched as runs (#869).
+    pub(crate) observer: observe::Observer,
     accounts: accounts::Accounts,
 }
 
@@ -147,6 +152,7 @@ impl LocalAgents {
         let folder = run_files::Folder::new(options.data.as_deref());
         let agents = Self {
             usage: usage::Usage::new(&options),
+            observer: observe::Observer::new(&options),
             accounts: accounts::Accounts::default(),
             options,
             scans: Mutex::default(),
@@ -159,9 +165,10 @@ impl LocalAgents {
         agents
     }
 
-    /// Watch the usage count with `probe` (tests).
+    /// Watch the usage count and the watch of sessions with `probe` (tests).
     #[must_use]
     pub fn with_probe(mut self, probe: UsageProbe) -> Self {
+        self.observer.set_probe(probe.clone());
         self.usage.set_probe(probe);
         self
     }

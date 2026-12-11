@@ -186,7 +186,7 @@ fn read_head(session: &mut LocalAgentSession, line: &Value, meta: &mut bool) {
 }
 
 /// The text of a `message` payload from `role`, unless it is one Codex writes itself.
-fn said(payload: &Value, role: &str) -> Option<String> {
+pub(super) fn said(payload: &Value, role: &str) -> Option<String> {
     if payload["type"] != "message" || payload["role"] != role {
         return None;
     }

@@ -23,7 +23,7 @@ use desk_bridge::LocalAgentId;
 
 pub(crate) use rows::{Ask, span};
 
-use self::read::Found;
+pub(crate) use self::read::{Found, files};
 use self::records::{FileCount, State, slot};
 use super::LocalAgentsOptions;
 use super::limits::Book;
@@ -32,12 +32,16 @@ use super::limits::read::{self as limits_read, Stamp};
 /// How often the first count says how far it has come, at most.
 const PROGRESS: Duration = Duration::from_millis(250);
 
-/// What tests watch of the count: every path opened and the bytes of session files read, and a
-/// wait before each chunk read. `LocalAgents::new` leaves it off.
+/// What tests watch of the count and of the watch of sessions: every path opened and the bytes of
+/// session files read, a wait before each chunk read, and the watch's time. `LocalAgents::new`
+/// leaves it off.
 #[derive(Clone, Default)]
 pub struct UsageProbe {
     pub reads: Option<Arc<Mutex<UsageReads>>>,
     pub chunk_wait: Option<Duration>,
+    /// The watch of the sessions people start (#869) checks its runs only when the tests beat the
+    /// time (`Core::agents_watch_tick`): no timer thread.
+    pub hand_ticks: bool,
 }
 
 /// The paths the usage and accounts readers opened, in order, and the session bytes they read.

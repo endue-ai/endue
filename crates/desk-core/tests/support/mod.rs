@@ -1,6 +1,6 @@
 //! Helpers for the perm and events tests: a home folder, bridge calls as a caller, grants,
-//! prompters, an installed app, the addressed deliveries a test has seen, a creeping clock and an
-//! item index that counts its writes.
+//! prompters, an installed app, the addressed deliveries a test has seen, a creeping clock, a clock
+//! set by hand and an item index that counts its writes.
 #![allow(dead_code)]
 
 use std::fs;
@@ -237,6 +237,29 @@ impl desk_app_host::Clock for Creeping {
         let mut at = self.0.lock().unwrap();
         *at += Duration::from_millis(1);
         *at
+    }
+}
+
+/// A clock the test sets, in seconds past its start.
+pub struct Hand {
+    start: SystemTime,
+    at: std::sync::Mutex<SystemTime>,
+}
+
+impl Hand {
+    pub fn new(start: SystemTime) -> Self {
+        let at = std::sync::Mutex::new(start);
+        Self { start, at }
+    }
+
+    pub fn set(&self, secs: u64) {
+        *self.at.lock().unwrap() = self.start + Duration::from_secs(secs);
+    }
+}
+
+impl desk_app_host::Clock for Hand {
+    fn now(&self) -> SystemTime {
+        *self.at.lock().unwrap()
     }
 }
 

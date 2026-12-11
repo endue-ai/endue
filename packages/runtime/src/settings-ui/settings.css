@@ -171,6 +171,9 @@
 .connection-state.error, .connection-state.mcp-failed { color: var(--desk-danger); }
 .connection-state.mcp-off, .connection-state.mcp-waiting, .connection-state.mcp-connecting { color: var(--settings-muted); }
 .local-mcp-line { display: block; margin-top: 2px; color: var(--settings-muted); font-size: var(--desk-text-2xs); overflow-wrap: anywhere; }
+.local-mcp-draft { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
+.local-mcp-draft small, .local-mcp-drafts > small { display: block; color: var(--settings-muted); font-size: var(--desk-text-2xs); overflow-wrap: anywhere; }
+.local-mcp-draft:has(input:disabled) { cursor: default; color: var(--settings-muted); }
 .connection-state.stale, .connection-state.paused, .connection-state.syncing { color: var(--settings-muted); }
 .connection-actions { display: flex; gap: 6px; flex-shrink: 0; }
 /* The kit's button and field, at the settings window's size: they keep the design system's colours. */

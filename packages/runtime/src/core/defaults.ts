@@ -47,6 +47,12 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
     choices: ["system", "reduce", "full"],
   },
   "desk.notify.dnd": { kind: "boolean", default: false },
+  "desk.agents.watch": {
+    kind: "boolean",
+    default: true,
+    description:
+      "Show the sessions of Claude Code and Codex you start yourself, in a desk terminal or any other, on the board while they work (ADR 0541): the desk reads their session files from your first look at your agents on. Off, nothing is read or watched.",
+  },
   "desk.eris.hey": {
     kind: "boolean",
     default: false,
