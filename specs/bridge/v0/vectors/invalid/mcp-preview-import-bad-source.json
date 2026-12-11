@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "only the named tools are read, never an arbitrary file",
+  "instance": {
+    "id": 8,
+    "method": "mcp.previewImport",
+    "params": {
+      "source": "/etc/passwd",
+      "scope": {
+        "permission": "connector:manage"
+      }
+    }
+  }
+}

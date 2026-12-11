@@ -4797,6 +4797,7 @@ export type BridgeRequest =
   | McpSaveRequest
   | McpSetEnabledRequest
   | McpRemoveRequest
+  | McpPreviewImportRequest
   | HandsStartRequest
   | HandsStopRequest
   | HandsPointerRequest;
@@ -7510,6 +7511,45 @@ export interface McpRemoveParams {
 /** Result of mcp.remove: the device file's revision after the call. */
 export interface McpRemoveResult {
   revision: number;
+}
+
+/** Read another tool's own user configuration of MCP servers and answer what could be imported from it, launching nothing and changing nothing. Variable values written there are never answered: only their names. Importing is mcp.save of the drafts the person picks. */
+export interface McpPreviewImportRequest {
+  id: RequestId;
+  method: "mcp.previewImport";
+  params: McpPreviewImportParams;
+}
+
+/** Parameters of mcp.previewImport. */
+export interface McpPreviewImportParams {
+  source: McpImportSource;
+  scope: ConnectorManagePermission;
+}
+
+/** The tool whose user configuration is read: claude-desktop (claude_desktop_config.json), claude-code (.claude.json, its user servers), vscode (the user mcp.json), cursor (~/.cursor/mcp.json) or codex (config.toml). */
+export type McpImportSource = "claude-desktop" | "claude-code" | "vscode" | "cursor" | "codex";
+
+/** Result of mcp.previewImport. found: whether the file exists. file: the file read, with ~ for the home folder. revision: the device file's revision the drafts were judged against. */
+export interface McpPreviewImportResult {
+  found: boolean;
+  file: string;
+  revision: number;
+  drafts: McpImportDraft[];
+}
+
+/** What importing a draft would do. new: add it under id. same: this device already holds it with the same command line. unsupported: it cannot run as a local program here; reason says why. */
+export type McpImportStatus = "new" | "same" | "unsupported";
+
+/** One server found in the file. name: its name there. id: the desk id it would be saved under (for same, the id that holds it), free of every id the device and init.yaml hold for something else. env: the names of the variables it passes; values: those whose values the file writes, which are not copied and must come from the desk's environment. */
+export interface McpImportDraft {
+  name: string;
+  id?: McpServerId;
+  status: McpImportStatus;
+  command?: string;
+  args: string[];
+  env: McpEnvName[];
+  values: McpEnvName[];
+  reason?: string;
 }
 
 /** A server was saved, turned on or off, removed or changed state. Sent to callers that hold connector:manage; a missed one is made up by mcp.list. */
@@ -13003,6 +13043,7 @@ export interface BridgeMethodMap {
   "mcp.save": { params: McpSaveParams; result: McpSaveResult };
   "mcp.setEnabled": { params: McpSetEnabledParams; result: McpSetEnabledResult };
   "mcp.remove": { params: McpRemoveParams; result: McpRemoveResult };
+  "mcp.previewImport": { params: McpPreviewImportParams; result: McpPreviewImportResult };
   "hands.start": { params: HandsStartParams; result: HandsStartResult };
   "hands.stop": { params: HandsStopParams; result: HandsStopResult };
   "hands.pointer": { params: HandsPointerParams; result: HandsPointerResult };
@@ -13303,6 +13344,7 @@ export const BRIDGE_METHODS = [
   "mcp.save",
   "mcp.setEnabled",
   "mcp.remove",
+  "mcp.previewImport",
   "hands.start",
   "hands.stop",
   "hands.pointer",

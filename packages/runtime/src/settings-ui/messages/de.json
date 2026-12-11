@@ -301,5 +301,22 @@
   "settingsUi.localMcp.state.waiting": "Wartet auf deine Freigabe",
   "settingsUi.localMcp.state.connecting": "Verbindet",
   "settingsUi.localMcp.state.ready": "Bereit",
-  "settingsUi.localMcp.state.failed": "Fehlgeschlagen"
+  "settingsUi.localMcp.state.failed": "Fehlgeschlagen",
+  "settingsUi.localMcp.import.title": "Aus einer anderen App importieren",
+  "settingsUi.localMcp.import.lead": "Liest die Einstellungen dieser App und zeigt die MCP-Server, die sie aufführt. Nichts läuft, bevor Sie einen Server einschalten.",
+  "settingsUi.localMcp.import.source": "App",
+  "settingsUi.localMcp.import.read": "Server anzeigen",
+  "settingsUi.localMcp.import.missing": "{file} wurde nicht gefunden.",
+  "settingsUi.localMcp.import.empty": "{file} führt keine MCP-Server auf.",
+  "settingsUi.localMcp.import.same": "Bereits als {id} hinzugefügt",
+  "settingsUi.localMcp.import.unsupported": "Nicht importierbar: {reason}",
+  "settingsUi.localMcp.import.as": "Wird als {id} hinzugefügt",
+  "settingsUi.localMcp.import.values": "Werte für {names} werden nicht kopiert: Legen Sie sie in der Umgebung des Desks fest.",
+  "settingsUi.localMcp.import.submit": "Auswahl importieren",
+  "settingsUi.localMcp.import.done": "{count} importiert. Schalten Sie jeden ein, um ihn freizugeben.",
+  "settingsUi.localMcp.import.from.claude-desktop": "Claude Desktop",
+  "settingsUi.localMcp.import.from.claude-code": "Claude Code",
+  "settingsUi.localMcp.import.from.vscode": "VS Code",
+  "settingsUi.localMcp.import.from.cursor": "Cursor",
+  "settingsUi.localMcp.import.from.codex": "Codex"
 }

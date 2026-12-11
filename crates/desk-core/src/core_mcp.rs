@@ -48,7 +48,7 @@ struct Observed {
 /// The device file, the servers' states and who waits to hear of a change.
 #[derive(Default)]
 pub(crate) struct McpSeat {
-    local: Mutex<LocalMcp>,
+    pub(crate) local: Mutex<LocalMcp>,
     observed: Mutex<BTreeMap<String, Observed>>,
     watchers: Mutex<Vec<Sender<()>>>,
 }
@@ -141,7 +141,11 @@ impl Core {
             .publish_to(self.holders(&connector_manage()), event);
     }
 
-    fn mcp_check(&self, caller: &str, scope: ConnectorManagePermission) -> Result<(), BridgeError> {
+    pub(crate) fn mcp_check(
+        &self,
+        caller: &str,
+        scope: ConnectorManagePermission,
+    ) -> Result<(), BridgeError> {
         refuse_agents(caller)?;
         self.check(caller, &Permission::ConnectorManage(scope), &Target::None)
     }

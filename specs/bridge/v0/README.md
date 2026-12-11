@@ -1142,6 +1142,14 @@ is turned off on this device only); `mcp.remove` removes a device server and giv
 All take `connector:manage`; an `agent:` or `mcp:` caller is `permission_denied`. Each change reaches
 the holders as **mcp.changed** (`id`, `revision`).
 
+**mcp.previewImport** (ADR 0561) reads the MCP servers another tool already lists in its own user
+configuration (`source`: `claude-desktop`, `claude-code`, `vscode`, `cursor` or `codex`) and answers
+`found`, the `file` read (with `~` for home), the device `revision` and up to 64 `drafts`: each with its
+`name` there, the desk `id` it would take (free of every id held for something else), `status` (`new`,
+`same` when this device already holds it, `unsupported` with a `reason` for a remote server), command
+line, `env` names and `values`, the names whose values the file writes. Values are never answered or
+copied. It launches and writes nothing; importing is `mcp.save` of the drafts the person picks.
+
 **routines.\*** (ADR 0500) are lines Eris runs by herself on this computer while the desk runs. A
 `Routine` names when it runs (`at` times of the day in a `zone`, on the `days` named or every day, or
 `every` so many minutes), the `line` for Eris, the `brain`, what it may call without the person

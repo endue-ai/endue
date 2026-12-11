@@ -301,5 +301,22 @@
   "settingsUi.localMcp.state.waiting": "승인을 기다리는 중",
   "settingsUi.localMcp.state.connecting": "연결 중",
   "settingsUi.localMcp.state.ready": "준비됨",
-  "settingsUi.localMcp.state.failed": "실패"
+  "settingsUi.localMcp.state.failed": "실패",
+  "settingsUi.localMcp.import.title": "다른 앱에서 가져오기",
+  "settingsUi.localMcp.import.lead": "그 앱의 설정을 읽어 등록된 MCP 서버를 보여 줍니다. 서버를 켜기 전에는 아무것도 실행되지 않습니다.",
+  "settingsUi.localMcp.import.source": "앱",
+  "settingsUi.localMcp.import.read": "서버 보기",
+  "settingsUi.localMcp.import.missing": "{file} 파일이 없습니다.",
+  "settingsUi.localMcp.import.empty": "{file}에 MCP 서버가 없습니다.",
+  "settingsUi.localMcp.import.same": "이미 {id}(으)로 추가됨",
+  "settingsUi.localMcp.import.unsupported": "가져올 수 없음: {reason}",
+  "settingsUi.localMcp.import.as": "{id}(으)로 추가",
+  "settingsUi.localMcp.import.values": "{names}의 값은 복사하지 않습니다. 데스크 환경에 설정하세요.",
+  "settingsUi.localMcp.import.submit": "선택한 서버 가져오기",
+  "settingsUi.localMcp.import.done": "{count}개를 가져왔습니다. 각각 켜서 승인하세요.",
+  "settingsUi.localMcp.import.from.claude-desktop": "Claude Desktop",
+  "settingsUi.localMcp.import.from.claude-code": "Claude Code",
+  "settingsUi.localMcp.import.from.vscode": "VS Code",
+  "settingsUi.localMcp.import.from.cursor": "Cursor",
+  "settingsUi.localMcp.import.from.codex": "Codex"
 }
