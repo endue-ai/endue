@@ -4,6 +4,9 @@ date: 2026-11-29
 decision-makers: Team endue
 ---
 
+Status: amended by ADR 0515: signed in, with the profile's cloud voice on, a turn's audio also goes to
+endue AI, whose words stand when they come in time; signed out or on any miss, this record holds.
+
 # Speech becomes words on the device, as an option of a capture
 
 Continues ADR 0245 (microphone capture over the bridge), which left speech-to-text for later.

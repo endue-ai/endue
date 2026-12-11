@@ -45,6 +45,7 @@
   "eris.voice.useLocal": "ローカルの Qwen3-TTS を使う",
   "eris.voice.useSystem": "macOS の声を使う",
   "eris.voice.never": "新しい音声モデルについて今後確認しない",
+  "eris.voice.cloudOn": "endue にサインインしているため、Eris は endue AI で聞き取り、話します。Eris への言葉と返答は endue AI に送られます。サインアウトすると、どちらもこのコンピュータ内で処理されます。",
   "eris.voice.retry": "ダウンロードを再試行",
   "eris.voice.ready": "ローカルの声の準備ができました。",
   "eris.voice.idle": "ローカルの声はダウンロードされていません。",
