@@ -39,6 +39,13 @@ export function localAgents(core: BridgeClient): LocalAgentsBridge {
           ...AGENTS,
         })
       ).account,
+    limits: async (ask = {}) => (await core.call("agents.limits", { ...ask, ...AGENTS })).limits,
+    reporterPlan: (agent, account) =>
+      core.call("agents.reporter.plan", { agent, account, ...AGENTS }),
+    reporterInstall: (agent, account, before) =>
+      core.call("agents.reporter.install", { agent, account, before, ...AGENTS }),
+    reporterRemove: (agent, account) =>
+      core.call("agents.reporter.remove", { agent, account, ...AGENTS }),
     onEvent: (listener) =>
       core.onEvent((event) => {
         if (event.event === "agents.run") listener({ kind: "run", data: event.data });
@@ -46,6 +53,8 @@ export function localAgents(core: BridgeClient): LocalAgentsBridge {
           listener({ kind: "changed", agent: event.data.agent });
         else if (event.event === "agents.usage.changed")
           listener({ kind: "usage", accounts: event.data.accounts });
+        else if (event.event === "agents.limits.changed")
+          listener({ kind: "limits", accounts: event.data.accounts });
       }),
   };
 }

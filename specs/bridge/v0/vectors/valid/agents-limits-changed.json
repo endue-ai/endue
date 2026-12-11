@@ -1,0 +1,15 @@
+{
+  "target": "BridgeEvent",
+  "description": "Codex wrote a new limit reading",
+  "instance": {
+    "event": "agents.limits.changed",
+    "data": {
+      "accounts": [
+        {
+          "agent": "codex",
+          "account": "2222222222222222"
+        }
+      ]
+    }
+  }
+}

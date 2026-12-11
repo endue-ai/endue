@@ -1,6 +1,7 @@
 //! What the count keeps: per session file, how far it was read, what its reader had learnt by then
 //! and its counts per quarter hour (UTC), model and project; per program, the ids of the records
-//! already counted, so a record a resumed, compacted or forked session writes again adds nothing.
+//! already counted, so a record a resumed, compacted or forked session writes again adds nothing,
+//! and the limit windows it stated (#864).
 
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -9,6 +10,7 @@ use desk_bridge::LocalAgentId;
 use serde::{Deserialize, Serialize};
 
 use super::read::{Found, Read};
+use crate::local_agents::limits::{Book, Credits, Reading};
 
 /// A quarter hour, in seconds.
 pub(super) const QUARTER: i64 = 900;
@@ -26,6 +28,13 @@ pub(super) struct Record {
     pub(super) cache_write: u64,
     pub(super) reasoning: Option<u64>,
     pub(super) side: bool,
+}
+
+/// The limits a file's lines stated.
+#[derive(Debug, Default)]
+pub(crate) struct Stated {
+    pub(crate) readings: Vec<Reading>,
+    pub(crate) credits: Vec<Credits>,
 }
 
 /// What a reader has learnt of a file by its offset: the session it belongs to, the model and
@@ -158,6 +167,8 @@ pub(super) struct State {
     pub(super) through: Option<i64>,
     pub(super) files: HashMap<PathBuf, FileCount>,
     seen: [HashSet<u64>; 2],
+    /// Each program's limit windows, by `slot`.
+    pub(super) limits: [Book; 2],
 }
 
 pub(super) fn slot(agent: LocalAgentId) -> usize {
@@ -186,11 +197,19 @@ impl State {
         !file.buckets.is_empty()
     }
 
-    /// Count what was read of a file; whether a record was new.
-    pub(super) fn add(&mut self, path: &Path, read: Read) -> bool {
+    /// Count what was read of a file: whether a record was new, and whether a limit window moved.
+    pub(super) fn add(&mut self, path: &Path, read: Read) -> (bool, bool) {
         let Some(file) = self.files.get_mut(path) else {
-            return false;
+            return (false, false);
         };
+        let book = &mut self.limits[slot(file.agent)];
+        let mut limits = false;
+        for reading in read.stated.readings {
+            limits |= book.take(reading);
+        }
+        for credits in read.stated.credits {
+            limits |= book.take_credits(credits);
+        }
         let seen = &mut self.seen[slot(file.agent)];
         let mut added = false;
         for record in &read.records {
@@ -213,7 +232,16 @@ impl State {
             file.session = session;
         }
         file.parser = read.parser;
-        added
+        (added, limits)
+    }
+
+    /// When the program's newest counted turn was, in seconds.
+    pub(super) fn last_turn(&self, agent: LocalAgentId) -> Option<i64> {
+        self.files
+            .values()
+            .filter(|f| f.agent == agent)
+            .flat_map(|f| f.buckets.iter().map(|b| b.last))
+            .max()
     }
 
     /// The plan the program last named, from the newest record that named one.

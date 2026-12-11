@@ -1,0 +1,16 @@
+{
+  "target": "BridgeRequest",
+  "description": "the person said yes to the plan they read",
+  "instance": {
+    "id": 33,
+    "method": "agents.reporter.install",
+    "params": {
+      "agent": "claude",
+      "account": "1111111111111111",
+      "before": "{\n  \"model\": \"opus\",\n  \"statusLine\": {\n    \"type\": \"command\",\n    \"command\": \"~/.claude/statusline.sh\"\n  }\n}\n",
+      "scope": {
+        "permission": "agents:manage"
+      }
+    }
+  }
+}
