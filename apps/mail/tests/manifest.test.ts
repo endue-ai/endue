@@ -51,6 +51,8 @@ describe("app.json", () => {
     ]);
     expect(mail.permissions).toEqual([
       { permission: "data:read", kinds: ["message"] },
+      // Recipients from the contacts (ADR 0482), only when the person grants it.
+      { permission: "data:read", kinds: ["person"], sources: ["desk.contacts"] },
       { permission: "cmd:invoke", ids: [...ACTION_PATTERNS, "desk.palette.pick"] },
       { permission: "ui:notify" },
       // connector.list: which installed connectors bring messages, for the empty state's words.
