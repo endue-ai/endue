@@ -1,0 +1,12 @@
+{
+  "target": "BridgeRequest",
+  "description": "put back the text a write replaced",
+  "instance": {
+    "id": 3,
+    "method": "clipboard.restore",
+    "params": {
+      "undo": "clip-1",
+      "scope": { "permission": "clipboard:write" }
+    }
+  }
+}

@@ -716,6 +716,8 @@ export type Permission =
   | ComputerControlPermission
   | SystemReadPermission
   | SystemControlPermission
+  | ClipboardReadPermission
+  | ClipboardWritePermission
   | WebBrowsePermission
   | WebControlPermission;
 
@@ -942,6 +944,16 @@ export interface SystemControlPermission {
   permission: "system:control";
   /** The groups the permission covers. */
   groups: SystemGroup[];
+}
+
+/** Read the system clipboard with clipboard.read (ADR 0480): text, copied files' paths and a copied picture; an entry its source marked concealed or transient is never read out. Agents never hold it: they read through desk.clipboard.read, which waits for the person unless their line names the clipboard. */
+export interface ClipboardReadPermission {
+  permission: "clipboard:read";
+}
+
+/** Put text on the system clipboard with clipboard.write, and put the earlier text back with clipboard.restore (ADR 0480). */
+export interface ClipboardWritePermission {
+  permission: "clipboard:write";
 }
 
 /** A group of what system:control changes: sound, appearance, display, session or power. */
@@ -4116,7 +4128,10 @@ export type BridgeRequest =
   | VoiceModeRequest
   | SystemStateRequest
   | SystemSetRequest
-  | SystemActRequest;
+  | SystemActRequest
+  | ClipboardReadRequest
+  | ClipboardWriteRequest
+  | ClipboardRestoreRequest;
 
 /** The answer to one request: a result, or an error. */
 export type BridgeResponse = BridgeSuccess | BridgeFailure;
@@ -4241,6 +4256,67 @@ export interface CatalogConnector {
 export interface CatalogKind {
   kind: ItemKind;
   fields: FieldPath[];
+}
+
+/** Read what is on the clipboard. */
+export interface ClipboardReadRequest {
+  id: RequestId;
+  method: "clipboard.read";
+  params: ClipboardReadParams;
+}
+
+/** Parameters of clipboard.read. */
+export interface ClipboardReadParams {
+  scope: ClipboardReadPermission;
+}
+
+/** Result of clipboard.read. text: the text. files: paths, the absolute paths of the copied files. image: a copied picture, as image (base64) and mediaType when it can be had as a PNG of at most 5 MiB, else neither. empty: nothing the desk reads. private: an entry its source marked concealed or transient (a password, a one-time code), never read out. */
+export interface ClipboardReadResult {
+  kind: ClipboardKind;
+  text?: string;
+  paths?: string[];
+  /** The picture's bytes in base64. */
+  image?: string;
+  mediaType?: "image/png";
+}
+
+/** What the clipboard holds: text, files, image, empty or private. */
+export type ClipboardKind = "text" | "files" | "image" | "empty" | "private";
+
+/** Replace what is on the clipboard with text. */
+export interface ClipboardWriteRequest {
+  id: RequestId;
+  method: "clipboard.write";
+  params: ClipboardWriteParams;
+}
+
+/** Parameters of clipboard.write. Text holding a NUL character is invalid_params. */
+export interface ClipboardWriteParams {
+  text: string;
+  scope: ClipboardWritePermission;
+}
+
+/** Result of clipboard.write. undo: the id clipboard.restore takes to put the earlier text back, while no newer write replaced it; absent when the earlier contents were not text. */
+export interface ClipboardWriteResult {
+  undo?: string;
+}
+
+/** Put back the text a clipboard.write replaced, with its marks. conflict when the clipboard changed since that write; not_found when the id is not the latest write's. */
+export interface ClipboardRestoreRequest {
+  id: RequestId;
+  method: "clipboard.restore";
+  params: ClipboardRestoreParams;
+}
+
+/** Parameters of clipboard.restore. */
+export interface ClipboardRestoreParams {
+  undo: string;
+  scope: ClipboardWritePermission;
+}
+
+/** Result of clipboard.restore: the earlier text is back. */
+export interface ClipboardRestoreResult {
+  restored: true;
 }
 
 /** A registered command as cmd.list returns it. */
@@ -11502,6 +11578,9 @@ export interface BridgeMethodMap {
   "system.state": { params: SystemStateParams; result: SystemStateResult };
   "system.set": { params: SystemSetParams; result: SystemSetResult };
   "system.act": { params: SystemActParams; result: SystemActResult };
+  "clipboard.read": { params: ClipboardReadParams; result: ClipboardReadResult };
+  "clipboard.write": { params: ClipboardWriteParams; result: ClipboardWriteResult };
+  "clipboard.restore": { params: ClipboardRestoreParams; result: ClipboardRestoreResult };
 }
 
 /** A bridge method name. */
@@ -11763,4 +11842,7 @@ export const BRIDGE_METHODS = [
   "system.state",
   "system.set",
   "system.act",
+  "clipboard.read",
+  "clipboard.write",
+  "clipboard.restore",
 ] as const satisfies readonly BridgeMethod[];

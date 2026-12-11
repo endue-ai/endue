@@ -1,0 +1,157 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/clipboard.schema.json",
+  "title": "endue bridge v0: clipboard",
+  "description": "The system clipboard (ED-06, ADR 0480): clipboard.read answers what is on it (text, files as paths, an image as a PNG) and never an entry its source marked concealed or transient; clipboard.write puts text on it and answers an id clipboard.restore takes to put the earlier text back. Reading needs clipboard:read; writing and restoring need clipboard:write. Agents reach the clipboard only through the desk's commands desk.clipboard.read and desk.clipboard.write, never through these methods. macOS and Windows; elsewhere every call is unsupported.",
+  "$defs": {
+    "ClipboardReadRequest": {
+      "description": "Read what is on the clipboard.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "clipboard.read"
+        },
+        "params": {
+          "$ref": "#/$defs/ClipboardReadParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ClipboardReadParams": {
+      "description": "Parameters of clipboard.read.",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/ClipboardReadPermission"
+        }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "ClipboardReadResult": {
+      "description": "Result of clipboard.read. text: the text. files: paths, the absolute paths of the copied files. image: a copied picture, as image (base64) and mediaType when it can be had as a PNG of at most 5 MiB, else neither. empty: nothing the desk reads. private: an entry its source marked concealed or transient (a password, a one-time code), never read out.",
+      "type": "object",
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/ClipboardKind"
+        },
+        "text": {
+          "type": "string"
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "image": {
+          "description": "The picture's bytes in base64.",
+          "type": "string"
+        },
+        "mediaType": {
+          "const": "image/png"
+        }
+      },
+      "required": ["kind"],
+      "additionalProperties": false
+    },
+    "ClipboardKind": {
+      "description": "What the clipboard holds: text, files, image, empty or private.",
+      "type": "string",
+      "enum": ["text", "files", "image", "empty", "private"]
+    },
+    "ClipboardWriteRequest": {
+      "description": "Replace what is on the clipboard with text.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "clipboard.write"
+        },
+        "params": {
+          "$ref": "#/$defs/ClipboardWriteParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ClipboardWriteParams": {
+      "description": "Parameters of clipboard.write. Text holding a NUL character is invalid_params.",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "maxLength": 1048576
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/ClipboardWritePermission"
+        }
+      },
+      "required": ["text", "scope"],
+      "additionalProperties": false
+    },
+    "ClipboardWriteResult": {
+      "description": "Result of clipboard.write. undo: the id clipboard.restore takes to put the earlier text back, while no newer write replaced it; absent when the earlier contents were not text.",
+      "type": "object",
+      "properties": {
+        "undo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        }
+      },
+      "additionalProperties": false
+    },
+    "ClipboardRestoreRequest": {
+      "description": "Put back the text a clipboard.write replaced, with its marks. conflict when the clipboard changed since that write; not_found when the id is not the latest write's.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "clipboard.restore"
+        },
+        "params": {
+          "$ref": "#/$defs/ClipboardRestoreParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ClipboardRestoreParams": {
+      "description": "Parameters of clipboard.restore.",
+      "type": "object",
+      "properties": {
+        "undo": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/ClipboardWritePermission"
+        }
+      },
+      "required": ["undo", "scope"],
+      "additionalProperties": false
+    },
+    "ClipboardRestoreResult": {
+      "description": "Result of clipboard.restore: the earlier text is back.",
+      "type": "object",
+      "properties": {
+        "restored": {
+          "const": true
+        }
+      },
+      "required": ["restored"],
+      "additionalProperties": false
+    }
+  }
+}

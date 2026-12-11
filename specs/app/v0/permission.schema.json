@@ -42,6 +42,8 @@
         { "$ref": "#/$defs/ComputerControlPermission" },
         { "$ref": "#/$defs/SystemReadPermission" },
         { "$ref": "#/$defs/SystemControlPermission" },
+        { "$ref": "#/$defs/ClipboardReadPermission" },
+        { "$ref": "#/$defs/ClipboardWritePermission" },
         { "$ref": "#/$defs/WebBrowsePermission" },
         { "$ref": "#/$defs/WebControlPermission" }
       ]
@@ -482,6 +484,20 @@
         }
       },
       "required": ["permission", "groups"],
+      "additionalProperties": false
+    },
+    "ClipboardReadPermission": {
+      "description": "Read the system clipboard with clipboard.read (ADR 0480): text, copied files' paths and a copied picture; an entry its source marked concealed or transient is never read out. Agents never hold it: they read through desk.clipboard.read, which waits for the person unless their line names the clipboard.",
+      "type": "object",
+      "properties": { "permission": { "const": "clipboard:read" } },
+      "required": ["permission"],
+      "additionalProperties": false
+    },
+    "ClipboardWritePermission": {
+      "description": "Put text on the system clipboard with clipboard.write, and put the earlier text back with clipboard.restore (ADR 0480).",
+      "type": "object",
+      "properties": { "permission": { "const": "clipboard:write" } },
+      "required": ["permission"],
       "additionalProperties": false
     },
     "SystemGroup": {
