@@ -1,7 +1,7 @@
 // The chat section: the thread list, the conversation with its header (the model in use, the
 // title), the composer under it. While an answer streams only its message redraws, and the view
 // follows it down unless the person scrolled up to read.
-import { fill, h, icon, iconButton, relabel } from "./dom.js";
+import { fill, h, icon, iconButton, relabel, shortcut } from "./dom.js";
 import { exportThread } from "./edit.js";
 import { openMenu } from "./menu.js";
 import { drawMessage, messageEl } from "./message.js";
@@ -159,9 +159,11 @@ export function chatView(app) {
       server && !model ? h("span.lm-pill-meta", null, t("chat.notFound")) : null,
       icon("chevronDown", "lm-caret"),
     );
-    pickerButton.title = model
-      ? t("chat.modelOn", { id: model.id, server: server?.label ?? "?" })
-      : t("chat.chooseModelHint");
+    pickerButton.title = shortcut(
+      model
+        ? t("chat.modelOn", { id: model.id, server: server?.label ?? "?" })
+        : t("chat.chooseModelHint"),
+    );
     fill(title, thread && Object.keys(thread.nodes).length ? thread.title : "");
     el.dataset.sidebar = S.get().sidebar ? "1" : "0";
     el.dataset.inspector = S.get().inspector ? "1" : "0";
