@@ -15,6 +15,11 @@ const MELS: usize = 26;
 /// Cepstral coefficients a frame keeps.
 pub const CEPS: usize = 13;
 
+/// A count as a float: every count here (bins, frames, samples of a window) is far below 2^16.
+pub(super) fn float(n: usize) -> f32 {
+    f32::from(u16::try_from(n).unwrap_or(u16::MAX))
+}
+
 /// One 10 ms step of the signal.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Feature {
@@ -47,23 +52,29 @@ impl Default for Features {
 impl Features {
     pub fn new() -> Self {
         let hann = (0..WINDOW)
-            .map(|i| 0.5 - 0.5 * (2.0 * PI * i as f32 / (WINDOW - 1) as f32).cos())
+            .map(|i| 0.5 - 0.5 * (2.0 * PI * float(i) / float(WINDOW - 1)).cos())
             .collect();
         let mel = |hz: f32| 2595.0 * (1.0 + hz / 700.0).log10();
         let hz = |mel: f32| 700.0 * (10f32.powf(mel / 2595.0) - 1.0);
         let (low, high) = (mel(60.0), mel(7600.0));
+        // FFT bins per hertz: 512 points over 16 kHz.
+        let per_hz =
+            float(FFT) / (float(usize::from(u16::try_from(RATE / 2).unwrap_or(u16::MAX))) * 2.0);
         let edges: Vec<f32> = (0..MELS + 2)
-            .map(|i| {
-                hz(low + (high - low) * i as f32 / (MELS + 1) as f32) * FFT as f32 / RATE as f32
-            })
+            .map(|i| hz(low + (high - low) * float(i) / float(MELS + 1)) * per_hz)
             .collect();
         let bands = (0..MELS)
             .map(|m| {
                 let (a, b, c) = (edges[m], edges[m + 1], edges[m + 2]);
-                let first = a.ceil() as usize;
-                let weights = (first..=c.floor() as usize)
-                    .map(|k| {
-                        let k = k as f32;
+                // The bins inside the triangle, found by counting: no float becomes an index.
+                let inside: Vec<usize> = (0..=FFT / 2)
+                    .filter(|&k| float(k) >= a && float(k) <= c)
+                    .collect();
+                let first = inside.first().copied().unwrap_or(0);
+                let weights = inside
+                    .iter()
+                    .map(|&k| {
+                        let k = float(k);
                         if k <= b {
                             (k - a) / (b - a)
                         } else {
@@ -78,14 +89,14 @@ impl Features {
             .map(|n| {
                 let mut row = [0.0; MELS];
                 for (m, w) in row.iter_mut().enumerate() {
-                    *w = (PI * n as f32 * (m as f32 + 0.5) / MELS as f32).cos();
+                    *w = (PI * float(n) * (float(m) + 0.5) / float(MELS)).cos();
                 }
                 row
             })
             .collect();
         let twiddles = (0..FFT / 2)
             .map(|k| {
-                let a = -2.0 * PI * k as f32 / FFT as f32;
+                let a = -2.0 * PI * float(k) / float(FFT);
                 (a.cos(), a.sin())
             })
             .collect();
@@ -118,7 +129,7 @@ impl Features {
     }
 
     fn frame(&mut self) -> Feature {
-        let energy: f32 = self.raw.iter().map(|x| x * x).sum::<f32>() / WINDOW as f32;
+        let energy: f32 = self.raw.iter().map(|x| x * x).sum::<f32>() / float(WINDOW);
         let level_db = if energy > 0.0 {
             (10.0 * energy.log10()).max(-100.0)
         } else {
@@ -201,12 +212,12 @@ mod tests {
     fn the_fft_finds_a_tone_in_its_bin() {
         let tw: Vec<(f32, f32)> = (0..FFT / 2)
             .map(|k| {
-                let a = -2.0 * PI * k as f32 / FFT as f32;
+                let a = -2.0 * PI * float(k) / float(FFT);
                 (a.cos(), a.sin())
             })
             .collect();
         let mut re: Vec<f32> = (0..FFT)
-            .map(|i| (2.0 * PI * 32.0 * i as f32 / FFT as f32).cos())
+            .map(|i| (2.0 * PI * 32.0 * float(i) / float(FFT)).cos())
             .collect();
         let mut im = vec![0.0; FFT];
         fft(&mut re, &mut im, &tw);

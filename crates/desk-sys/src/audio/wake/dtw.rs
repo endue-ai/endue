@@ -2,7 +2,7 @@
 //! zero mean and unit variance, with their deltas; Euclidean frame distance; steps right, down and
 //! diagonal inside a band; the path's cost divided by the two lengths. Identical sequences cost 0; the cost grows with the difference.
 
-use super::features::CEPS;
+use super::features::{CEPS, float};
 
 /// How much a frame's change counts beside the frame itself.
 const DELTA: f32 = 1.0;
@@ -90,7 +90,7 @@ pub fn cost(a: &[Point], b: &[Point], rows: &mut Vec<f32>) -> f32 {
         }
         std::mem::swap(&mut prev, &mut cur);
     }
-    rows[prev + m] / (n + m) as f32
+    rows[prev + m] / float(n + m)
 }
 
 #[cfg(test)]
@@ -107,23 +107,23 @@ mod tests {
 
     #[test]
     fn the_same_sequence_costs_nothing() {
-        let a = points(40, |i| (i as f32 / 5.0).sin());
+        let a = points(40, |i| (float(i) / 5.0).sin());
         assert_eq!(cost(&a, &a, &mut Vec::new()), 0.0);
     }
 
     #[test]
     fn a_slower_saying_costs_less_than_another_word() {
-        let a = points(40, |i| (i as f32 / 5.0).sin());
-        let slow = points(52, |i| (i as f32 / 6.5).sin());
-        let other = points(40, |i| (i as f32 / 2.0).cos());
+        let a = points(40, |i| (float(i) / 5.0).sin());
+        let slow = points(52, |i| (float(i) / 6.5).sin());
+        let other = points(40, |i| (float(i) / 2.0).cos());
         let mut rows = Vec::new();
         assert!(cost(&a, &slow, &mut rows) < cost(&a, &other, &mut rows) / 2.0);
     }
 
     #[test]
     fn normalizing_takes_a_constant_and_a_scale_away() {
-        let a = normalized(seq(10, |i| i as f32).into_iter());
-        let b = normalized(seq(10, |i| 3.0 * i as f32 + 7.0).into_iter());
+        let a = normalized(seq(10, float).into_iter());
+        let b = normalized(seq(10, |i| 3.0 * float(i) + 7.0).into_iter());
         let close = a
             .iter()
             .zip(&b)

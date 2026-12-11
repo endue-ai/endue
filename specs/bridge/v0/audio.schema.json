@@ -19,7 +19,10 @@
       "description": "Parameters of audio.capture.start.",
       "type": "object",
       "properties": {
-        "wakeWord": { "description": "Listen for the wake word first: nothing reaches the caller before it.", "type": "boolean" },
+        "wakeWord": {
+          "description": "Listen for the wake word first: nothing reaches the caller before it.",
+          "type": "boolean"
+        },
         "sampleRate": {
           "description": "Samples per second.",
           "type": "integer",

@@ -109,7 +109,12 @@ describe("Hey Eris's setting", () => {
     const ctx = {
       store: new Store(emptyState("en")),
       bridge: {
-        perm: { request: async (scope: string) => (asked.push(scope), true) },
+        perm: {
+          request: async (scope: string) => {
+            asked.push(scope);
+            return true;
+          },
+        },
         audio: { wake: { learn: async () => 1, forget: async () => {} } },
       },
     } as unknown as ShellCtx;
@@ -137,11 +142,10 @@ describe("Hey Eris's setting", () => {
         // A second of silence, half a second of her name, then the quiet that ends it.
         const frame = (samples: Int16Array, rmsDb: number, atMs: number) =>
           onFrame({ samples, sampleRate: 16000, rmsDb, peakDb: rmsDb, atMs });
-        let at = 0;
         queueMicrotask(() => {
-          for (let i = 0; i < 50; i++) frame(quiet, -90, (at += 20));
-          for (let i = 0; i < 25; i++) frame(loud, -12, (at += 20));
-          for (let i = 0; i < 50; i++) frame(quiet, -90, (at += 20));
+          for (let i = 0; i < 50; i++) frame(quiet, -90, i * 20);
+          for (let i = 50; i < 75; i++) frame(loud, -12, i * 20);
+          for (let i = 75; i < 125; i++) frame(quiet, -90, i * 20);
         });
         return { captureId: `l${opened}`, stop: async () => {} };
       },

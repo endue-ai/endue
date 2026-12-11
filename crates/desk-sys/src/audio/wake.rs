@@ -35,8 +35,8 @@ const SPEECH_DB: f32 = 12.0;
 const GATE: usize = 8;
 /// The quietest a template's frame may be against its loudest and still count as the name.
 const TRIM_DB: f32 = 30.0;
-/// The lengths a stretch is tried at, against a template's length.
-const STRETCH: [f32; 5] = [0.8, 0.9, 1.0, 1.1, 1.25];
+/// The lengths a stretch is tried at, against a template's length, as fractions.
+const STRETCH: [(usize, usize); 5] = [(4, 5), (9, 10), (1, 1), (11, 10), (5, 4)];
 
 /// Her name as the person says it: the features of one saying, trimmed to the speech in it and
 /// mean-normalized. It holds no audio; `ceps` is all a setting keeps.
@@ -186,8 +186,8 @@ impl Detector {
     fn best(&mut self) -> Option<f32> {
         let mut best = f32::INFINITY;
         for t in &self.templates {
-            for s in STRETCH {
-                let len = (t.points.len() as f32 * s).round() as usize;
+            for (num, den) in STRETCH {
+                let len = (t.points.len() * num + den / 2) / den;
                 if len > self.recent.len() {
                     continue;
                 }

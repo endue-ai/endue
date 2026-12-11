@@ -24,10 +24,8 @@ use crate::perm::Target;
 const KEY: &str = "audio.wake";
 /// The sayings a wake word is learned from; a new one past these replaces the oldest.
 const SAYINGS: usize = 3;
-/// The longest saying taken: three seconds at `RATE`.
-const MAX_SAMPLES: usize = 3 * RATE as usize;
-/// Cepstra are kept as hundredths, whole numbers, so a saying fits the store's 64 KiB per key.
-const SCALE: f32 = 100.0;
+/// The longest saying taken: three seconds at `RATE` (16 kHz).
+const MAX_SAMPLES: usize = 48_000;
 /// What a wake names as the word heard: the one its caller taught.
 const WORD: &str = "learned";
 const REASON: &str = "listens for its wake word";
@@ -69,7 +67,7 @@ impl Core {
         self.store_put(caller, KEY, kept)
             .map_err(|message| error(ErrorCode::IoError, message))?;
         json(AudioWakeLearnResult {
-            sayings: sayings.len() as u64,
+            sayings: u64::try_from(sayings.len()).unwrap_or(u64::MAX),
         })
     }
 
@@ -111,28 +109,30 @@ impl Core {
     }
 }
 
+/// A saying as the store keeps it: one line of text, frames by `;`, cepstra to two decimals by a
+/// space, so three sayings of two seconds fit the store's 64 KiB per key.
 fn stored(ceps: &[Ceps]) -> Value {
-    Value::Array(
-        ceps.iter()
-            .map(|frame| frame.iter().map(|c| (c * SCALE).round() as i64).collect())
-            .collect(),
-    )
+    let frames: Vec<String> = ceps
+        .iter()
+        .map(|frame| {
+            let numbers: Vec<String> = frame.iter().map(|c| format!("{c:.2}")).collect();
+            numbers.join(" ")
+        })
+        .collect();
+    Value::String(frames.join(";"))
 }
 
 fn read(saying: &Value) -> Option<Vec<Ceps>> {
     saying
-        .as_array()?
-        .iter()
+        .as_str()?
+        .split(';')
         .map(|frame| {
-            let frame = frame.as_array()?;
             let mut ceps = [0.0; CEPS];
-            if frame.len() != CEPS {
-                return None;
+            let mut numbers = frame.split(' ');
+            for c in &mut ceps {
+                *c = numbers.next()?.parse().ok()?;
             }
-            for (c, v) in ceps.iter_mut().zip(frame) {
-                *c = v.as_f64()? as f32 / SCALE;
-            }
-            Some(ceps)
+            numbers.next().is_none().then_some(ceps)
         })
         .collect::<Option<Vec<_>>>()
         .filter(|frames| !frames.is_empty())
