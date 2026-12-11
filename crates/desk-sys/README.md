@@ -32,7 +32,7 @@ Primitives behind cargo features (Linux `audio` needs `libasound2-dev`), no perm
   last, `stop` or drop; `permission_denied` until `Authorized`. `os()`: cpal; `fake::FakeInput`.
 - `speech` (ADR 0406): `Recogniser` (`supports`, `authorization`, `start -> Recognition { feed, finish }`);
   `os()`: Speech on macOS, on-device only, else `local::Local` (whisper.cpp's helper, ADR 0492); `fake`.
-- `system` (ADR 0465, 0492): `System` (sound, appearance, power, `act`); `os()`: macOS's, Linux's or Windows's; `fake`.
+- `system` (ADR 0465, 0471, 0492): `System` (sound, appearance, power, `act`, radios, brightness, focus, `keep_awake`, `open_pane`); `os()`: macOS's, Linux's or Windows's; `fake`.
 - `keychain` (ADR 0239): `Keychain` (`get`, `set`, `delete` per account); `os(SERVICE)`; `fake::FakeKeychain`.
 
 ## Testing

@@ -1,7 +1,9 @@
 //! The computer itself (ADR 0465): sound (output volume and mute), the light or dark appearance,
 //! power (the battery), and acts that happen once: sleep the displays, lock the session, sleep,
-//! restart, shut down, log out and a screenshot. Who may read or change what is decided above this
-//! crate, by group; here a [`System`] only does it.
+//! restart, shut down, log out and a screenshot. ED-05 (ADR 0471) adds Wi-Fi, Bluetooth, the
+//! brightness, do-not-disturb, keeping the computer awake and opening a pane of the system's settings
+//! (`more`); where the OS offers no supported way, the call is `unsupported`. Who may read or change
+//! what is decided above this crate, by group; here a [`System`] only does it.
 //!
 //! `os()` is macOS's own tools (`mac`), Linux's (`linux`, ADR 0492) and Windows's own calls
 //! (`windows`, ADR 0492), and on any other platform a system whose every call is `unsupported`.
@@ -17,11 +19,14 @@ pub mod fake;
 pub mod linux;
 mod linux_power;
 pub mod mac;
+pub mod mac_more;
+mod more;
 pub mod windows;
 #[cfg(windows)]
 mod windows_os;
 
 pub use linux_power::power_from;
+pub use more::{Bluetooth, BluetoothDevice, Pane, Wifi, no_way};
 
 /// The highest output volume; 0 is silent.
 pub const MAX_VOLUME: u8 = 100;
@@ -110,6 +115,43 @@ pub trait System: Send + Sync {
     /// Do `act`. A screenshot to a relative path is `invalid_params` and to a file that is there
     /// already `already_exists`, before anything happens: a screenshot never overwrites.
     fn act(&self, act: &Act) -> Result<(), Error>;
+
+    /// Wi-Fi's power and network; `None` where the computer has no Wi-Fi.
+    fn wifi(&self) -> Result<Option<Wifi>, Error> {
+        no_way("reading Wi-Fi")
+    }
+    fn set_wifi(&self, _on: bool) -> Result<(), Error> {
+        no_way("turning Wi-Fi on or off")
+    }
+    /// Bluetooth's power and the paired devices.
+    fn bluetooth(&self) -> Result<Bluetooth, Error> {
+        no_way("reading Bluetooth")
+    }
+    fn set_bluetooth(&self, _on: bool) -> Result<(), Error> {
+        no_way("turning Bluetooth on or off")
+    }
+    /// The built-in display's brightness, 0 to 100.
+    fn brightness(&self) -> Result<u8, Error> {
+        no_way("reading the brightness")
+    }
+    fn set_brightness(&self, _level: u8) -> Result<(), Error> {
+        no_way("setting the brightness")
+    }
+    /// Whether do-not-disturb is on.
+    fn focus(&self) -> Result<bool, Error> {
+        no_way("reading do-not-disturb")
+    }
+    fn set_focus(&self, _on: bool) -> Result<(), Error> {
+        no_way("turning do-not-disturb on or off")
+    }
+    /// Keep the computer from sleeping for at most `minutes`, replacing a hold before; `None`
+    /// releases it. A hold ends with the process that made it.
+    fn keep_awake(&self, _minutes: Option<u32>) -> Result<(), Error> {
+        no_way("keeping the computer awake")
+    }
+    fn open_pane(&self, _pane: Pane) -> Result<(), Error> {
+        no_way("opening the system's settings")
+    }
 }
 
 /// Sound, appearance and power, read one after the other.
