@@ -6,7 +6,7 @@ The Rust kernel for endue handles bridge requests, permissions, apps, storage, h
 
 ### Bridge and system access
 
-- `Core::new(Roots { home })` creates the kernel. Call `Core::handle(caller, BridgeRequest) -> BridgeResponse` off the UI thread because requests can wait for a decision. `audio.capture.*` returns `unsupported`.
+- `Core::new(Roots { home })` creates the kernel. Call `Core::handle(caller, BridgeRequest) -> BridgeResponse` off the UI thread because requests can wait for a decision. `audio.capture.*` and `audio.wake.*` (ADR 0503) need `with_audio`, words `with_speech`; without them `unsupported`.
 - `proc.spawn` checks the command and requires a `pty` grant and scope for a PTY. `proc.output` and `proc.exit` reach the caller only. Later calls check ownership and scope.
 - `net.fetch` checks `net:fetch` (`Target::Url`) on the URL and every redirect through `desk-sys`. `net.connect` checks `net:connect` (`Target::Endpoint`) on the host and port and sends bytes to the caller.
 - `ui.surface.open` requires `ui:surface` and a declared surface. `ui.surface.*` events go to `desk`. `set_surface_snapshots` attaches the shell's `SurfaceSnapshots` for `ui.surface.snapshot`. An app can snapshot its own surfaces.
