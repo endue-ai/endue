@@ -85,7 +85,7 @@
   "shell.justNow": "Just now",
   "shell.sayTo": "Tell Eris · {x}",
   "shell.makeWith": "Make with Eris · {x}",
-  "shell.received": "Got {n}. They are in the drawer.",
+  "shell.received": "Got {n}. They go with your next line.",
   "shell.composerHint": "Type to Eris, or press her to talk",
   "shell.composerLabel": "Talk to Eris",
   "shell.cmdOpen": "Open · {x}",
@@ -196,5 +196,8 @@
   "shell.talkMic": "Speak to Eris",
   "shell.talkAnswers": "{x} answers",
   "shell.talkAgentLater": "{x}'s window takes lines from the talk line once it can hold a conversation. Write to {x} in its window for now.",
-  "shell.handsFreeOn": "Hands-free is on: what you say acts on this computer. Press Listening again to turn it off."
+  "shell.handsFreeOn": "Hands-free is on: what you say acts on this computer. Press Listening again to turn it off.",
+  "shell.attach": "Attach a file",
+  "shell.attachRemove": "Remove {x}",
+  "shell.attachedLabel": "Attached to your next line"
 }

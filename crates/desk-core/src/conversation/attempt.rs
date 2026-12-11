@@ -67,7 +67,11 @@ impl Conversation {
         });
         let request = TurnRequest {
             lease_id: lease_id.clone(),
-            message: desk_context::message(line.text, said),
+            message: desk_context::message(
+                line.text,
+                said,
+                pictures.attached(line.attached, self.brain.as_ref(), &session),
+            ),
             tools: routed.as_ref().and_then(|tools| tools.offer(line.desk)),
             tool_choice: None,
             context: crate::eris_context::reply_language(
@@ -167,7 +171,7 @@ impl Conversation {
         };
         let request = TurnRequest {
             lease_id,
-            message: desk_context::message(line.text, Some(LAST_ANSWER.to_owned())),
+            message: desk_context::message(line.text, Some(LAST_ANSWER.to_owned()), Vec::new()),
             tools: None,
             tool_choice: None,
             context: crate::eris_context::reply_language(None, line.language),

@@ -3485,7 +3485,24 @@ export interface BrainSayRequest {
 export interface BrainSayParams {
   text: string;
   desk?: BrainDesk;
+  /** What the person hands Eris with the line (ED-12, ADR 0485): files they dropped or picked, by path, and bytes they pasted or dropped without a path. The core reads each one for this turn only: a text file goes as an excerpt with its path, a PNG, JPEG or WebP picture as an image part, any other type as its name, type and size. Only the person's own surfaces (the desk, the built-in Eris app) may attach paths, and each grants a read of exactly those files for the turn. Memory keeps their names only. */
+  attachments?: BrainAttachment[];
   scope: BrainConversePermission;
+}
+
+/** One thing the person hands Eris with the line: a file by its path, or bytes without one. */
+export type BrainAttachment = BrainAttachedFile | BrainAttachedBytes;
+
+/** A file the person dropped or picked, by its absolute path or one under ~. */
+export interface BrainAttachedFile {
+  path: string;
+}
+
+/** Bytes the person pasted or dropped without a path (an image from the clipboard, a file from a page): its name, its media type and its bytes as base64, at most 5 MiB decoded. */
+export interface BrainAttachedBytes {
+  name: string;
+  mediaType: string;
+  data: string;
 }
 
 /** What the person sees as they say the line, as the runtime's window manager holds it (ADR 0109, ADR 0124): the screen and every window, those of the desktop in front first (front to back), then those out of the canvas in OS windows of their own (#235), then those put away in the drawer, then those of the other desktops in their order; the desktops, the current one marked; the windows closed recently; and a summary of what the person can do. The core puts it before the line, with each app's tools, so the brain knows which app a request is for, and keeps those words within a fixed size. The desk command desk.windows.list answers the same snapshot, to an agent in the middle of a turn and to the app's tests, which read windows through it rather than through the page (#82). */
