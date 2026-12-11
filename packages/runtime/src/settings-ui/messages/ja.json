@@ -318,8 +318,8 @@
   "settingsUi.localMcp.import.values": "{names} の値はコピーしません。デスクの環境に設定してください。",
   "settingsUi.localMcp.import.submit": "選んだサーバーを読み込む",
   "settingsUi.localMcp.import.done": "{count} 件を読み込みました。それぞれオンにして承認してください。",
-  "settingsUi.localMcp.import.from.claude-desktop": "Claude Desktop",
-  "settingsUi.localMcp.import.from.claude-code": "Claude Code",
+  "settingsUi.localMcp.import.from.claudeDesktop": "Claude Desktop",
+  "settingsUi.localMcp.import.from.claudeCode": "Claude Code",
   "settingsUi.localMcp.import.from.vscode": "VS Code",
   "settingsUi.localMcp.import.from.cursor": "Cursor",
   "settingsUi.localMcp.import.from.codex": "Codex"

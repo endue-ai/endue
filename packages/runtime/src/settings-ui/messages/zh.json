@@ -318,8 +318,8 @@
   "settingsUi.localMcp.import.values": "不会复制 {names} 的值：请在桌面的环境中设置。",
   "settingsUi.localMcp.import.submit": "导入所选",
   "settingsUi.localMcp.import.done": "已导入 {count} 个。逐个打开以批准。",
-  "settingsUi.localMcp.import.from.claude-desktop": "Claude Desktop",
-  "settingsUi.localMcp.import.from.claude-code": "Claude Code",
+  "settingsUi.localMcp.import.from.claudeDesktop": "Claude Desktop",
+  "settingsUi.localMcp.import.from.claudeCode": "Claude Code",
   "settingsUi.localMcp.import.from.vscode": "VS Code",
   "settingsUi.localMcp.import.from.cursor": "Cursor",
   "settingsUi.localMcp.import.from.codex": "Codex"

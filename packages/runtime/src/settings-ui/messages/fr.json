@@ -322,8 +322,8 @@
   "settingsUi.localMcp.import.values": "Les valeurs de {names} ne sont pas copiées : définissez-les dans l'environnement du bureau.",
   "settingsUi.localMcp.import.submit": "Importer la sélection",
   "settingsUi.localMcp.import.done": "{count} importé(s). Activez chacun pour l'approuver.",
-  "settingsUi.localMcp.import.from.claude-desktop": "Claude Desktop",
-  "settingsUi.localMcp.import.from.claude-code": "Claude Code",
+  "settingsUi.localMcp.import.from.claudeDesktop": "Claude Desktop",
+  "settingsUi.localMcp.import.from.claudeCode": "Claude Code",
   "settingsUi.localMcp.import.from.vscode": "VS Code",
   "settingsUi.localMcp.import.from.cursor": "Cursor",
   "settingsUi.localMcp.import.from.codex": "Codex"
