@@ -310,7 +310,11 @@
         { "$ref": "routines.schema.json#/$defs/RoutinesPresenceRequest" },
         { "$ref": "clipboard.schema.json#/$defs/ClipboardReadRequest" },
         { "$ref": "clipboard.schema.json#/$defs/ClipboardWriteRequest" },
-        { "$ref": "clipboard.schema.json#/$defs/ClipboardRestoreRequest" }
+        { "$ref": "clipboard.schema.json#/$defs/ClipboardRestoreRequest" },
+        { "$ref": "mcp.schema.json#/$defs/McpListRequest" },
+        { "$ref": "mcp.schema.json#/$defs/McpSaveRequest" },
+        { "$ref": "mcp.schema.json#/$defs/McpSetEnabledRequest" },
+        { "$ref": "mcp.schema.json#/$defs/McpRemoveRequest" }
       ]
     },
     "BridgeResponse": {
@@ -420,7 +424,8 @@
         { "$ref": "agent.schema.json#/$defs/AgentChangedEvent" },
         { "$ref": "computer.schema.json#/$defs/ComputerActivityEvent" },
         { "$ref": "web.schema.json#/$defs/WebChangedEvent" },
-        { "$ref": "routines.schema.json#/$defs/RoutinesChangedEvent" }
+        { "$ref": "routines.schema.json#/$defs/RoutinesChangedEvent" },
+        { "$ref": "mcp.schema.json#/$defs/McpChangedEvent" }
       ]
     }
   }

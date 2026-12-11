@@ -3,7 +3,7 @@
 use desk_core::Core;
 use serde_json::{Value, json};
 
-use crate::host::call;
+use crate::calls::call;
 use crate::process::ServerConfig;
 
 /// Ask the person to let `caller` run the server's program, for always.

@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "list the local MCP servers",
+  "instance": {
+    "id": 1,
+    "method": "mcp.list",
+    "params": {
+      "scope": {
+        "permission": "connector:manage"
+      }
+    }
+  }
+}
