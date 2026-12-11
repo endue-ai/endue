@@ -1,6 +1,6 @@
 [package]
 name = "desk-sys"
-description = "Primitives: fs (notify, trash), proc (portable-pty), net (fetch, WebSocket and server-sent events through the system proxy and PAC), shell, calendar (EventKit), notification (UserNotifications, toasts, freedesktop), login (LaunchAgent, Run key, XDG autostart), clipboard (NSPasteboard, user32) and audio (cpal, wake word), speech (on-device recognition), system (sound, appearance, power), each behind a cargo feature."
+description = "Primitives: fs (notify, trash), proc (portable-pty), net (fetch, WebSocket and server-sent events through the system proxy and PAC), shell, calendar (EventKit), notification (UserNotifications, toasts, freedesktop), login (LaunchAgent, Run key, XDG autostart), clipboard (NSPasteboard, user32, Wayland data-control, X11) and audio (cpal, wake word), speech (on-device recognition), system (sound, appearance, power), each behind a cargo feature."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -56,9 +56,16 @@ notification = [
 ## on Windows, an XDG autostart entry on Linux) and check it against the setting, and a fake.
 login = ["dep:windows-registry"]
 ## Text on the clipboard: read, write, change detection and a watch, with the concealed and transient
-## marks password managers set. NSPasteboard on macOS, user32 on Windows, `unsupported` on Linux, and
-## a fake.
-clipboard = ["dep:objc2", "dep:objc2-app-kit", "dep:objc2-foundation"]
+## marks password managers set. NSPasteboard on macOS, user32 on Windows, Wayland's data-control
+## protocol or X11's selection on Linux (pure-Rust clients), and a fake.
+clipboard = [
+  "dep:objc2",
+  "dep:objc2-app-kit",
+  "dep:objc2-foundation",
+  "dep:x11rb",
+  "dep:wayland-client",
+  "dep:wayland-protocols-wlr",
+]
 ## Microphone capture: list input devices and capture one as mono 16-bit frames of 20 ms at 16 kHz
 ## (8 to 48 kHz) with a level meter, after the OS grants the microphone. cpal (CoreAudio, WASAPI,
 ## ALSA: Linux builds need libasound2-dev), AVFoundation's grant on macOS, and a fake.
@@ -215,10 +222,18 @@ zbus = { version = "6.2", optional = true, default-features = false, features = 
 futures-core = { version = "0.3", optional = true }
 # The Secret Service, for `keychain` on Linux: zbus on tokio with pure-Rust crypto, no libdbus.
 zbus-secret-service-keyring-store = { version = "1", optional = true, features = ["rt-tokio-crypto-rust"] }
+# The clipboard on Linux: X11's selection with XFixes' change events, and Wayland's data-control
+# protocol, both pure-Rust clients that need no libxcb or libwayland.
+x11rb = { version = "0.13", optional = true, features = ["xfixes"] }
+wayland-client = { version = "0.31", optional = true }
+wayland-protocols-wlr = { version = "0.3", optional = true, features = ["client"] }
 
 # The tests' org.freedesktop.Notifications server: a peer-to-peer connection serving an interface.
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 zbus = { version = "6.2", default-features = false, features = ["tokio", "service", "p2p"] }
+# Another X11 client for the Linux clipboard test: it copies while the desk watches.
+x11rb = "0.13"
+
 
 [dev-dependencies]
 # The properties of the parsers (#927): no forking or timeouts, a fixed seed, no regression files.
@@ -282,6 +297,10 @@ required-features = ["login"]
 
 [[test]]
 name = "clipboard"
+required-features = ["clipboard"]
+
+[[test]]
+name = "clipboard_linux"
 required-features = ["clipboard"]
 
 [[test]]
