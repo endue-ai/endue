@@ -1314,6 +1314,8 @@ pub enum Permission {
     ComputerControl(ComputerControlPermission),
     SystemRead(SystemReadPermission),
     SystemControl(SystemControlPermission),
+    ClipboardRead(ClipboardReadPermission),
+    ClipboardWrite(ClipboardWritePermission),
     WebBrowse(WebBrowsePermission),
     WebControl(WebControlPermission),
 }
@@ -1625,6 +1627,20 @@ pub struct SystemControlPermission {
     pub permission: SystemControlPermissionPermission,
     /// The groups the permission covers.
     pub groups: Vec<SystemGroup>,
+}
+
+/// Read the system clipboard with clipboard.read (ADR 0480): text, copied files' paths and a copied picture; an entry its source marked concealed or transient is never read out. Agents never hold it: they read through desk.clipboard.read, which waits for the person unless their line names the clipboard.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipboardReadPermission {
+    pub permission: ClipboardReadPermissionPermission,
+}
+
+/// Put text on the system clipboard with clipboard.write, and put the earlier text back with clipboard.restore (ADR 0480).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipboardWritePermission {
+    pub permission: ClipboardWritePermissionPermission,
 }
 
 /// A group of what system:control changes: sound, appearance, display, session or power.
@@ -6599,6 +6615,9 @@ pub enum BridgeRequest {
     SystemState(SystemStateRequest),
     SystemSet(SystemSetRequest),
     SystemAct(SystemActRequest),
+    ClipboardRead(ClipboardReadRequest),
+    ClipboardWrite(ClipboardWriteRequest),
+    ClipboardRestore(ClipboardRestoreRequest),
 }
 
 /// The answer to one request: a result, or an error.
@@ -6764,6 +6783,102 @@ pub struct CatalogConnector {
 pub struct CatalogKind {
     pub kind: ItemKind,
     pub fields: Vec<FieldPath>,
+}
+
+/// Read what is on the clipboard.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipboardReadRequest {
+    pub id: RequestId,
+    pub method: ClipboardReadRequestMethod,
+    pub params: ClipboardReadParams,
+}
+
+/// Parameters of clipboard.read.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipboardReadParams {
+    pub scope: ClipboardReadPermission,
+}
+
+/// Result of clipboard.read. text: the text. files: paths, the absolute paths of the copied files. image: a copied picture, as image (base64) and mediaType when it can be had as a PNG of at most 5 MiB, else neither. empty: nothing the desk reads. private: an entry its source marked concealed or transient (a password, a one-time code), never read out.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipboardReadResult {
+    pub kind: ClipboardKind,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub paths: Option<Vec<String>>,
+    /// The picture's bytes in base64.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub image: Option<String>,
+    #[serde(rename = "mediaType", default, skip_serializing_if = "Option::is_none")]
+    pub media_type: Option<ClipboardReadResultMediaType>,
+}
+
+/// What the clipboard holds: text, files, image, empty or private.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum ClipboardKind {
+    #[serde(rename = "text")]
+    Text,
+    #[serde(rename = "files")]
+    Files,
+    #[serde(rename = "image")]
+    Image,
+    #[serde(rename = "empty")]
+    Empty,
+    #[serde(rename = "private")]
+    Private,
+}
+
+/// Replace what is on the clipboard with text.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipboardWriteRequest {
+    pub id: RequestId,
+    pub method: ClipboardWriteRequestMethod,
+    pub params: ClipboardWriteParams,
+}
+
+/// Parameters of clipboard.write. Text holding a NUL character is invalid_params.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipboardWriteParams {
+    pub text: String,
+    pub scope: ClipboardWritePermission,
+}
+
+/// Result of clipboard.write. undo: the id clipboard.restore takes to put the earlier text back, while no newer write replaced it; absent when the earlier contents were not text.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipboardWriteResult {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub undo: Option<String>,
+}
+
+/// Put back the text a clipboard.write replaced, with its marks. invalid_value when the clipboard changed since that write; not_found when the id is not the latest write's.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipboardRestoreRequest {
+    pub id: RequestId,
+    pub method: ClipboardRestoreRequestMethod,
+    pub params: ClipboardRestoreParams,
+}
+
+/// Parameters of clipboard.restore.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipboardRestoreParams {
+    pub undo: String,
+    pub scope: ClipboardWritePermission,
+}
+
+/// Result of clipboard.restore: the earlier text is back.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ClipboardRestoreResult {
+    pub restored: True,
 }
 
 /// A registered command as cmd.list returns it.
@@ -17819,6 +17934,22 @@ pub enum SystemControlPermissionPermission {
     SystemControl,
 }
 
+/// The `permission` of [`ClipboardReadPermission`]: always `"clipboard:read"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ClipboardReadPermissionPermission {
+    #[default]
+    #[serde(rename = "clipboard:read")]
+    ClipboardRead,
+}
+
+/// The `permission` of [`ClipboardWritePermission`]: always `"clipboard:write"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ClipboardWritePermissionPermission {
+    #[default]
+    #[serde(rename = "clipboard:write")]
+    ClipboardWrite,
+}
+
 /// The `format` of [`ThemeIndex`]: always `"desk-theme-index/1"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum ThemeIndexFormat {
@@ -18409,6 +18540,38 @@ pub enum CatalogGetRequestMethod {
     #[default]
     #[serde(rename = "catalog.get")]
     CatalogGet,
+}
+
+/// The `method` of [`ClipboardReadRequest`]: always `"clipboard.read"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ClipboardReadRequestMethod {
+    #[default]
+    #[serde(rename = "clipboard.read")]
+    ClipboardRead,
+}
+
+/// The `mediaType` of [`ClipboardReadResult`]: always `"image/png"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ClipboardReadResultMediaType {
+    #[default]
+    #[serde(rename = "image/png")]
+    ImagePng,
+}
+
+/// The `method` of [`ClipboardWriteRequest`]: always `"clipboard.write"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ClipboardWriteRequestMethod {
+    #[default]
+    #[serde(rename = "clipboard.write")]
+    ClipboardWrite,
+}
+
+/// The `method` of [`ClipboardRestoreRequest`]: always `"clipboard.restore"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ClipboardRestoreRequestMethod {
+    #[default]
+    #[serde(rename = "clipboard.restore")]
+    ClipboardRestore,
 }
 
 /// The `method` of [`CmdRegisterRequest`]: always `"cmd.register"`.
@@ -20697,6 +20860,10 @@ pub const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://endue.ai/specs/bridge/v0/catalog.schema.json",
         include_str!("../../../specs/bridge/v0/catalog.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/clipboard.schema.json",
+        include_str!("../../../specs/bridge/v0/clipboard.schema.json"),
     ),
     (
         "https://endue.ai/specs/bridge/v0/cmd.schema.json",

@@ -60,6 +60,7 @@ impl Conversation {
         let routed = self.tools.get().and_then(Weak::upgrade);
         if let Some(tools) = &routed {
             tools.session(sink.turn, &self.options.mode, &session);
+            tools.heard(sink.turn, line.text);
         }
         let said = line.desk.map(|desk| match &routed {
             Some(tools) => tools.describe(desk),

@@ -282,7 +282,10 @@
         { "$ref": "voice.schema.json#/$defs/VoiceModeRequest" },
         { "$ref": "system.schema.json#/$defs/SystemStateRequest" },
         { "$ref": "system.schema.json#/$defs/SystemSetRequest" },
-        { "$ref": "system.schema.json#/$defs/SystemActRequest" }
+        { "$ref": "system.schema.json#/$defs/SystemActRequest" },
+        { "$ref": "clipboard.schema.json#/$defs/ClipboardReadRequest" },
+        { "$ref": "clipboard.schema.json#/$defs/ClipboardWriteRequest" },
+        { "$ref": "clipboard.schema.json#/$defs/ClipboardRestoreRequest" }
       ]
     },
     "BridgeResponse": {

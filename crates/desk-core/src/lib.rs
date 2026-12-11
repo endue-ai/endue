@@ -56,6 +56,7 @@ mod core_audio;
 mod core_brain;
 mod core_builtins;
 mod core_catalog;
+mod core_clipboard;
 mod core_cmd;
 mod core_cmd_args;
 mod core_computer;

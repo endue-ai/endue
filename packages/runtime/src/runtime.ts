@@ -18,6 +18,7 @@ import type { SurfacePages } from "./pages/types";
 import { installAliases } from "./policies/aliases";
 import { installAppTools } from "./policies/app-tools";
 import { installBuffers } from "./policies/buffers";
+import { installClipboardTools } from "./policies/clipboard";
 import type { DeskContext } from "./policies/context";
 import { installCustomize } from "./policies/customize";
 import { keepLooks } from "./policies/design";
@@ -179,6 +180,7 @@ export function createRuntime(options: RuntimeOptions): Runtime {
   const palette = installPalette(ctx);
   installWorkspaceTools(commands, bridge);
   installProcessTools(commands, bridge, clock);
+  installClipboardTools(commands, bridge, notify.notify);
   installGithubWork(commands, bridge);
   const show = (id: string) => options.windows?.show?.(id) ?? undefined;
   const moved = (id: string | null) => focusMoved(id);

@@ -67,6 +67,12 @@ impl Core {
         }
     }
 
+    /// Whether the person's line of `task` asked for this call itself: a clipboard read in a turn
+    /// whose line names the clipboard (ADR 0480), at any level.
+    fn line_asked(&self, action: &Action<'_>, task: Option<&str>) -> bool {
+        matches!(action, Action::Invoke { id, .. } if self.line_asked_for(id, task))
+    }
+
     /// The scope an `always` answer would keep for this call, when it can take one: the act
     /// narrows to it and the agent's allowlist does not cap it.
     pub(crate) fn always_offer(
@@ -117,7 +123,7 @@ impl Core {
         if let Some(grant) = self.always_granted(caller, scope, action) {
             let always = Some(ApprovalAnswer::Always);
             self.log_approval(caller, scope, action, &grant, task, always);
-        } else if self.level_passes(caller, action) {
+        } else if self.level_passes(caller, action) || self.line_asked(action, task) {
             self.log_level(caller, scope, action, task);
         } else {
             return false;

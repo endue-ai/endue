@@ -1,0 +1,7 @@
+{
+  "target": "Permission",
+  "description": "read the clipboard",
+  "instance": {
+    "permission": "clipboard:read"
+  }
+}
