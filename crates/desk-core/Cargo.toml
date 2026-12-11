@@ -47,6 +47,19 @@ yaml_serde.workspace = true
 [target.'cfg(unix)'.dependencies]
 libc = "0.2"
 
+# Native apps on Windows (ADR 0494): their named pipes and the job object they run in
+# (`native/pipe.rs`, `native/process_windows.rs`).
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_Storage_FileSystem",
+  "Win32_System_IO",
+  "Win32_System_JobObjects",
+  "Win32_System_Pipes",
+  "Win32_System_Threading",
+] }
+
 [dev-dependencies]
 desk-brain-endue.workspace = true
 desk-brain-local.workspace = true

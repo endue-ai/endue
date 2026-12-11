@@ -27,13 +27,13 @@ Primitives behind cargo features (Linux `audio` needs `libasound2-dev`), no perm
   `Status { registered, wanted, matches }`. `os(ID)`: a LaunchAgent (macOS), the Run key, XDG autostart;
   `fake::FakeLoginItems`. `launched_at_login` reads `BACKGROUND`; `program()`: the exe or `$APPIMAGE`.
 - `clipboard`: `Clipboard` (`state`, `read_text`, `read_files`, `read_image`, `write_text(.., Marks)`), `watch`; `os()`; `fake::FakeClipboard`.
-  `keychain` (ADR 0239): `Keychain` (`get`, `set`, `delete` per account); `os(SERVICE)`; `fake::FakeKeychain`.
 - `audio`: `AudioInput` (`authorization`, `request_access`, `devices`, `capture(&CaptureOptions,
   on_event) -> Capture`): mono `i16` `Frame { samples, level, at_ms }`s of 20 ms at 8 to 48 kHz, `End`
   last, `stop` or drop; `permission_denied` until `Authorized`. `os()`: cpal; `fake::FakeInput`.
 - `speech` (ADR 0406): `Recogniser` (`supports`, `authorization`, `start -> Recognition { feed, finish }`);
-  `os()`: Speech on macOS, on-device only, else `None`; `fake::FakeRecogniser` (scripted, with `audio-api`).
-- `system` (ADR 0465): `System` (sound, appearance, power, `act`); `os()`: macOS tools, else `unsupported`; `fake::FakeSystem`.
+  `os()`: Speech on macOS, on-device only, else `local::Local` (whisper.cpp's helper, ADR 0492); `fake`.
+- `system` (ADR 0465, 0492): `System` (sound, appearance, power, `act`); `os()`: macOS's, Linux's or Windows's; `fake`.
+- `keychain` (ADR 0239): `Keychain` (`get`, `set`, `delete` per account); `os(SERVICE)`; `fake::FakeKeychain`.
 - `hands` (ADR 0510): `Tracker` (`start(fps, on_frame, on_end)`, 21 points a hand); `os()`: Vision on macOS; `fake::FakeTracker`.
 
 ## Testing
