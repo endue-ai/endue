@@ -163,6 +163,8 @@ const WORDS: Record<Permission["permission"], string> = {
   "computer:control": "operate your computer's apps with the mouse and keyboard",
   "system:read": "read your computer's volume, appearance and battery",
   "system:control": "change your computer's sound, appearance, display, session or power",
+  "clipboard:read": "read what you copied",
+  "clipboard:write": "put text on your clipboard",
   "web:browse": "show web pages",
   "web:control": "read the web pages it shows and scroll, click and type in them",
 };
