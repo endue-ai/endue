@@ -4,6 +4,7 @@
 // under the section's heading (view-agents.js).
 
 import { badge, button, el } from "./dom.js";
+import { wording } from "./fault.js";
 import { t } from "./say.js";
 
 /**
@@ -53,7 +54,7 @@ export function agentCard(doc, act, a, access, selected) {
             : t("guard.agent"),
         )
       : undefined,
-    a.problem ? el(doc, "p", { class: "problem" }, a.problem) : undefined,
+    a.problem ? el(doc, "p", { class: "problem" }, wording(a.problem, a.fault)) : undefined,
     a.state === "ready"
       ? el(
           doc,
