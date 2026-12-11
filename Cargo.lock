@@ -2049,7 +2049,9 @@ name = "desk-computer"
 version = "0.0.0"
 dependencies = [
  "block2 0.6.2",
+ "desk-env",
  "desk-sys",
+ "futures-core",
  "libc",
  "objc2 0.6.5",
  "objc2-app-kit 0.3.2",
@@ -2059,7 +2061,11 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "objc2-screen-capture-kit",
  "png",
+ "serde",
+ "tokio",
  "unicode-segmentation",
+ "x11rb",
+ "zbus 6.2.0",
 ]
 
 [[package]]

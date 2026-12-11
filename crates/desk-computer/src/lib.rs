@@ -27,12 +27,14 @@ pub mod fake;
 mod geometry;
 pub mod input;
 pub mod keys;
+#[cfg(target_os = "linux")]
+mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
 mod pace;
 pub mod permissions;
 pub mod screen;
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "linux")))]
 mod unsupported;
 
 pub use computer::{Computer, Focus, Permit, os};
