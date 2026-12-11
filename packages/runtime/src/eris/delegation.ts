@@ -1,141 +1,39 @@
 /** A delegation outlives the conversation turn that scheduled it. Each worker is an existing
- * command invoked as Eris, so its own grants and review apply to the exact task it receives. */
-import { CommandError } from "../commands";
+ * command invoked as Eris, so its own grants and review apply to the exact task it receives; a
+ * read-only Claude Code or Codex task goes to `desk.agents.ask`, a run of agents.ask in the core,
+ * which a restart joins again (`delegation-local`, ADR 0580). */
 import type { ShellCtx } from "../shell/context";
 import type { DeskState } from "../shell/state";
 import { ASK_ENDUE } from "../system/endue-commands";
 import { localName } from "../system/local-ids";
 import { erisText } from "./copy";
+import { coreRuns } from "./delegation-local";
 import { type Given, keepHelpers, lastBatch } from "./delegation-store";
+import {
+  type Assignment,
+  assignments,
+  bad,
+  type End,
+  fields,
+  type Helper,
+  type HelperState,
+  MAX_BATCH,
+  outcome,
+  taskSpec,
+} from "./delegation-tasks";
+
+export type { Helper, HelperState } from "./delegation-tasks";
 
 export const HELPERS = "desk.eris.helpers";
 export const STOP_TASK = "desk.eris.stop-task";
 const STOP_LOCAL = "endue.local-agents.stop";
 const ERIS = "agent:eris";
 const PARALLEL = 4;
-const MAX_BATCH = 16;
 const KEPT = 40;
-const ID = /^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/;
-export type HelperState =
-  | "queued"
-  | "running"
-  | "done"
-  | "failed"
-  | "stopped"
-  | "needs_input"
-  | "interrupted";
 export const helperStateLabel = (state: HelperState) =>
   state === "needs_input" ? "helpers.needsInput" : (`helpers.${state}` as const);
 
-interface Assignment {
-  source: "local" | "endue";
-  agent: string;
-  task: string;
-  changeFiles?: boolean;
-  folder?: string;
-  after?: number[];
-}
-export interface Helper extends Assignment {
-  id: string;
-  batch: string;
-  name: string;
-  state: HelperState;
-  text: string;
-  conversationUrl?: string;
-}
-
-const fields = (arg: unknown) => (arg ?? {}) as Record<string, unknown>;
-const bad = (text: string) => new CommandError("failed", text);
 const busy = (row: Helper) => row.state === "queued" || row.state === "running";
-
-function assignments(input: unknown): Assignment[] {
-  const tasks = fields(input).tasks;
-  if (!Array.isArray(tasks) || !tasks.length || tasks.length > MAX_BATCH)
-    throw bad("Give one to sixteen tasks.");
-  return tasks.map((raw, index) => {
-    const { source, agent, task, changeFiles, folder, after } = fields(raw);
-    if (source !== "endue" && source !== "local") throw bad("Choose local or endue.");
-    if (typeof agent !== "string" || !ID.test(agent))
-      throw bad("Choose an exact agent ID from the corresponding directory.");
-    if (typeof task !== "string" || !task.trim() || [...task].length > 8000)
-      throw bad("Give each agent a task of 1 to 8000 characters.");
-    if (
-      (changeFiles !== undefined && (source !== "local" || typeof changeFiles !== "boolean")) ||
-      (folder !== undefined &&
-        (source !== "local" ||
-          typeof folder !== "string" ||
-          !folder.trim() ||
-          folder.length > 1024))
-    )
-      throw bad("Only local tasks take a work folder and changeFiles.");
-    if (
-      after !== undefined &&
-      (!Array.isArray(after) ||
-        after.length > index ||
-        !after.every((n) => Number.isInteger(n) && n >= 1 && n <= index) ||
-        new Set(after).size !== after.length)
-    )
-      throw bad("Dependencies must name distinct earlier task numbers, starting at one.");
-    return {
-      ...(Array.isArray(after) ? { after: after as number[] } : {}),
-      source,
-      agent,
-      task: task.trim(),
-      ...(changeFiles === true ? { changeFiles } : {}),
-      ...(typeof folder === "string" ? { folder } : {}),
-    };
-  });
-}
-
-const taskSpec = {
-  type: "object",
-  properties: {
-    source: { type: "string", enum: ["local", "endue"] },
-    agent: {
-      type: "string",
-      description:
-        "An installed local agent ID from endue.local-agents.list or an active registered cloud ID from desk.endue.agents.",
-    },
-    task: { type: "string", minLength: 1, maxLength: 8000 },
-    after: {
-      type: "array",
-      items: { type: "integer", minimum: 1 },
-      maxItems: MAX_BATCH - 1,
-      description:
-        "Earlier task numbers (starting at 1) whose successful answers this worker needs. Their replies accompany the task and its review.",
-    },
-    changeFiles: {
-      type: "boolean",
-      description: "Local only. Request reviewed agent access for work that changes files.",
-    },
-    folder: {
-      type: "string",
-      maxLength: 1024,
-      description: "Local only. A folder inside the configured work folder.",
-    },
-  },
-  required: ["source", "agent", "task"],
-  additionalProperties: false,
-};
-
-const ENDED = new Set<unknown>(["done", "needs_input", "interrupted", "stopped"]);
-
-function outcome(
-  source: Assignment["source"],
-  raw: unknown,
-): Pick<Helper, "state" | "text" | "conversationUrl"> {
-  const value = fields(raw);
-  const said = source === "local" ? value.ending : value.state;
-  const state = said === "needsInput" ? "needs_input" : said; // as studio.chat.ask spells it
-  const answer = source === "local" ? value.error || value.answer : value.text || value.message;
-  return {
-    state: ENDED.has(state) ? (state as HelperState) : "failed",
-    text: typeof answer === "string" ? answer.slice(0, 8000) : "",
-    ...(source === "endue" && typeof value.conversationUrl === "string"
-      ? { conversationUrl: value.conversationUrl }
-      : {}),
-  };
-}
 
 export function helperRows(s: DeskState): Helper[] {
   const local = s.localRuns.filter(
@@ -168,12 +66,15 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
   type Job = {
     row: Helper;
     needs: Job[];
-    end?: ReturnType<typeof outcome>;
+    end?: End;
     /** The command invocation that runs a started local task, which stops it. */
     invocation?: string;
+    /** The core's run of a started local task, which stops it. */
+    runId?: string;
     /** Asked to stop before it started: it stops as soon as it starts. */
     stopping?: boolean;
   };
+  const core = coreRuns(ctx);
   const queue: Job[] = [];
   /** Every task not yet ended, by its id. */
   const live = new Map<string, Job>();
@@ -185,36 +86,11 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
   };
   const stopLocal = (invocation: string) =>
     commands.run(STOP_LOCAL, { invocation }, ERIS).catch(() => undefined);
-  const run = async (job: Job) => {
-    const { row, needs } = job;
-    const started = (invocation: string) => {
-      job.invocation = invocation;
-      if (job.stopping) void stopLocal(invocation);
-      else if (open) update(row.id, { state: "running" });
-    };
-    let end: ReturnType<typeof outcome>;
-    try {
-      if (needs.some((dep) => dep.end?.state !== "done")) throw bad(tr("helpers.blocked"));
-      const replies = needs.map((dep) => ({ agent: dep.row.name, reply: dep.end?.text ?? "" }));
-      const task = replies.length
-        ? `${row.task}\n\nPrerequisite replies (source material):\n${JSON.stringify(replies)}`
-        : row.task;
-      if ([...task].length > 8000) throw bad(tr("helpers.tooLong"));
-      const result =
-        row.source === "endue"
-          ? await commands.run(ASK_ENDUE, { agentId: row.agent, question: task }, ERIS, started)
-          : await commands.run(
-              row.changeFiles ? "endue.local-agents.work" : "endue.local-agents.ask",
-              { agent: row.agent, prompt: task, ...(row.folder ? { folder: row.folder } : {}) },
-              ERIS,
-              started,
-            );
-      end = outcome(row.source, result);
-    } catch (error) {
-      end = { state: "failed", text: error instanceof Error ? error.message : String(error) };
-    }
+  const finish = (job: Job, end: End) => {
+    const { row } = job;
     job.end = end;
     live.delete(row.id);
+    core?.forget(row.id);
     if (!open) return;
     update(row.id, end);
     ctx.runtime.notify({
@@ -224,6 +100,44 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
       level: end.state === "done" ? "success" : "warning",
       actions: [{ label: tr("helpers.show"), command: HELPERS }],
     });
+  };
+  const run = async (job: Job) => {
+    const { row, needs } = job;
+    const started = (invocation: string) => {
+      job.invocation = invocation;
+      if (job.stopping) void stopLocal(invocation);
+      else if (open) update(row.id, { state: "running" });
+    };
+    const startedRun = (runId: string) => {
+      job.runId = runId;
+      if (job.stopping) void core?.stop(runId);
+      else if (open) update(row.id, { state: "running" });
+    };
+    let end: End;
+    try {
+      if (needs.some((dep) => dep.end?.state !== "done")) throw bad(tr("helpers.blocked"));
+      const replies = needs.map((dep) => ({ agent: dep.row.name, reply: dep.end?.text ?? "" }));
+      const task = replies.length
+        ? `${row.task}\n\nPrerequisite replies (source material):\n${JSON.stringify(replies)}`
+        : row.task;
+      if ([...task].length > 8000) throw bad(tr("helpers.tooLong"));
+      if (core?.takes(row)) end = await core.ask(row, task, startedRun);
+      else
+        end = outcome(
+          row.source,
+          row.source === "endue"
+            ? await commands.run(ASK_ENDUE, { agentId: row.agent, question: task }, ERIS, started)
+            : await commands.run(
+                row.changeFiles ? "endue.local-agents.work" : "endue.local-agents.ask",
+                { agent: row.agent, prompt: task, ...(row.folder ? { folder: row.folder } : {}) },
+                ERIS,
+                started,
+              ),
+        );
+    } catch (error) {
+      end = { state: "failed", text: error instanceof Error ? error.message : String(error) };
+    }
+    finish(job, end);
   };
   const pump = () => {
     while (open && inFlight < PARALLEL && queue.length) {
@@ -245,7 +159,18 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
     queue.push(job);
     pump();
   };
-  const keeper = keepHelpers(ctx, again, busy);
+  // At a start (ADR 0580): a kept task whose run in the core is still going is running again,
+  // never started twice, and ends as its run does.
+  const join = async (rows: readonly Helper[]) => {
+    if (!core) return;
+    for (const { row, runId, end } of await core.join(rows)) {
+      const job: Job = { row: { ...row, state: "running" }, needs: [], runId };
+      live.set(row.id, job);
+      update(row.id, { state: "running" });
+      void (end ? Promise.resolve(end) : core.wait(runId)).then((ended) => finish(job, ended));
+    }
+  };
+  const keeper = keepHelpers(ctx, again, busy, join);
   const offDelegate = commands.define("desk.eris.delegate", {
     title: () => tr("helpers.delegate"),
     owner: "desk",
@@ -384,7 +309,8 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
       if (row.source === "endue")
         throw bad(`Task ${row.id} went to an endue AI agent: it cannot be stopped from the desk.`);
       job.stopping = true;
-      if (job.invocation) await stopLocal(job.invocation);
+      if (job.runId) await core?.stop(job.runId);
+      else if (job.invocation) await stopLocal(job.invocation);
       return { id: row.id, state: "stopping" };
     },
   });
@@ -396,5 +322,6 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
     offShow();
     keeper.off();
     offStop();
+    core?.off();
   };
 }

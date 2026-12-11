@@ -47,6 +47,8 @@ function runs(listed: LocalAgentRun[] = []) {
     ask: vi.fn(async (ask: LocalAsk) => {
       const run = started(`run-${++next}`, ask.agent, ask.prompt);
       all = [run, ...all];
+      // The core says the run started before it answers.
+      end(run.runId, {});
       return run;
     }),
     runs: vi.fn(async () => all),
@@ -87,12 +89,32 @@ const found = (id: "claude" | "codex"): LocalAgent => ({
   running: 0,
 });
 
-function desk(kept: KeptWork, local: ReturnType<typeof runs>, saved: Record<string, unknown> = {}) {
+function desk(
+  kept: KeptWork,
+  local: ReturnType<typeof runs>,
+  saved: Record<string, unknown> = {},
+  refused?: string,
+) {
   const commands = new Map<string, CommandSpec>();
-  const run = vi.fn(
-    (_id: string, _args?: unknown, _caller?: string, _started?: unknown) =>
-      new Promise(() => undefined),
-  );
+  // desk.agents.ask as the runtime defines it: refused outside Eris's allowlist, else the core's
+  // agents.ask, read-only in `folder`, answered once the run ends (later than these tests look).
+  const run = vi.fn((id: string, args?: unknown, _caller?: string, _started?: unknown) => {
+    if (id === "desk.agents.ask") {
+      if (refused) return Promise.reject(new Error(refused));
+      const { agent, prompt, folder } = args as {
+        agent: "claude" | "codex";
+        prompt: string;
+        folder?: string;
+      };
+      void local.bridge.ask({
+        agent,
+        prompt,
+        ...(folder ? { cwd: folder } : {}),
+        access: "read-only",
+      });
+    }
+    return new Promise(() => undefined);
+  });
   const store = new Store({ ...emptyState("en"), localAgents: [found("claude"), found("codex")] });
   const notify = vi.fn();
   const storage = {
@@ -154,13 +176,18 @@ describe("a delegated task whose run outlives the desk", () => {
       tasks: [{ source: "local", agent: "codex", task: "Read the notes", folder: "api" }],
     });
     await flush();
+    // Handed over as Eris, as every worker is, so her allowlist and the perm log apply.
+    expect(d.run).toHaveBeenCalledWith(
+      "desk.agents.ask",
+      { agent: "codex", prompt: "Read the notes", folder: "~/work/api" },
+      "agent:eris",
+    );
     expect(local.bridge.ask).toHaveBeenCalledWith({
       agent: "codex",
       prompt: "Read the notes",
       cwd: "~/work/api",
       access: "read-only",
     });
-    expect(d.run).not.toHaveBeenCalled();
     expect(stateOf(d, "batch-1-1")).toBe("running");
     expect(d.storage.values[RUNS_KEY]).toEqual({ "batch-1-1": "run-11" });
 
@@ -231,6 +258,25 @@ describe("a delegated task whose run outlives the desk", () => {
     expect(local.bridge.stop).toHaveBeenCalledWith("run-7");
     await flush();
     expect(stateOf(d, "batch-1-1")).toBe("stopped");
+    d.off();
+  });
+
+  it("fails a task Eris may not hand over, as her call is refused, and starts nothing", async () => {
+    const c = core([]);
+    const local = runs();
+    const d = desk(c.kept, local, {}, "outside agent:eris's allowlist");
+    await flush();
+    await d.invoke("desk.eris.delegate", {
+      tasks: [{ source: "local", agent: "claude", task: "Read the notes" }],
+    });
+    await flush();
+    expect(local.bridge.ask).not.toHaveBeenCalled();
+    expect(c.all()[0]).toMatchObject({
+      id: "batch-1-1",
+      state: "failed",
+      text: "outside agent:eris's allowlist",
+    });
+    expect(d.storage.values[RUNS_KEY] ?? {}).toEqual({});
     d.off();
   });
 
