@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "press the left button for a pinch",
+  "instance": {
+    "id": 3,
+    "method": "hands.pointer",
+    "params": {
+      "act": "press",
+      "x": 0.42,
+      "y": 0.31
+    }
+  }
+}

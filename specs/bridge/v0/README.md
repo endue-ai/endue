@@ -1010,3 +1010,16 @@ name is `permission_denied`. An agent's `restart`, `shut-down` and `log-out` wai
 card (`action` `system.act`, `target` the act), approved once at a time. The runtime's hands-free use
 calls the same functions and keeps its spoken tiers (ADR 0444). macOS serves them; elsewhere every call
 is `unsupported`.
+
+**hands.start** and **hands.stop** (ADR 0510) open and close the camera for hand gestures. While it
+tracks, `hands.frame` carries every hand in each camera frame (about `fps` a second, 30 by default):
+its `side` (`left`, `right` or `unknown`, as the person knows their hands), a `score` and its 21
+`points` (`x`, `y` as fractions of the frame from its top left, mirrored as the person sees
+themselves, and `c`, the tracker's confidence), wrist first and then each finger from its base to its
+tip. A frame without hands comes too. `hands.ended` comes once when tracking ends (`stopped`,
+`revoked`, `device`). **hands.pointer** moves the system pointer for a gesture (`move`), presses and
+releases the left button (`press`, `release`: a drag), clicks (`click`, `double`, `secondary`) or
+scrolls `lines`, at `x`, `y` as fractions of the main display. A gesture is the person's own act, like
+a key: no approval card; Accessibility not granted or the computer stop raised is `permission_denied`.
+Frames never leave the computer and are never kept. Only the runtime calls and hears them; every other
+caller is refused. macOS serves them; elsewhere `hands.start` is `unsupported`.
