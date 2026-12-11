@@ -74,8 +74,8 @@ pub enum Level {
     /// theme's dialog scrim over everything under it, every window, the dock and the canvas map
     /// included, and the page hears the pointer there.
     Scrim,
-    /// The page's pixels, whole, above the canvas map and every scrim: the settings, the studios,
-    /// the dialogs, menus, hover cards and popovers.
+    /// The page's pixels, whole, above the canvas map and every scrim: the talk line, the
+    /// settings, the studios, the dialogs, menus, hover cards and popovers.
     Front,
 }
 
@@ -182,6 +182,13 @@ pub const PARTS: &[SystemPart] = &[
         holds: "each modal's scrim the page has open, one box each: a dialog's, the settings' \
                 backdrop",
         level: Level::Scrim,
+    },
+    SystemPart {
+        id: "desk.talk",
+        holds: "the talk line, the person's place to type: above the canvas map, so nothing the \
+                desk draws of its own covers it; while a modal's scrim is open the page names it \
+                only in the bottom edge, dimmed with the rest",
+        level: Level::Front,
     },
     SystemPart {
         id: "desk.settings",
@@ -298,7 +305,7 @@ mod tests {
             assert_eq!(level(bar), Some(Level::Bar), "{bar}");
         }
         assert_eq!(level("desk.scrim"), Some(Level::Scrim));
-        for front in ["desk.settings", "desk.studios", "desk.overlays"] {
+        for front in ["desk.talk", "desk.settings", "desk.studios", "desk.overlays"] {
             assert_eq!(level(front), Some(Level::Front), "{front}");
         }
         // In drawing order: every bar, then the scrims, then the front.
@@ -306,5 +313,18 @@ mod tests {
         let mut sorted = levels.clone();
         sorted.sort_by_key(|l| *l as u8);
         assert_eq!(levels, sorted);
+    }
+
+    #[test]
+    fn the_talk_line_lies_over_the_canvas_map() {
+        // Moved to the bottom right and open, the pill lies where the map is (ADR 0555): the line the
+        // person types in is drawn above it, the first of the front, and hears its own presses.
+        let talk = part("desk.talk").expect("the talk line");
+        assert_eq!(talk.level, Level::Front);
+        assert!(talk.hears());
+        let at = |id: &str| PARTS.iter().position(|p| p.id == id);
+        assert_eq!(at("desk.talk"), at("desk.scrim").map(|i| i + 1));
+        // The bottom edge still holds it, as a bar: the page names it there while a scrim dims it.
+        assert_eq!(part("desk.bottom").map(|p| p.level), Some(Level::Bar));
     }
 }
