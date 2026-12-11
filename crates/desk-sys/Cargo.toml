@@ -99,6 +99,19 @@ speech = [
 ## (ADR 0471). macOS's and Linux's own tools by full path, Core Audio and user32 on Windows
 ## (ADR 0492), and a fake.
 system = ["dep:windows", "dep:windows-registry", "dep:serde_json"]
+## Hands in front of the camera (ADR 0510): each hand's 21 points about 30 times a second, after the
+## OS grants the camera. AVFoundation's capture and Vision's hand pose on macOS, none elsewhere yet,
+## and a fake. Frames never leave the computer and are never kept.
+hands = [
+  "audio-api",
+  "dep:block2",
+  "dep:dispatch2",
+  "dep:objc2",
+  "dep:objc2-av-foundation",
+  "dep:objc2-core-media",
+  "dep:objc2-foundation",
+  "dep:objc2-vision",
+]
 ## Secrets in the OS keychain: get, set and delete one string under a service and an account.
 ## keyring-core over the Keychain on macOS, Credential Manager on Windows, the Secret Service on
 ## Linux (zbus, pure Rust crypto), and a fake (ADR 0239).
@@ -200,9 +213,33 @@ objc2-foundation = { version = "0.3.2", optional = true, default-features = fals
 objc2-av-foundation = { version = "0.3.2", optional = true, default-features = false, features = [
   "std",
   "block2",
+  "dispatch2",
+  "objc2-core-media",
   "AVCaptureDevice",
+  "AVCaptureInput",
+  "AVCaptureOutputBase",
+  "AVCaptureSession",
+  "AVCaptureSessionPreset",
+  "AVCaptureVideoDataOutput",
   "AVMediaFormat",
 ] }
+# Vision's hand pose and the capture's sample buffers, for `hands` on macOS.
+objc2-vision = { version = "0.3.2", optional = true, default-features = false, features = [
+  "std",
+  "objc2-core-media",
+  "VNDetectHumanHandPoseRequest",
+  "VNDetectedPoint",
+  "VNGeometry",
+  "VNObservation",
+  "VNRequest",
+  "VNRequestHandler",
+  "VNTypes",
+] }
+objc2-core-media = { version = "0.3.2", optional = true, default-features = false, features = [
+  "std",
+  "CMSampleBuffer",
+] }
+dispatch2 = { version = "0.3", optional = true, default-features = false, features = ["std", "objc2"] }
 # Speech and AVFAudio's PCM buffers, for `speech` on macOS.
 objc2-speech = { version = "0.3.2", optional = true, default-features = false, features = [
   "std",
@@ -397,3 +434,7 @@ required-features = ["speech"]
 
 [lints]
 workspace = true
+
+[[test]]
+name = "hands"
+required-features = ["hands"]

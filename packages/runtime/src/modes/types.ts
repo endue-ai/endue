@@ -115,7 +115,16 @@ export interface ModeRoles {
 
 export interface ModeEris {
   scope: { folders: string[]; calendar: boolean; mail: boolean; mic: "wake-word" | "off" | "push" };
-  manner: { interrupt: "attention-only" | "all" | "none"; voice: boolean; greeting: string };
+  manner: {
+    interrupt: "attention-only" | "all" | "none";
+    voice: boolean;
+    greeting: string;
+    /**
+     * Signed in, endue AI hears and speaks for her (ADR 0515): the turn's audio and her replies go
+     * to endue AI. Missing reads as on; only `false` keeps her voice on this computer.
+     */
+    cloudVoice?: boolean;
+  };
 }
 
 export interface ModeTriggers {

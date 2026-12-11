@@ -46,14 +46,20 @@ export function defineEndueCommands(ctx: ShellCtx): () => void {
       owner: "desk",
       title: "List endue AI agents",
       agent: {
-        description: "Find the signed-in person's available cloud agents by name and exact ID.",
+        description:
+          "Find the signed-in person's available cloud agents by name and exact ID, each with its profile's one-line introduction (what it is for) when it has one.",
         readOnly: true,
         args: object({}),
       },
       run: async () => ({
         agents: (await studio.agents())
           .filter(({ status }) => status === "active" || status === "inactive")
-          .map(({ id, name, status }) => ({ id, name, status })),
+          .map(({ id, name, status, description }) => ({
+            id,
+            name,
+            status,
+            ...(description?.trim() ? { description: description.trim() } : {}),
+          })),
       }),
     }),
     commands.define("desk.endue.spaces", {

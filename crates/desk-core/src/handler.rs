@@ -143,6 +143,8 @@ pub struct Core {
     pub(crate) routines: crate::core_routines::Seat,
     /// The clipboard for clipboard.* (ADR 0480): `unsupported` until given.
     pub(crate) clipboard: crate::core_clipboard::Seat,
+    /// Hand gestures in front of the camera (ADR 0510): the tracker, its tracking and the pointer.
+    pub(crate) hands: crate::core_hands::Hands,
     pub(crate) themes: crate::core_themes::Themes,
     /// The look in force for the compositor (theme.tokens, ADR 0146).
     pub(crate) theme_tokens: crate::theme::ThemeTokens,
@@ -227,6 +229,7 @@ impl Core {
             system: Default::default(),
             routines: Default::default(),
             clipboard: Default::default(),
+            hands: Default::default(),
             themes: Default::default(),
             theme_tokens: Default::default(),
             snapshots: Default::default(),

@@ -93,6 +93,8 @@ pub struct State {
     pub answers: BTreeMap<String, Value>,
     /// Authenticated responses keyed by HTTP verb and gateway path.
     pub(super) replies: BTreeMap<(String, String), Value>,
+    /// The words a dictation answers (`fake/voice.rs`).
+    pub voice_words: String,
     pub(super) clock: u64,
 }
 
@@ -130,6 +132,7 @@ impl State {
             pictures: BTreeMap::new(),
             answers: BTreeMap::new(),
             replies: BTreeMap::new(),
+            voice_words: String::new(),
             clock: 0,
         }
     }

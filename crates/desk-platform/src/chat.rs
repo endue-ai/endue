@@ -37,7 +37,7 @@ pub struct ChatTurn {
     pub state: ChatState,
     /// The saved final answer, when the run completed.
     pub text: Option<String>,
-    /// Why the run failed, when it did.
+    /// Why the run failed, when it did; what it asks the person, when it waits for them.
     pub message: Option<String>,
     /// The turn's work as it last stood, when it did any.
     pub work: Option<ChatWork>,

@@ -3,10 +3,12 @@
  * 20 ms frame goes through the same analysis as the Web Audio path (a 256-point spectrum in dBFS,
  * MIN_DB..MAX_DB, into the nine sound bands), so she shows the input level while she listens, and
  * the core's on-device recogniser turns the capture into words (`transcribe`, ADR 0406): the words
- * so far while she listens, the final words when she stops.
+ * so far while she listens, the final words when she stops. With the cloud voice on, endue AI's
+ * words for the whole turn come first when they come in time (`cloud-ear.ts`, ADR 0515).
  */
 import type { AudioLang } from "@endue-ai/bridge";
 import type { Bands, ShellBridge } from "../bridge/types";
+import { type CloudEar, cloudWords, TurnAudio } from "./cloud-ear";
 import type { Ear } from "./talk";
 import { bandsFromSpectrum } from "./voice";
 
@@ -56,13 +58,16 @@ export type NoEar = "unheard" | "speech-refused";
 /**
  * The ear over `capture`, hearing words in `lang`; null when the person or the OS refused the
  * microphone, or there is none. With `wake`, a wake capture (ADR 0503): it hears nothing until her
- * name, then calls `onWake`; `unlearned` when no saying of her name is learned yet.
+ * name, then calls `onWake`; `unlearned` when no saying of her name is learned yet. Otherwise, while
+ * `cloud` is on, endue AI hears the turn too (ADR 0515); a wake capture never sends it anything.
  */
 export async function captureEar(
   capture: NonNullable<ShellBridge["audio"]["capture"]>,
   lang: AudioLang,
   wake?: { onWake(): void },
+  cloud?: CloudEar,
 ): Promise<Ear | NoEar | "unlearned" | null> {
+  const turn = !wake && cloud?.on() ? new TurnAudio() : undefined;
   let latest: Bands = SILENT;
   let closed = false;
   let words = "";
@@ -70,7 +75,9 @@ export async function captureEar(
   let finalWords: string | undefined;
   const mic = await capture(
     (frame) => {
-      if (!closed) latest = bandsFromSpectrum(spectrumOf(frame.samples), frame.sampleRate);
+      if (closed) return;
+      latest = bandsFromSpectrum(spectrumOf(frame.samples), frame.sampleRate);
+      turn?.add(frame.samples, frame.sampleRate);
     },
     // Stopped from the rail, or the device went: the level falls silent, not on its last frame.
     () => {
@@ -96,13 +103,14 @@ export async function captureEar(
     async close() {
       if (closed) return "";
       closed = true;
+      const fromCloud = cloud && turn ? cloudWords(cloud, turn, lang) : null;
       const heard = new Promise<string>((resolve) => {
         if (finalWords !== undefined) return resolve(finalWords);
         final = resolve;
         setTimeout(() => resolve(words), FINAL_WORDS_MS);
       });
       await mic.stop();
-      return (await heard).trim();
+      return (await fromCloud) ?? (await heard).trim();
     },
   };
 }

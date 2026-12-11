@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "stop tracking",
+  "instance": {
+    "id": 2,
+    "method": "hands.stop",
+    "params": {}
+  }
+}

@@ -10,15 +10,16 @@
 //! Codex writes an `event_msg` of type `token_count` after each model call: `info.last_token_usage`
 //! is that call's (`input_tokens`, of which `cached_input_tokens` came from the cache,
 //! `output_tokens`, of which `reasoning_output_tokens` were reasoning) and `info.total_token_usage`
-//! the session's running total; `rate_limits.plan_type` names the plan. A count with an
-//! unchanged total (a limits update) or no `info` adds nothing. A sub-agent's rollout names its
+//! the session's running total; `rate_limits.plan_type` names the plan, and its windows are limit
+//! readings (`limits::read`). A count with an unchanged total (a limits update) or no `info` adds
+//! no turn. A sub-agent's rollout names its
 //! parent in `session_meta.source.subagent.thread_spawn.parent_thread_id`.
 
 use serde::Deserialize;
 use serde_json::Value;
 use sha2::{Digest, Sha256};
 
-use super::records::{Parser, Record};
+use super::records::{Parser, Record, Stated};
 
 #[derive(Deserialize)]
 struct ClaudeLine {
@@ -140,8 +141,8 @@ fn count(value: &Value, key: &str) -> u64 {
 }
 
 /// A Codex line's turn, when it is a token count of a model call; what the line says of the
-/// session, its model and folder goes to `parser`.
-pub(super) fn codex(line: &[u8], parser: &mut Parser) -> Option<Record> {
+/// session, its model and folder goes to `parser`, the limits it states to `stated`.
+pub(super) fn codex(line: &[u8], parser: &mut Parser, stated: &mut Stated) -> Option<Record> {
     let wanted = [
         b"\"token_count\"".as_slice(),
         b"\"session_meta\"",
@@ -177,6 +178,11 @@ pub(super) fn codex(line: &[u8], parser: &mut Parser) -> Option<Record> {
                 && parser.plan.as_ref().is_none_or(|(t, _)| *t <= when)
             {
                 parser.plan = Some((when, super::super::clip(plan, 80).0));
+            }
+            if let Some(limits) = payload.get("rate_limits").filter(|l| l.is_object()) {
+                let (readings, credits) = crate::local_agents::limits::read::codex(limits, when);
+                stated.readings.extend(readings);
+                stated.credits.extend(credits);
             }
             let info = payload.get("info").filter(|i| i.is_object())?;
             let total = info["total_token_usage"]["total_tokens"].as_u64()?;
@@ -244,7 +250,7 @@ mod tests {
         let meta = json!({ "type": "session_meta", "timestamp": "2026-11-04T13:02:00Z",
             "payload": { "id": "s2", "cwd": "/work/api",
                 "source": { "subagent": { "thread_spawn": { "parent_thread_id": "s1" } } } } });
-        assert!(codex(&bytes(&meta), &mut parser).is_none());
+        assert!(codex(&bytes(&meta), &mut parser, &mut Stated::default()).is_none());
         assert_eq!(parser.parent.as_deref(), Some("s1"));
         let tc = |t: &str, total: u64| {
             json!({ "type": "event_msg", "timestamp": t,
@@ -253,13 +259,25 @@ mod tests {
                     "last_token_usage": { "input_tokens": 10, "cached_input_tokens": 4,
                         "output_tokens": 2, "reasoning_output_tokens": 1 } } } })
         };
-        let first = codex(&bytes(&tc("2026-11-04T13:03:00Z", 12)), &mut parser).unwrap();
+        let first = codex(
+            &bytes(&tc("2026-11-04T13:03:00Z", 12)),
+            &mut parser,
+            &mut Stated::default(),
+        )
+        .unwrap();
         assert_eq!(
             (first.input, first.cache_read, first.reasoning),
             (6, 4, Some(1))
         );
         assert!(first.side);
-        assert!(codex(&bytes(&tc("2026-11-04T13:03:01Z", 12)), &mut parser).is_none());
+        assert!(
+            codex(
+                &bytes(&tc("2026-11-04T13:03:01Z", 12)),
+                &mut parser,
+                &mut Stated::default()
+            )
+            .is_none()
+        );
         assert_eq!(parser.plan.as_ref().map(|p| p.1.as_str()), Some("pro"));
     }
 }

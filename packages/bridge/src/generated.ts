@@ -902,7 +902,7 @@ export interface AccountManagePermission {
   permission: "account:manage";
 }
 
-/** Find the agent programs on this computer (Claude Code, Codex), read their sessions from the files they keep, import sessions into the desk, ask them for work, read their accounts and count the tokens their sessions used with agents.* (agents.accounts, agents.accounts.label, agents.usage). Receive agents.run, agents.changed and agents.usage.changed. The desk grants it to the runtime only (ADR 0110). */
+/** Find the agent programs on this computer (Claude Code, Codex), read their sessions from the files they keep, import sessions into the desk, ask them for work, read their accounts, count the tokens their sessions used and read the limit windows they state with agents.* (agents.accounts, agents.accounts.label, agents.usage, agents.limits), and plan, install and remove the limits reporter (agents.reporter.plan, agents.reporter.install, agents.reporter.remove). Receive agents.run, agents.changed, agents.usage.changed and agents.limits.changed. The desk grants it to the runtime only (ADR 0110). */
 export interface AgentsManagePermission {
   permission: "agents:manage";
 }
@@ -1002,7 +1002,8 @@ export type EventName =
   | "settings.changed"
   | "log.entry"
   | "update.changed"
-  | "agents.usage.changed";
+  | "agents.usage.changed"
+  | "agents.limits.changed";
 
 /** One market's index. */
 export interface ThemeIndex {
@@ -2929,7 +2930,7 @@ export interface LocalAgentMessage {
 /** running until the program ends: done when it answered, failed when it could not, stopped when agents.stop ended it. */
 export type LocalAgentRunState = "running" | "done" | "failed" | "stopped";
 
-/** One run of agents.ask: who asked (caller), what, where, in which session, with what access, and how it stands. text is the answer so far (the final answer once done), cut at 8000 characters; tools counts the tools the agent used. pid is there while the run is running: the OS process id of its program. A run that ended, or was stopped, has none. The core keeps the last 50 runs while it runs. */
+/** One run of agents.ask: who asked (caller), what, where, in which session, with what access, and how it stands. text is the answer so far (the final answer once done), cut at 8000 characters; tools counts the tools the agent used. pid is there while the run is running: the OS process id of its program. limit is there when the run failed on its program's own limit message. A run that ended, or was stopped, has none. The core keeps the last 50 runs while it runs. */
 export interface LocalAgentRun {
   runId: LocalAgentRunId;
   agent: LocalAgentId;
@@ -2948,6 +2949,7 @@ export interface LocalAgentRun {
   pid?: number;
   /** Codex refused to resume because another writer owns this session. */
   sessionBusy?: boolean;
+  limit?: LocalAgentRunLimit;
 }
 
 /** A run's id, given by the core. */
@@ -3346,6 +3348,143 @@ export interface AgentsUsageChangedData {
 export interface AgentsUsageChangedEvent {
   event: "agents.usage.changed";
   data: AgentsUsageChangedData;
+}
+
+/** Where a limit window was read: session (the program's own session file) or reporter (the program's own status report, handed to the desk's reporter). */
+export type LimitSource = "session" | "reporter";
+
+/** Why a window is stale: aged (its record is more than 15 minutes old and the account's sessions were active since) or reset (its reset time has passed with no newer record: it reads "Reset; waiting for the program's next report", never 0 percent as fact). */
+export type LimitStaleReason = "aged" | "reset";
+
+/** An earlier reading of a window. */
+export interface LimitSample {
+  at: string;
+  usedPercent: number;
+}
+
+/** One limit window a program enforces, as the program last stated it: never guessed and never fetched. id is the program's own name for the window; label the program's wording when it gives one, else the reader's English name. usedPercent is as stated, from 0 to 100 (a program that states more reads 100). windowMinutes is the window's length and resetsAt when it resets, each when stated. asOf is when the program stated it. samples are its earlier readings of the 60 minutes before the question, oldest first (for the reporter, what the core saw since it started), so a screen can work out the pace. */
+export interface LimitWindow {
+  id: string;
+  label: string;
+  usedPercent: number;
+  windowMinutes?: number;
+  resetsAt?: string;
+  asOf: string;
+  source: LimitSource;
+  stale: boolean;
+  staleReason?: LimitStaleReason;
+  samples?: LimitSample[];
+}
+
+/** The credits a program states beside its limits: balance as the program writes it, unlimited when it says so. Each only when stated. */
+export interface LimitCredits {
+  balance?: string;
+  unlimited?: boolean;
+}
+
+/** The limit windows of one account, with its reader's capability: an account whose program has stated nothing yet has no windows, never windows at 0 percent. plan and credits are there when the program states them. */
+export interface AccountLimits {
+  agent: LocalAgentId;
+  account: LocalAgentAccountId;
+  windows: LimitWindow[];
+  plan?: string;
+  credits?: LimitCredits;
+  capability: LocalAgentCapability;
+}
+
+/** Each limit window the programs enforce, per account: how much is used, when it resets, where that was read and when. Read from the programs' own session files and the reporter's files; nothing is fetched. */
+export interface AgentsLimitsRequest {
+  id: RequestId;
+  method: "agents.limits";
+  params: AgentsLimitsParams;
+}
+
+/** Parameters of agents.limits. agent and account keep only their accounts. */
+export interface AgentsLimitsParams {
+  agent?: LocalAgentId;
+  account?: LocalAgentAccountId;
+  scope: AgentsManagePermission;
+}
+
+/** Result of agents.limits: Claude Code's accounts first. Staleness is worked out when it is asked. */
+export interface AgentsLimitsResult {
+  limits: AccountLimits[];
+}
+
+/** The accounts whose limit windows changed. */
+export interface AgentsLimitsChangedData {
+  accounts: UsageAccountRef[];
+}
+
+/** A limit window changed: a session file or the reporter stated a new reading. Sent once per changed account per write burst, to holders of agents:manage and to callers that subscribed to it with events:subscribe. */
+export interface AgentsLimitsChangedEvent {
+  event: "agents.limits.changed";
+  data: AgentsLimitsChangedData;
+}
+
+/** What installing (or removing) the reporter would change, for a program that states its limits only to a status command it runs: the settings file and its text before and after. Writes nothing. */
+export interface AgentsReporterPlanRequest {
+  id: RequestId;
+  method: "agents.reporter.plan";
+  params: AgentsReporterParams;
+}
+
+/** Parameters of agents.reporter.plan and agents.reporter.remove: the account whose program's settings are meant. */
+export interface AgentsReporterParams {
+  agent: LocalAgentId;
+  account: LocalAgentAccountId;
+  scope: AgentsManagePermission;
+}
+
+/** Result of agents.reporter.plan. supported is false where the program states its limits in its session files, states none, or the desk cannot run the reporter here (then nothing else is said). installed says whether the settings run the reporter now. path is the settings file; exists says whether it is there; before is its text now (empty when it is not there) and after what install would write, or, once installed, what remove would leave. */
+export interface AgentsReporterPlanResult {
+  supported: boolean;
+  installed: boolean;
+  path?: string;
+  exists?: boolean;
+  before?: string;
+  after?: string;
+}
+
+/** Install the reporter: the person's yes to a plan. The settings file is written only while it holds exactly the reviewed before; the text it replaces is kept first (ADR 0076), and a status command the person had is kept and run after the reporter. */
+export interface AgentsReporterInstallRequest {
+  id: RequestId;
+  method: "agents.reporter.install";
+  params: AgentsReporterInstallParams;
+}
+
+/** Parameters of agents.reporter.install: before is the settings text the person reviewed, from agents.reporter.plan. */
+export interface AgentsReporterInstallParams {
+  agent: LocalAgentId;
+  account: LocalAgentAccountId;
+  before: string;
+  scope: AgentsManagePermission;
+}
+
+/** Result of agents.reporter.install: the settings file written, and the version of what it replaced in fs.history when one was kept. */
+export interface AgentsReporterInstallResult {
+  installed: boolean;
+  path: string;
+  version?: string;
+}
+
+/** Remove the reporter: the settings file goes back to what it was before the install, byte for byte, when it is as the install left it; when the person changed it since, only the reporter's part is taken out and their changes stay. */
+export interface AgentsReporterRemoveRequest {
+  id: RequestId;
+  method: "agents.reporter.remove";
+  params: AgentsReporterParams;
+}
+
+/** Result of agents.reporter.remove: installed is false once the reporter is out. */
+export interface AgentsReporterRemoveResult {
+  installed: boolean;
+  path?: string;
+}
+
+/** A run that ended on its program's own limit message: the window it ran into and when that resets, from the newest reading of the account's windows, each when known. */
+export interface LocalAgentRunLimit {
+  window?: string;
+  resetsAt?: string;
 }
 
 /** List every installed app with its state. */
@@ -4469,6 +4608,10 @@ export type BridgeRequest =
   | AgentsAccountsRequest
   | AgentsAccountsLabelRequest
   | AgentsUsageRequest
+  | AgentsLimitsRequest
+  | AgentsReporterPlanRequest
+  | AgentsReporterInstallRequest
+  | AgentsReporterRemoveRequest
   | MemoryListRequest
   | MemoryGetRequest
   | MemoryRememberRequest
@@ -4612,7 +4755,10 @@ export type BridgeRequest =
   | RoutinesPresenceRequest
   | ClipboardReadRequest
   | ClipboardWriteRequest
-  | ClipboardRestoreRequest;
+  | ClipboardRestoreRequest
+  | HandsStartRequest
+  | HandsStopRequest
+  | HandsPointerRequest;
 
 /** The answer to one request: a result, or an error. */
 export type BridgeResponse = BridgeSuccess | BridgeFailure;
@@ -4675,6 +4821,8 @@ export type BridgeEvent =
   | AudioWakeEvent
   | VoiceNumbersEvent
   | VoiceListEvent
+  | HandsFrameEvent
+  | HandsEndedEvent
   | PermChangedEvent
   | PermPromptEvent
   | PermApprovalEvent
@@ -4701,6 +4849,7 @@ export type BridgeEvent =
   | StudioChatEvent
   | AgentsChangedEvent
   | AgentsUsageChangedEvent
+  | AgentsLimitsChangedEvent
   | MemoryChangedEvent
   | AgentCancelledEvent
   | AgentChangedEvent
@@ -6954,6 +7103,111 @@ export interface FsChangedData {
 /** What happened to the path. */
 export type FsChange = "created" | "modified" | "removed";
 
+/** Open the camera and track the person's hands (ADR 0510): hands.frame events then carry each hand's points to the runtime until hands.stop or hands.ended. Only the runtime may call it, which does while the person has hand gestures on: forbidden to every other caller. unsupported where this computer has no hand tracker; permission_denied when the OS refuses the camera, and nothing opens. Starting while tracking answers the tracking in force. */
+export interface HandsStartRequest {
+  id: RequestId;
+  method: "hands.start";
+  params: HandsStartParams;
+}
+
+/** Parameters of hands.start. */
+export interface HandsStartParams {
+  /** Frames a second to aim for, 15 to 60; 30 when absent. The camera may deliver fewer. */
+  fps?: number;
+}
+
+/** Result of hands.start. */
+export interface HandsStartResult {
+  /** Frames a second the tracker aims for. */
+  fps: number;
+}
+
+/** Stop tracking and close the camera; hands.ended follows once. Stopping when nothing tracks answers at once. Only the runtime may call it. */
+export interface HandsStopRequest {
+  id: RequestId;
+  method: "hands.stop";
+  params: HandsStopParams;
+}
+
+/** Parameters of hands.stop. */
+export type HandsStopParams = Record<string, never>;
+
+/** Result of hands.stop. */
+export type HandsStopResult = Record<string, never>;
+
+/** Act with the system pointer for a hand gesture: move it, press or release the left button, click, or scroll, at a point of the main display. A gesture is the person's own act, as a key they press is (ADR 0444, ADR 0510): it takes no approval card. Only the runtime may call it. permission_denied when the OS has not granted Accessibility, or while the computer stop is raised; unsupported where no computer driver serves. */
+export interface HandsPointerRequest {
+  id: RequestId;
+  method: "hands.pointer";
+  params: HandsPointerParams;
+}
+
+/** Parameters of hands.pointer. x and y are fractions of the main display, from its top left corner; lines is for scroll only, positive toward the end of the document. */
+export interface HandsPointerParams {
+  act: HandsPointerAct;
+  x: number;
+  y: number;
+  lines?: number;
+}
+
+/** What the pointer does: move there; press or release the left button there (a drag is press, moves, release); click, double click or secondary (right) click there; scroll there by lines. */
+export type HandsPointerAct =
+  | "move"
+  | "press"
+  | "release"
+  | "click"
+  | "double"
+  | "secondary"
+  | "scroll";
+
+/** Result of hands.pointer. */
+export type HandsPointerResult = Record<string, never>;
+
+/** The hands one camera frame shows, for the runtime while it tracks, in order. A frame with no hand comes too, so the runtime knows the hands left. */
+export interface HandsFrameEvent {
+  event: "hands.frame";
+  data: HandsFrameData;
+}
+
+/** Payload of hands.frame: when the frame was taken, in milliseconds since tracking started, and every hand in it. */
+export interface HandsFrameData {
+  at: number;
+  hands: Hand[];
+}
+
+/** One hand: which it is, how sure the tracker is that it is a hand (0 to 1), and its 21 points in the order of HandPoint. */
+export interface Hand {
+  side: HandSide;
+  score: number;
+  points: HandPoint[];
+}
+
+/** Which hand it is, as the person knows it (their right hand is right); unknown when the tracker cannot tell. */
+export type HandSide = "left" | "right" | "unknown";
+
+/** One point of a hand, mirrored as the person sees themselves: x and y are fractions of the frame from its top left corner, c how sure the tracker is (0 to 1; 0 when the point was not found). The 21 points come in this order: wrist; thumb CMC, MCP, IP, tip; index MCP, PIP, DIP, tip; middle, ring and little finger the same. */
+export interface HandPoint {
+  x: number;
+  y: number;
+  c: number;
+}
+
+/** Tracking ended and the camera closed; no hands.frame follows. Comes once per tracking. */
+export interface HandsEndedEvent {
+  event: "hands.ended";
+  data: HandsEndedData;
+}
+
+/** Payload of hands.ended. */
+export interface HandsEndedData {
+  reason: HandsEndReason;
+  /** What went wrong, for reason device. */
+  message?: string;
+}
+
+/** Why tracking ended: the runtime stopped it, the OS revoked the camera, or the camera failed or vanished. */
+export type HandsEndReason = "stopped" | "revoked" | "device";
+
 /** Read the setup in force. */
 export interface InitGetRequest {
   id: RequestId;
@@ -8364,6 +8618,8 @@ export interface StudioChatAskResult {
   runId?: StudioAgentId;
   state: StudioChatState;
   text?: string;
+  /** Why the turn did not finish, when endue AI says: what failed (failed), or what the run asks the person (needsInput). */
+  message?: string;
 }
 
 export type StudioMessageRole = "user" | "assistant";
@@ -12350,6 +12606,13 @@ export interface BridgeMethodMap {
   "agents.accounts": { params: AgentsAccountsParams; result: AgentsAccountsResult };
   "agents.accounts.label": { params: AgentsAccountsLabelParams; result: AgentsAccountsLabelResult };
   "agents.usage": { params: AgentsUsageParams; result: AgentsUsageResult };
+  "agents.limits": { params: AgentsLimitsParams; result: AgentsLimitsResult };
+  "agents.reporter.plan": { params: AgentsReporterParams; result: AgentsReporterPlanResult };
+  "agents.reporter.install": {
+    params: AgentsReporterInstallParams;
+    result: AgentsReporterInstallResult;
+  };
+  "agents.reporter.remove": { params: AgentsReporterParams; result: AgentsReporterRemoveResult };
   "memory.list": { params: MemoryListParams; result: MemoryListResult };
   "memory.get": { params: MemoryGetParams; result: MemoryGetResult };
   "memory.remember": { params: MemoryRememberParams; result: MemoryRememberResult };
@@ -12578,6 +12841,9 @@ export interface BridgeMethodMap {
   "clipboard.read": { params: ClipboardReadParams; result: ClipboardReadResult };
   "clipboard.write": { params: ClipboardWriteParams; result: ClipboardWriteResult };
   "clipboard.restore": { params: ClipboardRestoreParams; result: ClipboardRestoreResult };
+  "hands.start": { params: HandsStartParams; result: HandsStartResult };
+  "hands.stop": { params: HandsStopParams; result: HandsStopResult };
+  "hands.pointer": { params: HandsPointerParams; result: HandsPointerResult };
 }
 
 /** A bridge method name. */
@@ -12723,6 +12989,10 @@ export const BRIDGE_METHODS = [
   "agents.accounts",
   "agents.accounts.label",
   "agents.usage",
+  "agents.limits",
+  "agents.reporter.plan",
+  "agents.reporter.install",
+  "agents.reporter.remove",
   "memory.list",
   "memory.get",
   "memory.remember",
@@ -12867,4 +13137,7 @@ export const BRIDGE_METHODS = [
   "clipboard.read",
   "clipboard.write",
   "clipboard.restore",
+  "hands.start",
+  "hands.stop",
+  "hands.pointer",
 ] as const satisfies readonly BridgeMethod[];
