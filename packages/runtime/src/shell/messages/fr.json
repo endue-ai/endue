@@ -84,6 +84,7 @@
   "shell.hoursAgo": "Il y a {n} h",
   "shell.justNow": "À l’instant",
   "shell.sayTo": "Dire à Eris · {x}",
+  "shell.sayToAgent": "Dire à {agent} · {x}",
   "shell.makeWith": "Créer avec Eris · {x}",
   "shell.received": "Éléments reçus : {n}. Ils partiront avec votre prochain message.",
   "shell.composerHint": "Écrivez à Eris, ou appuyez sur elle pour parler",

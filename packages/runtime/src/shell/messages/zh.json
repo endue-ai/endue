@@ -84,6 +84,7 @@
   "shell.hoursAgo": "{n} 小时前",
   "shell.justNow": "刚刚",
   "shell.sayTo": "告诉 Eris · {x}",
+  "shell.sayToAgent": "告诉 {agent} · {x}",
   "shell.makeWith": "和 Eris 一起制作 · {x}",
   "shell.received": "已收到 {n} 个，会随你的下一句话一起发送。",
   "shell.composerHint": "输入文字，或点按 Eris 说话",

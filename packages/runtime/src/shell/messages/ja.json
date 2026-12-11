@@ -84,6 +84,7 @@
   "shell.hoursAgo": "{n}時間前",
   "shell.justNow": "たった今",
   "shell.sayTo": "Eris に伝える · {x}",
+  "shell.sayToAgent": "{agent} に伝える · {x}",
   "shell.makeWith": "Eris と作る · {x}",
   "shell.received": "{n}個受け取りました。次のメッセージと一緒に送ります。",
   "shell.composerHint": "Eris に入力、または押して話す",

@@ -108,37 +108,42 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx, attached = new A
   /** Where a sentence goes: the theme studio, desk.propose or Eris's conversation. */
   const route = (text: string) => routeOf(text, ctx.runtime.commands.has("desk.propose"));
 
-  const choices = (text: string): { label: string; key?: string; run: () => void }[] => {
-    if (!text.trim()) return [];
-    const to = route(text).to;
+  type Choice = { label: string; key?: string; run: () => void };
+
+  /** What Enter can do with `text`, and whether that is a choice: a command, or a line that goes
+   * elsewhere than a plain turn. A plain line alone is no choice and lists nothing (ADR 0555). */
+  const choices = (text: string): { options: Choice[]; offered: boolean } => {
+    if (!text.trim()) return { options: [], offered: false };
+    const address = currentAddress(ctx.store.get());
+    const to = address.kind === "agent" ? "agent" : route(text).to;
     const found = to === "helpers" ? [] : match(ctx.runtime.commands.list(), text);
-    return [
+    const x = text.trim();
+    // The line's own option says where it goes: the agent chosen, else Eris.
+    const label =
+      address.kind === "agent"
+        ? ctx.tr("sayToAgent", { agent: addressName(ctx, address), x })
+        : ctx.tr(["propose", "pack"].includes(to) ? "makeWith" : "sayTo", { x });
+    const options = [
       ...found.map((c) => {
         const key = ctx.keyOf(c.id);
         const run = () => void runGesture(ctx.runtime, c.id);
         return { label: c.title, run, ...(key ? { key } : {}) };
       }),
-      {
-        label: ctx.tr(["propose", "pack"].includes(to) ? "makeWith" : "sayTo", {
-          x: text.trim(),
-        }),
-        run: () => void send(text),
-      },
+      { label, run: () => void send(text) },
     ];
+    return { options, offered: found.length > 0 || !["talk", "agent"].includes(to) };
   };
 
   const drawList = () => {
     const s = ctx.store.get().composer;
-    const options = s.open ? choices(s.text) : [];
-    list.hidden = options.length === 0;
-    input.setAttribute("aria-expanded", String(options.length > 0));
+    const { options, offered } = s.open ? choices(s.text) : { options: [], offered: false };
+    const shown = offered ? options : [];
+    list.hidden = shown.length === 0;
+    input.setAttribute("aria-expanded", String(shown.length > 0));
     const selected = Math.min(s.selected, Math.max(0, options.length - 1));
-    input.setAttribute(
-      "aria-activedescendant",
-      options.length ? `composer-option-${selected}` : "",
-    );
+    input.setAttribute("aria-activedescendant", shown.length ? `composer-option-${selected}` : "");
     render(list, () =>
-      options.map((o, i) =>
+      shown.map((o, i) =>
         h(
           "li",
           {
@@ -332,7 +337,8 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx, attached = new A
         if (!open && document.activeElement === input) input.blur();
       },
     ),
-    ctx.store.watch((s) => [s.composer, s.modes, s.lang, s.spaceId], drawList),
+    // Who the line goes to names its own option, and decides whether it is a choice.
+    ctx.store.watch((s) => [s.composer, s.modes, s.lang, s.spaceId, s.talkTo, s.floats], drawList),
     listen(input, "focus", () =>
       ctx.store.set((s) => ({ composer: { ...s.composer, open: true } })),
     ),

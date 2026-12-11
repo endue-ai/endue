@@ -84,6 +84,7 @@
   "shell.hoursAgo": "{n}시간 전",
   "shell.justNow": "방금",
   "shell.sayTo": "Eris에게 말하기 · {x}",
+  "shell.sayToAgent": "{agent}에게 말하기 · {x}",
   "shell.makeWith": "Eris와 만들기 · {x}",
   "shell.received": "{n}개를 받았습니다. 다음 말과 함께 보낼게요.",
   "shell.composerHint": "Eris에게 글로 쓰거나, Eris를 눌러 말하세요",

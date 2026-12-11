@@ -84,6 +84,7 @@
   "shell.hoursAgo": "{n} h ago",
   "shell.justNow": "Just now",
   "shell.sayTo": "Tell Eris · {x}",
+  "shell.sayToAgent": "Tell {agent} · {x}",
   "shell.makeWith": "Make with Eris · {x}",
   "shell.received": "Got {n}. They go with your next line.",
   "shell.composerHint": "Type to Eris, or press her to talk",

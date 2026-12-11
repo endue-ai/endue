@@ -84,6 +84,7 @@
   "shell.hoursAgo": "vor {n} Std.",
   "shell.justNow": "Gerade eben",
   "shell.sayTo": "Eris sagen · {x}",
+  "shell.sayToAgent": "{agent} sagen · {x}",
   "shell.makeWith": "Mit Eris erstellen · {x}",
   "shell.received": "{n} erhalten. Sie gehen mit deiner nächsten Nachricht mit.",
   "shell.composerHint": "Eris schreiben oder anklicken und sprechen",
