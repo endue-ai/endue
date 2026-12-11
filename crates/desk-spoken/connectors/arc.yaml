@@ -1,5 +1,5 @@
 app: company.thebrowser.Browser
-names: [Arc, 아크]
+names: [Arc, 아크, アーク]
 verbs:
   back:
     paths:

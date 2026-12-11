@@ -18,9 +18,13 @@ export const LANGUAGE_NAMES: Record<Language, string> = {
   de: "Deutsch",
 };
 
-const SPOKEN: Partial<Record<Language, AudioLang>> = { ko: "ko" };
-/** The language the desk hears and speaks where it reads `language`: Korean or English (ADR 0458). */
-export const spokenLanguage = (language: Language): AudioLang => SPOKEN[language] ?? "en";
+/** The languages the bridge's hearing carries (`AudioLang`: audio.capture and voice.hear). */
+const HEARD: Partial<Record<Language, AudioLang>> = { ko: "ko", en: "en" };
+/**
+ * The language the bridge hears in where the desk reads `language`: its own where the bridge
+ * carries it, else English. Eris speaks, and a page hears, every one of the six (ADR 0493).
+ */
+export const spokenLanguage = (language: Language): AudioLang => HEARD[language] ?? "en";
 
 /** One catalog per language; English is the one every other falls back to. */
 export type Catalogs = Partial<Record<Language, MessageCatalog>>;

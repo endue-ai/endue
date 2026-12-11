@@ -1,5 +1,5 @@
 app: com.apple.MobileSMS
-names: [Messages, 메시지]
+names: [Messages, 메시지, メッセージ, 信息, Nachrichten]
 verbs:
   new:
     paths:

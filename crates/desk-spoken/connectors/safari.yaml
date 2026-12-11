@@ -1,5 +1,5 @@
 app: com.apple.Safari
-names: [Safari, 사파리]
+names: [Safari, 사파리, サファリ, Safari浏览器]
 verbs:
   back:
     paths:

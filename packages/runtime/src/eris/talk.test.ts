@@ -1,4 +1,4 @@
-import type { Language } from "@endue-ai/bridge";
+import { LANGUAGES, type Language } from "@endue-ai/bridge";
 import { describe, expect, test } from "vitest";
 import type { Bands, BrainTurnReason, WordTime } from "../bridge/types";
 import type { ErisState } from "./states";
@@ -116,6 +116,18 @@ function mic(from: number, to: number, words = ""): Ear {
 }
 
 describe("a spoken turn with Eris", () => {
+  test.each(LANGUAGES)("on a %s desk her lines and her voice are in its language", async (lang) => {
+    const t = turn({ ear: mic(100, 600, "…"), reply: { text: "…" }, lang });
+    t.talk.toggle(0);
+    await t.run(6000);
+    expect(t.saidIn).toEqual([lang]);
+    const nothing = turn({ ear: mic(100, 600, ""), lang });
+    nothing.talk.toggle(0);
+    await nothing.run(6000);
+    expect(nothing.lines.map((l) => l.text)).toEqual([NOTHING_LINES[lang]]);
+    expect(nothing.saidIn).toEqual([lang]);
+  });
+
   test("on a German desk her lines are German, and her voice is asked for German", async () => {
     const t = turn({
       ear: mic(100, 600, "open mail"),

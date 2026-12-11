@@ -33,11 +33,20 @@ export function syllablePulses(words: readonly WordTime[], msPerChar: number): n
   return out;
 }
 
-const LOCALE: Record<TalkLang, string> = { ko: "ko-KR", en: "en-US" };
+/** The locale she speaks and hears each of the desk's languages in. */
+export const LOCALES: Record<TalkLang, string> = {
+  en: "en-US",
+  ko: "ko-KR",
+  ja: "ja-JP",
+  zh: "zh-CN",
+  fr: "fr-FR",
+  de: "de-DE",
+};
 /**
  * System voices by preference: a bright male voice first (ADR 0446), then the ones she used before,
  * so a system without a male voice in the language still speaks. Korean ships few male voices: the
- * downloadable ones come first, then macOS's built-in Reed, Eddy and Rocko.
+ * downloadable ones come first, then macOS's built-in Reed, Eddy and Rocko. Japanese, Chinese,
+ * French and German put macOS's and Windows's male voices before their default ones (ADR 0493).
  */
 export const VOICES: Record<TalkLang, readonly string[]> = {
   ko: [
@@ -71,10 +80,23 @@ export const VOICES: Record<TalkLang, readonly string[]> = {
     "Karen",
     "Serena",
   ],
+  ja: ["Otoya", "Hattori", "Microsoft Ichiro", "Reed", "Eddy", "Kyoko", "Microsoft Haruka"],
+  zh: ["Li-mu", "Microsoft Kangkang", "Reed", "Eddy", "Tingting", "Yu-shu", "Microsoft Huihui"],
+  fr: [
+    "Thomas",
+    "Jacques",
+    "Microsoft Paul",
+    "Reed",
+    "Eddy",
+    "Audrey",
+    "Amélie",
+    "Microsoft Julie",
+  ],
+  de: ["Markus", "Yannick", "Microsoft Stefan", "Reed", "Eddy", "Anna", "Microsoft Hedda"],
 };
 
-/** Whether she speaks `lang`; a reply in another language is shown only (ADR 0458). */
-export const speaks = (lang: Language): lang is TalkLang => lang in LOCALE;
+/** Whether she speaks `lang`: every one of the desk's languages (ADR 0493). */
+export const speaks = (lang: Language): lang is TalkLang => lang in LOCALES;
 
 /**
  * Her voice as the profile allows it: `speak` while `allowed()` (the profile's `eris.manner.voice`)
@@ -92,7 +114,7 @@ export function speakAloud(text: string, lang: TalkLang): Speech | null {
   const synth = typeof speechSynthesis === "undefined" ? undefined : speechSynthesis;
   if (!synth || typeof SpeechSynthesisUtterance === "undefined") return null;
   const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = LOCALE[lang];
+  utterance.lang = LOCALES[lang];
   const voices = synth
     .getVoices()
     .filter((v) => v.lang.toLowerCase().split(/[-_]/)[0] === lang && v.localService);

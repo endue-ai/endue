@@ -7,8 +7,10 @@ Layer: Rust core. It knows no OS: callers hear the words, act on the computer an
 ## Public API
 
 - `parse(line, lang, &Context) -> Parsed`: a `Command`, a `Choose` of the closest apps when an app's
-  name was misheard, or `Unknown`. `Lang` is `Ko` or `En`; `Context` lists the apps a line may name.
-  `number` and `chord` read spoken numbers and keys; `phrases(lang)` lists what can be said.
+  name was misheard, or `Unknown`. `Lang` is one of the desk's six (`Ko`, `En`, `Ja`, `Zh`, `Fr`,
+  `De`; `Lang::ALL`, `code`, `from_code`), each with its own rules in `src/grammar/` saying the same
+  commands; `Context` lists the apps a line may name. `number` and `chord` read spoken numbers and
+  keys; `phrases(lang)` lists what can be said.
 - `Router`: `hear(text, done, &Context) -> Route` (`Run`, `Eris`, `Text`, `Choose`, `Answer`, `Wait`,
   `Ignore`). It keeps the `Mode` (`Command`, `Dictation`, `Resting`, `Named`), runs a partial line
   early only when no longer line can change it, hears an `Answer` only while `set_asking(true)`, and
@@ -23,10 +25,10 @@ Layer: Rust core. It knows no OS: callers hear the words, act on the computer an
   `press_tier(title)` makes pressing what sends, pays or destroys take the number.
 - `shown(heard, &Outcome, lang) -> Shown`: the one line and mark the person sees.
 
-Connector files are in `connectors/`: `app`, `names` and, per verb, `paths` (`api` with `args`, `menu`,
+Connector files are in `connectors/`: `app`, `names` (in each language where they differ) and, per verb, `paths` (`api` with `args`, `menu`,
 `element` with `role`, `keys` with `then: type|type-enter`) and an optional `tier`.
 
 ## Testing
 
-`cargo test -p desk-spoken`: `tests/grammar.rs`, `tests/route.rs` (partials, modes, learned phrases,
+`cargo test -p desk-spoken`: `tests/grammar.rs` (one table in all six languages), `tests/route.rs` (partials, modes, learned phrases,
 answers), `tests/connector.rs` (ladders, refused files), `tests/tier.rs`, and each module's own tests.
