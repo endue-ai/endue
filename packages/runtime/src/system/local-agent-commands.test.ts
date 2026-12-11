@@ -45,6 +45,8 @@ describe("desk.agents.* as Eris's tools", () => {
       "desk.agents.runs",
       "desk.agents.accounts",
       "desk.agents.usage",
+      "desk.agents.limits",
+      "desk.agents.reporter",
     ]);
     for (const [, spec] of tools) {
       expect(spec.owner).toBe("desk");
@@ -169,6 +171,28 @@ describe("desk.agents.* as Eris's tools", () => {
     expect(runs[1]).not.toHaveProperty("pid");
   });
 
+  it("desk.agents.stop ends a run that is going on and refuses one that ended", async () => {
+    const { defined, local, run } = setup();
+    const done = await local.ask({ agent: "claude", prompt: "Quick", access: "read-only" });
+    const running = { ...done, runId: "run-2", state: "running" as const, pid: 48213 };
+    vi.spyOn(local, "runs").mockResolvedValue([running, { ...done, state: "done" as const }]);
+    const stop = vi
+      .spyOn(local, "stop")
+      .mockImplementation(async (runId) => ({ ...running, runId, state: "stopped" }));
+    expect(await run("desk.agents.stop", { runId: "run-2" }, {})).toMatchObject({
+      runId: "run-2",
+      state: "stopped",
+    });
+    expect(stop).toHaveBeenCalledWith("run-2");
+    await expect(run("desk.agents.stop", { runId: done.runId }, {})).rejects.toThrow(/ended/);
+    await expect(run("desk.agents.stop", { runId: "run-9" }, {})).rejects.toThrow(/run-9/);
+    await expect(run("desk.agents.stop", {}, {})).rejects.toThrow(/runId/);
+    expect(stop).toHaveBeenCalledTimes(1);
+    // A run is the person's to end: no agent is offered this.
+    expect(defined.get("desk.agents.stop")?.owner).toBe("desk");
+    expect(defined.get("desk.agents.stop")?.agent).toBeUndefined();
+  });
+
   it("imports an agent's archive into the desk", async () => {
     const { run } = setup();
     expect(await run("desk.agents.import", { agent: "codex", from: "archive" })).toEqual({
@@ -241,5 +265,81 @@ describe("desk.agents.* as Eris's tools", () => {
     ).rejects.toThrow(/quarter/);
     await expect(run("desk.agents.usage", { ...span, to: span.from })).rejects.toThrow(/after/);
     expect(local.usage).toHaveBeenCalledTimes(1);
+  });
+
+  it("desk.agents.limits and desk.agents.reporter are read-only tools, and install and remove are the person's", async () => {
+    const local = localAgentsStub({ epoch: 0, stepMs: 0 });
+    const account = "1111111111111111";
+    const limits = [
+      {
+        agent: "codex" as const,
+        account: "2222222222222222",
+        windows: [
+          {
+            id: "primary",
+            label: "5-hour limit",
+            usedPercent: 72.5,
+            windowMinutes: 300,
+            resetsAt: "2026-11-05T13:20:00Z",
+            asOf: "2026-11-05T09:25:00Z",
+            source: "session" as const,
+            stale: false,
+          },
+        ],
+        capability: { tokens: true, limits: true, account: false },
+      },
+    ];
+    const plan = {
+      supported: true,
+      installed: false,
+      path: "/home/person/.claude/settings.json",
+      exists: true,
+      before: "{}\n",
+      after: '{ "statusLine": { "type": "command", "command": "sh reporter.sh" } }\n',
+    };
+    local.limits = vi.fn(async () => limits);
+    local.reporterPlan = vi.fn(async () => plan);
+    local.reporterInstall = vi.fn(async () => ({ installed: true, path: plan.path }));
+    local.reporterRemove = vi.fn(async () => ({ installed: false, path: plan.path }));
+    const { defined, run } = setup(local);
+    for (const id of ["desk.agents.limits", "desk.agents.reporter"]) {
+      expect(defined.get(id)?.agent?.readOnly).toBe(true);
+      expect(defined.get(id)?.agent?.args).toMatchObject({ type: "object" });
+    }
+    for (const id of ["desk.agents.reporter-install", "desk.agents.reporter-remove"]) {
+      expect(defined.get(id)).toBeDefined();
+      expect(defined.get(id)?.agent).toBeUndefined();
+    }
+    expect(await run("desk.agents.limits", { agent: "codex" })).toEqual({ limits });
+    expect(local.limits).toHaveBeenCalledWith({ agent: "codex" });
+    expect(await run("desk.agents.reporter", { agent: "claude", account })).toEqual(plan);
+    expect(local.reporterPlan).toHaveBeenCalledWith("claude", account);
+    const yes = { agent: "claude", account, before: plan.before };
+    expect(await run("desk.agents.reporter-install", yes, { caller: "desk" })).toEqual({
+      installed: true,
+      path: plan.path,
+    });
+    expect(local.reporterInstall).toHaveBeenCalledWith("claude", account, plan.before);
+    expect(await run("desk.agents.reporter-remove", { agent: "claude", account })).toEqual({
+      installed: false,
+      path: plan.path,
+    });
+    await expect(run("desk.agents.limits", { account: "me" })).rejects.toThrow(/account/);
+    await expect(run("desk.agents.reporter", { agent: "claude" })).rejects.toThrow(/account/);
+    await expect(run("desk.agents.reporter-install", { agent: "claude", account })).rejects.toThrow(
+      /before/,
+    );
+    expect(local.reporterInstall).toHaveBeenCalledTimes(1);
+
+    // A run that ended on its program's limit carries it in its answer.
+    const limited = {
+      ...(await local.ask({ agent: "codex", prompt: "Review the open changes" })),
+      state: "failed" as const,
+      error: "You've hit your usage limit.",
+      limit: { window: "primary", resetsAt: "2026-11-05T13:20:00Z" },
+    };
+    local.runs = vi.fn(async () => [limited]);
+    const runs = (await run("desk.agents.runs", {})) as { runs: Array<Record<string, unknown>> };
+    expect(runs.runs[0]?.limit).toEqual(limited.limit);
   });
 });

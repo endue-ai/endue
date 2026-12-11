@@ -70,6 +70,9 @@ impl Core {
             R::BrainConversationsNew(r) => (r.id, self.conversations_new(caller, r.params)),
             R::BrainConversationsDelete(r) => (r.id, self.conversations_delete(caller, r.params)),
             R::BrainConversationsExport(r) => (r.id, self.conversations_export(caller, r.params)),
+            R::BrainDelegationsSave(r) => (r.id, self.delegations_save(caller, r.params)),
+            R::BrainDelegationsList(r) => (r.id, self.delegations_list(caller, r.params)),
+            R::BrainDelegationsClear(r) => (r.id, self.delegations_clear(caller, r.params)),
             R::InitGet(r) => (r.id, self.init_get(caller)),
             R::UiNotify(r) => (r.id, self.notify(caller, r.params)),
             R::FsWrite(r) => (r.id, self.fs_write(caller, r.params)),
@@ -170,6 +173,10 @@ impl Core {
             R::AgentsAccounts(r) => (r.id, self.agents_accounts(caller, r.params)),
             R::AgentsAccountsLabel(r) => (r.id, self.agents_accounts_label(caller, r.params)),
             R::AgentsUsage(r) => (r.id, self.agents_usage(caller, r.params)),
+            R::AgentsLimits(r) => (r.id, self.agents_limits(caller, r.params)),
+            R::AgentsReporterPlan(r) => (r.id, self.agents_reporter_plan(caller, r.params)),
+            R::AgentsReporterInstall(r) => (r.id, self.agents_reporter_install(caller, r.params)),
+            R::AgentsReporterRemove(r) => (r.id, self.agents_reporter_remove(caller, r.params)),
             R::MemoryList(r) => (r.id, self.memory_list(caller, r.params)),
             R::MemoryGet(r) => (r.id, self.memory_get(caller, r.params)),
             R::MemoryRemember(r) => (r.id, self.memory_remember(caller, r.params)),
@@ -302,6 +309,7 @@ impl Core {
             | R::ComputerVerbs(_)
             | R::ComputerDo(_)
             | R::ComputerWindowsAct(_)
+            | R::ComputerFilesOpen(_)
             | R::ComputerStop(_)) => self.computer_call(caller, r),
             R::WebOpen(r) => (r.id, self.web_open(caller, r.params)),
             R::WebPlace(r) => (r.id, self.web_place(caller, r.params)),
@@ -329,6 +337,9 @@ impl Core {
             R::ClipboardRead(r) => (r.id, self.clipboard_read(caller, r.params)),
             R::ClipboardWrite(r) => (r.id, self.clipboard_write(caller, r.params)),
             R::ClipboardRestore(r) => (r.id, self.clipboard_restore(caller, r.params)),
+            R::HandsStart(r) => (r.id, self.hands_start(caller, r.params)),
+            R::HandsStop(r) => (r.id, self.hands_stop(caller, r.params)),
+            R::HandsPointer(r) => (r.id, self.hands_pointer(caller, r.params)),
         }
     }
 }

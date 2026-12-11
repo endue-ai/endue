@@ -24,7 +24,7 @@ import {
   sessionsArgs,
   transcriptArgs,
 } from "./local-agent-schemas";
-import { usageArgs, usageSchemas } from "./local-agent-usage";
+import { limitsArgs, reporterArgs, usageArgs, usageSchemas } from "./local-agent-usage";
 import { applyRunStep, isLocalAgent, selectLocalAgent } from "./local-agents";
 
 /** How long a tool waits for a run before it answers that the run goes on. */
@@ -52,6 +52,7 @@ function runAnswer(run: LocalAgentRun) {
     ...(run.sessionId ? { sessionId: run.sessionId } : {}),
     ...(run.state === "running" && run.pid ? { pid: run.pid } : {}),
     ...(run.error ? { error: run.error } : {}),
+    ...(run.limit ? { limit: run.limit } : {}),
   };
 }
 
@@ -131,6 +132,12 @@ export function defineLocalAgentCommands(
     if (!bridge) throw new CommandError("failed", "this desk has no local agents");
     return bridge;
   };
+  /** One of the reporter's calls, where this desk has it. */
+  const reporter = <K extends "reporterPlan" | "reporterInstall" | "reporterRemove">(key: K) => {
+    const call = local()[key];
+    if (!call) throw new CommandError("failed", "this desk has no limits reporter");
+    return call.bind(local()) as NonNullable<LocalAgentsBridge[K]>;
+  };
   /** Mark the runs Eris hands out, so the agent's screen says who asked. */
   const mark = (from: CommandCaller, run: LocalAgentRun) => {
     ctx.store.set((s) => ({
@@ -178,6 +185,22 @@ export function defineLocalAgentCommands(
     });
 
   const offs = [
+    // Ends a run that is going on, for an app that shows what runs (Ports, ADR 0520). A run is the
+    // person's to end, so no agent is offered it.
+    commands.define("desk.agents.stop", {
+      title: "Local agents: stop a run",
+      keywords: ["agent", "local", "run", "stop", "cancel", "에이전트", "중지"],
+      owner: "desk",
+      run: async (args) => {
+        const runId = (args as { runId?: unknown } | undefined)?.runId;
+        if (typeof runId !== "string" || runId === "")
+          throw new CommandError("failed", "give the run's runId, as desk.agents.runs lists it");
+        const run = (await local().runs()).find((one) => one.runId === runId);
+        if (!run) throw new CommandError("failed", `${runId} is not a run this desk keeps`);
+        if (ENDED.has(run.state)) throw new CommandError("failed", `${runId} has already ended`);
+        return runAnswer(await local().stop(runId));
+      },
+    }),
     commands.define("desk.agents.open", {
       title: "Local agents: open an agent's screen",
       keywords: ["agent", "local", "claude", "codex", "sessions", "에이전트", "세션"],
@@ -303,6 +326,47 @@ export function defineLocalAgentCommands(
         return read(ask);
       },
     ),
+    define(
+      "desk.agents.limits",
+      "Local agents: their limit windows",
+      ["limits", "quota", "rate", "한도"],
+      usageSchemas.limits,
+      async (args) => {
+        const ask = limitsArgs(args);
+        const read = local().limits;
+        if (!read) throw new CommandError("failed", "this desk does not read the agents' limits");
+        return { limits: await read(ask) };
+      },
+    ),
+    define(
+      "desk.agents.reporter",
+      "Local agents: the limits reporter's plan",
+      ["limits", "reporter", "status line", "한도"],
+      usageSchemas.reporter,
+      async (args) => {
+        const { agent, account } = reporterArgs(args);
+        return reporter("reporterPlan")(agent, account);
+      },
+    ),
+    // The person's own: they change a program's settings file, so they are not agents' tools.
+    commands.define("desk.agents.reporter-install", {
+      title: "Local agents: install the limits reporter",
+      keywords: ["limits", "reporter", "status line", "한도"],
+      owner: "desk",
+      run: async (args) => {
+        const { agent, account, before } = reporterArgs(args, true);
+        return reporter("reporterInstall")(agent, account, before);
+      },
+    }),
+    commands.define("desk.agents.reporter-remove", {
+      title: "Local agents: remove the limits reporter",
+      keywords: ["limits", "reporter", "status line", "한도"],
+      owner: "desk",
+      run: async (args) => {
+        const { agent, account } = reporterArgs(args);
+        return reporter("reporterRemove")(agent, account);
+      },
+    }),
   ];
   return () => {
     for (const off of offs) off();

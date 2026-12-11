@@ -6,7 +6,7 @@
   "entry": "ui/index.html",
   "autoload": true,
   "messages": "messages",
-  "description": "See where this computer's programs and agents connect to, and how much goes each way.",
+  "description": "See where this computer's programs and agents connect to, and how much goes each way. Places come from a database you bring, read on this computer.",
   "permissions": [
     {
       "permission": "proc:spawn",
@@ -14,7 +14,9 @@
     },
     { "permission": "cmd:invoke", "ids": ["desk.agents.runs", "endue.terminal.sessions"] },
     { "permission": "fs:read", "paths": ["${home}/.endue/traffic/**"] },
-    { "permission": "fs:write", "paths": ["${home}/.endue/traffic/**"] }
+    { "permission": "fs:write", "paths": ["${home}/.endue/traffic/**"] },
+    { "permission": "net:fetch", "hosts": ["download.db-ip.com"] },
+    { "permission": "fs:read", "paths": ["/**"] }
   ],
   "surfaces": [
     {

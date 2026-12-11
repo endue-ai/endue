@@ -36,6 +36,13 @@ const ERIS: ModeEris = {
   manner: { interrupt: "attention-only", voice: false, greeting: "" },
 };
 
+/** Whether endue AI hears and speaks for her in this mode (ADR 0515): on unless it says `false`. */
+export const cloudVoiceOn = (eris: ModeEris): boolean => eris.manner.cloudVoice !== false;
+
+/** The mode the desk wears now, or the first one when its id is gone. */
+export const activeMode = (s: { modes: Mode[]; modeId: string }): Mode | undefined =>
+  s.modes.find((m) => m.manifest.id === s.modeId) ?? s.modes[0];
+
 const asRecipe = (value: unknown): ShellRecipe =>
   value && typeof value === "object" && !Array.isArray(value) ? (value as ShellRecipe) : {};
 

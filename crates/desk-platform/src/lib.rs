@@ -3,7 +3,8 @@
 //! (ADR 0122) and an agent's conversation read and written as endue.ai's thread does, its topics
 //! and routines as the side of its window lists them, the spaces the person can open (ADR 0129), the person's own account settings (ADR
 //! 0130), an agent's face and the rest of what Studio's board shows (ADR 0232), and the account's
-//! connectors through the desk's own key (ADR 0407, `Connectors`). Every other call
+//! connectors through the desk's own key (ADR 0407, `Connectors`), and the decision relay (ADR 0462,
+//! `decide`). Every other call
 //! carries the endue ID access token `Tokens` hands out, sends no Origin header, waits 15 s at most
 //! and, after a 401, refreshes the token once and tries once more. The error envelope
 //! `{ error: { code, message } }` becomes a typed `PlatformError`.
@@ -16,6 +17,7 @@ mod board;
 mod catalog;
 mod chat;
 mod connectors;
+mod decisions;
 mod error;
 mod facets;
 #[cfg(feature = "fake")]
@@ -34,6 +36,7 @@ pub mod space_work;
 mod spaces;
 mod stream;
 mod topics;
+mod voice;
 pub mod wire;
 pub mod wire_account;
 pub mod wire_board;
@@ -49,12 +52,17 @@ pub use agents::Switch;
 pub use board::MEMORIES;
 pub use chat::{ChatConversation, ChatDone, ChatState, ChatTurn};
 pub use connectors::{Answer, Connectors, KEY_REFUSED, RateLimit};
+pub use decisions::DECISION_WAIT;
 pub use error::{DEFAULT_WAIT_SECS, ErrorKind, PlatformError, Result, SIGN_IN};
 pub use messages::{ChatMessage, ChatRole, MAX_MESSAGES, MessagePage};
 pub use pictures::{DRAWN_URL, Face, MAX_PICTURE, Picture};
 pub use routines::{MAX_ROUTINES, Routine, RoutinePage, RoutineTrigger, TriggerKind};
 pub use run::{ChatEvent, MAX_STREAM, RUN_CUT};
 pub use topics::{MAX_TOPICS, Topic};
+pub use voice::{
+    DESK_SURFACE, DICTATION_TIMEOUT, MAX_DICTATION_MS, MIN_DICTATION_MS, SPEECH_TIMEOUT,
+    VoiceAudio, VoiceLang, voice_closed,
+};
 pub use work::{ChatWork, ChatWorkGroup, MAX_GROUPS};
 
 pub const NAME: &str = env!("CARGO_PKG_NAME");

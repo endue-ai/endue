@@ -10,7 +10,7 @@ use desk_bridge::LocalAgentId;
 
 use super::UsageProbe;
 use super::parse;
-use super::records::{Parser, Record};
+use super::records::{Parser, Record, Stated};
 use crate::local_agents::claude::children;
 use crate::local_agents::codex::id_of;
 use crate::local_agents::{is_session_id, lines};
@@ -42,9 +42,11 @@ impl Found {
     }
 }
 
-/// What was read of a file: its new records, where reading stopped and what its reader knows.
+/// What was read of a file: its new records and limit readings, where reading stopped and what its
+/// reader knows.
 pub(crate) struct Read {
     pub(crate) records: Vec<Record>,
+    pub(crate) stated: Stated,
     pub(crate) offset: u64,
     pub(crate) parser: Parser,
     pub(crate) session: Option<String>,
@@ -180,6 +182,7 @@ pub(crate) fn read(
         found,
         parser,
         records: Vec::new(),
+        stated: Stated::default(),
     };
     let offset = if found.compressed {
         probe.wait();
@@ -208,6 +211,7 @@ pub(crate) fn read(
     };
     Ok(Read {
         records: lines.records,
+        stated: lines.stated,
         offset,
         parser: lines.parser,
         session,
@@ -218,13 +222,14 @@ struct Lines<'a> {
     found: &'a Found,
     parser: Parser,
     records: Vec<Record>,
+    stated: Stated,
 }
 
 impl Lines<'_> {
     fn line(&mut self, line: &[u8]) {
         let record = match self.found.agent {
             LocalAgentId::Claude => parse::claude(line, &mut self.parser, self.found.side),
-            LocalAgentId::Codex => parse::codex(line, &mut self.parser),
+            LocalAgentId::Codex => parse::codex(line, &mut self.parser, &mut self.stated),
         };
         self.records.extend(record);
     }

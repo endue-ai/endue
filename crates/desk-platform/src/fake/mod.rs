@@ -23,6 +23,7 @@ mod side;
 mod spaces;
 mod state;
 mod stream;
+mod voice;
 
 pub use account::FakeAccount;
 pub use connectors::{FakeConnector, FakeConnectors, FakeKey};

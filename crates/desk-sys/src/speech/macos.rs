@@ -25,21 +25,12 @@ use objc2_speech::{
     SFSpeechRecognizer, SFSpeechRecognizerAuthorizationStatus,
 };
 
-use super::{Authorization, FINAL_WAIT, OnWords, Recogniser, Recognition, cut};
+use super::{Authorization, FINAL_WAIT, OnWords, Recogniser, Recognition, cut, locale};
 use crate::{Error, ErrorCode};
 
 pub(super) struct System;
 
-/// The locale a desk language is recognised in.
-fn locale(lang: &str) -> Option<&'static str> {
-    match lang {
-        "ko" => Some("ko-KR"),
-        "en" => Some("en-US"),
-        _ => None,
-    }
-}
-
-/// A recogniser for `lang` that runs on the device, or `None`.
+/// A recogniser for `lang` in its locale (`super::locale`) that runs on the device, or `None`.
 fn recogniser(lang: &str) -> Option<Retained<SFSpeechRecognizer>> {
     let id = NSString::from_str(locale(lang)?);
     let locale = NSLocale::localeWithLocaleIdentifier(&id);

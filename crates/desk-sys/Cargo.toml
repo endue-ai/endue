@@ -1,6 +1,6 @@
 [package]
 name = "desk-sys"
-description = "Primitives: fs (notify, trash), proc (portable-pty), net (fetch, WebSocket and server-sent events through the system proxy and PAC), shell, calendar (EventKit), notification (UserNotifications, toasts, freedesktop), login (LaunchAgent, Run key, XDG autostart), clipboard (NSPasteboard, user32, Wayland data-control, X11) and audio (cpal, wake word), speech (on-device recognition), system (sound, appearance, power), each behind a cargo feature."
+description = "Primitives: fs (notify, trash), proc (portable-pty), net (fetch, WebSocket and server-sent events through the system proxy and PAC), shell, calendar (EventKit), contacts (Contacts), notification (UserNotifications, toasts, freedesktop), login (LaunchAgent, Run key, XDG autostart), clipboard (NSPasteboard, user32, Wayland data-control, X11) and audio (cpal, wake word), speech (on-device recognition), system (sound, appearance, power), each behind a cargo feature."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -39,6 +39,15 @@ calendar = [
   "dep:objc2",
   "dep:objc2-app-kit",
   "dep:objc2-event-kit",
+  "dep:objc2-foundation",
+]
+## The person's contacts, read only: name, addresses, numbers and organisation, and a note, birthday
+## or photo only when asked for each. The Contacts framework on macOS, `unsupported` elsewhere, and a
+## fake.
+contacts = [
+  "dep:block2",
+  "dep:objc2",
+  "dep:objc2-contacts",
   "dep:objc2-foundation",
 ]
 ## Native notifications: post, ask the OS for permission and report a click. UserNotifications on
@@ -90,6 +99,19 @@ speech = [
 ## (ADR 0471). macOS's and Linux's own tools by full path, Core Audio and user32 on Windows
 ## (ADR 0492), and a fake.
 system = ["dep:windows", "dep:windows-registry", "dep:serde_json"]
+## Hands in front of the camera (ADR 0510): each hand's 21 points about 30 times a second, after the
+## OS grants the camera. AVFoundation's capture and Vision's hand pose on macOS, none elsewhere yet,
+## and a fake. Frames never leave the computer and are never kept.
+hands = [
+  "audio-api",
+  "dep:block2",
+  "dep:dispatch2",
+  "dep:objc2",
+  "dep:objc2-av-foundation",
+  "dep:objc2-core-media",
+  "dep:objc2-foundation",
+  "dep:objc2-vision",
+]
 ## Secrets in the OS keychain: get, set and delete one string under a service and an account.
 ## keyring-core over the Keychain on macOS, Credential Manager on Windows, the Secret Service on
 ## Linux (zbus, pure Rust crypto), and a fake (ADR 0239).
@@ -159,6 +181,17 @@ objc2-event-kit = { version = "0.3.2", optional = true, default-features = false
   "EKSource",
   "EKTypes",
 ] }
+objc2-contacts = { version = "0.3.2", optional = true, default-features = false, features = [
+  "std",
+  "block2",
+  "CNContact",
+  "CNContactFetchRequest",
+  "CNContactFormatter",
+  "CNContactStore",
+  "CNFetchRequest",
+  "CNLabeledValue",
+  "CNPhoneNumber",
+] }
 objc2-foundation = { version = "0.3.2", optional = true, default-features = false, features = [
   "std",
   "NSArray",
@@ -180,9 +213,33 @@ objc2-foundation = { version = "0.3.2", optional = true, default-features = fals
 objc2-av-foundation = { version = "0.3.2", optional = true, default-features = false, features = [
   "std",
   "block2",
+  "dispatch2",
+  "objc2-core-media",
   "AVCaptureDevice",
+  "AVCaptureInput",
+  "AVCaptureOutputBase",
+  "AVCaptureSession",
+  "AVCaptureSessionPreset",
+  "AVCaptureVideoDataOutput",
   "AVMediaFormat",
 ] }
+# Vision's hand pose and the capture's sample buffers, for `hands` on macOS.
+objc2-vision = { version = "0.3.2", optional = true, default-features = false, features = [
+  "std",
+  "objc2-core-media",
+  "VNDetectHumanHandPoseRequest",
+  "VNDetectedPoint",
+  "VNGeometry",
+  "VNObservation",
+  "VNRequest",
+  "VNRequestHandler",
+  "VNTypes",
+] }
+objc2-core-media = { version = "0.3.2", optional = true, default-features = false, features = [
+  "std",
+  "CMSampleBuffer",
+] }
+dispatch2 = { version = "0.3", optional = true, default-features = false, features = ["std", "objc2"] }
 # Speech and AVFAudio's PCM buffers, for `speech` on macOS.
 objc2-speech = { version = "0.3.2", optional = true, default-features = false, features = [
   "std",
@@ -316,6 +373,10 @@ name = "calendar_writes"
 required-features = ["calendar"]
 
 [[test]]
+name = "contacts"
+required-features = ["contacts"]
+
+[[test]]
 name = "notification"
 required-features = ["notification"]
 
@@ -373,3 +434,7 @@ required-features = ["speech"]
 
 [lints]
 workspace = true
+
+[[test]]
+name = "hands"
+required-features = ["hands"]

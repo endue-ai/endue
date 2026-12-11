@@ -44,7 +44,71 @@ const WORDS = {
   "log:read": ["perm.logRead", () => ""],
   "events:subscribe": ["perm.eventsSubscribe", (p) => list(p.names)],
   "perm:manage": ["perm.permManage", () => ""],
+  "search:read": ["perm.searchRead", () => ""],
+  "search:system": ["perm.searchSystem", () => ""],
+  "brain:ask": ["perm.brainAsk", () => ""],
+  "data:read": ["perm.dataRead", (p, t) => dataScope(p, t)],
+  "connector:manage": ["perm.connectorManage", () => ""],
+  "view:manage": ["perm.viewManage", () => ""],
+  "update:manage": ["perm.updateManage", () => ""],
+  "theme:manage": ["perm.themeManage", () => ""],
+  "account:manage": ["perm.accountManage", () => ""],
+  "agents:manage": ["perm.agentsManage", () => ""],
+  "memory:read": ["perm.memoryRead", () => ""],
+  "memory:write": ["perm.memoryWrite", () => ""],
+  "studio:manage": ["perm.studioManage", () => ""],
+  "computer:see": ["perm.computerSee", (p, t) => (p.apps ? list(p.apps) : t("perm.anyApp"))],
+  "computer:control": [
+    "perm.computerControl",
+    (p, t) => (p.apps ? list(p.apps) : t("perm.anyApp")),
+  ],
+  "system:read": ["perm.systemRead", () => ""],
+  "system:control": ["perm.systemControl", (p, t) => list(p.groups.map(wordOf(GROUPS, t)))],
+  "clipboard:read": ["perm.clipboardRead", () => ""],
+  "clipboard:write": ["perm.clipboardWrite", () => ""],
 };
+
+/** The kinds of the desk's items (data:read), as the person names them. */
+const KINDS = {
+  event: "perm.kindEvent",
+  message: "perm.kindMessage",
+  task: "perm.kindTask",
+  note: "perm.kindNote",
+  file: "perm.kindFile",
+  person: "perm.kindPerson",
+  entry: "perm.kindEntry",
+  metric: "perm.kindMetric",
+  run: "perm.kindRun",
+  record: "perm.kindRecord",
+};
+
+/** What system:control changes, group by group. */
+const GROUPS = {
+  sound: "perm.groupSound",
+  appearance: "perm.groupAppearance",
+  display: "perm.groupDisplay",
+  session: "perm.groupSession",
+  power: "perm.groupPower",
+  radios: "perm.groupRadios",
+  focus: "perm.groupFocus",
+};
+
+/** A name's words from a table, or the name itself when the table does not have it. */
+const wordOf =
+  (/** @type {Record<string, string>} */ table, /** @type {Say} */ t) =>
+  (/** @type {string} */ name) =>
+    table[name] ? t(table[name]) : name;
+
+/**
+ * data:read: the kinds and sources it reaches; none named is every item.
+ * @param {import("@endue-ai/bridge").DataReadPermission} p
+ * @param {Say} t
+ */
+function dataScope(p, t) {
+  const kinds = (p.kinds ?? []).map(wordOf(KINDS, t));
+  const from = p.sources?.length ? [t("perm.fromSources", { sources: list(p.sources) })] : [];
+  return kinds.length || from.length ? list([...kinds, ...from]) : t("perm.anyItem");
+}
 
 /**
  * The file manager's name on a `navigator.platform`: Finder, Explorer, or the file manager.

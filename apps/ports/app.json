@@ -17,12 +17,22 @@
         "/usr/bin/xcode-select",
         "/usr/bin/ps",
         "/usr/bin/pwdx",
-        "/usr/bin/ss"
+        "/usr/bin/ss",
+        "/bin/kill"
       ]
     },
     {
       "permission": "cmd:invoke",
-      "ids": ["desk.agents.runs", "endue.terminal.sessions", "endue.docker-studio.containers"]
+      "ids": [
+        "desk.agents.runs",
+        "endue.terminal.sessions",
+        "endue.docker-studio.containers",
+        "desk.agents.stop",
+        "endue.terminal.interrupt",
+        "endue.docker-studio.stop",
+        "endue.terminal.new",
+        "endue.terminal.send"
+      ]
     },
     { "permission": "ui:notify" }
   ],
@@ -43,6 +53,29 @@
         "minimum": 1,
         "maximum": 30,
         "description": "How often Ports looks while its window shows, in seconds."
+      },
+      "endue.ports.grace": {
+        "kind": "integer",
+        "default": 5,
+        "minimum": 1,
+        "maximum": 60,
+        "description": "How long a stopped process has to end after the terminate signal, in seconds, before Force stop is offered."
+      },
+      "endue.ports.watch-interval": {
+        "kind": "integer",
+        "default": 15,
+        "minimum": 5,
+        "maximum": 300,
+        "description": "How often Ports looks while a watch is on and its window is out of sight, in seconds."
+      },
+      "endue.ports.watches": {
+        "kind": "array",
+        "default": [
+          { "id": "network", "kind": "network", "on": false },
+          { "id": "left-age", "kind": "left", "minutes": 30, "on": false },
+          { "id": "left-memory", "kind": "left", "megabytes": 500, "on": false }
+        ],
+        "description": "What Ports watches and tells you of: each watch is { id, kind: port, network, left or project, on, and its port, project, minutes or megabytes }."
       }
     },
     "commands": [
@@ -124,6 +157,82 @@
         }
       },
       {
+        "id": "endue.ports.stop",
+        "title": "Stop a process that holds a port",
+        "titleMessage": "command.stop",
+        "keywords": ["stop", "kill", "port", "free", "EADDRINUSE", "중지", "포트"],
+        "description": "Stop a process of the person's, named by its pid and the started endue.ports.list or who answered for it, and with tree everything it started. The person reviews the stop in Ports and presses Stop; terminate comes first, and a run, terminal tab or container stops through its owner. Answers what ended, what still runs and which ports are free. System processes, another user's, init and endue's own are refused.",
+        "agent": true,
+        "irreversible": true,
+        "risk": "destructive",
+        "args": {
+          "type": "object",
+          "properties": {
+            "pid": { "type": "integer", "minimum": 1, "description": "The process's id" },
+            "started": {
+              "type": "string",
+              "description": "When it started, exactly as endue.ports.list answers it"
+            },
+            "tree": { "type": "boolean", "description": "Also what it started" }
+          },
+          "required": ["pid", "started"],
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.ports.wait",
+        "title": "Wait until a port is taken or free",
+        "titleMessage": "command.wait",
+        "keywords": ["wait", "port", "ready", "listen", "대기", "포트"],
+        "description": "Wait until a port is taken (something listens on it) or free, instead of sleeping and trying again. Answers as soon as Ports sees it, with the listener when it is taken, or timeout after timeoutSeconds with what still holds the port.",
+        "agent": true,
+        "readOnly": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "port": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 65535,
+              "description": "The TCP port"
+            },
+            "state": {
+              "enum": ["taken", "free"],
+              "description": "taken: something listens on it; free: nothing does"
+            },
+            "timeoutSeconds": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 120,
+              "default": 30,
+              "description": "How long to wait at most"
+            }
+          },
+          "required": ["port", "state"],
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.ports.left",
+        "title": "List what was left behind",
+        "titleMessage": "command.left",
+        "keywords": ["left", "leftover", "orphan", "port", "남은", "포트"],
+        "description": "The processes nothing holds any more: each with its ports, why it was left (its rule and, when an owner ended, what it was), since when, its memory and its command line with secrets masked. Filter by project, owner or run.",
+        "agent": true,
+        "readOnly": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "project": { "type": "string", "description": "A project's name or its folder" },
+            "owner": {
+              "enum": ["run", "agent", "terminal", "container", "app", "shell", "system", "unknown"]
+            },
+            "run": { "type": "string", "description": "A run's id, as desk.agents.runs lists it" }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
         "id": "endue.ports.filter-text",
         "title": "Ports: filter by text",
         "titleMessage": "command.filterText",
@@ -177,6 +286,13 @@
           "properties": { "on": { "type": "boolean" } },
           "additionalProperties": false
         }
+      },
+      {
+        "id": "endue.ports.sweep",
+        "title": "Ports: sweep what was left behind",
+        "titleMessage": "command.sweep",
+        "keywords": ["sweep", "left", "clean", "정리"],
+        "description": "Review every process left behind, with why, how long and how much memory, and stop the ones you check."
       }
     ]
   }

@@ -88,7 +88,8 @@ impl CompositorWindow {
         if let Some(taken) = self.spread_input(input) {
             return taken;
         }
-        if self.map_input(input) || self.pan_input(input) {
+        // Command + wheel and the middle button's pan, wherever the pointer is (ADR 0550).
+        if self.zoom_input(input) || self.map_input(input) || self.pan_input(input) {
             return true;
         }
         let scale = self.window.scale_factor();

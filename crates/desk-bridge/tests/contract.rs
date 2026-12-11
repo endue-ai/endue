@@ -364,6 +364,12 @@ fn valid_vectors_roundtrip_through_generated_types() {
                 "AgentsUsageResult" => roundtrip::<desk_bridge::AgentsUsageResult>(vector),
                 "LocalAgentAccount" => roundtrip::<desk_bridge::LocalAgentAccount>(vector),
                 "UsageRow" => roundtrip::<desk_bridge::UsageRow>(vector),
+                "AgentsLimitsResult" => roundtrip::<desk_bridge::AgentsLimitsResult>(vector),
+                "AccountLimits" => roundtrip::<desk_bridge::AccountLimits>(vector),
+                "LimitWindow" => roundtrip::<desk_bridge::LimitWindow>(vector),
+                "AgentsReporterPlanResult" => {
+                    roundtrip::<desk_bridge::AgentsReporterPlanResult>(vector)
+                }
                 "UiSurfaceStateRequest" => roundtrip::<UiSurfaceStateRequest>(vector),
                 "UiSurfaceStateResult" => roundtrip::<UiSurfaceStateResult>(vector),
                 "AppManifest" => roundtrip::<AppManifest>(vector),
@@ -443,6 +449,15 @@ fn valid_vectors_roundtrip_through_generated_types() {
                 }
                 "StudioConversationsReadResult" => {
                     roundtrip::<desk_bridge::StudioConversationsReadResult>(vector)
+                }
+                "BrainConversationsListResult" => {
+                    roundtrip::<desk_bridge::BrainConversationsListResult>(vector)
+                }
+                "BrainConversationsGetResult" => {
+                    roundtrip::<desk_bridge::BrainConversationsGetResult>(vector)
+                }
+                "BrainDelegationsListResult" => {
+                    roundtrip::<desk_bridge::BrainDelegationsListResult>(vector)
                 }
                 "MessageCatalog" => roundtrip::<desk_bridge::MessageCatalog>(vector),
                 "AccountConnectors" => roundtrip::<desk_bridge::AccountConnectors>(vector),

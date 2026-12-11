@@ -2,8 +2,8 @@
 //! computer is acted on with no approval card; no other caller may; what matters waits for the
 //! spoken number; a line the grammar does not cover comes back for Eris; numbers go to the
 //! runtime alone; "stop" stops agents too until the person asks Eris again. A spoken system act
-//! goes through desk-sys's system (ADR 0465), here its fake. Nothing posts real input and no
-//! system command runs.
+//! goes through desk-sys's system (ADR 0465), here its fake. A line is heard in each of the desk's
+//! six languages (ADR 0493). Nothing posts real input and no system command runs.
 
 // The fixture the computer.* tests share; this file uses part of it.
 #[allow(dead_code)]
@@ -74,6 +74,29 @@ fn a_spoken_command_acts_at_once_without_a_card() {
         "quiet"
     );
     assert_eq!(fake.acts().len(), 1);
+}
+
+/// #1180: a desk in Japanese, Chinese, French or German gives spoken commands in its own language.
+#[test]
+fn a_spoken_command_acts_in_each_new_desk_language() {
+    let (home, fake) = (home("voice-languages"), fake());
+    let core = core(&home, &fake);
+    let approvals = core.events().subscribe_addressed();
+    for (lang, line) in [
+        ("ja", "下にスクロール"),
+        ("zh", "向下滚动"),
+        ("fr", "défile vers le bas"),
+        ("de", "nach unten scrollen"),
+    ] {
+        let acts = fake.acts().len();
+        let done = hear(&core, line, lang);
+        assert_eq!(done["heard"], "shown", "{lang}: {done}");
+        assert_eq!(done["mark"], "done", "{lang}: {done}");
+        assert_eq!(fake.acts().len(), acts + 1, "{lang}: it acts once");
+        let mode = call(&core, "desk", "voice.mode", json!({ "lang": lang })).unwrap();
+        assert_eq!(mode, json!({ "mode": "command" }), "{lang}");
+    }
+    assert!(named(&approvals, "perm.approval").is_empty());
 }
 
 #[test]

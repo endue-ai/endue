@@ -13,7 +13,7 @@
   "command.drag": "Computer: Drag",
   "command.quit": "Computer: Quit an app",
   "command.status": "Computer: Check permissions",
-  "command.open": "Computer: Open an app",
+  "command.open": "Computer: Open an app or a document",
   "command.switch": "Computer: Switch to an app",
   "command.apps": "Computer: Running apps",
   "command.verbs": "Computer: What an app can do",

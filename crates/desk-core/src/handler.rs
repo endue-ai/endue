@@ -100,6 +100,7 @@ pub struct Core {
     pub(crate) search_results: Mutex<crate::core_search::RecentResults>,
     pub(crate) index: Option<Arc<dyn ItemIndex>>,
     pub(crate) calendar: Option<Arc<dyn CalendarSource>>,
+    pub(crate) contacts: Option<Arc<dyn desk_sys::contacts::ContactsSource>>,
     pub(crate) sessions: Option<crate::core_sessions::AgentSessions>,
     pub(crate) clock: Arc<dyn Clock>,
     pub(crate) secrets: Mutex<Secrets>,
@@ -109,6 +110,8 @@ pub struct Core {
     pub(crate) processes: Arc<Mutex<Processes>>,
     /// The conversations with Eris (ADR 0506).
     pub(crate) conversations: Arc<Mutex<crate::conversations::Conversations>>,
+    /// The tasks Eris delegated (ADR 0507).
+    pub(crate) delegations: Mutex<crate::delegations::Delegations>,
     /// The microphones and the captures callers started (ADR 0245).
     pub(crate) audio: crate::core_audio::Audio,
     pub(crate) sockets: Arc<Mutex<Sockets>>,
@@ -132,12 +135,16 @@ pub struct Core {
     pub(crate) computer: crate::computer::Seat,
     /// Hands-free use (ADR 0444): one session per language, made on the first heard line.
     pub(crate) voice: crate::core_voice::Voice,
+    /// A short line's cheap path before the brain (ADR 0472).
+    pub(crate) quick: crate::core_quick::Quick,
     /// The computer itself for system.* and hands-free use (ADR 0465): `unsupported` until given.
     pub(crate) system: crate::core_system::Seat,
     /// Routines Eris runs by herself (ADR 0500): the book, the runs going on, the person's presence.
     pub(crate) routines: crate::core_routines::Seat,
     /// The clipboard for clipboard.* (ADR 0480): `unsupported` until given.
     pub(crate) clipboard: crate::core_clipboard::Seat,
+    /// Hand gestures in front of the camera (ADR 0510): the tracker, its tracking and the pointer.
+    pub(crate) hands: crate::core_hands::Hands,
     pub(crate) themes: crate::core_themes::Themes,
     /// The look in force for the compositor (theme.tokens, ADR 0146).
     pub(crate) theme_tokens: crate::theme::ThemeTokens,
@@ -193,6 +200,7 @@ impl Core {
             search_results: Mutex::default(),
             index: None,
             calendar: None,
+            contacts: None,
             sessions: None,
             clock: Arc::new(SystemClock),
             secrets: Mutex::new(Secrets::new(None)),
@@ -201,6 +209,7 @@ impl Core {
             views: Mutex::new(ViewsSeen::default()),
             processes: Arc::new(Mutex::new(Processes::default())),
             conversations: Arc::default(),
+            delegations: Mutex::default(),
             audio: Default::default(),
             sockets: Arc::new(Mutex::new(Sockets::default())),
             databases: Arc::new(Mutex::new(Databases::default())),
@@ -216,9 +225,11 @@ impl Core {
             studio: Default::default(),
             computer: Default::default(),
             voice: Default::default(),
+            quick: Default::default(),
             system: Default::default(),
             routines: Default::default(),
             clipboard: Default::default(),
+            hands: Default::default(),
             themes: Default::default(),
             theme_tokens: Default::default(),
             snapshots: Default::default(),

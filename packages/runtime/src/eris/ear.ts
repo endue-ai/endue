@@ -3,11 +3,13 @@
  * (`ear-capture.ts`, ADR 0406) wherever the desk has a core; else, in a plain page, the microphone
  * through Web Audio (an AnalyserNode, fftSize 256, into the nine sound bands) with the page's own
  * speech recognition. A page without recognition opens no microphone: it would hear no words.
- * The page hears in each of the desk's six languages; the bridge in the language it carries
+ * Both hear in the desk's own language, each of its six: the bridge carries it as is
  * (`spokenLanguage`, ADR 0493).
  */
 import { spokenLanguage } from "@endue-ai/bridge";
 import type { ShellBridge } from "../bridge/types";
+import type { CloudEar } from "./cloud-ear";
+import { CLOUD_LANGS } from "./cloud-voice";
 import { captureEar, MAX_DB, MIN_DB, type NoEar } from "./ear-capture";
 import { LOCALES } from "./mouth";
 import type { Ear, TalkLang } from "./talk";
@@ -98,10 +100,13 @@ export async function openMic(
   lang: TalkLang,
   audio: AudioContext | undefined,
   bridge?: ShellBridge["audio"],
+  cloud?: CloudEar,
 ): Promise<Ear | NoEar | null> {
   if (bridge?.capture) {
     void audio?.close();
-    const ear = await captureEar(bridge.capture, spokenLanguage(lang));
+    // endue AI hears the languages it speaks; the rest stay with the core's recogniser.
+    const heard = CLOUD_LANGS.includes(lang) ? cloud : undefined;
+    const ear = await captureEar(bridge.capture, spokenLanguage(lang), undefined, heard);
     return ear === "unlearned" ? null : ear;
   }
   if (!recognition()) {

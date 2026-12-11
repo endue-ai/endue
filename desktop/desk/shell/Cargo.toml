@@ -56,9 +56,12 @@ desk-link = { path = "../../../crates/desk-link" }
 desk-surface = { workspace = true, features = ["native"] }
 desk-core.workspace = true
 # Start at login (#237): the login item the setting registers, and the start it makes. The OS's
-# notifications (#306): a notice posted while endue is out of sight, and its click.
-desk-sys = { workspace = true, features = ["login", "notification"] }
+# notifications (#306): a notice posted while endue is out of sight, and its click. Where the
+# recogniser's helper and its model live (`speech`, ADR 0492).
+desk-sys = { workspace = true, features = ["login", "notification", "speech"] }
 desk-trace.workspace = true
+# Eris's voice on macOS (ADR 0422) and, off macOS, her hearing model (ADR 0546).
+desk-voice = { path = "../../../crates/desk-voice" }
 # The desk's own updates (ADR 0054, ADR 0147): the updater, its HTTPS origin and the installer.
 desk-update = { workspace = true, features = ["https", "install"] }
 desk-web.workspace = true
@@ -84,7 +87,6 @@ winit = { version = "0.30", default-features = false, features = [
 wgpu.workspace = true
 
 [target.'cfg(target_os = "macos")'.dependencies]
-desk-voice = { path = "../../../crates/desk-voice" }
 plist = { version = "1", optional = true }
 rustix = { version = "1", features = ["fs"], optional = true }
 tempfile = { version = "3", optional = true }

@@ -10,6 +10,8 @@
 	<string>endue shows your calendar events in the views you open. They stay on this Mac.</string>
 	<key>NSCalendarsUsageDescription</key>
 	<string>endue shows your calendar events in the views you open. They stay on this Mac.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>endue reads your contacts when you connect Contacts, so Eris and the apps you allow can find people's addresses and numbers.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>endue and the apps you allow can hear the microphone, such as Eris when you click her and talk.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
@@ -19,7 +21,7 @@
 	<key>NSRemindersUsageDescription</key>
 	<string>endue shows your reminders in the views you open. They stay on this Mac.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>An app you opened asks for the camera. The picture stays on this Mac.</string>
+	<string>endue follows your hand gestures when you turn them on, and an app you opened may ask for the camera. The picture stays on this Mac.</string>
 	<key>NSSupportsAutomaticGraphicsSwitching</key>
 	<true/>
 	<key>LSEnvironment</key>

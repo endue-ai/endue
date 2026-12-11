@@ -20,6 +20,8 @@ type Row = { id: string; key: string; kind: string; sessions: number };
 /** What the controller hands the view, as far as these tests read it. */
 interface Screen {
   status: string;
+  message: string;
+  problem: string;
   mode: string;
   query: string;
   fitKey: number;
@@ -33,7 +35,11 @@ interface Screen {
 type Found = { entities: Row[]; sessions: Row[] };
 type Related = { id: string; sessions: Row[]; together: Row[]; alike: Row[] };
 
-async function mount({ connected = true, items = sample() } = {}) {
+async function mount({
+  connected = true,
+  items = sample(),
+  refuse = {} as Record<string, string>,
+} = {}) {
   const screens: Screen[] = [];
   const opened: unknown[] = [];
   const connects: unknown[] = [];
@@ -60,6 +66,7 @@ async function mount({ connected = true, items = sample() } = {}) {
     settings: { hub: 20 },
     files: {},
     handlers: handlers as unknown as Handlers,
+    refuse: refuse as Parameters<typeof createTestHost>[0]["refuse"],
     commands: {
       "desk.files.open": (args) => {
         opened.push(args);
@@ -114,6 +121,13 @@ describe("the controller", () => {
       { connector: "desk.agent-sessions", scope: { permission: "connector:manage" } },
     ]);
     expect(last().status).toBe("reading");
+  });
+
+  it("a refused connector call is worded, not shown as the bridge said it", async () => {
+    const denied = await mount({ refuse: { "connector.list": "permission_denied" } });
+    expect(denied.last()).toMatchObject({ status: "error", problem: "error.denied" });
+    const unsupported = await mount({ refuse: { "connector.list": "unsupported" } });
+    expect(unsupported.last()).toMatchObject({ status: "error", problem: "error.unsupported" });
   });
 
   it("reads the sessions, builds the graph and lays it out", async () => {

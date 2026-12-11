@@ -10,8 +10,10 @@ import { mountAccountIdentity } from "./account-identity";
 import { type ConnectionsFocus, mountConnections } from "./connections";
 import { type SettingsLanguage, settingsText } from "./copy";
 import { appSettings, coreSettings, declaredSearch } from "./declared";
+import { hearingSettings } from "./eris-hearing-row";
 import { voiceSettings } from "./eris-voice-row";
 import { FIND as FIND_SETTINGS, revealRow, settingsResults } from "./find";
+import { mountHandsSettings } from "./hands";
 import { settingsIcon } from "./icons";
 import { initFileRow } from "./init-file";
 import { mountKeyboard } from "./keyboard";
@@ -57,7 +59,9 @@ export function installSettingsWindow(
     void commands.run(command, args).catch(() => {});
   };
   let voice: ReturnType<typeof voiceSettings> | undefined;
+  let hearing: ReturnType<typeof hearingSettings> | undefined;
   let keyboard: ReturnType<typeof mountKeyboard> | undefined;
+  let hands: ReturnType<typeof mountHandsSettings> | undefined;
   let connections: ReturnType<typeof mountConnections> | undefined;
   let market: ReturnType<typeof mountMarket> | undefined;
   let account: ReturnType<typeof mountAccount> | undefined;
@@ -65,16 +69,9 @@ export function installSettingsWindow(
   // Who is signed in to endue, first in the sidebar: its one way to the account's settings (#993).
   const identity = mountAccountIdentity(ctx.bridge, language, () => navigate("account"));
   const panels = () => {
-    voice?.dispose();
-    voice = undefined;
-    keyboard?.dispose();
-    keyboard = undefined;
-    connections?.dispose();
-    connections = undefined;
-    market?.dispose();
-    market = undefined;
-    account?.dispose();
-    account = undefined;
+    for (const pane of [voice, hearing, keyboard, hands, connections, market, account])
+      pane?.dispose();
+    voice = hearing = keyboard = hands = connections = market = account = undefined;
   };
   const close = () => {
     if (!dialog.open) return;
@@ -209,6 +206,10 @@ export function installSettingsWindow(
         });
         return [keyboard.el];
       }
+      if (selected === "hands") {
+        hands = mountHandsSettings({ settings, commands, language });
+        return [hands.el];
+      }
       if (selected === "connections") {
         connections = mountConnections({ bridge: ctx.bridge, language, focus });
         return [connections.el];
@@ -225,11 +226,13 @@ export function installSettingsWindow(
       if (selected === "apps")
         return [appSettings({ ...declared, query: search.value, openApps: appList() })];
       if (selected === "general" && ctx.voice) voice = voiceSettings(ctx.voice, language);
+      if (selected === "general" && ctx.hearing) hearing = hearingSettings(ctx.hearing, language);
       const general =
         selected === "general"
           ? [
               languageRow({ settings, preferences, language }),
               ...(voice ? [voice.el] : []),
+              ...(hearing ? [hearing.el] : []),
               coreSettings(declared),
               initFileRow(ctx.bridge, language),
             ]

@@ -1,4 +1,5 @@
 import type { BrainTurnReason, WordTime } from "../bridge/types";
+import { activeMode } from "../modes/profiles";
 import { moveEris } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
 import { attr, h, listen } from "../shell/dom";
@@ -9,10 +10,11 @@ import { audioContext, openMic } from "./ear";
 import { mountErrands } from "./errand";
 import { moonsOf } from "./faces";
 import { mountFleetCard } from "./fleet-card";
+import { askHearing } from "./hearing-model";
 import { wantsHelpers } from "./helper-intent";
 import { heyFor } from "./hey-mount";
 import { doingOf, labelOf, poseOf, watchWaiting } from "./label";
-import { offerVoice, replyVoice, warmVoice } from "./local-voice";
+import { erisVoices, offerVoice, warmVoice } from "./local-voice";
 import { mannerOf } from "./manner";
 import { mindOf } from "./mind";
 import { defineModelCommands } from "./model";
@@ -123,7 +125,10 @@ export function mountEris(
     ctx,
   );
   const unmounted = new AbortController();
-  const aloud = replyVoice(ctx.bridge.voice);
+  const erisMode = () => activeMode(ctx.store.get())?.eris;
+  const told = () =>
+    ctx.runtime.notify({ caller: "desk", title: erisText(ctx.store.get().lang, "voice.cloudOn") });
+  const { aloud, ear } = erisVoices(ctx.bridge.voice, erisMode, told);
   const speakReply: typeof aloud = (text, lang) => {
     const shell = root.closest<HTMLElement>(".shell") ?? root;
     if (ctx.bridge.voice) void offerVoice(ctx.bridge.voice, shell, lang, unmounted.signal);
@@ -136,13 +141,14 @@ export function mountEris(
       // Made inside the click, so the page lets it run once the person allows the microphone.
       const audio = audioContext();
       const { lang } = ctx.store.get();
+      await askHearing(ctx.bridge.hearing, root, lang, signal);
       const granted = await ctx.bridge.perm.request("mic").catch(() => false);
       if (!granted || signal.aborted) {
         void audio?.close();
         return "refused";
       }
       warmVoice(ctx.bridge.voice, lang);
-      return (await openMic(lang, audio, ctx.bridge.audio)) ?? "none";
+      return (await openMic(lang, audio, ctx.bridge.audio, ear)) ?? "none";
     }),
     // A spoken line runs the same agentic loop as a typed one, so its hand-offs are drawn too
     // (ADR 0089), and she speaks once every errand is back.

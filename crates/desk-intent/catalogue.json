@@ -1,0 +1,465 @@
+{
+  "rows": [
+    {
+      "key": "system.volume.down",
+      "command": "endue.system.volume",
+      "args": {
+        "change": -10
+      },
+      "when": "Make the sound quieter",
+      "needs": [],
+      "said": {
+        "en": "Turned the sound down.",
+        "ko": "소리를 줄였어요."
+      },
+      "examples": [
+        {
+          "lang": "ko",
+          "line": "소리 좀 줄여줄래"
+        },
+        {
+          "lang": "ko",
+          "line": "너무 시끄러워"
+        },
+        {
+          "lang": "ko",
+          "line": "볼륨 낮춰 줘"
+        },
+        {
+          "lang": "en",
+          "line": "could you make it a bit quieter"
+        },
+        {
+          "lang": "en",
+          "line": "turn it down a little"
+        },
+        {
+          "lang": "en",
+          "line": "too loud"
+        }
+      ]
+    },
+    {
+      "key": "system.volume.up",
+      "command": "endue.system.volume",
+      "args": {
+        "change": 10
+      },
+      "when": "Make the sound louder",
+      "needs": [],
+      "said": {
+        "en": "Turned the sound up.",
+        "ko": "소리를 키웠어요."
+      },
+      "examples": [
+        {
+          "lang": "ko",
+          "line": "소리 좀 키워 줘"
+        },
+        {
+          "lang": "ko",
+          "line": "잘 안 들려"
+        },
+        {
+          "lang": "en",
+          "line": "make it louder"
+        },
+        {
+          "lang": "en",
+          "line": "I can't hear it"
+        }
+      ]
+    },
+    {
+      "key": "system.volume.set",
+      "command": "endue.system.volume",
+      "args": {
+        "level": "$number"
+      },
+      "when": "Set the sound to a level the message says as a number",
+      "needs": ["number"],
+      "said": {
+        "en": "Set the volume.",
+        "ko": "볼륨을 맞췄어요."
+      },
+      "examples": [
+        {
+          "lang": "ko",
+          "line": "볼륨 40으로 해 줘",
+          "number": 40
+        },
+        {
+          "lang": "en",
+          "line": "set the volume to 30",
+          "number": 30
+        }
+      ]
+    },
+    {
+      "key": "system.mute",
+      "command": "endue.system.mute",
+      "args": {
+        "muted": true
+      },
+      "when": "Turn the sound off",
+      "needs": [],
+      "said": {
+        "en": "Muted the sound.",
+        "ko": "소리를 껐어요."
+      },
+      "examples": [
+        {
+          "lang": "ko",
+          "line": "음소거 해 줘"
+        },
+        {
+          "lang": "ko",
+          "line": "소리 꺼"
+        },
+        {
+          "lang": "en",
+          "line": "mute it"
+        },
+        {
+          "lang": "en",
+          "line": "silence please"
+        }
+      ]
+    },
+    {
+      "key": "system.unmute",
+      "command": "endue.system.mute",
+      "args": {
+        "muted": false
+      },
+      "when": "Turn the sound back on after it was muted",
+      "needs": [],
+      "said": {
+        "en": "Turned the sound back on.",
+        "ko": "소리를 다시 켰어요."
+      },
+      "examples": [
+        {
+          "lang": "ko",
+          "line": "음소거 풀어 줘"
+        },
+        {
+          "lang": "en",
+          "line": "unmute"
+        }
+      ]
+    },
+    {
+      "key": "system.dark",
+      "command": "endue.system.appearance",
+      "args": {
+        "appearance": "dark"
+      },
+      "when": "Switch the whole computer to dark mode",
+      "needs": [],
+      "said": {
+        "en": "Switched to dark mode.",
+        "ko": "다크 모드로 바꿨어요."
+      },
+      "examples": [
+        {
+          "lang": "ko",
+          "line": "컴퓨터 다크 모드로 바꿔 줘"
+        },
+        {
+          "lang": "en",
+          "line": "switch the mac to dark mode"
+        }
+      ]
+    },
+    {
+      "key": "system.light",
+      "command": "endue.system.appearance",
+      "args": {
+        "appearance": "light"
+      },
+      "when": "Switch the whole computer to light mode",
+      "needs": [],
+      "said": {
+        "en": "Switched to light mode.",
+        "ko": "라이트 모드로 바꿨어요."
+      },
+      "examples": [
+        {
+          "lang": "ko",
+          "line": "라이트 모드로 해 줘"
+        },
+        {
+          "lang": "en",
+          "line": "go back to light mode"
+        }
+      ]
+    },
+    {
+      "key": "system.brightness",
+      "command": "endue.system.brightness",
+      "args": {
+        "level": "$number"
+      },
+      "when": "Set the display's brightness to a level the message says as a number",
+      "needs": ["number"],
+      "said": {
+        "en": "Set the brightness.",
+        "ko": "밝기를 맞췄어요."
+      },
+      "examples": [
+        {
+          "lang": "ko",
+          "line": "화면 밝기 70으로",
+          "number": 70
+        },
+        {
+          "lang": "en",
+          "line": "brightness to 50",
+          "number": 50
+        }
+      ]
+    },
+    {
+      "key": "system.wifi",
+      "command": "endue.system.wifi",
+      "args": {
+        "on": "$on"
+      },
+      "when": "Turn Wi-Fi on or off",
+      "needs": ["on"],
+      "said": {
+        "en": "Done with Wi-Fi.",
+        "ko": "Wi-Fi를 바꿨어요."
+      },
+      "examples": [
+        {
+          "lang": "ko",
+          "line": "와이파이 꺼 줘",
+          "on": "off"
+        },
+        {
+          "lang": "en",
+          "line": "turn wifi back on",
+          "on": "on"
+        }
+      ]
+    },
+    {
+      "key": "system.bluetooth",
+      "command": "endue.system.bluetooth",
+      "args": {
+        "on": "$on"
+      },
+      "when": "Turn Bluetooth on or off",
+      "needs": ["on"],
+      "said": {
+        "en": "Done with Bluetooth.",
+        "ko": "블루투스를 바꿨어요."
+      },
+      "examples": [
+        {
+          "lang": "ko",
+          "line": "블루투스 켜 줘",
+          "on": "on"
+        },
+        {
+          "lang": "en",
+          "line": "switch bluetooth off",
+          "on": "off"
+        }
+      ]
+    },
+    {
+      "key": "system.focus",
+      "command": "endue.system.focus",
+      "args": {
+        "on": "$on"
+      },
+      "when": "Turn do-not-disturb on or off",
+      "needs": ["on"],
+      "said": {
+        "en": "Done with do-not-disturb.",
+        "ko": "방해 금지를 바꿨어요."
+      },
+      "examples": [
+        {
+          "lang": "ko",
+          "line": "방해 금지 모드 켜 줘",
+          "on": "on"
+        },
+        {
+          "lang": "en",
+          "line": "stop silencing my notifications",
+          "on": "off"
+        }
+      ]
+    },
+    {
+      "key": "system.lock",
+      "command": "endue.system.lock",
+      "args": {},
+      "when": "Lock the screen now",
+      "needs": [],
+      "said": {
+        "en": "Locked the screen.",
+        "ko": "화면을 잠갔어요."
+      },
+      "examples": [
+        {
+          "lang": "ko",
+          "line": "화면 잠가 줘"
+        },
+        {
+          "lang": "en",
+          "line": "lock my computer"
+        }
+      ]
+    },
+    {
+      "key": "system.sleep-display",
+      "command": "endue.system.sleep-display",
+      "args": {},
+      "when": "Turn the display off now",
+      "needs": [],
+      "said": {
+        "en": "Turned the display off.",
+        "ko": "화면을 껐어요."
+      },
+      "examples": [
+        {
+          "lang": "ko",
+          "line": "모니터 꺼 줘"
+        },
+        {
+          "lang": "en",
+          "line": "turn the screen off"
+        }
+      ]
+    },
+    {
+      "key": "computer.open",
+      "command": "endue.computer.open",
+      "args": {
+        "app": "$app"
+      },
+      "when": "Open an app or bring it forward",
+      "needs": ["app"],
+      "said": {
+        "en": "Opened it.",
+        "ko": "열었어요."
+      },
+      "examples": [
+        {
+          "lang": "ko",
+          "line": "사파리 열어 줘",
+          "app": "Safari"
+        },
+        {
+          "lang": "en",
+          "line": "bring up Notes",
+          "app": "Notes"
+        }
+      ]
+    },
+    {
+      "key": "computer.place.left-half",
+      "command": "endue.computer.place",
+      "args": {
+        "place": "left-half",
+        "app": "$app?"
+      },
+      "when": "Put a window on the left half of the screen",
+      "needs": ["app?"],
+      "said": {
+        "en": "Put it on the left half.",
+        "ko": "왼쪽 반으로 옮겼어요."
+      },
+      "examples": [
+        {
+          "lang": "ko",
+          "line": "이거 왼쪽으로 붙여 줘"
+        },
+        {
+          "lang": "en",
+          "line": "put Safari on the left half",
+          "app": "Safari"
+        }
+      ]
+    },
+    {
+      "key": "computer.place.right-half",
+      "command": "endue.computer.place",
+      "args": {
+        "place": "right-half",
+        "app": "$app?"
+      },
+      "when": "Put a window on the right half of the screen",
+      "needs": ["app?"],
+      "said": {
+        "en": "Put it on the right half.",
+        "ko": "오른쪽 반으로 옮겼어요."
+      },
+      "examples": [
+        {
+          "lang": "ko",
+          "line": "오른쪽 절반으로 보내 줘"
+        },
+        {
+          "lang": "en",
+          "line": "move this to the right side"
+        }
+      ]
+    },
+    {
+      "key": "computer.place.fill",
+      "command": "endue.computer.place",
+      "args": {
+        "place": "fill",
+        "app": "$app?"
+      },
+      "when": "Make a window fill the screen",
+      "needs": ["app?"],
+      "said": {
+        "en": "Made it fill the screen.",
+        "ko": "화면에 꽉 채웠어요."
+      },
+      "examples": [
+        {
+          "lang": "ko",
+          "line": "창 크게 해 줘"
+        },
+        {
+          "lang": "en",
+          "line": "make this window fill the screen"
+        }
+      ]
+    }
+  ],
+  "chat": [
+    {
+      "lang": "ko",
+      "line": "오늘 날씨 어때"
+    },
+    {
+      "lang": "ko",
+      "line": "볼륨 줄이고 사파리도 열어 줘"
+    },
+    {
+      "lang": "ko",
+      "line": "소리 크기가 왜 자꾸 바뀌지"
+    },
+    {
+      "lang": "en",
+      "line": "what's on my calendar today"
+    },
+    {
+      "lang": "en",
+      "line": "why does my wifi keep dropping"
+    },
+    {
+      "lang": "en",
+      "line": "write a reply to my landlord"
+    }
+  ]
+}

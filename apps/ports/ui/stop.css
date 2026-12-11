@@ -1,0 +1,81 @@
+/* The stop review and the record of stops. Layout only: the kit draws the dialog, rows and buttons. */
+#stop {
+  width: min(480px, calc(100vw - var(--desk-space-8)));
+  max-height: calc(100vh - var(--desk-space-8));
+  overflow: hidden auto;
+  color: var(--desk-text);
+}
+#stop[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-3);
+}
+#stop h2 {
+  font-size: var(--desk-text-lg);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+#stop .lead,
+#stop .notes p {
+  overflow-wrap: anywhere;
+}
+#stop .notes {
+  display: grid;
+  gap: var(--desk-space-1);
+  color: var(--desk-text-muted);
+}
+#stop .desk-list {
+  list-style: none;
+}
+#stop .desk-list-title,
+#stop .desk-list-desc {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#stop .family {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+}
+#stop .again {
+  display: grid;
+  gap: var(--desk-space-2);
+  justify-items: start;
+}
+#stop pre,
+#stopped code {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: text;
+}
+#stop .actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--desk-space-2);
+}
+#stop::backdrop {
+  background: var(--desk-dialog-scrim);
+}
+
+#stopped {
+  flex: 1;
+  min-width: 0;
+  padding: var(--desk-space-3);
+  overflow: hidden auto;
+}
+#stopped .desk-list {
+  list-style: none;
+}
+#stopped .desk-list-desc {
+  white-space: normal;
+}
+#stopped code {
+  display: block;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+#detail .act {
+  margin-top: var(--desk-space-4);
+}

@@ -4,6 +4,7 @@ import type {
   AgentCard,
   AgentList,
   AgentStatus,
+  AudioLang,
   BrainAttachment,
   BrainDesk,
   SpaceList,
@@ -52,7 +53,7 @@ export interface CaptureFrame {
 
 /** What a capture turns into words (ADR 0406). */
 export interface CaptureOptions {
-  transcribe?: { lang: "ko" | "en" };
+  transcribe?: { lang: AudioLang };
   /** The words so far (`final` false), then the final words once (`final` true). */
   onHeard?(text: string, final: boolean): void;
   /** Hear nothing until her name (ADR 0503): no frame and no word comes before `onWake`. */
@@ -193,6 +194,7 @@ export type {
   LocalAgentEvent,
   LocalAgentsBridge,
   LocalAsk,
+  LocalLimitsAsk,
   LocalSessionQuery,
   LocalUsageAsk,
   LocalUsageMoved,
@@ -272,13 +274,40 @@ export interface StudioShellBridge {
   open(url: string): Promise<void>;
 }
 
+/** A delegated task as the core keeps it (brain.delegations.*, ADR 0507). */
+export type KeptTask = import("@endue-ai/bridge").BrainDelegationTask;
+
+/** A turn a stopped desk cut short: what it was asked and the steps it had taken. */
+export interface CutTurn {
+  turnId: string;
+  asked: string;
+  done: string[];
+}
+
+export interface KeptWork {
+  save(tasks: readonly KeptTask[]): Promise<void>;
+  /** A page of tasks, newest batch first; `next` is the offset of the following page. */
+  list(offset?: number): Promise<{ tasks: KeptTask[]; next?: number }>;
+  /** Remove finished batches; how many tasks went. */
+  clear(): Promise<number>;
+  /** The current conversation's cut turn, when its last line is one. */
+  cutTurn(): Promise<CutTurn | null>;
+}
+
 export interface ShellBridge {
   voice?: import("../eris/local-voice").ErisVoiceHost;
+  /** Her hearing model where the system has no recogniser: Windows and Linux (ADR 0546). */
+  hearing?: import("../eris/hearing-model").ErisHearingHost;
   /**
    * Hands-free use (voice.hear, ADR 0444): every heard line goes to it while the person has
    * Listening on. Hosts without a computer to act on leave it out.
    */
   handsFree?: import("../eris/talk").HandsFree;
+  /**
+   * Hand gestures in front of the camera (hands.*, ADR 0510): tracking and the system pointer.
+   * Hosts without a camera or a core leave it out, and Settings › Hand gestures does nothing.
+   */
+  hands?: import("../hands/types").HandsHost;
   /** Whether the screen is locked: now, then on each change; hosts that cannot tell leave it out. */
   screen?: { locked(listener: (locked: boolean) => void): () => void };
   /** The local name collected during first run; hosts without user information may omit this. */
@@ -350,6 +379,11 @@ export interface ShellBridge {
      * it ends as `stopped`. False when the turn had already ended. Hosts without it leave it out.
      */
     stop?(turnId: string): Promise<boolean>;
+    /**
+     * What the core keeps of Eris's work across restarts (ADR 0507): her delegated tasks
+     * (brain.delegations.*) and the turn a stopped desk cut short. Hosts without a core leave it out.
+     */
+    kept?: KeptWork;
   };
   /**
    * Pictures of windows for a sweep's snapshot, and a place to keep them (ADR 0296): `window` is an

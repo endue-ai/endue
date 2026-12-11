@@ -132,6 +132,10 @@ pub fn boot(input: BootInput) -> Booted {
     if let Ok(calendar) = desk_sys::calendar::os() {
         core = core.with_calendar(Arc::from(calendar));
     }
+    // The OS contacts make the built-in connector desk.contacts (ADR 0482), the same way.
+    if let Ok(contacts) = desk_sys::contacts::os() {
+        core = core.with_contacts(Arc::from(contacts));
+    }
     // The microphones audio.capture.* reads (ADR 0245): cpal, with AVFoundation's grant on macOS.
     // Nothing opens a device or asks the OS until a capture starts.
     if let Ok(input) = desk_sys::audio::os() {
@@ -141,6 +145,11 @@ pub fn boot(input: BootInput) -> Booted {
     // elsewhere yet. Nothing asks the OS until a capture with `transcribe` starts.
     if let Some(speech) = desk_sys::speech::os() {
         core = core.with_speech(Arc::from(speech));
+    }
+    // The camera's hands for hand gestures (ADR 0510): Vision on macOS, none elsewhere yet. Nothing
+    // opens the camera or asks the OS until the runtime starts tracking.
+    if let Some(tracker) = desk_sys::hands::os() {
+        core = core.with_hands(Arc::from(tracker));
     }
     // The computer itself for system.* and spoken commands (ADR 0465): macOS's own tools, and
     // `unsupported` elsewhere. Nothing runs until a call.

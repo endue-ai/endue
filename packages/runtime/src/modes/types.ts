@@ -121,7 +121,16 @@ export interface ModeEris {
    * whether aloud, and `greeting` what she says at the first show of a day ("" says nothing).
    * A profile switches by hand: a time to switch is a routine's, so a mode has no triggers.
    */
-  manner: { interrupt: "attention-only" | "all" | "none"; voice: boolean; greeting: string };
+  manner: {
+    interrupt: "attention-only" | "all" | "none";
+    voice: boolean;
+    greeting: string;
+    /**
+     * Signed in, endue AI hears and speaks for her (ADR 0515): the turn's audio and her replies go
+     * to endue AI. Missing reads as on; only `false` keeps her voice on this computer.
+     */
+    cloudVoice?: boolean;
+  };
 }
 
 export interface Mode {

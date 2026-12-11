@@ -2,6 +2,7 @@
 //! recogniser (`desk_sys::speech::fake`), so no test opens a microphone or a real recogniser: the
 //! caller alone hears `audio.heard`, the words so far and then the final words before `audio.ended`;
 //! without a recogniser for the language nothing opens; and every end stops the recogniser too.
+//! Each of the desk's six languages reaches the recogniser as its own code (#1180, ADR 0493).
 
 mod support;
 
@@ -133,6 +134,49 @@ fn a_capture_that_transcribes_sends_its_caller_what_it_heard() {
         "the final words come before the end: {names:?}"
     );
     assert_eq!(words.running(), 0);
+}
+
+/// #1180: a desk in Japanese, Chinese, French or German is heard in its own language. Each
+/// recogniser serves that language alone, so the words come only when the core asks for it.
+#[test]
+fn a_capture_hears_each_new_desk_language_in_its_own_code() {
+    for (lang, line) in [
+        ("ja", "下にスクロール"),
+        ("zh", "向下滚动"),
+        ("fr", "défile vers le bas"),
+        ("de", "nach unten scrollen"),
+    ] {
+        let input = Arc::new(fake_mic());
+        let words = Arc::new(
+            FakeRecogniser::new()
+                .with_langs(&[lang])
+                .with_script(&[(1, line)]),
+        );
+        let core = core_with(&input, Some(&words));
+        let deliveries = core.events().subscribe_addressed();
+        let capture = start(&core, lang).unwrap_or_else(|e| panic!("{lang}: {e:?}"));
+        frames(&input, 2);
+        stop(&core, HELLO, &capture);
+
+        let heard: Vec<(String, bool)> = drain(&deliveries)
+            .iter()
+            .filter(|s| s.name() == "audio.heard")
+            .map(|s| {
+                let data = s.data();
+                (
+                    data["text"].as_str().unwrap().to_owned(),
+                    data["final"].as_bool().unwrap(),
+                )
+            })
+            .collect();
+        assert_eq!(
+            heard,
+            [(line.to_owned(), false), (line.to_owned(), true)],
+            "{lang}"
+        );
+        assert_eq!(words.started(), 1, "{lang}");
+        assert_eq!(words.running(), 0, "{lang}");
+    }
 }
 
 #[test]

@@ -1568,7 +1568,7 @@ pub struct AccountManagePermission {
     pub permission: AccountManagePermissionPermission,
 }
 
-/// Find the agent programs on this computer (Claude Code, Codex), read their sessions from the files they keep, import sessions into the desk, ask them for work, read their accounts and count the tokens their sessions used with agents.* (agents.accounts, agents.accounts.label, agents.usage). Receive agents.run, agents.changed and agents.usage.changed. The desk grants it to the runtime only (ADR 0110).
+/// Find the agent programs on this computer (Claude Code, Codex), read their sessions from the files they keep, import sessions into the desk, ask them for work, read their accounts, count the tokens their sessions used and read the limit windows they state with agents.* (agents.accounts, agents.accounts.label, agents.usage, agents.limits), and plan, install and remove the limits reporter (agents.reporter.plan, agents.reporter.install, agents.reporter.remove). Receive agents.run, agents.changed, agents.usage.changed and agents.limits.changed. The desk grants it to the runtime only (ADR 0110).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AgentsManagePermission {
@@ -1718,6 +1718,8 @@ pub enum EventName {
     UpdateChanged,
     #[serde(rename = "agents.usage.changed")]
     AgentsUsageChanged,
+    #[serde(rename = "agents.limits.changed")]
+    AgentsLimitsChanged,
 }
 
 /// One market's index.
@@ -4860,7 +4862,7 @@ pub enum LocalAgentRunState {
     Stopped,
 }
 
-/// One run of agents.ask: who asked (caller), what, where, in which session, with what access, and how it stands. text is the answer so far (the final answer once done), cut at 8000 characters; tools counts the tools the agent used. pid is there while the run is running: the OS process id of its program. A run that ended, or was stopped, has none. The core keeps the last 50 runs while it runs.
+/// One run of agents.ask: who asked (caller), what, where, in which session, with what access, and how it stands. text is the answer so far (the final answer once done), cut at 8000 characters; tools counts the tools the agent used. pid is there while the run is running: the OS process id of its program. limit is there when the run failed on its program's own limit message. A run that ended, or was stopped, has none. The core keeps the last 50 runs while it runs.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct LocalAgentRun {
@@ -4892,6 +4894,8 @@ pub struct LocalAgentRun {
         skip_serializing_if = "Option::is_none"
     )]
     pub session_busy: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<LocalAgentRunLimit>,
 }
 
 /// A run's id, given by the core.
@@ -5512,6 +5516,220 @@ pub struct AgentsUsageChangedEvent {
     pub data: AgentsUsageChangedData,
 }
 
+/// Where a limit window was read: session (the program's own session file) or reporter (the program's own status report, handed to the desk's reporter).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum LimitSource {
+    #[serde(rename = "session")]
+    Session,
+    #[serde(rename = "reporter")]
+    Reporter,
+}
+
+/// Why a window is stale: aged (its record is more than 15 minutes old and the account's sessions were active since) or reset (its reset time has passed with no newer record: it reads "Reset; waiting for the program's next report", never 0 percent as fact).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum LimitStaleReason {
+    #[serde(rename = "aged")]
+    Aged,
+    #[serde(rename = "reset")]
+    Reset,
+}
+
+/// An earlier reading of a window.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LimitSample {
+    pub at: String,
+    #[serde(rename = "usedPercent")]
+    pub used_percent: f64,
+}
+
+/// One limit window a program enforces, as the program last stated it: never guessed and never fetched. id is the program's own name for the window; label the program's wording when it gives one, else the reader's English name. usedPercent is as stated, from 0 to 100 (a program that states more reads 100). windowMinutes is the window's length and resetsAt when it resets, each when stated. asOf is when the program stated it. samples are its earlier readings of the 60 minutes before the question, oldest first (for the reporter, what the core saw since it started), so a screen can work out the pace.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LimitWindow {
+    pub id: String,
+    pub label: String,
+    #[serde(rename = "usedPercent")]
+    pub used_percent: f64,
+    #[serde(
+        rename = "windowMinutes",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub window_minutes: Option<u64>,
+    #[serde(rename = "resetsAt", default, skip_serializing_if = "Option::is_none")]
+    pub resets_at: Option<String>,
+    #[serde(rename = "asOf")]
+    pub as_of: String,
+    pub source: LimitSource,
+    pub stale: bool,
+    #[serde(
+        rename = "staleReason",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub stale_reason: Option<LimitStaleReason>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub samples: Option<Vec<LimitSample>>,
+}
+
+/// The credits a program states beside its limits: balance as the program writes it, unlimited when it says so. Each only when stated.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LimitCredits {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub balance: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unlimited: Option<bool>,
+}
+
+/// The limit windows of one account, with its reader's capability: an account whose program has stated nothing yet has no windows, never windows at 0 percent. plan and credits are there when the program states them.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AccountLimits {
+    pub agent: LocalAgentId,
+    pub account: LocalAgentAccountId,
+    pub windows: Vec<LimitWindow>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub plan: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub credits: Option<LimitCredits>,
+    pub capability: LocalAgentCapability,
+}
+
+/// Each limit window the programs enforce, per account: how much is used, when it resets, where that was read and when. Read from the programs' own session files and the reporter's files; nothing is fetched.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsLimitsRequest {
+    pub id: RequestId,
+    pub method: AgentsLimitsRequestMethod,
+    pub params: AgentsLimitsParams,
+}
+
+/// Parameters of agents.limits. agent and account keep only their accounts.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsLimitsParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub agent: Option<LocalAgentId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub account: Option<LocalAgentAccountId>,
+    pub scope: AgentsManagePermission,
+}
+
+/// Result of agents.limits: Claude Code's accounts first. Staleness is worked out when it is asked.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsLimitsResult {
+    pub limits: Vec<AccountLimits>,
+}
+
+/// The accounts whose limit windows changed.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsLimitsChangedData {
+    pub accounts: Vec<UsageAccountRef>,
+}
+
+/// A limit window changed: a session file or the reporter stated a new reading. Sent once per changed account per write burst, to holders of agents:manage and to callers that subscribed to it with events:subscribe.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsLimitsChangedEvent {
+    pub event: AgentsLimitsChangedEventEvent,
+    pub data: AgentsLimitsChangedData,
+}
+
+/// What installing (or removing) the reporter would change, for a program that states its limits only to a status command it runs: the settings file and its text before and after. Writes nothing.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsReporterPlanRequest {
+    pub id: RequestId,
+    pub method: AgentsReporterPlanRequestMethod,
+    pub params: AgentsReporterParams,
+}
+
+/// Parameters of agents.reporter.plan and agents.reporter.remove: the account whose program's settings are meant.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsReporterParams {
+    pub agent: LocalAgentId,
+    pub account: LocalAgentAccountId,
+    pub scope: AgentsManagePermission,
+}
+
+/// Result of agents.reporter.plan. supported is false where the program states its limits in its session files, states none, or the desk cannot run the reporter here (then nothing else is said). installed says whether the settings run the reporter now. path is the settings file; exists says whether it is there; before is its text now (empty when it is not there) and after what install would write, or, once installed, what remove would leave.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsReporterPlanResult {
+    pub supported: bool,
+    pub installed: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub exists: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub before: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub after: Option<String>,
+}
+
+/// Install the reporter: the person's yes to a plan. The settings file is written only while it holds exactly the reviewed before; the text it replaces is kept first (ADR 0076), and a status command the person had is kept and run after the reporter.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsReporterInstallRequest {
+    pub id: RequestId,
+    pub method: AgentsReporterInstallRequestMethod,
+    pub params: AgentsReporterInstallParams,
+}
+
+/// Parameters of agents.reporter.install: before is the settings text the person reviewed, from agents.reporter.plan.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsReporterInstallParams {
+    pub agent: LocalAgentId,
+    pub account: LocalAgentAccountId,
+    pub before: String,
+    pub scope: AgentsManagePermission,
+}
+
+/// Result of agents.reporter.install: the settings file written, and the version of what it replaced in fs.history when one was kept.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsReporterInstallResult {
+    pub installed: bool,
+    pub path: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<String>,
+}
+
+/// Remove the reporter: the settings file goes back to what it was before the install, byte for byte, when it is as the install left it; when the person changed it since, only the reporter's part is taken out and their changes stay.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsReporterRemoveRequest {
+    pub id: RequestId,
+    pub method: AgentsReporterRemoveRequestMethod,
+    pub params: AgentsReporterParams,
+}
+
+/// Result of agents.reporter.remove: installed is false once the reporter is out.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AgentsReporterRemoveResult {
+    pub installed: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+}
+
+/// A run that ended on its program's own limit message: the window it ran into and when that resets, from the newest reading of the account's windows, each when known.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct LocalAgentRunLimit {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub window: Option<String>,
+    #[serde(rename = "resetsAt", default, skip_serializing_if = "Option::is_none")]
+    pub resets_at: Option<String>,
+}
+
 /// List every installed app with its state.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -5775,13 +5993,21 @@ pub struct AudioTranscribe {
     pub lang: AudioLang,
 }
 
-/// A language a capture is transcribed in.
+/// A language a capture is transcribed in: one of the desk's six (ADR 0493).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum AudioLang {
     #[serde(rename = "ko")]
     Ko,
     #[serde(rename = "en")]
     En,
+    #[serde(rename = "ja")]
+    Ja,
+    #[serde(rename = "zh")]
+    Zh,
+    #[serde(rename = "fr")]
+    Fr,
+    #[serde(rename = "de")]
+    De,
 }
 
 /// Result of audio.capture.start.
@@ -6529,6 +6755,9 @@ pub struct BrainConversationLine {
     pub brain: Option<BrainName>,
     #[serde(rename = "turnId", default, skip_serializing_if = "Option::is_none")]
     pub turn_id: Option<String>,
+    /// True on the line that ends a turn the desk stopped in the middle of (a quit or a crash): its text says what the turn had done and what it had not. Such a turn is never run again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cut: Option<True>,
 }
 
 /// person: what the person said; eris: her answer; step: a command she ran; error: what she said when the turn failed.
@@ -6637,6 +6866,147 @@ pub struct BrainConversationsResumeParams {
 pub struct BrainConversationsResumeResult {
     pub conversation: BrainConversation,
     pub continued: bool,
+}
+
+/// A delegated task's id, as its receipt gave it (batch-<time>-<n>).
+pub type BrainDelegationTaskId = String;
+
+/// Where a delegated task is. interrupted: it was queued or running when the desk stopped; it waits for Run again.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum BrainDelegationState {
+    #[serde(rename = "queued")]
+    Queued,
+    #[serde(rename = "running")]
+    Running,
+    #[serde(rename = "done")]
+    Done,
+    #[serde(rename = "failed")]
+    Failed,
+    #[serde(rename = "stopped")]
+    Stopped,
+    #[serde(rename = "needs_input")]
+    NeedsInput,
+    #[serde(rename = "interrupted")]
+    Interrupted,
+}
+
+/// Who works on a delegated task: a local agent program or an endue AI agent.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum BrainDelegationSource {
+    #[serde(rename = "local")]
+    Local,
+    #[serde(rename = "endue")]
+    Endue,
+}
+
+/// One task of a batch Eris delegated (ADR 0445, ADR 0507): who works on it, what it is, where it is and the reply so far.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainDelegationTask {
+    pub id: BrainDelegationTaskId,
+    pub batch: BrainDelegationTaskId,
+    pub source: BrainDelegationSource,
+    pub agent: String,
+    pub name: String,
+    pub task: String,
+    #[serde(
+        rename = "changeFiles",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub change_files: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub folder: Option<String>,
+    /// Earlier task numbers of its batch, from 1, whose replies it needs.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub after: Option<Vec<u64>>,
+    pub state: BrainDelegationState,
+    pub text: String,
+    #[serde(
+        rename = "conversationUrl",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub conversation_url: Option<String>,
+    /// RFC 3339, set by the core when it keeps the task.
+    #[serde(rename = "updatedAt", default, skip_serializing_if = "Option::is_none")]
+    pub updated_at: Option<String>,
+}
+
+/// Keep delegated tasks as they change: each replaces the one with its id, or is added.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainDelegationsSaveRequest {
+    pub id: RequestId,
+    pub method: BrainDelegationsSaveRequestMethod,
+    pub params: BrainDelegationsSaveParams,
+}
+
+/// Parameters of brain.delegations.save.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainDelegationsSaveParams {
+    pub tasks: Vec<BrainDelegationTask>,
+    pub scope: BrainConversePermission,
+}
+
+/// Result of brain.delegations.save.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainDelegationsSaveResult {}
+
+/// The delegated tasks the desk keeps, newest batch first, each batch in its order, a page at a time.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainDelegationsListRequest {
+    pub id: RequestId,
+    pub method: BrainDelegationsListRequestMethod,
+    pub params: BrainDelegationsListParams,
+}
+
+/// Parameters of brain.delegations.list.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainDelegationsListParams {
+    /// How many tasks to skip, for the next page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offset: Option<u64>,
+    /// At most this many (default 40).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u64>,
+    pub scope: BrainConversePermission,
+}
+
+/// Result of brain.delegations.list. next: the offset of the next page, when there is one.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainDelegationsListResult {
+    pub tasks: Vec<BrainDelegationTask>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next: Option<u64>,
+}
+
+/// Remove the finished history: every batch none of whose tasks is queued or running.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainDelegationsClearRequest {
+    pub id: RequestId,
+    pub method: BrainDelegationsClearRequestMethod,
+    pub params: BrainDelegationsClearParams,
+}
+
+/// Parameters of brain.delegations.clear.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainDelegationsClearParams {
+    pub scope: BrainConversePermission,
+}
+
+/// Result of brain.delegations.clear: how many tasks went.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainDelegationsClearResult {
+    pub cleared: u64,
 }
 
 /// Remove a conversation: its file and its index entry, in the same call.
@@ -6955,6 +7325,9 @@ pub enum BridgeRequest {
     BrainConversationsNew(BrainConversationsNewRequest),
     BrainConversationsDelete(BrainConversationsDeleteRequest),
     BrainConversationsExport(BrainConversationsExportRequest),
+    BrainDelegationsSave(BrainDelegationsSaveRequest),
+    BrainDelegationsList(BrainDelegationsListRequest),
+    BrainDelegationsClear(BrainDelegationsClearRequest),
     CmdRegister(CmdRegisterRequest),
     CmdUnregister(CmdUnregisterRequest),
     CmdList(CmdListRequest),
@@ -7011,6 +7384,10 @@ pub enum BridgeRequest {
     AgentsAccounts(AgentsAccountsRequest),
     AgentsAccountsLabel(AgentsAccountsLabelRequest),
     AgentsUsage(AgentsUsageRequest),
+    AgentsLimits(AgentsLimitsRequest),
+    AgentsReporterPlan(AgentsReporterPlanRequest),
+    AgentsReporterInstall(AgentsReporterInstallRequest),
+    AgentsReporterRemove(AgentsReporterRemoveRequest),
     MemoryList(MemoryListRequest),
     MemoryGet(MemoryGetRequest),
     MemoryRemember(MemoryRememberRequest),
@@ -7113,6 +7490,7 @@ pub enum BridgeRequest {
     ComputerWindows(ComputerWindowsRequest),
     ComputerAppsList(ComputerAppsListRequest),
     ComputerAppsLaunch(ComputerAppsLaunchRequest),
+    ComputerFilesOpen(ComputerFilesOpenRequest),
     ComputerAppsActivate(ComputerAppsActivateRequest),
     ComputerAppsQuit(ComputerAppsQuitRequest),
     ComputerAxTree(ComputerAxTreeRequest),
@@ -7154,6 +7532,9 @@ pub enum BridgeRequest {
     ClipboardRead(ClipboardReadRequest),
     ClipboardWrite(ClipboardWriteRequest),
     ClipboardRestore(ClipboardRestoreRequest),
+    HandsStart(HandsStartRequest),
+    HandsStop(HandsStopRequest),
+    HandsPointer(HandsPointerRequest),
 }
 
 /// The answer to one request: a result, or an error.
@@ -7246,6 +7627,8 @@ pub enum BridgeEvent {
     AudioWake(AudioWakeEvent),
     VoiceNumbers(VoiceNumbersEvent),
     VoiceList(VoiceListEvent),
+    HandsFrame(HandsFrameEvent),
+    HandsEnded(HandsEndedEvent),
     PermChanged(PermChangedEvent),
     PermPrompt(PermPromptEvent),
     PermApproval(PermApprovalEvent),
@@ -7272,6 +7655,7 @@ pub enum BridgeEvent {
     StudioChat(StudioChatEvent),
     AgentsChanged(AgentsChangedEvent),
     AgentsUsageChanged(AgentsUsageChangedEvent),
+    AgentsLimitsChanged(AgentsLimitsChangedEvent),
     MemoryChanged(MemoryChangedEvent),
     AgentCancelled(AgentCancelledEvent),
     AgentChanged(AgentChangedEvent),
@@ -8335,6 +8719,34 @@ pub struct ComputerAppsLaunchParams {
 
 /// Result of computer.apps.launch: the app, once it runs.
 pub type ComputerAppsLaunchResult = ComputerDone;
+
+/// Open a document in the app named, or in the default app for its type (ADR 0477). Never a program: an app bundle, a folder, a link, an executable, a script, a shortcut, a disk image or an installer package is refused before the system is asked. Needs a read of the file and computer:control for the app that opens it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerFilesOpenRequest {
+    pub id: RequestId,
+    pub method: ComputerFilesOpenRequestMethod,
+    pub params: ComputerFilesOpenParams,
+}
+
+/// Parameters of computer.files.open: file, an absolute path, and app, the bundle id of the app to open it in; without app, the default app for the file's type.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerFilesOpenParams {
+    pub file: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<AppBundleId>,
+    #[serde(
+        rename = "invocationId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub invocation_id: Option<ComputerInvocationId>,
+    pub scope: ComputerControlPermission,
+}
+
+/// Result of computer.files.open: the app that opened the file, once it runs.
+pub type ComputerFilesOpenResult = ComputerDone;
 
 /// Parameters of computer.apps.activate and computer.apps.quit: the running app's pid.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -10750,6 +11162,169 @@ pub enum FsChange {
     Removed,
 }
 
+/// Open the camera and track the person's hands (ADR 0510): hands.frame events then carry each hand's points to the runtime until hands.stop or hands.ended. Only the runtime may call it, which does while the person has hand gestures on: forbidden to every other caller. unsupported where this computer has no hand tracker; permission_denied when the OS refuses the camera, and nothing opens. Starting while tracking answers the tracking in force.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HandsStartRequest {
+    pub id: RequestId,
+    pub method: HandsStartRequestMethod,
+    pub params: HandsStartParams,
+}
+
+/// Parameters of hands.start.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HandsStartParams {
+    /// Frames a second to aim for, 15 to 60; 30 when absent. The camera may deliver fewer.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fps: Option<u64>,
+}
+
+/// Result of hands.start.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HandsStartResult {
+    /// Frames a second the tracker aims for.
+    pub fps: u64,
+}
+
+/// Stop tracking and close the camera; hands.ended follows once. Stopping when nothing tracks answers at once. Only the runtime may call it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HandsStopRequest {
+    pub id: RequestId,
+    pub method: HandsStopRequestMethod,
+    pub params: HandsStopParams,
+}
+
+/// Parameters of hands.stop.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HandsStopParams {}
+
+/// Result of hands.stop.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HandsStopResult {}
+
+/// Act with the system pointer for a hand gesture: move it, press or release the left button, click, or scroll, at a point of the main display. A gesture is the person's own act, as a key they press is (ADR 0444, ADR 0510): it takes no approval card. Only the runtime may call it. permission_denied when the OS has not granted Accessibility, or while the computer stop is raised; unsupported where no computer driver serves.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HandsPointerRequest {
+    pub id: RequestId,
+    pub method: HandsPointerRequestMethod,
+    pub params: HandsPointerParams,
+}
+
+/// Parameters of hands.pointer. x and y are fractions of the main display, from its top left corner; lines is for scroll only, positive toward the end of the document.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HandsPointerParams {
+    pub act: HandsPointerAct,
+    pub x: f64,
+    pub y: f64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lines: Option<i64>,
+}
+
+/// What the pointer does: move there; press or release the left button there (a drag is press, moves, release); click, double click or secondary (right) click there; scroll there by lines.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum HandsPointerAct {
+    #[serde(rename = "move")]
+    Move,
+    #[serde(rename = "press")]
+    Press,
+    #[serde(rename = "release")]
+    Release,
+    #[serde(rename = "click")]
+    Click,
+    #[serde(rename = "double")]
+    Double,
+    #[serde(rename = "secondary")]
+    Secondary,
+    #[serde(rename = "scroll")]
+    Scroll,
+}
+
+/// Result of hands.pointer.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HandsPointerResult {}
+
+/// The hands one camera frame shows, for the runtime while it tracks, in order. A frame with no hand comes too, so the runtime knows the hands left.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HandsFrameEvent {
+    pub event: HandsFrameEventEvent,
+    pub data: HandsFrameData,
+}
+
+/// Payload of hands.frame: when the frame was taken, in milliseconds since tracking started, and every hand in it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HandsFrameData {
+    pub at: u64,
+    pub hands: Vec<Hand>,
+}
+
+/// One hand: which it is, how sure the tracker is that it is a hand (0 to 1), and its 21 points in the order of HandPoint.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Hand {
+    pub side: HandSide,
+    pub score: f64,
+    pub points: Vec<HandPoint>,
+}
+
+/// Which hand it is, as the person knows it (their right hand is right); unknown when the tracker cannot tell.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum HandSide {
+    #[serde(rename = "left")]
+    Left,
+    #[serde(rename = "right")]
+    Right,
+    #[serde(rename = "unknown")]
+    Unknown,
+}
+
+/// One point of a hand, mirrored as the person sees themselves: x and y are fractions of the frame from its top left corner, c how sure the tracker is (0 to 1; 0 when the point was not found). The 21 points come in this order: wrist; thumb CMC, MCP, IP, tip; index MCP, PIP, DIP, tip; middle, ring and little finger the same.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HandPoint {
+    pub x: f64,
+    pub y: f64,
+    pub c: f64,
+}
+
+/// Tracking ended and the camera closed; no hands.frame follows. Comes once per tracking.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HandsEndedEvent {
+    pub event: HandsEndedEventEvent,
+    pub data: HandsEndedData,
+}
+
+/// Payload of hands.ended.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct HandsEndedData {
+    pub reason: HandsEndReason,
+    /// What went wrong, for reason device.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub message: Option<String>,
+}
+
+/// Why tracking ended: the runtime stopped it, the OS revoked the camera, or the camera failed or vanished.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum HandsEndReason {
+    #[serde(rename = "stopped")]
+    Stopped,
+    #[serde(rename = "revoked")]
+    Revoked,
+    #[serde(rename = "device")]
+    Device,
+}
+
 /// Read the setup in force.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -11628,7 +12203,7 @@ pub struct PermApprovalData {
     pub until_stop_app: Option<String>,
 }
 
-/// The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123); computer.do is a verb down its app's ladder (ADR 0475); computer.windows.act an act on another app's window (ADR 0476). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465).
+/// The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123); computer.do is a verb down its app's ladder (ADR 0475); computer.windows.act an act on another app's window (ADR 0476); computer.files.open a document opened in an app (ADR 0477). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum ApprovalAction {
     #[serde(rename = "fs.write")]
@@ -11667,6 +12242,8 @@ pub enum ApprovalAction {
     ComputerDo,
     #[serde(rename = "computer.windows.act")]
     ComputerWindowsAct,
+    #[serde(rename = "computer.files.open")]
+    ComputerFilesOpen,
     #[serde(rename = "system.act")]
     SystemAct,
 }
@@ -19566,6 +20143,46 @@ pub enum AgentsUsageChangedEventEvent {
     AgentsUsageChanged,
 }
 
+/// The `method` of [`AgentsLimitsRequest`]: always `"agents.limits"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AgentsLimitsRequestMethod {
+    #[default]
+    #[serde(rename = "agents.limits")]
+    AgentsLimits,
+}
+
+/// The `event` of [`AgentsLimitsChangedEvent`]: always `"agents.limits.changed"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AgentsLimitsChangedEventEvent {
+    #[default]
+    #[serde(rename = "agents.limits.changed")]
+    AgentsLimitsChanged,
+}
+
+/// The `method` of [`AgentsReporterPlanRequest`]: always `"agents.reporter.plan"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AgentsReporterPlanRequestMethod {
+    #[default]
+    #[serde(rename = "agents.reporter.plan")]
+    AgentsReporterPlan,
+}
+
+/// The `method` of [`AgentsReporterInstallRequest`]: always `"agents.reporter.install"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AgentsReporterInstallRequestMethod {
+    #[default]
+    #[serde(rename = "agents.reporter.install")]
+    AgentsReporterInstall,
+}
+
+/// The `method` of [`AgentsReporterRemoveRequest`]: always `"agents.reporter.remove"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AgentsReporterRemoveRequestMethod {
+    #[default]
+    #[serde(rename = "agents.reporter.remove")]
+    AgentsReporterRemove,
+}
+
 /// The `method` of [`AppListRequest`]: always `"app.list"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum AppListRequestMethod {
@@ -19772,6 +20389,30 @@ pub enum BrainConversationsResumeRequestMethod {
     #[default]
     #[serde(rename = "brain.conversations.resume")]
     BrainConversationsResume,
+}
+
+/// The `method` of [`BrainDelegationsSaveRequest`]: always `"brain.delegations.save"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum BrainDelegationsSaveRequestMethod {
+    #[default]
+    #[serde(rename = "brain.delegations.save")]
+    BrainDelegationsSave,
+}
+
+/// The `method` of [`BrainDelegationsListRequest`]: always `"brain.delegations.list"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum BrainDelegationsListRequestMethod {
+    #[default]
+    #[serde(rename = "brain.delegations.list")]
+    BrainDelegationsList,
+}
+
+/// The `method` of [`BrainDelegationsClearRequest`]: always `"brain.delegations.clear"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum BrainDelegationsClearRequestMethod {
+    #[default]
+    #[serde(rename = "brain.delegations.clear")]
+    BrainDelegationsClear,
 }
 
 /// The `method` of [`BrainConversationsDeleteRequest`]: always `"brain.conversations.delete"`.
@@ -20036,6 +20677,14 @@ pub enum ComputerAppsLaunchRequestMethod {
     #[default]
     #[serde(rename = "computer.apps.launch")]
     ComputerAppsLaunch,
+}
+
+/// The `method` of [`ComputerFilesOpenRequest`]: always `"computer.files.open"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerFilesOpenRequestMethod {
+    #[default]
+    #[serde(rename = "computer.files.open")]
+    ComputerFilesOpen,
 }
 
 /// The `method` of [`ComputerAppsActivateRequest`]: always `"computer.apps.activate"`.
@@ -20524,6 +21173,46 @@ pub enum FsChangedEventEvent {
     #[default]
     #[serde(rename = "fs.changed")]
     FsChanged,
+}
+
+/// The `method` of [`HandsStartRequest`]: always `"hands.start"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum HandsStartRequestMethod {
+    #[default]
+    #[serde(rename = "hands.start")]
+    HandsStart,
+}
+
+/// The `method` of [`HandsStopRequest`]: always `"hands.stop"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum HandsStopRequestMethod {
+    #[default]
+    #[serde(rename = "hands.stop")]
+    HandsStop,
+}
+
+/// The `method` of [`HandsPointerRequest`]: always `"hands.pointer"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum HandsPointerRequestMethod {
+    #[default]
+    #[serde(rename = "hands.pointer")]
+    HandsPointer,
+}
+
+/// The `event` of [`HandsFrameEvent`]: always `"hands.frame"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum HandsFrameEventEvent {
+    #[default]
+    #[serde(rename = "hands.frame")]
+    HandsFrame,
+}
+
+/// The `event` of [`HandsEndedEvent`]: always `"hands.ended"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum HandsEndedEventEvent {
+    #[default]
+    #[serde(rename = "hands.ended")]
+    HandsEnded,
 }
 
 /// The `method` of [`InitGetRequest`]: always `"init.get"`.
@@ -22272,6 +22961,10 @@ pub const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://endue.ai/specs/bridge/v0/fs.schema.json",
         include_str!("../../../specs/bridge/v0/fs.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/hands.schema.json",
+        include_str!("../../../specs/bridge/v0/hands.schema.json"),
     ),
     (
         "https://endue.ai/specs/bridge/v0/init.schema.json",
