@@ -602,5 +602,22 @@
     "other": "{value} Tokens im Kontext"
   },
   "inside.noCounter": "Dieser Server zählt die Tokens anderer Apps nicht, daher zeigen die Impulse nur hier gestellte Antworten.",
-  "inside.candidates": "Wahrscheinlichste Tokens dieses Schritts"
+  "inside.candidates": "Wahrscheinlichste Tokens dieses Schritts",
+  "command.dock": "Lokale Modelle: Dock ein- oder ausblenden",
+  "dock.title": "Geladene Modelle",
+  "dock.empty": "Kein Modell ist geladen",
+  "dock.unload": "Entladen",
+  "dock.noUnload": "Dieser Server entlädt nicht auf Anfrage",
+  "dock.speed": "Tempo",
+  "dock.context": "Kontext",
+  "dock.memory": "Speicher",
+  "dock.none": "Nicht gelesen",
+  "dock.contextOf": "{used} von {size}",
+  "dock.short": "Der Speicher wird knapp, solange {name} geladen ist.",
+  "dock.line": "Geschwindigkeit von {name} in der letzten Minute",
+  "dock.row": "{name}: {speed}, Kontext {context}, Speicher {memory}, Druck {pressure}",
+  "dock.ask.title": "{name} entladen?",
+  "dock.ask.text": "Es antwortet gerade. Entladen beendet die Antwort.",
+  "dock.ask.yes": "Entladen",
+  "dock.ask.no": "Geladen lassen"
 }
