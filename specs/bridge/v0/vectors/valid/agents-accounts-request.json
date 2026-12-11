@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "the accounts of every agent program",
+  "instance": {
+    "id": 21,
+    "method": "agents.accounts",
+    "params": {
+      "scope": {
+        "permission": "agents:manage"
+      }
+    }
+  }
+}
