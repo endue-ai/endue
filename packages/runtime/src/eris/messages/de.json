@@ -33,6 +33,7 @@
   "eris.turn.stop": "Stoppen",
   "eris.turn.stopRun": "Lauf stoppen",
   "eris.turn.conversation": "Unterhaltung öffnen",
+  "eris.turn.helpers": "Delegierte Arbeit",
   "eris.voice.offer": "Eine natürliche Stimme für Eris laden?",
   "eris.voice.offerReady": "Eine natürliche Stimme für Eris verwenden?",
   "eris.voice.explain": "Qwen3-TTS 0.6B liest Antworten auf diesem Mac vor. Der Download von Hugging Face ist etwa 2,5 GB groß. Bis alles bereit ist, spricht macOS.",
@@ -88,6 +89,8 @@
   "eris.helpers.interrupted": "Unterbrochen",
   "eris.helpers.blocked": "Eine nötige Vorarbeit wurde nicht fertig. Diese Aufgabe konnte nicht starten.",
   "eris.helpers.tooLong": "Die Antworten der Vorarbeit sind zu lang. Wählen Sie die wichtigen Teile aus und übergeben Sie die Aufgabe erneut.",
+  "eris.helpers.noReason": "endue AI hat keinen Grund genannt. Öffnen Sie die Unterhaltung, um zu sehen, was passiert ist.",
+  "eris.helpers.needsReply": "Der Agent wartet in seiner Unterhaltung auf Ihre Antwort.",
   "eris.helpers.runAgain": "Erneut ausführen",
   "eris.helpers.clear": "Erledigte leeren",
   "eris.helpers.more": "Ältere Aufgaben anzeigen",
@@ -112,5 +115,14 @@
   "eris.cut.done": "Erledigt hatte ich: {steps}. Den Rest und die Antwort noch nicht.",
   "eris.cut.nothing": "Ich hatte noch nichts davon erledigt.",
   "eris.hey.learn": "Sag „Hey Eris“, damit ich meinen Namen in deiner Stimme lerne ({n} von 3).",
-  "eris.hey.unlearned": "Ich konnte meinen Namen nicht lernen. Schalte Zuhören wieder ein, um es erneut zu versuchen."
+  "eris.hey.unlearned": "Ich konnte meinen Namen nicht lernen. Schalte Zuhören wieder ein, um es erneut zu versuchen.",
+  "eris.waits.held": "{name} wartet auf Ihre Antwort: {title}",
+  "eris.waits.input": "{name} braucht Ihre Antwort",
+  "eris.waits.failed": "{name} wurde nicht fertig",
+  "eris.waits.ready": "{name} ist fertig",
+  "eris.waits.count": {
+    "one": "{count} Sache wartet auf Sie",
+    "other": "{count} Sachen warten auf Sie"
+  },
+  "eris.waits.list": "{waiting}: {items}"
 }

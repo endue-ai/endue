@@ -32,6 +32,8 @@ export function createTraffic(ctx, { clock, page, platform, say, watching = () =
     off: [],
     /** What came of the last time the journal was cleared. @type {"cleared" | "failed" | null} */
     cleared: null,
+    /** How many times it was cleared. */
+    clears: 0,
   };
   /** @type {Set<() => void>} */
   const heard = new Set();
@@ -91,6 +93,7 @@ export function createTraffic(ctx, { clock, page, platform, say, watching = () =
   const app = {
     state,
     destinations: () => journal.destinations(),
+    lines: journal.lines,
     gap: journal.gap,
     /** What is wrong with the journal's files, or null. */
     trouble: journal.trouble,
@@ -155,6 +158,7 @@ export function createTraffic(ctx, { clock, page, platform, say, watching = () =
       try {
         await journal.clear();
         state.cleared = "cleared";
+        state.clears += 1;
       } catch (error) {
         state.cleared = "failed";
         throw error;

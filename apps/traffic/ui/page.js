@@ -1,13 +1,9 @@
-// The page: the two zones that are no destinations, the destinations under them, and in sentences what
-// Traffic cannot see and what is not as it should be.
+// The page: the two zones that are no destinations, how many connections go outside, and in sentences
+// what Traffic cannot see and what is not as it should be. The destinations are the stage's.
 import { problemText } from "./app.js";
-import { busiest } from "./commands.js";
 import { h, write } from "./dom.js";
-import { placeOf } from "./journal-lines.js";
 import { LIMITS } from "./model.js";
 
-/** How many destinations the list shows. */
-const SHOWN = 200;
 const ZONES = /** @type {const} */ (["computer", "network"]);
 
 /**
@@ -15,10 +11,9 @@ const ZONES = /** @type {const} */ (["computer", "network"]);
  *   doc: Document,
  *   app: ReturnType<typeof import("./app.js").createTraffic>,
  *   say: ReturnType<typeof import("./words.js").createWords>,
- *   places: Pick<ReturnType<typeof import("./places.js").createPlaces>, "known" | "on">,
  * }} deps
  */
-export function mountPage({ doc, app, say, places }) {
+export function mountPage({ doc, app, say }) {
   const { t } = say;
   const { state } = app;
   const find = (/** @type {string} */ selector) =>
@@ -30,6 +25,8 @@ export function mountPage({ doc, app, say, places }) {
       write(el, t(/** @type {HTMLElement} */ (el).dataset.t ?? ""));
     for (const el of doc.querySelectorAll("[data-label]"))
       el.setAttribute("aria-label", t(/** @type {HTMLElement} */ (el).dataset.label ?? ""));
+    for (const el of doc.querySelectorAll("[data-example]"))
+      el.setAttribute("placeholder", t(/** @type {HTMLElement} */ (el).dataset.example ?? ""));
     doc.title = t("title");
     const limits = [
       t("about.looks"),
@@ -66,54 +63,6 @@ export function mountPage({ doc, app, say, places }) {
     });
     const same = els.length === before.length && els.every((el, at) => before[at] === el);
     if (!same) list.replaceChildren(...els);
-  }
-
-  /** What each destination moves and has open now, by its id. @param {import("./model.js").Look} look */
-  function live(look) {
-    /** @type {Map<string, { open: number, rate: number, name?: string }>} */
-    const now = new Map();
-    for (const one of look.connections) {
-      if (one.zone !== "outside") continue;
-      const id = placeOf(one.owner, one.remote);
-      const { open = 0, rate = 0, name } = now.get(id) ?? {};
-      const more = (one.rateIn ?? 0) + (one.rateOut ?? 0);
-      now.set(id, { open: open + 1, rate: rate + more, name: one.name ?? name });
-    }
-    return now;
-  }
-
-  function destinations(/** @type {import("./model.js").Look} */ look) {
-    const now = live(look);
-    const all = busiest(app.destinations());
-    const rows = all.slice(0, SHOWN).map((one) => {
-      const { open = 0, rate = 0, name } = now.get(one.id) ?? {};
-      const where = places.known(one.address);
-      const network = say.network(where);
-      return {
-        id: one.id,
-        title: name ?? one.address,
-        desc: [
-          ...(where === undefined ? [] : [say.place(where)]),
-          ...(network ? [network] : []),
-          ...(name ? [one.address] : []),
-          say.owner(one.owner),
-          t("ports", { count: one.ports.length, ports: one.ports.join(", ") }),
-          ...(open > 0 ? [t("open", { count: open })] : []),
-          t("since", { at: say.when(one.firstSeen) }),
-        ].join(" · "),
-        meta: [
-          t("moved", { sent: say.bytes(one.bytesOut), received: say.bytes(one.bytesIn) }),
-          ...(rate >= 50 ? [say.rate(rate)] : []),
-        ].join(" · "),
-      };
-    });
-    fill(find("#places"), rows);
-    const open = look.connections.filter(({ zone }) => zone === "outside").length;
-    write(find("#count"), t("count", { count: open }));
-    // Just after the journal was cleared there are connections and no row.
-    find("#nothing").hidden = rows.length > 0 || open > 0;
-    find("#more").hidden = all.length <= SHOWN;
-    write(find("#more"), t("more", { count: all.length - SHOWN }));
   }
 
   /** The sentence that stands for the lists, or undefined when there is a look to show. */
@@ -189,7 +138,8 @@ export function mountPage({ doc, app, say, places }) {
         meta: t("connections", { count: look.counts[zone] }),
       }));
       fill(find("#zones"), zones);
-      destinations(look);
+      const open = look.connections.filter(({ zone }) => zone === "outside").length;
+      write(find("#count"), t("count", { count: open }));
     }
     notes();
     journal();
@@ -203,7 +153,6 @@ export function mountPage({ doc, app, say, places }) {
   }
 
   app.on(show);
-  places.on(show);
   find("#clear").addEventListener("click", () => ask(true));
   find("#keep").addEventListener("click", () => ask(false));
   find("#empty").addEventListener("click", () => {

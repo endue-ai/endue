@@ -82,6 +82,54 @@ fn the_shell_owns_the_bridge_and_a_replaced_front_desk_never_receives_the_questi
             "conversationId": "cnv_sp_launch", "runId": "run_fixture", "text": "The outline is ready."
         })
     );
+    // A turn that did not finish says why: what failed, or what the run asks the person.
+    for (stream, state, message) in [
+        (
+            "event: error\ndata: {\"run_id\":\"run_fixture\",\"code\":\"CLOUD_ERROR\",\"message\":\"The model timed out.\"}\n\n",
+            "failed",
+            "The model timed out.",
+        ),
+        (
+            "event: interaction\ndata: {\"run_id\":\"run_fixture\",\"payload\":{\"question\":\"May I search the web?\"}}\n\n",
+            "needsInput",
+            "May I search the web?",
+        ),
+    ] {
+        fake.state().chat_stream = stream.to_owned();
+        let reply = call(
+            &core,
+            "desk",
+            "studio.chat.ask",
+            params("ag_front", Some("sp_launch")),
+        )
+        .unwrap();
+        assert_eq!(reply["state"], state, "{reply}");
+        assert_eq!(reply["message"], message, "{reply}");
+        assert!(reply.get("text").is_none(), "{reply}");
+    }
+}
+
+#[test]
+fn a_usage_refusal_before_the_run_exists_says_why() {
+    // endue AI refuses the run before it exists when the account's usage and credits are used up:
+    // the frame names no run, and its reason is the only thing the person can act on.
+    let fake = FakePlatform::start();
+    let agent = fake.state().add_agent("Life tips", "Tips for daily life");
+    let core = desk("studio-chat-refused", &fake);
+    grant(&core, "desk", json!({"permission": "studio:manage"}));
+    let why = "This week's usage is used up. It resets on Monday.";
+    fake.state().chat_stream = format!(
+        "event: error\ndata: {}\n\n",
+        json!({
+            "type": "error", "run_id": null, "code": "INSUFFICIENT_BALANCE", "message": why,
+            "limit_kind": "weekly_budget", "resets_at": "2026-12-13T15:00:00.000Z"
+        })
+    );
+    let reply = call(&core, "desk", "studio.chat.ask", params(&agent, None)).unwrap();
+    assert_eq!(reply["state"], "failed", "{reply}");
+    assert_eq!(reply["message"], why, "{reply}");
+    assert!(reply.get("runId").is_none(), "{reply}");
+    assert!(reply.get("text").is_none(), "{reply}");
 }
 
 #[test]

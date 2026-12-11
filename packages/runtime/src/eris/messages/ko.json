@@ -33,6 +33,7 @@
   "eris.turn.stop": "중지",
   "eris.turn.stopRun": "이 작업 중지",
   "eris.turn.conversation": "대화 열기",
+  "eris.turn.helpers": "맡긴 일",
   "eris.voice.offer": "Eris의 자연스러운 음성을 다운로드할까요?",
   "eris.voice.offerReady": "Eris의 자연스러운 음성을 사용할까요?",
   "eris.voice.explain": "Qwen3-TTS 0.6B가 이 Mac에서 답변을 음성으로 변환합니다. 모델은 약 2.5GB이며 Hugging Face에서 다운로드합니다. 준비될 때까지는 macOS 음성으로 읽습니다.",
@@ -88,6 +89,8 @@
   "eris.helpers.interrupted": "연결 끊김",
   "eris.helpers.blocked": "선행 작업이 완료되지 않아 이 작업을 시작할 수 없습니다.",
   "eris.helpers.tooLong": "선행 작업의 답변이 너무 깁니다. 필요한 부분만 골라 다시 맡기세요.",
+  "eris.helpers.noReason": "endue AI가 이유를 알려 주지 않았어요. 대화를 열어 확인해 주세요.",
+  "eris.helpers.needsReply": "에이전트가 대화에서 답을 기다리고 있어요.",
   "eris.helpers.runAgain": "다시 실행",
   "eris.helpers.clear": "끝난 작업 비우기",
   "eris.helpers.more": "이전 작업 더 보기",
@@ -103,5 +106,11 @@
   "eris.cut.done": "한 일: {steps}. 나머지와 답변은 끝내지 못했어요.",
   "eris.cut.nothing": "아직 아무것도 하지 못했어요.",
   "eris.hey.learn": "“에리스”라고 불러 주세요. 당신의 목소리로 제 이름을 익힐게요 ({n}/3).",
-  "eris.hey.unlearned": "이름을 익히지 못했어요. 다시 하려면 듣기를 켜 주세요."
+  "eris.hey.unlearned": "이름을 익히지 못했어요. 다시 하려면 듣기를 켜 주세요.",
+  "eris.waits.held": "{name}에서 답을 기다려요: {title}",
+  "eris.waits.input": "{name}에 답이 필요해요",
+  "eris.waits.failed": "{name}을(를) 끝내지 못했어요",
+  "eris.waits.ready": "{name}을(를) 끝냈어요",
+  "eris.waits.count": "기다리는 일 {count}개",
+  "eris.waits.list": "{waiting}: {items}"
 }

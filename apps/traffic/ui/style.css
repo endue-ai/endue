@@ -22,6 +22,7 @@ ul {
 
 main {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   flex: 1;
   align-content: start;
   gap: var(--desk-space-6);
@@ -33,6 +34,12 @@ main {
   display: grid;
   gap: var(--desk-space-6);
   min-width: 0;
+}
+/* A list is as wide as its place; a row's text gives way, never the window. */
+#zones,
+#files,
+#places {
+  grid-template-columns: minmax(0, 1fr);
 }
 #zones .desk-list-row:first-child {
   border-top: 0;
@@ -54,7 +61,6 @@ main {
   max-width: 64ch;
   font-size: var(--desk-text-sm);
 }
-#more,
 #credit {
   padding-top: var(--desk-space-3);
   font-size: var(--desk-text-sm);
@@ -126,14 +132,199 @@ main {
   flex: 1 1 240px;
 }
 
-/* Narrow: the amounts go under what they are of. */
-@media (max-width: 520px) {
-  #places .desk-list-row {
+/* The globe beside the list; under 720px the list goes under it. */
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--desk-space-6);
+  align-items: start;
+}
+.globe-side,
+.list-side,
+.scrubber,
+.detail {
+  display: grid;
+  gap: var(--desk-space-3);
+  min-width: 0;
+}
+.globe-box {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-md);
+  cursor: grab;
+  touch-action: none;
+}
+.globe-box.is-picking {
+  cursor: crosshair;
+}
+.globe-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.home-form,
+.home-said,
+.filtered,
+.list-bar,
+.scrub-bar,
+.detail-bar,
+#home .desk-callout-action,
+#explain-review .desk-callout-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--desk-space-2);
+}
+#home,
+#explain-review {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.home-form {
+  padding-top: var(--desk-space-2);
+}
+.home-form .desk-field {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.strip {
+  display: block;
+  width: 100%;
+  height: 24px;
+}
+#scrub {
+  width: 100%;
+  margin: 0;
+}
+.list-box {
+  max-height: 520px;
+  overflow: auto;
+  container-type: inline-size;
+}
+.traffic-space {
+  padding: 0;
+  border: 0;
+}
+.traffic-row {
+  padding: 0;
+}
+.traffic-open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--desk-space-3);
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+.traffic-open[aria-current="true"] {
+  background: var(--desk-hover);
+}
+.traffic-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--desk-space-2);
+  min-width: 0;
+}
+.traffic-new {
+  flex: none;
+  font-size: var(--desk-text-xs);
+  font-weight: 600;
+}
+/* An owner is its letters and its chart colour, in the order of ADR 0325. */
+[data-colour="0"] { --traffic-owner: var(--desk-chart-1); }
+[data-colour="1"] { --traffic-owner: var(--desk-chart-8); }
+[data-colour="2"] { --traffic-owner: var(--desk-chart-5); }
+[data-colour="3"] { --traffic-owner: var(--desk-chart-6); }
+[data-colour="4"] { --traffic-owner: var(--desk-chart-4); }
+[data-colour="5"] { --traffic-owner: var(--desk-chart-9); }
+[data-colour="6"] { --traffic-owner: var(--desk-chart-7); }
+[data-colour="7"] { --traffic-owner: var(--desk-chart-10); }
+.traffic-letters {
+  gap: var(--desk-space-1);
+  grid-auto-flow: column;
+  color: var(--desk-text);
+  font-size: var(--desk-text-xs);
+  font-weight: 600;
+}
+.traffic-letters::before {
+  width: 8px;
+  height: 8px;
+  border-radius: var(--desk-radius-full);
+  background: var(--traffic-owner);
+  content: "";
+}
+.detail {
+  padding-top: var(--desk-space-4);
+  border-top: 1px solid var(--desk-border);
+}
+.detail-title {
+  font-size: var(--desk-text-md);
+  overflow-wrap: anywhere;
+}
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--desk-space-1) var(--desk-space-3);
+  margin: 0;
+  font-size: var(--desk-text-sm);
+}
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.sparks {
+  display: grid;
+  gap: var(--desk-space-2);
+  font-size: var(--desk-text-sm);
+}
+.traffic-spark {
+  display: block;
+  width: 100%;
+  height: 28px;
+}
+.traffic-spark polyline {
+  fill: none;
+  stroke: var(--traffic-owner);
+  stroke-width: 1.5;
+}
+#detail-caveat,
+.explain-answer {
+  max-width: 64ch;
+  font-size: var(--desk-text-sm);
+}
+
+@media (max-width: 720px) {
+  .stage {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A narrow list: the amounts go under what they are of. */
+@container (max-width: 520px) {
+  .traffic-open {
     display: block;
   }
   #places .desk-list-title,
-  #places .desk-list-desc {
+  #places .desk-list-desc,
+  #places .desk-list-meta {
     white-space: normal;
     overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 520px) {
+  #zones .desk-list-row,
+  #files .desk-list-row {
+    flex-wrap: wrap;
+  }
+  #zones .desk-list-text,
+  #files .desk-list-text {
+    flex-basis: 100%;
   }
 }

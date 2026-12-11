@@ -189,6 +189,7 @@
   "shell.floatOpen": "{x}のウィンドウを開く",
   "shell.floatClose": "{x}のプロフィールをしまう",
   "shell.floatsLabel": "デスクに浮かべたエージェント",
+  "shell.onDesk": "デスク上",
   "shell.talkPlaceholderAgent": "{x}に書く",
   "shell.talkMic": "Eris に声で話す",
   "shell.talkAnswers": "{x} が応答",

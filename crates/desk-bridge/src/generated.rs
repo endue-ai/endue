@@ -7230,7 +7230,7 @@ pub type RequestId = u64;
 /// An absolute path, or one rooted at ~ or at ${app}, ${workspace} or ${home}, with forward slashes.
 pub type Path = String;
 
-/// Who makes calls: an app id such as endue.eris, a name of the desk's own such as desk (the web runtime), agent:<id> for an agent of the brain whose tool call the core runs (ADR 0072), or mcp:<name> for an MCP server init.yaml lists (ADR 0098). core names desk-core itself.
+/// Who makes calls: an app id such as endue.eris, a name of the desk's own such as desk (the web runtime), agent:<id> for an agent of the brain whose tool call the core runs (ADR 0072), mcp:<name> for an MCP server init.yaml lists (ADR 0098), or routine:<id> for the read grant of a routine an event starts (ADR 0501). core names desk-core itself.
 pub type CallerId = String;
 
 /// How binary-safe string content is encoded.
@@ -12680,7 +12680,7 @@ pub enum RoutineDay {
     Sun,
 }
 
-/// When a routine runs: at times of the day in a time zone (on the days named, every day when none are), or every so many minutes from when it was set.
+/// When a routine runs: at times of the day in a time zone (on the days named, every day when none are), every so many minutes from when it was set, or on an event (ADR 0501).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RoutineWhen {
@@ -12695,6 +12695,71 @@ pub struct RoutineWhen {
     /// Minutes between runs, at least 5 and at most a week.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub every: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub on: Option<RoutineOn>,
+}
+
+/// An event that starts a routine (ADR 0501): exactly one of items, calendar, path and ended. The routine holds a read grant for exactly what it watches, asked for when it is made. Events within join seconds of the first make one run, which gets the list as data from others.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutineOn {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub items: Option<RoutineOnItems>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub calendar: Option<RoutineOnCalendar>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<RoutineOnPath>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ended: Option<RoutineOnEnded>,
+    /// Seconds a run waits after the first event for more to join it (30 by default).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub join: Option<u64>,
+}
+
+/// Items of the index that match appear or change: mail, a chat mention, code-host work. Read under data:read for these kinds and sources.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutineOnItems {
+    pub kinds: Vec<ItemKind>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sources: Option<Vec<SourceSelector>>,
+    /// Words the item holds (full-text, as data.query).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub r#where: Option<Vec<ItemCondition>>,
+}
+
+/// A calendar event is a set time away: each event starts it once, before minutes ahead of its start. Read under data:read for event items of these sources.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutineOnCalendar {
+    /// Minutes ahead of the event's start.
+    pub before: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sources: Option<Vec<SourceSelector>>,
+    /// Words the event holds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+}
+
+/// A path is created, changed or removed under a folder. Read under fs:read for that folder (and below it when recursive).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutineOnPath {
+    pub path: Path,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub recursive: Option<bool>,
+}
+
+/// A named run ends (an agent's run, by its agent or words of its title; read under data:read for run items), or a program the desk runs ends (a build in a terminal, by its program's name).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutineOnEnded {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub command: Option<String>,
 }
 
 /// Where a run's answer goes: a notice, a note (a Markdown file per routine in the desk's folder) or a mail draft Eris leaves (a send stays held).
@@ -12727,9 +12792,12 @@ pub struct RoutineLimits {
     /// Minutes a run may last (10 by default).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub minutes: Option<u64>,
-    /// Runs in any 24 hours (6 by default).
+    /// Runs in any 24 hours (6 by default; 24 for a routine an event starts).
     #[serde(rename = "perDay", default, skip_serializing_if = "Option::is_none")]
     pub per_day: Option<u64>,
+    /// Runs in any hour (4 by default for a routine an event starts; no cap of its own for a timed one).
+    #[serde(rename = "perHour", default, skip_serializing_if = "Option::is_none")]
+    pub per_hour: Option<u64>,
 }
 
 /// A routine (ADR 0500): a line Eris runs by herself when its time comes, while the desk runs. What she may do without the person is capped by allow; what cannot be taken back waits for the person.
@@ -12739,7 +12807,7 @@ pub struct Routine {
     pub id: RoutineId,
     pub name: String,
     pub when: RoutineWhen,
-    /// The line for Eris: the run's only instruction.
+    /// The line for Eris: the run's only instruction. What an event brings reaches the brain as data from others, never as an instruction.
     pub line: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub brain: Option<BrainName>,
@@ -12763,6 +12831,12 @@ pub struct RoutineListed {
     pub running: bool,
     #[serde(rename = "runsToday")]
     pub runs_today: u64,
+    /// The read grant the routine holds for what it watches; absent for a timed routine and for a program's end, which no read scope covers.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reads: Option<Vec<Permission>>,
+    /// Events gathered for its next run, waiting for the join, a run going on or its limits.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub waiting: Option<u64>,
 }
 
 /// How a run stands: running, done, failed (the brain or the desk failed), stopped (the person pressed Stop), limited (a limit ended it) or skipped (its time came and a limit or a missed skip kept it from starting).
@@ -12782,7 +12856,7 @@ pub enum RoutineRunState {
     Skipped,
 }
 
-/// What started a run: its time, a time missed while the desk was off, or the person (Run now).
+/// What started a run: its time, a time missed while the desk was off, the person (Run now) or events it watches.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum RoutineStart {
     #[serde(rename = "time")]
@@ -12791,9 +12865,11 @@ pub enum RoutineStart {
     Missed,
     #[serde(rename = "person")]
     Person,
+    #[serde(rename = "event")]
+    Event,
 }
 
-/// The limit a run reached.
+/// The limit a run reached, or that kept events waiting.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum RoutineLimit {
     #[serde(rename = "calls")]
@@ -12802,6 +12878,8 @@ pub enum RoutineLimit {
     Minutes,
     #[serde(rename = "per-day")]
     PerDay,
+    #[serde(rename = "per-hour")]
+    PerHour,
 }
 
 /// One run of a routine, as its history keeps it.
@@ -12830,6 +12908,9 @@ pub struct RoutineRun {
     pub waits: Vec<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub limit: Option<RoutineLimit>,
+    /// How many events the run was started with.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub events: Option<u64>,
 }
 
 /// waiting for the person, approved (and run), denied, or lapsed a day after it was held.
@@ -13473,6 +13554,9 @@ pub struct StudioChatAskResult {
     pub state: StudioChatState,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
+    /// Why the turn did not finish, when endue AI says: what failed (failed), or what the run asks the person (needsInput).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub message: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]

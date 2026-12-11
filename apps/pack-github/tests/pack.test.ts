@@ -70,7 +70,9 @@ describe("desk.pack-github", () => {
     // The board is an overlay, not a window; a window the profile placed would stay in the drawer
     // after Undo switches back, so Apply and Undo leave the windows as they are (#161).
     const mode = morning?.settings?.["desk.shell.mode"] as Record<string, unknown>;
-    expect(mode).toMatchObject({ icon: "sunrise", triggers: { time: "07:00-10:00" } });
+    expect(mode).toMatchObject({ icon: "sunrise" });
+    // A profile switches by hand; a time to switch is a routine's (ADR 0502).
+    expect(mode.triggers).toBeUndefined();
     expect(mode.desktops).toBeUndefined();
     expect(mode.desktop).toBeUndefined();
   });

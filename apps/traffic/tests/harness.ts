@@ -115,7 +115,17 @@ type Options = {
   /** What a server answers a fetch. */
   // biome-ignore lint/suspicious/noExplicitAny: net.fetch's parameters.
   web?: (params: any) => unknown;
+  /** What the window may draw with; none by default. */
+  graphics?: { gpu?: unknown; context: (canvas: HTMLCanvasElement, kind: string) => unknown };
+  /** Whether motion is reduced. */
+  reduced?: boolean;
+  /** What the desk's brain answers a question: the tool's arguments, or an error to throw. */
+  // biome-ignore lint/suspicious/noExplicitAny: brain.ask's parameters.
+  brain?: (params: any) => unknown;
 };
+
+/** The earth the window draws, as the app's asset holds it. */
+export const OUTLINE = readFileSync(join(app, "assets/outline.txt"), "utf8");
 
 export async function mount(options: Options = {}) {
   const html = readFileSync(join(app, "ui/index.html"), "utf8");
@@ -133,12 +143,18 @@ export async function mount(options: Options = {}) {
   const spawned: Array<{ program: string; args: string[]; at: number }> = [];
   const requests: Array<Record<string, unknown>> = [];
   const killed: string[] = [];
+  /** Every command the app ran, with its arguments. */
+  const ran: Array<{ id: string; args: unknown }> = [];
   const handlers = new Map<string, (args: unknown) => unknown>();
   const events = new Set<(event: { event: string; data: unknown }) => void>();
   const changes = new Set<(setting: { key: string; value: unknown }) => void>();
   const unload = new Set<() => unknown>();
   let next = 0;
+  let turns = 0;
   let shown = 0;
+  /** The frames asked for and not drawn yet. */
+  let frames: Array<() => void> = [];
+  let framesAsked = 0;
   let visible = !options.hidden;
   let granted = options.grants ?? true;
 
@@ -195,6 +211,14 @@ export async function mount(options: Options = {}) {
     }
     if (method === "proc.spawn") return spawn(params);
     if (method === "proc.kill") return void killed.push(params.procId);
+    if (method === "brain.ask") {
+      if (!options.brain) throw failure("unsupported");
+      const structured = options.brain(params);
+      if (structured instanceof Error) throw structured;
+      const turnId = `t${++turns}`;
+      setImmediate(() => emit("brain.turn", { turnId, kind: "completed", structured }));
+      return { turnId };
+    }
     if (method !== "perm.request") throw new Error(`the test's bridge has no ${method}`);
     requests.push(params);
     if (granted) machine.fails = {};
@@ -214,7 +238,8 @@ export async function mount(options: Options = {}) {
         handlers.set(id, handler);
         return () => handlers.delete(id);
       },
-      async run(id: string) {
+      async run(id: string, args?: unknown) {
+        ran.push({ id, args });
         const answer = machine.sources[id];
         if (answer instanceof Error) throw answer;
         return answer;
@@ -223,6 +248,10 @@ export async function mount(options: Options = {}) {
     log: { async write() {} },
     settings: {
       get: async (key: string) => settings[key],
+      async set(key: string, value: unknown) {
+        settings[key] = value;
+        for (const heard of changes) heard({ key, value });
+      },
       onChange(heard: (setting: { key: string; value: unknown }) => void) {
         changes.add(heard);
         return () => changes.delete(heard);
@@ -240,6 +269,13 @@ export async function mount(options: Options = {}) {
   };
   const started = startTraffic(ctx, {
     ...{ doc: document, clock, platform: machine.platform, watching: options.watching },
+    outline: OUTLINE,
+    graphics: options.graphics ?? { context: () => null },
+    frame: (draw: () => void) => {
+      framesAsked += 1;
+      frames.push(draw);
+    },
+    reduced: () => options.reduced ?? false,
   });
 
   const turn = () => new Promise((done) => setImmediate(done));
@@ -272,8 +308,22 @@ export async function mount(options: Options = {}) {
       spawned,
       requests,
       killed,
+      ran,
     },
     ...{ settle, pass, handlers },
+    /** How many frames were asked for. */
+    framesAsked: () => framesAsked,
+    /** Draw the frames asked for, each 16 ms on, while more are asked: at most `most`. */
+    async drawFrames(most = 1) {
+      for (let drawn = 0; drawn < most && frames.length > 0; drawn++) {
+        const now = frames;
+        frames = [];
+        clock.advance(16);
+        for (const draw of now) draw();
+        await settle();
+      }
+    },
+    settings,
     /** When each sample started: each reads the process table once. */
     samples: () =>
       spawned.filter(({ program }) => program.endsWith("/ps")).map(({ at }) => at - START),
