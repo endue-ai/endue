@@ -16204,6 +16204,13 @@ pub struct SystemActParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub to: Option<String>,
     pub scope: SystemControlPermission,
+    /// The built-in endue.system only (ADR 0470): the pending agent command (cmd.invoked's invocationId) this act runs for. The act then takes that agent's tier: restart, shut-down and log-out wait for the person's approval every time; lock, sleep and sleep-display run when the person's line of the agent's turn asked for them and wait otherwise. Any other caller, or an id that is not that app's pending command for this act, is invalid_params.
+    #[serde(
+        rename = "invocationId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub invocation_id: Option<String>,
 }
 
 /// sleep-display: turn the displays off now. lock: lock the login session (the login window asks for the password). sleep: put the computer to sleep. restart, shut-down, log-out: as the system's own menu, apps asked to quit first. screenshot: the whole screen, as a PNG file or on the clipboard.
@@ -16628,7 +16635,20 @@ pub struct UiNotifyParams {
     pub body: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub level: Option<NotifyLevel>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action: Option<NotifyAction>,
     pub scope: UiNotifyPermission,
+}
+
+/// A button on a notice (ADR 0470): pressing it runs one of the notifying app's own commands with these args, as the person. The core refuses a command the caller does not provide. Undo of a change an agent made is what it is for.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NotifyAction {
+    /// The button's words, in the desk's language.
+    pub label: String,
+    pub command: CommandId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub args: Option<serde_json::Map<String, serde_json::Value>>,
 }
 
 /// How a notification is presented; info by default.
@@ -16672,6 +16692,8 @@ pub struct UiNotifiedData {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub body: Option<String>,
     pub level: NotifyLevel,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action: Option<NotifyAction>,
 }
 
 /// A caller's ui.surface.open passed its checks; the runtime mounts the surface as its display policy says.

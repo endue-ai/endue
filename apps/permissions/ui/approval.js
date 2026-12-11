@@ -1,5 +1,6 @@
 // The approval card (ADR 0078): an agent's irreversible call waiting for the person.
 import { describeCaller, describePermission } from "./describe.js";
+import { endsLines } from "./ends.js";
 
 /**
  * @typedef {import("./words.js").Say} Say
@@ -39,6 +40,8 @@ const ACTIONS = {
   "computer.apps.quit": ["approval.title.quit", "approval.action.quit"],
   // A verb down its app's ladder (ADR 0475): the preview says the verb and what it is about.
   "computer.do": ["approval.title.do", "approval.action.do"],
+  // The computer itself (ADR 0465, ADR 0470): the target is the act.
+  "system.act": ["approval.title.system", "approval.action.system"],
 };
 
 /**
@@ -136,15 +139,37 @@ function alwaysLabel(data, t) {
 }
 
 /**
+ * The preview, with what a restart, shut-down or log-out would end after it (ADR 0470).
+ * @param {PermApprovalData["preview"]} preview
+ * @param {import("./ends.js").Ends | undefined} ends
+ * @param {Say} t
+ * @returns {Preview | null}
+ */
+function withEnds(preview, ends, t) {
+  const shown = previewOf(preview);
+  if (!ends) return shown;
+  const lines = endsLines(ends, t).map((text) => ({
+    text,
+    change: /** @type {Change} */ ("same"),
+  }));
+  return {
+    kind: shown?.kind ?? "ends",
+    lines: [...(shown?.lines ?? []), ...lines],
+    truncated: shown?.truncated ?? false,
+  };
+}
+
+/**
  * The card for an agent's call waiting for approval, with how many cards wait behind it.
  * @param {PermApprovalData} data
  * @param {AppInfo[]} apps
  * @param {number} waiting
  * @param {Say} t
  * @param {string} [locale]
+ * @param {import("./ends.js").Ends} [ends] what it would end, once read
  * @returns {ApprovalModel}
  */
-export function approvalModel(data, apps, waiting, t, locale) {
+export function approvalModel(data, apps, waiting, t, locale, ends) {
   const caller = describeCaller(data.caller, apps, t);
   const { title, label } = actionOf(data.action, caller.name, t);
   return {
@@ -154,7 +179,7 @@ export function approvalModel(data, apps, waiting, t, locale) {
     caller,
     action: label,
     target: data.target,
-    preview: previewOf(data.preview),
+    preview: withEnds(data.preview, ends, t),
     size: data.size === undefined ? "" : sizeLabel(data.size, t, locale),
     task: taskLabel(data, t),
     always: alwaysLabel(data, t),

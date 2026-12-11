@@ -161,9 +161,26 @@
         "title": { "type": "string", "minLength": 1 },
         "body": { "type": "string" },
         "level": { "$ref": "#/$defs/NotifyLevel" },
+        "action": { "$ref": "#/$defs/NotifyAction" },
         "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/UiNotifyPermission" }
       },
       "required": ["title", "scope"],
+      "additionalProperties": false
+    },
+    "NotifyAction": {
+      "description": "A button on a notice (ADR 0470): pressing it runs one of the notifying app's own commands with these args, as the person. The core refuses a command the caller does not provide. Undo of a change an agent made is what it is for.",
+      "type": "object",
+      "properties": {
+        "label": {
+          "description": "The button's words, in the desk's language.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "command": { "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId" },
+        "args": { "type": "object" }
+      },
+      "required": ["label", "command"],
       "additionalProperties": false
     },
     "NotifyLevel": {
@@ -198,7 +215,8 @@
         "caller": { "description": "The app that asked.", "type": "string", "minLength": 1 },
         "title": { "type": "string", "minLength": 1 },
         "body": { "type": "string" },
-        "level": { "$ref": "#/$defs/NotifyLevel" }
+        "level": { "$ref": "#/$defs/NotifyLevel" },
+        "action": { "$ref": "#/$defs/NotifyAction" }
       },
       "required": ["notificationId", "caller", "title", "level"],
       "additionalProperties": false

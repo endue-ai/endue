@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import type { AppInfo, AppManifest, CallerGrant } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
 import { explain, type Facts } from "./describe";
+import { permissionWords } from "./words";
 
 const golden = (name: string) =>
   readFileSync(new URL(`golden/${name}.txt`, import.meta.url), "utf8");
@@ -274,6 +275,21 @@ describe("explain: an app and a grant", () => {
     expect(() => explain("grant", "g9", world())).toThrow(/No grant g9/);
     expect(() => explain("grant", "g5", world({ grants: undefined, asker: "x.y" }))).toThrow(
       /not shown to x\.y/,
+    );
+  });
+});
+
+describe("permission words: the computer itself", () => {
+  it("system:control says, in words, each part of the computer it names (ADR 0470)", () => {
+    const groups = (...names: string[]) =>
+      permissionWords({ permission: "system:control", groups: names } as never);
+    expect(groups("sound")).toBe("change your computer's sound");
+    expect(groups("sound", "appearance")).toBe("change your computer's sound and appearance");
+    expect(groups("display", "session", "power")).toBe(
+      "change your computer's display, session (lock, log out) and power (sleep, restart, shut down)",
+    );
+    expect(permissionWords({ permission: "system:read" })).toBe(
+      "read your computer's volume, appearance and battery",
     );
   });
 });

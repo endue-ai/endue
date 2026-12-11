@@ -91,3 +91,7 @@ The first run, on 2026-12-09, against `local` with a 27B open-weights model at 8
 
 Every other errand was done in 1 to 4 calls. The computer-use errands are the ones whose app is not
 on the desk, so its commands are not offered by name and the brain has to find them.
+
+Since the baseline (#1098, ADR 0470): `system-volume`, `system-appearance` and `system-lock`, the
+computer's own sound, light or dark mode and lock through `endue.system`, 37 errands in all. No
+real run has scored them yet.
