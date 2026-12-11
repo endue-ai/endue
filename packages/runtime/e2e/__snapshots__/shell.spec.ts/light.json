@@ -470,7 +470,7 @@
       16,
       220,
       52,
-      325
+      378
      ],
      "style": {
       "background": "rgb(255, 255, 255)",
@@ -478,6 +478,42 @@
       "transform": "matrix(1, 0, 0, 1, 0, -142)"
      },
      "children": [
+      {
+       "tag": "div",
+       "class": "bar-group",
+       "role": "group",
+       "children": [
+        {
+         "tag": "button",
+         "class": "icon-button bar-fleet",
+         "aria-label": "Fleet",
+         "box": [
+          24,
+          228,
+          36,
+          36
+         ],
+         "style": {
+          "border": "solid rgba(0, 0, 0, 0)"
+         },
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "tasks"
+          }
+         ]
+        }
+       ]
+      },
+      {
+       "tag": "div",
+       "class": "bar-divider",
+       "role": "separator",
+       "style": {
+        "background": "rgb(233, 231, 237)",
+        "color": "rgb(23, 21, 31)"
+       }
+      },
       {
        "tag": "div",
        "class": "bar-group",
@@ -491,7 +527,7 @@
          "aria-pressed": "true",
          "box": [
           25,
-          229,
+          282,
           34,
           34
          ],
@@ -515,7 +551,7 @@
          "aria-pressed": "false",
          "box": [
           25,
-          273,
+          326,
           34,
           34
          ],
@@ -539,7 +575,7 @@
          "aria-pressed": "false",
          "box": [
           25,
-          317,
+          370,
           34,
           34
          ],
@@ -562,7 +598,7 @@
          "aria-label": "새 에이전트 만들기",
          "box": [
           24,
-          360,
+          413,
           36,
           36
          ],
@@ -600,7 +636,7 @@
          "aria-pressed": "true",
          "box": [
           25,
-          414,
+          467,
           34,
           34
          ],
@@ -624,7 +660,7 @@
          "aria-pressed": "false",
          "box": [
           25,
-          458,
+          511,
           34,
           34
          ],
@@ -647,7 +683,7 @@
          "aria-label": "새 스페이스 만들기",
          "box": [
           24,
-          501,
+          554,
           36,
           36
          ],
@@ -771,6 +807,24 @@
        "tag": "main",
        "class": "desk-surfaces",
        "children": [
+        {
+         "tag": "section",
+         "class": "desk-surface desk-surface--overlay desk-surface--transient",
+         "hidden": "",
+         "data-surface": "desk.fleet",
+         "style": {
+          "display": "none"
+         },
+         "children": [
+          {
+           "tag": "iframe",
+           "class": "desk-surface-frame",
+           "style": {
+            "color": "rgb(23, 21, 31)"
+           }
+          }
+         ]
+        },
         {
          "tag": "section",
          "class": "desk-surface desk-surface--overlay desk-surface--transient",
