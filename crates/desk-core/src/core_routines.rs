@@ -18,6 +18,7 @@ use desk_bridge::{
 };
 
 use crate::conversation::Conversation;
+use crate::core_routines_events::Watches;
 use crate::handler::{Answer, Core, error, json};
 use crate::routines::Book;
 use crate::time::parse_rfc3339;
@@ -50,6 +51,8 @@ pub(crate) struct Seat {
     pub(crate) sessions: Mutex<BTreeMap<String, Arc<Conversation>>>,
     presence: Mutex<Presence>,
     pub(crate) me: OnceLock<Weak<Core>>,
+    /// What the routines events start watch.
+    pub(crate) watches: Watches,
 }
 
 impl Default for Book {
@@ -91,12 +94,15 @@ impl Core {
         self.tick_routines_at(self.clock.now())
     }
 
-    /// `tick_routines` at `now`: lapse what waited a day, end runs past their minutes, start
-    /// what is due.
+    /// `tick_routines` at `now`: hand the book what happened, lapse what waited a day, end runs
+    /// past their minutes, start what is due and the bursts of events whose join has passed.
     pub fn tick_routines_at(&self, now: SystemTime) -> Vec<String> {
+        self.routine_events_at(now);
         let (lapsed, overdue, due) = {
             let mut book = self.routines.book();
-            (book.lapse(now), book.overdue(now), book.due(now))
+            let mut due = book.due(now);
+            due.extend(book.bursts(now));
+            (book.lapse(now), book.overdue(now), due)
         };
         for held in lapsed {
             self.routines_changed(Some(held.routine_id.clone()), None, Some(held));
@@ -127,6 +133,7 @@ impl Core {
         let id = params.routine.id.clone();
         let set = self.routines.book().set(params.routine, self.clock.now());
         let routine = set.map_err(|why| error(ErrorCode::InvalidParams, why))?;
+        self.arm_routine(&id);
         self.routines_changed(Some(id), None, None);
         json(RoutinesSetResult { routine })
     }
@@ -135,6 +142,7 @@ impl Core {
         runtime_only(caller)?;
         let going = self.routines.book().remove(&params.id);
         let going = going.map_err(|why| error(ErrorCode::NotFound, why))?;
+        self.disarm_routine(&params.id);
         self.routines.sessions().remove(&params.id);
         if let Some(run) = going {
             self.stop_run(&run);

@@ -115,7 +115,7 @@ pub fn core_indexed(
     brain: Arc<dyn Brain>,
     home: &Path,
 ) -> (Arc<Core>, Receiver<Delivery>, Arc<desk_index::Index>) {
-    let index = Arc::new(desk_index::Index::open(&home.join("index.sqlite")).unwrap());
+    let index = Arc::new(desk_index::Index::open(home.join("index.sqlite")).unwrap());
     let (core, deliveries) = core_built(brain, home, Some(index.clone()));
     (core, deliveries, index)
 }
