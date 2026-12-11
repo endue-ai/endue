@@ -67,6 +67,21 @@ const inside = (
     return (byte & mask) === ((bytes[at] ?? 0) & mask);
   });
 
+/** An address's bytes, 4 or 16, an IPv4-mapped one's its IPv4 address's; null when it is no address. */
+export const addressBytes = bytesOf;
+
+/**
+ * Whether an address is in one of some ranges, each its first address and how many of its bits count.
+ * @param {string} address @param {Array<[string, number]>} ranges
+ */
+export function inAny(address, ranges) {
+  const bytes = bytesOf(address);
+  return (
+    bytes !== null &&
+    ranges.some(([first, bits]) => inside(bytes, { first: bytesOf(first) ?? [], bits }))
+  );
+}
+
 /** Whether a text is an address. */
 export const isAddress = (/** @type {string} */ text) => bytesOf(text) !== null;
 

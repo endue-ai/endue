@@ -15,9 +15,10 @@ const ZONES = /** @type {const} */ (["computer", "network"]);
  *   doc: Document,
  *   app: ReturnType<typeof import("./app.js").createTraffic>,
  *   say: ReturnType<typeof import("./words.js").createWords>,
+ *   places: Pick<ReturnType<typeof import("./places.js").createPlaces>, "known" | "on">,
  * }} deps
  */
-export function mountPage({ doc, app, say }) {
+export function mountPage({ doc, app, say, places }) {
   const { t } = say;
   const { state } = app;
   const find = (/** @type {string} */ selector) =>
@@ -86,10 +87,14 @@ export function mountPage({ doc, app, say }) {
     const all = busiest(app.destinations());
     const rows = all.slice(0, SHOWN).map((one) => {
       const { open = 0, rate = 0, name } = now.get(one.id) ?? {};
+      const where = places.known(one.address);
+      const network = say.network(where);
       return {
         id: one.id,
         title: name ?? one.address,
         desc: [
+          ...(where === undefined ? [] : [say.place(where)]),
+          ...(network ? [network] : []),
           ...(name ? [one.address] : []),
           say.owner(one.owner),
           t("ports", { count: one.ports.length, ports: one.ports.join(", ") }),
@@ -198,6 +203,7 @@ export function mountPage({ doc, app, say }) {
   }
 
   app.on(show);
+  places.on(show);
   find("#clear").addEventListener("click", () => ask(true));
   find("#keep").addEventListener("click", () => ask(false));
   find("#empty").addEventListener("click", () => {
@@ -214,5 +220,5 @@ export function mountPage({ doc, app, say }) {
     show();
   };
   restyle();
-  return { restyle };
+  return { restyle, show };
 }

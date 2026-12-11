@@ -21,6 +21,15 @@ export function createWords({ t, language }) {
     }).format(value);
   }
 
+  /** A country's name, from its code. */
+  function country(/** @type {string} */ code) {
+    try {
+      return new Intl.DisplayNames(language(), { type: "region" }).of(code) ?? code;
+    } catch {
+      return code;
+    }
+  }
+
   return {
     ...{ t, language },
 
@@ -43,6 +52,34 @@ export function createWords({ t, language }) {
       new Intl.DateTimeFormat(language(), {
         ...{ month: "short", day: "numeric", hour: "numeric", minute: "2-digit" },
       }).format(at),
+
+    /** A day, without its time. */
+    day: (/** @type {number} */ at) =>
+      new Intl.DateTimeFormat(language(), { dateStyle: "medium", timeZone: "UTC" }).format(at),
+
+    country,
+
+    /**
+     * Where an address is, as approximate as the database: Unplaced when it says nothing of a place.
+     * @param {import("./places.js").Answer | undefined} answer
+     */
+    place(answer) {
+      if (!answer || typeof answer !== "object" || !answer.country) return t("unplaced");
+      const where = country(answer.country);
+      if (answer.city) return t("place.city", { city: answer.city, country: where });
+      if (answer.region) return t("place.region", { region: answer.region, country: where });
+      return t("place.country", { country: where });
+    },
+
+    /** The network an address belongs to, or undefined. @param {import("./places.js").Answer | undefined} answer */
+    network(answer) {
+      const network = answer && typeof answer === "object" ? answer.network : undefined;
+      if (!network) return undefined;
+      const { number, organisation } = network;
+      return organisation
+        ? t("network", { organisation, number })
+        : t("network.number", { number });
+    },
 
     /** Names in one sentence: "a, b and c". */
     list: (/** @type {string[]} */ names) => new Intl.ListFormat(language()).format(names),
