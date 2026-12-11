@@ -37,7 +37,11 @@ pub fn number(text: &str, lang: Lang) -> Option<u32> {
 /// A full-width digit as its ASCII one.
 fn half_width(c: char) -> char {
     match c {
-        '０'..='９' => char::from_u32(c as u32 - '０' as u32 + '0' as u32).unwrap_or(c),
+        '０'..='９' => "０１２３４５６７８９"
+            .chars()
+            .position(|d| d == c)
+            .and_then(|n| "0123456789".chars().nth(n))
+            .unwrap_or(c),
         _ => c,
     }
 }
@@ -83,7 +87,8 @@ fn characters(text: &str, digits: &str, more: &str) -> Option<u32> {
         _ => digits
             .chars()
             .position(|d| d == c)
-            .map(|n| Unit::Digit(n as u32)),
+            .and_then(|n| u32::try_from(n).ok())
+            .map(Unit::Digit),
     })
 }
 
@@ -182,12 +187,16 @@ fn english(text: &str) -> Option<u32> {
 fn spelled(
     text: &str,
     table: &'static OnceLock<HashMap<String, u32>>,
-    spell: fn(u32) -> Vec<String>,
+    spell: fn(usize) -> Vec<String>,
 ) -> Option<u32> {
     table
         .get_or_init(|| {
-            (0..=999)
-                .flat_map(|n| spell(n).into_iter().map(move |said| (said, n)))
+            (0..=999u32)
+                .flat_map(|n| {
+                    spell(n.try_into().unwrap_or_default())
+                        .into_iter()
+                        .map(move |said| (said, n))
+                })
                 .collect()
         })
         .get(text)
@@ -195,7 +204,7 @@ fn spelled(
 }
 
 /// French spellings of `n`, with the Belgian and Swiss septante, huitante and nonante.
-fn french(n: u32) -> Vec<String> {
+fn french(n: usize) -> Vec<String> {
     const ONES: [&str; 17] = [
         "zéro", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix",
         "onze", "douze", "treize", "quatorze", "quinze", "seize",
@@ -212,17 +221,17 @@ fn french(n: u32) -> Vec<String> {
         "huitante",
         "nonante",
     ];
-    let small = |n: u32| match n {
-        0..=16 => ONES[n as usize].to_owned(),
-        _ => format!("dix{}", ONES[n as usize - 10]),
+    let small = |n: usize| match n {
+        0..=16 => ONES[n].to_owned(),
+        _ => format!("dix{}", ONES[n - 10]),
     };
     // Twenty to sixty-nine, and the Belgian and Swiss tens: "et un" after the tens.
-    let tens = |tens: &str, ones: u32| match ones {
+    let tens = |tens: &str, ones: usize| match ones {
         0 => tens.to_owned(),
         1 => format!("{tens}etun"),
         _ => format!("{tens}{}", small(ones)),
     };
-    let below_hundred = |n: u32| -> Vec<String> {
+    let below_hundred = |n: usize| -> Vec<String> {
         let mut out = match n {
             0..=19 => vec![small(n)],
             70 => vec!["soixantedix".to_owned()],
@@ -230,10 +239,10 @@ fn french(n: u32) -> Vec<String> {
             72..=79 => vec![format!("soixante{}", small(n - 60))],
             80 => vec!["quatrevingts".to_owned(), "quatrevingt".to_owned()],
             81..=99 => vec![format!("quatrevingt{}", small(n - 80))],
-            _ => vec![tens(TENS[n as usize / 10], n % 10)],
+            _ => vec![tens(TENS[n / 10], n % 10)],
         };
         if n >= 70 {
-            out.push(tens(TENS[n as usize / 10], n % 10));
+            out.push(tens(TENS[n / 10], n % 10));
         }
         out
     };
@@ -246,7 +255,7 @@ fn french(n: u32) -> Vec<String> {
     let (hundreds, rest) = (n / 100, n % 100);
     let head = match hundreds {
         1 => "cent".to_owned(),
-        h => format!("{}cent", ONES[h as usize]),
+        h => format!("{}cent", ONES[h]),
     };
     if rest == 0 {
         return if hundreds == 1 {
@@ -262,7 +271,7 @@ fn french(n: u32) -> Vec<String> {
 }
 
 /// German spellings of `n`: ein- and eins, zwei and zwo, hundert and einhundert.
-fn german(n: u32) -> Vec<String> {
+fn german(n: usize) -> Vec<String> {
     const ONES: [&str; 20] = [
         "null",
         "eins",
@@ -289,17 +298,13 @@ fn german(n: u32) -> Vec<String> {
         "", "", "zwanzig", "dreissig", "vierzig", "fünfzig", "sechzig", "siebzig", "achtzig",
         "neunzig",
     ];
-    let below_hundred = |n: u32| -> Vec<String> {
+    let below_hundred = |n: usize| -> Vec<String> {
         let mut out = match n {
-            0..=19 => vec![ONES[n as usize].to_owned()],
-            _ if n.is_multiple_of(10) => vec![TENS[n as usize / 10].to_owned()],
+            0..=19 => vec![ONES[n].to_owned()],
+            _ if n.is_multiple_of(10) => vec![TENS[n / 10].to_owned()],
             _ => {
-                let ones = if n % 10 == 1 {
-                    "ein"
-                } else {
-                    ONES[n as usize % 10]
-                };
-                vec![format!("{ones}und{}", TENS[n as usize / 10])]
+                let ones = if n % 10 == 1 { "ein" } else { ONES[n % 10] };
+                vec![format!("{ones}und{}", TENS[n / 10])]
             }
         };
         let zwo: Vec<String> = out
