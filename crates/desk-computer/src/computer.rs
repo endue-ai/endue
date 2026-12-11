@@ -101,8 +101,14 @@ pub fn os() -> Arc<dyn Computer> {
     Arc::new(crate::macos::MacOs::new())
 }
 
-/// This computer: every call answers `unsupported` off macOS for now.
-#[cfg(not(target_os = "macos"))]
+/// This computer: Windows's UI Automation, SendInput, GDI and the shell.
+#[cfg(target_os = "windows")]
+pub fn os() -> Arc<dyn Computer> {
+    Arc::new(crate::windows::Windows::new())
+}
+
+/// This computer: every call answers `unsupported` where there is no driver yet.
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
 pub fn os() -> Arc<dyn Computer> {
     Arc::new(crate::unsupported::Unsupported)
 }
