@@ -1,7 +1,8 @@
-// The Routines window (ADR 0500): the routines with when each runs next, Run now, Pause or Resume
-// and Remove; the calls they held for the person, with Approve and Deny; and the recent runs. All of
-// it goes through the desk's desk.routines.* commands. It reads again after each act, and every
-// few seconds while it shows, so a run that ends shows without a click.
+// The Routines window (ADR 0500, ADR 0501): the routines with when each runs next or what starts
+// it and what it reads, Run now, Pause or Resume and Remove; the calls they held for the person,
+// with Approve and Deny; and the recent runs. All of it goes through the desk's desk.routines.*
+// commands. It reads again after each act, and every few seconds while it shows, so a run that
+// ends shows without a click.
 
 /** How often the window reads the routines again while it shows. */
 const EVERY_MS = 5_000;
@@ -20,8 +21,31 @@ function el(doc, tag, attrs = {}, text) {
   return node;
 }
 
+/** What starts a routine an event starts, in words (ADR 0501). @param {any} on */
+function onText(on) {
+  if (on.items) {
+    const from = on.items.sources?.length ? ` from ${on.items.sources.join(", ")}` : "";
+    return `When ${on.items.kinds.join(", ")} items${from} appear or change`;
+  }
+  if (on.calendar) return `${on.calendar.before} minutes before each calendar event`;
+  if (on.path) return `When something changes in ${on.path.path}`;
+  if (on.ended?.run) return `When a run named "${on.ended.run}" ends`;
+  return `When the program ${on.ended?.command} ends`;
+}
+
+/** What a routine reads under its own grant, in words. @param {any[] | undefined} reads */
+export function readsText(reads) {
+  const parts = (reads ?? []).map((/** @type {any} */ read) =>
+    read.permission === "fs:read"
+      ? read.paths.join(", ")
+      : `${(read.kinds ?? []).join(", ")} items${read.sources ? ` from ${read.sources.join(", ")}` : ""}`,
+  );
+  return parts.length ? `Reads ${parts.join("; ")}` : "";
+}
+
 /** When a routine runs, in words. @param {any} when */
 export function whenText(when) {
+  if (when.on) return onText(when.on);
   if (when.every) return `Every ${when.every} minutes`;
   const days = when.days ?? [];
   const on =
@@ -116,15 +140,18 @@ export const app = {
       const rows = $("routine-rows");
       rows.replaceChildren();
       $("empty").hidden = routines.length > 0;
-      for (const { routine, nextAt, running } of routines) {
+      for (const { routine, nextAt, running, reads, waiting } of routines) {
         const next = !routine.enabled
           ? "Paused"
           : running
             ? "Running now"
             : nextAt
               ? `Next ${new Date(nextAt).toLocaleString()}`
-              : "";
-        const { li, meta } = row(routine.name, `${whenText(routine.when)}. ${next}`);
+              : waiting
+                ? `${waiting} waiting for the next run`
+                : "";
+        const what = [whenText(routine.when), readsText(reads), next].filter(Boolean);
+        const { li, meta } = row(routine.name, `${what.join(". ")}`);
         li.dataset.id = routine.id;
         meta.append(
           running
