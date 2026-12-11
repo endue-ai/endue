@@ -88,7 +88,8 @@ fn process_list() -> Result<Vec<Row>, String> {
     Err("this system has no process list the desk reads yet".to_owned())
 }
 
-/// The rows of the two lists, joined by pid.
+/// The rows of the two lists, joined by pid. `ps` gives them, which only Unix has.
+#[cfg(any(unix, test))]
 fn rows(stats: &str, lines: &str) -> Vec<Row> {
     let args: BTreeMap<u64, &str> = lines
         .lines()
@@ -116,6 +117,7 @@ fn rows(stats: &str, lines: &str) -> Vec<Row> {
 }
 
 /// The next whitespace-separated field of `rest`, which moves past it.
+#[cfg(any(unix, test))]
 fn field<'a>(rest: &mut &'a str) -> Option<&'a str> {
     let text = rest.trim_start();
     let end = text.find(char::is_whitespace).unwrap_or(text.len());
