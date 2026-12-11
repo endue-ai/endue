@@ -1136,8 +1136,8 @@ export interface ThemeMotion {
 /** snappy (short, sharp), smooth (the default) or calm (long, gentle). */
 export type ThemeMotionPersonality = "snappy" | "smooth" | "calm";
 
-/** The program that ran the session. */
-export type AgentProgram = "claude" | "codex" | "hermes";
+/** The program that ran the session; eris for a conversation with Eris (ADR 0506). */
+export type AgentProgram = "claude" | "codex" | "hermes" | "eris";
 
 /** One session: who ran it, where, and the things it touched (its links). */
 export interface AgentSessionFields {
@@ -3735,6 +3735,158 @@ export interface BrainStatusParams {
 /** Result of brain.status: a brain on this machine with its model, a brain in the cloud, or offline. */
 export type BrainStatusResult = BrainStatusLocal | BrainStatusCloud | BrainStatusOffline;
 
+/** A conversation with Eris, as the desk keeps it (ADR 0506). */
+export type BrainConversationId = string;
+
+/** One conversation with Eris in a list: its title (from its first line), when it started and last changed, the brain that last answered, how many lines it holds, and whether brain.say goes on in it now. In a search, match is the line that matched, clipped. */
+export interface BrainConversation {
+  conversationId: BrainConversationId;
+  title: string;
+  /** RFC 3339. */
+  startedAt: string;
+  /** RFC 3339. */
+  updatedAt: string;
+  brain?: BrainName;
+  lines: number;
+  current?: boolean;
+  match?: string;
+}
+
+/** One line of a conversation: what the person said, what Eris answered, a step she took (the command, its title and whether it worked) or an error she said. Secrets are masked before a line is kept; attachments are named, never kept. */
+export interface BrainConversationLine {
+  /** RFC 3339. */
+  at: string;
+  kind: BrainConversationLineKind;
+  text?: string;
+  command?: string;
+  title?: string;
+  ok?: boolean;
+  attachments?: string[];
+  brain?: BrainName;
+  turnId?: string;
+}
+
+/** person: what the person said; eris: her answer; step: a command she ran; error: what she said when the turn failed. */
+export type BrainConversationLineKind = "person" | "eris" | "step" | "error";
+
+/** What brain.conversations.export writes. */
+export type BrainConversationFormat = "markdown" | "json";
+
+/** The conversations with Eris the desk keeps, newest first; with query, only those that hold it (ADR 0506). */
+export interface BrainConversationsListRequest {
+  id: RequestId;
+  method: "brain.conversations.list";
+  params: BrainConversationsListParams;
+}
+
+/** Parameters of brain.conversations.list. */
+export interface BrainConversationsListParams {
+  /** Only conversations whose title or a line holds this text, case ignored. */
+  query?: string;
+  /** How many to skip, for the next page. */
+  offset?: number;
+  /** At most this many (default 50). */
+  limit?: number;
+  scope: BrainConversePermission;
+}
+
+/** Result of brain.conversations.list. next is the offset of the next page, absent on the last. */
+export interface BrainConversationsListResult {
+  conversations: BrainConversation[];
+  next?: number;
+}
+
+/** One conversation and its lines. */
+export interface BrainConversationsGetRequest {
+  id: RequestId;
+  method: "brain.conversations.get";
+  params: BrainConversationsGetParams;
+}
+
+/** Parameters of brain.conversations.get. */
+export interface BrainConversationsGetParams {
+  conversationId: BrainConversationId;
+  scope: BrainConversePermission;
+}
+
+/** Result of brain.conversations.get. */
+export interface BrainConversationsGetResult {
+  conversation: BrainConversation;
+  lines: BrainConversationLine[];
+}
+
+/** Go on in a conversation: brain.say continues in it. continued says the brain still had its session; otherwise the next turn opens a new session that starts from the conversation's summary. */
+export interface BrainConversationsResumeRequest {
+  id: RequestId;
+  method: "brain.conversations.resume";
+  params: BrainConversationsResumeParams;
+}
+
+/** Parameters of brain.conversations.resume. */
+export interface BrainConversationsResumeParams {
+  conversationId: BrainConversationId;
+  scope: BrainConversePermission;
+}
+
+/** Result of brain.conversations.resume. */
+export interface BrainConversationsResumeResult {
+  conversation: BrainConversation;
+  continued: boolean;
+}
+
+/** Remove a conversation: its file and its index entry, in the same call. */
+export interface BrainConversationsDeleteRequest {
+  id: RequestId;
+  method: "brain.conversations.delete";
+  params: BrainConversationsDeleteParams;
+}
+
+/** Parameters of brain.conversations.delete. */
+export interface BrainConversationsDeleteParams {
+  conversationId: BrainConversationId;
+  scope: BrainConversePermission;
+}
+
+/** Result of brain.conversations.delete. */
+export type BrainConversationsDeleteResult = Record<string, never>;
+
+/** A conversation as Markdown or JSON, with a file name for it. */
+export interface BrainConversationsExportRequest {
+  id: RequestId;
+  method: "brain.conversations.export";
+  params: BrainConversationsExportParams;
+}
+
+/** Parameters of brain.conversations.export. */
+export interface BrainConversationsExportParams {
+  conversationId: BrainConversationId;
+  format: BrainConversationFormat;
+  scope: BrainConversePermission;
+}
+
+/** Result of brain.conversations.export. */
+export interface BrainConversationsExportResult {
+  text: string;
+  fileName: string;
+}
+
+/** Start a new conversation: brain.say goes on in it, in a new brain session. */
+export interface BrainConversationsNewRequest {
+  id: RequestId;
+  method: "brain.conversations.new";
+  params: BrainConversationsNewParams;
+}
+
+/** Parameters of brain.conversations.new. */
+export interface BrainConversationsNewParams {
+  scope: BrainConversePermission;
+}
+
+/** Result of brain.conversations.new. */
+export interface BrainConversationsNewResult {
+  conversation: BrainConversation;
+}
+
 /** A brain the desk can choose for Eris (ADR 0094): endue (endue AI), local (Ollama on this machine), echo (examples/brain-echo), claude (the person's own Claude Code, asked without its tools, ADR 0109) or codex (the person's own Codex CLI, asked the same way). A chosen brain that cannot answer hands the turn to the next of endue, codex, claude and local that can. */
 export type BrainName = "endue" | "local" | "echo" | "claude" | "codex";
 
@@ -3901,6 +4053,12 @@ export type BridgeRequest =
   | BrainSpacesListRequest
   | BrainTasksListRequest
   | BrainStatusRequest
+  | BrainConversationsListRequest
+  | BrainConversationsGetRequest
+  | BrainConversationsResumeRequest
+  | BrainConversationsNewRequest
+  | BrainConversationsDeleteRequest
+  | BrainConversationsExportRequest
   | CmdRegisterRequest
   | CmdUnregisterRequest
   | CmdListRequest
@@ -11132,6 +11290,30 @@ export interface BridgeMethodMap {
   "brain.spaces.list": { params: BrainSpacesListParams; result: BrainSpacesListResult };
   "brain.tasks.list": { params: BrainTasksListParams; result: BrainTasksListResult };
   "brain.status": { params: BrainStatusParams; result: BrainStatusResult };
+  "brain.conversations.list": {
+    params: BrainConversationsListParams;
+    result: BrainConversationsListResult;
+  };
+  "brain.conversations.get": {
+    params: BrainConversationsGetParams;
+    result: BrainConversationsGetResult;
+  };
+  "brain.conversations.resume": {
+    params: BrainConversationsResumeParams;
+    result: BrainConversationsResumeResult;
+  };
+  "brain.conversations.new": {
+    params: BrainConversationsNewParams;
+    result: BrainConversationsNewResult;
+  };
+  "brain.conversations.delete": {
+    params: BrainConversationsDeleteParams;
+    result: BrainConversationsDeleteResult;
+  };
+  "brain.conversations.export": {
+    params: BrainConversationsExportParams;
+    result: BrainConversationsExportResult;
+  };
   "cmd.register": { params: CmdRegisterParams; result: CmdRegisterResult };
   "cmd.unregister": { params: CmdUnregisterParams; result: CmdUnregisterResult };
   "cmd.list": { params: CmdListParams; result: CmdListResult };
@@ -11481,6 +11663,12 @@ export const BRIDGE_METHODS = [
   "brain.spaces.list",
   "brain.tasks.list",
   "brain.status",
+  "brain.conversations.list",
+  "brain.conversations.get",
+  "brain.conversations.resume",
+  "brain.conversations.new",
+  "brain.conversations.delete",
+  "brain.conversations.export",
   "cmd.register",
   "cmd.unregister",
   "cmd.list",

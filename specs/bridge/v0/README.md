@@ -521,6 +521,13 @@ not know is `not_found`.
 credits left when the brain reports them, or `offline` while the brain cannot be reached. The core asks
 the brain on every call; a desk without a brain is `offline`.
 
+**brain.conversations.*** are the conversations with Eris the desk keeps (ADR 0506), under
+`brain:converse`. The core records each `brain.say` turn in the current conversation: the person's line,
+each step and the answer, masked like agent sessions. `list` gives them newest first, with `query` only
+those whose title or a line holds it; `get` gives one with its lines; `resume` goes on in one, in its
+brain session while the brain still has it (`continued`), else in a new session told its summary first;
+`new` starts one; `delete` removes it and its index item; `export` gives it as Markdown or JSON.
+
 **perm.revoke** gives a grant back. People can revoke any grant at any time; callers learn about it from
 `perm.changed`. With a `perm:manage` scope it revokes another caller's grant, for the person's
 permissions view.
