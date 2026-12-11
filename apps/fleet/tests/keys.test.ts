@@ -27,7 +27,7 @@ describe("Fleet's keys", () => {
       ...(board.keys ?? []).map((key) => [key.key, key.command] as const),
     ]);
     expect([...keys.keys()].sort()).toEqual(
-      ["j", "k", "Enter", "a", "d", "s", "x", "1", "2", "3", "4"].sort(),
+      ["j", "k", "Enter", "a", "d", "i", "s", "x", "1", "2", "3", "4"].sort(),
     );
     for (const [key, id] of keys) {
       const command = contributed.get(id);

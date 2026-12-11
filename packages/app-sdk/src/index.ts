@@ -135,6 +135,18 @@ export {
   universalParams,
 } from "./universal";
 export {
+  type FacetItem,
+  type FacetState,
+  type FacetValue,
+  facetArgs,
+  facetItems,
+  facetValue,
+  holdsOn,
+  isOff,
+  type Shown,
+  spread,
+} from "./universal-facets";
+export {
   assetUrl,
   entriesFromItems,
   parseUniversal,

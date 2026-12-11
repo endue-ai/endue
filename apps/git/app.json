@@ -46,7 +46,7 @@
         "title": "Git: state",
         "titleMessage": "command.state",
         "keywords": ["branch", "changes", "repository"],
-        "description": "The repository a path is in (else the open one) as data: root, branch, upstream, commits ahead and behind, the head commit, staged, unstaged, untracked and conflicted files, stashes and the ten latest commits.",
+        "description": "The repository a path is in (else the open one) as data: root, branch, upstream, commits ahead and behind, the head commit, staged, unstaged, untracked and conflicted files, each changed path once with the lines added and removed against HEAD, stashes and the ten latest commits.",
         "args": {
           "type": "object",
           "properties": {
@@ -144,6 +144,23 @@
             },
             "recent": {
               "type": "array"
+            },
+            "files": {
+              "type": "array",
+              "description": "Each changed path once: staged, unstaged, untracked or conflicted",
+              "items": {
+                "type": "string"
+              }
+            },
+            "added": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Lines added in the work tree against HEAD"
+            },
+            "removed": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Lines removed in the work tree against HEAD"
             }
           }
         },

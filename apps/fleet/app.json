@@ -1,11 +1,11 @@
 {
   "id": "desk.fleet",
   "name": "Fleet",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "kind": "ui",
   "entry": "ui/index.html",
   "messages": "messages",
-  "description": "The control center for agents (ADR 0100, ADR 0542, ADR 0543): what needs you first, each run with why and its action, worked through from the keyboard, then every agent's runs as a board, a list and a timeline; and one notice when an agent needs you, grouped, with a tone you choose and quiet hours. The board is a universal view (view.json), so you can copy and change it.",
+  "description": "The control center for agents (ADR 0100, ADR 0542, ADR 0543, ADR 0544): what needs you first, each run with why and its action, worked through from the keyboard, then every agent's runs as a board, a list and a timeline, each card saying what its run holds (tokens, limit, ports, destinations, changed files, what it left running); and one notice when an agent needs you, grouped, with a tone you choose and quiet hours. The board is a universal view (view.json), so you can copy and change it.",
   "permissions": [
     {
       "permission": "data:read",
@@ -23,7 +23,18 @@
         "desk.bar.fleet",
         "desk.notify.dismiss",
         "desk.windows.list",
-        "endue.terminal.sessions"
+        "endue.terminal.sessions",
+        "desk.agents.usage",
+        "endue.usage.left",
+        "endue.ports.list",
+        "endue.ports.left",
+        "endue.traffic.destinations",
+        "endue.git.state",
+        "endue.usage.open",
+        "endue.ports.open",
+        "endue.traffic.show",
+        "endue.git-studio.open",
+        "endue.ports.stop"
       ]
     },
     {
@@ -271,6 +282,24 @@
         "titleMessage": "command.remind",
         "keywords": ["agents", "limit", "reset", "remind"],
         "description": "Keep a run stopped by its account's limit and raise one notice when the limit resets.",
+        "args": {
+          "type": "object",
+          "properties": {
+            "run": {
+              "type": "string",
+              "minLength": 1,
+              "description": "A run's item id, as the board shows it; the card in focus when absent"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "desk.fleet.details",
+        "title": "Fleet: what the run holds",
+        "titleMessage": "command.details",
+        "keywords": ["agents", "run", "tokens", "ports", "destinations", "changes", "left behind"],
+        "description": "Show a run's detail with what it holds: its tokens and limit, the processes and ports it holds, where they connected, the files it changed and what it left running, each with its app's action.",
         "args": {
           "type": "object",
           "properties": {

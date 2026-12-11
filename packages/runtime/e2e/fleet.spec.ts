@@ -22,8 +22,29 @@ const themeOf = (scheme: "dark" | "light") => ({
   reducedMotion: true,
 });
 
+/** What a run's facets ask (ADR 0544), as each source's contract shapes its answer. */
+const SOURCES = {
+  "endue.usage.left": {
+    accounts: [{ windows: [{ label: "5 hours", usedPercent: 64 }] }],
+    room: [],
+  },
+  "endue.ports.list": {
+    listeners: [
+      { port: 3000, process: "node", pid: 10 },
+      { port: 5173, process: "vite", pid: 11 },
+    ],
+  },
+  "endue.traffic.destinations": {
+    destinations: [
+      { address: "api.example.com", ports: [443], verdict: "usual" },
+      { address: "203.0.113.7", ports: [8443], verdict: "new" },
+    ],
+  },
+  "endue.git.state": { files: ["a.ts", "b.ts", "c.ts"], added: 120, removed: 48 },
+};
+
 /** The SDK the page imports: the real one, on a test host holding the runs, Fleet's store and words. */
-function sdk() {
+function sdk(sources: Record<string, unknown> = {}) {
   const answers = {
     words: json("messages/en.json"),
     themes: { dark: themeOf("dark"), light: themeOf("light") },
@@ -31,6 +52,7 @@ function sdk() {
     commands: manifest.contributes.commands,
     runs: RUNS,
     since: SINCE,
+    sources,
   };
   const at = (path: string) => `/@fs${join(repo, path).split("\\").join("/")}`;
   return `
@@ -47,10 +69,13 @@ function sdk() {
     messages: { folder: "messages", catalogs: { en: answers.words } },
     grants: answers.grants,
     manifestCommands: answers.commands,
-    commands: Object.fromEntries(desk.map((id) => [id, (args) => {
-      window.__ran.push({ id, args });
-      return { ok: true };
-    }])),
+    commands: {
+      ...Object.fromEntries(desk.map((id) => [id, (args) => {
+        window.__ran.push({ id, args });
+        return { ok: true };
+      }])),
+      ...Object.fromEntries(Object.entries(answers.sources).map(([id, answer]) => [id, () => answer])),
+    },
     handlers: {
       "store.get": ({ key }) => (store.has(key) ? { value: store.get(key) } : {}),
       "store.set": ({ key, value }) => { store.set(key, value); return {}; },
@@ -72,10 +97,10 @@ function sdk() {
 `;
 }
 
-async function serve(page: Page) {
+async function serve(page: Page, sources: Record<string, unknown> = {}) {
   await page.clock.setFixedTime(new Date(NOW));
   await page.route("**/_desk/app-sdk.js", (route) =>
-    route.fulfill({ contentType: "text/javascript", body: sdk() }),
+    route.fulfill({ contentType: "text/javascript", body: sdk(sources) }),
   );
   await page.route("**/fleet-fixture/**", (route) => {
     const { pathname } = new URL(route.request().url());
@@ -178,5 +203,31 @@ test("the board passes the screen check in both schemes and holds at 360px", asy
         fullPage: true,
       });
     }
+  expect(errors).toEqual([]);
+});
+
+test("a card with facets passes the screen check in both schemes", async ({ page }, info) => {
+  const errors: string[] = [];
+  page.on("pageerror", (err) => errors.push(err.message));
+  await serve(page, SOURCES);
+  for (const scheme of ["dark", "light"] as const) {
+    await page.setViewportSize({ width: 360, height: 760 });
+    await page.emulateMedia({ colorScheme: scheme, reducedMotion: "reduce", forcedColors: "none" });
+    await page.goto("/fleet-fixture/ui/index.html");
+    const board = page.locator("#board desk-universal-view");
+    await expect(board).toHaveAttribute("state", "ready");
+    // A running run the desk started, once in view: its limit, ports, destinations and changes.
+    const card = board.locator('.entry[data-key="r-busy"]');
+    await card.scrollIntoViewIfNeeded();
+    await expect(card.locator(".entry-facet-text")).toHaveText([
+      "64% of the tightest limit",
+      "Listening on 3000 and 5173",
+      "2 destinations",
+      "1 new",
+      "3 files changed, +120 −48",
+    ]);
+    expect(await screenCheck(page, true), scheme).toEqual({ cut: [], faint: [] });
+    await card.screenshot({ path: info.outputPath(`fleet-facets-${scheme}.png`) });
+  }
   expect(errors).toEqual([]);
 });

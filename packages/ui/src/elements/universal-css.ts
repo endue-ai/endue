@@ -1,5 +1,6 @@
 // The shadow CSS of desk-universal-view: tokens only, so a theme restyles every presentation.
 import { attentionCss } from "./universal-attention-css";
+import { facetsCss } from "./universal-facets-css";
 
 export const universalCss = `
 :host {
@@ -366,4 +367,5 @@ textarea {
   margin: 0;
   overflow-wrap: anywhere;
 }
-${attentionCss}`;
+${attentionCss}
+${facetsCss}`;

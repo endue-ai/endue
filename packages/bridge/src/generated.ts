@@ -1654,6 +1654,8 @@ export interface UniversalView {
   emptyMessage?: UniversalMessageId;
   /** Load an asset, file, URL or command source again this often, in seconds; an items source is live without it. */
   refresh?: number;
+  /** What each entry holds, read from other apps' commands with the entry's fields as args (ADR 0544): a count, a number or a short text on the entry in attention, list, kanban and timeline, and the items as rows in detail. Only the entries in view ask, when they come into view, when they change and every refresh seconds; a facet whose command is not there, is refused or answers unsupported is not drawn. */
+  facets?: UniversalFacet[];
   provenance?: ViewProvenance;
 }
 
@@ -1751,8 +1753,51 @@ export interface UniversalMap {
   value?: FieldPath;
 }
 
-/** stat: count the entries (the default), sum their value, or show the latest value by start. */
-export type UniversalAggregate = "count" | "sum" | "latest";
+/** stat and a facet: count the entries (the default), sum their value, show the latest value by start, or the largest value. */
+export type UniversalAggregate = "count" | "sum" | "latest" | "max";
+
+/** One thing an entry holds, read from a command another app provides (cmd:invoke): command with args, whose strings are templates over the entry and the clock ({id}, {cwd}, {yesterday}); entries, the dotted path to the list in the answer, taking every item where a step lands on a list (absent: the answer if it is a list, its entries if it is universal data, else the answer as one item); where, the items kept (values are templates over the entry); map, the roles of an item; aggregate over the kept items. On an entry it is drawn as text (a template over {count}, {value}, {values}, each kept item's value joined, and {answer.<path>}), or as title and number, with a thin bar where full is the value that fills it; with no item kept nothing is drawn. In detail its items are rows by their title and detail, each with the facet's actions (args read the entry and {item.<path>}); on the entry the first action runs on a click. when limits it to the entries where its conditions hold. */
+export interface UniversalFacet {
+  id: string;
+  title: string;
+  titleMessage?: UniversalMessageId;
+  command: CommandId;
+  args?: CommandArgs;
+  entries?: FieldPath;
+  where?: ItemCondition[];
+  map?: UniversalFacetMap;
+  aggregate?: UniversalAggregate;
+  /** The value that fills the bar drawn under the value (100 for a percent). */
+  full?: number;
+  text?: UniversalTemplate;
+  /** A key in the drawing app's messages catalog for text, picked by {count} where it has plural forms; text is the fallback. */
+  textMessage?: UniversalMessageId;
+  when?: ItemCondition[];
+  actions?: UniversalAction[];
+  /** Ask again this often, in seconds, while the entry is in view; 10 when absent. */
+  refresh?: number;
+  changed?: UniversalFacetChange;
+}
+
+/** The roles of a facet's item, as dotted paths: title and detail for its row, start for latest, value for aggregate, {values} and the bar. A value of several paths is their numbers added. */
+export interface UniversalFacetMap {
+  title?: FieldPath;
+  detail?: FieldPath;
+  start?: FieldPath;
+  value?: UniversalFacetValue;
+}
+
+/** Where a facet's item keeps its value: one dotted path, or several whose numbers are added. */
+export type UniversalFacetValue = FieldPath | UniversalFacetPaths;
+
+/** Dotted paths whose numbers are added. */
+export type UniversalFacetPaths = FieldPath[];
+
+/** A bridge event the drawing app receives that says some entries' facets changed: event is its name, ids the dotted path in its data to the entry ids it names (taking every item where a step lands on a list). */
+export interface UniversalFacetChange {
+  event: string;
+  ids: FieldPath;
+}
 
 /** Earliest first (asc) or latest first (desc). */
 export type UniversalOrder = "asc" | "desc";

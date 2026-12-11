@@ -54,10 +54,11 @@ draws it (`<desk-universal-view>`), `ctx.universal` in the app SDK loads its sou
 | `params` | Values given when it opens, as an item view's: read as `{params.<name>}` in an items query |
 | `source` | One of `data` (inline), `asset` (a file in the app's folder), `url` (http/https, `net.fetch`), `file` (`fs.read`), `command` (`cmd.invoke`: another app serves it) or `items` (an `ItemQuery` on the desk's index, live) |
 | `map` | Which entry field plays which role (`start: due`, `group: column`); a role left out reads its own name |
-| `options` | `groups` (kanban columns), `range` (calendar), `order`, `zone`, `me` (chat), `placeholder`, `chart` (`bar`, `line`, `sparkline`), `aggregate` (stat: `count`, `sum`, `latest`), `rules` (attention) |
+| `options` | `groups` (kanban columns), `range` (calendar), `order`, `zone`, `me` (chat), `placeholder`, `chart` (`bar`, `line`, `sparkline`), `aggregate` (stat: `count`, `sum`, `latest`, `max`), `rules` (attention) |
 | `fields` | An entry's lines under its title: `value` a template, `when` conditions, `label`, `valueMessage` |
 | `actions`, `move`, `send` | Commands, as in a view: on an entry (`{id}`), on a kanban move (`{move.from}`, `{move.to}`), on sent text (`{send.text}`); an action may have a `key`, `when` conditions, `seen` and `titleMessage` |
 | `keys`, `seen` | Keys that run commands while the view has the focus; `seen: true` keeps the person's marks per entry |
+| `facets` | What each entry holds, asked of other apps' commands with the entry's fields (ADR 0544); 12 at most |
 | `refresh`, `empty`, `emptyMessage`, `provenance` | Load the source again every so many seconds (5 at least); the empty text and its message id; who made it |
 
 `UniversalData` is the format every source but `items` answers, as YAML or JSON: `entries` (free-form
@@ -78,6 +79,22 @@ it; a rule with `counts: false` is drawn under a line and not counted. `where` a
 `{now}` and `{params.<name>}` in values. A template (`UniversalTemplate`) is the item view's plus the
 format `since` (`{activeAt|since}`, "12 minutes") and `{a@b}`: field `b` of the view's entries whose
 ids field `a` holds. A line whose `when` fails, or that fills to nothing, is left out.
+
+A facet (`UniversalFacet`, ADR 0544) is a small view over a command, asked for each entry in view:
+`command` and `args` (templates over the entry and `{now}`, `{today}`, `{tomorrow}`, `{yesterday}`),
+`entries` (the dotted path to the list in the answer, a list on the way spread; else the answer, or
+its universal `entries`), `where` (conditions whose values are templates over the entry), `map`
+(`title`, `detail`, `start`, and `value`: one path, or several whose numbers are added) and
+`aggregate` (`count`, `sum`, `latest`, `max`). A card draws its count form: `text` or `textMessage`
+over `{count}`, `{value}`, `{values}` (each kept item's value, once) and `{answer.<path>}`, else the
+`title` and the number, with a thin bar where `full` says what value fills it; nothing when no item
+is kept. The `detail` presentation draws its list form: the kept items as rows with the facet's
+`actions` (the first on Enter, `{item.<path>}` in their args), then one line naming each source that
+is off. `when` limits a facet to the entries where it holds. Entries are asked again when they
+change, when `changed` (`{ event, ids }`: a bridge event and the path to the entry ids it names)
+names them, and every `refresh` seconds (10 at least, 10 by default), only while in view and the page
+is shown. A command that is not registered, is refused or answers `unsupported: true` turns its facet
+off for the view.
 
 An `items` source's `where` values read the clock and the params, filled when it loads: `{now}`,
 `{today}`, `{tomorrow}` and `{yesterday}` as in item views, and `{params.<name>}`. Its `sources` name

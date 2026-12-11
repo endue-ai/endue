@@ -431,6 +431,285 @@
       ]
     }
   ],
+  "facets": [
+    {
+      "id": "tokens",
+      "title": "Tokens",
+      "titleMessage": "facet.tokens",
+      "command": "desk.agents.usage",
+      "args": {
+        "from": "{yesterday}",
+        "to": "{tomorrow}",
+        "groupBy": "session",
+        "agent": "{agent}"
+      },
+      "entries": "rows",
+      "where": [
+        {
+          "field": "session",
+          "op": "eq",
+          "value": "{session}"
+        }
+      ],
+      "map": {
+        "title": "title",
+        "value": ["input", "output", "cacheRead", "cacheWrite"]
+      },
+      "aggregate": "sum",
+      "text": "{value} tokens",
+      "textMessage": "facet.tokensText",
+      "when": [
+        {
+          "field": "agent",
+          "op": "in",
+          "value": ["claude", "codex"]
+        },
+        {
+          "field": "session",
+          "op": "exists"
+        }
+      ],
+      "actions": [
+        {
+          "command": "endue.usage.open",
+          "title": "Open in Usage",
+          "titleMessage": "facet.openUsage",
+          "args": {
+            "session": "{session}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "limit",
+      "title": "Limit",
+      "titleMessage": "facet.limit",
+      "command": "endue.usage.left",
+      "args": {
+        "agent": "{agent}"
+      },
+      "entries": "accounts.windows",
+      "map": {
+        "title": "label",
+        "value": "usedPercent"
+      },
+      "aggregate": "max",
+      "full": 100,
+      "text": "{value}% of the tightest limit",
+      "textMessage": "facet.limitText",
+      "when": [
+        {
+          "field": "agent",
+          "op": "in",
+          "value": ["claude", "codex"]
+        },
+        {
+          "field": "status",
+          "op": "in",
+          "value": ["running", "waiting"]
+        }
+      ],
+      "actions": [
+        {
+          "command": "endue.usage.open",
+          "title": "Open in Usage",
+          "titleMessage": "facet.openUsage",
+          "args": {
+            "session": "{session}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ports",
+      "title": "Ports",
+      "titleMessage": "facet.ports",
+      "command": "endue.ports.list",
+      "args": {
+        "run": "{id}"
+      },
+      "entries": "listeners",
+      "map": {
+        "title": "process",
+        "detail": "port",
+        "value": "port"
+      },
+      "text": "Listening on {values}",
+      "textMessage": "facet.portsText",
+      "when": [
+        {
+          "field": "source.connector",
+          "op": "eq",
+          "value": "desk.agents.local"
+        },
+        {
+          "field": "status",
+          "op": "in",
+          "value": ["running", "waiting"]
+        }
+      ],
+      "actions": [
+        {
+          "command": "endue.ports.open",
+          "title": "Open in Ports",
+          "titleMessage": "facet.openPorts",
+          "args": {
+            "run": "{id}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "destinations",
+      "title": "Destinations",
+      "titleMessage": "facet.destinations",
+      "command": "endue.traffic.destinations",
+      "args": {
+        "run": "{id}"
+      },
+      "entries": "destinations",
+      "map": {
+        "title": "address",
+        "detail": "ports"
+      },
+      "text": "{count} destinations",
+      "textMessage": "facet.destinationsText",
+      "when": [
+        {
+          "field": "source.connector",
+          "op": "eq",
+          "value": "desk.agents.local"
+        }
+      ],
+      "actions": [
+        {
+          "command": "endue.traffic.show",
+          "title": "Open in Traffic",
+          "titleMessage": "facet.openTraffic",
+          "args": {
+            "run": "{id}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "new",
+      "title": "New destinations",
+      "titleMessage": "facet.new",
+      "command": "endue.traffic.destinations",
+      "args": {
+        "run": "{id}"
+      },
+      "entries": "destinations",
+      "where": [
+        {
+          "field": "verdict",
+          "op": "eq",
+          "value": "new"
+        }
+      ],
+      "map": {
+        "title": "address",
+        "detail": "ports"
+      },
+      "text": "{count} new",
+      "textMessage": "facet.newText",
+      "when": [
+        {
+          "field": "source.connector",
+          "op": "eq",
+          "value": "desk.agents.local"
+        }
+      ],
+      "actions": [
+        {
+          "command": "endue.traffic.show",
+          "title": "Open in Traffic",
+          "titleMessage": "facet.openTraffic",
+          "args": {
+            "run": "{id}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "changes",
+      "title": "Changes",
+      "titleMessage": "facet.changes",
+      "command": "endue.git.state",
+      "args": {
+        "path": "{cwd}"
+      },
+      "entries": "files",
+      "text": "{count} files changed, +{answer.added} −{answer.removed}",
+      "textMessage": "facet.changesText",
+      "when": [
+        {
+          "field": "cwd",
+          "op": "exists"
+        }
+      ],
+      "actions": [
+        {
+          "command": "endue.git-studio.open",
+          "title": "Open in Git Studio",
+          "titleMessage": "facet.openGit",
+          "args": {
+            "path": "{cwd}"
+          }
+        }
+      ]
+    },
+    {
+      "id": "left",
+      "title": "Left behind",
+      "titleMessage": "facet.left",
+      "command": "endue.ports.left",
+      "args": {
+        "run": "{id}"
+      },
+      "entries": "left",
+      "map": {
+        "title": "process",
+        "detail": "ports",
+        "value": "ports"
+      },
+      "text": "Left {count} processes holding ports {values}",
+      "textMessage": "facet.leftText",
+      "when": [
+        {
+          "field": "source.connector",
+          "op": "eq",
+          "value": "desk.agents.local"
+        },
+        {
+          "field": "status",
+          "op": "in",
+          "value": ["done", "failed", "cancelled"]
+        }
+      ],
+      "actions": [
+        {
+          "command": "endue.ports.open",
+          "title": "Open in Ports",
+          "titleMessage": "facet.openPorts",
+          "args": {
+            "run": "{id}",
+            "left": true
+          }
+        },
+        {
+          "command": "endue.ports.stop",
+          "title": "Stop",
+          "titleMessage": "action.stop",
+          "args": {
+            "pid": "{item.pid}",
+            "started": "{item.started}"
+          }
+        }
+      ]
+    }
+  ],
   "keys": [
     {
       "key": "j",
@@ -467,6 +746,10 @@
       "args": {
         "type": "timeline"
       }
+    },
+    {
+      "key": "i",
+      "command": "desk.fleet.details"
     }
   ],
   "seen": true,

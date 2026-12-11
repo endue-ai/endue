@@ -197,10 +197,12 @@ export function connect(transport: Transport = windowTransport()): Promise<AppCo
         query: (query) => data.query(query),
         subscribe: (query, listener) => data.subscribe(query, () => listener()),
         // The catalog answers the id itself for a message it lacks: the view's own words then.
-        message: (id) => {
-          const text = messages.t(id);
+        message: (id, params) => {
+          const text = params ? messages.t(id, params) : messages.t(id);
           return text === id ? undefined : text;
         },
+        events: (listener) =>
+          bridge.onEvent((event) => listener(event as { event: string; data: unknown })),
       });
       return {
         appId,

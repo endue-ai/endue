@@ -38,6 +38,9 @@ describe("endue.git.state, for agents (ADR 0088)", () => {
       conflicts: [],
       stashes: [],
       recent: [{ sha: "1111111", subject: "Initial commit" }],
+      files: ["staged.js", "unstaged.js", "new.txt"],
+      added: 0,
+      removed: 0,
     });
   });
 

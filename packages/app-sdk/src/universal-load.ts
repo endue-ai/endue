@@ -197,8 +197,13 @@ export interface UniversalHost {
   fetch?: (url: string) => Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
   /** The frame's address, for assets; location.href by default. */
   base?: string;
-  /** Message `id` of the app's catalog in the desk's language; undefined when it has none. */
-  message?(id: string): string | undefined;
+  /**
+   * Message `id` of the app's catalog in the desk's language, its plural form picked by
+   * `params.count` and filled with `params`; undefined when it has none.
+   */
+  message?(id: string, params?: Record<string, string | number>): string | undefined;
+  /** Hear the bridge's events, for facets that follow one (ADR 0544); resolves nothing. */
+  events?(listener: (event: { event: string; data: unknown }) => void): () => void;
 }
 
 /**

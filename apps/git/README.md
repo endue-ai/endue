@@ -6,8 +6,9 @@ do the work (`s` stage, `u` unstage, `k` discard, `c` commit, `l` log, `d` diff,
 fetch/pull/push, `b` switch), `?` lists them all, `q` goes back. In a diff `s`, `u` and `k` take the hunk
 under the cursor or the lines `v` marked; the patch goes to `git apply -` on stdin (ADR 0248). A start
 reopens the last repository. Every operation is a command (`endue.git.*`, `Mod+Shift+G` the status), so
-the palette, Eris and agents run the same ones. Eris can read state, commits, branches and diff text,
-stage patches, and work with stashes. Design: `docs/ko/git-app-requirements.md`.
+the palette, Eris and agents run the same ones. Eris can read state (with each changed path and the
+lines added and removed against HEAD, ADR 0544), commits, branches and diff text, stage patches, and
+work with stashes. Design: `docs/ko/git-app-requirements.md`.
 
 Git runs through `proc.spawn` without a shell, `--` before every path, `GIT_TERMINAL_PROMPT=0` so a
 missing credential fails at once. A discard or force push asks first through `desk.palette.pick`, on
@@ -15,8 +16,7 @@ missing credential fails at once. A discard or force push asks first through `de
 git's own words on a status line and in the desk's notice.
 
 In the palette (`Mod+K`) the Branches group (`endue.git.branches`) lists the open repository's branches
-whose names hold the typed words; Enter runs `endue.git.checkout`, the same `git switch` as `b`: git
-refuses to overwrite uncommitted changes, and nothing is forced.
+whose names hold the typed words; Enter runs `endue.git.checkout`, the same `git switch` as `b`.
 
 | Permission | Why |
 | --- | --- |

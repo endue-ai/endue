@@ -6,9 +6,9 @@ What an app imports. Layer: Apps (`docs/architecture.md`). Guide: `docs/apps/aut
 - `defineUiApp({ mount(ctx) })`: connect to the runtime, then mount. `ctx` has `appId`, `instance` (its window, ADR 0212), `bridge`
   (`call`, `onEvent`), `state` (`get`, `set`; kept across reloads), `surface`, `commands`, `theme`,
   `settings`, `log`, `events`, `perm`, `data`, `views`, `universal` and `dnd`, typed from `@endue-ai/bridge`.
-- `ctx.universal` (ADR 0087): `parse(text)` (`parseYaml`), `load(source)` (`data`, `asset`, `url`, `file`, `command`,
-  `items`), `open(host, view, { setup?, onError?, onData? })` draws `<desk-universal-view>`, reloads it, runs its
-  actions (`fillArgs`), keeps `seen` marks in the app's store (ADR 0542): `{ element, data, reload, markSeen, close }`.
+- `ctx.universal` (ADR 0087): `parse(text)`, `load(source)` (`data`, `asset`, `url`, `file`, `command`, `items`),
+  `open(host, view, { setup?, onError?, onData?, onFacets? })` draws `<desk-universal-view>`, runs actions (`fillArgs`),
+  keeps `seen` marks (ADR 0542), asks facets for entries in view (ADR 0544): `{ element, data, facets, showFacets, ... }`.
 - `ctx.dnd` (ADR 0119): `startDrag({ items, effectAllowed?, image? })` resolves `{ effect, to? }`; `onDrop(target,
   handler, { accept?, at?, effect?, effects? })`, `acceptTypes(target, types)`; `draggable(list, { item })` drags
   past `DRAG_THRESHOLD` px, so a press stays a click. Items: `desk/paths`, `desk/text`, `desk/uri`, `desk/json`.
@@ -27,8 +27,8 @@ What an app imports. Layer: Apps (`docs/architecture.md`). Guide: `docs/apps/aut
 - `ctx.theme`: `get()`, `on(listener)` (`--desk-*`, `data-scheme`, ...). `ctx.messages` (ADR 0250): the manifest's
   `messages` catalogs in the desk's language: `t(id, params?)`, `language()`, `onChange`, `ready`. `readBytes(ctx, file,
   options?)`: 2 MiB `Range`s of `fs.url`; `byteSource(ctx, file)`, `startWorker(url)`, `fileHistory`, `restoreFile`.
-- `connect(transport?)`, `windowTransport()`, protocol and bridge types, `BridgeCallError`; one tick's calls leave in
-  one message; `desk:ready`/`desk:failed` (ADR 0061); `desk:ping` answered at import (#39); `/_desk/app-sdk.js`.
+- `connect(transport?)`, `windowTransport()`, protocol and bridge types, `BridgeCallError`; one tick's calls, one message;
+  `desk:ready`/`desk:failed` (ADR 0061); `desk:ping` answered at import (#39); `/_desk/app-sdk.js`.
 - `@endue-ai/app-sdk/testing`: `createTestHost({ appId, instance?, state?, restored?, handlers?, commands?,
   settings?, grants?, callers?, prompt?, now?, refuse?, files?, db?, language?, messages? })` runs an app on the stub
   core: `transport`, `calls`, `batches`, `state`, `closed`, `visible`, `ran`, `keys`, `settings`, `grants`, `logged`,

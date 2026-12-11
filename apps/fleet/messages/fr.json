@@ -13,6 +13,7 @@
   "command.next": "Fleet : carte suivante",
   "command.previous": "Fleet : carte précédente",
   "command.type": "Fleet : afficher comme",
+  "command.details": "Fleet : ce que l’exécution occupe",
   "line.approval": "Attend votre approbation : {command}",
   "line.approvalThere": "Attend votre approbation dans son terminal",
   "line.answer": "Vous a demandé : {question}",
@@ -72,5 +73,41 @@
   "detail.branch": "Branche",
   "detail.started": "Commencée",
   "detail.ended": "Terminée",
-  "detail.result": "Résultat"
+  "detail.result": "Résultat",
+  "facet.tokens": "Jetons",
+  "facet.tokensText": "{value} jetons",
+  "facet.limit": "Limite",
+  "facet.limitText": "{value} % de la limite la plus serrée",
+  "facet.ports": "Ports ouverts",
+  "facet.portsText": "À l’écoute sur {values}",
+  "facet.destinations": "Lieux contactés",
+  "facet.destinationsText": {
+    "one": "{count} lieu contacté",
+    "many": "{count} de lieux contactés",
+    "other": "{count} lieux contactés"
+  },
+  "facet.new": "Nouveaux lieux",
+  "facet.newText": "Nouveaux : {count}",
+  "facet.changes": "Modifications",
+  "facet.changesText": {
+    "one": "{count} fichier modifié, +{answer.added} −{answer.removed}",
+    "many": "{count} de fichiers modifiés, +{answer.added} −{answer.removed}",
+    "other": "{count} fichiers modifiés, +{answer.added} −{answer.removed}"
+  },
+  "facet.left": "Restés actifs",
+  "facet.leftText": {
+    "one": "{count} processus resté actif sur le port {values}",
+    "many": "{count} de processus restés actifs sur les ports {values}",
+    "other": "{count} processus restés actifs sur les ports {values}"
+  },
+  "facet.openUsage": "Ouvrir dans Utilisation",
+  "facet.openPorts": "Ouvrir dans Ports",
+  "facet.openTraffic": "Ouvrir dans Trafic",
+  "facet.openGit": "Ouvrir dans Git Studio",
+  "facets.off": "Non affiché car désactivé : {sources}",
+  "source.desk.agents": "Utilisation",
+  "source.endue.usage": "Utilisation",
+  "source.endue.ports": "Ports",
+  "source.endue.traffic": "Trafic",
+  "source.endue.git": "Git"
 }

@@ -4,7 +4,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { vi } from "vitest";
-import { defineUiApp } from "../../../packages/app-sdk/src/index";
+import { defineUiApp, fillArgs } from "../../../packages/app-sdk/src/index";
 import { createTestHost, type TestHost } from "../../../packages/app-sdk/src/testing/index";
 import type { Item } from "../../../packages/bridge/src/index";
 import { defineElements } from "../../../packages/ui/src/elements/index";
@@ -49,6 +49,8 @@ export type Options = {
   store?: Record<string, unknown>;
   settings?: Record<string, unknown>;
   language?: "en" | "ko";
+  /** Other apps' commands Fleet may run (a facet's source), each answered and written down. */
+  answers?: Record<string, (args: Record<string, unknown>) => unknown>;
 };
 
 export async function mount(o: Options = {}) {
@@ -78,6 +80,12 @@ export async function mount(o: Options = {}) {
     calls.push({ id: "desk.windows.list", args: {} });
     return { screen: { w: 1280, h: 800 }, windows: desk.windows };
   };
+  for (const [id, answer] of Object.entries(o.answers ?? {}))
+    commands[id] = (args: unknown) => {
+      const given = (args ?? {}) as Record<string, unknown>;
+      calls.push({ id, args: given });
+      return answer(given);
+    };
   commands["endue.terminal.sessions"] = () => {
     calls.push({ id: "endue.terminal.sessions", args: {} });
     return desk.sessions;
@@ -113,7 +121,7 @@ export async function mount(o: Options = {}) {
         started = await startFleet(ctx, {
           doc: document,
           view: view(),
-          lib: { rowsOf, attentionOf },
+          lib: { rowsOf, attentionOf, fillArgs },
           clock: {
             now: () => Date.now(),
             setTimeout: (fn, ms) => setTimeout(fn, ms),

@@ -15,9 +15,13 @@ import type {
   UniversalView,
   ViewAction,
 } from "@endue-ai/bridge";
+import { fillArgs } from "./universal-args";
 import { fillQuery } from "./universal-clock";
+import { type FacetState, facetLoader, type Shown } from "./universal-facets";
 import { loadUniversal, parseUniversal, type UniversalHost } from "./universal-load";
 import { seenMarks } from "./universal-seen";
+
+export { fillArgs } from "./universal-args";
 
 /** The element `open` draws in, as far as the SDK uses it (`DeskUniversalView` of @endue-ai/ui). */
 export interface UniversalViewElement extends HTMLElement {
@@ -29,7 +33,9 @@ export interface UniversalViewElement extends HTMLElement {
   /** The view's params, which its rules and conditions read. */
   params?: Record<string, unknown>;
   /** The app's messages, which a view's valueMessage, titleMessage and emptyMessage read. */
-  messages?: ((id: string) => string | undefined) | null;
+  messages?: ((id: string, params?: Record<string, string | number>) => string | undefined) | null;
+  /** What each entry's facets found, and which facets are off (ADR 0544). */
+  facets?: FacetState | null;
 }
 
 /** What `desk-select` and `desk-action` carry, as far as the SDK reads them. */
@@ -38,6 +44,8 @@ interface ActDetail {
   action?: UniversalAction;
   rule?: string;
   seen?: boolean;
+  /** A facet's item the action runs on, which its args read as {item.<path>}. */
+  item?: unknown;
 }
 
 export interface UniversalOpenOptions {
@@ -59,6 +67,8 @@ export interface UniversalOpenOptions {
   onBehalfOf?: string;
   /** Hear each document drawn (a load, a move) and each change of the seen marks (ADR 0542). */
   onData?(data: UniversalData | null, seen: ReadonlySet<string>): void;
+  /** Hear what the facets found each time it changes (ADR 0544). */
+  onFacets?(state: FacetState): void;
 }
 
 /** An open universal view. */
@@ -70,6 +80,10 @@ export interface UniversalHandle {
   reload(): Promise<void>;
   /** Mark an entry seen, as an action marked `seen` does; nothing for a view without `seen`. */
   markSeen(id: string): Promise<void>;
+  /** What the facets found, by entry key; null for a view without facets. */
+  readonly facets: FacetState | null;
+  /** Entries the page shows itself (a detail), whose facets load as those in view do; null: none. */
+  showFacets(entries: Shown[] | null): void;
   /** Stop reloading and listening, and take the element out. */
   close(): void;
 }
@@ -89,43 +103,6 @@ export interface AppUniversal {
     view: UniversalView | UniversalPage,
     options?: UniversalOpenOptions,
   ): UniversalHandle;
-}
-
-const PLACEHOLDER = /\{\{|\}\}|\{([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z0-9_-]+)*)\}/g;
-const ALONE = /^\{([A-Za-z_][A-Za-z0-9_]*(?:\.[A-Za-z0-9_-]+)*)\}$/;
-
-function at(scope: Record<string, unknown>, path: string): unknown {
-  let value: unknown = scope;
-  for (const part of path.split(".")) {
-    if (value === null || typeof value !== "object") return undefined;
-    value = (value as Record<string, unknown>)[part];
-  }
-  return value;
-}
-
-/**
- * An action's args with every string a template over `scope` (the entry, plus `move` or `send`):
- * `{path}` is the value there, `{{` and `}}` are braces, and a string that is one placeholder keeps
- * the value's type.
- */
-export function fillArgs(value: unknown, scope: Record<string, unknown>): unknown {
-  if (typeof value === "string") {
-    const alone = ALONE.exec(value);
-    if (alone) return at(scope, alone[1] ?? "") ?? "";
-    return value.replace(PLACEHOLDER, (match, path: string | undefined) => {
-      if (!path) return match === "{{" ? "{" : "}";
-      const found = at(scope, path);
-      return found === undefined || found === null
-        ? ""
-        : typeof found === "object"
-          ? JSON.stringify(found)
-          : String(found);
-    });
-  }
-  if (Array.isArray(value)) return value.map((each) => fillArgs(each, scope));
-  if (value !== null && typeof value === "object")
-    return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, fillArgs(v, scope)]));
-  return value;
 }
 
 /** Fill a Universal view's item source using the same clock and params as its display. */
@@ -215,8 +192,36 @@ export function universalFor(host: UniversalHost): AppUniversal {
         await marks.mark(id, data);
         marked(marks.ids);
       };
-      const act = (action: UniversalAction, { entry, rule, seen }: ActDetail) => {
-        const scope = { ...entry, seen: seen ?? false, ...(rule ? { rule } : {}) };
+      const hidden = () => typeof document !== "undefined" && document.visibilityState === "hidden";
+      const facets = view.facets?.length
+        ? facetLoader(view.facets, {
+            run: (command, args) => {
+              const made = options.onBehalfOf;
+              return made ? host.run(command, args, { onBehalfOf: made }) : host.run(command, args);
+            },
+            publish: (state) => {
+              element.facets = state;
+              options.onFacets?.(state);
+            },
+            now: options.now ?? Date.now,
+            ...(options.zone ? { zone: options.zone } : {}),
+            hidden,
+          })
+        : null;
+      const wake = () => facets?.wake();
+      const offEvents = facets ? host.events?.((e) => facets.event(e.event, e.data)) : undefined;
+      const paged = facets !== null && typeof document !== "undefined";
+      if (paged) document.addEventListener("visibilitychange", wake);
+      element.addEventListener("desk-facets", (event) => {
+        facets?.view((event as CustomEvent<{ entries: Shown[] }>).detail.entries);
+      });
+      const act = (action: UniversalAction, { entry, rule, seen, item }: ActDetail) => {
+        const scope = {
+          ...entry,
+          seen: seen ?? false,
+          ...(rule ? { rule } : {}),
+          ...(item === undefined ? {} : { item }),
+        };
         if (action.seen && entry.id !== undefined) markSeen(String(entry.id)).catch(fail);
         run(action, scope, options.onBehalfOf).catch(fail);
       };
@@ -285,10 +290,17 @@ export function universalFor(host: UniversalHost): AppUniversal {
         },
         reload,
         markSeen,
+        get facets() {
+          return facets?.state() ?? null;
+        },
+        showFacets: (entries) => facets?.also(entries),
         close: () => {
           open = false;
           if (timer !== undefined) clearInterval(timer);
           unsubscribe?.();
+          facets?.close();
+          offEvents?.();
+          if (paged) document.removeEventListener("visibilitychange", wake);
           element.remove();
         },
       };
@@ -336,6 +348,10 @@ function openPage(
     },
     markSeen: async (id) => {
       await Promise.all(handles.map((handle) => handle.markSeen(id)));
+    },
+    facets: null,
+    showFacets: (entries) => {
+      for (const handle of handles) handle.showFacets(entries);
     },
     close: () => {
       for (const handle of handles) handle.close();

@@ -15,8 +15,10 @@ import {
   type UniversalRow,
   valueAt,
 } from "../universal";
+import { reflect } from "./base";
 import { drawAttention } from "./universal-attention";
 import type { Drawing } from "./universal-draw";
+import { Facets } from "./universal-facets";
 import type { DeskUniversalActionDetail, DeskUniversalCommandDetail } from "./universal-head";
 import {
   actionButtons,
@@ -27,16 +29,19 @@ import {
   typing,
 } from "./universal-lines";
 import { type RowWindow, rowWindow, WINDOW_FROM } from "./universal-window";
+import { type UiWord, uiWord } from "./words";
 
 type View = Omit<UniversalView, "source"> | null;
-type Act = (action: UniversalAction, row: UniversalRow) => void;
+type Act = (action: UniversalAction, row: UniversalRow, item?: unknown) => void;
+type Messages = (id: string, params?: Record<string, string | number>) => string | undefined;
+const STATES: ReadonlySet<string> = new Set(["loading", "error", "denied"]);
 /** The presentations that draw the view's fields under each entry's title. */
 const LINED = new Set<UniversalType>(["attention", "list", "kanban", "timeline"]);
 
 export class Extras {
   seen: ReadonlySet<string> = new Set();
   params: Record<string, unknown> = {};
-  messages: ((id: string) => string | undefined) | null = null;
+  messages: Messages | null = null;
   model: AttentionModel | null = null;
   windows: RowWindow[] = [];
   #rules = new Map<string, string>();
@@ -44,8 +49,15 @@ export class Extras {
   #context: LineContext | undefined;
   #focusButtons: HTMLElement | null = null;
 
-  /** `host` fires what an action or key runs: `desk-action`, `desk-command`. */
-  constructor(readonly host: HTMLElement) {}
+  /** What the view's facets found, drawn on the cards and in the detail (ADR 0544). */
+  readonly facets: Facets;
+
+  /** `host` fires what an action or key runs: `desk-action`, `desk-command`, `desk-facets`. */
+  constructor(readonly host: HTMLElement) {
+    const say = (id: string | undefined, params?: Record<string, string | number>) =>
+      id ? this.messages?.(id, params) : undefined;
+    this.facets = new Facets(host, say, this.act);
+  }
 
   /** What a select carries in a view with actions: the first offered, the rule and the mark. */
   offer(row: UniversalRow, view: View): Partial<DeskUniversalActionDetail> {
@@ -55,12 +67,13 @@ export class Extras {
     return { action, seen: this.seen.has(row.id), ...(rule ? { rule } : {}) };
   }
 
-  /** Fire `desk-action` for `action` on `row`. */
-  readonly act: Act = (action, row) => {
+  /** Fire `desk-action` for `action` on `row`, or on a facet's `item` of it. */
+  readonly act: Act = (action, row, item) => {
     const rule = this.#rules.get(row.key);
     const seen = this.seen.has(row.id);
     const detail: DeskUniversalActionDetail = { action, row, entry: row.entry, seen };
     if (rule) detail.rule = rule;
+    if (item !== undefined) detail.item = item;
     this.#fire("desk-action", detail);
   };
 
@@ -73,6 +86,7 @@ export class Extras {
     for (const each of this.windows) each.dispose();
     this.windows = [];
     this.model = null;
+    this.facets.begin();
     this.#context = this.context(env, rows);
     this.#lines.reset(this.#context);
     return this.#context;
@@ -132,10 +146,12 @@ export class Extras {
     return drawAttention(model, d, words.empty, label);
   }
 
-  /** An entry's lines, and on an attention card its buttons. */
+  /** An entry's lines and facets, on an attention card its buttons; the detail's facet lists. */
   decorate(node: HTMLElement, row: UniversalRow, type: UniversalType, view: View): void {
+    if (type === "detail") this.facets.list(node, row, view);
     if (!LINED.has(type)) return;
     this.#lines.draw(node, row, view?.fields ?? []);
+    this.facets.card(node, row, view);
     if (type !== "attention") return;
     const buttons = this.buttons(row, view);
     if (buttons) node.append(buttons);
@@ -177,6 +193,23 @@ export class Extras {
     } else return false;
     event.preventDefault();
     return true;
+  }
+
+  /** The status line (a busy source's words, else the empty words) and whether the body shows. */
+  status(status: HTMLElement, body: HTMLElement, type: UniversalType, empty: boolean, view: View) {
+    const state = this.host.getAttribute("state") ?? "";
+    const busy = STATES.has(state);
+    const text = busy
+      ? (this.host.getAttribute("message") ?? uiWord(this.host, `view.${state}` as UiWord))
+      : empty && type !== "attention"
+        ? this.emptyText(view, uiWord(this.host, "nothing"))
+        : "";
+    status.textContent = text;
+    status.hidden = !text;
+    reflect(status, "data-state", text ? (busy ? state : "empty") : null);
+    // A board's columns, a calendar's days and Needs you are worth seeing empty, a busy source never.
+    const kept = type === "kanban" || type === "calendar" || type === "attention";
+    body.hidden = empty && (busy || !kept);
   }
 
   /** The empty words: the app's message, the view's own, else the element's. */

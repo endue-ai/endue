@@ -2,11 +2,13 @@
 // live, so the count holds while it is closed; desk.fleet.open shows it, Close or Escape put it
 // away. Each change of the runs, of the seen marks, of the quiet setting or of the clock is counted,
 // and a new count goes to the agent bar (desk.bar.fleet); the runs that entered Needs you are told
-// in notices (ADR 0543), and a click on one shows its run.
+// in notices (ADR 0543), and a click on one shows its run. Each card says what its run holds, and
+// its detail lists it (ADR 0544).
 import { watchChoices } from "./choices.js";
 import { wireCommands } from "./commands.js";
 import { countOf, modelAt, sameAttention } from "./count.js";
 import { createDetail } from "./detail.js";
+import { drawFacets } from "./facets.js";
 import { createLooking } from "./looking.js";
 import { createReminders } from "./remind.js";
 import { createTeller } from "./tell.js";
@@ -100,12 +102,29 @@ export async function startFleet(ctx, { doc, view, lib, clock, ...deps }) {
       seen = marks;
       recount();
     },
+    onFacets: () => {
+      if (detail.open) detail.label();
+    },
   });
   const shown = /** @type {BoardElement} */ (/** @type {unknown} */ (handle.element));
   board = shown;
-  const detail = createDetail(byId("detail"), t, { back: () => showBoard(), time });
+  const lang = () => doc.documentElement.lang || undefined;
+  /** What the run in the detail holds: the facets' rows, whose actions run with the row's item. */
+  const holds = (/** @type {Entry} */ run) =>
+    drawFacets(doc, view.facets ?? [], handle.facets, run, {
+      t,
+      act: (action, item) => {
+        const args = lib.fillArgs(action.args ?? {}, { ...run, item });
+        ctx.commands
+          .run(action.command, /** @type {Record<string, unknown>} */ (args))
+          .catch(() => {});
+      },
+      list: (words) => new Intl.ListFormat(lang(), { type: "conjunction" }).format(words),
+    });
+  const detail = createDetail(byId("detail"), t, { back: () => showBoard(), time, holds });
   const showBoard = () => {
     detail.hide();
+    handle.showFacets(null);
     shown.hidden = false;
     shown.focus();
   };
@@ -117,6 +136,7 @@ export async function startFleet(ctx, { doc, view, lib, clock, ...deps }) {
   };
   const hide = () => {
     detail.hide();
+    handle.showFacets(null);
     shown.hidden = false;
     ctx.surface.hide();
   };
@@ -157,6 +177,8 @@ export async function startFleet(ctx, { doc, view, lib, clock, ...deps }) {
     detail: (run) => {
       shown.hidden = true;
       detail.show(run);
+      // The run's facets load while its detail shows, as a card's do while in view.
+      handle.showFacets([{ key: String(run.id), entry: run }]);
       ctx.surface.show();
     },
     seen: (id) => handle.markSeen(id),
