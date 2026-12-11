@@ -116,8 +116,7 @@ export const runtimeResources = (pin, os, cefFiles) =>
 /**
  * The whole config for `target`. `paths`: `binaries` (the cargo build's folder), `out`, `stage`
  * (where the helpers, the CEF copies, the built-in apps, the Linux launcher and, off macOS,
- * `eris-hearing` were put), `cef`
- * (the CEF folder), `dist` (the built shell).
+ * `eris-hearing` were put), `cef` (the CEF folder), `dist` (the built shell).
  */
 export function packagerConfig({ base, pin, target, version, paths, signCommand }) {
   const os = osOf(target);
