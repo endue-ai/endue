@@ -12,6 +12,7 @@ const SECTIONS = [
   "general",
   "appearance",
   "keyboard",
+  "hands",
   "notifications",
   "accessibility",
   "apps",

@@ -51,6 +51,13 @@ variables! { Tests, TESTS:
     DESK_SYS_TEST_VALUE: Text;
     /// The data folder of the child of the shell's test of a panic in a callback.
     DESK_TEST_CALLBACK_PANIC: Path;
+    /// The folder of recorded speech, `en/` and `ko/`, that desk-sys's test of hearing on Windows
+    /// and Linux transcribes.
+    DESK_TEST_HEARING_AUDIO: Path;
+    /// whisper.cpp's `whisper-cli`, which desk-sys's test of hearing on Windows and Linux runs.
+    DESK_TEST_HEARING_HELPER: Path;
+    /// The whisper model desk-sys's test of hearing on Windows and Linux runs with.
+    DESK_TEST_HEARING_MODEL: Path;
     /// The argument of the native app in desk-core's tests.
     DESK_TEST_NATIVE_ARGUMENT: Text;
     /// What the native app in desk-core's tests does.
