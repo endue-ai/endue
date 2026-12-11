@@ -1,6 +1,6 @@
 //! Acceptance tests of #1097 for desk-sys's `system`: the fake reads and sets each group and
-//! records each act, a screenshot's target passes through or is refused, and off macOS every call
-//! of `os()` is `unsupported`. Nothing here changes this computer.
+//! records each act, a screenshot's target passes through or is refused, and off macOS, Windows and
+//! Linux every call of `os()` is `unsupported`. Nothing here changes this computer.
 
 use desk_sys::ErrorCode;
 use desk_sys::system::fake::{Call, FakeSystem};
@@ -89,9 +89,9 @@ fn a_screenshot_goes_to_the_named_file_or_the_clipboard() {
     assert_eq!(fake.acts().len(), 1);
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(any(target_os = "macos", target_os = "linux", windows)))]
 #[test]
-fn os_answers_unsupported_off_macos() {
+fn os_answers_unsupported_elsewhere() {
     let os = system::os();
     let codes = [
         os.sound().map(drop).unwrap_err().code,

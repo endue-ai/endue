@@ -1,11 +1,13 @@
-//! Eris's device-local model installation and consent (ADR 0422, ADR 0457).
+//! Eris's device-local model installation and consent (ADR 0422, ADR 0457): her voice, and her
+//! hearing on systems without a recogniser of their own (ADR 0492).
 mod model;
+mod os_voice;
 mod player;
 mod system_voice;
 mod transfer;
 pub use player::Player;
 
-use model::Release;
+use model::{Kind, Release};
 use serde::{Deserialize, Serialize};
 use std::{
     fs, io,
@@ -23,7 +25,14 @@ pub struct Hardware {
     pub memory: u64,
 }
 impl Hardware {
+    /// This Mac. Off macOS no hardware fits the local voice: its helper is a Mac's (ADR 0492).
     pub fn mac() -> Self {
+        if cfg!(not(target_os = "macos")) {
+            return Self {
+                apple_silicon: false,
+                memory: 0,
+            };
+        }
         let read = |key| {
             Command::new("/usr/sbin/sysctl")
                 .args(["-n", key])
@@ -96,7 +105,9 @@ impl State {
 
 pub struct Voice {
     root: PathBuf,
-    hardware: Hardware,
+    kind: Kind,
+    /// Whether the question is asked on this computer.
+    offer: bool,
     state: Mutex<State>,
 }
 
@@ -120,12 +131,23 @@ fn held<T>(state: &Mutex<T>) -> MutexGuard<'_, T> {
 
 impl Voice {
     pub fn open(root: PathBuf, hardware: Hardware) -> Arc<Self> {
+        Self::of(root, Kind::Voice, hardware.offer())
+    }
+
+    /// Her hearing where the system has no recogniser of its own, Windows and Linux: whisper.cpp's
+    /// multilingual model, asked for, downloaded and chosen as her voice is (ADR 0492). The desk's
+    /// recogniser reads it from `root` (`desk_sys::speech::local`).
+    pub fn hearing(root: PathBuf) -> Arc<Self> {
+        Self::of(root, Kind::Hearing, cfg!(not(target_os = "macos")))
+    }
+
+    fn of(root: PathBuf, kind: Kind, offer: bool) -> Arc<Self> {
         let read = |key| fs::read(root.join(key)).unwrap_or_default();
         let choice = serde_json::from_slice(&read("choice.json")).unwrap_or_default();
         let release = serde_json::from_slice::<Release>(&read("release.json"))
             .ok()
-            .filter(Release::validate)
-            .unwrap_or_else(Release::initial);
+            .filter(|release| release.validate(kind))
+            .unwrap_or_else(|| Release::initial(kind));
         let phase = if release.ready(&root) {
             Phase::Ready
         } else {
@@ -133,7 +155,8 @@ impl Voice {
         };
         Arc::new(Self {
             root,
-            hardware,
+            kind,
+            offer,
             state: Mutex::new(State {
                 release,
                 choice,
@@ -154,7 +177,7 @@ impl Voice {
         Status {
             version: s.release.revision.clone(),
             local: current && s.choice.local,
-            ask: self.hardware.offer() && !current && !s.choice.never_ask && !s.later,
+            ask: self.offer && !current && !s.choice.never_ask && !s.later,
             never_ask: s.choice.never_ask,
             phase: s.phase,
             size: s.release.size(),
@@ -242,7 +265,7 @@ impl Voice {
         let this = Arc::clone(self);
         let started = thread::Builder::new().spawn(move || {
             this.maintain(check, |release, transfer| {
-                release.install(&this.root, transfer)
+                release.install(&this.root, transfer, this.kind)
             });
         });
         if started.is_err() {
@@ -259,7 +282,7 @@ impl Voice {
     }
 
     fn maintain(&self, check: bool, install: impl Fn(&Release, &Transfer) -> io::Result<()>) {
-        if check && let Ok(new) = Release::latest() {
+        if check && let Ok(new) = Release::latest(self.kind) {
             let mut s = held(&self.state);
             if new.files != s.release.files && save(&self.root.join("release.json"), &new).is_ok() {
                 s.phase = if new.ready(&self.root) {

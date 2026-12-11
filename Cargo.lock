@@ -2365,6 +2365,7 @@ dependencies = [
  "proptest",
  "rustls",
  "rustls-platform-verifier",
+ "serde_json",
  "shared_child",
  "system-configuration",
  "time",
@@ -2422,6 +2423,8 @@ version = "0.0.0"
 name = "desk-voice"
 version = "0.0.0"
 dependencies = [
+ "desk-env",
+ "desk-sys",
  "hex",
  "serde",
  "serde_json",
