@@ -3651,8 +3651,8 @@ export interface AudioTranscribe {
   lang: AudioLang;
 }
 
-/** A language a capture is transcribed in. */
-export type AudioLang = "ko" | "en";
+/** A language a capture is transcribed in: one of the desk's six (ADR 0493). */
+export type AudioLang = "ko" | "en" | "ja" | "zh" | "fr" | "de";
 
 /** Result of audio.capture.start. */
 export interface AudioCaptureStartResult {

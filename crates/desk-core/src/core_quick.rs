@@ -1,0 +1,231 @@
+//! A short line for Eris takes the cheapest path first (ADR 0462, ADR 0472). brain.say offers the
+//! person's own line, without attachments, to its turn; the turn asks here before the brain hears
+//! it. One: desk-spoken's grammar, for the commands that map to an agent command. Two: the rules
+//! (desk-intent). Three: one call to endue AI's decision model, only for a language with a scored
+//! set. A pick runs as the person's own act (core_quick_run.rs); anything else is the brain's turn,
+//! with the same words. The desk's log keeps why, never the line.
+
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{Duration, Instant};
+
+use desk_bridge::{BrainName, LogLevel};
+use desk_intent::{
+    Catalogue, Decide, Decision, Facts, Pick, Reason, Thresholds, Way, language_of, questions,
+    read, rules,
+};
+use desk_spoken::{App, Command, Context, Lang, Parsed, SystemOp, WindowOp, parse};
+use serde_json::{Map, Value, json};
+
+use crate::account::{Problem, State};
+use crate::handler::Core;
+
+/// How long the decision model may take before the line goes to the brain.
+pub(crate) const DEADLINE: Duration = Duration::from_millis(1200);
+
+#[derive(Default)]
+pub(crate) struct Quick {
+    /// The person's lines brain.say offered their turns, not yet taken.
+    offered: Mutex<Vec<String>>,
+    /// The decision client and thresholds a test gives, asked as a signed-in desk on endue AI's
+    /// brain would ask; otherwise the account's platform and the committed thresholds.
+    given: Option<(Arc<dyn Decide>, Thresholds)>,
+    /// endue AI answered `notice`: the account has not acknowledged it, until the desk restarts.
+    unnoticed: AtomicBool,
+    catalogue: OnceLock<Catalogue>,
+    thresholds: OnceLock<Thresholds>,
+}
+
+impl Quick {
+    /// brain.say hands `line` to a turn that may take it.
+    pub(crate) fn offer(&self, line: &str) {
+        self.lock().push(line.to_owned());
+    }
+
+    /// Whether `line` was offered, taking the offer.
+    fn take(&self, line: &str) -> bool {
+        let mut offered = self.lock();
+        let at = offered.iter().position(|l| l == line);
+        at.map(|at| offered.remove(at)).is_some()
+    }
+
+    fn lock(&self) -> std::sync::MutexGuard<'_, Vec<String>> {
+        self.offered.lock().unwrap_or_else(|e| e.into_inner())
+    }
+
+    fn catalogue(&self) -> &Catalogue {
+        self.catalogue.get_or_init(Catalogue::builtin)
+    }
+
+    fn thresholds(&self) -> &Thresholds {
+        match &self.given {
+            Some((_, given)) => given,
+            None => self.thresholds.get_or_init(Thresholds::builtin),
+        }
+    }
+}
+
+/// The catalogue row a grammar command means, with its app and on or off; `None` for a command no
+/// agent command does (brighter, a screenshot, a restart...), which goes on down the steps.
+fn row_of(command: &Command) -> Option<(&'static str, Option<String>, Option<bool>)> {
+    let row = |key| Some((key, None, None));
+    match command {
+        Command::System(op) => match op {
+            SystemOp::VolumeUp => row("system.volume.up"),
+            SystemOp::VolumeDown => row("system.volume.down"),
+            SystemOp::Mute => row("system.mute"),
+            SystemOp::DarkMode(true) => row("system.dark"),
+            SystemOp::DarkMode(false) => row("system.light"),
+            SystemOp::Lock => row("system.lock"),
+            SystemOp::DoNotDisturb(on) => Some(("system.focus", None, Some(*on))),
+            _ => None,
+        },
+        Command::OpenApp(app) | Command::SwitchApp(app) => {
+            Some(("computer.open", Some(app.name.clone()), None))
+        }
+        Command::Window(WindowOp::LeftHalf) => row("computer.place.left-half"),
+        Command::Window(WindowOp::RightHalf) => row("computer.place.right-half"),
+        Command::Window(WindowOp::Full) => row("computer.place.fill"),
+        _ => None,
+    }
+}
+
+impl Core {
+    /// A desk whose decisions come from `decide` with `thresholds`, as a signed-in desk on endue
+    /// AI's brain would ask them. For tests; the desk's own asks the account's platform.
+    pub fn with_decisions(mut self, decide: Arc<dyn Decide>, thresholds: Thresholds) -> Self {
+        self.quick.given = Some((decide, thresholds));
+        self
+    }
+
+    /// Steps one to three for the person's line of turn `turn`: `true` when a pick ran and the
+    /// turn is over, `false` when the brain hears the line.
+    pub(crate) fn quick_line(&self, turn: &str, line: &str) -> bool {
+        if !self.quick.take(line) {
+            return false;
+        }
+        let lang = language_of(line);
+        let apps = self.running_apps();
+        let way = match self.grammar(line, lang, &apps) {
+            Some(pick) => Way::Pick(pick),
+            None => self.decided(line, lang, &apps),
+        };
+        match way {
+            Way::Pick(pick) => {
+                self.run_pick(turn, &pick, lang);
+                true
+            }
+            Way::Brain(reason) => {
+                self.quick_log(turn, &reason);
+                false
+            }
+        }
+    }
+
+    /// Step one: a grammar command that maps to a row.
+    fn grammar(&self, line: &str, lang: &str, apps: &[String]) -> Option<Pick> {
+        let apps = apps.iter().map(|name| App {
+            bundle: name.clone(),
+            names: vec![name.clone()],
+        });
+        let context = Context {
+            apps: apps.collect(),
+        };
+        let spoken = if lang == "ko" { Lang::Ko } else { Lang::En };
+        let Parsed::Command(command) = parse(line, spoken, &context) else {
+            return None;
+        };
+        let (key, app, on) = row_of(&command)?;
+        let row = self.quick.catalogue().row(key)?;
+        Some(Pick {
+            key: row.key.clone(),
+            command: row.command.clone(),
+            args: row.fill(app.as_deref(), on, None),
+            said: row.said(lang).to_owned(),
+        })
+    }
+
+    /// Steps two and three.
+    fn decided(&self, line: &str, lang: &str, apps: &[String]) -> Way {
+        if let Some(reason) = rules(line, self.facts()) {
+            return Way::Brain(reason);
+        }
+        let Some(decide) = self.decide() else {
+            return Way::Brain(Reason::NoClient);
+        };
+        let (catalogue, thresholds) = (self.quick.catalogue(), self.quick.thresholds());
+        if thresholds.of(lang).is_none() {
+            return Way::Brain(Reason::Unscored);
+        }
+        let request = questions(catalogue, line, apps);
+        let start = Instant::now();
+        let Ok(decision) = decide.decide(&request) else {
+            return Way::Brain(Reason::Failed);
+        };
+        if matches!(&decision, Decision::Undecided(no) if no.reason == "notice") {
+            self.quick.unnoticed.store(true, Ordering::SeqCst);
+        }
+        read(
+            &decision,
+            catalogue,
+            thresholds,
+            line,
+            apps,
+            start.elapsed(),
+            DEADLINE,
+        )
+    }
+
+    fn facts(&self) -> Facts {
+        let noticed = !self.quick.unnoticed.load(Ordering::SeqCst);
+        if self.quick.given.is_some() {
+            let given = Facts {
+                signed_in: true,
+                online: true,
+                endue_brain: true,
+                noticed,
+                attached: false,
+            };
+            return given;
+        }
+        let status = self.account.as_ref().map(|account| account.status());
+        let signed_in = status.as_ref().is_some_and(|s| s.state == State::SignedIn);
+        let offline = status.is_some_and(|s| s.problem == Some(Problem::Offline));
+        let chosen = self.talking().and_then(|picked| picked.chosen);
+        Facts {
+            signed_in,
+            online: !offline,
+            endue_brain: chosen == Some(BrainName::Endue),
+            noticed,
+            attached: false,
+        }
+    }
+
+    fn decide(&self) -> Option<Arc<dyn Decide>> {
+        if let Some((decide, _)) = &self.quick.given {
+            return Some(Arc::clone(decide));
+        }
+        let platform = self.studio.platform(self.account.as_ref())?;
+        Some(platform as Arc<dyn Decide>)
+    }
+
+    /// The names of the ordinary apps running, as the decision model may see them.
+    fn running_apps(&self) -> Vec<String> {
+        let Ok(computer) = self.computer.computer() else {
+            return Vec::new();
+        };
+        let apps = computer.apps().unwrap_or_default().into_iter();
+        let names = apps.filter(|app| app.regular).map(|app| app.name);
+        names.filter(|name| !name.trim().is_empty()).collect()
+    }
+
+    /// Why the line went to the brain, in the desk's log (channel `brain`); never the line.
+    fn quick_log(&self, turn: &str, reason: &Reason) {
+        let why = format!("{reason:?}");
+        let mut fields = Map::new();
+        fields.insert("quickTurn".to_owned(), json!(turn));
+        fields.insert("reason".to_owned(), Value::String(why.clone()));
+        let message = format!("a line went to the brain: {why}");
+        self.append("brain", LogLevel::Debug, message, Some(fields));
+    }
+}

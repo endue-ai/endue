@@ -2091,6 +2091,7 @@ dependencies = [
  "desk-env",
  "desk-handsfree",
  "desk-index",
+ "desk-intent",
  "desk-memory",
  "desk-pg",
  "desk-platform",
@@ -2162,6 +2163,16 @@ dependencies = [
  "base64",
  "desk-bridge",
  "rusqlite",
+ "serde_json",
+]
+
+[[package]]
+name = "desk-intent"
+version = "0.0.0"
+dependencies = [
+ "desk-spoken",
+ "jsonschema",
+ "serde",
  "serde_json",
 ]
 
@@ -2239,6 +2250,7 @@ name = "desk-platform"
 version = "0.0.0"
 dependencies = [
  "desk-env",
+ "desk-intent",
  "desk-platform",
  "desk-sys",
  "jsonschema",

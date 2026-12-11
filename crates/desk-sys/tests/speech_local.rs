@@ -2,7 +2,8 @@
 //! before the person said yes and the model came whole; a recognition hands its audio to the
 //! helper on stdin and reports the words it prints; a cancelled one leaves no helper running. A
 //! shell script stands in for whisper.cpp. The last test measures word errors from recorded audio
-//! with the real helper and model, by hand on a Windows or Linux runner.
+//! with the real helper and model, by hand on a Windows or Linux runner. Each of the desk's six
+//! languages has its OS recogniser's locale and reaches the helper as its own code (#1180).
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -10,7 +11,7 @@ use std::path::{Path, PathBuf};
 use desk_sys::ErrorCode;
 use desk_sys::audio::Authorization;
 use desk_sys::speech::local::{LANGS, Local, approved};
-use desk_sys::speech::{Recogniser, wer};
+use desk_sys::speech::{Recogniser, locale, wer};
 
 /// A folder of the test's own, removed after it.
 struct Temp(PathBuf);
@@ -152,6 +153,39 @@ fn a_recognition_hands_the_helper_its_audio_and_reports_its_words() {
         .collect();
     left.sort();
     assert_eq!(left, ["args", "head"]);
+}
+
+/// #1180: every desk language has the OS recogniser's locale and is whisper's own code, so the
+/// desk is heard in Japanese, Chinese, French and German as in Korean and English.
+#[test]
+fn each_desk_language_has_its_recogniser_locale() {
+    let locales: Vec<_> = ["ko", "en", "ja", "zh", "fr", "de"]
+        .into_iter()
+        .map(locale)
+        .collect();
+    let want = ["ko-KR", "en-US", "ja-JP", "zh-CN", "fr-FR", "de-DE"].map(Some);
+    assert_eq!(locales, want);
+    assert_eq!(locale("es"), None);
+    assert_eq!(locale("ja-JP"), None);
+
+    #[cfg(unix)]
+    for lang in ["ja", "zh", "fr", "de"] {
+        let dir = Temp::new();
+        let root = dir.path().join("data");
+        model_folder(&root, true, true);
+        let args = dir.path().join("args");
+        let script = format!(
+            "echo \"$@\" > {}\ncat > /dev/null\necho ' ok'",
+            args.display()
+        );
+        let hearing = Local::new(helper(dir.path(), &script), &root);
+        assert!(hearing.supports(lang), "{lang}");
+        let mut recognition = hearing.start(lang, 16_000, Box::new(|_| {})).unwrap();
+        recognition.feed(&[0i16; 320]);
+        assert_eq!(recognition.finish(), "ok", "{lang}");
+        let args = fs::read_to_string(&args).unwrap();
+        assert!(args.contains(&format!(" -l {lang} ")), "{lang}: {args}");
+    }
 }
 
 #[cfg(unix)]

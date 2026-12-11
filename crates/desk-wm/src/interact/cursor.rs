@@ -36,6 +36,8 @@ impl Wm {
             return None;
         }
         let (p, drawn) = self.topmost_at(at, now)?;
+        // Where it is laid out under the pointer: the canvas's zoom undone (ADR 0550).
+        let at = self.laid_point(&p, at);
         // A window whose app keeps its size has no grip (ADR 0226).
         if let Some(grip) = grip_at(drawn, at).filter(|_| self.drawn.resizable(&p)) {
             return Some(grip.cursor());

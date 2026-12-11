@@ -149,10 +149,11 @@ impl Conversation {
                     language,
                     attached: &said.attached,
                 };
-                this.run(&id, line, fallback.as_ref(), None);
-                if let Some(tools) = this.tools.get().and_then(Weak::upgrade) {
-                    tools.ended(&id);
+                // A short line may run without the brain (ADR 0472).
+                if !this.tools().is_some_and(|tools| tools.quick(&id, &text)) {
+                    this.run(&id, line, fallback.as_ref(), None);
                 }
+                this.tools().inspect(|tools| tools.ended(&id));
             });
         if spawned.is_err() {
             Sink::new(&self.events, &turn)
@@ -346,8 +347,7 @@ impl Conversation {
         }
     }
 
-    /// End the turn with `line` and why, and keep why in the desk's log (never the person's line).
-    /// Logged first, so whoever hears the end finds it in the log.
+    /// End the turn with `line` and why, logged first in the desk's log (never the person's line).
     fn failed(&self, state: &mut State, sink: &Sink<'_>, reason: BrainTurnReason, line: &str) {
         if let Some(tools) = self.tools.get().and_then(Weak::upgrade) {
             tools.failed(sink.turn, &self.options.mode, reason, state.why.take());

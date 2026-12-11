@@ -77,3 +77,11 @@ The follow-up, outside this change's scope (#1127):
 Tests: `crates/desk-spoken/tests/{grammar,connector}.rs`, `crates/desk-voice` unit tests,
 `packages/runtime/src/eris/{mouth,talk,talk.handsfree,local-voice,ear-capture}.test.ts`,
 `packages/bridge/src/messages.test.ts`. By hand: `docs/qa/eris-six-languages.md`.
+
+Note, 2026-12-11: the bridge's part of the follow-up landed (#1180). `AudioLang` is `ko`, `en`, `ja`,
+`zh`, `fr` or `de`; `spokenLanguage` carries the desk's own language; the core maps each to
+`desk_spoken::Lang` and hears it in the recogniser's locale (`desk_sys::speech::locale`: `ja-JP`,
+`zh-CN`, `fr-FR`, `de-DE`, whisper's own codes off macOS), so hands-free and click-to-talk hear the
+desk's language on the desk itself, on this computer as before (ADR 0406). A Mac without on-device
+recognition for that language answers `unsupported` and opens the talk line. The local voice's helper
+(`scripts/eris-voice/speaker.m`) still speaks Korean and English only.

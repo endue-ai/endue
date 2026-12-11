@@ -57,9 +57,11 @@ impl CompositorWindow {
             let pane = w.panes.iter().find(|p| p.app.as_deref() == Some(app))?;
             Some((i, pane))
         })?;
-        let above: Vec<desk_wm::Rect> = plan.windows[i + 1..].iter().map(|w| w.rect).collect();
-        let open = intersect(pane.body, screen).map_or_else(Vec::new, |b| subtract(b, &above));
-        Some((pane.body, open))
+        let above: Vec<desk_wm::Rect> = plan.windows[i + 1..].iter().map(|w| w.seen()).collect();
+        // Where the canvas's zoom draws it (ADR 0550).
+        let body = plan.windows[i].on_screen(pane.body);
+        let open = intersect(body, screen).map_or_else(Vec::new, |b| subtract(b, &above));
+        Some((body, open))
     }
 
     /// Hold the window manager's clock (`{ "hold": true }` where it is now, `{ "at": ms }` there,
