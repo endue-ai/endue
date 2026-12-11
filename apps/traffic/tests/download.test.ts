@@ -25,7 +25,9 @@ function server() {
 /** Let a download that came go on until its file is taken or refused. */
 async function done(window: Awaited<ReturnType<typeof mount>>) {
   const busy = () => window.files.state.busy || window.download.state.phase === "fetching";
-  for (let at = 0; at < 50 && busy(); at++) await window.settle();
+  // Unzipping runs on zlib's own threads, so a busy machine needs real time, not more turns.
+  const until = performance.now() + 5_000;
+  while (busy() && performance.now() < until) await window.settle();
   await window.settle();
 }
 
