@@ -168,6 +168,25 @@ describe("a plain drag on the empty desk", () => {
     expect(picked(store)).toEqual({ selected: [], floats: [] });
   });
 
+  it("starts nowhere a window is, though the page hears a press there on its background", async () => {
+    // In the app a window lies in a page of its own (ADR 0201): the desk's page has nothing where it
+    // is drawn, and hears a press on it as one on its root. This is a drag by window one's title.
+    const { root, store } = setup();
+    const area = () => document.querySelector<HTMLElement>(".sweep-area:not([hidden])");
+    root.dispatchEvent(pointer("pointerdown", 150, 110, {}));
+    window.dispatchEvent(pointer("pointermove", 400, 300, {}));
+    window.dispatchEvent(pointer("pointermove", 600, 400, {}));
+    expect(area()).toBeNull();
+    window.dispatchEvent(pointer("pointerup", 600, 400, {}));
+    await tick();
+    expect(picked(store)).toEqual({ selected: [], floats: [] });
+    // Nor does a click on a window let a selection go.
+    sweep(root, [50, 50], [1300, 700]);
+    await tick();
+    root.dispatchEvent(new MouseEvent("click", { bubbles: true, clientX: 150, clientY: 110 }));
+    expect(picked(store).selected).toEqual(["one", "two"]);
+  });
+
   it("keeps Cmd+drag's modes: Cmd + Shift adds in Select", async () => {
     const { root, store } = setup();
     sweep(root, [50, 50], [500, 400], { metaKey: true });

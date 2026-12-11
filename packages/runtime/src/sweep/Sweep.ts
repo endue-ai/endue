@@ -86,9 +86,22 @@ export function mountSweep(root: HTMLElement, ctx: ShellCtx): () => void {
     !e.shiftKey && !e.altKey && !e.metaKey && !e.ctrlKey;
   const background = (target: EventTarget | null) =>
     target === root || (target instanceof Element && target.classList.contains("shell-glow"));
-  const at = (e: PointerEvent) => {
+  const at = (e: MouseEvent) => {
     const r = root.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
+  };
+  /**
+   * Whether `e` is on the empty desk: on the page's background, and where no window is. In the app
+   * each window lies in a page of its own (ADR 0201), so this page holds nothing where a window is
+   * drawn, and it hears a press on that window as one on its background (the compositor's
+   * underlay): a drag on a title bar would sweep too.
+   */
+  const empty = (e: MouseEvent) => {
+    if (!background(e.target)) return false;
+    const { x, y } = at(e);
+    return !windowsSeen(root, ctx).some(
+      ({ box }) => x >= box.x && x < box.x + box.w && y >= box.y && y < box.y + box.h,
+    );
   };
   const place = (el: HTMLElement, box: Box) => {
     el.style.left = `${box.x}px`;
@@ -256,7 +269,7 @@ export function mountSweep(root: HTMLElement, ctx: ShellCtx): () => void {
 
   const offs = [
     draggable(root, {
-      accept: (e) => (isMod(e) || plain(e)) && background(e.target),
+      accept: (e) => (isMod(e) || plain(e)) && empty(e),
       press: (e) => {
         if (!plain(e) && mode() === "pan")
           void ctx.wm.grab({ kind: "pan" }, { x: e.clientX, y: e.clientY });
@@ -291,7 +304,7 @@ export function mountSweep(root: HTMLElement, ctx: ShellCtx): () => void {
     }),
     // A plain click on the empty canvas lets the selection go; the click after a drag never comes.
     listen(root, "click", (e) => {
-      if (plain(e) && background(e.target) && holding()) clear();
+      if (plain(e) && empty(e) && holding()) clear();
     }),
     // 1–4 pick the mode while a Cmd sweep runs; Escape lets the selection go.
     listen(window, "keydown", (e) => {
