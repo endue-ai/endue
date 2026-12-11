@@ -56,6 +56,7 @@ const OLD_COMMAND: &str = "\"command\": \"sh ~/.claude/statusline.sh\"";
 fn a_plan_shows_the_change_and_writes_nothing() {
     let home = limits_home("reporter-plan");
     let core = desk_at(&home, TestClock::at(10, 0), UsageProbe::default());
+    settled(&core, &home);
     let before_files = listing(&home);
     let plan = reporter(&core, "agents.reporter.plan", "claude", json!({})).unwrap();
     assert_eq!(plan["supported"], true);

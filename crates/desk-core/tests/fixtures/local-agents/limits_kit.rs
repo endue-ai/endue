@@ -125,6 +125,20 @@ pub fn counted_limits(core: &Core) -> Value {
     panic!("Codex's windows were never read");
 }
 
+/// Once the first count is done and its derived cache written, so that what the core writes on
+/// its own is on disk before a test lists the home.
+pub fn settled(core: &Core, home: &Path) {
+    counted_limits(core);
+    let cache = home.join("data/agents/usage.json");
+    for _ in 0..200 {
+        if cache.exists() {
+            return;
+        }
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    panic!("the first count never wrote its cache");
+}
+
 pub fn codex_file(home: &Path) -> PathBuf {
     home.join(".codex/sessions/2026/11/05")
         .join(format!("rollout-2026-11-05T09-00-00-{X5}.jsonl"))
