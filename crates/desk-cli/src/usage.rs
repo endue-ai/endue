@@ -50,11 +50,16 @@ pub const USAGE: &str = "usage: desk [--json] <command>
                                         the five longest
   open <path|link>                      hand a file or an endue://v1/ link to the running desk, or
                                         start the desk with it (DESK_APP names its executable)
+  ask [--agent <id>] [--file <path>]... [--wait <seconds>] [--start] [--] <line>
+                                        give the running desk's agent loop a line (and standard
+                                        input) as agent <id> (cli); print the steps and the answer.
+                                        An irreversible act waits for the person; after --wait (60)
+                                        exit 3. --start starts the desk when none runs
   mcp [--agent <id>] [--app <id>]...    serve the running desk to another app over MCP on stdin and
                                         stdout, as the agent <id> (mcp); each --app (or *) gives
                                         that app's commands tools of their own
 --json prints the desk's answer line as it is; when none came, {\"ok\":false,\"error\":{code,message}}.
-Exit codes: 0 ok, 1 failed, 2 usage.";
+Exit codes: 0 ok, 1 failed, 2 usage, 3 ask still waiting for the person.";
 
 /// Full help for the invoked executable. Keep the existing command's output stable for scripts.
 pub fn help() -> std::borrow::Cow<'static, str> {

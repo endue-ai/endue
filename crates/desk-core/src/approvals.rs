@@ -173,6 +173,7 @@ impl Core {
         // none for an approval that offers none (ADR 0367).
         let offered = task.as_deref().filter(|_| action.narrows());
         let always = self.always_offer(caller, scope, &action);
+        self.brain_run_waits(task.as_deref(), Some(&action));
         let (id, verdict) = self.ask_approval(
             caller,
             scope,
@@ -184,6 +185,7 @@ impl Core {
                 computer_epoch: epoch,
             },
         );
+        self.brain_run_waits(task.as_deref(), None);
         let given = match verdict {
             Verdict::Once => Some(ApprovalAnswer::Once),
             Verdict::Task => {
@@ -221,7 +223,7 @@ impl Core {
                     .grant(generation, caller, app, &id)
                     .then_some(ApprovalAnswer::App)
             }),
-            Verdict::Unheard if self.prompter.ask(caller, scope, &prompter_reason(&action)) => {
+            Verdict::Unheard if self.unheard(task.as_deref(), caller, scope, &action) => {
                 Some(ApprovalAnswer::Once)
             }
             Verdict::Stopped => {
@@ -384,13 +386,4 @@ impl Core {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
-}
-
-/// What the Prompter is asked when nobody holds perm:manage.
-fn prompter_reason(action: &Action<'_>) -> String {
-    format!(
-        "Approve {} of {}: it cannot be undone",
-        action.method(),
-        action.target_text()
-    )
 }

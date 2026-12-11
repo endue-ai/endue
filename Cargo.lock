@@ -2000,6 +2000,7 @@ dependencies = [
 name = "desk-cli"
 version = "0.0.0"
 dependencies = [
+ "base64",
  "desk-app-host",
  "desk-brain",
  "desk-brain-endue",

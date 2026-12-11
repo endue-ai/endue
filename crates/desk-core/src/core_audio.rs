@@ -221,6 +221,7 @@ impl Core {
     /// A caller of the desk socket (`cli`, `agent:<id>`) has no connection left: nothing of its
     /// can stop its captures any more, so they end.
     pub fn caller_left(&self, caller: &str) {
+        self.brain_runs_left(caller);
         self.end_captures(AudioEndReason::AppStopped, |entry| entry.caller == caller);
     }
 

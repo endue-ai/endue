@@ -36,6 +36,7 @@ impl Core {
     /// Run the brain's tool calls through this core from now on, each as the agent that asks for
     /// it. Without it the brain gets `echo` only. Call it once the core is shared.
     pub fn route_tools(self: &Arc<Self>) {
+        let _ = self.me.set(Arc::downgrade(self));
         let tools: Weak<dyn Tools> = Arc::downgrade(self) as Weak<Core>;
         if let Some(conversation) = &self.conversation {
             conversation.route(tools.clone());
@@ -196,32 +197,7 @@ impl Tools for Core {
             .agent_id
             .as_deref()
             .or_else(|| self.for_eris(call).then_some(ERIS));
-        let Some(caller) = agent.and_then(agent_caller) else {
-            let anonymous = format!(
-                "{} runs only for a tool call that names its agent; this one names none endue can use",
-                call.name
-            );
-            let failed = error(ErrorCode::PermissionDenied, anonymous);
-            return (json!({ "error": failed }), true);
-        };
-        let request = match self.tool_request(call) {
-            Ok(request) => request,
-            Err(unknown) => {
-                return (
-                    json!({ "error": error(ErrorCode::InvalidParams, unknown) }),
-                    true,
-                );
-            }
-        };
-        if is_invoke(&request) {
-            return self.invoke_for(turn, &caller, request);
-        }
-        match in_task(turn, || self.handle(&caller, request)) {
-            (BridgeResponse::BridgeSuccess(ok), _) => (ok.result, false),
-            (BridgeResponse::BridgeFailure(failure), denied) => {
-                self.tool_error(&caller, failure.error, denied)
-            }
-        }
+        self.run_as(turn, agent.and_then(agent_caller), call)
     }
 
     fn ended(&self, turn: &str) {
@@ -306,6 +282,42 @@ impl Tools for Core {
 pub(crate) const ERIS: &str = "eris";
 
 impl Core {
+    /// Run the brain's call `call` of turn `turn` as `caller`; none when it names no agent endue
+    /// can use. A brain.run turn's calls all run as its caller (ED-16).
+    pub(crate) fn run_as(
+        &self,
+        turn: &str,
+        caller: Option<String>,
+        call: &ToolCall,
+    ) -> (Value, bool) {
+        let Some(caller) = caller else {
+            let anonymous = format!(
+                "{} runs only for a tool call that names its agent; this one names none endue can use",
+                call.name
+            );
+            let failed = error(ErrorCode::PermissionDenied, anonymous);
+            return (json!({ "error": failed }), true);
+        };
+        let request = match self.tool_request(call) {
+            Ok(request) => request,
+            Err(unknown) => {
+                return (
+                    json!({ "error": error(ErrorCode::InvalidParams, unknown) }),
+                    true,
+                );
+            }
+        };
+        if is_invoke(&request) {
+            return self.invoke_for(turn, &caller, request);
+        }
+        match in_task(turn, || self.handle(&caller, request)) {
+            (BridgeResponse::BridgeSuccess(ok), _) => (ok.result, false),
+            (BridgeResponse::BridgeFailure(failure), denied) => {
+                self.tool_error(&caller, failure.error, denied)
+            }
+        }
+    }
+
     /// Whether a call that names no agent is one of the desk's tools, which Eris runs.
     fn for_eris(&self, call: &ToolCall) -> bool {
         call.name == DESK_TOOLS
