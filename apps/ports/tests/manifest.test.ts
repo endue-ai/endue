@@ -131,11 +131,8 @@ it("offers wait and left to agents as read-only and adds the watch settings, and
       timeoutSeconds: { type: "integer", minimum: 1, maximum: 120, default: 30 },
     },
   });
-  expect(Object.keys((left?.args as { properties: object }).properties).sort()).toEqual([
-    "owner",
-    "project",
-    "run",
-  ]);
+  const filters = (left?.args ?? {}) as { properties?: object };
+  expect(Object.keys(filters.properties ?? {}).sort()).toEqual(["owner", "project", "run"]);
   expect(command("sweep")).toMatchObject({ titleMessage: "command.sweep" });
   expect(command("sweep")).not.toHaveProperty("agent");
   const settings = manifest().contributes?.settings ?? {};

@@ -11,6 +11,8 @@ import { KINDS } from "./model.js";
 import { mountRadar } from "./radar-view.js";
 import { mountStop } from "./stop-view.js";
 import { mountStopped } from "./stopped-view.js";
+import { mountSweep } from "./sweep-view.js";
+import { mountWatches } from "./watch-view.js";
 
 const FILTER = "endue.ports.filter-";
 
@@ -43,7 +45,11 @@ export function mountPage(deps) {
   const detail = mountDetail(deps);
   const stop = mountStop(deps);
   const stopped = mountStopped(deps);
-  const VIEWS = ["radar", "list", "stopped"];
+  const sweep = mountSweep(deps);
+  const watches = mountWatches(deps);
+  const VIEWS = ["radar", "list", "stopped", "watches"];
+  /** The views that show what Ports keeps rather than the rows. */
+  const OWN = ["stopped", "watches"];
   /** @type {string} */
   let view = VIEWS.includes(kept?.view) ? kept.view : "radar";
   if (kept?.order) Object.assign(list.order, kept.order);
@@ -109,6 +115,7 @@ export function mountPage(deps) {
     project.value = filters.project ?? "";
     find("#left").setAttribute("aria-pressed", String(Boolean(filters.left)));
     find("#network").setAttribute("aria-pressed", String(Boolean(filters.network)));
+    find("#sweep-open").hidden = !app.sweep.any();
     // What only a command narrows by shows as a chip that takes it off.
     const others = [
       ...(filters.run ? [t("filter.run", { run: filters.run })] : []),
@@ -176,12 +183,14 @@ export function mountPage(deps) {
 
   /** Show what the app holds now. */
   function show(sampled = false) {
-    const said = view === "stopped" ? undefined : standing();
+    const said = OWN.includes(view) ? undefined : standing();
     sentence(said);
     find("#radar").hidden = Boolean(said) || view !== "radar";
     find("#list").hidden = Boolean(said) || view !== "list";
     find("#stopped").hidden = view !== "stopped";
+    find("#watches").hidden = view !== "watches";
     if (view === "stopped") stopped.show();
+    if (view === "watches") watches.show();
     const [count, total] = [state.shown.length, state.rows.length];
     const counted = count === total ? t("count", { count }) : t("countSome", { count, total });
     write(find("#count"), said ? "" : counted);
@@ -189,7 +198,7 @@ export function mountPage(deps) {
     notes();
     const [main, other] = view === "radar" ? [radar, list] : [list, radar];
     other.clear();
-    if (said || view === "stopped") main.clear();
+    if (said || OWN.includes(view)) main.clear();
     else main.show(sampled);
     showDetail();
   }
@@ -215,6 +224,10 @@ export function mountPage(deps) {
     else if (change === "stop") {
       stop.show();
       if (view === "stopped") stopped.show();
+    } else if (change === "sweep") sweep.show();
+    else if (change === "watches") {
+      if (view === "watches") watches.show();
+      showDetail();
     } else if (change === "detail") {
       showDetail();
       if (view === "radar") radar.draw();
@@ -238,6 +251,7 @@ export function mountPage(deps) {
     app.narrow({ ...state.filters, run: undefined, ports: undefined }),
   );
   find("#notes button").addEventListener("click", () => void app.again());
+  find("#sweep-open").addEventListener("click", () => app.run("endue.ports.sweep"));
 
   function press(/** @type {KeyboardEvent} */ event) {
     const id = commandOf(event);

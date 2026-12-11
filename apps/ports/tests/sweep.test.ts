@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { $, $$, end, listening, mount, take, withMore } from "./harness";
-import { buttons, filled } from "./stopping";
+
+/** The words of the sweep's buttons that show, or of those filled. */
+const buttons = (filled = false) =>
+  [...document.querySelectorAll<HTMLElement>(filled ? "#sweep .desk-btn-danger" : "#sweep button")]
+    .filter((button) => !button.hidden && !button.closest("[hidden]"))
+    .map((button) => button.textContent);
 
 /** The fixture's Mac with two more left behind in the project's folder, of 600 MB and 100 MB. */
 const leftovers = () =>
@@ -34,7 +39,7 @@ describe("the sweep", () => {
     // Nothing is checked, and the sum follows each check.
     expect(boxes().map(({ checked }) => checked)).toEqual([false, false, false]);
     expect(sweep.sum()).toBe(0);
-    expect(filled()).toEqual([]);
+    expect(buttons(true)).toEqual([]);
     box(950).click();
     expect(sweep.sum()).toBe(600 * 2 ** 20);
     box(951).click();
@@ -42,11 +47,8 @@ describe("the sweep", () => {
     box(950).click();
     expect(sweep.sum()).toBe(100 * 2 ** 20);
     expect($("#sweep").textContent).toContain("Checked: 100 MB");
-    expect(buttons().filter((one) => ["Stop", "Cancel"].includes(one ?? ""))).toEqual([
-      "Cancel",
-      "Stop",
-    ]);
-    expect(filled()).toEqual(["Stop"]);
+    expect(buttons()).toEqual(["Cancel", "Stop"]);
+    expect(buttons(true)).toEqual(["Stop"]);
     expect(window.signals).toEqual([]);
     window.close();
   });
@@ -62,7 +64,7 @@ describe("the sweep", () => {
     take(window.computer, listening(951, [4201], again));
     await window.pass(2_000);
 
-    await window.app.sweep.stop();
+    void window.app.sweep.stop();
     await window.settle();
     expect($("#sweep").hasAttribute("open")).toBe(false);
     expect($("#stop").hasAttribute("open")).toBe(true);
