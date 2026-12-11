@@ -183,8 +183,17 @@ export function installNotify(ctx: DeskContext, statusLine: HTMLElement): Notify
         return;
       }
       if (event.event !== "ui.notified") return;
-      const { notificationId, caller, title, body, level } = event.data;
-      notifications.push({ id: notificationId, caller, title, level, ...(body ? { body } : {}) });
+      const { notificationId, caller, title, body, level, action } = event.data;
+      notifications.push({
+        id: notificationId,
+        caller,
+        title,
+        level,
+        ...(body ? { body } : {}),
+        // The core let through only the app's own command; pressing it runs it as the person
+        // (ADR 0470): Undo of a change an agent made.
+        ...(action ? { actions: [{ ...action }] } : {}),
+      });
     }),
   );
 

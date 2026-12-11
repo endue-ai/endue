@@ -160,5 +160,10 @@
   "status.allowedTask": "この会話の間 {name} を許可: {action} {target}。",
   "status.allowedAlways": "{name} を常に許可: {action} {target}。許可の一覧から取り消せます。",
   "status.allowedApp": "停止するまで {app} で {name} を許可。",
-  "status.allowedOnce": "{name} を一度だけ許可: {action} {target}。"
+  "status.allowedOnce": "{name} を一度だけ許可: {action} {target}。",
+  "approval.title.system": "{name}がコンピュータそのものを操作しようとしています",
+  "approval.action.system": "コンピュータ",
+  "approval.ends.unsaved": "保存していない変更が失われます: {names}",
+  "approval.ends.runs": "次のエージェントの実行が止まります: {names}",
+  "approval.ends.nothing": "保存していないものも、止まるエージェントの実行もありません。"
 }

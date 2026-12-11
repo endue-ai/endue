@@ -51,6 +51,7 @@ const APP_ICONS: Record<string, IconName> = {
   "endue.sidebar": "panel",
   "endue.slides": "slides",
   "endue.social-studio": "chat",
+  "endue.system": "monitor",
   "endue.system-map": "branch",
   "endue.terminal": "terminal",
   "endue.toolbar": "list",

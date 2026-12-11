@@ -5,7 +5,13 @@
 //! time (ADR 0078); every other act and change is reversible or harmless and passes the permission
 //! check alone. Hands-free use calls the same system (`core_voice`), with its own spoken tiers.
 //! A desk given none answers `unsupported`.
+//!
+//! The built-in `endue.system` runs agents' commands (ADR 0470) and names each one's invocation in
+//! `system.act`, so the act takes the agent's tier: its restart, shut-down and log-out were held at
+//! cmd.invoke and run once approved; its lock, sleep and display sleep run when the person's line of
+//! the agent's turn asked for them (`system_asked`) and wait for the person otherwise.
 
+use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
 
 use desk_bridge::{
@@ -15,16 +21,24 @@ use desk_bridge::{
 };
 use desk_sys::system::{self, Act, Appearance, Shot, State, System, Unsupported};
 
+use crate::agent_runs::RUNS;
 use crate::approval_action::Action;
+use crate::approvals::in_task;
+use crate::core_cmd::AgentInvocation;
 use crate::handler::{Answer, Core, error, json, sys_error};
 use crate::perm::Target;
+use crate::system_asked::asks_for;
 
-/// The system the core acts on: `Unsupported` until the app gives one.
-pub(crate) struct Seat(Mutex<Arc<dyn System>>);
+/// The built-in app whose system.act may name an agent's invocation.
+const SYSTEM_APP: &str = "endue.system";
+
+/// The system the core acts on: `Unsupported` until the app gives one; and the invocations
+/// `endue.system` has already acted for, each good for one act.
+pub(crate) struct Seat(Mutex<Arc<dyn System>>, Mutex<HashSet<String>>);
 
 impl Default for Seat {
     fn default() -> Self {
-        Self(Mutex::new(Arc::new(Unsupported)))
+        Self(Mutex::new(Arc::new(Unsupported)), Mutex::default())
     }
 }
 
@@ -143,7 +157,16 @@ impl Core {
     }
 
     pub(crate) fn system_act(&self, caller: &str, params: SystemActParams) -> Answer {
-        let SystemActParams { act, to, scope } = params;
+        let SystemActParams {
+            act,
+            to,
+            scope,
+            invocation_id,
+        } = params;
+        let agent = match invocation_id {
+            Some(id) => self.system_invocation(caller, &id, act)?,
+            None => None,
+        };
         let act_out = match act {
             SystemAct::SleepDisplay => Act::SleepDisplay,
             SystemAct::Lock => Act::Lock,
@@ -158,7 +181,17 @@ impl Core {
             return Err(error(ErrorCode::InvalidParams, only.to_owned()));
         }
         let scope = within(scope, &[group_of(act)])?;
-        if irreversible(act) {
+        if let Some(agent) = agent {
+            // The app runs its agent's command: the app's grant does the act, the agent's tier
+            // says whether the person is asked first.
+            self.check(caller, &scope, &Target::None)?;
+            if matches!(
+                act,
+                SystemAct::Lock | SystemAct::Sleep | SystemAct::SleepDisplay
+            ) {
+                self.hold_unasked_act(&agent, &scope, act)?;
+            }
+        } else if irreversible(act) {
             let action = Action::System { act: name_of(act) };
             self.authorize_action(caller, &scope, action)?;
         } else {
@@ -166,6 +199,67 @@ impl Core {
         }
         self.system().act(&act_out).map_err(sys_error)?;
         json(SystemActResult { done: True })
+    }
+
+    /// The agent `endue.system`'s pending command `invocation` runs for, when an agent asked for it
+    /// (`None`: the person ran the command); spent after one act. Any other caller, an id that is
+    /// not the app's pending command for this act, or a spent one is `invalid_params`.
+    fn system_invocation(
+        &self,
+        caller: &str,
+        invocation: &str,
+        act: SystemAct,
+    ) -> Result<Option<AgentInvocation>, BridgeError> {
+        let invalid = || {
+            let why = "only endue.system names the invocation of its own pending command";
+            error(ErrorCode::InvalidParams, why.to_owned())
+        };
+        if !self.trusted_builtin(caller, SYSTEM_APP) {
+            return Err(invalid());
+        }
+        let command = format!("{SYSTEM_APP}.{}", name_of(act));
+        let agent = self
+            .cmd_agent(caller, invocation, Some(&command))
+            .map_err(|_| invalid())?;
+        let fresh = self
+            .system
+            .1
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .insert(invocation.to_owned());
+        if !fresh {
+            return Err(invalid());
+        }
+        Ok(agent)
+    }
+
+    /// An agent's lock, sleep or display sleep: no card when the person's line of its turn asked
+    /// for the act, else the person's approval, once, as the run that waits on it.
+    fn hold_unasked_act(
+        &self,
+        agent: &AgentInvocation,
+        scope: &Permission,
+        act: SystemAct,
+    ) -> Result<(), BridgeError> {
+        let line = agent.turn.as_deref().and_then(|t| self.turn_stops.line(t));
+        if line.is_some_and(|line| asks_for(&line, act)) {
+            return Ok(());
+        }
+        let action = Action::System { act: name_of(act) };
+        let hold = || {
+            self.held_as(Some(&agent.run), || {
+                self.hold_checked(&agent.caller, scope, action, true)
+            })
+        };
+        let held = match &agent.turn {
+            Some(turn) => in_task(turn, hold).0,
+            None => hold(),
+        };
+        self.change_run(RUNS, &agent.run, |item| {
+            item.state = desk_bridge::RunState::Running;
+            item.approval = None;
+        });
+        held
     }
 
     /// Where a screenshot goes: the clipboard, or a path rooted as bridge paths are.
