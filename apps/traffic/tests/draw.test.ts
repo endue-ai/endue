@@ -37,7 +37,7 @@ async function frameOf(mode: Mode, count: number, moving: number) {
   return result;
 }
 
-it("draw calls do not grow with the arc count", async () => {
+it("draw calls do not grow with the arc count", { timeout: SLOW }, async () => {
   for (const mode of ["webgpu", "webgl2"] as const) {
     const few = await frameOf(mode, 1_000, 30);
     const many = await frameOf(mode, 1_000, 300);
@@ -47,22 +47,22 @@ it("draw calls do not grow with the arc count", async () => {
     expect(many.calls[mode]).toBe(few.calls[mode]);
     expect(many.stats.vertices).toBeGreaterThan(few.stats.vertices);
   }
-}, SLOW);
+});
 
-it("adds no element per arc", async () => {
+it("adds no element per arc", { timeout: SLOW }, async () => {
   const few = await frameOf("webgl2", 1_000, 30);
   const many = await frameOf("webgl2", 1_000, 300);
   expect(many.outside).toBe(few.outside);
   const flat = await frameOf("flat", 1_000, 30);
   const flatMany = await frameOf("flat", 1_000, 300);
   expect(flatMany.outside).toBe(flat.outside);
-}, SLOW);
+});
 
-it("builds a frame in one pass", async () => {
+it("builds a frame in one pass", { timeout: SLOW }, async () => {
   for (const mode of ["webgpu", "flat"] as const) {
     const one = await frameOf(mode, 1_000, 100);
     const two = await frameOf(mode, 2_000, 100);
     expect(one.stats.steps).toBeGreaterThanOrEqual(1_000);
     expect(two.stats.steps).toBeLessThanOrEqual(2 * one.stats.steps);
   }
-}, SLOW);
+});
