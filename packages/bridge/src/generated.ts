@@ -10575,7 +10575,16 @@ export interface UiNotifyParams {
   title: string;
   body?: string;
   level?: NotifyLevel;
+  action?: NotifyAction;
   scope: UiNotifyPermission;
+}
+
+/** A button on a notice (ADR 0470): pressing it runs one of the notifying app's own commands with these args, as the person. The core refuses a command the caller does not provide. Undo of a change an agent made is what it is for. */
+export interface NotifyAction {
+  /** The button's words, in the desk's language. */
+  label: string;
+  command: CommandId;
+  args?: Record<string, unknown>;
 }
 
 /** How a notification is presented; info by default. */
@@ -10600,6 +10609,7 @@ export interface UiNotifiedData {
   title: string;
   body?: string;
   level: NotifyLevel;
+  action?: NotifyAction;
 }
 
 /** A caller's ui.surface.open passed its checks; the runtime mounts the surface as its display policy says. */

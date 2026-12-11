@@ -16635,7 +16635,20 @@ pub struct UiNotifyParams {
     pub body: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub level: Option<NotifyLevel>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action: Option<NotifyAction>,
     pub scope: UiNotifyPermission,
+}
+
+/// A button on a notice (ADR 0470): pressing it runs one of the notifying app's own commands with these args, as the person. The core refuses a command the caller does not provide. Undo of a change an agent made is what it is for.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct NotifyAction {
+    /// The button's words, in the desk's language.
+    pub label: String,
+    pub command: CommandId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub args: Option<serde_json::Map<String, serde_json::Value>>,
 }
 
 /// How a notification is presented; info by default.
@@ -16679,6 +16692,8 @@ pub struct UiNotifiedData {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub body: Option<String>,
     pub level: NotifyLevel,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub action: Option<NotifyAction>,
 }
 
 /// A caller's ui.surface.open passed its checks; the runtime mounts the surface as its display policy says.
