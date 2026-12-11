@@ -1,0 +1,32 @@
+# desk-intent
+
+What a short line for Eris asks, without a turn of the brain (ADR 0462, ADR 0472). The desk holds
+the choices; endue AI's decision model only picks one and says how sure it is. No network here.
+
+## Public API
+
+- `Catalogue::builtin()` (`catalogue.json`): rows of an agent command and its arguments (`$app`,
+  `$app?`, `$on`, `$number`), one English sentence saying when to choose it, the values it needs,
+  what Eris says once it ran (`said`, per language) and example lines; `chat` holds lines that must
+  reach the brain. `Row::fill` puts the values in.
+- `questions(catalogue, line, apps)`: the `DecisionRequest`, at most four questions: `action`
+  (each row and `chat`), `app` (running apps under `a1`, `a2`... and `none`) and `on`.
+- `rules(line, facts)`: step two, why a line goes to the brain before any model is asked.
+- `read(decision, catalogue, thresholds, line, apps, took, deadline)`: a `Way::Pick` to run, or
+  `Way::Brain(reason)`. A number is read from the line by code (`number_in`); the language is
+  Korean when the line holds Hangul (`language_of`).
+- `Thresholds::builtin()` (`thresholds.json`): per language, the model version scored, its
+  threshold and the stricter one for any other version; `null` skips the decision model.
+- `score(lang, recorded)`: the thresholds from recorded answers to the examples. desk-platform's
+  `score_decisions` example records them against endue AI.
+- `Decide`, the client (desk-platform's `Platform` implements it); `fake::FakeDecisions` for tests.
+- The relay's bodies: `DecisionRequest`, `Decision` (`Decided`, `Undecided`), `ChoiceAnswer`.
+
+## Test
+
+```bash
+cargo test -p desk-intent
+```
+
+`tests/catalogue.rs` checks each row against the schemas `apps/*/app.json` declare;
+`tests/score.rs` reads recorded answers from `tests/fixtures/recorded.json`.

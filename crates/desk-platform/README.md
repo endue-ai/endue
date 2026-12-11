@@ -22,6 +22,7 @@ key (ADR 0407). desk-core serves it as `studio.*`, `account.settings.*` and `acc
   `update_me`, `preferences`, `notifications` and their updates (`wire_account`).
 - The desk's key (`wire_connectors`): `create_key`, `revoke_key`; `with_key(secret)` → `Connectors`
   (`list`, `tools`, `call`, each with its `RateLimit`), never the session. No `Debug` prints a secret.
+- `decide` (ADR 0462): the decision relay, 1.2 s at most; example `score_decisions` scores it.
 - `PlatformError { kind, status, code, message }`; `ErrorKind`: `SignedOut`, `Offline`, `Forbidden`,
   `NotFound`, `Invalid`, `Conflict`, `RateLimited { wait_secs }`, `Failed`.
 - `fake::FakePlatform` (feature `fake`, tests only): the platform on 127.0.0.1, in memory.
