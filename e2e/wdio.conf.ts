@@ -86,6 +86,8 @@ const ENV: Record<string, Record<string, string>> = {
   "app-opens-out.spec.ts": { DESK_DEV_APPS: join(root, "examples/app-hello-window") },
   // The echo brain the spec starts for itself, on a port of its own (ADR 0271, ADR 0275).
   "eris-glow.spec.ts": { DESK_ECHO_URL: "http://127.0.0.1:18787/v0" },
+  // Its delegated run outlives a relaunch and is joined again (ADR 0580).
+  "eris-delegation-restart.spec.ts": { DESK_ECHO_URL: "http://127.0.0.1:18789/v0" },
   // Its turn's held action is approved over the desk's socket (ADR 0434).
   "browser-control.spec.ts": {
     DESK_ECHO_URL: "http://127.0.0.1:18788/v0",
