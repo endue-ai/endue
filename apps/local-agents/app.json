@@ -327,7 +327,7 @@
       "endue.local-agents.path": {
         "kind": "string",
         "default": "",
-        "description": "The PATH agent programs are looked up on and run with (folders separated by :, ~/ for your home folder), for a desk started without the shell's PATH. Empty: the desk's PATH, then your own bin folders (~/.local/bin and the like) and where Homebrew and the system install programs."
+        "description": "The PATH agent programs are looked up on and run with (folders separated by :, ~/ for your home folder), for a desk started without the shell's PATH. Empty: the desk's PATH, then your own bin folders (~/.local/bin and the like), where Homebrew and the system install programs, and last the Codex that OpenAI's app carries."
       },
       "endue.local-agents.folder": {
         "kind": "string",

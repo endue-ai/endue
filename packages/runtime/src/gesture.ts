@@ -21,16 +21,21 @@ export function isCancelled(error: unknown): boolean {
   return error instanceof CommandError && error.code === "cancelled";
 }
 
+/** What a bridge call that failed puts before its reason (BridgeCallError): `<method>: <code>: `. */
+const BRIDGE_CALL = /^[a-z][a-zA-Z]*(?:\.[a-zA-Z]+)+: [a-z_]+: /;
+
 /**
  * One error notice titled `title` with the reason, and a log line; nothing for `cancelled`. The
- * command's `id`, when given, is taken off the front of the reason (Commands.run puts it there).
+ * command's `id`, when given, is taken off the front of the reason (Commands.run puts it there),
+ * and so is a failed bridge call's method and code, so the status line, which cuts its one line
+ * short, shows what went wrong first. The log keeps the whole error.
  */
 export function reportFailure(notify: Notify, title: string, error: unknown, id?: string): void {
   if (isCancelled(error)) return;
   const message = error instanceof Error ? error.message : String(error);
   const reason = id && message.startsWith(`${id}: `) ? message.slice(id.length + 2) : message;
   console.error(id ? `desk: ${id} failed:` : `desk: ${title}:`, error);
-  notify({ caller: "desk", title, body: reason, level: "error" });
+  notify({ caller: "desk", title, body: reason.replace(BRIDGE_CALL, ""), level: "error" });
 }
 
 /** Run `id` for the person: true once it answered, false once its failure was reported. */

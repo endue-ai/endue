@@ -133,10 +133,10 @@ describe("the view", () => {
     expect(looked).toHaveLength(1);
     expect(
       looked[0]?.textContent?.startsWith(
-        `${say("agents.looked", { count: 11 })}: ~/.local/bin, ~/.claude/local, `,
+        `${say("agents.looked", { count: 15 })}: ~/.local/bin, ~/.claude/local, `,
       ),
     ).toBe(true);
-    expect((looked[0] as HTMLElement).title.split("\n")).toHaveLength(11);
+    expect((looked[0] as HTMLElement).title.split("\n")).toHaveLength(15);
     expect($("#agents-bar").textContent).toContain(say("agents.folder"));
     cards[1]?.querySelector<HTMLElement>(".actions button")?.click();
     key("ArrowDown", $("#agents-list"));

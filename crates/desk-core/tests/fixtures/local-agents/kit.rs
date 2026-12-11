@@ -59,6 +59,7 @@ pub fn options(home: &Path) -> LocalAgentsOptions {
         data: Some(home.join("data/agents")),
         path: None,
         extra_path: Vec::new(),
+        app_path: Vec::new(),
     }
 }
 

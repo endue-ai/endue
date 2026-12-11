@@ -28,13 +28,13 @@ use std::time::{SystemTime, UNIX_EPOCH};
 use desk_bridge::{LocalAgentId, LocalAgentMessage, LocalAgentRole, LocalAgentSession};
 
 pub(crate) use args::{CodexInput, args as run_args, is_value};
-pub(crate) use discover::program_for;
+pub(crate) use discover::{about, program_for};
 pub(crate) use images::Images;
 pub(crate) use imports::Imports;
 pub(crate) use run::{AskPlan, Runs, start as start_run, stop as stop_run};
 pub use usage::{UsageProbe, UsageReads};
 
-/// The PATH a run's program gets: the folders programs are looked for in, the desk's PATH after.
+/// The PATH a run's program gets: the folders programs are looked for in, in their order.
 pub(crate) fn run_path(agents: &LocalAgents) -> Option<String> {
     let dirs = discover::search_path(agents);
     std::env::join_paths(dirs)
@@ -66,6 +66,9 @@ pub struct LocalAgentsOptions {
     pub path: Option<String>,
     /// More folders programs are looked for in, and put first on a run's PATH.
     pub extra_path: Vec<PathBuf>,
+    /// Folders inside apps that carry an agent's program, looked in after the PATH and put last on
+    /// a run's PATH, so a program the person installed comes first.
+    pub app_path: Vec<PathBuf>,
 }
 
 impl LocalAgentsOptions {
@@ -81,6 +84,7 @@ impl LocalAgentsOptions {
             data,
             path: desk_env::PATH.os().and_then(|path| path.into_string().ok()),
             extra_path: discover::install_dirs(home),
+            app_path: discover::app_dirs(home),
         }
     }
 }
