@@ -49,6 +49,7 @@ impl Conversation {
                     text: &text,
                     desk: None,
                     language: None,
+                    attached: &[],
                 };
                 this.run(&id, line, None, None);
                 if let Some(tools) = this.tools.get().and_then(Weak::upgrade) {
