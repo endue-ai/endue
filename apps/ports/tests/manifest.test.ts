@@ -52,22 +52,53 @@ it("is endue.ports, Ports and 포트: a UI app with one main surface and catalog
   expect(json("messages/ko.json").title).toBe("포트");
 });
 
-it("may run only the programs endue.owners' readers name and invoke only the three read-only commands", () => {
-  const programs = [...new Set([...PROGRAMS.macos, ...PROGRAMS.linux])];
+/** The commands Ports stops a process through, and opens a terminal with to start it again. */
+const OWNERS = [
+  ...["desk.agents.stop", "endue.terminal.interrupt", "endue.docker-studio.stop"],
+  ...["endue.terminal.new", "endue.terminal.send"],
+];
+
+it("may run only the programs endue.owners' readers name and the signal program, and invoke only the sources and the owners' commands", () => {
+  const programs = [...new Set([...PROGRAMS.macos, ...PROGRAMS.linux]), "/bin/kill"];
   expect(manifest().permissions).toEqual([
     { permission: "proc:spawn", commands: programs },
-    { permission: "cmd:invoke", ids: Object.values(SOURCES) },
+    { permission: "cmd:invoke", ids: [...Object.values(SOURCES), ...OWNERS] },
     { permission: "ui:notify" },
   ]);
   for (const program of programs) expect(program).toMatch(/^\//);
 });
 
-it("offers list, who and free to agents as read-only and every filter as a command", () => {
+it("adds the signal program, the owners' stop commands and the grace, and offers stop to agents as irreversible", () => {
+  const [spawn, invoke] = manifest().permissions ?? [];
+  expect(spawn).toMatchObject({ permission: "proc:spawn" });
+  expect((spawn as { commands: string[] }).commands).toContain("/bin/kill");
+  expect((invoke as { ids: string[] }).ids.slice(3)).toEqual(OWNERS);
+  expect(manifest().contributes?.settings?.["endue.ports.grace"]).toMatchObject({
+    ...{ kind: "integer", default: 5, minimum: 1, maximum: 60 },
+  });
+  const stop = command("stop");
+  expect(stop).toMatchObject({ agent: true, irreversible: true, titleMessage: "command.stop" });
+  expect(stop).not.toHaveProperty("readOnly");
+  expect(stop?.description).toBeTruthy();
+  expect(stop?.args).toMatchObject({
+    type: "object",
+    required: ["pid", "started"],
+    additionalProperties: false,
+    properties: {
+      pid: { type: "integer", minimum: 2 },
+      started: { type: "string" },
+      tree: { type: "boolean" },
+    },
+  });
+});
+
+it("offers list, who and free to agents as read-only, stop as irreversible, and every filter as a command", () => {
   const offered = manifest().contributes?.commands?.filter((one) => one.agent);
   expect(offered?.map(({ id, readOnly }) => [id, readOnly])).toEqual([
     ["endue.ports.list", true],
     ["endue.ports.who", true],
     ["endue.ports.free", true],
+    ["endue.ports.stop", undefined],
   ]);
   for (const one of offered ?? []) expect(one.description, one.id).toBeTruthy();
   for (const filter of ["text", "owner", "project", "left", "network"])
