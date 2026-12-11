@@ -46,6 +46,7 @@ mod fs_reach;
 pub mod fuzzing;
 mod install_guard;
 pub mod lock;
+mod tool_rank;
 
 mod app_landing;
 mod apps;

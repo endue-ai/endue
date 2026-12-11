@@ -554,13 +554,15 @@ command marked `readOnly`, is `invalid_params`.
 registration order. `cmd.changed` events (registered, updated, unregistered) go to subscribers.
 
 **cmd.tools** lists the registered commands marked `agent`, the tools agents are offered (ADR 0088), in
-registration order: each with its tool `name` (the id with every dot an underscore, absent past 64
+registration order, or with a `query` the best match first (ADR 0495): each with its tool `name` (the id with every dot an underscore, absent past 64
 characters), title, description, args and result schemas, `readOnly`, `irreversible`, provider, and
 `granted`, whether a grant of the caller covers it now (for an agent, an installed app's command
 always, ADR 0268). An agent sees every one its allowlist could let it
-run (all of them with an empty allowlist); any other caller those its `cmd:invoke` grants cover. Every
-word of `query` must appear, ignoring case, in the id, title, description or keywords; `limit` is 50 when
-absent, 200 at most. It needs no scope and spends no grant.
+run (all of them with an empty allowlist); any other caller those its `cmd:invoke` grants cover. A word
+of `query`, in any of the desk's languages, matches by stem or in part the id, the title in any language
+the app's messages speak, the keywords or the description; a command matches when one word does, and the
+more words match, and the more telling where, the earlier it comes. `limit` is 50 when absent, 200 at
+most; `more` says how many matched past it. It needs no scope and spends no grant.
 
 **cmd.invoke** runs a command, whoever provides it, under a `cmd:invoke` scope whose ids cover it. `args`
 must match the command's argument schema (`invalid_params` otherwise). It returns an `invocationId` at

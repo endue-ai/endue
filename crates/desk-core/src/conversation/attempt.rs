@@ -73,7 +73,9 @@ impl Conversation {
                 said,
                 pictures.attached(line.attached, self.brain.as_ref(), &session),
             ),
-            tools: routed.as_ref().and_then(|tools| tools.offer(line.desk)),
+            tools: routed
+                .as_ref()
+                .and_then(|tools| tools.offer(line.desk, line.text)),
             tool_choice: None,
             context: crate::eris_context::reply_language(
                 routed.as_ref().and_then(|tools| tools.context(line.text)),

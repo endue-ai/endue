@@ -157,8 +157,12 @@ fn a_caller_that_is_no_agent_sees_the_tools_its_grants_cover() {
     assert_eq!(commands_of(&all), ["example.git.state", "example.git.push"]);
     let first = tools(&core, "desk", json!({ "limit": 1 }));
     assert_eq!(commands_of(&first), ["example.git.state"]);
+    // Ranked (ADR 0495): both say git, only the state says what changed.
     let found = tools(&core, "desk", json!({ "query": "GIT Changed" }));
-    assert_eq!(commands_of(&found), ["example.git.state"]);
+    assert_eq!(
+        commands_of(&found),
+        ["example.git.state", "example.git.push"]
+    );
 }
 
 #[test]
