@@ -212,6 +212,10 @@ impl Model for ClaudeCode {
     fn images(&self) -> bool {
         true
     }
+
+    fn window(&self) -> Option<u64> {
+        Some(crate::window::PROGRAM_WINDOW)
+    }
 }
 
 /// The arguments of one answer. Claude Code never acts on its own: `--tools ""`, or only `Read`

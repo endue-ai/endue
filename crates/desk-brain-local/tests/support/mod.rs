@@ -40,15 +40,20 @@ pub struct FakeOllama {
 
 impl FakeOllama {
     pub fn start(replies: Vec<Reply>) -> Self {
-        Self::serve(replies, false)
+        Self::serve(replies, false, None)
     }
 
     /// The same, for a model that reads pictures.
     pub fn seeing(replies: Vec<Reply>) -> Self {
-        Self::serve(replies, true)
+        Self::serve(replies, true, None)
     }
 
-    fn serve(replies: Vec<Reply>, vision: bool) -> Self {
+    /// The same, for a model whose card gives its context length (ADR 0487).
+    pub fn holding(replies: Vec<Reply>, context: u64) -> Self {
+        Self::serve(replies, false, Some(context))
+    }
+
+    fn serve(replies: Vec<Reply>, vision: bool, context: Option<u64>) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let url = format!("http://{}", listener.local_addr().unwrap());
         let requests = Arc::new(Mutex::new(Vec::new()));
@@ -66,9 +71,12 @@ impl FakeOllama {
                     } else {
                         "\"completion\""
                     };
+                    let info = context.map_or_else(String::new, |c| {
+                        format!(",\"model_info\":{{\"llama.context_length\":{c}}}")
+                    });
                     answer(
                         stream,
-                        Reply::Error(200, format!("{{\"capabilities\":[{can}]}}")),
+                        Reply::Error(200, format!("{{\"capabilities\":[{can}]{info}}}")),
                     );
                     continue;
                 }
