@@ -8,7 +8,7 @@ use desk_computer::apps::{App as Running, AppOp, Launch};
 use desk_computer::ax::{AxAction, Element, Node};
 use desk_computer::fake::{Call, FakeComputer};
 use desk_computer::input::Event;
-use desk_computer::screen::Display;
+use desk_computer::screen::{Display, Window, WindowAct};
 use desk_computer::{Action, Control, Rect, Verdict};
 use desk_handsfree::{Heard, Screen, Session, Tag};
 use desk_memory::learned::{Lessons, LocalLessons, MemoryLessonKind, MemoryPathKind};
@@ -46,6 +46,20 @@ fn app(pid: i32, name: &str, bundle: &str) -> Running {
         active: false,
         hidden: false,
         regular: true,
+    }
+}
+
+fn window(id: u32, pid: i32) -> Window {
+    Window {
+        id,
+        pid,
+        app: String::new(),
+        bundle_id: None,
+        title: None,
+        bounds: Rect::new(100.0, 100.0, 600.0, 500.0),
+        layer: 0,
+        on_screen: true,
+        alpha: 1.0,
     }
 }
 
@@ -113,10 +127,12 @@ fn rig(name: &str, lang: Lang) -> Rig {
             .with_displays(vec![Display {
                 id: 1,
                 bounds: Rect::new(0.0, 0.0, 900.0, 900.0),
+                work: Rect::new(0.0, 25.0, 900.0, 800.0),
                 scale: 2.0,
                 main: true,
                 builtin: true,
             }])
+            .with_windows(vec![window(21, MAIL), window(22, SAFARI)])
             .with_focus(Some(vec![0]), None),
     );
     fake.bring_to_front(MAIL);
@@ -315,18 +331,27 @@ fn a_verb_goes_down_its_ladder_is_scored_and_past_the_ladder_goes_to_eris() {
 }
 
 #[test]
-fn a_window_half_goes_through_the_window_menu() {
+fn a_window_half_uses_the_window_act() {
     let rig = rig("window", Lang::En);
     assert_eq!(shown(&rig.session.hear("left half", true)).mark, Mark::Done);
-    assert!(
-        matches!(rig.fake.acts().last(), Some(Call::Perform(element, AxAction::Press)) if element.path == [1, 0, 0, 0, 0, 0])
+    let left = WindowAct::Frame(Rect::new(0.0, 25.0, 450.0, 800.0));
+    assert_eq!(rig.fake.acts().last(), Some(&Call::Window(21, left)));
+    rig.session.hear("minimize", true);
+    assert_eq!(
+        rig.fake.acts().last(),
+        Some(&Call::Window(21, WindowAct::Minimize))
     );
-    // Safari's tree has no such menu: Eris finds another way.
+    // Mail's window is in the Dock now: Safari's is the one in front.
     rig.fake.bring_to_front(SAFARI);
-    assert!(matches!(
-        rig.session.hear("left half", true),
-        Heard::Eris { .. }
-    ));
+    rig.session.hear("close window", true);
+    assert_eq!(
+        rig.fake.acts().last(),
+        Some(&Call::Window(22, WindowAct::Close))
+    );
+    assert!(
+        rig.fake.posted().is_empty(),
+        "no chord and no menu stands in"
+    );
 }
 
 #[test]

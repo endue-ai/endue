@@ -1,21 +1,28 @@
 // Mounts endue.system on the SDK's test host: system.* answered as desk-core answers it on its fake
 // (volume 50, light, on battery), each call kept with its params, and a view that keeps every state
 // it was asked to draw. The SDK is imported by its workspace path.
+
 import { defineUiApp } from "../../../packages/app-sdk/src/index";
 import { createTestHost, type TestHost } from "../../../packages/app-sdk/src/testing/index";
+import { StubError } from "../../../packages/bridge/src/adapters";
 import { createApp } from "../ui/app.js";
 import type { State } from "../ui/system.js";
 import { catalogs } from "./say";
 
 export type Call = { method: string; params: Record<string, unknown> };
 
-export async function mount() {
+/** `lacking`: the system.set fields the system has no way for, answered `unsupported`. */
+export async function mount(lacking: string[] = []) {
   const calls: Call[] = [];
   let now: State = {
     volume: 50,
     muted: false,
     appearance: "light",
     power: { battery: true, charge: 64, charging: false, minutesLeft: 190 },
+  };
+  const radios = {
+    wifi: { on: true, network: "Home" },
+    bluetooth: { on: true, devices: [{ name: "AirPods", connected: true }] },
   };
   const kept =
     (method: string, answer: (params: Record<string, unknown>) => unknown) =>
@@ -24,9 +31,11 @@ export async function mount() {
       return answer(params);
     };
   const handlers = {
-    "system.state": kept("system.state", () => now),
+    "system.state": kept("system.state", (p) => (p.radios ? { ...now, ...radios } : now)),
     "system.set": kept("system.set", (p) => {
-      const { scope: _scope, ...fields } = p;
+      const { scope: _scope, invocationId: _id, ...fields } = p;
+      if (Object.keys(fields).some((f) => lacking.includes(f)))
+        throw new StubError("unsupported", "no supported way", undefined);
       now = { ...now, ...(fields as Partial<State>) };
       return now;
     }),

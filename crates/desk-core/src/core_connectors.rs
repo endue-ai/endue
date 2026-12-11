@@ -100,6 +100,8 @@ impl Core {
             ran.extend(host.tick());
         }
         self.drain_statuses();
+        // Routines are due on the same tick (ADR 0500).
+        self.tick_routines();
         ran
     }
 

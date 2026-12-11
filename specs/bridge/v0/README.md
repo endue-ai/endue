@@ -534,6 +534,13 @@ not know is `not_found`.
 credits left when the brain reports them, or `offline` while the brain cannot be reached. The core asks
 the brain on every call; a desk without a brain is `offline`.
 
+**brain.conversations.*** are the conversations with Eris the desk keeps (ADR 0506), under
+`brain:converse`. The core records each `brain.say` turn in the current conversation: the person's line,
+each step and the answer, masked like agent sessions. `list` gives them newest first, with `query` only
+those whose title or a line holds it; `get` gives one with its lines; `resume` goes on in one, in its
+brain session while the brain still has it (`continued`), else in a new session told its summary first;
+`new` starts one; `delete` removes it and its index item; `export` gives it as Markdown or JSON.
+
 **perm.revoke** gives a grant back. People can revoke any grant at any time; callers learn about it from
 `perm.changed`. With a `perm:manage` scope it revokes another caller's grant, for the person's
 permissions view.
@@ -848,6 +855,10 @@ it needs what it is about, and its kinds of path; **computer.do** runs one down 
 line does, the kind that worked there before first, and answers whether a path worked and which (ADR
 0442, ADR 0475). For an agent the tier decides the card: `now` needs none when the app has an allowance,
 `confirm` and `code` show one at every call that offers only once or deny.
+**computer.windows.act** acts on another app's window by its id (ADR 0476): its frame (a rectangle,
+or a named place in a display's work area, `work` in `computer.windows`' displays), minimise and
+restore, full screen on and off, close. A window that refuses answers `unsupported` with the reason.
+For an agent, close asks at every call; the rest pass under the app's allowance as any act.
 
 **update.status**, **update.check**, **update.download** and **update.apply** drive the desk's own
 updates (ADR 0054). Each needs an `update:manage` scope, which the desk grants to the runtime and the
@@ -1032,6 +1043,18 @@ card (`action` `system.act`, `target` the act), approved once at a time. The run
 calls the same functions and keeps its spoken tiers (ADR 0444). macOS serves them; elsewhere every call
 is `unsupported`.
 
+ED-05 (ADR 0471) adds to them. `system.state` also answers `brightness` (0 to 100) and `focus`
+(do-not-disturb) where the system can read them, `awake` while the computer is kept awake (`reason`,
+`run`, `until`), and with `radios: true` `wifi` (`on`, `network`) and `bluetooth` (`on`, `devices` with
+`name` and `connected`). `system.set` also takes `brightness` (group `display`), `focus` (group `focus`)
+and `wifi` and `bluetooth` (group `radios`); a change the system has no supported way to make is
+`unsupported` and changes nothing. `system.act` adds `keep-awake` (`reason`, optional `run` it ends with
+and `minutes`, 60 by default, at most 720; group `power`), `allow-sleep` (group `power`) and
+`open-settings` with a `pane` (`wifi`, `bluetooth`, `displays`, `focus`; the pane's group). The built-in
+`endue.system` names an agent's `invocationId` on a radio change: it runs when the line of the agent's
+turn names the radio or a radio change was approved in that turn, and waits for a `perm.approval` card
+otherwise.
+
 **clipboard.read**, **clipboard.write** and **clipboard.restore** (ADR 0480) read and write the system
 clipboard. `clipboard.read` under `clipboard:read` answers a `kind`: `text` with the `text`, `files` with
 the copied files' absolute `paths`, `image` with the picture as `image` (base64) and `mediaType`
@@ -1043,3 +1066,20 @@ and a restore after another copy is `invalid_value`, a stale id `not_found`. Age
 `permission_denied`, and agents read and write through `desk.clipboard.read` (held for a card unless the
 turn's line names the clipboard) and `desk.clipboard.write`. macOS and Windows serve them; elsewhere
 every call is `unsupported`.
+
+**routines.\*** (ADR 0500) are lines Eris runs by herself on this computer while the desk runs. A
+`Routine` names when it runs (`at` times of the day in a `zone`, on the `days` named or every day, or
+`every` so many minutes), the `line` for Eris, the `brain`, what it may call without the person
+(`allow`: command ids or `prefix.*`), where its answer goes (`notice`, `note`, `mail-draft`), what a
+time missed while the computer slept does (`missed`: `once` or `skip`), whether it is `enabled`, and
+its `limits` (calls and minutes per run, runs per day). **routines.list** answers the routines with
+when each runs next and the calls waiting for the person; **routines.set** adds one or replaces the
+one with its id; **routines.remove**, **routines.run** (Run now, the person's act) and
+**routines.stop** act on one; **routines.runs** is the runs board, newest first. Nobody approves for a
+person who is not there: while the person is away a run's irreversible call is not carded but held as
+a `RoutineHeld`, the run ends saying what waits, and **routines.answer** `approve` runs it then, once;
+a held call lapses a day after it was held. **routines.presence** is the runtime saying whether the
+person is at the desk; coming back, it answers the runs that ended while they were away. A routine
+never runs twice at once, and a run past a limit ends with that `limit`. `routines.changed` tells the
+runtime of each change. Only the runtime calls and hears them; every other caller is
+`permission_denied`.

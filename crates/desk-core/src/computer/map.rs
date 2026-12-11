@@ -60,6 +60,7 @@ pub(crate) fn display(display: Display) -> ComputerDisplay {
     ComputerDisplay {
         id: u64::from(display.id),
         bounds: rect(display.bounds),
+        work: Some(rect(display.work)),
         scale: display.scale,
         main: display.main,
         builtin: display.builtin,

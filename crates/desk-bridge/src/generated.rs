@@ -1646,7 +1646,7 @@ pub struct ClipboardWritePermission {
     pub permission: ClipboardWritePermissionPermission,
 }
 
-/// A group of what system:control changes: sound, appearance, display, session or power.
+/// A group of what system:control changes: sound, appearance, display (with brightness), session, power (with keeping the computer awake), radios (Wi-Fi and Bluetooth) or focus (do-not-disturb).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum SystemGroup {
     #[serde(rename = "sound")]
@@ -1659,6 +1659,10 @@ pub enum SystemGroup {
     Session,
     #[serde(rename = "power")]
     Power,
+    #[serde(rename = "radios")]
+    Radios,
+    #[serde(rename = "focus")]
+    Focus,
 }
 
 /// An application's bundle identifier, such as com.apple.TextEdit: letters, digits, dots and hyphens.
@@ -2019,7 +2023,7 @@ pub enum ThemeMotionPersonality {
     Calm,
 }
 
-/// The program that ran the session.
+/// The program that ran the session; eris for a conversation with Eris (ADR 0506).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum AgentProgram {
     #[serde(rename = "claude")]
@@ -2028,6 +2032,8 @@ pub enum AgentProgram {
     Codex,
     #[serde(rename = "hermes")]
     Hermes,
+    #[serde(rename = "eris")]
+    Eris,
 }
 
 /// One session: who ran it, where, and the things it touched (its links).
@@ -2525,6 +2531,9 @@ pub struct RunItem {
     /// The approval it waits for (perm.approval's approvalId), while waiting.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub approval: Option<String>,
+    /// Why the computer is kept awake for this run (system.act keep-awake, ADR 0471), while it is.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub awake: Option<String>,
 }
 
 /// Any other shape (an invoice, a deploy): its fields follow the JSON Schema it names.
@@ -6230,6 +6239,236 @@ pub enum BrainStatusResult {
     BrainStatusOffline(BrainStatusOffline),
 }
 
+/// A conversation with Eris, as the desk keeps it (ADR 0506).
+pub type BrainConversationId = String;
+
+/// One conversation with Eris in a list: its title (from its first line), when it started and last changed, the brain that last answered, how many lines it holds, and whether brain.say goes on in it now. In a search, match is the line that matched, clipped.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversation {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: BrainConversationId,
+    pub title: String,
+    /// RFC 3339.
+    #[serde(rename = "startedAt")]
+    pub started_at: String,
+    /// RFC 3339.
+    #[serde(rename = "updatedAt")]
+    pub updated_at: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub brain: Option<BrainName>,
+    pub lines: u64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub current: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub r#match: Option<String>,
+}
+
+/// One line of a conversation: what the person said, what Eris answered, a step she took (the command, its title and whether it worked) or an error she said. Secrets are masked before a line is kept; attachments are named, never kept.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationLine {
+    /// RFC 3339.
+    pub at: String,
+    pub kind: BrainConversationLineKind,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub command: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attachments: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub brain: Option<BrainName>,
+    #[serde(rename = "turnId", default, skip_serializing_if = "Option::is_none")]
+    pub turn_id: Option<String>,
+}
+
+/// person: what the person said; eris: her answer; step: a command she ran; error: what she said when the turn failed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum BrainConversationLineKind {
+    #[serde(rename = "person")]
+    Person,
+    #[serde(rename = "eris")]
+    Eris,
+    #[serde(rename = "step")]
+    Step,
+    #[serde(rename = "error")]
+    Error,
+}
+
+/// What brain.conversations.export writes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum BrainConversationFormat {
+    #[serde(rename = "markdown")]
+    Markdown,
+    #[serde(rename = "json")]
+    Json,
+}
+
+/// The conversations with Eris the desk keeps, newest first; with query, only those that hold it (ADR 0506).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsListRequest {
+    pub id: RequestId,
+    pub method: BrainConversationsListRequestMethod,
+    pub params: BrainConversationsListParams,
+}
+
+/// Parameters of brain.conversations.list.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsListParams {
+    /// Only conversations whose title or a line holds this text, case ignored.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub query: Option<String>,
+    /// How many to skip, for the next page.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub offset: Option<u64>,
+    /// At most this many (default 50).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u64>,
+    pub scope: BrainConversePermission,
+}
+
+/// Result of brain.conversations.list. next is the offset of the next page, absent on the last.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsListResult {
+    pub conversations: Vec<BrainConversation>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next: Option<u64>,
+}
+
+/// One conversation and its lines.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsGetRequest {
+    pub id: RequestId,
+    pub method: BrainConversationsGetRequestMethod,
+    pub params: BrainConversationsGetParams,
+}
+
+/// Parameters of brain.conversations.get.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsGetParams {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: BrainConversationId,
+    pub scope: BrainConversePermission,
+}
+
+/// Result of brain.conversations.get.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsGetResult {
+    pub conversation: BrainConversation,
+    pub lines: Vec<BrainConversationLine>,
+}
+
+/// Go on in a conversation: brain.say continues in it. continued says the brain still had its session; otherwise the next turn opens a new session that starts from the conversation's summary.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsResumeRequest {
+    pub id: RequestId,
+    pub method: BrainConversationsResumeRequestMethod,
+    pub params: BrainConversationsResumeParams,
+}
+
+/// Parameters of brain.conversations.resume.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsResumeParams {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: BrainConversationId,
+    pub scope: BrainConversePermission,
+}
+
+/// Result of brain.conversations.resume.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsResumeResult {
+    pub conversation: BrainConversation,
+    pub continued: bool,
+}
+
+/// Remove a conversation: its file and its index entry, in the same call.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsDeleteRequest {
+    pub id: RequestId,
+    pub method: BrainConversationsDeleteRequestMethod,
+    pub params: BrainConversationsDeleteParams,
+}
+
+/// Parameters of brain.conversations.delete.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsDeleteParams {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: BrainConversationId,
+    pub scope: BrainConversePermission,
+}
+
+/// Result of brain.conversations.delete.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsDeleteResult {}
+
+/// A conversation as Markdown or JSON, with a file name for it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsExportRequest {
+    pub id: RequestId,
+    pub method: BrainConversationsExportRequestMethod,
+    pub params: BrainConversationsExportParams,
+}
+
+/// Parameters of brain.conversations.export.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsExportParams {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: BrainConversationId,
+    pub format: BrainConversationFormat,
+    pub scope: BrainConversePermission,
+}
+
+/// Result of brain.conversations.export.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsExportResult {
+    pub text: String,
+    #[serde(rename = "fileName")]
+    pub file_name: String,
+}
+
+/// Start a new conversation: brain.say goes on in it, in a new brain session.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsNewRequest {
+    pub id: RequestId,
+    pub method: BrainConversationsNewRequestMethod,
+    pub params: BrainConversationsNewParams,
+}
+
+/// Parameters of brain.conversations.new.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsNewParams {
+    pub scope: BrainConversePermission,
+}
+
+/// Result of brain.conversations.new.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainConversationsNewResult {
+    pub conversation: BrainConversation,
+}
+
 /// A brain the desk can choose for Eris (ADR 0094): endue (endue AI), local (Ollama on this machine), echo (examples/brain-echo), claude (the person's own Claude Code, asked without its tools, ADR 0109) or codex (the person's own Codex CLI, asked the same way). A chosen brain that cannot answer hands the turn to the next of endue, codex, claude and local that can.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum BrainName {
@@ -6464,6 +6703,12 @@ pub enum BridgeRequest {
     BrainSpacesList(BrainSpacesListRequest),
     BrainTasksList(BrainTasksListRequest),
     BrainStatus(BrainStatusRequest),
+    BrainConversationsList(BrainConversationsListRequest),
+    BrainConversationsGet(BrainConversationsGetRequest),
+    BrainConversationsResume(BrainConversationsResumeRequest),
+    BrainConversationsNew(BrainConversationsNewRequest),
+    BrainConversationsDelete(BrainConversationsDeleteRequest),
+    BrainConversationsExport(BrainConversationsExportRequest),
     CmdRegister(CmdRegisterRequest),
     CmdUnregister(CmdUnregisterRequest),
     CmdList(CmdListRequest),
@@ -6632,6 +6877,7 @@ pub enum BridgeRequest {
     ComputerInputKeys(ComputerInputKeysRequest),
     ComputerVerbs(ComputerVerbsRequest),
     ComputerDo(ComputerDoRequest),
+    ComputerWindowsAct(ComputerWindowsActRequest),
     ComputerStop(ComputerStopRequest),
     WebOpen(WebOpenRequest),
     WebPlace(WebPlaceRequest),
@@ -6648,6 +6894,14 @@ pub enum BridgeRequest {
     SystemState(SystemStateRequest),
     SystemSet(SystemSetRequest),
     SystemAct(SystemActRequest),
+    RoutinesList(RoutinesListRequest),
+    RoutinesSet(RoutinesSetRequest),
+    RoutinesRemove(RoutinesRemoveRequest),
+    RoutinesRun(RoutinesRunRequest),
+    RoutinesStop(RoutinesStopRequest),
+    RoutinesRuns(RoutinesRunsRequest),
+    RoutinesAnswer(RoutinesAnswerRequest),
+    RoutinesPresence(RoutinesPresenceRequest),
     ClipboardRead(ClipboardReadRequest),
     ClipboardWrite(ClipboardWriteRequest),
     ClipboardRestore(ClipboardRestoreRequest),
@@ -6773,6 +7027,7 @@ pub enum BridgeEvent {
     AgentChanged(AgentChangedEvent),
     ComputerActivity(ComputerActivityEvent),
     WebChanged(WebChangedEvent),
+    RoutinesChanged(RoutinesChangedEvent),
 }
 
 /// Describe what the caller can bind, show and run.
@@ -7468,12 +7723,14 @@ pub struct ComputerRect {
     pub height: f64,
 }
 
-/// One active display. scale is pixels per point (2 on a Retina display); the main display holds the menu bar and the origin.
+/// One active display. scale is pixels per point (2 on a Retina display); the main display holds the menu bar and the origin. work is the part windows are placed in: the bounds without the menu bar and the Dock.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ComputerDisplay {
     pub id: u64,
     pub bounds: ComputerRect,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub work: Option<ComputerRect>,
     pub scale: f64,
     pub main: bool,
     pub builtin: bool,
@@ -8242,6 +8499,89 @@ pub struct ComputerDoResult {
     pub summary: String,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub app: Option<ComputerApp>,
+    #[serde(rename = "runId", default, skip_serializing_if = "Option::is_none")]
+    pub run_id: Option<String>,
+}
+
+/// Act on another app's window by its id (ADR 0476): set its frame (a rectangle, or a named place in a display's work area, on its display or the one named), minimise or restore it, turn full screen on or off, or close it. A window that refuses (a fixed size, its own full-screen space, no close button) answers unsupported, saying why. For an agent, close waits for a card at every call; the rest wait as any act does, passing under the app's allowance.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerWindowsActRequest {
+    pub id: RequestId,
+    pub method: ComputerWindowsActRequestMethod,
+    pub params: ComputerWindowsActParams,
+}
+
+/// What to do to a window.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum ComputerWindowAct {
+    #[serde(rename = "frame")]
+    Frame,
+    #[serde(rename = "minimize")]
+    Minimize,
+    #[serde(rename = "restore")]
+    Restore,
+    #[serde(rename = "full-screen")]
+    FullScreen,
+    #[serde(rename = "exit-full-screen")]
+    ExitFullScreen,
+    #[serde(rename = "close")]
+    Close,
+}
+
+/// A named place in a display's work area: a half, a quarter, all of it (fill), or the middle at the window's size (centre).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum ComputerPlace {
+    #[serde(rename = "left-half")]
+    LeftHalf,
+    #[serde(rename = "right-half")]
+    RightHalf,
+    #[serde(rename = "top-half")]
+    TopHalf,
+    #[serde(rename = "bottom-half")]
+    BottomHalf,
+    #[serde(rename = "top-left")]
+    TopLeft,
+    #[serde(rename = "top-right")]
+    TopRight,
+    #[serde(rename = "bottom-left")]
+    BottomLeft,
+    #[serde(rename = "bottom-right")]
+    BottomRight,
+    #[serde(rename = "fill")]
+    Fill,
+    #[serde(rename = "centre")]
+    Centre,
+}
+
+/// Parameters of computer.windows.act. frame takes frame or place (and display, a display's id, to move it there; with display alone, centre).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerWindowsActParams {
+    pub window: u64,
+    pub act: ComputerWindowAct,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub frame: Option<ComputerRect>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub place: Option<ComputerPlace>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display: Option<u64>,
+    #[serde(
+        rename = "invocationId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub invocation_id: Option<ComputerInvocationId>,
+    pub scope: ComputerControlPermission,
+}
+
+/// Result of computer.windows.act: what was done in words, the window as it is after (absent once closed), and the run of an agent's act.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerWindowsActResult {
+    pub summary: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub window: Option<ComputerWindow>,
     #[serde(rename = "runId", default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<String>,
 }
@@ -11038,7 +11378,7 @@ pub struct PermApprovalData {
     pub until_stop_app: Option<String>,
 }
 
-/// The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123); computer.do is a verb down its app's ladder (ADR 0475). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465).
+/// The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123); computer.do is a verb down its app's ladder (ADR 0475); computer.windows.act an act on another app's window (ADR 0476). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum ApprovalAction {
     #[serde(rename = "fs.write")]
@@ -11075,6 +11415,8 @@ pub enum ApprovalAction {
     ComputerAppsQuit,
     #[serde(rename = "computer.do")]
     ComputerDo,
+    #[serde(rename = "computer.windows.act")]
+    ComputerWindowsAct,
     #[serde(rename = "system.act")]
     SystemAct,
 }
@@ -11483,6 +11825,435 @@ pub struct ProcExitData {
     pub code: Option<i64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub signal: Option<Signal>,
+}
+
+/// A routine's id: lower-case letters, digits and dashes.
+pub type RoutineId = String;
+
+/// A day of the week.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum RoutineDay {
+    #[serde(rename = "mon")]
+    Mon,
+    #[serde(rename = "tue")]
+    Tue,
+    #[serde(rename = "wed")]
+    Wed,
+    #[serde(rename = "thu")]
+    Thu,
+    #[serde(rename = "fri")]
+    Fri,
+    #[serde(rename = "sat")]
+    Sat,
+    #[serde(rename = "sun")]
+    Sun,
+}
+
+/// When a routine runs: at times of the day in a time zone (on the days named, every day when none are), or every so many minutes from when it was set.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutineWhen {
+    /// Times of the day, HH:MM in 24 hours.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub at: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub days: Option<Vec<RoutineDay>>,
+    /// An IANA time zone, such as Asia/Seoul.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub zone: Option<String>,
+    /// Minutes between runs, at least 5 and at most a week.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub every: Option<u64>,
+}
+
+/// Where a run's answer goes: a notice, a note (a Markdown file per routine in the desk's folder) or a mail draft Eris leaves (a send stays held).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum RoutineOutput {
+    #[serde(rename = "notice")]
+    Notice,
+    #[serde(rename = "note")]
+    Note,
+    #[serde(rename = "mail-draft")]
+    MailDraft,
+}
+
+/// What a time missed while the computer slept or the desk was off does at the next start: once runs one run, skip waits for the next time.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum RoutineMissed {
+    #[serde(rename = "once")]
+    Once,
+    #[serde(rename = "skip")]
+    Skip,
+}
+
+/// What one run may take, and how often the routine may run.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutineLimits {
+    /// Tool calls a run may make (20 by default).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub calls: Option<u64>,
+    /// Minutes a run may last (10 by default).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub minutes: Option<u64>,
+    /// Runs in any 24 hours (6 by default).
+    #[serde(rename = "perDay", default, skip_serializing_if = "Option::is_none")]
+    pub per_day: Option<u64>,
+}
+
+/// A routine (ADR 0500): a line Eris runs by herself when its time comes, while the desk runs. What she may do without the person is capped by allow; what cannot be taken back waits for the person.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Routine {
+    pub id: RoutineId,
+    pub name: String,
+    pub when: RoutineWhen,
+    /// The line for Eris: the run's only instruction.
+    pub line: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub brain: Option<BrainName>,
+    /// The commands a run may call: command ids, or a prefix ending in .* (endue.mail.*). Narrower than Eris's own; empty lets her only read the desk.
+    pub allow: Vec<String>,
+    pub output: RoutineOutput,
+    pub missed: RoutineMissed,
+    pub enabled: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limits: Option<RoutineLimits>,
+}
+
+/// A routine as routines.list shows it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutineListed {
+    pub routine: Routine,
+    /// When it runs next; absent when it is paused.
+    #[serde(rename = "nextAt", default, skip_serializing_if = "Option::is_none")]
+    pub next_at: Option<String>,
+    pub running: bool,
+    #[serde(rename = "runsToday")]
+    pub runs_today: u64,
+}
+
+/// How a run stands: running, done, failed (the brain or the desk failed), stopped (the person pressed Stop), limited (a limit ended it) or skipped (its time came and a limit or a missed skip kept it from starting).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum RoutineRunState {
+    #[serde(rename = "running")]
+    Running,
+    #[serde(rename = "done")]
+    Done,
+    #[serde(rename = "failed")]
+    Failed,
+    #[serde(rename = "stopped")]
+    Stopped,
+    #[serde(rename = "limited")]
+    Limited,
+    #[serde(rename = "skipped")]
+    Skipped,
+}
+
+/// What started a run: its time, a time missed while the desk was off, or the person (Run now).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum RoutineStart {
+    #[serde(rename = "time")]
+    Time,
+    #[serde(rename = "missed")]
+    Missed,
+    #[serde(rename = "person")]
+    Person,
+}
+
+/// The limit a run reached.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum RoutineLimit {
+    #[serde(rename = "calls")]
+    Calls,
+    #[serde(rename = "minutes")]
+    Minutes,
+    #[serde(rename = "per-day")]
+    PerDay,
+}
+
+/// One run of a routine, as its history keeps it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutineRun {
+    #[serde(rename = "runId")]
+    pub run_id: String,
+    #[serde(rename = "routineId")]
+    pub routine_id: RoutineId,
+    pub name: String,
+    pub start: RoutineStart,
+    pub state: RoutineRunState,
+    #[serde(rename = "startedAt")]
+    pub started_at: String,
+    #[serde(rename = "endedAt", default, skip_serializing_if = "Option::is_none")]
+    pub ended_at: Option<String>,
+    /// What Eris said at the end, cut to 4000 characters.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub answer: Option<String>,
+    /// The tool calls the run made.
+    pub calls: u64,
+    /// The commands the run called, in order.
+    pub did: Vec<String>,
+    /// The calls held for the person (RoutineHeld ids).
+    pub waits: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<RoutineLimit>,
+}
+
+/// waiting for the person, approved (and run), denied, or lapsed a day after it was held.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum RoutineHeldState {
+    #[serde(rename = "waiting")]
+    Waiting,
+    #[serde(rename = "approved")]
+    Approved,
+    #[serde(rename = "denied")]
+    Denied,
+    #[serde(rename = "lapsed")]
+    Lapsed,
+}
+
+/// A call a run could not make without the person: held, never carded while they were away.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutineHeld {
+    #[serde(rename = "heldId")]
+    pub held_id: String,
+    #[serde(rename = "routineId")]
+    pub routine_id: RoutineId,
+    #[serde(rename = "runId")]
+    pub run_id: String,
+    pub command: String,
+    /// The command's title, for the notice.
+    pub title: String,
+    pub args: serde_json::Map<String, serde_json::Value>,
+    #[serde(rename = "heldAt")]
+    pub held_at: String,
+    #[serde(rename = "lapsesAt")]
+    pub lapses_at: String,
+    pub state: RoutineHeldState,
+    /// Once approved: whether the call succeeded.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ok: Option<bool>,
+}
+
+/// The routines and the calls waiting for the person. The runtime alone calls routines.*; any other caller is permission_denied.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesListRequest {
+    pub id: RequestId,
+    pub method: RoutinesListRequestMethod,
+    pub params: RoutinesListParams,
+}
+
+/// Parameters of routines.list.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesListParams {}
+
+/// Result of routines.list: the routines by name, the waiting held calls oldest first.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesListResult {
+    pub routines: Vec<RoutineListed>,
+    pub held: Vec<RoutineHeld>,
+}
+
+/// Add a routine, or replace the one with its id. The core checks the time zone and the times.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesSetRequest {
+    pub id: RequestId,
+    pub method: RoutinesSetRequestMethod,
+    pub params: RoutinesSetParams,
+}
+
+/// Parameters of routines.set.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesSetParams {
+    pub routine: Routine,
+}
+
+/// Result of routines.set.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesSetResult {
+    pub routine: RoutineListed,
+}
+
+/// Remove a routine; a run of it going on is stopped, its held calls lapse.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesRemoveRequest {
+    pub id: RequestId,
+    pub method: RoutinesRemoveRequestMethod,
+    pub params: RoutinesRemoveParams,
+}
+
+/// Parameters of routines.remove.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesRemoveParams {
+    pub id: RoutineId,
+}
+
+/// Result of routines.remove.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesRemoveResult {}
+
+/// Run a routine now, as the person's own act (Run now). A run of it going on is not started again.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesRunRequest {
+    pub id: RequestId,
+    pub method: RoutinesRunRequestMethod,
+    pub params: RoutinesRunParams,
+}
+
+/// Parameters of routines.run.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesRunParams {
+    pub id: RoutineId,
+}
+
+/// Result of routines.run.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesRunResult {
+    #[serde(rename = "runId")]
+    pub run_id: String,
+}
+
+/// Stop a routine's run going on.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesStopRequest {
+    pub id: RequestId,
+    pub method: RoutinesStopRequestMethod,
+    pub params: RoutinesStopParams,
+}
+
+/// Parameters of routines.stop.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesStopParams {
+    pub id: RoutineId,
+}
+
+/// Result of routines.stop: whether a run was going on.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesStopResult {
+    pub stopped: bool,
+}
+
+/// The runs board: runs newest first, of one routine or of all, since a time.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesRunsRequest {
+    pub id: RequestId,
+    pub method: RoutinesRunsRequestMethod,
+    pub params: RoutinesRunsParams,
+}
+
+/// Parameters of routines.runs.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesRunsParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub id: Option<RoutineId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub since: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u64>,
+}
+
+/// Result of routines.runs.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesRunsResult {
+    pub runs: Vec<RoutineRun>,
+}
+
+/// The person's answer to a held call.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum RoutineAnswer {
+    #[serde(rename = "approve")]
+    Approve,
+    #[serde(rename = "deny")]
+    Deny,
+}
+
+/// The person's answer to a held call: approve runs it now as Eris, once; deny drops it. A lapsed one cannot be answered.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesAnswerRequest {
+    pub id: RequestId,
+    pub method: RoutinesAnswerRequestMethod,
+    pub params: RoutinesAnswerParams,
+}
+
+/// Parameters of routines.answer.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesAnswerParams {
+    #[serde(rename = "heldId")]
+    pub held_id: String,
+    pub answer: RoutineAnswer,
+}
+
+/// Result of routines.answer: the held call after it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesAnswerResult {
+    pub held: RoutineHeld,
+}
+
+/// Whether the person is at the desk: the runtime says present on their input (at most once a minute) and absent when the screen locks or the desk goes out of sight. Present counts for five minutes after the last word. While absent, a run's irreversible calls are held; while present, they wait on a card as in any turn.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesPresenceRequest {
+    pub id: RequestId,
+    pub method: RoutinesPresenceRequestMethod,
+    pub params: RoutinesPresenceParams,
+}
+
+/// Parameters of routines.presence.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesPresenceParams {
+    pub present: bool,
+}
+
+/// Result of routines.presence: coming back, the runs that ended while the person was away, oldest first; otherwise none.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesPresenceResult {
+    pub away: Vec<RoutineRun>,
+}
+
+/// A routine, a run or a held call changed; for the runtime alone.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesChangedEvent {
+    pub event: RoutinesChangedEventEvent,
+    pub data: RoutinesChangedData,
+}
+
+/// Payload of routines.changed: the run or the held call that changed, if it was one.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RoutinesChangedData {
+    #[serde(rename = "routineId", default, skip_serializing_if = "Option::is_none")]
+    pub routine_id: Option<RoutineId>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run: Option<RoutineRun>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub held: Option<RoutineHeld>,
 }
 
 /// An app explicitly publishes searchable text. command must belong to that app; args are sent only after the person opens the result. Do not publish secrets.
@@ -16148,6 +16919,9 @@ pub struct SystemStateRequest {
 #[serde(deny_unknown_fields)]
 pub struct SystemStateParams {
     pub scope: SystemReadPermission,
+    /// Also read Wi-Fi and Bluetooth, which can take a second or more.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub radios: Option<bool>,
 }
 
 /// Result of system.state, system.set's answer too.
@@ -16162,10 +16936,67 @@ pub struct SystemState {
     pub muted: bool,
     pub appearance: SystemAppearance,
     pub power: SystemPower,
+    /// The built-in display's brightness, where the system can read it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub brightness: Option<SystemLevel>,
+    /// Whether do-not-disturb is on, where the system can read it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub focus: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub awake: Option<SystemAwake>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wifi: Option<SystemWifi>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bluetooth: Option<SystemBluetooth>,
 }
 
 /// The output volume, from 0 (silent) to 100.
 pub type SystemVolume = u64;
+
+/// A level from 0 to 100.
+pub type SystemLevel = u64;
+
+/// The computer is kept awake (system.act keep-awake): why, for which run, until when at the latest.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SystemAwake {
+    pub reason: SystemAwakeReason,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run: Option<SystemAwakeRun>,
+    /// When the hold ends at the latest (RFC 3339).
+    pub until: String,
+}
+
+/// Why the computer is kept awake, in the words the person reads.
+pub type SystemAwakeReason = String;
+
+/// The id of the run (a RunItem's id) the hold lasts for: it ends when the run ends.
+pub type SystemAwakeRun = String;
+
+/// Wi-Fi, with system.state's radios; absent where the computer has none or it cannot be read. network: the name of the network it is on, absent when on none or the system hides it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SystemWifi {
+    pub on: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub network: Option<String>,
+}
+
+/// Bluetooth, with system.state's radios; absent where it cannot be read. devices: the paired devices and whether each is connected now.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SystemBluetooth {
+    pub on: bool,
+    pub devices: Vec<SystemBluetoothDevice>,
+}
+
+/// A paired Bluetooth device.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SystemBluetoothDevice {
+    pub name: String,
+    pub connected: bool,
+}
 
 /// The system's appearance: light or dark.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -16194,7 +17025,7 @@ pub struct SystemPower {
     pub minutes_left: Option<u64>,
 }
 
-/// Change the volume, the mute or the appearance; what is absent stays. Answers the state after the change.
+/// Change the volume, the mute, the appearance, the brightness, do-not-disturb or a radio; what is absent stays. Answers the state after the change. A change the system has no supported way to make is unsupported, and nothing changed.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SystemSetRequest {
@@ -16203,7 +17034,7 @@ pub struct SystemSetRequest {
     pub params: SystemSetParams,
 }
 
-/// Parameters of system.set. volume and muted need the sound group, appearance the appearance group; at least one is given.
+/// Parameters of system.set. volume and muted need the sound group, appearance the appearance group, brightness the display group, focus the focus group, wifi and bluetooth the radios group; at least one is given.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SystemSetParams {
@@ -16213,13 +17044,31 @@ pub struct SystemSetParams {
     pub muted: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub appearance: Option<SystemAppearance>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub brightness: Option<SystemLevel>,
+    /// Turn do-not-disturb on or off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub focus: Option<bool>,
+    /// Turn Wi-Fi on or off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wifi: Option<bool>,
+    /// Turn Bluetooth on or off.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub bluetooth: Option<bool>,
+    /// The built-in endue.system only (ADR 0471): the pending agent command (endue.system.wifi or endue.system.bluetooth) this change runs for; the call then changes that one radio and nothing else. It runs when the person's line of the agent's turn names the radio, or a radio change was approved in that turn already, and waits for the person's approval otherwise. Any other caller or id is invalid_params.
+    #[serde(
+        rename = "invocationId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub invocation_id: Option<String>,
     pub scope: SystemControlPermission,
 }
 
 /// Result of system.set: the state after the change.
 pub type SystemSetResult = SystemState;
 
-/// Do one thing now. sleep-display and screenshot are the display group, lock and log-out the session group, sleep, restart and shut-down the power group. An agent's restart, shut-down and log-out wait for the person's approval (ADR 0078); the person's own spoken command keeps its spoken tier (ADR 0444).
+/// Do one thing now. keep-awake and allow-sleep are the power group; open-settings is the group of its pane (wifi and bluetooth radios, displays display, focus focus). sleep-display and screenshot are the display group, lock and log-out the session group, sleep, restart and shut-down the power group. An agent's restart, shut-down and log-out wait for the person's approval (ADR 0078); the person's own spoken command keeps its spoken tier (ADR 0444).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SystemActRequest {
@@ -16236,6 +17085,18 @@ pub struct SystemActParams {
     /// screenshot only: an absolute path of the PNG to write, or clipboard; absent, the clipboard. A relative path is invalid_params.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub to: Option<String>,
+    /// keep-awake only, and needed there.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<SystemAwakeReason>,
+    /// keep-awake only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub run: Option<SystemAwakeRun>,
+    /// keep-awake only: how long at most; absent, 60.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub minutes: Option<u64>,
+    /// open-settings only, and needed there.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pane: Option<SystemPane>,
     pub scope: SystemControlPermission,
     /// The built-in endue.system only (ADR 0470): the pending agent command (cmd.invoked's invocationId) this act runs for. The act then takes that agent's tier: restart, shut-down and log-out wait for the person's approval every time; lock, sleep and sleep-display run when the person's line of the agent's turn asked for them and wait otherwise. Any other caller, or an id that is not that app's pending command for this act, is invalid_params.
     #[serde(
@@ -16246,7 +17107,7 @@ pub struct SystemActParams {
     pub invocation_id: Option<String>,
 }
 
-/// sleep-display: turn the displays off now. lock: lock the login session (the login window asks for the password). sleep: put the computer to sleep. restart, shut-down, log-out: as the system's own menu, apps asked to quit first. screenshot: the whole screen, as a PNG file or on the clipboard.
+/// sleep-display: turn the displays off now. lock: lock the login session (the login window asks for the password). sleep: put the computer to sleep. restart, shut-down, log-out: as the system's own menu, apps asked to quit first. screenshot: the whole screen, as a PNG file or on the clipboard. keep-awake: keep the computer from sleeping for a reason, until allow-sleep, its run ends, its minutes pass or the desk quits; a new hold replaces the one before. allow-sleep: end the hold. open-settings: open a pane of the system's settings, where the person joins a network, pairs a device or sets what the system offers no other way to set.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum SystemAct {
     #[serde(rename = "sleep-display")]
@@ -16263,6 +17124,25 @@ pub enum SystemAct {
     LogOut,
     #[serde(rename = "screenshot")]
     Screenshot,
+    #[serde(rename = "keep-awake")]
+    KeepAwake,
+    #[serde(rename = "allow-sleep")]
+    AllowSleep,
+    #[serde(rename = "open-settings")]
+    OpenSettings,
+}
+
+/// A pane of the system's settings.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum SystemPane {
+    #[serde(rename = "wifi")]
+    Wifi,
+    #[serde(rename = "bluetooth")]
+    Bluetooth,
+    #[serde(rename = "displays")]
+    Displays,
+    #[serde(rename = "focus")]
+    Focus,
 }
 
 /// Result of system.act: the act was handed to the system.
@@ -18568,6 +19448,54 @@ pub enum BrainStatusRequestMethod {
     BrainStatus,
 }
 
+/// The `method` of [`BrainConversationsListRequest`]: always `"brain.conversations.list"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum BrainConversationsListRequestMethod {
+    #[default]
+    #[serde(rename = "brain.conversations.list")]
+    BrainConversationsList,
+}
+
+/// The `method` of [`BrainConversationsGetRequest`]: always `"brain.conversations.get"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum BrainConversationsGetRequestMethod {
+    #[default]
+    #[serde(rename = "brain.conversations.get")]
+    BrainConversationsGet,
+}
+
+/// The `method` of [`BrainConversationsResumeRequest`]: always `"brain.conversations.resume"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum BrainConversationsResumeRequestMethod {
+    #[default]
+    #[serde(rename = "brain.conversations.resume")]
+    BrainConversationsResume,
+}
+
+/// The `method` of [`BrainConversationsDeleteRequest`]: always `"brain.conversations.delete"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum BrainConversationsDeleteRequestMethod {
+    #[default]
+    #[serde(rename = "brain.conversations.delete")]
+    BrainConversationsDelete,
+}
+
+/// The `method` of [`BrainConversationsExportRequest`]: always `"brain.conversations.export"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum BrainConversationsExportRequestMethod {
+    #[default]
+    #[serde(rename = "brain.conversations.export")]
+    BrainConversationsExport,
+}
+
+/// The `method` of [`BrainConversationsNewRequest`]: always `"brain.conversations.new"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum BrainConversationsNewRequestMethod {
+    #[default]
+    #[serde(rename = "brain.conversations.new")]
+    BrainConversationsNew,
+}
+
 /// The `mode` of [`BrainStatusLocal`]: always `"local"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum BrainStatusLocalMode {
@@ -18910,6 +19838,14 @@ pub enum ComputerDoRequestMethod {
     #[default]
     #[serde(rename = "computer.do")]
     ComputerDo,
+}
+
+/// The `method` of [`ComputerWindowsActRequest`]: always `"computer.windows.act"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerWindowsActRequestMethod {
+    #[default]
+    #[serde(rename = "computer.windows.act")]
+    ComputerWindowsAct,
 }
 
 /// The `method` of [`ComputerStopRequest`]: always `"computer.stop"`.
@@ -19598,6 +20534,78 @@ pub enum ProcExitEventEvent {
     #[default]
     #[serde(rename = "proc.exit")]
     ProcExit,
+}
+
+/// The `method` of [`RoutinesListRequest`]: always `"routines.list"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum RoutinesListRequestMethod {
+    #[default]
+    #[serde(rename = "routines.list")]
+    RoutinesList,
+}
+
+/// The `method` of [`RoutinesSetRequest`]: always `"routines.set"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum RoutinesSetRequestMethod {
+    #[default]
+    #[serde(rename = "routines.set")]
+    RoutinesSet,
+}
+
+/// The `method` of [`RoutinesRemoveRequest`]: always `"routines.remove"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum RoutinesRemoveRequestMethod {
+    #[default]
+    #[serde(rename = "routines.remove")]
+    RoutinesRemove,
+}
+
+/// The `method` of [`RoutinesRunRequest`]: always `"routines.run"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum RoutinesRunRequestMethod {
+    #[default]
+    #[serde(rename = "routines.run")]
+    RoutinesRun,
+}
+
+/// The `method` of [`RoutinesStopRequest`]: always `"routines.stop"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum RoutinesStopRequestMethod {
+    #[default]
+    #[serde(rename = "routines.stop")]
+    RoutinesStop,
+}
+
+/// The `method` of [`RoutinesRunsRequest`]: always `"routines.runs"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum RoutinesRunsRequestMethod {
+    #[default]
+    #[serde(rename = "routines.runs")]
+    RoutinesRuns,
+}
+
+/// The `method` of [`RoutinesAnswerRequest`]: always `"routines.answer"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum RoutinesAnswerRequestMethod {
+    #[default]
+    #[serde(rename = "routines.answer")]
+    RoutinesAnswer,
+}
+
+/// The `method` of [`RoutinesPresenceRequest`]: always `"routines.presence"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum RoutinesPresenceRequestMethod {
+    #[default]
+    #[serde(rename = "routines.presence")]
+    RoutinesPresence,
+}
+
+/// The `event` of [`RoutinesChangedEvent`]: always `"routines.changed"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum RoutinesChangedEventEvent {
+    #[default]
+    #[serde(rename = "routines.changed")]
+    RoutinesChanged,
 }
 
 /// The `method` of [`SearchReplaceRequest`]: always `"search.replace"`.
@@ -20990,6 +21998,10 @@ pub const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://endue.ai/specs/bridge/v0/proc.schema.json",
         include_str!("../../../specs/bridge/v0/proc.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/routines.schema.json",
+        include_str!("../../../specs/bridge/v0/routines.schema.json"),
     ),
     (
         "https://endue.ai/specs/bridge/v0/search.schema.json",

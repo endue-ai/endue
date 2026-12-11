@@ -31,7 +31,7 @@ describe("app.json", () => {
       { permission: "system:read" },
       {
         permission: "system:control",
-        groups: ["sound", "appearance", "display", "session", "power"],
+        groups: ["sound", "appearance", "display", "session", "power", "radios", "focus"],
       },
       { permission: "ui:notify" },
     ]);
@@ -42,6 +42,15 @@ describe("app.json", () => {
       expect(command(name)?.agent, name).toBe(true);
       expect(command(name)?.description?.length ?? 0, name).toBeGreaterThan(40);
     }
+    // ADR 0471: the radios, the brightness, do-not-disturb, the awake hold and the panes.
+    const more = ["radios", "wifi", "bluetooth", "brightness", "focus", "keep-awake"];
+    for (const name of [...more, "allow-sleep", "open-settings"]) {
+      expect(command(name)?.agent, name).toBe(true);
+      expect(command(name)?.description?.length ?? 0, name).toBeGreaterThan(40);
+    }
+    // Joining a network and pairing a device have no command: the pane is the way.
+    expect(commands.some((c) => /join|pair|forget/.test(c.id))).toBe(false);
+    expect(command("radios")?.readOnly).toBe(true);
     expect(command("state")?.readOnly).toBe(true);
     expect(command("restore")?.agent).toBeUndefined();
   });

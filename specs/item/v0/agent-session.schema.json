@@ -2,12 +2,12 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://endue.ai/specs/item/v0/agent-session.schema.json",
   "title": "endue item v0: agent sessions",
-  "description": "The fields of a record item whose schema is this document's $id: one session of an agent program on this computer (Claude Code, Codex, Hermes), as the built-in connector desk.agent-sessions reads it from the program's own transcripts, read-only (ADR 0403). The item's body holds what the person asked and the last answer, secrets masked; tool output and reasoning are never kept.",
+  "description": "The fields of a record item whose schema is this document's $id: one session of an agent program on this computer (Claude Code, Codex, Hermes), as the built-in connector desk.agent-sessions reads it from the program's own transcripts, read-only (ADR 0403), or one conversation with Eris, which the core writes under desk.conversations as it goes (agent eris, ADR 0506). The item's body holds what the person asked and the last answer, secrets masked; tool output and reasoning are never kept.",
   "$defs": {
     "AgentProgram": {
-      "description": "The program that ran the session.",
+      "description": "The program that ran the session; eris for a conversation with Eris (ADR 0506).",
       "type": "string",
-      "enum": ["claude", "codex", "hermes"]
+      "enum": ["claude", "codex", "hermes", "eris"]
     },
     "AgentSessionFields": {
       "description": "One session: who ran it, where, and the things it touched (its links).",

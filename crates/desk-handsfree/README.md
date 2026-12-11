@@ -16,6 +16,8 @@ guard and stop flag.
   steps)` (kept as a lesson and read again at the next start).
 - `climb(control, lessons, app, verb, ladder, said) -> (End, kind)`: one verb down its ladder as a
   session climbs it, scored the same way; the core's `computer.do` uses it (ADR 0475).
+- Window commands (left and right half, full screen, minimise, close) act on the front window itself
+  (`Action::Window`, ADR 0476); next and previous window keep their shortcuts.
 - `Screen` (trait): `show(&Shown)`, `numbers(&[Tag])`, `list(&[String])`; `NoScreen` draws nothing.
 - `System` is `desk_sys::system::System` (ADR 0465): a spoken sound, appearance, lock, screenshot,
   restart or log-out calls its functions; brightness, Do Not Disturb and `unsupported` go to Eris.

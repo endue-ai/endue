@@ -1,0 +1,38 @@
+{
+  "target": "BrainConversationsGetResult",
+  "description": "a conversation's lines: the person, a step that worked, Eris's answer",
+  "instance": {
+    "conversation": {
+      "conversationId": "c-20261211-0915-a1b2",
+      "title": "Find last month's invoice",
+      "startedAt": "2026-12-11T09:15:00Z",
+      "updatedAt": "2026-12-11T09:16:00Z",
+      "brain": "endue",
+      "lines": 3
+    },
+    "lines": [
+      {
+        "at": "2026-12-11T09:15:00Z",
+        "kind": "person",
+        "text": "Find last month's invoice",
+        "turnId": "t1",
+        "attachments": ["invoice.pdf"]
+      },
+      {
+        "at": "2026-12-11T09:15:20Z",
+        "kind": "step",
+        "command": "endue.files.open",
+        "title": "Open a file",
+        "ok": true,
+        "turnId": "t1"
+      },
+      {
+        "at": "2026-12-11T09:16:00Z",
+        "kind": "eris",
+        "text": "It is open.",
+        "brain": "endue",
+        "turnId": "t1"
+      }
+    ]
+  }
+}

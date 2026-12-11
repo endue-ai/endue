@@ -1,0 +1,19 @@
+{
+  "target": "BrainConversationsListResult",
+  "description": "one conversation that matched, with the line that matched, and a next page",
+  "instance": {
+    "conversations": [
+      {
+        "conversationId": "c-20261211-0915-a1b2",
+        "title": "Find last month's invoice",
+        "startedAt": "2026-12-11T09:15:00Z",
+        "updatedAt": "2026-12-11T09:21:00Z",
+        "brain": "endue",
+        "lines": 7,
+        "current": true,
+        "match": "Find last month's invoice"
+      }
+    ],
+    "next": 51
+  }
+}

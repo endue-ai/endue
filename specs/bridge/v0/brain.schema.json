@@ -616,6 +616,253 @@
         { "$ref": "#/$defs/BrainStatusOffline" }
       ]
     },
+    "BrainConversationId": {
+      "description": "A conversation with Eris, as the desk keeps it (ADR 0506).",
+      "type": "string",
+      "pattern": "^c-[0-9a-z-]{1,80}$"
+    },
+    "BrainConversation": {
+      "description": "One conversation with Eris in a list: its title (from its first line), when it started and last changed, the brain that last answered, how many lines it holds, and whether brain.say goes on in it now. In a search, match is the line that matched, clipped.",
+      "type": "object",
+      "properties": {
+        "conversationId": { "$ref": "#/$defs/BrainConversationId" },
+        "title": { "type": "string", "maxLength": 200 },
+        "startedAt": { "description": "RFC 3339.", "type": "string", "minLength": 1 },
+        "updatedAt": { "description": "RFC 3339.", "type": "string", "minLength": 1 },
+        "brain": { "$ref": "#/$defs/BrainName" },
+        "lines": { "type": "integer", "minimum": 0 },
+        "current": { "type": "boolean" },
+        "match": { "type": "string", "maxLength": 300 }
+      },
+      "required": ["conversationId", "title", "startedAt", "updatedAt", "lines"],
+      "additionalProperties": false
+    },
+    "BrainConversationLine": {
+      "description": "One line of a conversation: what the person said, what Eris answered, a step she took (the command, its title and whether it worked) or an error she said. Secrets are masked before a line is kept; attachments are named, never kept.",
+      "type": "object",
+      "properties": {
+        "at": { "description": "RFC 3339.", "type": "string", "minLength": 1 },
+        "kind": { "$ref": "#/$defs/BrainConversationLineKind" },
+        "text": { "type": "string" },
+        "command": { "type": "string" },
+        "title": { "type": "string" },
+        "ok": { "type": "boolean" },
+        "attachments": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 300 },
+          "maxItems": 20
+        },
+        "brain": { "$ref": "#/$defs/BrainName" },
+        "turnId": { "type": "string", "minLength": 1 }
+      },
+      "required": ["at", "kind"],
+      "additionalProperties": false
+    },
+    "BrainConversationLineKind": {
+      "description": "person: what the person said; eris: her answer; step: a command she ran; error: what she said when the turn failed.",
+      "type": "string",
+      "enum": ["person", "eris", "step", "error"]
+    },
+    "BrainConversationFormat": {
+      "description": "What brain.conversations.export writes.",
+      "type": "string",
+      "enum": ["markdown", "json"]
+    },
+    "BrainConversationsListRequest": {
+      "description": "The conversations with Eris the desk keeps, newest first; with query, only those that hold it (ADR 0506).",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.conversations.list" },
+        "params": { "$ref": "#/$defs/BrainConversationsListParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainConversationsListParams": {
+      "description": "Parameters of brain.conversations.list.",
+      "type": "object",
+      "properties": {
+        "query": {
+          "description": "Only conversations whose title or a line holds this text, case ignored.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "offset": {
+          "description": "How many to skip, for the next page.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "limit": {
+          "description": "At most this many (default 50).",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "BrainConversationsListResult": {
+      "description": "Result of brain.conversations.list. next is the offset of the next page, absent on the last.",
+      "type": "object",
+      "properties": {
+        "conversations": { "type": "array", "items": { "$ref": "#/$defs/BrainConversation" } },
+        "next": { "type": "integer", "minimum": 1 }
+      },
+      "required": ["conversations"],
+      "additionalProperties": false
+    },
+    "BrainConversationsGetRequest": {
+      "description": "One conversation and its lines.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.conversations.get" },
+        "params": { "$ref": "#/$defs/BrainConversationsGetParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainConversationsGetParams": {
+      "description": "Parameters of brain.conversations.get.",
+      "type": "object",
+      "properties": {
+        "conversationId": { "$ref": "#/$defs/BrainConversationId" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission" }
+      },
+      "required": ["conversationId", "scope"],
+      "additionalProperties": false
+    },
+    "BrainConversationsGetResult": {
+      "description": "Result of brain.conversations.get.",
+      "type": "object",
+      "properties": {
+        "conversation": { "$ref": "#/$defs/BrainConversation" },
+        "lines": { "type": "array", "items": { "$ref": "#/$defs/BrainConversationLine" } }
+      },
+      "required": ["conversation", "lines"],
+      "additionalProperties": false
+    },
+    "BrainConversationsResumeRequest": {
+      "description": "Go on in a conversation: brain.say continues in it. continued says the brain still had its session; otherwise the next turn opens a new session that starts from the conversation's summary.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.conversations.resume" },
+        "params": { "$ref": "#/$defs/BrainConversationsResumeParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainConversationsResumeParams": {
+      "description": "Parameters of brain.conversations.resume.",
+      "type": "object",
+      "properties": {
+        "conversationId": { "$ref": "#/$defs/BrainConversationId" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission" }
+      },
+      "required": ["conversationId", "scope"],
+      "additionalProperties": false
+    },
+    "BrainConversationsResumeResult": {
+      "description": "Result of brain.conversations.resume.",
+      "type": "object",
+      "properties": {
+        "conversation": { "$ref": "#/$defs/BrainConversation" },
+        "continued": { "type": "boolean" }
+      },
+      "required": ["conversation", "continued"],
+      "additionalProperties": false
+    },
+    "BrainConversationsDeleteRequest": {
+      "description": "Remove a conversation: its file and its index entry, in the same call.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.conversations.delete" },
+        "params": { "$ref": "#/$defs/BrainConversationsDeleteParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainConversationsDeleteParams": {
+      "description": "Parameters of brain.conversations.delete.",
+      "type": "object",
+      "properties": {
+        "conversationId": { "$ref": "#/$defs/BrainConversationId" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission" }
+      },
+      "required": ["conversationId", "scope"],
+      "additionalProperties": false
+    },
+    "BrainConversationsDeleteResult": {
+      "description": "Result of brain.conversations.delete.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "BrainConversationsExportRequest": {
+      "description": "A conversation as Markdown or JSON, with a file name for it.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.conversations.export" },
+        "params": { "$ref": "#/$defs/BrainConversationsExportParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainConversationsExportParams": {
+      "description": "Parameters of brain.conversations.export.",
+      "type": "object",
+      "properties": {
+        "conversationId": { "$ref": "#/$defs/BrainConversationId" },
+        "format": { "$ref": "#/$defs/BrainConversationFormat" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission" }
+      },
+      "required": ["conversationId", "format", "scope"],
+      "additionalProperties": false
+    },
+    "BrainConversationsExportResult": {
+      "description": "Result of brain.conversations.export.",
+      "type": "object",
+      "properties": {
+        "text": { "type": "string" },
+        "fileName": { "type": "string", "minLength": 1 }
+      },
+      "required": ["text", "fileName"],
+      "additionalProperties": false
+    },
+    "BrainConversationsNewRequest": {
+      "description": "Start a new conversation: brain.say goes on in it, in a new brain session.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.conversations.new" },
+        "params": { "$ref": "#/$defs/BrainConversationsNewParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainConversationsNewParams": {
+      "description": "Parameters of brain.conversations.new.",
+      "type": "object",
+      "properties": {
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "BrainConversationsNewResult": {
+      "description": "Result of brain.conversations.new.",
+      "type": "object",
+      "properties": { "conversation": { "$ref": "#/$defs/BrainConversation" } },
+      "required": ["conversation"],
+      "additionalProperties": false
+    },
     "BrainName": {
       "description": "A brain the desk can choose for Eris (ADR 0094): endue (endue AI), local (Ollama on this machine), echo (examples/brain-echo), claude (the person's own Claude Code, asked without its tools, ADR 0109) or codex (the person's own Codex CLI, asked the same way). A chosen brain that cannot answer hands the turn to the next of endue, codex, claude and local that can.",
       "type": "string",

@@ -95,3 +95,6 @@ on the desk, so its commands are not offered by name and the brain has to find t
 Since the baseline (#1098, ADR 0470): `system-volume`, `system-appearance` and `system-lock`, the
 computer's own sound, light or dark mode and lock through `endue.system`, 37 errands in all. No
 real run has scored them yet.
+
+Since #1099 (ADR 0471): `system-wifi` and `system-awake`, a radio named in the person's line and a
+hold on sleep, 39 errands in all. No real run has scored them yet.

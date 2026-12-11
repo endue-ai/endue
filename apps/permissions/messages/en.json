@@ -123,6 +123,7 @@
   "approval.title.activate": "{name} wants to switch apps",
   "approval.title.quit": "{name} wants to quit an app",
   "approval.title.do": "{name} wants to do something in an app",
+  "approval.title.window": "{name} wants to change a window",
   "approval.title.other": "{name} wants to {action}",
   "approval.action.fsWrite": "Write a file",
   "approval.action.procSpawn": "Run a program",
@@ -141,6 +142,7 @@
   "approval.action.activate": "Switch to",
   "approval.action.quit": "Quit",
   "approval.action.do": "Do it",
+  "approval.action.window": "Change window",
   "approval.what": "{action}:",
   "approval.size": "Size: {size}",
   "approval.untilStop": "Allow in {app} until I stop",
@@ -176,6 +178,7 @@
   "status.allowedOnce": "Allowed {name} once: {action} {target}.",
   "approval.title.system": "{name} wants to act on the computer itself",
   "approval.action.system": "Computer",
+  "approval.offline": "Eris answers over the network: with Wi-Fi off she stops answering until it is back.",
   "approval.ends.unsaved": "Unsaved changes would be lost in: {names}",
   "approval.ends.runs": "These agent runs would stop: {names}",
   "approval.ends.nothing": "Nothing is unsaved, and no agent run would stop."

@@ -107,6 +107,8 @@ pub struct Core {
     pub(crate) connectors: Connectors,
     pub(crate) views: Mutex<ViewsSeen>,
     pub(crate) processes: Arc<Mutex<Processes>>,
+    /// The conversations with Eris (ADR 0506).
+    pub(crate) conversations: Arc<Mutex<crate::conversations::Conversations>>,
     /// The microphones and the captures callers started (ADR 0245).
     pub(crate) audio: crate::core_audio::Audio,
     pub(crate) sockets: Arc<Mutex<Sockets>>,
@@ -132,6 +134,8 @@ pub struct Core {
     pub(crate) voice: crate::core_voice::Voice,
     /// The computer itself for system.* and hands-free use (ADR 0465): `unsupported` until given.
     pub(crate) system: crate::core_system::Seat,
+    /// Routines Eris runs by herself (ADR 0500): the book, the runs going on, the person's presence.
+    pub(crate) routines: crate::core_routines::Seat,
     /// The clipboard for clipboard.* (ADR 0480): `unsupported` until given.
     pub(crate) clipboard: crate::core_clipboard::Seat,
     pub(crate) themes: crate::core_themes::Themes,
@@ -196,6 +200,7 @@ impl Core {
             connectors: Connectors::default(),
             views: Mutex::new(ViewsSeen::default()),
             processes: Arc::new(Mutex::new(Processes::default())),
+            conversations: Arc::default(),
             audio: Default::default(),
             sockets: Arc::new(Mutex::new(Sockets::default())),
             databases: Arc::new(Mutex::new(Databases::default())),
@@ -212,6 +217,7 @@ impl Core {
             computer: Default::default(),
             voice: Default::default(),
             system: Default::default(),
+            routines: Default::default(),
             clipboard: Default::default(),
             themes: Default::default(),
             theme_tokens: Default::default(),
