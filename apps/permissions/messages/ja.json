@@ -166,6 +166,7 @@
   "status.allowedOnce": "{name} を一度だけ許可: {action} {target}。",
   "approval.title.system": "{name}がコンピュータそのものを操作しようとしています",
   "approval.action.system": "コンピュータ",
+  "approval.offline": "Erisはネットワーク経由で答えます。Wi-Fiをオフにすると、戻るまで答えられません。",
   "approval.ends.unsaved": "保存していない変更が失われます: {names}",
   "approval.ends.runs": "次のエージェントの実行が止まります: {names}",
   "approval.ends.nothing": "保存していないものも、止まるエージェントの実行もありません。"
