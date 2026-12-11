@@ -615,7 +615,11 @@
           "maxItems": 20
         },
         "brain": { "$ref": "#/$defs/BrainName" },
-        "turnId": { "type": "string", "minLength": 1 }
+        "turnId": { "type": "string", "minLength": 1 },
+        "cut": {
+          "description": "True on the line that ends a turn the desk stopped in the middle of (a quit or a crash): its text says what the turn had done and what it had not. Such a turn is never run again.",
+          "const": true
+        }
       },
       "required": ["at", "kind"],
       "additionalProperties": false
@@ -737,6 +741,150 @@
         "continued": { "type": "boolean" }
       },
       "required": ["conversation", "continued"],
+      "additionalProperties": false
+    },
+    "BrainDelegationTaskId": {
+      "description": "A delegated task's id, as its receipt gave it (batch-<time>-<n>).",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+    },
+    "BrainDelegationState": {
+      "description": "Where a delegated task is. interrupted: it was queued or running when the desk stopped; it waits for Run again.",
+      "type": "string",
+      "enum": ["queued", "running", "done", "failed", "stopped", "needs_input", "interrupted"]
+    },
+    "BrainDelegationSource": {
+      "description": "Who works on a delegated task: a local agent program or an endue AI agent.",
+      "type": "string",
+      "enum": ["local", "endue"]
+    },
+    "BrainDelegationTask": {
+      "description": "One task of a batch Eris delegated (ADR 0445, ADR 0507): who works on it, what it is, where it is and the reply so far.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "#/$defs/BrainDelegationTaskId" },
+        "batch": { "$ref": "#/$defs/BrainDelegationTaskId" },
+        "source": { "$ref": "#/$defs/BrainDelegationSource" },
+        "agent": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "name": { "type": "string", "maxLength": 200 },
+        "task": { "type": "string", "minLength": 1, "maxLength": 8000 },
+        "changeFiles": { "type": "boolean" },
+        "folder": { "type": "string", "minLength": 1, "maxLength": 1024 },
+        "after": {
+          "description": "Earlier task numbers of its batch, from 1, whose replies it needs.",
+          "type": "array",
+          "items": { "type": "integer", "minimum": 1, "maximum": 16 },
+          "maxItems": 15
+        },
+        "state": { "$ref": "#/$defs/BrainDelegationState" },
+        "text": { "type": "string", "maxLength": 8000 },
+        "conversationUrl": { "type": "string", "minLength": 1, "maxLength": 2048 },
+        "updatedAt": {
+          "description": "RFC 3339, set by the core when it keeps the task.",
+          "type": "string"
+        }
+      },
+      "required": ["id", "batch", "source", "agent", "name", "task", "state", "text"],
+      "additionalProperties": false
+    },
+    "BrainDelegationsSaveRequest": {
+      "description": "Keep delegated tasks as they change: each replaces the one with its id, or is added.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.delegations.save" },
+        "params": { "$ref": "#/$defs/BrainDelegationsSaveParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainDelegationsSaveParams": {
+      "description": "Parameters of brain.delegations.save.",
+      "type": "object",
+      "properties": {
+        "tasks": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/BrainDelegationTask" },
+          "minItems": 1,
+          "maxItems": 16
+        },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission" }
+      },
+      "required": ["tasks", "scope"],
+      "additionalProperties": false
+    },
+    "BrainDelegationsSaveResult": {
+      "description": "Result of brain.delegations.save.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "BrainDelegationsListRequest": {
+      "description": "The delegated tasks the desk keeps, newest batch first, each batch in its order, a page at a time.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.delegations.list" },
+        "params": { "$ref": "#/$defs/BrainDelegationsListParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainDelegationsListParams": {
+      "description": "Parameters of brain.delegations.list.",
+      "type": "object",
+      "properties": {
+        "offset": {
+          "description": "How many tasks to skip, for the next page.",
+          "type": "integer",
+          "minimum": 0
+        },
+        "limit": {
+          "description": "At most this many (default 40).",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 200
+        },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "BrainDelegationsListResult": {
+      "description": "Result of brain.delegations.list. next: the offset of the next page, when there is one.",
+      "type": "object",
+      "properties": {
+        "tasks": { "type": "array", "items": { "$ref": "#/$defs/BrainDelegationTask" } },
+        "next": { "type": "integer", "minimum": 1 }
+      },
+      "required": ["tasks"],
+      "additionalProperties": false
+    },
+    "BrainDelegationsClearRequest": {
+      "description": "Remove the finished history: every batch none of whose tasks is queued or running.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.delegations.clear" },
+        "params": { "$ref": "#/$defs/BrainDelegationsClearParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainDelegationsClearParams": {
+      "description": "Parameters of brain.delegations.clear.",
+      "type": "object",
+      "properties": {
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/BrainConversePermission" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "BrainDelegationsClearResult": {
+      "description": "Result of brain.delegations.clear: how many tasks went.",
+      "type": "object",
+      "properties": { "cleared": { "type": "integer", "minimum": 0 } },
+      "required": ["cleared"],
       "additionalProperties": false
     },
     "BrainConversationsDeleteRequest": {

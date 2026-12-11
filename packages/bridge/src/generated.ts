@@ -3827,6 +3827,8 @@ export interface BrainConversationLine {
   attachments?: string[];
   brain?: BrainName;
   turnId?: string;
+  /** True on the line that ends a turn the desk stopped in the middle of (a quit or a crash): its text says what the turn had done and what it had not. Such a turn is never run again. */
+  cut?: true;
 }
 
 /** person: what the person said; eris: her answer; step: a command she ran; error: what she said when the turn failed. */
@@ -3895,6 +3897,96 @@ export interface BrainConversationsResumeParams {
 export interface BrainConversationsResumeResult {
   conversation: BrainConversation;
   continued: boolean;
+}
+
+/** A delegated task's id, as its receipt gave it (batch-<time>-<n>). */
+export type BrainDelegationTaskId = string;
+
+/** Where a delegated task is. interrupted: it was queued or running when the desk stopped; it waits for Run again. */
+export type BrainDelegationState =
+  | "queued"
+  | "running"
+  | "done"
+  | "failed"
+  | "stopped"
+  | "needs_input"
+  | "interrupted";
+
+/** Who works on a delegated task: a local agent program or an endue AI agent. */
+export type BrainDelegationSource = "local" | "endue";
+
+/** One task of a batch Eris delegated (ADR 0445, ADR 0507): who works on it, what it is, where it is and the reply so far. */
+export interface BrainDelegationTask {
+  id: BrainDelegationTaskId;
+  batch: BrainDelegationTaskId;
+  source: BrainDelegationSource;
+  agent: string;
+  name: string;
+  task: string;
+  changeFiles?: boolean;
+  folder?: string;
+  /** Earlier task numbers of its batch, from 1, whose replies it needs. */
+  after?: number[];
+  state: BrainDelegationState;
+  text: string;
+  conversationUrl?: string;
+  /** RFC 3339, set by the core when it keeps the task. */
+  updatedAt?: string;
+}
+
+/** Keep delegated tasks as they change: each replaces the one with its id, or is added. */
+export interface BrainDelegationsSaveRequest {
+  id: RequestId;
+  method: "brain.delegations.save";
+  params: BrainDelegationsSaveParams;
+}
+
+/** Parameters of brain.delegations.save. */
+export interface BrainDelegationsSaveParams {
+  tasks: BrainDelegationTask[];
+  scope: BrainConversePermission;
+}
+
+/** Result of brain.delegations.save. */
+export type BrainDelegationsSaveResult = Record<string, never>;
+
+/** The delegated tasks the desk keeps, newest batch first, each batch in its order, a page at a time. */
+export interface BrainDelegationsListRequest {
+  id: RequestId;
+  method: "brain.delegations.list";
+  params: BrainDelegationsListParams;
+}
+
+/** Parameters of brain.delegations.list. */
+export interface BrainDelegationsListParams {
+  /** How many tasks to skip, for the next page. */
+  offset?: number;
+  /** At most this many (default 40). */
+  limit?: number;
+  scope: BrainConversePermission;
+}
+
+/** Result of brain.delegations.list. next: the offset of the next page, when there is one. */
+export interface BrainDelegationsListResult {
+  tasks: BrainDelegationTask[];
+  next?: number;
+}
+
+/** Remove the finished history: every batch none of whose tasks is queued or running. */
+export interface BrainDelegationsClearRequest {
+  id: RequestId;
+  method: "brain.delegations.clear";
+  params: BrainDelegationsClearParams;
+}
+
+/** Parameters of brain.delegations.clear. */
+export interface BrainDelegationsClearParams {
+  scope: BrainConversePermission;
+}
+
+/** Result of brain.delegations.clear: how many tasks went. */
+export interface BrainDelegationsClearResult {
+  cleared: number;
 }
 
 /** Remove a conversation: its file and its index entry, in the same call. */
@@ -4122,6 +4214,9 @@ export type BridgeRequest =
   | BrainConversationsNewRequest
   | BrainConversationsDeleteRequest
   | BrainConversationsExportRequest
+  | BrainDelegationsSaveRequest
+  | BrainDelegationsListRequest
+  | BrainDelegationsClearRequest
   | CmdRegisterRequest
   | CmdUnregisterRequest
   | CmdListRequest
@@ -11836,6 +11931,18 @@ export interface BridgeMethodMap {
     params: BrainConversationsExportParams;
     result: BrainConversationsExportResult;
   };
+  "brain.delegations.save": {
+    params: BrainDelegationsSaveParams;
+    result: BrainDelegationsSaveResult;
+  };
+  "brain.delegations.list": {
+    params: BrainDelegationsListParams;
+    result: BrainDelegationsListResult;
+  };
+  "brain.delegations.clear": {
+    params: BrainDelegationsClearParams;
+    result: BrainDelegationsClearResult;
+  };
   "cmd.register": { params: CmdRegisterParams; result: CmdRegisterResult };
   "cmd.unregister": { params: CmdUnregisterParams; result: CmdUnregisterResult };
   "cmd.list": { params: CmdListParams; result: CmdListResult };
@@ -12205,6 +12312,9 @@ export const BRIDGE_METHODS = [
   "brain.conversations.new",
   "brain.conversations.delete",
   "brain.conversations.export",
+  "brain.delegations.save",
+  "brain.delegations.list",
+  "brain.delegations.clear",
   "cmd.register",
   "cmd.unregister",
   "cmd.list",
