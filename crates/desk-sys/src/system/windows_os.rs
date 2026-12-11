@@ -121,14 +121,19 @@ impl System for Windows {
             key.set_u32(name, light)
                 .map_err(|e| failed("the appearance", e))?;
         }
-        // Open windows repaint when they hear the theme changed.
+        // Open windows repaint when they hear the theme changed. The message carries the name's
+        // address, as a cast of the pointer gave it.
+        let scheme = w!("ImmersiveColorSet")
+            .as_ptr()
+            .expose_provenance()
+            .cast_signed();
         // SAFETY: a static wide string; a broadcast that gives up on a window that hangs.
         unsafe {
             SendMessageTimeoutW(
                 HWND_BROADCAST,
                 WM_SETTINGCHANGE,
                 WPARAM(0),
-                LPARAM(w!("ImmersiveColorSet").as_ptr() as isize),
+                LPARAM(scheme),
                 SMTO_ABORTIFHUNG,
                 1000,
                 None,
@@ -161,7 +166,8 @@ impl System for Windows {
                 PostMessageW(
                     Some(HWND_BROADCAST),
                     WM_SYSCOMMAND,
-                    WPARAM(SC_MONITORPOWER as usize),
+                    // A command of 16 bits, which every usize holds.
+                    WPARAM(usize::try_from(SC_MONITORPOWER).unwrap_or(usize::MAX)),
                     LPARAM(2),
                 )
             }

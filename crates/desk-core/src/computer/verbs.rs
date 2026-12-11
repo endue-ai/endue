@@ -105,7 +105,8 @@ impl Core {
         };
         let label = label(Some(&app));
         if let Some(acting) = &acting {
-            let refused = if app.pid == std::process::id() as i32 {
+            // A pid below 0 is no process's, the desk's least of all.
+            let refused = if u32::try_from(app.pid).is_ok_and(|pid| pid == std::process::id()) {
                 let own = "an agent may not operate the desk itself: its cards and settings are the person's";
                 Some(error(ErrorCode::PermissionDenied, own.to_owned()))
             } else if self.computer_stopped() {

@@ -10,6 +10,7 @@ use zbus::Connection;
 use super::a11y_act as act;
 use super::atspi::{self, COMPONENT, Obj};
 use super::bus::{self, CALL_TIMEOUT};
+use super::numbers::position;
 use super::roles::{self, State};
 use crate::ax::{
     self as tree, AxAction, Budget, Element, ElementRef, MAX_NODES, Query, Setting, Source, Tree,
@@ -189,8 +190,8 @@ impl A11y {
                             continue;
                         }
                         let mut element = atspi::read(&a11y, &window).await;
-                        element.path = vec![index as u32];
-                        let focus = focus_below(&a11y, window, vec![index as u32]).await;
+                        element.path = vec![position(index)];
+                        let focus = focus_below(&a11y, window, vec![position(index)]).await;
                         return Ok((*pid, Some(element), focus));
                     }
                 }
@@ -270,7 +271,7 @@ async fn focus_below(a11y: &Connection, root: Obj, path: Vec<u32>) -> Option<Ele
         let children = atspi::children(a11y, &obj).await;
         for (index, child) in children.into_iter().enumerate().rev() {
             let mut below = path.clone();
-            below.push(index as u32);
+            below.push(position(index));
             if atspi::states(a11y, &child).await.has(State::Showing) {
                 stack.push((child, below));
             }

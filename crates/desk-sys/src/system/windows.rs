@@ -7,7 +7,7 @@
 
 use std::path::{Path, PathBuf};
 
-use super::{Act, MAX_VOLUME, Power};
+use super::{Act, MAX_VOLUME, Power, volume_near};
 
 /// Where Windows keeps the theme the person chose: `AppsUseLightTheme` and
 /// `SystemUsesLightTheme`, 1 for light and 0 for dark.
@@ -36,7 +36,7 @@ pub fn scalar(volume: u8) -> f32 {
 
 /// A volume from 0 to [`MAX_VOLUME`] for Core Audio's master volume.
 pub fn volume(scalar: f32) -> u8 {
-    (scalar.clamp(0.0, 1.0) * f32::from(MAX_VOLUME)).round() as u8
+    volume_near(scalar.clamp(0.0, 1.0) * f32::from(MAX_VOLUME))
 }
 
 /// `SYSTEM_POWER_STATUS`: `ac_line` 0 off, 1 on, 255 unknown; `flag` 8 charging, 128 no battery,

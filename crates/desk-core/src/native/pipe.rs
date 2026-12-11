@@ -163,7 +163,7 @@ impl Pipe {
             return Ok(moved);
         }
         let err = io::Error::last_os_error();
-        if err.raw_os_error() != Some(ERROR_IO_PENDING as i32) {
+        if code(&err) != Some(ERROR_IO_PENDING) {
             return Err(err);
         }
         // SAFETY: `overlapped` and `event` live until the I/O they describe has ended, which
@@ -175,16 +175,28 @@ impl Pipe {
     }
 }
 
+/// The Win32 error code of `err`: `raw_os_error` holds `GetLastError`'s 32 bits as an `i32`.
+fn code(err: &io::Error) -> Option<u32> {
+    err.raw_os_error().map(i32::cast_unsigned)
+}
+
 /// Whether `err` means the other end is gone or this one was shut down.
 fn ended(err: &io::Error) -> bool {
-    [
-        ERROR_BROKEN_PIPE,
-        ERROR_PIPE_NOT_CONNECTED,
-        ERROR_NO_DATA,
-        ERROR_OPERATION_ABORTED,
-    ]
-    .iter()
-    .any(|code| err.raw_os_error() == Some(*code as i32))
+    code(err).is_some_and(|code| {
+        [
+            ERROR_BROKEN_PIPE,
+            ERROR_PIPE_NOT_CONNECTED,
+            ERROR_NO_DATA,
+            ERROR_OPERATION_ABORTED,
+        ]
+        .contains(&code)
+    })
+}
+
+/// The bytes a read or write moved, which `len` bounds: exact, since Windows's usize has at least
+/// 32 bits.
+fn moved(n: u32) -> usize {
+    usize::try_from(n).unwrap_or(usize::MAX)
 }
 
 impl Read for &Pipe {
@@ -198,7 +210,7 @@ impl Read for &Pipe {
             unsafe { ReadFile(handle, buf.as_mut_ptr(), len, moved, overlapped) }
         });
         match read {
-            Ok(n) => Ok(n as usize),
+            Ok(n) => Ok(moved(n)),
             Err(err) if ended(&err) => Ok(0),
             Err(err) => Err(err),
         }
@@ -216,7 +228,7 @@ impl Write for &Pipe {
             unsafe { WriteFile(handle, buf.as_ptr(), len, moved, overlapped) }
         });
         match written {
-            Ok(n) => Ok(n as usize),
+            Ok(n) => Ok(moved(n)),
             Err(err) if ended(&err) => Err(io::ErrorKind::BrokenPipe.into()),
             Err(err) => Err(err),
         }
@@ -269,9 +281,9 @@ fn connected(server: &OwnedHandle) -> io::Result<()> {
         return Ok(());
     }
     let err = io::Error::last_os_error();
-    match err.raw_os_error() {
-        Some(code) if code == ERROR_PIPE_CONNECTED as i32 => Ok(()),
-        Some(code) if code == ERROR_IO_PENDING as i32 => {
+    match code(&err) {
+        Some(ERROR_PIPE_CONNECTED) => Ok(()),
+        Some(ERROR_IO_PENDING) => {
             let mut moved = 0u32;
             // SAFETY: as above; this waits for the connect to end.
             if unsafe { GetOverlappedResult(handle, &overlapped, &mut moved, 1) } == 0 {
