@@ -73,3 +73,16 @@ test("the hook blocks with exit code 2 and passes other tools through", () => {
   assert.deepEqual(read, { code: 0, message: "" });
   assert.deepEqual(hook({}, mac), { code: 0, message: "" });
 });
+
+test("the hook blocks publishing private text on every platform", () => {
+  const input = {
+    tool_name: "Bash",
+    tool_input: {
+      command:
+        "git commit -m 'fix: x' -m 'Claude-Session: https://claude.ai/code/session_01AAAAAAAAAAAAAAAA'",
+    },
+  };
+  const blocked = hook(input, { platform: "linux", cwd: process.cwd(), env: {} });
+  assert.equal(blocked.code, 2);
+  assert.match(blocked.message, /no private information/);
+});

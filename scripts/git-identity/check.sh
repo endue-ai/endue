@@ -2,7 +2,9 @@
 # The endue commit identity (AGENTS.md, Boundaries) as git hooks for every repository under one
 # folder (install.sh). A repository whose remote is GitHub's endue-ai is strict: author, committer and
 # every email in a message are team@endue.ai or Claude (noreply@anthropic.com), and none of the strings
-# in ENDUE_IDENTITY_BLOCK or an existing `endue.block` rule appears. GitHub can commit a squash
+# in ENDUE_IDENTITY_BLOCK or an existing `endue.block` rule appears. A message there also names no
+# session or task link (Claude-Session, claude.ai, chatgpt.com), attribution line, account id or real
+# home folder; scripts/public-text.mjs holds the same rules for pull requests. GitHub can commit a squash
 # merge. New private rules live only in the process environment. Other repositories refuse identities git
 # guessed from the host name (an address ending in .local).
 #
@@ -11,7 +13,7 @@ set -uf -o pipefail
 export LC_ALL=C
 
 # ensure.sh installs this file over an older one only; raise it with every change.
-IDENTITY_VERSION=4
+IDENTITY_VERSION=5
 
 hook="${1:?usage: check.sh pre-commit | commit-msg <file> | pre-push <remote> <url>}"
 shift
@@ -45,6 +47,10 @@ ${ENDUE_IDENTITY_BLOCK-}" \
         email = "[][a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]+"
         guessed = "@[a-z0-9.-]+\\.local([^a-z0-9.-]|$)"
         block = ENVIRON["ENDUE_BLOCK"]
+        id = "(session|chan|cmsg|user|org)_01[a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9][a-z0-9]"
+        home = "(/users/|/home/|[a-z]:\\\\users\\\\)[<{$]?[a-z0-9._-]+"
+        n = split("me you user username name someone person a b x p example runner runneradmin ci build admin root shared guest", w, " ")
+        for (i = 1; i <= n; i++) placeholder[w[i]] = 1
       }
       {
         text = $3
@@ -57,8 +63,19 @@ ${ENDUE_IDENTITY_BLOCK-}" \
           if (e == "team@endue.ai" && text != "endue-team <team@endue.ai>") why = "unapproved team display name"
           else if (e !~ allowed && !($2 ~ / committer$/ && low ~ merger)) why = "not team@endue.ai or Claude"
         } else if (mode == "strict") {
+          if (low ~ /claude\.ai\/code\/(session|project)/ || low ~ /^[ \t]*claude-session[ \t]*:/ ||
+              low ~ /chatgpt\.com\/(codex\/tasks|c|g)\//) why = "a session or task link in the message"
+          else if (low ~ /claude-projects-attribution/ || low ~ /requested by[ \t]*(\*\*|_|:)/)
+            why = "an attribution line in the message"
+          else if (low ~ id) why = "an account or session id in the message"
           s = low
-          while (match(s, email)) {
+          while (why == "" && match(s, home)) {
+            h = substr(s, RSTART, RLENGTH); sub(/.*[\/\\]/, "", h); sub(/^[<{$]/, "", h)
+            if (!(h in placeholder)) why = "a home folder path in the message"
+            s = substr(s, RSTART + RLENGTH)
+          }
+          s = low
+          while (why == "" && match(s, email)) {
             e = substr(s, RSTART, RLENGTH)
             if (e !~ allowed) { why = "an unapproved email in the message"; break }
             s = substr(s, RSTART + RLENGTH)
@@ -72,7 +89,8 @@ ${ENDUE_IDENTITY_BLOCK-}" \
 refuse() {
   {
     echo "endue identity ($1): $2 refused. Commits here may name only endue-team <team@endue.ai>"
-    [ "$1" = strict ] && echo "or Claude <noreply@anthropic.com>, in the author, committer and message."
+    [ "$1" = strict ] && echo "or Claude <noreply@anthropic.com>, in the author, committer and message, and a message holds"
+    [ "$1" = strict ] && echo "no session link, Claude-Session trailer, attribution line, account id or home folder path."
     [ "$1" = strict ] || echo "or an identity of your own, never one git guessed from the host name."
     echo "Fix the commits (git commit --amend --reset-author, or a rebase) instead of skipping the check."
   } >&2

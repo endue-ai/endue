@@ -10,8 +10,9 @@ Scripts that `justfile` recipes call (codegen, sign, release). Run them through 
 Chromium natively on every OS, four workers at most (`e2e/plan.mjs`), holding a run lease outside CI
 (`e2e/lease.mjs`). `e2e/guard.mjs` runs inside both Playwright configs and on macOS refuses a run the
 runner did not start, and an agent's headed, UI or debug run. `doctor.mjs` (`just doctor`) recognises a login session that
-macOS has ended; `agent-hook.mjs` is the Claude Code hook in `.claude/settings.json` that blocks
-direct Playwright commands. Their tests run in `just test-unit`.
+macOS has ended; `agent-hook.mjs` is the Claude Code and Codex hook (`.claude/settings.json`,
+`.codex/hooks.json`) that blocks direct Playwright commands and, through `public-text.mjs`, publishing
+private information. Their tests run in `just test-unit`.
 
 `vendor-xterm.mjs` (`just vendor-terminal`) copies the terminal app's emulator, xterm.js and its
 addons, from the pinned npm packages into `apps/terminal/ui/vendor/` (ADR 0037); its test fails
