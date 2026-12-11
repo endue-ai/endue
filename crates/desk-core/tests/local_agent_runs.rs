@@ -4,6 +4,11 @@
 //! says why. Fake programs stand in for Claude Code and Codex. Unix only: they are shell scripts.
 #![cfg(unix)]
 
+#[path = "fixtures/local-agents/kit.rs"]
+#[allow(dead_code, unused_imports)]
+mod kit;
+#[path = "fixtures/local-agents/limits_kit.rs"]
+mod limits_kit;
 mod support;
 
 use std::fs;
@@ -301,4 +306,76 @@ echo '{started}'
     assert!(!alias.contains(','));
     assert!(!Path::new(alias).exists());
     assert_eq!(&words[8..], ["--", " -review this image"]);
+}
+
+/// The run that ended, once it has.
+fn ended(deliveries: &std::sync::mpsc::Receiver<desk_core::Delivery>, run_id: &str) -> Value {
+    loop {
+        let step = wait_for(deliveries, "agents.run");
+        let kind = step.data()["kind"].as_str().unwrap_or_default().to_owned();
+        if step.data()["runId"] == run_id && ["done", "failed", "stopped"].contains(&kind.as_str())
+        {
+            return step.data()["run"].clone();
+        }
+    }
+}
+
+#[test]
+fn a_run_that_ends_on_the_programs_limit_message_says_so_with_the_reset_time() {
+    let home = limits_kit::limits_home("agents-limit");
+    let bin = home.join("bin");
+    let started = json!({ "type": "thread.started", "thread_id": SESSION });
+    let failed = json!({ "type": "turn.failed", "error": { "message":
+        "You\u{2019}ve hit your usage limit. Upgrade to Pro or try again at 1:20 PM." } });
+    program(
+        &bin,
+        "codex",
+        &format!("#!/bin/sh\necho '{started}'\necho '{failed}'\nexit 1\n"),
+    );
+    program(
+        &bin,
+        "claude",
+        "#!/bin/sh\necho 'The model is overloaded.' >&2\nexit 3\n",
+    );
+    fs::create_dir_all(home.join("work")).unwrap();
+    let core = desk(&home, bin);
+    // The account's windows are read before the run, as they are while the desk runs.
+    let mut read = false;
+    for _ in 0..200 {
+        let limits = agents(&core, "agents.limits", json!({ "agent": "codex" })).unwrap();
+        if !limits["limits"][0]["windows"]
+            .as_array()
+            .unwrap()
+            .is_empty()
+        {
+            read = true;
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(50));
+    }
+    assert!(read, "Codex's windows were never read");
+    let deliveries = core.events().subscribe_addressed();
+
+    let ask = json!({ "agent": "codex", "prompt": "Review the open changes", "cwd": "~/work" });
+    let run = agents(&core, "agents.ask", ask).unwrap();
+    let run = ended(&deliveries, run["run"]["runId"].as_str().unwrap());
+    assert_eq!(run["state"], "failed");
+    assert!(
+        run["error"]
+            .as_str()
+            .unwrap()
+            .contains("hit your usage limit"),
+        "{run}"
+    );
+    assert_eq!(
+        run["limit"],
+        json!({ "window": "primary", "resetsAt": "2026-11-05T13:20:00Z" })
+    );
+
+    let ask = json!({ "agent": "claude", "prompt": "Review the open changes", "cwd": "~/work" });
+    let run = agents(&core, "agents.ask", ask).unwrap();
+    let run = ended(&deliveries, run["run"]["runId"].as_str().unwrap());
+    assert_eq!(run["state"], "failed");
+    assert_eq!(run["error"], "The model is overloaded.");
+    assert!(run.get("limit").is_none(), "{run}");
 }
