@@ -215,6 +215,7 @@ mod tests {
                 size,
                 version: None,
                 model: None,
+                account: None,
             },
             path: PathBuf::from("/nowhere"),
             modified: 7,

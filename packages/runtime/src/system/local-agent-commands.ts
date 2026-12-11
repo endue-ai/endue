@@ -24,6 +24,7 @@ import {
   sessionsArgs,
   transcriptArgs,
 } from "./local-agent-schemas";
+import { usageArgs, usageSchemas } from "./local-agent-usage";
 import { applyRunStep, isLocalAgent, selectLocalAgent } from "./local-agents";
 
 /** How long a tool waits for a run before it answers that the run goes on. */
@@ -277,6 +278,29 @@ export function defineLocalAgentCommands(
         const id: LocalAgentId | undefined =
           typeof agent === "string" && isLocalAgent(agent) ? agent : undefined;
         return { runs: (await local().runs(id)).slice(0, 20).map(runAnswer) };
+      },
+    ),
+    define(
+      "desk.agents.accounts",
+      "Local agents: their accounts",
+      ["accounts", "usage", "계정"],
+      usageSchemas.accounts,
+      async () => {
+        const read = local().accounts;
+        if (!read) throw new CommandError("failed", "this desk does not read the agents' accounts");
+        return { accounts: await read() };
+      },
+    ),
+    define(
+      "desk.agents.usage",
+      "Local agents: the tokens they used",
+      ["usage", "tokens", "사용량"],
+      usageSchemas.usage,
+      async (args) => {
+        const ask = usageArgs(args);
+        const read = local().usage;
+        if (!read) throw new CommandError("failed", "this desk does not count the agents' usage");
+        return read(ask);
       },
     ),
   ];

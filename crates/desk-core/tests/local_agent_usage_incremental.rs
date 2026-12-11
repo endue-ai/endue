@@ -17,7 +17,7 @@ use kit::*;
 use serde_json::{Value, json};
 use support::*;
 
-fn probe() -> (UsageProbe, Arc<Mutex<UsageReads>>) {
+fn watched() -> (UsageProbe, Arc<Mutex<UsageReads>>) {
     let reads = Arc::new(Mutex::new(UsageReads::default()));
     let probe = UsageProbe {
         reads: Some(reads.clone()),
@@ -64,7 +64,7 @@ fn until(
 #[test]
 fn ten_appended_records_cost_only_their_bytes() {
     let home = usage_home("usage-append");
-    let (probe, reads) = probe();
+    let (probe, reads) = watched();
     let core = desk_with(&home, probe);
     let deliveries = core.events().subscribe_addressed();
     let before = complete(&core, &deliveries, "day");
@@ -104,7 +104,7 @@ fn ten_appended_records_cost_only_their_bytes() {
 #[test]
 fn a_file_that_shrank_or_changed_identity_is_counted_from_its_start() {
     let home = usage_home("usage-shrank");
-    let (probe, reads) = probe();
+    let (probe, reads) = watched();
     let core = desk_with(&home, probe);
     let deliveries = core.events().subscribe_addressed();
     complete(&core, &deliveries, "day");
@@ -153,7 +153,7 @@ fn a_deleted_cache_gives_the_same_totals_after_one_pass() {
     drop(deliveries);
     drop(first);
 
-    let (probe, reads) = probe();
+    let (probe, reads) = watched();
     let restarted = desk_with(&home, probe);
     let deliveries = restarted.events().subscribe_addressed();
     let cached = complete(&restarted, &deliveries, "day");
@@ -165,7 +165,7 @@ fn a_deleted_cache_gives_the_same_totals_after_one_pass() {
     let cache = home.join("data/agents/usage.json");
     assert!(cache.is_file());
     fs::remove_file(&cache).unwrap();
-    let (probe, reads) = probe();
+    let (probe, reads) = watched();
     let rebuilt = desk_with(&home, probe);
     let deliveries = rebuilt.events().subscribe_addressed();
     let again = complete(&rebuilt, &deliveries, "day");

@@ -4,6 +4,7 @@
 //! run of agents.ask reports its steps to them and to its caller as `agents.run`.
 
 mod sessions;
+mod usage;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -309,7 +310,7 @@ impl Core {
     }
 }
 
-fn manage() -> Permission {
+pub(crate) fn manage() -> Permission {
     Permission::AgentsManage(AgentsManagePermission {
         permission: Default::default(),
     })

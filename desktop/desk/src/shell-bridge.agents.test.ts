@@ -3,6 +3,7 @@ import {
   BridgeClient,
   type BridgeEvent,
   browserStub,
+  type LocalAgentAccount,
   type StubHandlers,
 } from "@endue-ai/bridge";
 import { describe, expect, test } from "vitest";
@@ -21,7 +22,7 @@ function setup(handlers: StubHandlers = {}) {
   return { stub, bridge: shellBridge(new BridgeClient(adapter)), calls };
 }
 
-const ACCOUNT = {
+const ACCOUNT: LocalAgentAccount = {
   agent: "codex",
   id: "2222222222222222",
   label: "Work Codex",
