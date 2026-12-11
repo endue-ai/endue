@@ -10,7 +10,9 @@ authorizes callers and supplies the guard. Errors are desk-sys's `Error { code, 
   `request`, `open_settings` (the System Settings pane; `Permission::settings_url`), `displays`,
   `windows(WindowScope)`, `screenshot(&Capture)` (PNG, size, scale, bounds; `Capture::fit`),
   `focused`, `tree(&ElementRef, Budget)`, `find(.., &Query, ..)`, `apps`; acts take a `Permit`:
-  `post(Event)`, `perform(AxAction)`, `set(Setting)`, `launch(Launch)`, `app(pid, AppOp)`.
+  `post(Event)`, `perform(AxAction)`, `set(Setting)`, `launch(Launch)`, `app(pid, AppOp)`,
+  `window(id, WindowAct)`, `opener(file, app)` and `open(Open)` (ADR 0477; macOS only). `open::check_document`
+  refuses programs, folders, links and executable files, before the guard and again before the open.
 - `os()`: macOS (AXUIElement, CGEvent, ScreenCaptureKit on 14+ else CGWindowListCreateImage,
   NSWorkspace); Windows (UI Automation, SendInput, GDI, physical pixels; ADR 0490); Linux (ADR 0491:
   AT-SPI, the desktop portal on Wayland with its restore token kept, XTest and GetImage on X11; no
@@ -30,11 +32,9 @@ authorizes callers and supplies the guard. Errors are desk-sys's `Error { code, 
 
 ## Testing
 
-`cargo test -p desk-computer`: `tests/fake.rs` and `tests/control.rs` (`Control` over the fake:
-order, scripted screens and trees, permissions, guard, stop flag, rate limit), `tests/api.rs`
-(budgets, finder, chunking, chords, capture sizes), `tests/unsupported.rs` (no driver), `tests/linux.rs` (no session), unit tests in `src/linux/` and `src/windows/`, `tests/voice.rs` (numbers, menu items, both pressed through `Control`).
-`tests/macos.rs` is ignored: read-only checks of the real OS, run on a Mac with
-`cargo test -p desk-computer --test macos -- --ignored`; it never posts input. `tests/windows.rs`
-is ignored too: the same reads and a Notepad run, by hand on Windows with
-`docs/qa/computer-use-windows.md`. `tests/linux.rs`'s ignored checks run the same way in a
-Wayland and an X11 session (`docs/qa/computer-linux.md`).
+`cargo test -p desk-computer`: `tests/fake.rs`, `tests/control.rs` (`Control` over the fake), `tests/open.rs`
+(documents, never programs), `tests/api.rs` (budgets, finder, chunking, chords, capture sizes), `tests/unsupported.rs`,
+`tests/linux.rs` (no session), unit tests in `src/linux/` and `src/windows/`, `tests/voice.rs`.
+Ignored, by hand: `tests/macos.rs` on a Mac (`-- --ignored`; read-only, never posts input),
+`tests/windows.rs` on Windows (`docs/qa/computer-use-windows.md`), and `tests/linux.rs` in a Wayland
+and an X11 session (`docs/qa/computer-linux.md`).
