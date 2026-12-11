@@ -8,7 +8,11 @@
       "routine": {
         "id": "morning",
         "name": "Morning brief",
-        "when": { "at": ["09:00"], "days": ["mon", "tue", "wed", "thu", "fri"], "zone": "Asia/Seoul" },
+        "when": {
+          "at": ["09:00"],
+          "days": ["mon", "tue", "wed", "thu", "fri"],
+          "zone": "Asia/Seoul"
+        },
         "line": "Tell me what is on today and which runs failed overnight.",
         "allow": ["endue.calendar.*", "desk.agents.runs"],
         "output": "notice",

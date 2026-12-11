@@ -12,15 +12,7 @@
     "RoutineDay": {
       "description": "A day of the week.",
       "type": "string",
-      "enum": [
-        "mon",
-        "tue",
-        "wed",
-        "thu",
-        "fri",
-        "sat",
-        "sun"
-      ]
+      "enum": ["mon", "tue", "wed", "thu", "fri", "sat", "sun"]
     },
     "RoutineWhen": {
       "description": "When a routine runs: at times of the day in a time zone (on the days named, every day when none are), or every so many minutes from when it was set.",
@@ -61,36 +53,24 @@
       "allOf": [
         {
           "if": {
-            "required": [
-              "every"
-            ]
+            "properties": {
+              "every": true
+            },
+            "required": ["every"]
           },
           "then": {
-            "not": {
-              "anyOf": [
-                {
-                  "required": [
-                    "at"
-                  ]
-                },
-                {
-                  "required": [
-                    "days"
-                  ]
-                },
-                {
-                  "required": [
-                    "zone"
-                  ]
-                }
-              ]
+            "properties": {
+              "at": false,
+              "days": false,
+              "zone": false
             }
           },
           "else": {
-            "required": [
-              "at",
-              "zone"
-            ]
+            "properties": {
+              "at": true,
+              "zone": true
+            },
+            "required": ["at", "zone"]
           }
         }
       ]
@@ -98,19 +78,12 @@
     "RoutineOutput": {
       "description": "Where a run's answer goes: a notice, a note (a Markdown file per routine in the desk's folder) or a mail draft Eris leaves (a send stays held).",
       "type": "string",
-      "enum": [
-        "notice",
-        "note",
-        "mail-draft"
-      ]
+      "enum": ["notice", "note", "mail-draft"]
     },
     "RoutineMissed": {
       "description": "What a time missed while the computer slept or the desk was off does at the next start: once runs one run, skip waits for the next time.",
       "type": "string",
-      "enum": [
-        "once",
-        "skip"
-      ]
+      "enum": ["once", "skip"]
     },
     "RoutineLimits": {
       "description": "What one run may take, and how often the routine may run.",
@@ -184,16 +157,7 @@
           "$ref": "#/$defs/RoutineLimits"
         }
       },
-      "required": [
-        "id",
-        "name",
-        "when",
-        "line",
-        "allow",
-        "output",
-        "missed",
-        "enabled"
-      ],
+      "required": ["id", "name", "when", "line", "allow", "output", "missed", "enabled"],
       "additionalProperties": false
     },
     "RoutineListed": {
@@ -216,42 +180,23 @@
           "minimum": 0
         }
       },
-      "required": [
-        "routine",
-        "running",
-        "runsToday"
-      ],
+      "required": ["routine", "running", "runsToday"],
       "additionalProperties": false
     },
     "RoutineRunState": {
       "description": "How a run stands: running, done, failed (the brain or the desk failed), stopped (the person pressed Stop), limited (a limit ended it) or skipped (its time came and a limit or a missed skip kept it from starting).",
       "type": "string",
-      "enum": [
-        "running",
-        "done",
-        "failed",
-        "stopped",
-        "limited",
-        "skipped"
-      ]
+      "enum": ["running", "done", "failed", "stopped", "limited", "skipped"]
     },
     "RoutineStart": {
       "description": "What started a run: its time, a time missed while the desk was off, or the person (Run now).",
       "type": "string",
-      "enum": [
-        "time",
-        "missed",
-        "person"
-      ]
+      "enum": ["time", "missed", "person"]
     },
     "RoutineLimit": {
       "description": "The limit a run reached.",
       "type": "string",
-      "enum": [
-        "calls",
-        "minutes",
-        "per-day"
-      ]
+      "enum": ["calls", "minutes", "per-day"]
     },
     "RoutineRun": {
       "description": "One run of a routine, as its history keeps it.",
@@ -331,12 +276,7 @@
     "RoutineHeldState": {
       "description": "waiting for the person, approved (and run), denied, or lapsed a day after it was held.",
       "type": "string",
-      "enum": [
-        "waiting",
-        "approved",
-        "denied",
-        "lapsed"
-      ]
+      "enum": ["waiting", "approved", "denied", "lapsed"]
     },
     "RoutineHeld": {
       "description": "A call a run could not make without the person: held, never carded while they were away.",
@@ -410,11 +350,7 @@
           "$ref": "#/$defs/RoutinesListParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "RoutinesListParams": {
@@ -442,10 +378,7 @@
           "maxItems": 500
         }
       },
-      "required": [
-        "routines",
-        "held"
-      ],
+      "required": ["routines", "held"],
       "additionalProperties": false
     },
     "RoutinesSetRequest": {
@@ -462,11 +395,7 @@
           "$ref": "#/$defs/RoutinesSetParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "RoutinesSetParams": {
@@ -477,9 +406,7 @@
           "$ref": "#/$defs/Routine"
         }
       },
-      "required": [
-        "routine"
-      ],
+      "required": ["routine"],
       "additionalProperties": false
     },
     "RoutinesSetResult": {
@@ -490,9 +417,7 @@
           "$ref": "#/$defs/RoutineListed"
         }
       },
-      "required": [
-        "routine"
-      ],
+      "required": ["routine"],
       "additionalProperties": false
     },
     "RoutinesRemoveRequest": {
@@ -509,11 +434,7 @@
           "$ref": "#/$defs/RoutinesRemoveParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "RoutinesRemoveParams": {
@@ -524,9 +445,7 @@
           "$ref": "#/$defs/RoutineId"
         }
       },
-      "required": [
-        "id"
-      ],
+      "required": ["id"],
       "additionalProperties": false
     },
     "RoutinesRemoveResult": {
@@ -549,11 +468,7 @@
           "$ref": "#/$defs/RoutinesRunParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "RoutinesRunParams": {
@@ -564,9 +479,7 @@
           "$ref": "#/$defs/RoutineId"
         }
       },
-      "required": [
-        "id"
-      ],
+      "required": ["id"],
       "additionalProperties": false
     },
     "RoutinesRunResult": {
@@ -578,9 +491,7 @@
           "maxLength": 64
         }
       },
-      "required": [
-        "runId"
-      ],
+      "required": ["runId"],
       "additionalProperties": false
     },
     "RoutinesStopRequest": {
@@ -597,11 +508,7 @@
           "$ref": "#/$defs/RoutinesStopParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "RoutinesStopParams": {
@@ -612,9 +519,7 @@
           "$ref": "#/$defs/RoutineId"
         }
       },
-      "required": [
-        "id"
-      ],
+      "required": ["id"],
       "additionalProperties": false
     },
     "RoutinesStopResult": {
@@ -625,9 +530,7 @@
           "type": "boolean"
         }
       },
-      "required": [
-        "stopped"
-      ],
+      "required": ["stopped"],
       "additionalProperties": false
     },
     "RoutinesRunsRequest": {
@@ -644,11 +547,7 @@
           "$ref": "#/$defs/RoutinesRunsParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "RoutinesRunsParams": {
@@ -682,18 +581,13 @@
           "maxItems": 200
         }
       },
-      "required": [
-        "runs"
-      ],
+      "required": ["runs"],
       "additionalProperties": false
     },
     "RoutineAnswer": {
       "description": "The person's answer to a held call.",
       "type": "string",
-      "enum": [
-        "approve",
-        "deny"
-      ]
+      "enum": ["approve", "deny"]
     },
     "RoutinesAnswerRequest": {
       "description": "The person's answer to a held call: approve runs it now as Eris, once; deny drops it. A lapsed one cannot be answered.",
@@ -709,11 +603,7 @@
           "$ref": "#/$defs/RoutinesAnswerParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "RoutinesAnswerParams": {
@@ -729,10 +619,7 @@
           "$ref": "#/$defs/RoutineAnswer"
         }
       },
-      "required": [
-        "heldId",
-        "answer"
-      ],
+      "required": ["heldId", "answer"],
       "additionalProperties": false
     },
     "RoutinesAnswerResult": {
@@ -743,9 +630,7 @@
           "$ref": "#/$defs/RoutineHeld"
         }
       },
-      "required": [
-        "held"
-      ],
+      "required": ["held"],
       "additionalProperties": false
     },
     "RoutinesPresenceRequest": {
@@ -762,11 +647,7 @@
           "$ref": "#/$defs/RoutinesPresenceParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "RoutinesPresenceParams": {
@@ -777,9 +658,7 @@
           "type": "boolean"
         }
       },
-      "required": [
-        "present"
-      ],
+      "required": ["present"],
       "additionalProperties": false
     },
     "RoutinesPresenceResult": {
@@ -794,9 +673,7 @@
           "maxItems": 200
         }
       },
-      "required": [
-        "away"
-      ],
+      "required": ["away"],
       "additionalProperties": false
     },
     "RoutinesChangedEvent": {
@@ -810,10 +687,7 @@
           "$ref": "#/$defs/RoutinesChangedData"
         }
       },
-      "required": [
-        "event",
-        "data"
-      ],
+      "required": ["event", "data"],
       "additionalProperties": false
     },
     "RoutinesChangedData": {
