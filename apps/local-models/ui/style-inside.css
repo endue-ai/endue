@@ -1,0 +1,406 @@
+/* Inside: the model as a structure. The view and its parts list side by side, the list under the view
+   on a narrow window; the caption always under the view; a part's card floats over it. Colours are
+   the chart tokens of the storage types and the text and border tokens (scripts/ui-lint.mjs). */
+
+.lm-inside {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: auto;
+  background: var(--desk-background);
+}
+
+.lm-inside[hidden] {
+  display: none;
+}
+
+.lm-in-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--desk-space-2) var(--desk-space-4);
+  padding: var(--desk-space-3) var(--desk-space-4);
+  border-bottom: 1px solid var(--lm-line);
+}
+
+.lm-in-label {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+  min-width: 0;
+  font-size: var(--desk-text-sm);
+  color: var(--desk-text-muted);
+}
+
+.lm-in-pick {
+  min-width: 0;
+  max-width: min(100%, 360px);
+}
+
+.lm-in-speed,
+.lm-in-context {
+  font-size: var(--desk-text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--desk-text-muted);
+}
+
+.lm-in-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(200px, 280px);
+  /* As tall as the window, and never shorter than the view with its legend and caption. */
+  flex: 1 0 auto;
+}
+
+.lm-in-view {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.lm-in-stage {
+  position: relative;
+  flex: 1;
+  min-height: 280px;
+}
+
+.lm-in-canvas,
+.lm-in-flat {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+}
+
+.lm-in-canvas {
+  touch-action: none;
+  cursor: grab;
+}
+
+.lm-in-canvas:active {
+  cursor: grabbing;
+}
+
+.lm-in-canvas:focus-visible {
+  outline: 2px solid var(--desk-ring);
+  outline-offset: -2px;
+}
+
+.lm-in-reading,
+.lm-in-empty,
+.lm-in-error {
+  margin: var(--desk-space-8) var(--desk-space-4);
+}
+
+.lm-in-reading {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+  color: var(--desk-text-muted);
+}
+
+.lm-in-newest,
+.lm-in-prompt,
+.lm-in-note,
+.lm-in-candidates {
+  position: absolute;
+  margin: 0;
+  max-width: calc(100% - 2 * var(--desk-space-3));
+  font-size: var(--desk-text-xs);
+  pointer-events: none;
+}
+
+.lm-in-newest {
+  top: var(--desk-space-3);
+  left: var(--desk-space-3);
+  max-width: 50%;
+  font-family: var(--desk-font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.lm-in-candidates {
+  top: var(--desk-space-3);
+  right: var(--desk-space-3);
+  display: grid;
+  gap: var(--desk-space-1);
+  padding: 0;
+  list-style: none;
+}
+
+.lm-in-candidate {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--desk-space-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.lm-in-token {
+  font-family: var(--desk-font-mono);
+  white-space: pre;
+}
+
+.lm-in-prompt {
+  bottom: var(--desk-space-3);
+  left: var(--desk-space-3);
+  max-width: 60%;
+  color: var(--desk-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lm-in-note {
+  bottom: var(--desk-space-3);
+  right: var(--desk-space-3);
+  max-width: 40%;
+  color: var(--desk-text-muted);
+  text-align: end;
+}
+
+.lm-in-newest[hidden],
+.lm-in-prompt[hidden],
+.lm-in-note[hidden],
+.lm-in-candidates[hidden] {
+  display: none;
+}
+
+.lm-in-cardhost:empty {
+  display: none;
+}
+
+.lm-in-cardhost {
+  position: absolute;
+  top: var(--desk-space-3);
+  right: var(--desk-space-3);
+  width: min(340px, calc(100% - 2 * var(--desk-space-3)));
+  max-height: calc(100% - 2 * var(--desk-space-3));
+  overflow: auto;
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-lg);
+  background: var(--desk-popover);
+  box-shadow: var(--desk-shadow-md);
+}
+
+.lm-in-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-2);
+  padding: var(--desk-space-3) var(--desk-space-4) var(--desk-space-4);
+  font-size: var(--desk-text-sm);
+}
+
+.lm-in-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--desk-space-2);
+}
+
+.lm-in-card-title {
+  margin: 0;
+  font-size: var(--desk-text-base);
+  font-weight: 600;
+}
+
+.lm-in-card p {
+  margin: 0;
+}
+
+.lm-in-card-note,
+.lm-in-card-more {
+  color: var(--desk-text-muted);
+}
+
+.lm-in-card-bytes {
+  font-variant-numeric: tabular-nums;
+}
+
+.lm-in-tensors {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--desk-text-xs);
+}
+
+.lm-in-tensors caption {
+  text-align: start;
+  font-weight: 600;
+  padding-bottom: var(--desk-space-1);
+}
+
+.lm-in-tensors th,
+.lm-in-tensors td {
+  padding: var(--desk-space-1) var(--desk-space-2) var(--desk-space-1) 0;
+  border-top: 1px solid var(--lm-line-soft);
+  text-align: start;
+  font-weight: 400;
+  font-family: var(--desk-font-mono);
+  overflow-wrap: anywhere;
+}
+
+/* A shape and a type stay whole; the name takes what is left and breaks only if it must. */
+.lm-in-tensors td {
+  white-space: nowrap;
+}
+
+.lm-in-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--desk-space-2) var(--desk-space-4);
+  padding: var(--desk-space-2) var(--desk-space-4) 0;
+  font-size: var(--desk-text-xs);
+  color: var(--desk-text-muted);
+}
+
+.lm-in-legend p {
+  margin: 0;
+}
+
+.lm-in-types {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--desk-space-1) var(--desk-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lm-in-types li {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-1);
+  color: var(--desk-text);
+}
+
+.lm-in-caption {
+  margin: 0;
+  padding: var(--desk-space-2) var(--desk-space-4) var(--desk-space-4);
+  font-size: var(--desk-text-xs);
+  color: var(--desk-text-muted);
+}
+
+.lm-in-side {
+  position: relative;
+  min-width: 0;
+  border-left: 1px solid var(--lm-line);
+}
+
+/* Beside the view the list scrolls in its own column, so a long model does not stretch the page. */
+.lm-in-parts {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+}
+
+.lm-in-part-list {
+  margin: 0;
+  padding: var(--desk-space-2);
+  list-style: none;
+}
+
+.lm-in-part {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+  width: 100%;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--desk-text-sm);
+  text-align: start;
+}
+
+.lm-in-part-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.lm-in-swatch {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: var(--desk-radius-sm);
+  background: var(--desk-text-muted);
+}
+
+.lm-in-swatch[data-color="outline"] {
+  background: none;
+  border: 1px dashed var(--desk-text-muted);
+}
+
+.lm-in-swatch[data-color="1"] { background: var(--desk-chart-1); }
+.lm-in-swatch[data-color="2"] { background: var(--desk-chart-2); }
+.lm-in-swatch[data-color="3"] { background: var(--desk-chart-3); }
+.lm-in-swatch[data-color="4"] { background: var(--desk-chart-4); }
+.lm-in-swatch[data-color="5"] { background: var(--desk-chart-5); }
+.lm-in-swatch[data-color="6"] { background: var(--desk-chart-6); }
+.lm-in-swatch[data-color="7"] { background: var(--desk-chart-7); }
+.lm-in-swatch[data-color="8"] { background: var(--desk-chart-8); }
+.lm-in-swatch[data-color="9"] { background: var(--desk-chart-9); }
+.lm-in-swatch[data-color="10"] { background: var(--desk-chart-10); }
+
+.lm-in-mode {
+  flex-basis: 100%;
+}
+
+/* The flat diagram: the parts in their chart colours, the one in focus edged in text colour. */
+.lm-in-shape {
+  cursor: pointer;
+}
+
+.lm-in-shape[data-lit] rect {
+  stroke: var(--desk-text);
+  stroke-width: 1;
+}
+
+.lm-in-type {
+  font-size: calc(var(--desk-text-2xs) / 2);
+  font-family: var(--desk-font-mono);
+  fill: var(--desk-text);
+  pointer-events: none;
+}
+
+.lm-in-ring {
+  stroke: var(--desk-text);
+}
+
+.lm-in-pulses line {
+  stroke: var(--desk-text);
+  stroke-width: 0.8;
+}
+
+.lm-in-flowband {
+  fill: var(--desk-text);
+}
+
+@media (max-width: 640px) {
+  .lm-in-body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto;
+  }
+
+  .lm-in-side {
+    border-left: 0;
+    border-top: 1px solid var(--lm-line);
+  }
+
+  /* Under the view the list is part of the page, which scrolls. */
+  .lm-in-parts {
+    position: static;
+    overflow: visible;
+  }
+}
+
+@media (forced-colors: active) {
+  .lm-in-swatch,
+  .lm-in-swatch[data-color] {
+    forced-color-adjust: none;
+    border: 1px solid CanvasText;
+  }
+
+  .lm-in-cardhost {
+    border-color: CanvasText;
+  }
+}
