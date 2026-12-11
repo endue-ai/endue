@@ -1,0 +1,190 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/system.schema.json",
+  "title": "endue bridge v0: system",
+  "description": "The computer itself (ED-03, ADR 0465): system.state reads sound, appearance and power, system.set changes sound and appearance, and system.act does one thing now: sleep the display, lock, sleep, restart, shut down, log out or take a screenshot. Reading needs system:read; each change and act needs system:control naming its group. macOS first; elsewhere every call is unsupported.",
+  "$defs": {
+    "SystemStateRequest": {
+      "description": "Read the output volume, whether sound is muted, the appearance and the power source.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "system.state"
+        },
+        "params": {
+          "$ref": "#/$defs/SystemStateParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "SystemStateParams": {
+      "description": "Parameters of system.state.",
+      "type": "object",
+      "properties": {
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/SystemReadPermission"
+        }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "SystemStateResult": {
+      "description": "Result of system.state, system.set's answer too.",
+      "$ref": "#/$defs/SystemState"
+    },
+    "SystemState": {
+      "description": "What the computer is set to now.",
+      "type": "object",
+      "properties": {
+        "volume": {
+          "$ref": "#/$defs/SystemVolume"
+        },
+        "muted": {
+          "description": "Whether the output is muted; the volume is kept while it is.",
+          "type": "boolean"
+        },
+        "appearance": {
+          "$ref": "#/$defs/SystemAppearance"
+        },
+        "power": {
+          "$ref": "#/$defs/SystemPower"
+        }
+      },
+      "required": ["volume", "muted", "appearance", "power"],
+      "additionalProperties": false
+    },
+    "SystemVolume": {
+      "description": "The output volume, from 0 (silent) to 100.",
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "SystemAppearance": {
+      "description": "The system's appearance: light or dark.",
+      "type": "string",
+      "enum": ["light", "dark"]
+    },
+    "SystemPower": {
+      "description": "Where power comes from. battery: running on the battery now. charge, charging and minutesLeft only where the computer has a battery; minutesLeft only while the system has an estimate (to empty on battery, to full while charging).",
+      "type": "object",
+      "properties": {
+        "battery": {
+          "type": "boolean"
+        },
+        "charge": {
+          "description": "The battery's charge in percent.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "charging": {
+          "type": "boolean"
+        },
+        "minutesLeft": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["battery"],
+      "additionalProperties": false
+    },
+    "SystemSetRequest": {
+      "description": "Change the volume, the mute or the appearance; what is absent stays. Answers the state after the change.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "system.set"
+        },
+        "params": {
+          "$ref": "#/$defs/SystemSetParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "SystemSetParams": {
+      "description": "Parameters of system.set. volume and muted need the sound group, appearance the appearance group; at least one is given.",
+      "type": "object",
+      "properties": {
+        "volume": {
+          "$ref": "#/$defs/SystemVolume"
+        },
+        "muted": {
+          "type": "boolean"
+        },
+        "appearance": {
+          "$ref": "#/$defs/SystemAppearance"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/SystemControlPermission"
+        }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "SystemSetResult": {
+      "description": "Result of system.set: the state after the change.",
+      "$ref": "#/$defs/SystemState"
+    },
+    "SystemActRequest": {
+      "description": "Do one thing now. sleep-display and screenshot are the display group, lock and log-out the session group, sleep, restart and shut-down the power group. An agent's restart, shut-down and log-out wait for the person's approval (ADR 0078); the person's own spoken command keeps its spoken tier (ADR 0444).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "system.act"
+        },
+        "params": {
+          "$ref": "#/$defs/SystemActParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "SystemActParams": {
+      "description": "Parameters of system.act.",
+      "type": "object",
+      "properties": {
+        "act": {
+          "$ref": "#/$defs/SystemAct"
+        },
+        "to": {
+          "description": "screenshot only: an absolute path of the PNG to write, or clipboard; absent, the clipboard. A relative path is invalid_params.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/SystemControlPermission"
+        }
+      },
+      "required": ["act", "scope"],
+      "additionalProperties": false
+    },
+    "SystemAct": {
+      "description": "sleep-display: turn the displays off now. lock: lock the login session (the login window asks for the password). sleep: put the computer to sleep. restart, shut-down, log-out: as the system's own menu, apps asked to quit first. screenshot: the whole screen, as a PNG file or on the clipboard.",
+      "type": "string",
+      "enum": ["sleep-display", "lock", "sleep", "restart", "shut-down", "log-out", "screenshot"]
+    },
+    "SystemActResult": {
+      "description": "Result of system.act: the act was handed to the system.",
+      "type": "object",
+      "properties": {
+        "done": {
+          "const": true
+        }
+      },
+      "required": ["done"],
+      "additionalProperties": false
+    }
+  }
+}

@@ -161,6 +161,8 @@ const WORDS: Record<Permission["permission"], string> = {
   "studio:manage": "create and manage your endue agents",
   "computer:see": "see your screen and the apps on it",
   "computer:control": "operate your computer's apps with the mouse and keyboard",
+  "system:read": "read your computer's volume, appearance and battery",
+  "system:control": "change your computer's sound, appearance, display, session or power",
   "web:browse": "show web pages",
   "web:control": "read the web pages it shows and scroll, click and type in them",
 };

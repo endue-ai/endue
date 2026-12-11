@@ -258,43 +258,28 @@ pub fn covers(grant: &Permission, scope: &Permission) -> bool {
         (Permission::AudioCapture(g), Permission::AudioCapture(s)) => {
             s.wake_word != Some(true) || g.wake_word == Some(true)
         }
-        (Permission::UiSurface(_), Permission::UiSurface(_)) => true,
-        (Permission::UiNotify(_), Permission::UiNotify(_)) => true,
-        (Permission::AppManage(_), Permission::AppManage(_)) => true,
-        (Permission::SearchRead(_), Permission::SearchRead(_)) => true,
-        (Permission::SearchSystem(_), Permission::SearchSystem(_)) => true,
-        (Permission::BrainConverse(_), Permission::BrainConverse(_)) => true,
-        (Permission::BrainAsk(_), Permission::BrainAsk(_)) => true,
         (Permission::CmdInvoke(g), Permission::CmdInvoke(s)) => {
             s.ids.iter().all(|a| g.ids.iter().any(|p| star_match(p, a)))
         }
         (Permission::EventsSubscribe(g), Permission::EventsSubscribe(s)) => {
             s.names.iter().all(|name| g.names.contains(name))
         }
-        (Permission::PermManage(_), Permission::PermManage(_)) => true,
         (Permission::DataRead(g), Permission::DataRead(s)) => {
             narrows(g.kinds.as_deref(), s.kinds.as_deref(), |g, a| g == a)
                 && narrows(g.sources.as_deref(), s.sources.as_deref(), |p, a| {
                     star_match(p, a)
                 })
         }
-        (Permission::ConnectorManage(_), Permission::ConnectorManage(_)) => true,
-        (Permission::ViewManage(_), Permission::ViewManage(_)) => true,
         (Permission::SettingsRead(g), Permission::SettingsRead(s)) => s
             .keys
             .iter()
             .all(|a| g.keys.iter().any(|p| setting_match(p, a))),
-        (Permission::LogRead(_), Permission::LogRead(_)) => true,
-        (Permission::UpdateManage(_), Permission::UpdateManage(_)) => true,
-        (Permission::ThemeManage(_), Permission::ThemeManage(_)) => true,
-        (Permission::AccountManage(_), Permission::AccountManage(_)) => true,
-        (Permission::AgentsManage(_), Permission::AgentsManage(_)) => true,
-        (Permission::MemoryRead(_), Permission::MemoryRead(_)) => true,
-        (Permission::MemoryWrite(_), Permission::MemoryWrite(_)) => true,
-        (Permission::StudioManage(_), Permission::StudioManage(_)) => true,
         (Permission::ComputerSee(g), Permission::ComputerSee(s)) => apps_cover(&g.apps, &s.apps),
         (Permission::ComputerControl(g), Permission::ComputerControl(s)) => {
             apps_cover(&g.apps, &s.apps)
+        }
+        (Permission::SystemControl(g), Permission::SystemControl(s)) => {
+            s.groups.iter().all(|group| g.groups.contains(group))
         }
         // shell:open: an absent list covers nothing, and only an absent scope list is covered by it.
         (Permission::ShellOpen(g), Permission::ShellOpen(s)) => {
@@ -307,7 +292,9 @@ pub fn covers(grant: &Permission, scope: &Permission) -> bool {
                     s.paths.as_deref().unwrap_or_default(),
                 )
         }
-        _ => false,
+        (Permission::CmdAdvise(_), _) => false,
+        // A kind with no scope of its own covers itself; no kind covers another.
+        (g, s) => g == s,
     }
 }
 
@@ -369,7 +356,10 @@ pub(crate) fn scope_allows(scope: &Permission, target: &Target<'_>) -> bool {
             | Permission::MemoryWrite(_)
             | Permission::StudioManage(_)
             | Permission::ComputerSee(_)
-            | Permission::ComputerControl(_),
+            | Permission::ComputerControl(_)
+            | Permission::SystemRead(_)
+            // system.*: the core checks the groups a call touches against the scope (core_system).
+            | Permission::SystemControl(_),
             Target::None,
         ) => true,
         (Permission::ComputerSee(s), Target::App(app)) => app_in(&s.apps, *app),

@@ -23,6 +23,8 @@
   "kind.permManage": "管理权限",
   "kind.computerControl": "操作你的电脑",
   "kind.computerSee": "查看你的屏幕和应用",
+  "kind.systemControl": "更改电脑的声音、显示和电源",
+  "kind.systemRead": "读取电脑的音量和电池",
   "kind.appManage": "管理应用",
   "kind.updateManage": "管理 endue 更新",
   "kind.accountManage": "让 endue 登录 endue ID",

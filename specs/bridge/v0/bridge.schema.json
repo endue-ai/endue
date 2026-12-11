@@ -277,7 +277,10 @@
         { "$ref": "dialog.schema.json#/$defs/DialogOpenRequest" },
         { "$ref": "dialog.schema.json#/$defs/DialogSaveRequest" },
         { "$ref": "voice.schema.json#/$defs/VoiceHearRequest" },
-        { "$ref": "voice.schema.json#/$defs/VoiceModeRequest" }
+        { "$ref": "voice.schema.json#/$defs/VoiceModeRequest" },
+        { "$ref": "system.schema.json#/$defs/SystemStateRequest" },
+        { "$ref": "system.schema.json#/$defs/SystemSetRequest" },
+        { "$ref": "system.schema.json#/$defs/SystemActRequest" }
       ]
     },
     "BridgeResponse": {

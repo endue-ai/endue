@@ -1,7 +1,6 @@
 # desk-sys
 
-Primitives behind cargo features (Linux `audio` needs `libasound2-dev`), no permission checks. Calls return
-`Error { code, message }` (bridge `ErrorCode`); OS permission `io::Error`s are `io_error`.
+Primitives behind cargo features (Linux `audio` needs `libasound2-dev`), no permission checks. Calls return `Error { code, message }` (bridge `ErrorCode`); OS permission `io::Error`s are `io_error`.
 
 ## Features and public API
 - `fs`: `read`, `list` (sorted `Entry`s) and `stat` (`Stat { kind, size, modified, readonly }`), links
@@ -33,6 +32,7 @@ Primitives behind cargo features (Linux `audio` needs `libasound2-dev`), no perm
   last, `stop` or drop; `permission_denied` until `Authorized`. `os()`: cpal; `fake::FakeInput`.
 - `speech` (ADR 0406): `Recogniser` (`supports`, `authorization`, `start -> Recognition { feed, finish }`);
   `os()`: Speech on macOS, on-device only, else `None`; `fake::FakeRecogniser` (scripted, with `audio-api`).
+- `system` (ADR 0465): `System` (sound, appearance, power, `act`); `os()`: macOS tools, else `unsupported`; `fake::FakeSystem`.
 - `keychain` (ADR 0239): `Keychain` (`get`, `set`, `delete` per account); `os(SERVICE)`; `fake::FakeKeychain`.
 
 ## Testing

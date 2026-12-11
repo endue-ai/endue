@@ -40,6 +40,8 @@
         { "$ref": "#/$defs/StudioManagePermission" },
         { "$ref": "#/$defs/ComputerSeePermission" },
         { "$ref": "#/$defs/ComputerControlPermission" },
+        { "$ref": "#/$defs/SystemReadPermission" },
+        { "$ref": "#/$defs/SystemControlPermission" },
         { "$ref": "#/$defs/WebBrowsePermission" },
         { "$ref": "#/$defs/WebControlPermission" }
       ]
@@ -458,6 +460,34 @@
       },
       "required": ["permission"],
       "additionalProperties": false
+    },
+    "SystemReadPermission": {
+      "description": "Read what the computer itself is set to with system.state (ADR 0465): the output volume and mute, the light or dark appearance, and whether it runs on its battery, the charge and the time left.",
+      "type": "object",
+      "properties": { "permission": { "const": "system:read" } },
+      "required": ["permission"],
+      "additionalProperties": false
+    },
+    "SystemControlPermission": {
+      "description": "Change the computer itself with system.set and system.act (ADR 0465), in the groups named: sound (volume and mute), appearance (light or dark), display (sleep the displays, take a screenshot), session (lock, log out) and power (sleep, restart, shut down). A grant covers only the groups it names. An agent's restart, shut-down and log-out wait for the person's approval (ADR 0078).",
+      "type": "object",
+      "properties": {
+        "permission": { "const": "system:control" },
+        "groups": {
+          "description": "The groups the permission covers.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/SystemGroup" },
+          "minItems": 1,
+          "uniqueItems": true
+        }
+      },
+      "required": ["permission", "groups"],
+      "additionalProperties": false
+    },
+    "SystemGroup": {
+      "description": "A group of what system:control changes: sound, appearance, display, session or power.",
+      "type": "string",
+      "enum": ["sound", "appearance", "display", "session", "power"]
     },
     "AppBundleId": {
       "description": "An application's bundle identifier, such as com.apple.TextEdit: letters, digits, dots and hyphens.",

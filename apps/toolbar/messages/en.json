@@ -35,6 +35,8 @@
   "kind.permManage": "Manage permissions",
   "kind.computerControl": "Operate your computer",
   "kind.computerSee": "See your screen and apps",
+  "kind.systemControl": "Change your computer's sound, display and power",
+  "kind.systemRead": "Read your computer's volume and battery",
   "kind.appManage": "Manage apps",
   "kind.updateManage": "Manage desk updates",
   "kind.accountManage": "Sign the desk in to endue ID",

@@ -1,7 +1,7 @@
 //! What an approval is about (ADR 0078): the agent's call (`fs.write`, `proc.spawn`, `net.fetch`,
-//! `cmd.invoke`, `memory.remember`, `computer.*`), its target, what a `task` answer approves for the
-//! rest of the conversation and what an `always` answer keeps (ADR 0464), and the `perm.approval` it
-//! shows, with its preview (`approval_preview`).
+//! `cmd.invoke`, `memory.remember`, `computer.*`, `system.act`), its target, what a `task` answer
+//! approves for the rest of the conversation and what an `always` answer keeps (ADR 0464), and the
+//! `perm.approval` it shows, with its preview (`approval_preview`).
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -60,6 +60,11 @@ pub(crate) enum Action<'a> {
         label: &'a str,
         summary: &'a str,
     },
+    /// system.act (ADR 0465): an agent's restart, shut-down or log-out, by its name; its scope's
+    /// groups were checked before. Approved once at a time, never for a task or always.
+    System {
+        act: &'a str,
+    },
 }
 
 impl<'a> Action<'a> {
@@ -82,6 +87,7 @@ impl<'a> Action<'a> {
                     method: ApprovalAction::ComputerAppsQuit,
                     ..
                 }
+                | Self::System { .. }
         ) && !matches!(
             self,
             Self::Web { site: "", .. } | Self::Web { once: true, .. }
@@ -94,7 +100,7 @@ impl<'a> Action<'a> {
     /// the same program do something else) or a site the desk cannot name exactly.
     pub(crate) fn always_scope(&self, scope: &Permission) -> Option<Permission> {
         match self {
-            Self::Computer { .. } => None,
+            Self::Computer { .. } | Self::System { .. } => None,
             Self::Spawn { env: Some(env), .. } if !env.is_empty() => None,
             Self::Invoke {
                 id: TERMINAL_RUN,
@@ -140,6 +146,7 @@ impl<'a> Action<'a> {
             Self::Remember { .. } => ApprovalAction::MemoryRemember,
             Self::Web { .. } => ApprovalAction::WebAct,
             Self::Computer { method, .. } => *method,
+            Self::System { .. } => ApprovalAction::SystemAct,
         }
     }
 
@@ -152,6 +159,7 @@ impl<'a> Action<'a> {
             Self::Remember { .. } => Target::None,
             Self::Web { site, .. } => Target::Url(site),
             Self::Computer { app, .. } => Target::App(app),
+            Self::System { .. } => Target::None,
         }
     }
 
@@ -170,6 +178,7 @@ impl<'a> Action<'a> {
                 }
             }
             Self::Computer { label, .. } => label,
+            Self::System { act, .. } => act,
         }
     }
 
@@ -192,6 +201,7 @@ impl<'a> Action<'a> {
             ApprovalAction::ComputerAppsLaunch => "computer.apps.launch",
             ApprovalAction::ComputerAppsActivate => "computer.apps.activate",
             ApprovalAction::ComputerAppsQuit => "computer.apps.quit",
+            ApprovalAction::SystemAct => "system.act",
         }
     }
 
@@ -259,6 +269,7 @@ impl<'a> Action<'a> {
             Self::Fetch { method, url } => (Some(url_preview(method, url)), None),
             Self::Invoke { args, .. } => (Some(args_preview(args)), None),
             Self::Remember { text } => (Some(fact_preview(text)), None),
+            Self::System { .. } => (None, None),
             Self::Computer { summary, .. } | Self::Web { summary, .. } => {
                 let input = ApprovalPreview {
                     kind: ApprovalPreviewKind::Input,

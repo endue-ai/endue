@@ -12,6 +12,7 @@ publish.workspace = true
 desk-computer = { path = "../desk-computer" }
 desk-memory.workspace = true
 desk-spoken = { path = "../desk-spoken" }
+desk-sys = { workspace = true, features = ["system"] }
 getrandom = "0.4"
 
 [lints]

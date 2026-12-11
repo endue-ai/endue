@@ -1244,6 +1244,8 @@ pub enum Permission {
     StudioManage(StudioManagePermission),
     ComputerSee(ComputerSeePermission),
     ComputerControl(ComputerControlPermission),
+    SystemRead(SystemReadPermission),
+    SystemControl(SystemControlPermission),
     WebBrowse(WebBrowsePermission),
     WebControl(WebControlPermission),
 }
@@ -1539,6 +1541,37 @@ pub struct ComputerControlPermission {
     /// Bundle ids of the apps the permission covers; absent, every app.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub apps: Option<Vec<AppBundleId>>,
+}
+
+/// Read what the computer itself is set to with system.state (ADR 0465): the output volume and mute, the light or dark appearance, and whether it runs on its battery, the charge and the time left.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SystemReadPermission {
+    pub permission: SystemReadPermissionPermission,
+}
+
+/// Change the computer itself with system.set and system.act (ADR 0465), in the groups named: sound (volume and mute), appearance (light or dark), display (sleep the displays, take a screenshot), session (lock, log out) and power (sleep, restart, shut down). A grant covers only the groups it names. An agent's restart, shut-down and log-out wait for the person's approval (ADR 0078).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SystemControlPermission {
+    pub permission: SystemControlPermissionPermission,
+    /// The groups the permission covers.
+    pub groups: Vec<SystemGroup>,
+}
+
+/// A group of what system:control changes: sound, appearance, display, session or power.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum SystemGroup {
+    #[serde(rename = "sound")]
+    Sound,
+    #[serde(rename = "appearance")]
+    Appearance,
+    #[serde(rename = "display")]
+    Display,
+    #[serde(rename = "session")]
+    Session,
+    #[serde(rename = "power")]
+    Power,
 }
 
 /// An application's bundle identifier, such as com.apple.TextEdit: letters, digits, dots and hyphens.
@@ -6465,6 +6498,9 @@ pub enum BridgeRequest {
     DialogSave(DialogSaveRequest),
     VoiceHear(VoiceHearRequest),
     VoiceMode(VoiceModeRequest),
+    SystemState(SystemStateRequest),
+    SystemSet(SystemSetRequest),
+    SystemAct(SystemActRequest),
 }
 
 /// The answer to one request: a result, or an error.
@@ -10640,7 +10676,7 @@ pub struct PermApprovalData {
     pub until_stop_app: Option<String>,
 }
 
-/// The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123).
+/// The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum ApprovalAction {
     #[serde(rename = "fs.write")]
@@ -10675,6 +10711,8 @@ pub enum ApprovalAction {
     ComputerAppsActivate,
     #[serde(rename = "computer.apps.quit")]
     ComputerAppsQuit,
+    #[serde(rename = "system.act")]
+    SystemAct,
 }
 
 /// What the call would do, as text. diff: a unified diff of the file as it is against what the write puts there (a new file is all additions), when both are UTF-8 text and the file is at most 1 MiB; the first 200 changed lines. command: the command line, quoted for a POSIX shell. url: the method and the URL. args: the command's args as JSON. fact: the fact memory.remember would keep. input: the act on the computer in words, such as click left at (120, 340). truncated says that the text was cut.
@@ -15732,6 +15770,137 @@ pub enum StudioRoutineTriggerKind {
     Event,
 }
 
+/// Read the output volume, whether sound is muted, the appearance and the power source.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SystemStateRequest {
+    pub id: RequestId,
+    pub method: SystemStateRequestMethod,
+    pub params: SystemStateParams,
+}
+
+/// Parameters of system.state.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SystemStateParams {
+    pub scope: SystemReadPermission,
+}
+
+/// Result of system.state, system.set's answer too.
+pub type SystemStateResult = SystemState;
+
+/// What the computer is set to now.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SystemState {
+    pub volume: SystemVolume,
+    /// Whether the output is muted; the volume is kept while it is.
+    pub muted: bool,
+    pub appearance: SystemAppearance,
+    pub power: SystemPower,
+}
+
+/// The output volume, from 0 (silent) to 100.
+pub type SystemVolume = u64;
+
+/// The system's appearance: light or dark.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum SystemAppearance {
+    #[serde(rename = "light")]
+    Light,
+    #[serde(rename = "dark")]
+    Dark,
+}
+
+/// Where power comes from. battery: running on the battery now. charge, charging and minutesLeft only where the computer has a battery; minutesLeft only while the system has an estimate (to empty on battery, to full while charging).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SystemPower {
+    pub battery: bool,
+    /// The battery's charge in percent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub charge: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub charging: Option<bool>,
+    #[serde(
+        rename = "minutesLeft",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub minutes_left: Option<u64>,
+}
+
+/// Change the volume, the mute or the appearance; what is absent stays. Answers the state after the change.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SystemSetRequest {
+    pub id: RequestId,
+    pub method: SystemSetRequestMethod,
+    pub params: SystemSetParams,
+}
+
+/// Parameters of system.set. volume and muted need the sound group, appearance the appearance group; at least one is given.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SystemSetParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub volume: Option<SystemVolume>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub muted: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub appearance: Option<SystemAppearance>,
+    pub scope: SystemControlPermission,
+}
+
+/// Result of system.set: the state after the change.
+pub type SystemSetResult = SystemState;
+
+/// Do one thing now. sleep-display and screenshot are the display group, lock and log-out the session group, sleep, restart and shut-down the power group. An agent's restart, shut-down and log-out wait for the person's approval (ADR 0078); the person's own spoken command keeps its spoken tier (ADR 0444).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SystemActRequest {
+    pub id: RequestId,
+    pub method: SystemActRequestMethod,
+    pub params: SystemActParams,
+}
+
+/// Parameters of system.act.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SystemActParams {
+    pub act: SystemAct,
+    /// screenshot only: an absolute path of the PNG to write, or clipboard; absent, the clipboard. A relative path is invalid_params.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to: Option<String>,
+    pub scope: SystemControlPermission,
+}
+
+/// sleep-display: turn the displays off now. lock: lock the login session (the login window asks for the password). sleep: put the computer to sleep. restart, shut-down, log-out: as the system's own menu, apps asked to quit first. screenshot: the whole screen, as a PNG file or on the clipboard.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum SystemAct {
+    #[serde(rename = "sleep-display")]
+    SleepDisplay,
+    #[serde(rename = "lock")]
+    Lock,
+    #[serde(rename = "sleep")]
+    Sleep,
+    #[serde(rename = "restart")]
+    Restart,
+    #[serde(rename = "shut-down")]
+    ShutDown,
+    #[serde(rename = "log-out")]
+    LogOut,
+    #[serde(rename = "screenshot")]
+    Screenshot,
+}
+
+/// Result of system.act: the act was handed to the system.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SystemActResult {
+    pub done: True,
+}
+
 /// One of the theme's font or image files, given inline.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -17419,6 +17588,22 @@ pub enum ComputerControlPermissionPermission {
     #[default]
     #[serde(rename = "computer:control")]
     ComputerControl,
+}
+
+/// The `permission` of [`SystemReadPermission`]: always `"system:read"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum SystemReadPermissionPermission {
+    #[default]
+    #[serde(rename = "system:read")]
+    SystemRead,
+}
+
+/// The `permission` of [`SystemControlPermission`]: always `"system:control"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum SystemControlPermissionPermission {
+    #[default]
+    #[serde(rename = "system:control")]
+    SystemControl,
 }
 
 /// The `format` of [`ThemeIndex`]: always `"desk-theme-index/1"`.
@@ -19701,6 +19886,30 @@ pub enum StudioRoutinesListRequestMethod {
     StudioRoutinesList,
 }
 
+/// The `method` of [`SystemStateRequest`]: always `"system.state"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum SystemStateRequestMethod {
+    #[default]
+    #[serde(rename = "system.state")]
+    SystemState,
+}
+
+/// The `method` of [`SystemSetRequest`]: always `"system.set"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum SystemSetRequestMethod {
+    #[default]
+    #[serde(rename = "system.set")]
+    SystemSet,
+}
+
+/// The `method` of [`SystemActRequest`]: always `"system.act"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum SystemActRequestMethod {
+    #[default]
+    #[serde(rename = "system.act")]
+    SystemAct,
+}
+
 /// The `method` of [`ThemeSaveRequest`]: always `"theme.save"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum ThemeSaveRequestMethod {
@@ -20439,6 +20648,10 @@ pub const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://endue.ai/specs/bridge/v0/studio.schema.json",
         include_str!("../../../specs/bridge/v0/studio.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/system.schema.json",
+        include_str!("../../../specs/bridge/v0/system.schema.json"),
     ),
     (
         "https://endue.ai/specs/bridge/v0/theme.schema.json",

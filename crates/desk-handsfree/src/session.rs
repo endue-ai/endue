@@ -14,7 +14,7 @@ use desk_spoken::{
 
 use crate::act::{self, End};
 use crate::screen::Screen;
-use crate::system::System;
+use desk_sys::system::System;
 
 mod ask;
 mod run;

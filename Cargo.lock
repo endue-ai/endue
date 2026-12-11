@@ -2124,6 +2124,7 @@ dependencies = [
  "desk-computer",
  "desk-memory",
  "desk-spoken",
+ "desk-sys",
  "getrandom 0.4.3",
 ]
 

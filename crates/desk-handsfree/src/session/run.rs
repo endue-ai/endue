@@ -4,7 +4,7 @@ use desk_spoken::{Command, ListenOp, Resolution, phrases};
 
 use super::Session;
 use crate::act::{self, End};
-use crate::{ladder, point};
+use crate::{ladder, point, system};
 
 impl Session {
     pub(super) fn run(&self, command: &Command) -> End {
@@ -25,11 +25,7 @@ impl Session {
                 act::fix(control, *op, typed)
             }
             Command::Undo => act::keys(control, "cmd+z"),
-            Command::System(op) => match self.system.run(*op) {
-                Ok(true) => End::Done,
-                Ok(false) => End::Eris,
-                Err(why) => End::Failed(why),
-            },
+            Command::System(op) => system::run(&*self.system, *op),
             Command::Listen(ListenOp::WhatCanISay) => {
                 let items: Vec<String> =
                     phrases(self.lang).iter().map(|p| (*p).to_owned()).collect();

@@ -996,3 +996,17 @@ number shown. The answer says what became of the line: `quiet`, `shown` with the
 `mark` the person sees, or `eris` with the `text` to run as a turn. **voice.mode** reads or sets how
 it listens (`command`, `dictation`, `resting`, `named`). `voice.numbers` and `voice.list` tell the
 runtime what to draw. Only the runtime calls and hears them; every other caller is refused.
+
+**system.state**, **system.set** and **system.act** (ADR 0465) read and change the computer itself.
+`system.state` under `system:read` answers the output `volume` (0 to 100), `muted`, the `appearance`
+(`light` or `dark`) and `power` (`battery` when it runs on it, with `charge`, `charging` and
+`minutesLeft` where there is a battery). `system.set` changes `volume`, `muted` and `appearance`,
+what is absent staying, and answers the state after it. `system.act` does one thing now: `sleep-display`,
+`lock` (the login session, not only the display), `sleep`, `restart`, `shut-down`, `log-out` or
+`screenshot` (`to` an absolute path of a PNG, or `clipboard`, the default). Both need `system:control`
+naming each group the call touches: `sound` (volume, mute), `appearance`, `display` (sleep-display,
+screenshot), `session` (lock, log-out) and `power` (sleep, restart, shut-down); a group the scope does not
+name is `permission_denied`. An agent's `restart`, `shut-down` and `log-out` wait for a `perm.approval`
+card (`action` `system.act`, `target` the act), approved once at a time. The runtime's hands-free use
+calls the same functions and keeps its spoken tiers (ADR 0444). macOS serves them; elsewhere every call
+is `unsupported`.

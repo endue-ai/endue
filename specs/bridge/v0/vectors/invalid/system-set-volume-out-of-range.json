@@ -1,0 +1,12 @@
+{
+  "target": "BridgeRequest",
+  "description": "the volume is at most 100",
+  "instance": {
+    "id": 4,
+    "method": "system.set",
+    "params": {
+      "volume": 101,
+      "scope": { "permission": "system:control", "groups": ["sound"] }
+    }
+  }
+}

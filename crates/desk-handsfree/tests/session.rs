@@ -10,9 +10,10 @@ use desk_computer::fake::{Call, FakeComputer};
 use desk_computer::input::Event;
 use desk_computer::screen::Display;
 use desk_computer::{Action, Control, Rect, Verdict};
-use desk_handsfree::{Heard, Screen, Session, System, Tag};
+use desk_handsfree::{Heard, Screen, Session, Tag};
 use desk_memory::learned::{Lessons, LocalLessons, MemoryLessonKind, MemoryPathKind};
-use desk_spoken::{Lang, Mark, Mode, Shown, SystemOp, builtin};
+use desk_spoken::{Lang, Mark, Mode, Shown, builtin};
+use desk_sys::system::fake::{Call as SystemCall, FakeSystem};
 
 const SAFARI: i32 = 11;
 const MAIL: i32 = 12;
@@ -22,7 +23,6 @@ struct Drawn {
     lines: Mutex<Vec<Shown>>,
     tags: Mutex<Vec<Tag>>,
     lists: Mutex<Vec<Vec<String>>>,
-    system: Mutex<Vec<SystemOp>>,
 }
 
 impl Screen for Drawn {
@@ -34,13 +34,6 @@ impl Screen for Drawn {
     }
     fn list(&self, items: &[String]) {
         self.lists.lock().unwrap().push(items.to_vec());
-    }
-}
-
-impl System for Drawn {
-    fn run(&self, op: SystemOp) -> Result<bool, String> {
-        self.system.lock().unwrap().push(op);
-        Ok(!matches!(op, SystemOp::Brighter))
     }
 }
 
@@ -92,6 +85,7 @@ fn mail_tree() -> Node {
 struct Rig {
     fake: Arc<FakeComputer>,
     drawn: Arc<Drawn>,
+    system: Arc<FakeSystem>,
     lessons: Arc<LocalLessons>,
     session: Session,
     dir: std::path::PathBuf,
@@ -128,19 +122,21 @@ fn rig(name: &str, lang: Lang) -> Rig {
     fake.bring_to_front(MAIL);
     let control = Arc::new(Control::new(fake.clone(), |_: &Action| Verdict::Allow));
     let drawn = Arc::new(Drawn::default());
+    let system = Arc::new(FakeSystem::new());
     let lessons = Arc::new(LocalLessons::open(&dir).expect("the lessons open"));
     let session = Session::new(
         lang,
         control,
         builtin().expect("the connectors read"),
         lessons.clone(),
-        drawn.clone(),
+        system.clone(),
         drawn.clone(),
     )
     .with_code(|| 47);
     Rig {
         fake,
         drawn,
+        system,
         lessons,
         session,
         dir,
@@ -192,7 +188,7 @@ fn a_command_acts_at_once_and_shows_only_what_was_heard() {
     );
 
     rig.session.hear("소리 줄여", true);
-    assert_eq!(*rig.drawn.system.lock().unwrap(), [SystemOp::VolumeDown]);
+    assert_eq!(rig.system.calls(), [SystemCall::Volume(40)]);
     // One line per heard line, never the steps.
     assert_eq!(rig.drawn.lines.lock().unwrap().len(), 3);
 }
@@ -300,7 +296,7 @@ fn a_verb_goes_down_its_ladder_is_scored_and_past_the_ladder_goes_to_eris() {
     assert!(
         matches!(&heard, Heard::Eris { text, shown } if text == "음소거" && shown.mark == Mark::Working)
     );
-    // So is a line the grammar does not cover, and a system act this Mac has no command for.
+    // So is a line the grammar does not cover, and a system act with no function in desk-sys.
     assert!(matches!(
         rig.session.hear("어제 지민이 보낸 견적서 찾아 줘", true),
         Heard::Eris { .. }
@@ -391,7 +387,7 @@ fn a_taught_phrase_runs_its_steps_and_survives_a_restart() {
         control,
         builtin().unwrap(),
         rig.lessons.clone(),
-        rig.drawn.clone(),
+        rig.system.clone(),
         rig.drawn.clone(),
     );
     let before = rig.fake.acts().len();
@@ -432,7 +428,7 @@ fn the_grid_narrows_twice_and_clicks_and_stop_ends_what_runs() {
             }
         }
     );
-    assert!(rig.drawn.system.lock().unwrap().is_empty());
+    assert!(rig.system.calls().is_empty());
     let acts = rig.fake.acts().len();
     rig.session.hear("아래로", true);
     assert_eq!(rig.fake.acts().len(), acts + 1);
@@ -457,7 +453,7 @@ fn during_a_call_only_her_name_is_heard_and_a_refused_act_is_one_plain_line() {
         refuse,
         builtin().unwrap(),
         rig.lessons.clone(),
-        rig.drawn.clone(),
+        rig.system.clone(),
         rig.drawn.clone(),
     );
     let heard = session.hear("아래로", true);
