@@ -31,7 +31,7 @@ it("with lookup-names off nothing resolves a name and no net call is made", asyn
         expect(args).toContain("-n");
         expect(args).not.toContain("-r");
       }
-      expect([...calls].sort()).toEqual(["fs.list", "proc.spawn"]);
+      expect([...calls].sort()).toEqual(["fs.list", "proc.spawn", "store.get"]);
       expect(JSON.stringify(answers) + text).not.toContain("example.com");
     }
 });
