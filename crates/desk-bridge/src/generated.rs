@@ -13473,6 +13473,9 @@ pub struct StudioChatAskResult {
     pub state: StudioChatState,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub text: Option<String>,
+    /// Why the turn did not finish, when endue AI says: what failed (failed), or what the run asks the person (needsInput).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub message: Option<String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]

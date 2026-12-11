@@ -66,6 +66,11 @@
         "text": {
           "type": "string",
           "maxLength": 12000
+        },
+        "message": {
+          "description": "Why the turn did not finish, when endue AI says: what failed (failed), or what the run asks the person (needsInput).",
+          "type": "string",
+          "maxLength": 500
         }
       },
       "required": ["agentId", "conversationId", "state"],

@@ -8,18 +8,39 @@ import type { ShellCtx } from "../shell/context";
 import { emptyState, Store } from "../shell/state";
 import { mountTurns } from "./turn";
 
+type Watcher = (run: {
+  id: string;
+  args: unknown;
+  caller: string;
+}) => ((result: unknown) => void) | undefined;
+
 function turns() {
   const stop = vi.fn(async () => ({ stopped: true }));
+  const open = vi.fn();
   const setState = vi.fn();
+  const watchers: Watcher[] = [];
+  const store = new Store(emptyState("en"));
   const ctx = {
-    store: new Store(emptyState("en")),
+    store,
     ticker: { now: () => 0 },
-    bridge: { brain: { stop } },
+    bridge: { brain: { stop }, studio: { open } },
     eris: { setState },
+    runtime: {
+      commands: {
+        watchRuns: (w: Watcher) => {
+          watchers.push(w);
+          return () => undefined;
+        },
+      },
+    },
   } as unknown as ShellCtx;
   const t = mountTurns(ctx);
   document.body.append(t.card.el);
-  return { t, stop, setState };
+  /** The desk runs `id` as her call and answers it with `result`. */
+  const runs = (id: string, result: unknown) => {
+    for (const w of watchers) w({ id, args: {}, caller: "agent:eris" })?.(result);
+  };
+  return { t, stop, setState, store, runs, open };
 }
 
 const tool = (callId: string, title: string): BrainStep => ({
@@ -99,5 +120,52 @@ describe("stopping her turn", () => {
     next.end({ text: "The new answer." });
     expect(t.card.running()).toBe(false);
     expect(t.card.el.querySelector(".turn-answer")?.textContent).toBe("The new answer.");
+  });
+});
+
+describe("the work her turn handed on", () => {
+  it("follows_the_receipt_after_the_turn_ends_and_leaves_with_the_next_turn", () => {
+    const { t, store, runs, open } = turns();
+    const turn = t.begin("say hello to my agents");
+    turn.step({ kind: "tool", callId: "c1", command: "desk.eris.delegate", provider: "desk" });
+    const row = {
+      id: "batch-2-1",
+      batch: "batch-2",
+      source: "endue" as const,
+      agent: "ag_hw",
+      task: "Hello",
+      name: "Hardware",
+      state: "queued" as const,
+      text: "",
+    };
+    const older = { ...row, id: "batch-1-1", batch: "batch-1", name: "Earlier" };
+    store.set({ helpers: [row, older] });
+    runs("desk.eris.delegate", { batch: "batch-2", tasks: [{ id: "batch-2-1" }] });
+    turn.step({
+      kind: "tool-result",
+      callId: "c1",
+      command: "desk.eris.delegate",
+      provider: "desk",
+      ok: true,
+    });
+    turn.end({ text: "Sent. They are queued." });
+    const names = () =>
+      [...t.card.el.querySelectorAll<HTMLElement>(".turn-helper")].map(
+        (li) => `${li.querySelector("strong")?.textContent}=${li.dataset.state}`,
+      );
+    expect(names()).toEqual(["Hardware=queued"]);
+    store.set({
+      helpers: [
+        { ...row, state: "failed", text: "The run timed out.", conversationUrl: "u" },
+        older,
+      ],
+    });
+    expect(names()).toEqual(["Hardware=failed"]);
+    expect(t.card.el.querySelector(".turn-helper-note")?.textContent).toBe("The run timed out.");
+    t.card.el.querySelector<HTMLButtonElement>('.turn-helper [data-act="conversation"]')?.click();
+    expect(open).toHaveBeenCalledExactlyOnceWith("u");
+    t.begin("thanks");
+    store.set({ helpers: [{ ...row, state: "done", text: "Hi!" }, older] });
+    expect(names()).toEqual([]);
   });
 });

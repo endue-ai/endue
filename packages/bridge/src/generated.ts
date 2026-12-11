@@ -8569,6 +8569,8 @@ export interface StudioChatAskResult {
   runId?: StudioAgentId;
   state: StudioChatState;
   text?: string;
+  /** Why the turn did not finish, when endue AI says: what failed (failed), or what the run asks the person (needsInput). */
+  message?: string;
 }
 
 export type StudioMessageRole = "user" | "assistant";

@@ -306,7 +306,14 @@ describe("her card", () => {
         document,
         () => "en",
         () => clock,
-        { stop() {}, press() {}, review() {}, stopRun() {}, conversation() {} },
+        {
+          stop() {},
+          press() {},
+          review() {},
+          stopRun() {},
+          conversation() {},
+          openConversation() {},
+        },
       );
       const d = desk(turn);
       const heard = () => d.card()?.querySelector<HTMLElement>(".eris-said-heard");
@@ -348,7 +355,14 @@ describe("her card", () => {
       document,
       () => "en",
       () => clock,
-      { stop() {}, press() {}, review() {}, stopRun() {}, conversation() {} },
+      {
+        stop() {},
+        press() {},
+        review() {},
+        stopRun() {},
+        conversation() {},
+        openConversation() {},
+      },
     );
     const d = desk(turn);
     const long = "Here is the whole story of the week, from Monday's launch to Friday's review.";
