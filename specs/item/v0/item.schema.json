@@ -323,12 +323,22 @@
       "enum": ["read-only", "agent"]
     },
     "RunWaitingFor": {
-      "description": "Why a run waits: approval (a waiting run held for the approval it names), answer (a waiting run whose agent asked the person something), limit (a failed run that ended on its account's limit, until resumesAt).",
+      "description": "Why a run waits: approval (a waiting run held for the approval it names; a run under desk.agents.observed names none, since its program asks in its own terminal), answer (a waiting run whose agent asked the person something), limit (a failed run that ended on its account's limit, until resumesAt).",
       "type": "string",
       "enum": ["approval", "answer", "limit"]
     },
+    "RunOpen": {
+      "description": "Where the program of a run is shown (#869): the app whose window holds it, and the process of that window's tab as proc.spawn named it. The core sets it on a run under desk.agents.observed whose program runs under a terminal tab of the desk.",
+      "type": "object",
+      "properties": {
+        "plugin": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "process": { "type": "string", "minLength": 1, "maxLength": 128 }
+      },
+      "required": ["plugin", "process"],
+      "additionalProperties": false
+    },
     "RunItem": {
-      "description": "One piece of an agent's work (ADR 0100): a command an agent asked for, a task of the brain's directory, or a run of a program an app runs. Its title says what was asked.",
+      "description": "One piece of an agent's work (ADR 0100): a command an agent asked for, a task of the brain's directory, a run of a program an app runs, or a session of an agent program the person started themselves (desk.agents.observed). Its title says what was asked.",
       "type": "object",
       "properties": {
         "id": { "$ref": "#/$defs/ItemId" },
@@ -414,14 +424,21 @@
           "type": "array",
           "items": { "$ref": "#/$defs/ItemId" },
           "uniqueItems": true
-        }
+        },
+        "open": { "$ref": "#/$defs/RunOpen" }
       },
       "required": ["id", "source", "kind", "title", "updatedAt", "agent", "state", "startedAt"],
       "additionalProperties": false,
       "allOf": [
         {
           "if": {
-            "properties": { "waitingFor": { "const": "approval" } },
+            "properties": {
+              "waitingFor": { "const": "approval" },
+              "source": {
+                "type": "object",
+                "properties": { "connector": { "not": { "const": "desk.agents.observed" } } }
+              }
+            },
             "required": ["waitingFor"]
           },
           "then": { "properties": { "approval": true }, "required": ["approval"] }

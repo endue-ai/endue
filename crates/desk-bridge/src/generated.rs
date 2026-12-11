@@ -2510,7 +2510,7 @@ pub enum RunAccess {
     Agent,
 }
 
-/// Why a run waits: approval (a waiting run held for the approval it names), answer (a waiting run whose agent asked the person something), limit (a failed run that ended on its account's limit, until resumesAt).
+/// Why a run waits: approval (a waiting run held for the approval it names; a run under desk.agents.observed names none, since its program asks in its own terminal), answer (a waiting run whose agent asked the person something), limit (a failed run that ended on its account's limit, until resumesAt).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum RunWaitingFor {
     #[serde(rename = "approval")]
@@ -2521,7 +2521,15 @@ pub enum RunWaitingFor {
     Limit,
 }
 
-/// One piece of an agent's work (ADR 0100): a command an agent asked for, a task of the brain's directory, or a run of a program an app runs. Its title says what was asked.
+/// Where the program of a run is shown (#869): the app whose window holds it, and the process of that window's tab as proc.spawn named it. The core sets it on a run under desk.agents.observed whose program runs under a terminal tab of the desk.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RunOpen {
+    pub plugin: String,
+    pub process: String,
+}
+
+/// One piece of an agent's work (ADR 0100): a command an agent asked for, a task of the brain's directory, a run of a program an app runs, or a session of an agent program the person started themselves (desk.agents.observed). Its title says what was asked.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RunItem {
@@ -2590,6 +2598,8 @@ pub struct RunItem {
     /// The ids of the other runs with access agent that are running or waiting in the same cwd. The core computes them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shares: Option<Vec<ItemId>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub open: Option<RunOpen>,
 }
 
 /// Any other shape (an invoice, a deploy): its fields follow the JSON Schema it names.
@@ -4678,7 +4688,7 @@ pub struct AgentCancelParams {
     pub scope: PermManagePermission,
 }
 
-/// Stop a run: a waiting one is refused its approval, a running command is answered cancelled to its caller, and a reported run's reporter hears agent.cancelled. An ended run is left as it is.
+/// Stop a run: a waiting one is refused its approval, a running command is answered cancelled to its caller, a reported run's reporter hears agent.cancelled, and a run of agents.ask (desk.agents.local) is stopped as agents.stop stops it. A run under desk.agents.observed answers unsupported: the desk never signals a program the person started. An ended run is left as it is.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AgentCancelRequest {
