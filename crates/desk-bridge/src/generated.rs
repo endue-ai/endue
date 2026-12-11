@@ -5578,13 +5578,21 @@ pub struct AudioTranscribe {
     pub lang: AudioLang,
 }
 
-/// A language a capture is transcribed in.
+/// A language a capture is transcribed in: one of the desk's six (ADR 0493).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum AudioLang {
     #[serde(rename = "ko")]
     Ko,
     #[serde(rename = "en")]
     En,
+    #[serde(rename = "ja")]
+    Ja,
+    #[serde(rename = "zh")]
+    Zh,
+    #[serde(rename = "fr")]
+    Fr,
+    #[serde(rename = "de")]
+    De,
 }
 
 /// Result of audio.capture.start.
