@@ -79,6 +79,9 @@
   "eris.helpers.tooLong": "前置任务的回复过长。请选取相关部分后重新委派。",
   "eris.helpers.noReason": "endue AI 没有说明原因。请打开对话查看发生了什么。",
   "eris.helpers.needsReply": "智能体正在对话中等待你的回复。",
+  "eris.helpers.runAgain": "重新运行",
+  "eris.helpers.clear": "清除已完成",
+  "eris.helpers.more": "显示更早的任务",
   "eris.fleet.title": "正在与 {count} 个智能体协作",
   "eris.fleet.justNow": "刚开始",
   "eris.fleet.minutes": "已 {count} 分钟",
@@ -86,6 +89,10 @@
   "eris.fleet.more": "另有 {count} 个",
   "eris.look.desk": "我给你看看效果。",
   "eris.look.design": "我把它做成一套设计系统。",
+  "eris.cut.title": "Eris 的工作被中断了",
+  "eris.cut.asked": "endue 停止时，我正在处理“{asked}”。我不会自行重新运行它。",
+  "eris.cut.done": "已完成：{steps}。其余部分和答复尚未完成。",
+  "eris.cut.nothing": "我还什么都没做。",
   "eris.hey.learn": "请说“嘿，Eris”，我会记住你叫我名字的声音（{n}/3）。",
   "eris.hey.unlearned": "我没能记住我的名字。请重新打开“聆听”再试一次。"
 }

@@ -159,5 +159,48 @@
   "refused.cancelled": "중지를 취소했습니다. 아무것도 보내지 않았습니다.",
   "wrong.pid": "pid는 endue.ports.list가 답한 정수로 주세요.",
   "wrong.started": "started는 그 pid에 대해 endue.ports.list가 답한 그대로 주세요.",
-  "wrong.tree": "tree는 true나 false로 주세요."
+  "wrong.tree": "tree는 true나 false로 주세요.",
+  "command.wait": "포트가 쓰이거나 빌 때까지 기다리기",
+  "command.left": "방치된 프로세스 목록",
+  "command.sweep": "포트: 방치된 프로세스 정리",
+  "view.watches": "감시",
+  "watches.label": "감시",
+  "watches.note": "감시가 하나라도 켜져 있으면 창이 보이지 않을 때도 {seconds}초마다 살펴봅니다. 다만 창이 열려 있을 때만 살펴보며, 창을 닫으면 감시도 끝납니다.",
+  "watches.gap": "{since}부터 포트가 다시 열릴 때까지는 아무것도 감시하지 못했습니다.",
+  "watch.network": "네트워크에 열림",
+  "watch.age": {
+    "other": "{count}분 넘게 방치됨"
+  },
+  "watch.memory": "{megabytes}MB 넘게 차지한 채 방치됨",
+  "watch.port": "포트 {port}",
+  "watch.project": "{project}의 리스너",
+  "watch.remove": "삭제",
+  "watch.addPort": "포트 감시",
+  "watch.addProject": "프로젝트 감시",
+  "notice.taken": "포트 {port} 사용 중",
+  "notice.takenBody": "{process}({owner})이(가) 이 포트를 열고 있습니다.",
+  "notice.freed": "포트 {port} 비었음",
+  "notice.freedBody": "이제 이 포트를 쓰는 것이 없습니다.",
+  "notice.network": "포트 {port}, 네트워크에 열림",
+  "notice.networkBody": "다른 컴퓨터에서 {process}({owner})에 접속할 수 있습니다.",
+  "notice.started": "{project}: 포트 {port} 열림",
+  "notice.ended": "{project}: 포트 {port} 닫힘",
+  "notice.endedBody": "{process}이(가) 더 이상 이 포트를 쓰지 않습니다.",
+  "notice.left": "방치된 프로세스: {process}",
+  "notice.leftBody": "{reason} {memory}를 차지하고 있고, {age} 전부터 방치되어 있습니다.",
+  "notice.many": {
+    "other": "감시 중인 것에 변화 {count}건"
+  },
+  "notice.manyBody": "포트 {ports}.",
+  "notice.manyLeft": "포트 앱에서 확인하세요.",
+  "sweep.open": "정리…",
+  "sweep.title": "방치됨",
+  "sweep.lead": {
+    "other": "프로세스 {count}개가 방치되어 모두 {memory}를 차지하고 있습니다."
+  },
+  "sweep.none": "방치된 프로세스가 없습니다.",
+  "sweep.entry": "{ports} · {age} 전부터 방치 · {memory}",
+  "sweep.checked": "선택한 것: {memory}",
+  "sweep.stop": "중지",
+  "wrong.state": "state는 taken 또는 free로 주세요."
 }

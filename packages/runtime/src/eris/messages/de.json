@@ -79,16 +79,29 @@
   "eris.helpers.tooLong": "Die Antworten der Vorarbeit sind zu lang. Wählen Sie die wichtigen Teile aus und übergeben Sie die Aufgabe erneut.",
   "eris.helpers.noReason": "endue AI hat keinen Grund genannt. Öffnen Sie die Unterhaltung, um zu sehen, was passiert ist.",
   "eris.helpers.needsReply": "Der Agent wartet in seiner Unterhaltung auf Ihre Antwort.",
+  "eris.helpers.runAgain": "Erneut ausführen",
+  "eris.helpers.clear": "Erledigte leeren",
+  "eris.helpers.more": "Ältere Aufgaben anzeigen",
   "eris.fleet.title": {
     "one": "Arbeitet mit {count} Agenten",
     "other": "Arbeitet mit {count} Agenten"
   },
   "eris.fleet.justNow": "Gerade begonnen",
-  "eris.fleet.minutes": { "one": "Seit {count} Minute", "other": "Seit {count} Minuten" },
-  "eris.fleet.hours": { "one": "Seit {count} Stunde", "other": "Seit {count} Stunden" },
+  "eris.fleet.minutes": {
+    "one": "Seit {count} Minute",
+    "other": "Seit {count} Minuten"
+  },
+  "eris.fleet.hours": {
+    "one": "Seit {count} Stunde",
+    "other": "Seit {count} Stunden"
+  },
   "eris.fleet.more": "Und {count} weitere",
   "eris.look.desk": "Ich zeige Ihnen, wie es aussieht.",
   "eris.look.design": "Ich mache daraus ein Designsystem.",
+  "eris.cut.title": "Eris wurde unterbrochen",
+  "eris.cut.asked": "Als endue anhielt, arbeitete ich an „{asked}“. Ich starte es nicht von selbst neu.",
+  "eris.cut.done": "Erledigt hatte ich: {steps}. Den Rest und die Antwort noch nicht.",
+  "eris.cut.nothing": "Ich hatte noch nichts davon erledigt.",
   "eris.hey.learn": "Sag „Hey Eris“, damit ich meinen Namen in deiner Stimme lerne ({n} von 3).",
   "eris.hey.unlearned": "Ich konnte meinen Namen nicht lernen. Schalte Zuhören wieder ein, um es erneut zu versuchen."
 }

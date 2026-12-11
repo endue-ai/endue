@@ -22,6 +22,10 @@ defineUiApp({
     const panels = createPanels({ live, messages });
     const measure = createMeasure(base, { live, messages, show: () => surface?.show() });
     const app = Object.assign(base, { dnd: ctx.dnd, live, panels, measure });
+    // Inside's candidates: while on, this window's answers ask for each step's likeliest tokens.
+    const candidates = (/** @type {unknown} */ value) => base.S.set({ candidates: value === true });
+    void settings.get("inside-candidates").then(candidates, () => {});
+    settings.onChange(({ key, value }) => key === "inside-candidates" && candidates(value));
     mountShell(app, document.body);
     wireCommands(ctx, app);
     void app.start().then(async () => {

@@ -139,6 +139,7 @@ export async function chat(sockets, server, req, onDelta) {
             json_schema: { name: "answer", schema: req.format, strict: true },
           };
   if (req.tools?.length) body.tools = req.tools;
+  if (req.candidates) Object.assign(body, { logprobs: true, top_logprobs: req.candidates });
   const response = await request(sockets, `${server.baseUrl}/v1/chat/completions`, {
     method: "POST",
     headers: {
@@ -192,7 +193,8 @@ export async function chat(sockets, server, req, onDelta) {
       first ??= Date.now();
       content += delta.content;
       pieces++;
-      onDelta({ content: delta.content });
+      const candidates = candidatesOf(choice.logprobs?.content?.[0]?.top_logprobs);
+      onDelta(candidates ? { content: delta.content, candidates } : { content: delta.content });
     }
     for (const call of delta.tool_calls ?? []) {
       first ??= Date.now();
@@ -233,6 +235,18 @@ export async function chat(sockets, server, req, onDelta) {
       stopReason: req.signal?.aborted ? "stopped" : (finish ?? "stop"),
     },
   };
+}
+
+/**
+ * The likeliest tokens of a step, as a server's `top_logprobs` gives them (OpenAI's and Ollama's
+ * shape), with their probabilities; undefined when it gave none.
+ * @param {unknown} top @returns {import("./chat-types.js").Candidate[] | undefined}
+ */
+export function candidatesOf(top) {
+  if (!Array.isArray(top) || !top.length) return undefined;
+  return top
+    .filter((c) => typeof c?.token === "string" && typeof c.logprob === "number")
+    .map((c) => ({ token: c.token, p: Math.exp(c.logprob) }));
 }
 
 /** Vectors for texts, from an embedding model. @param {Sockets} sockets @param {ServerRef} server @param {string} model @param {string[]} input @returns {Promise<number[][]>} */

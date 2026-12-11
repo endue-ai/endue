@@ -79,6 +79,9 @@
   "eris.helpers.tooLong": "Les réponses préalables sont trop longues. Sélectionnez les passages utiles et confiez de nouveau la tâche.",
   "eris.helpers.noReason": "endue AI n’a pas donné de raison. Ouvrez la conversation pour voir ce qui s’est passé.",
   "eris.helpers.needsReply": "L’agent attend votre réponse dans sa conversation.",
+  "eris.helpers.runAgain": "Relancer",
+  "eris.helpers.clear": "Effacer les tâches terminées",
+  "eris.helpers.more": "Afficher les tâches plus anciennes",
   "eris.fleet.title": {
     "one": "Travaille avec {count} agent",
     "many": "Travaille avec {count} agents",
@@ -98,6 +101,10 @@
   "eris.fleet.more": "Et {count} de plus",
   "eris.look.desk": "Je vous montre ce que ça donne.",
   "eris.look.design": "J’en fais un système de design.",
+  "eris.cut.title": "Eris a été interrompue",
+  "eris.cut.asked": "Quand endue s’est arrêté, je travaillais sur « {asked} ». Je ne le relancerai pas de moi-même.",
+  "eris.cut.done": "J’avais fait : {steps}. Je n’avais pas fini le reste ni répondu.",
+  "eris.cut.nothing": "Je n’en avais encore rien fait.",
   "eris.hey.learn": "Dites « Hey Eris » pour que j’apprenne mon nom avec votre voix ({n} sur 3).",
   "eris.hey.unlearned": "Je n’ai pas pu apprendre mon nom. Réactivez l’écoute pour réessayer."
 }

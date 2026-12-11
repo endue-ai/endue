@@ -6,10 +6,8 @@ import { createWords } from "./words.js";
 
 /** The commands that show no window: those that only answer, and a stop, whose review shows it. */
 const QUIET = new Set([
-  "endue.ports.list",
-  "endue.ports.who",
-  "endue.ports.free",
-  "endue.ports.stop",
+  ...["endue.ports.list", "endue.ports.who", "endue.ports.free", "endue.ports.stop"],
+  ...["endue.ports.wait", "endue.ports.left"],
 ]);
 
 /**
@@ -33,6 +31,10 @@ export function startPorts(ctx, host) {
       if (!QUIET.has(id)) show();
       return app.run(id, args, from);
     });
+  // The desk's open of one of the watches' notices (ADR 0113): the window, narrowed to what it told.
+  ctx.commands.on("desk.notify.open", (/** @type {any} */ args) =>
+    app.watching.notices.open(args?.notificationId),
+  );
   ctx.surface.onUnload(page.keep);
   const offs = [ctx.messages.onChange(page.restyle), ctx.theme.on(page.restyle)];
   app.start();

@@ -1,0 +1,82 @@
+/* The watches and the sweep. Layout only: the kit draws the dialog, rows, switches and buttons. */
+#watches {
+  flex: 1;
+  min-width: 0;
+  padding: var(--desk-space-3);
+  overflow: hidden auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-2);
+}
+#watches[hidden] {
+  display: none;
+}
+#watches p {
+  overflow-wrap: anywhere;
+}
+#watches .desk-list,
+#sweep .desk-list {
+  list-style: none;
+}
+#watches label,
+#sweep label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--desk-space-1) var(--desk-space-2);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#sweep label {
+  flex-direction: column;
+  align-items: start;
+}
+#sweep {
+  width: min(480px, calc(100vw - var(--desk-space-8)));
+  max-height: calc(100vh - var(--desk-space-8));
+  overflow: hidden auto;
+  color: var(--desk-text);
+}
+#sweep[open] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-3);
+}
+#sweep h2 {
+  font-size: var(--desk-text-lg);
+  font-weight: 600;
+}
+#sweep .lead,
+#sweep .desk-list-title,
+#sweep .desk-list-desc {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#sweep .notes {
+  color: var(--desk-text-muted);
+}
+#sweep .actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--desk-space-2);
+}
+#sweep::backdrop {
+  background: var(--desk-dialog-scrim);
+}
+#detail .act {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--desk-space-2);
+}
+
+/* Four views leave a narrow window no room for the text field beside them: it goes below. */
+@media (max-width: 480px) {
+  #tools .desk-bar {
+    flex-wrap: wrap;
+  }
+  #tools .find {
+    order: 1;
+    flex-basis: 100%;
+  }
+}

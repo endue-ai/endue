@@ -451,6 +451,9 @@ fn valid_vectors_roundtrip_through_generated_types() {
                 "BrainConversationsGetResult" => {
                     roundtrip::<desk_bridge::BrainConversationsGetResult>(vector)
                 }
+                "BrainDelegationsListResult" => {
+                    roundtrip::<desk_bridge::BrainDelegationsListResult>(vector)
+                }
                 "MessageCatalog" => roundtrip::<desk_bridge::MessageCatalog>(vector),
                 "AccountConnectors" => roundtrip::<desk_bridge::AccountConnectors>(vector),
                 other => panic!("{}: no Rust type mapped for {other}", vector.file),

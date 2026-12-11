@@ -1,7 +1,8 @@
 // The app without its page: what the last sample said, what the person narrowed it to, and when the
 // next one is taken.
-import { PROGRAMS } from "@endue-ai/owners/index.js";
-import { commandsOf } from "./commands.js";
+import { PROGRAMS, readersFor } from "@endue-ai/owners/index.js";
+import { answerOf, commandsOf } from "./commands.js";
+import { leftOf, narrowLeft } from "./left.js";
 import { createLook } from "./look.js";
 import { matching, rowsOf } from "./model.js";
 import { createRunner, Trouble } from "./run.js";
@@ -9,6 +10,9 @@ import { createSampler } from "./sampler.js";
 import { createSources } from "./sources.js";
 import { stopCommandOf } from "./stop-command.js";
 import { createStops } from "./stops.js";
+import { createSweep } from "./sweep.js";
+import { createWaits } from "./waits.js";
+import { createWatching } from "./watching.js";
 
 /** The seconds between two samples, unless `endue.ports.interval` says otherwise. */
 const PACE = 2;
@@ -20,7 +24,7 @@ const AGAIN_MS = 30_000;
 /** @typedef {import("./model.js").Row} Row */
 /** Why there is nothing to show. @typedef {{ kind: "refused" | "missing" | "failed" | "unsupported", program: string }} Problem */
 /** What changed: a sample came, the filters did, the detail did, or the text field wants the keys. */
-/** @typedef {"sample" | "filters" | "detail" | "find" | "stop"} Change */
+/** @typedef {"sample" | "filters" | "detail" | "find" | "stop" | "sweep" | "watches"} Change */
 
 /**
  * @param {any} ctx the SDK's context
@@ -63,8 +67,16 @@ export function createPorts(ctx, { clock, page, platform, say, show = () => {} }
   if (!look) state.problem = { kind: "unsupported", program: "" };
 
   const pace = () => (state.problem ? AGAIN_MS : seconds * 1000);
+  const watching = createWatching({
+    ...{ ctx, clock, platform, say, show, log },
+    narrow: (filters) => ports.narrow(filters),
+    tell: () => tell("watches"),
+    plan: () => sampler.plan(),
+  });
   const sampler = createSampler({
     ...{ clock, page, pace },
+    watching: () => watching.watches.on(),
+    away: () => (state.problem ? AGAIN_MS : watching.away()),
     wanted: () => state.problem === null || state.problem.kind === "failed",
     async take(signal) {
       const taken = await look?.(signal).catch((error) => ({ error }));
@@ -89,6 +101,7 @@ export function createPorts(ctx, { clock, page, platform, say, show = () => {} }
     if (state.selected !== null && !now.has(state.selected)) state.selected = null;
     state.shown = matching(rows, state.filters, say);
     tell("sample");
+    watching.hear(sample, rows);
   }
 
   function fail(/** @type {unknown} */ error) {
@@ -112,10 +125,28 @@ export function createPorts(ctx, { clock, page, platform, say, show = () => {} }
         await sampler.ask();
     },
   });
+  const sweep = createSweep({
+    ...{ state, stops, say, platform, clock },
+    tell: () => tell("sweep"),
+  });
+  const readers = readersFor(platform);
+  const waits = createWaits({
+    ...{ clock, run: runner.run, t: say.t },
+    reader: readers === "unsupported" ? undefined : readers.listeners,
+    /** A sample, and the listener it has on `port`. */
+    async named(port) {
+      await sampler.ask();
+      const row = state.rows.find((one) => one.port === port);
+      return row && answerOf(row);
+    },
+  });
 
   const ports = {
     state,
     stops,
+    sweep,
+    watches: watching.watches,
+    watching,
     /** Hear every change. @param {(change: Change) => void} hear */
     on: (hear) => heard.add(hear),
     start() {
@@ -124,8 +155,10 @@ export function createPorts(ctx, { clock, page, platform, say, show = () => {} }
       ctx.settings.onChange((/** @type {any} */ { key, value }) => {
         if (key === "interval") setPace(value);
         if (key === "grace") setGrace(value);
+        watching.setting(key, value);
       });
       if (look) sampler.start();
+      watching.start();
     },
     close() {
       sampler.close();
@@ -168,7 +201,7 @@ export function createPorts(ctx, { clock, page, platform, say, show = () => {} }
     const old = clock.now() - at >= seconds * 1000;
     if (look && (old || state.problem)) await sampler.ask();
     if (state.problem || !state.sample) throw new Error(problemText(state.problem, say));
-    return { at: state.sample.at, rows: state.rows };
+    return { at: state.sample.at, rows: state.rows, sample: state.sample };
   }
   /** @type {Record<string, (args: any, from?: any) => any>} */
   const commands = {
@@ -177,6 +210,13 @@ export function createPorts(ctx, { clock, page, platform, say, show = () => {} }
       ...{ find: () => tell("find"), newest },
     }),
     ...stopCommandOf({ stops, newest, t: say.t }),
+    "endue.ports.wait": (args) => waits.wait(args),
+    "endue.ports.left": async (args) => {
+      const { at, rows, sample } = await newest();
+      const left = leftOf(sample.answer.processes, rows, { say, platform });
+      return { at: new Date(at).toISOString(), left: narrowLeft(left, args, say.t) };
+    },
+    "endue.ports.sweep": () => sweep.open(),
   };
 
   function setPace(/** @type {unknown} */ value) {

@@ -6,6 +6,7 @@ import type { DeskState } from "../shell/state";
 import { ASK_ENDUE } from "../system/endue-commands";
 import { localName } from "../system/local-ids";
 import { erisText } from "./copy";
+import { type Given, keepHelpers, lastBatch } from "./delegation-store";
 
 export const HELPERS = "desk.eris.helpers";
 export const STOP_TASK = "desk.eris.stop-task";
@@ -117,27 +118,18 @@ const taskSpec = {
   additionalProperties: false,
 };
 
-/**
- * How a task ended, in each source's words: a local run's `ending` (done, failed, stopped) and a
- * cloud turn's `state` (studio.chat.ask: done, needsInput, interrupted, failed). Anything else failed.
- */
-const ENDINGS: Readonly<Record<string, HelperState>> = {
-  done: "done",
-  stopped: "stopped",
-  interrupted: "interrupted",
-  needsInput: "needs_input",
-};
+const ENDED = new Set<unknown>(["done", "needs_input", "interrupted", "stopped"]);
 
 function outcome(
   source: Assignment["source"],
   raw: unknown,
 ): Pick<Helper, "state" | "text" | "conversationUrl"> {
   const value = fields(raw);
-  const state = String(source === "local" ? value.ending : value.state);
-  // A cloud turn that did not finish says why in `message`: the failure, or what it asks.
+  const said = source === "local" ? value.ending : value.state;
+  const state = said === "needsInput" ? "needs_input" : said; // as studio.chat.ask spells it
   const answer = source === "local" ? value.error || value.answer : value.text || value.message;
   return {
-    state: Object.hasOwn(ENDINGS, state) ? (ENDINGS[state] as HelperState) : "failed",
+    state: ENDED.has(state) ? (state as HelperState) : "failed",
     text: typeof answer === "string" ? answer.slice(0, 8000) : "",
     ...(source === "endue" && typeof value.conversationUrl === "string"
       ? { conversationUrl: value.conversationUrl }
@@ -189,6 +181,7 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
     store.set((s) => ({
       helpers: s.helpers.map((row) => (row.id === id ? { ...row, ...patch } : row)),
     }));
+    keeper.save(store.get().helpers.filter((row) => row.id === id));
   };
   const stopLocal = (invocation: string) =>
     commands.run(STOP_LOCAL, { invocation }, ERIS).catch(() => undefined);
@@ -245,6 +238,14 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
       });
     }
   };
+  // Run again (ADR 0507): its prerequisites are already ended; the row takes its place in the list.
+  const again = (row: Helper, given: Given[]) => {
+    const job: Job = { row, needs: given.map(({ row, end }): Job => ({ row, needs: [], end })) };
+    live.set(row.id, job);
+    queue.push(job);
+    pump();
+  };
+  const keeper = keepHelpers(ctx, again, busy);
   const offDelegate = commands.define("desk.eris.delegate", {
     title: () => tr("helpers.delegate"),
     owner: "desk",
@@ -261,8 +262,7 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
     run: (input, from) => {
       if (from.caller !== ERIS) throw bad("Ask Eris to delegate the work.");
       const tasks = assignments(input);
-      const s = store.get();
-      const working = s.helpers.filter(busy);
+      const working = store.get().helpers.filter(busy);
       if (working.length + tasks.length > KEPT)
         throw bad("The work queue is full. Read the current assignments.");
       // Handing work over while another agent still has it would leave two agents on one task.
@@ -271,36 +271,44 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
         throw bad(
           `Task ${same.id} (${same.name}) is still on this work. Stop it with ${STOP_TASK} first, or wait for its answer.`,
         );
-      const batch = `batch-${++next}`;
-      const rows = tasks.map(
-        (task, index): Helper => ({
-          ...task,
-          batch,
-          id: `${batch}-${index + 1}`,
-          state: "queued",
-          text: "",
-          name:
-            task.source === "local"
-              ? localName(s.localAgents, task.agent)
-              : (s.endue.agents.find((a) => a.id === task.agent)?.name ?? task.agent),
-        }),
-      );
-      const keep = new Set(
-        s.helpers.filter((row) => !busy(row)).slice(0, KEPT - working.length - rows.length),
-      );
-      store.set({ helpers: [...rows, ...s.helpers.filter((row) => busy(row) || keep.has(row))] });
-      const jobs: Job[] = [];
-      for (const row of rows) {
-        const needs = (row.after ?? []).flatMap((number) => jobs[number - 1] ?? []);
-        const job: Job = { row, needs };
-        jobs.push(job);
-        live.set(row.id, job);
-      }
-      queue.push(...jobs);
-      pump();
-      return { batch, tasks: rows.map(({ id, agent, state }) => ({ id, agent, state })) };
+      return keeper.loaded() ? admit(tasks) : keeper.ready.then(() => admit(tasks));
     },
   });
+  // A checked batch takes the next free number (kept rows count) and joins the queue.
+  function admit(tasks: Assignment[]) {
+    const s = store.get();
+    const working = s.helpers.filter(busy);
+    next = Math.max(next, lastBatch(s.helpers));
+    const batch = `batch-${++next}`;
+    const rows = tasks.map(
+      (task, index): Helper => ({
+        ...task,
+        batch,
+        id: `${batch}-${index + 1}`,
+        state: "queued",
+        text: "",
+        name:
+          task.source === "local"
+            ? localName(s.localAgents, task.agent)
+            : (s.endue.agents.find((a) => a.id === task.agent)?.name ?? task.agent),
+      }),
+    );
+    const keep = new Set(
+      s.helpers.filter((row) => !busy(row)).slice(0, KEPT - working.length - rows.length),
+    );
+    store.set({ helpers: [...rows, ...s.helpers.filter((row) => busy(row) || keep.has(row))] });
+    keeper.save(rows);
+    const jobs: Job[] = [];
+    for (const row of rows) {
+      const needs = (row.after ?? []).flatMap((number) => jobs[number - 1] ?? []);
+      const job: Job = { row, needs };
+      jobs.push(job);
+      live.set(row.id, job);
+    }
+    queue.push(...jobs);
+    pump();
+    return { batch, tasks: rows.map(({ id, agent, state }) => ({ id, agent, state })) };
+  }
   const offShow = commands.define(HELPERS, {
     title: () => tr("helpers.show"),
     owner: "desk",
@@ -316,22 +324,25 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
     ],
     agent: {
       description:
-        "Read Eris's own delegated tasks with their source, state and answers, newest batch first. Use show:true when the person asks to see the workers. Use batch to read a hand-off, or id to read one complete stored reply.",
+        "Read Eris's own delegated tasks with their source, state and answers, newest batch first. Use show:true when the person asks to see the workers. Use batch to read a hand-off, id to read one complete stored reply, or more:true to read older tasks.",
       args: {
         type: "object",
         properties: {
           show: { type: "boolean" },
           batch: { type: "string" },
           id: { type: "string" },
+          more: { type: "boolean" },
         },
         additionalProperties: false,
       },
       readOnly: true,
     },
-    run: (input, from) => {
+    run: async (input, from) => {
       if (from.caller && from.caller !== ERIS && from.caller !== "palette")
         throw bad("Only Eris and the person may read these tasks.");
-      const { batch, id, show: asked } = fields(input);
+      const { batch, id, show: asked, more } = fields(input);
+      await keeper.ready;
+      if (more === true) await keeper.more();
       if (from.caller !== ERIS || asked === true) show();
       return {
         tasks: helperRows(store.get())
@@ -383,6 +394,7 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
     live.clear();
     offDelegate();
     offShow();
+    keeper.off();
     offStop();
   };
 }

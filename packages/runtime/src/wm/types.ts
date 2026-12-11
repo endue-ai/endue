@@ -72,6 +72,8 @@ export interface WmDesk {
   session: Record<DesktopId, DesktopLayout>;
   desktops: Desktop[] | null;
   pan: Record<DesktopId, Offset>;
+  /** The canvas's zoom per desktop, by id; none at 100% (ADR 0550). */
+  zoom?: Record<DesktopId, number>;
   focusBy: Record<DesktopId, InUse>;
   adopted: Adopted[];
   drawer: DrawerItem[];
@@ -188,6 +190,7 @@ export type Edit =
   | { op: "move-to-new"; window: string; before?: SurfacePlacement }
   | { op: "undo-desktop" }
   | { op: "pan"; desktop?: DesktopId; to: Offset }
+  | { op: "zoom"; desktop?: DesktopId; to: number }
   | { op: "pan-by"; by: Offset }
   | { op: "reveal"; id: string }
   | { op: "arrange"; kind: "tile" | "cascade"; now: number }
