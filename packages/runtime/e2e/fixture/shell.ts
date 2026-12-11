@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 // Test page: the desk shell on the browser bridge stubs (the core's and the shell's), a manual clock
-// and in-memory storage. ?lang=en (ko by default), ?persist=1 (the core's store and the desk folder in localStorage), ?reduced=1
+// and in-memory storage. ?lang=en (ko by default), ?hey=1 (a wake engine, fixture/hey.ts), ?persist=1 (the core's store and the desk folder in localStorage), ?reduced=1
 // (desk.theme.motion: reduce), ?init={...} (more init.yaml settings), ?themes=1 (the test theme
 // app installed), ?studio=1 (the theme studio open once the desk is ready; ?studio=<theme id>
 // previews that theme too; ?edit=<theme id> opens the editor on a copy of it; ?describe=<sentence>
@@ -41,6 +41,7 @@ import { sampleState } from "../../src/shell/state";
 import testTheme from "../themes/test-theme/app.json";
 import { fileHandlers, files as fixtureFiles, grantFileApps } from "./file-viewers";
 import { heavyHandlers } from "./heavy-files";
+import { withHey } from "./hey";
 import { VIEWERS } from "./viewers";
 import { fixtureWm } from "./wm";
 import { pageWindowManager } from "./wm-host";
@@ -251,10 +252,13 @@ function voiceFixture(): ErisVoiceHost {
     speak: () => ({ done: Promise.resolve(), stop() {} }),
   };
 }
+// ?hey=1: a wake engine the test wakes by hand (#1120).
+const hey = params.has("hey") ? withHey(bridge) : undefined;
+const shellBridge = hey?.bridge ?? bridge;
 const desk = mountDesk({
   windowManager,
   root,
-  bridge: params.has("nativeVoice") ? { ...bridge, voice: voiceFixture() } : bridge,
+  bridge: params.has("nativeVoice") ? { ...shellBridge, voice: voiceFixture() } : shellBridge,
   core: core.client,
   apps: { url: (id, path, revision) => `/apps/${id}/${path}?v=${revision}` },
   clock,
@@ -290,6 +294,7 @@ window.__shell = {
   files: fixtureFiles,
   step,
   envelopes: { user: userHello as Envelope, eris: erisReply as Envelope },
+  hey: hey?.fake,
 };
 
 if (params.has("studio")) {

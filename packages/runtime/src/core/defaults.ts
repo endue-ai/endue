@@ -47,6 +47,12 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
     choices: ["system", "reduce", "full"],
   },
   "desk.notify.dnd": { kind: "boolean", default: false },
+  "desk.eris.hey": {
+    kind: "boolean",
+    default: false,
+    description:
+      "Hey Eris (ADR 0503): listen on this computer for her name, and only then hear one line. The rail's Listening switch sets it. Off, nothing listens.",
+  },
   [ERIS_APPROVALS]: {
     kind: "string",
     default: "important",

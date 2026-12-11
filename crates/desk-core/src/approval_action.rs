@@ -96,6 +96,9 @@ impl<'a> Action<'a> {
     /// task answer never covers every app (ADR 0367). A Terminal run narrows to its one program
     /// (ADR 0464).
     pub(crate) fn narrows(&self) -> bool {
+        if self.every_time() {
+            return false;
+        }
         if let Self::Invoke {
             id: TERMINAL_RUN,
             args,
@@ -119,6 +122,12 @@ impl<'a> Action<'a> {
             self,
             Self::Web { site: "", .. } | Self::Web { once: true, .. }
         )
+    }
+
+    /// Whether it waits for the person every time, whatever the level, an always grant or a
+    /// conversation answer: a calendar batch that deletes or tells someone (ADR 0481).
+    pub(crate) fn every_time(&self) -> bool {
+        matches!(self, Self::Invoke { id, args } if crate::calendar_writes::every_time(id, *args))
     }
 
     /// The scope an `always` answer keeps as an always grant of the agent, when this act can take
@@ -363,6 +372,28 @@ mod tests {
         assert_ne!(spawn(Some("~/repo"), None).context(), seen);
         let write = Action::Remember { text: "x" };
         assert_eq!(write.context(), None);
+    }
+
+    #[test]
+    fn a_calendar_batch_that_deletes_or_tells_someone_never_narrows() {
+        let args = |value: serde_json::Value| value.as_object().cloned();
+        let moved = args(serde_json::json!({ "changes": [{ "do": "update", "id": "e" }] }));
+        let told = args(serde_json::json!({ "changes": [{ "do": "update" }], "tells": ["jun"] }));
+        let gone = args(serde_json::json!({ "changes": [{ "do": "delete", "id": "e" }] }));
+        let save = |args| Action::Invoke {
+            id: "desk.calendar.save",
+            args,
+        };
+        assert!(save(moved.as_ref()).narrows() && !save(moved.as_ref()).every_time());
+        for waits in [told.as_ref(), gone.as_ref()] {
+            assert!(save(waits).every_time() && !save(waits).narrows());
+        }
+        // Another command's args never make it wait every time.
+        let other = Action::Invoke {
+            id: "example.notes.delete",
+            args: gone.as_ref(),
+        };
+        assert!(!other.every_time());
     }
 
     #[test]

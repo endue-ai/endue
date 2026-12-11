@@ -82,5 +82,7 @@
   "eris.fleet.hours": "{count}時間経過",
   "eris.fleet.more": "ほか{count}人",
   "eris.look.desk": "デスクに当ててみますね。",
-  "eris.look.design": "デザインシステムにしてみますね。"
+  "eris.look.design": "デザインシステムにしてみますね。",
+  "eris.hey.learn": "「エリス」と呼んでください。あなたの声で名前を覚えます（{n}/3）。",
+  "eris.hey.unlearned": "名前を覚えられませんでした。もう一度試すには「聞く」をオンにしてください。"
 }

@@ -55,12 +55,14 @@ export type NoEar = "unheard" | "speech-refused";
 
 /**
  * The ear over `capture`, hearing words in `lang`; null when the person or the OS refused the
- * microphone, or there is none.
+ * microphone, or there is none. With `wake`, a wake capture (ADR 0503): it hears nothing until her
+ * name, then calls `onWake`; `unlearned` when no saying of her name is learned yet.
  */
 export async function captureEar(
   capture: NonNullable<ShellBridge["audio"]["capture"]>,
   lang: AudioLang,
-): Promise<Ear | NoEar | null> {
+  wake?: { onWake(): void },
+): Promise<Ear | NoEar | "unlearned" | null> {
   let latest: Bands = SILENT;
   let closed = false;
   let words = "";
@@ -76,6 +78,7 @@ export async function captureEar(
     },
     {
       transcribe: { lang },
+      ...(wake ? { wakeWord: true, onWake: () => wake.onWake() } : {}),
       onHeard: (text, done) => {
         words = text;
         if (!done) return;

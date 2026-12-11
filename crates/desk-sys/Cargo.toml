@@ -164,10 +164,12 @@ objc2-event-kit = { version = "0.3.2", optional = true, default-features = false
   "EKEvent",
   "EKEventStore",
   "EKObject",
+  "EKParticipant",
   "EKRecurrenceDayOfWeek",
   "EKRecurrenceEnd",
   "EKRecurrenceRule",
   "EKReminder",
+  "EKSource",
   "EKTypes",
 ] }
 objc2-foundation = { version = "0.3.2", optional = true, default-features = false, features = [
@@ -347,6 +349,10 @@ name = "calendar"
 required-features = ["calendar"]
 
 [[test]]
+name = "calendar_writes"
+required-features = ["calendar"]
+
+[[test]]
 name = "notification"
 required-features = ["notification"]
 
@@ -373,6 +379,10 @@ required-features = ["clipboard"]
 [[test]]
 name = "audio"
 required-features = ["audio"]
+
+[[test]]
+name = "wake"
+required-features = ["audio-api"]
 
 [[test]]
 name = "keychain"

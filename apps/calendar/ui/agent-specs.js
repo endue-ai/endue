@@ -15,7 +15,7 @@ const CALENDAR = {
   type: "string",
   minLength: 1,
   maxLength: 4096,
-  description: "An open calendar's file path or buffer ID",
+  description: "An open calendar's file path or buffer ID, or a system calendar's title",
 };
 /** What names one event: its item id and start, as endue.calendar.events answers them. */
 const NAMED = {
@@ -88,7 +88,7 @@ export const SPECS = {
   "endue.calendar.events": {
     title: "Calendar: list events",
     description:
-      "Read events between from and to in the open calendars (or the default file) and visible system calendars as event items. File events give raw.path for editing. System events are read-only. text narrows their titles, places or notes.",
+      "Read events between from and to in the open calendars (or the default file) and visible system calendars as event items. File events give raw.path for editing. A system event changes through update or delete by its id, then save with its calendar's title. text narrows their titles, places or notes.",
     args: {
       type: "object",
       properties: {
@@ -157,7 +157,7 @@ export const SPECS = {
   "endue.calendar.save": {
     title: "Calendar: save the calendar",
     description:
-      "Save pending edits to the named calendar after review. Agents give its path or buffer ID and need write access. The desk keeps the previous file version. Answers the path or null when there are no edits.",
+      "Save pending edits to the named calendar after review. Agents give its path or buffer ID and need write access. The desk keeps the previous file version. Answers the path or null when there are no edits. A system calendar's batch goes to the desk, which shows the person one card for it.",
     args: { type: "object", properties: { calendar: CALENDAR }, additionalProperties: false },
     result: { type: "object", properties: { path: { type: ["string", "null"] } } },
     irreversible: true,
