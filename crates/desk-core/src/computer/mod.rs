@@ -1,14 +1,16 @@
 //! The core's seat at the computer (ADR 0123): the desk-computer driver the app injects, behind one
 //! `Control` whose guard lets an act through only from inside the core's checks, the desk's one stop
 //! flag, and where the screenshots of agents' acts are kept. `act` is the pipeline every act takes,
-//! `read` the see methods, `runs` the record on the runs board and the activity events, `map` the
-//! bridge's shapes.
+//! `read` the see methods, `runs` the record on the runs board and the activity events, `verbs` a verb
+//! down its app's ladder (`ladders`, shared with hands-free use), `map` the bridge's shapes.
 
 mod act;
 mod allowances;
+mod ladders;
 pub(crate) mod map;
 mod read;
 mod runs;
+mod verbs;
 
 use std::cell::RefCell;
 use std::path::PathBuf;

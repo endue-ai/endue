@@ -810,9 +810,9 @@ the target, conversation, run when known, and state. A completed answer carries 
 characters of assistant text. The question body is the text the caller supplied for review.
 
 **computer.permissions.status**, **.request** and **.open**, **computer.screenshot**,
-**computer.windows**, **computer.apps.list**, **computer.ax.tree** and **computer.ax.find** see the
+**computer.windows**, **computer.apps.list**, **computer.ax.tree**, **computer.ax.find** and **computer.verbs** see the
 computer under `computer:see`; **computer.input.click**, **.move**, **.drag**, **.scroll**, **.type** and
-**.keys**, **computer.ax.perform**, **computer.apps.launch**, **.activate** and **.quit**, and
+**.keys**, **computer.ax.perform**, **computer.apps.launch**, **.activate** and **.quit**, **computer.do**, and
 **computer.stop** operate it under `computer:control` (ADR 0120, ADR 0123). The core serves them
 through the desk-computer driver the app injects; without one, or on a platform without one (anything
 but macOS today), every call is `unsupported`. A scope's `apps` (bundle ids) limit a call to those apps:
@@ -827,6 +827,12 @@ preview), whose "Allow for this task" lets the agent's later acts on the same ap
 turn ends, and it is recorded on a run of the runs board (the invocation's, or one of its own) with
 a screenshot after it. No agent operates the desk's own windows. `computer.activity` (`acting`, `done`, `failed`, `stopped`, `resumed`) tells
 the `perm:manage` holders and the holders of `computer:see` without apps, for the banner.
+**computer.verbs** lists the verbs an app answers to (its connector's and the general ladder's, from
+the built-in connectors and those apps bring in `contributes.computerVerbs`), each with its tier, whether
+it needs what it is about, and its kinds of path; **computer.do** runs one down its ladder as a spoken
+line does, the kind that worked there before first, and answers whether a path worked and which (ADR
+0442, ADR 0475). For an agent the tier decides the card: `now` needs none when the app has an allowance,
+`confirm` and `code` show one at every call that offers only once or deny.
 
 **update.status**, **update.check**, **update.download** and **update.apply** drive the desk's own
 updates (ADR 0054). Each needs an `update:manage` scope, which the desk grants to the runtime and the

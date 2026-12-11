@@ -149,6 +149,38 @@ export interface AppContributes {
   profiles?: ProfileContribution[];
   /** Commands the palette asks as the person types, each listing its answers in a group of its own after the commands. Their commands start with the app id; later layers' groups come after earlier ones. */
   paletteProviders?: PaletteProvider[];
+  /** Connectors for other apps on this computer (ADR 0442, ADR 0475): for each app, the verbs it answers to and the deterministic paths to try, in the shape of the desk's built-in connector files. Hands-free use and Eris's computer.do read them as they read the built-in ones; one for an app a built-in connector covers replaces it. */
+  computerVerbs?: ComputerVerbsContribution[];
+}
+
+/** One app's connector: its bundle id, the names a line may call it by, and its verbs by name (lowercase letters, digits, dots and dashes). */
+export interface ComputerVerbsContribution {
+  app: string;
+  names?: string[];
+  verbs: Record<string, ComputerVerbLadder>;
+}
+
+/** A verb's tier and its paths. A tier may ask for more care than the desk's table, never less; a verb the table does not know confirms. */
+export interface ComputerVerbLadder {
+  tier?: ComputerVerbTierName;
+  paths: ComputerVerbPath[];
+}
+
+/** What a verb waits for: now, confirm (a yes) or code (the number on screen, or a card at every call). */
+export type ComputerVerbTierName = "now" | "confirm" | "code";
+
+/** What follows a chord: nothing, typing what the verb is about, or typing it and Return. */
+export type ComputerVerbThen = "nothing" | "type" | "type-enter";
+
+/** One path: exactly one of api (with its args; {} stands for what the verb is about), menu (the titles down to the item), element (a title, with role), or keys (a chord, with then: nothing, type or type-enter). */
+export interface ComputerVerbPath {
+  api?: string;
+  args?: Record<string, string>;
+  menu?: string[];
+  element?: string;
+  role?: string;
+  keys?: string;
+  then?: ComputerVerbThen;
 }
 
 /** A command id: lowercase and dotted, with at least two segments, for example eris.say or desk.palette.open. Unique across callers (bridge cmd.*); an app's contributed commands start with its own id. */
@@ -4067,6 +4099,8 @@ export type BridgeRequest =
   | ComputerInputScrollRequest
   | ComputerInputTypeRequest
   | ComputerInputKeysRequest
+  | ComputerVerbsRequest
+  | ComputerDoRequest
   | ComputerStopRequest
   | WebOpenRequest
   | WebPlaceRequest
@@ -4997,6 +5031,67 @@ export interface ComputerInputKeysParams {
 
 /** Result of computer.input.keys. */
 export type ComputerInputKeysResult = ComputerDone;
+
+/** The verbs an app answers to (ADR 0442, ADR 0475): its connector's, and the general ladder's it does not override, from the built-in connectors and those the installed apps bring (contributes.computerVerbs). Without app, the app in front. Reads only, under computer:see for that app. */
+export interface ComputerVerbsRequest {
+  id: RequestId;
+  method: "computer.verbs";
+  params: ComputerVerbsParams;
+}
+
+/** Parameters of computer.verbs: the app by bundle id, or the app in front. */
+export interface ComputerVerbsParams {
+  app?: AppBundleId;
+  scope: ComputerSeePermission;
+}
+
+/** What a verb waits for (desk-spoken's table): now runs at once (for an agent, when the app has an allowance), confirm and code wait for the person at every call; code is sending, paying and destroying. */
+export type ComputerVerbTier = "now" | "confirm" | "code";
+
+/** A kind of deterministic path down a verb's ladder: the app's own interface, a menu bar item, an element on screen, a key chord. */
+export type ComputerPathKind = "api" | "menu" | "element" | "keys";
+
+/** Whether a verb needs what it is about: required (every path types or passes it), optional (some do), unused. */
+export type ComputerVerbAbout = "required" | "optional" | "unused";
+
+/** One verb: its tier, whether it needs what it is about (the address to go to, the words to send), and its paths in the order they are tried. */
+export interface ComputerVerb {
+  verb: string;
+  tier: ComputerVerbTier;
+  about: ComputerVerbAbout;
+  paths: ComputerPathKind[];
+}
+
+/** Result of computer.verbs: the app they are for (absent when nothing is in front), and its verbs by name. */
+export interface ComputerVerbsResult {
+  app?: ComputerApp;
+  verbs: ComputerVerb[];
+}
+
+/** Do a verb in an app down its ladder, the most direct path first and the kind that worked there before ahead of the rest, as a spoken line does (ADR 0442, ADR 0475). Without app, the app in front; a named running app not in front is brought forward first; one not running is not_found. A verb the app does not answer to is not_found before anything acts. An agent's call waits as its tier says: now for nothing when the app has an allowance, confirm and code for a card at every call. Each path tried is scored in the lessons hands-free use reads (ADR 0443). */
+export interface ComputerDoRequest {
+  id: RequestId;
+  method: "computer.do";
+  params: ComputerDoParams;
+}
+
+/** Parameters of computer.do: the app by bundle id, the verb, and what it is about (typed where a path types it). */
+export interface ComputerDoParams {
+  app?: AppBundleId;
+  verb: string;
+  about?: string;
+  invocationId?: ComputerInvocationId;
+  scope: ComputerControlPermission;
+}
+
+/** Result of computer.do. done says whether a path worked, path which; when none did, done is false and nothing more acted, so the caller can go on with look and click. runId is the run of an agent's call. */
+export interface ComputerDoResult {
+  done: boolean;
+  path?: ComputerPathKind;
+  summary: string;
+  app?: ComputerApp;
+  runId?: string;
+}
 
 /** The emergency stop: the running and queued acts end cancelled at their next event, keys and buttons they held are released, and new ones are refused cancelled until the stop is resumed. Resuming is the person's: an agent's resume is permission_denied. */
 export interface ComputerStopRequest {
@@ -6813,7 +6908,7 @@ export interface PermApprovalData {
   untilStopApp?: string;
 }
 
-/** The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465). */
+/** The bridge method an agent's irreversible call is. memory.remember is an agent keeping a fact in the person's memory: its target is the fact (ADR 0096). computer.* is an agent's act on the computer: its target is the app it goes to (ADR 0123); computer.do is a verb down its app's ladder (ADR 0475). system.act is an agent's restart, shut-down or log-out: its target is the act (ADR 0465). */
 export type ApprovalAction =
   | "fs.write"
   | "proc.spawn"
@@ -6831,6 +6926,7 @@ export type ApprovalAction =
   | "computer.apps.launch"
   | "computer.apps.activate"
   | "computer.apps.quit"
+  | "computer.do"
   | "system.act";
 
 /** What the call would do, as text. diff: a unified diff of the file as it is against what the write puts there (a new file is all additions), when both are UTF-8 text and the file is at most 1 MiB; the first 200 changed lines. command: the command line, quoted for a POSIX shell. url: the method and the URL. args: the command's args as JSON. fact: the fact memory.remember would keep. input: the act on the computer in words, such as click left at (120, 340). truncated says that the text was cut. */
@@ -11388,6 +11484,8 @@ export interface BridgeMethodMap {
   "computer.input.scroll": { params: ComputerInputScrollParams; result: ComputerInputScrollResult };
   "computer.input.type": { params: ComputerInputTypeParams; result: ComputerInputTypeResult };
   "computer.input.keys": { params: ComputerInputKeysParams; result: ComputerInputKeysResult };
+  "computer.verbs": { params: ComputerVerbsParams; result: ComputerVerbsResult };
+  "computer.do": { params: ComputerDoParams; result: ComputerDoResult };
   "computer.stop": { params: ComputerStopParams; result: ComputerStopResult };
   "web.open": { params: WebOpenParams; result: WebOpenResult };
   "web.place": { params: WebPlaceParams; result: WebPlaceResult };
@@ -11647,6 +11745,8 @@ export const BRIDGE_METHODS = [
   "computer.input.scroll",
   "computer.input.type",
   "computer.input.keys",
+  "computer.verbs",
+  "computer.do",
   "computer.stop",
   "web.open",
   "web.place",

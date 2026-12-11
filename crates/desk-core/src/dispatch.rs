@@ -287,6 +287,8 @@ impl Core {
             | R::ComputerInputScroll(_)
             | R::ComputerInputType(_)
             | R::ComputerInputKeys(_)
+            | R::ComputerVerbs(_)
+            | R::ComputerDo(_)
             | R::ComputerStop(_)) => self.computer_call(caller, r),
             R::WebOpen(r) => (r.id, self.web_open(caller, r.params)),
             R::WebPlace(r) => (r.id, self.web_place(caller, r.params)),

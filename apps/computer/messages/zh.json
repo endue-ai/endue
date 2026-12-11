@@ -16,6 +16,8 @@
   "command.open": "电脑：打开应用",
   "command.switch": "电脑：切换到应用",
   "command.apps": "电脑：正在运行的应用",
+  "command.verbs": "电脑：应用能做什么",
+  "command.do": "电脑：在应用中执行操作",
   "bar.title": "Eris 使用你的电脑",
   "bar.text": "她可以查看屏幕、查找按钮和输入框、点击、输入、按键和打开应用。每个操作都会等待你的批准，并连同截图记录在运行看板上。她操作时按住 Esc 可立即让她停下。",
   "os.title": "macOS 允许的操作",
