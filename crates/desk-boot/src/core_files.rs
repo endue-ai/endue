@@ -19,6 +19,8 @@ pub fn open(core: Core, data: &Path) -> Core {
         // Every fs.write keeps the bytes it replaces here first (ADR 0076).
         .with_history_dir(data.join("history"))
         .with_memory_dir(data.join("memory"))
+        // The conversations with Eris (ADR 0506).
+        .with_conversations_dir(data.join("conversations"))
 }
 
 #[cfg(test)]

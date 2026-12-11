@@ -4,7 +4,7 @@
 use std::sync::Arc;
 
 use desk_brain::Brain;
-use desk_bridge::{BrainSayParams, BrainSayResult, ErrorCode, Permission};
+use desk_bridge::{BrainSayParams, BrainSayResult, BridgeEvent, ErrorCode, Permission};
 
 use crate::conversation::{BrainOptions, Conversation};
 use crate::handler::{Answer, Core, error, json};
@@ -69,14 +69,34 @@ impl Core {
             ));
         }
         let person = caller == "desk" || self.trusted_builtin(caller, "endue.eris");
+        // The conversation keeps the line as said; a resumed one whose session is gone tells the
+        // new session its summary first (ADR 0506).
+        let primer = crate::conversations_turn::lock(&self.conversations)
+            .primer
+            .take();
+        let sent = match &primer {
+            Some(primer) => format!("{primer}\n\n{text}"),
+            None => text.to_owned(),
+        };
+        let heard = self
+            .events()
+            .subscribe_to(|e| matches!(e, BridgeEvent::BrainTurn(_)));
+        let recorder = crate::conversations_turn::Recorder {
+            store: self.conversations_store(),
+            index: self.index.clone(),
+            conversation: Arc::clone(&picked.conversation),
+            brain: picked.chosen,
+            keep_days: self.conversations_keep_days(),
+        };
         let turn_id = picked.conversation.say(
-            text,
+            &sent,
             params.desk,
             picked.fallback,
             person,
             if person { self.eris_language() } else { None },
         );
         self.turn_stops.said(&turn_id, caller);
+        recorder.said(&turn_id, text, heard);
         json(BrainSayResult { turn_id })
     }
 }

@@ -14,6 +14,17 @@ use crate::desk_context::{self, Line};
 use crate::eris_lines::{LAST_ANSWER, MAX_SAME_FAILURES, MAX_STEPS};
 
 impl Conversation {
+    /// The next turn opens a new session: the person went on in another conversation (ADR 0506).
+    pub(crate) fn fresh(&self) {
+        let mut state = self.lock();
+        state.store.set_session(None);
+        state.opened = false;
+        drop(state);
+        if let Some(tools) = self.tools.get().and_then(Weak::upgrade) {
+            tools.session_closed();
+        }
+    }
+
     pub(super) fn attempt(
         &self,
         state: &mut State,
