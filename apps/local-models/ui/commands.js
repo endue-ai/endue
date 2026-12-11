@@ -43,6 +43,13 @@ export function wireCommands(ctx, app) {
       );
       if (entry) await app.openThread(entry.id);
     }
+    // From the dock: My models, with that model chosen.
+    if (typeof args.model === "string") {
+      const model = app.S.get().models.find((m) => modelKey(m) === args.model);
+      if (model) app.choose(args.model);
+      app.S.set({ view: "models" });
+      return { opened: true };
+    }
     app.S.set({ view: "chat" });
     return { opened: true };
   });

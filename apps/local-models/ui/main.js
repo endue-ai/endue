@@ -3,16 +3,26 @@
 import { defineUiApp } from "@endue-ai/app-sdk";
 import { createApp } from "./app.js";
 import { wireCommands } from "./commands.js";
+import { mountDock } from "./dock/page.js";
+import { channelOf, DOCK_FILE, isDock } from "./dock/which.js";
+import { wireDock } from "./dock/wire.js";
 import { createLive } from "./live/live.js";
 import { createPanels } from "./live/panel.js";
+import { CLOCK } from "./live/reading.js";
 import { createMeasure } from "./measure/measure.js";
 import { followLanguage, useMessages } from "./say.js";
+import { createStore } from "./store.js";
 import { mountShell } from "./view-shell.js";
 
 defineUiApp({
-  mount(ctx) {
+  async mount(ctx) {
     const { messages, settings, surface } = ctx;
     useMessages(messages);
+    // A further window of the app may be the dock (ADR 0531): it draws the dock and nothing else.
+    const channel = channelOf();
+    const read = () => createStore(ctx.bridge).readJson(DOCK_FILE);
+    const which = { appId: ctx.appId, instance: ctx.instance, read, channel, clock: CLOCK };
+    if (await isDock(which)) return void mountDock(ctx, { channel });
     const base = createApp(ctx.bridge, { state: ctx.state });
     // The engines' servers are named in the window's language.
     followLanguage(base.S, () => {
@@ -28,6 +38,7 @@ defineUiApp({
     settings.onChange(({ key, value }) => key === "inside-candidates" && candidates(value));
     mountShell(app, document.body);
     wireCommands(ctx, app);
+    const docked = wireDock(ctx, app, { channel });
     void app.start().then(async () => {
       document.body.dataset.ready = "1";
       await measure.start();
@@ -39,6 +50,8 @@ defineUiApp({
       void measure.close();
       panels.close();
       live.close();
+      docked.close();
+      channel.close();
     });
   },
 });
