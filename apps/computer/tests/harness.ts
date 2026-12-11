@@ -6,7 +6,7 @@ import { defineUiApp } from "../../../packages/app-sdk/src/index";
 import { createTestHost, type TestHost } from "../../../packages/app-sdk/src/testing/index";
 import { StubError } from "../../../packages/bridge/src/index";
 import { createComputer } from "../ui/app.js";
-import type { Shown } from "../ui/page.js";
+import type { Presence, Shown } from "../ui/page.js";
 import { catalogs } from "./say";
 
 export type Handlers = NonNullable<Parameters<typeof createTestHost>[0]["handlers"]>;
@@ -163,6 +163,22 @@ export function recordingView() {
   };
 }
 
+/** A window and a document the page watches, as the desk's frame has them; the test moves them. */
+export function seen(state: "visible" | "hidden" = "visible") {
+  const window = new EventTarget();
+  const document = Object.assign(new EventTarget(), { visibilityState: state });
+  const turn = (to: "visible" | "hidden") => {
+    document.visibilityState = to;
+    document.dispatchEvent(new Event("visibilitychange"));
+  };
+  return {
+    presence: { window, document } satisfies Presence,
+    focus: () => window.dispatchEvent(new Event("focus")),
+    show: () => turn("visible"),
+    hide: () => turn("hidden"),
+  };
+}
+
 /** endue.computer mounted, with agent:eris allowed to run its commands. */
 export async function mount(
   options: {
@@ -170,6 +186,8 @@ export async function mount(
     settings?: Record<string, unknown>;
     /** The desk's language. */
     language?: "en" | "ko" | "ja" | "zh" | "fr" | "de";
+    /** The window and document the page watches to read the permissions again. */
+    presence?: Presence;
   } = {},
 ) {
   const calls: Call[] = [];
@@ -186,7 +204,7 @@ export async function mount(
   defineUiApp(
     {
       async mount(ctx) {
-        app = createComputer(ctx as never, recorded.view);
+        app = createComputer(ctx as never, recorded.view, options.presence);
         await app.ready;
       },
     },
