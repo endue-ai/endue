@@ -11,7 +11,7 @@ const WAKE = { permission: "audio:capture", wakeWord: true };
 type Audio = Required<ShellBridge["audio"]>;
 type MicCapture = Exclude<Awaited<ReturnType<Audio["capture"]>>, string | null>;
 
-function setup(start: () => unknown = () => ({ captureId: "w1" })) {
+function setup(start: () => { captureId: string } = () => ({ captureId: "w1" })) {
   const stub = browserStub({
     "audio.capture.start": start,
     "audio.capture.stop": () => ({}),
@@ -32,16 +32,12 @@ describe("the shell bridge's wake word", () => {
     const { bridge, stub, requests } = setup();
     const woke: number[] = [];
     const heard: string[] = [];
-    const got = await bridge.audio.capture?.(
-      () => {},
-      undefined,
-      {
-        wakeWord: true,
-        transcribe: { lang: "en" },
-        onWake: (confidence) => woke.push(confidence),
-        onHeard: (text) => heard.push(text),
-      },
-    );
+    const got = await bridge.audio.capture?.(() => {}, undefined, {
+      wakeWord: true,
+      transcribe: { lang: "en" },
+      onWake: (confidence) => woke.push(confidence),
+      onHeard: (text) => heard.push(text),
+    });
     const capture = got as MicCapture;
     expect(capture.captureId).toBe("w1");
     expect(requests()[0]).toMatchObject({

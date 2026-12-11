@@ -54,6 +54,17 @@ export interface CaptureOptions {
   transcribe?: { lang: "ko" | "en" };
   /** The words so far (`final` false), then the final words once (`final` true). */
   onHeard?(text: string, final: boolean): void;
+  /** Hear nothing until her name (ADR 0503): no frame and no word comes before `onWake`. */
+  wakeWord?: boolean;
+  /** Her name was heard, once; the line's frames and words follow. */
+  onWake?(confidence: number): void;
+}
+
+/** Her name as the person says it, learned on this computer (audio.wake.*, ADR 0503). */
+export interface WakeWord {
+  /** Learn one saying (16 kHz LINEAR16); resolves with how many it is learned from, three at most. */
+  learn(samples: Int16Array): Promise<number>;
+  forget(): Promise<void>;
 }
 
 /** A capture the runtime started. */
@@ -265,6 +276,8 @@ export interface ShellBridge {
    * Listening on. Hosts without a computer to act on leave it out.
    */
   handsFree?: import("../eris/talk").HandsFree;
+  /** Whether the screen is locked: now, then on each change; hosts that cannot tell leave it out. */
+  screen?: { locked(listener: (locked: boolean) => void): () => void };
   /** The local name collected during first run; hosts without user information may omit this. */
   user?: { info(): Promise<{ name?: string }> };
   storage: {
@@ -291,12 +304,17 @@ export interface ShellBridge {
       onFrame: (frame: CaptureFrame) => void,
       onEnded?: () => void,
       options?: CaptureOptions,
-    ): Promise<MicCapture | "unheard" | "speech-refused" | null>;
+    ): Promise<MicCapture | "unheard" | "speech-refused" | "unlearned" | null>;
     /**
      * Hear the captures in force, whoever started them: the list now, then on every change;
      * returns the unsubscribe.
      */
     captures?(listener: (captures: readonly CaptureInForce[]) => void): () => void;
+    /**
+     * Her name, where the desk has a wake engine; with it, a `wakeWord` capture answers
+     * `unlearned` until a saying is learned.
+     */
+    wake?: WakeWord;
     /** Stop any capture, for the person (the rail's microphone). */
     stopCapture?(captureId: string): Promise<void>;
   };

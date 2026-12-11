@@ -94,5 +94,7 @@
   },
   "eris.fleet.more": "Et {count} de plus",
   "eris.look.desk": "Je vous montre ce que ça donne.",
-  "eris.look.design": "J’en fais un système de design."
+  "eris.look.design": "J’en fais un système de design.",
+  "eris.hey.learn": "Dites « Hey Eris » pour que j’apprenne mon nom avec votre voix ({n} sur 3).",
+  "eris.hey.unlearned": "Je n’ai pas pu apprendre mon nom. Réactivez l’écoute pour réessayer."
 }

@@ -76,6 +76,8 @@ export interface TalkDeps {
   lang(): Language;
   /** Hands-free use while the person has it on; undefined otherwise. */
   handsFree?(): HandsFree | undefined;
+  /** False where her name, not the end of a line, opens her ear again (ADR 0503). */
+  listensAgain?(): boolean;
   /** The one line and mark a heard line ended with. */
   shown?(line: string, mark: NonNullable<HandsFreeHeard["mark"]>): void;
   /** Ask for the microphone and open it once the person allows it. */
@@ -293,7 +295,8 @@ export class Talk {
 
   /** Hands-free: a line ended, so she listens for the next one. */
   #again(): void {
-    if (this.#phase !== "off" || !this.#deps.handsFree?.()) return;
+    if (this.#phase !== "off" || !this.#deps.handsFree?.() || this.#deps.listensAgain?.() === false)
+      return;
     this.#deps.setState("idle");
     this.#listen(this.#now);
   }

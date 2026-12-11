@@ -26,6 +26,7 @@ import type {
 type Audio = Required<ShellBridge["audio"]>;
 type CaptureInForce = Parameters<Parameters<Audio["captures"]>[0]>[0][number];
 
+import { MIC_WAKE, wakeWord } from "./shell-bridge-wake";
 import { localAgents } from "./shell-local-agents";
 import { studioShell } from "./shell-studio";
 
@@ -49,6 +50,9 @@ function permissionOf(scope: string): { permission: Permission; reason: string }
       permission: { permission: "audio:capture" },
       reason: "Eris listens when you talk to her.",
     };
+  }
+  if (scope === "mic.wake") {
+    return { permission: MIC_WAKE, reason: "Eris listens for her name on this computer." };
   }
   const path = scope.startsWith("fs.read:")
     ? scope.slice("fs.read:".length).replace(/\/+$/, "")
@@ -210,12 +214,15 @@ function microphone(core: BridgeClient): Pick<Audio, "capture" | "captures" | "s
       const transcribe = options?.transcribe;
       try {
         ({ captureId } = await core.call("audio.capture.start", {
-          scope: MIC,
+          scope: options?.wakeWord ? MIC_WAKE : MIC,
+          ...(options?.wakeWord ? { wakeWord: true } : {}),
           ...(transcribe ? { transcribe } : {}),
         }));
       } catch (e) {
         // With words asked for, the core says why none can be had; no microphone opened (ADR 0406).
         const code = (e as { code?: string }).code;
+        // A wake capture before any saying of her name is learned (ADR 0503).
+        if (options?.wakeWord && code === "not_found") return "unlearned";
         if (transcribe && code === "unsupported") return "unheard";
         if (transcribe && code === "forbidden") return "speech-refused";
         return null;
@@ -224,6 +231,10 @@ function microphone(core: BridgeClient): Pick<Audio, "capture" | "captures" | "s
         if (event.event === "audio.ended" && event.data.captureId === captureId) {
           off();
           onEnded?.();
+          return;
+        }
+        if (event.event === "audio.wake" && event.data.captureId === captureId) {
+          options?.onWake?.(event.data.confidence);
           return;
         }
         if (event.event === "audio.heard" && event.data.captureId === captureId) {
@@ -286,6 +297,7 @@ export function shellBridge(core: BridgeClient): ShellBridge {
     audio: {
       levels: () => ({ user: SILENT, eris: SILENT }),
       ...microphone(core),
+      wake: wakeWord(core),
     },
     // Hands-free use (ADR 0444): the core acts on the computer for each heard line.
     handsFree: {

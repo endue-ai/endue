@@ -98,7 +98,8 @@ export async function openMic(
 ): Promise<Ear | NoEar | null> {
   if (bridge?.capture) {
     void audio?.close();
-    return captureEar(bridge.capture, lang);
+    const ear = await captureEar(bridge.capture, lang);
+    return ear === "unlearned" ? null : ear;
   }
   if (!recognition()) {
     void audio?.close();

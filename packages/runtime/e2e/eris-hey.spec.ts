@@ -2,7 +2,7 @@
 // rail's switch turns it on, the rail shows the microphone on for Eris while she listens for her
 // name, her name starts a spoken turn, and after a restart the switch is on and she listens again.
 import { expect, type Page, test } from "@playwright/test";
-import { openShell } from "./shell-helpers";
+import { openShell, step } from "./shell-helpers";
 
 const URL = "?lang=en&persist=1&hey=1";
 
@@ -26,6 +26,8 @@ test("the switch, the indicator and a restart", async ({ page }) => {
 
   // Her name starts a spoken turn on that capture.
   await page.evaluate(() => window.__shell.hey?.wake());
+  // Her figure draws on the page's manual clock.
+  await step(page, 100);
   await expect(page.locator(".eris")).toHaveAttribute("data-talk", "listening");
   await page.keyboard.press("Escape");
 
