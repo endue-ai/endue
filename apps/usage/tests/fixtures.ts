@@ -16,6 +16,13 @@ export const NOW = Date.parse("2026-11-05T10:00:00Z");
 export const ACCOUNTS = vector("agents-accounts-result").accounts;
 export const LIMITS = vector("agents-limits-result").limits;
 export const PLAN = vector("agents-reporter-plan-result");
+/** desk.agents.list's programs: Claude Code can run here, Codex has only its data folder. */
+export const AGENTS = vector("agents-list-result").agents.map(
+  (one: { id: string; name: string; program?: string }) => ({
+    ...{ id: one.id, name: one.name },
+    canRun: Boolean(one.program),
+  }),
+);
 export const CLAUDE = ACCOUNTS[0].id as string;
 export const CODEX = ACCOUNTS[1].id as string;
 
