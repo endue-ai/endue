@@ -19,7 +19,7 @@ desk-env.workspace = true
 desk-ipc = { path = "../desk-ipc" }
 desk-mcp-client = { path = "../desk-mcp-client" }
 desk-platform = { path = "../desk-platform" }
-desk-sys = { workspace = true, features = ["calendar", "keychain", "audio", "speech", "system"] }
+desk-sys = { workspace = true, features = ["calendar", "keychain", "audio", "speech", "system", "clipboard"] }
 desk-trace.workspace = true
 desk-update.workspace = true
 serde_json.workspace = true

@@ -51,6 +51,10 @@ impl Core {
     /// a fetch that only reads (GET, HEAD). Writes that keep no history, spawns, acts on a web page
     /// and on the computer, and commands that send, destroy, run code or name no risk still wait.
     pub(crate) fn level_passes(&self, caller: &str, action: &Action<'_>) -> bool {
+        // A restart, shut-down or log-out ends the person's work: no level lets it through (ADR 0470).
+        if action.ends_work() {
+            return false;
+        }
         match self.approval_level(caller) {
             Level::Every => false,
             Level::Never => true,
@@ -65,6 +69,12 @@ impl Core {
                 _ => false,
             },
         }
+    }
+
+    /// Whether the person's line of `task` asked for this call itself: a clipboard read in a turn
+    /// whose line names the clipboard (ADR 0480), at any level.
+    fn line_asked(&self, action: &Action<'_>, task: Option<&str>) -> bool {
+        matches!(action, Action::Invoke { id, .. } if self.line_asked_for(id, task))
     }
 
     /// The scope an `always` answer would keep for this call, when it can take one: the act
@@ -117,7 +127,7 @@ impl Core {
         if let Some(grant) = self.always_granted(caller, scope, action) {
             let always = Some(ApprovalAnswer::Always);
             self.log_approval(caller, scope, action, &grant, task, always);
-        } else if self.level_passes(caller, action) {
+        } else if self.level_passes(caller, action) || self.line_asked(action, task) {
             self.log_level(caller, scope, action, task);
         } else {
             return false;
@@ -167,6 +177,7 @@ mod tests {
             permission: Default::default(),
             commands: commands.iter().map(|c| (*c).to_owned()).collect(),
             pty: None,
+            unconfined: None,
         })
     }
 

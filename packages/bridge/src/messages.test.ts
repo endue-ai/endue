@@ -69,7 +69,7 @@ describe("resolveLanguage", () => {
 });
 
 describe("spokenLanguage", () => {
-  it("Eris hears and speaks Korean and English: English where the desk reads another", () => {
+  it("the bridge hears Korean and English: English where the desk reads another (ADR 0493)", () => {
     expect(LANGUAGES.map(spokenLanguage)).toEqual(["en", "ko", "en", "en", "en", "en"]);
   });
 });

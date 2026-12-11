@@ -7,6 +7,7 @@ use desk_brain::{
 use desk_bridge::{BrainTurnKind, BrainTurnTool};
 
 use super::images::Pictures;
+use super::window::{Window, fit};
 use super::{Conversation, Held, State, Stop, lease_stop, stop};
 use crate::agent_tools::echo;
 use crate::conversation_sink::Sink;
@@ -32,8 +33,10 @@ impl Conversation {
         held: &mut Held,
         line: Line<'_>,
     ) -> Result<(), Stop> {
-        // A session created now says whether it takes pictures; an older one is asked when it matters.
+        // A session created now says whether it takes pictures and how much it holds (ADR 0487);
+        // an older one is asked when it matters.
         let mut pictures = Pictures::new(None);
+        let mut window = Window::new(None);
         let session = match state.store.session_id() {
             Some(id) => id.to_owned(),
             None => {
@@ -51,6 +54,7 @@ impl Conversation {
                 sink.reached();
                 let takes = session.capabilities.as_ref().and_then(|c| c.images);
                 pictures = Pictures::new(Some(takes == Some(true)));
+                window = Window::new(Some(session.capabilities.as_ref().and_then(|c| c.window)));
                 state.store.set_session(Some(session.id.clone()));
                 state.opened = false;
                 session.id
@@ -71,6 +75,7 @@ impl Conversation {
         let routed = self.tools.get().and_then(Weak::upgrade);
         if let Some(tools) = &routed {
             tools.session(sink.turn, &self.options.mode, &session);
+            tools.heard(sink.turn, line.text);
         }
         let said = line.desk.map(|desk| match &routed {
             Some(tools) => tools.describe(desk),
@@ -78,8 +83,14 @@ impl Conversation {
         });
         let request = TurnRequest {
             lease_id: lease_id.clone(),
-            message: desk_context::message(line.text, said),
-            tools: routed.as_ref().and_then(|tools| tools.offer(line.desk)),
+            message: desk_context::message(
+                line.text,
+                said,
+                pictures.attached(line.attached, self.brain.as_ref(), &session),
+            ),
+            tools: routed
+                .as_ref()
+                .and_then(|tools| tools.offer(line.desk, line.text)),
             tool_choice: None,
             context: crate::eris_context::reply_language(
                 routed.as_ref().and_then(|tools| tools.context(line.text)),
@@ -128,6 +139,9 @@ impl Conversation {
             failing = failed.then(|| (call.clone(), failures + 1));
             // A picture in the answer goes as a part, never as text (ADR 0466).
             let (output, content) = pictures.lift(output, self.brain.as_ref(), &session);
+            // An answer past the turn's share of the window is cut on a line (ADR 0487).
+            let offered = request.tools.iter().flatten().find(|t| t.name == call.name);
+            let output = fit(output, window.cap(self.brain.as_ref(), &session), offered);
             if sink.stopped() {
                 return Err(Stop::Stopped);
             }
@@ -178,7 +192,7 @@ impl Conversation {
         };
         let request = TurnRequest {
             lease_id,
-            message: desk_context::message(line.text, Some(LAST_ANSWER.to_owned())),
+            message: desk_context::message(line.text, Some(LAST_ANSWER.to_owned()), Vec::new()),
             tools: None,
             tool_choice: None,
             context: crate::eris_context::reply_language(None, line.language),

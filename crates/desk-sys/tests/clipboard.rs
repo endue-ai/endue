@@ -1,6 +1,6 @@
 //! desk-sys clipboard primitives (feature `clipboard`): the `Clipboard` contract through
-//! `FakeClipboard`, change detection (`Changes`, `watch`) and the OS clipboard (macOS and Windows,
-//! `unsupported` on Linux).
+//! `FakeClipboard`, change detection (`Changes`, `watch`) and the OS clipboard on macOS and Windows
+//! (Linux's is `clipboard_linux.rs`).
 //!
 //! Only the ignored macOS and Windows test reaches the OS clipboard, and it replaces what the person
 //! copied for a moment; everything else runs on the fake.
@@ -216,13 +216,6 @@ fn a_watch_keeps_polling_after_the_clipboard_fails() {
         .expect("the copy after the failures within 5 s");
     // The test makes no other call, so the watch spent the three failures before this answers.
     assert_eq!(state, fake.state().unwrap());
-}
-
-#[cfg(target_os = "linux")]
-#[test]
-fn the_os_clipboard_is_unsupported_on_linux() {
-    let err = clipboard::os().err().expect("no OS clipboard on Linux yet");
-    assert_eq!(err.code, ErrorCode::Unsupported);
 }
 
 /// Puts the person's text back, with its marks, however the test ends.

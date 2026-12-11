@@ -9,7 +9,8 @@
 //! - `env` `{ name }` (read-only): the variable's value in this process, or "(unset)".
 //! - `grow`: adds the tool `extra` and sends `notifications/tools/list_changed`.
 //!
-//! `--protocol <version>` answers that version to `initialize`. It writes one line that is not JSON
+//! `--needs <path>` reads the file first and exits when it cannot, as a server that cannot work
+//! confined does. `--protocol <version>` answers that version to `initialize`. It writes one line that is not JSON
 //! to stdout first (servers should not; clients should cope) and one line to stderr, and exits when
 //! its stdin ends.
 
@@ -25,6 +26,16 @@ fn main() {
         .iter()
         .position(|a| a == "--protocol")
         .and_then(|i| args.get(i + 1).cloned());
+    let needs = args
+        .iter()
+        .position(|a| a == "--needs")
+        .and_then(|i| args.get(i + 1));
+    if let Some(path) = needs
+        && std::fs::read(path).is_err()
+    {
+        eprintln!("desk-mcp-fixture: cannot read {path}");
+        std::process::exit(3);
+    }
     let stdout = std::io::stdout();
     let mut out = stdout.lock();
     let _ = writeln!(out, "desk-mcp-fixture: noise that is not JSON");

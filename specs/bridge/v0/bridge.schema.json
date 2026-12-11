@@ -271,6 +271,8 @@
         { "$ref": "computer.schema.json#/$defs/ComputerInputScrollRequest" },
         { "$ref": "computer.schema.json#/$defs/ComputerInputTypeRequest" },
         { "$ref": "computer.schema.json#/$defs/ComputerInputKeysRequest" },
+        { "$ref": "computer.schema.json#/$defs/ComputerVerbsRequest" },
+        { "$ref": "computer.schema.json#/$defs/ComputerDoRequest" },
         { "$ref": "computer.schema.json#/$defs/ComputerStopRequest" },
         { "$ref": "web.schema.json#/$defs/WebOpenRequest" },
         { "$ref": "web.schema.json#/$defs/WebPlaceRequest" },
@@ -286,7 +288,10 @@
         { "$ref": "voice.schema.json#/$defs/VoiceModeRequest" },
         { "$ref": "system.schema.json#/$defs/SystemStateRequest" },
         { "$ref": "system.schema.json#/$defs/SystemSetRequest" },
-        { "$ref": "system.schema.json#/$defs/SystemActRequest" }
+        { "$ref": "system.schema.json#/$defs/SystemActRequest" },
+        { "$ref": "clipboard.schema.json#/$defs/ClipboardReadRequest" },
+        { "$ref": "clipboard.schema.json#/$defs/ClipboardWriteRequest" },
+        { "$ref": "clipboard.schema.json#/$defs/ClipboardRestoreRequest" }
       ]
     },
     "BridgeResponse": {

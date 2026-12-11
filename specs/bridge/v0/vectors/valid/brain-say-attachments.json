@@ -1,0 +1,16 @@
+{
+  "target": "BridgeRequest",
+  "description": "a line with a dropped file by path and a pasted picture (ED-12)",
+  "instance": {
+    "id": 41,
+    "method": "brain.say",
+    "params": {
+      "text": "what is in this picture?",
+      "attachments": [
+        { "path": "~/Documents/notes.md" },
+        { "name": "pasted.png", "mediaType": "image/png", "data": "iVBORw0KGgo=" }
+      ],
+      "scope": { "permission": "brain:converse" }
+    }
+  }
+}

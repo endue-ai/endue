@@ -30,6 +30,9 @@ pub struct SessionCapabilities {
     /// Whether the brain reads ImagePart in a message or a tool result.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub images: Option<bool>,
+    /// How many tokens one call to the brain's model holds, what it is sent and its answer together. endue keeps a turn's tool results within a share of it (ADR 0487). Absent: the brain does not say.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub window: Option<u64>,
 }
 
 /// Whether the session accepts turns.
@@ -734,6 +737,11 @@ pub const BRAIN_SCHEMA_JSON: &str = r##"{
         "images": {
           "description": "Whether the brain reads ImagePart in a message or a tool result.",
           "type": "boolean"
+        },
+        "window": {
+          "description": "How many tokens one call to the brain's model holds, what it is sent and its answer together. endue keeps a turn's tool results within a share of it (ADR 0487). Absent: the brain does not say.",
+          "type": "integer",
+          "minimum": 1024
         }
       },
       "additionalProperties": false

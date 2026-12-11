@@ -16,19 +16,45 @@ pub(super) fn for_language(lang: &str) -> Option<&'static str> {
     choose(CATALOG.get()?, lang)
 }
 
-fn choose<'a>(catalog: &'a str, lang: &str) -> Option<&'a str> {
-    // A bright male voice first (ADR 0446), then the voices she used before, so a Mac without a
-    // male voice in the language still speaks. Korean's natural male voices are downloads; macOS
-    // ships Reed, Eddy and Rocko.
-    let preferred: &[&str] = match lang {
+/// Whether `lang` has a list of preferred voices.
+#[cfg(test)]
+pub(super) fn known(lang: &str) -> bool {
+    !preferred(lang).is_empty()
+}
+
+/// A bright male voice first (ADR 0446), then the voices she used before, so a Mac without a male
+/// voice in the language still speaks. Korean's natural male voices are downloads; macOS ships
+/// Reed, Eddy and Rocko. In Japanese, Chinese, French and German the male voice comes first, then
+/// the one macOS speaks the language in by default (ADR 0493).
+fn preferred(lang: &str) -> &'static [&'static str] {
+    match lang {
         "en" => &[
             "Evan", "Nathan", "Tom", "Aaron", "Alex", "Daniel", "Oliver", "Arthur", "Reed", "Eddy",
             "Rocko", "Samantha", "Ava", "Allison", "Joelle", "Susan", "Zoe", "Serena", "Karen",
             "Moira", "Tessa",
         ],
         "ko" => &["Minsu", "Jian", "Reed", "Eddy", "Rocko", "Yuna", "유나"],
-        _ => return None,
-    };
+        "ja" => &[
+            "Otoya", "Hattori", "Reed", "Eddy", "Rocko", "Kyoko", "O-Ren",
+        ],
+        "zh" => &[
+            "Li-mu", "Reed", "Eddy", "Rocko", "Tingting", "Yu-shu", "Lili",
+        ],
+        "fr" => &[
+            "Thomas", "Jacques", "Reed", "Eddy", "Rocko", "Audrey", "Amélie", "Aurélie",
+        ],
+        "de" => &[
+            "Markus", "Yannick", "Reed", "Eddy", "Rocko", "Anna", "Petra", "Helena",
+        ],
+        _ => &[],
+    }
+}
+
+fn choose<'a>(catalog: &'a str, lang: &str) -> Option<&'a str> {
+    let preferred = preferred(lang);
+    if preferred.is_empty() {
+        return None;
+    }
     catalog
         .lines()
         .filter_map(|line| {
@@ -69,5 +95,21 @@ mod tests {
             choose("Ava (Enhanced) en_US # Hi", "en"),
             Some("Ava (Enhanced)")
         );
+    }
+
+    #[test]
+    fn japanese_chinese_french_and_german_have_their_own_voices() {
+        let catalog = "Kyoko ja_JP # こんにちは\nOtoya ja_JP # こんにちは\nTingting zh_CN # 你好\n\
+            Meijia zh_TW # 你好\nThomas fr_FR # Bonjour\nAmélie fr_CA # Bonjour\n\
+            Anna de_DE # Hallo\nMarkus de_DE # Hallo\nEddy (Deutsch (Deutschland)) de_DE # Hallo";
+        assert_eq!(choose(catalog, "ja"), Some("Otoya"));
+        assert_eq!(choose(catalog, "zh"), Some("Tingting"));
+        assert_eq!(choose(catalog, "fr"), Some("Thomas"));
+        assert_eq!(choose(catalog, "de"), Some("Markus"));
+        let female = "Kyoko ja_JP # こんにちは\nAnna de_DE # Hallo";
+        assert_eq!(choose(female, "ja"), Some("Kyoko"));
+        assert_eq!(choose(female, "de"), Some("Anna"));
+        // macOS's own default for the language speaks a voice with no list.
+        assert_eq!(choose("Monica es_ES # Hola", "es"), None);
     }
 }

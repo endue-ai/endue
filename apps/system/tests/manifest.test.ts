@@ -1,0 +1,57 @@
+// endue.system's manifest (ADR 0470): a built-in UI app that reads and controls the computer
+// through system.*, offering agents every command, the state read only and what ends the person's
+// work irreversible.
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import Ajv2020 from "ajv/dist/2020.js";
+import { describe, expect, it } from "vitest";
+import type { AppManifest } from "../../../packages/bridge/src/index";
+import { ACTS, CHANGES, PREFIX } from "../ui/system.js";
+
+const root = join(import.meta.dirname, "../../..");
+const readJson = (path: string): unknown => JSON.parse(readFileSync(path, "utf8"));
+const manifest = readJson(join(root, "apps/system/app.json")) as AppManifest;
+const commands = manifest.contributes?.commands ?? [];
+const command = (name: string) => commands.find((c) => c.id === `${PREFIX}${name}`);
+
+describe("app.json", () => {
+  it("validates and asks for system:read, system:control on every group and ui:notify", () => {
+    const ajv = new Ajv2020({ strict: true, allErrors: true, validateFormats: false });
+    for (const spec of ["app/v0", "item/v0", "view/v0", "connector/v0", "memory/v0"]) {
+      const dir = join(root, "specs", spec);
+      for (const name of readdirSync(dir)
+        .filter((n) => n.endsWith(".schema.json"))
+        .sort())
+        ajv.addSchema(readJson(join(dir, name)) as object);
+    }
+    const validate = ajv.getSchema("https://endue.ai/specs/app/v0/app.schema.json");
+    expect(validate?.(manifest), JSON.stringify(validate?.errors)).toBe(true);
+    expect(manifest).toMatchObject({ id: "endue.system", kind: "ui", autoload: true });
+    expect(manifest.permissions).toEqual([
+      { permission: "system:read" },
+      {
+        permission: "system:control",
+        groups: ["sound", "appearance", "display", "session", "power"],
+      },
+      { permission: "ui:notify" },
+    ]);
+  });
+
+  it("offers agents every command, described, the state read only", () => {
+    for (const name of ["state", ...CHANGES, ...ACTS]) {
+      expect(command(name)?.agent, name).toBe(true);
+      expect(command(name)?.description?.length ?? 0, name).toBeGreaterThan(40);
+    }
+    expect(command("state")?.readOnly).toBe(true);
+    expect(command("restore")?.agent).toBeUndefined();
+  });
+
+  it("undoes a change with restore, and marks only what ends the person's work irreversible", () => {
+    for (const name of CHANGES) expect(command(name)?.undo, name).toBe(`${PREFIX}restore`);
+    const irreversible = commands.filter((c) => c.irreversible).map((c) => c.id);
+    expect(irreversible).toEqual([`${PREFIX}restart`, `${PREFIX}shut-down`, `${PREFIX}log-out`]);
+    // Unsaved work is lost: destructive, so no approval level lets it through (ADR 0464, 0470).
+    for (const c of commands.filter((c) => c.irreversible))
+      expect(c.risk, c.id).toBe("destructive");
+  });
+});

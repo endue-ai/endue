@@ -40,7 +40,7 @@ pub struct Shell {
     /// Windows dropped for a closing browser whose `OnBeforeClose` has not come yet.
     closing: HashSet<Role>,
     computer: computer::Watching,
-    pub(crate) tray: Option<tray_icon::TrayIcon>,
+    pub(crate) tray: Option<crate::tray::Tray>,
     /// The staged build the tray offers to restart into (#47).
     pub(crate) offered: Option<String>,
     pub(crate) menu_bar: Option<menu::MenuBar>,

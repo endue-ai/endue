@@ -234,6 +234,7 @@ pub fn covers(grant: &Permission, scope: &Permission) -> bool {
         (Permission::ProcSpawn(g), Permission::ProcSpawn(s)) => {
             s.commands.iter().all(|c| g.commands.contains(c))
                 && (s.pty != Some(true) || g.pty == Some(true))
+                && (s.unconfined != Some(true) || g.unconfined == Some(true))
         }
         (Permission::NetFetch(g), Permission::NetFetch(s)) => s
             .hosts
@@ -359,7 +360,9 @@ pub(crate) fn scope_allows(scope: &Permission, target: &Target<'_>) -> bool {
             | Permission::ComputerControl(_)
             | Permission::SystemRead(_)
             // system.*: the core checks the groups a call touches against the scope (core_system).
-            | Permission::SystemControl(_),
+            | Permission::SystemControl(_)
+            | Permission::ClipboardRead(_)
+            | Permission::ClipboardWrite(_),
             Target::None,
         ) => true,
         (Permission::ComputerSee(s), Target::App(app)) => app_in(&s.apps, *app),

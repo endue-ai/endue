@@ -2049,7 +2049,9 @@ name = "desk-computer"
 version = "0.0.0"
 dependencies = [
  "block2 0.6.2",
+ "desk-env",
  "desk-sys",
+ "futures-core",
  "libc",
  "objc2 0.6.5",
  "objc2-app-kit 0.3.2",
@@ -2059,8 +2061,17 @@ dependencies = [
  "objc2-foundation 0.3.2",
  "objc2-screen-capture-kit",
  "png",
+ "serde",
+ "tokio",
  "unicode-segmentation",
+ "windows",
+ "x11rb",
+ "zbus 6.2.0",
 ]
+
+[[package]]
+name = "desk-confine"
+version = "0.0.0"
 
 [[package]]
 name = "desk-core"
@@ -2073,6 +2084,7 @@ dependencies = [
  "desk-brain-local",
  "desk-bridge",
  "desk-computer",
+ "desk-confine",
  "desk-env",
  "desk-handsfree",
  "desk-index",
@@ -2095,6 +2107,7 @@ dependencies = [
  "sha2 0.11.1",
  "tempfile",
  "wat",
+ "windows-sys 0.61.2",
  "yaml_serde",
 ]
 
@@ -2180,8 +2193,10 @@ name = "desk-mcp-client"
 version = "0.0.0"
 dependencies = [
  "desk-bridge",
+ "desk-confine",
  "desk-core",
  "desk-env",
+ "desk-ipc",
  "jsonschema",
  "serde_json",
 ]
@@ -2268,6 +2283,7 @@ dependencies = [
  "desk-wm",
  "getrandom 0.3.4",
  "global-hotkey",
+ "gtk",
  "http",
  "libc",
  "objc2 0.6.5",
@@ -2291,6 +2307,7 @@ dependencies = [
  "wgpu",
  "windows-sys 0.59.0",
  "winit",
+ "x11rb",
 ]
 
 [[package]]
@@ -2355,6 +2372,7 @@ dependencies = [
  "proptest",
  "rustls",
  "rustls-platform-verifier",
+ "serde_json",
  "shared_child",
  "system-configuration",
  "time",
@@ -2362,9 +2380,12 @@ dependencies = [
  "tungstenite",
  "ureq",
  "url",
+ "wayland-client",
+ "wayland-protocols-wlr",
  "windows",
  "windows-native-keyring-store",
  "windows-registry",
+ "x11rb",
  "zbus 6.2.0",
  "zbus-secret-service-keyring-store",
 ]
@@ -2409,6 +2430,8 @@ version = "0.0.0"
 name = "desk-voice"
 version = "0.0.0"
 dependencies = [
+ "desk-env",
+ "desk-sys",
  "hex",
  "serde",
  "serde_json",

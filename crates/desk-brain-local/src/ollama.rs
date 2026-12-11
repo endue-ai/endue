@@ -22,18 +22,43 @@ pub struct Ollama {
     pub endpoint: Endpoint,
     pub model: String,
     listed: Mutex<Option<(Instant, Vec<String>)>>,
-    /// Whether the model reads pictures, by model, as `/api/show` said (ADR 0466).
-    sees: Mutex<Option<(Instant, String, bool)>>,
+    /// The most tokens a call holds: Ollama's `num_ctx` for every request (ADR 0487).
+    most: u64,
+    /// What `/api/show` said of a model: whether it reads pictures (ADR 0466) and its context length.
+    card: Mutex<Option<(Instant, String, Card)>>,
+}
+
+/// What `/api/show` says of a model that matters here.
+#[derive(Debug, Clone, Copy, Default, PartialEq)]
+pub struct Card {
+    pub vision: bool,
+    pub context: Option<u64>,
 }
 
 impl Ollama {
-    pub fn new(endpoint: Endpoint, model: String) -> Self {
+    pub fn new(endpoint: Endpoint, model: String, most: u64) -> Self {
         Self {
             endpoint,
             model,
             listed: Mutex::new(None),
-            sees: Mutex::new(None),
+            most,
+            card: Mutex::new(None),
         }
+    }
+
+    /// The model's card, asked again after `LIST_KEPT`; `None` while the server does not answer.
+    fn card(&self) -> Option<Card> {
+        let model = self.resolve().ok()?;
+        let mut card = self.card.lock().unwrap_or_else(|p| p.into_inner());
+        if let Some((at, named, shown)) = card.as_ref()
+            && *named == model
+            && at.elapsed() < LIST_KEPT
+        {
+            return Some(*shown);
+        }
+        let shown = show(&self.endpoint, &model).ok()?;
+        *card = Some((Instant::now(), model, shown));
+        Some(shown)
     }
 
     /// The model that answers: the one named, or for `ANY_MODEL` the first chat model the server
@@ -70,7 +95,7 @@ impl Model for Ollama {
         on: &mut dyn FnMut(Piece<'_>),
     ) -> Result<Answer, BrainFailure> {
         let model = self.resolve()?;
-        chat(&self.endpoint, &model, tools, messages, on)
+        chat(&self.endpoint, (&model, self.window()), tools, messages, on)
     }
 
     fn reachable(&self) -> Result<(), BrainFailure> {
@@ -82,29 +107,22 @@ impl Model for Ollama {
         self.endpoint.url()
     }
 
-    /// A model that lists the vision capability in `/api/show` reads pictures; asked again after
-    /// `LIST_KEPT`, and not while the server does not answer.
+    /// A model that lists the vision capability in `/api/show` reads pictures; not while the
+    /// server does not answer.
     fn images(&self) -> bool {
-        let Ok(model) = self.resolve() else {
-            return false;
-        };
-        let mut sees = self.sees.lock().unwrap_or_else(|p| p.into_inner());
-        if let Some((at, named, yes)) = sees.as_ref()
-            && *named == model
-            && at.elapsed() < LIST_KEPT
-        {
-            return *yes;
-        }
-        let Ok(yes) = vision(&self.endpoint, &model) else {
-            return false;
-        };
-        *sees = Some((Instant::now(), model, yes));
-        yes
+        self.card().is_some_and(|card| card.vision)
+    }
+
+    /// The smaller of the model's context length and `num_ctx`, which every request sets.
+    fn window(&self) -> Option<u64> {
+        let context = self.card().and_then(|card| card.context);
+        Some(context.map_or(self.most, |c| c.min(self.most)))
     }
 }
 
-/// Whether `model` lists `vision` among its capabilities (`/api/show`).
-pub fn vision(endpoint: &Endpoint, model: &str) -> Result<bool, BrainFailure> {
+/// What `/api/show` says of `model`: whether it lists `vision` among its capabilities, and the
+/// context length in its `model_info` (`<family>.context_length`).
+pub fn show(endpoint: &Endpoint, model: &str) -> Result<Card, BrainFailure> {
     let response = post(endpoint, "/api/show", &json!({ "model": model })).map_err(unreachable)?;
     let status = response.status;
     let text = response.text().map_err(unreachable)?;
@@ -114,9 +132,14 @@ pub fn vision(endpoint: &Endpoint, model: &str) -> Result<bool, BrainFailure> {
     let shown: Value = serde_json::from_str(&text)
         .map_err(|e| BrainFailure::Protocol(format!("Ollama's model card: {e}")))?;
     let capabilities = shown["capabilities"].as_array().into_iter().flatten();
-    Ok(capabilities
+    let vision = capabilities
         .filter_map(Value::as_str)
-        .any(|c| c == "vision"))
+        .any(|c| c == "vision");
+    let info = shown["model_info"].as_object().into_iter().flatten();
+    let context = info
+        .filter(|(key, _)| key.ends_with(".context_length"))
+        .find_map(|(_, value)| value.as_u64());
+    Ok(Card { vision, context })
 }
 
 /// A 404 for the model is a model the server does not hold: the server cannot answer it, which is
@@ -167,12 +190,15 @@ pub fn models(endpoint: &Endpoint) -> Result<Vec<String>, BrainFailure> {
 /// accepted the request, so a refusal or an unreachable server leaves no trace in the turn.
 pub fn chat(
     endpoint: &Endpoint,
-    model: &str,
+    (model, window): (&str, Option<u64>),
     tools: &[Value],
     messages: &[Value],
     on: &mut dyn FnMut(Piece<'_>),
 ) -> Result<Answer, BrainFailure> {
     let mut body = json!({ "model": model, "messages": messages, "stream": true });
+    if let Some(tokens) = window {
+        body["options"] = json!({ "num_ctx": tokens });
+    }
     if !tools.is_empty() {
         body["tools"] = Value::from(tools.to_vec());
     }

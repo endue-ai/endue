@@ -1,10 +1,13 @@
-//! Acceptance tests of #967: Korean and English lines parse to the same commands; unknown
-//! lines and lines addressed to Eris route to her.
+//! Acceptance tests of #967 and #1127: one table of commands said in each of the desk's six
+//! languages parses to the same commands; unknown lines and lines addressed to Eris route to her.
 
 use desk_spoken::{
-    Amount, App, AppRef, Command, Context, Dir, Lang, Parsed, Route, Router, SystemOp, WindowOp,
-    parse, phrases,
+    Amount, Answer, App, AppRef, Command, Context, Dir, Lang, Parsed, Route, Router, SystemOp,
+    WindowOp, parse, phrases,
 };
+
+/// The order of every row's lines.
+const LANGS: [Lang; 6] = [Lang::Ko, Lang::En, Lang::Ja, Lang::Zh, Lang::Fr, Lang::De];
 
 fn context() -> Context {
     let app = |bundle: &str, names: &[&str]| App {
@@ -13,9 +16,9 @@ fn context() -> Context {
     };
     Context {
         apps: vec![
-            app("com.apple.Safari", &["Safari", "사파리"]),
-            app("com.tinyspeck.slackmacgap", &["Slack", "슬랙"]),
-            app("com.apple.stocks", &["Stocks", "주식"]),
+            app("com.apple.Safari", &["Safari", "사파리", "サファリ"]),
+            app("com.tinyspeck.slackmacgap", &["Slack", "슬랙", "スラック"]),
+            app("com.apple.stocks", &["Stocks", "주식", "株価"]),
         ],
     }
 }
@@ -27,72 +30,402 @@ fn slack() -> AppRef {
     }
 }
 
-fn both(ko: &str, en: &str, command: Command) {
-    let context = context();
-    assert_eq!(
-        parse(ko, Lang::Ko, &context),
-        Parsed::Command(command.clone()),
-        "{ko}"
-    );
-    assert_eq!(
-        parse(en, Lang::En, &context),
-        Parsed::Command(command),
-        "{en}"
-    );
+/// Each row: the command, then the line that says it in ko, en, ja, zh, fr and de.
+fn table() -> Vec<(Command, [&'static str; 6])> {
+    let keys = |chord: &str| Command::Keys(chord.into());
+    vec![
+        (
+            Command::OpenApp(slack()),
+            [
+                "슬랙 열어.",
+                "Open Slack.",
+                "スラックを開いて。",
+                "打开 Slack。",
+                "Ouvre Slack.",
+                "Öffne Slack.",
+            ],
+        ),
+        (
+            Command::SwitchApp(slack()),
+            [
+                "슬랙으로",
+                "switch to slack",
+                "スラックに切り替えて",
+                "切换到Slack",
+                "passe à Slack",
+                "wechsle zu Slack",
+            ],
+        ),
+        (
+            Command::QuitApp(Some(slack())),
+            [
+                "슬랙 종료",
+                "quit slack",
+                "スラックを終了",
+                "退出Slack",
+                "quitte Slack",
+                "Slack beenden",
+            ],
+        ),
+        (
+            Command::QuitApp(None),
+            [
+                "이 앱 종료",
+                "quit this app",
+                "このアプリを終了",
+                "退出这个应用",
+                "quitte cette app",
+                "diese App beenden",
+            ],
+        ),
+        (
+            Command::Window(WindowOp::LeftHalf),
+            [
+                "왼쪽절반",
+                "left half",
+                "左半分",
+                "左半屏",
+                "moitié gauche",
+                "linke Hälfte",
+            ],
+        ),
+        (
+            Command::ShowNumbers,
+            [
+                "번호",
+                "numbers",
+                "番号",
+                "显示编号",
+                "affiche les numéros",
+                "Nummern zeigen",
+            ],
+        ),
+        (
+            Command::Pick(14),
+            ["십사", "fourteen", "十四", "十四", "quatorze", "vierzehn"],
+        ),
+        (
+            Command::Pick(12),
+            [
+                "12번",
+                "number 12",
+                "12番",
+                "第12个",
+                "numéro 12",
+                "Nummer 12",
+            ],
+        ),
+        (
+            Command::Pick(47),
+            [
+                "사십칠",
+                "forty-seven",
+                "四十七",
+                "四十七",
+                "quarante-sept",
+                "siebenundvierzig",
+            ],
+        ),
+        (
+            Command::Pick(99),
+            [
+                "구십구",
+                "ninety nine",
+                "九十九",
+                "九十九",
+                "quatre-vingt-dix-neuf",
+                "neunundneunzig",
+            ],
+        ),
+        (
+            Command::Pick(203),
+            [
+                "이백 삼",
+                "two hundred and three",
+                "二百三",
+                "二百零三",
+                "deux cent trois",
+                "zweihundertdrei",
+            ],
+        ),
+        (
+            Command::Press("Send".into()),
+            [
+                "“Send” 눌러.",
+                "Press “Send”.",
+                "「Send」を押して。",
+                "点击“Send”。",
+                "Appuie sur « Send ».",
+                "Drücke „Send“.",
+            ],
+        ),
+        (
+            Command::Scroll(Dir::Down, Amount::Keep),
+            [
+                "계속 내려",
+                "keep scrolling down",
+                "どんどん下へ",
+                "一直往下",
+                "continue de descendre",
+                "weiter runter",
+            ],
+        ),
+        (
+            Command::Scroll(Dir::Up, Amount::End),
+            [
+                "맨 위로",
+                "top",
+                "一番上へ",
+                "到顶部",
+                "tout en haut",
+                "ganz nach oben",
+            ],
+        ),
+        (
+            keys("cmd+s"),
+            [
+                "커맨드 에스",
+                "command s",
+                "コマンドエス",
+                "命令键S",
+                "commande s",
+                "Befehl S",
+            ],
+        ),
+        (
+            keys("cmd+shift+z"),
+            [
+                "시프트 커맨드 제트",
+                "shift command z",
+                "シフト コマンド ゼット",
+                "上档键命令键Z",
+                "majuscule commande z",
+                "Umschalt Befehl Z",
+            ],
+        ),
+        (
+            keys("enter"),
+            ["엔터", "enter", "エンター", "回车", "entrée", "Eingabe"],
+        ),
+        (
+            keys("cmd+c"),
+            ["복사", "copy", "コピー", "复制", "copier", "kopieren"],
+        ),
+        (
+            Command::Dictation(true),
+            [
+                "받아쓰기",
+                "start dictation",
+                "音声入力",
+                "开始听写",
+                "commence la dictée",
+                "Diktat starten",
+            ],
+        ),
+        (
+            Command::Dictation(false),
+            [
+                "받아쓰기 끝",
+                "end dictation",
+                "音声入力終了",
+                "结束听写",
+                "fin de la dictée",
+                "Diktat beenden",
+            ],
+        ),
+        (
+            Command::Type("endue".into()),
+            [
+                "입력 endue",
+                "type endue",
+                "endueと入力",
+                "输入 endue",
+                "écris endue",
+                "schreibe endue",
+            ],
+        ),
+        (
+            Command::System(SystemOp::VolumeDown),
+            [
+                "소리 줄여",
+                "volume down",
+                "音量を下げて",
+                "小声点",
+                "baisse le son",
+                "leiser",
+            ],
+        ),
+        (
+            Command::System(SystemOp::DoNotDisturb(true)),
+            [
+                "방해 금지 켜",
+                "do not disturb on",
+                "おやすみモードをオン",
+                "打开勿扰模式",
+                "active ne pas déranger",
+                "nicht stören an",
+            ],
+        ),
+        (
+            Command::System(SystemOp::Lock),
+            [
+                "화면 잠가",
+                "lock screen",
+                "画面をロック",
+                "锁屏",
+                "Verrouille l’écran.",
+                "Bildschirm sperren",
+            ],
+        ),
+        (
+            Command::Verb("tab.new".into(), None),
+            [
+                "새 탭",
+                "new tab",
+                "新しいタブ",
+                "新标签页",
+                "nouvel onglet",
+                "neuer Tab",
+            ],
+        ),
+        (
+            Command::Verb("go".into(), Some("endue.ai".into())),
+            [
+                "주소 endue.ai.",
+                "Go to endue.ai.",
+                "endue.aiに移動",
+                "前往 endue.ai。",
+                "Va sur endue.ai.",
+                "Gehe zu endue.ai.",
+            ],
+        ),
+        (
+            Command::Stop,
+            ["멈춰!", "Stop!", "止めて！", "停！", "Arrête !", "Stopp!"],
+        ),
+        (
+            Command::Undo,
+            [
+                "되돌려",
+                "take that back",
+                "取り消して",
+                "撤回",
+                "annule ça",
+                "nimm das zurück",
+            ],
+        ),
+    ]
 }
 
 #[test]
-fn both_languages_parse_to_the_same_commands() {
-    both("슬랙 열어.", "Open Slack.", Command::OpenApp(slack()));
-    both("슬랙으로", "switch to slack", Command::SwitchApp(slack()));
-    both("슬랙 종료", "quit slack", Command::QuitApp(Some(slack())));
-    both("이 앱 종료", "quit this app", Command::QuitApp(None));
-    both("왼쪽절반", "left half", Command::Window(WindowOp::LeftHalf));
-    both("번호", "numbers", Command::ShowNumbers);
-    both("십사", "fourteen", Command::Pick(14));
-    both("12번", "number 12", Command::Pick(12));
-    both(
-        "보내기 눌러",
-        "press 보내기",
-        Command::Press("보내기".into()),
-    );
-    both(
-        "계속 내려",
-        "keep scrolling down",
-        Command::Scroll(Dir::Down, Amount::Keep),
-    );
-    both("맨 위로", "top", Command::Scroll(Dir::Up, Amount::End));
-    both("커맨드 에스", "command s", Command::Keys("cmd+s".into()));
-    both("엔터", "enter", Command::Keys("enter".into()));
-    both("복사", "copy", Command::Keys("cmd+c".into()));
-    both(
-        "입력 내일 봬요.",
-        "Type 내일 봬요.",
-        Command::Type("내일 봬요.".into()),
-    );
-    both(
-        "“Send” 눌러.",
-        "Press “Send”.",
-        Command::Press("Send".into()),
-    );
-    both(
-        "소리 줄여",
-        "volume down",
-        Command::System(SystemOp::VolumeDown),
-    );
-    both(
-        "방해 금지 켜",
-        "do not disturb on",
-        Command::System(SystemOp::DoNotDisturb(true)),
-    );
-    both("새 탭", "new tab", Command::Verb("tab.new".into(), None));
-    both(
-        "주소 endue.ai.",
-        "Go to endue.ai.",
-        Command::Verb("go".into(), Some("endue.ai".into())),
-    );
-    both("멈춰!", "Stop!", Command::Stop);
-    both("되돌려", "take that back", Command::Undo);
+fn every_language_parses_the_same_table() {
+    let context = context();
+    for (command, lines) in table() {
+        for (lang, line) in LANGS.iter().zip(lines) {
+            assert_eq!(
+                parse(line, *lang, &context),
+                Parsed::Command(command.clone()),
+                "{lang:?}: {line}"
+            );
+        }
+    }
+}
+
+#[test]
+fn dictated_words_are_typed_as_they_were_said() {
+    let context = context();
+    for (lang, line, typed) in [
+        (Lang::Ko, "입력 내일 봬요.", "내일 봬요."),
+        (Lang::En, "Type see you tomorrow.", "see you tomorrow."),
+        (Lang::Ja, "明日行きますと入力", "明日行きます"),
+        (Lang::Zh, "输入明天见。", "明天见。"),
+        (Lang::Fr, "Écris à demain.", "à demain."),
+        (Lang::De, "Schreibe Bis morgen.", "Bis morgen."),
+    ] {
+        assert_eq!(
+            parse(line, lang, &context),
+            Parsed::Command(Command::Type(typed.into())),
+            "{lang:?}"
+        );
+    }
+}
+
+#[test]
+fn every_language_routes_its_own_name_stop_and_answers() {
+    let context = context();
+    for (lang, named, rest, stop, yes, code) in [
+        (
+            Lang::Ko,
+            "에리스, 오늘 일정 알려 줘",
+            "오늘 일정 알려 줘",
+            "멈춰",
+            "응",
+            "보내 사십칠",
+        ),
+        (
+            Lang::En,
+            "Eris, what's on my calendar?",
+            "what's on my calendar?",
+            "stop",
+            "yes",
+            "send forty seven",
+        ),
+        (
+            Lang::Ja,
+            "エリス、今日の予定は？",
+            "今日の予定は？",
+            "止めて",
+            "はい",
+            "送信四十七",
+        ),
+        (
+            Lang::Zh,
+            "艾瑞斯，今天有什么安排？",
+            "今天有什么安排？",
+            "停",
+            "好的",
+            "发送四十七",
+        ),
+        (
+            Lang::Fr,
+            "Eris, qu’est-ce que j’ai aujourd’hui ?",
+            "qu’est-ce que j’ai aujourd’hui ?",
+            "arrête",
+            "oui",
+            "envoie quarante-sept",
+        ),
+        (
+            Lang::De,
+            "Eris, was steht heute an?",
+            "was steht heute an?",
+            "stopp",
+            "ja",
+            "senden siebenundvierzig",
+        ),
+    ] {
+        let mut router = Router::new(lang);
+        assert_eq!(
+            router.hear(named, true, &context),
+            Route::Eris(rest.into()),
+            "{lang:?}"
+        );
+        assert_eq!(
+            router.hear(stop, false, &context),
+            Route::Run(Command::Stop),
+            "{lang:?}: stop runs before the line ends"
+        );
+        router.set_asking(true);
+        assert_eq!(
+            router.hear(yes, true, &context),
+            Route::Answer(Answer::Yes),
+            "{lang:?}"
+        );
+        assert_eq!(
+            router.hear(code, true, &context),
+            Route::Answer(Answer::Code(47)),
+            "{lang:?}"
+        );
+    }
 }
 
 #[test]
@@ -109,18 +442,23 @@ fn a_slip_in_an_apps_name_offers_the_closest_apps() {
 #[test]
 fn what_the_grammar_does_not_cover_is_unknown() {
     let context = context();
-    for line in [
-        "어제 지민이 보낸 견적서 찾아서 답장 초안 써 줘",
-        "이 파일을 지민에게 메일로",
-        "어제 지민이 보낸 견적서 열어",
-        "",
+    for (lang, line) in [
+        (Lang::Ko, "어제 지민이 보낸 견적서 찾아서 답장 초안 써 줘"),
+        (Lang::Ko, "이 파일을 지민에게 메일로"),
+        (Lang::Ko, "어제 지민이 보낸 견적서 열어"),
+        (Lang::Ko, ""),
+        (Lang::En, "open the quote jimin sent"),
+        (Lang::Ja, "昨日届いた見積もりに返信を書いて"),
+        (Lang::Zh, "帮我写一封回复昨天报价的邮件"),
+        (Lang::Fr, "réponds au devis d’hier"),
+        (Lang::De, "antworte auf das Angebot von gestern"),
     ] {
-        assert_eq!(parse(line, Lang::Ko, &context), Parsed::Unknown, "{line}");
+        assert_eq!(
+            parse(line, lang, &context),
+            Parsed::Unknown,
+            "{lang:?}: {line}"
+        );
     }
-    assert_eq!(
-        parse("open the quote jimin sent", Lang::En, &context),
-        Parsed::Unknown
-    );
 }
 
 #[test]
@@ -135,20 +473,19 @@ fn unknown_lines_and_lines_addressed_to_eris_go_to_her() {
     );
     let mut router = Router::new(Lang::En);
     assert_eq!(
-        router.hear("Eris, what's on my calendar?", true, &context),
-        Route::Eris("what's on my calendar?".into())
-    );
-    assert_eq!(
         router.hear("open slack", true, &context),
         Route::Run(Command::OpenApp(slack()))
     );
 }
 
 #[test]
-fn the_phrases_to_show_have_no_slot() {
-    for lang in [Lang::Ko, Lang::En] {
+fn every_language_has_the_phrases_to_show() {
+    assert_eq!(Lang::ALL.len(), 6);
+    for lang in Lang::ALL {
+        assert_eq!(Lang::from_code(lang.code()), Some(lang));
         let phrases = phrases(lang);
-        assert!(phrases.len() > 40);
+        assert!(phrases.len() > 40, "{lang:?}");
         assert!(phrases.iter().all(|phrase| !phrase.contains("{}")));
     }
+    assert_eq!(Lang::from_code("es"), None);
 }

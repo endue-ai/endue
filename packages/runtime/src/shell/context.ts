@@ -26,6 +26,8 @@ export interface ShellCtx extends Ctx {
   wm: WindowManagerHost;
   /** Where the page lays out the window the host's gesture holds. */
   held: HeldWindows;
+  /** Native hosts may pick a file for Attach (ED-12); null means the person cancelled. */
+  pickFile?: () => Promise<string | null>;
   /** Where each window's DOM lies, this page or a page of its own (ADR 0201); absent in a desk without. */
   pages?: WindowDocs;
   /** Eris's controls for parts that make her react (the composer, the rail). */

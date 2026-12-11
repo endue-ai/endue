@@ -52,6 +52,7 @@
   "perm.eventsSubscribe": "데스크 이벤트 지켜보기",
   "perm.permManage": "권한 관리",
   "perm.inTerminal": "터미널에서",
+  "perm.unconfined": "격리 없이, 내 모든 권한으로",
   "perm.anySite": "모든 사이트",
   "perm.wakeWord": "호출어 사용",
   "perm.shellLinks": "브라우저에서 링크({schemes}) 열기",
@@ -112,6 +113,7 @@
   "approval.title.launch": "{name}의 앱 열기 요청",
   "approval.title.activate": "{name}의 앱 전환 요청",
   "approval.title.quit": "{name}의 앱 종료 요청",
+  "approval.title.do": "{name}의 앱 동작 실행 요청",
   "approval.title.other": "{name}의 요청: {action}",
   "approval.action.fsWrite": "파일 쓰기",
   "approval.action.procSpawn": "프로그램 실행",
@@ -129,6 +131,7 @@
   "approval.action.launch": "열기",
   "approval.action.activate": "전환할 앱",
   "approval.action.quit": "종료",
+  "approval.action.do": "실행",
   "approval.what": "{action}:",
   "approval.size": "크기: {size}",
   "approval.untilStop": "중지할 때까지 {app}에서 허용",
@@ -158,5 +161,10 @@
   "status.allowedTask": "{name}의 요청을 이 대화 동안 허용했습니다({action}: {target}).",
   "status.allowedAlways": "{name}의 요청을 항상 허용했습니다({action}: {target}). 권한 목록에서 거둘 수 있습니다.",
   "status.allowedApp": "중지할 때까지 {app}에서 {name}의 조작을 허용했습니다.",
-  "status.allowedOnce": "{name}의 요청을 한 번 허용했습니다({action}: {target})."
+  "status.allowedOnce": "{name}의 요청을 한 번 허용했습니다({action}: {target}).",
+  "approval.title.system": "{name}이(가) 컴퓨터 자체를 조작하려고 해요",
+  "approval.action.system": "컴퓨터",
+  "approval.ends.unsaved": "저장하지 않은 변경 사항이 사라집니다: {names}",
+  "approval.ends.runs": "다음 에이전트 실행이 멈춥니다: {names}",
+  "approval.ends.nothing": "저장하지 않은 것도, 멈출 에이전트 실행도 없어요."
 }

@@ -1,0 +1,134 @@
+//! Confinement for the programs the desk starts for agents and MCP servers (ADR 0505): a confined
+//! process reads and writes only the folders it was granted and a temporary folder of its own, and
+//! connects only to the hosts it was granted, through a proxy the desk runs for it, or to none. The
+//! OS enforces it: on macOS the system sandbox (Seatbelt) with a profile written from the grants. Its
+//! children are confined with it. Refused reads, writes and connections are reported with their path
+//! or host. Elsewhere `availability` answers no isolation and nothing is confined yet.
+
+use std::fmt;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+mod launch;
+pub mod profile;
+pub mod proxy;
+pub mod refusals;
+
+#[cfg(target_os = "macos")]
+mod monitor;
+
+pub use launch::Confinement;
+
+/// Whether a host and port may be reached. Asked at every connection, so a revoked grant counts at
+/// once.
+pub type HostCheck = Arc<dyn Fn(&str, u16) -> bool + Send + Sync>;
+
+/// What a refusal is told to.
+pub type OnRefusal = Arc<dyn Fn(Refusal) + Send + Sync>;
+
+/// What a confined process may reach.
+#[derive(Clone, Default)]
+pub struct Policy {
+    /// Absolute path patterns it may read (`*` within a segment, `**` across segments).
+    pub read: Vec<String>,
+    /// Absolute path patterns it may read and write.
+    pub write: Vec<String>,
+    /// The hosts it may connect to; None: no network at all.
+    pub hosts: Option<HostCheck>,
+    /// Folders and files it may never reach, whatever the grants say: the keychains, the desk's own
+    /// folder and its socket.
+    pub deny: Vec<PathBuf>,
+    /// Folders it may read because its program and runtime live there (the program's install folder).
+    pub runtime: Vec<PathBuf>,
+}
+
+impl fmt::Debug for Policy {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Policy")
+            .field("read", &self.read)
+            .field("write", &self.write)
+            .field("network", &self.hosts.is_some())
+            .field("deny", &self.deny)
+            .field("runtime", &self.runtime)
+            .finish()
+    }
+}
+
+/// An access the OS or the proxy refused a confined process.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Refusal {
+    Read(PathBuf),
+    Write(PathBuf),
+    /// A connection, by host name through the proxy or by address from the sandbox.
+    Connect {
+        host: String,
+        port: u16,
+    },
+    /// Anything else the sandbox refused (an operation and what it named).
+    Other(String),
+}
+
+impl fmt::Display for Refusal {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::Read(path) => write!(f, "read {}", path.display()),
+            Self::Write(path) => write!(f, "write {}", path.display()),
+            Self::Connect { host, port } => write!(f, "connect {host}:{port}"),
+            Self::Other(what) => write!(f, "{what}"),
+        }
+    }
+}
+
+/// How this system confines a process.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Availability {
+    /// The macOS system sandbox.
+    Seatbelt,
+    /// Nothing yet: a process runs with the OS user's rights (ADR 0002's "no isolation").
+    None,
+}
+
+impl Availability {
+    /// The words for people: what a started process runs under.
+    pub fn describe(self) -> &'static str {
+        match self {
+            Self::Seatbelt => {
+                "confined by the macOS sandbox to the folders and hosts it was granted"
+            }
+            Self::None => {
+                "no isolation: this system cannot confine it yet, so it runs with your full rights"
+            }
+        }
+    }
+}
+
+/// The macOS program that applies a sandbox profile and then runs the program.
+pub const SANDBOX_EXEC: &str = "/usr/bin/sandbox-exec";
+
+/// How this system confines a process.
+pub fn availability() -> Availability {
+    if cfg!(target_os = "macos") && Path::new(SANDBOX_EXEC).is_file() {
+        Availability::Seatbelt
+    } else {
+        Availability::None
+    }
+}
+
+/// The folder a program is installed in, which it may read: its own folder, or the one above
+/// when that is a `bin` folder (so `lib` beside it is readable too, as for node under nvm). Never
+/// `home` or a folder above it: a program in `~/bin` gets `~/bin` alone.
+pub fn install_folder(program: &Path, home: &Path) -> Option<PathBuf> {
+    let program = program
+        .canonicalize()
+        .unwrap_or_else(|_| program.to_path_buf());
+    let dir = program.parent()?;
+    let above = dir
+        .parent()
+        .filter(|_| dir.file_name().is_some_and(|name| name == "bin"));
+    match above {
+        Some(above) if !home.starts_with(above) && above.parent().is_some() => {
+            Some(above.to_path_buf())
+        }
+        _ => Some(dir.to_path_buf()),
+    }
+}
