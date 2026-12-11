@@ -119,6 +119,8 @@
   "row.using": "正在使用 {tool}",
   "row.failed": "失败",
   "row.failedWhy": "失败：{why}",
+  "row.limited": "因限额停下；将在 {time} 重置",
+  "row.limitedNow": "因限额停下",
   "row.newConversation": "新对话",
   "session.untitled": "未命名会话",
   "row.programStopped": "程序已停止",

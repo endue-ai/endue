@@ -15,6 +15,8 @@
         "desk.agents.usage",
         "desk.agents.limits",
         "desk.agents.reporter",
+        "desk.agents.runs",
+        "desk.agents.list",
         "desk.agents.reporter-install",
         "desk.agents.reporter-remove",
         "desk.apps.open",
@@ -28,7 +30,8 @@
     {
       "permission": "events:subscribe",
       "names": ["agents.usage.changed", "agents.limits.changed"]
-    }
+    },
+    { "permission": "ui:notify" }
   ],
   "surfaces": [
     {
@@ -55,6 +58,31 @@
         "kind": "boolean",
         "default": false,
         "description": "Keep the strip open: a small window above the others with each account's tightest limit."
+      },
+      "endue.usage.notices": {
+        "kind": "boolean",
+        "default": true,
+        "description": "Tell me before an account runs out of a limit: a notice when a window crosses a threshold or will be reached at the current pace before it resets."
+      },
+      "endue.usage.warn-at": {
+        "kind": "array",
+        "default": [80, 95],
+        "description": "The percents of a limit window at which a notice is sent, once each per window period."
+      },
+      "endue.usage.warn-ahead": {
+        "kind": "integer",
+        "default": 30,
+        "description": "Minutes: a notice when, at the current pace, a window will be reached within this time and before it resets. 0 turns it off."
+      },
+      "endue.usage.notice-reset": {
+        "kind": "boolean",
+        "default": false,
+        "description": "Also tell me when a window that was above the lowest threshold has reset."
+      },
+      "endue.usage.notice-detail": {
+        "kind": "boolean",
+        "default": false,
+        "description": "Name in a notice the session that used the most in the last 30 minutes, by its title and folder."
       }
     },
     "commands": [
@@ -78,7 +106,7 @@
         "title": "Usage: Limits left",
         "titleMessage": "command.left",
         "keywords": ["usage", "limits", "left", "reset", "claude code", "codex", "사용량", "한도"],
-        "description": "Each local agent account's limit windows as its program last stated them: how much is used, when it resets, how fast it is used (percent an hour over the last 30 minutes) and whether it runs out before the reset at that pace. Use it to pick the account with room for the next task.",
+        "description": "Each local agent account's limit windows as its program last stated them: how much is used, when it resets, how fast it is used (percent an hour over the last 30 minutes) and whether it runs out before the reset at that pace; and room, the accounts in order of headroom at that pace. With minutes, each account in room says whether it lasts that long. Use it to pick the account with room for the next task; it is advice and starts nothing.",
         "agent": true,
         "readOnly": true,
         "args": {
@@ -89,6 +117,12 @@
               "type": "string",
               "pattern": "^[0-9a-f]{16}$",
               "description": "An account id, as desk.agents.accounts lists it"
+            },
+            "minutes": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 10080,
+              "description": "How long the work will take, in minutes: each account in room then says whether it lasts that long"
             }
           },
           "additionalProperties": false

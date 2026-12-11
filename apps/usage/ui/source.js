@@ -1,5 +1,6 @@
-// What Usage reads, and only reads: the local agents' accounts, usage, limits and the reporter's plan
-// through the desk's read-only commands (#863, #864), and the two change events. It runs no timer
+// What Usage reads, and only reads: the local agents' accounts, usage, limits, the reporter's plan,
+// the runs and which programs can run, through the desk's read-only commands (#863, #864), and the
+// two change events. It runs no timer
 // against the core. A refusal is asked about once; the reporter's install and remove are run only
 // from the person's press (reporter.js).
 
@@ -8,6 +9,8 @@ export const READS = /** @type {const} */ ({
   usage: "desk.agents.usage",
   limits: "desk.agents.limits",
   reporter: "desk.agents.reporter",
+  runs: "desk.agents.runs",
+  agents: "desk.agents.list",
 });
 export const WRITES = /** @type {const} */ ({
   install: "desk.agents.reporter-install",
@@ -77,6 +80,10 @@ export function createSource(ctx, { reason, onChange }) {
     limits: async (/** @type {Record<string, unknown>} */ args = {}) =>
       (await run(READS.limits, args)).limits ?? [],
     usage: (/** @type {Record<string, unknown>} */ args) => run(READS.usage, args),
+    /** The newest runs, as desk.agents.runs answers them. */
+    runs: async () => (await run(READS.runs)).runs ?? [],
+    /** The programs found, each with whether it can run here. @returns {Promise<Array<{ id: string, canRun?: boolean }>>} */
+    agents: async () => (await run(READS.agents)).agents ?? [],
     plan: (/** @type {string} */ agent, /** @type {string} */ account) =>
       run(READS.reporter, { agent, account }),
     /** Hear the two events from now on. */

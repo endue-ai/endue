@@ -160,6 +160,41 @@ h3 {
   color: var(--desk-text-muted);
 }
 
+/* The runs a limit stopped: what and why, and the mark to be told at the reset. */
+#stopped {
+  display: grid;
+  gap: var(--desk-space-2);
+  min-width: 0;
+}
+#stopped[hidden] {
+  display: none;
+}
+.stopped {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--desk-space-1) var(--desk-space-3);
+}
+/* The person's prompt wraps to two lines rather than run out of the row. */
+.stopped .desk-list-title {
+  display: -webkit-box;
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.stopped .desk-list-desc {
+  grid-column: 1;
+  min-width: 0;
+  white-space: normal;
+}
+.stopped .desk-btn {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+
 /* The reporter's card and the change it makes; its buttons go under the words when narrow. */
 .reporter {
   flex-wrap: wrap;
@@ -197,96 +232,6 @@ h3 {
 .change ins {
   color: var(--desk-success-text);
   text-decoration: none;
-}
-
-/* The history: the total, a bar per program, model or project, the grid and the sessions. */
-#history {
-  display: grid;
-  gap: var(--desk-space-3);
-  min-width: 0;
-}
-#history > .desk-bar {
-  flex-wrap: wrap;
-  gap: var(--desk-space-2);
-  padding: 0;
-}
-#total {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--desk-space-2);
-  font-size: var(--desk-text-lg);
-}
-.bar {
-  display: grid;
-  grid-template-columns: minmax(0, 10rem) minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: var(--desk-space-2);
-  font-size: var(--desk-text-sm);
-}
-.bar .name {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.stack {
-  width: 100%;
-  height: var(--desk-space-3);
-}
-.stack rect,
-.grid rect[data-mark] {
-  fill: var(--mark);
-}
-.price {
-  color: var(--desk-text-muted);
-}
-.legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--desk-space-3);
-  font-size: var(--desk-text-xs);
-}
-.legend li {
-  display: flex;
-  align-items: center;
-  gap: var(--desk-space-1);
-}
-.swatch {
-  background: var(--mark);
-  width: var(--desk-space-3);
-  height: var(--desk-space-3);
-  border-radius: var(--desk-radius-sm);
-}
-#heat {
-  min-width: 0;
-  overflow-x: auto;
-}
-.grid {
-  display: block;
-  width: 100%;
-  min-width: 18rem;
-  max-width: 40rem;
-}
-.grid .day {
-  fill: var(--desk-text-muted);
-  font-size: var(--desk-text-2xs);
-}
-.grid .nil {
-  fill: var(--desk-hover);
-}
-.sessions {
-  max-height: 30rem;
-  overflow: auto;
-}
-.sessions th button {
-  font: inherit;
-}
-.sessions .gap td {
-  padding: 0;
-  border: 0;
 }
 
 /* The strip: a bar per account, its tightest window. */
@@ -351,6 +296,14 @@ h3 {
   .bar .stack {
     grid-row: 2;
     grid-column: 1 / -1;
+  }
+  .stopped {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .stopped .desk-btn {
+    grid-row: auto;
+    grid-column: 1;
+    justify-self: start;
   }
 }
 

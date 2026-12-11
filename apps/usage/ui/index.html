@@ -6,6 +6,7 @@
     <title>Usage</title>
     <link rel="stylesheet" href="/_desk/tokens.css" />
     <link rel="stylesheet" href="/_desk/base.css" />
+    <link rel="stylesheet" href="./history.css" />
     <link rel="stylesheet" href="./style.css" />
     <script type="importmap">
       { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js" } }
@@ -23,6 +24,10 @@
         <nav id="accounts" data-label="accounts.label"></nav>
         <div id="content">
           <section id="limits" data-label="limits.label"></section>
+          <section id="stopped" aria-labelledby="stopped-title" hidden>
+            <h2 id="stopped-title" data-t="stopped.title"></h2>
+            <ul class="desk-list"></ul>
+          </section>
           <section id="history" aria-labelledby="history-title">
             <header class="desk-bar">
               <h2 id="history-title" class="desk-bar-title" data-t="history.title"></h2>
