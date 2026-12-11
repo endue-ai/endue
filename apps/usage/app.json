@@ -1,0 +1,124 @@
+{
+  "id": "endue.usage",
+  "name": "Usage",
+  "version": "0.1.0",
+  "kind": "ui",
+  "entry": "ui/index.html",
+  "autoload": true,
+  "messages": "messages",
+  "description": "See each local agent account's limits, how fast they are used and every token by program, model, project and session.",
+  "permissions": [
+    {
+      "permission": "cmd:invoke",
+      "ids": [
+        "desk.agents.accounts",
+        "desk.agents.usage",
+        "desk.agents.limits",
+        "desk.agents.reporter",
+        "desk.agents.reporter-install",
+        "desk.agents.reporter-remove",
+        "desk.apps.open",
+        "desk.windows.list",
+        "desk.windows.float",
+        "desk.windows.pin",
+        "desk.windows.resize",
+        "desk.windows.close"
+      ]
+    },
+    {
+      "permission": "events:subscribe",
+      "names": ["agents.usage.changed", "agents.limits.changed"]
+    }
+  ],
+  "surfaces": [
+    {
+      "id": "main",
+      "title": "Usage",
+      "titleMessage": "title",
+      "placement": "center",
+      "window": { "size": { "width": 1100, "height": 760 } }
+    }
+  ],
+  "contributes": {
+    "settings": {
+      "endue.usage.money": {
+        "kind": "boolean",
+        "default": false,
+        "description": "Show what the tokens would cost at the API's published prices, as an estimate."
+      },
+      "endue.usage.prices": {
+        "kind": "object",
+        "default": {},
+        "description": "Your own price table, used instead of the one Usage ships: { date, currency, models: { <model>: { input, output, cacheRead, cacheWrite } } }, each a decimal string per million tokens."
+      },
+      "endue.usage.strip": {
+        "kind": "boolean",
+        "default": false,
+        "description": "Keep the strip open: a small window above the others with each account's tightest limit."
+      }
+    },
+    "commands": [
+      {
+        "id": "endue.usage.open",
+        "title": "Open Usage",
+        "titleMessage": "command.open",
+        "keywords": ["usage", "limits", "tokens", "claude code", "codex", "사용량", "한도"],
+        "description": "Open Usage with each account's limits and token use.",
+        "runs": { "command": "desk.apps.open", "args": { "app": "endue.usage" } }
+      },
+      {
+        "id": "endue.usage.show-strip",
+        "title": "Usage: Show or hide the limits strip",
+        "titleMessage": "command.showStrip",
+        "keywords": ["usage", "limits", "strip", "floating", "사용량", "한도"],
+        "description": "Open the strip with each account's tightest limit above the other windows, or close it."
+      },
+      {
+        "id": "endue.usage.left",
+        "title": "Usage: Limits left",
+        "titleMessage": "command.left",
+        "keywords": ["usage", "limits", "left", "reset", "claude code", "codex", "사용량", "한도"],
+        "description": "Each local agent account's limit windows as its program last stated them: how much is used, when it resets, how fast it is used (percent an hour over the last 30 minutes) and whether it runs out before the reset at that pace. Use it to pick the account with room for the next task.",
+        "agent": true,
+        "readOnly": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "agent": { "type": "string", "enum": ["claude", "codex"] },
+            "account": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{16}$",
+              "description": "An account id, as desk.agents.accounts lists it"
+            }
+          },
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.usage.summary",
+        "title": "Usage: Token summary",
+        "titleMessage": "command.summary",
+        "keywords": ["usage", "tokens", "summary", "model", "project", "사용량", "토큰"],
+        "description": "How many tokens the local agent accounts used between from and to, by day, hour, session, model or project, counted from the programs' own session files.",
+        "agent": true,
+        "readOnly": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "from": {
+              "type": "string",
+              "description": "An RFC 3339 time on a quarter hour, such as 2026-11-03T00:00:00+09:00"
+            },
+            "to": {
+              "type": "string",
+              "description": "The end, after from, on a quarter hour (exclusive)"
+            },
+            "groupBy": { "type": "string", "enum": ["day", "hour", "session", "model", "project"] }
+          },
+          "required": ["from", "to", "groupBy"],
+          "additionalProperties": false
+        }
+      }
+    ]
+  }
+}
