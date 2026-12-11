@@ -1,11 +1,13 @@
 //! Native apps (#59, ADR 0154): kind `native` is a program per OS that the desk runs as a process
 //! of its own. The core decides whether an app may start and what starting it runs (`launch.rs`),
-//! starts the process with its two connections and watches it end (`process.rs`), and serves its
+//! starts the process with its two connections, confined to what the app was granted where the
+//! system confines (`confine.rs`, ADR 0590), and watches it end (`process.rs`), and serves its
 //! bridge connection on the wire of `desk.sock` with the app as the caller, whatever the process
 //! sends (`bridge.rs`), each event for it alone (`events.rs`). The surface connection is the
 //! shell's: it speaks `specs/surface` with the compositor. A connection is a Unix socket pair on
 //! Unix and a duplex named pipe on Windows (`pipe.rs`, ADR 0494).
 
+mod confine;
 #[cfg(any(unix, windows, test))]
 mod events;
 mod launch;

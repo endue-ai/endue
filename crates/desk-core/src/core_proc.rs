@@ -3,9 +3,13 @@
 //! later calls need a scope that still covers its command, another caller's id is `not_found`, and
 //! the process ends when the caller unloads or its grants no longer cover the command (a revoke),
 //! as a watch does. Output goes out as UTF-8 text split only at whole characters; bytes that are
-//! not text go out as base64.
+//! not text go out as base64 (`chunks`). A program an agent asked the Terminal to run, or one an
+//! agent, an MCP server or a routine spawns itself, runs confined to that one's grants where the
+//! system confines (ADR 0590); what the person or an app runs for itself does not.
 
-use std::collections::{BTreeMap, HashMap};
+mod chunks;
+
+use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard, Weak};
 
 use base64::Engine as _;
@@ -17,6 +21,7 @@ use desk_bridge::{
 };
 use desk_sys::proc::{self as sysproc, Event, Process, SpawnOptions, Stream};
 
+use self::chunks::Chunks;
 use crate::approvals::Action;
 use crate::events::EventBus;
 use crate::handler::{Answer, Core, denied, error, json, sys_error};
@@ -76,12 +81,14 @@ impl Core {
             Some(path) => self.resolve(path)?,
             None => self.home().to_path_buf(),
         };
+        let confined = self.spawn_confinement(caller, &params);
         let options = SpawnOptions {
             program: params.command.clone(),
             args: params.args.unwrap_or_default(),
             cwd: Some(cwd),
             env: params.env.unwrap_or_default(),
             pty: params.pty.map(size_of),
+            confine: confined.as_ref().map(|(_, confine, _)| confine.clone()),
         };
         let mut processes = lock(&self.processes);
         processes.next += 1;
@@ -96,11 +103,21 @@ impl Core {
         processes.entries.insert(proc_id.clone(), entry);
         drop(processes);
         self.routine_spawned(&proc_id, &options.program);
+        let failed = confined.map(|(holder, _, heard)| {
+            let me = self.me.get().cloned().unwrap_or_default();
+            let command = options.program.clone();
+            Box::new(move || {
+                if let Some(core) = me.upgrade() {
+                    core.offer_unconfined(&holder, &command, &heard);
+                }
+            }) as Failed
+        });
         let report = reporter(
             proc_id.clone(),
             caller,
             self.events().clone(),
             Arc::downgrade(&self.processes),
+            failed,
         );
         // Not under the table's lock: a program that starts slowly holds up no other process.
         let process = sysproc::spawn(&options, report)
@@ -239,13 +256,17 @@ fn kill(processes: Vec<Arc<Process>>) {
     }
 }
 
+/// What a confined process that ended in failure does: ask whether it may run unconfined.
+type Failed = Box<dyn FnOnce() + Send>;
+
 /// The callback of one process: its output as `proc.output` events for the caller, then its exit as
-/// `proc.exit`, once the entry has left the table.
+/// `proc.exit`, once the entry has left the table. A confined one that failed calls `failed`.
 fn reporter(
     proc_id: String,
     caller: &str,
     events: EventBus,
     processes: Weak<Mutex<Processes>>,
+    mut failed: Option<Failed>,
 ) -> impl FnMut(Event) + Send + 'static {
     let to = vec![caller.to_owned()];
     let mut chunks = Chunks::default();
@@ -258,6 +279,11 @@ fn reporter(
         Event::Exit(exit) => {
             if let Some(processes) = processes.upgrade() {
                 lock(&processes).entries.remove(&proc_id);
+            }
+            if exit.code != Some(0)
+                && let Some(failed) = failed.take()
+            {
+                failed();
             }
             for (stream, data) in chunks.flush() {
                 events.publish_to(to.clone(), output(&proc_id, stream, data, Encoding::Base64));
@@ -299,51 +325,6 @@ fn output(proc_id: &str, stream: Stream, data: String, encoding: Encoding) -> Br
     })
 }
 
-/// Output per stream as text: a character split across two reads waits for its other half; bytes
-/// that are not UTF-8 go out as base64, with whatever waited before them.
-#[derive(Default)]
-struct Chunks {
-    pending: HashMap<Stream, Vec<u8>>,
-}
-
-impl Chunks {
-    fn push(&mut self, stream: Stream, bytes: &[u8]) -> Option<(String, Encoding)> {
-        let mut buffer = self.pending.remove(&stream).unwrap_or_default();
-        buffer.extend_from_slice(bytes);
-        match String::from_utf8(buffer) {
-            Ok(text) => (!text.is_empty()).then_some((text, Encoding::Utf8)),
-            Err(err) if err.utf8_error().error_len().is_none() => {
-                let valid = err.utf8_error().valid_up_to();
-                let mut bytes = err.into_bytes();
-                self.pending.insert(stream, bytes.split_off(valid));
-                let text = String::from_utf8(bytes).ok()?;
-                (!text.is_empty()).then_some((text, Encoding::Utf8))
-            }
-            Err(err) => Some((
-                base64::engine::general_purpose::STANDARD.encode(err.into_bytes()),
-                Encoding::Base64,
-            )),
-        }
-    }
-
-    /// Bytes still waiting when the process ended, as base64.
-    fn flush(&mut self) -> Vec<(Stream, String)> {
-        let mut rest: Vec<(Stream, String)> = self
-            .pending
-            .drain()
-            .filter(|(_, bytes)| !bytes.is_empty())
-            .map(|(stream, bytes)| {
-                (
-                    stream,
-                    base64::engine::general_purpose::STANDARD.encode(bytes),
-                )
-            })
-            .collect();
-        rest.sort_by_key(|(stream, _)| format!("{stream:?}"));
-        rest
-    }
-}
-
 fn size_of(size: desk_bridge::PtySize) -> sysproc::PtySize {
     let clamp = |n: u64| u16::try_from(n).unwrap_or(u16::MAX);
     sysproc::PtySize {
@@ -356,45 +337,4 @@ pub(crate) fn lock(processes: &Mutex<Processes>) -> MutexGuard<'_, Processes> {
     processes
         .lock()
         .unwrap_or_else(|poisoned| poisoned.into_inner())
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn a_character_split_across_reads_waits_for_its_other_half() {
-        let mut chunks = Chunks::default();
-        let euro = "€".as_bytes();
-        assert_eq!(
-            chunks.push(Stream::Stdout, &[b'a', euro[0]]),
-            Some(("a".to_owned(), Encoding::Utf8))
-        );
-        assert_eq!(
-            chunks.push(Stream::Stderr, b"b"),
-            Some(("b".to_owned(), Encoding::Utf8)),
-            "streams are kept apart"
-        );
-        assert_eq!(
-            chunks.push(Stream::Stdout, &euro[1..]),
-            Some(("€".to_owned(), Encoding::Utf8))
-        );
-        assert_eq!(chunks.push(Stream::Stdout, &euro[..1]), None);
-        assert!(chunks.push(Stream::Pty, b"").is_none());
-        assert_eq!(chunks.flush(), vec![(Stream::Stdout, "4g==".to_owned())]);
-    }
-
-    #[test]
-    fn bytes_that_are_not_utf8_go_out_as_base64() {
-        let mut chunks = Chunks::default();
-        assert_eq!(
-            chunks.push(Stream::Pty, &[0xff, 0x00]),
-            Some(("/wA=".to_owned(), Encoding::Base64))
-        );
-        assert_eq!(
-            chunks.push(Stream::Pty, b"ok"),
-            Some(("ok".to_owned(), Encoding::Utf8)),
-            "a bad chunk does not poison the stream"
-        );
-    }
 }

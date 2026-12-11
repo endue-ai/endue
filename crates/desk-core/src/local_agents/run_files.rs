@@ -1,8 +1,9 @@
 //! The files of the runs that are going on (ADR 0580): in `<data>/agents/runs/`, per run its record
 //! (`<id>.json`: the run as it started and its program), what its program writes (`<id>.out`) and
 //! its errors (`<id>.err`), kept from its start to its end, so a desk that starts again reads them
-//! again. A desk without a data folder keeps them in a temporary folder of its own, which ends with
-//! it, and so do its runs.
+//! again, with where a confined run's own temporary folder and proxy are (ADR 0590). A desk without
+//! a data folder keeps them in a temporary folder of its own, which ends with it, and so do its
+//! runs.
 
 use std::fs::{self, File};
 use std::io;
@@ -13,6 +14,7 @@ use serde::{Deserialize, Serialize};
 use tempfile::TempDir;
 
 use super::program::Program;
+use super::run_confine::Kept;
 
 /// A run as kept while it goes on.
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -20,6 +22,9 @@ pub(crate) struct Record {
     pub(crate) run: LocalAgentRun,
     #[serde(flatten)]
     pub(crate) program: Program,
+    /// Its confinement, when it runs confined (ADR 0590).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) confined: Option<Kept>,
 }
 
 /// Where the runs' files are.

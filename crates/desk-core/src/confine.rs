@@ -1,7 +1,13 @@
 //! What a caller's confined processes may reach (ADR 0505): the folders of its `fs:read` and
 //! `fs:write` grants, with `~` written out, and the hosts of its `net:fetch` and `net:connect`
 //! grants, asked at each connection so a revoke counts at once. What the sandbox or the proxy
-//! refused goes to the `perm` log as `denied`, with its path or host.
+//! refused goes to the `perm` log as `denied`, with its path or host. Who a program the core starts
+//! is confined for, and what it then gets, is in `holder` and `spawn` (ADR 0590); a local agent's
+//! run in `local`.
+
+mod holder;
+mod local;
+mod spawn;
 
 use std::sync::{Arc, Weak};
 
@@ -13,11 +19,24 @@ use desk_confine::{HostCheck, Policy, Refusal};
 use crate::handler::Core;
 use crate::paths::{host_match, reaches};
 
+pub(crate) use holder::Heard;
+
 impl Core {
     /// The policy for a process `caller` starts confined: its folder grants as they are now, and a
     /// live check of its host grants. Always a host check, refusing every host when it holds none,
     /// so a refused host is heard and can be allowed.
     pub fn confinement(self: &Arc<Self>, caller: &str) -> Policy {
+        self.granted_policy(caller, Arc::downgrade(self), None)
+    }
+
+    /// `caller`'s folder grants as they are now, and a check of its host grants through `core`
+    /// (none once it is gone), which lets `own` hosts through too.
+    pub(crate) fn granted_policy(
+        &self,
+        caller: &str,
+        core: Weak<Self>,
+        own: Option<HostCheck>,
+    ) -> Policy {
         let (mut read, mut write) = (Vec::new(), Vec::new());
         for grant in self.permissions().grants(caller) {
             match &grant.permission {
@@ -26,18 +45,18 @@ impl Core {
                 _ => {}
             }
         }
-        let core: Weak<Self> = Arc::downgrade(self);
         let owner = caller.to_owned();
         let check: HostCheck = Arc::new(move |host, port| {
-            core.upgrade()
-                .is_some_and(|core| core.reaches_host(&owner, host, port))
+            own.as_ref().is_some_and(|own| own(host, port))
+                || core
+                    .upgrade()
+                    .is_some_and(|core| core.reaches_host(&owner, host, port))
         });
         Policy {
             read,
             write,
             hosts: Some(check),
-            deny: Vec::new(),
-            runtime: Vec::new(),
+            ..Policy::default()
         }
     }
 
@@ -101,7 +120,7 @@ impl Core {
 
     /// Path patterns as the system names them: `~` and `${home}` become the home folder; patterns
     /// rooted elsewhere (`${app}`, `${workspace}`) are not a confined process's and are left out.
-    fn absolute(&self, patterns: &[String]) -> Vec<String> {
+    pub(crate) fn absolute(&self, patterns: &[String]) -> Vec<String> {
         let home = self
             .home()
             .to_string_lossy()
@@ -126,7 +145,7 @@ impl Core {
     }
 
     /// A path under the home folder written from `~`, as grants name it; others as they are.
-    fn tilde(&self, path: &std::path::Path) -> String {
+    pub(crate) fn tilde(&self, path: &std::path::Path) -> String {
         let home = self.home();
         let real = home.canonicalize().unwrap_or_else(|_| home.to_path_buf());
         for base in [home, real.as_path()] {

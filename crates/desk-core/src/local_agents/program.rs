@@ -38,6 +38,8 @@ pub(crate) struct Launch<'a> {
     pub(crate) cwd: &'a Path,
     /// The PATH it gets, when the desk sets one.
     pub(crate) path: Option<&'a str>,
+    /// More variables, after PATH: a confined run's (ADR 0590).
+    pub(crate) env: &'a [(String, String)],
     pub(crate) out: File,
     pub(crate) err: File,
 }
@@ -56,6 +58,7 @@ pub(crate) fn spawn(launch: Launch<'_>) -> io::Result<(Child, Program)> {
     if let Some(path) = launch.path {
         command.env("PATH", path);
     }
+    command.envs(launch.env.iter().map(|(key, value)| (key, value)));
     own_group(&mut command);
     let child = command.spawn()?;
     let pid = child.id();
@@ -209,6 +212,7 @@ mod tests {
             args: &["30".to_owned()],
             cwd: Path::new("/"),
             path: None,
+            env: &[],
             out: tempfile::tempfile().unwrap(),
             err: tempfile::tempfile().unwrap(),
         };

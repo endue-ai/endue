@@ -278,7 +278,7 @@ fn a_native_app_gets_its_manifests_granted_folders_and_hosts() {
     assert!(!hosts("example.org", 443));
 
     // One that declares it may run unconfined, and holds that grant, runs unconfined.
-    let home = home("confine-native-free");
+    let home = support::home("confine-native-free");
     let core = Arc::new(Core::new(roots(&home)));
     let free = json!({ "permission": "proc:spawn", "commands": [PROGRAM], "unconfined": true });
     let dir = native_app(&home, "free", json!([free]));

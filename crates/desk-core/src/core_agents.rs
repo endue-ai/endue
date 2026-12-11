@@ -221,7 +221,7 @@ impl Core {
         }
         let cwd = self.ask_folder(agents, agent, &params)?;
         let read_only = access == LocalAgentAccess::ReadOnly;
-        let args = crate::local_agents::run_args(
+        let mut args = crate::local_agents::run_args(
             agent,
             &params.prompt,
             params.session_id.as_deref(),
@@ -235,6 +235,9 @@ impl Core {
         );
         let mut to = self.holders(&manage());
         to.push(caller.to_owned());
+        let paths = images.paths();
+        let confined = self.local_confinement(agent, &program, &cwd, access, paths, &mut args);
+        let (confine, failed) = confined.unzip();
         let plan = AskPlan {
             agent,
             program,
@@ -250,6 +253,8 @@ impl Core {
             to,
             limit: agents.run_limit(agent),
             watch: self.local_run_watch(),
+            confine,
+            failed,
         };
         let run = crate::local_agents::start_run(&agents.runs, self.events().clone(), plan)
             .map_err(crate::handler::sys_error)?;

@@ -67,13 +67,21 @@ pub(super) fn errors(entry: &mut Entry, bytes: &[u8]) {
 }
 
 /// The program ended with `code` (None: by a signal, or unknown for a joined run): its last line
-/// read, and the run ended.
+/// read, the run ended and its confinement let go; a confined run that failed says so (`failed`).
 pub(super) fn finish(entry: &mut Entry, code: Option<i32>) {
     let rest = std::mem::take(&mut entry.pending);
     read_line(entry, &rest);
     entry.program = None;
     drop(std::mem::take(&mut entry.images));
     end(entry, code);
+    if let Some(held) = entry.confinement.take() {
+        held.end();
+    }
+    if entry.run.state == LocalAgentRunState::Failed
+        && let Some(failed) = entry.failed.take()
+    {
+        failed();
+    }
 }
 
 /// One line of the program's output: its steps, applied to the run and published.
