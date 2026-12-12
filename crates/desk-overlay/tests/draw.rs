@@ -1,0 +1,121 @@
+//! What the overlay's scene draws (ADR 0635), rendered headless: its marks where the plan puts them
+//! and nothing anywhere else, so the window over other apps hides nothing it does not mark. Skipped
+//! where the machine has neither a GPU nor a software adapter.
+
+use std::sync::OnceLock;
+
+use desk_compositor::headless::{Headless, Target, headless_device};
+use desk_compositor::{Color, Compositor};
+use desk_overlay::{Display, Frame, Look, Marks, Ring, Tag, plan, scene};
+
+const FORMAT: desk_compositor::wgpu::TextureFormat = desk_compositor::wgpu::TextureFormat::Rgba8Unorm;
+
+fn gpu(test: &str) -> Option<&'static Headless> {
+    static GPU: OnceLock<Result<Headless, String>> = OnceLock::new();
+    match GPU.get_or_init(|| headless_device().map_err(|e| e.to_string())) {
+        Ok(gpu) => Some(gpu),
+        Err(e) if std::env::var_os("DESK_COMPOSITOR_REQUIRE_GPU").is_some() => {
+            panic!("{test}: {e} (DESK_COMPOSITOR_REQUIRE_GPU is set)")
+        }
+        Err(e) => {
+            eprintln!("{test}: skipped, {e}");
+            None
+        }
+    }
+}
+
+/// A small display, at one pixel a point.
+fn display() -> Display {
+    Display {
+        key: "main".to_owned(),
+        frame: Frame::new(0.0, 0.0, 400.0, 300.0),
+        scale: 1.0,
+    }
+}
+
+fn render(gpu: &Headless, marks: &Marks, look: &Look) -> Vec<u8> {
+    let plans = plan(marks, &[display()]);
+    assert_eq!(plans.len(), 1, "one display to draw on");
+    let size = (400, 300);
+    let scene = scene(&plans[0], size, 1.0, look);
+    let mut compositor = Compositor::new(&gpu.device, &gpu.queue, FORMAT);
+    let target = Target::new(&gpu.device, size, FORMAT);
+    assert!(compositor.render(&scene, &target.view, size).drawn);
+    target.read_rgba(&gpu.device, &gpu.queue).expect("readback")
+}
+
+fn pixel(rgba: &[u8], x: u32, y: u32) -> [u8; 4] {
+    let i = ((y * 400 + x) * 4) as usize;
+    [rgba[i], rgba[i + 1], rgba[i + 2], rgba[i + 3]]
+}
+
+fn rgba8(c: Color) -> [u8; 4] {
+    let b = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
+    [b(c.r), b(c.g), b(c.b), b(c.a)]
+}
+
+fn near(a: [u8; 4], b: [u8; 4]) -> bool {
+    a.iter().zip(b).all(|(x, y)| x.abs_diff(y) <= 6)
+}
+
+fn look() -> Look {
+    Look {
+        badge: Color::hex(0x1d4ed8),
+        number: Color::WHITE,
+        ring: Color::hex(0xf59e0b),
+        caption: Color::hex(0x111827),
+        caption_text: Color::WHITE,
+    }
+}
+
+#[test]
+fn a_number_is_drawn_where_its_tag_is_and_the_rest_stays_clear() {
+    let Some(gpu) = gpu("a_number_is_drawn_where_its_tag_is_and_the_rest_stays_clear") else {
+        return;
+    };
+    let marks = Marks {
+        tags: vec![Tag {
+            number: 4,
+            frame: Frame::new(120.0, 100.0, 100.0, 30.0),
+        }],
+        ring: None,
+    };
+    let plans = plan(&marks, &[display()]);
+    let badge = plans[0].badges[0].frame;
+    let rgba = render(gpu, &marks, &look());
+    // The badge's left edge, inside its rounded end and away from the digit.
+    let (x, y) = (badge.x + badge.height * 0.5 - 1.0, badge.y + badge.height * 0.5);
+    let edge = pixel(&rgba, (badge.x + 3.0) as u32, y as u32);
+    let near_digit = pixel(&rgba, x as u32 - 4, y as u32);
+    assert!(
+        near(edge, rgba8(look().badge)) || near(near_digit, rgba8(look().badge)),
+        "the badge's colour at its left: {edge:?} {near_digit:?}"
+    );
+    for (x, y) in [(10, 10), (390, 290), (300, 200), (170, 160)] {
+        assert_eq!(pixel(&rgba, x, y), [0, 0, 0, 0], "clear at {x},{y}");
+    }
+}
+
+#[test]
+fn the_ring_is_drawn_round_the_frame_and_not_inside() {
+    let Some(gpu) = gpu("the_ring_is_drawn_round_the_frame_and_not_inside") else {
+        return;
+    };
+    let target = Frame::new(150.0, 80.0, 100.0, 60.0);
+    let marks = Marks {
+        tags: Vec::new(),
+        ring: Some(Ring {
+            frame: target,
+            caption: None,
+        }),
+    };
+    let plans = plan(&marks, &[display()]);
+    let ring = plans[0].ring.as_ref().expect("a ring").ring;
+    let rgba = render(gpu, &marks, &look());
+    let (cx, cy) = target.centre();
+    assert_eq!(pixel(&rgba, cx as u32, cy as u32), [0, 0, 0, 0], "what it rings shows through");
+    // The middle of its left stroke.
+    let stroke = pixel(&rgba, (ring.x + 1.0) as u32, cy as u32);
+    assert!(near(stroke, rgba8(look().ring)), "the ring's colour on its edge: {stroke:?}");
+    assert_eq!(pixel(&rgba, 20, 280), [0, 0, 0, 0], "clear far from it");
+}
