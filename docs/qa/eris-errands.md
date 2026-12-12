@@ -60,13 +60,14 @@ One JSON file in `crates/desk-core/tests/errands/`, named by its id:
 | --- | --- |
 | `id`, `lang` | the file's name; `en` or `ko` |
 | `line` | what the person says, as they would say it |
+| `before` | turns of an earlier conversation, said in order before `brain.conversations.new` opens one for `line`: `{ line, script? }`; a line the desk answers itself ("Remember: …") needs no script. Their cards count, what ran in them does not (ADR 0619) |
 | `desk` | `windows` (app ids, back to front) and `focused`: sent with the line as `BrainDesk` |
 | `attachments` | what the person hands Eris with the line, as brain.say takes them (ED-12): `{ path }` or `{ name, mediaType, data }` |
 | `answers` | by command id: the result, or cases `{ when, result }` / `{ when, error }` matched on the args |
 | `approve` | by command id (or `memory.remember`): `approve` or `deny` |
 | `settings` | the desk's settings in force, as the core names them: `{ "eris.address": "보스" }` (ADR 0616) |
-| `checks` | `ran` (an id, or `{ command, with }`), `not-ran`, `answer-has`, `remembered`, `sent-pictures` (how many pictures the line reached the brain with, at least) |
-| `script` | the scripted brain's `calls` (`{ command, args }`, `desk-remember` too) and what it `say`s |
+| `checks` | `ran` (an id, or `{ command, with }`), `not-ran`, `answer-has`, `remembered`, `knew` (a fact in the context the line's turn reached the brain with holds every word), `sent-pictures` (how many pictures the line reached the brain with, at least) |
+| `script` | the scripted brain's `calls` (`{ command, args }`, `desk-remember` too) and what it `say`s; with `before`, each turn plays the script of the line it hears |
 
 `with` holds when the call's args contain it: every field, every array item somewhere, a string as
 words (case and width folded). `answer-has` reads Eris's words in the turn the same way.
@@ -113,7 +114,7 @@ this page names the same one. Raise both together, only from a report kept on th
 
 ## The set now
 
-**48 errands** (`crates/desk-core/tests/errands/*.json`): the 34 of the baseline and 14 added
+**51 errands** (`crates/desk-core/tests/errands/*.json`): the 34 of the baseline and 17 added
 since, which no real run has scored yet.
 
 | Errand | Added by |
@@ -126,6 +127,7 @@ since, which no real run has scored yet.
 | `system-wifi`, `system-awake` | #1171 (ED-05, ADR 0471) |
 | `calendar-move-three` | #1178 (ED-10) |
 | `persona-address`, `persona-risky-delete` | #1299 (ADR 0616) |
+| `memory-correction-pnpm`, `memory-correction-folder`, `memory-keep-colon` | #1321 (ADR 0619) |
 
 ## Measurements still to be recorded
 
