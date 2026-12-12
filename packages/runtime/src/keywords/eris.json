@@ -15,6 +15,22 @@
     "fr": ["quel modèle", "modèle actuel"],
     "de": ["welches Modell", "aktuelles Modell"]
   },
+  "desk.eris.card": {
+    "en": ["show a chart", "show me a table", "compare", "show it as a card"],
+    "ko": ["차트로 보여 줘", "표로 보여 줘", "비교해 줘", "카드로 보여 줘"],
+    "ja": ["グラフで見せて", "表で見せて", "比べて", "カードで見せて"],
+    "zh": ["用图表显示", "用表格显示", "比较一下", "用卡片显示"],
+    "fr": ["montre un graphique", "montre un tableau", "compare", "montre-le en carte"],
+    "de": ["zeig ein Diagramm", "zeig eine Tabelle", "vergleiche", "als Karte zeigen"]
+  },
+  "desk.eris.card.keep": {
+    "en": ["keep it", "save that card", "keep this as a view"],
+    "ko": ["남겨 줘", "이거 저장해", "카드 저장", "뷰로 남겨"],
+    "ja": ["残して", "このカードを保存", "ビューとして残す"],
+    "zh": ["保留它", "保存这张卡片", "存成视图"],
+    "fr": ["garde-la", "enregistre cette carte", "garde-la comme vue"],
+    "de": ["behalte sie", "Karte speichern", "als Ansicht behalten"]
+  },
   "desk.eris.run-again": {
     "en": ["run again", "retry task", "try again"],
     "ko": ["다시 실행", "다시 시도", "다시 맡기기"],
