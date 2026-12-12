@@ -10,11 +10,12 @@ use std::time::Duration;
 
 use crate::apps::{App, AppOp, Launch};
 use crate::ax::{AxAction, Budget, ElementRef, Node, Query, Setting};
+use crate::front::Front;
 use crate::input::Event;
 use crate::open::Open;
 use crate::permissions::Permission;
 use crate::screen::{Capture, Display, Screenshot, Target, Window, WindowAct, WindowScope};
-use crate::{Clock, Point, Rect};
+use crate::{Clock, Error, Point, Rect};
 
 mod computer;
 
@@ -31,6 +32,7 @@ pub enum Call {
     Tree(ElementRef, Budget),
     Find(ElementRef, Query, Budget),
     Apps,
+    Front(i32),
     Post(Event),
     Perform(ElementRef, AxAction),
     Set(ElementRef, Setting),
@@ -78,6 +80,8 @@ struct State {
     full_screen: Vec<u32>,
     /// The default app's bundle id for each extension (lowercase, no dot).
     defaults: BTreeMap<String, String>,
+    /// What `front` answers for each pid; unscripted ones read the window list.
+    fronts: BTreeMap<i32, Result<Front, Error>>,
     calls: Vec<(Duration, Call)>,
 }
 
@@ -172,6 +176,13 @@ impl FakeComputer {
     pub fn with_default_app(self, extension: &str, bundle_id: &str) -> Self {
         let key = extension.to_ascii_lowercase();
         self.state().defaults.insert(key, bundle_id.to_owned());
+        self
+    }
+
+    /// What `front(pid)` answers while Accessibility is granted: what the app shows, or an error
+    /// (a slow app's `timeout`). Unscripted, and without Accessibility, it reads the window list.
+    pub fn with_front(self, pid: i32, front: Result<Front, Error>) -> Self {
+        self.state().fronts.insert(pid, front);
         self
     }
 
