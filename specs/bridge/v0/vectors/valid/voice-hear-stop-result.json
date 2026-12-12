@@ -1,0 +1,11 @@
+{
+  "target": "VoiceHearResult",
+  "description": "\"stop\" was heard: shown as done, and the conversation ends",
+  "instance": {
+    "heard": "shown",
+    "line": "“멈춰”",
+    "mark": "done",
+    "mode": "command",
+    "ends": true
+  }
+}

@@ -78,6 +78,10 @@
         },
         "mode": {
           "$ref": "#/$defs/VoiceMode"
+        },
+        "ends": {
+          "description": "True when the line ended the conversation: stop, or rest. The runtime then listens for her name again at once, with no follow-up window; absent otherwise.",
+          "type": "boolean"
         }
       },
       "required": ["heard", "mode"],
