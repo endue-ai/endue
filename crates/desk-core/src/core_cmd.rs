@@ -47,6 +47,8 @@ struct Invocation {
     kind: Kind,
     approval: Option<ProviderApproval>,
     agent: Option<AgentInvocation>,
+    /// The agent, MCP server or routine it is for: whose grants the provider's spawns run within.
+    holder: Option<String>,
     delegation: Option<context::DelegatedOperation>,
     /// Its desk turn (one of Eris's: her act, ADR 0655); a redo's entry's group and request.
     turn: Option<String>,
@@ -167,11 +169,13 @@ impl Core {
             Kind::Undo | Kind::Redo => (self.command(id), false),
         };
         // The run and the hold are the agent's the call was made for, else the caller's.
+        let asked_for = made_for;
         let made_for = if agent_of(made_for).is_some() {
             made_for
         } else {
             caller
         };
+        let holder = Self::confined_caller([made_for, asked_for]);
         let info = info.ok_or_else(|| error(ErrorCode::NotFound, format!("no command {id}")))?;
         if let Some(schema) = &info.args_schema {
             check_args(schema, args.as_ref())?;
@@ -225,6 +229,7 @@ impl Core {
                         run: run.clone(),
                         turn: current_task(),
                     }),
+                    holder,
                     delegation,
                     turn: current_task(),
                     again: None,
