@@ -1,0 +1,70 @@
+/* The phone page's layout (ADR 0645). The desk's default tokens, kit and patterns come first in the
+   same sheet and draw everything else: values here are tokens, spacing is on the 4px grid. */
+body {
+  margin: 0;
+  background: var(--desk-background);
+  color: var(--desk-text);
+  font-family: var(--desk-font-sans);
+  font-size: var(--desk-text-base);
+}
+
+.phone {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  max-width: 640px;
+  margin: 0 auto;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.phone-status {
+  margin: 0;
+  padding: var(--desk-space-2) var(--desk-space-3);
+  font-size: var(--desk-text-sm);
+}
+
+.phone-waiting {
+  margin: 0 var(--desk-space-3) var(--desk-space-2);
+}
+
+.phone-waiting .desk-list {
+  margin: var(--desk-space-2) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.phone-hint {
+  margin: 0;
+  font-size: var(--desk-text-sm);
+}
+
+.phone-thread {
+  flex: 1;
+  width: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: var(--desk-space-3);
+  list-style: none;
+  align-content: start;
+}
+
+.phone-eris {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.phone-eris[data-failed] {
+  color: var(--desk-danger-text);
+}
+
+.phone-composer {
+  position: sticky;
+  bottom: 0;
+  margin: var(--desk-space-3);
+}
+
+.phone-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--desk-space-2);
+}
