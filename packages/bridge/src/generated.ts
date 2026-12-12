@@ -4986,6 +4986,8 @@ export type BridgeRequest =
   | MemoryRememberRequest
   | MemoryForgetRequest
   | MemorySearchRequest
+  | MemoryLessonsListRequest
+  | MemoryLessonsForgetRequest
   | AgentListRequest
   | AgentCancelRequest
   | AgentReportRequest
@@ -8302,6 +8304,53 @@ export interface MemoryForgetAll {
 
 /** Result of memory.forget: how many entries went. */
 export interface MemoryForgetResult {
+  forgotten: number;
+}
+
+/** What Eris learned while she worked (ADR 0443): the lessons that stand and are not forgotten, believed or not, oldest first. */
+export interface MemoryLessonsListRequest {
+  id: RequestId;
+  method: "memory.lessons.list";
+  params: MemoryLessonsListParams;
+}
+
+/** Parameters of memory.lessons.list: what keeps one kind of lesson. */
+export interface MemoryLessonsListParams {
+  what?: MemoryLessonKind;
+  scope: MemoryReadPermission;
+}
+
+/** Result of memory.lessons.list: the standing version of each lesson. */
+export interface MemoryLessonsListResult {
+  lessons: MemoryLesson[];
+}
+
+/** Forget one lesson by its id, or every lesson (all, of one kind when what is given). A forgotten lesson stays as a tombstone so it does not come back from another computer. */
+export interface MemoryLessonsForgetRequest {
+  id: RequestId;
+  method: "memory.lessons.forget";
+  params: MemoryLessonsForgetParams;
+}
+
+/** Parameters of memory.lessons.forget: an id, or all (true) with an optional what. */
+export type MemoryLessonsForgetParams = MemoryLessonsForgetOne | MemoryLessonsForgetAll;
+
+/** Forget the lesson with this id. */
+export interface MemoryLessonsForgetOne {
+  /** les_ and a time-ordered random suffix. */
+  id: string;
+  scope: MemoryWritePermission;
+}
+
+/** Forget every lesson, or every lesson of what. */
+export interface MemoryLessonsForgetAll {
+  all: true;
+  what?: MemoryLessonKind;
+  scope: MemoryWritePermission;
+}
+
+/** Result of memory.lessons.forget: how many lessons went. */
+export interface MemoryLessonsForgetResult {
   forgotten: number;
 }
 
@@ -13725,6 +13774,8 @@ export interface BridgeMethodMap {
   "memory.remember": { params: MemoryRememberParams; result: MemoryRememberResult };
   "memory.forget": { params: MemoryForgetParams; result: MemoryForgetResult };
   "memory.search": { params: MemorySearchParams; result: MemorySearchResult };
+  "memory.lessons.list": { params: MemoryLessonsListParams; result: MemoryLessonsListResult };
+  "memory.lessons.forget": { params: MemoryLessonsForgetParams; result: MemoryLessonsForgetResult };
   "agent.list": { params: AgentListParams; result: AgentListResult };
   "agent.cancel": { params: AgentCancelParams; result: AgentCancelResult };
   "agent.report": { params: AgentReportParams; result: AgentReportResult };
@@ -14138,6 +14189,8 @@ export const BRIDGE_METHODS = [
   "memory.remember",
   "memory.forget",
   "memory.search",
+  "memory.lessons.list",
+  "memory.lessons.forget",
   "agent.list",
   "agent.cancel",
   "agent.report",
