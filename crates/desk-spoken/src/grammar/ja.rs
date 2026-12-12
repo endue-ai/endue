@@ -134,6 +134,48 @@ pub(super) const RULES: &[Rule] = &[
         "スクショ",
         Make::Just(|| Command::System(SystemOp::Screenshot)),
     ),
+    // #1259: other ways to say the system commands above.
+    rule(
+        "スクショ撮って",
+        Make::Just(|| Command::System(SystemOp::Screenshot)),
+    ),
+    rule(
+        "スクショを撮って",
+        Make::Just(|| Command::System(SystemOp::Screenshot)),
+    ),
+    rule(
+        "スクリーンショットを撮って",
+        Make::Just(|| Command::System(SystemOp::Screenshot)),
+    ),
+    rule(
+        "画面キャプチャ",
+        Make::Just(|| Command::System(SystemOp::Screenshot)),
+    ),
+    rule(
+        "ボリュームを上げて",
+        Make::Just(|| Command::System(SystemOp::VolumeUp)),
+    ),
+    rule(
+        "ボリュームを下げて",
+        Make::Just(|| Command::System(SystemOp::VolumeDown)),
+    ),
+    rule(
+        "画面を明るく",
+        Make::Just(|| Command::System(SystemOp::Brighter)),
+    ),
+    rule(
+        "画面を暗く",
+        Make::Just(|| Command::System(SystemOp::Dimmer)),
+    ),
+    rule("ロックして", Make::Just(|| Command::System(SystemOp::Lock))),
+    rule(
+        "ダークモード",
+        Make::Just(|| Command::System(SystemOp::DarkMode(true))),
+    ),
+    rule(
+        "ライトモード",
+        Make::Just(|| Command::System(SystemOp::DarkMode(false))),
+    ),
     rule(
         "おやすみモードをオン",
         Make::Just(|| Command::System(SystemOp::DoNotDisturb(true))),

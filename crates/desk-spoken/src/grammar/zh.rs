@@ -115,6 +115,41 @@ pub(super) const RULES: &[Rule] = &[
     rule("锁屏", Make::Just(|| Command::System(SystemOp::Lock))),
     rule("截屏", Make::Just(|| Command::System(SystemOp::Screenshot))),
     rule("截图", Make::Just(|| Command::System(SystemOp::Screenshot))),
+    // #1259: other ways to say the system commands above.
+    rule(
+        "屏幕截图",
+        Make::Just(|| Command::System(SystemOp::Screenshot)),
+    ),
+    rule(
+        "截个图",
+        Make::Just(|| Command::System(SystemOp::Screenshot)),
+    ),
+    rule(
+        "截一下屏",
+        Make::Just(|| Command::System(SystemOp::Screenshot)),
+    ),
+    rule(
+        "声音大一点",
+        Make::Just(|| Command::System(SystemOp::VolumeUp)),
+    ),
+    rule(
+        "声音小一点",
+        Make::Just(|| Command::System(SystemOp::VolumeDown)),
+    ),
+    rule(
+        "屏幕调亮",
+        Make::Just(|| Command::System(SystemOp::Brighter)),
+    ),
+    rule("屏幕调暗", Make::Just(|| Command::System(SystemOp::Dimmer))),
+    rule("锁定屏幕", Make::Just(|| Command::System(SystemOp::Lock))),
+    rule(
+        "深色模式",
+        Make::Just(|| Command::System(SystemOp::DarkMode(true))),
+    ),
+    rule(
+        "浅色模式",
+        Make::Just(|| Command::System(SystemOp::DarkMode(false))),
+    ),
     rule(
         "打开勿扰模式",
         Make::Just(|| Command::System(SystemOp::DoNotDisturb(true))),

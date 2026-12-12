@@ -9,6 +9,7 @@ mod ja;
 mod ko;
 mod zh;
 
+use crate::soften::soften;
 use crate::text::{after, before, distance, normalize, same, sounds, squeeze};
 use crate::{AppRef, Command, Lang, keys, numbers};
 
@@ -73,8 +74,26 @@ pub(crate) fn bare(said: String) -> String {
         .to_owned()
 }
 
-/// Read a heard line. Punctuation, case and spacing do not matter.
+/// Read a heard line. Punctuation, case and spacing do not matter, nor the request words a command
+/// is wrapped in ("스크린샷 찍어 줘", "please lock the screen"): a line that is no command as said is
+/// read again without them. Dictated words are never read that way: they are typed as said.
 pub fn parse(line: &str, lang: Lang, context: &Context) -> Parsed {
+    let said = parse_as_said(line, lang, context);
+    if matches!(said, Parsed::Command(_)) {
+        return said;
+    }
+    let Some(soft) = soften(line, lang) else {
+        return said;
+    };
+    match parse_as_said(&soft, lang, context) {
+        Parsed::Command(Command::Type(_)) => said,
+        Parsed::Command(command) => Parsed::Command(command),
+        softer if said == Parsed::Unknown => softer,
+        _ => said,
+    }
+}
+
+fn parse_as_said(line: &str, lang: Lang, context: &Context) -> Parsed {
     let said = line.trim();
     let line = normalize(line);
     if line.is_empty() {

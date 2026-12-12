@@ -113,6 +113,112 @@ pub(super) const RULES: &[Rule] = &[
         "화면 찍어",
         Make::Just(|| Command::System(SystemOp::Screenshot)),
     ),
+    // #1259: other ways to say the system commands above.
+    rule(
+        "스크린샷",
+        Make::Just(|| Command::System(SystemOp::Screenshot)),
+    ),
+    rule(
+        "스크린샷 찍어",
+        Make::Just(|| Command::System(SystemOp::Screenshot)),
+    ),
+    rule(
+        "스크린샷 해",
+        Make::Just(|| Command::System(SystemOp::Screenshot)),
+    ),
+    rule(
+        "화면 캡처",
+        Make::Just(|| Command::System(SystemOp::Screenshot)),
+    ),
+    rule("캡처", Make::Just(|| Command::System(SystemOp::Screenshot))),
+    rule(
+        "캡처 해",
+        Make::Just(|| Command::System(SystemOp::Screenshot)),
+    ),
+    rule("스샷", Make::Just(|| Command::System(SystemOp::Screenshot))),
+    rule(
+        "스샷 찍어",
+        Make::Just(|| Command::System(SystemOp::Screenshot)),
+    ),
+    rule(
+        "볼륨 올려",
+        Make::Just(|| Command::System(SystemOp::VolumeUp)),
+    ),
+    rule(
+        "볼륨 키워",
+        Make::Just(|| Command::System(SystemOp::VolumeUp)),
+    ),
+    rule(
+        "볼륨 높여",
+        Make::Just(|| Command::System(SystemOp::VolumeUp)),
+    ),
+    rule(
+        "소리 높여",
+        Make::Just(|| Command::System(SystemOp::VolumeUp)),
+    ),
+    rule(
+        "볼륨 내려",
+        Make::Just(|| Command::System(SystemOp::VolumeDown)),
+    ),
+    rule(
+        "볼륨 줄여",
+        Make::Just(|| Command::System(SystemOp::VolumeDown)),
+    ),
+    rule(
+        "볼륨 낮춰",
+        Make::Just(|| Command::System(SystemOp::VolumeDown)),
+    ),
+    rule(
+        "소리 낮춰",
+        Make::Just(|| Command::System(SystemOp::VolumeDown)),
+    ),
+    rule("볼륨 꺼", Make::Just(|| Command::System(SystemOp::Mute))),
+    rule(
+        "밝기 올려",
+        Make::Just(|| Command::System(SystemOp::Brighter)),
+    ),
+    rule(
+        "밝기 높여",
+        Make::Just(|| Command::System(SystemOp::Brighter)),
+    ),
+    rule(
+        "화면 밝게",
+        Make::Just(|| Command::System(SystemOp::Brighter)),
+    ),
+    rule(
+        "밝기 내려",
+        Make::Just(|| Command::System(SystemOp::Dimmer)),
+    ),
+    rule(
+        "밝기 낮춰",
+        Make::Just(|| Command::System(SystemOp::Dimmer)),
+    ),
+    rule(
+        "화면 어둡게",
+        Make::Just(|| Command::System(SystemOp::Dimmer)),
+    ),
+    rule("화면 잠금", Make::Just(|| Command::System(SystemOp::Lock))),
+    rule("잠가", Make::Just(|| Command::System(SystemOp::Lock))),
+    rule(
+        "컴퓨터 잠가",
+        Make::Just(|| Command::System(SystemOp::Lock)),
+    ),
+    rule(
+        "다크 모드",
+        Make::Just(|| Command::System(SystemOp::DarkMode(true))),
+    ),
+    rule(
+        "라이트 모드",
+        Make::Just(|| Command::System(SystemOp::DarkMode(false))),
+    ),
+    rule(
+        "방해 금지 모드 켜",
+        Make::Just(|| Command::System(SystemOp::DoNotDisturb(true))),
+    ),
+    rule(
+        "방해 금지 모드 꺼",
+        Make::Just(|| Command::System(SystemOp::DoNotDisturb(false))),
+    ),
     rule(
         "방해 금지 켜",
         Make::Just(|| Command::System(SystemOp::DoNotDisturb(true))),

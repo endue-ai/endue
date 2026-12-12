@@ -66,7 +66,7 @@ impl Quick {
 }
 
 /// The catalogue row a grammar command means, with its app and on or off; `None` for a command no
-/// agent command does (brighter, a screenshot, a restart...), which goes on down the steps.
+/// row does (brighter, a restart...), which goes on down the steps.
 fn row_of(command: &Command) -> Option<(&'static str, Option<String>, Option<bool>)> {
     let row = |key| Some((key, None, None));
     match command {
@@ -77,6 +77,7 @@ fn row_of(command: &Command) -> Option<(&'static str, Option<String>, Option<boo
             SystemOp::DarkMode(true) => row("system.dark"),
             SystemOp::DarkMode(false) => row("system.light"),
             SystemOp::Lock => row("system.lock"),
+            SystemOp::Screenshot => row("system.screenshot"),
             SystemOp::DoNotDisturb(on) => Some(("system.focus", None, Some(*on))),
             _ => None,
         },

@@ -159,6 +159,51 @@ pub(super) const RULES: &[Rule] = &[
         "capture d'écran",
         Make::Just(|| Command::System(SystemOp::Screenshot)),
     ),
+    // #1259: other ways to say the system commands above.
+    rule(
+        "capture écran",
+        Make::Just(|| Command::System(SystemOp::Screenshot)),
+    ),
+    rule(
+        "fais une capture d'écran",
+        Make::Just(|| Command::System(SystemOp::Screenshot)),
+    ),
+    rule(
+        "faire une capture d'écran",
+        Make::Just(|| Command::System(SystemOp::Screenshot)),
+    ),
+    rule(
+        "copie d'écran",
+        Make::Just(|| Command::System(SystemOp::Screenshot)),
+    ),
+    rule(
+        "augmente le volume",
+        Make::Just(|| Command::System(SystemOp::VolumeUp)),
+    ),
+    rule(
+        "baisse le volume",
+        Make::Just(|| Command::System(SystemOp::VolumeDown)),
+    ),
+    rule(
+        "augmente la luminosité",
+        Make::Just(|| Command::System(SystemOp::Brighter)),
+    ),
+    rule(
+        "baisse la luminosité",
+        Make::Just(|| Command::System(SystemOp::Dimmer)),
+    ),
+    rule(
+        "verrouiller l'écran",
+        Make::Just(|| Command::System(SystemOp::Lock)),
+    ),
+    rule(
+        "mode sombre",
+        Make::Just(|| Command::System(SystemOp::DarkMode(true))),
+    ),
+    rule(
+        "mode clair",
+        Make::Just(|| Command::System(SystemOp::DarkMode(false))),
+    ),
     rule(
         "active ne pas déranger",
         Make::Just(|| Command::System(SystemOp::DoNotDisturb(true))),
