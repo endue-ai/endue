@@ -185,7 +185,11 @@ impl Desk {
         }
         let turns = self.brain.turns.lock().unwrap();
         let last = turns.last().expect("the brain was asked");
-        assert_eq!(last.message.content.len(), 2, "the desk's words, then the line");
+        assert_eq!(
+            last.message.content.len(),
+            2,
+            "the desk's words, then the line"
+        );
         assert_eq!(last.message.content[1].text, text);
         last.message.content[0].text.clone()
     }
@@ -226,7 +230,10 @@ fn the_line_carries_the_app_in_front() {
     assert!(words.starts_with(FRONT_HEAD), "{words}");
     assert!(words.contains("\"이거\" mean what the app in front shows: its selected text first"));
     let lines: Vec<&str> = words.lines().collect();
-    let at = lines.iter().position(|l| l.starts_with("[In front: ")).unwrap();
+    let at = lines
+        .iter()
+        .position(|l| l.starts_with("[In front: "))
+        .unwrap();
     assert_eq!(
         &lines[at..at + 5],
         [
@@ -238,12 +245,18 @@ fn the_line_carries_the_app_in_front() {
         ]
     );
     assert!(!words.contains("token=1") && !words.contains("#top"));
-    assert!(words.contains("- w1: \"Notes\""), "the desk's windows follow");
+    assert!(
+        words.contains("- w1: \"Notes\""),
+        "the desk's windows follow"
+    );
     assert!(words.ends_with("[The person says:]\n"));
 
     fake.bring_to_front(MAIL);
     let words = desk.say("이 메일에 답장 써");
-    assert!(words.contains("[In front: Mail (com.apple.mail)."), "{words}");
+    assert!(
+        words.contains("[In front: Mail (com.apple.mail)."),
+        "{words}"
+    );
     assert!(words.contains("\nWindow: \"Re: Lunch on Friday?\"\n"));
     assert!(!words.contains("Selected text:"), "nothing selected");
 
@@ -273,7 +286,10 @@ fn over_the_desk_the_app_behind_is_named() {
     let desk = desk("eris-front-behind", fake);
 
     let words = desk.say("what is this?");
-    assert!(words.starts_with(DESK_HEAD), "the desk's own rule stands: {words}");
+    assert!(
+        words.starts_with(DESK_HEAD),
+        "the desk's own rule stands: {words}"
+    );
     assert!(
         words.contains(
             "\n[Behind the desk: Safari (com.apple.Safari), the app the person looked at before \
@@ -286,7 +302,11 @@ fn over_the_desk_the_app_behind_is_named() {
 
 #[test]
 fn a_secure_field_gives_no_selection() {
-    let mut login = front("Sign in", Some("hunter2"), Some("https://example.com/login"));
+    let mut login = front(
+        "Sign in",
+        Some("hunter2"),
+        Some("https://example.com/login"),
+    );
     login.secure = true;
     let fake = Arc::new(
         FakeComputer::new()
@@ -319,10 +339,16 @@ fn skipped_apps_and_the_switch_give_nothing() {
     let desk = desk("eris-front-skipped", fake.clone());
 
     let words = desk.say("what is this?");
-    assert!(words.starts_with(DESK_HEAD), "a password manager is never read");
+    assert!(
+        words.starts_with(DESK_HEAD),
+        "a password manager is never read"
+    );
     assert!(!words.contains("1Password") && !words.contains("bank login"));
 
-    desk.set("eris.context-skip", json!("com.example.other, COM.APPLE.NOTES"));
+    desk.set(
+        "eris.context-skip",
+        json!("com.example.other, COM.APPLE.NOTES"),
+    );
     fake.bring_to_front(TERMINAL);
     let words = desk.say("what is this?");
     assert!(words.starts_with(DESK_HEAD), "an app the person keeps out");
@@ -347,7 +373,10 @@ fn long_text_is_cut_and_a_slow_app_is_skipped() {
                 app(TERMINAL, "Terminal", "com.apple.Terminal", false),
             ])
             .with_front(SAFARI, Ok(front(&"t".repeat(300), Some(&long), None)))
-            .with_front(MAIL, Err(Error::new(ErrorCode::Timeout, "Mail did not answer")))
+            .with_front(
+                MAIL,
+                Err(Error::new(ErrorCode::Timeout, "Mail did not answer")),
+            )
             .with_front(
                 TERMINAL,
                 Err(Error::new(ErrorCode::Unsupported, "no reading here")),
@@ -368,7 +397,10 @@ fn long_text_is_cut_and_a_slow_app_is_skipped() {
     for slow in [MAIL, TERMINAL] {
         fake.bring_to_front(slow);
         let words = desk.say("summarize this");
-        assert!(words.starts_with(DESK_HEAD), "only the desk's words: {words}");
+        assert!(
+            words.starts_with(DESK_HEAD),
+            "only the desk's words: {words}"
+        );
         assert!(!words.contains("[In front: ") && !words.contains("[Behind the desk: "));
     }
 }
