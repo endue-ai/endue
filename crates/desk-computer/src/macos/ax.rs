@@ -78,7 +78,7 @@ pub(super) fn attribute(element: &AXUIElement, name: &str) -> Result<CFRetained<
         .ok_or(AXError::NoValue)
 }
 
-fn children(element: &AXUIElement) -> Vec<Handle> {
+pub(super) fn children(element: &AXUIElement) -> Vec<Handle> {
     attribute(element, "AXChildren")
         .ok()
         .and_then(|value| value.downcast::<CFArray>().ok())
@@ -98,7 +98,7 @@ fn child_count(element: &AXUIElement) -> u32 {
     }
 }
 
-fn role(element: &AXUIElement) -> Result<String, AXError> {
+pub(super) fn role(element: &AXUIElement) -> Result<String, AXError> {
     attribute(element, "AXRole").map(|role| cf::string(&role).unwrap_or_default())
 }
 

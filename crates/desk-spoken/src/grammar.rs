@@ -146,7 +146,8 @@ fn parse_as_said(line: &str, lang: Lang, context: &Context) -> Parsed {
 
 /// Whether the line is a command no longer line can turn into another: it has no slot, and
 /// no rule's literal start that goes on from it says something else ("停" may become "停止",
-/// which is still stop).
+/// which is still stop). "Stop" may still become "stop everything": it stops at once all the
+/// same, and the router hears the longer line when its final words come.
 pub(crate) fn settled(line: &str, lang: Lang) -> Option<Command> {
     let line = squeeze(&normalize(line));
     let literal = |rule: &Rule| squeeze(&normalize(rule.pattern));
@@ -159,7 +160,8 @@ pub(crate) fn settled(line: &str, lang: Lang) -> Option<Command> {
         let start = squeeze(&normalize(
             rule.pattern.split("{}").next().unwrap_or_default(),
         ));
-        let other = !matches!(rule.make, Make::Just(make) if make() == command);
+        let other = !matches!(rule.make, Make::Just(make)
+            if make() == command || (command == Command::Stop && make() == Command::StopAll));
         other && start.len() > line.len() && start.starts_with(&line)
     });
     (!goes_on).then_some(command)

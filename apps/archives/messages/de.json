@@ -73,7 +73,7 @@
   "say.noOpen": "Die Datei wurde nicht geöffnet.",
   "say.nothing": "Nichts zu entpacken.",
   "say.noneExtracted": "Es wurde nichts entpackt.",
-  "say.once": "Es wurde nichts entpackt: „Einmal erlauben“ lässt Archive nur eine Datei schreiben, und {name} hat {count} zu schreiben. Entpacken Sie erneut und erlauben Sie es für diese Sitzung.",
+  "say.once": "Es wurde nichts entpackt: „Einmal erlauben“ lässt Archive nur eine Datei schreiben, und {name} hat {count} zu schreiben. Entpacken Sie erneut und wählen Sie „Immer erlauben“.",
   "say.extracting": {
     "one": "{count} Datei wird nach {target} entpackt.",
     "other": "{count} Dateien werden nach {target} entpackt."

@@ -6,6 +6,7 @@ use std::sync::Arc;
 
 use crate::apps::{App, AppOp, Launch};
 use crate::ax::{AxAction, Budget, Element, ElementRef, Query, Setting, Tree};
+use crate::front::Front;
 use crate::input::Event;
 use crate::open::{Open, Opener};
 use crate::permissions::{Permission, Permissions};
@@ -66,6 +67,13 @@ pub trait Computer: Send + Sync {
     -> Result<Vec<Element>, Error>;
     /// The running apps.
     fn apps(&self) -> Result<Vec<App>, Error>;
+    /// What the app `pid` shows in front (ADR 0615): its window's title, the selected text (never
+    /// from a secure field), a browser's page and an editor's document. The default reads the
+    /// window list, which gives the title only.
+    fn front(&self, pid: i32) -> Result<Front, Error> {
+        let windows = self.windows(WindowScope::OnScreen)?;
+        Ok(Front::from_windows(&windows, pid))
+    }
     /// The current pointer location in screen points.
     fn pointer_position(&self) -> Result<Point, Error> {
         Err(Error::new(

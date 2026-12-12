@@ -176,8 +176,13 @@ pub enum Command {
     System(SystemOp),
     /// Change how Eris listens.
     Listen(ListenOp),
-    /// Stop everything that runs, at once.
+    /// Stop what acts on the computer, at once.
     Stop,
+    /// Stop everything that acts for the person: her turn, her workers, routines, agents' runs
+    /// she started and the computer, and hold routine starts until they resume (JV-10).
+    StopAll,
+    /// Let everything that was stopped go on again.
+    ResumeAll,
     /// Drop what waits for an answer.
     Cancel,
     /// Take back the last act.
