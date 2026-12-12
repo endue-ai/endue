@@ -140,6 +140,7 @@ mod core_state;
 mod core_store;
 mod core_studio;
 mod core_system;
+mod core_system_media;
 mod core_system_more;
 mod core_themes;
 mod core_tools;
