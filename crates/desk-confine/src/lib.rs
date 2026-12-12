@@ -186,11 +186,14 @@ pub fn app_bundle(program: &Path) -> Option<PathBuf> {
 
 /// The folder a program is installed in, which it may read: its own folder, or the one above
 /// when that is a `bin` folder (so `lib` beside it is readable too, as for node under nvm). Never
-/// `home` or a folder above it: a program in `~/bin` gets `~/bin` alone.
+/// `home` or a folder above it: a program in `~/bin` gets `~/bin` alone. Both are compared as the
+/// system sees them, so a home reached through a link (macOS's `/var` is `/private/var`) is still
+/// one.
 pub fn install_folder(program: &Path, home: &Path) -> Option<PathBuf> {
     let program = program
         .canonicalize()
         .unwrap_or_else(|_| program.to_path_buf());
+    let home = home.canonicalize().unwrap_or_else(|_| home.to_path_buf());
     let dir = program.parent()?;
     let above = dir
         .parent()

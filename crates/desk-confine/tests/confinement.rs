@@ -5,7 +5,9 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use desk_confine::{Confine, Confinement, HostCheck, OnRefusal, Policy, Proxy, app_bundle};
+use desk_confine::{
+    Confine, Confinement, HostCheck, OnRefusal, Policy, Proxy, app_bundle, install_folder,
+};
 
 fn quiet() -> OnRefusal {
     Arc::new(|_| {})
@@ -96,4 +98,24 @@ fn a_program_reads_its_install_folder_and_the_app_it_is_inside_of() {
         }
         Err(why) => assert_eq!(why.kind(), std::io::ErrorKind::Unsupported),
     }
+}
+
+/// A program in `~/bin` reads `~/bin` alone, also when the home folder is reached through a link:
+/// the system sees the program's real path, and the home's is compared with it.
+#[cfg(unix)]
+#[test]
+fn a_program_in_the_home_folder_never_reads_all_of_it_through_a_link() {
+    let base = std::env::temp_dir().join(format!("desk-confine-link-{}", std::process::id()));
+    let real = base.join("real");
+    std::fs::create_dir_all(real.join("bin")).unwrap();
+    std::fs::write(real.join("bin/tool"), "").unwrap();
+    let home = base.join("home");
+    let _ = std::fs::remove_file(&home);
+    std::os::unix::fs::symlink(&real, &home).unwrap();
+    let bin = real.join("bin").canonicalize().unwrap();
+    let through_link = install_folder(&home.join("bin/tool"), &home);
+    let real_path = install_folder(&real.join("bin/tool"), &home);
+    std::fs::remove_dir_all(&base).unwrap();
+    assert_eq!(through_link, Some(bin.clone()));
+    assert_eq!(real_path, Some(bin));
 }
