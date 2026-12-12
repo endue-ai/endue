@@ -18,6 +18,9 @@
       "permission": "account:manage"
     },
     {
+      "permission": "search:system"
+    },
+    {
       "permission": "cmd:invoke",
       "ids": ["desk.eris.play-recording"]
     }
