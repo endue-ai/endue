@@ -2,8 +2,9 @@
 /**
  * Acceptance tests of #1322 (JV-25) on the desk: the brain tells its plan with desk.eris.progress
  * (an agent tool that changes nothing), progress lines follow the attention state (shown, not
- * spoken, in a meeting or while the person types to her) and the settings, "어디까지 했어?" typed
- * is answered on her card while she works, and the routine runs the person started are followed.
+ * spoken, in a meeting or while the person types to her) and the settings, a line said aloud is told
+ * to the room as said first (#1390), "어디까지 했어?" typed is answered on her card while she works,
+ * and the routine runs the person started are followed.
  */
 import type { AttentionState, BridgeEvent } from "@endue-ai/bridge";
 import { describe, expect, it, vi } from "vitest";
@@ -22,11 +23,15 @@ function desk(settings: Record<string, unknown> = {}) {
   const values = new Map(Object.entries(settings));
   const defined = new Map<string, CommandSpec>();
   const said: string[] = [];
+  const first: [string, number][] = [];
   const ctx = {
     store,
     wall: () => now,
     ticker: { now: () => now },
-    attention: { now: () => attention },
+    attention: {
+      now: () => attention,
+      spoke: (line: string, at: number) => first.push([line, at]),
+    },
     eris: { say: (text: string) => said.push(text), setState: () => {} },
     runtime: {
       settings: {
@@ -71,6 +76,7 @@ function desk(settings: Record<string, unknown> = {}) {
     said,
     spoken,
     told,
+    first,
     cards,
     at,
     meeting: () => {
@@ -138,6 +144,22 @@ describe("the room and the person", () => {
     d.at(9000);
     expect(d.spoken).toEqual([]);
     expect(d.told).toEqual([]);
+  });
+});
+
+describe("a line she says first", () => {
+  it("tells the room when a progress line is said aloud, not when it is only shown", () => {
+    const d = desk();
+    d.mounted.board.begin(true);
+    d.at(9000);
+    expect(d.spoken).toEqual(["아직 하고 있어요."]);
+    expect(d.first).toEqual([["아직 하고 있어요.", 9000]]);
+    const m = desk();
+    m.mounted.board.begin(true);
+    m.meeting();
+    m.at(9000);
+    expect(m.told).toEqual(["아직 하고 있어요."]);
+    expect(m.first).toEqual([]);
   });
 });
 

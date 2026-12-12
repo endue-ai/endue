@@ -53,6 +53,10 @@ narrates would be spoken only when the turn ends.
   speaks; else shown. Shown means her card's working line (with screen-reader news) while her turn
   is on her card, else her caption and HUD line. The card and the HUD show the count, the
   percentage with the kit's bar (`desk.eris.progress.percent`) and the step in words.
+* **Over other apps.** The HUD's progress row follows the one sharing rule (ADR 0632) through the
+  veiled HUD: hidden while the screen is shared unless the person keeps it, the latest back after.
+  A line said aloud is told to the room as one she said first (`attention.spoke`), so "그땐 말하지
+  마" and "왜 지금 말했어?" can name it; a line only shown is not (#1390).
 * **Asked.** "어디까지 했어?" and its kin in the six languages, in a short line, are answered before
   the line becomes a turn, from the talk line and from her ear: on her card while her turn runs,
   else as her line; "방금 끝났어요" for a minute after a task ended.

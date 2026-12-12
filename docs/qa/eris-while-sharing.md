@@ -18,7 +18,7 @@ windows that ask to stay out of a share. Run this on macOS 15.4 or later, with L
 | HUD (VC-04) | Say "Eris", then a command | Hidden on screen and in the share | The last view comes back | Shows; may appear in the share |
 | Overlay marks (JV-07a) | Hands-free numbers over what can be pressed, or ask her to point at something | Hidden on screen and in the share | The numbers come back; a ring that timed out does not | Shows; may appear in the share |
 | Answer cards (JV-07b, #1277) | Not built yet: check once it lands | Hidden | Comes back | Shows |
-| Progress lines (JV-25, #1322) | Not built yet: check once it lands | Hidden | Comes back | Shows |
+| Progress lines (JV-25, #1322) | Before sharing, say "Eris", then ask for a task of three or more steps (for example two notes and a reminder); while she works the HUD shows how far along she is, for example "3개 중 1개 · 33%" or "아직 하고 있어요" | Hidden on screen and in the share; spoken milestones also stop, as her voice waits while sharing | The latest count comes back while she still works | Shows; may appear in the share |
 
 ## Also check
 
