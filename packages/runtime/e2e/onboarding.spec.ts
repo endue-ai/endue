@@ -399,7 +399,7 @@ test.describe("in the desk's language", () => {
     const asked: string[] = [];
     page.on("request", (request) => {
       const file = request.url().split("/recordings/")[1]?.split("?")[0];
-      if (file) asked.push(decodeURIComponent(file));
+      if (file?.endsWith(".wav")) asked.push(decodeURIComponent(file));
     });
     return asked;
   };
@@ -420,7 +420,8 @@ test.describe("in the desk's language", () => {
     await expect(frame.locator("#progress")).toBeVisible();
     await expect(frame.locator('#progress [aria-current="step"]')).toHaveText("인사");
     // Her lines play one after another, each when the one before has ended: the first is Korean.
-    expect(asked[0]).toBe("ko-greeting-hello.wav");
+    // Her greeting's caption spells E. R. I. S.; her voice says her name only.
+    expect(asked[0]).toBe("ko-greeting-hello-plain.wav");
     expect(asked.some((clip) => clip.startsWith("en-"))).toBe(false);
   });
 

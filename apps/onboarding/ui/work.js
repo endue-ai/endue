@@ -1,6 +1,7 @@
 // Scenes 8-10: the first task builds a screen that did not exist a second ago, the person names the
-// layout and it folds into the dock, and Eris settles into her slot at the top of the left bar.
+// layout and it folds into the dock, and Eris settles into her place left of the talk line.
 
+import { waitForConnection } from "./connection.js";
 import { $, centre, element, FIRST_RUN, LAYOUTS } from "./director.js";
 import { orbScale } from "./fit.js";
 import { examplesFor, layoutName, matchExample } from "./flow.js";
@@ -28,7 +29,7 @@ export function task(d, at) {
     // The examples are built from what was connected; anything else needs endue.
     const kind = matchExample(text, offered) ?? "answer";
     if (kind !== "answer" || navigator.onLine) return build(d, kind, text, now);
-    networkWait = d.waitForConnection(SAY.offlineTask, () => {
+    networkWait = waitForConnection(d, SAY.offlineTask, () => {
       $("edge").replaceChildren();
       build(d, kind, text, d.timeline.time);
     });
@@ -247,8 +248,8 @@ export function outro(d, at) {
   // The fitted orb's own scale (fit.js) applies over this transform: the move is divided by it.
   const fitted = orbScale();
   const [dx, dy] = [(to.x - from.x) / fitted, (to.y - from.y) / fitted];
-  // Her body, 152 px across (orb.js), comes to fill her 36 px place; her cloud fades as she goes.
-  const into = `translate(${dx}px, ${dy}px) scale(${34 / 152 / fitted})`;
+  // Her body, 152 px across (orb.js), comes to fill her 40 px place; her cloud fades as she goes.
+  const into = `translate(${dx}px, ${dy}px) scale(${38 / 152 / fitted})`;
   d.move(sphere, [{ transform: "none" }, { transform: into }], at + 600, 1200);
   const cloud = sphere.querySelector(".eris-cloud");
   if (cloud) d.move(cloud, [{ opacity: 1 }, { opacity: 0 }], at + 600, 700);
