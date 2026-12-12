@@ -5,9 +5,12 @@
  * synthesis rather than the whole reply's. Any miss (signed out, closed, slow, failed, a clip that
  * will not play) hands the rest of the reply to the desk's own voice: she never goes quiet waiting.
  * Where the desk has its own output, the clips play there (ADR 0610), so the person can cut in over
- * her: a cut ends the reply, and whoever listens for it hears the words that cut her.
+ * her: a cut ends the reply, and whoever listens for it hears the words that cut her. A reply that
+ * streams in is said the same way, each sentence asked for as it comes (ADR 0611).
  */
+import { queueOf } from "./speech-queue";
 import type { Speech, TalkLang } from "./talk";
+import type { SpeechQueue } from "./talk-types";
 import { type Decode, deskVoice, type VoiceOutHost } from "./voice-out";
 
 export type CloudMissReason = "signed_out" | "closed" | "unsupported" | "failed" | "timeout";
@@ -116,8 +119,8 @@ export interface CloudReplyDeps {
 }
 
 /** How a clip plays: through the desk's output where it has one, else in the page. */
-function player(
-  deps: CloudReplyDeps,
+export function player(
+  deps: Pick<CloudReplyDeps, "play" | "out" | "decode">,
 ): (format: string, data: string, text: string) => Speech | null {
   if (deps.play) return deps.play;
   if (!deps.out) return playClip;
@@ -125,23 +128,40 @@ function player(
   return (format, data, text) => (AUDIO_TYPES[format] ? desk(data, text) : null);
 }
 
-/** Her replies through endue AI where it can, else the desk's own voice. */
-export function cloudReply(deps: CloudReplyDeps): (text: string, lang: TalkLang) => Speech | null {
+type Begin = (index: number, text: string, exact: boolean) => void;
+
+/** Her voices through endue AI where it can, else the desk's own: a whole reply, or a stream. */
+export function cloudVoices(deps: CloudReplyDeps): {
+  reply(text: string, lang: TalkLang): Speech | null;
+  queue(lang: TalkLang): SpeechQueue;
+} {
   const now = deps.now ?? Date.now;
   const play = player(deps);
   let restingUntil = 0;
-  return (text, lang) => {
-    const host = deps.host;
-    const parts = sentences(text, lang);
-    if (!host || !deps.on() || !CLOUD_LANGS.includes(lang) || now() < restingUntil || !parts.length)
-      return deps.local(text, lang);
-    let stopped = false;
-    let current: Speech | null = null;
+  const local = (lang: TalkLang) => queueOf((text) => deps.local(text, lang));
+  /** endue AI, when it is on and can speak `lang` now. */
+  const open = (lang: TalkLang) =>
+    deps.host && deps.on() && CLOUD_LANGS.includes(lang) && now() >= restingUntil
+      ? deps.host
+      : undefined;
+  const cloud = (host: CloudVoiceHost, lang: TalkLang): SpeechQueue => {
+    const parts: string[] = [];
     const cuts: ((heard: string) => void)[] = [];
+    const begins: Begin[] = [];
+    let ended = false;
+    let stopped = false;
+    let playing = -1;
+    let current: Speech | null = null;
+    let rest: SpeechQueue | null = null;
     let halt: () => void = () => {};
     const halted = new Promise<null>((resolve) => {
       halt = () => resolve(null);
     });
+    let wake: () => void = () => {};
+    const more = () =>
+      new Promise<void>((resolve) => {
+        wake = resolve;
+      });
     const asked: Promise<CloudSpoken>[] = [];
     const ask = (i: number) => {
       const part = parts[i];
@@ -154,24 +174,32 @@ export function cloudReply(deps: CloudReplyDeps): (text: string, lang: TalkLang)
       return asked[i];
     };
     /** The rest of the reply, from sentence `i`, in the desk's own voice. */
-    const rest = async (i: number) => {
-      current = deps.local(parts.slice(i).join(" "), lang);
-      await Promise.race([current?.done.catch(() => {}), halted]);
+    const toRest = async (i: number) => {
+      const desk = local(lang);
+      desk.onBegin?.((j, text, exact) => {
+        for (const begin of begins) begin(i + j, text, exact);
+      });
+      for (const part of parts.slice(i)) desk.push(part);
+      if (ended) desk.end();
+      rest = desk;
+      current = desk;
+      await Promise.race([desk.done, halted]);
     };
     const done = (async () => {
-      ask(0);
-      ask(1);
-      for (let i = 0; i < parts.length; i++) {
+      for (let i = 0; ; i++) {
+        while (i >= parts.length && !ended && !stopped) await Promise.race([more(), halted]);
+        if (stopped || i >= parts.length) return;
+        playing = i;
         const spoken = await Promise.race([ask(i), halted]);
         if (stopped || !spoken) return;
         ask(i + 1);
         if (!spoken.ok) {
           if (spoken.reason === "closed" || spoken.reason === "signed_out")
             restingUntil = now() + RESTING_MS;
-          return rest(i);
+          return toRest(i);
         }
         const clip = play(spoken.format, spoken.data, parts[i] ?? "");
-        if (!clip) return rest(i);
+        if (!clip) return toRest(i);
         current = clip;
         // The person cut in: the reply ends here, and they are heard before it does.
         clip.onCut?.((heard) => {
@@ -180,7 +208,8 @@ export function cloudReply(deps: CloudReplyDeps): (text: string, lang: TalkLang)
           current = null;
           halt();
         });
-        const ended = await Promise.race([
+        for (const begin of begins) begin(i, parts[i] ?? "", true);
+        const played = await Promise.race([
           clip.done.then(
             () => true,
             () => false,
@@ -188,21 +217,59 @@ export function cloudReply(deps: CloudReplyDeps): (text: string, lang: TalkLang)
           halted,
         ]);
         if (stopped) return;
-        if (!ended) return rest(i);
+        if (!played) return toRest(i);
       }
     })();
     return {
       done,
       waitForEnd: true,
+      push(sentence) {
+        if (ended || stopped) return;
+        for (const part of sentences(sentence, lang)) {
+          parts.push(part);
+          rest?.push(part);
+          // The first two are asked at once, then one sentence ahead of the one playing.
+          if (parts.length - 1 <= Math.max(playing, 0) + 1) ask(parts.length - 1);
+        }
+        wake();
+      },
+      end() {
+        ended = true;
+        rest?.end();
+        wake();
+      },
       stop() {
         stopped = true;
         current?.stop();
         current = null;
         halt();
       },
+      onBegin(listener) {
+        begins.push(listener);
+      },
       ...(deps.out && !deps.play
         ? { onCut: (cut: (heard: string) => void) => cuts.push(cut) }
         : {}),
     };
   };
+  return {
+    reply(text, lang) {
+      const parts = sentences(text, lang);
+      const host = parts.length ? open(lang) : undefined;
+      if (!host) return deps.local(text, lang);
+      const queue = cloud(host, lang);
+      for (const part of parts) queue.push(part);
+      queue.end();
+      return queue;
+    },
+    queue(lang) {
+      const host = open(lang);
+      return host ? cloud(host, lang) : local(lang);
+    },
+  };
+}
+
+/** Her replies through endue AI where it can, else the desk's own voice. */
+export function cloudReply(deps: CloudReplyDeps): (text: string, lang: TalkLang) => Speech | null {
+  return cloudVoices(deps).reply;
 }

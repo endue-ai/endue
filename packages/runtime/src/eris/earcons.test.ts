@@ -169,7 +169,8 @@ describe("her wake earcon", () => {
       };
       const talk = new Talk(deps);
       talk.toggle(0);
-      for (let now = 0; now <= 3000; now += 50) {
+      // The first line ends by what was heard (ADR 0611), and the second ear opens after it.
+      for (let now = 0; now <= 2500; now += 50) {
         talk.update(now);
         await flush();
       }
