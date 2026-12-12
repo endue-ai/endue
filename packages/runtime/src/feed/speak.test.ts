@@ -1,141 +1,14 @@
 // @vitest-environment jsdom
 // Eris tells what matters before she is asked, when the moment allows it (ADR 0625, #1273).
-import type { EventItem, MessageItem } from "@endue-ai/bridge";
+import type { AttentionSignal, AttentionState, MessageItem } from "@endue-ai/bridge";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { dayOf } from "../eris/manner";
 import { answerOffer } from "../eris/offer";
-import { baseMode } from "../modes/profiles";
-import type { ModeEris } from "../modes/types";
-import type { Notice } from "../notify";
-import type { ShellCtx } from "../shell/context";
-import { emptyState, Store } from "../shell/state";
+import { COUNTS_KEY } from "./counts";
+import { feedEntry } from "./entry";
+import { desk, notice, ROOM, standup, T0 } from "./fixtures";
 import { FEED_KEY } from "./settings";
-import { GAP_MS, mountFeed } from "./speak";
-
-const T0 = Date.parse("2026-12-14T00:50:00Z");
-const ROOM = "https://example.zoom.us/j/42";
-
-const standup: EventItem = {
-  id: "e-1",
-  source: { connector: "desk.calendar", instance: "default" },
-  kind: "event",
-  title: "Standup",
-  updatedAt: "2026-12-13T00:00:00Z",
-  start: "2026-12-14T01:00:00Z",
-  end: "2026-12-14T01:15:00Z",
-  location: ROOM,
-};
-
-const notice = (title: string, over: Partial<Notice> = {}): Notice => ({
-  id: `n-${title}`,
-  caller: "desk.fleet",
-  title,
-  level: "info",
-  at: 0,
-  held: false,
-  ...over,
-});
-
-function desk(settings: Record<string, unknown> = {}, events: EventItem[] = [], stored?: unknown) {
-  const store = new Store(emptyState("ko"));
-  const eris: ModeEris = {
-    scope: { folders: [], calendar: false, mail: false, mic: "off" },
-    manner: { interrupt: "attention-only", voice: true, greeting: "" },
-  };
-  store.set({ modes: [baseMode({ eris })], modeId: "base" });
-  const values = new Map(Object.entries(settings));
-  const changes = new Set<(keys: string[]) => void>();
-  const kept = new Map<string, unknown>(stored ? [[FEED_KEY, stored]] : []);
-  const pushed = new Set<(n: Notice) => void>();
-  const looks: (() => void)[] = [];
-  let wall = T0;
-  const said: string[] = [];
-  const messages: MessageItem[] = [];
-  const ctx = {
-    store,
-    wall: () => wall,
-    eris: { say: (text: string) => said.push(text), setState: () => {} },
-    bridge: {
-      storage: {
-        get: async (key: string) => kept.get(key),
-        set: async (key: string, value: unknown) => void kept.set(key, value),
-      },
-      perm: { request: vi.fn(async () => true) },
-    },
-    runtime: {
-      settings: {
-        get: (key: string, fallback?: unknown) => (values.has(key) ? values.get(key) : fallback),
-        onChange: (listener: (keys: string[]) => void) => {
-          changes.add(listener);
-          return () => changes.delete(listener);
-        },
-      },
-      commands: {
-        define: vi.fn(() => () => {}),
-        has: (id: string) => id === "endue.system.state",
-        run: vi.fn(async () => ({
-          volume: 1,
-          muted: false,
-          appearance: "dark",
-          power: { battery: false },
-        })),
-      },
-      notices: {
-        onPushed: (listener: (n: Notice) => void) => {
-          pushed.add(listener);
-          return () => pushed.delete(listener);
-        },
-        activate: vi.fn(async () => {}),
-      },
-    },
-  } as unknown as ShellCtx;
-  const core = {
-    call: vi.fn(
-      async (
-        method: string,
-        params: { query?: { kinds?: string[] }; permission?: { kinds?: string[] } },
-      ) => {
-        if (method === "perm.request") return { granted: true };
-        if (method !== "data.query") return {};
-        const kind = params.query?.kinds?.[0];
-        return { items: kind === "event" ? events : kind === "message" ? messages : [] };
-      },
-    ),
-  };
-  const aloud = vi.fn((_text: string, _lang: string) => null);
-  const every = (_ms: number, look: () => void) => {
-    looks.push(look);
-    look();
-    return () => {};
-  };
-  const off = mountFeed(ctx, core as never, { speak: aloud, every });
-  const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
-  return {
-    store,
-    ctx,
-    said,
-    aloud,
-    core,
-    kept,
-    messages,
-    off,
-    settle,
-    push: (n: Notice) => {
-      for (const listener of pushed) listener(n);
-    },
-    /** Every source looks again, and what waits is considered. */
-    look: async () => {
-      for (const look of looks) look();
-      await settle();
-    },
-    set: (key: string, value: unknown) => {
-      values.set(key, value);
-      for (const listener of changes) listener([key]);
-    },
-    later: (ms: number) => {
-      wall += ms;
-    },
-  };
-}
+import { GAP_MS } from "./speak";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -174,6 +47,34 @@ describe("Eris speaks first from her feed", () => {
     expect(d.said).toHaveLength(2);
     expect(d.ctx.runtime.notices.activate).not.toHaveBeenCalled();
     d.off();
+  });
+
+  it("a source hears that its item was told and that the person said no (ADR 0628)", async () => {
+    const d = desk();
+    await d.settle();
+    await d.settle();
+    const told = vi.fn();
+    const no = vi.fn();
+    feedEntry(d.store)?.take(
+      {
+        key: "habit:1",
+        source: "habits",
+        importance: "high",
+        line: "평일 오전 9:00쯤이면 늘 이걸 하시네요: 메일 열기 및 창 정리.",
+        step: { ask: "루틴으로 만들까요?", command: "desk.habits.make", args: { key: "habit:1" } },
+        at: T0,
+      },
+      { told, no },
+    );
+    await d.settle();
+    expect(d.said.at(-1)).toBe(
+      "평일 오전 9:00쯤이면 늘 이걸 하시네요: 메일 열기 및 창 정리. 루틴으로 만들까요?",
+    );
+    expect(told).toHaveBeenCalledOnce();
+    expect(await answerOffer(d.ctx, "아니")).toBe("알겠어요, 넘어갈게요.");
+    expect(no).toHaveBeenCalledOnce();
+    d.off();
+    expect(feedEntry(d.store)).toBeUndefined();
   });
 
   it("what was held is said in one line at the next pause", async () => {
@@ -237,5 +138,169 @@ describe("Eris speaks first from her feed", () => {
     await again.settle();
     expect(again.said).toEqual([]);
     again.off();
+  });
+});
+
+const mail = (id: string, from: string, title: string): MessageItem => ({
+  id,
+  source: { connector: "desk.mail", instance: "default" },
+  kind: "message",
+  title,
+  updatedAt: "2026-12-14T00:40:00Z",
+  from: { name: from, email: `${from.toLowerCase()}@example.com` },
+  receivedAt: "2026-12-14T00:40:00Z",
+  unread: true,
+  raw: { flagged: true },
+});
+
+const OPEN: AttentionState = {
+  active: [],
+  unknown: [],
+  voice: true,
+  hud: true,
+  listen: true,
+  since: "",
+};
+const room = (...active: AttentionSignal[]): AttentionState => ({
+  ...OPEN,
+  active,
+  voice: active.length === 0,
+});
+
+describe("what she says first stays private on speakers (ADR 0629)", () => {
+  it("on speakers she says a neutral line and shows the content", async () => {
+    const d = desk({}, [standup]);
+    await d.settle();
+    await d.settle();
+    expect(d.said).toEqual(["10분 뒤에 ‘Standup’ 일정이 있어요. 회의 링크 열까요?"]);
+    expect(d.aloud).toHaveBeenLastCalledWith("10분 뒤에 일정이 있어요. 회의 링크 열까요?", "ko");
+    d.later(GAP_MS);
+    d.messages.push(mail("m-1", "Mira", "계약서 검토"));
+    await d.look();
+    expect(d.said.at(-1)).toBe("Mira님에게서 중요한 메일이 왔어요: ‘계약서 검토’. 열어볼까요?");
+    expect(d.aloud).toHaveBeenLastCalledWith("중요한 메일이 한 통 왔어요. 열어볼까요?", "ko");
+    d.later(GAP_MS);
+    d.push(notice("Mira가 승인을 기다려요"));
+    await d.settle();
+    expect(d.aloud).toHaveBeenLastCalledWith("Fleet에서 알림이 왔어요. Fleet 열어볼까요?", "ko");
+    d.later(GAP_MS);
+    d.system({ volume: 1, muted: false, appearance: "dark", power: { battery: true, charge: 15 } });
+    await d.look();
+    expect(d.aloud).toHaveBeenLastCalledWith("배터리가 15% 남았어요.", "ko");
+    d.off();
+  });
+
+  it("with headphones, or when Settings allows it, she says it in full", async () => {
+    const ears = desk({}, [standup]);
+    ears.attention.take({ ...OPEN, output: "headphones" } as AttentionState);
+    await ears.settle();
+    await ears.settle();
+    expect(ears.aloud).toHaveBeenLastCalledWith(ears.said[0], "ko");
+    ears.off();
+    const allowed = desk({ "desk.eris.feed.content-on-speakers": true }, [standup]);
+    await allowed.settle();
+    await allowed.settle();
+    expect(allowed.aloud).toHaveBeenLastCalledWith(allowed.said[0], "ko");
+    allowed.off();
+  });
+
+  it("in a meeting, while sharing or presenting she waits, and says it when the room allows", async () => {
+    for (const signal of [
+      "meeting",
+      "sharing",
+      "presenting",
+      "speaking",
+      "typing",
+      "focus",
+    ] as const) {
+      const d = desk();
+      d.attention.take(room(signal));
+      await d.settle();
+      d.push(notice("Mira가 승인을 기다려요"));
+      await d.settle();
+      expect(d.said, signal).toEqual([]);
+      d.attention.take(OPEN);
+      expect(d.said, signal).toHaveLength(1);
+      d.off();
+    }
+    const urgent = desk();
+    urgent.attention.take(room("meeting"));
+    await urgent.settle();
+    urgent.push(notice("Fleet 작업이 멈췄어요", { level: "error" }));
+    await urgent.settle();
+    expect(urgent.said).toEqual(["Fleet 작업이 멈췄어요. Fleet 열어볼까요?"]);
+    expect(urgent.aloud).not.toHaveBeenCalled();
+    urgent.off();
+  });
+
+  it("'이런 건 말하지 마' right after an item quiets its kind, and she says so", async () => {
+    const d = desk();
+    await d.settle();
+    d.messages.push(mail("m-1", "Mira", "계약서 검토"));
+    await d.look();
+    expect(d.said).toHaveLength(1);
+    expect(await answerOffer(d.ctx, "이런 건 말하지 마")).toBe(
+      "알겠어요. 이제 중요한 메일은 먼저 말하지 않을게요. 설정에서 되돌릴 수 있어요.",
+    );
+    expect(d.value("desk.eris.feed.quiet")).toEqual(["mail"]);
+    d.later(GAP_MS);
+    d.messages.push(mail("m-2", "Jun", "오늘 회의"));
+    await d.look();
+    expect(d.said).toHaveLength(1);
+    d.off();
+
+    const s = desk();
+    await s.settle();
+    s.system({ volume: 1, muted: false, appearance: "dark", power: { battery: true, charge: 15 } });
+    await s.look();
+    expect(await answerOffer(s.ctx, "don't tell me about these")).toContain("배터리");
+    expect(s.value("desk.eris.feed.quiet")).toEqual(["system:battery"]);
+    s.later(GAP_MS);
+    s.system({
+      volume: 1,
+      muted: false,
+      appearance: "dark",
+      power: { battery: true, charge: 15 },
+      disk: { free: 8e9, total: 100e9 },
+    });
+    await s.look();
+    expect(s.said.at(-1)).toBe("디스크 여유 공간이 8.0 GB밖에 안 남았어요.");
+    s.off();
+  });
+
+  it("the feed counts what came of its items", async () => {
+    const d = desk({}, [standup]);
+    await d.settle();
+    await d.settle();
+    await answerOffer(d.ctx, "응");
+    d.later(GAP_MS);
+    d.push(notice("Mira가 승인을 기다려요"));
+    await d.settle();
+    await answerOffer(d.ctx, "아니");
+    d.later(GAP_MS);
+    d.messages.push(mail("m-1", "Mira", "계약서 검토"));
+    await d.look();
+    await answerOffer(d.ctx, "이런 건 말하지 마");
+    d.store.set(
+      (st) =>
+        ({
+          modes: st.modes.map((m) => ({
+            ...m,
+            eris: { ...m.eris, manner: { ...m.eris?.manner, voice: false } },
+          })),
+        }) as never,
+    );
+    d.later(GAP_MS);
+    d.system({ volume: 1, muted: false, appearance: "dark", power: { battery: true, charge: 15 } });
+    await d.look();
+    d.off();
+    await d.settle();
+    const kept = d.kept.get(COUNTS_KEY) as { days: Record<string, unknown> };
+    expect(kept.days[dayOf(T0)]).toEqual({
+      calendar: { said: 1, taken: 1 },
+      fleet: { said: 1, dismissed: 1 },
+      mail: { said: 1, quieted: 1 },
+      system: { shown: 1 },
+    });
   });
 });

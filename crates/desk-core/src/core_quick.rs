@@ -1,7 +1,8 @@
 //! A short line for Eris takes the cheapest path first (ADR 0462, ADR 0472). brain.say offers the
 //! person's own line, without attachments, to its turn; the turn asks here before the brain hears
-//! it. Zero: the person's own words for a shortcut they chose (ADR 0640). One: desk-spoken's
-//! grammar, for the commands that map to an agent command. Two: the rules
+//! it. First the person's own words about her memory, "기억해: …" or "그거 잊어" (ADR 0619,
+//! eris_keep.rs). Zero: the person's own words for a shortcut they chose (ADR 0640). One:
+//! desk-spoken's grammar, for the commands that map to an agent command. Two: the rules
 //! (desk-intent). Three: one call to endue AI's decision model, only for a language with a scored
 //! set. A pick runs as the person's own act (core_quick_run.rs); anything else is the brain's turn,
 //! with the same words. The desk's log keeps why, never the line.
@@ -105,6 +106,9 @@ impl Core {
     pub(crate) fn quick_line(&self, turn: &str, line: &str) -> bool {
         if !self.quick.take(line) {
             return false;
+        }
+        if self.memory_line(turn, line) {
+            return true;
         }
         let lang = language_of(line);
         let apps = self.running_apps();

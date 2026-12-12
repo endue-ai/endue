@@ -1,6 +1,7 @@
 //! Eris's character (ADR 0616): one persona, how she addresses the person and how much she says,
 //! sent with every turn as facts of its context (`TurnContext.facts`), so every brain the desk asks
-//! reads the same Eris. The persona text lives here and nowhere else; the person sets the address
+//! reads the same Eris, and on a desk that keeps memory what she keeps of what the person corrects
+//! (ADR 0619). The persona text lives here and nowhere else; the person sets the address
 //! (`desk.eris.address`: a name, a title, or empty for none) and the talk (`desk.eris.talk`:
 //! `brief`, `normal` or `chatty`) in the desk's settings, kept on this computer.
 
@@ -24,6 +25,14 @@ const PERSONA: &str = "You are Eris, the person's assistant on their computer: c
     running code you do not know), say once what could go wrong and ask whether to go ahead; act \
     only after the person says yes.";
 
+/// What she keeps on a desk that keeps memory (ADR 0619): a correction or a preference, one fact.
+const MEMORY: &str = "When the person corrects you or says how they like something done \
+    (\"not that folder, Downloads\", \"shorter answers\"), keep it with desk-remember as one short \
+    fact in their own words, then say in a few words that you will remember it (\"기억해 \
+    둘게요\", \"I'll remember that\"). Keep only what will matter next time, never a password, a \
+    code or a secret. The facts about the person in this context are what they told you before: \
+    follow them without asking again, unless they say otherwise now.";
+
 impl Core {
     /// `context` with Eris's character added: the persona, the form of address and the talk.
     pub(crate) fn with_character(&self, context: Option<TurnContext>) -> Option<TurnContext> {
@@ -41,6 +50,9 @@ impl Core {
             fact("desk.eris.address", address_line(address.as_ref())),
             fact("desk.eris.talk", talk_line(talk.as_ref()).to_owned()),
         ]);
+        if self.memory().is_some() {
+            facts.push(fact("desk.eris.memory", MEMORY.to_owned()));
+        }
         Some(context)
     }
 }

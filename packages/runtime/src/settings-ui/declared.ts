@@ -5,6 +5,7 @@
  * settings are (specs/runtime/v0/settings.md). Arrays and objects are left to init.yaml.
  */
 import type { SettingContribution } from "@endue-ai/bridge";
+import { ATTENTION_SETTINGS } from "../attention/settings";
 import { BRIEFING_DRAWN } from "../briefing/settings";
 import { CORE_SETTINGS, PERSONAL_KEYS, SEQUENCE_TIMEOUT } from "../core/defaults";
 import type { Preferences } from "../core/preferences";
@@ -42,6 +43,8 @@ const DRAWN = new Set([
   "desk.eris.follow-up",
   "desk.eris.earcons",
   "desk.eris.hud",
+  // Settings › Eris voice › When she speaks (attention/rows.ts).
+  ...Object.keys(ATTENTION_SETTINGS),
   // Settings › Eris voice's Speaking first (eris-feed.ts, ADR 0625).
   "desk.eris.feed.calendar",
   "desk.eris.feed.mail",
@@ -51,6 +54,9 @@ const DRAWN = new Set([
   "desk.eris.feed.fleet",
   "desk.eris.feed.daily-limit",
   "desk.eris.feed.meeting-lead",
+  "desk.eris.feed.habits",
+  "desk.eris.feed.content-on-speakers",
+  "desk.eris.feed.quiet",
   "desk.eris.feed.pace",
   "desk.eris.feed.pace-stretch",
   "desk.eris.feed.pace-night",

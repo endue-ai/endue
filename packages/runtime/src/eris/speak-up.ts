@@ -2,7 +2,8 @@
  * Eris speaks up as the profile says (ADR 0502). What waits on the person goes on the desk's list
  * (`waiting.ts`): a routine's held call until it is answered or lapses, a routine run that failed
  * or hit its limit until summoning her lists it; a helper whose run needs input is read from the
- * desk's state. Each new one, and each result that is ready (a routine run or a helper done), she
+ * desk's state. A held call and a helper's input are her questions (`ask-mount.ts`, ADR 0621);
+ * each failed run, and each result that is ready (a routine run or a helper done), she
  * says first or not as `manner.interrupt` says, holding what do-not-disturb holds until it ends
  * (`manner.ts`). A line that comes while she listens or thinks waits until she is idle. At the
  * first show of a day she says the profile's greeting, unless the morning briefing is due and opens
@@ -79,7 +80,8 @@ export function mountSpeakUp(
   const wait = (item: Waiting) => {
     if (list.has(item.id)) return;
     list.add(item);
-    tell(item.kind, waitingText(lang(), item), item.id);
+    // A held call is her question to ask (ADR 0621): it only goes on the list here.
+    if (item.kind !== "held") tell(item.kind, waitingText(lang(), item), item.id);
   };
 
   const names = new Map<string, string>();
@@ -111,14 +113,12 @@ export function mountSpeakUp(
     () => {},
   );
 
-  // A helper that comes to need input waits on the person; one that ends done is a result.
+  // A helper that ends done is a result; one that needs input is her question (ADR 0621).
   let helpers = new Map(store.get().helpers.map((h) => [h.id, h.state]));
   const helped = (rows: Helper[]) => {
     for (const h of rows) {
       const was = helpers.get(h.id);
       if (h.state === was) continue;
-      if (h.state === "needs_input")
-        tell("input", erisText(lang(), "waits.input", { name: h.name }), `input:${h.id}`);
       if (h.state === "done") tell("ready", erisText(lang(), "waits.ready", { name: h.name }));
     }
     helpers = new Map(rows.map((h) => [h.id, h.state]));

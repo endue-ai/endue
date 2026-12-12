@@ -1,32 +1,63 @@
-//! A local agent's work run confined (ADR 0590), when the person turned it on
-//! (`endue.local-agents.confined`): its program reads the folder the run works in, and writes it
-//! only with agent access, on top of what the program needs to work at all (`local_agents::needs`),
-//! and reaches its own hosts and what its holder (`desk.agents.<id>`) was granted, live.
+//! A local agent's work run confined (ADR 0590). The person's own runs are confined when the person
+//! turned it on (`endue.local-agents.confined`): the program reads the folder the run works in, and
+//! writes it only with agent access, on top of what the program needs to work at all
+//! (`local_agents::needs`), and reaches its own hosts and what its holder (`desk.agents.<id>`) was
+//! granted, live. A run an agent, an MCP server or a routine asks for, through `agents.ask` or
+//! through the Local agents app's `ask` and `work` (the app passes the invocation to `proc.spawn`),
+//! is confined whatever the setting says (ADR 0665): to what its asker and the program's holder
+//! were both granted, plus what the program needs, under the asker's name.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use desk_bridge::{LocalAgentAccess, LocalAgentId};
+use desk_bridge::{LocalAgentAccess, LocalAgentId, Permission, ProcSpawnParams};
 use desk_confine::{Availability, Confine, Decision, HostCheck, Policy, availability};
 
+use super::{Heard, spawn::CONFINED};
 use crate::handler::Core;
 use crate::local_agents::{Failed, needs};
-use crate::paths::host_match;
+use crate::paths::{host_match, pattern_covers};
 
-/// The setting that turns it on, of the Local agents app.
+/// The Local agents app, whose setting turns the person's confinement on.
 const OWNER: &str = "endue.local-agents";
-const CONFINED: &str = "confined";
+const CONFINED_SETTING: &str = "confined";
+/// The app's command that hands a program a task it may act on.
+const WORK: &str = "endue.local-agents.work";
 
 /// A local run's confinement: the policy with its holder's refusals, and the variables its program
 /// gets.
 pub(crate) type Confined = (Confine, Vec<(String, String)>);
 
+/// Who an ask by `caller` is confined for whatever the setting says: an agent, an MCP server or a
+/// routine. The person and the apps ask for themselves.
+pub(crate) fn asker(caller: &str) -> Option<&str> {
+    CONFINED
+        .iter()
+        .any(|prefix| caller.starts_with(prefix))
+        .then_some(caller)
+}
+
+/// The patterns both lists reach: each of one that a pattern of the other covers. Conservative:
+/// where neither covers the other, neither is kept.
+fn intersect(one: &[String], other: &[String]) -> Vec<String> {
+    let mut both: Vec<String> = Vec::new();
+    for (mine, theirs) in [(one, other), (other, one)] {
+        for pattern in mine {
+            let covered = theirs.iter().any(|t| pattern_covers(t, pattern));
+            if covered && !both.contains(pattern) {
+                both.push(pattern.clone());
+            }
+        }
+    }
+    both
+}
+
 impl Core {
-    /// How `agent`'s work runs run: as before unless the setting confines them, and then confined
-    /// unless its holder was let run the program unconfined.
+    /// How `agent`'s work runs the person starts run: as before unless the setting confines them,
+    /// and then confined unless its holder was let run the program unconfined.
     pub fn local_run_confined(&self, agent: LocalAgentId) -> Decision {
         let on = self
-            .setting_in_force(OWNER, CONFINED)
+            .setting_in_force(OWNER, CONFINED_SETTING)
             .and_then(|value| value.as_bool())
             .unwrap_or(false);
         let holder = needs::holder(agent);
@@ -39,7 +70,32 @@ impl Core {
         }
     }
 
-    /// What `agent`'s `program` reaches in a run in `folder` with `access`.
+    /// How a run of `agent` that `caller` asked for runs: an agent's, an MCP server's or a
+    /// routine's confined to its own grants whatever the setting says, unless the person let that
+    /// one run the program unconfined; the person's and an app's as the setting says.
+    pub fn local_ask_confined(&self, caller: &str, agent: LocalAgentId) -> Decision {
+        match asker(caller) {
+            None => self.local_run_confined(agent),
+            Some(asker) if self.runs_unconfined(asker, needs::command(agent)) => {
+                Decision::Unconfined(asker.to_owned())
+            }
+            Some(asker) => Decision::Confined(asker.to_owned()),
+        }
+    }
+
+    /// What `agent`'s `program` needs, with the PATH the desk's runs get.
+    fn program_needs(&self, agent: LocalAgentId, program: &Path) -> Option<needs::Needs> {
+        let agents = self.local_agents.as_ref()?;
+        let path = crate::local_agents::run_path(agents);
+        Some(needs::program(
+            agent,
+            &agents.options,
+            program,
+            path.as_deref(),
+        ))
+    }
+
+    /// What `agent`'s `program` reaches in a run the person starts in `folder` with `access`.
     pub fn local_run_policy(
         &self,
         agent: LocalAgentId,
@@ -47,11 +103,9 @@ impl Core {
         folder: &Path,
         access: LocalAgentAccess,
     ) -> Policy {
-        let Some(agents) = self.local_agents.as_ref() else {
+        let Some(needs) = self.program_needs(agent, program) else {
             return Policy::default();
         };
-        let path = crate::local_agents::run_path(agents);
-        let needs = needs::program(agent, &agents.options, program, path.as_deref());
         let hosts = needs.hosts;
         let own: HostCheck = Arc::new(move |host, port| {
             port == 443 && hosts.iter().any(|pattern| host_match(pattern, host))
@@ -69,12 +123,80 @@ impl Core {
         policy
     }
 
-    /// The confinement of a run of `agent`'s `program` in `folder`, reading `images` too, where
-    /// this system confines and the setting says so: the policy with the variables its program
-    /// gets, and what a failed run does. `args` lose the program's own sandbox, which macOS does
-    /// not nest in the desk's.
+    /// What `agent`'s `program` reaches in a run `asker` asked for with `access`: what `asker` and
+    /// the program's holder were both granted (folders as they are now, hosts at each connection),
+    /// written only with agent access, and what the program needs. The folder it works in counts
+    /// only as far as both were granted it.
+    pub fn local_ask_policy(
+        &self,
+        asker: &str,
+        agent: LocalAgentId,
+        program: &Path,
+        access: LocalAgentAccess,
+    ) -> Policy {
+        let Some(needs) = self.program_needs(agent, program) else {
+            return Policy::default();
+        };
+        let holder = needs::holder(agent);
+        let (read_a, write_a) = self.folder_grants(asker);
+        let (read_h, write_h) = self.folder_grants(holder);
+        let write = intersect(&write_a, &write_h);
+        let mut read = intersect(&read_a, &read_h);
+        let written: Vec<String> = write
+            .iter()
+            .filter(|p| !read.contains(p))
+            .cloned()
+            .collect();
+        read.extend(written);
+        let mut policy = Policy {
+            read,
+            write: match access {
+                LocalAgentAccess::Agent => write,
+                LocalAgentAccess::ReadOnly => Vec::new(),
+            },
+            hosts: Some(self.both_reach(asker, holder, needs.hosts)),
+            ..Policy::default()
+        };
+        policy.read.extend(needs.read);
+        policy.write.extend(needs.write);
+        policy.keychain = needs.keychain;
+        policy
+    }
+
+    /// `caller`'s `fs:read` and `fs:write` folders as they are now.
+    fn folder_grants(&self, caller: &str) -> (Vec<String>, Vec<String>) {
+        let (mut read, mut write) = (Vec::new(), Vec::new());
+        for grant in self.permissions().grants(caller) {
+            match &grant.permission {
+                Permission::FsRead(scope) => read.extend(self.absolute(&scope.paths)),
+                Permission::FsWrite(scope) => write.extend(self.absolute(&scope.paths)),
+                _ => {}
+            }
+        }
+        (read, write)
+    }
+
+    /// A host check that lets the program's `own` hosts through on 443, and a host both `asker`
+    /// and `holder` reach, asked at each connection so a revoke of either counts at once.
+    fn both_reach(&self, asker: &str, holder: &str, own: &'static [&'static str]) -> HostCheck {
+        let core = self.me.get().cloned().unwrap_or_default();
+        let (asker, holder) = (asker.to_owned(), holder.to_owned());
+        Arc::new(move |host, port| {
+            (port == 443 && own.iter().any(|pattern| host_match(pattern, host)))
+                || core.upgrade().is_some_and(|core| {
+                    core.reaches_host(&asker, host, port) && core.reaches_host(&holder, host, port)
+                })
+        })
+    }
+
+    /// The confinement of a run of `agent`'s `program` in `folder` that `caller` asked for,
+    /// reading `images` too, where this system confines and the run is to be: the policy with the
+    /// variables its program gets, and what a failed run does. `args` lose the program's own
+    /// sandbox, which macOS does not nest in the desk's.
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn local_confinement(
         &self,
+        caller: &str,
         agent: LocalAgentId,
         program: &Path,
         folder: &Path,
@@ -85,10 +207,13 @@ impl Core {
         if availability() == Availability::None {
             return None;
         }
-        let Decision::Confined(holder) = self.local_run_confined(agent) else {
+        let Decision::Confined(holder) = self.local_ask_confined(caller, agent) else {
             return None;
         };
-        let mut policy = self.local_run_policy(agent, program, folder, access);
+        let mut policy = match asker(caller) {
+            Some(asker) => self.local_ask_policy(asker, agent, program, access),
+            None => self.local_run_policy(agent, program, folder, access),
+        };
         policy
             .read
             .extend(images.iter().map(|p| p.display().to_string()));
@@ -105,5 +230,62 @@ impl Core {
             }
         });
         Some(((confine, env), failed))
+    }
+
+    /// The program of Claude Code or Codex the Local agents app spawns with `params` for a pending
+    /// invocation of its `ask` or `work`, with the access that command runs with.
+    pub(crate) fn local_app_spawn(
+        &self,
+        caller: &str,
+        params: &ProcSpawnParams,
+    ) -> Option<(LocalAgentId, LocalAgentAccess)> {
+        let invocation = params.invocation_id.as_deref()?;
+        if !self.local_app_invocation(caller, invocation) {
+            return None;
+        }
+        let name = Path::new(&params.command).file_name()?.to_str()?;
+        let agent = [LocalAgentId::Claude, LocalAgentId::Codex]
+            .into_iter()
+            .find(|agent| needs::command(*agent) == name)?;
+        let work = self.cmd_agent(caller, invocation, Some(WORK)).is_ok();
+        let access = if work {
+            LocalAgentAccess::Agent
+        } else {
+            LocalAgentAccess::ReadOnly
+        };
+        Some((agent, access))
+    }
+
+    /// Whether `caller` is the built-in Local agents app answering its pending `invocation`: its
+    /// spawn names the invocation only so the core confines it to the invoking agent's grants.
+    pub(crate) fn local_app_invocation(&self, caller: &str, invocation: &str) -> bool {
+        self.trusted_builtin(caller, OWNER) && self.cmd_agent(caller, invocation, None).is_ok()
+    }
+
+    /// The confinement of the Local agents app's spawn of `agent`'s program for `holder`, the
+    /// agent whose invocation it answers: as `agents.ask` confines it. `params` get the variables
+    /// the program needs, and lose the program's own sandbox.
+    pub(crate) fn local_app_confinement(
+        &self,
+        holder: &str,
+        agent: LocalAgentId,
+        access: LocalAgentAccess,
+        params: &mut ProcSpawnParams,
+    ) -> (Confine, Heard) {
+        let found = self
+            .local_agents
+            .as_ref()
+            .and_then(|agents| crate::local_agents::program_for(agents, agent));
+        let program = found.unwrap_or_else(|| PathBuf::from(&params.command));
+        let env = params.env.get_or_insert_with(Default::default);
+        for (key, value) in needs::env(agent) {
+            env.insert((*key).to_owned(), (*value).to_owned());
+        }
+        // The desk's PATH, not the app's, says which folders the program's commands read.
+        let policy = self.local_ask_policy(holder, agent, &program, access);
+        if let Some(args) = params.args.as_mut() {
+            needs::without_own_sandbox(agent, args);
+        }
+        self.confine_heard(holder, policy)
     }
 }

@@ -55,6 +55,11 @@ devices the person set up.
   shortcuts claim goes on to the grammar and the brain. What the shortcut prints is what Eris says
   back, cut at 200 characters. Hands-free, such a line goes to Eris before the spoken grammar, so the
   person's words win over a built-in phrase.
+* **Confinement** (ADR 0670). `/usr/bin/shortcuts` runs outside the sandbox of ADR 0505: a
+  shortcut acts through Shortcuts and Home, which a sandbox around the `shortcuts` program does not
+  reach, so confining it would refuse nothing a shortcut does. What bounds it is the person's choice:
+  only a shortcut they picked becomes a command, and its tier (`ask` or `now`) decides whether an
+  agent's call waits for them. An agent cannot add a shortcut, change its tier or run one by name.
 * **Elsewhere.** Off macOS the list answers that there are no shortcuts and names Settings >
   Connections > Local MCP servers (Home Assistant has one); no run command is registered, and the
   app says the same.

@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 // Eris gives the morning briefing and the evening wrap-up when the moment allows (ADR 0626, #1274).
+import type { AttentionState } from "@endue-ai/bridge";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { Attention } from "../attention/state";
 import type { CommandSpec } from "../commands";
 import { dayOf } from "../eris/manner";
 import { GREETED_KEY } from "../eris/speak-up";
@@ -35,6 +37,7 @@ function desk(
     settings?: Record<string, unknown>;
     stored?: Record<string, unknown>;
     locked?: boolean;
+    room?: AttentionState;
   } = {},
 ) {
   const store = new Store(emptyState("en"));
@@ -53,7 +56,10 @@ function desk(
   const said: string[] = [];
   const root = document.createElement("div");
   document.body.append(root);
+  const attention = new Attention();
+  if (options.room) attention.take(options.room);
   const ctx = {
+    attention,
     store,
     wall: () => wall,
     eris: { say: (text: string) => said.push(text), setState: () => {} },
@@ -111,6 +117,7 @@ function desk(
   };
   return {
     store,
+    attention,
     root,
     said,
     aloud,
@@ -144,7 +151,7 @@ describe("Eris's briefing", () => {
     expect(d.said).toHaveLength(1);
     expect(d.said[0]?.startsWith("Good morning.")).toBe(true);
     expect(d.said[0]).toContain("Stand-up");
-    expect(d.aloud).toHaveBeenCalledWith(d.said[0], "en");
+    expect(d.aloud).toHaveBeenCalledOnce();
     const card = d.card();
     expect(card?.hidden).toBe(false);
     expect(card?.querySelectorAll("[data-part]").length).toBeGreaterThan(0);
@@ -203,5 +210,50 @@ describe("Eris's briefing", () => {
     expect(answer.rows.length).toBeGreaterThan(0);
     expect(d.said).toEqual([]);
     expect(d.card()?.hidden).toBe(false);
+  });
+
+  it("on speakers she gives the quiet speech, in full with headphones, and waits out a meeting (ADR 0629)", async () => {
+    const d = desk();
+    await d.settle();
+    expect(d.said[0]).toContain("Stand-up");
+    const spoken = String(d.aloud.mock.calls[0]?.[0]);
+    expect(spoken).not.toContain("Stand-up");
+    expect(spoken).toContain("10:00");
+
+    const OPEN: AttentionState = {
+      active: [],
+      unknown: [],
+      voice: true,
+      hud: true,
+      listen: true,
+      since: "",
+    };
+    const ears = desk({ room: { ...OPEN, output: "headphones" } as AttentionState });
+    await ears.settle();
+    expect(ears.aloud).toHaveBeenCalledWith(ears.said[0], "en");
+
+    const meeting = desk({ room: { ...OPEN, active: ["meeting"], voice: false } });
+    await meeting.settle();
+    expect(meeting.said).toEqual([]);
+    meeting.attention.take(OPEN);
+    await meeting.settle();
+    expect(meeting.said).toHaveLength(1);
+  });
+
+  it("away holds the briefing until the person is back (#1350)", async () => {
+    const OPEN: AttentionState = {
+      active: [],
+      unknown: [],
+      voice: true,
+      hud: true,
+      listen: true,
+      since: "",
+    };
+    const d = desk({ room: { ...OPEN, active: ["away"], voice: false, listen: false } });
+    await d.settle();
+    expect(d.said).toEqual([]);
+    d.attention.take(OPEN);
+    await d.settle();
+    expect(d.said).toHaveLength(1);
   });
 });

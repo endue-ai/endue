@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "play sound on another output device and type through another input source",
+  "instance": {
+    "id": 7,
+    "method": "system.set",
+    "params": {
+      "output": "BuiltInSpeakerDevice",
+      "inputSource": "com.apple.keylayout.US",
+      "scope": { "permission": "system:control", "groups": ["sound", "appearance"] }
+    }
+  }
+}

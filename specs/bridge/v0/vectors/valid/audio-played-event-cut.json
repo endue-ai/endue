@@ -1,0 +1,8 @@
+{
+  "target": "BridgeEvent",
+  "description": "the person cut in over her line",
+  "instance": {
+    "event": "audio.played",
+    "data": { "line": "r1", "reason": "cut", "heard": "잠깐", "captureId": "a-3" }
+  }
+}

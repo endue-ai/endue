@@ -1,0 +1,16 @@
+{
+  "target": "BridgeEvent",
+  "description": "sleeping is not a signal",
+  "instance": {
+    "event": "attention.changed",
+    "data": {
+      "state": {
+        "active": ["sleeping"],
+        "unknown": [],
+        "voice": true,
+        "hud": true,
+        "since": "2026-12-12T09:41:00.000Z"
+      }
+    }
+  }
+}

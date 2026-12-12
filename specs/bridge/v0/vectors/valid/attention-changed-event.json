@@ -1,0 +1,18 @@
+{
+  "target": "BridgeEvent",
+  "description": "a meeting while the person types",
+  "instance": {
+    "event": "attention.changed",
+    "data": {
+      "state": {
+        "active": ["meeting", "typing"],
+        "unknown": ["speaking"],
+        "voice": false,
+        "hud": true,
+        "listen": true,
+        "app": "zoom.us",
+        "since": "2026-12-12T09:40:00.000Z"
+      }
+    }
+  }
+}
