@@ -1,0 +1,104 @@
+/**
+ * What a spoken turn with Eris uses on the desk (`talk.ts`). Her answer runs the same agentic loop
+ * as a typed line, so its hand-offs are drawn too (ADR 0089), and its text reaches the turn as it
+ * streams (ADR 0611). Her voice says a reply whole or as it streams, through endue AI while the mode
+ * allows it (ADR 0515), else the desk's own; her manner can keep her quiet (soul text only). Her ack
+ * comes from the same voices, and the times to her first sound are kept on this computer.
+ */
+import type { Language } from "@endue-ai/bridge";
+import { activeMode } from "../modes/profiles";
+import type { ShellCtx } from "../shell/context";
+import { erisText } from "./copy";
+import type { Errands } from "./errand";
+import { wantsHelpers } from "./helper-intent";
+import { keepLatency } from "./latency";
+import { erisVoices, offerVoice } from "./local-voice";
+import { mannerOf } from "./manner";
+import { speaks, voiceIf } from "./mouth";
+import { answerOffer } from "./offer";
+import type { TalkDeps } from "./talk-types";
+import type { Turns } from "./turn";
+
+export interface AnswerParts {
+  said: { began(spoken?: boolean): void };
+  soul: { stop(now: number): void };
+  turns: Pick<Turns, "begin">;
+  errands: Pick<Errands, "step" | "finish">;
+}
+
+/** Her answer to a spoken line; `soFar` hears it while it streams. */
+export function spokenAnswer(ctx: ShellCtx, parts: AnswerParts): TalkDeps["answer"] {
+  const { said, soul, turns, errands } = parts;
+  return async (text, soFar) => {
+    // A yes, no or later to what she offered answers it (ADR 0625).
+    const answered = answerOffer(ctx, text);
+    if (answered) return { text: await answered };
+    if (wantsHelpers(text)) {
+      await ctx.runtime.commands.run("desk.eris.helpers");
+      return { text: erisText(ctx.store.get().lang, "helpers.title") };
+    }
+    said.began(true);
+    soul.stop(ctx.ticker.now());
+    const turn = turns.begin(text, [], true);
+    const hooks = {
+      ...turn.hooks,
+      answer: (so: string) => {
+        turn.hooks.answer?.(so);
+        soFar?.(so);
+      },
+    };
+    try {
+      const step = (s: Parameters<typeof errands.step>[0]) => {
+        errands.step(s);
+        turn.step(s);
+      };
+      const reply = await ctx.bridge.brain.say(text, step, undefined, hooks);
+      turn.end(reply);
+      return reply;
+    } catch (error) {
+      turn.end({ text: "", reason: "failed" });
+      throw error;
+    } finally {
+      await errands.finish();
+    }
+  };
+}
+
+/** Her voices for spoken turns, the ear endue AI lends (`ear`), and `warm` for her acks. */
+export function spokenVoice(ctx: ShellCtx, root: HTMLElement, signal: AbortSignal) {
+  const erisMode = () => activeMode(ctx.store.get())?.eris;
+  const told = () =>
+    ctx.runtime.notify({ caller: "desk", title: erisText(ctx.store.get().lang, "voice.cloudOn") });
+  const voices = erisVoices(
+    ctx.bridge.voice,
+    erisMode,
+    told,
+    ctx.bridge.audio.out,
+    ctx.bridge.storage,
+  );
+  const aloud = () => mannerOf(ctx.store.get()).voice;
+  /** The local voice is offered as she says a reply aloud: the reply does not wait for it. */
+  const offer = (lang: Language) => {
+    const shell = root.closest<HTMLElement>(".shell") ?? root;
+    if (ctx.bridge.voice) void offerVoice(ctx.bridge.voice, shell, lang, signal);
+  };
+  const log = keepLatency(ctx.bridge.storage);
+  const deps: Pick<TalkDeps, "voice" | "voiceQueue" | "ack" | "measured"> = {
+    voice: voiceIf(aloud, (text, lang) => {
+      offer(lang);
+      return voices.aloud(text, lang);
+    }),
+    voiceQueue: (lang) => {
+      if (!speaks(lang) || !aloud()) return null;
+      offer(lang);
+      return voices.queue(lang);
+    },
+    ack: (lang) => (speaks(lang) && aloud() ? voices.acks.say(lang) : null),
+    measured: (run) => void log.add(run),
+  };
+  return {
+    deps,
+    ear: voices.ear,
+    warm: (lang: Language) => void voices.acks.warm(lang),
+  };
+}

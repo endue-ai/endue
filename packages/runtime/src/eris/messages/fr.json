@@ -163,5 +163,10 @@
   "eris.halt.resumed": "Tout reprend : les routines et le contrôle de l’ordinateur.",
   "eris.halt.notStopped": "Rien n’est arrêté.",
   "eris.halt.notice": "Tout est arrêté",
-  "eris.halt.resumeAction": "Reprendre"
+  "eris.halt.resumeAction": "Reprendre",
+  "eris.ack.line1": "D’accord, je vois.",
+  "eris.ack.line2": "Je vérifie.",
+  "eris.ack.line3": "Un instant.",
+  "eris.ack.line4": "Je m’en occupe.",
+  "eris.ack.line5": "Je regarde ça."
 }

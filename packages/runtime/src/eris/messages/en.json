@@ -159,5 +159,10 @@
   "eris.halt.resumed": "Everything goes on again: routines and control of the computer.",
   "eris.halt.notStopped": "Nothing is stopped.",
   "eris.halt.notice": "Everything is stopped",
-  "eris.halt.resumeAction": "Resume"
+  "eris.halt.resumeAction": "Resume",
+  "eris.ack.line1": "Sure, one moment.",
+  "eris.ack.line2": "Let me check.",
+  "eris.ack.line3": "On it.",
+  "eris.ack.line4": "Looking now.",
+  "eris.ack.line5": "Let me see."
 }

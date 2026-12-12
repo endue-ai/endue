@@ -147,5 +147,10 @@
   "eris.halt.resumed": "已恢复：例行任务和电脑操作重新开始。",
   "eris.halt.notStopped": "没有已停止的内容。",
   "eris.halt.notice": "已全部停止",
-  "eris.halt.resumeAction": "恢复"
+  "eris.halt.resumeAction": "恢复",
+  "eris.ack.line1": "好的，我看看。",
+  "eris.ack.line2": "我查一下。",
+  "eris.ack.line3": "稍等一下。",
+  "eris.ack.line4": "马上看。",
+  "eris.ack.line5": "我来看看。"
 }

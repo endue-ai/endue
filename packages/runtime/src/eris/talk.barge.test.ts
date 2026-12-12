@@ -7,8 +7,9 @@
 import { describe, expect, test, vi } from "vitest";
 import type { Bands, CaptureFrame, CaptureOptions, ShellBridge } from "../bridge/types";
 import { echoEar } from "./barge";
+import { END_UNSURE_MS } from "./endpoint";
 import type { ErisState } from "./states";
-import { type Ear, END_SILENCE_MS, MIN_THINK_MS, type Speech, Talk } from "./talk";
+import { type Ear, MIN_THINK_MS, type Speech, Talk } from "./talk";
 
 const flush = () => new Promise((r) => setTimeout(r, 0));
 const SILENT: Bands = [0, 0, 0, 0, 0, 0, 0, 0, 0];
@@ -106,7 +107,7 @@ function desk(voice: () => Speech, mic: ReturnType<typeof echoMic>) {
 /** Ask, and run until her reply is playing. */
 async function speaking(t: ReturnType<typeof desk>) {
   t.talk.toggle(0);
-  await t.run(500 + END_SILENCE_MS + MIN_THINK_MS + 200);
+  await t.run(500 + END_UNSURE_MS + MIN_THINK_MS + 200);
   expect(t.talk.phase).toBe("speaking");
 }
 
@@ -147,7 +148,7 @@ describe("cutting in over her", () => {
     expect(t.opened()).toBe(1);
     expect(mic.audio.capture).toHaveBeenCalledTimes(1);
     mic.heard("잠깐 그거 말고 내일 일정");
-    await t.run(t.now() + END_SILENCE_MS + MIN_THINK_MS + 300);
+    await t.run(t.now() + END_UNSURE_MS + MIN_THINK_MS + 300);
     // The words after the cut-in are the line she answers.
     expect(t.asked).toEqual(["오늘 일정 알려줘", "그거 말고 내일 일정"]);
     expect(mic.stop).toHaveBeenCalledTimes(1);
@@ -160,7 +161,7 @@ describe("cutting in over her", () => {
     await speaking(t);
     said.cut("멈춰");
     mic.heard("멈춰");
-    await t.run(t.now() + END_SILENCE_MS + MIN_THINK_MS + 300);
+    await t.run(t.now() + END_UNSURE_MS + MIN_THINK_MS + 300);
     expect(t.talk.phase).toBe("off");
     expect(t.asked).toEqual(["오늘 일정 알려줘"]);
     expect(t.lines).toHaveLength(1);

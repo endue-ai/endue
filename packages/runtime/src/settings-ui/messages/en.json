@@ -452,5 +452,13 @@
   "settingsUi.erisFeedQuiet": "Kinds she doesn't bring up",
   "settingsUi.erisFeedQuietHint": "Say “don't tell me about these” right after a line and its kind lands here. She still answers when you ask.",
   "settingsUi.erisFeedQuietNone": "Nothing yet",
-  "settingsUi.erisFeedQuietUndo": "Bring up {x} again"
+  "settingsUi.erisFeedQuietUndo": "Bring up {x} again",
+  "settingsUi.erisLatency": "Response time",
+  "settingsUi.erisLatencyHint": "From your last word to her first sound, over the last {n} spoken turns. Kept on this computer only.",
+  "settingsUi.erisLatencyNone": "No spoken turns yet. Talk to Eris and the times show here.",
+  "settingsUi.erisLatencyAck": "Short reply",
+  "settingsUi.erisLatencyAnswer": "Answer",
+  "settingsUi.erisLatencyValue": "Last {last} · median {median}",
+  "settingsUi.erisLatencyMs": "{n} ms",
+  "settingsUi.erisLatencyAbout": "about {n} ms"
 }

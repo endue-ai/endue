@@ -147,5 +147,10 @@
   "eris.halt.resumed": "다시 움직여요. 루틴과 컴퓨터 조작을 다시 시작했어요.",
   "eris.halt.notStopped": "멈춘 게 없어요.",
   "eris.halt.notice": "전부 멈췄어요",
-  "eris.halt.resumeAction": "다시 시작"
+  "eris.halt.resumeAction": "다시 시작",
+  "eris.ack.line1": "네, 볼게요.",
+  "eris.ack.line2": "알아볼게요.",
+  "eris.ack.line3": "확인해 볼게요.",
+  "eris.ack.line4": "네, 찾아볼게요.",
+  "eris.ack.line5": "바로 볼게요."
 }

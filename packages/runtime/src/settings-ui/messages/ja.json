@@ -452,5 +452,13 @@
   "settingsUi.erisFeedQuiet": "自分から話さないもの",
   "settingsUi.erisFeedQuietHint": "お知らせの直後に「こういうのは言わないで」と言うと、その種類がここに入ります。聞かれれば今までどおり答えます。",
   "settingsUi.erisFeedQuietNone": "まだありません",
-  "settingsUi.erisFeedQuietUndo": "{x}をまた話す"
+  "settingsUi.erisFeedQuietUndo": "{x}をまた話す",
+  "settingsUi.erisLatency": "応答の速さ",
+  "settingsUi.erisLatencyHint": "最後の言葉から Eris の最初の声まで。直近 {n} 回の音声での会話から計っています。このコンピュータにのみ保存されます。",
+  "settingsUi.erisLatencyNone": "まだ音声での会話はありません。Eris に話しかけると、ここに時間が表示されます。",
+  "settingsUi.erisLatencyAck": "短い返事",
+  "settingsUi.erisLatencyAnswer": "回答",
+  "settingsUi.erisLatencyValue": "直近 {last}・中央値 {median}",
+  "settingsUi.erisLatencyMs": "{n} ms",
+  "settingsUi.erisLatencyAbout": "約 {n} ms"
 }

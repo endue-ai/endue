@@ -9,8 +9,9 @@
  * with each line (ADR 0615) has its switch and the apps kept out of it, as a group of its own; her
  * manner (ADR 0616), how she addresses the person and how much she says, another. Speaking first
  * (ADR 0625) is the group of her feed's switches (`eris-feed.ts`); Briefing (ADR 0626) is how she
- * opens the day and closes it (`eris-briefing.ts`). Only the person changes these: an agent writes
- * its own settings, never the desk's.
+ * opens the day and closes it (`eris-briefing.ts`). Response time (ADR 0611) shows how quickly
+ * she answered (`eris-latency.ts`). Only the person changes these: an agent writes its own
+ * settings, never the desk's.
  */
 import type { Commands } from "../commands";
 import {
@@ -29,6 +30,7 @@ import { h } from "../shell/dom";
 import { type SettingsCopy, type SettingsLanguage, settingsText } from "./copy";
 import { mountBriefingSettings } from "./eris-briefing";
 import { mountFeedSettings } from "./eris-feed";
+import { erisLatency } from "./eris-latency";
 import { settingsIcon } from "./icons";
 import type { SettingsSection } from "./panels";
 
@@ -251,6 +253,8 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
     feed.el,
     briefing.el,
     ...(options.more ?? []),
+    // How quickly she answered (ADR 0611).
+    erisLatency(language),
     approvals,
   );
   return {
