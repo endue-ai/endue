@@ -1,4 +1,5 @@
-//! A voice in the desk's own microphone, told from steady noise (ADR 0630). Each 20 ms frame's
+//! A voice in the desk's own microphone, told from steady noise (ADR 0630), and her name heard by a
+//! wake capture (ADR 0631), which is the person here. Each 20 ms frame's
 //! level, which the capture computes already, is weighed against the noise floor: the tenth
 //! percentile of the last 5 s, so the pauses between words set it and a fan or a road never counts.
 //! A frame well over the floor is voiced. Only levels are kept, never a sample.
@@ -20,6 +21,8 @@ const LEAST: f32 = -50.0;
 pub(crate) struct Heard {
     pub(crate) frames: usize,
     pub(crate) voiced: usize,
+    /// Her name was heard.
+    pub(crate) named: bool,
 }
 
 #[derive(Default)]
@@ -61,6 +64,15 @@ impl Meter {
         {
             inner.heard.voiced += 1;
         }
+    }
+
+    /// Her name was heard: the person is here.
+    pub(crate) fn named(&self) {
+        self.inner
+            .lock()
+            .unwrap_or_else(|p| p.into_inner())
+            .heard
+            .named = true;
     }
 
     /// What was heard since the last look, and forget it.

@@ -165,7 +165,7 @@ export function mountEris(
     // A spoken line runs the same agentic loop as a typed one, so its hand-offs are drawn too
     // (ADR 0089), and she speaks once every errand is back.
     answer: async (text) => {
-      // A yes, no or later to what she offered, or a line about her promises (ADR 0625, 0650).
+      // What she asked or offered, or a line about her promises (ADR 0621, 0625, 0650).
       const answered = answerHere(ctx, text);
       if (answered) return { text: await answered };
       if (wantsHelpers(text)) {

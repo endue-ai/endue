@@ -14,9 +14,11 @@ import { veilHud } from "../attention/veil";
 import type { ShellBridge } from "../bridge/types";
 import { mountBriefing } from "../briefing/mount";
 import { type Clock, realClock } from "../clock";
+import { mountAsks } from "../eris/ask-mount";
 import { type ErisHandle, mountEris } from "../eris/Eris";
 import { mountHalt } from "../eris/halt";
 import { mountHelpers } from "../eris/helpers-panel";
+import { HUD_SETTING } from "../eris/hud";
 import { mountSpeakUp } from "../eris/speak-up";
 import { mountFeed } from "../feed/speak";
 import { runGesture } from "../gesture";
@@ -148,14 +150,21 @@ export function mountDesk(options: DeskOptions): Desk {
     // Not while the page follows a desk it was told: that asks the window manager for nothing.
     (id) => (isFollowing(ctx) ? undefined : showApp(ctx, id)),
   );
-  // Reading the room (ADR 0630): the core's attention state, and her HUD hidden while it says so.
+  // Reading the room (ADR 0630): the core's attention state, and her HUD hidden while it says so;
+  // a brief line on it, as what came up while the person was away (ADR 0631).
   const attention = new Attention();
-  const hud = options.bridge.hud && veilHud(options.bridge.hud, attention);
+  const hud =
+    options.bridge.hud &&
+    veilHud(options.bridge.hud, attention, {
+      allowed: () => ctx.runtime?.settings.get<unknown>(HUD_SETTING) !== false,
+      lang: () => store.get().lang,
+    });
   // The runtime is created below; nothing reads it before then.
   const ctx: ShellCtx = {
     store,
     bridge: hud ? { ...options.bridge, hud } : options.bridge,
     attention,
+    ...(hud ? { brief: (line: string) => void hud.brief(line) } : {}),
     windows,
     runtime: undefined as unknown as Runtime,
     now: () => ticker.now(),
@@ -279,6 +288,8 @@ export function mountDesk(options: DeskOptions): Desk {
     // "Stop everything" and "resume" (JV-10): what the core stopped, said and noticed.
     mountHalt(ctx, options.core),
     briefing.dispose,
+    // What waits for the person's word she asks, and hears the answer in words (ADR 0621).
+    mountAsks(ctx, options.core),
     watchLocalAgents(ctx),
     defineEndueCommands(ctx),
     // Signing in or out swaps the agent bar between endue's agents and the directory (ADR 0129).

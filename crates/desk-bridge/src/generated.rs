@@ -6271,10 +6271,12 @@ pub struct AttentionState {
     pub active: Vec<AttentionSignal>,
     /// The signals this computer cannot tell now (no way on this OS, or nothing to read them from, as speaking while nothing listens).
     pub unknown: Vec<AttentionSignal>,
-    /// Whether she may speak aloud first now: false while meeting, sharing, presenting, speaking, typing or focus holds.
+    /// Whether she may speak aloud first now: false while meeting, sharing, presenting, speaking, typing, focus or away holds.
     pub voice: bool,
     /// Whether her HUD may show now: false while sharing holds and the desk setting eris.attention.while-sharing is nothing.
     pub hud: bool,
+    /// Whether her ear may stay open for her name (ADR 0631): false while the screen is locked or the displays sleep.
+    pub listen: bool,
     /// The meeting app's name, while meeting holds and the desk knows it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub app: Option<String>,
@@ -6282,7 +6284,7 @@ pub struct AttentionState {
     pub since: String,
 }
 
-/// What the desk tells of the person: meeting (a meeting app in front, or the microphone or camera used by another app), sharing (the screen shared or recorded), presenting (another app full screen in front), speaking (a voice in the desk's own microphone), typing (keys in a burst), focus (the desk's or the OS's do-not-disturb) and idle (no input for a minute).
+/// What the desk tells of the person: meeting (a meeting app in front, or the microphone or camera used by another app), sharing (the screen shared or recorded), presenting (another app full screen in front), speaking (a voice in the desk's own microphone), typing (keys in a burst), focus (the desk's or the OS's do-not-disturb), idle (no input for a minute) and away (no input for the away time, the desk setting eris.attention.away-after, or the screen locked or asleep; ADR 0631).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum AttentionSignal {
     #[serde(rename = "meeting")]
@@ -6299,6 +6301,8 @@ pub enum AttentionSignal {
     Focus,
     #[serde(rename = "idle")]
     Idle,
+    #[serde(rename = "away")]
+    Away,
 }
 
 /// The attention state changed. Reaches the runtime alone.

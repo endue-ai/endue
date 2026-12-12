@@ -1,6 +1,7 @@
-// Acceptance tests of #1281 (JV-11): the gate says a line at once while her voice is free, holds it
+// Acceptance tests of #1281 and #1283: the gate says a line at once while her voice is free, holds it
 // while the person is busy and says it at the next pause, says what waited through a meeting in one
-// line, shows an urgent line without a sound, and drops what no longer stands.
+// line, shows an urgent line without a sound, drops what no longer stands, and after the person was
+// away says how many things came up and lists them on the HUD.
 import type { AttentionSignal, AttentionState } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
 import { Gate, verdictOf } from "./gate";
@@ -18,12 +19,13 @@ function gate(lang: "en" | "ko" = "ko") {
   const attention = new Attention();
   const said: string[] = [];
   const shown: string[] = [];
+  const briefed: string[] = [];
   const g = new Gate(
     attention,
-    { say: (l) => said.push(l), show: (l) => shown.push(l) },
+    { say: (l) => said.push(l), show: (l) => shown.push(l), brief: (l) => briefed.push(l) },
     () => lang,
   );
-  return { attention, g, said, shown };
+  return { attention, g, said, shown, briefed };
 }
 
 describe("the gate", () => {
@@ -56,14 +58,14 @@ describe("the gate", () => {
     attention.take(busy("meeting", "typing"));
     expect(said).toEqual([]);
     attention.take(OPEN);
-    expect(said).toEqual(["회의하시는 동안 2가지가 있었어요: 빌드 완료, 리뷰 요청."]);
+    expect(said).toEqual(["회의하시는 동안 두 가지가 있었어요: 빌드 완료, 리뷰 요청."]);
 
     const en = gate("en");
     en.attention.take(busy("presenting"));
     en.g.offer({ line: "The build is done.", short: "the build" });
     en.g.offer({ line: "A review came in.", short: "a review" });
     en.attention.take(OPEN);
-    expect(en.said).toEqual(["While you were busy, 2 things came up: the build, a review."]);
+    expect(en.said).toEqual(["While you were busy, two things came up: the build, a review."]);
   });
 
   it("urgent lines show silently", () => {
@@ -88,5 +90,37 @@ describe("the gate", () => {
     attention.take(OPEN);
     expect(said).toEqual(["보고서가 준비됐어요."]);
     g.dispose();
+  });
+
+  it("after being away, several held lines become one spoken line and a list on the HUD", () => {
+    const { attention, g, said, briefed } = gate();
+    attention.take({ ...busy("idle", "away"), listen: false });
+    g.offer({ line: "빌드가 실패했어요.", short: "빌드 실패" });
+    g.offer({ line: "10분 뒤 회의가 있어요.", short: "회의 10분 전" });
+    g.offer({ line: "배터리가 20% 남았어요.", short: "배터리 20%" });
+    expect(said).toEqual([]);
+    // Back, but typing at once: she waits for the pause, and still counts them as from away.
+    attention.take(busy("typing"));
+    expect(said).toEqual([]);
+    attention.take(OPEN);
+    expect(said).toEqual(["그동안 세 가지가 있었어요."]);
+    expect(briefed).toEqual(["그동안: 빌드 실패, 회의 10분 전, 배터리 20%"]);
+
+    const en = gate("en");
+    en.attention.take(busy("away"));
+    en.g.offer({ line: "The build failed.", short: "the build failed" });
+    en.g.offer({ line: "A review came in.", short: "a review" });
+    en.attention.take(OPEN);
+    expect(en.said).toEqual(["While you were away, two things came up."]);
+    expect(en.briefed).toEqual(["While you were away: the build failed, a review"]);
+  });
+
+  it("one line held while away is said as it was", () => {
+    const { attention, g, said, briefed } = gate();
+    attention.take(busy("away"));
+    g.offer({ line: "보고서가 준비됐어요.", short: "보고서" });
+    attention.take(OPEN);
+    expect(said).toEqual(["보고서가 준비됐어요."]);
+    expect(briefed).toEqual([]);
   });
 });

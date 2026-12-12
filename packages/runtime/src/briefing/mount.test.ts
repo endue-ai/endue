@@ -220,7 +220,14 @@ describe("Eris's briefing", () => {
     expect(spoken).not.toContain("Stand-up");
     expect(spoken).toContain("10:00");
 
-    const OPEN: AttentionState = { active: [], unknown: [], voice: true, hud: true, since: "" };
+    const OPEN: AttentionState = {
+      active: [],
+      unknown: [],
+      voice: true,
+      hud: true,
+      listen: true,
+      since: "",
+    };
     const ears = desk({ room: { ...OPEN, output: "headphones" } as AttentionState });
     await ears.settle();
     expect(ears.aloud).toHaveBeenCalledWith(ears.said[0], "en");
