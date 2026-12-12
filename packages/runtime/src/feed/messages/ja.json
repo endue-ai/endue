@@ -20,5 +20,14 @@
   "feed.pace.night": "{time}を過ぎました。遅くなりすぎないようにしてくださいね。",
   "feed.pace.hm": "{h}時間{m}分",
   "feed.pace.h": "{h}時間",
-  "feed.pace.m": "{m}分"
+  "feed.pace.m": "{m}分",
+  "feed.habits.line": "{when}は、いつも{steps}を実行していますね。",
+  "feed.habits.ask": "ルーティンにしましょうか？",
+  "feed.habits.when.weekdays": "平日の{time}ごろ",
+  "feed.habits.when.weekend": "週末の{time}ごろ",
+  "feed.habits.when.daily": "毎日{time}ごろ",
+  "feed.habits.when.day": "毎週{day}の{time}ごろ",
+  "feed.habits.name": "{when}：{steps}",
+  "feed.habits.routine": "次のコマンドをこの順に実行してください：{steps}。",
+  "feed.command.habitsMake": "Eris：習慣をルーティンにする"
 }

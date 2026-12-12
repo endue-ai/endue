@@ -1,5 +1,6 @@
 /** Settings supplied by the core even when no policy apps are installed. */
 import { type KeyBinding, LANGUAGES, type SettingContribution } from "@endue-ai/bridge";
+import { ATTENTION_SETTINGS } from "../attention/settings";
 import { BRIEFING_SETTINGS } from "../briefing/settings";
 import { isSequence } from "../sequences/parse";
 
@@ -125,6 +126,12 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
     default: true,
     description: "Eris says what Fleet tells: an agent's run that needs you (ADR 0625).",
   },
+  "desk.eris.feed.habits": {
+    kind: "boolean",
+    default: true,
+    description:
+      "When you run the same commands at about the same time on three days or more, Eris asks once whether to make them a routine (ADR 0628). Only command names and times are kept on this computer.",
+  },
   "desk.eris.feed.pace": {
     kind: "boolean",
     default: false,
@@ -238,6 +245,8 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
     choices: ["right", "left"],
     description: "The hand followed first when both are in view.",
   },
+  // Reading the room (ADR 0630): a switch per signal and the HUD while sharing.
+  ...ATTENTION_SETTINGS,
   [LIVE_SURFACES]: {
     kind: "integer",
     default: 8,

@@ -83,6 +83,17 @@ describe("Settings › Eris voice › Speaking first", () => {
     expect(settings.get("desk.eris.feed.pace-night")).toBe("22:00");
   });
 
+  it("the habits switch is on by default (ADR 0628)", () => {
+    const { settings, pane, q } = mount("ko");
+    const habits = q<HTMLInputElement>("eris-feed-habits");
+    expect(habits.checked).toBe(true);
+    expect(habits.getAttribute("aria-label")).toBe("습관을 루틴으로");
+    habits.checked = false;
+    habits.dispatchEvent(new Event("change"));
+    expect(settings.get("desk.eris.feed.habits")).toBe(false);
+    pane.dispose();
+  });
+
   it("speaks the person's language", () => {
     const { pane, q } = mount("ko");
     expect(pane.el.querySelector('[data-group="eris-feed"] h3')?.textContent).toBe("먼저 말하기");

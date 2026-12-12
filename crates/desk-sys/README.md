@@ -1,7 +1,6 @@
 # desk-sys
 
 Primitives behind cargo features (Linux `audio` needs `libasound2-dev`), no permission checks. Calls return `Error { code, message }` (bridge `ErrorCode`); OS permission `io::Error`s are `io_error`.
-
 ## Features and public API
 - `fs`: `read`, `list` (sorted `Entry`s) and `stat` (`Stat { kind, size, modified, readonly }`), links
   never followed; `write(path, bytes, create_dirs)` and `copy(from, to) -> bytes` (temp + rename, keep
@@ -34,7 +33,8 @@ Primitives behind cargo features (Linux `audio` needs `libasound2-dev`), no perm
   `os()`: Speech on macOS, on-device only, else `local::Local` (whisper.cpp's helper, ADR 0492); `fake`.
 - `system` (ADR 0465, 0471, 0492): `System` (sound, appearance, power, `act`, radios, brightness, focus, `keep_awake`, `open_pane`); `os()`: macOS's, Linux's or Windows's; `fake`.
 - `keychain` (ADR 0239): `Keychain` (`get`, `set`, `delete` per account); `os(SERVICE)`; `fake::FakeKeychain`. `contacts` (ADR 0482):
-  `ContactsSource` (`authorization`, `request_access`, `contacts(Fields)`, read only); `os()` Contacts on macOS; `fake`. `hands` (ADR 0510): `Tracker`, 21 points a hand; Vision on macOS. `shortcuts` (ADR 0640): `Shortcuts` (`list`, `run(id, input)`) through `/usr/bin/shortcuts`, by identifier; `os()` on macOS only, `not_here()`; `fake`.
+  `ContactsSource` (`authorization`, `request_access`, `contacts(Fields)`, read only); `os()` Contacts on macOS; `fake`. `hands` (ADR 0510): `Tracker`, 21 points a hand; Vision on macOS. `shortcuts` (ADR 0640): `Shortcuts` (`list`, `run(id, input)`) through `/usr/bin/shortcuts`, by identifier; `os()` on macOS only, `not_here()`; `fake`. `attention` (ADR 0630):
+  `Sensor::read -> Readings` (idle, key idle, microphone elsewhere, camera, screen captured, presenting; `None` = cannot tell); `os()`; `fake::FakeSensor`.
 
 ## Testing
 `cargo test -p desk-sys --all-features` (`docs/qa/TESTING.md`): fakes, local servers, temp dirs, the test binary as child, recorded speech; ignored: EventKit, Contacts, OS mic, clipboard, proxies, Mac/Windows trash.

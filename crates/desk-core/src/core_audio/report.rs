@@ -32,6 +32,8 @@ pub(super) struct Reporter {
     /// An echo capture's canceller and gate: her voice leaves every frame first.
     pub(super) echo: Mutex<Option<cut_in::Echo>>,
     pub(super) heard: words::Heard,
+    /// Reading the room (ADR 0630): each frame's level tells whether someone speaks.
+    pub(super) meter: Arc<crate::attention::meter::Meter>,
 }
 
 impl Reporter {
@@ -41,6 +43,8 @@ impl Reporter {
                 if let Some(echo) = lock(&self.echo).as_mut() {
                     frame.level = echo.clean(&mut frame.samples);
                 }
+                // Her own voice, taken out above, is not someone speaking.
+                self.meter.hear(frame.level.rms_db);
                 let mut before_name = lock(&self.before_name);
                 if let Some(listening) = before_name.as_mut() {
                     // Nothing before the name, nor the frame that ends it, reaches the caller.

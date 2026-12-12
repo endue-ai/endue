@@ -1,7 +1,7 @@
 /**
  * Settings › Eris voice › Speaking first (ADR 0625): a switch per source of her feed, how many
- * lines she says first a day, how long before a meeting she tells it, and the pace's stretch and
- * night hour (ADR 0627). The keys are the desk's
+ * lines she says first a day, how long before a meeting she tells it, the pace's stretch and
+ * night hour (ADR 0627), and habits offered as routines (ADR 0628). The keys are the desk's
  * own (`feed/settings.ts`); only the person changes them.
  */
 import {
@@ -33,6 +33,7 @@ const TITLES: Record<FeedSource, [SettingsCopy, SettingsCopy]> = {
   traffic: ["erisFeedTraffic", "erisFeedTrafficHint"],
   fleet: ["erisFeedFleet", "erisFeedFleetHint"],
   pace: ["erisFeedPace", "erisFeedPaceHint"],
+  habits: ["erisFeedHabits", "erisFeedHabitsHint"],
 };
 
 const hhmm = (minutes: number) =>

@@ -174,6 +174,7 @@ impl Core {
             before_name: Mutex::new(before_name),
             echo: Mutex::new(echo),
             heard,
+            meter: Arc::clone(&self.attention.meter),
         };
         let capture = input
             .capture(&options, Box::new(move |event| report.on(event)))
