@@ -21,6 +21,7 @@ import { mountKeyboard } from "./keyboard";
 import { languageRow } from "./language-row";
 import { mountMarket } from "./market";
 import { description, findSections, SECTIONS, type SettingsSection, settingsPanel } from "./panels";
+import { mountPhoneSettings } from "./phone";
 import { themeSettingsEntry } from "./theme-entry";
 
 export interface SettingsWindow {
@@ -62,18 +63,14 @@ export function installSettingsWindow(
   let voice: ReturnType<typeof voiceSettings> | undefined;
   let hearing: ReturnType<typeof hearingSettings> | undefined;
   let keyboard: ReturnType<typeof mountKeyboard> | undefined;
-  let hands: ReturnType<typeof mountHandsSettings> | undefined;
-  let eris: ReturnType<typeof mountErisVoiceSettings> | undefined;
-  let connections: ReturnType<typeof mountConnections> | undefined;
   let market: ReturnType<typeof mountMarket> | undefined;
-  let account: ReturnType<typeof mountAccount> | undefined;
+  let pane: { el: HTMLElement; dispose(): void } | undefined; // one nothing reaches into
   let focus: ConnectionsFocus = {};
   // Who is signed in to endue, first in the sidebar: its one way to the account's settings (#993).
   const identity = mountAccountIdentity(ctx.bridge, language, () => navigate("account"));
   const panels = () => {
-    for (const pane of [voice, hearing, keyboard, hands, eris, connections, market, account])
-      pane?.dispose();
-    voice = hearing = keyboard = hands = eris = connections = market = account = undefined;
+    for (const shown of [voice, hearing, keyboard, market, pane]) shown?.dispose();
+    voice = hearing = keyboard = market = pane = undefined;
   };
   const close = () => {
     if (!dialog.open) return;
@@ -209,27 +206,31 @@ export function installSettingsWindow(
         return [keyboard.el];
       }
       if (selected === "hands") {
-        hands = mountHandsSettings({ settings, commands, language });
-        return [hands.el];
+        pane = mountHandsSettings({ settings, commands, language });
+        return [pane.el];
       }
       if (selected === "voice") {
         voice = ctx.voice && voiceSettings(ctx.voice, language);
         hearing = ctx.hearing && hearingSettings(ctx.hearing, language);
         const more = [voice?.el, hearing?.el].filter((el) => el !== undefined);
-        eris = mountErisVoiceSettings({ settings, commands, language, navigate, more });
-        return [eris.el];
+        pane = mountErisVoiceSettings({ settings, commands, language, navigate, more });
+        return [pane.el];
+      }
+      if (selected === "phone") {
+        pane = mountPhoneSettings({ bridge: ctx.bridge, language });
+        return [pane.el];
       }
       if (selected === "connections") {
-        connections = mountConnections({ bridge: ctx.bridge, language, focus });
-        return [connections.el];
+        pane = mountConnections({ bridge: ctx.bridge, language, focus });
+        return [pane.el];
       }
       if (selected === "market") {
         market = mountMarket({ bridge: ctx.bridge, language, commands, settings });
         return [market.el];
       }
       if (selected === "account") {
-        account = mountAccount({ bridge: ctx.bridge, language });
-        return [account.el];
+        pane = mountAccount({ bridge: ctx.bridge, language });
+        return [pane.el];
       }
       const declared = { hub, preferences, language };
       if (selected === "apps")
