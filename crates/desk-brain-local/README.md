@@ -19,12 +19,12 @@ person's own Claude Code, asked without its tools (the `claude` brain, ADR 0109)
   tools go in the system prompt, the answer comes back through `--json-schema` (`say` or `calls`).
   `find_claude(PATH, home)`.
 - `Brain` methods stream `turn.started`, `text.delta`, `tool.call`, `turn.completed`; `context` (ADR
-  0096) is one system message for that turn; calls go out one at a time. Pictures (ADR 0466): Ollama's
+  0096) is one system message for that turn, Eris's `desk.eris.*` facts first under their own heading
+  (ADR 0616); calls go out one at a time. Pictures (ADR 0466): Ollama's
   `images` when `/api/show` lists `vision`; Claude Code (`--tools Read`) and Codex (`--image`) read a
   file in `folder`, removed after the run. `capabilities.images` says which. `capabilities.window`
   (ADR 0487): past 3/4 of it old results go as digests; a long conversation is folded into a summary.
-- Leases as brain-echo's (`lease_held`, `lease_lost`, `lease_expired`); `list_spaces` answers none
-  once the model answers (`/api/version`, `claude --version`).
+- Leases as brain-echo's (`lease_held`, `lease_lost`, `lease_expired`); `list_spaces` answers none once the model answers (`/api/version`, `claude --version`).
 - Failures: no connection, a stream cut short, Claude Code missing, offline or overloaded →
   `Unreachable`; an error status → `Refused` (429 `rate_limited`, otherwise as the status says); output
   that is not the model's JSON → `Protocol`.
