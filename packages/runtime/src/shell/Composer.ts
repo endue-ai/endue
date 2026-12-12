@@ -17,6 +17,7 @@ import { SAY_TO_ERIS } from "../eris/look";
 import { tellProgress } from "../eris/progress-mount";
 import { trailsOf, type Way } from "../eris/trail";
 import { runGesture } from "../gesture";
+import { answerAboutHerself } from "../metrics/answer";
 import { answerHere } from "../promise/answer";
 import { GESTURES, routeOf } from "../propose/route";
 import { bend } from "./agent-links";
@@ -244,9 +245,9 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx, attached = new A
       await toAgent(address, text);
       return;
     }
-    // An answer to what Eris asked (ADR 0621) or offered (ADR 0625), or a line about her promises
-    // (ADR 0650), is no new line.
-    const answered = answerHere(ctx, text);
+    // An answer to what Eris asked (ADR 0621) or offered (ADR 0625), a line about her promises
+    // (ADR 0650) or about how she did (ADR 0665), is no new line.
+    const answered = answerHere(ctx, text) ?? answerAboutHerself(ctx, text);
     if (answered) return void answered.then((back) => ctx.eris.say(back));
     // "How far along?" while she works is answered without stopping it (ADR 0670).
     if (tellProgress(ctx, text)) return;

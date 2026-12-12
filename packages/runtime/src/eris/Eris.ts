@@ -34,7 +34,6 @@ import { createScene } from "./scene";
 import type { ErisState } from "./states";
 import { defineStop, stopAll, watchListening } from "./stop";
 import { defineSummon } from "./summon";
-import { Talk } from "./talk";
 import { mountTurns, type TurnHandle } from "./turn";
 import { type Cue, louder, PULSE_TO_RIM_MS, Voice } from "./voice";
 
@@ -163,7 +162,8 @@ export function mountEris(
     on: () => ctx.runtime.settings.get<unknown>(EARCONS_SETTING) !== false,
     context: earconContext,
   });
-  const talk = new Talk({
+  // Her spoken turn, counted for how she does (ADR 0665).
+  const talk = hey.talk({
     lang: () => ctx.store.get().lang,
     openEar: hey.first(async (signal) => {
       // Made inside the click, so the page lets it run once the person allows the microphone.
