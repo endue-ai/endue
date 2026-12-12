@@ -18,6 +18,6 @@
     "other": "{count} autres choses attendent."
   },
   "feed.command.list": "Eris : ce qui compte maintenant",
-  "feed.ask.calendar": "Eris lit les événements de votre agenda sur cet ordinateur pour vous prévenir avant une réunion.",
-  "feed.ask.mail": "Eris lit vos messages sur cet ordinateur pour vous prévenir quand un mail important arrive."
+  "feed.ask.calendar": "Eris lit les événements de votre agenda sur cet ordinateur pour vous prévenir avant une réunion et dans son point du jour.",
+  "feed.ask.mail": "Eris lit vos messages sur cet ordinateur pour vous prévenir quand un mail important arrive et dans son point du jour."
 }

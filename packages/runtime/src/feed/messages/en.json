@@ -17,6 +17,6 @@
     "other": "{count} more are waiting."
   },
   "feed.command.list": "Eris: what may matter now",
-  "feed.ask.calendar": "Eris reads your calendar's events on this computer to tell you before a meeting starts.",
-  "feed.ask.mail": "Eris reads your messages on this computer to tell you when important mail arrives."
+  "feed.ask.calendar": "Eris reads your calendar's events on this computer to tell you before a meeting starts and in her briefing.",
+  "feed.ask.mail": "Eris reads your messages on this computer to tell you when important mail arrives and in her briefing."
 }

@@ -14,6 +14,6 @@
   "feed.app.fleet": "Fleet",
   "feed.more": "ほかに{count}件あります。",
   "feed.command.list": "Eris：いま気にかけること",
-  "feed.ask.calendar": "会議の前にお知らせするため、Eris がこのコンピュータでカレンダーの予定を読みます。",
-  "feed.ask.mail": "重要なメールが届いたらお知らせするため、Eris がこのコンピュータでメールを読みます。"
+  "feed.ask.calendar": "会議の前とブリーフィングでお知らせするため、Eris がこのコンピュータでカレンダーの予定を読みます。",
+  "feed.ask.mail": "重要なメールが届いたときとブリーフィングでお知らせするため、Eris がこのコンピュータでメールを読みます。"
 }

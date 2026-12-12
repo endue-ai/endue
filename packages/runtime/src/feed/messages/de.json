@@ -17,6 +17,6 @@
     "other": "{count} weitere Sachen warten."
   },
   "feed.command.list": "Eris: was jetzt wichtig ist",
-  "feed.ask.calendar": "Eris liest die Termine Ihres Kalenders auf diesem Computer, um Ihnen vor einem Meeting Bescheid zu sagen.",
-  "feed.ask.mail": "Eris liest Ihre Nachrichten auf diesem Computer, um Ihnen wichtige Mails zu melden."
+  "feed.ask.calendar": "Eris liest die Termine Ihres Kalenders auf diesem Computer, um Ihnen vor einem Meeting und im Briefing Bescheid zu sagen.",
+  "feed.ask.mail": "Eris liest Ihre Nachrichten auf diesem Computer, um Ihnen wichtige Mails zu melden, auch im Briefing."
 }
