@@ -7,7 +7,7 @@ import {
   type ParamsOf,
   type ResultOf,
 } from "@endue-ai/bridge";
-import { type AppCommands, commandsFor } from "./commands";
+import { type AppCommands, commandsFor, spawnFor } from "./commands";
 import {
   type AppEvents,
   type AppLog,
@@ -168,10 +168,12 @@ export function connect(transport: Transport = windowTransport()): Promise<AppCo
     };
 
     const bridge: AppBridge = {
-      call: <M extends BridgeMethod>(method: M, params: ParamsOf<M>) =>
+      call: <M extends BridgeMethod>(method: M, given: ParamsOf<M>) =>
         new Promise<ResultOf<M>>((res, reject) => {
           const id = nextId++;
           pending.set(id, { method, resolve: res as (v: unknown) => void, reject });
+          // A program started while serving an agent's command runs for that agent (ADR 0692).
+          const params = spawnFor(method, given, commands.servingAgent());
           // Calls made in the same tick leave together in one postMessage.
           if (queue.length === 0) queueMicrotask(flush);
           queue.push({ id, method, params } as BridgeRequest);
