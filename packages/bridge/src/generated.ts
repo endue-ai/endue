@@ -9082,6 +9082,8 @@ export interface ProcSpawnParams {
   pty?: PtySize;
   /** The pending approved command invocation that named this program and its arguments. Valid for one matching spawn by its provider. */
   invocationId?: string;
+  /** With invocationId: the other pending invocations of the provider's commands this spawn may serve, when the app cannot tell which one it serves (several handled at once). The program runs within the grants of every agent, MCP server and routine these and invocationId were called by, at once (ADR 0692). */
+  alsoServing?: string[];
   scope: ProcSpawnPermission;
 }
 

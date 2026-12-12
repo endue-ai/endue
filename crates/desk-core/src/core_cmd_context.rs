@@ -38,6 +38,18 @@ impl Core {
             .and_then(|invocation| invocation.approval.as_mut())
             .is_some_and(check)
     }
+
+    /// The agent, MCP server or routine `provider`'s pending invocation `id` was called by (or on
+    /// behalf of): whose grants the provider's spawns for it run within. None when it is not
+    /// pending for `provider` or was made by the person or an app for itself.
+    pub(crate) fn cmd_holder(&self, provider: &str, id: &str) -> Option<String> {
+        let commands = self.commands();
+        let invocation = commands
+            .pending
+            .get(id)
+            .filter(|i| i.provider == provider)?;
+        invocation.holder.clone()
+    }
 }
 
 impl Core {

@@ -2,9 +2,10 @@
 // is cmd.invoke and waits for cmd.answered; `list` is cmd.list; `tools` is cmd.tools, the agent
 // commands the app's grants cover (ADR 0088); `on` answers this app's commands when
 // cmd.invoked arrives (with cmd.answer), handing the handler who invoked it, and the desk's requests
-// to it (desk.files.visit, ...), which come with no invocation. While a handler serves an agent's
-// invocation, the app's `proc.spawn` names it (`servingAgent`, ADR 0692), so the core runs the
-// program within that agent's grants without the app passing it.
+// to it (desk.files.visit, ...), which come with no invocation. While a handler serves an
+// invocation of an agent, an MCP server or a routine, the app's `proc.spawn` names it
+// (`servingNow`, ADR 0692), so the core runs the program within that caller's grants without the
+// app passing it; when it cannot tell which of several a spawn serves, it names them all.
 import type { BridgeEvent, CmdAnsweredData, CommandTool, ParamsOf } from "@endue-ai/bridge";
 import type { CommandOutcome } from "./protocol";
 
@@ -68,18 +69,24 @@ export const fromAnAgent = (from: Pick<Invocation, "caller" | "onBehalfOf"> | un
     (caller) => !!caller && (caller.startsWith("agent:") || caller.startsWith("mcp:")),
   );
 
+/** Whether `caller` is confined to its own grants: an agent, an MCP server or a routine. */
+const confined = (caller: string | undefined): boolean =>
+  !!caller && ["agent:", "mcp:", "routine:"].some((prefix) => caller.startsWith(prefix));
+
 type Handler = (args: unknown, invocation?: Invocation) => unknown;
 
 /**
- * `params` of a bridge call, naming `invocationId` when it is a `proc.spawn` that names none: the
- * invocation of an agent's command the app is serving. The core checks that it is pending for the
- * app; it only ever narrows what runs.
+ * `params` of a bridge call, naming the invocations it serves when it is a `proc.spawn` that names
+ * none: `serving[0]` as `invocationId`, and when the SDK cannot tell which of several it serves, the
+ * rest as `alsoServing`, so the core runs the program within the grants of all of their callers. The
+ * core checks that `invocationId` is pending for the app; naming them only ever narrows what runs.
  */
-export const spawnFor = <P>(method: string, params: P, invocationId: string | undefined): P => {
+export const spawnFor = <P>(method: string, params: P, serving: readonly string[]): P => {
+  const [invocationId, ...also] = serving;
   if (method !== "proc.spawn" || invocationId === undefined) return params;
   const given = params as { invocationId?: unknown } | undefined;
   if (!given || typeof given !== "object" || given.invocationId !== undefined) return params;
-  return { ...given, invocationId } as P;
+  return { ...given, invocationId, ...(also.length ? { alsoServing: also } : {}) } as P;
 };
 
 export interface AppCommands {
@@ -128,20 +135,34 @@ export function commandsFor(
   const handlers = new Map<string, Set<Handler>>();
   const waiting = new Map<string, (data: CmdAnsweredData) => void>();
   const early = new Map<string, CmdAnsweredData>();
-  /** The agents' invocations the handlers are serving, oldest first. */
+  /** The invocations of agents, MCP servers and routines the handlers are serving, oldest first. */
   const serving: string[] = [];
+  /** While a handler runs before its first await: the invocation it serves, exactly. */
+  let current: { invocationId?: string } | undefined;
 
   const handle = async (name: string, args: unknown, invocation?: Invocation): Promise<Outcome> => {
     if (!handlers.get(name)?.size) await mounted;
     const own = [...(handlers.get(name) ?? [])];
     try {
       if (own.length === 0) throw new CommandFailed(name, "unknown_command", "no handler");
-      const results = await Promise.all(own.map((handler) => handler(args, invocation)));
+      const results = await Promise.all(own.map((handler) => called(handler, args, invocation)));
       return { ok: true, result: results[0] };
     } catch (error) {
       const code = error instanceof CommandFailed ? error.code : "failed";
       const message = error instanceof Error ? error.message : String(error);
       return { ok: false, error: { code, message } };
+    }
+  };
+
+  /** `handler` called with what it serves known exactly until it first awaits. */
+  const called = (handler: Handler, args: unknown, invocation?: Invocation): unknown => {
+    const before = current;
+    const forOne = invocation && (confined(invocation.caller) || confined(invocation.onBehalfOf));
+    current = { ...(forOne ? { invocationId: invocation.invocationId } : {}) };
+    try {
+      return handler(args, invocation);
+    } finally {
+      current = before;
     }
   };
 
@@ -200,17 +221,23 @@ export function commandsFor(
   return {
     api,
     /**
-     * The agent's invocation a spawn made now is for: the newest one a handler is still serving.
-     * Spawns the app makes for itself meanwhile are made for it too, which only narrows them.
+     * The invocations a spawn made now is for. Before a handler's first await, the one it serves
+     * exactly (none for the person's command). After it the SDK cannot tell which handler a spawn
+     * comes from: every one still served, the newest first, and the core runs the program within
+     * the grants of all of their callers at once (ADR 0692). Spawns the app makes for itself
+     * meanwhile are made for them too, which only narrows them.
      */
-    servingAgent: (): string | undefined => serving.at(-1),
+    servingNow: (): string[] => {
+      if (current) return current.invocationId ? [current.invocationId] : [];
+      return [...serving].reverse();
+    },
     /** A request the desk sent by name; with a call id, the answer goes back with it. */
     request: (name: string, args: unknown) => handle(name, args),
     /** cmd.invoked for this app's commands, cmd.answered for its runs. */
     event: (event: BridgeEvent) => {
       if (event.event === "cmd.invoked") {
         const { invocationId, id, args, caller, approved, onBehalfOf } = event.data;
-        const forAgent = fromAnAgent({ caller, ...(onBehalfOf ? { onBehalfOf } : {}) });
+        const forAgent = confined(caller) || confined(onBehalfOf);
         if (forAgent) serving.push(invocationId);
         void handle(id, args ?? {}, {
           invocationId,

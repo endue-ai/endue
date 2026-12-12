@@ -14191,6 +14191,13 @@ pub struct ProcSpawnParams {
         skip_serializing_if = "Option::is_none"
     )]
     pub invocation_id: Option<String>,
+    /// With invocationId: the other pending invocations of the provider's commands this spawn may serve, when the app cannot tell which one it serves (several handled at once). The program runs within the grants of every agent, MCP server and routine these and invocationId were called by, at once (ADR 0692).
+    #[serde(
+        rename = "alsoServing",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub also_serving: Option<Vec<String>>,
     pub scope: ProcSpawnPermission,
 }
 
