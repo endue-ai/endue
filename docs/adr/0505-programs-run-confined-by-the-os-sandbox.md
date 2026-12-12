@@ -55,8 +55,9 @@ existing binary as it is. The VM stays the answer for installs nobody vouches fo
 * **Unconfined.** `proc:spawn` gains `unconfined`. A server that fails to start or to shake hands
   confined asks once, on the usual card, which says it will run with the person's full rights; a
   grant of it covers a plain spawn and never the reverse. Without it the server stays off.
-* **Elsewhere.** Linux and Windows confine nothing yet: the server starts as before and its log
-  says "no isolation" plainly, as ADR 0002 has it.
+* **Elsewhere.** Linux and Windows confine nothing yet. Amended by ADR 0691: the server no longer
+  starts as before there; it asks on the same card whether it may run unconfined, waits for the
+  answer, and stays off without a yes.
 * **This task** confines MCP stdio servers. The Terminal's `run`, local agents' work runs and
   native apps follow in #1148 through the same crate. What the person runs in a terminal
   themselves is never confined.
@@ -90,4 +91,5 @@ tested on every system.
 ## More Information
 
 Amends [ADR 0002](0002-mcp-tools-in-a-lightweight-vm.md) and
-[ADR 0423](0423-manage-local-mcp-connections.md). Issues #1123 and #1148, epic #1094.
+[ADR 0423](0423-manage-local-mcp-connections.md). Issues #1123 and #1148, epic #1094. Amended by
+[ADR 0691](0691-where-nothing-confines-an-agents-program-waits-for-the-person.md) (#1333).

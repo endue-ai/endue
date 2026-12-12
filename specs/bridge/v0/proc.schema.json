@@ -37,6 +37,12 @@
           "type": "string",
           "minLength": 1
         },
+        "alsoServing": {
+          "description": "With invocationId: the other pending invocations of the provider's commands this spawn may serve, when the app cannot tell which one it serves (several handled at once). The program runs within the grants of every agent, MCP server and routine these and invocationId were called by, at once (ADR 0692).",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "maxItems": 64
+        },
         "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ProcSpawnPermission" }
       },
       "required": ["command", "scope"],

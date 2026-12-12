@@ -10,11 +10,13 @@
   color: var(--desk-text-muted);
 }
 
+/* As wide as the window allows up to 992 px, so what each card would show reads in two lines. */
 .sources {
   width: 100%;
+  max-width: 992px;
+  margin: 0 auto;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 264px));
-  justify-content: center;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--desk-space-3);
 }
 
@@ -142,9 +144,11 @@
   gap: var(--desk-space-4);
 }
 
-/* Under the cards: more files and folders found on this computer (find.js). */
+/* Under the cards, lined up with them: more files and folders found on this computer (find.js). */
 .find {
-  width: min(100%, 816px);
+  width: 100%;
+  max-width: 992px;
+  margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: var(--desk-space-2);
