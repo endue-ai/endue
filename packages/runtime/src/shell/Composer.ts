@@ -9,6 +9,7 @@
  */
 
 import { clamp01, easeOutExpo } from "../ease";
+import { answerAsk } from "../eris/ask-mount";
 import { erisText } from "../eris/copy";
 import { mountErrands } from "../eris/errand";
 import { centre, erisAt } from "../eris/errand-targets";
@@ -229,15 +230,10 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx, attached = new A
     ghost.style.top = `${from.y}px`;
     host.append(ghost);
     // The line fades where it stands while a trail carries it off (FT-05, ADR 0408).
-    void ctx.ticker
-      .animate(
-        GHOST_MS,
-        (t) => t,
-        (t) => {
-          ghost.style.opacity = (1 - t).toFixed(3);
-        },
-      )
-      .then(() => ghost.remove());
+    const fade = (t: number) => {
+      ghost.style.opacity = (1 - t).toFixed(3);
+    };
+    void ctx.ticker.animate(GHOST_MS, (t) => t, fade).then(() => ghost.remove());
     // To the agent's profile, else into Eris.
     const ways = [wayOf(host, address.kind === "agent" ? address.view : undefined, from)];
     // In her (or with the window) once the heads are there; the rings fade after.
@@ -248,8 +244,8 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx, attached = new A
       await toAgent(address, text);
       return;
     }
-    // A yes, no or later to what she offered is its answer, not a new line (ADR 0625).
-    const answered = answerOffer(ctx, text);
+    // An answer to what Eris asked (ADR 0621), else to what she offered (ADR 0625), is no new line.
+    const answered = answerAsk(ctx, text) ?? answerOffer(ctx, text);
     if (answered) return void answered.then((back) => ctx.eris.say(back));
     const to = route(text);
     if (GESTURES[to.to]) {

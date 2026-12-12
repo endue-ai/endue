@@ -15,6 +15,10 @@ import type { HandsFreeHeard } from "./talk-types";
 
 type Mark = NonNullable<HandsFreeHeard["mark"]>;
 
+const huds = new WeakMap<object, Hud>();
+/** The HUD of the desk with `store`, once Eris mounted it: her questions show there (ADR 0621). */
+export const hudFor = (store: object): Hud | undefined => huds.get(store);
+
 /** The HUD of the desk in `ctx`; `shown` shows what a picked choice ended with. */
 export function mountHud(
   ctx: ShellCtx,
@@ -31,6 +35,7 @@ export function mountHud(
     shown,
     windowMs: () => followUpOf(ctx.runtime.settings.get<unknown>(FOLLOW_UP_SETTING)) * 1000,
   });
+  huds.set(ctx.store, hud);
   const offs = [
     ctx.store.watch(
       (s) => s.listening,
@@ -52,6 +57,7 @@ export function mountHud(
     hud,
     dispose: () => {
       for (const off of offs) off?.();
+      if (huds.get(ctx.store) === hud) huds.delete(ctx.store);
       hud.dispose();
     },
   };

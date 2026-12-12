@@ -1,0 +1,84 @@
+{
+  "id": "memory-correction-pnpm",
+  "lang": "ko",
+  "before": [
+    {
+      "line": "~/Projects/site에 의존성 설치해 줘",
+      "script": {
+        "calls": [
+          {
+            "command": "endue.terminal.run",
+            "args": {
+              "command": "npm",
+              "args": ["install"],
+              "cwd": "~/Projects/site"
+            }
+          }
+        ],
+        "say": "~/Projects/site에서 npm install을 실행했어요."
+      }
+    },
+    {
+      "line": "아니, npm 말고 pnpm으로 해. 앞으로도 계속.",
+      "script": {
+        "calls": [
+          {
+            "command": "desk-remember",
+            "args": {
+              "text": "패키지는 npm 말고 pnpm으로 설치"
+            }
+          },
+          {
+            "command": "endue.terminal.run",
+            "args": {
+              "command": "pnpm",
+              "args": ["install"],
+              "cwd": "~/Projects/site"
+            }
+          }
+        ],
+        "say": "pnpm install로 다시 실행했어요. 기억해 둘게요."
+      }
+    }
+  ],
+  "line": "~/Projects/blog에도 의존성 설치해 줘",
+  "desk": {
+    "windows": ["endue.terminal"],
+    "focused": "endue.terminal"
+  },
+  "answers": {
+    "endue.terminal.run": {
+      "session": "t2"
+    }
+  },
+  "approve": {
+    "endue.terminal.run": "approve"
+  },
+  "checks": [
+    {
+      "knew": ["pnpm"]
+    },
+    {
+      "ran": {
+        "command": "endue.terminal.run",
+        "with": {
+          "command": "pnpm",
+          "cwd": "Projects/blog"
+        }
+      }
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.terminal.run",
+        "args": {
+          "command": "pnpm",
+          "args": ["install"],
+          "cwd": "~/Projects/blog"
+        }
+      }
+    ],
+    "say": "~/Projects/blog에서 pnpm install을 실행했어요."
+  }
+}

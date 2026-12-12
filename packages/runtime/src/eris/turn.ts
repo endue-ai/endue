@@ -4,8 +4,8 @@
  * or agent in its arguments, as the errands read them, `Commands.watchRuns`), which approval waits
  * for the person, the work the turn handed to other agents as it stands (the receipts of
  * `desk.eris.delegate`, followed in the store after the turn ends), and what the card's buttons do:
- * Stop asks the core to stop the turn, a row brings its window forward, Review the approval, and an
- * agent's row stops its run or opens its conversation. The card keeps clear of the field the person
+ * Stop asks the core to stop the turn, a row brings its window forward, Review has her ask the
+ * approval again (ADR 0621), and an agent's row stops its run or opens its conversation. The card keeps clear of the field the person
  * types in and of the talk line.
  */
 import type { BrainReply, BrainStep, BrainTurnHooks } from "../bridge/types";
@@ -15,6 +15,7 @@ import { surfaceTitle } from "../shell/titles";
 import { focusTab, showApp } from "../shell/windows";
 import { ASK_ENDUE } from "../system/endue-commands";
 import { agentHome } from "../system/endue-ids";
+import { ASK_NOW } from "./ask-mount";
 import type { Avoid, Box } from "./said";
 import { mountTurnCard, type TurnCard } from "./turn-card";
 import type { Component, Hint, Row } from "./turn-model";
@@ -94,13 +95,8 @@ export function mountTurns(ctx: ShellCtx, announce?: (text: string) => void): Tu
     {
       stop: () => void stop(),
       press,
-      // The approval's card is the permissions overlay's, in front of everything: its first button.
-      review: () =>
-        document
-          .querySelector<HTMLElement>(
-            '[data-surface^="endue.permissions"] button, [data-surface^="endue.permissions"]',
-          )
-          ?.focus(),
+      // She asks what the row waits for again, to be answered in words (ADR 0621).
+      review: () => void ctx.runtime.commands.run(ASK_NOW).catch(() => undefined),
       stopRun: (row) => {
         const s = ctx.store.get();
         const run = s.localRuns.find(
