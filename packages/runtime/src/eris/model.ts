@@ -7,7 +7,6 @@
  * next turn already uses the new one. `desk.eris.models` says what is in force and what she can use.
  */
 import type { BrainName, BrainStatus } from "../bridge/types";
-import { layoutOf } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
 
 export const MODEL = "desk.eris.model";
@@ -141,10 +140,10 @@ export function defineModelCommands(ctx: ShellCtx): () => void {
           typeof brain === "string" ? brain : undefined,
         );
         if (!choice) {
-          // Nothing named by the person (the palette, her "Choose a brain" button): the rail's
-          // brain list opens, where they pick one. A desk without the rail, or a call from Eris or
-          // an app, is told what can be named; no list opens without the person asking.
-          if (!from?.caller && layoutOf(ctx.store.get()).rail.visible) {
+          // Nothing named by the person (the palette, her "Choose a brain" button): the brain
+          // list opens in the avatar's popover, where they pick one (ADR 0710). A call from Eris or
+          // an app is told what can be named; no list opens without the person asking.
+          if (!from?.caller) {
             ctx.store.set({ popover: "brain" });
             return { ...(await inForce(ctx)), said: "Pick the brain Eris thinks with." };
           }

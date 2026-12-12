@@ -24,6 +24,17 @@ pub const MAX_SAME_FAILURES: usize = 3;
 pub(crate) const LAST_ANSWER: &str = "[You may call no more tools for the line below. Say briefly \
 what you have done for it and what is left to do, and never that something is done when it is not.]\n\
 [The person says:]\n";
+/// The runtime's command Eris checks a task with before she says it is done (ADR 0671).
+pub const CHECK_COMMAND: &str = "desk.eris.check";
+/// What the brain reads before the person's line when its turn changed something and it answered
+/// without checking (ADR 0671): asked once, with the turn's tools.
+pub const CHECK_LINE: &str = "[Before you tell the person the line below is done, check it. \
+Split what they asked into its parts and match each part to what a tool answered in this turn; \
+read something back when no answer shows it. Call desk_eris_check with each part, its state (met, \
+fixed or missing) and the evidence. Fix a missed part once if you can and call desk_eris_check \
+again. Then answer: never say that something is done when it is not, name what is missing \
+plainly, and end with one short sentence on what you checked.]\n\
+[The person says:]\n";
 /// What Eris says first when another brain answers in place of the chosen one, which cannot be
 /// reached (ADR 0094, ADR 0405); once, until the chosen brain answers again.
 pub const FALLBACK_LINE: &str =

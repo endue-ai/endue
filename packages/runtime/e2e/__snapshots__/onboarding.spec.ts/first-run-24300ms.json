@@ -431,7 +431,7 @@
                             "display": "block",
                             "visibility": "visible",
                             "opacity": "1",
-                            "transform": "matrix(1, 0, 0, 1, 0, 0.89)",
+                            "transform": "matrix(1, 0, 0, 1, 0, 0.43)",
                             "filter": "none",
                             "color": "rgb(243, 241, 236)"
                           },

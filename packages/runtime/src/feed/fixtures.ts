@@ -56,6 +56,7 @@ export function desk(
   const looks: (() => void)[] = [];
   let wall = T0;
   const said: string[] = [];
+  const briefed: string[] = [];
   const messages: MessageItem[] = [];
   const attention = new Attention();
   let system: unknown = { volume: 1, muted: false, appearance: "dark", power: { battery: false } };
@@ -63,6 +64,7 @@ export function desk(
     store,
     wall: () => wall,
     eris: { say: (text: string) => said.push(text), setState: () => {} },
+    brief: (line: string) => void briefed.push(line),
     bridge: {
       storage: {
         get: async (key: string) => kept.get(key),
@@ -128,6 +130,8 @@ export function desk(
       system = state;
     },
     said,
+    /** What her HUD showed for a while (`ctx.brief`). */
+    briefed,
     aloud,
     core,
     kept,

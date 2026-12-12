@@ -2,7 +2,8 @@ import { expect, test } from "@playwright/test";
 import { DESK, openShell, primaryFills, putAway, step } from "./shell-helpers";
 import { shellTree } from "./shell-tree";
 
-test.use({ viewport: DESK });
+// The rail's clock reads the fixture's wall clock in one zone on every machine (ADR 0710).
+test.use({ viewport: DESK, timezoneId: "UTC" });
 
 test.describe("the desk shell", () => {
   test.beforeEach(async ({ page }) => {
@@ -26,7 +27,10 @@ test.describe("the desk shell", () => {
     // Eris rests in the talk line, its small orb hers, until she has something to do (ADR 0254).
     await expect(page.locator(".eris")).toBeHidden();
     await expect(page.locator(".talk-launch .talk-orb")).toBeVisible();
-    await expect(page.locator(".rail-button")).toHaveCount(7);
+    // The clock, the sample's work in progress, the notifications and listening; no sound or
+    // battery without the computer's state (ADR 0710).
+    await expect(page.locator(".rail-tile")).toHaveCount(4);
+    await expect(page.locator(".rail-button")).toHaveCount(5);
     await expect(page.locator(".surface")).toHaveCount(0);
     expect(await primaryFills(page)).toBeLessThanOrEqual(1);
     expect(await shellTree(page)).toMatchSnapshot("default.json");
@@ -135,32 +139,31 @@ test.describe("the desk shell", () => {
     await expect(page.locator(".surface")).toHaveCount(0);
   });
 
-  test("the rail shows a tooltip on hover and a popover on click; Esc closes it", async ({
-    page,
-  }) => {
-    await page.hover('[data-rail="brain"]');
-    await expect(page.getByRole("tooltip")).toHaveText("두뇌 · 로컬 · llama-3.2-3b");
-    await expect(page.locator('[data-rail="brain"]')).toHaveAttribute(
-      "aria-label",
-      "두뇌 · 로컬 · llama-3.2-3b",
-    );
-    await page.click('[data-rail="brain"]');
-    await page.getByRole("radio", { name: "endue AI" }).click();
-    await expect(page.locator('[data-rail="brain"]')).toHaveAttribute(
-      "aria-label",
-      "두뇌 · 클라우드 · 크레딧 1200",
-    );
-    await expect(page.locator('[data-rail="brain"] .dot-info')).toHaveCount(1);
+  test("the rail shows a tooltip on hover and a card on click; Esc closes it", async ({ page }) => {
+    const clock = page.locator('[data-rail="clock"]');
+    await expect(clock.locator(".rail-value")).toHaveText("09:00");
+    await clock.hover();
+    await expect(page.getByRole("tooltip")).toHaveText("09:00 · 2026년 10월 28일 수요일");
+    await expect(clock).toHaveAttribute("aria-label", "09:00 · 2026년 10월 28일 수요일");
+    await clock.click();
+    const card = page.locator('.rail-popover[data-popover="clock"]');
+    await expect(card).toBeVisible();
+    await expect(card.locator(".pop-title").first()).toHaveText("09:00 · 2026년 10월 28일 수요일");
+    await expect(card.getByRole("button", { name: "5분", exact: true })).toBeVisible();
     await page.keyboard.press("Escape");
     await expect(page.locator(".rail-popover")).toHaveCount(0);
-    await page.click('[data-rail="listen"]');
-    await expect(page.locator('[data-rail="listen"] .rail-dot')).toHaveCount(0);
+    // Listening is a switch, not a card: the sample desk listens, and a press stops it.
+    const listen = page.locator('[data-rail="listen"]');
+    await expect(listen).toHaveAttribute("data-tone", "star");
+    await listen.click();
+    await expect(listen).toHaveAttribute("aria-pressed", "false");
+    await expect(page.locator(".rail-popover")).toHaveCount(0);
   });
 
   // The rail is centred by a transform its offsetTop does not see: the first button's tooltip
   // stood beside the fourth.
   test("the rail's tooltip stands beside the button it names", async ({ page }) => {
-    for (const id of ["brain", "desks", "listen"]) {
+    for (const id of ["clock", "notify", "listen"]) {
       const button = page.locator(`[data-rail="${id}"]`);
       await button.hover();
       const tip = page.getByRole("tooltip");
@@ -277,9 +280,9 @@ test.describe("the desk shell", () => {
     await expect(page.locator(".drawer-button .badge")).toHaveText("4");
   });
 
-  test("working: two surfaces and the tasks popover", async ({ page }) => {
+  test("working: two surfaces and the work in progress", async ({ page }) => {
     await page.click('[data-desktop="2"]');
-    await page.click('[data-rail="tasks"]');
+    await page.click('[data-rail="progress"]');
     await step(page, 1000);
     expect(await primaryFills(page)).toBeLessThanOrEqual(1);
     expect(await shellTree(page)).toMatchSnapshot("working.json");

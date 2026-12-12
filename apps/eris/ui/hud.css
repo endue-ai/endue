@@ -88,6 +88,24 @@ body {
   font-style: italic;
 }
 
+/* How far along her task is: its words, and the kit's bar when the percentage is known. */
+#hud-progress {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-1);
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+#hud-progress[hidden],
+#hud-progress-bar[hidden] {
+  display: none;
+}
+
+#hud-progress-bar {
+  width: 100%;
+}
+
 #hud-line .code {
   padding: 0 var(--desk-space-1);
   color: var(--desk-warning-text);

@@ -28,6 +28,8 @@ pub(crate) struct Sink<'a> {
     pub(crate) steps: Vec<MemoryStep>,
     /// Raised by brain.stop (ADR 0409): the sink says nothing more and takes no further call.
     pub(crate) stop: Option<Arc<AtomicBool>>,
+    /// Her words since the turn changed something, held until she checks it (ADR 0671).
+    kept: Option<String>,
 }
 
 impl<'a> Sink<'a> {
@@ -43,7 +45,30 @@ impl<'a> Sink<'a> {
             prefix: None,
             steps: Vec::new(),
             stop: None,
+            kept: None,
         }
+    }
+
+    /// Hold her words from now on, until `let_go` or `unsay` (ADR 0671).
+    pub(crate) fn hold(&mut self) {
+        self.kept.get_or_insert_with(String::new);
+    }
+
+    /// Say the words held back, and hold no more.
+    pub(crate) fn let_go(&mut self) {
+        if let Some(words) = self.kept.take().filter(|w| !w.is_empty()) {
+            self.publish(BrainTurnKind::Delta, Some(&words));
+        }
+    }
+
+    /// Take back the words held: they leave the answer unsaid. Answers them.
+    pub(crate) fn unsay(&mut self) -> String {
+        let words = self.kept.take().unwrap_or_default();
+        let kept = self.answer.len().saturating_sub(words.len());
+        if self.answer.is_char_boundary(kept) {
+            self.answer.truncate(kept);
+        }
+        words
     }
 
     /// Whether the person stopped the turn.
@@ -119,6 +144,9 @@ impl<'a> Sink<'a> {
         match event {
             TurnEvent::TurnStarted(_) => {
                 self.answer.clear();
+                if let Some(kept) = &mut self.kept {
+                    kept.clear();
+                }
                 self.publish(BrainTurnKind::Started, None);
                 if let Some(prefix) = self.prefix.take() {
                     let said = format!("{prefix} ");
@@ -128,7 +156,10 @@ impl<'a> Sink<'a> {
             }
             TurnEvent::TextDelta(delta) => {
                 self.answer.push_str(&delta.text);
-                self.publish(BrainTurnKind::Delta, Some(&delta.text));
+                match &mut self.kept {
+                    Some(kept) => kept.push_str(&delta.text),
+                    None => self.publish(BrainTurnKind::Delta, Some(&delta.text)),
+                }
             }
             TurnEvent::ToolCall(call) => self.pending = Some((call.turn_id, call.call)),
             TurnEvent::TurnCompleted(done) if done.stop_reason == StopReason::ToolCall => {}

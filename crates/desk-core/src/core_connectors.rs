@@ -84,8 +84,9 @@ impl Core {
     pub fn start_connectors(self: &Arc<Self>) {
         let _ = self.connectors.me.set(Arc::downgrade(self));
         self.load_builtins();
-        // The person's shortcuts are answered on threads of the core's own (ADR 0640).
+        // The person's shortcuts (ADR 0640) and what a phrase means (ADR 0622): the core answers.
         self.start_shortcuts();
+        self.start_protocol_lines();
         for info in self.apps() {
             self.install_connector(&info);
         }

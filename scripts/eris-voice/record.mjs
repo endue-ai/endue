@@ -2,7 +2,15 @@
 // native Qwen engine and the official 0.6B weights: Aiden, Eris's voice (ADR 0446). A line with a
 // name in it is recorded without the name.
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+} from "node:fs";
 import { fileURLToPath } from "node:url";
 import { keyOf, LANGUAGES, RECORDED } from "../../apps/onboarding/ui/recordings.js";
 import { GREETING, TIMES } from "../../apps/onboarding/ui/script.js";
@@ -14,9 +22,14 @@ const slots = new Map(
   GREETING.map(({ id }, i) => [id, ((starts[i + 1] - starts[i] - 60) / 1000).toString()]),
 );
 
-const [engine, model, ...only] = process.argv.slice(2);
+// `--missing` records only the lines that have no recording yet, so the others stay as they are.
+const args = process.argv.slice(2);
+const missing = args.includes("--missing");
+const [engine, model, ...only] = args.filter((arg) => arg !== "--missing");
 if (!engine || !model)
-  throw Error("Usage: node scripts/eris-voice/record.mjs <eris-voice> <model-dir> [lang...]");
+  throw Error(
+    "Usage: node scripts/eris-voice/record.mjs <eris-voice> <model-dir> [--missing] [lang...]",
+  );
 const catalog = (lang) =>
   JSON.parse(readFileSync(new URL(`../../apps/onboarding/messages/${lang}.json`, import.meta.url)));
 const out = fileURLToPath(new URL("../../apps/onboarding/ui/recordings/", import.meta.url));
@@ -28,8 +41,11 @@ try {
     setWords(catalogWords(catalog(lang), catalog("en")), lang);
     for (const id of RECORDED) {
       const key = keyOf(lang, id);
+      if (missing && existsSync(`${out}${key}.wav`)) continue;
       const temp = `${stage}/${key}.wav`;
-      execFileSync(engine, [model, "--render", temp, ...(slots.has(id) ? [slots.get(id)] : [])], {
+      // A greeting line recorded plain keeps its line's slot.
+      const slot = slots.get(id.replace(/\.plain$/, ""));
+      execFileSync(engine, [model, "--render", temp, ...(slot ? [slot] : [])], {
         input: `${JSON.stringify({ text: t(id), lang })}\n`,
         stdio: ["pipe", "ignore", "pipe"],
       });

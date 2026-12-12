@@ -2,7 +2,7 @@
  * What the desk knows of the room when Eris would speak first (ADR 0629): the feed's signals from
  * do-not-disturb, a locked screen, her own state, the talk line and the attention state the core
  * tells (ADR 0630: a meeting, a shared screen, a presentation, the person speaking or typing in a
- * burst, focus); and whether what she says may carry private content aloud, which it may only
+ * burst, focus; ADR 0631: away, which holds like a locked screen); and whether what she says may carry private content aloud, which it may only
  * into headphones or when Settings allows it on speakers.
  */
 import type { AttentionSignal, NotifyLevel } from "@endue-ai/bridge";
@@ -28,7 +28,7 @@ export function signalsOf(ctx: Ctx, locked: boolean): Signals {
       on: settings.get<boolean>(DND, false) === true || holds("focus"),
       allows: settings.get<NotifyLevel[]>(DND_ALLOWS, ["error"]) ?? [],
     },
-    locked,
+    locked: locked || holds("away"),
     busy: ["listening", "thinking"].includes(state.eris.state) || holds("speaking"),
     writing: (state.composer.open && state.composer.text.trim() !== "") || holds("typing"),
     meeting: holds("meeting"),
@@ -40,10 +40,13 @@ export function signalsOf(ctx: Ctx, locked: boolean): Signals {
 /** Whether her voice may carry private content now: into headphones, or as Settings allows. */
 export function contentAloud(ctx: Ctx): boolean {
   if (ctx.runtime.settings.get<unknown>(CONTENT_ON_SPEAKERS) === true) return true;
-  // JV-11b (#1312) tells where the sound goes; until it does, it goes to speakers.
-  const output = (ctx.attention?.now() as { output?: unknown } | undefined)?.output;
-  return output === "headphones";
+  // Where the sound goes (ADR 0632); unknown counts as speakers.
+  return ctx.attention?.now().output === "headphones";
 }
+
+/** Whether the person is away (ADR 0631): what she would say waits, to be caught up in one line. */
+export const awayNow = (ctx: Pick<ShellCtx, "attention">): boolean =>
+  ctx.attention?.holds("away") === true;
 
 /** Hear the room change; answers what stops it. */
 export function watchRoom(ctx: Pick<ShellCtx, "attention">, changed: () => void): () => void {

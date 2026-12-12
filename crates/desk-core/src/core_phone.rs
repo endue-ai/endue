@@ -1,14 +1,18 @@
 //! phone.* (ADR 0645): the page a paired phone opens on the local network to talk and type to Eris.
 //! The core keeps none of it: the boot attaches the host that serves the page (desk-phone) with
 //! [`Core::set_phone`], and the core answers the runtime alone from it, as routines.* do. The host
-//! tells the runtime of each change through [`Core::phone_changed`].
+//! tells the runtime of each change through [`Core::phone_changed`]. The runtime's questions, its
+//! lines while the person is away and its verdicts on a phone's lines go to the host, and a phone's
+//! line goes to the runtime through [`Core::phone_line`] (ADR 0646).
 
 use std::sync::{Arc, Mutex};
 
 use desk_bridge::{
-    BridgeError, BridgeEvent, ErrorCode, PhoneChangedData, PhoneChangedEvent, PhonePairParams,
-    PhonePairResult, PhonePairing, PhoneSetEnabledParams, PhoneSetEnabledResult, PhoneStatus,
-    PhoneStatusParams, PhoneStatusResult, PhoneUnpairParams, PhoneUnpairResult,
+    BridgeError, BridgeEvent, ErrorCode, PhoneAsk, PhoneAsksParams, PhoneAsksResult,
+    PhoneChangedData, PhoneChangedEvent, PhoneLineData, PhoneLineEvent, PhoneLineTakenParams,
+    PhoneLineTakenResult, PhonePairParams, PhonePairResult, PhonePairing, PhoneSetEnabledParams,
+    PhoneSetEnabledResult, PhoneStatus, PhoneStatusParams, PhoneStatusResult, PhoneTellKind,
+    PhoneTellParams, PhoneTellResult, PhoneUnpairParams, PhoneUnpairResult,
 };
 
 use crate::handler::{Answer, Core, error, json};
@@ -36,6 +40,18 @@ pub trait PhoneHost: Send + Sync {
     fn pair(&self) -> Result<PhonePairing, PhoneRefusal>;
     /// Remove a paired phone or end the pairing with this id; `None` for any other id.
     fn unpair(&self, device_id: &str) -> Option<PhoneStatus>;
+    /// Show these questions on every open page and every page that opens; how many show them now.
+    fn asks(&self, _items: Vec<PhoneAsk>) -> u64 {
+        0
+    }
+    /// Her line to every open page now; how many it reached.
+    fn tell(&self, _text: &str, _kind: PhoneTellKind) -> u64 {
+        0
+    }
+    /// The runtime's verdict on the phone's line `line_id`; false when no such line waits.
+    fn line_taken(&self, _line_id: &str, _taken: bool, _reply: Option<String>) -> bool {
+        false
+    }
 }
 
 /// The host, once the boot attached it.
@@ -57,6 +73,21 @@ impl Core {
             BridgeEvent::PhoneChanged(PhoneChangedEvent {
                 event: Default::default(),
                 data: PhoneChangedData { paired },
+            }),
+        );
+    }
+
+    /// A phone's line, offered to the runtime while questions wait: it answers with phone.lineTaken.
+    pub fn phone_line(&self, device_id: &str, line_id: &str, text: &str) {
+        self.events().publish_to(
+            vec![RUNTIME.to_owned()],
+            BridgeEvent::PhoneLine(PhoneLineEvent {
+                event: Default::default(),
+                data: PhoneLineData {
+                    device_id: device_id.to_owned(),
+                    line_id: line_id.to_owned(),
+                    text: text.to_owned(),
+                },
             }),
         );
     }
@@ -107,5 +138,24 @@ impl Core {
             error(ErrorCode::NotFound, why)
         })?;
         json(PhoneUnpairResult { status })
+    }
+
+    pub(crate) fn phone_asks(&self, caller: &str, params: PhoneAsksParams) -> Answer {
+        let open = self.phone_host(caller)?.asks(params.items);
+        json(PhoneAsksResult { open })
+    }
+
+    pub(crate) fn phone_tell(&self, caller: &str, params: PhoneTellParams) -> Answer {
+        let delivered = self.phone_host(caller)?.tell(&params.text, params.kind);
+        json(PhoneTellResult { delivered })
+    }
+
+    pub(crate) fn phone_line_taken(&self, caller: &str, params: PhoneLineTakenParams) -> Answer {
+        let host = self.phone_host(caller)?;
+        if !host.line_taken(&params.line_id, params.taken, params.reply) {
+            let why = format!("no phone line {} waits", params.line_id);
+            return Err(error(ErrorCode::NotFound, why));
+        }
+        json(PhoneLineTakenResult {})
     }
 }

@@ -3798,25 +3798,91 @@ export interface AttentionGetResult {
   state: AttentionState;
 }
 
+/** Keep a timing note: the person said she should not have spoken first then (ADR 0632). The core keeps the app in front and the signals of the moment she spoke. Only the runtime may call it. */
+export interface AttentionNoteRequest {
+  id: RequestId;
+  method: "attention.note";
+  params: AttentionNoteParams;
+}
+
+/** Parameters of attention.note. */
+export interface AttentionNoteParams {
+  /** When she spoke first (RFC 3339): the note keeps the moment then, from the last two minutes. */
+  saidAt: string;
+  /** What she said. */
+  line?: string;
+}
+
+/** Result of attention.note. */
+export interface AttentionNoteResult {
+  note: AttentionNote;
+}
+
+/** The timing notes kept on this computer, newest first (at most 200). Only the runtime may call it. */
+export interface AttentionNotesRequest {
+  id: RequestId;
+  method: "attention.notes";
+  params: AttentionNotesParams;
+}
+
+/** Parameters of attention.notes. */
+export type AttentionNotesParams = Record<string, never>;
+
+/** Result of attention.notes. */
+export interface AttentionNotesResult {
+  notes: AttentionNote[];
+}
+
+/** Forget every timing note. Only the runtime may call it. */
+export interface AttentionForgetRequest {
+  id: RequestId;
+  method: "attention.forget";
+  params: AttentionForgetParams;
+}
+
+/** Parameters of attention.forget. */
+export type AttentionForgetParams = Record<string, never>;
+
+/** Result of attention.forget. */
+export interface AttentionForgetResult {
+  /** How many notes went. */
+  forgotten: number;
+}
+
+/** A timing note: the moment she spoke first and the person said not then. */
+export interface AttentionNote {
+  /** When the person said it (RFC 3339). */
+  at: string;
+  /** When she had spoken (RFC 3339). */
+  saidAt: string;
+  /** The signals that held when she spoke, idle left out. */
+  signals: AttentionSignal[];
+  /** The app in front when she spoke, when the desk knew it. */
+  app?: string;
+  /** What she said. */
+  line?: string;
+}
+
 /** What the desk tells of the person now, and what it means for Eris. A signal whose switch (the desk setting eris.attention.<signal>) is off is never active. */
 export interface AttentionState {
   /** The signals that hold now, in the order of AttentionSignal. */
   active: AttentionSignal[];
   /** The signals this computer cannot tell now (no way on this OS, or nothing to read them from, as speaking while nothing listens). */
   unknown: AttentionSignal[];
-  /** Whether she may speak aloud first now: false while meeting, sharing, presenting, speaking, typing, focus or away holds. */
+  /** Whether she may speak aloud first now: false while meeting, sharing, presenting, speaking, typing, focus, away or asked holds. */
   voice: boolean;
-  /** Whether her HUD may show now: false while sharing holds and the desk setting eris.attention.while-sharing is nothing. */
+  /** Whether her surfaces over other apps may show now (her HUD, overlay marks, answer cards, progress lines; ADR 0632): false while sharing holds and the desk setting eris.attention.while-sharing is nothing. */
   hud: boolean;
   /** Whether her ear may stay open for her name (ADR 0631): false while the screen is locked or the displays sleep. */
   listen: boolean;
+  output?: AttentionOutput;
   /** The meeting app's name, while meeting holds and the desk knows it. */
   app?: string;
   /** When the state last changed (RFC 3339). */
   since: string;
 }
 
-/** What the desk tells of the person: meeting (a meeting app in front, or the microphone or camera used by another app), sharing (the screen shared or recorded), presenting (another app full screen in front), speaking (a voice in the desk's own microphone), typing (keys in a burst), focus (the desk's or the OS's do-not-disturb), idle (no input for a minute) and away (no input for the away time, the desk setting eris.attention.away-after, or the screen locked or asleep; ADR 0631). */
+/** What the desk tells of the person: meeting (a meeting app in front, or the microphone or camera used by another app), sharing (the screen shared or recorded), presenting (another app full screen in front), speaking (a voice in the desk's own microphone), typing (keys in a burst), focus (the desk's or the OS's do-not-disturb), idle (no input for a minute) and away (no input for the away time, the desk setting eris.attention.away-after, or the screen locked or asleep; ADR 0631), and asked (the person asked her not to speak first in this moment: a timing note with the same app in front and the same signals; ADR 0632). */
 export type AttentionSignal =
   | "meeting"
   | "sharing"
@@ -3825,7 +3891,11 @@ export type AttentionSignal =
   | "typing"
   | "focus"
   | "idle"
-  | "away";
+  | "away"
+  | "asked";
+
+/** Where sound goes now (ADR 0632): headphones (wired, Bluetooth, a headset) or speakers, from the OS's output device. Absent from the state where the OS does not say. */
+export type AttentionOutput = "headphones" | "speakers";
 
 /** The attention state changed. Reaches the runtime alone. */
 export interface AttentionChangedEvent {
@@ -4300,6 +4370,63 @@ export interface BrainHalted {
   agents: string[];
   computer: boolean;
 }
+
+/** Take back what Eris did for the person's last request, or do it again (JV-19, ADR 0655): every undoable act of her newest request that still has one (one turn, one routine run) is undone as one group, newest first, and the answer names what cannot be undone. Only the runtime calls it, as brain.halt. */
+export interface BrainUndoRequest {
+  id: RequestId;
+  method: "brain.undo";
+  params: BrainUndoParams;
+}
+
+/** Parameters of brain.undo. redo does again what the newest undone request of hers took back, oldest first. */
+export interface BrainUndoParams {
+  redo?: boolean;
+}
+
+/** Result of brain.undo: the request it was about (absent when there was nothing to undo or redo), the titles of the acts taken back or done again, the titles of its acts that cannot be undone, the later changes of others that touch the same things and so kept it from undoing anything, the inverse or redo invocations it started (their answers reach the runtime as cmd.answered), and why it stopped half way. */
+export interface BrainUndoResult {
+  request?: string;
+  done: string[];
+  kept: string[];
+  after?: string[];
+  invocations?: string[];
+  error?: string;
+}
+
+/** What Eris did for the person's last requests (JV-19, ADR 0655), newest first: each act and whether it can be undone. Kept in memory only. Only the runtime calls it. */
+export interface BrainActsRequest {
+  id: RequestId;
+  method: "brain.acts";
+  params: BrainActsParams;
+}
+
+/** Parameters of brain.acts: how many requests, newest first (5 when absent). */
+export interface BrainActsParams {
+  limit?: number;
+}
+
+/** Result of brain.acts: her requests that did something, newest first. */
+export interface BrainActsResult {
+  requests: BrainActs[];
+}
+
+/** One request of the person's that Eris acted on: their line (or the routine's name), when she last acted on it, whether a halt stopped it, and her acts in order. */
+export interface BrainActs {
+  request: string;
+  at: string;
+  stopped?: boolean;
+  acts: BrainAct[];
+}
+
+/** One act of hers: the command, its title, and whether it can be undone. */
+export interface BrainAct {
+  command: CommandId;
+  title: string;
+  undo: BrainActUndo;
+}
+
+/** Whether an act can be undone: can (it is on the desk's undo stack), cannot (it is irreversible, or acts on the computer with no inverse: a click, typing, keys, a drag), nothing (it changed nothing to take back: opened or showed something), undone (it was taken back). */
+export type BrainActUndo = "can" | "cannot" | "nothing" | "undone";
 
 /** Ask the brain one question and get the answer as structured values: the arguments it calls the caller's tool with. */
 export interface BrainAskRequest {
@@ -4848,6 +4975,8 @@ export type BridgeRequest =
   | BrainRunRequest
   | BrainStopRequest
   | BrainHaltRequest
+  | BrainUndoRequest
+  | BrainActsRequest
   | BrainAgentsListRequest
   | BrainAgentsCardRequest
   | BrainSpacesListRequest
@@ -5026,7 +5155,11 @@ export type BridgeRequest =
   | ComputerAppsLaunchRequest
   | ComputerFilesOpenRequest
   | ComputerAppsActivateRequest
+  | ComputerAppsHideRequest
   | ComputerAppsQuitRequest
+  | ComputerVolumesListRequest
+  | ComputerVolumesEjectRequest
+  | ComputerTrashEmptyRequest
   | ComputerAxTreeRequest
   | ComputerAxFindRequest
   | ComputerPointRequest
@@ -5086,7 +5219,13 @@ export type BridgeRequest =
   | PhoneSetEnabledRequest
   | PhonePairRequest
   | PhoneUnpairRequest
-  | AttentionGetRequest;
+  | PhoneAsksRequest
+  | PhoneTellRequest
+  | PhoneLineTakenRequest
+  | AttentionGetRequest
+  | AttentionNoteRequest
+  | AttentionNotesRequest
+  | AttentionForgetRequest;
 
 /** The answer to one request: a result, or an error. */
 export type BridgeResponse = BridgeSuccess | BridgeFailure;
@@ -5189,6 +5328,7 @@ export type BridgeEvent =
   | RoutinesChangedEvent
   | McpChangedEvent
   | PhoneChangedEvent
+  | PhoneLineEvent
   | AttentionChangedEvent;
 
 /** Describe what the caller can bind, show and run. */
@@ -5556,7 +5696,7 @@ export interface CmdAnsweredData {
   error?: CommandFailure;
 }
 
-/** A name the caller chooses for several file changes that are one step for the person (a paste, a drop of several entries). */
+/** A name the caller chooses for several file changes that are one step for the person (a paste, a drop of several entries), or the desk's name for the changes one request of Eris's made (JV-19, ADR 0655). */
 export type UndoGroup = string;
 
 /** One invocation on the desk's undo stack: what ran, with what, what it answered, who ran it and when, and the command that undoes it. */
@@ -5572,8 +5712,10 @@ export interface UndoEntry {
   at: string;
   /** The command that undoes it: its `undo`, or fs.restore for a write. */
   inverse: CommandId;
-  /** The group the caller gave a rename or a copy: entries next to each other on the stack with the same caller and group are undone and redone as one step. */
+  /** The group the caller gave a rename or a copy, or the desk gave every change of one request of Eris's: entries next to each other on the stack with the same caller and group (file operations, or entries that carry a request) are undone and redone as one step. */
   group?: UndoGroup;
+  /** The person's request a group of Eris's changes was made for: their line, or the routine's name (JV-19, ADR 0655). */
+  request?: string;
 }
 
 /** Undo the newest entry of the desk's undo stack, whoever pushed it: run its inverse with { args, result }. */
@@ -5893,7 +6035,7 @@ export interface ComputerFilesOpenParams {
 /** Result of computer.files.open: the app that opened the file, once it runs. */
 export type ComputerFilesOpenResult = ComputerDone;
 
-/** Parameters of computer.apps.activate and computer.apps.quit: the running app's pid. */
+/** Parameters of computer.apps.activate, computer.apps.hide and computer.apps.quit: the running app's pid. */
 export interface ComputerAppParams {
   pid: number;
   invocationId?: ComputerInvocationId;
@@ -5909,6 +6051,16 @@ export interface ComputerAppsActivateRequest {
 
 /** Result of computer.apps.activate. */
 export type ComputerAppsActivateResult = ComputerDone;
+
+/** Hide an app with its windows, as the Dock's Hide does (ADR 0662). Showing it again (computer.apps.activate) undoes it, so an agent's hide asks for no approval card. */
+export interface ComputerAppsHideRequest {
+  id: RequestId;
+  method: "computer.apps.hide";
+  params: ComputerAppParams;
+}
+
+/** Result of computer.apps.hide: the app, hidden. */
+export type ComputerAppsHideResult = ComputerDone;
 
 /** Ask an app to quit, as the Dock's Quit does: it may ask the person to save first, or refuse. Nothing force-quits. */
 export interface ComputerAppsQuitRequest {
@@ -6265,6 +6417,61 @@ export interface ComputerPointData {
 export interface ComputerPointEvent {
   event: "computer.point";
   data: ComputerPointData;
+}
+
+/** A disk the person can eject, as the Finder's sidebar shows it (ADR 0662): its name and where it is mounted. */
+export interface ComputerVolume {
+  name: string;
+  path: string;
+}
+
+/** The disks that can be ejected now: disk images and external or removable disks. Never the startup disk. Reads only, under computer:see. */
+export interface ComputerVolumesListRequest {
+  id: RequestId;
+  method: "computer.volumes.list";
+  params: ComputerSeeParams;
+}
+
+/** Result of computer.volumes.list. */
+export interface ComputerVolumesListResult {
+  volumes: ComputerVolume[];
+}
+
+/** Eject a disk by the path computer.volumes.list gave, as the Finder's Eject does (ADR 0662). A path that is not an ejectable disk now is not_found. When the system refuses (a program still uses the disk, or work on it is unsaved), its refusal is the answer as it said it, and nothing is forced. It can be taken back by connecting the disk again, so an agent's eject asks for no approval card. Under computer:control. */
+export interface ComputerVolumesEjectRequest {
+  id: RequestId;
+  method: "computer.volumes.eject";
+  params: ComputerVolumesEjectParams;
+}
+
+/** Parameters of computer.volumes.eject: the disk's path. invocationId: the agent's command endue.computer.eject this eject serves, from endue.computer alone. */
+export interface ComputerVolumesEjectParams {
+  path: string;
+  invocationId?: ComputerInvocationId;
+  scope: ComputerControlPermission;
+}
+
+/** Result of computer.volumes.eject: the disk that was ejected. */
+export interface ComputerVolumesEjectResult {
+  ejected: ComputerVolume;
+}
+
+/** Empty the Trash, as the Finder's Empty Trash does (ADR 0662). It cannot be taken back: an agent never calls it itself (permission_denied); it asks through the command endue.computer.empty-trash, which waits for the person's approval at every call and is held while they are away (ADR 0500). Under computer:control. */
+export interface ComputerTrashEmptyRequest {
+  id: RequestId;
+  method: "computer.trash.empty";
+  params: ComputerTrashEmptyParams;
+}
+
+/** Parameters of computer.trash.empty. invocationId: the agent's command endue.computer.empty-trash this serves, from endue.computer alone, good for one emptying. */
+export interface ComputerTrashEmptyParams {
+  invocationId?: ComputerInvocationId;
+  scope: ComputerControlPermission;
+}
+
+/** Result of computer.trash.empty: how many items were in the Trash. */
+export interface ComputerTrashEmptyResult {
+  items: number;
 }
 
 /** What is being done to the computer, as it happens, so the desk shows a banner with Stop while an agent operates it. Sent to perm:manage holders and callers holding computer:see without apps. */
@@ -8774,6 +8981,87 @@ export interface PhoneChangedEvent {
 /** Payload of phone.changed: the phone that just paired, when one did. */
 export interface PhoneChangedData {
   paired?: PhoneDeviceId;
+}
+
+/** A question Eris holds for the person (ADR 0621), as the open phone pages show it. A tier 3 question is an act that cannot be taken back: the phone shows its number, and only that number typed there approves it (ADR 0646). */
+export interface PhoneAsk {
+  /** The question's id in the runtime's queue. */
+  id: string;
+  /** The question, with what will happen, as she asks it. */
+  line: string;
+  /** 2: a yes answers it. 3: only its number does. */
+  tier: number;
+  /** The two-digit number of a tier 3 question for the phone, a number of its own, not the one on the desk's screen. */
+  code?: number;
+}
+
+/** What a told line is: something from her feed, the day's briefing or wrap-up, the line that catches the person up, or anything else she would say first. */
+export type PhoneTellKind = "feed" | "briefing" | "catchUp" | "other";
+
+/** The questions Eris holds, for every open phone page and every page that opens: the list replaces the one before, and an empty list clears it. While a list is published, a line from a phone is offered to the runtime first (phone.line). */
+export interface PhoneAsksRequest {
+  id: RequestId;
+  method: "phone.asks";
+  params: PhoneAsksParams;
+}
+
+/** Parameters of phone.asks. */
+export interface PhoneAsksParams {
+  items: PhoneAsk[];
+}
+
+/** Result of phone.asks: how many open pages show it now. */
+export interface PhoneAsksResult {
+  open: number;
+}
+
+/** Her line to every open phone page now, shown and read aloud as hers: what she would say first while the person is away from the desk. Nothing is kept for a page that opens later. */
+export interface PhoneTellRequest {
+  id: RequestId;
+  method: "phone.tell";
+  params: PhoneTellParams;
+}
+
+/** Parameters of phone.tell. */
+export interface PhoneTellParams {
+  text: string;
+  kind: PhoneTellKind;
+}
+
+/** Result of phone.tell: how many open pages it reached; 0 when none is open, and the runtime keeps the line as it would. */
+export interface PhoneTellResult {
+  delivered: number;
+}
+
+/** The runtime's verdict on a phone's line (phone.line): taken, it answered a question and goes no further, and reply is what the phone shows; not taken, it goes to Eris as the person's line. A line without a verdict within 2 s goes to Eris. not_found for a line that no longer waits. */
+export interface PhoneLineTakenRequest {
+  id: RequestId;
+  method: "phone.lineTaken";
+  params: PhoneLineTakenParams;
+}
+
+/** Parameters of phone.lineTaken. */
+export interface PhoneLineTakenParams {
+  lineId: string;
+  taken: boolean;
+  /** What the phone shows, as her line: the answer taken, or what she needs instead (the number). */
+  reply?: string;
+}
+
+/** Result of phone.lineTaken. */
+export type PhoneLineTakenResult = Record<string, never>;
+
+/** A paired phone's line while questions are published: the runtime reads it as an answer first and says so with phone.lineTaken. For the runtime alone. */
+export interface PhoneLineEvent {
+  event: "phone.line";
+  data: PhoneLineData;
+}
+
+/** Payload of phone.line. */
+export interface PhoneLineData {
+  deviceId: PhoneDeviceId;
+  lineId: string;
+  text: string;
 }
 
 /** Start a program. Output arrives as proc.output events, the end as proc.exit. */
@@ -12176,6 +12464,8 @@ export interface SystemState {
   wifi?: SystemWifi;
   bluetooth?: SystemBluetooth;
   disk?: SystemDisk;
+  outputs?: SystemOutputs;
+  inputSources?: SystemInputSources;
 }
 
 /** The output volume, from 0 (silent) to 100. */
@@ -12234,17 +12524,42 @@ export interface SystemDisk {
   total: number;
 }
 
-/** Change the volume, the mute, the appearance, the brightness, do-not-disturb or a radio; what is absent stays. Answers the state after the change. A change the system has no supported way to make is unsupported, and nothing changed. */
+/** The sound output devices (ADR 0660) and the one sound plays on now (current, a device's id; absent when the system names none). Absent where the system cannot list them. */
+export interface SystemOutputs {
+  current?: SystemDeviceId;
+  devices: SystemChoice[];
+}
+
+/** The keyboard input sources the person enabled (ADR 0660) and the one typing goes through now (current, a source's id). Absent where the system cannot list them. */
+export interface SystemInputSources {
+  current?: SystemDeviceId;
+  sources: SystemChoice[];
+}
+
+/** An output device or an input source: the id system.set takes and the name the system shows. */
+export interface SystemChoice {
+  id: SystemDeviceId;
+  name: string;
+}
+
+/** The system's own id of an output device (Core Audio's device UID on macOS) or an input source (com.apple.keylayout.US). */
+export type SystemDeviceId = string;
+
+/** Change the volume, the mute, the output device, the input source, the appearance, the brightness, do-not-disturb or a radio; what is absent stays. Answers the state after the change. A change the system has no supported way to make is unsupported, and nothing changed. */
 export interface SystemSetRequest {
   id: RequestId;
   method: "system.set";
   params: SystemSetParams;
 }
 
-/** Parameters of system.set. volume and muted need the sound group, appearance the appearance group, brightness the display group, focus the focus group, wifi and bluetooth the radios group; at least one is given. */
+/** Parameters of system.set. volume, muted and output need the sound group, appearance and inputSource the appearance group, brightness the display group, focus the focus group, wifi and bluetooth the radios group; at least one is given. */
 export interface SystemSetParams {
   volume?: SystemVolume;
   muted?: boolean;
+  /** Play sound on this output device (an id from system.state's outputs). */
+  output?: SystemDeviceId;
+  /** Type through this enabled input source (an id from system.state's inputSources). */
+  inputSource?: SystemDeviceId;
   appearance?: SystemAppearance;
   brightness?: SystemLevel;
   /** Turn do-not-disturb on or off. */
@@ -12261,7 +12576,7 @@ export interface SystemSetParams {
 /** Result of system.set: the state after the change. */
 export type SystemSetResult = SystemState;
 
-/** Do one thing now. keep-awake and allow-sleep are the power group; open-settings is the group of its pane (wifi and bluetooth radios, displays display, focus focus). sleep-display and screenshot are the display group, lock and log-out the session group, sleep, restart and shut-down the power group. An agent's restart, shut-down and log-out wait for the person's approval (ADR 0078); the person's own spoken command keeps its spoken tier (ADR 0444). */
+/** Do one thing now. play-pause, next and previous are the sound group; keep-awake and allow-sleep are the power group; open-settings is the group of its pane (wifi and bluetooth radios, displays display, focus focus, sound sound, keyboard appearance, battery power). sleep-display and screenshot are the display group, lock and log-out the session group, sleep, restart and shut-down the power group. An agent's restart, shut-down and log-out wait for the person's approval (ADR 0078); the person's own spoken command keeps its spoken tier (ADR 0444). */
 export interface SystemActRequest {
   id: RequestId;
   method: "system.act";
@@ -12286,8 +12601,11 @@ export interface SystemActParams {
   invocationId?: string;
 }
 
-/** sleep-display: turn the displays off now. lock: lock the login session (the login window asks for the password). sleep: put the computer to sleep. restart, shut-down, log-out: as the system's own menu, apps asked to quit first. screenshot: the whole screen, as a PNG file or on the clipboard. keep-awake: keep the computer from sleeping for a reason, until allow-sleep, its run ends, its minutes pass or the desk quits; a new hold replaces the one before. allow-sleep: end the hold. open-settings: open a pane of the system's settings, where the person joins a network, pairs a device or sets what the system offers no other way to set. */
+/** play-pause, next, previous: the media keys, on whatever app is playing now (ADR 0660). sleep-display: turn the displays off now. lock: lock the login session (the login window asks for the password). sleep: put the computer to sleep. restart, shut-down, log-out: as the system's own menu, apps asked to quit first. screenshot: the whole screen, as a PNG file or on the clipboard. keep-awake: keep the computer from sleeping for a reason, until allow-sleep, its run ends, its minutes pass or the desk quits; a new hold replaces the one before. allow-sleep: end the hold. open-settings: open a pane of the system's settings, where the person joins a network, pairs a device or sets what the system offers no other way to set. */
 export type SystemAct =
+  | "play-pause"
+  | "next"
+  | "previous"
   | "sleep-display"
   | "lock"
   | "sleep"
@@ -12300,7 +12618,14 @@ export type SystemAct =
   | "open-settings";
 
 /** A pane of the system's settings. */
-export type SystemPane = "wifi" | "bluetooth" | "displays" | "focus";
+export type SystemPane =
+  | "wifi"
+  | "bluetooth"
+  | "displays"
+  | "focus"
+  | "sound"
+  | "keyboard"
+  | "battery";
 
 /** Result of system.act: the act was handed to the system. */
 export interface SystemActResult {
@@ -13356,6 +13681,8 @@ export interface BridgeMethodMap {
   "brain.run": { params: BrainRunParams; result: BrainRunResult };
   "brain.stop": { params: BrainStopParams; result: BrainStopResult };
   "brain.halt": { params: BrainHaltParams; result: BrainHaltResult };
+  "brain.undo": { params: BrainUndoParams; result: BrainUndoResult };
+  "brain.acts": { params: BrainActsParams; result: BrainActsResult };
   "brain.agents.list": { params: BrainAgentsListParams; result: BrainAgentsListResult };
   "brain.agents.card": { params: BrainAgentsCardParams; result: BrainAgentsCardResult };
   "brain.spaces.list": { params: BrainSpacesListParams; result: BrainSpacesListResult };
@@ -13654,7 +13981,14 @@ export interface BridgeMethodMap {
   "computer.apps.launch": { params: ComputerAppsLaunchParams; result: ComputerAppsLaunchResult };
   "computer.files.open": { params: ComputerFilesOpenParams; result: ComputerFilesOpenResult };
   "computer.apps.activate": { params: ComputerAppParams; result: ComputerAppsActivateResult };
+  "computer.apps.hide": { params: ComputerAppParams; result: ComputerAppsHideResult };
   "computer.apps.quit": { params: ComputerAppParams; result: ComputerAppsQuitResult };
+  "computer.volumes.list": { params: ComputerSeeParams; result: ComputerVolumesListResult };
+  "computer.volumes.eject": {
+    params: ComputerVolumesEjectParams;
+    result: ComputerVolumesEjectResult;
+  };
+  "computer.trash.empty": { params: ComputerTrashEmptyParams; result: ComputerTrashEmptyResult };
   "computer.ax.tree": { params: ComputerAxTreeParams; result: ComputerAxTreeResult };
   "computer.ax.find": { params: ComputerAxFindParams; result: ComputerAxFindResult };
   "computer.point": { params: ComputerPointParams; result: ComputerPointResult };
@@ -13714,7 +14048,13 @@ export interface BridgeMethodMap {
   "phone.setEnabled": { params: PhoneSetEnabledParams; result: PhoneSetEnabledResult };
   "phone.pair": { params: PhonePairParams; result: PhonePairResult };
   "phone.unpair": { params: PhoneUnpairParams; result: PhoneUnpairResult };
+  "phone.asks": { params: PhoneAsksParams; result: PhoneAsksResult };
+  "phone.tell": { params: PhoneTellParams; result: PhoneTellResult };
+  "phone.lineTaken": { params: PhoneLineTakenParams; result: PhoneLineTakenResult };
   "attention.get": { params: AttentionGetParams; result: AttentionGetResult };
+  "attention.note": { params: AttentionNoteParams; result: AttentionNoteResult };
+  "attention.notes": { params: AttentionNotesParams; result: AttentionNotesResult };
+  "attention.forget": { params: AttentionForgetParams; result: AttentionForgetResult };
 }
 
 /** A bridge method name. */
@@ -13793,6 +14133,8 @@ export const BRIDGE_METHODS = [
   "brain.run",
   "brain.stop",
   "brain.halt",
+  "brain.undo",
+  "brain.acts",
   "brain.agents.list",
   "brain.agents.card",
   "brain.spaces.list",
@@ -13971,7 +14313,11 @@ export const BRIDGE_METHODS = [
   "computer.apps.launch",
   "computer.files.open",
   "computer.apps.activate",
+  "computer.apps.hide",
   "computer.apps.quit",
+  "computer.volumes.list",
+  "computer.volumes.eject",
+  "computer.trash.empty",
   "computer.ax.tree",
   "computer.ax.find",
   "computer.point",
@@ -14031,5 +14377,11 @@ export const BRIDGE_METHODS = [
   "phone.setEnabled",
   "phone.pair",
   "phone.unpair",
+  "phone.asks",
+  "phone.tell",
+  "phone.lineTaken",
   "attention.get",
+  "attention.note",
+  "attention.notes",
+  "attention.forget",
 ] as const satisfies readonly BridgeMethod[];

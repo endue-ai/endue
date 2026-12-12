@@ -9,7 +9,7 @@
 // runtime's own setting brain.use (ADR 0094); after the relaunch it is still the one picked. The logs
 // folder is covered by crates/desk-boot/src/core_files.rs's unit test.
 import { $, browser, expect } from "@wdio/globals";
-import { inFrame, MODE, press, shellReady, waitForData } from "../support/desk";
+import { BRAINS, inFrame, openBrains, press, shellReady, waitForData } from "../support/desk";
 import { openApps } from "../support/windows";
 
 const ASK = "e2e.ask";
@@ -29,9 +29,8 @@ async function ask(): Promise<void> {
 const answers = () => inFrame(ASK, () => $("[data-testid=answers]").getText());
 
 async function pickBrain(brain: string): Promise<void> {
-  const popover = $(`${MODE} [data-popover=brain]`);
-  if (!(await popover.isExisting())) await press(`${MODE} [data-key=rail-brain]`);
-  await press(`${MODE} [data-popover=brain] [data-key=brain-${brain}]`);
+  await openBrains();
+  await press(`${BRAINS} [data-key=brain-${brain}]`);
 }
 
 describe("persist: grants and settings across a relaunch", () => {
@@ -71,10 +70,7 @@ describe("persist: grants and settings across a relaunch", () => {
       await expect($("#prompt button[data-answer=always]")).not.toBeDisplayed();
     });
 
-    await press(`${MODE} [data-key=rail-brain]`);
-    await expect($(`${MODE} [data-popover=brain] [data-key=brain-echo]`)).toHaveAttribute(
-      "aria-checked",
-      "true",
-    );
+    await openBrains();
+    await expect($(`${BRAINS} [data-key=brain-echo]`)).toHaveAttribute("aria-checked", "true");
   });
 });

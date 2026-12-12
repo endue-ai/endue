@@ -434,6 +434,8 @@ fn valid_vectors_roundtrip_through_generated_types() {
                 "BrainDesk" => roundtrip::<BrainDesk>(vector),
                 "BrainStopResult" => roundtrip::<desk_bridge::BrainStopResult>(vector),
                 "BrainHaltResult" => roundtrip::<desk_bridge::BrainHaltResult>(vector),
+                "BrainUndoResult" => roundtrip::<desk_bridge::BrainUndoResult>(vector),
+                "BrainActsResult" => roundtrip::<desk_bridge::BrainActsResult>(vector),
                 "StudioMessagesListResult" => {
                     roundtrip::<desk_bridge::StudioMessagesListResult>(vector)
                 }
@@ -466,7 +468,9 @@ fn valid_vectors_roundtrip_through_generated_types() {
                 "VoiceHearResult" => roundtrip::<desk_bridge::VoiceHearResult>(vector),
                 "PhoneStatusResult" => roundtrip::<desk_bridge::PhoneStatusResult>(vector),
                 "PhonePairResult" => roundtrip::<desk_bridge::PhonePairResult>(vector),
+                "PhoneTellResult" => roundtrip::<desk_bridge::PhoneTellResult>(vector),
                 "AttentionGetResult" => roundtrip::<desk_bridge::AttentionGetResult>(vector),
+                "AttentionNotesResult" => roundtrip::<desk_bridge::AttentionNotesResult>(vector),
                 other => panic!("{}: no Rust type mapped for {other}", vector.file),
             }
         }

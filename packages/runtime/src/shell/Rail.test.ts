@@ -1,370 +1,284 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { BrainStatus } from "../bridge/types";
-import type { ShellCtx } from "./context";
-import { mountRail } from "./Rail";
-import { type DeskState, emptyState, Store, sampleState } from "./state";
+import { hubFor } from "../promise/hub";
+import { card, MINUTE, mount, NOW, parts, type Rig, SYSTEM, settle, tileOf } from "./rail-fixtures";
+import { sampleState } from "./state";
 
-/** The runtime as the rail reads it: a keymap that binds Tile, and the commands it runs. */
-const runtimeOf = (run = vi.fn(async () => undefined)) => ({
-  keymap: {
-    onChange: () => () => {},
-    bindings: () => [{ command: "desk.windows.tile", combo: "Meta+Alt+G" }],
-  },
-  commands: { run },
-});
-const keyOf = (command: string) => (command === "desk.windows.tile" ? "⌥⌘G" : "");
-
-describe("the brain popover (ADR 0094)", () => {
-  let root: HTMLDivElement;
-  let store: Store;
-  let dispose: () => void;
-  const use = vi.fn();
-
-  beforeEach(() => {
-    use.mockReset();
-    store = new Store(sampleState("en", 0));
-    store.set({ brain: { mode: "cloud", credits: 0, brain: "endue" }, popover: "brain" });
-    root = document.createElement("div");
-    document.body.append(root);
-    const ctx = {
-      store,
-      bridge: { brain: { use } },
-      runtime: runtimeOf(),
-      keyOf,
-      tr: (key: string, vars?: Record<string, unknown>) =>
-        vars ? `${key} ${JSON.stringify(vars)}` : key,
-    } as unknown as ShellCtx;
-    dispose = mountRail(root, ctx);
-  });
-
+describe("the rail's live tiles (ADR 0710)", () => {
+  let rig: Rig;
   afterEach(() => {
-    dispose();
-    root.remove();
+    rig.dispose();
+    rig.root.remove();
+    hubFor(rig.store).setTimers([]);
   });
 
-  const segments = () =>
-    [...root.querySelectorAll<HTMLButtonElement>("[data-popover=brain] [role=radio]")].map((b) => [
-      b.dataset.key,
-      b.getAttribute("aria-checked"),
-    ]);
-
-  it("offers endue AI, Codex, Claude Code, local and echo and marks the brain the desk chose", () => {
-    expect(segments()).toEqual([
-      ["brain-endue", "true"],
-      ["brain-codex", "false"],
-      ["brain-claude", "false"],
-      ["brain-local", "false"],
-      ["brain-echo", "false"],
-    ]);
-  });
-
-  it("chooses the person's Claude Code (ADR 0109)", async () => {
-    const claude: BrainStatus = { mode: "cloud", credits: 0, brain: "claude" };
-    use.mockResolvedValue(claude);
-    root.querySelector<HTMLButtonElement>("[data-key=brain-claude]")?.click();
-    await vi.waitFor(() => expect(store.get().brain).toEqual(claude));
-    expect(use).toHaveBeenCalledWith("claude");
-    expect(segments()[2]).toEqual(["brain-claude", "true"]);
-    const item = root.querySelector('[data-rail="brain"]');
-    await vi.waitFor(() => expect(item?.getAttribute("aria-label")).toBe("brainClaude"));
-  });
-
-  it("names the brain that stands in for the chosen one", async () => {
-    store.set({ brain: { mode: "cloud", credits: 0, brain: "endue", answering: "codex" } });
-    const item = root.querySelector('[data-rail="brain"]');
-    await vi.waitFor(() => expect(item?.getAttribute("aria-label")).toBe("brainCodex"));
-    expect(segments()[0]).toEqual(["brain-endue", "true"]);
-  });
-
-  it("switches through bridge.brain.use and shows what the desk answers", async () => {
-    const local: BrainStatus = { mode: "local", model: "llama3.2", brain: "local" };
-    use.mockResolvedValue(local);
-    root.querySelector<HTMLButtonElement>("[data-key=brain-local]")?.click();
-    await vi.waitFor(() => expect(store.get().brain).toEqual(local));
-    expect(use).toHaveBeenCalledWith("local");
-    expect(segments()[3]).toEqual(["brain-local", "true"]);
-  });
-
-  it("keeps the chosen brain marked while the local brain stands in for it", () => {
-    store.set({ brain: { mode: "local", model: "llama3.2", brain: "echo", fallback: true } });
-    expect(segments()[4]).toEqual(["brain-echo", "true"]);
-    const note = root.querySelector("[data-popover=brain] .brain-fallback");
-    expect(note?.textContent).toBe("brainFallback");
-  });
-});
-
-describe("the other desks (#158 finding 8)", () => {
-  let root: HTMLDivElement;
-  let store: Store;
-  let dispose: () => void;
-
-  const mount = (state: DeskState) => {
-    store = new Store(state);
-    root = document.createElement("div");
-    document.body.append(root);
-    const ctx = {
-      store,
-      bridge: { brain: { use: vi.fn() } },
-      runtime: runtimeOf(),
-      keyOf,
-      tr: (key: string, vars?: Record<string, unknown>) =>
-        vars ? `${key} ${JSON.stringify(vars)}` : key,
-    } as unknown as ShellCtx;
-    dispose = mountRail(root, ctx);
-  };
-  const label = () => root.querySelector('[data-rail="desks"]')?.getAttribute("aria-label");
-
-  afterEach(() => {
-    dispose();
-    root.remove();
-  });
-
-  it("counts none, not minus one, when no desk is known", () => {
-    mount(emptyState("en"));
-    expect(label()).toBe("desks · 0");
-    store.set({ popover: "desks" });
-    const pop = root.querySelector("[data-popover=desks]");
-    expect(pop?.querySelector(".pop-title")?.textContent).toBe("desks · 0");
-    // Nothing to bring here: the popover says so instead of offering a button that does nothing.
-    expect(pop?.querySelector("[data-key=desks-bring]")).toBeNull();
-    expect(pop?.querySelector(".pop-row")?.textContent).toBe("empty");
-  });
-
-  it("counts the desks other than this one", () => {
-    mount(sampleState("en", 0));
-    expect(label()).toBe("desks · 1");
-    // A list that does not name this desk counts every desk in it.
-    store.set({ desks: store.get().desks.filter((d) => !d.here) });
-    expect(label()).toBe("desks · 1");
-  });
-});
-
-describe("the Arrange button (ADR 0220)", () => {
-  let root: HTMLDivElement;
-  let store: Store;
-  let dispose: () => void;
-  const run = vi.fn(async () => undefined);
-
-  const window_ = (id: string, more: Record<string, unknown> = {}) => ({
-    id,
-    app: "endue.shell",
-    x: 0,
-    y: 0,
-    w: 400,
-    h: 300,
-    pinned: false,
-    ...more,
-  });
-  const button = () => root.querySelector<HTMLButtonElement>('[data-rail="arrange"]');
-  const actions = () => root.querySelector<HTMLElement>('[data-popover="arrange"]');
-  const action = (key: string) =>
-    actions()?.querySelector<HTMLButtonElement>(`[data-arrange="${key}"]`);
-  const over = (el: Element | null) => {
-    el?.dispatchEvent(new Event("pointerover", { bubbles: true }));
-    el?.dispatchEvent(new Event("pointermove", { bubbles: true }));
-  };
-  const off = (el: Element | null) => el?.dispatchEvent(new Event("pointerleave"));
-
-  beforeEach(() => {
-    vi.useFakeTimers();
-    run.mockClear();
-    const state = sampleState("en", 0);
-    store = new Store({
-      ...state,
-      wm: { ...state.wm, windows: { "1": [window_("notes")] } },
-    } as DeskState);
-    root = document.createElement("div");
-    document.body.append(root);
-    const ctx = {
-      store,
-      bridge: { brain: { use: vi.fn() } },
-      runtime: runtimeOf(run),
-      keyOf,
-      tr: (key: string) => key,
-    } as unknown as ShellCtx;
-    dispose = mountRail(root, ctx);
-  });
-
-  afterEach(() => {
-    dispose();
-    root.remove();
-    vi.useRealTimers();
-  });
-
-  it("is the rail's last button and shows its actions once the pointer is on it", () => {
-    const all = [...root.querySelectorAll<HTMLElement>(".rail-button")].map((b) => b.dataset.rail);
-    expect(all.at(-1)).toBe("arrange");
-    expect(actions()).toBeNull();
-    over(button());
-    expect(store.get().popover).toBe("arrange");
-    expect(
-      [...(actions()?.querySelectorAll("[data-arrange]") ?? [])].map((b) => b.textContent),
-    ).toEqual([
-      "Tile windows⌥⌘G",
-      "Cascade windows",
-      "Spread windows out",
-      "Restore previous layout",
-    ]);
-    expect(action("tile")?.getAttribute("aria-keyshortcuts")).toBe("Meta+Alt+G");
-    expect(actions()?.querySelector("[role=separator]")?.nextElementSibling).toBe(
-      action("restore"),
-    );
-  });
-
-  it("puts them away once the pointer has left the button and the actions, not before", () => {
-    over(button());
-    off(root.querySelector(".rail"));
-    vi.advanceTimersByTime(300);
-    expect(actions()).not.toBeNull();
-    // Onto the actions in time: they stay for as long as the pointer is on them.
-    actions()?.parentElement?.dispatchEvent(new Event("pointerenter"));
-    vi.advanceTimersByTime(2000);
-    expect(actions()).not.toBeNull();
-    actions()?.parentElement?.dispatchEvent(new Event("pointerleave"));
-    vi.advanceTimersByTime(349);
-    expect(actions()).not.toBeNull();
-    vi.advanceTimersByTime(1);
-    expect(actions()).toBeNull();
-    expect(store.get().popover).toBeNull();
-  });
-
-  it("keeps them open after a press, until the next press", () => {
-    over(button());
-    button()?.click();
-    off(root.querySelector(".rail"));
-    vi.advanceTimersByTime(2000);
-    expect(actions()).not.toBeNull();
-    button()?.click();
-    expect(actions()).toBeNull();
-    // With no pointer on it (the keyboard, a touch): a press opens them, and they stay.
-    button()?.click();
-    vi.advanceTimersByTime(2000);
-    expect(actions()).not.toBeNull();
-  });
-
-  it("stays closed under a stationary pointer when a press redraws the Arrange button", () => {
-    over(button());
-    button()?.click();
-    off(root.querySelector(".rail"));
-    vi.advanceTimersByTime(500);
-    over(button());
-    const pressed = button();
-    pressed?.click();
-    expect(button()).not.toBe(pressed);
-    // Chromium can hit-test the rail itself before it hits the replacement button.
-    root.querySelector(".rail")?.dispatchEvent(new Event("pointerover", { bubbles: true }));
-    over(button());
-    expect(actions()).toBeNull();
-    over(root.querySelector('[data-rail="tasks"]'));
-    over(button());
-    expect(actions()).not.toBeNull();
-  });
-
-  it("opens over no other popover of the rail", () => {
-    store.set({ popover: "tasks" });
-    over(button());
-    expect(store.get().popover).toBe("tasks");
-  });
-
-  it("runs an action's command and closes; one that cannot run does nothing", () => {
-    over(button());
-    expect(action("restore")?.getAttribute("aria-disabled")).toBe("true");
-    action("restore")?.click();
-    expect(run).not.toHaveBeenCalled();
-    expect(actions()).not.toBeNull();
-    expect(action("tile")?.getAttribute("aria-disabled")).toBe("false");
-    action("tile")?.click();
-    expect(run).toHaveBeenCalledWith("desk.windows.tile");
-    expect(actions()).toBeNull();
-  });
-
-  it("offers Restore once the window manager has an arrangement to put back", () => {
-    over(button());
-    store.set({ wm: { ...store.get().wm, restorable: true } });
-    expect(action("restore")?.getAttribute("aria-disabled")).toBe("false");
-    action("restore")?.click();
-    expect(run).toHaveBeenCalledWith("desk.windows.restore-arrangement");
-  });
-});
-
-describe("the rail's shape (#292)", () => {
-  let root: HTMLDivElement;
-  let store: Store;
-  let dispose: () => void;
-
-  beforeEach(() => {
-    store = new Store(sampleState("en", 0));
-    root = document.createElement("div");
-    document.body.append(root);
-    const ctx = {
-      store,
-      bridge: { brain: { use: vi.fn() } },
-      runtime: runtimeOf(),
-      keyOf,
-      tr: (key: string) => key,
-    } as unknown as ShellCtx;
-    dispose = mountRail(root, ctx);
-  });
-
-  afterEach(() => {
-    dispose();
-    root.remove();
-  });
-
-  it("stands in three groups", () => {
-    const parts = [...root.querySelectorAll<HTMLElement>(".rail > *")].map(
-      (part) => part.dataset.rail ?? part.getAttribute("role"),
-    );
-    expect(parts).toEqual([
-      "brain",
-      "sees",
-      "tasks",
+  it("stands in groups: the day, then the computer, then Arrange", async () => {
+    rig = mount({ system: SYSTEM, unread: () => 2 });
+    await settle();
+    expect(parts(rig.root)).toEqual([
+      "clock",
       "separator",
-      "desks",
-      "vm",
+      "notify",
+      "sound",
+      "power",
       "listen",
       "separator",
       "arrange",
     ]);
-    expect(root.querySelectorAll(".rail button[data-rail]")).toHaveLength(7);
-    expect(root.querySelectorAll('.rail [role="separator"]')).toHaveLength(2);
   });
 
-  it("the button whose state is on takes the fill", () => {
-    const on = () =>
-      [...root.querySelectorAll<HTMLElement>(".rail .is-on")].map((b) => b.dataset.rail);
-    const listen = () => root.querySelector<HTMLElement>('[data-rail="listen"]');
-    // The sample desk listens.
-    expect(on()).toEqual(["listen"]);
+  it("leaves out what a desk cannot fill: no sound, battery or notifications in a browser", async () => {
+    rig = mount();
+    await settle();
+    expect(parts(rig.root)).toEqual(["clock", "listen", "separator", "arrange"]);
+  });
+
+  it("shows one value and one word, and the time without moving on its own", async () => {
+    rig = mount({ system: SYSTEM, unread: () => 2 });
+    await settle();
+    const clock = tileOf(rig.root, "clock");
+    expect(clock?.querySelector(".rail-value")?.textContent).toBe("16:40");
+    expect(clock?.querySelector(".rail-word")?.textContent).toBe("Sat");
+    expect(clock?.querySelector(".rail-amount")).toBeNull();
+    expect(tileOf(rig.root, "notify")?.querySelector(".rail-value")?.textContent).toBe("2");
+  });
+
+  it("draws the sound's level and the battery's charge as the border, from the top's middle", async () => {
+    rig = mount({ system: SYSTEM });
+    await settle();
+    const fill = (id: string) =>
+      tileOf(rig.root, id)?.querySelector(".rail-amount-fill")?.getAttribute("stroke-dasharray");
+    expect(fill("sound")).toBe("60 40");
+    expect(fill("power")).toBe("82 18");
+    expect(
+      tileOf(rig.root, "power")?.querySelector(".rail-amount-fill")?.getAttribute("pathLength"),
+    ).toBe("100");
+  });
+
+  it("takes a colour only when it needs the person", async () => {
+    rig = mount({ system: { ...SYSTEM, power: { battery: true, charge: 8, charging: false } } });
+    await settle();
+    expect(tileOf(rig.root, "power")?.dataset.tone).toBe("danger");
+    expect(tileOf(rig.root, "sound")?.dataset.tone).toBeUndefined();
+    expect(tileOf(rig.root, "clock")?.dataset.tone).toBeUndefined();
+  });
+
+  it("follows the notification count as the centre tells it", async () => {
+    let unread = 0;
+    rig = mount({ unread: () => unread });
+    await settle();
+    expect(tileOf(rig.root, "notify")?.querySelector(".rail-value.is-glyph")).not.toBeNull();
+    unread = 4;
+    rig.told();
+    expect(tileOf(rig.root, "notify")?.querySelector(".rail-value")?.textContent).toBe("4");
+  });
+
+  it("opens the notification centre on a press, not a card", async () => {
+    rig = mount({ unread: () => 3 });
+    await settle();
+    tileOf(rig.root, "notify")?.click();
+    expect(rig.run).toHaveBeenCalledWith("desk.notify.history", undefined);
+    expect(rig.store.get().popover).toBeNull();
+    expect(tileOf(rig.root, "notify")?.hasAttribute("aria-expanded")).toBe(false);
+  });
+});
+
+describe("a tile's card", () => {
+  let rig: Rig;
+  afterEach(() => {
+    rig.dispose();
+    rig.root.remove();
+    hubFor(rig.store).setTimers([]);
+  });
+
+  it("the sound's: quieter, louder and mute, shown at once and then sent", async () => {
+    rig = mount({ system: SYSTEM });
+    await settle();
+    tileOf(rig.root, "sound")?.click();
+    expect(rig.store.get().popover).toBe("sound");
+    expect(tileOf(rig.root, "sound")?.getAttribute("aria-expanded")).toBe("true");
+    const sound = card(rig.root, "sound");
+    expect(sound?.querySelector(".rail-card-title")?.textContent).toBe('tileSoundAt {"n":60}');
+    sound?.querySelector<HTMLButtonElement>("[data-key=rail-louder]")?.click();
+    expect(tileOf(rig.root, "sound")?.querySelector(".rail-value")?.textContent).toBe("70");
+    expect(rig.run).toHaveBeenCalledWith("endue.system.volume", { change: 10 });
+    card(rig.root, "sound")?.querySelector<HTMLButtonElement>("[data-key=rail-mute]")?.click();
+    expect(rig.run).toHaveBeenCalledWith("endue.system.mute", { muted: true });
+    expect(card(rig.root, "sound")?.querySelector("[data-key=rail-play]")).not.toBeNull();
+  });
+
+  it("the battery's: Wi-Fi and Bluetooth switches, light or dark, the System app", async () => {
+    rig = mount({ system: SYSTEM });
+    await settle();
+    tileOf(rig.root, "power")?.click();
+    const power = card(rig.root, "power");
+    expect(power?.textContent).toContain("Buds");
+    power?.querySelector<HTMLButtonElement>("[data-key=rail-wifi]")?.click();
+    expect(rig.run).toHaveBeenCalledWith("endue.system.wifi", { on: false });
+    card(rig.root, "power")
+      ?.querySelector<HTMLButtonElement>("[data-key=rail-appearance]")
+      ?.click();
+    expect(rig.run).toHaveBeenCalledWith("endue.system.appearance", { appearance: "light" });
+  });
+
+  it("the clock's: timers to start where Eris keeps promises", async () => {
+    rig = mount({ has: ["desk.promise.add"] });
+    await settle();
+    tileOf(rig.root, "clock")?.click();
+    card(rig.root, "clock")?.querySelector<HTMLButtonElement>("[data-key=rail-timer-5]")?.click();
+    expect(rig.run).toHaveBeenCalledWith("desk.promise.add", {
+      timer: true,
+      inMinutes: 5,
+      about: 'cardTimerAbout {"n":5}',
+    });
+  });
+
+  it("the clock's: asks to read the calendar only when the person has not let it", async () => {
+    rig = mount({ call: (method) => (method === "perm.query" ? { grants: [] } : undefined) });
+    await settle();
+    tileOf(rig.root, "clock")?.click();
+    expect(card(rig.root, "clock")?.querySelector("[data-key=rail-calendar-ask]")).not.toBeNull();
+    // Asking nobody: only perm.query, never perm.request, until the person presses.
+    expect(rig.call.mock.calls.map(([method]) => method)).toEqual(["perm.query"]);
+  });
+
+  it("the clock's: today's events once the calendar is read, and the next one on the tile", async () => {
+    const event = (title: string, start: number, end: number) => ({
+      kind: "event",
+      id: title,
+      title,
+      start: new Date(start).toISOString(),
+      end: new Date(end).toISOString(),
+    });
+    rig = mount({
+      call: (method) =>
+        method === "perm.query"
+          ? { grants: [{ permission: "data:read" }] }
+          : {
+              items: [
+                event("Design review", NOW + 8 * MINUTE, NOW + 38 * MINUTE),
+                event("Dinner", NOW + 140 * MINUTE, NOW + 200 * MINUTE),
+              ],
+            },
+    });
+    await settle();
+    const clock = tileOf(rig.root, "clock");
+    expect(clock?.dataset.tone).toBe("warning");
+    expect(clock?.querySelector(".rail-word")?.textContent).toBe('tileSoon {"n":8}');
+    clock?.click();
+    const rows = [...(card(rig.root, "clock")?.querySelectorAll(".pop-row") ?? [])].map(
+      (row) => row.textContent,
+    );
+    expect(rows).toEqual(["16:48Design review", "19:00Dinner"]);
+  });
+
+  it("a timer's: shows while one runs and cancels it", async () => {
+    rig = mount({ has: ["desk.promise.cancel"] });
+    await settle();
+    expect(tileOf(rig.root, "timer")).toBeNull();
+    hubFor(rig.store).setTimers([{ id: "t1", label: "Tea", at: NOW + 150_000, length: 300_000 }]);
+    const timer = tileOf(rig.root, "timer");
+    expect(timer?.querySelector(".rail-value")?.textContent).toBe("2:30");
+    timer?.click();
+    card(rig.root, "timer")
+      ?.querySelector<HTMLButtonElement>("[data-key=rail-timer-cancel-t1]")
+      ?.click();
+    expect(rig.run).toHaveBeenCalledWith("desk.promise.cancel", { id: "t1" });
+  });
+
+  it("the work's: each task, while any works", async () => {
+    rig = mount();
+    await settle();
+    expect(tileOf(rig.root, "progress")).toBeNull();
+    rig.store.set({
+      tasks: [
+        {
+          id: "a2a_1",
+          sourceAgentId: "eris",
+          targetAgentId: "writer",
+          status: "input_required",
+          goal: "Draft the brief",
+          depth: 1,
+          maxDepth: 3,
+          messageCount: 1,
+          insertedAt: "2026-12-12T07:00:00Z",
+          updatedAt: "2026-12-12T07:00:00Z",
+        },
+      ],
+    });
+    const progress = tileOf(rig.root, "progress");
+    expect(progress?.dataset.tone).toBe("warning");
+    progress?.click();
+    expect(card(rig.root, "progress")?.textContent).toContain("Draft the brief");
+  });
+});
+
+describe("the sound tile under the wheel", () => {
+  let rig: Rig;
+  beforeEach(() => vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] }));
+  afterEach(() => {
+    rig.dispose();
+    rig.root.remove();
+    vi.useRealTimers();
+  });
+
+  it("turns the volume by notches, shown at once and sent once the wheel rests", async () => {
+    rig = mount({ system: SYSTEM });
+    await settle();
+    const wheel = (deltaY: number) =>
+      tileOf(rig.root, "sound")?.dispatchEvent(
+        new WheelEvent("wheel", { deltaY, bubbles: true, cancelable: true }),
+      );
+    wheel(-100);
+    wheel(-100);
+    expect(tileOf(rig.root, "sound")?.querySelector(".rail-value")?.textContent).toBe("70");
+    expect(rig.run).not.toHaveBeenCalledWith("endue.system.volume", expect.anything());
+    vi.advanceTimersByTime(120);
+    expect(rig.run).toHaveBeenCalledWith("endue.system.volume", { change: 10 });
+  });
+});
+
+describe("listening on the rail", () => {
+  it("is always there, on with Eris's star while she listens", async () => {
+    const rig = mount({ state: sampleState("en", 0) });
+    await settle();
+    const listen = () => tileOf(rig.root, "listen");
+    expect(listen()?.classList.contains("is-on")).toBe(true);
+    expect(listen()?.dataset.tone).toBe("star");
     expect(listen()?.getAttribute("aria-pressed")).toBe("true");
-    store.set({ listening: false });
-    expect(on()).toEqual([]);
+    rig.store.set({ listening: false });
+    expect(listen()?.classList.contains("is-on")).toBe(false);
     expect(listen()?.getAttribute("aria-pressed")).toBe("false");
+    expect(listen()?.getAttribute("aria-label")).toBe("listenOff");
+    rig.dispose();
+    rig.root.remove();
   });
+});
 
-  it("names a button in its tooltip on hover and on focus, not while its popover is open", () => {
-    const tooltip = root.querySelector<HTMLElement>("#rail-tooltip");
-    const sees = () => root.querySelector<HTMLElement>('[data-rail="sees"]');
+describe("the tooltip (#292)", () => {
+  it("names a tile on hover and on focus, not while its card is open", async () => {
+    const rig = mount({ system: SYSTEM });
+    await settle();
+    const tooltip = rig.root.querySelector<HTMLElement>("#rail-tooltip");
+    const sound = () => tileOf(rig.root, "sound");
     expect(tooltip?.getAttribute("role")).toBe("tooltip");
     expect(tooltip?.hidden).toBe(true);
-    sees()?.dispatchEvent(new Event("pointerover", { bubbles: true }));
+    sound()?.dispatchEvent(new Event("pointerover", { bubbles: true }));
     expect(tooltip?.hidden).toBe(false);
-    expect(tooltip?.textContent).toBe("sees · 3");
+    expect(tooltip?.textContent).toBe('tileSoundAt {"n":60}');
     expect(tooltip?.dataset.edge).toBe("right");
-    // The label follows what the button says now.
-    store.set({ sees: { ...store.get().sees, mail: true } });
-    expect(tooltip?.textContent).toBe("sees · 4");
-    sees()?.click();
+    sound()?.click();
     expect(tooltip?.hidden).toBe(true);
-    sees()?.click();
+    sound()?.click();
     expect(tooltip?.hidden).toBe(false);
-    root.querySelector(".rail")?.dispatchEvent(new Event("pointerleave"));
+    rig.root.querySelector(".rail")?.dispatchEvent(new Event("pointerleave"));
     expect(tooltip?.hidden).toBe(true);
-    sees()?.dispatchEvent(new Event("focusin", { bubbles: true }));
+    sound()?.dispatchEvent(new Event("focusin", { bubbles: true }));
     expect(tooltip?.hidden).toBe(false);
-    sees()?.dispatchEvent(new Event("focusout", { bubbles: true }));
+    sound()?.dispatchEvent(new Event("focusout", { bubbles: true }));
     expect(tooltip?.hidden).toBe(true);
-    expect(root.querySelector(".rail [title]")).toBeNull();
+    expect(rig.root.querySelector(".rail [title]")).toBeNull();
+    rig.dispose();
+    rig.root.remove();
   });
 });

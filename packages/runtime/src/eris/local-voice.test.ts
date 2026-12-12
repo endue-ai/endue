@@ -3,6 +3,7 @@
 import { LANGUAGES, type Language } from "@endue-ai/bridge";
 import { afterEach, beforeAll, expect, it, vi } from "vitest";
 import { voiceSettings } from "../settings-ui/eris-voice-row";
+import { erisText } from "./copy";
 import {
   type ErisVoiceHost,
   hasLocalVoice,
@@ -215,4 +216,36 @@ it("a reply in a language the local voice lacks still goes to the host, which sp
   const say = replyVoice(voice);
   for (const lang of LANGUAGES) say("…", lang);
   expect(voice.speak.mock.calls.map((call) => (call as unknown[])[1])).toEqual([...LANGUAGES]);
+});
+
+it("says a fixed line from its recording, in her voice, before any synthesis (ADR 0697)", async () => {
+  const voice = { ...host(), recording: vi.fn(() => ({ done: Promise.resolve(), stop: vi.fn() })) };
+  const refused = erisText("ko", "talk.refused");
+  await replyVoice(voice)(refused, "ko")?.done;
+  expect(voice.recording).toHaveBeenCalledWith("ko-eris-talk-refused");
+  expect(voice.speak).not.toHaveBeenCalled();
+  // Any other line, and a language with no clips, is synthesised as before.
+  await replyVoice(voice)("안녕", "ko")?.done;
+  await replyVoice(voice)(erisText("ja", "talk.refused"), "ja")?.done;
+  expect(voice.recording).toHaveBeenCalledTimes(1);
+  expect(voice.speak).toHaveBeenCalledTimes(2);
+});
+
+it("a missing recording falls back to the host's voice", async () => {
+  const voice = {
+    ...host(),
+    recording: vi.fn(() => ({ done: Promise.reject(Error("missing")), stop: vi.fn() })),
+  };
+  await replyVoice(voice)(erisText("en", "talk.nothing"), "en")?.done;
+  expect(voice.speak).toHaveBeenCalledWith(erisText("en", "talk.nothing"), "en");
+});
+
+it("plays no clip once the person picked another voice for her (ADR 0618)", async () => {
+  const voice = {
+    ...host({ ...initial, voice: "sohee" }),
+    recording: vi.fn(() => ({ done: Promise.resolve(), stop: vi.fn() })),
+  };
+  await replyVoice(voice)(erisText("ko", "talk.refused"), "ko")?.done;
+  expect(voice.recording).not.toHaveBeenCalled();
+  expect(voice.speak).toHaveBeenCalledWith(erisText("ko", "talk.refused"), "ko");
 });

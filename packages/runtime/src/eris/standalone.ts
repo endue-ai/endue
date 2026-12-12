@@ -23,6 +23,14 @@ export interface Body {
   set(state: ErisState): void;
   /** Her voice leaves her core once a syllable of `text`, from now, at `msPerChar` a letter. */
   speak(text: string, msPerChar?: number): void;
+  /**
+   * A recording of her plays from now, as the shell moves her with her own voice: a pulse leaves her
+   * core at each of `pulses` (ms), and her rings follow `level`, her loudness every `frameMs`, one
+   * digit 0-9 a frame. `stop` ends it early.
+   */
+  say(pulses: readonly number[], level: string, frameMs: number): void;
+  /** Her recording stopped: no more pulses, her rings settle. */
+  hush(): void;
   /** The person's voice, 0 silent to 1 near: it comes in through her cloud. */
   hear(level: number): void;
   /** The theme changed: read her colours again. */
@@ -52,6 +60,18 @@ export function mountBody(options: BodyOptions = {}): Body {
   let state: ErisState = "idle";
   let user = new Array<number>(BANDS).fill(0);
   const silent = new Array<number>(BANDS).fill(0);
+  /** The recording she says now: when it started, its loudness a frame. */
+  let voiced: { start: number; level: string; frameMs: number } | null = null;
+  const erisLevels = (now: number) => {
+    if (!voiced) return silent;
+    const i = Math.floor((now - voiced.start) / voiced.frameMs);
+    if (i >= voiced.level.length) {
+      voiced = null;
+      return silent;
+    }
+    const v = i < 0 ? 0 : Number(voiced.level[i] ?? 0) / 9;
+    return SHAPE.map((s) => s * v);
+  };
   // She reads her colours where she stands, so the page can give her its own (soul-text.css).
   let body: HTMLElement | undefined;
   const scene = createScene(state, performance.now(), options.resolution ?? 1, () =>
@@ -64,10 +84,11 @@ export function mountBody(options: BodyOptions = {}): Body {
   const tick = (now: number) => {
     frame = 0;
     if (disposed) return;
-    const rings = voice.update(now, { user, eris: silent }, reduced, CUES[state] ?? "none");
+    const eris = erisLevels(now);
+    const rings = voice.update(now, { user, eris }, reduced, CUES[state] ?? "none");
     scene.update(state, "balanced", rings, now, reduced);
     scene.body.dataset.state = state;
-    const quiet = state === "idle" && rings.mode === "idle";
+    const quiet = state === "idle" && rings.mode === "idle" && !voiced;
     if (!(reduced && quiet)) wake();
   };
   function wake() {
@@ -88,6 +109,20 @@ export function mountBody(options: BodyOptions = {}): Body {
         pulses.map((at) => start + at),
         0.75,
       );
+      wake();
+    },
+    say(pulses, level, frameMs) {
+      const start = performance.now();
+      voice.speak(
+        pulses.map((at) => start + at),
+        0.75,
+      );
+      voiced = { start, level, frameMs };
+      wake();
+    },
+    hush() {
+      voice.hush(performance.now());
+      voiced = null;
       wake();
     },
     hear(level) {

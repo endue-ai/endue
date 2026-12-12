@@ -146,6 +146,17 @@ export function buildOrb(doc, timeline, container, options = {}) {
     speak(text, msPerChar) {
       body.speak(text, msPerChar);
     },
+    /**
+     * One of her recordings plays from now: her body moves with it as the shell's moves with her
+     * voice, a pulse a syllable and her rings with its loudness (`clip` from the recording's times).
+     */
+    say(clip, frameMs) {
+      body.say(clip.pulses, clip.level, frameMs);
+    },
+    /** Her recording stopped early. */
+    hush() {
+      body.hush();
+    },
     /** The person's voice comes in through her cloud: 0 silent, 1 near. */
     hear(level) {
       body.hear(level);

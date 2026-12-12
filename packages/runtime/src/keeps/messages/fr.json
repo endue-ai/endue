@@ -1,0 +1,103 @@
+{
+  "keeps.group": "Ce qu'Eris garde",
+  "keeps.groupHint": "Tout ce qu'elle garde sur vous, sur cet ordinateur uniquement. Effacez un élément, ou tout après avoir donné le nombre affiché qu'elle demande.",
+  "keeps.eraseAll": "Tout effacer",
+  "keeps.erase": "Effacer",
+  "keeps.eraseSure": "Effacer vraiment",
+  "keeps.open": "Ouvrir",
+  "keeps.empty": "Rien de gardé",
+  "keeps.bytes": "{n} o",
+  "keeps.kilobytes": "{n} Ko",
+  "keeps.when": "écrit le {when}",
+  "keeps.failed": "Illisible pour le moment.",
+  "keeps.restart": "Effacé. Ce qu'elle garde encore en mémoire disparaît au redémarrage du bureau.",
+  "keeps.relearn": "Effacé. L'écoute reste coupée jusqu'à ce qu'elle réapprenne son nom.",
+  "keeps.asking": "Eris demande confirmation avant de tout effacer.",
+  "keeps.askCode": "Dites {code} ou tapez-le ici.",
+  "keeps.answerLabel": "Le nombre affiché",
+  "keeps.ask.all": "Effacer tout ce que je garde sur vous ? Faits, conversations, promesses et traces disparaissent.",
+  "keeps.erased.all": "J'ai tout effacé. Ce que je garde encore en mémoire disparaît au redémarrage du bureau.",
+  "keeps.erased.some": "J'ai effacé ce que je pouvais ; certains éléments n'ont pas pu l'être. Les Réglages indiquent lesquels.",
+  "keeps.answer.some": "Je garde {list} sur vous. La liste complète est ouverte dans les Réglages.",
+  "keeps.answer.little": "Je ne garde encore presque rien sur vous. La liste est ouverte dans les Réglages.",
+  "keeps.command.read": "Eris : ce qu'elle garde sur vous",
+  "keeps.command.erase": "Eris : effacer ce qu'elle garde",
+  "keeps.command.asking": "Eris : la question avant de tout effacer",
+  "keeps.store.facts": "Faits et préférences",
+  "keeps.store.factsHint": "Ce qu'elle retient de vous et vos préférences, y compris vos corrections.",
+  "keeps.store.episodes": "Échanges retenus",
+  "keeps.store.episodesHint": "Ce que vous avez demandé, ce qu'elle a fait et répondu, gardé au-delà de la session.",
+  "keeps.store.conversations": "Conversations",
+  "keeps.store.conversationsHint": "Chaque conversation avec elle, ligne par ligne.",
+  "keeps.store.delegations": "Travail confié aux agents",
+  "keeps.store.delegationsHint": "Les tâches confiées à vos agents et où elles tournent.",
+  "keeps.store.wake": "Son nom tel que vous le dites",
+  "keeps.store.wakeHint": "Les façons de dire son nom qu'elle a apprises, gardées en traits, jamais en audio.",
+  "keeps.store.phones": "Téléphones associés",
+  "keeps.store.phonesHint": "Les téléphones qui peuvent lui parler, et leurs clés.",
+  "keeps.store.shortcuts": "Raccourcis choisis",
+  "keeps.store.shortcutsHint": "Les Raccourcis et scènes que vous la laissez lancer, et leurs phrases.",
+  "keeps.store.protocols": "Phrases apprises",
+  "keeps.store.protocolsHint": "Les phrases que vous lui avez apprises et les étapes de chacune.",
+  "keeps.store.feed": "Ce qu'elle signale",
+  "keeps.store.feedHint": "Ce qu'elle vous dit avant que vous demandiez, et ce qu'il en est advenu.",
+  "keeps.store.habits": "Habitudes remarquées",
+  "keeps.store.habitsHint": "Le travail que vous répétez, qu'elle peut proposer en routine.",
+  "keeps.store.pace": "Votre rythme",
+  "keeps.store.paceHint": "Quand vous travaillez et vous reposez, pour veiller à votre rythme.",
+  "keeps.store.briefing": "Points du jour",
+  "keeps.store.briefingHint": "Comment elle a ouvert et clos vos journées.",
+  "keeps.store.promises": "Promesses et minuteurs",
+  "keeps.store.promisesHint": "Ce qu'elle a promis de vous dire, et quand.",
+  "keeps.store.timing": "Notes de moment",
+  "keeps.store.timingHint": "Les fois où vous avez dit « pas maintenant », pour qu'elle attende dans ces moments-là.",
+  "keeps.store.metrics": "Comment elle s'en sort",
+  "keeps.store.metricsHint": "Ses propres comptes de la qualité de son travail.",
+  "keeps.store.closed": "Fenêtres fermées récemment",
+  "keeps.store.closedHint": "Les fenêtres fermées dernièrement, pour qu'elle en rouvre une.",
+  "keeps.count.facts": {
+    "one": "1 fait",
+    "many": "{count} faits",
+    "other": "{count} faits"
+  },
+  "keeps.count.episodes": {
+    "one": "1 échange",
+    "many": "{count} échanges",
+    "other": "{count} échanges"
+  },
+  "keeps.count.conversations": {
+    "one": "1 conversation",
+    "many": "{count} conversations",
+    "other": "{count} conversations"
+  },
+  "keeps.count.delegations": {
+    "one": "1 tâche",
+    "many": "{count} tâches",
+    "other": "{count} tâches"
+  },
+  "keeps.count.wake": {
+    "one": "1 prononciation",
+    "many": "{count} prononciations",
+    "other": "{count} prononciations"
+  },
+  "keeps.count.phones": {
+    "one": "1 téléphone",
+    "many": "{count} téléphones",
+    "other": "{count} téléphones"
+  },
+  "keeps.count.shortcuts": {
+    "one": "1 raccourci",
+    "many": "{count} raccourcis",
+    "other": "{count} raccourcis"
+  },
+  "keeps.count.protocols": {
+    "one": "{count} phrase",
+    "many": "{count} phrases",
+    "other": "{count} phrases"
+  },
+  "keeps.count.timing": {
+    "one": "1 note",
+    "many": "{count} notes",
+    "other": "{count} notes"
+  }
+}

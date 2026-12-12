@@ -13,10 +13,12 @@ import { erisText } from "../eris/copy";
 import { mountErrands } from "../eris/errand";
 import { centre, erisAt } from "../eris/errand-targets";
 import type { Point } from "../eris/errand-thread";
+import { takeLine, useLines } from "../eris/line-hooks";
 import { SAY_TO_ERIS } from "../eris/look";
+import { tellProgress } from "../eris/progress-mount";
 import { trailsOf, type Way } from "../eris/trail";
 import { runGesture } from "../gesture";
-import { answerHere } from "../promise/answer";
+import { answerAboutMe } from "../keeps/answer";
 import { GESTURES, routeOf } from "../propose/route";
 import { bend } from "./agent-links";
 import { agentOfView, openAgent, windowShowing } from "./agent-ref";
@@ -243,10 +245,12 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx, attached = new A
       await toAgent(address, text);
       return;
     }
-    // An answer to what Eris asked (ADR 0621) or offered (ADR 0625), or a line about her promises
-    // (ADR 0650), is no new line.
-    const answered = answerHere(ctx, text);
-    if (answered) return void answered.then((back) => ctx.eris.say(back));
+    // An answer, a promise, how she did or a protocol is no new line (line-hooks.ts, ADR 0622),
+    // nor is a question about what she keeps (ADR 0667).
+    const answered = takeLine(ctx, text) ?? answerAboutMe(ctx, text);
+    if (answered) return void answered.then((back) => back && ctx.eris.say(back));
+    // "How far along?" while she works is answered without stopping it (ADR 0670).
+    if (tellProgress(ctx, text)) return;
     const to = route(text);
     if (GESTURES[to.to]) {
       await runGesture(ctx.runtime, GESTURES[to.to] ?? "");
@@ -325,9 +329,11 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx, attached = new A
         : undefined;
       ctx.eris.fail(reply.text, reply.reason, again);
     } else ctx.eris.say(reply.text, reply.words);
+    return reply;
   };
 
   const offs = [
+    useLines(ctx.store, (text) => converse(text)), // a protocol's line step (ADR 0622)
     ctx.store.watch(
       (s) => s.composer.open,
       (open) => {

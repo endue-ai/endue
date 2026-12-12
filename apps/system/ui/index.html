@@ -28,12 +28,32 @@
           <input id="muted" class="desk-check" type="checkbox" />
           <span data-t="sound.muted"></span>
         </label>
+        <label class="line">
+          <span data-t="sound.output"></span>
+          <select id="output" class="desk-field" disabled></select>
+        </label>
+        <div class="line wrap" role="group" aria-labelledby="sound-title">
+          <button class="desk-btn" type="button" data-media="previous" data-t="media.previous"></button>
+          <button class="desk-btn" type="button" data-media="play-pause" data-t="media.playPause"></button>
+          <button class="desk-btn" type="button" data-media="next" data-t="media.next"></button>
+          <button class="desk-btn" type="button" data-pane="sound" data-t="pane.sound"></button>
+        </div>
       </section>
       <section aria-labelledby="appearance-title">
         <h2 id="appearance-title" data-t="appearance.title"></h2>
         <div class="line" role="group" aria-labelledby="appearance-title">
           <button id="light" class="desk-btn" type="button" aria-pressed="false" data-t="appearance.light"></button>
           <button id="dark" class="desk-btn" type="button" aria-pressed="false" data-t="appearance.dark"></button>
+        </div>
+      </section>
+      <section aria-labelledby="keyboard-title">
+        <h2 id="keyboard-title" data-t="keyboard.title"></h2>
+        <label class="line">
+          <span data-t="keyboard.source"></span>
+          <select id="input-source" class="desk-field" disabled></select>
+        </label>
+        <div class="line wrap">
+          <button class="desk-btn" type="button" data-pane="keyboard" data-t="pane.keyboard"></button>
         </div>
       </section>
       <section aria-labelledby="radios-title">
@@ -79,6 +99,9 @@
       <section aria-labelledby="power-title" hidden>
         <h2 id="power-title" data-t="power.title"></h2>
         <p id="power" class="muted"></p>
+        <div class="line wrap">
+          <button class="desk-btn" type="button" data-pane="battery" data-t="pane.battery"></button>
+        </div>
       </section>
       <section aria-labelledby="acts-title">
         <h2 id="acts-title" data-t="acts.title"></h2>

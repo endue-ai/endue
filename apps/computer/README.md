@@ -15,7 +15,8 @@ allows, the apps she may operate, Stop and what she did lately. Off until the pe
 | `endue.computer.click` | `input.click`, or `ax.perform` for an element | |
 | `endue.computer.type` / `keys` / `scroll` | `input.type` / `input.keys` / `input.scroll` | |
 | `endue.computer.move` / `drag` | `input.move` / `input.drag` | points on the screen |
-| `endue.computer.quit` | `apps.quit` | always asks |
+| `endue.computer.quit` / `hide` | `apps.quit` / `apps.hide` | quit always asks; hide never (ADR 0662) |
+| `endue.computer.volumes` / `eject` / `empty-trash` | `volumes.list` / `volumes.eject` / `trash.empty` | disks (reads only), eject with no card; emptying the Trash is irreversible, asked every time |
 | `endue.computer.open` / `switch` | `apps.launch` or `apps.activate`; `files.open` with a file | a document in its app, never a program (ADR 0477) |
 | `endue.computer.verbs` / `do` | `verbs` / `do` | an app's verbs (reads only); one verb down its ladder, as spoken (ADR 0475) |
 | `endue.computer.windows` / `place` / `window` | `windows` / `windows.act` | windows and work areas (reads only); move, size, minimise, full-screen, close (ADR 0476) |
@@ -29,9 +30,8 @@ computer use or change conversations (ADR 0375).
 
 ## Banner and stop
 
-`ui/banner.html` is the banner the desk shows above every app while an agent acts (`deskBanner.show`
-with `computer.activity`), with Stop; the stop key is Escape held, or `endue.computer.stop-key`.
-`endue.computer.stop` and `endue.computer.resume` do the same from the palette.
+`ui/banner.html` is shown above every app while an agent acts (`computer.activity`), with Stop; the
+stop key is Escape held, or `endue.computer.stop-key`; `stop` and `resume` do the same from the palette.
 
 ## Testing
 

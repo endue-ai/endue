@@ -5,10 +5,14 @@
  * for the person, the work the turn handed to other agents as it stands (the receipts of
  * `desk.eris.delegate`, followed in the store after the turn ends), and what the card's buttons do:
  * Stop asks the core to stop the turn, a row brings its window forward, Review has her ask the
- * approval again (ADR 0621), and an agent's row stops its run or opens its conversation. The card keeps clear of the field the person
- * types in and of the talk line.
+ * approval again (ADR 0621), and an agent's row stops its run or opens its conversation. The card
+ * keeps clear of the field the person types in and of the talk line. Whoever follows how far along
+ * she is (`progress-board.ts`, ADR 0670) hears each turn begin, her answer start, the turn end and
+ * the work it handed off. What she checked before saying it is done (`desk.eris.check`, ADR 0671)
+ * shows on the card, and each turn's check is counted.
  */
 import type { BrainReply, BrainStep, BrainTurnHooks } from "../bridge/types";
+import { countMetric } from "../metrics/count";
 import { windowsOf } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
 import { surfaceTitle } from "../shell/titles";
@@ -16,6 +20,9 @@ import { focusTab, showApp } from "../shell/windows";
 import { ASK_ENDUE } from "../system/endue-commands";
 import { agentHome } from "../system/endue-ids";
 import { ASK_NOW } from "./ask-mount";
+import { CHECK_COMMAND, gapIn, mergeParts, type Part, partsOf } from "./check";
+import { PROGRESS_COMMAND } from "./progress";
+import type { TurnWatch } from "./progress-board";
 import type { Avoid, Box } from "./said";
 import { mountTurnCard, type TurnCard } from "./turn-card";
 import type { Component, Hint, Row } from "./turn-model";
@@ -53,8 +60,15 @@ const boxIn = (el: Element | null, root: HTMLElement): Box | null => {
   return { x: r.left - f.left, y: r.top - f.top, width: r.width, height: r.height };
 };
 
-/** Turns on `ctx`'s desk; `announce` says a change of the card politely (her live region). */
-export function mountTurns(ctx: ShellCtx, announce?: (text: string) => void): Turns {
+/**
+ * Turns on `ctx`'s desk; `announce` says a change of the card politely (her live region); `watch`
+ * hears each turn as it goes.
+ */
+export function mountTurns(
+  ctx: ShellCtx,
+  announce?: (text: string) => void,
+  watch?: () => TurnWatch | undefined,
+): Turns {
   let turnId: string | undefined;
   /** The newest turn's number: a turn's handle speaks to the card only while it is the newest. */
   let newest = 0;
@@ -64,6 +78,8 @@ export function mountTurns(ctx: ShellCtx, announce?: (text: string) => void): Tu
   const urls = new Map<string, string>();
   /** The batches of work the newest turn handed to other agents. */
   const batches = new Set<string>();
+  /** What the newest turn checked before saying it is done (ADR 0671). */
+  let checked: Part[] = [];
   const handed = (s: ReturnType<typeof ctx.store.get>) =>
     s.helpers.filter((row) => batches.has(row.batch));
   const titled = (id: string) => ({ id, title: surfaceTitle(ctx, id) });
@@ -109,9 +125,13 @@ export function mountTurns(ctx: ShellCtx, announce?: (text: string) => void): Tu
     },
     announce,
   );
+  const work = (rows: ReturnType<typeof handed>) => {
+    card.work(rows);
+    watch?.()?.work(rows);
+  };
   const offWork = ctx.store.watch(
     (s) => (batches.size ? handed(s) : null),
-    (rows) => card.work(rows ?? []),
+    (rows) => work(rows ?? []),
   );
 
   /** What a call's arguments (or answer) name: a window, a local agent, an endue agent. */
@@ -140,13 +160,18 @@ export function mountTurns(ctx: ShellCtx, announce?: (text: string) => void): Tu
   };
   const offRuns = ctx.runtime?.commands?.watchRuns?.(({ id, args, caller }) => {
     if (caller !== ERIS || !card.running()) return undefined;
+    if (id === CHECK_COMMAND) {
+      checked = mergeParts(checked, partsOf(args));
+      card.checked(checked);
+      return undefined;
+    }
     const hint = hintOf(args);
     if (hint.window || hint.agent) card.hint(id, hint);
     return (result) => {
       const batch = (result as { batch?: unknown } | null)?.batch;
       if (id === DELEGATE && typeof batch === "string") {
         batches.add(batch);
-        card.work(handed(ctx.store.get()));
+        work(handed(ctx.store.get()));
       }
       const url = (result as { conversationUrl?: unknown } | null)?.conversationUrl;
       if (typeof url === "string" && hint.agent) urls.set(`endue:${hint.agent.id}`, url);
@@ -166,6 +191,7 @@ export function mountTurns(ctx: ShellCtx, announce?: (text: string) => void): Tu
       stopAsked = false;
       urls.clear();
       batches.clear();
+      checked = [];
       const open = new Set(windowsOf(ctx.store.get()).map((w) => w.id));
       const waiting: Component[] = about
         .filter((id) => open.has(id))
@@ -176,9 +202,13 @@ export function mountTurns(ctx: ShellCtx, announce?: (text: string) => void): Tu
           window: id,
         }));
       card.begin(line, waiting.length > 1 ? waiting : [], spoken);
+      watch?.()?.begin(spoken);
       return {
         step: (step) => {
-          if (live()) card.step(step);
+          // Her word on how far along she is shows as the card's progress, and her check as the
+          // parts she checked, not as rows.
+          const own = step.command === PROGRESS_COMMAND || step.command === CHECK_COMMAND;
+          if (live() && !own) card.step(step);
         },
         hooks: {
           started: (id) => {
@@ -187,15 +217,27 @@ export function mountTurns(ctx: ShellCtx, announce?: (text: string) => void): Tu
             if (stopAsked) void ctx.bridge.brain.stop?.(id);
           },
           answer: (soFar) => {
-            if (live()) card.answer(soFar);
+            if (!live()) return;
+            card.answer(soFar);
+            if (soFar.trim()) watch?.()?.answering();
           },
           needs: (approvalId, waiting) => {
             if (live()) card.needs(approvalId, waiting);
           },
         },
         end: (reply) => {
+          // Each request's end is counted, done, stopped or failed (ADR 0666).
+          const reason = reply.reason;
+          countMetric(
+            ctx,
+            !reason ? "request.done" : reason === "stopped" ? "request.stopped" : "request.failed",
+          );
           if (!live()) return;
+          // Her check is counted once per turn, and once more when it found a gap (ADR 0671).
+          if (checked.length) countMetric(ctx, "check.done");
+          if (gapIn(checked)) countMetric(ctx, "check.gap");
           card.end(reply);
+          watch?.()?.end();
           if (reply.reason && reply.reason !== "stopped") ctx.eris.setState("oops");
         },
       };

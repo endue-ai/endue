@@ -6,7 +6,9 @@
  * locked, she listens or thinks, the person writes to her, or the room says a meeting, a shared
  * screen, a presentation, speech, typing or focus (ADR 0630); then at the next moment that allows
  * it. Spoken aloud only while the profile's voice is on, and on speakers as the quiet speech, with
- * no event title or sender in it (ADR 0629); the card and the talk line keep them. Everything is assembled on the computer (`gather.ts`); only the
+ * no event title or sender in it (ADR 0629); the card and the talk line keep them. Due while the
+ * person is away (ADR 0631), it is offered once to an open phone page (ADR 0646); taken, it counts
+ * as given and its card shows. Everything is assembled on the computer (`gather.ts`); only the
  * weather asks the network, and only once a place is set. `desk.briefing.show` gives it when asked,
  * as an answer for her to say; `desk.briefing.find-place` finds the weather's place for Settings.
  */
@@ -16,7 +18,8 @@ import { dayOf, mannerOf } from "../eris/manner";
 import { voiceIf } from "../eris/mouth";
 import { GREETED_KEY } from "../eris/speak-up";
 import { momentFor } from "../feed/moment";
-import { contentAloud, roomKey, signalsOf, watchRoom } from "../feed/room";
+import { awayNow, contentAloud, roomKey, signalsOf, watchRoom } from "../feed/room";
+import { phoneOf } from "../phone/tell";
 import type { ShellCtx } from "../shell/context";
 import { assemble } from "./assemble";
 import { mountCard } from "./card";
@@ -119,6 +122,7 @@ export function mountBriefing(
       return;
     }
     ctx.eris.say(briefing.speech);
+    ctx.attention?.spoke(briefing.speech, ctx.wall());
     aloud(contentAloud(ctx) ? briefing.speech : briefing.quiet, lang());
   };
 
@@ -147,9 +151,30 @@ export function mountBriefing(
     }
   };
 
+  /** The briefings offered to the phone pages while away, by kind and day: each once. */
+  const phoned = new Set<string>();
+  const toPhone = async (kind: BriefingKind) => {
+    const now = ctx.wall();
+    const phone = ctx.attention ? phoneOf(ctx.attention) : undefined;
+    const once = `${kind}:${dayOf(now)}`;
+    if (!phone || phoned.has(once)) return;
+    phoned.add(once);
+    giving = true;
+    try {
+      const briefing = await make(kind, "");
+      if (!mounted || !(await phone.tell(briefing.speech, "briefing"))) return;
+      kept = { ...kept, [kind]: dayOf(now), ...(kind === "evening" ? { eveningAt: now } : {}) };
+      save();
+      card?.show(briefing);
+    } finally {
+      giving = false;
+    }
+  };
+
   const consider = () => {
     if (!loaded || giving || !mounted || doc?.visibilityState === "hidden") return;
     const kind = dueKind(times(), kept, ctx.wall());
+    if (kind && awayNow(ctx)) void toPhone(kind).catch(() => {});
     if (!kind || moment() !== "say") return;
     void give(kind).catch(() => {});
   };

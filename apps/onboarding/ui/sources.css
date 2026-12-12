@@ -142,6 +142,159 @@
   gap: var(--desk-space-4);
 }
 
+/* Under the cards: more files and folders found on this computer (find.js). */
+.find {
+  width: min(100%, 816px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-2);
+}
+
+.find-field {
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+  padding: 0 var(--desk-space-3);
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-full);
+  background: var(--desk-card);
+  color: var(--desk-text-muted);
+}
+
+.find-field:focus-within {
+  border-color: color-mix(in srgb, var(--eris-gold) 60%, var(--desk-border));
+}
+
+.find-field .icon,
+.found .icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.find-input.desk-field {
+  flex: 1;
+  min-width: 0;
+  height: 36px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.found {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-1);
+}
+
+.found:empty {
+  display: none;
+}
+
+.desk-btn.found-item {
+  position: relative;
+  display: flex;
+  justify-content: flex-start;
+  align-items: center;
+  gap: var(--desk-space-3);
+  height: auto;
+  padding: var(--desk-space-2) var(--desk-space-3);
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-md);
+  background: var(--desk-card);
+  color: var(--desk-text);
+  box-shadow: none;
+  font: inherit;
+  white-space: nowrap;
+  text-transform: none;
+  text-align: left;
+}
+
+.desk-btn.found-item:hover:not(:disabled) {
+  background: linear-gradient(var(--desk-hover), var(--desk-hover)) var(--desk-card);
+}
+
+.desk-btn.found-item[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--eris-gold) 70%, transparent);
+}
+
+.found-face {
+  flex: none;
+  display: grid;
+  place-items: center;
+  color: var(--desk-text-muted);
+}
+
+.found-text {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  align-items: baseline;
+  gap: var(--desk-space-2);
+  padding-right: 96px;
+}
+
+.found-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-weight: 600;
+}
+
+.found-place {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: var(--desk-text-xs);
+  color: var(--desk-text-muted);
+}
+
+.found-item .source-state {
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.found-item[aria-pressed="true"] .source-state {
+  border-color: transparent;
+  background: var(--eris-gold);
+  color: var(--desk-background);
+}
+
+.found-item[aria-pressed="true"] .source-state .icon {
+  display: block;
+}
+
+.found-note {
+  margin: 0;
+  font-size: var(--desk-text-xs);
+  color: var(--desk-text-muted);
+}
+
+.found-note:empty {
+  display: none;
+}
+
+/* Below 860 px the search under the cards needs the title's room, and each card says what it would
+   show in two lines at most. */
+@media (max-height: 860px) {
+  #edge .sources-title {
+    display: none;
+  }
+
+  .desk-btn.source {
+    min-height: 0;
+    padding: var(--desk-space-2) var(--desk-space-4);
+  }
+
+  .source-about {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+}
+
 /* A short window: the cards keep their names and states, and leave out what each would show. */
 @media (max-height: 700px) {
   #edge .sources-title,

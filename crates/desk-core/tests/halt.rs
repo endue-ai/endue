@@ -234,3 +234,30 @@ fn spoken_stop_everything_halts_without_a_brain() {
     let told = named(&deliveries, "brain.halted");
     assert_eq!(*told[0].data(), json!({ "halted": false }));
 }
+
+#[test]
+fn spoken_go_on_resumes_only_while_halted() {
+    let (home, fake) = (home("halt-go-on"), fake::fake());
+    let core = fake::core(&home, &fake);
+    let deliveries = core.events().subscribe_addressed();
+    let hear = |text: &str| {
+        let params = json!({ "text": text, "final": true, "lang": "ko" });
+        call(&core, "desk", "voice.hear", params).unwrap()
+    };
+    // Not halted: "계속해" goes on with her answer, and resumes nothing (JV-02c).
+    let heard = hear("계속해");
+    assert_eq!(heard["heard"], "eris", "{heard}");
+    assert_eq!(heard["text"], "계속해", "{heard}");
+    assert!(named(&deliveries, "brain.halted").is_empty());
+    // Halted another way (the desk's stop-all), the same words resume it all.
+    halt(&core, json!({})).unwrap();
+    assert!(core.halted());
+    let heard = hear("계속해");
+    assert_eq!(heard["mark"], "done", "{heard}");
+    assert!(!core.halted());
+    let told = named(&deliveries, "brain.halted");
+    assert_eq!(
+        *told.last().expect("told").data(),
+        json!({ "halted": false })
+    );
+}

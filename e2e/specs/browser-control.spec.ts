@@ -6,10 +6,10 @@
 // press of the pointer the page trusts, a choice, a link followed and the way back.
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import { $, browser, expect } from "@wdio/globals";
+import { browser, expect } from "@wdio/globals";
 import { serve } from "../../examples/brain-echo/server.mjs";
 import { inputState } from "../support/compositor";
-import { MODE, press, shellReady, waitForData } from "../support/desk";
+import { BRAINS, closeBrains, openBrains, press, shellReady, waitForData } from "../support/desk";
 import { call, run, windowUntil } from "../support/windows";
 
 const BROWSER = "endue.browser";
@@ -198,15 +198,14 @@ describe("the Browser, read and operated by the desk's assistant (ADR 0272)", ()
 
   it("holds history steps that can resend a form and traverses ordinary entries", async () => {
     echo = await serve({ port: 18788, delayMs: 0 });
-    const brains = `${MODE} [data-popover=brain]`;
-    if (!(await $(brains).isExisting())) await press(`${MODE} [data-key=rail-brain]`);
-    await press(`${brains} [data-key=brain-echo]`);
+    await openBrains();
+    await press(`${BRAINS} [data-key=brain-echo]`);
     await waitForData(
       "settings.json",
       (value) => (value as { desk?: Record<string, unknown> })?.desk?.["brain.use"] === "echo",
       "the echo brain is selected",
     );
-    if (await $(brains).isExisting()) await press(`${MODE} [data-key=rail-brain]`);
+    await closeBrains();
     const scope = { permission: "perm:manage" };
     const pending = async () => {
       const { approvals } = (await call("perm.pending", { scope })) as {

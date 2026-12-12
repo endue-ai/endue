@@ -63,6 +63,8 @@ mod tool_rank;
 
 mod app_landing;
 mod apps;
+mod core_acts;
+mod core_acts_undo;
 mod core_app_views;
 mod core_apps;
 mod core_ask;
@@ -121,6 +123,7 @@ mod core_phone;
 mod core_proc;
 mod core_processes;
 mod core_prompts;
+mod core_protocol_lines;
 mod core_quick;
 mod core_quick_run;
 mod core_recent;
@@ -141,6 +144,7 @@ mod core_state;
 mod core_store;
 mod core_studio;
 mod core_system;
+mod core_system_media;
 mod core_system_more;
 mod core_themes;
 mod core_tools;
@@ -161,6 +165,7 @@ mod declared;
 mod desk_files;
 mod dispatch;
 mod endue_binding;
+mod eris_check;
 mod eris_context;
 mod eris_front;
 mod eris_keep;
@@ -235,8 +240,8 @@ pub use desk_files::{
     desk_folder_files,
 };
 pub use eris_lines::{
-    FAILED_LINE, FALLBACK_LINE, MAX_SAME_FAILURES, MAX_STEPS, OFFLINE_LINE, READ_ONLY_LINE,
-    SIGN_IN_LINE, TOO_MANY_LINE,
+    CHECK_COMMAND, CHECK_LINE, FAILED_LINE, FALLBACK_LINE, MAX_SAME_FAILURES, MAX_STEPS,
+    OFFLINE_LINE, READ_ONLY_LINE, SIGN_IN_LINE, TOO_MANY_LINE,
 };
 pub use events::{Delivery, EventBus};
 pub use handler::{Core, Roots};
