@@ -246,8 +246,9 @@ describe("Eris's questions", () => {
     const asked = root.querySelector(".phone-asks") as HTMLElement;
     expect(asked.hidden).toBe(false);
     const order = [...root.children];
-    expect(order.indexOf(asked)).toBeLessThan(order.indexOf(root.querySelector(".phone-waiting")));
-    expect(order.indexOf(asked)).toBeLessThan(order.indexOf(root.querySelector(".phone-thread")));
+    const at = (selector: string) => order.findIndex((child) => child.matches(selector));
+    expect(at(".phone-asks")).toBeLessThan(at(".phone-waiting"));
+    expect(at(".phone-asks")).toBeLessThan(at(".phone-thread"));
     const rows = [...asked.querySelectorAll("[data-ask]")];
     expect(rows.map((r) => r.getAttribute("data-ask"))).toEqual(["held:r1", "approval:a7"]);
     expect(rows[0]?.textContent).toContain("move a meeting");

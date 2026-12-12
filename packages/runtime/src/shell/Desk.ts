@@ -24,6 +24,7 @@ import { runGesture } from "../gesture";
 import { installHands } from "../hands/control";
 import { detectPlatform, type Platform } from "../input";
 import type { SurfacePages } from "../pages/types";
+import { mountPhoneTell } from "../phone/tell";
 import type { FileFilter } from "../policies/files-open";
 import { followLanguage, osLanguage } from "../policies/language";
 import { installProposals } from "../propose/install";
@@ -273,6 +274,8 @@ export function mountDesk(options: DeskOptions): Desk {
     mountHelpers(modeLayer, ctx),
     // What the desk tells of the person, as the core reads the room (ADR 0630).
     followAttention(attention, options.core),
+    // While the person is away, her lines go to an open phone page (ADR 0646).
+    mountPhoneTell(options.core, attention),
     () => hud?.dispose(),
     // She speaks up as the profile says, and stands heads-up while something waits (ADR 0502).
     mountSpeakUp(ctx, options.core, {
