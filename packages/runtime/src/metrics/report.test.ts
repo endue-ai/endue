@@ -1,4 +1,4 @@
-// Each measure against its target (ADR 0665, #1319).
+// Each measure against its target (ADR 0666, #1319).
 import { describe, expect, it } from "vitest";
 import type { CountName } from "./names";
 import { report } from "./report";

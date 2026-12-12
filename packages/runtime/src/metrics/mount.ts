@@ -1,5 +1,5 @@
 /**
- * How Eris is doing, on the desk (ADR 0665): the tally read once at start and pruned to 90 days,
+ * How Eris is doing, on the desk (ADR 0666): the tally read once at start and pruned to 90 days,
  * `desk.eris.metrics.read` answering each measure over the last 7 and 30 days against its target
  * (Settings › Eris voice draws it), and `desk.eris.metrics.erase` forgetting every count. Neither
  * is offered to agents yet: one needs the desk's command words first (`keywords/`, ADR 0495). The
