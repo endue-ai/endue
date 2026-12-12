@@ -5,9 +5,10 @@
  * halt (JV-10); a failed step stops it unless it may go on; a step that sends, pays, publishes or
  * deletes asks through her questions with the number first (ADR 0621). She says each step as it
  * starts and how the run ended, and her progress board follows the run for "how far along?" (ADR
- * 0670); nothing that ran is undone. A teaching line ("작업 모드라고 하면 …")
- * is read back and asked about before it is kept, and refused when the phrase clashes with a
- * built-in command, a shortcut phrase or a routine's name, unless the person says theirs wins.
+ * 0670). A failure undoes nothing; the person's "되돌려" after a run takes it back as one (#1395).
+ * A teaching line ("작업 모드라고 하면 …") is read back and asked about before it is kept, and
+ * refused when the phrase clashes with a built-in command, a shortcut phrase or a routine's name,
+ * unless the person says theirs wins.
  * "<routine name> 실행" runs that routine. `takeProtocol` answers at once, or leaves the line.
  */
 import type { BridgeClient, Language } from "@endue-ai/bridge";
@@ -19,6 +20,7 @@ import { erisText } from "./copy";
 import { admitTask } from "./delegation";
 import { runLine } from "./lines";
 import { progressFor } from "./progress-mount";
+import { keepRun, LISTED, ledgerOf, runRequests } from "./protocol-acts";
 import {
   type Known,
   refusalOf,
@@ -111,7 +113,7 @@ export function mountProtocols(ctx: Ctx, core: Pick<BridgeClient, "onEvent" | "c
     }
   };
 
-  const steps = async (p: Protocol, moved: (done: number, step: string) => void) => {
+  const steps = async (p: Protocol, moved: (done: number, words: string, step: Step) => void) => {
     const started = halts;
     const count = p.steps.length;
     const phrase = p.phrase;
@@ -124,7 +126,7 @@ export function mountProtocols(ctx: Ctx, core: Pick<BridgeClient, "onEvent" | "c
         return ctx.eris.say(t("protocol.halted", { phrase, n, count, done: i }));
       if (step.kind === "line" && critical(step.text) && !(await confirm(p, n, step)))
         return ctx.eris.say(t("protocol.declined", { phrase, n, count, done: i }));
-      moved(i, words);
+      moved(i, words, step);
       ctx.eris.say(t("protocol.step", { phrase, n, count, step: words }));
       try {
         await runStep(step);
@@ -136,15 +138,29 @@ export function mountProtocols(ctx: Ctx, core: Pick<BridgeClient, "onEvent" | "c
     ctx.eris.say(t("protocol.done", { phrase, count }));
   };
 
-  /** Run `p`, followed on her progress board so "how far along?" names its count (ADR 0670). */
+  /** Her ledger's newest requests; undefined on a desk without one. */
+  const ledger = () => core.call("brain.acts", { limit: LISTED }).then(ledgerOf, () => undefined);
+
+  /**
+   * Run `p`, followed on her progress board so "how far along?" names its count (ADR 0670), and
+   * kept with the requests it made so "되돌려" takes the run back as one (#1395).
+   */
   const run = async (p: Protocol) => {
     runs += 1;
     const seen = { id: `protocol:${runs}`, phrase: p.phrase, total: p.steps.length };
+    const names: string[] = [];
+    const before = await ledger();
     try {
-      await steps(p, (done, step) => progressFor(store)?.protocol({ ...seen, done, step }));
+      await steps(p, (done, words, step) => {
+        if (step.kind !== "agent") names.push(step.kind === "line" ? step.text : step.name);
+        progressFor(store)?.protocol({ ...seen, done, step: words });
+      });
     } finally {
       progressFor(store)?.protocol({ ...seen, done: seen.total, ended: true });
     }
+    const after = before && (await ledger());
+    const made = before && after ? runRequests(before, after, names) : undefined;
+    keepRun(store, made ? { phrase: p.phrase, requests: made } : undefined);
   };
 
   /** What the phrase clashes with, in words, or undefined. */

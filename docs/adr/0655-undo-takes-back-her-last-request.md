@@ -37,7 +37,9 @@ with its turn, the command's `undo`, `readOnly` and `irreversible`, and the stac
   (named after the routine). `can`: its entry is on the stack. `cannot`: irreversible, has a risk, or
   a computer act with no inverse (`endue.computer.click`, `type`, `keys`, `drag`, `do`, `quit`).
   `nothing`: anything else (open, show). Read-only commands are not acts. The last 20 requests, 64
-  acts each, in memory; the line is never logged. A protocol (JV-06) joins by running as one request.
+  acts each, in memory; the line is never logged. A protocol run (JV-06, ADR 0622) makes one request
+  per step that acted; the runtime keeps which of her newest requests one run made (those new since it
+  began, each named after one of its steps) and asks for them as one (#1395).
 * **One group.** Her entries carry `group` (unique per request) and `request` (the person's line).
   Entries with one caller and group that carry a request are one step for cmd.undo and cmd.redo,
   as file operations are (ADR 0247 widened); a redone entry keeps its group and request.
@@ -46,6 +48,10 @@ with its turn, the command's `undo`, `readOnly` and `irreversible`, and the stac
   wherever they sit, unless a later entry of another caller or request touches the same path or the
   same command: then nothing is undone and `after` names it. The answer names `done`, `kept` (what
   cannot be undone) and the inverse invocations; `redo` does the newest undone request again.
+  `requests: n` takes her newest n requests as one, newest first, stopping at the first that `after`
+  or an error stops; with `redo` they are done again oldest first. The runtime sends it for a
+  protocol run while that run's requests are still her newest, and "방금 뭐 했어?" then lists the
+  run's acts under its phrase. A run with a request of the person's between its steps stays steps.
 * **brain.acts.** Her last requests, newest first, each act with `can`, `cannot`, `nothing` or
   `undone`; a request a halt stopped is `stopped`, so the halt's line names what can be undone.
 * **Words.** "되돌려", "undo that", "다시 해", "redo", "방금 뭐 했어?" (six languages) are desk

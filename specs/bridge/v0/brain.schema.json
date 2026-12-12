@@ -435,10 +435,11 @@
       "additionalProperties": false
     },
     "BrainUndoParams": {
-      "description": "Parameters of brain.undo. redo does again what the newest undone request of hers took back, oldest first.",
+      "description": "Parameters of brain.undo. redo does again what the newest undone request of hers took back, oldest first. requests takes her newest that many requests (as brain.acts lists them) as one, such as the steps of one protocol run (ADR 0622): undone newest first, done again oldest first. Absent: one.",
       "type": "object",
       "properties": {
-        "redo": { "type": "boolean" }
+        "redo": { "type": "boolean" },
+        "requests": { "type": "integer", "minimum": 1, "maximum": 20 }
       },
       "additionalProperties": false
     },
