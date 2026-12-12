@@ -8,6 +8,11 @@
 //! own (`local`, ADR 0492): whisper.cpp in a helper process, over a model downloaded only after the
 //! person said yes. `fake` is a scripted recogniser for tests, here and in the crates above, and
 //! `wer` counts word errors against recorded audio.
+//!
+//! A recognition may start with the person's own words (`Recogniser::start_with`, ADR 0696): the
+//! names and phrases they use, most wanted first, which the recogniser favours as far as it can:
+//! the first `MAX_WORDS` as the OS's contextual strings on macOS, the first `PROMPT_CHARS`
+//! characters as whisper's prompt elsewhere. They stay on the computer with the audio.
 
 use std::time::Duration;
 
@@ -23,13 +28,18 @@ pub mod local;
 mod macos;
 pub mod wer;
 #[cfg(feature = "speech")]
-pub use helper::{wav, words};
+pub use helper::{command, wav, words};
 
 /// How long the OS's `Recognition::finish` waits for the final words once the audio ended; the
 /// local recogniser reads the whole line again and waits `local::FINAL_WAIT`.
 pub const FINAL_WAIT: Duration = Duration::from_millis(1500);
 /// The most characters a recognition reports; the rest is cut.
 pub const MAX_CHARS: usize = 8000;
+/// The most words the OS's recogniser takes on macOS: Apple asks for no more than 100 phrases.
+pub const MAX_WORDS: usize = 100;
+/// The most characters of words whisper takes as its prompt: the prompt holds n_text_ctx/2 (224)
+/// tokens, and a Hangul syllable may take two of them.
+pub const PROMPT_CHARS: usize = 200;
 
 /// What a recognition calls with the words so far, on a thread of its own.
 pub type OnWords = Box<dyn FnMut(String) + Send>;
@@ -53,6 +63,18 @@ pub trait Recogniser: Send + Sync {
         sample_rate: u32,
         on_words: OnWords,
     ) -> Result<Box<dyn Recognition>, Error>;
+    /// `start`, favouring `words`, the person's own (names, phrases), most wanted first (ADR
+    /// 0696). A recogniser with no way to take them starts without them.
+    fn start_with(
+        &self,
+        lang: &str,
+        sample_rate: u32,
+        words: &[String],
+        on_words: OnWords,
+    ) -> Result<Box<dyn Recognition>, Error> {
+        let _ = words;
+        self.start(lang, sample_rate, on_words)
+    }
 }
 
 /// One running recognition. Dropping it without `finish` cancels it.
@@ -96,4 +118,19 @@ pub fn locale(lang: &str) -> Option<&'static str> {
 /// Words cut to `MAX_CHARS` characters, without surrounding space.
 pub fn cut(words: &str) -> String {
     words.trim().chars().take(MAX_CHARS).collect()
+}
+
+/// The person's words as whisper's prompt: as many whole ones as fit in `PROMPT_CHARS`
+/// characters, most wanted first, joined by commas; `None` without any.
+pub fn prompt(words: &[String]) -> Option<String> {
+    let mut out = String::new();
+    for word in words.iter().map(|w| w.trim()).filter(|w| !w.is_empty()) {
+        let joint = if out.is_empty() { "" } else { ", " };
+        if out.chars().count() + joint.len() + word.chars().count() > PROMPT_CHARS {
+            break;
+        }
+        out.push_str(joint);
+        out.push_str(word);
+    }
+    (!out.is_empty()).then_some(out)
 }

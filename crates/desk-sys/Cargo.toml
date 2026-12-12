@@ -469,6 +469,14 @@ name = "speech_local"
 required-features = ["speech"]
 
 [[test]]
+name = "speech_words"
+required-features = ["speech"]
+
+[[example]]
+name = "speech_names"
+required-features = ["speech"]
+
+[[test]]
 name = "shortcuts"
 required-features = ["shortcuts"]
 

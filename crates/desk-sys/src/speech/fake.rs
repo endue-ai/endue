@@ -1,7 +1,7 @@
 //! A scripted recogniser, for tests here and in the crates above: it hears the words of its script
 //! once it has been fed so many frames, says them as the words so far, and finishes with the last
 //! words it reached. It follows the OS recogniser's rules: an unknown language is `unsupported`,
-//! and nothing starts before the grant.
+//! and nothing starts before the grant. It keeps the person's words each recognition started with.
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard};
@@ -18,6 +18,7 @@ pub struct FakeRecogniser {
     script: Vec<(usize, String)>,
     running: Arc<AtomicUsize>,
     started: AtomicUsize,
+    words: Mutex<Vec<Vec<String>>>,
 }
 
 impl FakeRecogniser {
@@ -29,6 +30,7 @@ impl FakeRecogniser {
             script: Vec::new(),
             running: Arc::default(),
             started: AtomicUsize::new(0),
+            words: Mutex::default(),
         }
     }
 
@@ -63,6 +65,11 @@ impl FakeRecogniser {
     pub fn started(&self) -> usize {
         self.started.load(Ordering::SeqCst)
     }
+
+    /// The person's words each recognition started with, in the order they started.
+    pub fn words(&self) -> Vec<Vec<String>> {
+        lock(&self.words).clone()
+    }
 }
 
 impl Default for FakeRecogniser {
@@ -91,7 +98,17 @@ impl Recogniser for FakeRecogniser {
     fn start(
         &self,
         lang: &str,
+        sample_rate: u32,
+        on_words: OnWords,
+    ) -> Result<Box<dyn Recognition>, Error> {
+        self.start_with(lang, sample_rate, &[], on_words)
+    }
+
+    fn start_with(
+        &self,
+        lang: &str,
         _sample_rate: u32,
+        words: &[String],
         on_words: OnWords,
     ) -> Result<Box<dyn Recognition>, Error> {
         if !self.supports(lang) {
@@ -108,6 +125,7 @@ impl Recogniser for FakeRecogniser {
         }
         self.started.fetch_add(1, Ordering::SeqCst);
         self.running.fetch_add(1, Ordering::SeqCst);
+        lock(&self.words).push(words.to_vec());
         Ok(Box::new(Scripted {
             script: self.script.clone(),
             fed: 0,

@@ -48,7 +48,7 @@ fn rig(name: &str) -> Rig {
 
 fn mark(heard: &Heard) -> Mark {
     match heard {
-        Heard::Shown(shown) | Heard::Eris { shown, .. } => shown.mark,
+        Heard::Shown(shown) | Heard::Eris { shown, .. } | Heard::Ask(shown) => shown.mark,
         Heard::Quiet => panic!("nothing was shown"),
     }
 }

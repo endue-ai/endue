@@ -53,7 +53,8 @@ impl Session {
             | Command::Cancel
             | Command::Pick(_)
             | Command::More
-            | Command::Learned(..) => End::Done,
+            | Command::Learned(..)
+            | Command::Meant(_) => End::Done,
             // Hers: a learned phrase that names one hands the line to her.
             Command::GoOn | Command::SayAgain => End::Eris,
         }

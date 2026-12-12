@@ -1,6 +1,8 @@
 //! The hands-free session: every heard line comes in through [`Session::hear`], which routes it
 //! (desk-spoken), asks the tier, acts on the computer (desk-computer) or keeps the act until the
-//! person answers, learns from what happened (desk-memory), and says what to show.
+//! person answers, learns from what happened (desk-memory), and says what to show. A line that
+//! almost says a command or a name is asked back first, and what the person picks is kept for
+//! that wording (`unsure`, ADR 0696).
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -8,8 +10,8 @@ use desk_computer::ax::ElementRef;
 use desk_computer::{Control, Rect};
 use desk_memory::learned::{Lesson, Lessons, MemoryLessonKind};
 use desk_spoken::{
-    App, AppRef, Command, Connectors, Context, Facts, Lang, Outcome, Resolution, Route, Router,
-    Shown, Tier, expand, shown, tier_all,
+    App, Command, Connectors, Context, Facts, Lang, Outcome, Resolution, Route, Router, Shown,
+    Tier, expand, shown, tier_all,
 };
 
 use crate::act::{self, End};
@@ -19,6 +21,7 @@ use desk_sys::system::System;
 mod ask;
 mod halt;
 mod run;
+mod unsure;
 
 pub use halt::Everything;
 
@@ -31,6 +34,8 @@ pub enum Heard {
     Shown(Shown),
     /// Run a turn of Eris with these words.
     Eris { text: String, shown: Shown },
+    /// A question back: show it, say it aloud, and hear the answer (ADR 0696).
+    Ask(Shown),
 }
 
 /// An act that waits for the person's answer.
@@ -49,8 +54,6 @@ enum Kept {
 pub(crate) struct Marks {
     /// The numbers on screen and what each stands on.
     pub numbers: Vec<(u32, ElementRef, String)>,
-    /// The apps offered for a misheard name, and the word that was heard.
-    pub choices: Option<(String, Vec<AppRef>)>,
     /// The grid's area and how often it was narrowed.
     pub grid: Option<(Rect, u8)>,
 }
@@ -63,6 +66,11 @@ pub(crate) struct State {
     last: Option<Command>,
     dictated: usize,
     heard: String,
+    /// The final line before `heard`, for "그건 X라고 해".
+    previous: String,
+    /// The person's names and phrases, set by the caller (ADR 0696).
+    names: Vec<String>,
+    phrases: Vec<String>,
 }
 
 /// One person's hands-free use of this computer.
@@ -127,6 +135,9 @@ impl Session {
                 last: None,
                 dictated: 0,
                 heard: String::new(),
+                previous: String::new(),
+                names: Vec::new(),
+                phrases: Vec::new(),
             }),
             acting: Mutex::new(()),
             stopped: std::sync::atomic::AtomicBool::new(false),
@@ -144,6 +155,14 @@ impl Session {
     /// The apps installed on this computer, so a line can name one that is not running.
     pub fn set_apps(&self, apps: Vec<App>) {
         self.state().apps = apps;
+    }
+
+    /// The person's own names (agents, people, projects, their words) and the phrases they say
+    /// whole (their shortcuts'), most wanted first: a line that nearly says one is asked back.
+    pub fn set_words(&self, names: Vec<String>, phrases: Vec<String>) {
+        let mut state = self.state();
+        state.names = names;
+        state.phrases = phrases;
     }
 
     /// How the session listens; the caller sets `Named` while a call holds the microphone.
@@ -182,37 +201,6 @@ impl Session {
             .unwrap_or_else(|poisoned| poisoned.into_inner())
     }
 
-    /// The apps a line may name: the installed and running ones and the connectors', each also
-    /// under the words it was misheard as before.
-    fn context(&self, state: &State) -> Context {
-        let mut apps = state.apps.clone();
-        for running in self.control.computer().apps().unwrap_or_default() {
-            if let Some(bundle) = running.bundle_id.filter(|_| running.regular) {
-                apps.push(App {
-                    bundle,
-                    names: vec![running.name],
-                });
-            }
-        }
-        apps.extend(self.connectors.apps());
-        for lesson in self
-            .lessons
-            .lessons(Some(MemoryLessonKind::Word))
-            .unwrap_or_default()
-        {
-            let meant = lesson.value.to_lowercase();
-            for app in &mut apps {
-                if app.names.iter().any(|name| name.to_lowercase() == meant) {
-                    app.names.push(lesson.key.clone());
-                }
-            }
-        }
-        Context {
-            apps,
-            halted: self.halted.load(std::sync::atomic::Ordering::SeqCst),
-        }
-    }
-
     fn show(&self, heard: &str, outcome: &Outcome) -> Shown {
         let shown = shown(heard, outcome, self.lang);
         self.screen.show(&shown);
@@ -223,6 +211,12 @@ impl Session {
     /// once it stood unchanged for the hold time. Call from any thread: "stop" is heard while
     /// another line still acts.
     pub fn hear(&self, text: &str, done: bool) -> Heard {
+        // What the person taught is put right before the line is read.
+        let text = &if done {
+            self.corrected(text)
+        } else {
+            text.to_owned()
+        };
         let route = {
             let mut state = self.state();
             let context = if done {
@@ -232,7 +226,7 @@ impl Session {
             };
             let route = state.router.hear(text, done, &context);
             if done && !matches!(route, Route::Ignore | Route::Wait) {
-                state.heard = text.trim().to_owned();
+                state.previous = std::mem::replace(&mut state.heard, text.trim().to_owned());
             }
             route
         };
@@ -254,12 +248,9 @@ impl Session {
                 }
                 Heard::Quiet
             }
-            Route::Choose { said, apps } => {
-                let names: Vec<String> = apps.iter().map(|app| app.name.clone()).collect();
-                self.screen.list(&names);
-                self.state().marks.choices = Some((said.clone(), apps));
-                Heard::Shown(self.show(heard, &Outcome::NotFound(said)))
-            }
+            Route::Unsure(question) => self.ask_back(heard, &question),
+            Route::Picked { said, choice } => self.picked(&said, choice),
+            Route::AsSaid { said, line } => self.as_said(&said, &line),
             Route::Answer(answer) => self.answer(heard, answer),
             Route::Run(command) => self.command(heard, command),
         }
@@ -290,6 +281,7 @@ impl Session {
         state.marks = Marks::default();
         state.router.set_asking(false);
         state.router.set_picking(false);
+        state.router.drop_question();
         drop(state);
         self.screen.numbers(&[]);
     }
@@ -301,6 +293,7 @@ impl Session {
                 return Heard::Shown(self.show(heard, &Outcome::Done));
             }
             Command::Pick(number) => return self.pick(heard, number),
+            Command::Meant(meant) => return self.meant(heard, &meant),
             Command::More => match self.state().last.clone() {
                 Some(last) => vec![last],
                 None => return Heard::Quiet,

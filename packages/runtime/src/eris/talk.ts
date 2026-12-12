@@ -12,7 +12,8 @@
  * word. A line ends by what was heard (`endpoint.ts`, ADR 0611): a complete one after a short
  * pause, an unfinished one after a longer one. Her answer is spoken by `talk-speak.ts` (ADR 0611),
  * and the person may cut in over her (ADR 0610) or while she works (`cutIn`, ADR 0612). Time comes
- * in through `toggle(now)` and `update(now)`, so tests drive it frame by frame.
+ * in through `toggle(now)` and `update(now)`, so tests drive it frame by frame. A question back from
+ * hands-free use (`say`) is said at once as her reply, and the answer is the next line.
  */
 import { LANGUAGES, type Language, spokenLanguage } from "@endue-ai/bridge";
 import type { Bands } from "../bridge/types";
@@ -41,11 +42,9 @@ export const MIN_THINK_MS = 300;
 export { SPEECH_GRACE_MS } from "./talk-speak";
 
 /** One of her lines in every language, from Eris's catalogs (`eris.talk.*`). */
-const lines = (key: "nothing" | "refused" | "unheard" | "speechRefused" | "failed") =>
-  Object.fromEntries(LANGUAGES.map((lang) => [lang, erisText(lang, `talk.${key}`)])) as Record<
-    Language,
-    string
-  >;
+type Lines = Record<Language, string>;
+const lines = (key: "nothing" | "refused" | "unheard" | "speechRefused" | "failed"): Lines =>
+  Object.fromEntries(LANGUAGES.map((lang) => [lang, erisText(lang, `talk.${key}`)])) as Lines;
 
 /** What she says when she heard a voice and no words; short enough for one line of soul text. */
 export const NOTHING_LINES = lines("nothing");
@@ -294,10 +293,11 @@ export class Talk {
         if (turn !== this.#turn || this.#phase !== "thinking") return;
         if (made.heard !== "eris") {
           this.#show(made);
+          // A question back is said aloud at once; her ear opens for the answer after (ADR 0696).
+          if (made.say) return this.#speak({ text: made.say });
           this.#speaker.stop();
           this.#phase = "off";
-          this.#again(made.heard === "shown" && !made.ends);
-          return;
+          return this.#again(made.heard === "shown" && !made.ends);
         }
         line = made.text ?? text;
       }

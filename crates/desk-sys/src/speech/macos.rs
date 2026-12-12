@@ -2,7 +2,8 @@
 //! required (`requiresOnDeviceRecognition`), so no audio leaves the computer; a language whose
 //! recogniser cannot run on the device is not offered. A capture's frames are appended to an
 //! `SFSpeechAudioBufferRecognitionRequest` as float buffers; partial results are the words so far,
-//! and the final result comes after `endAudio`.
+//! and the final result comes after `endAudio`. The person's own words go in as the request's
+//! `contextualStrings`, the first `MAX_WORDS` of them (ADR 0696).
 //!
 //! Like `audio/avfoundation.rs`, this module is allowed `unsafe` (the workspace denies it everywhere
 //! else): objc2 marks every Speech and AVFAudio method `unsafe`. Each block calls a method with the
@@ -19,13 +20,15 @@ use block2::RcBlock;
 use objc2::AnyThread;
 use objc2::rc::Retained;
 use objc2_avf_audio::{AVAudioFormat, AVAudioPCMBuffer};
-use objc2_foundation::{NSError, NSLocale, NSOperationQueue, NSString};
+use objc2_foundation::{NSArray, NSError, NSLocale, NSOperationQueue, NSString};
 use objc2_speech::{
     SFSpeechAudioBufferRecognitionRequest, SFSpeechRecognitionResult, SFSpeechRecognitionTask,
     SFSpeechRecognizer, SFSpeechRecognizerAuthorizationStatus,
 };
 
-use super::{Authorization, FINAL_WAIT, OnWords, Recogniser, Recognition, cut, locale};
+use super::{
+    Authorization, FINAL_WAIT, MAX_WORDS, OnWords, Recogniser, Recognition, cut, locale,
+};
 use crate::{Error, ErrorCode};
 
 pub(super) struct System;
@@ -85,6 +88,16 @@ impl Recogniser for System {
         sample_rate: u32,
         on_words: OnWords,
     ) -> Result<Box<dyn Recognition>, Error> {
+        self.start_with(lang, sample_rate, &[], on_words)
+    }
+
+    fn start_with(
+        &self,
+        lang: &str,
+        sample_rate: u32,
+        words: &[String],
+        on_words: OnWords,
+    ) -> Result<Box<dyn Recognition>, Error> {
         let recogniser = recogniser(lang).ok_or_else(|| {
             Error::new(
                 ErrorCode::Unsupported,
@@ -115,9 +128,21 @@ impl Recogniser for System {
         .ok_or_else(|| Error::new(ErrorCode::IoError, "no audio format at that rate"))?;
         // SAFETY: a new request, set up before any audio is appended.
         let request = unsafe { SFSpeechAudioBufferRecognitionRequest::new() };
+        let hints: Vec<Retained<NSString>> = words
+            .iter()
+            .map(|word| word.trim())
+            .filter(|word| !word.is_empty())
+            .take(MAX_WORDS)
+            .map(NSString::from_str)
+            .collect();
+        // SAFETY: setters of a new request, before any audio is appended; the array holds
+        // strings, as `contextualStrings` takes.
         unsafe {
             request.setRequiresOnDeviceRecognition(true);
             request.setShouldReportPartialResults(true);
+            if !hints.is_empty() {
+                request.setContextualStrings(&NSArray::from_retained_slice(&hints));
+            }
         }
         let (finals, finished) = mpsc::channel();
         let shared = Arc::new(Shared {

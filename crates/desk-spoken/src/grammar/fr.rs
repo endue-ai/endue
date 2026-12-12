@@ -337,6 +337,7 @@ pub(super) const RULES: &[Rule] = &[
     ),
     rule("passe à {}", Make::App(Command::SwitchApp, true)),
     rule("bascule sur {}", Make::App(Command::SwitchApp, true)),
+    rule("je voulais dire {}", Make::Words(|said| Command::Meant(bare(said)))),
     rule(
         "appuie sur {}",
         Make::Words(|said| Command::Press(bare(said))),

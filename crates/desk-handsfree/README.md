@@ -7,7 +7,8 @@ guard and stop flag.
 ## Public API
 
 - `Session::new(lang, control, connectors, lessons, system, screen)`, then `hear(text, done) -> Heard`
-  from any thread: `Quiet`, `Shown(line and mark)`, or `Eris { text, shown }` for a turn of hers.
+  from any thread: `Quiet`, `Shown(line and mark)`, `Eris { text, shown }` for a turn of hers, or
+  `Ask(line)`, a question back to say aloud (ADR 0696); `set_words(names, phrases)`, `corrected(text)`.
   A command of the grammar acts at once; a verb goes down its app's ladder, the kind of path that
   worked here before first, every try scored; an act that matters is kept until a spoken yes or the
   number on screen (`with_code` fixes it in tests); "stop" raises the stop flag while another line
@@ -22,12 +23,13 @@ guard and stop flag.
 - `System` is `desk_sys::system::System` (ADR 0465): a spoken sound, appearance, lock, screenshot,
   restart or log-out calls its functions; brightness, Do Not Disturb and `unsupported` go to Eris.
 
-What it learns: a misheard app name once the person picks the app, a taught phrase, and how each
-path did (`desk_memory::learned::Lessons`).
+What it learns: a misheard word once the person picks what they meant, or says "그건 X라고 해", a
+taught phrase, and how each path did (`desk_memory::learned::Lessons`).
 
 ## Testing
 
 `cargo test -p desk-handsfree`: `tests/session.rs` drives a session over `FakeComputer`: acts at once,
 partial lines, dictation, numbers and the grid, the number for sending, ladders and their scores,
-lines for Eris, a learned word, a taught phrase after a restart, stop, call mode, a refused act.
+lines for Eris, a learned word, a taught phrase after a restart, stop, call mode, a refused act;
+`tests/unsure.rs`: questions back, the pick kept, "아니", "그건 X라고 해".
 No test runs a system command: they act on `desk_sys::system::fake::FakeSystem`.

@@ -18,6 +18,10 @@ pub enum Outcome {
     AskedYes,
     /// It waits for this number, said aloud.
     AskedCode(u32),
+    /// It almost said one of these (one or two): which, asked back (ADR 0696).
+    Which(Vec<String>),
+    /// What was heard wrong (if any word was) is this from now on.
+    Noted(Option<String>, String),
 }
 
 /// The mark beside the line.
@@ -82,14 +86,47 @@ pub fn shown(heard: &str, outcome: &Outcome, lang: Lang) -> Shown {
             Lang::Fr => format!("Dites «\u{a0}{heard} {code}\u{a0}»."),
             Lang::De => format!("Sagen Sie „{heard} {code}“."),
         },
+        Outcome::Which(choices) => which(choices, lang),
+        Outcome::Noted(heard, meant) => {
+            let what = match heard {
+                Some(heard) => format!("{heard} → {meant}"),
+                None => meant.clone(),
+            };
+            match lang {
+                Lang::Ko => format!("기억할게요: {what}"),
+                Lang::En => format!("Got it: {what}"),
+                Lang::Ja => format!("覚えました：{what}"),
+                Lang::Zh => format!("记住了：{what}"),
+                Lang::Fr => format!("Noté\u{a0}: {what}"),
+                Lang::De => format!("Gemerkt: {what}"),
+            }
+        }
     };
     let mark = match outcome {
-        Outcome::Done => Mark::Done,
+        Outcome::Done | Outcome::Noted(..) => Mark::Done,
         Outcome::WithEris => Mark::Working,
         Outcome::NotFound(_) | Outcome::Failed => Mark::Problem,
-        Outcome::AskedYes | Outcome::AskedCode(_) => Mark::Asking,
+        Outcome::AskedYes | Outcome::AskedCode(_) | Outcome::Which(_) => Mark::Asking,
     };
     Shown { line, mark }
+}
+
+/// The question back: "Seed요, Slack요?", one choice or two.
+fn which(choices: &[String], lang: Lang) -> String {
+    match (lang, choices) {
+        (Lang::Ko, [a, b, ..]) => format!("{a}요, {b}요?"),
+        (Lang::En, [a, b, ..]) => format!("{a} or {b}?"),
+        (Lang::Ja, [a, b, ..]) => format!("{a}ですか、{b}ですか？"),
+        (Lang::Zh, [a, b, ..]) => format!("是{a}还是{b}？"),
+        (Lang::Fr, [a, b, ..]) => format!("{a} ou {b}\u{a0}?"),
+        (Lang::De, [a, b, ..]) => format!("{a} oder {b}?"),
+        (Lang::Ko, [a]) => format!("{a}요?"),
+        (Lang::Ja, [a]) => format!("{a}ですか？"),
+        (Lang::Zh, [a]) => format!("是{a}吗？"),
+        (Lang::Fr, [a]) => format!("{a}\u{a0}?"),
+        (_, [a]) => format!("{a}?"),
+        (_, []) => String::new(),
+    }
 }
 
 #[cfg(test)]
@@ -117,6 +154,8 @@ mod tests {
             Outcome::Failed,
             Outcome::AskedYes,
             Outcome::AskedCode(47),
+            Outcome::Which(vec!["Seed".into(), "Slack".into()]),
+            Outcome::Noted(Some("씨드".into()), "Seed".into()),
         ];
         for lang in Lang::ALL {
             for outcome in &outcomes {

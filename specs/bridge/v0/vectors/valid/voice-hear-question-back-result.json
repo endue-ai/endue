@@ -1,0 +1,11 @@
+{
+  "target": "VoiceHearResult",
+  "description": "\"시드한테 물어봐\" almost named two agents: she asks back aloud with two choices and listens again",
+  "instance": {
+    "heard": "shown",
+    "line": "Seed요, Sid요?",
+    "mark": "asking",
+    "mode": "command",
+    "say": "Seed요, Sid요?"
+  }
+}
