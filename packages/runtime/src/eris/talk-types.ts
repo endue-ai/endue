@@ -56,6 +56,8 @@ export interface HandsFreeHeard {
 /** Hands-free use: every heard line goes to it first, and she listens again after each. */
 export interface HandsFree {
   hear(text: string, final: boolean, lang: AudioLang): Promise<HandsFreeHeard>;
+  /** Its numbered lists (voice.list): the apps a misheard name could be, or what can be said. */
+  onList?(listener: (items: readonly string[]) => void): () => void;
 }
 
 export interface TalkDeps {

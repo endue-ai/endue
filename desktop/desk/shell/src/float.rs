@@ -1,4 +1,5 @@
-//! Windows that float over every app (ADR 0120): the computer-use banner and the palette.
+//! Windows that float over every app (ADR 0120): the computer-use banner, the palette and Eris's
+//! HUD (ADR 0604).
 //! On macOS they join every Space (the banner also joins full-screen Spaces),
 //! stay put in Mission Control, out of ⌘` cycling and out of the Window menu, and show without taking the focus
 //! from the app in front (`orderFrontRegardless`), the AppKit parts winit has no option for. Elsewhere
@@ -49,10 +50,52 @@ pub fn show_quietly(window: &Window) {
     crate::sight::show(window, true);
 }
 
+/// Ask the OS to leave `window` out of screen captures and sharing. Windows honours it; macOS
+/// 15.4 and later still capture it through ScreenCaptureKit; Linux has nothing to ask.
+pub fn keep_out_of_captures(window: &Window) {
+    #[cfg(target_os = "macos")]
+    mac::keep_out_of_captures(window);
+    #[cfg(target_os = "windows")]
+    windows::keep_out_of_captures(window);
+    let _ = window;
+}
+
+/// A press on a floating window made the desk the app in front: give the focus back to the app
+/// the person was in. Call on the main thread.
+pub fn give_back_focus() {
+    #[cfg(target_os = "macos")]
+    mac::give_back_focus();
+}
+
+#[cfg(target_os = "windows")]
+mod windows {
+    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        SetWindowDisplayAffinity, WDA_EXCLUDEFROMCAPTURE,
+    };
+    use winit::window::Window;
+
+    #[allow(unsafe_code)]
+    pub fn keep_out_of_captures(window: &Window) {
+        let Ok(handle) = window.window_handle() else {
+            return;
+        };
+        let RawWindowHandle::Win32(handle) = handle.as_raw() else {
+            return;
+        };
+        // SAFETY: winit's live top-level window; the call only sets its display affinity.
+        unsafe {
+            SetWindowDisplayAffinity(handle.hwnd.get() as _, WDA_EXCLUDEFROMCAPTURE);
+        }
+    }
+}
+
 #[cfg(target_os = "macos")]
 pub(crate) mod mac {
     use objc2::rc::Retained;
-    use objc2_app_kit::{NSView, NSWindow, NSWindowCollectionBehavior};
+    use objc2_app_kit::{
+        NSApplication, NSView, NSWindow, NSWindowCollectionBehavior, NSWindowSharingType,
+    };
     use objc2_foundation::MainThreadMarker;
     use raw_window_handle::{HasWindowHandle, RawWindowHandle};
     use winit::window::Window;
@@ -86,6 +129,18 @@ pub(crate) mod mac {
         ns_window.setCollectionBehavior(behavior);
         // The Window menu lists the desk and its windows out of the canvas, not what floats (#235).
         ns_window.setExcludedFromWindowsMenu(true);
+    }
+
+    pub fn keep_out_of_captures(window: &Window) {
+        if let Some(ns_window) = ns_window(window) {
+            ns_window.setSharingType(NSWindowSharingType::None);
+        }
+    }
+
+    pub fn give_back_focus() {
+        if let Some(mtm) = MainThreadMarker::new() {
+            NSApplication::sharedApplication(mtm).deactivate();
+        }
     }
 
     pub fn order_front(window: &Window) -> bool {

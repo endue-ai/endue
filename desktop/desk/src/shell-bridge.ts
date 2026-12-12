@@ -308,6 +308,11 @@ export function shellBridge(core: BridgeClient): ShellBridge {
     hands: handsHost(core),
     handsFree: {
       hear: (text, final, lang) => core.call("voice.hear", { text, final, lang }),
+      // The numbered lists it offers, for her HUD (ADR 0604).
+      onList: (listener) =>
+        core.onEvent((event) => {
+          if (event.event === "voice.list") listener(event.data.items);
+        }),
     },
     brain: {
       status,

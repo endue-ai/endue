@@ -68,5 +68,16 @@
   "conversations.couldNot": "Eris は答えられませんでした",
   "conversations.stepDone": "Eris が実行: {step}",
   "conversations.stepFailed": "Eris が実行できませんでした: {step}",
-  "conversations.attached": "添付: {names}"
+  "conversations.attached": "添付: {names}",
+  "hud.window": "Eris HUD",
+  "hud.listening": "聞いています",
+  "hud.thinking": "考えています",
+  "hud.speaking": "話しています",
+  "hud.done": "完了",
+  "hud.working": "処理中",
+  "hud.asking": "返事を待っています",
+  "hud.problem": "できませんでした",
+  "hud.close": "次に呼ぶまで隠す",
+  "hud.move": "ドラッグで移動。ダブルクリックで上に戻ります。",
+  "hud.choices": "番号を言うか、1つ選んでください"
 }

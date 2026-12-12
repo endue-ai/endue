@@ -106,6 +106,9 @@ pub fn answer(desk: &Desk, sender: &Sender, call: Call) -> Result<Value, String>
         }
         // The desk's window commands on a window out of the canvas, in its OS window (ADR 0294).
         "app_window" => crate::app_windows::control(desk, &call.args),
+        // Eris's HUD over other apps: what it shows, and its page's own commands (ADR 0604).
+        "eris_hud" => crate::eris_hud::answer(desk, &call.args),
+        cmd if cmd.starts_with("hud_") => crate::eris_hud::command(desk, cmd, &call.args),
         // The windows out of the canvas, for checks in development builds (#235).
         "compositor_window" if cfg!(debug_assertions) && call.args.get("app").is_some() => {
             crate::app_windows::check(desk, &call.args)

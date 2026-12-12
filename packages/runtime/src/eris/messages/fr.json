@@ -74,6 +74,7 @@
   "eris.stop.title": "Arrêter Eris",
   "eris.listen.title": "Eris : activer ou désactiver l’écoute",
   "eris.hey.relearn": "Eris : réapprendre son nom",
+  "eris.hud.reset": "Eris : remettre le HUD en haut au centre",
   "eris.stop.none": "Eris n’a rien en cours.",
   "eris.talk.speechRefused": "macOS n’a pas autorisé la reconnaissance vocale. Activez-la pour endue dans Réglages Système, sous Confidentialité et sécurité, Reconnaissance vocale, ou écrivez-moi.",
   "eris.helpers.show": "Afficher les agents d’Eris",

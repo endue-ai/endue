@@ -1,0 +1,235 @@
+// Eris's HUD over other apps (ADR 0604): a small window of the desk that shows what her spoken turn
+// does while the person works elsewhere. Her ring (listening, thinking, speaking, done, waiting, a
+// problem), the words heard so far, the result line with the number to say set apart, the choices
+// of a numbered list, and the follow-up window's time running out. The desk hands it what to show
+// with `deskHud.show(view)`. The page has no bridge: what it asks goes to the desk as one of the
+// shell's `hud_*` commands. It moves its own window when dragged, since a window without a frame
+// has nothing to drag by; a double-click puts it back at the top centre.
+
+/**
+ * @typedef {{ ring: string, heard: string, line: string, follow: number, choices: string[], lang: string }} View
+ * @typedef {(id: string, params?: Record<string, string | number>) => string} Say
+ * @typedef {{ t: Say, load(language: string): Promise<void>, language(): string }} Words
+ * @typedef {(cmd: string, args?: Record<string, unknown>) => void} Send
+ */
+
+const RINGS = ["listening", "thinking", "speaking", "done", "working", "asking", "problem"];
+/** A press becomes a drag once the pointer moved this far, in CSS pixels. */
+const SLOP = 4;
+/** The number said to confirm an act (ADR 0444): two or three digits. */
+const CODE = /\d{2,3}/g;
+
+/**
+ * The line in parts, the number to say set apart while it waits for one.
+ * @param {string} line
+ * @param {string} ring
+ * @returns {Array<{ text: string, code: boolean }>}
+ */
+export function lineParts(line, ring) {
+  if (ring !== "asking") return [{ text: line, code: false }];
+  /** @type {Array<{ text: string, code: boolean }>} */
+  const parts = [];
+  let at = 0;
+  for (const match of line.matchAll(CODE)) {
+    const index = match.index ?? 0;
+    if (index > at) parts.push({ text: line.slice(at, index), code: false });
+    parts.push({ text: match[0], code: true });
+    at = index + match[0].length;
+  }
+  if (at < line.length || parts.length === 0) parts.push({ text: line.slice(at), code: false });
+  return parts;
+}
+
+/**
+ * Draw the HUD in `doc` and answer `deskHud.show(view)`; what the person does goes through `send`.
+ * @param {Document} doc
+ * @param {Send} send
+ * @param {Words} words
+ * @param {{ frame?: (run: () => void) => void }} [options] when to measure and move: next frame
+ */
+export function mountHud(doc, send, words, options = {}) {
+  const frame = options.frame ?? ((run) => void requestAnimationFrame(() => run()));
+  const pick = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id));
+  const root = pick("hud");
+  const state = pick("hud-state");
+  const heard = pick("hud-heard");
+  const line = pick("hud-line");
+  const close = pick("hud-close");
+  const choices = pick("hud-choices");
+  /** @type {View | null} */
+  let view = null;
+  let height = 0;
+  let follow = 0;
+
+  const showFollow = (/** @type {number} */ ms) => {
+    if (ms === follow) return;
+    follow = ms;
+    delete root.dataset.follow;
+    root.style.removeProperty("--hud-follow");
+    if (ms <= 0) return;
+    // Started again from full: a new window counts down from its own length.
+    void root.offsetWidth;
+    root.style.setProperty("--hud-follow", `${ms}ms`);
+    root.dataset.follow = "on";
+  };
+
+  const draw = () => {
+    doc.title = words.t("hud.window");
+    doc.documentElement.lang = words.language();
+    close.setAttribute("aria-label", words.t("hud.close"));
+    close.title = words.t("hud.close");
+    root.title = words.t("hud.move");
+    root.hidden = !view;
+    if (!view) {
+      showFollow(0);
+      return;
+    }
+    const ring = RINGS.includes(view.ring) ? view.ring : "done";
+    root.dataset.ring = ring;
+    state.textContent = words.t(`hud.${ring}`);
+    heard.textContent = view.heard;
+    heard.hidden = !view.heard;
+    line.replaceChildren(
+      ...lineParts(view.line, ring).map((part) => {
+        if (!part.code) return doc.createTextNode(part.text);
+        const code = doc.createElement("b");
+        code.className = "code";
+        code.textContent = part.text;
+        return code;
+      }),
+    );
+    line.hidden = !view.line;
+    choices.replaceChildren(
+      ...view.choices.map((choice, i) => {
+        const button = doc.createElement("button");
+        button.type = "button";
+        button.dataset.n = String(i + 1);
+        const n = doc.createElement("span");
+        n.className = "n";
+        n.textContent = String(i + 1);
+        button.append(n, choice);
+        const item = doc.createElement("li");
+        item.append(button);
+        return item;
+      }),
+    );
+    choices.hidden = view.choices.length === 0;
+    choices.setAttribute("aria-label", words.t("hud.choices"));
+    showFollow(view.follow);
+    frame(() => {
+      const now = root.offsetHeight;
+      if (now > 0 && now !== height) {
+        height = now;
+        send("hud_size", { height: now });
+      }
+    });
+  };
+
+  close.addEventListener("click", () => {
+    view = null;
+    draw();
+    send("hud_close");
+  });
+  choices.addEventListener("click", (event) => {
+    const button = /** @type {HTMLElement | null} */ (event.target)?.closest?.("button");
+    const n = Number(button?.dataset.n);
+    if (n > 0) send("hud_pick", { n });
+  });
+
+  // The drag: where in the window it was pressed, and the window's place as the pointer moves.
+  /** @type {{ x: number, y: number, sx: number, sy: number, moving: boolean } | null} */
+  let press = null;
+  /** @type {{ x: number, y: number } | null} */
+  let at = null;
+  let queued = false;
+  const placeOf = (/** @type {MouseEvent} */ e) =>
+    press ? { x: e.screenX - press.x, y: e.screenY - press.y } : null;
+  root.addEventListener("pointerdown", (e) => {
+    const target = /** @type {HTMLElement | null} */ (e.target);
+    if (e.button !== 0 || target?.closest?.("button")) return;
+    press = { x: e.clientX, y: e.clientY, sx: e.screenX, sy: e.screenY, moving: false };
+    const id = /** @type {PointerEvent} */ (e).pointerId;
+    if (id !== undefined) root.setPointerCapture?.(id);
+  });
+  root.addEventListener("pointermove", (e) => {
+    if (!press) return;
+    if (!press.moving && Math.hypot(e.screenX - press.sx, e.screenY - press.sy) < SLOP) return;
+    press.moving = true;
+    at = placeOf(e);
+    if (queued) return;
+    queued = true;
+    frame(() => {
+      queued = false;
+      if (press?.moving && at) send("hud_move", at);
+    });
+  });
+  const letGo = (/** @type {MouseEvent} */ e) => {
+    const end = press?.moving ? placeOf(e) : null;
+    press = null;
+    at = null;
+    if (end) send("hud_drop", end);
+  };
+  root.addEventListener("pointerup", letGo);
+  root.addEventListener("pointercancel", letGo);
+  root.addEventListener("dblclick", (e) => {
+    const target = /** @type {HTMLElement | null} */ (e.target);
+    if (!target?.closest?.("button")) send("hud_reset");
+  });
+
+  draw();
+  send("hud_ready");
+  return {
+    /** What to show; null hides it. */
+    show(/** @type {View | null} */ next) {
+      view = next;
+      draw();
+      if (next?.lang && next.lang !== words.language())
+        void words.load(next.lang).then(draw, () => {});
+    },
+    get view() {
+      return view;
+    },
+  };
+}
+
+/**
+ * The desk's side: each command goes as a call the shell answers for the HUD's window alone.
+ * @param {Window & { __deskNative?: { send(text: string): void } }} win
+ * @returns {Send}
+ */
+export function nativeSend(win) {
+  let id = 0;
+  return (cmd, args = {}) => win.__deskNative?.send(JSON.stringify({ id: ++id, cmd, args }));
+}
+
+/**
+ * The HUD's words: the app's catalogs beside the page (`../messages`), in the language its URL
+ * names (`?lang=`), else English. The page has no bridge, so it reads them itself.
+ * @param {{ search: string }} where `window.location`
+ * @returns {Promise<Words>}
+ */
+export async function wordsOf(where) {
+  /** @type {Record<string, Record<string, any>>} */
+  const catalogs = {};
+  const load = async (/** @type {string} */ language) => {
+    for (const name of new Set(["en", language]))
+      if (!catalogs[name])
+        catalogs[name] = await fetch(`../messages/${name}.json`)
+          .then((r) => r.json())
+          .catch(() => ({}));
+  };
+  let language = new URLSearchParams(where.search).get("lang") || "en";
+  await load(language);
+  return {
+    load: async (next) => {
+      await load(next);
+      language = next;
+    },
+    language: () => language,
+    t: (id, params = {}) => {
+      const from = catalogs[language]?.[id] === undefined ? "en" : language;
+      const message = String(catalogs[from]?.[id] ?? id);
+      return message.replace(/\{(\w+)\}/g, (_, key) => String(params[key] ?? ""));
+    },
+  };
+}

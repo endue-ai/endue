@@ -1,0 +1,58 @@
+/**
+ * Her HUD over other apps on the desk (ADR 0604): what `Hud` shows goes to the shell's host while
+ * Listening is on and `desk.eris.hud` is not off; hands-free use's numbered lists reach it, a choice
+ * picked on it is heard as its number, and `desk.eris.hud.reset` puts it back at the top centre.
+ */
+import { spokenLanguage } from "@endue-ai/bridge";
+import type { ShellCtx } from "../shell/context";
+import { erisText } from "./copy";
+import { FOLLOW_UP_SETTING, followUpOf } from "./follow";
+import { HUD_RESET, HUD_SETTING, Hud } from "./hud";
+
+export { withHud } from "./hud";
+
+import type { HandsFreeHeard } from "./talk-types";
+
+type Mark = NonNullable<HandsFreeHeard["mark"]>;
+
+/** The HUD of the desk in `ctx`; `shown` shows what a picked choice ended with. */
+export function mountHud(
+  ctx: ShellCtx,
+  shown: (line: string, mark: Mark) => void,
+): { hud: Hud; dispose(): void } {
+  const lang = () => ctx.store.get().lang;
+  const host = ctx.bridge.hud;
+  const hud = new Hud({
+    host,
+    on: () => ctx.store.get().listening && ctx.runtime.settings.get<unknown>(HUD_SETTING) !== false,
+    lang,
+    clock: ctx.ticker,
+    hear: async (n) => ctx.bridge.handsFree?.hear(String(n), true, spokenLanguage(lang())),
+    shown,
+    windowMs: () => followUpOf(ctx.runtime.settings.get<unknown>(FOLLOW_UP_SETTING)) * 1000,
+  });
+  const offs = [
+    ctx.store.watch(
+      (s) => s.listening,
+      () => hud.refresh(),
+    ),
+    ctx.runtime.settings.onChange((keys) => {
+      if (keys.includes(HUD_SETTING)) hud.refresh();
+    }),
+    ctx.bridge.handsFree?.onList?.((items) => hud.choices(items)),
+    host &&
+      ctx.runtime.commands?.define(HUD_RESET, {
+        title: () => erisText(lang(), "hud.reset"),
+        owner: "desk",
+        keywords: ["eris", "hud", "position", "top", "에리스", "위치", "처음"],
+        run: () => host.reset(),
+      }),
+  ];
+  return {
+    hud,
+    dispose: () => {
+      for (const off of offs) off?.();
+      hud.dispose();
+    },
+  };
+}

@@ -26,7 +26,7 @@ const TERMS: Record<SettingsSection, string> = {
   general:
     "general desk preferences Eris approvals ask confirm 일반 설정 정보 에리스 다시 묻지 않기 확인 승인 묻기",
   voice:
-    "eris voice listen listening hey wake word name follow-up sounds earcons speech hearing local Qwen3-TTS microphone 에리스 음성 듣기 이름 효과음 소리 계속 듣기 마이크 로컬 모델",
+    "eris voice listen listening hey wake word name follow-up sounds earcons speech hearing local Qwen3-TTS microphone hud overlay position 에리스 음성 듣기 이름 효과음 소리 계속 듣기 마이크 로컬 모델 위치",
   appearance:
     "appearance theme light dark system dark mode wallpaper live pond aurora 화면 테마 라이트 다크 자동 배경화면 라이브 연못 오로라",
   keyboard: "keyboard keys shortcuts bindings 키보드 단축키 키바인딩",
@@ -100,6 +100,7 @@ const SECTION_COPY: Record<SettingsSection, readonly SettingsCopy[]> = {
     "erisName",
     "erisFollowUp",
     "erisEarcons",
+    "erisHud",
     "erisApprovalsLink",
   ],
   hands: ["hands", "handsDescription"],

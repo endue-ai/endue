@@ -304,6 +304,11 @@ export interface ShellBridge {
    */
   handsFree?: import("../eris/talk").HandsFree;
   /**
+   * Her HUD over other apps (ADR 0604): what her spoken turn does, shown while the person works
+   * elsewhere. Hosts without windows over other apps leave it out.
+   */
+  hud?: import("../eris/hud").HudHost;
+  /**
    * Hand gestures in front of the camera (hands.*, ADR 0510): tracking and the system pointer.
    * Hosts without a camera or a core leave it out, and Settings › Hand gestures does nothing.
    */

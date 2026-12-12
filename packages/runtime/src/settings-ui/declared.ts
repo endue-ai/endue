@@ -40,6 +40,7 @@ const DRAWN = new Set([
   "desk.eris.hey",
   "desk.eris.follow-up",
   "desk.eris.earcons",
+  "desk.eris.hud",
   // Settings › Hand gestures (hands.ts).
   "desk.hands.enabled",
   "desk.hands.sensitivity",

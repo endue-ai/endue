@@ -68,5 +68,16 @@
   "conversations.couldNot": "Eris 无法回答",
   "conversations.stepDone": "Eris 执行了：{step}",
   "conversations.stepFailed": "Eris 未能执行：{step}",
-  "conversations.attached": "附件：{names}"
+  "conversations.attached": "附件：{names}",
+  "hud.window": "Eris HUD",
+  "hud.listening": "正在听",
+  "hud.thinking": "正在想",
+  "hud.speaking": "正在说",
+  "hud.done": "完成",
+  "hud.working": "正在处理",
+  "hud.asking": "等你回答",
+  "hud.problem": "没能完成",
+  "hud.close": "隐藏，直到再次呼叫 Eris",
+  "hud.move": "拖动可移动。双击回到顶部。",
+  "hud.choices": "说出编号，或选一个"
 }

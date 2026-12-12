@@ -68,5 +68,16 @@
   "conversations.couldNot": "Eris가 답하지 못함",
   "conversations.stepDone": "Eris가 한 일: {step}",
   "conversations.stepFailed": "Eris가 하지 못한 일: {step}",
-  "conversations.attached": "첨부: {names}"
+  "conversations.attached": "첨부: {names}",
+  "hud.window": "Eris HUD",
+  "hud.listening": "듣는 중",
+  "hud.thinking": "생각 중",
+  "hud.speaking": "말하는 중",
+  "hud.done": "완료",
+  "hud.working": "처리 중",
+  "hud.asking": "답을 기다려요",
+  "hud.problem": "안 됐어요",
+  "hud.close": "다시 부를 때까지 숨기기",
+  "hud.move": "끌어서 옮기세요. 두 번 누르면 맨 위로 돌아가요.",
+  "hud.choices": "번호를 말하거나 하나를 고르세요"
 }

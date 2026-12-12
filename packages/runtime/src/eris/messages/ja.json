@@ -74,6 +74,7 @@
   "eris.stop.title": "Eris を停止",
   "eris.listen.title": "Eris: 聞き取りのオン/オフ",
   "eris.hey.relearn": "Eris: 名前を覚え直す",
+  "eris.hud.reset": "Eris: HUD を上の中央に戻す",
   "eris.stop.none": "Eris が実行中の作業はありません。",
   "eris.talk.speechRefused": "macOS で音声認識が許可されていません。「システム設定」›「プライバシーとセキュリティ」›「音声認識」で endue をオンにするか、文字で入力してください。",
   "eris.helpers.show": "Eris のエージェントを表示",

@@ -68,5 +68,16 @@
   "conversations.couldNot": "Eris konnte nicht antworten",
   "conversations.stepDone": "Eris hat ausgeführt: {step}",
   "conversations.stepFailed": "Eris konnte nicht ausführen: {step}",
-  "conversations.attached": "Angehängt: {names}"
+  "conversations.attached": "Angehängt: {names}",
+  "hud.window": "Eris-HUD",
+  "hud.listening": "Hört zu",
+  "hud.thinking": "Denkt nach",
+  "hud.speaking": "Spricht",
+  "hud.done": "Erledigt",
+  "hud.working": "In Arbeit",
+  "hud.asking": "Wartet auf Sie",
+  "hud.problem": "Hat nicht geklappt",
+  "hud.close": "Ausblenden, bis Eris wieder gerufen wird",
+  "hud.move": "Zum Verschieben ziehen. Doppelklick bringt es nach oben zurück.",
+  "hud.choices": "Sagen Sie eine Nummer oder wählen Sie"
 }
