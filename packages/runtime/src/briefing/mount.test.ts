@@ -258,6 +258,13 @@ describe("Eris's briefing", () => {
     expect(d.said).toHaveLength(1);
   });
 
+  it("the briefing's speech is noted as said first (#1312)", async () => {
+    const d = desk();
+    await d.settle();
+    expect(d.said).toHaveLength(1);
+    expect(d.attention.lastSpoken()?.line).toBe(d.said[0]);
+  });
+
   it("a briefing due while away goes to an open phone page and is not said again (#1371)", async () => {
     const OPEN: AttentionState = {
       active: [],
