@@ -9809,7 +9809,7 @@ pub struct ComputerVolume {
     pub path: String,
 }
 
-/// The disks that can be ejected now: disk images, external and network disks. Never the startup disk. Reads only, under computer:see.
+/// The disks that can be ejected now: disk images and external or removable disks. Never the startup disk. Reads only, under computer:see.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ComputerVolumesListRequest {

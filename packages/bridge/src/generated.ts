@@ -6221,7 +6221,7 @@ export interface ComputerVolume {
   path: string;
 }
 
-/** The disks that can be ejected now: disk images, external and network disks. Never the startup disk. Reads only, under computer:see. */
+/** The disks that can be ejected now: disk images and external or removable disks. Never the startup disk. Reads only, under computer:see. */
 export interface ComputerVolumesListRequest {
   id: RequestId;
   method: "computer.volumes.list";

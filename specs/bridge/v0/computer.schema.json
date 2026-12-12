@@ -1016,7 +1016,7 @@
       "additionalProperties": false
     },
     "ComputerVolumesListRequest": {
-      "description": "The disks that can be ejected now: disk images, external and network disks. Never the startup disk. Reads only, under computer:see.",
+      "description": "The disks that can be ejected now: disk images and external or removable disks. Never the startup disk. Reads only, under computer:see.",
       "type": "object",
       "properties": {
         "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
