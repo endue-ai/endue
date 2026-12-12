@@ -8000,7 +8000,11 @@ pub enum BridgeRequest {
     ComputerAppsLaunch(ComputerAppsLaunchRequest),
     ComputerFilesOpen(ComputerFilesOpenRequest),
     ComputerAppsActivate(ComputerAppsActivateRequest),
+    ComputerAppsHide(ComputerAppsHideRequest),
     ComputerAppsQuit(ComputerAppsQuitRequest),
+    ComputerVolumesList(ComputerVolumesListRequest),
+    ComputerVolumesEject(ComputerVolumesEjectRequest),
+    ComputerTrashEmpty(ComputerTrashEmptyRequest),
     ComputerAxTree(ComputerAxTreeRequest),
     ComputerAxFind(ComputerAxFindRequest),
     ComputerPoint(ComputerPointRequest),
@@ -9280,7 +9284,7 @@ pub struct ComputerFilesOpenParams {
 /// Result of computer.files.open: the app that opened the file, once it runs.
 pub type ComputerFilesOpenResult = ComputerDone;
 
-/// Parameters of computer.apps.activate and computer.apps.quit: the running app's pid.
+/// Parameters of computer.apps.activate, computer.apps.hide and computer.apps.quit: the running app's pid.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ComputerAppParams {
@@ -9305,6 +9309,18 @@ pub struct ComputerAppsActivateRequest {
 
 /// Result of computer.apps.activate.
 pub type ComputerAppsActivateResult = ComputerDone;
+
+/// Hide an app with its windows, as the Dock's Hide does (ADR 0662). Showing it again (computer.apps.activate) undoes it, so an agent's hide asks for no approval card.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerAppsHideRequest {
+    pub id: RequestId,
+    pub method: ComputerAppsHideRequestMethod,
+    pub params: ComputerAppParams,
+}
+
+/// Result of computer.apps.hide: the app, hidden.
+pub type ComputerAppsHideResult = ComputerDone;
 
 /// Ask an app to quit, as the Dock's Quit does: it may ask the person to save first, or refuse. Nothing force-quits.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -9880,6 +9896,89 @@ pub struct ComputerPointData {
 pub struct ComputerPointEvent {
     pub event: ComputerPointEventEvent,
     pub data: ComputerPointData,
+}
+
+/// A disk the person can eject, as the Finder's sidebar shows it (ADR 0662): its name and where it is mounted.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerVolume {
+    pub name: String,
+    pub path: String,
+}
+
+/// The disks that can be ejected now: disk images and external or removable disks. Never the startup disk. Reads only, under computer:see.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerVolumesListRequest {
+    pub id: RequestId,
+    pub method: ComputerVolumesListRequestMethod,
+    pub params: ComputerSeeParams,
+}
+
+/// Result of computer.volumes.list.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerVolumesListResult {
+    pub volumes: Vec<ComputerVolume>,
+}
+
+/// Eject a disk by the path computer.volumes.list gave, as the Finder's Eject does (ADR 0662). A path that is not an ejectable disk now is not_found. When the system refuses (a program still uses the disk, or work on it is unsaved), its refusal is the answer as it said it, and nothing is forced. It can be taken back by connecting the disk again, so an agent's eject asks for no approval card. Under computer:control.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerVolumesEjectRequest {
+    pub id: RequestId,
+    pub method: ComputerVolumesEjectRequestMethod,
+    pub params: ComputerVolumesEjectParams,
+}
+
+/// Parameters of computer.volumes.eject: the disk's path. invocationId: the agent's command endue.computer.eject this eject serves, from endue.computer alone.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerVolumesEjectParams {
+    pub path: String,
+    #[serde(
+        rename = "invocationId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub invocation_id: Option<ComputerInvocationId>,
+    pub scope: ComputerControlPermission,
+}
+
+/// Result of computer.volumes.eject: the disk that was ejected.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerVolumesEjectResult {
+    pub ejected: ComputerVolume,
+}
+
+/// Empty the Trash, as the Finder's Empty Trash does (ADR 0662). It cannot be taken back: an agent never calls it itself (permission_denied); it asks through the command endue.computer.empty-trash, which waits for the person's approval at every call and is held while they are away (ADR 0500). Under computer:control.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerTrashEmptyRequest {
+    pub id: RequestId,
+    pub method: ComputerTrashEmptyRequestMethod,
+    pub params: ComputerTrashEmptyParams,
+}
+
+/// Parameters of computer.trash.empty. invocationId: the agent's command endue.computer.empty-trash this serves, from endue.computer alone, good for one emptying.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerTrashEmptyParams {
+    #[serde(
+        rename = "invocationId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub invocation_id: Option<ComputerInvocationId>,
+    pub scope: ComputerControlPermission,
+}
+
+/// Result of computer.trash.empty: how many items were in the Trash.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerTrashEmptyResult {
+    pub items: u64,
 }
 
 /// What is being done to the computer, as it happens, so the desk shows a banner with Stop while an agent operates it. Sent to perm:manage holders and callers holding computer:see without apps.
@@ -22183,6 +22282,14 @@ pub enum ComputerAppsActivateRequestMethod {
     ComputerAppsActivate,
 }
 
+/// The `method` of [`ComputerAppsHideRequest`]: always `"computer.apps.hide"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerAppsHideRequestMethod {
+    #[default]
+    #[serde(rename = "computer.apps.hide")]
+    ComputerAppsHide,
+}
+
 /// The `method` of [`ComputerAppsQuitRequest`]: always `"computer.apps.quit"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum ComputerAppsQuitRequestMethod {
@@ -22309,6 +22416,30 @@ pub enum ComputerPointEventEvent {
     #[default]
     #[serde(rename = "computer.point")]
     ComputerPoint,
+}
+
+/// The `method` of [`ComputerVolumesListRequest`]: always `"computer.volumes.list"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerVolumesListRequestMethod {
+    #[default]
+    #[serde(rename = "computer.volumes.list")]
+    ComputerVolumesList,
+}
+
+/// The `method` of [`ComputerVolumesEjectRequest`]: always `"computer.volumes.eject"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerVolumesEjectRequestMethod {
+    #[default]
+    #[serde(rename = "computer.volumes.eject")]
+    ComputerVolumesEject,
+}
+
+/// The `method` of [`ComputerTrashEmptyRequest`]: always `"computer.trash.empty"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerTrashEmptyRequestMethod {
+    #[default]
+    #[serde(rename = "computer.trash.empty")]
+    ComputerTrashEmpty,
 }
 
 /// The `event` of [`ComputerActivityEvent`]: always `"computer.activity"`.

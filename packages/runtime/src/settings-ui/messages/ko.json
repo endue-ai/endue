@@ -460,5 +460,20 @@
   "settingsUi.erisFeedQuiet": "먼저 말하지 않는 것",
   "settingsUi.erisFeedQuietHint": "알림 바로 뒤에 “이런 건 말하지 마”라고 하면 그 종류가 여기에 들어가요. 물어보면 여전히 알려줘요.",
   "settingsUi.erisFeedQuietNone": "아직 없어요",
-  "settingsUi.erisFeedQuietUndo": "{x} 다시 말하기"
+  "settingsUi.erisFeedQuietUndo": "{x} 다시 말하기",
+  "settingsUi.erisLatency": "응답 속도",
+  "settingsUi.erisLatencyHint": "마지막 말이 끝난 뒤 Eris의 첫 소리까지, 최근 음성 대화 {n}번 기준이에요. 이 컴퓨터에만 저장돼요.",
+  "settingsUi.erisLatencyNone": "아직 음성 대화가 없어요. Eris와 이야기하면 여기에 시간이 나와요.",
+  "settingsUi.erisLatencyAck": "짧은 대답",
+  "settingsUi.erisLatencyAnswer": "첫 대답",
+  "settingsUi.erisLatencyValue": "최근 {last} · 중간값 {median}",
+  "settingsUi.erisLatencyMs": "{n}ms",
+  "settingsUi.erisLatencyAbout": "약 {n}ms",
+  "settingsUi.erisProgress": "진행 상황",
+  "settingsUi.erisProgressVoice": "진행 상황 말하기",
+  "settingsUi.erisProgressVoiceHint": "말로 시킨 일이 8초 넘게 걸리면 단계마다 어디까지 했는지 짧게 말해요. 끄면 화면에만 보여요.",
+  "settingsUi.erisProgressEvery": "최소 간격",
+  "settingsUi.erisProgressEveryHint": "진행 상황을 두 번 알릴 때 사이의 최소 시간이에요.",
+  "settingsUi.erisProgressPercent": "퍼센트 표시",
+  "settingsUi.erisProgressPercentHint": "단계 수를 알 때 카드와 HUD에 퍼센트와 막대를 보여요."
 }

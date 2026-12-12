@@ -9,6 +9,7 @@ import { ATTENTION_SETTINGS } from "../attention/settings";
 import { BRIEFING_DRAWN } from "../briefing/settings";
 import { CORE_SETTINGS, PERSONAL_KEYS, SEQUENCE_TIMEOUT } from "../core/defaults";
 import type { Preferences } from "../core/preferences";
+import { PROGRESS_SETTINGS } from "../eris/progress-settings";
 import type { PolicyHub } from "../hub";
 import { LANGUAGE_SETTING } from "../policies/language";
 import { schemaFits } from "../settings";
@@ -62,11 +63,15 @@ const DRAWN = new Set([
   "desk.eris.feed.pace-night",
   "desk.eris.context",
   "desk.eris.context-skip",
+  // Settings › Eris voice's How Eris is doing (eris-metrics.ts, ADR 0666).
+  "desk.eris.metrics",
   "desk.eris.address",
   "desk.eris.talk",
   "desk.eris.words",
   // Settings › Eris voice's Briefing (eris-briefing.ts, ADR 0626).
   ...BRIEFING_DRAWN,
+  // Settings › Eris voice's Progress (eris-progress.ts, ADR 0670).
+  ...Object.keys(PROGRESS_SETTINGS),
   // Settings › Hand gestures (hands.ts).
   "desk.hands.enabled",
   "desk.hands.sensitivity",

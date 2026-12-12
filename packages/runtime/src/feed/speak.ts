@@ -25,6 +25,8 @@ import { replyVoice } from "../eris/local-voice";
 import { mannerOf } from "../eris/manner";
 import { voiceIf } from "../eris/mouth";
 import { OFFER_MS, offersFor } from "../eris/offer";
+import { countMetric } from "../metrics/count";
+import type { CountName } from "../metrics/names";
 import type { ShellCtx } from "../shell/context";
 import { feedText } from "./copy";
 import { COUNTS_KEY, type CountKind, Counts } from "./counts";
@@ -56,6 +58,14 @@ export const LATER_MS = 15 * 60_000;
 const TICK_MS = 30_000;
 /** How long after a change the feed is written to the shell storage. */
 const SAVE_MS = 1000;
+/** What came of an item, as the quality counters name it (ADR 0666). */
+const METRIC_OF = {
+  said: "feed.said",
+  shown: "feed.said",
+  taken: "feed.taken",
+  dismissed: "feed.dismissed",
+  quieted: "feed.quieted",
+} as const satisfies Record<CountKind, CountName>;
 
 export interface FeedOptions {
   /** Say a line aloud (the desk's voice by default); called only while her voice is on. */
@@ -100,6 +110,8 @@ export function mountFeed(
   const saveCounts = () => void ctx.bridge.storage.set(COUNTS_KEY, counts.toJSON()).catch(() => {});
   const count = (item: FeedItem, kind: CountKind) => {
     counts.add(item.source, kind, ctx.wall());
+    // The quality page counts the same, across sources (ADR 0666).
+    countMetric(ctx, METRIC_OF[kind]);
     clearTimeout(savingCounts);
     savingCounts = setTimeout(saveCounts, SAVE_MS);
   };

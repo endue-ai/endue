@@ -1,0 +1,63 @@
+{
+  "metrics.group": "How Eris is doing",
+  "metrics.on": "Count how she does",
+  "metrics.onHint": "Counted on this computer only and kept 90 days. Off, nothing is counted and what was counted stays.",
+  "metrics.erase": "Erase counts",
+  "metrics.eraseSure": "Erase all counts",
+  "metrics.off": "Counting is off.",
+  "metrics.windows": "7 days: {week} · 30 days: {month}",
+  "metrics.share": "{n}%",
+  "metrics.perDay": "{n} a day",
+  "metrics.perWeek": "{n} a week",
+  "metrics.seconds": "{n} s",
+  "metrics.empty": "none yet",
+  "metrics.atMost": "Target: {value} or less.",
+  "metrics.atLeast": "Target: {value} or more.",
+  "metrics.verdict.met": "On target over the last 7 days.",
+  "metrics.verdict.missed": "Off target over the last 7 days.",
+  "metrics.verdict.none": "Nothing counted in the last 7 days.",
+  "metrics.measure.missedCalls": "Missed calls",
+  "metrics.measure.missedCallsHint": "Calls you told her she did not hear, of all calls.",
+  "metrics.measure.falseWakes": "False wakes",
+  "metrics.measure.falseWakesHint": "Times she woke and heard no words, on a day she listened.",
+  "metrics.measure.firstSoundP50": "First sound, usually",
+  "metrics.measure.firstSoundP50Hint": "From the end of your line to her first sound: half the time quicker than this.",
+  "metrics.measure.firstSoundP90": "First sound, slow ones",
+  "metrics.measure.firstSoundP90Hint": "Nine times in ten quicker than this.",
+  "metrics.measure.requestsDone": "Requests done",
+  "metrics.measure.requestsDoneHint": "Of the requests she took, the ones she finished.",
+  "metrics.measure.requestsUndone": "Requests undone",
+  "metrics.measure.requestsUndoneHint": "Of the finished ones, the ones you had her undo.",
+  "metrics.measure.itemsTaken": "Taken up",
+  "metrics.measure.itemsTakenHint": "Of what she brought up first, what you said yes to.",
+  "metrics.measure.itemsDismissed": "Turned down",
+  "metrics.measure.itemsDismissedHint": "Of what she brought up first, what you said no to or quieted.",
+  "metrics.measure.timingNotes": "Bad timing",
+  "metrics.measure.timingNotesHint": "Times you told her she spoke at a bad moment.",
+  "metrics.measure.approvalsInWords": "Approvals in words",
+  "metrics.measure.approvalsInWordsHint": "Of the approvals you answered, the ones answered in words, not by number.",
+  "metrics.measure.checksWithGap": "Checks with a gap",
+  "metrics.measure.checksWithGapHint": "Of her final checks after a request, the ones that found something missing.",
+  "metrics.today.off": "Counting is off, so I have no numbers for today.",
+  "metrics.today.nothing": "Nothing to count yet today.",
+  "metrics.today.requests": {
+    "one": "Today I finished {done} of 1 request.",
+    "other": "Today I finished {done} of {count} requests."
+  },
+  "metrics.today.firstSound": "I usually started answering in about {seconds} seconds.",
+  "metrics.today.falseWakes": {
+    "one": "I woke once when nobody called me.",
+    "other": "I woke {count} times when nobody called me."
+  },
+  "metrics.today.missed": {
+    "one": "You told me I missed one call.",
+    "other": "You told me I missed {count} calls."
+  },
+  "metrics.today.items": {
+    "one": "Of the one thing I brought up, you took {taken}.",
+    "other": "Of the {count} things I brought up, you took {taken}."
+  },
+  "metrics.noted": "Sorry I missed you. I noted it.",
+  "metrics.command.read": "Eris: how she does",
+  "metrics.command.erase": "Eris: erase her counts"
+}
