@@ -131,5 +131,19 @@
   "eris.waits.list": "{waiting}: {items}",
   "eris.offer.yes": "On it.",
   "eris.offer.no": "Okay, I'll leave it.",
-  "eris.offer.later": "I'll bring it up again later."
+  "eris.offer.later": "I'll bring it up again later.",
+  "eris.halt.title": "Stop everything",
+  "eris.halt.resumeTitle": "Resume everything",
+  "eris.halt.turn": "my answer",
+  "eris.halt.tasks": "delegated tasks ({count})",
+  "eris.halt.routines": "routines: {names}",
+  "eris.halt.agents": "runs of {names}",
+  "eris.halt.computer": "control of the computer",
+  "eris.halt.done": "I stopped everything: {what}. Nothing already done was undone.",
+  "eris.halt.nothing": "Nothing was running. New routine starts wait until you resume.",
+  "eris.halt.endue": "{count} given to endue AI go on there.",
+  "eris.halt.resumed": "Everything goes on again: routines and control of the computer.",
+  "eris.halt.notStopped": "Nothing is stopped.",
+  "eris.halt.notice": "Everything is stopped",
+  "eris.halt.resumeAction": "Resume"
 }

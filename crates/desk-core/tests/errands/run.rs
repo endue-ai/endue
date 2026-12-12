@@ -131,6 +131,10 @@ pub fn one(
         words: String::new(),
         pictures: 0,
     };
+    for (key, value) in &errand.settings {
+        let setting = json!({ "key": key, "value": value });
+        call(&desk.core, "desk", "settings.set", setting).expect("settings.set");
+    }
     let mut params = json!({ "text": errand.line, "scope": { "permission": "brain:converse" } });
     if let Some(shape) = errand.brain_desk() {
         params["desk"] = shape;

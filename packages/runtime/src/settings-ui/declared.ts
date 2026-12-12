@@ -52,6 +52,8 @@ const DRAWN = new Set([
   "desk.eris.feed.meeting-lead",
   "desk.eris.context",
   "desk.eris.context-skip",
+  "desk.eris.address",
+  "desk.eris.talk",
   // Settings › Hand gestures (hands.ts).
   "desk.hands.enabled",
   "desk.hands.sensitivity",

@@ -131,5 +131,19 @@
   "eris.waits.list": "{waiting}: {items}",
   "eris.offer.yes": "Mach ich.",
   "eris.offer.no": "Gut, ich lasse es.",
-  "eris.offer.later": "Ich erinnere Sie später noch einmal."
+  "eris.offer.later": "Ich erinnere Sie später noch einmal.",
+  "eris.halt.title": "Alles stoppen",
+  "eris.halt.resumeTitle": "Alles fortsetzen",
+  "eris.halt.turn": "meine Antwort",
+  "eris.halt.tasks": "übergebene Aufgaben ({count})",
+  "eris.halt.routines": "Routinen: {names}",
+  "eris.halt.agents": "Läufe von {names}",
+  "eris.halt.computer": "die Steuerung des Computers",
+  "eris.halt.done": "Ich habe alles gestoppt: {what}. Bereits Erledigtes wurde nicht rückgängig gemacht.",
+  "eris.halt.nothing": "Es lief nichts. Neue Routinen warten, bis Sie fortsetzen.",
+  "eris.halt.endue": "{count} an endue AI übergebene laufen dort weiter.",
+  "eris.halt.resumed": "Alles läuft wieder: Routinen und die Steuerung des Computers.",
+  "eris.halt.notStopped": "Nichts ist gestoppt.",
+  "eris.halt.notice": "Alles ist gestoppt",
+  "eris.halt.resumeAction": "Fortsetzen"
 }

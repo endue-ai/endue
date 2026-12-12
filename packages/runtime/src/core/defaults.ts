@@ -12,6 +12,10 @@ export const ERIS_APPROVALS = "desk.eris.approvals";
 /** Whether Eris reads the app in front with the person's line (ADR 0615), and the apps kept out. */
 export const ERIS_CONTEXT = "desk.eris.context";
 export const ERIS_CONTEXT_SKIP = "desk.eris.context-skip";
+/** How Eris addresses the person and how much she says (ADR 0616). */
+export const ERIS_ADDRESS = "desk.eris.address";
+export const ERIS_TALK = "desk.eris.talk";
+export const TALK_CHOICES = ["brief", "normal", "chatty"] as const;
 export const CORE_SETTINGS: Record<string, SettingContribution> = {
   [PERSONAL_KEYS]: {
     kind: "array",
@@ -152,6 +156,19 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
     default: "",
     description:
       "Apps Eris never reads with your line (ADR 0615): bundle ids or app names, comma separated (com.example.Bank, Notes). Password managers and the keychain are always left out.",
+  },
+  [ERIS_ADDRESS]: {
+    kind: "string",
+    default: "",
+    description:
+      'How Eris addresses you (ADR 0616): a name or a title ("Tony", "boss", "대표님"), used in every language; empty, she uses none. Kept on this computer and sent with each turn.',
+  },
+  [ERIS_TALK]: {
+    kind: "string",
+    default: "brief",
+    choices: [...TALK_CHOICES],
+    description:
+      "How much Eris says (ADR 0616): brief, one or two short sentences unless you ask for more; normal, as much as the question needs; chatty, a few sentences and a remark of her own when it fits.",
   },
   [ERIS_APPROVALS]: {
     kind: "string",

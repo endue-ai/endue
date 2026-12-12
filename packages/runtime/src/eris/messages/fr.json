@@ -135,5 +135,19 @@
   "eris.waits.list": "{waiting} : {items}",
   "eris.offer.yes": "Je m’en occupe.",
   "eris.offer.no": "D’accord, je laisse.",
-  "eris.offer.later": "Je vous le redirai plus tard."
+  "eris.offer.later": "Je vous le redirai plus tard.",
+  "eris.halt.title": "Tout arrêter",
+  "eris.halt.resumeTitle": "Tout reprendre",
+  "eris.halt.turn": "ma réponse",
+  "eris.halt.tasks": "tâches confiées ({count})",
+  "eris.halt.routines": "routines : {names}",
+  "eris.halt.agents": "exécutions de {names}",
+  "eris.halt.computer": "le contrôle de l’ordinateur",
+  "eris.halt.done": "J’ai tout arrêté : {what}. Rien de ce qui était fait n’a été défait.",
+  "eris.halt.nothing": "Rien ne tournait. Les nouvelles routines attendent que vous repreniez.",
+  "eris.halt.endue": "{count} confiées à endue AI continuent là-bas.",
+  "eris.halt.resumed": "Tout reprend : les routines et le contrôle de l’ordinateur.",
+  "eris.halt.notStopped": "Rien n’est arrêté.",
+  "eris.halt.notice": "Tout est arrêté",
+  "eris.halt.resumeAction": "Reprendre"
 }

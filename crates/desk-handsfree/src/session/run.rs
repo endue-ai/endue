@@ -48,6 +48,8 @@ impl Session {
             }
             // Routed before a command reaches here.
             Command::Stop
+            | Command::StopAll
+            | Command::ResumeAll
             | Command::Cancel
             | Command::Pick(_)
             | Command::More

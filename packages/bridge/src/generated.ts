@@ -4160,6 +4160,32 @@ export interface BrainStopResult {
   stopped: boolean;
 }
 
+/** Stop everything that acts for the person, at once, or let it go on again (JV-10, ADR 0620): every turn of Eris's in flight ends stopped, every routine run ends stopped, every local agent run Eris started is stopped, hands-free acts and the computer stop are raised, and routine starts are held until the person resumes. Nothing is undone: what already ran stays. The runtime alone calls it, as routines.* and voice.*; the core also halts on a spoken "stop everything" and the shell's shortcut. */
+export interface BrainHaltRequest {
+  id: RequestId;
+  method: "brain.halt";
+  params: BrainHaltParams;
+}
+
+/** Parameters of brain.halt. resume ends the halt instead: routine starts go on (a time missed meanwhile follows the routine's missed) and the computer stop is lowered. */
+export interface BrainHaltParams {
+  resume?: boolean;
+}
+
+/** Result of brain.halt: whether the halt is on now, and on a halt what it stopped. */
+export interface BrainHaltResult {
+  halted: boolean;
+  stopped?: BrainHalted;
+}
+
+/** What a halt stopped: how many of Eris's turns, the names of the routines whose runs ended, the names of the local agents (Claude Code, Codex) whose runs Eris started, once per run, and whether the computer stop was raised just now. */
+export interface BrainHalted {
+  turns: number;
+  routines: string[];
+  agents: string[];
+  computer: boolean;
+}
+
 /** Ask the brain one question and get the answer as structured values: the arguments it calls the caller's tool with. */
 export interface BrainAskRequest {
   id: RequestId;
@@ -4563,6 +4589,18 @@ export interface BrainTurnEvent {
   data: BrainTurnData;
 }
 
+/** Everything was stopped, or goes on again (brain.halt, a spoken "stop everything", the shell's shortcut), so the runtime ends her voice and its own queue of delegated tasks and says what stopped. Sent to the runtime alone. */
+export interface BrainHaltedEvent {
+  event: "brain.halted";
+  data: BrainHaltedData;
+}
+
+/** Payload of brain.halted: whether the halt is on now, and on a halt what it stopped. */
+export interface BrainHaltedData {
+  halted: boolean;
+  stopped?: BrainHalted;
+}
+
 /** Payload of brain.turn. delta carries answer text; error and offline carry a sentence for people. A brain.ask turn's completed carries structured when the brain called the tool. tool and tool-result carry tool: a brain.say turn's hand-off to an app command and its return (ADR 0089). */
 export interface BrainTurnData {
   turnId: string;
@@ -4692,6 +4730,7 @@ export type BridgeRequest =
   | BrainAskRequest
   | BrainRunRequest
   | BrainStopRequest
+  | BrainHaltRequest
   | BrainAgentsListRequest
   | BrainAgentsCardRequest
   | BrainSpacesListRequest
@@ -4999,6 +5038,7 @@ export type BridgeEvent =
   | UiSurfaceOpenedEvent
   | UiSurfaceClosedEvent
   | BrainTurnEvent
+  | BrainHaltedEvent
   | CmdChangedEvent
   | CmdInvokedEvent
   | CmdAnsweredEvent
@@ -13030,6 +13070,7 @@ export interface BridgeMethodMap {
   "brain.ask": { params: BrainAskParams; result: BrainAskResult };
   "brain.run": { params: BrainRunParams; result: BrainRunResult };
   "brain.stop": { params: BrainStopParams; result: BrainStopResult };
+  "brain.halt": { params: BrainHaltParams; result: BrainHaltResult };
   "brain.agents.list": { params: BrainAgentsListParams; result: BrainAgentsListResult };
   "brain.agents.card": { params: BrainAgentsCardParams; result: BrainAgentsCardResult };
   "brain.spaces.list": { params: BrainSpacesListParams; result: BrainSpacesListResult };
@@ -13458,6 +13499,7 @@ export const BRIDGE_METHODS = [
   "brain.ask",
   "brain.run",
   "brain.stop",
+  "brain.halt",
   "brain.agents.list",
   "brain.agents.card",
   "brain.spaces.list",

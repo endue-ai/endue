@@ -12,6 +12,7 @@ import type { AppHostOptions } from "../apps";
 import type { ShellBridge } from "../bridge/types";
 import { type Clock, realClock } from "../clock";
 import { type ErisHandle, mountEris } from "../eris/Eris";
+import { mountHalt } from "../eris/halt";
 import { mountHelpers } from "../eris/helpers-panel";
 import { mountSpeakUp } from "../eris/speak-up";
 import { mountFeed } from "../feed/speak";
@@ -257,6 +258,8 @@ export function mountDesk(options: DeskOptions): Desk {
     mountSpeakUp(ctx, options.core, { ready: runtime.apps?.ready ?? runtime.ready }),
     // She tells what matters before she is asked, when the moment allows it (ADR 0625).
     mountFeed(ctx, options.core),
+    // "Stop everything" and "resume" (JV-10): what the core stopped, said and noticed.
+    mountHalt(ctx, options.core),
     watchLocalAgents(ctx),
     defineEndueCommands(ctx),
     // Signing in or out swaps the agent bar between endue's agents and the directory (ADR 0129).
