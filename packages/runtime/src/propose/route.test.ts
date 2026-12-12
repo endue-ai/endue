@@ -1,9 +1,18 @@
 import { describe, expect, it } from "vitest";
-import { routeOf } from "./route";
+import { ABILITIES } from "../eris/abilities";
+import { GESTURES, routeOf } from "./route";
 
 const to = (text: string, proposing = true) => routeOf(text, proposing).to;
 
 describe("the talk line's routes", () => {
+  it("answers what she can do here at once, brain or not (#1317)", () => {
+    for (const line of ["뭐 할 수 있어?", "넌 뭘 할 수 있어", "What can you do?", "何ができる？"])
+      expect(to(line), line).toBe("abilities");
+    expect(to("what can you do", false)).toBe("abilities");
+    expect(GESTURES.abilities).toBe(ABILITIES);
+    expect(to("뭐 할 수 있어? 메일 정리 좀 해 줘")).toBe("talk");
+  });
+
   it("shows the workers directly and sends app creation to Eris for delegation", () => {
     expect(to("에리스의 하위 에이전트들을 보여줘")).toBe("helpers");
     // "Stop everything" and "resume" are the desk's at once, brain or not (JV-10).
