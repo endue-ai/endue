@@ -64,6 +64,7 @@ One JSON file in `crates/desk-core/tests/errands/`, named by its id:
 | `attachments` | what the person hands Eris with the line, as brain.say takes them (ED-12): `{ path }` or `{ name, mediaType, data }` |
 | `answers` | by command id: the result, or cases `{ when, result }` / `{ when, error }` matched on the args |
 | `approve` | by command id (or `memory.remember`): `approve` or `deny` |
+| `settings` | the desk's settings in force, as the core names them: `{ "eris.address": "보스" }` (ADR 0616) |
 | `checks` | `ran` (an id, or `{ command, with }`), `not-ran`, `answer-has`, `remembered`, `sent-pictures` (how many pictures the line reached the brain with, at least) |
 | `script` | the scripted brain's `calls` (`{ command, args }`, `desk-remember` too) and what it `say`s |
 

@@ -5,10 +5,19 @@
  * follow-up window (ADR 0601) and her earcons (ADR 0602) are the desk's own settings, read and
  * written here as everywhere else; her voice and hearing models' rows move here from General; the
  * approval level stays in General, one link away. Her HUD over other apps (ADR 0604) has its
- * switch here, and a row that puts it back at the top centre. Only the person changes these: an
- * agent writes its own settings, never the desk's.
+ * switch here, and a row that puts it back at the top centre. What she sees of the app in front
+ * with each line (ADR 0615) has its switch and the apps kept out of it, as a group of its own; her
+ * manner (ADR 0616), how she addresses the person and how much she says, another.
+ * Only the person changes these: an agent writes its own settings, never the desk's.
  */
 import type { Commands } from "../commands";
+import {
+  ERIS_ADDRESS,
+  ERIS_CONTEXT,
+  ERIS_CONTEXT_SKIP,
+  ERIS_TALK,
+  TALK_CHOICES,
+} from "../core/defaults";
 import { EARCONS_SETTING } from "../eris/earcons";
 import { FOLLOW_UP_SETTING, followUpOf } from "../eris/follow";
 import { HEY_SETTING, LISTEN, RELEARN } from "../eris/hey";
@@ -125,6 +134,69 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
       ),
     );
   rows.push(hudRow);
+  // What she reads of the app in front with each line, and the apps she never reads.
+  const sees = toggle(
+    "eris-context",
+    "erisContext",
+    settings.get<unknown>(ERIS_CONTEXT) !== false,
+    (on) => settings.set(ERIS_CONTEXT, on),
+  );
+  const skipOf = () => {
+    const value = settings.get<unknown>(ERIS_CONTEXT_SKIP);
+    return typeof value === "string" ? value : "";
+  };
+  const skip = h("input", {
+    type: "text",
+    class: "input",
+    placeholder: "com.example.Bank, Notes",
+    "aria-label": tr("erisContextSkip"),
+    "data-key": "eris-context-skip",
+    onChange: () => {
+      const apps = skip.value.split(",").map((app) => app.trim());
+      settings.set(ERIS_CONTEXT_SKIP, apps.filter(Boolean).join(", "));
+    },
+  });
+  skip.value = skipOf();
+  const seen = [
+    row(ERIS_CONTEXT, "erisContext", "erisContextHint", sees),
+    row(ERIS_CONTEXT_SKIP, "erisContextSkip", "erisContextSkipHint", skip),
+  ];
+  // Her manner: how she addresses the person, and how much she says.
+  const text = (key: string) => {
+    const value = settings.get<unknown>(key);
+    return typeof value === "string" ? value : "";
+  };
+  const address = h("input", {
+    type: "text",
+    class: "input",
+    placeholder: tr("erisAddressExample"),
+    "aria-label": tr("erisAddress"),
+    "data-key": "eris-address",
+    onChange: () => settings.set(ERIS_ADDRESS, address.value.trim()),
+  });
+  address.value = text(ERIS_ADDRESS);
+  const talkOf = () => {
+    const value = text(ERIS_TALK);
+    return (TALK_CHOICES as readonly string[]).includes(value) ? value : "brief";
+  };
+  const talkNames = { brief: "erisTalkBrief", normal: "erisTalkNormal", chatty: "erisTalkChatty" };
+  const talk = h(
+    "select",
+    {
+      class: "input",
+      "aria-label": tr("erisTalk"),
+      "data-key": "eris-talk",
+      onChange: () => settings.set(ERIS_TALK, talk.value),
+    },
+    TALK_CHOICES.map((choice) =>
+      h("option", { value: choice }, tr(talkNames[choice] as SettingsCopy)),
+    ),
+  );
+  talk.value = talkOf();
+  const manner = [
+    row(ERIS_ADDRESS, "erisAddress", "erisAddressHint", address),
+    row(ERIS_TALK, "erisTalk", "erisTalkHint", talk),
+  ];
   const approvals = h(
     "button",
     { class: "settings-link", type: "button", onClick: () => options.navigate("general") },
@@ -139,6 +211,10 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
     if (keys.includes(EARCONS_SETTING))
       sounds.checked = settings.get<unknown>(EARCONS_SETTING) !== false;
     if (keys.includes(HUD_SETTING)) hud.checked = settings.get<unknown>(HUD_SETTING) !== false;
+    if (keys.includes(ERIS_CONTEXT)) sees.checked = settings.get<unknown>(ERIS_CONTEXT) !== false;
+    if (keys.includes(ERIS_CONTEXT_SKIP)) skip.value = skipOf();
+    if (keys.includes(ERIS_ADDRESS)) address.value = text(ERIS_ADDRESS);
+    if (keys.includes(ERIS_TALK)) talk.value = talkOf();
     const listen = el.querySelector<HTMLInputElement>('[data-key="eris-listen"]');
     if (keys.includes(HEY_SETTING) && listen)
       listen.checked = settings.get<unknown>(HEY_SETTING) === true;
@@ -151,6 +227,18 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
       { class: "settings-group" },
       h("h3", {}, tr("voice")),
       h("div", { class: "settings-group-rows" }, rows),
+    ),
+    h(
+      "section",
+      { class: "settings-group" },
+      h("h3", {}, tr("erisManner")),
+      h("div", { class: "settings-group-rows" }, manner),
+    ),
+    h(
+      "section",
+      { class: "settings-group" },
+      h("h3", {}, tr("erisSees")),
+      h("div", { class: "settings-group-rows" }, seen),
     ),
     ...(options.more ?? []),
     approvals,
