@@ -8,6 +8,7 @@ import { dayOf } from "../eris/manner";
 import { GREETED_KEY } from "../eris/speak-up";
 import { baseMode } from "../modes/profiles";
 import type { ModeEris } from "../modes/types";
+import { mountPhoneTell } from "../phone/tell";
 import type { ShellCtx } from "../shell/context";
 import { emptyState, Store } from "../shell/state";
 import { mountBriefing } from "./mount";
@@ -255,5 +256,34 @@ describe("Eris's briefing", () => {
     d.attention.take(OPEN);
     await d.settle();
     expect(d.said).toHaveLength(1);
+  });
+
+  it("a briefing due while away goes to an open phone page and is not said again (#1371)", async () => {
+    const OPEN: AttentionState = {
+      active: [],
+      unknown: [],
+      voice: true,
+      hud: true,
+      listen: true,
+      since: "",
+    };
+    const d = desk({ room: { ...OPEN, active: ["away"], voice: false, listen: false } });
+    const phone = { call: vi.fn(async () => ({ delivered: 1 })) };
+    offs.push(mountPhoneTell(phone as never, d.attention));
+    await d.settle();
+    expect(phone.call).toHaveBeenCalledOnce();
+    const [method, params] = phone.call.mock.calls[0] as unknown as [
+      string,
+      { text: string; kind: string },
+    ];
+    expect(method).toBe("phone.tell");
+    expect(params.kind).toBe("briefing");
+    expect(params.text).toContain("Stand-up");
+    expect(d.said).toEqual([]);
+    expect(d.card()?.hidden).toBe(false);
+    d.attention.take(OPEN);
+    await d.settle();
+    expect(d.said).toEqual([]);
+    expect(d.aloud).not.toHaveBeenCalled();
   });
 });
