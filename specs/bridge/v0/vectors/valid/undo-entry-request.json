@@ -1,0 +1,17 @@
+{
+  "target": "CmdUndoResult",
+  "description": "cmd.undo undid one of Eris's acts, grouped by the request it was made for",
+  "instance": {
+    "undone": {
+      "command": "endue.system.appearance",
+      "args": { "mode": "dark" },
+      "result": { "before": "light" },
+      "caller": "agent:eris",
+      "at": "2026-12-12T11:02:00Z",
+      "inverse": "endue.system.restore",
+      "group": "turn-17",
+      "request": "Tidy my windows and go dark"
+    },
+    "invocationId": "i-14"
+  }
+}

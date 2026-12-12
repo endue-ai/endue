@@ -1,7 +1,8 @@
 // Back from away, Eris catches the person up in one line (ADR 0629, ADR 0631, #1350).
 import type { AttentionSignal, AttentionState } from "@endue-ai/bridge";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { dayOf } from "../eris/manner";
+import { mountPhoneTell } from "../phone/tell";
 import { COUNTS_KEY } from "./counts";
 import { desk, notice, standup, T0 } from "./fixtures";
 import { GAP_MS } from "./speak";
@@ -71,5 +72,47 @@ describe("while the person is away (ADR 0629)", () => {
     await d.settle();
     const kept = d.kept.get(COUNTS_KEY) as { days: Record<string, unknown> };
     expect(kept.days[dayOf(T0)]).toEqual({ calendar: { said: 1 }, fleet: { said: 1 } });
+  });
+
+  it("while away an open phone page takes her lines, and the return does not repeat them (#1371)", async () => {
+    const d = desk({}, [standup]);
+    const phone = { call: vi.fn(async () => ({ delivered: 1 })) };
+    const off = mountPhoneTell(phone as never, d.attention);
+    d.attention.take(room("away"));
+    await d.settle();
+    await d.settle();
+    d.push(notice("Mira가 승인을 기다려요"));
+    await d.settle();
+    const told = phone.call.mock.calls.map(
+      (c) => (c as unknown[])[1] as { text: string; kind: string },
+    );
+    expect(told).toHaveLength(2);
+    expect(told.every((t) => t.kind === "feed")).toBe(true);
+    expect(told[0]?.text).toContain("‘Standup’");
+    expect(told[1]?.text).toContain("Mira가 승인을 기다려요");
+    expect(d.said).toEqual([]);
+    d.attention.take(OPEN);
+    await d.settle();
+    expect(d.said).toEqual([]);
+    expect(d.briefed).toEqual([]);
+    off();
+    d.off();
+  });
+
+  it("with no page open the lines wait for the return (#1371)", async () => {
+    const d = desk({}, [standup]);
+    const phone = { call: vi.fn(async () => ({ delivered: 0 })) };
+    const off = mountPhoneTell(phone as never, d.attention);
+    d.attention.take(room("away"));
+    await d.settle();
+    await d.settle();
+    d.push(notice("Mira가 승인을 기다려요"));
+    await d.settle();
+    await d.look();
+    expect(phone.call).toHaveBeenCalledTimes(2);
+    d.attention.take(OPEN);
+    expect(d.said).toEqual(["그동안 두 가지가 있었어요."]);
+    off();
+    d.off();
   });
 });

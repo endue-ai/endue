@@ -20,13 +20,16 @@ import { mountHalt } from "../eris/halt";
 import { mountHelpers } from "../eris/helpers-panel";
 import { HUD_SETTING } from "../eris/hud";
 import { followRoutineRuns } from "../eris/progress-mount";
+import { mountProtocols } from "../eris/protocol-run";
 import { mountSpeakUp } from "../eris/speak-up";
+import { mountUndo } from "../eris/undo";
 import { mountFeed } from "../feed/speak";
 import { runGesture } from "../gesture";
 import { installHands } from "../hands/control";
 import { detectPlatform, type Platform } from "../input";
 import { mountMetrics } from "../metrics/mount";
 import type { SurfacePages } from "../pages/types";
+import { mountPhone } from "../phone/mount";
 import type { FileFilter } from "../policies/files-open";
 import { followLanguage, osLanguage } from "../policies/language";
 import { mountPromises } from "../promise/mount";
@@ -277,6 +280,8 @@ export function mountDesk(options: DeskOptions): Desk {
     mountHelpers(modeLayer, ctx),
     // What the desk tells of the person, as the core reads the room (ADR 0630).
     followAttention(attention, options.core),
+    // Her questions to an open phone page, and her lines there while the person is away (ADR 0646).
+    mountPhone(ctx, options.core),
     () => hud?.dispose(),
     // She speaks up as the profile says, and stands heads-up while something waits (ADR 0502).
     mountSpeakUp(ctx, options.core, {
@@ -289,6 +294,8 @@ export function mountDesk(options: DeskOptions): Desk {
     mountPromises(ctx, options.core),
     // "Stop everything" and "resume" (JV-10): what the core stopped, said and noticed.
     mountHalt(ctx, options.core),
+    // "Undo that", "redo", "what did you just do?" (JV-19): her last request, as one group.
+    mountUndo(ctx, options.core),
     // The routine runs the person started get progress lines too (ADR 0670).
     followRoutineRuns(ctx, options.core),
     // How she does, counted on this computer, and what Settings reads of it (ADR 0666).
@@ -296,6 +303,8 @@ export function mountDesk(options: DeskOptions): Desk {
     briefing.dispose,
     // What waits for the person's word she asks, and hears the answer in words (ADR 0621).
     mountAsks(ctx, options.core),
+    // The person's phrases for runs of steps, taught in words or in Settings (ADR 0622).
+    mountProtocols(ctx, options.core),
     watchLocalAgents(ctx),
     defineEndueCommands(ctx),
     // Signing in or out swaps the agent bar between endue's agents and the directory (ADR 0129).

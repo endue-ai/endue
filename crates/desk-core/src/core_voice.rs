@@ -4,7 +4,9 @@
 //! inside the session. Only the runtime may call, which does while the person has hands-free use
 //! on. "Stop" also raises the desk's stop flag, so agents stop too; the person's next line for
 //! Eris lowers it again, since a person without hands cannot press Resume. "Stop" and "rest" end
-//! the conversation (`ends`), so the runtime opens no follow-up window (#1260).
+//! the conversation (`ends`), so the runtime opens no follow-up window (#1260). "Undo" goes to Eris
+//! when her act is newer than the person's last hands-free command (ADR 0655): she takes back her
+//! request; otherwise the session presses Mod+Z in the front app as before.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -16,7 +18,7 @@ use desk_bridge::{
 };
 use desk_computer::{Action, Control, Verdict};
 use desk_handsfree::{Everything, Heard, Screen, Session, Tag};
-use desk_spoken::{Lang, Mark, Mode, Shown};
+use desk_spoken::{Command, Context, Lang, Mark, Mode, Outcome, Parsed, Shown, parse, shown};
 
 use crate::events::EventBus;
 use crate::handler::{Answer, Core, error, json};
@@ -137,9 +139,11 @@ impl Core {
 
     pub(crate) fn voice_hear(&self, caller: &str, params: VoiceHearParams) -> Answer {
         let session = self.voice_session(caller, lang(params.lang))?;
-        // The person's words for a shortcut they chose mean it, before the grammar (ADR 0640):
-        // the line goes to Eris, whose turn runs it as the person's own.
-        if params.r#final && self.names_shortcut(&params.text) {
+        // The person's words for a shortcut they chose mean it, before the grammar (ADR 0640), and
+        // so does a phrase of theirs they let win (ADR 0622): the line goes to Eris, whose turn runs
+        // it as the person's own.
+        let theirs = |text: &str| self.names_shortcut(text) || self.names_protocol(text);
+        if params.r#final && theirs(&params.text) {
             self.resume_computer();
             return json(VoiceHearResult {
                 heard: VoiceHeard::Eris,
@@ -150,7 +154,25 @@ impl Core {
                 ends: None,
             });
         }
+        // "되돌려" right after her act takes her request back: the runtime asks brain.undo.
+        let spoken = lang(params.lang);
+        let parsed = parse(&params.text, spoken, &Context::default());
+        let undo = matches!(parsed, Parsed::Command(Command::Undo));
+        if params.r#final && undo && session.mode() == Mode::Command && self.acts.hers_last() {
+            let line = shown(params.text.trim(), &Outcome::WithEris, spoken);
+            return json(VoiceHearResult {
+                heard: VoiceHeard::Eris,
+                line: Some(line.line),
+                mark: Some(mark(line.mark)),
+                text: Some(params.text),
+                mode: mode_out(session.mode()),
+                ends: None,
+            });
+        }
         let heard = session.hear(&params.text, params.r#final);
+        if matches!(heard, Heard::Shown(_)) {
+            self.acts.person_acted();
+        }
         let stopped = session.took_stop();
         if stopped {
             self.stop_computer();

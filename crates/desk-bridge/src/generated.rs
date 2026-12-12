@@ -7026,6 +7026,96 @@ pub struct BrainHalted {
     pub computer: bool,
 }
 
+/// Take back what Eris did for the person's last request, or do it again (JV-19, ADR 0655): every undoable act of her newest request that still has one (one turn, one routine run) is undone as one group, newest first, and the answer names what cannot be undone. Only the runtime calls it, as brain.halt.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainUndoRequest {
+    pub id: RequestId,
+    pub method: BrainUndoRequestMethod,
+    pub params: BrainUndoParams,
+}
+
+/// Parameters of brain.undo. redo does again what the newest undone request of hers took back, oldest first.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainUndoParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub redo: Option<bool>,
+}
+
+/// Result of brain.undo: the request it was about (absent when there was nothing to undo or redo), the titles of the acts taken back or done again, the titles of its acts that cannot be undone, the later changes of others that touch the same things and so kept it from undoing anything, the inverse or redo invocations it started (their answers reach the runtime as cmd.answered), and why it stopped half way.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainUndoResult {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub request: Option<String>,
+    pub done: Vec<String>,
+    pub kept: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub after: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub invocations: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+}
+
+/// What Eris did for the person's last requests (JV-19, ADR 0655), newest first: each act and whether it can be undone. Kept in memory only. Only the runtime calls it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainActsRequest {
+    pub id: RequestId,
+    pub method: BrainActsRequestMethod,
+    pub params: BrainActsParams,
+}
+
+/// Parameters of brain.acts: how many requests, newest first (5 when absent).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainActsParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u64>,
+}
+
+/// Result of brain.acts: her requests that did something, newest first.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainActsResult {
+    pub requests: Vec<BrainActs>,
+}
+
+/// One request of the person's that Eris acted on: their line (or the routine's name), when she last acted on it, whether a halt stopped it, and her acts in order.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainActs {
+    pub request: String,
+    pub at: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stopped: Option<bool>,
+    pub acts: Vec<BrainAct>,
+}
+
+/// One act of hers: the command, its title, and whether it can be undone.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainAct {
+    pub command: CommandId,
+    pub title: String,
+    pub undo: BrainActUndo,
+}
+
+/// Whether an act can be undone: can (it is on the desk's undo stack), cannot (it is irreversible, or acts on the computer with no inverse: a click, typing, keys, a drag), nothing (it changed nothing to take back: opened or showed something), undone (it was taken back).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum BrainActUndo {
+    #[serde(rename = "can")]
+    Can,
+    #[serde(rename = "cannot")]
+    Cannot,
+    #[serde(rename = "nothing")]
+    Nothing,
+    #[serde(rename = "undone")]
+    Undone,
+}
+
 /// Ask the brain one question and get the answer as structured values: the arguments it calls the caller's tool with.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -7822,6 +7912,8 @@ pub enum BridgeRequest {
     BrainRun(BrainRunRequest),
     BrainStop(BrainStopRequest),
     BrainHalt(BrainHaltRequest),
+    BrainUndo(BrainUndoRequest),
+    BrainActs(BrainActsRequest),
     BrainAgentsList(BrainAgentsListRequest),
     BrainAgentsCard(BrainAgentsCardRequest),
     BrainSpacesList(BrainSpacesListRequest),
@@ -8064,6 +8156,9 @@ pub enum BridgeRequest {
     PhoneSetEnabled(PhoneSetEnabledRequest),
     PhonePair(PhonePairRequest),
     PhoneUnpair(PhoneUnpairRequest),
+    PhoneAsks(PhoneAsksRequest),
+    PhoneTell(PhoneTellRequest),
+    PhoneLineTaken(PhoneLineTakenRequest),
     AttentionGet(AttentionGetRequest),
 }
 
@@ -8197,6 +8292,7 @@ pub enum BridgeEvent {
     RoutinesChanged(RoutinesChangedEvent),
     McpChanged(McpChangedEvent),
     PhoneChanged(PhoneChangedEvent),
+    PhoneLine(PhoneLineEvent),
     AttentionChanged(AttentionChangedEvent),
 }
 
@@ -8772,7 +8868,7 @@ pub struct CmdAnsweredData {
     pub error: Option<CommandFailure>,
 }
 
-/// A name the caller chooses for several file changes that are one step for the person (a paste, a drop of several entries).
+/// A name the caller chooses for several file changes that are one step for the person (a paste, a drop of several entries), or the desk's name for the changes one request of Eris's made (JV-19, ADR 0655).
 pub type UndoGroup = String;
 
 /// One invocation on the desk's undo stack: what ran, with what, what it answered, who ran it and when, and the command that undoes it.
@@ -8792,9 +8888,12 @@ pub struct UndoEntry {
     pub at: String,
     /// The command that undoes it: its `undo`, or fs.restore for a write.
     pub inverse: CommandId,
-    /// The group the caller gave a rename or a copy: entries next to each other on the stack with the same caller and group are undone and redone as one step.
+    /// The group the caller gave a rename or a copy, or the desk gave every change of one request of Eris's: entries next to each other on the stack with the same caller and group (file operations, or entries that carry a request) are undone and redone as one step.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group: Option<UndoGroup>,
+    /// The person's request a group of Eris's changes was made for: their line, or the routine's name (JV-19, ADR 0655).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub request: Option<String>,
 }
 
 /// Undo the newest entry of the desk's undo stack, whoever pushed it: run its inverse with { args, result }.
@@ -13833,6 +13932,126 @@ pub struct PhoneChangedEvent {
 pub struct PhoneChangedData {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub paired: Option<PhoneDeviceId>,
+}
+
+/// A question Eris holds for the person (ADR 0621), as the open phone pages show it. A tier 3 question is an act that cannot be taken back: the phone shows its number, and only that number typed there approves it (ADR 0646).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneAsk {
+    /// The question's id in the runtime's queue.
+    pub id: String,
+    /// The question, with what will happen, as she asks it.
+    pub line: String,
+    /// 2: a yes answers it. 3: only its number does.
+    pub tier: i64,
+    /// The two-digit number of a tier 3 question for the phone, a number of its own, not the one on the desk's screen.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub code: Option<u64>,
+}
+
+/// What a told line is: something from her feed, the day's briefing or wrap-up, the line that catches the person up, or anything else she would say first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum PhoneTellKind {
+    #[serde(rename = "feed")]
+    Feed,
+    #[serde(rename = "briefing")]
+    Briefing,
+    #[serde(rename = "catchUp")]
+    CatchUp,
+    #[serde(rename = "other")]
+    Other,
+}
+
+/// The questions Eris holds, for every open phone page and every page that opens: the list replaces the one before, and an empty list clears it. While a list is published, a line from a phone is offered to the runtime first (phone.line).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneAsksRequest {
+    pub id: RequestId,
+    pub method: PhoneAsksRequestMethod,
+    pub params: PhoneAsksParams,
+}
+
+/// Parameters of phone.asks.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneAsksParams {
+    pub items: Vec<PhoneAsk>,
+}
+
+/// Result of phone.asks: how many open pages show it now.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneAsksResult {
+    pub open: u64,
+}
+
+/// Her line to every open phone page now, shown and read aloud as hers: what she would say first while the person is away from the desk. Nothing is kept for a page that opens later.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneTellRequest {
+    pub id: RequestId,
+    pub method: PhoneTellRequestMethod,
+    pub params: PhoneTellParams,
+}
+
+/// Parameters of phone.tell.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneTellParams {
+    pub text: String,
+    pub kind: PhoneTellKind,
+}
+
+/// Result of phone.tell: how many open pages it reached; 0 when none is open, and the runtime keeps the line as it would.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneTellResult {
+    pub delivered: u64,
+}
+
+/// The runtime's verdict on a phone's line (phone.line): taken, it answered a question and goes no further, and reply is what the phone shows; not taken, it goes to Eris as the person's line. A line without a verdict within 2 s goes to Eris. not_found for a line that no longer waits.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneLineTakenRequest {
+    pub id: RequestId,
+    pub method: PhoneLineTakenRequestMethod,
+    pub params: PhoneLineTakenParams,
+}
+
+/// Parameters of phone.lineTaken.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneLineTakenParams {
+    #[serde(rename = "lineId")]
+    pub line_id: String,
+    pub taken: bool,
+    /// What the phone shows, as her line: the answer taken, or what she needs instead (the number).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reply: Option<String>,
+}
+
+/// Result of phone.lineTaken.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneLineTakenResult {}
+
+/// A paired phone's line while questions are published: the runtime reads it as an answer first and says so with phone.lineTaken. For the runtime alone.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneLineEvent {
+    pub event: PhoneLineEventEvent,
+    pub data: PhoneLineData,
+}
+
+/// Payload of phone.line.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneLineData {
+    #[serde(rename = "deviceId")]
+    pub device_id: PhoneDeviceId,
+    #[serde(rename = "lineId")]
+    pub line_id: String,
+    pub text: String,
 }
 
 /// Start a program. Output arrives as proc.output events, the end as proc.exit.
@@ -21895,6 +22114,22 @@ pub enum BrainHaltRequestMethod {
     BrainHalt,
 }
 
+/// The `method` of [`BrainUndoRequest`]: always `"brain.undo"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum BrainUndoRequestMethod {
+    #[default]
+    #[serde(rename = "brain.undo")]
+    BrainUndo,
+}
+
+/// The `method` of [`BrainActsRequest`]: always `"brain.acts"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum BrainActsRequestMethod {
+    #[default]
+    #[serde(rename = "brain.acts")]
+    BrainActs,
+}
+
 /// The `method` of [`BrainAskRequest`]: always `"brain.ask"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum BrainAskRequestMethod {
@@ -23253,6 +23488,38 @@ pub enum PhoneChangedEventEvent {
     #[default]
     #[serde(rename = "phone.changed")]
     PhoneChanged,
+}
+
+/// The `method` of [`PhoneAsksRequest`]: always `"phone.asks"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum PhoneAsksRequestMethod {
+    #[default]
+    #[serde(rename = "phone.asks")]
+    PhoneAsks,
+}
+
+/// The `method` of [`PhoneTellRequest`]: always `"phone.tell"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum PhoneTellRequestMethod {
+    #[default]
+    #[serde(rename = "phone.tell")]
+    PhoneTell,
+}
+
+/// The `method` of [`PhoneLineTakenRequest`]: always `"phone.lineTaken"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum PhoneLineTakenRequestMethod {
+    #[default]
+    #[serde(rename = "phone.lineTaken")]
+    PhoneLineTaken,
+}
+
+/// The `event` of [`PhoneLineEvent`]: always `"phone.line"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum PhoneLineEventEvent {
+    #[default]
+    #[serde(rename = "phone.line")]
+    PhoneLine,
 }
 
 /// The `method` of [`ProcSpawnRequest`]: always `"proc.spawn"`.

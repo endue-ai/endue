@@ -31,6 +31,7 @@ import type { ErisState } from "./states";
 import { defineStop, stopAll, watchListening } from "./stop";
 import { defineSummon } from "./summon";
 import { mountTurns, type TurnHandle } from "./turn";
+import { undoFirst } from "./undo";
 import { type Cue, louder, PULSE_TO_RIM_MS, Voice } from "./voice";
 
 const DEFAULT_TOP = 40;
@@ -167,8 +168,9 @@ export function mountEris(
       spoken.warm(lang);
       return (await openMic(lang, audio, ctx.bridge.audio, spoken.ear)) ?? "none";
     }),
-    // A spoken line runs the same agentic loop as a typed one (ADR 0089), streamed (ADR 0611).
-    answer: spokenAnswer(ctx, { said, soul, turns, errands }),
+    // A spoken line runs the same agentic loop as a typed one (ADR 0089), streamed (ADR 0611);
+    // "되돌려", "다시 해", "방금 뭐 했어?" are answered first, with her line (JV-19).
+    answer: undoFirst(ctx, spokenAnswer(ctx, { said, soul, turns, errands })),
     hearing: (words) => said.hearing(words),
     typeInstead: (line) => {
       if (line) speakLine(line, undefined);

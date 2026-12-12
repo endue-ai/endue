@@ -423,6 +423,119 @@
       "required": ["turns", "routines", "agents", "computer"],
       "additionalProperties": false
     },
+    "BrainUndoRequest": {
+      "description": "Take back what Eris did for the person's last request, or do it again (JV-19, ADR 0655): every undoable act of her newest request that still has one (one turn, one routine run) is undone as one group, newest first, and the answer names what cannot be undone. Only the runtime calls it, as brain.halt.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.undo" },
+        "params": { "$ref": "#/$defs/BrainUndoParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainUndoParams": {
+      "description": "Parameters of brain.undo. redo does again what the newest undone request of hers took back, oldest first.",
+      "type": "object",
+      "properties": {
+        "redo": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "BrainUndoResult": {
+      "description": "Result of brain.undo: the request it was about (absent when there was nothing to undo or redo), the titles of the acts taken back or done again, the titles of its acts that cannot be undone, the later changes of others that touch the same things and so kept it from undoing anything, the inverse or redo invocations it started (their answers reach the runtime as cmd.answered), and why it stopped half way.",
+      "type": "object",
+      "properties": {
+        "request": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "done": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "maxItems": 64
+        },
+        "kept": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "maxItems": 64
+        },
+        "after": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "maxItems": 64
+        },
+        "invocations": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 },
+          "maxItems": 64
+        },
+        "error": { "type": "string", "minLength": 1 }
+      },
+      "required": ["done", "kept"],
+      "additionalProperties": false
+    },
+    "BrainActsRequest": {
+      "description": "What Eris did for the person's last requests (JV-19, ADR 0655), newest first: each act and whether it can be undone. Kept in memory only. Only the runtime calls it.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.acts" },
+        "params": { "$ref": "#/$defs/BrainActsParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainActsParams": {
+      "description": "Parameters of brain.acts: how many requests, newest first (5 when absent).",
+      "type": "object",
+      "properties": {
+        "limit": { "type": "integer", "minimum": 1, "maximum": 20 }
+      },
+      "additionalProperties": false
+    },
+    "BrainActsResult": {
+      "description": "Result of brain.acts: her requests that did something, newest first.",
+      "type": "object",
+      "properties": {
+        "requests": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/BrainActs" },
+          "maxItems": 20
+        }
+      },
+      "required": ["requests"],
+      "additionalProperties": false
+    },
+    "BrainActs": {
+      "description": "One request of the person's that Eris acted on: their line (or the routine's name), when she last acted on it, whether a halt stopped it, and her acts in order.",
+      "type": "object",
+      "properties": {
+        "request": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "at": { "type": "string", "format": "date-time" },
+        "stopped": { "type": "boolean" },
+        "acts": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/BrainAct" },
+          "maxItems": 64
+        }
+      },
+      "required": ["request", "at", "acts"],
+      "additionalProperties": false
+    },
+    "BrainAct": {
+      "description": "One act of hers: the command, its title, and whether it can be undone.",
+      "type": "object",
+      "properties": {
+        "command": { "$ref": "../../app/v0/contributes.schema.json#/$defs/CommandId" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 200 },
+        "undo": { "$ref": "#/$defs/BrainActUndo" }
+      },
+      "required": ["command", "title", "undo"],
+      "additionalProperties": false
+    },
+    "BrainActUndo": {
+      "description": "Whether an act can be undone: can (it is on the desk's undo stack), cannot (it is irreversible, or acts on the computer with no inverse: a click, typing, keys, a drag), nothing (it changed nothing to take back: opened or showed something), undone (it was taken back).",
+      "type": "string",
+      "enum": ["can", "cannot", "nothing", "undone"]
+    },
     "BrainAskRequest": {
       "description": "Ask the brain one question and get the answer as structured values: the arguments it calls the caller's tool with.",
       "type": "object",

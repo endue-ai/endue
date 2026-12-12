@@ -4301,6 +4301,63 @@ export interface BrainHalted {
   computer: boolean;
 }
 
+/** Take back what Eris did for the person's last request, or do it again (JV-19, ADR 0655): every undoable act of her newest request that still has one (one turn, one routine run) is undone as one group, newest first, and the answer names what cannot be undone. Only the runtime calls it, as brain.halt. */
+export interface BrainUndoRequest {
+  id: RequestId;
+  method: "brain.undo";
+  params: BrainUndoParams;
+}
+
+/** Parameters of brain.undo. redo does again what the newest undone request of hers took back, oldest first. */
+export interface BrainUndoParams {
+  redo?: boolean;
+}
+
+/** Result of brain.undo: the request it was about (absent when there was nothing to undo or redo), the titles of the acts taken back or done again, the titles of its acts that cannot be undone, the later changes of others that touch the same things and so kept it from undoing anything, the inverse or redo invocations it started (their answers reach the runtime as cmd.answered), and why it stopped half way. */
+export interface BrainUndoResult {
+  request?: string;
+  done: string[];
+  kept: string[];
+  after?: string[];
+  invocations?: string[];
+  error?: string;
+}
+
+/** What Eris did for the person's last requests (JV-19, ADR 0655), newest first: each act and whether it can be undone. Kept in memory only. Only the runtime calls it. */
+export interface BrainActsRequest {
+  id: RequestId;
+  method: "brain.acts";
+  params: BrainActsParams;
+}
+
+/** Parameters of brain.acts: how many requests, newest first (5 when absent). */
+export interface BrainActsParams {
+  limit?: number;
+}
+
+/** Result of brain.acts: her requests that did something, newest first. */
+export interface BrainActsResult {
+  requests: BrainActs[];
+}
+
+/** One request of the person's that Eris acted on: their line (or the routine's name), when she last acted on it, whether a halt stopped it, and her acts in order. */
+export interface BrainActs {
+  request: string;
+  at: string;
+  stopped?: boolean;
+  acts: BrainAct[];
+}
+
+/** One act of hers: the command, its title, and whether it can be undone. */
+export interface BrainAct {
+  command: CommandId;
+  title: string;
+  undo: BrainActUndo;
+}
+
+/** Whether an act can be undone: can (it is on the desk's undo stack), cannot (it is irreversible, or acts on the computer with no inverse: a click, typing, keys, a drag), nothing (it changed nothing to take back: opened or showed something), undone (it was taken back). */
+export type BrainActUndo = "can" | "cannot" | "nothing" | "undone";
+
 /** Ask the brain one question and get the answer as structured values: the arguments it calls the caller's tool with. */
 export interface BrainAskRequest {
   id: RequestId;
@@ -4848,6 +4905,8 @@ export type BridgeRequest =
   | BrainRunRequest
   | BrainStopRequest
   | BrainHaltRequest
+  | BrainUndoRequest
+  | BrainActsRequest
   | BrainAgentsListRequest
   | BrainAgentsCardRequest
   | BrainSpacesListRequest
@@ -5090,6 +5149,9 @@ export type BridgeRequest =
   | PhoneSetEnabledRequest
   | PhonePairRequest
   | PhoneUnpairRequest
+  | PhoneAsksRequest
+  | PhoneTellRequest
+  | PhoneLineTakenRequest
   | AttentionGetRequest;
 
 /** The answer to one request: a result, or an error. */
@@ -5193,6 +5255,7 @@ export type BridgeEvent =
   | RoutinesChangedEvent
   | McpChangedEvent
   | PhoneChangedEvent
+  | PhoneLineEvent
   | AttentionChangedEvent;
 
 /** Describe what the caller can bind, show and run. */
@@ -5560,7 +5623,7 @@ export interface CmdAnsweredData {
   error?: CommandFailure;
 }
 
-/** A name the caller chooses for several file changes that are one step for the person (a paste, a drop of several entries). */
+/** A name the caller chooses for several file changes that are one step for the person (a paste, a drop of several entries), or the desk's name for the changes one request of Eris's made (JV-19, ADR 0655). */
 export type UndoGroup = string;
 
 /** One invocation on the desk's undo stack: what ran, with what, what it answered, who ran it and when, and the command that undoes it. */
@@ -5576,8 +5639,10 @@ export interface UndoEntry {
   at: string;
   /** The command that undoes it: its `undo`, or fs.restore for a write. */
   inverse: CommandId;
-  /** The group the caller gave a rename or a copy: entries next to each other on the stack with the same caller and group are undone and redone as one step. */
+  /** The group the caller gave a rename or a copy, or the desk gave every change of one request of Eris's: entries next to each other on the stack with the same caller and group (file operations, or entries that carry a request) are undone and redone as one step. */
   group?: UndoGroup;
+  /** The person's request a group of Eris's changes was made for: their line, or the routine's name (JV-19, ADR 0655). */
+  request?: string;
 }
 
 /** Undo the newest entry of the desk's undo stack, whoever pushed it: run its inverse with { args, result }. */
@@ -8843,6 +8908,87 @@ export interface PhoneChangedEvent {
 /** Payload of phone.changed: the phone that just paired, when one did. */
 export interface PhoneChangedData {
   paired?: PhoneDeviceId;
+}
+
+/** A question Eris holds for the person (ADR 0621), as the open phone pages show it. A tier 3 question is an act that cannot be taken back: the phone shows its number, and only that number typed there approves it (ADR 0646). */
+export interface PhoneAsk {
+  /** The question's id in the runtime's queue. */
+  id: string;
+  /** The question, with what will happen, as she asks it. */
+  line: string;
+  /** 2: a yes answers it. 3: only its number does. */
+  tier: number;
+  /** The two-digit number of a tier 3 question for the phone, a number of its own, not the one on the desk's screen. */
+  code?: number;
+}
+
+/** What a told line is: something from her feed, the day's briefing or wrap-up, the line that catches the person up, or anything else she would say first. */
+export type PhoneTellKind = "feed" | "briefing" | "catchUp" | "other";
+
+/** The questions Eris holds, for every open phone page and every page that opens: the list replaces the one before, and an empty list clears it. While a list is published, a line from a phone is offered to the runtime first (phone.line). */
+export interface PhoneAsksRequest {
+  id: RequestId;
+  method: "phone.asks";
+  params: PhoneAsksParams;
+}
+
+/** Parameters of phone.asks. */
+export interface PhoneAsksParams {
+  items: PhoneAsk[];
+}
+
+/** Result of phone.asks: how many open pages show it now. */
+export interface PhoneAsksResult {
+  open: number;
+}
+
+/** Her line to every open phone page now, shown and read aloud as hers: what she would say first while the person is away from the desk. Nothing is kept for a page that opens later. */
+export interface PhoneTellRequest {
+  id: RequestId;
+  method: "phone.tell";
+  params: PhoneTellParams;
+}
+
+/** Parameters of phone.tell. */
+export interface PhoneTellParams {
+  text: string;
+  kind: PhoneTellKind;
+}
+
+/** Result of phone.tell: how many open pages it reached; 0 when none is open, and the runtime keeps the line as it would. */
+export interface PhoneTellResult {
+  delivered: number;
+}
+
+/** The runtime's verdict on a phone's line (phone.line): taken, it answered a question and goes no further, and reply is what the phone shows; not taken, it goes to Eris as the person's line. A line without a verdict within 2 s goes to Eris. not_found for a line that no longer waits. */
+export interface PhoneLineTakenRequest {
+  id: RequestId;
+  method: "phone.lineTaken";
+  params: PhoneLineTakenParams;
+}
+
+/** Parameters of phone.lineTaken. */
+export interface PhoneLineTakenParams {
+  lineId: string;
+  taken: boolean;
+  /** What the phone shows, as her line: the answer taken, or what she needs instead (the number). */
+  reply?: string;
+}
+
+/** Result of phone.lineTaken. */
+export type PhoneLineTakenResult = Record<string, never>;
+
+/** A paired phone's line while questions are published: the runtime reads it as an answer first and says so with phone.lineTaken. For the runtime alone. */
+export interface PhoneLineEvent {
+  event: "phone.line";
+  data: PhoneLineData;
+}
+
+/** Payload of phone.line. */
+export interface PhoneLineData {
+  deviceId: PhoneDeviceId;
+  lineId: string;
+  text: string;
 }
 
 /** Start a program. Output arrives as proc.output events, the end as proc.exit. */
@@ -13462,6 +13608,8 @@ export interface BridgeMethodMap {
   "brain.run": { params: BrainRunParams; result: BrainRunResult };
   "brain.stop": { params: BrainStopParams; result: BrainStopResult };
   "brain.halt": { params: BrainHaltParams; result: BrainHaltResult };
+  "brain.undo": { params: BrainUndoParams; result: BrainUndoResult };
+  "brain.acts": { params: BrainActsParams; result: BrainActsResult };
   "brain.agents.list": { params: BrainAgentsListParams; result: BrainAgentsListResult };
   "brain.agents.card": { params: BrainAgentsCardParams; result: BrainAgentsCardResult };
   "brain.spaces.list": { params: BrainSpacesListParams; result: BrainSpacesListResult };
@@ -13827,6 +13975,9 @@ export interface BridgeMethodMap {
   "phone.setEnabled": { params: PhoneSetEnabledParams; result: PhoneSetEnabledResult };
   "phone.pair": { params: PhonePairParams; result: PhonePairResult };
   "phone.unpair": { params: PhoneUnpairParams; result: PhoneUnpairResult };
+  "phone.asks": { params: PhoneAsksParams; result: PhoneAsksResult };
+  "phone.tell": { params: PhoneTellParams; result: PhoneTellResult };
+  "phone.lineTaken": { params: PhoneLineTakenParams; result: PhoneLineTakenResult };
   "attention.get": { params: AttentionGetParams; result: AttentionGetResult };
 }
 
@@ -13906,6 +14057,8 @@ export const BRIDGE_METHODS = [
   "brain.run",
   "brain.stop",
   "brain.halt",
+  "brain.undo",
+  "brain.acts",
   "brain.agents.list",
   "brain.agents.card",
   "brain.spaces.list",
@@ -14148,5 +14301,8 @@ export const BRIDGE_METHODS = [
   "phone.setEnabled",
   "phone.pair",
   "phone.unpair",
+  "phone.asks",
+  "phone.tell",
+  "phone.lineTaken",
   "attention.get",
 ] as const satisfies readonly BridgeMethod[];

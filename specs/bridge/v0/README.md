@@ -545,6 +545,23 @@ stop is lowered and a time that passed follows the routine's `missed`. Nothing i
 says whether the halt is on and what stopped; `brain.halted` tells the runtime the same, also when a
 spoken "stop everything" or the shell's shortcut halted. Only the runtime may call it.
 
+**brain.undo** (JV-19, ADR 0655) takes back what Eris did for the person's last request. Every command
+answered `ok` inside one of her turns (a brain.say turn, the person's own short-path pick in it, a
+routine run) is one of her acts, kept in memory for her last 20 requests; the undoable ones land on the
+stack with one `group` and `request` (the person's line, or the routine's name). brain.undo picks her
+newest request that still has an act to undo, or one that cannot be undone she has not told yet, and
+undoes its entries newest first wherever they sit on the stack, unless a later entry of another caller
+or request touches the same path or command: then nothing is undone and `after` names it. The answer
+names the request, the titles undone (`done`), the titles that cannot be undone (`kept`: irreversible
+commands, and the computer's clicks, typing, keys and drags), the inverse invocations it started, and an
+`error` when one stopped it half way. `redo` does her newest undone request again, oldest first. On a
+halt, the requests whose turns stopped are marked `stopped`. Only the runtime may call it.
+
+**brain.acts** lists what she did for her last requests, newest first (`limit`, 5 when absent, at most
+20): the request, when she last acted on it, `stopped`, and each act's command, title and `undo`:
+`can`, `cannot`, `nothing` (opened or showed something) or `undone`. Read-only commands are not acts.
+Only the runtime may call it.
+
 **brain.agents.list** returns one page of the person's agents, newest first, as the brain contract's
 `listAgents` answers it (`AgentList` in `specs/brain/v0`, passed through): `spaceId` keeps the agents in
 that space, `status` keeps one status, and `page` (from 1) and `limit` (1 to 100) choose the page, with
@@ -655,7 +672,8 @@ it was). For a command, the core invokes the inverse with `{ args, result }` and
 `invocationId` (its answer reaches the caller as `cmd.answered`); for a write, it restores the version
 before answering, and for a rename, a copy or a new folder it runs the inverse itself before answering. `undone` is the entry, absent when the stack is empty. `cmd.undone { entry, by, redo }`
 goes to the caller and to subscribers. An inverse run by cmd.undo pushes nothing. Entries next to
-each other on the stack with the same `caller` and `group` are one step: cmd.undo undoes them all, newest
+each other on the stack with the same `caller` and `group` (file operations, or entries that carry a
+`request`: one request of Eris's, ADR 0655) are one step: cmd.undo undoes them all, newest
 first, and cmd.redo redoes them all, oldest first, with one `cmd.undone` that names the newest. When one
 of them fails, those already undone (or redone) stay so, the rest stay on their side as a group, and the
 answer is the error.
@@ -1256,6 +1274,15 @@ answered, every request of a phone, served or refused, is a `perm` log entry of 
 what a phone says goes to Eris as the person's own line. `phone.changed` tells the runtime of each
 change (`paired` names a phone that just paired). Only the runtime calls and hears them; every other
 caller is `permission_denied`, and a desk that cannot serve the page answers `unsupported`.
+
+**phone.asks** (ADR 0646) publishes the questions Eris holds (ADR 0621) to every open phone page and every page
+that opens; the list replaces the one before. A tier 3 question, an act that cannot be taken back, carries a
+two-digit `code` for the phone, a number of its own, and only that number typed on the phone approves it.
+While a list is published, a phone's line is first sent to the runtime as **phone.line**; the runtime reads it
+as an answer and says so with **phone.lineTaken** (`taken`, and the `reply` the phone shows). A line not taken,
+or without a verdict within 2 s, goes to Eris as the person's line. **phone.tell** says her line to every open
+page now (`delivered` counts them; nothing is kept for later): what she would say first while the person is
+away from the desk. Only the runtime calls and hears them.
 
 **attention.get** (ADR 0630) answers what the desk tells of the person now, so Eris knows when to
 speak, when only to show and when to wait: the `active` signals (`meeting`: a meeting app in front, or
