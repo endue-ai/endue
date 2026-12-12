@@ -60,8 +60,18 @@ fn install(core: &Core, home: &Path, id: &str, command: &str, commands: &[&str])
     });
     fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
     core.install_app(&dir, false);
-    call(core, id, "cmd.register", json!({ "id": command, "title": "Look" })).unwrap();
-    grant(core, id, json!({ "permission": "proc:spawn", "commands": commands }));
+    call(
+        core,
+        id,
+        "cmd.register",
+        json!({ "id": command, "title": "Look" }),
+    )
+    .unwrap();
+    grant(
+        core,
+        id,
+        json!({ "permission": "proc:spawn", "commands": commands }),
+    );
 }
 
 /// A desk with the app, and the other app, each allowed `/bin/cat` and `docker`.
@@ -93,7 +103,12 @@ fn params(command: &str, args: &[&str], invocation: Option<&Value>) -> ProcSpawn
 }
 
 fn spawn(core: &Core, params: &ProcSpawnParams) -> Result<Value, BridgeError> {
-    call(core, APP, "proc.spawn", serde_json::to_value(params).unwrap())
+    call(
+        core,
+        APP,
+        "proc.spawn",
+        serde_json::to_value(params).unwrap(),
+    )
 }
 
 #[test]
@@ -157,7 +172,11 @@ fn docker_for_erises_command_asks_the_person_first() {
     let invocation = invoke(&core, ERIS, LOOK);
     let err = spawn(&core, &params("docker", &["ps"], Some(&invocation))).unwrap_err();
     assert_eq!(err.code, ErrorCode::PermissionDenied, "{err:?}");
-    assert!(err.message.contains("Run it unconfined?"), "{}", err.message);
+    assert!(
+        err.message.contains("Run it unconfined?"),
+        "{}",
+        err.message
+    );
     let asked = person.asked_unconfined();
     assert_eq!(asked.len(), 1, "{asked:?}");
     assert_eq!(asked[0].0, ERIS);
