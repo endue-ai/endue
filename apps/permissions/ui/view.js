@@ -60,7 +60,6 @@ export function createView(doc, actions, t, options = {}) {
   const refuse = choice("refuse");
   const parent = choice("parent");
   const always = choice("always");
-  const session = choice("session");
   const once = choice("once");
   const card = byId("approval");
   const pick = (/** @type {string} */ selector) =>
@@ -313,14 +312,17 @@ export function createView(doc, actions, t, options = {}) {
       } else if (facts) {
         effects.textContent = t("prompt.effectsFacts");
       }
-      byId("prompt-revoke").hidden = !model.preferPersistent;
-      if (always.classList.contains("desk-btn-primary") !== model.preferPersistent) {
+      // Three answers: Always allow, recommended and first, then Allow once, then Don't allow. A
+      // broad request (a shell, the home folder…) recommends nothing and offers Allow once first.
+      byId("prompt-revoke").hidden = !model.recommended;
+      if (always.classList.contains("desk-btn-primary") !== model.recommended) {
         const focused = doc.activeElement;
-        always.classList.toggle("desk-btn-primary", model.preferPersistent);
-        if (model.preferPersistent) once.before(always, session);
-        else always.before(once, session);
+        always.classList.toggle("desk-btn-primary", model.recommended);
+        if (model.recommended) once.before(always);
+        else always.before(once);
         if (shown === model.promptId && focused instanceof HTMLButtonElement) focused.focus();
       }
+      /** @type {HTMLElement} */ (always.querySelector(".recommended")).hidden = !model.recommended;
       // The parent folder, when the core offers it, is a second way to allow.
       parent.hidden = !model.parent;
       parent.textContent = model.parent?.label ?? "";

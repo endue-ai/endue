@@ -27,10 +27,10 @@ refusals, which the core keeps (CORE-03), each with Allow (`perm.grant`) to take
 
 A request is broad (CORE-03) when it names a shell or interpreter in `proc:spawn`, a host wildcard over
 a top-level domain, a file scope over a disk or the home folder, every command, every app's
-settings, or `perm:manage`. Focus starts on Don't allow, and for 500 ms after a card shows no key
+settings, or `perm:manage`. A prompt has three answers (ADR 0636): Always allow, marked
+recommended and first unless the request is broad, Allow once, and Don't allow. Focus starts on Don't allow, and for 500 ms after a card shows no key
 answers it (ADR 0335); Tab stays inside the card; Escape refuses, denies or closes. A press beside a
-card does nothing. When the core offers the parent folder (a
-caller's third folder under it), "Allow all of <folder>" grants that instead (`parent: true`). The
+card does nothing. When the core offers the parent folder (a caller's third folder under it), "Allow all of <folder>" grants that instead (`parent: true`). The
 approval card offers "Allow once", "Allow for this task" (only in a turn) and "Deny" (focused); after
 an allowed write, the path, the size and Undo once the core says `undoable` (`cmd.undo`, #276).
 

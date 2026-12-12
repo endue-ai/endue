@@ -21,7 +21,7 @@ import {
  * @typedef {{ scope: string, folder: string, label: string }} ParentOffer
  * @typedef {{ promptId: string, title: string, caller: Caller, permission: string, permissionKind: string, scope: string,
  *   reason: string, duration: string, warning: string | null, parent: ParentOffer | null,
- *   preferPersistent: boolean, waiting: number, related?: { permission: string, scope: string }[] }} PromptModel
+ *   recommended: boolean, waiting: number, related?: { permission: string, scope: string }[] }} PromptModel
  */
 
 /**
@@ -114,6 +114,7 @@ export function parentOffer(prompt, t) {
 export function promptModel(prompt, apps, waiting, t, review) {
   const caller = describeCaller(prompt.caller, apps, t);
   const { label, scope } = describePermission(prompt.permission, t);
+  const warning = broadWarning(prompt.permission, t);
   return {
     promptId: prompt.promptId,
     title: t("prompt.title", { name: caller.name }),
@@ -123,9 +124,10 @@ export function promptModel(prompt, apps, waiting, t, review) {
     scope,
     reason: review?.reason ?? prompt.reason ?? "",
     duration: durationLabel(prompt.duration, t),
-    warning: broadWarning(prompt.permission, t),
+    warning,
     parent: parentOffer(prompt, t),
-    preferPersistent: apps.some((app) => app.id === prompt.caller && app.builtIn),
+    // Always allow is the recommended answer (ADR 0636), except for a broad request.
+    recommended: warning === null,
     waiting,
     ...(review?.other.length
       ? {

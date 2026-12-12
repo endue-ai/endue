@@ -44,6 +44,8 @@ const DRAWN = new Set([
   "desk.eris.hud",
   // Settings › Eris voice › When she speaks (attention/rows.ts).
   ...Object.keys(ATTENTION_SETTINGS),
+  "desk.eris.context",
+  "desk.eris.context-skip",
   // Settings › Hand gestures (hands.ts).
   "desk.hands.enabled",
   "desk.hands.sensitivity",
