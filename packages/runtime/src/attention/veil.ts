@@ -1,7 +1,8 @@
 /**
- * Her HUD while the screen is shared (ADR 0630): the shell's host shows nothing while the attention
- * state says `hud: false` (sharing, with `desk.eris.attention.while-sharing` at `nothing`), and what
- * it was last asked to show comes back once that ends. macOS 15.4 and later capture windows that ask
+ * Her HUD while the screen is shared (ADR 0630): the shell's host shows nothing while
+ * `showsOverApps` is false (sharing, with `desk.eris.attention.while-sharing` at `nothing`), and
+ * what it was last asked to show comes back once that ends. The overlay marks follow the same rule
+ * in the shell, and answer cards and progress lines are to read it too (ADR 0632). macOS 15.4 and later capture windows that ask
  * to stay out of captures, so hiding is the only sure way. The HUD itself (`eris/hud.ts`) is
  * unchanged: it talks to the veiled host as to any other.
  *
@@ -10,7 +11,7 @@
  * Listening says. Nothing on it can be picked, and a close on it ends it without reaching her HUD.
  */
 import type { HudAct, HudHost, HudView } from "../eris/hud";
-import type { Attention } from "./state";
+import { type Attention, showsOverApps } from "./state";
 
 /** How long a brief stays. */
 export const BRIEF_MS = 12_000;
@@ -38,15 +39,15 @@ const timers = {
 export function veilHud(host: HudHost, attention: Attention, options: VeilOptions = {}): VeiledHud {
   const clock = options.clock ?? timers;
   let last: HudView | null = null;
-  let veiled = !attention.now().hud;
+  let veiled = !showsOverApps(attention.now());
   let briefing: (() => void) | undefined;
   const endBrief = () => {
     briefing?.();
     briefing = undefined;
   };
   const off = attention.watch((state) => {
-    if (state.hud === !veiled) return;
-    veiled = !state.hud;
+    if (showsOverApps(state) === !veiled) return;
+    veiled = !showsOverApps(state);
     endBrief();
     host.show(veiled ? null : last);
   });

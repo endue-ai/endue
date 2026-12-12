@@ -1,3 +1,4 @@
+import { answerTiming } from "../attention/timing";
 import type { BrainTurnReason, WordTime } from "../bridge/types";
 import { activeMode } from "../modes/profiles";
 import { moveEris } from "../shell/actions";
@@ -181,7 +182,7 @@ export function mountEris(
     // A spoken line runs the same agentic loop as a typed one, so its hand-offs are drawn too
     // (ADR 0089), and she speaks once every errand is back.
     answer: async (text) => {
-      const answered = answerSpoken(ctx, text); // ADR 0621, 0623, 0625, 0650
+      const answered = answerSpoken(ctx, text) ?? answerTiming(ctx, text); // ADR 0621-0650, 0632
       if (answered) return { text: await answered };
       // "How far along?" while she works: answered, the work goes on (ADR 0670).
       const asked = answerProgress(ctx, text);

@@ -7,7 +7,7 @@
  * line. Back from away (ADR 0631), more than one becomes one short line ("그동안 세 가지가
  * 있었어요.") and their list shows on her HUD (`brief`). A held line whose subject no longer stands
  * (`stands()` false) is dropped. The parts that speak first send their lines here (`gateFor`);
- * this module decides only when.
+ * this module decides only when, and tells the attention what she said (`spoke`, ADR 0632).
  */
 import type { AttentionSignal, AttentionState, Language } from "@endue-ai/bridge";
 import type { ShellCtx } from "../shell/context";
@@ -62,7 +62,7 @@ export class Gate {
   offer(line: Line): Verdict {
     const state = this.attention.now();
     const verdict = verdictOf(state, line.urgent);
-    if (verdict === "say") this.out.say(line.line);
+    if (verdict === "say") this.#say(line.line);
     else {
       if (verdict === "show") this.out.show(line.line);
       this.#held.push(line);
@@ -80,6 +80,11 @@ export class Gate {
     this.#off();
   }
 
+  #say(text: string) {
+    this.out.say(text);
+    this.attention.spoke(text);
+  }
+
   #note(state: AttentionState) {
     for (const signal of state.active) if (LONG.includes(signal)) this.#through.add(signal);
   }
@@ -94,19 +99,19 @@ export class Gate {
     this.#through.clear();
     if (lines.length === 0) return;
     if (lines.length === 1 || through.length === 0) {
-      this.out.say(lines.map((l) => l.line).join(" "));
+      this.#say(lines.map((l) => l.line).join(" "));
       return;
     }
     const lang = this.lang();
     const list = lines.map((l) => l.short ?? l.line).join(", ");
     const things = thingsText(lang, lines.length);
     if (through.includes("away") && !through.includes("meeting")) {
-      this.out.say(attentionText(lang, "back", { things }));
+      this.#say(attentionText(lang, "back", { things }));
       this.out.brief?.(attentionText(lang, "back.list", { list }));
       return;
     }
     const after = through.includes("meeting") ? "after.meeting" : "after.busy";
-    this.out.say(attentionText(lang, after, { things, list }));
+    this.#say(attentionText(lang, after, { things, list }));
   }
 }
 

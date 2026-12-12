@@ -8,6 +8,7 @@
  * desk.propose (ADR 0073); propose/route.ts decides which.
  */
 
+import { answerTiming } from "../attention/timing";
 import { clamp01, easeOutExpo } from "../ease";
 import { erisText } from "../eris/copy";
 import { mountErrands } from "../eris/errand";
@@ -246,8 +247,9 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx, attached = new A
       return;
     }
     // An answer to what Eris asked (ADR 0621) or offered (ADR 0625), a line about her promises
-    // (ADR 0650) or about how she did (ADR 0665), is no new line.
-    const answered = answerHere(ctx, text) ?? answerAboutHerself(ctx, text);
+    // (ADR 0650), how she did (ADR 0665) or her timing (ADR 0632), is no new line.
+    const answered =
+      answerHere(ctx, text) ?? answerAboutHerself(ctx, text) ?? answerTiming(ctx, text);
     if (answered) return void answered.then((back) => ctx.eris.say(back));
     // "How far along?" while she works is answered without stopping it (ADR 0670).
     if (tellProgress(ctx, text)) return;

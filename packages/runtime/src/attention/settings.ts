@@ -1,7 +1,8 @@
 /**
- * Reading the room's desk settings (ADR 0630): a switch per signal, all on, what her HUD does
- * while the screen is shared, and the away time (ADR 0631). The core reads them (owner `desk`, without the `desk.` prefix) at
- * every reading; Settings › Eris voice writes them.
+ * Reading the room's desk settings (ADR 0630): a switch per signal, all on (asked, ADR 0632,
+ * included), what shows over other apps while the screen is shared, and the away time (ADR 0631).
+ * The core reads them (owner `desk`, without the `desk.` prefix) at every reading; Settings › Eris
+ * voice writes them.
  */
 import type { AttentionSignal, SettingContribution } from "@endue-ai/bridge";
 
@@ -15,11 +16,15 @@ export const SIGNALS: readonly AttentionSignal[] = [
   "focus",
   "idle",
   "away",
+  "asked",
 ];
 
 /** The desk setting that switches `signal` on or off. */
 export const switchKey = (signal: AttentionSignal) => `desk.eris.attention.${signal}`;
-/** What her HUD does while the screen is shared: `nothing` or `hud`. */
+/**
+ * What shows over other apps while the screen is shared: `nothing` or `hud` (her HUD and every
+ * other surface she draws over apps, `showsOverApps`).
+ */
 export const WHILE_SHARING = "desk.eris.attention.while-sharing";
 export const WHILE_SHARING_CHOICES = ["nothing", "hud"] as const;
 /** The away time, in minutes (ADR 0631), and the choices Settings offers. */
@@ -42,7 +47,7 @@ export const ATTENTION_SETTINGS: Record<string, SettingContribution> = {
     default: "nothing",
     choices: [...WHILE_SHARING_CHOICES],
     description:
-      "What Eris's HUD does while the screen is shared or recorded (ADR 0630): nothing hides it; hud keeps it, though macOS 15.4 and later may capture it in the share.",
+      "What Eris shows over other apps while the screen is shared or recorded (ADR 0630, ADR 0632): her HUD, her marks, answer cards and progress lines follow this one rule. nothing hides them all; hud keeps them, though macOS 15.4 and later may capture them in the share.",
   },
   [AWAY_AFTER]: {
     kind: "integer",
