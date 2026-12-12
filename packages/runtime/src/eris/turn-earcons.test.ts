@@ -1,5 +1,5 @@
 /**
- * ADR 0697: a spoken turn sounds heard when the person's line ends, a soft thinking pulse while
+ * ADR 0698: a spoken turn sounds heard when the person's line ends, a soft thinking pulse while
  * she thinks (none for an answer that comes at once), and answer as she begins to speak.
  */
 import { describe, expect, test } from "vitest";

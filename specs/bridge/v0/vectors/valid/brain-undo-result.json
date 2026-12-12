@@ -1,0 +1,10 @@
+{
+  "target": "BrainUndoResult",
+  "description": "two acts taken back as one group, the mail she sent named as one that cannot be",
+  "instance": {
+    "request": "Tidy my windows, send Mina the notes and go dark",
+    "done": ["Tile windows", "Appearance"],
+    "kept": ["Send message"],
+    "invocations": ["i-12", "i-13"]
+  }
+}

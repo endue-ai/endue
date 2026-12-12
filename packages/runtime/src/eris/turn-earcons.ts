@@ -1,5 +1,5 @@
 /**
- * The earcons of a spoken turn (ADR 0697), read from its phase each frame so the turn itself
+ * The earcons of a spoken turn (ADR 0698), read from its phase each frame so the turn itself
  * (`talk.ts`) does not change: heard when listening ends after the person said words; thinking,
  * a soft pulse, from `THINK_PULSE_AFTER_MS` into thinking and every `THINK_PULSE_EVERY_MS` after,
  * so an answer that comes at once has none; answer once, as thinking turns into speaking. A line

@@ -3,7 +3,7 @@
  * tone, when her ear opens for a turn; done, a soft click, when a spoken command ran; problem, one
  * low tone, when a line found nothing or failed; asking, two high tones, when an act waits for a
  * spoken yes or a number; due, three rising tones, when a promise of hers comes due (ADR 0650).
- * A spoken turn has three more (ADR 0697, `turn-earcons.ts`): heard, two falling tones, when the
+ * A spoken turn has three more (ADR 0698, `turn-earcons.ts`): heard, two falling tones, when the
  * person's line ended; thinking, one soft low pulse, again and again while she thinks; answer, two
  * rising tones, as her answer begins.
  * Each is under 250 ms, made here with Web Audio (no file, no network),
