@@ -9,6 +9,8 @@
  */
 import type { BridgeClient } from "@endue-ai/bridge";
 import type { AppHostOptions } from "../apps";
+import { Attention, followAttention } from "../attention/state";
+import { veilHud } from "../attention/veil";
 import type { ShellBridge } from "../bridge/types";
 import { mountBriefing } from "../briefing/mount";
 import { type Clock, realClock } from "../clock";
@@ -16,6 +18,7 @@ import { mountAsks } from "../eris/ask-mount";
 import { type ErisHandle, mountEris } from "../eris/Eris";
 import { mountHalt } from "../eris/halt";
 import { mountHelpers } from "../eris/helpers-panel";
+import { HUD_SETTING } from "../eris/hud";
 import { mountSpeakUp } from "../eris/speak-up";
 import { mountFeed } from "../feed/speak";
 import { runGesture } from "../gesture";
@@ -146,10 +149,21 @@ export function mountDesk(options: DeskOptions): Desk {
     // Not while the page follows a desk it was told: that asks the window manager for nothing.
     (id) => (isFollowing(ctx) ? undefined : showApp(ctx, id)),
   );
+  // Reading the room (ADR 0630): the core's attention state, and her HUD hidden while it says so;
+  // a brief line on it, as what came up while the person was away (ADR 0631).
+  const attention = new Attention();
+  const hud =
+    options.bridge.hud &&
+    veilHud(options.bridge.hud, attention, {
+      allowed: () => ctx.runtime?.settings.get<unknown>(HUD_SETTING) !== false,
+      lang: () => store.get().lang,
+    });
   // The runtime is created below; nothing reads it before then.
   const ctx: ShellCtx = {
     store,
-    bridge: options.bridge,
+    bridge: hud ? { ...options.bridge, hud } : options.bridge,
+    attention,
+    ...(hud ? { brief: (line: string) => void hud.brief(line) } : {}),
     windows,
     runtime: undefined as unknown as Runtime,
     now: () => ticker.now(),
@@ -258,6 +272,9 @@ export function mountDesk(options: DeskOptions): Desk {
     // desk.agents.* commands are Eris's tools.
     defineLocalAgentCommands(ctx),
     mountHelpers(modeLayer, ctx),
+    // What the desk tells of the person, as the core reads the room (ADR 0630).
+    followAttention(attention, options.core),
+    () => hud?.dispose(),
     // She speaks up as the profile says, and stands heads-up while something waits (ADR 0502).
     mountSpeakUp(ctx, options.core, {
       ready: runtime.apps?.ready ?? runtime.ready,

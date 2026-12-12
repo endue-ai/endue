@@ -13,6 +13,7 @@
  */
 import type { BridgeClient, Language, NotifyLevel } from "@endue-ai/bridge";
 import type { ShellCtx } from "../shell/context";
+import type { Store } from "../shell/state";
 import { watchApprovals } from "./ask-approvals";
 import { watchHeld } from "./ask-held";
 import { watchInput } from "./ask-input";
@@ -23,6 +24,7 @@ import { hudFor } from "./hud-mount";
 import { replyVoice } from "./local-voice";
 import { mannerOf, speakFirst } from "./manner";
 import { voiceIf } from "./mouth";
+import { answerOffer } from "./offer";
 
 /** Ask the question that waits again now; `approval` brings that call's question to the front. */
 export const ASK_NOW = "desk.eris.ask-now";
@@ -65,6 +67,11 @@ export function answerAsk(
 ): Promise<string> | undefined {
   return answerers.get(ctx.store)?.(line, how.spoken === true);
 }
+
+/** A spoken line's answer to her question (ADR 0623), else to her offer (ADR 0625); undefined at
+ * once when it answers neither and is her next line. */
+export const answerSpoken = (ctx: { store: Store; wall(): number }, line: string) =>
+  answerAsk(ctx, line, { spoken: true }) ?? answerOffer(ctx, line);
 
 /** Hear each time she starts saying a question aloud: her follow-up ear closes then. */
 export function onAsking(store: object, listener: () => void): () => void {

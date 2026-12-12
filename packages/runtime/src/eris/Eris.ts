@@ -4,7 +4,8 @@ import { moveEris } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
 import { attr, h, listen } from "../shell/dom";
 import { draggable } from "../shell/drag";
-import { answerAsk, onAsking } from "./ask-mount";
+import { answerSpoken, onAsking } from "./ask-mount";
+import { echoEar } from "./barge";
 import { erisText } from "./copy";
 import { BODY } from "./draw";
 import { audioContext, openMic } from "./ear";
@@ -24,7 +25,6 @@ import { mannerOf } from "./manner";
 import { mindOf } from "./mind";
 import { defineModelCommands } from "./model";
 import { voiceIf } from "./mouth";
-import { answerOffer } from "./offer";
 import { atWork, Pace, pillOf, placeOf, Rest, roomOf, showRest, watchCard } from "./rest";
 import { SoulText } from "./SoulText";
 import { mountSaid } from "./said";
@@ -136,7 +136,7 @@ export function mountEris(
   const erisMode = () => activeMode(ctx.store.get())?.eris;
   const told = () =>
     ctx.runtime.notify({ caller: "desk", title: erisText(ctx.store.get().lang, "voice.cloudOn") });
-  const { aloud, ear } = erisVoices(ctx.bridge.voice, erisMode, told);
+  const { aloud, ear } = erisVoices(ctx.bridge.voice, erisMode, told, ctx.bridge.audio.out);
   const speakReply: typeof aloud = (text, lang) => {
     const shell = root.closest<HTMLElement>(".shell") ?? root;
     if (ctx.bridge.voice) void offerVoice(ctx.bridge.voice, shell, lang, unmounted.signal);
@@ -165,8 +165,7 @@ export function mountEris(
     // A spoken line runs the same agentic loop as a typed one, so its hand-offs are drawn too
     // (ADR 0089), and she speaks once every errand is back.
     answer: async (text) => {
-      // An answer to what she asked (ADR 0621), else to what she offered (ADR 0625), is no new turn.
-      const answered = answerAsk(ctx, text, { spoken: true }) ?? answerOffer(ctx, text);
+      const answered = answerSpoken(ctx, text);
       if (answered) return { text: await answered };
       if (wantsHelpers(text)) {
         await ctx.runtime.commands.run("desk.eris.helpers");
@@ -199,6 +198,8 @@ export function mountEris(
     failed: (text, reason) => fail(text, reason),
     line: (text, words, pulses) => speakLine(text, words, pulses),
     voice: voiceIf(() => mannerOf(ctx.store.get()).voice, speakReply),
+    // While her voice plays through the desk, she hears the person cut in (ADR 0610).
+    cutEar: () => echoEar(ctx.bridge.audio, ctx.store.get().lang),
     setState,
     hush: () => {
       const now = ctx.ticker.now();
@@ -311,7 +312,6 @@ export function mountEris(
   let moved = false;
   const offs = [
     ctx.ticker.add(frame),
-    // Her follow-up ear closes while she asks aloud, until echo removal (ADR 0623).
     onAsking(ctx.store, () => talk.followLeft(ctx.ticker.now()) !== null && talk.cancel()),
     // What wakes her from rest: her state, a line, her place, the window's size, a pointer on her.
     ctx.store.watch((s) => s.eris, wake),

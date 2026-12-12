@@ -3,15 +3,16 @@
 //! servers. A shell calls [`boot`] once, then forwards [`Booted::events`] to its runtime and answers
 //! the runtime's own commands with the rest of [`Booted`].
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use desk_core::account::{Account, AccountOptions, NetIdClient};
 use desk_core::{
-    AppWatcher, Core, Delivery, LocalAgents, LocalAgentsOptions, MockRemote, Roots, SyncError,
-    SyncOutcome, ThemeWatcher, ViewWatcher,
+    AppWatcher, Core, Delivery, LocalAgents, LocalAgentsOptions, MockRemote, PhoneHost, Roots,
+    SyncError, SyncOutcome, ThemeWatcher, ViewWatcher,
 };
+use desk_phone::{CoreDesk, Options as PhoneOptions, Phone};
 use desk_trace::Origin;
 
 use crate::crash::{self, Crash};
@@ -27,6 +28,8 @@ pub const INIT_FILE: &str = ".desk/init.yaml";
 
 /// How often the connector scheduler looks for due syncs.
 const CONNECTOR_TICK: Duration = Duration::from_secs(1);
+/// How often the desk reads the room (ADR 0630).
+const ATTENTION_TICK: Duration = Duration::from_secs(1);
 
 /// What a shell attaches to the core once tools are routed (computer use drives its windows).
 pub type Attach = Box<dyn FnOnce(&Arc<Core>)>;
@@ -72,6 +75,7 @@ pub struct Keep {
         Option<ThemeWatcher>,
     )>,
     _socket: Serving,
+    _phone: Arc<Phone>,
 }
 
 /// Start the desk.
@@ -141,6 +145,9 @@ pub fn boot(input: BootInput) -> Booted {
     if let Ok(input) = desk_sys::audio::os() {
         core = core.with_audio(Arc::from(input));
     }
+    // Her voice through the default output (audio.play, ADR 0610), so an echo capture can take it
+    // out of the microphone. The output opens only while a line of hers plays.
+    core = core.with_voice_out(Arc::from(desk_sys::audio::output()));
     // What turns a capture into words (ADR 0406): the OS's on-device recognition on macOS, none
     // elsewhere yet. Nothing asks the OS until a capture with `transcribe` starts.
     if let Some(speech) = desk_sys::speech::os() {
@@ -159,6 +166,8 @@ pub fn boot(input: BootInput) -> Booted {
     // The computer itself for system.* and spoken commands (ADR 0465): macOS's own tools, and
     // `unsupported` elsewhere. Nothing runs until a call.
     core = core.with_system(desk_sys::system::os());
+    // What the computer tells of the person for reading the room (ADR 0630): flags and timers only.
+    core = core.with_attention(desk_sys::attention::os());
     // The clipboard for clipboard.* (ADR 0480): NSPasteboard and user32; none on Linux yet (ED-28).
     if let Ok(clipboard) = desk_sys::clipboard::os() {
         core = core.with_clipboard(clipboard);
@@ -248,6 +257,8 @@ pub fn boot(input: BootInput) -> Booted {
     // agents.usage tells who listens when the count moves (#863); it counts nothing yet.
     core.start_local_agents();
     core.start_connector_scheduler(CONNECTOR_TICK);
+    // Reading the room every second; the runtime hears each change (ADR 0630).
+    core.start_attention(ATTENTION_TICK);
     core.keep_broken_views();
     let start = Start::new(&core, &data, last);
     // A report names the apps that are on: now, and again whenever one turns on or off.
@@ -271,6 +282,9 @@ pub fn boot(input: BootInput) -> Booted {
     // The desk CLI reaches the core over a same-user socket as `cli`, and hears the core events for
     // it, for its own calls and for nobody in particular (ADR 0030, ADR 0262).
     let socket = socket::serve(&core);
+    // The page a paired phone opens on the local network; it listens only once switched on
+    // (ADR 0645).
+    let phone = phone(&core, &data);
     // MCP servers from init.yaml attach once the runtime is ready (ADR 0098).
     let mcp = McpServers::new(&core, home);
     Booted {
@@ -283,8 +297,20 @@ pub fn boot(input: BootInput) -> Booted {
         keep: Keep {
             _watchers: Mutex::new((apps, views, themes)),
             _socket: socket,
+            _phone: phone,
         },
     }
+}
+
+fn phone(core: &Arc<Core>, data: &Path) -> Arc<Phone> {
+    let desk = Arc::new(CoreDesk::new(Arc::clone(core)));
+    let options = PhoneOptions {
+        file: Some(data.join("phone.json")),
+        ..PhoneOptions::default()
+    };
+    let phone = Phone::new(desk, options);
+    core.set_phone(Arc::clone(&phone) as Arc<dyn PhoneHost>);
+    phone
 }
 
 fn sync_init(core: &Core) {

@@ -1,0 +1,17 @@
+{
+  "target": "BridgeEvent",
+  "description": "nothing holds: she may speak",
+  "instance": {
+    "event": "attention.changed",
+    "data": {
+      "state": {
+        "active": [],
+        "unknown": [],
+        "voice": true,
+        "hud": true,
+        "listen": true,
+        "since": "2026-12-12T09:41:00.000Z"
+      }
+    }
+  }
+}

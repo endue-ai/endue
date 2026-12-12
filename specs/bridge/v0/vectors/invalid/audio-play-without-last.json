@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "audio.play says whether the piece is the line's last",
+  "instance": {
+    "id": 12,
+    "method": "audio.play",
+    "params": { "line": "r1", "pcm": "AAABAAIA", "sampleRate": 24000 }
+  }
+}
