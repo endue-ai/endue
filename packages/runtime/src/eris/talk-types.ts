@@ -69,6 +69,11 @@ export interface TalkDeps {
    * (`desk.eris.follow-up`, ADR 0601); 0 for none.
    */
   followUp?(): number;
+  /**
+   * Her ear opened for a turn the person started (her name, a click, her shortcut): not a
+   * follow-up window or the next line of hands-free use. Her wake earcon plays (ADR 0602).
+   */
+  woke?(): void;
   /** The one line and mark a heard line ended with. */
   shown?(line: string, mark: NonNullable<HandsFreeHeard["mark"]>): void;
   /** Ask for the microphone and open it once the person allows it. */

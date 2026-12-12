@@ -67,6 +67,12 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
     description:
       'Seconds Eris keeps listening after a spoken line ran, so the next one needs no name (ADR 0601). Silence through them, "stop" or "rest" ends it; 0 turns it off.',
   },
+  "desk.eris.earcons": {
+    kind: "boolean",
+    default: true,
+    description:
+      "Short sounds for what Eris does (ADR 0602): a tone when she wakes, a click when a spoken command ran, a low tone when it found nothing, two tones when it waits for your yes or a number. Quiet, and silent while the computer is muted.",
+  },
   [ERIS_APPROVALS]: {
     kind: "string",
     default: "important",
