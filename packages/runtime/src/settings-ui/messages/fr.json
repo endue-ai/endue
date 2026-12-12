@@ -468,5 +468,12 @@
   "settingsUi.erisLatencyAnswer": "Réponse",
   "settingsUi.erisLatencyValue": "Dernier {last} · médiane {median}",
   "settingsUi.erisLatencyMs": "{n} ms",
-  "settingsUi.erisLatencyAbout": "environ {n} ms"
+  "settingsUi.erisLatencyAbout": "environ {n} ms",
+  "settingsUi.erisProgress": "Avancement",
+  "settingsUi.erisProgressVoice": "Dire l’avancement à voix haute",
+  "settingsUi.erisProgressVoiceHint": "Quand vous avez demandé à voix haute et que la tâche dure plus de 8 secondes, elle dit où elle en est à chaque étape. Désactivé, cela s’affiche seulement.",
+  "settingsUi.erisProgressEvery": "Au plus toutes les",
+  "settingsUi.erisProgressEveryHint": "Le temps minimum entre deux phrases d’avancement.",
+  "settingsUi.erisProgressPercent": "Afficher le pourcentage",
+  "settingsUi.erisProgressPercentHint": "Sa carte et le HUD affichent un pourcentage et une barre quand les étapes sont connues."
 }

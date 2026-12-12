@@ -2,6 +2,7 @@
 import { type KeyBinding, LANGUAGES, type SettingContribution } from "@endue-ai/bridge";
 import { ATTENTION_SETTINGS } from "../attention/settings";
 import { BRIEFING_SETTINGS } from "../briefing/settings";
+import { PROGRESS_SETTINGS } from "../eris/progress-settings";
 import { isSequence } from "../sequences/parse";
 
 export const PERSONAL_KEYS = "desk.keys.bindings";
@@ -267,6 +268,8 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
   },
   // Reading the room (ADR 0630): a switch per signal and the HUD while sharing.
   ...ATTENTION_SETTINGS,
+  // How far along she is (ADR 0670): by voice, how often, the percentage.
+  ...PROGRESS_SETTINGS,
   [LIVE_SURFACES]: {
     kind: "integer",
     default: 8,

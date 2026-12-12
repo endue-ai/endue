@@ -464,5 +464,12 @@
   "settingsUi.erisLatencyAnswer": "Antwort",
   "settingsUi.erisLatencyValue": "Zuletzt {last} · Median {median}",
   "settingsUi.erisLatencyMs": "{n} ms",
-  "settingsUi.erisLatencyAbout": "etwa {n} ms"
+  "settingsUi.erisLatencyAbout": "etwa {n} ms",
+  "settingsUi.erisProgress": "Fortschritt",
+  "settingsUi.erisProgressVoice": "Fortschritt ansagen",
+  "settingsUi.erisProgressVoiceHint": "Wenn du per Stimme gefragt hast und die Aufgabe länger als 8 Sekunden dauert, sagt sie bei jedem Abschnitt, wie weit sie ist. Aus, wird es nur angezeigt.",
+  "settingsUi.erisProgressEvery": "Höchstens alle",
+  "settingsUi.erisProgressEveryHint": "Die kürzeste Zeit zwischen zwei Fortschrittsmeldungen.",
+  "settingsUi.erisProgressPercent": "Prozent anzeigen",
+  "settingsUi.erisProgressPercentHint": "Ihre Karte und das HUD zeigen einen Prozentwert mit Balken, wenn die Schritte bekannt sind."
 }

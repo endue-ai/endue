@@ -464,5 +464,12 @@
   "settingsUi.erisLatencyAnswer": "Answer",
   "settingsUi.erisLatencyValue": "Last {last} · median {median}",
   "settingsUi.erisLatencyMs": "{n} ms",
-  "settingsUi.erisLatencyAbout": "about {n} ms"
+  "settingsUi.erisLatencyAbout": "about {n} ms",
+  "settingsUi.erisProgress": "Progress",
+  "settingsUi.erisProgressVoice": "Say progress aloud",
+  "settingsUi.erisProgressVoiceHint": "When you asked by voice and the task takes over 8 seconds, she says how far along she is at each milestone. Off, it only shows.",
+  "settingsUi.erisProgressEvery": "At most every",
+  "settingsUi.erisProgressEveryHint": "The least time between two progress lines.",
+  "settingsUi.erisProgressPercent": "Show the percentage",
+  "settingsUi.erisProgressPercentHint": "Her card and HUD show a percentage with a bar when the steps are known."
 }

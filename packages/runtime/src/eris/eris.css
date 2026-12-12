@@ -299,6 +299,9 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+/* How far along (JV-25): the kit's bar under the words, as wide as they are. */
+.turn-progress { grid-column: 2 / 3; width: 100%; }
+.turn-progress[hidden] { display: none; }
 [data-motion="reduce"] .turn-row[data-state="working"] .turn-mark,
 [data-motion="reduce"] .turn-working .turn-mark { animation: none; }
 

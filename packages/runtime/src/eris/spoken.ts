@@ -16,6 +16,7 @@ import { keepLatency } from "./latency";
 import { erisVoices, offerVoice } from "./local-voice";
 import { mannerOf } from "./manner";
 import { speaks, voiceIf } from "./mouth";
+import { answerProgress } from "./progress-mount";
 import type { TalkDeps } from "./talk-types";
 import type { Turns } from "./turn";
 
@@ -33,6 +34,9 @@ export function spokenAnswer(ctx: ShellCtx, parts: AnswerParts): TalkDeps["answe
     // What she asked or offered, or a line about her promises (ADR 0621, 0623, 0625, 0650).
     const answered = answerSpoken(ctx, text);
     if (answered) return { text: await answered };
+    // "How far along?" while she works: answered, the work goes on (ADR 0670).
+    const asked = answerProgress(ctx, text);
+    if (asked) return { text: asked.line };
     if (wantsHelpers(text)) {
       await ctx.runtime.commands.run("desk.eris.helpers");
       return { text: erisText(ctx.store.get().lang, "helpers.title") };

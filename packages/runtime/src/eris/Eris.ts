@@ -20,6 +20,7 @@ import { doingOf, labelOf, poseOf, watchWaiting } from "./label";
 import { warmVoice } from "./local-voice";
 import { mindOf } from "./mind";
 import { defineModelCommands } from "./model";
+import { mountProgress } from "./progress-mount";
 import { atWork, Pace, pillOf, placeOf, Rest, roomOf, showRest, watchCard } from "./rest";
 import { SoulText } from "./SoulText";
 import { mountSaid } from "./said";
@@ -75,9 +76,13 @@ export function mountEris(
   );
   root.append(el, soul.live);
   // The card's changes are said where her lines are, once per change.
-  const turns = mountTurns(ctx, (text) => {
-    soul.live.textContent = text;
-  });
+  const turns = mountTurns(
+    ctx,
+    (text) => {
+      soul.live.textContent = text;
+    },
+    () => progress.board,
+  );
   // Her HUD over other apps hears what her lines show (ADR 0604).
   const eye = mountHud(ctx, (line, mark) => said.shown(line, mark));
   const said = withHud(mountSaid(root, ctx, soul.el, turns.card), eye.hud);
@@ -131,6 +136,16 @@ export function mountEris(
   const unmounted = new AbortController();
   // Her voices, her ack and the times to her first sound (ADR 0611).
   const spoken = spokenVoice(ctx, root, unmounted.signal);
+  // How far along she is (JV-25, ADR 0670): on her card and HUD, and said at milestones.
+  const progress = mountProgress(ctx, {
+    card: turns.card,
+    hud: eye.hud,
+    speak: (line) => spoken.deps.voice(line, ctx.store.get().lang) ?? undefined,
+    show: (line) => void speakLine(line, undefined),
+    announce: (line) => {
+      soul.live.textContent = line;
+    },
+  });
   const hey = heyFor(ctx, () => talk, wake);
   const sounds = earcons({
     on: () => ctx.runtime.settings.get<unknown>(EARCONS_SETTING) !== false,
@@ -331,6 +346,7 @@ export function mountEris(
     }),
     erisKeys(el, ctx, { talk, turns, toHer, position, wake }),
     eye.dispose,
+    progress.dispose,
   ];
 
   return {
