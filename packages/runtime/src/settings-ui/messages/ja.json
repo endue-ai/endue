@@ -471,5 +471,17 @@
   "settingsUi.erisProgressEvery": "最短の間隔",
   "settingsUi.erisProgressEveryHint": "進み具合を伝える間隔の最短時間です。",
   "settingsUi.erisProgressPercent": "パーセントを表示",
-  "settingsUi.erisProgressPercentHint": "手順の数がわかるとき、カードとHUDにパーセントとバーを表示します。"
+  "settingsUi.erisProgressPercentHint": "手順の数がわかるとき、カードとHUDにパーセントとバーを表示します。",
+  "settingsUi.erisProtocols": "自分の言葉",
+  "settingsUi.erisProtocolsTeach": "言葉で教える",
+  "settingsUi.erisProtocolsHint": "「集中モードと言ったら、ターミナルを開いて、それからCodexにテストを頼んで」のように言ってください。読み上げて、はいと答えると覚えます。以後その言葉でステップを順に実行します。ここでは1行に1ステップです。",
+  "settingsUi.erisProtocolsEmpty": "まだありません。",
+  "settingsUi.erisProtocolPhrase": "言葉",
+  "settingsUi.erisProtocolSteps": "ステップ（1行に1つ）",
+  "settingsUi.erisProtocolWins": "組み込みのコマンドやショートカットより自分のものを優先",
+  "settingsUi.erisProtocolForget": "忘れる",
+  "settingsUi.erisProtocolClash": "組み込みの音声コマンドかショートカットがすでに使っています。使うには「自分のものを優先」をオンにしてください。",
+  "settingsUi.erisProtocolBad": "言葉は60文字未満で私が使う言葉以外にし、ステップは1〜16個にしてください。",
+  "settingsUi.erisProtocolTaken": "同じ言葉がすでにあります。",
+  "settingsUi.erisProtocolAdd": "言葉を追加"
 }

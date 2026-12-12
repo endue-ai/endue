@@ -85,6 +85,12 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
     description:
       "Seconds after Eris finishes a question in which a spoken answer counts (ADR 0623). Later, the question waits on her HUD and a spoken yes goes to her as a new line; a typed answer counts any time.",
   },
+  "desk.eris.protocols": {
+    kind: "array",
+    default: [],
+    description:
+      'Your phrases for runs of steps (ADR 0622): { phrase, steps, wins? }, a step { kind: "line", text } | { kind: "routine", id, name } | { kind: "agent", source, agent, name, task }, each with goOn? to go on when it fails. Up to 50 phrases of 16 steps. Teach Eris in words or edit them in Settings › Eris voice.',
+  },
   "desk.eris.earcons": {
     kind: "boolean",
     default: true,
