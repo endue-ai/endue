@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-// The microphone indicator (#311): while anything captures, the rail's Listen button is on with a
-// dot and says who listens; pressing it stops every capture. With nothing capturing it is Hey Eris.
+// The microphone indicator (#311): while anything captures, the rail's Listen tile is on, red for
+// another app (ADR 0710), and says who listens; pressing it stops every capture. With nothing
+// capturing it is Hey Eris.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CaptureInForce } from "../bridge/types";
 import type { ShellCtx } from "./context";
@@ -64,7 +65,8 @@ describe("the microphone on the rail", () => {
     tell?.([{ captureId: "c1", caller: "example.notes" }]);
     const button = listen();
     expect(button?.classList.contains("is-on")).toBe(true);
-    expect(button?.querySelector(".rail-dot")).not.toBeNull();
+    // Another app's: red, the person's to stop (ADR 0710).
+    expect(button?.dataset.tone).toBe("danger");
     expect(button?.getAttribute("aria-pressed")).toBe("true");
     const label = button?.getAttribute("aria-label") ?? "";
     expect(label).toContain("mic");

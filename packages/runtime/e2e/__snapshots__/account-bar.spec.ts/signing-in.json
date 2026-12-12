@@ -49,6 +49,34 @@
      "tag": "button",
      "class": "menu-item account-row",
      "role": "menuitem",
+     "aria-label": "Brain · local · llama-3.2-3b",
+     "children": [
+      {
+       "tag": "svg",
+       "icon": "brain"
+      },
+      {
+       "tag": "span",
+       "class": "pop-text",
+       "style": {
+        "color": "rgb(243, 241, 236)"
+       },
+       "text": "Brain · local · llama-3.2-3b"
+      },
+      {
+       "tag": "span",
+       "class": "dot dot-success",
+       "style": {
+        "background": "rgb(76, 175, 80)",
+        "color": "rgb(243, 241, 236)"
+       }
+      }
+     ]
+    },
+    {
+     "tag": "button",
+     "class": "menu-item account-row",
+     "role": "menuitem",
      "aria-label": "Open settings",
      "children": [
       {
