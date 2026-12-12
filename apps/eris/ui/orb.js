@@ -14,6 +14,9 @@ const FULL = { spark: [200, 900], body: [600, 1700] };
 const QUICK = { spark: [0, 500], body: [150, 900] };
 const ARRIVAL = { spark: [400, 1100], body: [1300, 1500] };
 
+/** The body each sphere holds, so a rebuilt orb (Skip intro, resume) stops the one it replaces. */
+const bodies = new WeakMap();
+
 function el(doc, tag, className) {
   const node = doc.createElement(tag);
   if (className) node.className = className;
@@ -28,10 +31,22 @@ export function buildOrb(doc, timeline, container, options = {}) {
   const { quick = false, arrival = false, reduced = false } = options;
   const at = options.assembled ? -10000 : (options.at ?? 0);
   const plan = quick ? QUICK : arrival ? ARRIVAL : FULL;
+  bodies.get(container)?.();
   container.replaceChildren();
   container.dataset.motion = reduced ? "none" : "full";
 
   const body = mountBody({ resolution: SCALE, reduced });
+  // Her colours are the desk's tokens, which reach the page after it opens and change with the theme.
+  const root = doc.documentElement;
+  const theme = new MutationObserver(() => body.restyle());
+  theme.observe(root, {
+    attributes: true,
+    attributeFilter: ["style", "data-scheme", "data-contrast"],
+  });
+  bodies.set(container, () => {
+    theme.disconnect();
+    body.dispose();
+  });
   const float = el(doc, "div", "float");
   const figure = el(doc, "div", "figure");
   const assemble = el(doc, "div", "assemble");
@@ -86,17 +101,21 @@ export function buildOrb(doc, timeline, container, options = {}) {
         fill: "forwards",
       }),
     );
+  // Thinking and a heads-up pass: when they end she goes back to listening if she was.
+  let listening = false;
   const state = (from, name) => timeline.at?.(from, () => body.set(name));
+  const settled = () => (listening ? "listening" : "idle");
 
   return {
     body,
     /** She listens: her cloud draws in and waits for the person's voice. */
     listen(from, on = true) {
-      state(from, on ? "listening" : "idle");
+      listening = on;
+      state(from, settled());
     },
     /** While she works out an answer her light sweeps round her. */
     think(from, on = true) {
-      state(from, on ? "thinking" : "idle");
+      state(from, on ? "thinking" : settled());
     },
     /** While she speaks she slowly turns towards the person (scene 2). */
     turn(from, duration) {
@@ -109,7 +128,7 @@ export function buildOrb(doc, timeline, container, options = {}) {
     },
     /** A warning: she draws herself in its colour; `on = false` settles her back. */
     headsUp(from, on = true) {
-      state(from, on ? "heads-up" : "idle");
+      state(from, on ? "heads-up" : settled());
       if (on && !reduced)
         timeline.add(
           container.animate(
