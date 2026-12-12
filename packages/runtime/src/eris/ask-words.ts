@@ -101,8 +101,28 @@ const short = (text: string, max = 80) => {
 };
 
 /**
+ * Held calls the desk's undo cannot take back (ADR 0655): a held command is an irreversible one,
+ * which names no undo; a spawn, a fetch, a web act, a click, typing, keys, a drag, a verb, a quit
+ * and a restart have no inverse. A file write and a kept fact can be taken back.
+ */
+const NO_UNDO = new Set<PermApprovalData["action"]>([
+  "cmd.invoke",
+  "proc.spawn",
+  "net.fetch",
+  "web.act",
+  "computer.input.click",
+  "computer.input.type",
+  "computer.input.keys",
+  "computer.input.drag",
+  "computer.do",
+  "computer.apps.quit",
+  "system.act",
+]);
+
+/**
  * The question for a held call: who (none for Eris's own), what, and on what. A command is named
- * by its title; an act on the computer by its preview, which says it in words.
+ * by its title; an act on the computer by its preview, which says it in words. A call the desk
+ * cannot undo says so; a tier 3 one already does when it asks for the number.
  */
 export function approvalLine(
   lang: Language,
@@ -117,7 +137,10 @@ export function approvalLine(
       : erisText(lang, `ask.what.${kind}`);
   const preview = data.preview && data.preview.kind !== "args" && data.preview.kind !== "diff";
   const target = short(preview ? (data.preview?.text ?? data.target) : data.target);
-  return who === null
-    ? erisText(lang, "ask.mine", { what, target })
-    : erisText(lang, "ask.approval", { who, what, target });
+  const line =
+    who === null
+      ? erisText(lang, "ask.mine", { what, target })
+      : erisText(lang, "ask.approval", { who, what, target });
+  const plain = NO_UNDO.has(data.action) && approvalTier(data, title) < 3;
+  return plain ? `${line} ${erisText(lang, "ask.noUndo")}` : line;
 }

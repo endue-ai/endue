@@ -1,0 +1,5 @@
+{
+  "target": "BridgeRequest",
+  "description": "the runtime asks what Eris did for the person's last three requests",
+  "instance": { "id": 43, "method": "brain.acts", "params": { "limit": 3 } }
+}

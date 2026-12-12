@@ -52,7 +52,7 @@
   "settingsUi.erisFollowUpOff": "Désactivé",
   "settingsUi.erisSeconds": "{n} secondes",
   "settingsUi.erisEarcons": "Sons",
-  "settingsUi.erisEarconsHint": "Un son bref à son réveil, un clic quand une commande a fonctionné, un son grave quand rien n’a été trouvé, deux sons quand elle attend votre oui ou un numéro.",
+  "settingsUi.erisEarconsHint": "Un son bref à son réveil, un clic quand une commande a fonctionné, un son grave quand rien n’a été trouvé, deux sons quand elle attend votre oui ou un numéro. Pendant la conversation : deux sons descendants quand elle vous a entendu, une pulsation douce pendant qu’elle réfléchit, deux sons montants quand elle répond.",
   "settingsUi.erisHud": "HUD au-dessus des autres apps",
   "settingsUi.erisHudHint": "Quand l’écoute est activée et que vous travaillez dans une autre app, un petit panneau montre ce qu’Eris a entendu et fait, le numéro à dire et les choix. Faites-le glisser où vous voulez ; sa place est gardée pour chaque écran.",
   "settingsUi.erisHudReset": "Remettre en haut",

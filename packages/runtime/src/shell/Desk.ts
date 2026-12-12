@@ -22,6 +22,7 @@ import { HUD_SETTING } from "../eris/hud";
 import { followRoutineRuns } from "../eris/progress-mount";
 import { mountProtocols } from "../eris/protocol-run";
 import { mountSpeakUp } from "../eris/speak-up";
+import { mountUndo } from "../eris/undo";
 import { mountFeed } from "../feed/speak";
 import { runGesture } from "../gesture";
 import { installHands } from "../hands/control";
@@ -300,6 +301,8 @@ export function mountDesk(options: DeskOptions): Desk {
     mountPromises(ctx, options.core),
     // "Stop everything" and "resume" (JV-10): what the core stopped, said and noticed.
     mountHalt(ctx, options.core),
+    // "Undo that", "redo", "what did you just do?" (JV-19): her last request, as one group.
+    mountUndo(ctx, options.core),
     // The routine runs the person started get progress lines too (ADR 0670).
     followRoutineRuns(ctx, options.core),
     // How she does, counted on this computer, and what Settings reads of it (ADR 0666).
