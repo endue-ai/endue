@@ -1,5 +1,6 @@
 /** Settings supplied by the core even when no policy apps are installed. */
 import { type KeyBinding, LANGUAGES, type SettingContribution } from "@endue-ai/bridge";
+import { BRIEFING_SETTINGS } from "../briefing/settings";
 import { isSequence } from "../sequences/parse";
 
 export const PERSONAL_KEYS = "desk.keys.bindings";
@@ -139,6 +140,7 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
     maximum: 120,
     description: "How many minutes before a meeting Eris tells it (ADR 0625).",
   },
+  ...BRIEFING_SETTINGS,
   "desk.eris.feed.vip": {
     kind: "array",
     default: [],

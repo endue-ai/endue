@@ -1,0 +1,37 @@
+/* Eris's briefing card (card.ts): one of the page's overlays (`popover`) at the top centre of the
+   desk, a title with the date and a hairline row per part. It takes no pointer, so it never stands
+   between the person and what is under it; nothing on it moves. */
+.eris-briefing {
+  position: absolute;
+  top: var(--desk-space-6);
+  left: 50%;
+  box-sizing: border-box;
+  width: min(360px, calc(100% - 2 * var(--desk-space-4)));
+  padding: var(--desk-space-1) 0;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+.eris-briefing[hidden] { display: none; }
+.eris-briefing-title { margin: 0; }
+.eris-briefing-rows { margin: 0; padding: 0; list-style: none; }
+.eris-briefing-row {
+  display: grid;
+  gap: var(--desk-space-1);
+  padding: var(--desk-space-2);
+}
+.eris-briefing-row + .eris-briefing-row { border-top: 1px solid var(--desk-border); }
+.eris-briefing-label {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  font-weight: 600;
+}
+.eris-briefing-line { margin: 0; color: var(--desk-text); font-size: var(--desk-text-sm); }
+.eris-briefing-entries { margin: 0; padding: 0; list-style: none; }
+.eris-briefing-entry {
+  overflow: hidden;
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
