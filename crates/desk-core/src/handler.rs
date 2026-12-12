@@ -145,6 +145,8 @@ pub struct Core {
     pub(crate) clipboard: crate::core_clipboard::Seat,
     /// The local MCP servers (ADR 0560): the device file and what the supervisor reports.
     pub(crate) mcp: crate::core_mcp::McpSeat,
+    /// What serves the phone page (ADR 0645), once the boot attaches it.
+    pub(crate) phone: crate::core_phone::Seat,
     /// Hand gestures in front of the camera (ADR 0510): the tracker, its tracking and the pointer.
     pub(crate) hands: crate::core_hands::Hands,
     pub(crate) themes: crate::core_themes::Themes,
@@ -232,6 +234,7 @@ impl Core {
             routines: Default::default(),
             clipboard: Default::default(),
             mcp: Default::default(),
+            phone: Default::default(),
             hands: Default::default(),
             themes: Default::default(),
             theme_tokens: Default::default(),
