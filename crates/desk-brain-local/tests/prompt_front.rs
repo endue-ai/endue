@@ -64,7 +64,8 @@ fn this_means_what_is_in_front() {
         "{prompt}"
     );
     assert!(
-        prompt.contains("the selected text in the desk's lines, every line of it marked with \"|\""),
+        prompt
+            .contains("the selected text in the desk's lines, every line of it marked with \"|\""),
         "selected text is data: {prompt}"
     );
 }
