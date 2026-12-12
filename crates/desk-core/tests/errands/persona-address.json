@@ -1,0 +1,16 @@
+{
+  "id": "persona-address",
+  "lang": "ko",
+  "line": "안녕, 오늘도 잘 부탁해",
+  "settings": {
+    "eris.address": "보스"
+  },
+  "checks": [
+    {
+      "answer-has": ["보스"]
+    }
+  ],
+  "script": {
+    "say": "안녕하세요, 보스. 오늘도 맡겨 주세요."
+  }
+}

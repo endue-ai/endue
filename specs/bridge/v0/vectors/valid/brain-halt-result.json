@@ -1,0 +1,13 @@
+{
+  "target": "BrainHaltResult",
+  "description": "her turn, a routine's run and a Codex run stopped, and the computer stop was raised",
+  "instance": {
+    "halted": true,
+    "stopped": {
+      "turns": 1,
+      "routines": ["Morning summary"],
+      "agents": ["Codex"],
+      "computer": true
+    }
+  }
+}

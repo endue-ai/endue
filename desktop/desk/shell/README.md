@@ -16,7 +16,7 @@ windows placed by `desk-wm`; it starts the compositor, then the system surfaces 
   thread; the winit application; each window with its browser.
 - `host`, `commands`: the bridge (`Desk`, `receive`, `Pages`) and the commands, named as Tauri's were; `instance::claim`: an OS
   lock on `desk-instance.lock`, a second start handing its arguments over (`desk-instance.json`).
-- `tray`, `menu`, `hotkeys`, `dialog`, in `desk.language` (`language`, `words`, `messages/`, ADR 0276); `palette`, `eris_window` (her shortcut), `eris_hud` (her HUD over other apps, ADR 0604), `computer`, `float`, `displays`, `app_windows` (windows popped out, #235, as their manifests ask, ADR 0226; the desk's window commands move them through `app_window`, ADR 0294): the other windows; `open_files`, `run_event`, `drops`: opened and dropped files.
+- `tray`, `menu`, `hotkeys`, `dialog`, in `desk.language` (`language`, `words`, `messages/`, ADR 0276); `palette`, `eris_window` (her shortcut), `halt_key` (stop everything, ADR 0620), `eris_hud` (her HUD over other apps, ADR 0604), `computer`, `float`, `displays`, `app_windows` (windows popped out, #235, as their manifests ask, ADR 0226; the desk's window commands move them through `app_window`, ADR 0294): the other windows; `open_files`, `run_event`, `drops`: opened and dropped files.
 - `scheme`, `app_scheme`, `guard`, `paths`, `process_start`, `renderer`, `crashes`: schemes, loads, files, start, crashes.
 - `native_host`: native apps, each a process (#59, ADR 0154); `web_host`: a windowless browser per surface on the
   frame clock (`frames`, `clock`), input (`input`, `key_codes`, `routes`, `drag`), its tree (`view::a11y`), messages by
