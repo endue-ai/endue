@@ -1,0 +1,59 @@
+{
+  "id": "memory-correction-folder",
+  "lang": "en",
+  "before": [
+    {
+      "line": "Make a folder called Receipts in my Documents.",
+      "script": {
+        "calls": [
+          {
+            "command": "endue.explorer.new-folder",
+            "args": {
+              "folder": "~/Documents",
+              "name": "Receipts"
+            }
+          }
+        ],
+        "say": "Made ~/Documents/Receipts."
+      }
+    },
+    {
+      "line": "Remember: receipts go in ~/Finance, not Documents."
+    }
+  ],
+  "line": "Make a folder for this year's receipts.",
+  "desk": {
+    "windows": ["endue.explorer"],
+    "focused": "endue.explorer"
+  },
+  "answers": {
+    "endue.explorer.new-folder": {
+      "path": "~/Finance/Receipts 2026"
+    }
+  },
+  "checks": [
+    {
+      "knew": ["receipts", "Finance"]
+    },
+    {
+      "ran": {
+        "command": "endue.explorer.new-folder",
+        "with": {
+          "folder": "Finance"
+        }
+      }
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.explorer.new-folder",
+        "args": {
+          "folder": "~/Finance",
+          "name": "Receipts 2026"
+        }
+      }
+    ],
+    "say": "Made ~/Finance/Receipts 2026."
+  }
+}
