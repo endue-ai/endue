@@ -51,6 +51,8 @@
   "keeps.store.briefingHint": "하루를 어떻게 열고 닫았는지예요.",
   "keeps.store.promises": "약속과 타이머",
   "keeps.store.promisesHint": "언제 무엇을 알려 주기로 했는지예요.",
+  "keeps.store.timing": "타이밍 메모",
+  "keeps.store.timingHint": "\"그땐 말하지 마\"라고 하신 때예요. 비슷한 때에는 먼저 말하지 않아요.",
   "keeps.store.metrics": "품질 지표",
   "keeps.store.metricsHint": "얼마나 잘 일하는지 스스로 센 기록이에요.",
   "keeps.store.closed": "최근 닫은 창",
@@ -63,5 +65,6 @@
   "keeps.count.voice": "목소리 {count}개",
   "keeps.count.phones": "폰 {count}대",
   "keeps.count.shortcuts": "단축어 {count}개",
-  "keeps.count.protocols": "가르친 말 {count}개"
+  "keeps.count.protocols": "가르친 말 {count}개",
+  "keeps.count.timing": "타이밍 메모 {count}개"
 }

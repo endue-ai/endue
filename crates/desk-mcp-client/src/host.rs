@@ -280,9 +280,12 @@ fn stdio(
     log: &Logger,
 ) -> Result<Opened, NotOpened> {
     let refusals = log.clone();
-    let (mut mode, refused) = confined::mode(core, caller, config, move |line| {
+    let Some((mut mode, refused)) = confined::mode(core, caller, config, move |line| {
         refusals.write("warn", line);
-    });
+    }) else {
+        log.write("warn", format!("not started: {}", confined::NOT_HERE));
+        return Err((McpState::Off, confined::NOT_HERE.to_owned()));
+    };
     let mut attempt = 0;
     let (server, connection, session) = loop {
         attempt += 1;
@@ -299,11 +302,7 @@ fn stdio(
             return Err((McpState::Failed, why));
         }
         let reason = confined::unconfined_reason(config, &why, &refused);
-        let params = json!({ "permission": confined::unconfined_scope(&config.command),
-            "reason": reason, "duration": "always" });
-        let granted = call(core, caller, "perm.request", params)
-            .is_ok_and(|answer| answer["granted"] == true);
-        if !granted {
+        if !confined::ask_unconfined(core, caller, config, &reason) {
             log.write(
                 "warn",
                 "not started: it cannot work confined and the person did not let it run unconfined"

@@ -4,16 +4,18 @@
 //! her ear stay open for her name (`listen`, ADR 0631).
 //! `scene` reads meetings, sharing bars and full-screen windows from the screen; `meter` tells a
 //! voice from steady noise; `tracker` counts a signal only once it held for a moment and ends it
-//! after a pause. `core_attention` runs it.
+//! after a pause; `notes` tells when a moment the person asked her not to speak in comes again
+//! (ADR 0632). `core_attention` runs it.
 
 pub(crate) mod meter;
+pub(crate) mod notes;
 pub(crate) mod scene;
 pub(crate) mod tracker;
 
 use desk_bridge::AttentionSignal;
 
 /// Every signal, in the order the state lists them.
-pub(crate) const SIGNALS: [AttentionSignal; 8] = [
+pub(crate) const SIGNALS: [AttentionSignal; 9] = [
     AttentionSignal::Meeting,
     AttentionSignal::Sharing,
     AttentionSignal::Presenting,
@@ -22,10 +24,11 @@ pub(crate) const SIGNALS: [AttentionSignal; 8] = [
     AttentionSignal::Focus,
     AttentionSignal::Idle,
     AttentionSignal::Away,
+    AttentionSignal::Asked,
 ];
 
 /// The signals that hold her voice.
-pub(crate) const HUSH: [AttentionSignal; 7] = [
+pub(crate) const HUSH: [AttentionSignal; 8] = [
     AttentionSignal::Meeting,
     AttentionSignal::Sharing,
     AttentionSignal::Presenting,
@@ -33,6 +36,7 @@ pub(crate) const HUSH: [AttentionSignal; 7] = [
     AttentionSignal::Typing,
     AttentionSignal::Focus,
     AttentionSignal::Away,
+    AttentionSignal::Asked,
 ];
 
 /// The desk setting (owner `desk`) that switches `signal` on or off.
@@ -46,6 +50,7 @@ pub(crate) fn switch_key(signal: AttentionSignal) -> &'static str {
         AttentionSignal::Focus => "eris.attention.focus",
         AttentionSignal::Idle => "eris.attention.idle",
         AttentionSignal::Away => "eris.attention.away",
+        AttentionSignal::Asked => "eris.attention.asked",
     }
 }
 

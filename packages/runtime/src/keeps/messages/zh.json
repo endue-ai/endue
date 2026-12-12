@@ -51,6 +51,8 @@
   "keeps.store.briefingHint": "她如何开始和结束你的每一天。",
   "keeps.store.promises": "约定与计时器",
   "keeps.store.promisesHint": "她答应何时告诉你什么。",
+  "keeps.store.timing": "时机记录",
+  "keeps.store.timingHint": "你说过“现在别说话”的时刻，类似的时候她不会主动开口。",
   "keeps.store.metrics": "表现统计",
   "keeps.store.metricsHint": "她自己记录的工作表现。",
   "keeps.store.closed": "最近关闭的窗口",
@@ -63,5 +65,6 @@
   "keeps.count.voice": "{count} 段声音",
   "keeps.count.phones": "{count} 部手机",
   "keeps.count.shortcuts": "{count} 个快捷指令",
-  "keeps.count.protocols": "{count} 个教过的说法"
+  "keeps.count.protocols": "{count} 个教过的说法",
+  "keeps.count.timing": "{count} 条时机记录"
 }

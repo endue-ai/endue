@@ -3,9 +3,10 @@
 //! later calls need a scope that still covers its command, another caller's id is `not_found`, and
 //! the process ends when the caller unloads or its grants no longer cover the command (a revoke),
 //! as a watch does. Output goes out as UTF-8 text split only at whole characters; bytes that are
-//! not text go out as base64 (`chunks`). A program an agent asked the Terminal to run, or one an
-//! agent, an MCP server or a routine spawns itself, runs confined to that one's grants where the
-//! system confines (ADR 0590); what the person or an app runs for itself does not.
+//! not text go out as base64 (`chunks`). A program an agent asked the Terminal to run, one an app
+//! runs while serving an agent's command (the invocation the SDK names, pending for that app), or
+//! one an agent, an MCP server or a routine spawns itself, runs confined to that one's grants
+//! (ADR 0590, ADR 0692); what the person or an app runs for itself does not.
 
 mod chunks;
 
@@ -62,32 +63,26 @@ impl Core {
             cwd: params.cwd.as_deref(),
             env: params.env.as_ref(),
         };
-        let approved = if let Some(invocation) = &params.invocation_id
-            && self.local_app_invocation(caller, invocation)
-        {
-            // The Local agents app names an agent's invocation only so the program runs confined
-            // to that agent's grants (ADR 0665): it spawns on its own grant, as without one.
-            self.authorize_action(caller, &scope, spawn)?
-        } else if let Some(invocation) = &params.invocation_id {
-            if self.undeclared(caller, &scope)
-                || !self.with_provider_approval(caller, invocation, |approval| {
-                    approval.use_spawn(&scope, &params)
-                })
-            {
+        // Who approved it: the person, for the one program a Terminal run they reviewed names, or
+        // else the caller's own grant, as for any spawn. Who it runs for is decided apart, from the
+        // invocation (`spawn_confinement`): naming one only ever narrows what runs (ADR 0692).
+        let approved = match params.invocation_id.as_deref() {
+            Some(invocation) if self.provider_approves(caller, invocation, &scope, &params) => true,
+            Some(invocation) if self.cmd_agent(caller, invocation, None).is_err() => {
                 return Err(denied(Denied {
                     permission: scope,
-                    reason: "The invocation does not approve this process".into(),
+                    reason: "The invocation does not approve this process: it is not one of \
+                             yours that is still waiting for its answer"
+                        .into(),
                 }));
             }
-            true
-        } else {
-            self.authorize_action(caller, &scope, spawn)?
+            _ => self.authorize_action(caller, &scope, spawn)?,
         };
         let cwd = match &params.cwd {
             Some(path) => self.resolve(path)?,
             None => self.home().to_path_buf(),
         };
-        let confined = self.spawn_confinement(caller, &mut params);
+        let confined = self.spawn_confinement(caller, &mut params)?;
         let options = SpawnOptions {
             program: params.command.clone(),
             args: params.args.unwrap_or_default(),
@@ -135,6 +130,21 @@ impl Core {
             entry.process = Some(Arc::new(process));
         }
         json(ProcSpawnResult { proc_id, pid })
+    }
+
+    /// Whether the run the person approved for `caller`'s pending `invocation` (the Terminal's
+    /// `run`) is this spawn, used up once it is.
+    fn provider_approves(
+        &self,
+        caller: &str,
+        invocation: &str,
+        scope: &Permission,
+        params: &ProcSpawnParams,
+    ) -> bool {
+        !self.undeclared(caller, scope)
+            && self.with_provider_approval(caller, invocation, |approval| {
+                approval.use_spawn(scope, params)
+            })
     }
 
     pub(crate) fn proc_write(&self, caller: &str, params: ProcWriteParams) -> Answer {

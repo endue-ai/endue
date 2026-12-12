@@ -104,12 +104,12 @@ test.describe("the rail's Arrange button", () => {
     await expect(button(page, "tile")).toBeFocused();
   });
 
-  test("leaves another popover of the rail open when the pointer crosses it", async ({ page }) => {
+  test("leaves another card of the rail open when the pointer crosses it", async ({ page }) => {
     await openShell(page, "?lang=en");
-    await page.locator('.rail [data-rail="tasks"]').click();
+    await page.locator('.rail [data-rail="clock"]').click();
     await arrange(page).hover();
     await page.waitForTimeout(100);
-    await expect(page.locator('.rail-popover[data-popover="tasks"]')).toBeVisible();
+    await expect(page.locator('.rail-popover[data-popover="clock"]')).toBeVisible();
     await expect(actions(page)).toHaveCount(0);
   });
 

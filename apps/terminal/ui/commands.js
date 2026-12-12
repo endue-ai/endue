@@ -1,6 +1,8 @@
 // The app's commands (endue.terminal.*, from the palette, keys, Eris and agents; agent.js the
-// ones only agents need) and the desk's buffer requests, answered on the sessions. No DOM.
-import { wireAgent } from "./agent.js";
+// ones only agents need) and the desk's buffer requests, answered on the sessions. A program `new`,
+// `split`, `restart` or `run` starts for an agent's command names that invocation, so the core
+// confines it to the agent's grants, and the session is the agent's (ADR 0693). No DOM.
+import { agentOf, wireAgent } from "./agent.js";
 import { DIRECTIONS, panesOf } from "./layout.js";
 import { findTerminals } from "./palette.js";
 import { basename, isShell } from "./shell.js";
@@ -44,7 +46,7 @@ export function wireCommands(commands, app, showFind = () => {}, scrollback = ()
     return id;
   };
 
-  commands.on("endue.terminal.new", async (args) => {
+  commands.on("endue.terminal.new", async (args, invocation) => {
     const { cwd } = /** @type {{ cwd?: unknown }} */ (args ?? {});
     if (
       cwd !== undefined &&
@@ -56,7 +58,7 @@ export function wireCommands(commands, app, showFind = () => {}, scrollback = ()
         "The working directory must be an absolute or home-relative path with forward slashes.",
       );
     }
-    const session = await app.open(undefined, cwd);
+    const session = await app.open(undefined, cwd, undefined, agentOf(invocation));
     app.present(session.id);
     if (!session.procId) throw new Error(session.exit ?? "Could not start the terminal.");
     return session.id;
@@ -85,21 +87,24 @@ export function wireCommands(commands, app, showFind = () => {}, scrollback = ()
     return id;
   });
   const lifecycle =
-    (/** @type {(id: string, force: boolean) => unknown} */ act) =>
-    (/** @type {unknown} */ args) => {
+    (/** @type {(id: string, force: boolean, by?: ReturnType<typeof agentOf>) => unknown} */ act) =>
+    (
+      /** @type {unknown} */ args,
+      /** @type {import("@endue-ai/app-sdk").Invocation=} */ invocation,
+    ) => {
       const { session, force } = /** @type {{ session?: unknown, force?: unknown }} */ (args ?? {});
       if (session !== undefined && (typeof session !== "string" || !app.ids().includes(session)))
         throw new Error(`No terminal ${String(session)}.`);
-      return act(current(args), force === true);
+      return act(current(args), force === true, agentOf(invocation));
     };
   commands.on("endue.terminal.close", lifecycle(app.close));
   // Split panes (issue 315): a shell beside the pane named, else the one in use, in its folder.
-  commands.on("endue.terminal.split", async (args) => {
+  commands.on("endue.terminal.split", async (args, invocation) => {
     const { direction } = /** @type {{ direction?: unknown }} */ (args ?? {});
     if (direction !== "right" && direction !== "down") {
       throw new Error("Say which way to split: right or down.");
     }
-    const session = await app.split(current(args), direction);
+    const session = await app.split(current(args), direction, agentOf(invocation));
     app.present(session.id);
     return session.id;
   });
@@ -141,8 +146,10 @@ export function wireCommands(commands, app, showFind = () => {}, scrollback = ()
       cwd: typeof cwd === "string" && cwd !== "" ? cwd : app.settings().cwd,
       ...(typeof title === "string" && title !== "" ? { title } : {}),
     };
-    const invocationId = invocation?.approved ? invocation.invocationId : undefined;
-    const session = await app.open(program, undefined, undefined, invocationId);
+    // The run the person approved names its invocation (ADR 0590), and so does an agent's.
+    const by = agentOf(invocation) ?? {};
+    const invocationId = invocation?.approved ? invocation.invocationId : by.invocationId;
+    const session = await app.open(program, undefined, undefined, { ...by, invocationId });
     if (!session.procId) throw new Error(session.exit ?? `Could not start ${command}.`);
     return { session: session.id, procId: session.procId };
   });

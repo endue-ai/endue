@@ -68,8 +68,12 @@ desk's sandbox keeps a read-only run read-only instead.
   the program its manifest names for this platform, and an app only when its manifest declares it.
   A confined program that ended in failure after the sandbox refused it something no grant allows
   (`Refusal::Other`) asks, on the card an MCP server gets, whether it may run unconfined.
-* **Elsewhere.** Where nothing confines (Linux, Windows) every program starts as before; a spawn
-  given a confinement there is `unsupported`, never started unconfined instead.
+* **Elsewhere.** Where nothing confines (Linux, Windows) a spawn given a confinement is
+  `unsupported`, never started unconfined instead. Amended by ADR 0691: a program that would run
+  confined for an agent, an MCP server or a routine (its own spawn, a Terminal run it asked for, its
+  local agent run) no longer starts as before there; it starts only once the person let its holder
+  run it unconfined, on the card above, and is refused, the card named, until then. The person's own
+  runs, an app's own programs and native apps start as before.
 
 ### What each program gets
 
@@ -113,3 +117,6 @@ confined in pipes and a PTY on macOS and checks `unsupported` elsewhere.
 Follows [ADR 0505](0505-programs-run-confined-by-the-os-sandbox.md); amends
 [ADR 0580](0580-a-local-agents-run-outlives-the-desk-and-is-joined-again.md) and
 [ADR 0154](0154-a-native-app-is-a-process-the-desk-starts-with-its-two-connections.md). Issue #1148, epic #1094.
+Amended by [ADR 0691](0691-where-nothing-confines-an-agents-program-waits-for-the-person.md) (#1333).
+Amended by [ADR 0692](0692-an-apps-program-for-an-agents-command-runs-within-its-grants.md) (#1334):
+any app's program started while serving an agent's command runs within that agent's grants.

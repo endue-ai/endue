@@ -350,7 +350,10 @@
         { "$ref": "phone.schema.json#/$defs/PhoneAsksRequest" },
         { "$ref": "phone.schema.json#/$defs/PhoneTellRequest" },
         { "$ref": "phone.schema.json#/$defs/PhoneLineTakenRequest" },
-        { "$ref": "attention.schema.json#/$defs/AttentionGetRequest" }
+        { "$ref": "attention.schema.json#/$defs/AttentionGetRequest" },
+        { "$ref": "attention.schema.json#/$defs/AttentionNoteRequest" },
+        { "$ref": "attention.schema.json#/$defs/AttentionNotesRequest" },
+        { "$ref": "attention.schema.json#/$defs/AttentionForgetRequest" }
       ]
     },
     "BridgeResponse": {

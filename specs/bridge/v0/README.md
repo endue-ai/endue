@@ -1309,3 +1309,13 @@ every other caller is `forbidden`.
 `eris.attention.away-after`, in minutes, and her name heard counts as input) or the screen is
 locked or asleep; it holds her voice, and ends at the next input or unlock. `listen` is false while
 the screen is locked or asleep: her ear does not stay open for her name then.
+
+`output` (ADR 0632) says where sound goes, `headphones` or `speakers`, from the OS's output device,
+and is absent where the OS does not say. `hud` covers every surface she draws over other apps (her
+HUD, overlay marks, answer cards, progress lines): one rule hides them all while the screen is
+shared. **attention.note** keeps a timing note when the person says she should not have spoken
+first then: `saidAt` names the moment, and the core keeps the app in front and the signals that held
+then (from the last two minutes). A noted moment holds her next time as `asked`: the same app in
+front and its signals holding. **attention.notes** lists the notes, newest first (at most 200), and
+**attention.forget** forgets them all and answers how many went. Notes stay on this computer. Only
+the runtime calls them; every other caller is `forbidden`.

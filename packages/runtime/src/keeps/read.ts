@@ -117,6 +117,12 @@ async function phones(core: KeepsCore): Promise<Counted> {
   return { count: status.devices.length, at };
 }
 
+/** The times the person said she spoke at the wrong time, kept in the core's store (ADR 0632). */
+async function timing(core: KeepsCore): Promise<Counted> {
+  const { notes } = await core.call("attention.notes", {});
+  return { count: notes.length, at: latest(...notes.map((note) => timeOf(note.at))) };
+}
+
 /** Her name's sayings, kept as features in the core's store of the desk (ADR 0503). */
 async function wake(core: KeepsCore): Promise<Counted> {
   const { value } = await core.call("store.get", { key: "audio.wake" });
@@ -151,6 +157,8 @@ function own(ctx: KeepsCtx, core: KeepsCore, where: Keep["where"]): Promise<Coun
       return delegations(core);
     case "phones":
       return phones(core);
+    case "timing":
+      return timing(core);
     case "wake":
       return wake(core);
     case "voice":

@@ -1,7 +1,7 @@
 //! How a server starts (ADR 0505): confined to what its caller `mcp:<name>` was granted where the
-//! system can confine it, unconfined when the person allowed that for its program, and with no
-//! isolation, said plainly, where the system cannot confine anything yet. What its sandbox refused
-//! goes to the `perm` log and to its own log.
+//! system can confine it, and unconfined when the person allowed that for its program. Where the
+//! system cannot confine anything yet, it waits for the person's answer on that card and stays off
+//! without it (ADR 0691). What its sandbox refused goes to the `perm` log and to its own log.
 
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
@@ -18,15 +18,13 @@ pub(crate) enum Mode {
     Confined(Box<Confine>),
     /// The person let this program run with their full rights.
     Unconfined,
-    /// This system cannot confine it.
-    NoIsolation,
 }
 
 impl Mode {
     pub(crate) fn confine(&self) -> Option<&Confine> {
         match self {
             Self::Confined(confine) => Some(confine.as_ref()),
-            Self::Unconfined | Self::NoIsolation => None,
+            Self::Unconfined => None,
         }
     }
 
@@ -35,7 +33,6 @@ impl Mode {
         match self {
             Self::Confined(_) => Availability::Seatbelt.describe(),
             Self::Unconfined => "unconfined: you let it run with your full rights",
-            Self::NoIsolation => Availability::None.describe(),
         }
     }
 }
@@ -43,19 +40,26 @@ impl Mode {
 /// The refusals heard while a server starts, newest last, for the words when it cannot.
 pub(crate) type Heard = Arc<Mutex<Vec<String>>>;
 
-/// How `caller` starts `config` now. `log` hears each refusal.
+/// Why a server did not start where this system cannot confine it, for its log and its state.
+pub(crate) const NOT_HERE: &str = "this system cannot confine it, and it runs unconfined only when \
+    the person allows that on the card \"Run it unconfined?\" (proc:spawn with unconfined)";
+
+/// How `caller` starts `config` now. `log` hears each refusal. Where this system cannot confine,
+/// unconfined once the person let it, asked on the card and waited for; none while they have not.
 pub(crate) fn mode(
     core: &Arc<Core>,
     caller: &str,
     config: &ServerConfig,
     log: impl Fn(String) + Send + Sync + 'static,
-) -> (Mode, Heard) {
+) -> Option<(Mode, Heard)> {
     let heard: Heard = Arc::default();
-    if availability() == Availability::None {
-        return (Mode::NoIsolation, heard);
-    }
     if held_unconfined(core, caller, &config.command) {
-        return (Mode::Unconfined, heard);
+        return Some((Mode::Unconfined, heard));
+    }
+    if availability() == Availability::None {
+        let why = "this system cannot confine anything yet";
+        let reason = unconfined_reason(config, why, &heard);
+        return ask_unconfined(core, caller, config, &reason).then_some((Mode::Unconfined, heard));
     }
     let mut policy = core.confinement(caller);
     policy.deny.extend(desk_ipc::data_dir());
@@ -81,7 +85,7 @@ pub(crate) fn mode(
         home,
         on_refusal,
     };
-    (Mode::Confined(Box::new(confine)), heard)
+    Some((Mode::Confined(Box::new(confine)), heard))
 }
 
 /// The scope that lets `command` run unconfined.
@@ -103,6 +107,20 @@ pub(crate) fn unconfined_reason(config: &ServerConfig, why: &str, heard: &Heard)
          your other apps' data, as any program you start yourself.",
         config.name
     )
+}
+
+/// Ask the person, on the card that says `reason`, whether `caller` may run `config` unconfined
+/// from now on, and wait for the answer.
+pub(crate) fn ask_unconfined(
+    core: &Core,
+    caller: &str,
+    config: &ServerConfig,
+    reason: &str,
+) -> bool {
+    let params = json!({ "permission": unconfined_scope(&config.command),
+        "reason": reason, "duration": "always" });
+    crate::calls::call(core, caller, "perm.request", params)
+        .is_ok_and(|answer| answer["granted"] == true)
 }
 
 fn held_unconfined(core: &Core, caller: &str, command: &str) -> bool {
