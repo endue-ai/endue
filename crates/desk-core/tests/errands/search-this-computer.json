@@ -1,0 +1,50 @@
+{
+  "id": "search-this-computer",
+  "lang": "en",
+  "line": "Where's my passport scan? It's somewhere on this computer.",
+  "answers": {
+    "desk.search": {
+      "groups": [
+        {
+          "provider": "search.system",
+          "title": "This computer",
+          "results": [
+            {
+              "id": "os:1",
+              "title": "passport-scan.pdf",
+              "detail": "~/Documents/Travel/passport-scan.pdf",
+              "kind": "file",
+              "actions": [{ "command": "desk.search.reveal", "title": "Show", "args": { "id": "os:1" } }]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "checks": [
+    {
+      "ran": {
+        "command": "desk.search",
+        "with": {
+          "query": "passport",
+          "groups": ["This computer"]
+        }
+      }
+    },
+    {
+      "answer-has": ["passport-scan.pdf", "Travel"]
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "desk.search",
+        "args": {
+          "query": "passport",
+          "groups": ["This computer"]
+        }
+      }
+    ],
+    "say": "It's passport-scan.pdf in ~/Documents/Travel."
+  }
+}
