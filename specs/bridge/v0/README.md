@@ -1235,6 +1235,15 @@ what a phone says goes to Eris as the person's own line. `phone.changed` tells t
 change (`paired` names a phone that just paired). Only the runtime calls and hears them; every other
 caller is `permission_denied`, and a desk that cannot serve the page answers `unsupported`.
 
+**phone.asks** (ADR 0646) publishes the questions Eris holds (ADR 0621) to every open phone page and every page
+that opens; the list replaces the one before. A tier 3 question, an act that cannot be taken back, carries a
+two-digit `code` for the phone, a number of its own, and only that number typed on the phone approves it.
+While a list is published, a phone's line is first sent to the runtime as **phone.line**; the runtime reads it
+as an answer and says so with **phone.lineTaken** (`taken`, and the `reply` the phone shows). A line not taken,
+or without a verdict within 2 s, goes to Eris as the person's line. **phone.tell** says her line to every open
+page now (`delivered` counts them; nothing is kept for later): what she would say first while the person is
+away from the desk. Only the runtime calls and hears them.
+
 **attention.get** (ADR 0630) answers what the desk tells of the person now, so Eris knows when to
 speak, when only to show and when to wait: the `active` signals (`meeting`: a meeting app in front, or
 the microphone or camera used by another app; `sharing`: the screen shared or recorded; `presenting`:

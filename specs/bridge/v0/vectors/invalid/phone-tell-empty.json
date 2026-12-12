@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "a told line has words",
+  "instance": {
+    "id": 26,
+    "method": "phone.tell",
+    "params": { "text": "", "kind": "feed" }
+  }
+}

@@ -5021,6 +5021,9 @@ export type BridgeRequest =
   | PhoneSetEnabledRequest
   | PhonePairRequest
   | PhoneUnpairRequest
+  | PhoneAsksRequest
+  | PhoneTellRequest
+  | PhoneLineTakenRequest
   | AttentionGetRequest;
 
 /** The answer to one request: a result, or an error. */
@@ -5123,6 +5126,7 @@ export type BridgeEvent =
   | RoutinesChangedEvent
   | McpChangedEvent
   | PhoneChangedEvent
+  | PhoneLineEvent
   | AttentionChangedEvent;
 
 /** Describe what the caller can bind, show and run. */
@@ -8708,6 +8712,87 @@ export interface PhoneChangedEvent {
 /** Payload of phone.changed: the phone that just paired, when one did. */
 export interface PhoneChangedData {
   paired?: PhoneDeviceId;
+}
+
+/** A question Eris holds for the person (ADR 0621), as the open phone pages show it. A tier 3 question is an act that cannot be taken back: the phone shows its number, and only that number typed there approves it (ADR 0646). */
+export interface PhoneAsk {
+  /** The question's id in the runtime's queue. */
+  id: string;
+  /** The question, with what will happen, as she asks it. */
+  line: string;
+  /** 2: a yes answers it. 3: only its number does. */
+  tier: number;
+  /** The two-digit number of a tier 3 question for the phone, a number of its own, not the one on the desk's screen. */
+  code?: number;
+}
+
+/** What a told line is: something from her feed, the day's briefing or wrap-up, the line that catches the person up, or anything else she would say first. */
+export type PhoneTellKind = "feed" | "briefing" | "catchUp" | "other";
+
+/** The questions Eris holds, for every open phone page and every page that opens: the list replaces the one before, and an empty list clears it. While a list is published, a line from a phone is offered to the runtime first (phone.line). */
+export interface PhoneAsksRequest {
+  id: RequestId;
+  method: "phone.asks";
+  params: PhoneAsksParams;
+}
+
+/** Parameters of phone.asks. */
+export interface PhoneAsksParams {
+  items: PhoneAsk[];
+}
+
+/** Result of phone.asks: how many open pages show it now. */
+export interface PhoneAsksResult {
+  open: number;
+}
+
+/** Her line to every open phone page now, shown and read aloud as hers: what she would say first while the person is away from the desk. Nothing is kept for a page that opens later. */
+export interface PhoneTellRequest {
+  id: RequestId;
+  method: "phone.tell";
+  params: PhoneTellParams;
+}
+
+/** Parameters of phone.tell. */
+export interface PhoneTellParams {
+  text: string;
+  kind: PhoneTellKind;
+}
+
+/** Result of phone.tell: how many open pages it reached; 0 when none is open, and the runtime keeps the line as it would. */
+export interface PhoneTellResult {
+  delivered: number;
+}
+
+/** The runtime's verdict on a phone's line (phone.line): taken, it answered a question and goes no further, and reply is what the phone shows; not taken, it goes to Eris as the person's line. A line without a verdict within 2 s goes to Eris. not_found for a line that no longer waits. */
+export interface PhoneLineTakenRequest {
+  id: RequestId;
+  method: "phone.lineTaken";
+  params: PhoneLineTakenParams;
+}
+
+/** Parameters of phone.lineTaken. */
+export interface PhoneLineTakenParams {
+  lineId: string;
+  taken: boolean;
+  /** What the phone shows, as her line: the answer taken, or what she needs instead (the number). */
+  reply?: string;
+}
+
+/** Result of phone.lineTaken. */
+export type PhoneLineTakenResult = Record<string, never>;
+
+/** A paired phone's line while questions are published: the runtime reads it as an answer first and says so with phone.lineTaken. For the runtime alone. */
+export interface PhoneLineEvent {
+  event: "phone.line";
+  data: PhoneLineData;
+}
+
+/** Payload of phone.line. */
+export interface PhoneLineData {
+  deviceId: PhoneDeviceId;
+  lineId: string;
+  text: string;
 }
 
 /** Start a program. Output arrives as proc.output events, the end as proc.exit. */
@@ -13646,6 +13731,9 @@ export interface BridgeMethodMap {
   "phone.setEnabled": { params: PhoneSetEnabledParams; result: PhoneSetEnabledResult };
   "phone.pair": { params: PhonePairParams; result: PhonePairResult };
   "phone.unpair": { params: PhoneUnpairParams; result: PhoneUnpairResult };
+  "phone.asks": { params: PhoneAsksParams; result: PhoneAsksResult };
+  "phone.tell": { params: PhoneTellParams; result: PhoneTellResult };
+  "phone.lineTaken": { params: PhoneLineTakenParams; result: PhoneLineTakenResult };
   "attention.get": { params: AttentionGetParams; result: AttentionGetResult };
 }
 
@@ -13961,5 +14049,8 @@ export const BRIDGE_METHODS = [
   "phone.setEnabled",
   "phone.pair",
   "phone.unpair",
+  "phone.asks",
+  "phone.tell",
+  "phone.lineTaken",
   "attention.get",
 ] as const satisfies readonly BridgeMethod[];
