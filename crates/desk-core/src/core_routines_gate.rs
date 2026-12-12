@@ -2,8 +2,9 @@
 //! calls limit. Nobody approves for a person who is not there: while the person is away, a call
 //! that would wait for their approval is held instead of carded, even one their approval level or
 //! an always grant would let through; the run goes on and its answer says what waits. With the
-//! person there, the call waits on a card as in any turn. Adding or changing a routine is standing
-//! configuration: an agent's call of it always waits for the person.
+//! person there, the call waits on a card as in any turn. Adding or changing a routine, and resuming
+//! one the person paused, is standing configuration: an agent's call of it always waits for the
+//! person (ADR 0664).
 
 use desk_bridge::{BridgeError, BridgeRequest, ErrorCode};
 use serde_json::{Value, json};
@@ -14,6 +15,9 @@ use crate::handler::{Core, error};
 
 /// The commands that change routines: an agent's call of one always waits for the person.
 const STANDING: [&str; 2] = ["desk.routines.add", "desk.routines.change"];
+
+/// The command that pauses a routine, or with `paused` anything but `true` lets it run again.
+const PAUSE: &str = "desk.routines.pause";
 
 impl Core {
     /// When `turn` is a routine's run: why its call `request` may not run, as the tool's output.
@@ -87,9 +91,16 @@ impl Core {
     }
 }
 
-/// Whether `action` changes routines, which an agent never does without the person.
+/// Whether `action` changes routines or resumes one, which an agent never does without the person.
 pub(crate) fn standing(action: &Action<'_>) -> bool {
-    matches!(action, Action::Invoke { id, .. } if STANDING.contains(id))
+    let Action::Invoke { id, args } = action else {
+        return false;
+    };
+    if *id == PAUSE {
+        let paused = args.and_then(|a| a.get("paused")).and_then(Value::as_bool);
+        return paused != Some(true);
+    }
+    STANDING.contains(id)
 }
 
 /// Whether the routine's `allow` names command `id`: by its id, or by a `prefix.*` above it.
