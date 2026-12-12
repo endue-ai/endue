@@ -174,11 +174,16 @@ fn revoking_the_grant_stops_the_server() {
     });
     let params = json!({ "caller": "mcp:fixture", "scope": { "permission": "perm:manage" } });
     let grants = call(&core, "desk", "perm.list", params).unwrap();
-    let grant = &grants["grants"][0]["grant"];
-    assert_eq!(grant["permission"]["permission"], "proc:spawn");
-    assert_eq!(grant["duration"], "always");
-    let revoke = json!({ "grantId": grant["grantId"], "scope": { "permission": "perm:manage" } });
-    call(&core, "desk", "perm.revoke", revoke).unwrap();
+    // Where nothing confines, it also holds the grant to run unconfined (ADR 0691), which covers
+    // starting it too: both go.
+    for listed in grants["grants"].as_array().unwrap() {
+        let grant = &listed["grant"];
+        assert_eq!(grant["permission"]["permission"], "proc:spawn");
+        assert_eq!(grant["duration"], "always");
+        let revoke =
+            json!({ "grantId": grant["grantId"], "scope": { "permission": "perm:manage" } });
+        call(&core, "desk", "perm.revoke", revoke).unwrap();
+    }
     until("the tools are gone", || fixture_commands(&core).is_empty());
 }
 
@@ -196,12 +201,15 @@ fn a_changed_tool_list_is_registered_again() {
     });
 }
 
-/// Says yes, and counts how often it was asked.
+/// Says yes, and counts how often it was asked to let a command line start; the card that lets a
+/// program run unconfined, asked where nothing confines (ADR 0691), is not counted.
 struct Counting(Arc<std::sync::atomic::AtomicUsize>);
 
 impl Prompter for Counting {
-    fn ask(&self, _: &str, _: &Permission, _: &str) -> bool {
-        self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    fn ask(&self, _: &str, permission: &Permission, _: &str) -> bool {
+        if !matches!(permission, Permission::ProcSpawn(s) if s.unconfined == Some(true)) {
+            self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        }
         true
     }
 }
