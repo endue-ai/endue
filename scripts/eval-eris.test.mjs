@@ -130,7 +130,10 @@ describe("eval-eris", () => {
       target: TARGET,
     });
     const asked = parseArgs(["local:small", "--target", "90%", "out.json"]);
-    assert.deepEqual([asked.command, asked.args, asked.target.share], ["local:small", ["out.json"], 0.9]);
+    assert.deepEqual(
+      [asked.command, asked.args, asked.target.share],
+      ["local:small", ["out.json"], 0.9],
+    );
     assert.equal(parseArgs(["summary", "--target=0.5", "r.json"]).target.share, 0.5);
     assert.throws(() => parseArgs(["summary", "r.json", "--target"]), /no target/);
   });
