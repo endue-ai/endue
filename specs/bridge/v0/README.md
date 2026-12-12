@@ -1230,3 +1230,8 @@ ends after a pause, and a signal whose desk setting `eris.attention.<signal>` is
 `attention.changed` carries each change. Only on/off flags and the levels a capture already computes
 are read; no audio, camera or screen frame is read or kept. Only the runtime calls and hears them;
 every other caller is `forbidden`.
+
+`away` (ADR 0631) holds when there was no input for the away time (the desk setting
+`eris.attention.away-after`, in minutes, and her name heard counts as input) or the screen is
+locked or asleep; it holds her voice, and ends at the next input or unlock. `listen` is false while
+the screen is locked or asleep: her ear does not stay open for her name then.

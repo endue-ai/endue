@@ -3804,17 +3804,19 @@ export interface AttentionState {
   active: AttentionSignal[];
   /** The signals this computer cannot tell now (no way on this OS, or nothing to read them from, as speaking while nothing listens). */
   unknown: AttentionSignal[];
-  /** Whether she may speak aloud first now: false while meeting, sharing, presenting, speaking, typing or focus holds. */
+  /** Whether she may speak aloud first now: false while meeting, sharing, presenting, speaking, typing, focus or away holds. */
   voice: boolean;
   /** Whether her HUD may show now: false while sharing holds and the desk setting eris.attention.while-sharing is nothing. */
   hud: boolean;
+  /** Whether her ear may stay open for her name (ADR 0631): false while the screen is locked or the displays sleep. */
+  listen: boolean;
   /** The meeting app's name, while meeting holds and the desk knows it. */
   app?: string;
   /** When the state last changed (RFC 3339). */
   since: string;
 }
 
-/** What the desk tells of the person: meeting (a meeting app in front, or the microphone or camera used by another app), sharing (the screen shared or recorded), presenting (another app full screen in front), speaking (a voice in the desk's own microphone), typing (keys in a burst), focus (the desk's or the OS's do-not-disturb) and idle (no input for a minute). */
+/** What the desk tells of the person: meeting (a meeting app in front, or the microphone or camera used by another app), sharing (the screen shared or recorded), presenting (another app full screen in front), speaking (a voice in the desk's own microphone), typing (keys in a burst), focus (the desk's or the OS's do-not-disturb), idle (no input for a minute) and away (no input for the away time, the desk setting eris.attention.away-after, or the screen locked or asleep; ADR 0631). */
 export type AttentionSignal =
   | "meeting"
   | "sharing"
@@ -3822,7 +3824,8 @@ export type AttentionSignal =
   | "speaking"
   | "typing"
   | "focus"
-  | "idle";
+  | "idle"
+  | "away";
 
 /** The attention state changed. Reaches the runtime alone. */
 export interface AttentionChangedEvent {
