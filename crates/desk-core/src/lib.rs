@@ -63,6 +63,8 @@ mod tool_rank;
 
 mod app_landing;
 mod apps;
+mod core_acts;
+mod core_acts_undo;
 mod core_app_views;
 mod core_apps;
 mod core_ask;
@@ -121,6 +123,7 @@ mod core_phone;
 mod core_proc;
 mod core_processes;
 mod core_prompts;
+mod core_protocol_lines;
 mod core_quick;
 mod core_quick_run;
 mod core_recent;

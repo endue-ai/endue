@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://endue.ai/specs/bridge/v0/phone.schema.json",
   "title": "endue bridge v0: the phone page",
-  "description": "The page a paired phone opens on the local network to talk and type to Eris (ADR 0645): off until the person switches it on, paired by a QR code that carries the phone's key, only the local network and only paired phones, each removable at once. phone.status, phone.setEnabled, phone.pair and phone.unpair manage it, and phone.changed reports each change. The runtime alone calls and hears them.",
+  "description": "The page a paired phone opens on the local network to talk and type to Eris (ADR 0645): off until the person switches it on, paired by a QR code that carries the phone's key, only the local network and only paired phones, each removable at once. phone.status, phone.setEnabled, phone.pair and phone.unpair manage it, and phone.changed reports each change. phone.asks, phone.tell, phone.line and phone.lineTaken carry Eris's questions, her lines while the person is away and the phone's answers (ADR 0646). The runtime alone calls and hears them.",
   "$defs": {
     "PhoneDeviceId": {
       "description": "A paired phone's id, or the id a pairing gives the phone that scans it: 11 characters of unpadded base64url (64 random bits).",
@@ -300,6 +300,229 @@
           "$ref": "#/$defs/PhoneDeviceId"
         }
       },
+      "additionalProperties": false
+    },
+    "PhoneAsk": {
+      "description": "A question Eris holds for the person (ADR 0621), as the open phone pages show it. A tier 3 question is an act that cannot be taken back: the phone shows its number, and only that number typed there approves it (ADR 0646).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The question's id in the runtime's queue.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "line": {
+          "description": "The question, with what will happen, as she asks it.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "tier": {
+          "description": "2: a yes answers it. 3: only its number does.",
+          "type": "integer",
+          "enum": [2, 3]
+        },
+        "code": {
+          "description": "The two-digit number of a tier 3 question for the phone, a number of its own, not the one on the desk's screen.",
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 99
+        }
+      },
+      "required": ["id", "line", "tier"],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "tier": {
+                "const": 3
+              }
+            },
+            "required": ["tier"]
+          },
+          "then": {
+            "properties": {
+              "code": true
+            },
+            "required": ["code"]
+          }
+        }
+      ]
+    },
+    "PhoneTellKind": {
+      "description": "What a told line is: something from her feed, the day's briefing or wrap-up, the line that catches the person up, or anything else she would say first.",
+      "type": "string",
+      "enum": ["feed", "briefing", "catchUp", "other"]
+    },
+    "PhoneAsksRequest": {
+      "description": "The questions Eris holds, for every open phone page and every page that opens: the list replaces the one before, and an empty list clears it. While a list is published, a line from a phone is offered to the runtime first (phone.line).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "phone.asks"
+        },
+        "params": {
+          "$ref": "#/$defs/PhoneAsksParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "PhoneAsksParams": {
+      "description": "Parameters of phone.asks.",
+      "type": "object",
+      "properties": {
+        "items": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PhoneAsk"
+          },
+          "maxItems": 20
+        }
+      },
+      "required": ["items"],
+      "additionalProperties": false
+    },
+    "PhoneAsksResult": {
+      "description": "Result of phone.asks: how many open pages show it now.",
+      "type": "object",
+      "properties": {
+        "open": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["open"],
+      "additionalProperties": false
+    },
+    "PhoneTellRequest": {
+      "description": "Her line to every open phone page now, shown and read aloud as hers: what she would say first while the person is away from the desk. Nothing is kept for a page that opens later.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "phone.tell"
+        },
+        "params": {
+          "$ref": "#/$defs/PhoneTellParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "PhoneTellParams": {
+      "description": "Parameters of phone.tell.",
+      "type": "object",
+      "properties": {
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        },
+        "kind": {
+          "$ref": "#/$defs/PhoneTellKind"
+        }
+      },
+      "required": ["text", "kind"],
+      "additionalProperties": false
+    },
+    "PhoneTellResult": {
+      "description": "Result of phone.tell: how many open pages it reached; 0 when none is open, and the runtime keeps the line as it would.",
+      "type": "object",
+      "properties": {
+        "delivered": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["delivered"],
+      "additionalProperties": false
+    },
+    "PhoneLineTakenRequest": {
+      "description": "The runtime's verdict on a phone's line (phone.line): taken, it answered a question and goes no further, and reply is what the phone shows; not taken, it goes to Eris as the person's line. A line without a verdict within 2 s goes to Eris. not_found for a line that no longer waits.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "phone.lineTaken"
+        },
+        "params": {
+          "$ref": "#/$defs/PhoneLineTakenParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "PhoneLineTakenParams": {
+      "description": "Parameters of phone.lineTaken.",
+      "type": "object",
+      "properties": {
+        "lineId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "taken": {
+          "type": "boolean"
+        },
+        "reply": {
+          "description": "What the phone shows, as her line: the answer taken, or what she needs instead (the number).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        }
+      },
+      "required": ["lineId", "taken"],
+      "additionalProperties": false
+    },
+    "PhoneLineTakenResult": {
+      "description": "Result of phone.lineTaken.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "PhoneLineEvent": {
+      "description": "A paired phone's line while questions are published: the runtime reads it as an answer first and says so with phone.lineTaken. For the runtime alone.",
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "phone.line"
+        },
+        "data": {
+          "$ref": "#/$defs/PhoneLineData"
+        }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "PhoneLineData": {
+      "description": "Payload of phone.line.",
+      "type": "object",
+      "properties": {
+        "deviceId": {
+          "$ref": "#/$defs/PhoneDeviceId"
+        },
+        "lineId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4000
+        }
+      },
+      "required": ["deviceId", "lineId", "text"],
       "additionalProperties": false
     }
   }

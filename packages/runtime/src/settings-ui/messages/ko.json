@@ -52,7 +52,7 @@
   "settingsUi.erisFollowUpOff": "끔",
   "settingsUi.erisSeconds": "{n}초",
   "settingsUi.erisEarcons": "효과음",
-  "settingsUi.erisEarconsHint": "깨어날 때 짧은 음, 명령이 실행되면 딸깍, 못 찾으면 낮은 음, 확인이나 번호를 기다리면 두 번 울립니다.",
+  "settingsUi.erisEarconsHint": "깨어날 때 짧은 음, 명령이 실행되면 딸깍, 못 찾으면 낮은 음, 확인이나 번호를 기다리면 두 번 울립니다. 대화할 때는 말을 다 들으면 내려가는 두 음, 생각하는 동안 부드러운 맥박음, 답하기 직전 올라가는 두 음이 납니다.",
   "settingsUi.erisHud": "다른 앱 위 HUD",
   "settingsUi.erisHudHint": "듣기가 켜져 있고 다른 앱에서 일할 때, 작은 창에 Eris가 들은 말과 한 일, 말해야 할 번호, 선택지를 보여 줍니다. 원하는 곳으로 끌어 놓으면 화면마다 기억합니다.",
   "settingsUi.erisHudReset": "맨 위로 되돌리기",
@@ -471,5 +471,17 @@
   "settingsUi.erisProgressEvery": "최소 간격",
   "settingsUi.erisProgressEveryHint": "진행 상황을 두 번 알릴 때 사이의 최소 시간이에요.",
   "settingsUi.erisProgressPercent": "퍼센트 표시",
-  "settingsUi.erisProgressPercentHint": "단계 수를 알 때 카드와 HUD에 퍼센트와 막대를 보여요."
+  "settingsUi.erisProgressPercentHint": "단계 수를 알 때 카드와 HUD에 퍼센트와 막대를 보여요.",
+  "settingsUi.erisProtocols": "내 말 명령",
+  "settingsUi.erisProtocolsTeach": "말로 가르치기",
+  "settingsUi.erisProtocolsHint": "“작업 모드라고 하면 터미널 열어, 그리고 codex에게 테스트 돌려 달라고 해”처럼 말하세요. Eris가 읽어 주고, 좋다고 하면 기억해요. 그다음엔 그 말로 단계를 차례로 해요. 여기서는 한 줄에 한 단계예요.",
+  "settingsUi.erisProtocolsEmpty": "아직 없어요.",
+  "settingsUi.erisProtocolPhrase": "말",
+  "settingsUi.erisProtocolSteps": "단계 (한 줄에 하나)",
+  "settingsUi.erisProtocolWins": "기본 명령이나 단축어보다 내 것 우선",
+  "settingsUi.erisProtocolForget": "잊기",
+  "settingsUi.erisProtocolClash": "기본 음성 명령이나 단축어에서 이미 쓰는 말이에요. 쓰려면 “내 것 우선”을 켜세요.",
+  "settingsUi.erisProtocolBad": "말은 60자보다 짧고 Eris가 쓰는 말이 아니어야 하고, 단계는 1~16개여야 해요.",
+  "settingsUi.erisProtocolTaken": "같은 말이 이미 있어요.",
+  "settingsUi.erisProtocolAdd": "말 명령 추가"
 }

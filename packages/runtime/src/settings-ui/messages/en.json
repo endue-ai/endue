@@ -52,7 +52,7 @@
   "settingsUi.erisFollowUpOff": "Off",
   "settingsUi.erisSeconds": "{n} seconds",
   "settingsUi.erisEarcons": "Sounds",
-  "settingsUi.erisEarconsHint": "A short tone when she wakes, a click when a command ran, a low tone when it found nothing, two tones when she waits for your yes or a number.",
+  "settingsUi.erisEarconsHint": "A short tone when she wakes, a click when a command ran, a low tone when it found nothing, two tones when she waits for your yes or a number. While you talk with her: two falling tones when she heard you, a soft pulse while she thinks, two rising tones as she answers.",
   "settingsUi.erisHud": "HUD over other apps",
   "settingsUi.erisHudHint": "While Listening is on and you work in another app, a small panel shows what Eris heard and did, the number to say and the choices. Drag it anywhere; it is kept per display.",
   "settingsUi.erisHudReset": "Put back at the top",
@@ -471,5 +471,17 @@
   "settingsUi.erisProgressEvery": "At most every",
   "settingsUi.erisProgressEveryHint": "The least time between two progress lines.",
   "settingsUi.erisProgressPercent": "Show the percentage",
-  "settingsUi.erisProgressPercentHint": "Her card and HUD show a percentage with a bar when the steps are known."
+  "settingsUi.erisProgressPercentHint": "Her card and HUD show a percentage with a bar when the steps are known.",
+  "settingsUi.erisProtocols": "Your phrases",
+  "settingsUi.erisProtocolsTeach": "Teach her in words",
+  "settingsUi.erisProtocolsHint": "Say “When I say work mode, open Terminal, then ask Codex to run the tests.” She reads it back and keeps it on your yes; the phrase then runs its steps in order. Here, one step per line.",
+  "settingsUi.erisProtocolsEmpty": "No phrases yet.",
+  "settingsUi.erisProtocolPhrase": "Phrase",
+  "settingsUi.erisProtocolSteps": "Steps, one per line",
+  "settingsUi.erisProtocolWins": "Mine wins over the built-in command or shortcut",
+  "settingsUi.erisProtocolForget": "Forget",
+  "settingsUi.erisProtocolClash": "A built-in voice command or a shortcut already says this. Tick “Mine wins” to use it.",
+  "settingsUi.erisProtocolBad": "Give a phrase under 60 characters that isn’t one of her own words, and 1 to 16 steps.",
+  "settingsUi.erisProtocolTaken": "Another phrase already says this.",
+  "settingsUi.erisProtocolAdd": "Add a phrase"
 }

@@ -31,6 +31,8 @@ import type { ErisState } from "./states";
 import { defineStop, stopAll, watchListening } from "./stop";
 import { defineSummon } from "./summon";
 import { mountTurns, type TurnHandle } from "./turn";
+import { turnEarcons } from "./turn-earcons";
+import { undoFirst } from "./undo";
 import { type Cue, louder, PULSE_TO_RIM_MS, Voice } from "./voice";
 import { cutWork, WorkEar, workEar, workOf } from "./work-ear";
 
@@ -151,7 +153,9 @@ export function mountEris(
     on: () => ctx.runtime.settings.get<unknown>(EARCONS_SETTING) !== false,
     context: earconContext,
   });
-  // Her spoken turn, counted for how she does (ADR 0665).
+  // Heard, thinking and answer, from the turn's phase (ADR 0698).
+  const turnSounds = turnEarcons((earcon) => sounds.play(earcon));
+  // Her spoken turn, counted for how she does (ADR 0666).
   const talk = hey.talk({
     lang: () => ctx.store.get().lang,
     openEar: hey.first(async (signal) => {
@@ -168,9 +172,13 @@ export function mountEris(
       spoken.warm(lang);
       return (await openMic(lang, audio, ctx.bridge.audio, spoken.ear)) ?? "none";
     }),
-    // A spoken line runs the same agentic loop as a typed one (ADR 0089), streamed (ADR 0611).
-    answer: spokenAnswer(ctx, { said, soul, turns, errands }),
-    hearing: (words) => said.hearing(words),
+    // A spoken line runs the same agentic loop as a typed one (ADR 0089), streamed (ADR 0611);
+    // "되돌려", "다시 해", "방금 뭐 했어?" are answered first, with her line (JV-19).
+    answer: undoFirst(ctx, spokenAnswer(ctx, { said, soul, turns, errands })),
+    hearing: (words) => {
+      said.hearing(words);
+      turnSounds.words(words);
+    },
     typeInstead: (line) => {
       if (line) speakLine(line, undefined);
       // The talk line, with the caret in it.
@@ -230,6 +238,7 @@ export function mountEris(
     const heard = talk.update(now);
     const cut = working.update(now, workOf(ctx, talk, turns));
     if (cut) cutWork(ctx, talk, turns, cut);
+    turnSounds.update(talk.phase, now);
     const host = ctx.bridge.audio.levels();
     const levels = { user: louder(host.user, heard), eris: host.eris };
     const rings = voice.update(now, levels, reduced, CUES[state] ?? "none");

@@ -137,6 +137,8 @@ pub struct Core {
     pub(crate) voice: crate::core_voice::Voice,
     /// A short line's cheap path before the brain (ADR 0472).
     pub(crate) quick: crate::core_quick::Quick,
+    /// What Eris did for the person's last requests (ADR 0655).
+    pub(crate) acts: crate::core_acts::Acts,
     /// The computer itself for system.* and hands-free use (ADR 0465): `unsupported` until given.
     pub(crate) system: crate::core_system::Seat,
     /// Routines Eris runs by herself (ADR 0500): the book, the runs going on, the person's presence.
@@ -234,6 +236,7 @@ impl Core {
             computer: Default::default(),
             voice: Default::default(),
             quick: Default::default(),
+            acts: Default::default(),
             system: Default::default(),
             routines: Default::default(),
             clipboard: Default::default(),
