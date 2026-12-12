@@ -152,7 +152,9 @@ describe("the habits source", () => {
     const [item] = d.taken;
     expect(item?.source).toBe("habits");
     expect(item?.importance).toBe("high");
-    expect(item?.line).toBe("평일 오전 9:00마다 이걸 하시네요: 메일 열기, 캘린더 열기 및 창 정리.");
+    expect(item?.line).toBe(
+      "평일 오전 9:00쯤이면 늘 이걸 하시네요: 메일 열기, 캘린더 열기 및 창 정리.",
+    );
     expect(item?.step?.ask).toBe("루틴으로 만들까요?");
     expect(item?.step?.command).toBe(MAKE_HABIT);
     expect(item?.step?.args).toEqual({ key: item?.key });

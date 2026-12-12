@@ -420,5 +420,7 @@
   "settingsUi.erisFeedPaceStretch": "休息提醒",
   "settingsUi.erisFeedPaceStretchHint": "连续工作这么久、中间没有五分钟休息时提醒你。",
   "settingsUi.erisFeedPaceNight": "深夜",
-  "settingsUi.erisFeedPaceNightHint": "从这个时间到凌晨 5 点提醒一次。"
+  "settingsUi.erisFeedPaceNightHint": "从这个时间到凌晨 5 点提醒一次。",
+  "settingsUi.erisFeedHabits": "把习惯设为例行任务",
+  "settingsUi.erisFeedHabitsHint": "当您连续三天以上在差不多的时间运行相同的命令时，她会问一次是否设为例行任务。只保留命令名称和时间。"
 }

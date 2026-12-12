@@ -125,6 +125,12 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
     default: true,
     description: "Eris says what Fleet tells: an agent's run that needs you (ADR 0625).",
   },
+  "desk.eris.feed.habits": {
+    kind: "boolean",
+    default: true,
+    description:
+      "When you run the same commands at about the same time on three days or more, Eris asks once whether to make them a routine (ADR 0628). Only command names and times are kept on this computer.",
+  },
   "desk.eris.feed.pace": {
     kind: "boolean",
     default: false,

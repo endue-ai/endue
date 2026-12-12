@@ -188,7 +188,7 @@ describe("Eris speaks first from her feed", () => {
         key: "habit:1",
         source: "habits",
         importance: "high",
-        line: "평일 오전 9:00마다 이걸 하시네요: 메일 열기 및 창 정리.",
+        line: "평일 오전 9:00쯤이면 늘 이걸 하시네요: 메일 열기 및 창 정리.",
         step: { ask: "루틴으로 만들까요?", command: "desk.habits.make", args: { key: "habit:1" } },
         at: T0,
       },
@@ -196,7 +196,7 @@ describe("Eris speaks first from her feed", () => {
     );
     await d.settle();
     expect(d.said.at(-1)).toBe(
-      "평일 오전 9:00마다 이걸 하시네요: 메일 열기 및 창 정리. 루틴으로 만들까요?",
+      "평일 오전 9:00쯤이면 늘 이걸 하시네요: 메일 열기 및 창 정리. 루틴으로 만들까요?",
     );
     expect(told).toHaveBeenCalledOnce();
     expect(await answerOffer(d.ctx, "아니")).toBe("알겠어요, 넘어갈게요.");
