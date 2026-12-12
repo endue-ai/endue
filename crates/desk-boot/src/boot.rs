@@ -163,6 +163,7 @@ pub fn boot(input: BootInput) -> Booted {
     // The computer itself for system.* and spoken commands (ADR 0465): macOS's own tools, and
     // `unsupported` elsewhere. Nothing runs until a call.
     core = core.with_system(desk_sys::system::os());
+    core = core.with_volumes(desk_sys::volumes::os());
     // What the computer tells of the person for reading the room (ADR 0630): flags and timers only.
     core = core.with_attention(desk_sys::attention::os());
     // The clipboard for clipboard.* (ADR 0480): NSPasteboard and user32; none on Linux yet (ED-28).
