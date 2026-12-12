@@ -31,6 +31,7 @@ import { COUNTS_KEY, type CountKind, Counts } from "./counts";
 import { type ItemHooks, openFeedEntry } from "./entry";
 import { Feed } from "./feed";
 import { watchHabits } from "./habit-source";
+import { feedInlet } from "./inlet";
 import { momentFor } from "./moment";
 import { watchPace } from "./pace-source";
 import { QUIET, quiet, quieted, quietKeyOf, quietName, quietOf } from "./quiet";
@@ -310,6 +311,12 @@ export function mountFeed(
     // Habits she noticed, offered once as routines (ADR 0628).
     offs.push(watchHabits(ctx, core, { on: () => sourceOn(settings, "habits"), take, every }).stop);
     offs.push(openFeedEntry(store, { take, drop: (key) => feed?.remove(key) }));
+    // Her promises, told elsewhere (ADR 0650): kept as told, for when she is asked.
+    offs.push(
+      feedInlet(store).open((item) => {
+        if (feed?.add(item) !== "quiet") feed?.told(item);
+      }),
+    );
     offs.push(every(TICK_MS, consider));
   });
 
