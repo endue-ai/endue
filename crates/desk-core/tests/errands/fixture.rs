@@ -1,6 +1,7 @@
 //! A desk for one errand: a home of its own in the run's folder with Eris's memory in it, the
 //! built-in apps the set names installed from their real manifests with their agent commands
-//! registered, the desk's own commands registered as the runtime registers them, and a system
+//! registered, the desk's own commands registered as the runtime registers them, the runtime's
+//! grants (a line the desk answers itself runs as the person's `cmd.invoke`, ADR 0472), and a system
 //! calendar on a fake with its connectors connected (`calendar`). The person
 //! says yes to every scope prompt; approval cards are the errand's to answer (run.rs).
 
@@ -78,6 +79,9 @@ pub fn desk(brain: Arc<dyn Brain>, home: &Path, apps: &BTreeMap<String, PathBuf>
     ] {
         grant(&core, "desk", json!({ "permission": permission }));
     }
+    // As desk-boot's grant_runtime: keys and the quick path run commands for the person.
+    let invoke = json!({ "permission": "cmd:invoke", "ids": ["*"] });
+    grant(&core, "desk", invoke);
     for connector in ["desk.calendar", "desk.reminders"] {
         let params =
             json!({ "connector": connector, "scope": { "permission": "connector:manage" } });
