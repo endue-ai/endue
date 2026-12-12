@@ -1,7 +1,8 @@
 //! Linux's own ways for reading the room (ADR 0630):
 //!
 //! - Input: X11's screen-saver extension (time since any input) where the desk runs on X11; Wayland
-//!   tells no app, so `None` there.
+//!   tells no app, so `None` there. The same reply says whether the screen saver is on: asleep
+//!   (ADR 0631). The lock would need logind over D-Bus, which this sensor does not speak: `None`.
 //! - The camera: a process holding a `/dev/video*` device open, read from `/proc` (only the
 //!   person's own processes can be read, which is where a call runs), at most every 3 s.
 //! - The microphone, the screen captured and presenting: no way an app can read, so `None`.
@@ -11,7 +12,7 @@ use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
 use x11rb::connection::Connection;
-use x11rb::protocol::screensaver::ConnectionExt as _;
+use x11rb::protocol::screensaver::{ConnectionExt as _, State};
 use x11rb::rust_connection::RustConnection;
 
 use super::{Readings, Sensor};
@@ -32,7 +33,8 @@ impl Linux {
         }
     }
 
-    fn idle(&self) -> Option<Duration> {
+    /// The time since the last input, and whether the screen saver is on (the displays blanked).
+    fn saver(&self) -> Option<(Duration, bool)> {
         desk_env::named("DISPLAY")?;
         let mut x11 = self.x11.lock().unwrap_or_else(|p| p.into_inner());
         if x11.is_none() {
@@ -46,7 +48,10 @@ impl Linux {
             .ok()
             .and_then(|c| c.reply().ok());
         match info {
-            Some(info) => Some(Duration::from_millis(u64::from(info.ms_since_user_input))),
+            Some(info) => Some((
+                Duration::from_millis(u64::from(info.ms_since_user_input)),
+                info.state == u8::from(State::ON),
+            )),
             None => {
                 // The display went away: connect again on the next read.
                 *x11 = None;
@@ -70,13 +75,16 @@ impl Linux {
 
 impl Sensor for Linux {
     fn read(&self) -> Readings {
+        let saver = self.saver();
         Readings {
-            idle: self.idle(),
+            idle: saver.map(|(idle, _)| idle),
             key_idle: None,
             microphone: None,
             camera: self.camera(),
             screen_captured: None,
             presenting: None,
+            locked: None,
+            asleep: saver.map(|(_, on)| on),
         }
     }
 }

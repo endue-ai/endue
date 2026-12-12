@@ -8,6 +8,8 @@
 //! - The camera: CoreMediaIO's video devices, any of them running somewhere.
 //! - The screen captured: CoreGraphics's screen-watcher flag, a private call looked up at run time,
 //!   so a system without it answers `None` and nothing breaks.
+//! - Locked: the session dictionary's `CGSSessionScreenIsLocked` (ADR 0631); asleep: the main
+//!   display asleep.
 #![allow(unsafe_code)]
 
 use std::ffi::{c_char, c_int, c_void};
@@ -88,7 +90,27 @@ unsafe extern "C" {
 #[link(name = "CoreGraphics", kind = "framework")]
 unsafe extern "C" {
     fn CGEventSourceSecondsSinceLastEventType(state: i32, event_type: u32) -> f64;
+    fn CGSessionCopyCurrentDictionary() -> *const c_void;
+    fn CGMainDisplayID() -> u32;
+    fn CGDisplayIsAsleep(display: u32) -> i32;
 }
+
+#[link(name = "CoreFoundation", kind = "framework")]
+unsafe extern "C" {
+    fn CFStringCreateWithCString(
+        alloc: *const c_void,
+        text: *const c_char,
+        encoding: u32,
+    ) -> *const c_void;
+    fn CFDictionaryGetValue(dictionary: *const c_void, key: *const c_void) -> *const c_void;
+    fn CFGetTypeID(object: *const c_void) -> usize;
+    fn CFBooleanGetTypeID() -> usize;
+    fn CFBooleanGetValue(boolean: *const c_void) -> u8;
+    fn CFRelease(object: *const c_void);
+}
+
+/// `kCFStringEncodingUTF8`.
+const UTF8: u32 = 0x0800_0100;
 
 /// macOS's own calls.
 #[derive(Debug)]
@@ -113,6 +135,8 @@ impl Sensor for Mac {
             camera: camera(),
             screen_captured: screen_watched(),
             presenting: None,
+            locked: locked(),
+            asleep: asleep(),
         }
     }
 }
@@ -274,4 +298,37 @@ fn screen_watched() -> Option<bool> {
     });
     // SAFETY: the function takes nothing and only reads the window server's state.
     watcher.map(|watched| unsafe { watched() })
+}
+
+/// Whether the session's screen is locked; `None` outside a window server session.
+fn locked() -> Option<bool> {
+    // SAFETY: the Copy rule: the dictionary is ours to release; null outside a GUI session.
+    let session = unsafe { CGSessionCopyCurrentDictionary() };
+    if session.is_null() {
+        return None;
+    }
+    // SAFETY: a C string literal, copied into a CFString we release.
+    let key = unsafe {
+        CFStringCreateWithCString(std::ptr::null(), c"CGSSessionScreenIsLocked".as_ptr(), UTF8)
+    };
+    let locked = (!key.is_null()).then(|| {
+        // SAFETY: both are live CF objects; the value is borrowed from the dictionary.
+        let value = unsafe { CFDictionaryGetValue(session, key) };
+        // SAFETY: the value is checked to be a CFBoolean before it is read.
+        let on = !value.is_null()
+            && unsafe { CFGetTypeID(value) == CFBooleanGetTypeID() }
+            && unsafe { CFBooleanGetValue(value) } != 0;
+        // SAFETY: the key was created above.
+        unsafe { CFRelease(key) };
+        on
+    });
+    // SAFETY: the dictionary was copied above.
+    unsafe { CFRelease(session) };
+    locked
+}
+
+/// Whether the main display sleeps.
+fn asleep() -> Option<bool> {
+    // SAFETY: plain queries of the display list.
+    Some(unsafe { CGDisplayIsAsleep(CGMainDisplayID()) } != 0)
 }
