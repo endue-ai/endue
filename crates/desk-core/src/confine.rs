@@ -21,6 +21,9 @@ use crate::paths::{host_match, reaches};
 
 pub(crate) use holder::Heard;
 
+/// The ports `net:fetch` reaches on its hosts: HTTP and HTTPS. Any other takes `net:connect`.
+const WEB_PORTS: [u16; 2] = [80, 443];
+
 impl Core {
     /// The policy for a process `caller` starts confined: its folder grants as they are now, and a
     /// live check of its host grants. Always a host check, refusing every host when it holds none,
@@ -60,14 +63,17 @@ impl Core {
         }
     }
 
-    /// Whether a grant of `caller` lets it reach `host` on `port`: `net:fetch` of the host (HTTP
-    /// and HTTPS go through the proxy by name), or `net:connect` of the host and port.
+    /// Whether a grant of `caller` lets it reach `host` on `port`: `net:fetch` of the host on the
+    /// web's ports (80 and 443; HTTP and HTTPS go through the proxy by name), or `net:connect` of
+    /// the host and port for any other (ADR 0670).
     pub fn reaches_host(&self, caller: &str, host: &str, port: u16) -> bool {
         self.permissions()
             .grants(caller)
             .iter()
             .any(|grant| match &grant.permission {
-                Permission::NetFetch(scope) => scope.hosts.iter().any(|h| host_match(h, host)),
+                Permission::NetFetch(scope) => {
+                    WEB_PORTS.contains(&port) && scope.hosts.iter().any(|h| host_match(h, host))
+                }
                 Permission::NetConnect(scope) => reaches(&scope.hosts, host, port),
                 _ => false,
             })
@@ -95,10 +101,7 @@ impl Core {
                 });
                 (scope, path)
             }
-            Refusal::Connect {
-                host,
-                port: 80 | 443,
-            } => {
+            Refusal::Connect { host, port } if WEB_PORTS.contains(port) => {
                 let scope = Permission::NetFetch(NetFetchPermission {
                     permission: Default::default(),
                     hosts: vec![host.clone()],
