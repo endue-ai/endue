@@ -30,7 +30,6 @@ fn stop_everything_is_its_own_command_in_every_language() {
     }
     let resume = [
         ("재개해", Lang::Ko),
-        ("계속해", Lang::Ko),
         ("Resume everything", Lang::En),
         ("全部再開して", Lang::Ja),
         ("全部恢复", Lang::Zh),
@@ -40,6 +39,19 @@ fn stop_everything_is_its_own_command_in_every_language() {
     for (line, lang) in resume {
         assert_eq!(
             parsed(line, lang),
+            Parsed::Command(Command::ResumeAll),
+            "{line}"
+        );
+    }
+    // "계속해" and "carry on" resume it all only while it is halted (JV-02c).
+    let halted = Context {
+        halted: true,
+        ..Context::default()
+    };
+    for (line, lang) in [("계속해", Lang::Ko), ("carry on", Lang::En)] {
+        assert_eq!(parsed(line, lang), Parsed::Command(Command::GoOn), "{line}");
+        assert_eq!(
+            parse(line, lang, &halted),
             Parsed::Command(Command::ResumeAll),
             "{line}"
         );
