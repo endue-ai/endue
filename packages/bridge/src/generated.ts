@@ -3993,6 +3993,64 @@ export interface AudioWakeForgetParams {
 /** Result of audio.wake.forget. */
 export type AudioWakeForgetResult = Record<string, never>;
 
+/** Learn one saying of the person's voice, for the caller's voice checks (ADR 0613). The core keeps the speaker model's embedding of it, never the audio, in the caller's own store, five sayings at most: a sixth replaces the oldest. A saying with less than one second of speech is invalid_params; without the speaker model on this computer it is unsupported. Needs audio:capture. */
+export interface AudioSpeakerLearnRequest {
+  id: RequestId;
+  method: "audio.speaker.learn";
+  params: AudioSpeakerLearnParams;
+}
+
+/** Parameters of audio.speaker.learn. */
+export interface AudioSpeakerLearnParams {
+  pcm: AudioSpeakerPcm;
+  scope: AudioCapturePermission;
+}
+
+/** A line of speech: mono LINEAR16 at 16000 Hz, little-endian, base64; ten seconds at most. */
+export type AudioSpeakerPcm = string;
+
+/** Result of audio.speaker.learn. */
+export interface AudioSpeakerLearnResult {
+  /** How many sayings the caller's voice is learned from now. */
+  sayings: number;
+}
+
+/** Whether a line is in the voice the caller learned (ADR 0613), heard by the speaker model on this computer; the line is not kept. Before any saying is learned, or once the model changed since, it is not_found; without the model unsupported; a line with too little speech to tell is invalid_params. Needs audio:capture. */
+export interface AudioSpeakerCheckRequest {
+  id: RequestId;
+  method: "audio.speaker.check";
+  params: AudioSpeakerCheckParams;
+}
+
+/** Parameters of audio.speaker.check. */
+export interface AudioSpeakerCheckParams {
+  pcm: AudioSpeakerPcm;
+  scope: AudioCapturePermission;
+}
+
+/** Result of audio.speaker.check. */
+export interface AudioSpeakerCheckResult {
+  /** The line is in the learned voice: its score reaches the model's threshold. */
+  same: boolean;
+  /** How alike the line's voice and the learned one are, from -1 to 1. */
+  score: number;
+}
+
+/** Forget every saying of the caller's learned voice. Needs audio:capture. */
+export interface AudioSpeakerForgetRequest {
+  id: RequestId;
+  method: "audio.speaker.forget";
+  params: AudioSpeakerForgetParams;
+}
+
+/** Parameters of audio.speaker.forget. */
+export interface AudioSpeakerForgetParams {
+  scope: AudioCapturePermission;
+}
+
+/** Result of audio.speaker.forget. */
+export type AudioSpeakerForgetResult = Record<string, never>;
+
 /** Play a piece of one of Eris's lines through the desk's own output, so a capture with echo can take it out. Only the runtime plays her voice; anyone else is permission_denied. Pieces of one line play in order; a piece of another line ends the one playing (audio.played, hushed). The line ends with audio.played, done, once its last piece has played. */
 export interface AudioPlayRequest {
   id: RequestId;
@@ -4945,6 +5003,9 @@ export type BridgeRequest =
   | AudioCaptureStopRequest
   | AudioWakeLearnRequest
   | AudioWakeForgetRequest
+  | AudioSpeakerLearnRequest
+  | AudioSpeakerCheckRequest
+  | AudioSpeakerForgetRequest
   | AudioPlayRequest
   | AudioHushRequest
   | UiSurfaceOpenRequest
@@ -13653,6 +13714,9 @@ export interface BridgeMethodMap {
   "audio.capture.stop": { params: AudioCaptureStopParams; result: AudioCaptureStopResult };
   "audio.wake.learn": { params: AudioWakeLearnParams; result: AudioWakeLearnResult };
   "audio.wake.forget": { params: AudioWakeForgetParams; result: AudioWakeForgetResult };
+  "audio.speaker.learn": { params: AudioSpeakerLearnParams; result: AudioSpeakerLearnResult };
+  "audio.speaker.check": { params: AudioSpeakerCheckParams; result: AudioSpeakerCheckResult };
+  "audio.speaker.forget": { params: AudioSpeakerForgetParams; result: AudioSpeakerForgetResult };
   "audio.play": { params: AudioPlayParams; result: AudioPlayResult };
   "audio.hush": { params: AudioHushParams; result: AudioHushResult };
   "ui.surface.open": { params: UiSurfaceOpenParams; result: UiSurfaceOpenResult };
@@ -14105,6 +14169,9 @@ export const BRIDGE_METHODS = [
   "audio.capture.stop",
   "audio.wake.learn",
   "audio.wake.forget",
+  "audio.speaker.learn",
+  "audio.speaker.check",
+  "audio.speaker.forget",
   "audio.play",
   "audio.hush",
   "ui.surface.open",

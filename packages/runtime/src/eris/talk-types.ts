@@ -18,6 +18,8 @@ export interface Ear {
   readonly words: boolean;
   /** The words heard so far. */
   interim(): string;
+  /** The line's audio as 16 kHz, where the ear keeps it: for the voice check (ADR 0613). */
+  voice?(): Int16Array | undefined;
 }
 
 /** The platform's voice saying a line. */
@@ -106,8 +108,11 @@ export interface TalkDeps {
   shown?(line: string, mark: NonNullable<HandsFreeHeard["mark"]>): void;
   /** Ask for the microphone and open it once the person allows it. */
   openEar(signal: AbortSignal): Promise<Opened>;
-  /** The brain's answer; `soFar` hears the answer so far while it streams (ADR 0611). */
-  answer(heard: string, soFar?: (text: string) => void): Promise<Reply>;
+  /**
+   * The brain's answer; `soFar` hears the answer so far while it streams (ADR 0611); `voice` is
+   * the line's audio, for the voice check of a spoken approval (ADR 0613).
+   */
+  answer(heard: string, soFar?: (text: string) => void, voice?: Int16Array): Promise<Reply>;
   /**
    * The words heard so far, shown under her; "" when there are none. `final` once her ear closed:
    * the line's last words, "" when none came (ADR 0666 counts such a wake as false).

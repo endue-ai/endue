@@ -342,6 +342,15 @@ most) for the caller's wake captures, as features in its own store, never as aud
 fourth replacing the oldest. A saying without 0.2 to 2 seconds of speech is `invalid_params`.
 **audio.wake.forget** clears them. Both need `audio:capture` with `wakeWord`.
 
+**audio.speaker.learn** keeps one saying of the person's voice (`pcm`, LINEAR16 at 16000 Hz, ten
+seconds at most) as the speaker model's embedding in the caller's own store, never as audio: five at
+most, a sixth replacing the oldest, and the answer says how many (`sayings`). A saying without a
+second of speech is `invalid_params`; with no speaker model on this computer the call is
+`unsupported`. **audio.speaker.check** answers whether a line is in that voice (`same`) and how near
+(`score`, the cosine, -1 to 1); under 0.4 s of speech is `invalid_params`, and before any saying, or
+with sayings a different model learned, `not_found`. **audio.speaker.forget** clears them. All three
+need `audio:capture` (ADR 0613).
+
 **audio.capture.stop** closes a capture. Stopping a capture that already ended is not an error. Another
 caller's capture is `not_found`, except for the runtime, which may stop any (the person's stop).
 

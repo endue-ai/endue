@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://endue.ai/specs/bridge/v0/audio.schema.json",
   "title": "endue bridge v0: audio",
-  "description": "Microphone capture and her voice: audio.frame events carry the captured audio, audio.heard the words an on-device recogniser heard in it, audio.ended says a capture ended, audio.capturing tells the runtime who captures, and audio.wake the wake word, scoped by audio:capture. The runtime plays Eris's voice through the desk with audio.play and audio.hush, and hears audio.played when a line of hers ends: a capture with echo has that voice taken out (ADR 0610).",
+  "description": "Microphone capture and her voice: audio.frame events carry the captured audio, audio.heard the words an on-device recogniser heard in it, audio.ended says a capture ended, audio.capturing tells the runtime who captures, and audio.wake the wake word, scoped by audio:capture; audio.speaker.* learn the person's voice and tell whether a line is in it (ADR 0613). The runtime plays Eris's voice through the desk with audio.play and audio.hush, and hears audio.played when a line of hers ends: a capture with echo has that voice taken out (ADR 0610).",
   "$defs": {
     "AudioCaptureStartRequest": {
       "description": "Start capturing the microphone. With transcribe, audio.heard events carry the words heard on this computer: unsupported when no on-device recogniser serves the language, forbidden when the OS refuses speech recognition; nothing opens for either. With wakeWord, only the on-device wake engine hears the capture until her name is said (ADR 0503): no audio.frame and no audio.heard reach the caller before it, and the recogniser does not run; then audio.wake comes once, and the frames and words of the line follow until the caller stops the capture. A wake capture is 16000 Hz; with no saying learned (audio.wake.learn) it is not_found and nothing opens.",
@@ -155,6 +155,112 @@
     },
     "AudioWakeForgetResult": {
       "description": "Result of audio.wake.forget.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "AudioSpeakerLearnRequest": {
+      "description": "Learn one saying of the person's voice, for the caller's voice checks (ADR 0613). The core keeps the speaker model's embedding of it, never the audio, in the caller's own store, five sayings at most: a sixth replaces the oldest. A saying with less than one second of speech is invalid_params; without the speaker model on this computer it is unsupported. Needs audio:capture.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "audio.speaker.learn" },
+        "params": { "$ref": "#/$defs/AudioSpeakerLearnParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AudioSpeakerLearnParams": {
+      "description": "Parameters of audio.speaker.learn.",
+      "type": "object",
+      "properties": {
+        "pcm": { "$ref": "#/$defs/AudioSpeakerPcm" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AudioCapturePermission" }
+      },
+      "required": ["pcm", "scope"],
+      "additionalProperties": false
+    },
+    "AudioSpeakerPcm": {
+      "description": "A line of speech: mono LINEAR16 at 16000 Hz, little-endian, base64; ten seconds at most.",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 428000
+    },
+    "AudioSpeakerLearnResult": {
+      "description": "Result of audio.speaker.learn.",
+      "type": "object",
+      "properties": {
+        "sayings": {
+          "description": "How many sayings the caller's voice is learned from now.",
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 5
+        }
+      },
+      "required": ["sayings"],
+      "additionalProperties": false
+    },
+    "AudioSpeakerCheckRequest": {
+      "description": "Whether a line is in the voice the caller learned (ADR 0613), heard by the speaker model on this computer; the line is not kept. Before any saying is learned, or once the model changed since, it is not_found; without the model unsupported; a line with too little speech to tell is invalid_params. Needs audio:capture.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "audio.speaker.check" },
+        "params": { "$ref": "#/$defs/AudioSpeakerCheckParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AudioSpeakerCheckParams": {
+      "description": "Parameters of audio.speaker.check.",
+      "type": "object",
+      "properties": {
+        "pcm": { "$ref": "#/$defs/AudioSpeakerPcm" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AudioCapturePermission" }
+      },
+      "required": ["pcm", "scope"],
+      "additionalProperties": false
+    },
+    "AudioSpeakerCheckResult": {
+      "description": "Result of audio.speaker.check.",
+      "type": "object",
+      "properties": {
+        "same": {
+          "description": "The line is in the learned voice: its score reaches the model's threshold.",
+          "type": "boolean"
+        },
+        "score": {
+          "description": "How alike the line's voice and the learned one are, from -1 to 1.",
+          "type": "number",
+          "minimum": -1,
+          "maximum": 1
+        }
+      },
+      "required": ["same", "score"],
+      "additionalProperties": false
+    },
+    "AudioSpeakerForgetRequest": {
+      "description": "Forget every saying of the caller's learned voice. Needs audio:capture.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "audio.speaker.forget" },
+        "params": { "$ref": "#/$defs/AudioSpeakerForgetParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AudioSpeakerForgetParams": {
+      "description": "Parameters of audio.speaker.forget.",
+      "type": "object",
+      "properties": {
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AudioCapturePermission" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "AudioSpeakerForgetResult": {
+      "description": "Result of audio.speaker.forget.",
       "type": "object",
       "properties": {},
       "additionalProperties": false

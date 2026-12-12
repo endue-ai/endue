@@ -10,6 +10,8 @@
  * Each question says how many more wait (ADR 0623). A spoken answer counts only within the answer
  * window after her question ends, never while she still says it; her own question heard back is
  * dropped, and her follow-up ear closes while she asks (`onAsking`). A typed answer counts any time.
+ * While the person's voice is learned, a tier 3 number said aloud goes ahead only in that voice
+ * (`ask-voice.ts`, ADR 0613); otherwise she asks for it typed.
  */
 import type { BridgeClient, Language, NotifyLevel } from "@endue-ai/bridge";
 import { hubFor } from "../promise/hub";
@@ -18,6 +20,7 @@ import type { Store } from "../shell/state";
 import { watchApprovals } from "./ask-approvals";
 import { watchHeld } from "./ask-held";
 import { watchInput } from "./ask-input";
+import { voiceGate } from "./ask-voice";
 import { type Ask, asksFor, type Taken } from "./asks";
 import { erisText } from "./copy";
 import type { Hud } from "./hud";
@@ -27,6 +30,7 @@ import { mannerOf, speakFirst } from "./manner";
 import { voiceIf } from "./mouth";
 import { answerOffer } from "./offer";
 import { takeProtocol } from "./protocol-run";
+import { mountVoicePrint } from "./voice-print";
 
 /** Ask the question that waits again now; `approval` brings that call's question to the front. */
 export const ASK_NOW = "desk.eris.ask-now";
@@ -53,29 +57,34 @@ export interface AsksOptions {
   hud?: () => Pick<Hud, "shown"> | undefined;
 }
 
-type Answerer = (line: string, spoken: boolean) => Promise<string> | undefined;
+type Answerer = (line: string, spoken: boolean, voice?: Int16Array) => Promise<string> | undefined;
 const answerers = new WeakMap<object, Answerer>();
 const askings = new WeakMap<object, Set<() => void>>();
 
 /**
  * Read a line the person typed or said as the answer to her question: what she says back (empty
  * for her own question heard back, which is dropped), or undefined, at once, when no question is
- * in front or the line is no answer and goes on to her. `spoken` lines count only in the window.
+ * in front or the line is no answer and goes on to her. `spoken` lines count only in the window;
+ * `voice` is a spoken line's audio, for the voice check.
  */
 export function answerAsk(
   ctx: { store: object },
   line: string,
-  how: { spoken?: boolean } = {},
+  how: { spoken?: boolean; voice?: Int16Array } = {},
 ): Promise<string> | undefined {
-  return answerers.get(ctx.store)?.(line, how.spoken === true);
+  return answerers.get(ctx.store)?.(line, how.spoken === true, how.voice);
 }
 
 /** A spoken line answered on the desk, as `takeLine` answers a typed one (line-hooks.ts): her
  * question's answer counts only in its window (ADR 0623), then her offer's (ADR 0625), then a line
  * about her promises (ADR 0650), then a protocol's phrase, a teaching or a routine's name (ADR
  * 0622); undefined at once when it is none and is her next line. */
-export const answerSpoken = (ctx: { store: Store; wall(): number }, line: string) =>
-  answerAsk(ctx, line, { spoken: true }) ??
+export const answerSpoken = (
+  ctx: { store: Store; wall(): number },
+  line: string,
+  voice?: Int16Array,
+) =>
+  answerAsk(ctx, line, { spoken: true, voice }) ??
   answerOffer(ctx, line) ??
   hubFor(ctx.store).keeper?.answer(line) ??
   takeProtocol(ctx, line);
@@ -263,7 +272,8 @@ export function mountAsks(
         );
     }
   };
-  const answer = (line: string, spoken: boolean): Promise<string> | undefined => {
+  const gate = voiceGate(() => ctx.bridge.audio?.speaker, core);
+  const answer = (line: string, spoken: boolean, voice?: Int16Array) => {
     const front = asks.asked();
     if (spoken && front) {
       const listening = speaking || ticker.now() <= window;
@@ -271,6 +281,11 @@ export function mountAsks(
       if (!listening || speaking) return undefined;
     }
     last = ticker.now();
+    if (!spoken || !front || !gate.wants(front, line, lang())) return take(line);
+    // The number said aloud: only in the person's own voice, else typed (ADR 0613).
+    return gate.confirm(voice).then((same) => (same ? (take(line) ?? "") : t("ask.typeNumber")));
+  };
+  const take = (line: string): Promise<string> | undefined => {
     const taken = asks.take(line, lang(), ticker.now());
     if (!taken) {
       if (asks.list().length > 0) addressed = true;
@@ -311,6 +326,7 @@ export function mountAsks(
     watchApprovals(ctx, core, asks),
     watchHeld(ctx, core, asks),
     watchInput(ctx, core, asks),
+    mountVoicePrint(ctx, core),
     ctx.runtime.commands.define(ASK_NOW, {
       title: () => t("ask.now"),
       owner: "desk",

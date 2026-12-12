@@ -1,0 +1,10 @@
+{
+  "revision": "78d4730ad5a6dc1ed86914e2d76c796c6bfc6852",
+  "files": [
+    {
+      "name": "3dspeaker_speech_eres2net_base_200k_sv_zh-cn_16k-common.onnx",
+      "size": 39593766,
+      "hash": "78d4730ad5a6dc1ed86914e2d76c796c6bfc6852f558dd1cbb9b16abd3c3f672"
+    }
+  ]
+}

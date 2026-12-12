@@ -44,9 +44,13 @@ export async function learnName(deps: LearnDeps): Promise<boolean> {
   return learned >= SAYINGS;
 }
 
-/** One saying from its own capture; null with no microphone, or nothing said in time. */
+/**
+ * One saying from its own capture, `longest` frames at most after it starts (a voice check's
+ * saying runs longer than her name, ADR 0613); null with no microphone, or nothing said in time.
+ */
 export function recordSaying(
   capture: NonNullable<ShellBridge["audio"]["capture"]>,
+  longest = MAX_FRAMES,
 ): Promise<Int16Array | null> {
   return new Promise((resolve) => {
     const kept: Int16Array[] = [];
@@ -76,7 +80,7 @@ export function recordSaying(
         return;
       }
       quiet = loud ? 0 : quiet + 1;
-      if (quiet >= END_FRAMES || kept.length - spoke >= MAX_FRAMES) finish(joined(kept));
+      if (quiet >= END_FRAMES || kept.length - spoke >= longest) finish(joined(kept));
     };
     void capture(onFrame, () => finish(null)).then(
       (mic) => {

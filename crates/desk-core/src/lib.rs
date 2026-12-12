@@ -223,6 +223,7 @@ pub use apps::AppRegistry;
 pub use brain_choice::{Brains, DEFAULT_LOCAL_MODEL, LocalBrains};
 pub use brain_options::{BrainMode, BrainOptions};
 pub use cmd_ids::mcp_caller;
+pub use core_audio::{SpeakerError, SpeakerModel};
 pub use core_dialog::{Asker, DialogError, Dialogs};
 pub use core_endue_voice::{MAX_SPOKEN_CHARS, VoiceMiss};
 pub use core_fs_url::FileUrl;

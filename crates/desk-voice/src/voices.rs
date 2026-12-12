@@ -44,14 +44,14 @@ impl Voice {
         Ok(())
     }
 
-    /// The voices Settings lists, and the one in use: none for the hearing model.
+    /// The voices Settings lists, and the one in use: none for the other models.
     pub(crate) fn offer_voices(&self, voice: Option<&str>) -> (String, Vec<String>) {
         match self.kind {
             Kind::Voice => (
                 or_default(voice).to_owned(),
                 VOICES.map(String::from).to_vec(),
             ),
-            Kind::Hearing => (String::new(), Vec::new()),
+            Kind::Hearing | Kind::Speaker => (String::new(), Vec::new()),
         }
     }
 }

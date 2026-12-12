@@ -6559,6 +6559,82 @@ pub struct AudioWakeForgetParams {
 #[serde(deny_unknown_fields)]
 pub struct AudioWakeForgetResult {}
 
+/// Learn one saying of the person's voice, for the caller's voice checks (ADR 0613). The core keeps the speaker model's embedding of it, never the audio, in the caller's own store, five sayings at most: a sixth replaces the oldest. A saying with less than one second of speech is invalid_params; without the speaker model on this computer it is unsupported. Needs audio:capture.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioSpeakerLearnRequest {
+    pub id: RequestId,
+    pub method: AudioSpeakerLearnRequestMethod,
+    pub params: AudioSpeakerLearnParams,
+}
+
+/// Parameters of audio.speaker.learn.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioSpeakerLearnParams {
+    pub pcm: AudioSpeakerPcm,
+    pub scope: AudioCapturePermission,
+}
+
+/// A line of speech: mono LINEAR16 at 16000 Hz, little-endian, base64; ten seconds at most.
+pub type AudioSpeakerPcm = String;
+
+/// Result of audio.speaker.learn.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioSpeakerLearnResult {
+    /// How many sayings the caller's voice is learned from now.
+    pub sayings: u64,
+}
+
+/// Whether a line is in the voice the caller learned (ADR 0613), heard by the speaker model on this computer; the line is not kept. Before any saying is learned, or once the model changed since, it is not_found; without the model unsupported; a line with too little speech to tell is invalid_params. Needs audio:capture.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioSpeakerCheckRequest {
+    pub id: RequestId,
+    pub method: AudioSpeakerCheckRequestMethod,
+    pub params: AudioSpeakerCheckParams,
+}
+
+/// Parameters of audio.speaker.check.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioSpeakerCheckParams {
+    pub pcm: AudioSpeakerPcm,
+    pub scope: AudioCapturePermission,
+}
+
+/// Result of audio.speaker.check.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioSpeakerCheckResult {
+    /// The line is in the learned voice: its score reaches the model's threshold.
+    pub same: bool,
+    /// How alike the line's voice and the learned one are, from -1 to 1.
+    pub score: f64,
+}
+
+/// Forget every saying of the caller's learned voice. Needs audio:capture.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioSpeakerForgetRequest {
+    pub id: RequestId,
+    pub method: AudioSpeakerForgetRequestMethod,
+    pub params: AudioSpeakerForgetParams,
+}
+
+/// Parameters of audio.speaker.forget.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioSpeakerForgetParams {
+    pub scope: AudioCapturePermission,
+}
+
+/// Result of audio.speaker.forget.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioSpeakerForgetResult {}
+
 /// Play a piece of one of Eris's lines through the desk's own output, so a capture with echo can take it out. Only the runtime plays her voice; anyone else is permission_denied. Pieces of one line play in order; a piece of another line ends the one playing (audio.played, hushed). The line ends with audio.played, done, once its last piece has played.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -7985,6 +8061,9 @@ pub enum BridgeRequest {
     AudioCaptureStop(AudioCaptureStopRequest),
     AudioWakeLearn(AudioWakeLearnRequest),
     AudioWakeForget(AudioWakeForgetRequest),
+    AudioSpeakerLearn(AudioSpeakerLearnRequest),
+    AudioSpeakerCheck(AudioSpeakerCheckRequest),
+    AudioSpeakerForget(AudioSpeakerForgetRequest),
     AudioPlay(AudioPlayRequest),
     AudioHush(AudioHushRequest),
     UiSurfaceOpen(UiSurfaceOpenRequest),
@@ -22153,6 +22232,30 @@ pub enum AudioWakeForgetRequestMethod {
     #[default]
     #[serde(rename = "audio.wake.forget")]
     AudioWakeForget,
+}
+
+/// The `method` of [`AudioSpeakerLearnRequest`]: always `"audio.speaker.learn"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AudioSpeakerLearnRequestMethod {
+    #[default]
+    #[serde(rename = "audio.speaker.learn")]
+    AudioSpeakerLearn,
+}
+
+/// The `method` of [`AudioSpeakerCheckRequest`]: always `"audio.speaker.check"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AudioSpeakerCheckRequestMethod {
+    #[default]
+    #[serde(rename = "audio.speaker.check")]
+    AudioSpeakerCheck,
+}
+
+/// The `method` of [`AudioSpeakerForgetRequest`]: always `"audio.speaker.forget"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AudioSpeakerForgetRequestMethod {
+    #[default]
+    #[serde(rename = "audio.speaker.forget")]
+    AudioSpeakerForget,
 }
 
 /// The `method` of [`AudioPlayRequest`]: always `"audio.play"`.

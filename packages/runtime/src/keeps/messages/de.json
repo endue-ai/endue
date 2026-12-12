@@ -33,6 +33,8 @@
   "keeps.store.delegationsHint": "Aufgaben, die sie Ihren Agenten gab, und wo sie laufen.",
   "keeps.store.wake": "Ihr Name, wie Sie ihn sagen",
   "keeps.store.wakeHint": "Die Aussprachen, aus denen sie ihren Namen lernte, als Merkmale, nie als Audio.",
+  "keeps.store.voice": "Ihre Stimme für Freigaben",
+  "keeps.store.voiceHint": "Die Sätze, aus denen Ihre Stimme für die Stimmprüfung gelernt wurde, als Zahlen, nie als Audio.",
   "keeps.store.phones": "Gekoppelte Telefone",
   "keeps.store.phonesHint": "Telefone, die mit ihr sprechen können, und ihre Schlüssel.",
   "keeps.store.shortcuts": "Gewählte Kurzbefehle",
@@ -74,6 +76,10 @@
   "keeps.count.wake": {
     "one": "1 Aussprache",
     "other": "{count} Aussprachen"
+  },
+  "keeps.count.voice": {
+    "one": "1 Satz",
+    "other": "{count} Sätze"
   },
   "keeps.count.phones": {
     "one": "1 Telefon",
