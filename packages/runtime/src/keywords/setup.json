@@ -1,0 +1,226 @@
+{
+  "desk.design.list": {
+    "en": ["design systems", "list design systems"],
+    "ko": ["디자인 시스템 목록"],
+    "ja": ["デザインシステム一覧", "デザインシステム"],
+    "zh": ["设计系统列表", "设计系统"],
+    "fr": ["systèmes de design", "liste des designs"],
+    "de": ["Designsysteme", "Designsystem-Liste"]
+  },
+  "desk.design.get": {
+    "en": ["component options"],
+    "ko": ["컴포넌트", "구성 요소 보기"],
+    "ja": ["コンポーネント", "部品の設定"],
+    "zh": ["组件", "查看组件"],
+    "fr": ["composants", "options des composants"],
+    "de": ["Komponenten", "Komponentenoptionen"]
+  },
+  "desk.design.use": {
+    "en": ["use design system", "apply design"],
+    "ko": ["디자인 시스템 적용", "디자인 바꾸기"],
+    "ja": ["デザインシステムを適用", "デザインを切り替え"],
+    "zh": ["应用设计系统", "切换设计"],
+    "fr": ["appliquer le design", "utiliser un système de design"],
+    "de": ["Designsystem anwenden", "Design wechseln"]
+  },
+  "desk.design.set": {
+    "en": ["change components", "button shape"],
+    "ko": ["컴포넌트 바꾸기", "버튼 모양", "디자인 조정"],
+    "ja": ["コンポーネントを変更", "ボタンの形", "デザインを調整"],
+    "zh": ["修改组件", "按钮形状", "调整设计"],
+    "fr": ["modifier les composants", "forme des boutons"],
+    "de": ["Komponenten ändern", "Button-Form", "Design anpassen"]
+  },
+  "desk.design.export": {
+    "en": ["export design", "share design"],
+    "ko": ["디자인 내보내기", "디자인 공유"],
+    "ja": ["デザインを書き出す", "エクスポート"],
+    "zh": ["导出设计", "分享设计"],
+    "fr": ["exporter le design", "partager le design"],
+    "de": ["Design exportieren", "Design teilen"]
+  },
+  "desk.design.import": {
+    "en": ["import design", "install design"],
+    "ko": ["디자인 가져오기", "디자인 설치"],
+    "ja": ["デザインを読み込む", "インポート"],
+    "zh": ["导入设计", "安装设计"],
+    "fr": ["importer un design", "installer un design"],
+    "de": ["Design importieren", "Design installieren"]
+  },
+  "desk.theme.use": {
+    "en": ["use theme", "change theme"],
+    "ko": ["테마 바꾸기", "테마 적용", "테마"],
+    "ja": ["テーマを変更", "テーマ"],
+    "zh": ["切换主题", "更换主题", "主题"],
+    "fr": ["changer de thème", "thème"],
+    "de": ["Theme wechseln", "Theme"]
+  },
+  "desk.theme.list": {
+    "en": ["themes", "list themes"],
+    "ko": ["테마 목록", "테마"],
+    "ja": ["テーマ一覧", "テーマ"],
+    "zh": ["主题列表", "主题"],
+    "fr": ["liste des thèmes", "thèmes"],
+    "de": ["Themes", "Theme-Liste"]
+  },
+  "desk.theme.set": {
+    "en": ["dark mode", "light mode", "contrast", "reduce motion"],
+    "ko": ["다크 모드", "라이트 모드", "어둡게", "밝게"],
+    "ja": ["ダークモード", "ライトモード", "暗く", "コントラスト"],
+    "zh": ["深色模式", "浅色模式", "暗色", "对比度"],
+    "fr": ["mode sombre", "mode clair", "contraste", "animations"],
+    "de": ["Dunkelmodus", "heller Modus", "Kontrast", "Bewegung reduzieren"]
+  },
+  "desk.customize.list": {
+    "en": ["customized apps"],
+    "ko": ["사용자 정의한 앱", "꾸민 앱 목록"],
+    "ja": ["カスタマイズしたアプリ", "カスタマイズ一覧"],
+    "zh": ["自定义的应用", "自定义列表"],
+    "fr": ["apps personnalisées", "personnalisations"],
+    "de": ["angepasste Apps", "Anpassungen"]
+  },
+  "desk.customize.get": {
+    "en": ["show customization", "app style"],
+    "ko": ["사용자 정의 보기", "앱 스타일"],
+    "ja": ["カスタマイズを見る", "アプリのスタイル"],
+    "zh": ["查看自定义", "应用样式"],
+    "fr": ["voir la personnalisation", "style personnalisé"],
+    "de": ["Anpassung anzeigen", "App-Stil"]
+  },
+  "desk.customize.style": {
+    "en": ["change style", "restyle app"],
+    "ko": ["스타일 바꾸기", "앱 꾸미기"],
+    "ja": ["スタイルを変更", "見た目を変える"],
+    "zh": ["修改样式", "改变外观"],
+    "fr": ["changer le style", "personnaliser le style"],
+    "de": ["Stil ändern", "Aussehen anpassen"]
+  },
+  "desk.customize.script": {
+    "en": ["change script", "javascript", "user script"],
+    "ko": ["스크립트 바꾸기", "자바스크립트"],
+    "ja": ["スクリプトを変更", "ユーザースクリプト"],
+    "zh": ["修改脚本", "用户脚本"],
+    "fr": ["modifier le script", "script utilisateur"],
+    "de": ["Skript ändern", "Benutzerskript"]
+  },
+  "desk.customize.clear": {
+    "en": ["reset customization", "remove custom style"],
+    "ko": ["사용자 정의 지우기", "원래 모습으로"],
+    "ja": ["カスタマイズをリセット", "元の見た目に戻す"],
+    "zh": ["重置自定义", "恢复原样"],
+    "fr": ["réinitialiser la personnalisation", "retirer le style"],
+    "de": ["Anpassung zurücksetzen", "Stil entfernen"]
+  },
+  "desk.customize.restore-style": {
+    "en": ["restore style", "undo style change"],
+    "ko": ["스타일 되돌리기", "이전 스타일"],
+    "ja": ["スタイルを戻す", "前のスタイル"],
+    "zh": ["恢复样式", "之前的样式"],
+    "fr": ["rétablir le style", "style précédent"],
+    "de": ["Stil wiederherstellen", "vorheriger Stil"]
+  },
+  "desk.notify.dismiss": {
+    "en": ["dismiss notification", "hide notification"],
+    "ko": ["알림 닫기", "알림 지우기"],
+    "ja": ["通知を閉じる", "通知を消す"],
+    "zh": ["关闭通知", "忽略通知"],
+    "fr": ["fermer la notification", "ignorer la notification"],
+    "de": ["Benachrichtigung schließen", "Mitteilung ausblenden"]
+  },
+  "desk.notify.dnd": {
+    "en": ["do not disturb", "mute notifications"],
+    "ko": ["방해 금지", "알림 끄기", "조용히"],
+    "ja": ["おやすみモード", "通知をオフ", "集中モード"],
+    "zh": ["勿扰模式", "免打扰", "静音通知"],
+    "fr": ["ne pas déranger", "couper les notifications", "silence"],
+    "de": ["nicht stören", "Benachrichtigungen aus", "Ruhe"]
+  },
+  "desk.notify.history": {
+    "en": ["notification history", "past notifications"],
+    "ko": ["알림 기록", "지난 알림", "알림 센터"],
+    "ja": ["通知履歴", "過去の通知"],
+    "zh": ["通知历史", "以前的通知"],
+    "fr": ["historique des notifications", "notifications passées"],
+    "de": ["Benachrichtigungsverlauf", "frühere Mitteilungen"]
+  },
+  "desk.notify.clear": {
+    "en": ["clear notifications", "delete notification history"],
+    "ko": ["알림 모두 지우기", "알림 기록 삭제"],
+    "ja": ["通知を全部消す", "通知履歴を削除"],
+    "zh": ["清除通知", "清空通知历史"],
+    "fr": ["effacer les notifications", "vider les notifications"],
+    "de": ["Benachrichtigungen löschen", "Verlauf leeren"]
+  },
+  "desk.settings.get": {
+    "en": ["settings", "preferences", "read setting"],
+    "ko": ["설정", "설정 보기", "환경설정"],
+    "ja": ["設定", "設定を見る", "環境設定"],
+    "zh": ["设置", "查看设置", "偏好设置"],
+    "fr": ["réglages", "paramètres", "préférences"],
+    "de": ["Einstellungen", "Einstellung lesen"]
+  },
+  "desk.settings.set": {
+    "en": ["change setting", "set preference"],
+    "ko": ["설정 바꾸기", "설정 변경"],
+    "ja": ["設定を変更", "設定する"],
+    "zh": ["修改设置", "更改设置"],
+    "fr": ["modifier un réglage", "changer les paramètres"],
+    "de": ["Einstellung ändern", "Einstellung setzen"]
+  },
+  "desk.market.search": {
+    "en": ["market", "find apps", "browse themes", "store"],
+    "ko": ["마켓", "앱 찾기", "마켓 검색"],
+    "ja": ["マーケット", "アプリを探す", "ストア"],
+    "zh": ["市场", "查找应用", "商店"],
+    "fr": ["marché", "trouver des apps", "boutique"],
+    "de": ["Markt", "Apps finden", "Store"]
+  },
+  "desk.market.install": {
+    "en": ["install app", "install theme", "get from the market"],
+    "ko": ["앱 설치", "설치하기", "마켓에서 설치"],
+    "ja": ["アプリをインストール", "インストール"],
+    "zh": ["安装应用", "安装"],
+    "fr": ["installer une app", "installer"],
+    "de": ["App installieren", "installieren"]
+  },
+  "desk.profiles.switch": {
+    "en": ["switch profile", "change mode"],
+    "ko": ["프로필 전환", "모드 바꾸기"],
+    "ja": ["プロファイルを切り替え", "モード切替"],
+    "zh": ["切换配置", "切换模式"],
+    "fr": ["changer de profil", "changer de mode"],
+    "de": ["Profil wechseln", "Modus wechseln"]
+  },
+  "desk.profiles.list": {
+    "en": ["list profiles"],
+    "ko": ["프로필 목록", "프로필"],
+    "ja": ["プロファイル一覧", "プロファイル"],
+    "zh": ["配置列表", "配置文件"],
+    "fr": ["liste des profils", "profils"],
+    "de": ["Profile", "Profilliste"]
+  },
+  "desk.profiles.save": {
+    "en": ["save profile", "save this setup"],
+    "ko": ["프로필 저장", "지금 설정 저장"],
+    "ja": ["プロファイルを保存", "この設定を保存"],
+    "zh": ["保存配置", "保存当前设置"],
+    "fr": ["enregistrer le profil", "sauvegarder cette configuration"],
+    "de": ["Profil speichern", "Einrichtung speichern"]
+  },
+  "desk.profiles.remove": {
+    "en": ["remove profile", "delete profile"],
+    "ko": ["프로필 삭제", "프로필 지우기"],
+    "ja": ["プロファイルを削除"],
+    "zh": ["删除配置"],
+    "fr": ["supprimer le profil"],
+    "de": ["Profil löschen", "Profil entfernen"]
+  },
+  "desk.session.save": {
+    "en": ["save session", "save the desk"],
+    "ko": ["세션 저장", "지금 상태 저장"],
+    "ja": ["セッションを保存", "今の状態を保存"],
+    "zh": ["保存会话", "保存当前状态"],
+    "fr": ["enregistrer la session", "sauvegarder la session"],
+    "de": ["Sitzung speichern", "Zustand sichern"]
+  }
+}
