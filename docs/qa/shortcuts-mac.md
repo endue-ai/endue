@@ -1,6 +1,6 @@
 # The person's Shortcuts and HomeKit scenes on a Mac
 
-What #1287 (ADR 0640) checks automatically, and what a person checks by hand on a Mac. The tests run
+What #1287 (ADR 0640) and #1313 (ADR 0642) check automatically, and what a person checks by hand on a Mac. The tests run
 on a fake `Shortcuts`; only a Mac has `/usr/bin/shortcuts` and the person's Home.
 
 ## Automatic
@@ -11,6 +11,7 @@ on a fake `Shortcuts`; only a Mac has `/usr/bin/shortcuts` and the person's Home
 | A chosen shortcut is a command in its tier, taken off when unchosen, the list with the choice, an agent waits only for `ask` | `crates/desk-core/tests/shortcuts.rs` | `cargo test -p desk-core --test shortcuts` |
 | The person's phrase or the name with a run word runs it without the brain, its output is what Eris says, two claims go to the brain, hands-free first | `crates/desk-core/tests/shortcut_phrases.rs` | `cargo test -p desk-core --test shortcut_phrases` |
 | The page lists, keeps the choice, renames, runs Try, says where to turn off macOS | `apps/shortcuts/tests/*.test.ts` | `pnpm exec vitest run apps/shortcuts` |
+| Stop everything ends a held run and names it, the person's phrase run too; a run while halted is refused until resume | `crates/desk-core/tests/shortcuts_halt.rs`, `crates/desk-sys/tests/shortcuts.rs` | `cargo test -p desk-core --test shortcuts_halt` |
 
 ## By hand: macOS
 
@@ -31,4 +32,6 @@ that sets it, and one "Weather" that ends with Show Result or Stop and Output.
 - [ ] Turn it off: "불 꺼" goes to Eris as an ordinary line, and no agent finds the shortcut.
 - [ ] A shortcut that asks a question: it waits in Shortcuts, and after 60 s the desk says it timed
       out.
+- [ ] Start a shortcut that waits (a Wait 30 seconds step) by its words, then say "전부 멈춰": it
+      ends at once, Eris names it among what stopped, and "불 꺼" is refused until Resume.
 - [ ] On Windows or Linux the page says Shortcuts are on macOS only and points to Local MCP servers.
