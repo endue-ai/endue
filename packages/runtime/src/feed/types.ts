@@ -51,8 +51,15 @@ export interface FeedItem {
   key: string;
   source: FeedSource;
   importance: Importance;
+  /** Its kind within the source (battery, disk, stretch, night…), for quieting (ADR 0629). */
+  kind?: string;
   /** One sentence. */
   line: string;
+  /**
+   * The sentence said aloud where private content may not be (on speakers, ADR 0629): no names,
+   * subjects or titles. Absent when `line` holds nothing private.
+   */
+  aloud?: string;
   step?: FeedStep;
   /** When it came or last changed, on the wall clock (ms since the epoch). */
   at: number;

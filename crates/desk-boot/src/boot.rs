@@ -3,15 +3,16 @@
 //! servers. A shell calls [`boot`] once, then forwards [`Booted::events`] to its runtime and answers
 //! the runtime's own commands with the rest of [`Booted`].
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 use desk_core::account::{Account, AccountOptions, NetIdClient};
 use desk_core::{
-    AppWatcher, Core, Delivery, LocalAgents, LocalAgentsOptions, MockRemote, Roots, SyncError,
-    SyncOutcome, ThemeWatcher, ViewWatcher,
+    AppWatcher, Core, Delivery, LocalAgents, LocalAgentsOptions, MockRemote, PhoneHost, Roots,
+    SyncError, SyncOutcome, ThemeWatcher, ViewWatcher,
 };
+use desk_phone::{CoreDesk, Options as PhoneOptions, Phone};
 use desk_trace::Origin;
 
 use crate::crash::{self, Crash};
@@ -74,6 +75,7 @@ pub struct Keep {
         Option<ThemeWatcher>,
     )>,
     _socket: Serving,
+    _phone: Arc<Phone>,
 }
 
 /// Start the desk.
@@ -143,6 +145,9 @@ pub fn boot(input: BootInput) -> Booted {
     if let Ok(input) = desk_sys::audio::os() {
         core = core.with_audio(Arc::from(input));
     }
+    // Her voice through the default output (audio.play, ADR 0610), so an echo capture can take it
+    // out of the microphone. The output opens only while a line of hers plays.
+    core = core.with_voice_out(Arc::from(desk_sys::audio::output()));
     // What turns a capture into words (ADR 0406): the OS's on-device recognition on macOS, none
     // elsewhere yet. Nothing asks the OS until a capture with `transcribe` starts.
     if let Some(speech) = desk_sys::speech::os() {
@@ -277,6 +282,9 @@ pub fn boot(input: BootInput) -> Booted {
     // The desk CLI reaches the core over a same-user socket as `cli`, and hears the core events for
     // it, for its own calls and for nobody in particular (ADR 0030, ADR 0262).
     let socket = socket::serve(&core);
+    // The page a paired phone opens on the local network; it listens only once switched on
+    // (ADR 0645).
+    let phone = phone(&core, &data);
     // MCP servers from init.yaml attach once the runtime is ready (ADR 0098).
     let mcp = McpServers::new(&core, home);
     Booted {
@@ -289,8 +297,20 @@ pub fn boot(input: BootInput) -> Booted {
         keep: Keep {
             _watchers: Mutex::new((apps, views, themes)),
             _socket: socket,
+            _phone: phone,
         },
     }
+}
+
+fn phone(core: &Arc<Core>, data: &Path) -> Arc<Phone> {
+    let desk = Arc::new(CoreDesk::new(Arc::clone(core)));
+    let options = PhoneOptions {
+        file: Some(data.join("phone.json")),
+        ..PhoneOptions::default()
+    };
+    let phone = Phone::new(desk, options);
+    core.set_phone(Arc::clone(&phone) as Arc<dyn PhoneHost>);
+    phone
 }
 
 fn sync_init(core: &Core) {
