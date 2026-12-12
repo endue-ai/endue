@@ -175,6 +175,8 @@ const USES: &str = r#"{
   "endue.routines": [{ "permission": "cmd:invoke", "ids": ["desk.routines.list", "desk.routines.add",
     "desk.routines.change", "desk.routines.pause", "desk.routines.remove", "desk.routines.run",
     "desk.routines.stop", "desk.routines.runs", "desk.routines.answer"] }],
+  "endue.shortcuts": [{ "permission": "cmd:invoke", "ids": ["desk.shortcuts.list",
+    "desk.shortcuts.run-0a1b2c3d"] }],
   "endue.system": [{ "permission": "system:read" },
     { "permission": "system:control", "groups": ["sound", "appearance", "display", "session", "power",
       "radios", "focus"] },

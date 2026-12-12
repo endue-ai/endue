@@ -2,7 +2,8 @@
 //! power (the battery), and acts that happen once: sleep the displays, lock the session, sleep,
 //! restart, shut down, log out and a screenshot. ED-05 (ADR 0471) adds Wi-Fi, Bluetooth, the
 //! brightness, do-not-disturb, keeping the computer awake and opening a pane of the system's settings
-//! (`more`); where the OS offers no supported way, the call is `unsupported`. Who may read or change
+//! (`more`), and ADR 0625 the free space on the disk (`disk`); where the OS offers no supported way,
+//! the call is `unsupported`. Who may read or change
 //! what is decided above this crate, by group; here a [`System`] only does it.
 //!
 //! `os()` is macOS's own tools (`mac`), Linux's (`linux`, ADR 0492) and Windows's own calls
@@ -15,6 +16,7 @@ use std::sync::Arc;
 
 use crate::{Error, ErrorCode};
 
+mod disk;
 pub mod fake;
 pub mod linux;
 mod linux_power;
@@ -25,6 +27,7 @@ pub mod windows;
 #[cfg(windows)]
 mod windows_os;
 
+pub use disk::{Disk, disk_of, home_disk};
 pub use linux_power::power_from;
 pub use more::{Bluetooth, BluetoothDevice, Pane, Wifi, no_way};
 
@@ -161,6 +164,11 @@ pub trait System: Send + Sync {
     fn open_pane(&self, _pane: Pane) -> Result<(), Error> {
         no_way("opening the system's settings")
     }
+    /// The free space on the disk that holds the home folder (ADR 0625); every OS answers it the
+    /// same way.
+    fn disk(&self) -> Result<Disk, Error> {
+        home_disk()
+    }
 }
 
 /// Sound, appearance and power, read one after the other.
@@ -222,6 +230,9 @@ impl System for Unsupported {
         unsupported()
     }
     fn act(&self, _: &Act) -> Result<(), Error> {
+        unsupported()
+    }
+    fn disk(&self) -> Result<Disk, Error> {
         unsupported()
     }
 }

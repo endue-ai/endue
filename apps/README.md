@@ -34,6 +34,7 @@ there were two formats, the API would have holes.
 | `android-emulator/` | Android Emulator (`endue.android-emulator`) brings a local Android virtual device into Desk with touch and keyboard input, reusable test conditions, APK installation, logcat and snapshots |
 | `screens/` | Screen Sharing (`endue.screens`, autoload, ADR 0133): another Mac's screen in a desk window over VNC, the protocol macOS Screen Sharing speaks; the kept computers, the macOS or VNC sign-in asked each time and never kept, View only and Fit; noVNC (vendored, MPL-2.0) over the core's `net.connect`, granted per computer |
 | `system/` | The computer itself (`endue.system`, autoload, ADR 0470): volume, mute, light or dark mode and power on one page, and the same controls as agent commands; lock, sleep and display sleep run when the person's line asked for them, restart, shut down and log out wait for approval every time, and an agent's change is told on a notice with Undo |
+| `shortcuts/` | The person's macOS Shortcuts for Eris (`endue.shortcuts`, autoload, ADR 0640): which shortcuts Eris and agents may run, each asking first or running at once, and the words that run one from the voice and the talk line; HomeKit scenes are reached through them; off macOS it points to a local MCP server |
 
 The desk's default policies (ADR 0017), each a `desk.*` app. All but the palette are `policy` apps:
 no code, only what they contribute in `app.json`. Turn one off and another app can take its place.

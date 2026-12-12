@@ -129,6 +129,9 @@
     "other": "{count} things wait for you"
   },
   "eris.waits.list": "{waiting}: {items}",
+  "eris.offer.yes": "On it.",
+  "eris.offer.no": "Okay, I'll leave it.",
+  "eris.offer.later": "I'll bring it up again later.",
   "eris.halt.title": "Stop everything",
   "eris.halt.resumeTitle": "Resume everything",
   "eris.halt.turn": "my answer",

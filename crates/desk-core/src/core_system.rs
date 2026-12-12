@@ -12,14 +12,14 @@
 //! the agent's turn asked for them (`system_asked`) and wait for the person otherwise.
 //!
 //! The radios, brightness, do-not-disturb, keeping awake and the settings panes (ADR 0471) are in
-//! `core_system_more`.
+//! `core_system_more`. The state carries the disk's free space too where it can be read (ADR 0625).
 
 use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
 
 use desk_bridge::{
     BridgeError, ErrorCode, Permission, SystemAct, SystemActParams, SystemActResult,
-    SystemAppearance, SystemAwake, SystemControlPermission, SystemGroup, SystemPower,
+    SystemAppearance, SystemAwake, SystemControlPermission, SystemDisk, SystemGroup, SystemPower,
     SystemSetParams, SystemState, SystemStateParams, True,
 };
 use desk_sys::system::{self, Act, Appearance, Shot, State, System, Unsupported};
@@ -127,6 +127,7 @@ fn state_out(state: State) -> SystemState {
         awake: None,
         wifi: None,
         bluetooth: None,
+        disk: None,
     }
 }
 
@@ -145,8 +146,14 @@ impl Core {
 
     /// The state now; with `radios`, Wi-Fi and Bluetooth too.
     fn system_state_now(&self, radios: bool) -> Answer {
-        let state = system::state(self.system().as_ref()).map_err(sys_error)?;
+        let system = self.system();
+        let state = system::state(system.as_ref()).map_err(sys_error)?;
         let mut out = state_out(state);
+        // The free space on the disk (ADR 0625): left out where it cannot be read.
+        out.disk = system.disk().ok().map(|disk| SystemDisk {
+            free: disk.free,
+            total: disk.total,
+        });
         self.system_state_more(&mut out, radios)?;
         json(out)
     }

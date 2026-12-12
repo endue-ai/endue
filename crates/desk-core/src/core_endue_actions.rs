@@ -65,6 +65,7 @@ impl Core {
         if self.invoke_endue(&provider, &data)
             || self.invoke_calendar(&provider, &data)
             || self.invoke_contacts(&provider, &data)
+            || self.invoke_shortcuts(&provider, &data)
         {
             return;
         }

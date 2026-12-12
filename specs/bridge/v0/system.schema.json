@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://endue.ai/specs/bridge/v0/system.schema.json",
   "title": "endue bridge v0: system",
-  "description": "The computer itself (ED-03, ADR 0465; ED-05, ADR 0471): system.state reads sound, appearance, power, brightness, do-not-disturb, the awake hold and, when asked, Wi-Fi and Bluetooth; system.set changes sound, appearance, brightness, do-not-disturb and the radios; system.act does one thing now: sleep the display, lock, sleep, restart, shut down, log out, take a screenshot, keep the computer awake or let it sleep again, or open a pane of the system's settings. Reading needs system:read; each change and act needs system:control naming its group. macOS first; elsewhere every call is unsupported.",
+  "description": "The computer itself (ED-03, ADR 0465; ED-05, ADR 0471): system.state reads sound, appearance, power, brightness, do-not-disturb, the awake hold, the free space on the disk (ADR 0625) and, when asked, Wi-Fi and Bluetooth; system.set changes sound, appearance, brightness, do-not-disturb and the radios; system.act does one thing now: sleep the display, lock, sleep, restart, shut down, log out, take a screenshot, keep the computer awake or let it sleep again, or open a pane of the system's settings. Reading needs system:read; each change and act needs system:control naming its group. macOS first; elsewhere every call is unsupported.",
   "$defs": {
     "SystemStateRequest": {
       "description": "Read the output volume, whether sound is muted, the appearance and the power source.",
@@ -73,6 +73,9 @@
         },
         "bluetooth": {
           "$ref": "#/$defs/SystemBluetooth"
+        },
+        "disk": {
+          "$ref": "#/$defs/SystemDisk"
         }
       },
       "required": ["volume", "muted", "appearance", "power"],
@@ -195,6 +198,22 @@
         }
       },
       "required": ["battery"],
+      "additionalProperties": false
+    },
+    "SystemDisk": {
+      "description": "The volume that holds the home folder: how many bytes it holds in all and how many are free for the person now. Absent where the system cannot tell.",
+      "type": "object",
+      "properties": {
+        "free": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["free", "total"],
       "additionalProperties": false
     },
     "SystemSetRequest": {

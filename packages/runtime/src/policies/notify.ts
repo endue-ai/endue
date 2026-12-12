@@ -293,6 +293,7 @@ export function installNotify(ctx: DeskContext, statusLine: HTMLElement): Notify
       notifications.onPush((notice) => {
         if (!notice.held) listener(notice);
       }),
+    onPushed: (listener) => notifications.onPush(listener),
     activate,
     setBase: (text) => {
       base = text;

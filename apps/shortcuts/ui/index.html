@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title></title>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <script type="importmap">
+      { "imports": { "@endue-ai/app-sdk": "/_desk/app-sdk.js" } }
+    </script>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <header class="desk-header">
+      <div class="desk-header-text">
+        <h1 class="desk-header-title" data-t="title"></h1>
+        <p class="desk-header-desc" data-t="intro"></p>
+      </div>
+      <div class="desk-header-actions">
+        <button id="refresh" class="desk-btn" type="button" data-t="refresh"></button>
+      </div>
+    </header>
+    <main>
+      <div id="unsupported" class="desk-callout" data-tone="info" hidden>
+        <div class="desk-callout-body">
+          <p class="desk-callout-title" data-t="unsupported.title"></p>
+          <p data-t="unsupported.body"></p>
+        </div>
+      </div>
+      <p id="loading" class="desk-muted" hidden>
+        <span class="desk-spinner" aria-hidden="true"></span>
+        <span data-t="loading"></span>
+      </p>
+      <section aria-labelledby="list-title">
+        <h2 id="list-title" class="desk-list-header" data-t="list.title"></h2>
+        <ul id="shortcuts" class="desk-list" hidden></ul>
+        <div id="empty" class="desk-empty" hidden>
+          <p class="desk-empty-title" data-t="empty.title"></p>
+          <p data-t="empty.body"></p>
+        </div>
+      </section>
+    </main>
+    <footer><p id="status" class="desk-muted" role="status"></p></footer>
+    <script type="module" src="./main.js"></script>
+  </body>
+</html>
