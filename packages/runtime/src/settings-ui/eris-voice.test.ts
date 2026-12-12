@@ -1,0 +1,104 @@
+// @vitest-environment jsdom
+// Acceptance tests of #1263 (VC-05): Settings › Eris voice holds Listening, her name learned
+// again, the follow-up window, her earcons and a way to the approval level; each row reads and
+// writes the setting the rest of the desk uses, at once; it is found in all six languages.
+import { LANGUAGES } from "@endue-ai/bridge";
+import { describe, expect, it } from "vitest";
+import { CORE_SETTINGS } from "../core/defaults";
+import { EARCONS_SETTING } from "../eris/earcons";
+import { FOLLOW_UP_SETTING } from "../eris/follow";
+import { HEY_SETTING, LISTEN, RELEARN } from "../eris/hey";
+import { Settings } from "../settings";
+import { settingsText } from "./copy";
+import { mountErisVoiceSettings } from "./eris-voice";
+import { findSections, type SettingsSection } from "./panels";
+
+function mount(wake = true) {
+  const settings = new Settings();
+  settings.setDefaults(CORE_SETTINGS);
+  const ran: string[] = [];
+  const went: SettingsSection[] = [];
+  const commands = {
+    has: (id: string) => wake && (id === LISTEN || id === RELEARN),
+    run: async (id: string) => {
+      ran.push(id);
+      // As the rail's button does once the microphone is allowed.
+      if (id === LISTEN) settings.set(HEY_SETTING, settings.get(HEY_SETTING) !== true);
+    },
+  };
+  const pane = mountErisVoiceSettings({
+    settings,
+    commands: commands as never,
+    language: "en",
+    navigate: (section) => went.push(section),
+  });
+  document.body.replaceChildren(pane.el);
+  const q = <T extends Element>(key: string) => pane.el.querySelector<T>(`[data-key="${key}"]`);
+  return { settings, pane, q, ran, went };
+}
+
+describe("Settings › Eris voice", () => {
+  it("keeps listening 8 seconds by default, and the menu sets off, 5, 8 or 15", () => {
+    const { settings, q } = mount();
+    const menu = q<HTMLSelectElement>("eris-follow-up") as HTMLSelectElement;
+    expect(menu.value).toBe("8");
+    expect([...menu.options].map((o) => o.textContent)).toEqual([
+      "Off",
+      "5 seconds",
+      "8 seconds",
+      "15 seconds",
+    ]);
+    menu.value = "0";
+    menu.dispatchEvent(new Event("change"));
+    expect(settings.get(FOLLOW_UP_SETTING)).toBe(0);
+    // A change made elsewhere shows at once.
+    settings.set(FOLLOW_UP_SETTING, 15);
+    expect(menu.value).toBe("15");
+  });
+
+  it("sounds are on by default, and the switch turns them off", () => {
+    const { settings, q } = mount();
+    const sounds = q<HTMLInputElement>("eris-earcons") as HTMLInputElement;
+    expect(sounds.checked).toBe(true);
+    sounds.click();
+    expect(settings.get(EARCONS_SETTING)).toBe(false);
+    settings.set(EARCONS_SETTING, true);
+    expect(sounds.checked).toBe(true);
+  });
+
+  it("Listening and her name run her commands, and show only where the desk hears her name", async () => {
+    const { settings, q, ran } = mount();
+    const listen = q<HTMLInputElement>("eris-listen") as HTMLInputElement;
+    expect(listen.checked).toBe(false);
+    listen.click();
+    await Promise.resolve();
+    expect(ran).toEqual([LISTEN]);
+    expect(settings.get(HEY_SETTING)).toBe(true);
+    expect(listen.checked).toBe(true);
+    q<HTMLButtonElement>("eris-relearn")?.click();
+    expect(ran).toEqual([LISTEN, RELEARN]);
+
+    const bare = mount(false);
+    expect(bare.q("eris-listen")).toBeNull();
+    expect(bare.q("eris-relearn")).toBeNull();
+    expect(bare.q("eris-follow-up")).not.toBeNull();
+  });
+
+  it("leads to the approval level in General", () => {
+    const { pane, went } = mount();
+    const link = [...pane.el.querySelectorAll<HTMLButtonElement>(".settings-link")].find(
+      (b) => b.textContent === "When Eris asks before acting",
+    );
+    link?.click();
+    expect(went).toEqual(["general"]);
+  });
+
+  it("is a section of its own, found in every language", () => {
+    expect(findSections("follow-up")).toContain("voice");
+    expect(findSections("에리스 음성")).toContain("voice");
+    for (const lang of LANGUAGES) {
+      expect(findSections(settingsText(lang, "erisEarcons").toLowerCase()), lang).toContain("voice");
+      expect(settingsText(lang, "voice"), lang).not.toBe("");
+    }
+  });
+});
