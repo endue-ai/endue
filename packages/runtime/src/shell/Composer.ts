@@ -14,9 +14,9 @@ import { mountErrands } from "../eris/errand";
 import { centre, erisAt } from "../eris/errand-targets";
 import type { Point } from "../eris/errand-thread";
 import { SAY_TO_ERIS } from "../eris/look";
-import { answerOffer } from "../eris/offer";
 import { trailsOf, type Way } from "../eris/trail";
 import { runGesture } from "../gesture";
+import { answerHere } from "../promise/answer";
 import { GESTURES, routeOf } from "../propose/route";
 import { bend } from "./agent-links";
 import { agentOfView, openAgent, windowShowing } from "./agent-ref";
@@ -248,8 +248,8 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx, attached = new A
       await toAgent(address, text);
       return;
     }
-    // A yes, no or later to what she offered is its answer, not a new line (ADR 0625).
-    const answered = answerOffer(ctx, text);
+    // A yes or no to what she offered, or a line about her promises: answered here (ADR 0650).
+    const answered = answerHere(ctx, text);
     if (answered) return void answered.then((back) => ctx.eris.say(back));
     const to = route(text);
     if (GESTURES[to.to]) {

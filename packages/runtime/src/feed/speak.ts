@@ -19,6 +19,7 @@ import { OFFER_MS, offersFor } from "../eris/offer";
 import type { ShellCtx } from "../shell/context";
 import { feedText } from "./copy";
 import { Feed } from "./feed";
+import { feedInlet } from "./inlet";
 import { momentFor, type Signals } from "./moment";
 import { watchPace } from "./pace-source";
 import {
@@ -189,6 +190,12 @@ export function mountFeed(
       if (!mounted) return;
       feed = new Feed(kept);
       offs.push(feed.onChange(save));
+      // Her promises, told elsewhere (ADR 0650): kept as told, for when she is asked.
+      offs.push(
+        feedInlet(store).open((item) => {
+          if (feed?.add(item) !== "quiet") feed?.told(item);
+        }),
+      );
       offs.push(
         watchSources(ctx, core, {
           on: (source: FeedSource) => sourceOn(settings, source),

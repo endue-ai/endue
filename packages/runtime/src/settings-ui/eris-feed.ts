@@ -20,12 +20,12 @@ import {
   sourceKey,
   sourceOn,
 } from "../feed/settings";
-import { FEED_SOURCES, type FeedSource } from "../feed/types";
+import { FEED_SOURCES, type SwitchSource } from "../feed/types";
 import type { Settings } from "../settings";
 import { h } from "../shell/dom";
 import { type SettingsCopy, type SettingsLanguage, settingsText } from "./copy";
 
-const TITLES: Record<FeedSource, [SettingsCopy, SettingsCopy]> = {
+const TITLES: Record<SwitchSource, [SettingsCopy, SettingsCopy]> = {
   calendar: ["erisFeedCalendar", "erisFeedCalendarHint"],
   mail: ["erisFeedMail", "erisFeedMailHint"],
   system: ["erisFeedSystem", "erisFeedSystemHint"],

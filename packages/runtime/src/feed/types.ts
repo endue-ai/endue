@@ -5,10 +5,24 @@
  * one sentence in the person's language, with at most one next step she offers to take.
  */
 
-/** Where an item came from; each has its own switch in Settings › Eris voice. */
-export type FeedSource = "calendar" | "mail" | "system" | "usage" | "traffic" | "fleet" | "pace";
+/**
+ * Where an item came from. Each source has its own switch in Settings › Eris voice, except her
+ * promises (ADR 0650): told elsewhere and kept here only so what was missed lists them.
+ */
+export type FeedSource =
+  | "calendar"
+  | "mail"
+  | "system"
+  | "usage"
+  | "traffic"
+  | "fleet"
+  | "pace"
+  | "promise";
 
-export const FEED_SOURCES: readonly FeedSource[] = [
+/** The sources with a switch. */
+export type SwitchSource = Exclude<FeedSource, "promise">;
+
+export const FEED_SOURCES: readonly SwitchSource[] = [
   "calendar",
   "mail",
   "system",
