@@ -9,7 +9,8 @@
  * the screen is locked or do-not-disturb holds the item's level. What waited is said at the next
  * such moment, in one line. After a line she leaves a gap before the next. Past the day's limit a
  * line shows on her card without her voice. `desk.feed.list` answers the feed to an agent, so she
- * can say what she has when asked.
+ * can say what she has when asked. Other modules hand her items through `feedEntry` (ADR 0628) and
+ * hear when one was told or turned down; habit suggestions come that way.
  */
 import type { BridgeClient, Language, NotifyLevel } from "@endue-ai/bridge";
 import { replyVoice } from "../eris/local-voice";
@@ -18,7 +19,9 @@ import { voiceIf } from "../eris/mouth";
 import { OFFER_MS, offersFor } from "../eris/offer";
 import type { ShellCtx } from "../shell/context";
 import { feedText } from "./copy";
+import { type ItemHooks, openFeedEntry } from "./entry";
 import { Feed } from "./feed";
+import { watchHabits } from "./habit-source";
 import { momentFor, type Signals } from "./moment";
 import { watchPace } from "./pace-source";
 import {
@@ -78,6 +81,8 @@ export function mountFeed(
   let locked = false;
   let quietUntil = 0;
   let mounted = true;
+  /** What the sources that asked hear of their items, by key. */
+  const hooks = new Map<string, ItemHooks>();
 
   const signals = (): Signals => ({
     dnd: {
@@ -109,6 +114,7 @@ export function mountFeed(
       feed?.spoke(now);
     }
     feed?.told(item);
+    hooks.get(item.key)?.told?.(item);
     quietUntil = now + GAP_MS;
     const offers = offersFor(store);
     if (!item.step) return offers.drop();
@@ -117,7 +123,10 @@ export function mountFeed(
       id: item.key,
       until: now + OFFER_MS,
       yes: () => run(step),
-      no: () => feed?.dismiss(item.key, ctx.wall()),
+      no: () => {
+        hooks.get(item.key)?.no?.(item);
+        feed?.dismiss(item.key, ctx.wall());
+      },
       later: () => feed?.snooze(item.key, ctx.wall(), LATER_MS),
     });
   };
@@ -127,6 +136,8 @@ export function mountFeed(
     if (!feed || !mounted) return;
     const now = ctx.wall();
     feed.prune(now);
+    const live = new Set(feed.list(now).map((item) => item.key));
+    for (const key of hooks.keys()) if (!live.has(key)) hooks.delete(key);
     const manner = mannerOf(store.get());
     const moment = signals();
     const due = feed.due(now).filter((item) => sourceOn(settings, item.source));
@@ -145,8 +156,9 @@ export function mountFeed(
     tell(top, sayable.length - 1, voiced);
   };
 
-  const take = (item: FeedItem) => {
+  const take = (item: FeedItem, heard?: ItemHooks) => {
     if (!feed || !sourceOn(settings, item.source)) return;
+    if (heard) hooks.set(item.key, heard);
     if (feed.add(item) !== "quiet") consider();
   };
 
@@ -213,6 +225,11 @@ export function mountFeed(
           options.doc ?? (typeof document === "undefined" ? undefined : document),
         ),
       );
+      // Habits she noticed, offered once as routines (ADR 0628).
+      offs.push(
+        watchHabits(ctx, core, { on: () => sourceOn(settings, "habits"), take, every }).stop,
+      );
+      offs.push(openFeedEntry(store, { take, drop: (key) => feed?.remove(key) }));
       offs.push(every(TICK_MS, consider));
     });
 

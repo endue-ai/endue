@@ -1,12 +1,20 @@
 /**
  * What Eris's feed holds (ADR 0625): one item per thing that may matter now, from the calendar, the
- * mail, the computer itself, the notices Usage, Traffic and Fleet already raise, and the person's
- * pace (ADR 0627). Each item is
+ * mail, the computer itself, the notices Usage, Traffic and Fleet already raise, the person's
+ * pace (ADR 0627) and their habits (ADR 0628). Each item is
  * one sentence in the person's language, with at most one next step she offers to take.
  */
 
 /** Where an item came from; each has its own switch in Settings › Eris voice. */
-export type FeedSource = "calendar" | "mail" | "system" | "usage" | "traffic" | "fleet" | "pace";
+export type FeedSource =
+  | "calendar"
+  | "mail"
+  | "system"
+  | "usage"
+  | "traffic"
+  | "fleet"
+  | "pace"
+  | "habits";
 
 export const FEED_SOURCES: readonly FeedSource[] = [
   "calendar",
@@ -16,6 +24,7 @@ export const FEED_SOURCES: readonly FeedSource[] = [
   "traffic",
   "fleet",
   "pace",
+  "habits",
 ];
 
 /**
