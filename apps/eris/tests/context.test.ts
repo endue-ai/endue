@@ -33,13 +33,17 @@ describe("Attach in the Eris app", () => {
     ]);
     expect(chips(h)).toEqual([]);
     expect(h.doc.getElementById("attachments")?.hidden).toBe(true);
-    expect(h.text()).toContain(say("conversation.attached", { text: "", path: "cat.png, notes.txt" }).trim());
+    expect(h.text()).toContain(
+      say("conversation.attached", { text: "", path: "cat.png, notes.txt" }).trim(),
+    );
   });
 
   it("a chip's remove button takes the file back before Send", async () => {
     const h = mounted({ open: ["~/Pictures/cat.png", "~/notes.txt"] });
     await h.click("attach-file");
-    const remove = h.doc.querySelector<HTMLButtonElement>('[data-path="~/Pictures/cat.png"] button');
+    const remove = h.doc.querySelector<HTMLButtonElement>(
+      '[data-path="~/Pictures/cat.png"] button',
+    );
     expect(remove?.getAttribute("aria-label")).toBe(say("attach.removeName", { name: "cat.png" }));
     remove?.click();
     expect(chips(h)).toEqual(["~/notes.txt"]);
@@ -87,7 +91,10 @@ describe("Attach in the Eris app", () => {
     expect(h.calls.some((c) => c.method === "fs.read")).toBe(false);
     expect(chips(h)).toEqual(["~/notes.txt"]);
     await h.send("Summarize it");
-    expect(said(h)[0]).toMatchObject({ text: "Summarize it", attachments: [{ path: "~/notes.txt" }] });
+    expect(said(h)[0]).toMatchObject({
+      text: "Summarize it",
+      attachments: [{ path: "~/notes.txt" }],
+    });
   });
 
   it("a pick that fails says so and attaches nothing", async () => {
