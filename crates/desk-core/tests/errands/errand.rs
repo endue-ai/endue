@@ -35,6 +35,9 @@ pub struct Errand {
     /// errand does not name is denied.
     #[serde(default)]
     pub approve: BTreeMap<String, Approval>,
+    /// The desk's settings in force for the errand, as the core names them (`eris.address`).
+    #[serde(default)]
+    pub settings: BTreeMap<String, Value>,
     pub checks: Vec<Check>,
     pub script: Script,
 }

@@ -276,7 +276,7 @@ impl Tools for Core {
     }
 
     fn context(&self, line: &str) -> Option<TurnContext> {
-        self.turn_context(line)
+        self.with_character(self.turn_context(line))
     }
 
     fn finished(&self, asked: &str, answered: &str, steps: Vec<MemoryStep>) {
