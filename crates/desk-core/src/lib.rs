@@ -44,6 +44,7 @@ mod conversation_tools;
 mod conversations;
 mod conversations_cut;
 mod conversations_turn;
+mod core_access;
 mod core_account;
 mod core_account_connectors;
 mod core_account_settings;

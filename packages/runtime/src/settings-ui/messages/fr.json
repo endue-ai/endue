@@ -424,5 +424,14 @@
   "settingsUi.erisFeedPaceStretch": "Pause après",
   "settingsUi.erisFeedPaceStretchHint": "La durée sans pause de cinq minutes avant qu’elle le dise.",
   "settingsUi.erisFeedPaceNight": "Tard le soir",
-  "settingsUi.erisFeedPaceNightHint": "De cette heure jusqu’à 5 h, elle le dit une fois."
+  "settingsUi.erisFeedPaceNightHint": "De cette heure jusqu’à 5 h, elle le dit une fois.",
+  "settingsUi.erisNeeds": "Ce dont Eris a besoin",
+  "settingsUi.erisNeedUses": "Pour : {features}",
+  "settingsUi.erisNeedGranted": "Autorisé",
+  "settingsUi.erisNeedDenied": "Non autorisé",
+  "settingsUi.erisNeedNotAsked": "Demandé à la première utilisation",
+  "settingsUi.erisNeedRestricted": "Bloqué sur cet ordinateur",
+  "settingsUi.erisNeedUnknown": "Impossible à savoir",
+  "settingsUi.erisNeedUnsupported": "Absent de cet ordinateur",
+  "settingsUi.erisNeedOpen": "Ouvrir"
 }

@@ -420,5 +420,14 @@
   "settingsUi.erisFeedPaceStretch": "Pause nach",
   "settingsUi.erisFeedPaceStretchHint": "Wie lange Sie ohne fünfminütige Pause arbeiten, bevor sie es sagt.",
   "settingsUi.erisFeedPaceNight": "Spät abends",
-  "settingsUi.erisFeedPaceNightHint": "Ab dieser Uhrzeit bis 5:00 sagt sie es einmal."
+  "settingsUi.erisFeedPaceNightHint": "Ab dieser Uhrzeit bis 5:00 sagt sie es einmal.",
+  "settingsUi.erisNeeds": "Was Eris braucht",
+  "settingsUi.erisNeedUses": "Für: {features}",
+  "settingsUi.erisNeedGranted": "Erlaubt",
+  "settingsUi.erisNeedDenied": "Nicht erlaubt",
+  "settingsUi.erisNeedNotAsked": "Fragt beim ersten Mal",
+  "settingsUi.erisNeedRestricted": "Auf diesem Computer gesperrt",
+  "settingsUi.erisNeedUnknown": "Unbekannt",
+  "settingsUi.erisNeedUnsupported": "Auf diesem Computer nicht vorhanden",
+  "settingsUi.erisNeedOpen": "Öffnen"
 }

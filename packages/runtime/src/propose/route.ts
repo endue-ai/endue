@@ -1,6 +1,7 @@
 /**
  * Where a sentence said on the talk line goes: to the desk's stop or resume when it says "stop
- * everything" or "resume" (halt-intent.ts), to the work list when it asks for her workers, to a pack
+ * everything" or "resume" (halt-intent.ts), to what she can do here when it asks only that
+ * (eris/abilities.ts), to the work list when it asks for her workers, to a pack
  * when it asks to set a service up (pack.ts),
  * to desk.propose when it asks Eris to make something
  * (talk.ts), to the design system studio's Describe when it asks to change the desk's design system,
@@ -9,6 +10,7 @@
  * feel like warm paper", "make a board that looks calm") is a look, unless it names something
  * desk.propose makes (a view or one of its kinds of layout, a profile, shortcuts) and not the theme.
  */
+import { ABILITIES, abilitiesIntent } from "../eris/abilities";
 import { haltIntent, RESUME_ALL, STOP_ALL } from "../eris/halt-intent";
 import { wantsHelpers } from "../eris/helper-intent";
 import { isDesignRequest, isLookRequest } from "../eris/look";
@@ -21,6 +23,7 @@ export type Route =
   | { to: "look" }
   | { to: "design" }
   | { to: "helpers" }
+  | { to: "abilities" }
   | { to: "stop-all" }
   | { to: "resume-all" }
   | { to: "talk" };
@@ -30,6 +33,7 @@ export const GESTURES: Partial<Record<Route["to"], string>> = {
   helpers: "desk.eris.helpers",
   "stop-all": STOP_ALL,
   "resume-all": RESUME_ALL,
+  abilities: ABILITIES,
 };
 
 const SLASH = /^\s*\/make\b/i;
@@ -42,6 +46,8 @@ export function routeOf(text: string, proposing = true): Route {
   // "전부 멈춰", "stop everything": the desk stops it all, brain or not (JV-10).
   const halt = haltIntent(text);
   if (halt) return { to: halt === STOP_ALL ? "stop-all" : "resume-all" };
+  // "뭐 할 수 있어?": what works on this computer and what a permission would add (#1317).
+  if (abilitiesIntent(text)) return { to: "abilities" };
   if (wantsHelpers(text)) return { to: "helpers" };
   // Building an app needs a worker. The generic "make" shortcut would propose a view.
   if (

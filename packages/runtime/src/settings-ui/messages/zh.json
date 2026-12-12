@@ -420,5 +420,14 @@
   "settingsUi.erisFeedPaceStretch": "休息提醒",
   "settingsUi.erisFeedPaceStretchHint": "连续工作这么久、中间没有五分钟休息时提醒你。",
   "settingsUi.erisFeedPaceNight": "深夜",
-  "settingsUi.erisFeedPaceNightHint": "从这个时间到凌晨 5 点提醒一次。"
+  "settingsUi.erisFeedPaceNightHint": "从这个时间到凌晨 5 点提醒一次。",
+  "settingsUi.erisNeeds": "Eris 需要的权限",
+  "settingsUi.erisNeedUses": "用于：{features}",
+  "settingsUi.erisNeedGranted": "已允许",
+  "settingsUi.erisNeedDenied": "未允许",
+  "settingsUi.erisNeedNotAsked": "首次使用时询问",
+  "settingsUi.erisNeedRestricted": "此电脑上已被限制",
+  "settingsUi.erisNeedUnknown": "无法判断",
+  "settingsUi.erisNeedUnsupported": "此电脑上没有",
+  "settingsUi.erisNeedOpen": "打开"
 }

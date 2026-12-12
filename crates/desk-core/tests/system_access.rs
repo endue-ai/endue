@@ -95,7 +95,11 @@ fn each_need_answers_its_state_on_this_computer() {
     assert_eq!(state(&states, "screenRecording"), "denied");
     assert_eq!(state(&states, "camera"), "notAsked");
     assert_eq!(state(&states, "calendar"), "restricted");
-    assert_eq!(state(&states, "reminders"), "restricted", "Reminders follows Calendar");
+    assert_eq!(
+        state(&states, "reminders"),
+        "restricted",
+        "Reminders follows Calendar"
+    );
     assert_eq!(state(&states, "contacts"), "granted");
     assert_eq!(state(&states, "automation"), automation());
     assert_eq!(state(&states, "notifications"), "unknown");
@@ -143,14 +147,26 @@ fn opening_a_need_opens_its_os_page() {
     // A need this computer has not: nothing to open.
     let bare = Arc::new(FakeSystem::new());
     let core = Core::new(roots(&home("access-open-none"))).with_system(Arc::clone(&bare) as _);
-    let opened = call(&core, "desk", "system.accessOpen", json!({ "need": "camera" })).unwrap();
+    let opened = call(
+        &core,
+        "desk",
+        "system.accessOpen",
+        json!({ "need": "camera" }),
+    )
+    .unwrap();
     assert_eq!(opened, json!({ "opened": false }));
     assert!(bare.calls().is_empty());
 
     // A system with no way to open its pages answers false too.
     let lacking = Arc::new(FakeSystem::new().lacking("open_pane"));
     let core = full("access-open-lacking", &lacking);
-    let opened = call(&core, "desk", "system.accessOpen", json!({ "need": "contacts" })).unwrap();
+    let opened = call(
+        &core,
+        "desk",
+        "system.accessOpen",
+        json!({ "need": "contacts" }),
+    )
+    .unwrap();
     assert_eq!(opened, json!({ "opened": false }));
 }
 

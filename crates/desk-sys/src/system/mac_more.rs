@@ -74,6 +74,7 @@ fn pane_id(pane: Pane) -> &'static str {
         Pane::Bluetooth => "com.apple.BluetoothSettings",
         Pane::Displays => "com.apple.Displays-Settings.extension",
         Pane::Focus => "com.apple.Focus-Settings.extension",
+        Pane::Privacy(privacy) => super::more::mac_privacy(privacy),
     }
 }
 
@@ -252,6 +253,11 @@ mod tests {
         assert_eq!(
             args,
             ["x-apple.systempreferences:com.apple.BluetoothSettings"]
+        );
+        let (_, args) = command(&Op::OpenPane(Pane::Privacy(super::super::Privacy::Camera)));
+        assert_eq!(
+            args,
+            ["x-apple.systempreferences:com.apple.preference.security?Privacy_Camera"]
         );
     }
 

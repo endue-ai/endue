@@ -23,7 +23,7 @@ use windows::core::w;
 use windows_registry::CURRENT_USER;
 
 use super::windows::{NO_SCREENSHOT, PERSONALIZE, power, scalar, shutdown, volume};
-use super::{Act, Appearance, Power, Sound, System, check_shot};
+use super::{Act, Appearance, Pane, Power, Sound, System, check_shot, no_way, windows_privacy};
 use crate::{Error, ErrorCode};
 
 /// Windows's own calls.
@@ -197,5 +197,22 @@ impl System for Windows {
                 }
             }
         }
+    }
+
+    /// A permission's page (ADR 0643): its `ms-settings:` address through explorer.exe, one
+    /// fixed argument and no shell; the other panes have no supported way here.
+    fn open_pane(&self, pane: Pane) -> Result<(), Error> {
+        let Pane::Privacy(privacy) = pane else {
+            return no_way("opening this pane");
+        };
+        let Some(page) = windows_privacy(privacy) else {
+            return no_way("this permission's page");
+        };
+        let program = system_root().join("explorer.exe");
+        Command::new(&program)
+            .arg(page)
+            .spawn()
+            .map(drop)
+            .map_err(|e| failed("explorer.exe", e))
     }
 }

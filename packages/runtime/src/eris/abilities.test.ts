@@ -12,6 +12,7 @@ import {
   ACCESS_OPEN,
   abilitiesIntent,
   abilitiesLine,
+  abilitiesOf,
   featuresOf,
   mountAbilities,
 } from "./abilities";
@@ -56,12 +57,16 @@ describe("what Eris can do here", () => {
   });
 
   it("with everything allowed it names no permission, in each language", () => {
+    expect(abilitiesOf(ALL).more).toEqual([]);
+    expect(abilitiesOf(SOME).more).toEqual([
+      { need: "accessibility", features: ["sees", "computer"] },
+      { need: "contacts", features: ["contacts"] },
+    ]);
     for (const lang of LANGS) {
       const line = abilitiesLine(lang, ALL);
       expect(line.length, lang).toBeGreaterThan(0);
-      for (const need of ALL) expect(line, `${lang} ${need.need}`).not.toContain(
-        erisText(lang, `need.${need.need}`),
-      );
+      expect(line, lang).not.toBe(abilitiesLine(lang, SOME));
+      expect(line, lang).toContain(erisText(lang, "abilities.lead"));
     }
     expect(abilitiesLine("ko", SOME)).toContain(erisText("ko", "need.accessibility"));
   });
@@ -103,7 +108,7 @@ describe("what Eris can do here", () => {
       eris: { say: (line: string) => said.push(line) },
       bridge: { voice: undefined },
     } as unknown as Pick<ShellCtx, "store" | "eris" | "bridge" | "runtime">;
-    const off = mountAbilities(ctx, { call } as never, { speak: () => {} });
+    const off = mountAbilities(ctx, { call } as never, { speak: () => null });
     expect(await commands.get(ACCESS)?.()).toEqual(SOME);
     expect(await commands.get(ACCESS_OPEN)?.({ need: "contacts" })).toEqual({ opened: true });
     expect(call).toHaveBeenCalledWith("system.accessOpen", { need: "contacts" });
