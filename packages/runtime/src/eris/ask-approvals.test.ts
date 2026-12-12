@@ -47,7 +47,26 @@ describe("agents' held calls, asked in words", () => {
     });
   });
 
-  it("her own call takes a change: denied, and the line goes on to her", async () => {
+  it("for this conversation answers task where the call offers it, else once; never a lasting grant", async () => {
+    const d = desk();
+    await settle(d);
+    d.emit({ event: "perm.approval", data: approval("a-6", { task: "turn-9", always: true }) });
+    await answerAsk(d.ctx, "for this conversation");
+    expect(d.calls("perm.approve")).toEqual([{ approvalId: "a-6", answer: "task", scope: MANAGE }]);
+    await settle(d);
+    d.emit({ event: "perm.approval", data: approval("a-7", { always: true, untilStopApp: true }) });
+    await answerAsk(d.ctx, "for this conversation");
+    expect(d.calls("perm.approve").at(-1)).toEqual({
+      approvalId: "a-7",
+      answer: "once",
+      scope: MANAGE,
+    });
+    const answers = d.calls("perm.approve").map((c) => (c as { answer: string }).answer);
+    expect(answers).not.toContain("always");
+    expect(answers).not.toContain("app");
+  });
+
+  it("a no that says more: her own call is denied and the line goes on to her", async () => {
     const d = desk();
     await settle(d);
     d.store.set((s) => ({ eris: { ...s.eris, state: "thinking" } }));
@@ -63,12 +82,18 @@ describe("agents' held calls, asked in words", () => {
     expect(answerAsk(d.ctx, "no, change the title first")).toBeUndefined();
     await settle(d);
     expect(d.calls("perm.approve")).toEqual([{ approvalId: "a-3", answer: "deny", scope: MANAGE }]);
-    // Another agent's call takes no change: the line is left to her and the call still waits.
+    // Another agent's call is simply denied: three answers, no change.
     d.emit({ event: "perm.approval", data: approval("a-4") });
     d.store.set((s) => ({ eris: { ...s.eris, state: "idle" } }));
     await settle(d);
-    expect(answerAsk(d.ctx, "no, change the title first")).toBeUndefined();
-    expect(asksFor(d.store).has("approval:a-4")).toBe(true);
+    await expect(answerAsk(d.ctx, "no, change the title first")).resolves.toBe(
+      "All right, I won’t.",
+    );
+    expect(d.calls("perm.approve").at(-1)).toEqual({
+      approvalId: "a-4",
+      answer: "deny",
+      scope: MANAGE,
+    });
   });
 
   it("asks what waited at start, and drops what another answerer settled", async () => {

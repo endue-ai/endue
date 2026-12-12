@@ -2,7 +2,7 @@
 // voice, the HUD, a tier 3 question's number, unclear answers, later, and the empty chair.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { askDesk, settle } from "./ask-desk-test";
-import { ASK_NOW, answerAsk } from "./ask-mount";
+import { ASK_NOW, answerAsk, onAsking } from "./ask-mount";
 import { type Ask, asksFor, LATER_MS } from "./asks";
 
 const ask = (id: string, more: Partial<Ask> = {}): Ask => ({
@@ -122,6 +122,76 @@ describe("what Eris asks", () => {
     expect(d.said).toEqual([]);
     asksFor(d.store).add(ask("mine", { urgent: true }));
     expect(d.said).toEqual(["Shall Codex do mine?"]);
+  });
+
+  it("her caption and voice say how many more wait after this one (JV-17b)", () => {
+    const d = desk({ manner: { voice: true } });
+    d.store.set((s) => ({ eris: { ...s.eris, state: "thinking" } }));
+    for (const id of ["a", "b", "c"]) asksFor(d.store).add(ask(id));
+    d.store.set((s) => ({ eris: { ...s.eris, state: "idle" } }));
+    expect(d.said).toEqual(["Shall Codex do a? 2 more wait after this one."]);
+    expect(d.aloud).toHaveBeenCalledWith("Shall Codex do a? 2 more wait after this one.", "en");
+  });
+
+  it("all of them allows every waiting call once, only when none takes a number", async () => {
+    const d = desk();
+    d.store.set((s) => ({ eris: { ...s.eris, state: "thinking" } }));
+    const calls = ["a", "b", "c"].map((id) => ask(id));
+    for (const call of calls) asksFor(d.store).add(call);
+    d.store.set((s) => ({ eris: { ...s.eris, state: "idle" } }));
+    await expect(answerAsk(d.ctx, "다 해")).resolves.toBe("Done, all 3 go ahead.");
+    for (const call of calls) expect(call.yes).toHaveBeenCalledOnce();
+    expect(asksFor(d.store).list()).toEqual([]);
+
+    const careful = desk();
+    careful.store.set((s) => ({ eris: { ...s.eris, state: "thinking" } }));
+    const plain = ask("d");
+    const send = ask("send", { tier: 3 });
+    asksFor(careful.store).add(plain);
+    asksFor(careful.store).add(send);
+    careful.store.set((s) => ({ eris: { ...s.eris, state: "idle" } }));
+    await expect(answerAsk(careful.ctx, "all of them")).resolves.toBe(
+      "One of them can’t be taken back, so I’ll ask one at a time.",
+    );
+    expect(plain.yes).not.toHaveBeenCalled();
+    expect(send.yes).not.toHaveBeenCalled();
+    expect(asksFor(careful.store).asked()?.ask.id).toBe("d");
+  });
+
+  it("a spoken answer counts only within the answer window; a typed one any time", async () => {
+    const d = desk();
+    asksFor(d.store).add(ask("a"));
+    d.advance(9_000);
+    await expect(answerAsk(d.ctx, "yes", { spoken: true })).resolves.toBe("Done, going ahead.");
+    asksFor(d.store).add(ask("b"));
+    await settle(d);
+    d.advance(11_000);
+    expect(answerAsk(d.ctx, "yes", { spoken: true })).toBeUndefined();
+    expect(d.shown.at(-1)).toBe("Shall Codex do b?");
+    await expect(answerAsk(d.ctx, "yes")).resolves.toBe("Done, going ahead.");
+
+    const wide = desk({ settings: { "desk.eris.answer-window": 20 } });
+    asksFor(wide.store).add(ask("c"));
+    wide.advance(15_000);
+    await expect(answerAsk(wide.ctx, "no", { spoken: true })).resolves.toBe("All right, I won’t.");
+  });
+
+  it("her own question heard back is no answer, and no answer counts while she asks", async () => {
+    const d = desk({ manner: { voice: true }, slowVoice: true });
+    const heard = vi.fn();
+    offs.push(onAsking(d.store, heard));
+    const call = ask("a");
+    asksFor(d.store).add(call);
+    // While she asks aloud, her follow-up ear closes and nothing she hears answers.
+    expect(heard).toHaveBeenCalledOnce();
+    expect(answerAsk(d.ctx, "yes", { spoken: true })).toBeUndefined();
+    await expect(answerAsk(d.ctx, "Shall Codex do a?", { spoken: true })).resolves.toBe("");
+    await d.spoken();
+    // Her question, heard from the speaker after she ends, is dropped too; the person's yes counts.
+    await expect(answerAsk(d.ctx, "shall codex do a", { spoken: true })).resolves.toBe("");
+    expect(call.yes).not.toHaveBeenCalled();
+    await expect(answerAsk(d.ctx, "yes", { spoken: true })).resolves.toBe("Done, going ahead.");
+    expect(call.yes).toHaveBeenCalledOnce();
   });
 
   it("desk.eris.ask-now asks the waiting question again", async () => {
