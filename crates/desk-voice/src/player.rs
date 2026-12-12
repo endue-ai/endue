@@ -84,8 +84,15 @@ impl Player {
     }
 
     /// Say `text` in `lang`, one of the desk's six: with the approved local model where its
-    /// helper has the language, with the system's voice otherwise (ADR 0493).
-    pub fn start(&self, model: Option<&Path>, id: &str, text: &str, lang: &str) -> io::Result<()> {
+    /// helper has the language, in `voice` (ADR 0618), with the system's voice otherwise (ADR 0493).
+    pub fn start(
+        &self,
+        model: Option<&Path>,
+        id: &str,
+        text: &str,
+        lang: &str,
+        voice: &str,
+    ) -> io::Result<()> {
         if id.is_empty() || id.len() > 128 || text.trim().is_empty() || !SPOKEN.contains(&lang) {
             return Err(io::Error::other("invalid voice request"));
         }
@@ -114,7 +121,10 @@ impl Player {
                     .as_mut()
                     .and_then(|c| c.stdin.as_mut())
                     .ok_or_else(|| io::Error::other("voice pipe closed"))?;
-                serde_json::to_writer(&mut *input, &serde_json::json!({"text":text,"lang":lang}))?;
+                serde_json::to_writer(
+                    &mut *input,
+                    &serde_json::json!({"text":text,"lang":lang,"voice":voice}),
+                )?;
                 input.write_all(b"\n")?;
                 input.flush()
             })();
@@ -286,7 +296,7 @@ mod tests {
         let local: Vec<_> = SPOKEN.into_iter().filter(|lang| has_local(lang)).collect();
         assert_eq!(local, ["en", "ko"]);
         let player = Player::new("no-helper".into(), |_, _| {});
-        let refused = player.start(None, "id", "hola", "es").unwrap_err();
+        let refused = player.start(None, "id", "hola", "es", "aiden").unwrap_err();
         assert_eq!(refused.to_string(), "invalid voice request");
     }
 
@@ -309,7 +319,11 @@ done
         fs::set_permissions(&helper, fs::Permissions::from_mode(0o700)).unwrap();
         let (tx, rx) = mpsc::channel();
         let player = Player::new(helper, move |id, ok| tx.send((id, ok)).unwrap());
-        let start = |id, text| player.start(Some(dir.path()), id, text, "ko").unwrap();
+        let start = |id, text| {
+            player
+                .start(Some(dir.path()), id, text, "ko", "aiden")
+                .unwrap()
+        };
         let ended = |id: &str| {
             assert_eq!(
                 rx.recv_timeout(Duration::from_secs(5)).unwrap(),

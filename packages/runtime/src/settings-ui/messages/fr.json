@@ -424,5 +424,7 @@
   "settingsUi.erisFeedPaceStretch": "Pause après",
   "settingsUi.erisFeedPaceStretchHint": "La durée sans pause de cinq minutes avant qu’elle le dise.",
   "settingsUi.erisFeedPaceNight": "Tard le soir",
-  "settingsUi.erisFeedPaceNightHint": "De cette heure jusqu’à 5 h, elle le dit une fois."
+  "settingsUi.erisFeedPaceNightHint": "De cette heure jusqu’à 5 h, elle le dit une fois.",
+  "settingsUi.erisFeedHabits": "Habitudes en routines",
+  "settingsUi.erisFeedHabitsHint": "Quand vous lancez les mêmes commandes vers la même heure trois jours ou plus, elle demande une fois s’il faut en faire une routine. Seuls les noms des commandes et les heures sont gardés."
 }
