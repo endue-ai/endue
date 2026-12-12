@@ -208,6 +208,14 @@ impl Hub {
             .unwrap_or_default()
     }
 
+    /// The person said `text` on `device` and it answered one of Eris's questions: keep both lines.
+    pub fn answered(&self, device: &str, text: &str, reply: Option<&str>) {
+        self.keep(device, json!({ "who": "me", "text": text }));
+        if let Some(reply) = reply {
+            self.keep(device, json!({ "who": "eris", "text": reply }));
+        }
+    }
+
     /// What waits now: sent to every open page when it changed.
     pub fn set_waiting(&self, items: Vec<Waiting>) {
         let mut last = lock(&self.waiting);
@@ -216,10 +224,17 @@ impl Hub {
         }
         *last = items.clone();
         drop(last);
-        let frame = json!({ "type": "waiting", "items": items });
-        for (_, stream) in lock(&self.streams).values() {
-            let _ = stream.send(Frame::Data(frame.clone()));
-        }
+        self.broadcast(&json!({ "type": "waiting", "items": items }));
+    }
+
+    /// `frame` to every open page; how many it reached.
+    pub fn broadcast(&self, frame: &Value) -> u64 {
+        let streams = lock(&self.streams);
+        let sent = streams
+            .values()
+            .filter(|(_, stream)| stream.send(Frame::Data(frame.clone())).is_ok())
+            .count();
+        u64::try_from(sent).unwrap_or(u64::MAX)
     }
 
     /// Whether a request of `device` sent at `t` with `nonce` may run at `now` (ms since the epoch).

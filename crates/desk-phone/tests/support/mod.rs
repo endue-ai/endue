@@ -6,7 +6,7 @@ use std::io::{BufRead, BufReader, Read, Write};
 use std::net::{Ipv4Addr, TcpStream};
 use std::path::PathBuf;
 use std::sync::mpsc::{self, Receiver, Sender};
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, Weak};
 use std::time::{Duration, SystemTime};
 
 use desk_bridge::PhoneStatus;
@@ -26,6 +26,12 @@ pub struct FakeDesk {
     listeners: Mutex<Vec<Sender<DeskEvent>>>,
     /// Steps pushed before brain.say answers, as a fast brain does.
     pub early: Mutex<Vec<(String, Option<String>)>>,
+    /// Lines offered to the runtime first: device, line id, text.
+    pub offered: Mutex<Vec<(String, String, String)>>,
+    /// How the runtime answers an offered line, from another thread as it would: taken, reply.
+    pub verdict: Mutex<Option<(bool, Option<String>)>>,
+    /// The host the runtime answers through.
+    pub host: Mutex<Option<Weak<Phone>>>,
 }
 
 impl FakeDesk {
@@ -73,6 +79,19 @@ impl Desk for FakeDesk {
     }
     fn changed(&self, paired: Option<String>) {
         self.changes.lock().unwrap().push(paired);
+    }
+    fn offer(&self, device: &str, line_id: &str, text: &str) {
+        let entry = (device.to_owned(), line_id.to_owned(), text.to_owned());
+        self.offered.lock().unwrap().push(entry);
+        let verdict = self.verdict.lock().unwrap().clone();
+        let host = self.host.lock().unwrap().as_ref().and_then(Weak::upgrade);
+        if let (Some((taken, reply)), Some(host)) = (verdict, host) {
+            let line_id = line_id.to_owned();
+            std::thread::spawn(move || {
+                std::thread::sleep(Duration::from_millis(20));
+                assert!(host.line_taken(&line_id, taken, reply));
+            });
+        }
     }
     fn subscribe(&self) -> Receiver<DeskEvent> {
         let (tell, heard) = mpsc::channel();
