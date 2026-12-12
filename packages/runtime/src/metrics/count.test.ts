@@ -1,5 +1,6 @@
 // The counter API and the desk's commands for how Eris is doing (ADR 0666, #1319).
 import { describe, expect, it, vi } from "vitest";
+import { ERASE as ERASE_KEEPS, mountKeeps, READ as READ_KEEPS } from "../keeps/mount";
 import { countMetric, loadMetrics, METRICS_SETTING, saveMetrics, timeMetric } from "./count";
 import { ERASE, type MetricsRead, mountMetrics, READ } from "./mount";
 import { COUNTS, MEASURES, TIMES } from "./names";
@@ -42,6 +43,7 @@ function desk(settings: Record<string, unknown> = {}, stored?: unknown) {
     kept,
     release: () => release?.(),
     run: async (id: string) => commands.get(id)?.run(),
+    spec: (id: string) => commands.get(id) as { agent?: { readOnly?: boolean } } | undefined,
     stored: () => kept.get(METRICS_KEY) as TallyState | undefined,
   };
 }
@@ -117,5 +119,14 @@ describe("the desk's commands", () => {
     const after = (await d.run(READ)) as MetricsRead;
     expect(after.rows.every((r) => r.month.verdict === "none")).toBe(true);
     off();
+  });
+
+  it("offers its read, and what she keeps, to agents read-only, never an erase (ADR 0667)", () => {
+    const d = desk();
+    d.release();
+    const offs = [mountMetrics(d.ctx as never), mountKeeps(d.ctx as never, { call: vi.fn() })];
+    for (const id of [READ, READ_KEEPS]) expect(d.spec(id)?.agent?.readOnly).toBe(true);
+    for (const id of [ERASE, ERASE_KEEPS]) expect(d.spec(id)?.agent).toBeUndefined();
+    for (const off of offs) off();
   });
 });
