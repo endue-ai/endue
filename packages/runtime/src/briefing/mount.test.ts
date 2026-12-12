@@ -239,4 +239,21 @@ describe("Eris's briefing", () => {
     await meeting.settle();
     expect(meeting.said).toHaveLength(1);
   });
+
+  it("away holds the briefing until the person is back (#1350)", async () => {
+    const OPEN: AttentionState = {
+      active: [],
+      unknown: [],
+      voice: true,
+      hud: true,
+      listen: true,
+      since: "",
+    };
+    const d = desk({ room: { ...OPEN, active: ["away"], voice: false, listen: false } });
+    await d.settle();
+    expect(d.said).toEqual([]);
+    d.attention.take(OPEN);
+    await d.settle();
+    expect(d.said).toHaveLength(1);
+  });
 });

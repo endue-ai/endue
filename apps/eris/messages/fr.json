@@ -74,5 +74,8 @@
   "hud.problem": "Ça n’a pas marché",
   "hud.close": "Masquer jusqu’au prochain appel d’Eris",
   "hud.move": "Faites glisser pour déplacer. Double-cliquez pour le remettre en haut.",
-  "hud.choices": "Dites un numéro, ou choisissez"
+  "hud.choices": "Dites un numéro, ou choisissez",
+  "hud.timer": "Minuteur",
+  "hud.due": "Comme demandé",
+  "hud.timers": "Minuteurs en cours"
 }
