@@ -14,6 +14,10 @@
         <span id="hud-state"></span>
         <p id="hud-heard" hidden></p>
         <p id="hud-line" hidden></p>
+        <div id="hud-progress" hidden>
+          <span id="hud-progress-text"></span>
+          <progress id="hud-progress-bar" class="desk-progress" max="100" hidden></progress>
+        </div>
       </div>
       <button id="hud-close" class="desk-btn" type="button">
         <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
@@ -21,6 +25,7 @@
         </svg>
       </button>
       <ol id="hud-choices" hidden></ol>
+      <ul id="hud-timers" hidden></ul>
     </main>
     <script type="module">
       import { mountHud, nativeSend, wordsOf } from "./hud.js";

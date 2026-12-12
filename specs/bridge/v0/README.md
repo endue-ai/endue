@@ -545,6 +545,23 @@ stop is lowered and a time that passed follows the routine's `missed`. Nothing i
 says whether the halt is on and what stopped; `brain.halted` tells the runtime the same, also when a
 spoken "stop everything" or the shell's shortcut halted. Only the runtime may call it.
 
+**brain.undo** (JV-19, ADR 0655) takes back what Eris did for the person's last request. Every command
+answered `ok` inside one of her turns (a brain.say turn, the person's own short-path pick in it, a
+routine run) is one of her acts, kept in memory for her last 20 requests; the undoable ones land on the
+stack with one `group` and `request` (the person's line, or the routine's name). brain.undo picks her
+newest request that still has an act to undo, or one that cannot be undone she has not told yet, and
+undoes its entries newest first wherever they sit on the stack, unless a later entry of another caller
+or request touches the same path or command: then nothing is undone and `after` names it. The answer
+names the request, the titles undone (`done`), the titles that cannot be undone (`kept`: irreversible
+commands, and the computer's clicks, typing, keys and drags), the inverse invocations it started, and an
+`error` when one stopped it half way. `redo` does her newest undone request again, oldest first. On a
+halt, the requests whose turns stopped are marked `stopped`. Only the runtime may call it.
+
+**brain.acts** lists what she did for her last requests, newest first (`limit`, 5 when absent, at most
+20): the request, when she last acted on it, `stopped`, and each act's command, title and `undo`:
+`can`, `cannot`, `nothing` (opened or showed something) or `undone`. Read-only commands are not acts.
+Only the runtime may call it.
+
 **brain.agents.list** returns one page of the person's agents, newest first, as the brain contract's
 `listAgents` answers it (`AgentList` in `specs/brain/v0`, passed through): `spaceId` keeps the agents in
 that space, `status` keeps one status, and `page` (from 1) and `limit` (1 to 100) choose the page, with
@@ -655,7 +672,8 @@ it was). For a command, the core invokes the inverse with `{ args, result }` and
 `invocationId` (its answer reaches the caller as `cmd.answered`); for a write, it restores the version
 before answering, and for a rename, a copy or a new folder it runs the inverse itself before answering. `undone` is the entry, absent when the stack is empty. `cmd.undone { entry, by, redo }`
 goes to the caller and to subscribers. An inverse run by cmd.undo pushes nothing. Entries next to
-each other on the stack with the same `caller` and `group` are one step: cmd.undo undoes them all, newest
+each other on the stack with the same `caller` and `group` (file operations, or entries that carry a
+`request`: one request of Eris's, ADR 0655) are one step: cmd.undo undoes them all, newest
 first, and cmd.redo redoes them all, oldest first, with one `cmd.undone` that names the newest. When one
 of them fails, those already undone (or redone) stay so, the rest stay on their side as a group, and the
 answer is the error.
@@ -918,7 +936,7 @@ characters of assistant text. The question body is the text the caller supplied 
 computer under `computer:see`, and **computer.point** shows the person where something is under it: a ring round a
 frame with a one-line caption, over any app for a few seconds, sent to the runtime as the event `computer.point`
 (ADR 0635); **computer.input.click**, **.move**, **.drag**, **.scroll**, **.type** and
-**.keys**, **computer.ax.perform**, **computer.apps.launch**, **.activate** and **.quit**, **computer.do**, and
+**.keys**, **computer.ax.perform**, **computer.apps.launch**, **.activate**, **.hide** and **.quit**, **computer.do**, and
 **computer.stop** operate it under `computer:control` (ADR 0120, ADR 0123). The core serves them
 through the desk-computer driver the app injects; without one, or on a platform without one (anything
 but macOS today), every call is `unsupported`. A scope's `apps` (bundle ids) limit a call to those apps:
@@ -949,6 +967,17 @@ bundle is one), a symbolic link, a file with an execute bit, and executables, sc
 images and installer packages by type are refused before the system is asked, again just before the
 open. It needs a read of the file and `computer:control` for the app that opens it; an agent's card
 names both.
+
+**computer.apps.hide** hides a running app by its pid, as the Dock's Hide does (ADR 0662): showing it
+again undoes it, so an agent's hide asks for no card. **computer.volumes.list** (under `computer:see`)
+lists the disks that can be ejected, never the startup disk, and **computer.volumes.eject** ejects one by
+its path under `computer:control`, asking for no card either; when the system refuses (a program still
+uses the disk), its refusal is the answer as it said it, and nothing is forced. **computer.trash.empty**
+empties the Trash and answers how many items it held. It cannot be taken back: an agent never calls it
+itself; it asks through `endue.computer.empty-trash`, an irreversible command that waits for the
+person's approval at every call and is held while they are away (ADR 0500), and the computer app names
+that invocation, good for one emptying. Where the system offers no way (Linux and Windows today) each
+is `unsupported`.
 
 **update.status**, **update.check**, **update.download** and **update.apply** drive the desk's own
 updates (ADR 0054). Each needs an `update:manage` scope, which the desk grants to the runtime and the
@@ -1245,6 +1274,15 @@ answered, every request of a phone, served or refused, is a `perm` log entry of 
 what a phone says goes to Eris as the person's own line. `phone.changed` tells the runtime of each
 change (`paired` names a phone that just paired). Only the runtime calls and hears them; every other
 caller is `permission_denied`, and a desk that cannot serve the page answers `unsupported`.
+
+**phone.asks** (ADR 0646) publishes the questions Eris holds (ADR 0621) to every open phone page and every page
+that opens; the list replaces the one before. A tier 3 question, an act that cannot be taken back, carries a
+two-digit `code` for the phone, a number of its own, and only that number typed on the phone approves it.
+While a list is published, a phone's line is first sent to the runtime as **phone.line**; the runtime reads it
+as an answer and says so with **phone.lineTaken** (`taken`, and the `reply` the phone shows). A line not taken,
+or without a verdict within 2 s, goes to Eris as the person's line. **phone.tell** says her line to every open
+page now (`delivered` counts them; nothing is kept for later): what she would say first while the person is
+away from the desk. Only the runtime calls and hears them.
 
 **attention.get** (ADR 0630) answers what the desk tells of the person now, so Eris knows when to
 speak, when only to show and when to wait: the `active` signals (`meeting`: a meeting app in front, or

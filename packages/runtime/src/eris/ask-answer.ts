@@ -1,14 +1,15 @@
 /**
- * The person's answer to what Eris asks, read from their next typed or spoken line (ADR 0621):
- * yes, no or later; a change ("제목만 바꿔서 보내"); an unclear line ("음", "응 아니"); or the
- * two-digit number a tier 3 question shows. A line that reads as none of them is no answer and
- * goes on to Eris. No model reads it: these lists decide, in the desk's six languages.
+ * The person's answer to what Eris asks, read from their next typed or spoken line (ADR 0621, ADR
+ * 0623): yes (once), for this conversation, no, later, all of them; an unclear line ("음", "응
+ * 아니"); or the two-digit number a tier 3 question shows. A no that says more ("아니, 제목만 바꿔서
+ * 보내") carries its line; a cut-in word ("잠깐") is no answer. A line that reads as none of them is no
+ * answer and goes on to Eris. No model reads it: these lists decide, in the desk's six languages.
  */
 import type { Language } from "@endue-ai/bridge";
 
 export type Reading =
-  | { kind: "yes" | "no" | "later" | "unclear" }
-  | { kind: "change"; line: string }
+  | { kind: "yes" | "conversation" | "later" | "all" | "unclear" }
+  | { kind: "no"; line?: string }
   | { kind: "number"; n: number };
 
 /** Longer lines are what the person wants said, not a plain answer. */
@@ -16,8 +17,8 @@ const MAX_CHARS = 24;
 const MAX_WORDS = 4;
 /** Chinese and Japanese are read by how a line starts, so only very short lines count. */
 const MAX_CJK = 8;
-/** A change is still a reply, not a new errand. */
-const MAX_CHANGE = 200;
+/** A no that says more is still a reply, not a new errand. */
+const MAX_LINE = 200;
 
 const YES = new Set(
   (
@@ -46,9 +47,32 @@ const LATER = [
   "nichtjetzt",
 ];
 const HESITATE = new Set(
-  "음 흠 글쎄 잠깐 뭐 뭐라고 어어 hmm um uh erm wait what maybe euh bof ähm hm".split(" "),
+  "음 흠 글쎄 뭐 뭐라고 어어 hmm um uh erm what maybe euh bof ähm hm".split(" "),
 );
-// A word that changes what is about to happen: the line is a change, not a plain yes or no.
+/** Words that cut her off (JV-02c): never an answer. */
+const CUT_IN = new Set("잠깐 잠깐만 잠시만 wait hold attends attendez warte moment".split(" "));
+/** For this conversation (the card's "Allow for this conversation"), by its words run together. */
+const CONVERSATION = [
+  "이번대화",
+  "대화동안",
+  "대화하는동안",
+  "thisconversation",
+  "theconversation",
+  "この会話",
+  "这次对话",
+  "本次对话",
+  "cetteconversation",
+  "diesesgespräch",
+  "diesengespräch",
+  "diesemgespräch",
+];
+/** All of them: an all-word, alone or with a yes-word, and no stop-word. */
+const ALL = new Set("다 전부 모두 all everything 全部 tout tous toutes alle alles".split(" "));
+const ALL_WITH = new Set(
+  "해 해줘 허용 허락 승인 진행 yes allow approve to of them go oui ja お願い 可以 好".split(" "),
+);
+const STOP_WORDS = /멈춰|중지|그만|stop|止め|停|arrête|stopp|halt/u;
+/** A word that changes what is about to happen: not a yes; with a no or alone, a no that says more. */
 const CHANGE = [
   "바꿔",
   "바꾸",
@@ -78,7 +102,8 @@ const CHANGE = [
   "aber ",
 ];
 const CJK = /[぀-ヿ㐀-鿿]/u;
-const CJK_LATER = /^(後で|あとで|また後で|等会|等一下|稍后|回头|以后再说)/u;
+const CJK_CUT_IN = /^(ちょっと待|待って|等一下|等等|稍等)/u;
+const CJK_LATER = /^(後で|あとで|また後で|等会|稍后|回头|以后再说)/u;
 const CJK_NO = /^(いいえ|いや|やめて|結構|不|别|算了)/u;
 const CJK_YES = /^(はい|うん|ええ|お願い|どうぞ|好|是的|行|可以|对)/u;
 const CJK_HESITATE = /^(えっと|うーん|ええと|嗯\?|这个|那个)/u;
@@ -96,26 +121,41 @@ export function readAnswer(line: string, lang: Language): Reading | undefined {
   const text = plain(line);
   if (!text) return undefined;
   const words = text.split(" ");
-  const n = spokenNumber(text, lang) ?? spokenNumber(words[0] ?? "", lang);
-  if (n !== undefined && n >= 10 && n <= 99) return { kind: "number", n };
-  if (text.length <= MAX_CHANGE && CHANGE.some((cue) => `${text} `.includes(cue)))
-    return { kind: "change", line: line.trim() };
   const first = words[0] ?? "";
+  if (CUT_IN.has(first) || CJK_CUT_IN.test(text)) return undefined;
+  const n = spokenNumber(text, lang) ?? spokenNumber(first, lang);
+  if (n !== undefined && n >= 10 && n <= 99) return { kind: "number", n };
+  const joined = words.join("");
   const yes = words.some((w) => YES.has(w));
   const no = words.some((w) => NO.has(w));
-  const opens = YES.has(first) || NO.has(first);
-  if (opens && words.length >= MAX_WORDS && text.length <= MAX_CHANGE)
-    return { kind: "change", line: line.trim() };
+  if (text.length <= MAX_LINE && CONVERSATION.some((c) => joined.includes(c)))
+    return no ? { kind: "unclear" } : { kind: "conversation" };
+  if (isAll(words, text)) return { kind: "all" };
+  const changes = text.length <= MAX_LINE && CHANGE.some((cue) => `${text} `.includes(cue));
+  const opensNo = NO.has(first);
+  const opensYes = YES.has(first);
+  const more = words.length >= MAX_WORDS && text.length <= MAX_LINE;
+  if ((opensNo && (more || changes)) || (changes && !opensYes))
+    return { kind: "no", line: line.trim() };
+  if (opensYes && (more || changes)) return { kind: "unclear" };
   if (CJK.test(text)) return cjk(text);
   if (text.length > MAX_CHARS || words.length > MAX_WORDS) return undefined;
-  if ((YES.has(first) && no && !NO.has(first)) || (NO.has(first) && yes && !YES.has(first)))
-    return { kind: "unclear" };
+  if ((opensYes && no && !opensNo) || (opensNo && yes && !opensYes)) return { kind: "unclear" };
   if (HESITATE.has(first)) return { kind: "unclear" };
-  const joined = words.join("");
   if (LATER.some((p) => joined.startsWith(p))) return { kind: "later" };
-  if (NO.has(first)) return { kind: "no" };
-  if (YES.has(first)) return { kind: "yes" };
+  if (opensNo) return { kind: "no" };
+  if (opensYes) return { kind: "yes" };
   return undefined;
+}
+
+/** "다 해", "all of them", "全部": an all-word with nothing but yes-words, and no stop. */
+function isAll(words: string[], text: string): boolean {
+  if (STOP_WORDS.test(text) || words.length > MAX_WORDS) return false;
+  const cjkAll = /^(全部|全て|すべて)/u.test(text) && text.length <= MAX_CJK;
+  if (cjkAll) return true;
+  return (
+    words.some((w) => ALL.has(w)) && words.every((w) => ALL.has(w) || ALL_WITH.has(w) || YES.has(w))
+  );
 }
 
 function cjk(text: string): Reading | undefined {

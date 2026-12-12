@@ -1,0 +1,11 @@
+{
+  "phone.yes": "했어요.",
+  "phone.no": "하지 않을게요.",
+  "phone.later": "나중에 다시 물을게요.",
+  "phone.sent": "전달했어요.",
+  "phone.failed": "하지 못했어요.",
+  "phone.number": "되돌릴 수 없는 일이라 말로는 허락할 수 없어요. 허락하려면 이 번호를 입력하세요: {code}.",
+  "phone.wrongNumber": "번호가 달라요. 허락하려면 이 번호를 입력하세요: {code}.",
+  "phone.atDesk": "데스크에서 답하시도록 남겨 둘게요.",
+  "phone.unclear": "“응”, “아니”, “나중에” 중 하나로 답해 주세요."
+}

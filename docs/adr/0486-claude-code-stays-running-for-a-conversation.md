@@ -46,7 +46,7 @@ re-reading of the transcript at every step, and keeps no files.
   brain contract has no Stop, so a stopped turn's process waits for the next line or its idle time.
 * **Pictures.** A step with a picture runs once the old way, with only `Read` (ADR 0466).
 * **Codex** has no streaming input and keeps one run per answer.
-* **Confinement** (ADR 0670). Claude Code and Codex, run for the brain, start outside the sandbox
+* **Confinement** (ADR 0690). Claude Code and Codex, run for the brain, start outside the sandbox
   of ADR 0505, as the person's own programs, not under a fixed minimal profile. A profile they could
   run under would hold the person's keychain (Claude Code keeps its sign-in there and refreshes it),
   writes to their own folders in the home (`~/.claude`, `~/.claude.json`, `~/.codex`) and every host

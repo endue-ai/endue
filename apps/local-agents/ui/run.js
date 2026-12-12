@@ -1,7 +1,8 @@
 // Runs agent programs through the bridge: `proc.spawn` without a shell, output read line by line
 // from `proc.output` events by process id until `proc.exit`, a timeout and a stop that kill, the
 // usual install folders tried once when the desk's PATH misses a program, and one ask with
-// `perm.request` when the grant is missing. Every failure is an AgentError whose message is the
+// `perm.request` when the grant is missing. A run for an agent's command names its invocation, so
+// the core runs the program confined to that agent's grants (ADR 0665). Every failure is an AgentError whose message is the
 // sentence the person reads.
 
 import { COMMANDS } from "./catalog.js";
@@ -12,7 +13,8 @@ import { t } from "./say.js";
  * @typedef {import("@endue-ai/bridge").BridgeEvent} BridgeEvent
  * @typedef {"stdout" | "stderr"} Stream
  * @typedef {{ code: number | null, signal: string | null, stderr: string, timedOut: boolean, stopped: boolean }} Outcome
- * @typedef {{ cwd?: string, timeoutMs?: number, onLine(stream: Stream, line: string): void }} StartOptions
+ * @typedef {{ cwd?: string, timeoutMs?: number, invocationId?: string,
+ *   onLine(stream: Stream, line: string): void }} StartOptions
  * @typedef {{ procId: string, done: Promise<Outcome>, stop(): Promise<void> }} Handle
  * @typedef {{ setTimeout(fn: () => void, ms: number): unknown, clearTimeout(id: unknown): void }} Timers
  */
@@ -115,15 +117,17 @@ export function createRunner(bridge, options = {}) {
    * @param {string} command
    * @param {string[]} args
    * @param {string | undefined} cwd
+   * @param {string} [invocationId] the agent's command invocation the program runs for
    * @returns {Promise<{ procId: string }>}
    */
-  const spawn = async (command, args, cwd) => {
+  const spawn = async (command, args, cwd, invocationId) => {
     const chosen = path() || (fallback.has(command) ? FALLBACK_PATH : "");
     const params = {
       command,
       args,
       ...(cwd ? { cwd } : {}),
       env: { ...AGENT_ENV, ...(chosen ? { PATH: chosen } : {}) },
+      ...(invocationId ? { invocationId } : {}),
       scope: scope(),
     };
     const refused = (/** @type {unknown} */ error) => {
@@ -201,7 +205,7 @@ export function createRunner(bridge, options = {}) {
    * @returns {Promise<Handle>}
    */
   const start = async (command, args, options) => {
-    const { procId } = await spawn(command, args, options.cwd);
+    const { procId } = await spawn(command, args, options.cwd, options.invocationId);
     // Nothing is ever written to an agent program, so its input ends at once: one that reads an
     // input that is a pipe to its end before it starts would otherwise wait as long as the desk runs.
     bridge.call("proc.write", { procId, data: "", close: true, scope: scope() }).catch(() => {});

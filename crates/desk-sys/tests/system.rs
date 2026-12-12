@@ -180,3 +180,100 @@ fn the_unsupported_system_has_no_way_for_the_radios_either() {
         Err(ErrorCode::Unsupported)
     );
 }
+
+/// #1324 (ADR 0660): the fake reads and sets the output device and the input source, refusing an
+/// id it does not list, and plays, pauses and skips; a system without a way answers `unsupported`.
+#[test]
+fn the_fake_picks_the_output_and_the_input_source_and_plays() {
+    use system::Media;
+    let fake = FakeSystem::new();
+    let outputs = fake.outputs().unwrap();
+    assert_eq!(outputs.current.as_deref(), Some("BuiltInSpeakerDevice"));
+    assert_eq!(outputs.list.len(), 2);
+    let sources = fake.input_sources().unwrap();
+    assert_eq!(sources.current.as_deref(), Some("com.apple.keylayout.ABC"));
+
+    fake.set_output("AirPods-UID").unwrap();
+    assert_eq!(
+        fake.outputs().unwrap().current.as_deref(),
+        Some("AirPods-UID")
+    );
+    let korean = "com.apple.inputmethod.Korean.2SetKorean";
+    fake.set_input_source(korean).unwrap();
+    assert_eq!(
+        fake.input_sources().unwrap().current.as_deref(),
+        Some(korean)
+    );
+    let unknown = fake.set_output("Nowhere").unwrap_err();
+    assert_eq!(unknown.code, ErrorCode::NotFound);
+    assert_eq!(
+        fake.set_input_source("com.apple.keylayout.Dvorak")
+            .unwrap_err()
+            .code,
+        ErrorCode::NotFound
+    );
+
+    assert!(!fake.playing());
+    fake.media(Media::PlayPause).unwrap();
+    assert!(fake.playing());
+    fake.media(Media::Next).unwrap();
+    fake.media(Media::Previous).unwrap();
+    fake.media(Media::PlayPause).unwrap();
+    assert!(!fake.playing());
+    assert_eq!(
+        fake.calls(),
+        [
+            Call::Output("AirPods-UID".into()),
+            Call::InputSource(korean.into()),
+            Call::Media(Media::PlayPause),
+            Call::Media(Media::Next),
+            Call::Media(Media::Previous),
+            Call::Media(Media::PlayPause),
+        ]
+    );
+
+    let none = system::Unsupported;
+    for code in [
+        none.outputs().map(drop).unwrap_err().code,
+        none.set_output("AirPods-UID").unwrap_err().code,
+        none.input_sources().map(drop).unwrap_err().code,
+        none.set_input_source(korean).unwrap_err().code,
+        none.media(Media::PlayPause).unwrap_err().code,
+        none.open_pane(system::Pane::Keyboard).unwrap_err().code,
+    ] {
+        assert_eq!(code, ErrorCode::Unsupported);
+    }
+}
+
+/// On a Mac, by hand: picks another output device and input source, reads each back, puts both
+/// back, then pauses and resumes what plays. Start something playing first.
+/// `cargo test -p desk-sys --features system --test system -- --ignored picks`
+#[cfg(target_os = "macos")]
+#[test]
+#[ignore = "changes this Mac's output, input source and playback for a moment"]
+fn a_mac_picks_and_reads_back_the_output_and_the_input_source() {
+    let os = system::os();
+    for (read, set) in [
+        (
+            &(|| os.outputs()) as &dyn Fn() -> Result<system::Choices, desk_sys::Error>,
+            &(|id: &str| os.set_output(id)) as &dyn Fn(&str) -> Result<(), desk_sys::Error>,
+        ),
+        (
+            &(|| os.input_sources()),
+            &(|id: &str| os.set_input_source(id)),
+        ),
+    ] {
+        let before = read().unwrap();
+        let was = before.current.clone().unwrap();
+        let Some(other) = before.list.iter().find(|c| c.id != was) else {
+            continue;
+        };
+        set(&other.id).unwrap();
+        assert_eq!(read().unwrap().current.as_deref(), Some(other.id.as_str()));
+        set(&was).unwrap();
+        assert_eq!(read().unwrap().current, Some(was));
+    }
+    os.media(system::Media::PlayPause).unwrap();
+    std::thread::sleep(std::time::Duration::from_secs(2));
+    os.media(system::Media::PlayPause).unwrap();
+}

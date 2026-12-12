@@ -16,22 +16,30 @@
  * shared screen and while the person speaks or types; on speakers she says an item's `aloud` line
  * and shows the content, in full only into headphones or as Settings allows. "이런 건 말하지 마"
  * right after an item quiets its kind (`quiet.ts`). What came of each item is counted (`counts.ts`).
+ * While the person is away (ADR 0631) everything waits, and each line is offered once to an open
+ * phone page (ADR 0646): one the page took is told. Back with more than one line held, she says how
+ * many in one line ("그동안 두 가지가 있었어요.") and shows their list on her HUD.
  */
 import type { BridgeClient, Language } from "@endue-ai/bridge";
+import { attentionText, thingsText } from "../attention/copy";
 import { replyVoice } from "../eris/local-voice";
 import { mannerOf } from "../eris/manner";
 import { voiceIf } from "../eris/mouth";
 import { OFFER_MS, offersFor } from "../eris/offer";
+import { countMetric } from "../metrics/count";
+import type { CountName } from "../metrics/names";
+import { phoneOf } from "../phone/tell";
 import type { ShellCtx } from "../shell/context";
 import { feedText } from "./copy";
 import { COUNTS_KEY, type CountKind, Counts } from "./counts";
 import { type ItemHooks, openFeedEntry } from "./entry";
 import { Feed } from "./feed";
 import { watchHabits } from "./habit-source";
+import { feedInlet } from "./inlet";
 import { momentFor } from "./moment";
 import { watchPace } from "./pace-source";
 import { QUIET, quiet, quieted, quietKeyOf, quietName, quietOf } from "./quiet";
-import { contentAloud, roomKey, signalsOf, watchRoom } from "./room";
+import { awayNow, contentAloud, roomKey, signalsOf, watchRoom } from "./room";
 import {
   dailyLimit,
   FEED_KEY,
@@ -52,6 +60,14 @@ export const LATER_MS = 15 * 60_000;
 const TICK_MS = 30_000;
 /** How long after a change the feed is written to the shell storage. */
 const SAVE_MS = 1000;
+/** What came of an item, as the quality counters name it (ADR 0666). */
+const METRIC_OF = {
+  said: "feed.said",
+  shown: "feed.said",
+  taken: "feed.taken",
+  dismissed: "feed.dismissed",
+  quieted: "feed.quieted",
+} as const satisfies Record<CountKind, CountName>;
 
 export interface FeedOptions {
   /** Say a line aloud (the desk's voice by default); called only while her voice is on. */
@@ -62,7 +78,7 @@ export interface FeedOptions {
   doc?: Document;
 }
 
-type Ctx = Pick<ShellCtx, "store" | "eris" | "wall" | "bridge" | "runtime" | "attention">;
+type Ctx = Pick<ShellCtx, "store" | "eris" | "wall" | "bridge" | "runtime" | "attention" | "brief">;
 
 const timers = (ms: number, run: () => void) => {
   run();
@@ -87,6 +103,10 @@ export function mountFeed(
   let locked = false;
   let quietUntil = 0;
   let mounted = true;
+  /** Lines waited while the person was away, to be caught up in one line. */
+  let heldAway = false;
+  /** The lines offered to the phone pages during this time away, by key: each once. */
+  const phoned = new Set<string>();
   /** What the sources that asked hear of their items, by key. */
   const hooks = new Map<string, ItemHooks>();
   let counts = new Counts();
@@ -94,6 +114,8 @@ export function mountFeed(
   const saveCounts = () => void ctx.bridge.storage.set(COUNTS_KEY, counts.toJSON()).catch(() => {});
   const count = (item: FeedItem, kind: CountKind) => {
     counts.add(item.source, kind, ctx.wall());
+    // The quality page counts the same, across sources (ADR 0666).
+    countMetric(ctx, METRIC_OF[kind]);
     clearTimeout(savingCounts);
     savingCounts = setTimeout(saveCounts, SAVE_MS);
   };
@@ -159,6 +181,49 @@ export function mountFeed(
     });
   };
 
+  /** Back from away: how many came up, in one line, and their list on her HUD (ADR 0631). */
+  const catchUp = (items: FeedItem[], voiced: boolean) => {
+    const now = ctx.wall();
+    const words = lang();
+    const line = attentionText(words, "back", { things: thingsText(words, items.length) });
+    const list = attentionText(words, "back.list", { list: items.map((i) => i.line).join(" ") });
+    ctx.eris.say(line);
+    if (ctx.brief) ctx.brief(list);
+    else ctx.eris.say(list);
+    const spoken = voiced && mannerOf(store.get()).voice;
+    if (voiced) {
+      aloud(line, words);
+      feed?.spoke(now);
+    }
+    for (const item of items) {
+      count(item, spoken ? "said" : "shown");
+      feed?.told(item);
+      hooks.get(item.key)?.told?.(item);
+    }
+    quietUntil = now + GAP_MS;
+    offersFor(store).drop();
+  };
+
+  /** While away, each held line not offered yet goes to the open phone pages; one taken is told. */
+  const toPhone = (items: FeedItem[]) => {
+    const phone = ctx.attention ? phoneOf(ctx.attention) : undefined;
+    if (!phone) return;
+    for (const item of items) {
+      if (phoned.has(item.key)) continue;
+      phoned.add(item.key);
+      void phone.tell(item.line, "feed").then(
+        (took) => {
+          if (!took || !feed || !awayNow(ctx)) return;
+          if (!feed.due(ctx.wall()).some((due) => due.key === item.key)) return;
+          count(item, "shown");
+          feed.told(item);
+          hooks.get(item.key)?.told?.(item);
+        },
+        () => {},
+      );
+    }
+  };
+
   /** Say what is due, if now is the moment for it. */
   const consider = () => {
     if (!feed || !mounted) return;
@@ -178,11 +243,25 @@ export function mountFeed(
       return false;
     });
     const top = sayable[0];
-    if (!top) return;
+    const away = awayNow(ctx);
+    if (!away) phoned.clear();
+    if (!top) {
+      if (!away) heldAway = false;
+      return;
+    }
+    if (away) {
+      heldAway = true;
+      toPhone(sayable);
+      return;
+    }
     if (now < quietUntil && top.importance !== "urgent") return;
     const when = momentFor(top.importance, manner, moment);
     if (when === "hold" || when === "quiet") return;
     const voiced = when === "say" && feed.maySpeak(now, dailyLimit(settings));
+    if (heldAway) {
+      heldAway = false;
+      if (sayable.length > 1) return catchUp(sayable, voiced);
+    }
     tell(top, sayable.length - 1, voiced);
   };
 
@@ -274,6 +353,12 @@ export function mountFeed(
     // Habits she noticed, offered once as routines (ADR 0628).
     offs.push(watchHabits(ctx, core, { on: () => sourceOn(settings, "habits"), take, every }).stop);
     offs.push(openFeedEntry(store, { take, drop: (key) => feed?.remove(key) }));
+    // Her promises, told elsewhere (ADR 0650): kept as told, for when she is asked.
+    offs.push(
+      feedInlet(store).open((item) => {
+        if (feed?.add(item) !== "quiet") feed?.told(item);
+      }),
+    );
     offs.push(every(TICK_MS, consider));
   });
 

@@ -1,12 +1,14 @@
 //! phone.* (ADR 0645): the page a paired phone opens on the local network, managed by the runtime
 //! alone through the host the boot attaches (`Core::set_phone`), and `phone.changed` to the runtime.
+//! #1311 (ADR 0646): the runtime alone publishes questions, tells lines and says whether a phone's
+//! line answered, and `phone.line` reaches the runtime alone.
 
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use desk_bridge::{
-    BridgeError, BridgeEvent, BridgeRequest, BridgeResponse, ErrorCode, PhoneDevice, PhonePairing,
-    PhoneQr, PhoneState, PhoneStatus,
+    BridgeError, BridgeEvent, BridgeRequest, BridgeResponse, ErrorCode, PhoneAsk, PhoneDevice,
+    PhonePairing, PhoneQr, PhoneState, PhoneStatus, PhoneTellKind,
 };
 use desk_core::{Core, PhoneHost, PhoneRefusal, Roots};
 use serde_json::{Value, json};
@@ -16,6 +18,9 @@ use serde_json::{Value, json};
 struct Host {
     enabled: Mutex<bool>,
     devices: Mutex<Vec<PhoneDevice>>,
+    asks: Mutex<Vec<PhoneAsk>>,
+    told: Mutex<Vec<(String, PhoneTellKind)>>,
+    taken: Mutex<Vec<(String, bool, Option<String>)>>,
 }
 
 impl Host {
@@ -68,6 +73,24 @@ impl PhoneHost for Host {
         let gone = devices.len() < before;
         drop(devices);
         gone.then(|| self.status_now())
+    }
+
+    fn asks(&self, items: Vec<PhoneAsk>) -> u64 {
+        *self.asks.lock().unwrap() = items;
+        1
+    }
+
+    fn tell(&self, text: &str, kind: PhoneTellKind) -> u64 {
+        self.told.lock().unwrap().push((text.to_owned(), kind));
+        2
+    }
+
+    fn line_taken(&self, line_id: &str, taken: bool, reply: Option<String>) -> bool {
+        self.taken
+            .lock()
+            .unwrap()
+            .push((line_id.to_owned(), taken, reply));
+        line_id == "l-1"
     }
 }
 
@@ -214,4 +237,62 @@ fn eight_phones_refuse_a_ninth_pairing() {
     core.set_phone(Arc::new(Full));
     let full = call(&core, "desk", "phone.pair", json!({})).unwrap_err();
     assert_eq!(full.code, ErrorCode::AlreadyExists);
+}
+
+#[test]
+fn the_runtime_alone_publishes_questions_and_hears_lines() {
+    let core = core();
+    let host = Arc::new(Host::default());
+    core.set_phone(host.clone());
+    let asks =
+        json!({ "items": [{ "id": "approval:a7", "line": "보낼까요?", "tier": 3, "code": 47 }] });
+    let tell = json!({ "text": "회의가 10분 뒤에 있어요.", "kind": "feed" });
+    let taken = json!({ "lineId": "l-1", "taken": true, "reply": "보냈어요." });
+    for caller in ["endue.notes", "agent:eris", "cli", "routine:daily"] {
+        for (method, params) in [
+            ("phone.asks", asks.clone()),
+            ("phone.tell", tell.clone()),
+            ("phone.lineTaken", taken.clone()),
+        ] {
+            let refused = call(&core, caller, method, params).unwrap_err();
+            assert_eq!(
+                refused.code,
+                ErrorCode::PermissionDenied,
+                "{caller} {method}"
+            );
+        }
+    }
+    assert!(host.asks.lock().unwrap().is_empty());
+    assert!(host.told.lock().unwrap().is_empty());
+    assert!(host.taken.lock().unwrap().is_empty());
+
+    let shown = call(&core, "desk", "phone.asks", asks).unwrap();
+    assert_eq!(shown["open"], 1);
+    assert_eq!(host.asks.lock().unwrap()[0].code, Some(47));
+    let told = call(&core, "desk", "phone.tell", tell).unwrap();
+    assert_eq!(told["delivered"], 2);
+    assert_eq!(host.told.lock().unwrap()[0].1, PhoneTellKind::Feed);
+    assert_eq!(
+        call(&core, "desk", "phone.lineTaken", taken).unwrap(),
+        json!({})
+    );
+    let late = json!({ "lineId": "l-9", "taken": false });
+    assert_eq!(
+        call(&core, "desk", "phone.lineTaken", late)
+            .unwrap_err()
+            .code,
+        ErrorCode::NotFound
+    );
+
+    // A phone's line reaches the runtime alone.
+    let heard = core.events().subscribe_addressed();
+    core.phone_line("Zt3kQ9-x_2a", "l-2", "47");
+    let delivery = heard.recv_timeout(Duration::from_secs(2)).unwrap();
+    assert_eq!(delivery.to, Some(vec!["desk".to_owned()]));
+    let BridgeEvent::PhoneLine(line) = delivery.event else {
+        panic!("not phone.line: {:?}", delivery.event);
+    };
+    assert_eq!(line.data.device_id, "Zt3kQ9-x_2a");
+    assert_eq!(line.data.line_id, "l-2");
+    assert_eq!(line.data.text, "47");
 }
