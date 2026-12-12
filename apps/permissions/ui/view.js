@@ -355,19 +355,16 @@ export function createView(doc, actions, t, options = {}) {
         " ",
         el("code", {}, model.target),
       );
-      const { preview, size, task, always, app } = model;
+      const { preview, size, task } = model;
       const pre = pick("#approval-preview");
       pre.hidden = !preview;
       pre.replaceChildren(...(preview ? previewLines(preview) : []));
       pick("#approval-more").hidden = !preview?.truncated;
       pick("#approval-size").textContent = size ? t("approval.size", { size }) : "";
       pick("#approval-task").textContent = task ?? "";
+      // Three answers at most (ADR 0641): Allow for this conversation, recommended, when the call
+      // offers it; Allow once; Deny. No lasting answer is offered for an irreversible call.
       pick("[data-answer=task]").hidden = !task;
-      pick("#approval-always").textContent = always ?? "";
-      pick("[data-answer=always]").hidden = !always;
-      const appButton = pick("[data-answer=app]");
-      appButton.hidden = !app;
-      appButton.textContent = app ?? "";
       drawSame(card, model.same ?? [], t, (id) => actions.open?.(id));
       pick("#approval-waiting").textContent =
         model.waiting > 0 ? t("waiting", { count: model.waiting }) : "";

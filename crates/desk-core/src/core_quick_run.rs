@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 
 use crate::agent_tools::invoke;
 use crate::conversation_sink::Sink;
+use crate::core_shortcut_lines::said_after;
 use crate::eris_lines::{FAILED_LINE, localized};
 use crate::handler::Core;
 use crate::language::Language;
@@ -67,7 +68,9 @@ impl Core {
             );
             return;
         }
-        sink.publish(BrainTurnKind::Delta, Some(&pick.said));
+        // A shortcut's short output is what she says (ADR 0640).
+        let said = said_after(pick, &output).unwrap_or_else(|| pick.said.clone());
+        sink.publish(BrainTurnKind::Delta, Some(&said));
         sink.publish(BrainTurnKind::Completed, None);
     }
 }

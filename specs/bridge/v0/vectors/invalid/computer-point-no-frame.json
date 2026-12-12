@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "computer.point says what to ring",
+  "instance": {
+    "id": 22,
+    "method": "computer.point",
+    "params": {
+      "caption": "Save is here",
+      "scope": {
+        "permission": "computer:see"
+      }
+    }
+  }
+}

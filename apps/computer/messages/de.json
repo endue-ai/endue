@@ -5,6 +5,7 @@
   "command.resume": "Computer: Eris die Computernutzung wieder erlauben",
   "command.look": "Computer: Bildschirm ansehen",
   "command.find": "Computer: auf dem Bildschirm suchen",
+  "command.point": "Computer: zeigen, wo etwas ist",
   "command.click": "Computer: klicken",
   "command.type": "Computer: tippen",
   "command.keys": "Computer: Tasten drücken",

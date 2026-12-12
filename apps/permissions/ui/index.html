@@ -86,16 +86,15 @@
         <p id="approval-more" class="kind" data-t="preview.more" hidden></p>
         <p id="approval-size"></p>
         <p id="approval-task"></p>
-        <p id="approval-always"></p>
         <div id="approval-same" hidden></div>
       </div>
       <div class="actions" data-for="approval">
         <button type="button" data-answer="list" class="desk-btn" hidden></button>
+        <button type="button" data-answer="task" class="desk-btn desk-btn-primary"
+          ><span data-t="answer.task"></span> <span class="recommended" data-t="answer.recommended"></span
+        ></button>
         <button type="button" data-answer="once" class="desk-btn" data-t="answer.once"></button>
-        <button type="button" data-answer="task" class="desk-btn" data-t="answer.task"></button>
-        <button type="button" data-answer="always" class="desk-btn" data-t="answer.always" hidden></button>
-        <button type="button" data-answer="app" class="desk-btn" hidden></button>
-        <button type="button" data-answer="deny" class="desk-btn" data-t="answer.deny"></button>
+        <button type="button" data-answer="deny" class="desk-btn desk-btn-quiet refuse" data-t="answer.deny"></button>
       </div>
       <p id="approval-waiting"></p>
     </section>
