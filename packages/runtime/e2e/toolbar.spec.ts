@@ -12,9 +12,10 @@ test("the drawers open from the keyboard, one at a time", async ({ page }) => {
   const apps = bar.getByRole("button", { name: /^Apps/ });
   const access = bar.getByRole("button", { name: /^Access/ });
   await expect(apps).toContainText("6 on");
-  // Dock, Eris, the sidebar and the toolbar ask for four kinds: app:manage, brain:converse,
-  // cmd:invoke (Eris) and fs:read (the drawer lists every kind an app requests, #423).
-  await expect(access).toContainText("4 permissions");
+  // Dock, Eris, the sidebar and the toolbar ask for five kinds: app:manage, brain:converse,
+  // cmd:invoke (Eris), fs:read and fs:write (Eris's Export, through dialog.save; the drawer lists
+  // every kind an app requests, #423).
+  await expect(access).toContainText("5 permissions");
   await expect(apps).toHaveAttribute("aria-expanded", "false");
 
   await apps.focus();
@@ -30,6 +31,7 @@ test("the drawers open from the keyboard, one at a time", async ({ page }) => {
   await expect(region).toContainText("Run commands");
   await expect(region).toContainText("Read files");
   await expect(region).toContainText("Eris (${home}/**)");
+  await expect(region).toContainText("Write files");
   await expect(region).toContainText("Manage apps");
   await expect(region).toContainText("Dock, Apps, Status");
 

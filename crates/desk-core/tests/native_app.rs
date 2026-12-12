@@ -193,7 +193,7 @@ mod process {
             .map(|_| fs::File::open("/dev/null").unwrap())
             .collect();
         #[cfg(not(unix))]
-        let occupied = ();
+        let occupied: Vec<fs::File> = Vec::new();
         let extra = native_fixture::environment(tag);
         let process = native::NativeProcess::start(&core, &launch, &extra, move |ended| {
             let _ = tx.send(ended);

@@ -18,7 +18,12 @@ const VERSION: u32 = 1;
 pub(crate) struct DeviceServer {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub(crate) label: Option<String>,
+    /// The program to run; empty for a local web service.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
     pub(crate) command: String,
+    /// The local web service to connect to (Streamable HTTP, ADR 0562), in place of a command.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub(crate) url: Option<String>,
     #[serde(default)]
     pub(crate) args: Vec<String>,
     #[serde(default)]
@@ -30,7 +35,10 @@ pub(crate) struct DeviceServer {
 impl DeviceServer {
     /// Whether `other` launches the same program the same way: what the person approved.
     pub(crate) fn same_launch(&self, other: &Self) -> bool {
-        self.command == other.command && self.args == other.args && self.env == other.env
+        self.command == other.command
+            && self.url == other.url
+            && self.args == other.args
+            && self.env == other.env
     }
 }
 
@@ -47,6 +55,23 @@ pub(crate) struct DeviceFile {
     /// The init.yaml servers turned off on this device.
     #[serde(default)]
     pub(crate) off: BTreeSet<String>,
+    /// The tools the person turned off, by wire name, per server id (ADR 0563).
+    #[serde(
+        default,
+        rename = "toolsOff",
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
+    pub(crate) tools_off: BTreeMap<String, BTreeSet<String>>,
+    /// The names of the secrets kept in the OS keychain, per server id (ADR 0564).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub(crate) secrets: BTreeMap<String, BTreeSet<String>>,
+    /// Counts each change of a server's secret values, so the supervisor reconnects it.
+    #[serde(
+        default,
+        rename = "secretStamps",
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
+    pub(crate) secret_stamps: BTreeMap<String, u64>,
 }
 
 fn version() -> u32 {
@@ -80,6 +105,35 @@ impl LocalMcp {
     }
 }
 
+/// A local web service's address, as the desk reaches it (ADR 0562).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Loopback {
+    /// What the person approves: `127.0.0.1:<port>` or `localhost:<port>`, as `net:fetch` hosts it.
+    pub host: String,
+    /// Where the desk connects: the same address on `127.0.0.1`.
+    pub connect: String,
+}
+
+/// `url` when it is plain http on 127.0.0.1 or localhost, without credentials; None otherwise.
+pub fn mcp_loopback(url: &str) -> Option<Loopback> {
+    let rest = url.strip_prefix("http://")?;
+    let (authority, path) = rest.find('/').map_or((rest, ""), |at| rest.split_at(at));
+    if authority.contains('@') || path.chars().any(char::is_whitespace) || url.len() > 2048 {
+        return None;
+    }
+    let (name, port) = match authority.split_once(':') {
+        Some((name, port)) => (name, port.parse::<u16>().ok().filter(|p| *p > 0)?),
+        None => (authority, 80),
+    };
+    if name != "127.0.0.1" && name != "localhost" {
+        return None;
+    }
+    Some(Loopback {
+        host: format!("{name}:{port}"),
+        connect: format!("http://127.0.0.1:{port}{path}"),
+    })
+}
+
 fn read(path: &Path) -> Option<DeviceFile> {
     let bytes = fs::read(path).ok()?;
     serde_json::from_slice(&bytes).ok()
@@ -111,6 +165,7 @@ mod tests {
         let server = DeviceServer {
             label: None,
             command: "notes-mcp".to_owned(),
+            url: None,
             args: vec!["--root".to_owned(), "a b".to_owned()],
             env: vec!["TOKEN".to_owned()],
             enabled: true,
@@ -122,5 +177,27 @@ mod tests {
         fs::write(&path, b"{ not json").unwrap();
         assert_eq!(LocalMcp::open(path).file, DeviceFile::default());
         let _ = fs::remove_dir_all(dir);
+    }
+
+    #[test]
+    fn only_plain_http_on_this_computer_is_a_loopback_url() {
+        let local = mcp_loopback("http://localhost:4317/mcp").unwrap();
+        assert_eq!(local.host, "localhost:4317");
+        assert_eq!(local.connect, "http://127.0.0.1:4317/mcp");
+        assert_eq!(
+            mcp_loopback("http://127.0.0.1").unwrap().host,
+            "127.0.0.1:80"
+        );
+        for refused in [
+            "https://127.0.0.1:4317/mcp",
+            "http://example.com/mcp",
+            "http://user:pw@127.0.0.1:1/",
+            "http://127.0.0.1:0/",
+            "http://127.0.0.1:99999/",
+            "http://127.0.0.1.evil.com/",
+            "http://[::1]:4317/",
+        ] {
+            assert_eq!(mcp_loopback(refused), None, "{refused}");
+        }
     }
 }

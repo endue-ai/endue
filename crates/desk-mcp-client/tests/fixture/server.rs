@@ -9,6 +9,9 @@
 //! - `env` `{ name }` (read-only): the variable's value in this process, or "(unset)".
 //! - `grow`: adds the tool `extra` and sends `notifications/tools/list_changed`.
 //!
+//! It offers one resource (`fixture://notes/today`, "buy milk") and one prompt (`summarize`, argument
+//! `topic`).
+//!
 //! `--needs <path>` reads the file first and exits when it cannot, as a server that cannot work
 //! confined does. `--protocol <version>` answers that version to `initialize`. It writes one line that is not JSON
 //! to stdout first (servers should not; clients should cope) and one line to stderr, and exits when
@@ -56,6 +59,9 @@ fn main() {
             "ping" => Ok(json!({})),
             "tools/list" => Ok(list(&params, grown)),
             "tools/call" => call(&params, &mut grown),
+            "resources/list" | "resources/read" | "prompts/list" | "prompts/get" => {
+                offered(method, &params)
+            }
             other => Err((-32601, format!("no method {other}"))),
         };
         let reply = match answer {
@@ -82,7 +88,7 @@ fn initialize(params: &Value, forced: Option<&str>) -> Value {
     });
     json!({
         "protocolVersion": version,
-        "capabilities": { "tools": { "listChanged": true } },
+        "capabilities": { "tools": { "listChanged": true }, "resources": {}, "prompts": {} },
         "serverInfo": { "name": "desk-mcp-fixture", "version": "0.1.0" }
     })
 }
@@ -153,5 +159,25 @@ fn call(params: &Value, grown: &mut bool) -> Result<Value, (i64, String)> {
         }
         "extra" if *grown => Ok(text("extra".to_owned())),
         other => Err((-32602, format!("no tool {other}"))),
+    }
+}
+
+/// The one resource and the one prompt it offers.
+fn offered(method: &str, params: &Value) -> Result<Value, (i64, String)> {
+    const NOTE: &str = "fixture://notes/today";
+    match method {
+        "resources/list" => Ok(json!({ "resources": [{ "uri": NOTE, "name": "today",
+            "title": "Today's note", "mimeType": "text/plain" }] })),
+        "resources/read" if params["uri"] == NOTE => Ok(json!({ "contents": [
+            { "uri": NOTE, "mimeType": "text/plain", "text": "buy milk" }] })),
+        "prompts/list" => Ok(json!({ "prompts": [{ "name": "summarize",
+            "description": "Summarizes a topic.",
+            "arguments": [{ "name": "topic", "required": true }] }] })),
+        "prompts/get" if params["name"] == "summarize" => {
+            let topic = params["arguments"]["topic"].as_str().unwrap_or("nothing");
+            Ok(json!({ "messages": [{ "role": "user",
+                "content": { "type": "text", "text": format!("Summarize {topic}.") } }] }))
+        }
+        _ => Err((-32602, format!("nothing for {method}"))),
     }
 }

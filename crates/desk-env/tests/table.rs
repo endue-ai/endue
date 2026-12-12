@@ -32,12 +32,27 @@ fn read(dir: &Path, found: &mut Vec<(PathBuf, String)>) {
     }
 }
 
+/// Names the sources hold that look like the desk's variables and are not: each with the file that
+/// holds it and what it is.
+const NOT_VARIABLES: &[(&str, &str, &str)] = &[(
+    "DESK_CLIPBOARD",
+    "crates/desk-sys/src/clipboard/x11/atoms.rs",
+    "the X11 atom of the property a selection is copied into",
+)];
+
 /// The desk's variables that `source` holds as a string.
 fn named(source: &str) -> impl Iterator<Item = &str> {
     let of_a_name = |c: char| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '_';
     source.split('"').filter(move |text| {
         (text.starts_with("DESK_") || text.starts_with("ENDUE_")) && text.chars().all(of_a_name)
     })
+}
+
+/// Whether `name` in the file at `path` is one of [`NOT_VARIABLES`].
+fn not_a_variable(path: &Path, name: &str) -> bool {
+    NOT_VARIABLES
+        .iter()
+        .any(|(not, file, _)| *not == name && path.ends_with(file))
 }
 
 /// Whether `source` reads the variable `name` through its constant, or holds it as a string.
@@ -59,7 +74,7 @@ fn every_variable_the_sources_name_is_in_the_table() {
     for (path, text) in &sources {
         for name in named(text) {
             read += 1;
-            if !known.contains(name) {
+            if !known.contains(name) && !not_a_variable(path, name) {
                 lacking.push(format!("{name} in {}", path.display()));
             }
         }
@@ -70,6 +85,24 @@ fn every_variable_the_sources_name_is_in_the_table() {
         "add each to the table in crates/desk-env/src/table:\n{}",
         lacking.join("\n")
     );
+}
+
+#[test]
+fn what_looks_like_a_variable_and_is_not_is_still_where_it_was_and_not_in_the_table() {
+    let sources = sources();
+    for (name, file, what) in NOT_VARIABLES {
+        let held = sources
+            .iter()
+            .any(|(path, text)| path.ends_with(file) && named(text).any(|n| n == *name));
+        assert!(
+            held,
+            "{file} no longer holds {name} ({what}): take it off NOT_VARIABLES"
+        );
+        assert!(
+            table().all(|var| var.name != *name),
+            "{name} is {what}, not a variable"
+        );
+    }
 }
 
 #[test]

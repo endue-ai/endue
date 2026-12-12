@@ -1097,7 +1097,17 @@
     "BrainTurnKind": {
       "description": "started, delta (more text), completed; error (the turn failed, for example read-only after a takeover); offline (the brain is unreachable, the turn waits) and online (it resumed); tool (Eris hands work to an app command: the core runs the brain's call) and tool-result (the command answered and its answer went back to the brain); waiting (brain.run only: a call of the turn waits for the person's approval on the desk, text says what waits).",
       "type": "string",
-      "enum": ["started", "delta", "completed", "error", "offline", "online", "tool", "tool-result", "waiting"]
+      "enum": [
+        "started",
+        "delta",
+        "completed",
+        "error",
+        "offline",
+        "online",
+        "tool",
+        "tool-result",
+        "waiting"
+      ]
     },
     "BrainTurnTool": {
       "description": "tool and tool-result only: the command a brain.say turn's tool call runs, so the desk can show Eris going to its app and coming back (ADR 0089).",

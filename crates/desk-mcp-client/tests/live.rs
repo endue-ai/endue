@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::time::{Duration, Instant};
 
-use desk_bridge::{BridgeError, BridgeRequest, BridgeResponse, Permission};
+use desk_bridge::{BridgeError, BridgeEvent, BridgeRequest, BridgeResponse, Permission};
 use desk_core::{Core, Prompter, Roots};
 use desk_mcp_client::Supervisor;
 use serde_json::{Value, json};
@@ -42,7 +42,10 @@ fn setup(tag: &str) -> (Arc<Core>, PathBuf, Person) {
         home: dir.join("home"),
     })
     .with_prompter(person.clone())
-    .with_mcp_file(dir.join("mcp-local.json"));
+    .with_mcp_file(dir.join("mcp-local.json"))
+    .with_mcp_keychain(Some(
+        Arc::new(desk_sys::keychain::fake::FakeKeychain::new()),
+    ));
     for permission in [
         json!({ "permission": "perm:manage" }),
         json!({ "permission": "cmd:invoke", "ids": ["*"] }),
@@ -203,4 +206,117 @@ fn removing_forgets_the_approval() {
         2,
         "removal forgot the approval"
     );
+}
+
+#[test]
+fn a_tool_turned_off_is_no_command() {
+    let (core, home, person) = setup("tool");
+    let _supervisor = Supervisor::attach(&core, home);
+    save(&core, "fixture", FIXTURE, json!([]));
+    turn(&core, "fixture", true);
+    until("its tools are commands", || commands(&core, "fixture") == 5);
+    let tools = call(&core, "mcp.tools", json!({ "id": "fixture" })).unwrap();
+    assert_eq!(tools["tools"].as_array().unwrap().len(), 5);
+    let off = json!({ "id": "fixture", "tool": "echo", "enabled": false });
+    call(&core, "mcp.setTool", off).unwrap();
+    until("echo is no command", || {
+        commands(&core, "fixture") == 4 && state(&core, "fixture")["state"] == "ready"
+    });
+    let tools = call(&core, "mcp.tools", json!({ "id": "fixture" })).unwrap();
+    let echo = tools["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|t| t["name"] == "echo")
+        .cloned();
+    assert_eq!(echo.unwrap()["enabled"], false);
+    let on = json!({ "id": "fixture", "tool": "echo", "enabled": true });
+    call(&core, "mcp.setTool", on).unwrap();
+    until("echo is back", || commands(&core, "fixture") == 5);
+    assert_eq!(person.asked.load(Ordering::SeqCst), 1, "asked once in all");
+}
+
+/// Run `mcp.<server>.<tool>` and answer its result as text, or why it did not start (the server
+/// may be reconnecting).
+fn run(core: &Core, id: &str, args: Value) -> String {
+    let events = core.events().subscribe();
+    let scope = json!({ "permission": "cmd:invoke", "ids": [id] });
+    let started = call(
+        core,
+        "cmd.invoke",
+        json!({ "id": id, "args": args, "scope": scope }),
+    );
+    let started = match started {
+        Ok(started) => started,
+        Err(why) => return why.message,
+    };
+    let invocation = started["invocationId"].as_str().unwrap().to_owned();
+    // A call that meets a reconnect may never be answered; the caller asks again.
+    loop {
+        let Ok(event) = events.recv_timeout(Duration::from_secs(5)) else {
+            return "no answer".to_owned();
+        };
+        if let BridgeEvent::CmdAnswered(answered) = event
+            && answered.data.invocation_id == invocation
+        {
+            return serde_json::to_value(answered.data).unwrap().to_string();
+        }
+    }
+}
+
+#[test]
+fn a_secret_reaches_the_program() {
+    let (core, home, person) = setup("secret");
+    let _supervisor = Supervisor::attach(&core, home);
+    save(&core, "fixture", FIXTURE, json!([]));
+    let secret = json!({ "id": "fixture", "name": "FIXTURE_TOKEN", "value": "kept-in-keychain" });
+    call(&core, "mcp.setSecret", secret).unwrap();
+    turn(&core, "fixture", true);
+    until("it is ready", || {
+        state(&core, "fixture")["state"] == "ready"
+    });
+    let env = || run(&core, "mcp.fixture.env", json!({ "name": "FIXTURE_TOKEN" }));
+    assert!(env().contains("kept-in-keychain"));
+    assert_eq!(person.asked.load(Ordering::SeqCst), 1);
+    // A new value reconnects it without asking again.
+    let value = json!({ "id": "fixture", "name": "FIXTURE_TOKEN", "value": "rotated" });
+    call(&core, "mcp.setSecret", value).unwrap();
+    until("it has the new value", || {
+        state(&core, "fixture")["state"] == "ready" && env().contains("rotated")
+    });
+    assert_eq!(
+        person.asked.load(Ordering::SeqCst),
+        1,
+        "a new value asks nothing"
+    );
+    // A new name is part of what the person approves.
+    let other = json!({ "id": "fixture", "name": "OTHER_TOKEN", "value": "x" });
+    call(&core, "mcp.setSecret", other).unwrap();
+    until("it is asked again", || {
+        person.asked.load(Ordering::SeqCst) == 2
+    });
+}
+
+#[test]
+fn resources_and_prompts_are_read() {
+    let (core, home, _) = setup("reads");
+    let _supervisor = Supervisor::attach(&core, home);
+    save(&core, "fixture", FIXTURE, json!([]));
+    let early = call(&core, "mcp.resources", json!({ "id": "fixture" })).unwrap_err();
+    assert_eq!(serde_json::to_value(early.code).unwrap(), "unsupported");
+    turn(&core, "fixture", true);
+    until("it is ready", || {
+        state(&core, "fixture")["state"] == "ready"
+    });
+    let listed = call(&core, "mcp.resources", json!({ "id": "fixture" })).unwrap();
+    assert_eq!(listed["resources"][0]["uri"], "fixture://notes/today");
+    let uri = json!({ "id": "fixture", "uri": "fixture://notes/today" });
+    let read = call(&core, "mcp.readResource", uri).unwrap();
+    assert_eq!(read["contents"][0]["text"], "buy milk");
+    let prompts = call(&core, "mcp.prompts", json!({ "id": "fixture" })).unwrap();
+    assert_eq!(prompts["prompts"][0]["arguments"][0]["required"], true);
+    let asked = json!({ "id": "fixture", "name": "summarize", "arguments": { "topic": "rust" } });
+    let got = call(&core, "mcp.getPrompt", asked).unwrap();
+    assert_eq!(got["messages"][0]["text"], "Summarize rust.");
+    assert_eq!(got["messages"][0]["role"], "user");
 }

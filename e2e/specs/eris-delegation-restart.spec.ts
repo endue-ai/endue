@@ -150,6 +150,8 @@ describe("eris: delegated work across a relaunch", () => {
     );
     expect(tasksOf(dataFile(BATCH))[1]?.text).toBe("Slow answer.");
     // Each program ran once: the joined one was never started again, the waiting one not at all.
-    expect(readFileSync(join(home(), "starts"), "utf8")).toBe("quick\nslow\n");
+    // The first two start together (delegation.ts runs up to four at once), in either order.
+    const starts = readFileSync(join(home(), "starts"), "utf8").split("\n").filter(Boolean);
+    expect(starts.sort()).toEqual(["quick", "slow"]);
   });
 });

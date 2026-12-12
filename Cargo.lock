@@ -2213,8 +2213,10 @@ dependencies = [
  "desk-core",
  "desk-env",
  "desk-ipc",
+ "desk-sys",
  "jsonschema",
  "serde_json",
+ "ureq",
 ]
 
 [[package]]

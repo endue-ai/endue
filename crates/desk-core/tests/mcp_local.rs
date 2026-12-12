@@ -193,3 +193,34 @@ fn the_supervisor_reads_desired_state_and_reports_status() {
     watch.recv_timeout(Duration::from_secs(1)).unwrap();
     assert!(core.mcp_desired().iter().all(|d| d.id != "catalog"));
 }
+
+#[test]
+fn a_loopback_url_is_saved_and_others_are_refused() {
+    let dir = folder("url");
+    let core = core(&dir);
+    let saved = json!({ "id": "catalog", "url": "http://127.0.0.1:4317/mcp" });
+    call(&core, "desk", "mcp.save", saved).unwrap();
+    let catalog = server(&list(&core), "catalog").clone();
+    assert_eq!(catalog["url"], "http://127.0.0.1:4317/mcp");
+    assert!(catalog.get("command").is_none());
+    let desired = core.mcp_desired();
+    let wanted = desired.iter().find(|d| d.id == "catalog").unwrap();
+    assert_eq!(wanted.url.as_deref(), Some("http://127.0.0.1:4317/mcp"));
+    for refused in [
+        json!({ "id": "a", "url": "https://127.0.0.1:4317/mcp" }),
+        json!({ "id": "b", "url": "http://example.com/mcp" }),
+        json!({ "id": "c", "url": "http://me:pw@127.0.0.1:4317/mcp" }),
+        json!({ "id": "d", "url": "http://127.0.0.1:4317/mcp", "command": "x" }),
+        json!({ "id": "e" }),
+    ] {
+        let id = refused["id"].clone();
+        let failed = call(&core, "desk", "mcp.save", refused).unwrap_err();
+        assert!(
+            matches!(
+                failed.code,
+                ErrorCode::InvalidValue | ErrorCode::InvalidParams
+            ),
+            "{id}"
+        );
+    }
+}

@@ -13,6 +13,6 @@
     "agent": "claude",
     "state": "running",
     "startedAt": "2026-11-05T09:30:00Z",
-    "open": { "plugin": "endue.terminal" }
+    "open": { "app": "endue.terminal" }
   }
 }

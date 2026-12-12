@@ -57,6 +57,8 @@ pub struct Session {
     connection: Arc<Connection>,
     protocol: String,
     server: String,
+    /// What the server said it offers (`capabilities`).
+    capabilities: Value,
 }
 
 impl Session {
@@ -90,16 +92,30 @@ impl Session {
         connection
             .notify("notifications/initialized", Value::Null)
             .map_err(|why| Failure::Io(why.to_string()))?;
+        let capabilities = answer.get("capabilities").cloned().unwrap_or(Value::Null);
         Ok(Self {
             connection,
             protocol,
             server,
+            capabilities,
         })
     }
 
     /// The protocol version both sides speak.
     pub fn protocol(&self) -> &str {
         &self.protocol
+    }
+
+    /// Whether the server offers `capability` (`resources`, `prompts`, …).
+    pub fn offers(&self, capability: &str) -> bool {
+        self.capabilities
+            .get(capability)
+            .is_some_and(Value::is_object)
+    }
+
+    /// Any other request, answered as the server gives it.
+    pub fn request(&self, method: &str, params: Value, wait: Duration) -> Result<Value, Failure> {
+        self.connection.request(method, params, wait)
     }
 
     /// The name the server gives itself (`serverInfo.name`).

@@ -96,7 +96,7 @@ fn stem(word: &str) -> String {
 /// Hangul, kana and CJK ideographs: scripts written without spaces between words, or with
 /// particles joined to them.
 fn is_wide(c: char) -> bool {
-    matches!(c as u32,
+    matches!(u32::from(c),
         0x1100..=0x11FF | 0x3040..=0x30FF | 0x3130..=0x318F | 0x3400..=0x4DBF
         | 0x4E00..=0x9FFF | 0xAC00..=0xD7A3 | 0xF900..=0xFAFF)
 }

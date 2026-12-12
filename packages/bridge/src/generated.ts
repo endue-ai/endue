@@ -1490,7 +1490,7 @@ export type RunWaitingFor = "approval" | "answer" | "limit";
 
 /** Where the program of a run is shown (#869): the app whose window holds it, and the process of that window's tab as proc.spawn named it. The core sets it on a run under desk.agents.observed whose program runs under a terminal tab of the desk. */
 export interface RunOpen {
-  plugin: string;
+  app: string;
   process: string;
 }
 
@@ -4915,6 +4915,13 @@ export type BridgeRequest =
   | McpSetEnabledRequest
   | McpRemoveRequest
   | McpPreviewImportRequest
+  | McpToolsRequest
+  | McpSetToolRequest
+  | McpSetSecretRequest
+  | McpResourcesRequest
+  | McpReadResourceRequest
+  | McpPromptsRequest
+  | McpGetPromptRequest
   | HandsStartRequest
   | HandsStopRequest
   | HandsPointerRequest;
@@ -7553,14 +7560,17 @@ export type McpSource = "init" | "device";
 /** A server's state in the running desk. off: not enabled, or the person did not allow it. waiting: asking the person for approval. connecting: starting and listing its tools. ready: its tools are commands. failed: it did not start or it stopped; error says why. */
 export type McpState = "off" | "waiting" | "connecting" | "ready" | "failed";
 
-/** One local MCP server. command, args and env are the launch description the person approves; env names variables passed from the desk's environment, never values. tools: how many of its tools are registered as commands while ready. error: the latest reason it is off or failed. */
+/** One local MCP server: a program (command, args, env) or a local web service (url). command, args and env are the launch description the person approves; env names variables passed from the desk's environment, never values. url is the local service the person approves by its host and port. tools: how many of its tools are registered as commands while ready. error: the latest reason it is off or failed. */
 export interface McpServer {
   id: McpServerId;
   source: McpSource;
   label?: string;
-  command: string;
+  command?: string;
+  url?: McpLoopbackUrl;
   args: string[];
   env: McpEnvName[];
+  /** The names of the secrets kept for it in the OS keychain (ADR 0564); never their values. */
+  secrets?: McpSecretName[];
   enabled: boolean;
   state: McpState;
   tools?: number;
@@ -7570,18 +7580,22 @@ export interface McpServer {
 /** The name of an environment variable to pass from the desk's environment. */
 export type McpEnvName = string;
 
-/** Save a device server's definition, new or changed. A new server is saved off. Saving the definition it already has changes nothing. An id init.yaml holds, or a revision that is not the current one, is invalid_value. A changed command, args or env stops a running server and asks the person again before it runs. */
+/** The address of an MCP server that runs on this computer as a local web service (Streamable HTTP): plain http on 127.0.0.1 or localhost, an optional port and path, no credentials. The desk connects to 127.0.0.1 for both, through no proxy, and follows no redirect. */
+export type McpLoopbackUrl = string;
+
+/** Save a device server's definition, new or changed. A new server is saved off. Saving the definition it already has changes nothing. An id init.yaml holds, or a revision that is not the current one, is invalid_value. A changed command, args or env stops a running server and asks the person again before it runs. A save with both a command and a url, or neither, is invalid_value. A changed url asks the person again. */
 export interface McpSaveRequest {
   id: RequestId;
   method: "mcp.save";
   params: McpSaveParams;
 }
 
-/** Parameters of mcp.save. revision: the revision mcp.list answered; when given and stale, the save is refused. */
+/** Parameters of mcp.save: a command (with args and env) or a url, never both. revision: the revision mcp.list answered; when given and stale, the save is refused. */
 export interface McpSaveParams {
   id: McpServerId;
   label?: string;
-  command: string;
+  command?: string;
+  url?: McpLoopbackUrl;
   args?: string[];
   env?: McpEnvName[];
   revision?: number;
@@ -7654,19 +7668,208 @@ export interface McpPreviewImportResult {
   drafts: McpImportDraft[];
 }
 
-/** What importing a draft would do. new: add it under id. same: this device already holds it with the same command line. unsupported: it cannot run as a local program here; reason says why. */
+/** What importing a draft would do. new: add it under id. same: this device already holds it with the same command line. unsupported: it is neither a local program nor a loopback web service the desk speaks to (a remote host, sse, headers); reason says why. */
 export type McpImportStatus = "new" | "same" | "unsupported";
 
-/** One server found in the file. name: its name there. id: the desk id it would be saved under (for same, the id that holds it), free of every id the device and init.yaml hold for something else. env: the names of the variables it passes; values: those whose values the file writes, which are not copied and must come from the desk's environment. */
+/** One server found in the file. name: its name there. command or url: what it would run or connect to. id: the desk id it would be saved under (for same, the id that holds it), free of every id the device and init.yaml hold for something else. env: the names of the variables it passes; values: those whose values the file writes, which are not copied and must come from the desk's environment. */
 export interface McpImportDraft {
   name: string;
   id?: McpServerId;
   status: McpImportStatus;
   command?: string;
+  url?: McpLoopbackUrl;
   args: string[];
   env: McpEnvName[];
   values: McpEnvName[];
   reason?: string;
+}
+
+/** The tools a server listed at its latest connection in this desk, each with whether the person lets it be a command. A server that has not connected since the desk started answers none. not_found for an id neither init.yaml nor this device holds. */
+export interface McpToolsRequest {
+  id: RequestId;
+  method: "mcp.tools";
+  params: McpToolsParams;
+}
+
+/** Parameters of mcp.tools. */
+export interface McpToolsParams {
+  id: McpServerId;
+  scope: ConnectorManagePermission;
+}
+
+/** Result of mcp.tools. */
+export interface McpToolsResult {
+  tools: McpTool[];
+}
+
+/** One tool of a server. name: its name on the wire. readOnly: the server's own hint that it changes nothing. enabled: false when the person turned it off, so it is no command. */
+export interface McpTool {
+  name: string;
+  title?: string;
+  description?: string;
+  readOnly: boolean;
+  enabled: boolean;
+}
+
+/** Turn one tool of a server on or off as a command, kept on this device for init.yaml servers too. Its server reconnects without asking the person again. A choice for a tool the server does not list now is kept. not_found for an unknown server id. */
+export interface McpSetToolRequest {
+  id: RequestId;
+  method: "mcp.setTool";
+  params: McpSetToolParams;
+}
+
+/** Parameters of mcp.setTool. tool: the tool's name on the wire. */
+export interface McpSetToolParams {
+  id: McpServerId;
+  tool: string;
+  enabled: boolean;
+  scope: ConnectorManagePermission;
+}
+
+/** Result of mcp.setTool: the device file's revision after the call. */
+export interface McpSetToolResult {
+  revision: number;
+}
+
+/** The name a secret is passed under: a variable for a program, a header for a local web service. Letters, digits, '_' and '-', starting with a letter or '_'; a variable name has no '-'. */
+export type McpSecretName = string;
+
+/** Keep a secret for a server in the OS keychain, or forget it when value is left out. For a program it is a variable passed to it, for a local web service a header sent with each request. Only the name is kept in the device file; no value is ever answered. A new or removed name asks the person to approve the server again; a new value only reconnects it. unsupported without a keychain; not_found for an unknown server; invalid_value for a name its kind refuses. */
+export interface McpSetSecretRequest {
+  id: RequestId;
+  method: "mcp.setSecret";
+  params: McpSetSecretParams;
+}
+
+/** Parameters of mcp.setSecret. */
+export interface McpSetSecretParams {
+  id: McpServerId;
+  name: McpSecretName;
+  value?: string;
+  scope: ConnectorManagePermission;
+}
+
+/** Result of mcp.setSecret: the device file's revision after the call. */
+export interface McpSetSecretResult {
+  revision: number;
+}
+
+/** List a ready server's resources (ADR 0566). A server that is not ready, or that offers none, is unsupported with the reason; not_found for an unknown id. The person's own: agent: and mcp: callers are refused. */
+export interface McpResourcesRequest {
+  id: RequestId;
+  method: "mcp.resources";
+  params: McpResourcesParams;
+}
+
+/** Parameters of mcp.resources. */
+export interface McpResourcesParams {
+  id: McpServerId;
+  scope: ConnectorManagePermission;
+}
+
+/** Result of mcp.resources. */
+export interface McpResourcesResult {
+  resources: McpResource[];
+}
+
+/** One resource a server offers. */
+export interface McpResource {
+  uri: string;
+  name: string;
+  title?: string;
+  description?: string;
+  mimeType?: string;
+}
+
+/** Read one resource of a ready server: its text contents, cut at 256 KB; binary contents answer their size only. A server that is not ready, or that offers none, is unsupported with the reason; not_found for an unknown id. The person's own: agent: and mcp: callers are refused. */
+export interface McpReadResourceRequest {
+  id: RequestId;
+  method: "mcp.readResource";
+  params: McpReadResourceParams;
+}
+
+/** Parameters of mcp.readResource. */
+export interface McpReadResourceParams {
+  id: McpServerId;
+  uri: string;
+  scope: ConnectorManagePermission;
+}
+
+/** Result of mcp.readResource. */
+export interface McpReadResourceResult {
+  contents: McpResourceContent[];
+}
+
+/** One part of a resource. text: its text, cut true when it was longer than the desk answers. bytes: the size of a binary part, whose bytes are not answered. */
+export interface McpResourceContent {
+  uri: string;
+  mimeType?: string;
+  text?: string;
+  cut?: boolean;
+  bytes?: number;
+}
+
+/** List a ready server's prompts and their arguments. A server that is not ready, or that offers none, is unsupported with the reason; not_found for an unknown id. The person's own: agent: and mcp: callers are refused. */
+export interface McpPromptsRequest {
+  id: RequestId;
+  method: "mcp.prompts";
+  params: McpPromptsParams;
+}
+
+/** Parameters of mcp.prompts. */
+export interface McpPromptsParams {
+  id: McpServerId;
+  scope: ConnectorManagePermission;
+}
+
+/** Result of mcp.prompts. */
+export interface McpPromptsResult {
+  prompts: McpPrompt[];
+}
+
+/** One prompt a server offers. */
+export interface McpPrompt {
+  name: string;
+  title?: string;
+  description?: string;
+  arguments: McpPromptArgument[];
+}
+
+/** One argument of a prompt. */
+export interface McpPromptArgument {
+  name: string;
+  description?: string;
+  required: boolean;
+}
+
+/** Fill one prompt of a ready server with arguments and answer its messages as text. A server that is not ready, or that offers none, is unsupported with the reason; not_found for an unknown id. The person's own: agent: and mcp: callers are refused. */
+export interface McpGetPromptRequest {
+  id: RequestId;
+  method: "mcp.getPrompt";
+  params: McpGetPromptParams;
+}
+
+/** Parameters of mcp.getPrompt. */
+export interface McpGetPromptParams {
+  id: McpServerId;
+  name: string;
+  arguments?: Record<string, string>;
+  scope: ConnectorManagePermission;
+}
+
+/** Result of mcp.getPrompt: the prompt's messages, their text parts joined. */
+export interface McpGetPromptResult {
+  description?: string;
+  messages: McpPromptMessage[];
+}
+
+/** Who a prompt message speaks as. */
+export type McpPromptRole = "user" | "assistant";
+
+/** One message of a filled prompt. */
+export interface McpPromptMessage {
+  role: McpPromptRole;
+  text: string;
 }
 
 /** A server was saved, turned on or off, removed or changed state. Sent to callers that hold connector:manage; a missed one is made up by mcp.list. */
@@ -13161,6 +13364,13 @@ export interface BridgeMethodMap {
   "mcp.setEnabled": { params: McpSetEnabledParams; result: McpSetEnabledResult };
   "mcp.remove": { params: McpRemoveParams; result: McpRemoveResult };
   "mcp.previewImport": { params: McpPreviewImportParams; result: McpPreviewImportResult };
+  "mcp.tools": { params: McpToolsParams; result: McpToolsResult };
+  "mcp.setTool": { params: McpSetToolParams; result: McpSetToolResult };
+  "mcp.setSecret": { params: McpSetSecretParams; result: McpSetSecretResult };
+  "mcp.resources": { params: McpResourcesParams; result: McpResourcesResult };
+  "mcp.readResource": { params: McpReadResourceParams; result: McpReadResourceResult };
+  "mcp.prompts": { params: McpPromptsParams; result: McpPromptsResult };
+  "mcp.getPrompt": { params: McpGetPromptParams; result: McpGetPromptResult };
   "hands.start": { params: HandsStartParams; result: HandsStartResult };
   "hands.stop": { params: HandsStopParams; result: HandsStopResult };
   "hands.pointer": { params: HandsPointerParams; result: HandsPointerResult };
@@ -13462,6 +13672,13 @@ export const BRIDGE_METHODS = [
   "mcp.setEnabled",
   "mcp.remove",
   "mcp.previewImport",
+  "mcp.tools",
+  "mcp.setTool",
+  "mcp.setSecret",
+  "mcp.resources",
+  "mcp.readResource",
+  "mcp.prompts",
+  "mcp.getPrompt",
   "hands.start",
   "hands.stop",
   "hands.pointer",

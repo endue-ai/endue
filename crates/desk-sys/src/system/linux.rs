@@ -12,7 +12,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use super::linux_power::power_from;
-use super::{Act, Appearance, MAX_VOLUME, Power, Shot, Sound, System, check_shot};
+use super::{Act, Appearance, MAX_VOLUME, Power, Shot, Sound, System, check_shot, volume_near};
 use crate::{Error, ErrorCode};
 
 /// Where the tools are looked for, in order. Never `PATH`.
@@ -142,7 +142,7 @@ pub fn parse_wpctl(text: &str) -> Option<Sound> {
         .parse()
         .ok()?;
     Some(Sound {
-        volume: (level * 100.0).round().clamp(0.0, f32::from(MAX_VOLUME)) as u8,
+        volume: volume_near(level * 100.0),
         muted: text.contains("[MUTED]"),
     })
 }
@@ -150,7 +150,8 @@ pub fn parse_wpctl(text: &str) -> Option<Sound> {
 /// `pactl get-sink-volume`: `Volume: front-left: 26214 /  40% / -23.88 dB, …`; the first channel.
 pub fn parse_pactl_volume(text: &str) -> Option<u8> {
     let percent = text.split('%').next()?.rsplit(['/', ' ']).next()?.trim();
-    Some(percent.parse::<u16>().ok()?.min(u16::from(MAX_VOLUME)) as u8)
+    let percent = percent.parse::<u16>().ok()?;
+    Some(u8::try_from(percent).map_or(MAX_VOLUME, |p| p.min(MAX_VOLUME)))
 }
 
 /// `pactl get-sink-mute`: `Mute: yes` or `Mute: no`.

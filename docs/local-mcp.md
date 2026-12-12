@@ -190,6 +190,15 @@ Increment 1 landed as [ADR 0560](adr/0560-local-mcp-servers-are-managed-live-fro
 Importing from Claude Desktop, Claude Code, VS Code, Cursor and Codex landed as
 [ADR 0561](adr/0561-mcp-servers-are-imported-from-other-apps-by-preview.md) (#1231): `mcp.previewImport`
 reads one known user file per app, answers drafts without any value, and importing is `mcp.save`.
+Loopback Streamable HTTP (`url` on `127.0.0.1` or `localhost`, `net:fetch` approval) landed as
+[ADR 0562](adr/0562-local-mcp-servers-over-loopback-streamable-http.md) (#1245).
+Per-tool choices (`mcp.tools`, `mcp.setTool`, tools kept off per server) landed as
+[ADR 0563](adr/0563-the-person-picks-which-tools-of-a-local-mcp-server-are-commands.md) (#1248).
+Secrets in the OS keychain (`mcp.setSecret`; variables for programs, headers for web services) landed as
+[ADR 0564](adr/0564-local-mcp-server-secrets-live-in-the-os-keychain.md) (#1250).
+Resources and prompts, read by the person in Settings (`mcp.resources`, `mcp.readResource`, `mcp.prompts`,
+`mcp.getPrompt`; not commands), landed as
+[ADR 0566](adr/0566-the-person-reads-a-local-mcp-servers-resources-and-prompts.md) (#1252).
 
 | Increment | Evidence required |
 | --- | --- |

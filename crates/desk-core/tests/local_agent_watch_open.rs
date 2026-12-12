@@ -1,7 +1,9 @@
 //! An observed run names the desk terminal tab that holds its program (#869): a session whose
 //! program runs under a pseudo-terminal that `endue.terminal` spawned carries `open` with that app
 //! and the tab's process; one whose program runs elsewhere carries none. The program is a copy of
-//! `sleep` named `claude`, in the session's folder. Unix only: it reads the OS process table.
+//! this test binary named `claude`, which sleeps in its `child` role, in the session's folder: macOS
+//! ends a copy of a system program such as `/bin/sleep` as it starts. Unix only: it reads the OS
+//! process table.
 #![cfg(any(target_os = "linux", target_os = "macos"))]
 
 #[path = "fixtures/local-agents/kit.rs"]
@@ -18,8 +20,21 @@ use serde_json::{Value, json};
 use support::*;
 
 const TERMINAL: &str = "endue.terminal";
+const ROLE: &str = "DESK_CORE_TEST_CHILD";
 const A: &str = "5b1c2d3e-0f1a-4b2c-9d3e-00000000000a";
 const B: &str = "5b1c2d3e-0f1a-4b2c-9d3e-00000000000b";
+
+/// The program: this test binary again, sleeping while its run is looked for.
+#[test]
+fn child() {
+    if std::env::var(ROLE).as_deref() == Ok("sleep") {
+        std::thread::sleep(std::time::Duration::from_secs(30));
+        std::process::exit(0);
+    }
+}
+
+/// How the program is started: only its `child` test, in its sleeping role.
+const CHILD: [&str; 4] = ["--exact", "child", "--nocapture", "--test-threads=1"];
 
 fn session(home: &Path, id: &str, cwd: &Path) -> PathBuf {
     let folder = home.join(".claude/projects/-work");
@@ -50,7 +65,7 @@ fn a_session_under_a_desk_terminal_names_its_tab_in_open() {
     let home = home("watch-open");
     let program = home.join("bin/claude");
     fs::create_dir_all(home.join("bin")).unwrap();
-    fs::copy("/bin/sleep", &program).unwrap();
+    fs::copy(std::env::current_exe().unwrap(), &program).unwrap();
     fs::set_permissions(&program, fs::Permissions::from_mode(0o755)).unwrap();
     let (a, b) = (home.join("work/a"), home.join("work/b"));
     fs::create_dir_all(&a).unwrap();
@@ -76,11 +91,12 @@ fn a_session_under_a_desk_terminal_names_its_tab_in_open() {
     let command = program.display().to_string();
     let scope = json!({ "permission": "proc:spawn", "commands": [command], "pty": true });
     grant(&core, TERMINAL, scope.clone());
-    let spawn = json!({ "command": command, "args": ["30"], "cwd": a.display().to_string(),
-        "pty": { "cols": 80, "rows": 24 }, "scope": scope });
+    let spawn = json!({ "command": command, "args": CHILD, "cwd": a.display().to_string(),
+        "env": { ROLE: "sleep" }, "pty": { "cols": 80, "rows": 24 }, "scope": scope });
     let tab = call(&core, TERMINAL, "proc.spawn", spawn).unwrap();
     let mut outside = Command::new(&program)
-        .arg("30")
+        .args(CHILD)
+        .env(ROLE, "sleep")
         .current_dir(&b)
         .stdin(Stdio::null())
         .spawn()
@@ -93,10 +109,12 @@ fn a_session_under_a_desk_terminal_names_its_tab_in_open() {
     let all = runs(&core);
     let _ = outside.kill();
     let _ = outside.wait();
+    // The copy is as large as this binary: it goes with the test.
+    let _ = fs::remove_file(&program);
 
     let of = |id: &str| all.iter().find(|r| r["session"] == id).cloned().unwrap();
     let open = &of(A)["open"];
-    assert_eq!(open["plugin"], TERMINAL, "{all:#?}");
+    assert_eq!(open["app"], TERMINAL, "{all:#?}");
     assert_eq!(open["process"], tab["procId"]);
     assert!(of(B).get("open").is_none(), "{all:#?}");
 }

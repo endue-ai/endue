@@ -21,6 +21,9 @@ fn config(args: &[&str], env: &[&str]) -> ServerConfig {
         command: env!("CARGO_BIN_EXE_desk-mcp-fixture").to_owned(),
         args: args.iter().map(|a| (*a).to_owned()).collect(),
         env: env.iter().map(|e| (*e).to_owned()).collect(),
+        url: None,
+        tools_off: Vec::new(),
+        secrets: Vec::new(),
     }
 }
 

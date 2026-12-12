@@ -93,13 +93,14 @@ fn textures(surface: &str) -> Option<Texture> {
     }
 }
 
-/// How many times the page's texture is drawn at `at`.
+/// How many times the page's pixels are drawn at `at`: not counting the page under everything,
+/// which is unseen and only takes the pointer.
 fn page_drawn_at(scene: &Scene, id: NodeId, at: Vec2) -> usize {
     let Some(node) = scene.node(id) else {
         return 0;
     };
     let own = match &node.kind {
-        NodeKind::Surface(s) if s.texture == PAGE && s.rect.contains(at) => 1,
+        NodeKind::Surface(s) if s.texture == PAGE && s.opacity > 0.0 && s.rect.contains(at) => 1,
         _ => 0,
     };
     let children = scene.children(id).to_vec();

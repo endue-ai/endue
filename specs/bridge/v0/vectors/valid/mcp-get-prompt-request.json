@@ -1,0 +1,18 @@
+{
+  "target": "BridgeRequest",
+  "description": "fill one prompt of a local MCP server",
+  "instance": {
+    "id": 16,
+    "method": "mcp.getPrompt",
+    "params": {
+      "id": "notes",
+      "name": "summarize",
+      "arguments": {
+        "topic": "today"
+      },
+      "scope": {
+        "permission": "connector:manage"
+      }
+    }
+  }
+}

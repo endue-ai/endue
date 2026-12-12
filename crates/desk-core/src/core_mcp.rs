@@ -15,14 +15,14 @@ use desk_bridge::{
     BridgeError, BridgeEvent, ConnectorManagePermission, ErrorCode, McpChangedData,
     McpChangedEvent, McpListParams, McpListResult, McpRemoveParams, McpRemoveResult, McpSaveParams,
     McpSaveResult, McpServer, McpSetEnabledParams, McpSetEnabledResult, McpSource, McpState,
-    Permission,
+    McpTool, Permission,
 };
 
 use crate::agents::agent_of;
 use crate::cmd_ids::{mcp_caller, mcp_server_of};
 use crate::core_connectors::connector_manage;
 use crate::handler::{Answer, Core, error, json};
-use crate::mcp_local::{DeviceServer, LocalMcp};
+use crate::mcp_local::{DeviceServer, LocalMcp, mcp_loopback};
 use crate::perm::Target;
 use crate::sync::lock;
 
@@ -30,11 +30,20 @@ use crate::sync::lock;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct McpDesired {
     pub id: String,
+    /// The program to run; empty for a local web service.
     pub command: String,
+    /// The local web service to connect to, in place of a command (ADR 0562).
+    pub url: Option<String>,
     pub args: Vec<String>,
     /// Names of variables to pass from the desk's environment.
     pub env: Vec<String>,
     pub enabled: bool,
+    /// The tools the person turned off, by wire name (ADR 0563).
+    pub tools_off: Vec<String>,
+    /// The names of its secrets in the OS keychain, read with `Core::mcp_secret` (ADR 0564).
+    pub secrets: Vec<String>,
+    /// Changes with each new secret value, so a server is reconnected with it.
+    pub secret_stamp: u64,
 }
 
 /// What the supervisor last said of a server.
@@ -50,10 +59,32 @@ struct Observed {
 pub(crate) struct McpSeat {
     pub(crate) local: Mutex<LocalMcp>,
     observed: Mutex<BTreeMap<String, Observed>>,
+    /// The tools each server listed at its latest connection.
+    pub(crate) inventory: Mutex<BTreeMap<String, Vec<McpTool>>>,
+    /// Where servers' secrets are kept; None keeps none (ADR 0564).
+    pub(crate) keychain: Mutex<Option<std::sync::Arc<dyn desk_sys::keychain::Keychain>>>,
+    /// How each ready server's resources and prompts are reached (ADR 0566).
+    pub(crate) readers: Mutex<BTreeMap<String, std::sync::Arc<dyn crate::McpReader>>>,
     watchers: Mutex<Vec<Sender<()>>>,
 }
 
-fn refuse_agents(caller: &str) -> Result<(), BridgeError> {
+/// The names of server `id`'s secrets.
+pub(crate) fn secrets_of(file: &crate::mcp_local::DeviceFile, id: &str) -> Vec<String> {
+    file.secrets
+        .get(id)
+        .map(|names| names.iter().cloned().collect())
+        .unwrap_or_default()
+}
+
+/// The tools turned off for server `id`.
+fn off_of(file: &crate::mcp_local::DeviceFile, id: &str) -> Vec<String> {
+    file.tools_off
+        .get(id)
+        .map(|off| off.iter().cloned().collect())
+        .unwrap_or_default()
+}
+
+pub(crate) fn refuse_agents(caller: &str) -> Result<(), BridgeError> {
     if agent_of(caller).is_some() || mcp_server_of(caller).is_some() {
         let why = format!("only the person manages MCP servers, not {caller}");
         return Err(error(ErrorCode::PermissionDenied, why));
@@ -82,8 +113,12 @@ impl Core {
         let init = self.init().mcp.into_iter().map(|(id, server)| McpDesired {
             enabled: !local.file.off.contains(&id),
             command: server.command,
+            url: None,
             args: server.args.unwrap_or_default(),
             env: server.env.unwrap_or_default(),
+            tools_off: off_of(&local.file, &id),
+            secrets: secrets_of(&local.file, &id),
+            secret_stamp: local.file.secret_stamps.get(&id).copied().unwrap_or(0),
             id,
         });
         let mut desired: Vec<_> = init.collect();
@@ -92,9 +127,13 @@ impl Core {
                 desired.push(McpDesired {
                     id: id.clone(),
                     command: server.command.clone(),
+                    url: server.url.clone(),
                     args: server.args.clone(),
                     env: server.env.clone(),
                     enabled: server.enabled,
+                    tools_off: off_of(&local.file, id),
+                    secrets: secrets_of(&local.file, id),
+                    secret_stamp: local.file.secret_stamps.get(id).copied().unwrap_or(0),
                 });
             }
         }
@@ -124,7 +163,7 @@ impl Core {
     }
 
     /// Tell the holders, and the supervisor when what should run changed.
-    fn mcp_changed(&self, id: &str, desired: bool) {
+    pub(crate) fn mcp_changed(&self, id: &str, desired: bool) {
         if desired {
             lock(&self.mcp.watchers).retain(|tell| tell.send(()).is_ok());
         }
@@ -169,9 +208,11 @@ impl Core {
                 id: id.to_owned(),
                 source,
                 label,
-                command: launch.command.clone(),
+                command: (!launch.command.is_empty()).then(|| launch.command.clone()),
+                url: launch.url.clone(),
                 args: launch.args.clone(),
                 env: launch.env.clone(),
+                secrets: Some(secrets_of(&local.file, id)).filter(|names| !names.is_empty()),
                 enabled,
                 state,
                 tools: seen.and_then(|s| s.tools),
@@ -182,6 +223,7 @@ impl Core {
         for (id, server) in &init {
             let launch = DeviceServer {
                 label: None,
+                url: None,
                 command: server.command.clone(),
                 args: server.args.clone().unwrap_or_default(),
                 env: server.env.clone().unwrap_or_default(),
@@ -211,8 +253,18 @@ impl Core {
             let why = format!("init.yaml defines {}: edit it there", params.id);
             return Err(error(ErrorCode::InvalidValue, why));
         }
-        if params.command.trim().is_empty() {
-            let why = "a server needs a command".to_owned();
+        let command = params.command.unwrap_or_default();
+        let url = params.url.filter(|url| !url.trim().is_empty());
+        if command.trim().is_empty() == url.is_none() {
+            let why = "a server needs a command or a local url, not both".to_owned();
+            return Err(error(ErrorCode::InvalidValue, why));
+        }
+        if url
+            .as_deref()
+            .is_some_and(|url| mcp_loopback(url).is_none())
+        {
+            let why =
+                "a url is plain http on 127.0.0.1 or localhost, without credentials".to_owned();
             return Err(error(ErrorCode::InvalidValue, why));
         }
         let mut local = lock(&self.mcp.local);
@@ -223,7 +275,8 @@ impl Core {
         let before = local.file.servers.get(&params.id).cloned();
         let server = DeviceServer {
             label: params.label.filter(|l| !l.trim().is_empty()),
-            command: params.command,
+            command,
+            url,
             args: params.args.unwrap_or_default(),
             env: params.env.unwrap_or_default(),
             enabled: before.as_ref().is_some_and(|b| b.enabled),
@@ -286,10 +339,14 @@ impl Core {
         if local.file.servers.remove(&id).is_none() {
             return Err(error(ErrorCode::NotFound, format!("no MCP server {id}")));
         }
+        local.file.tools_off.remove(&id);
+        local.file.secret_stamps.remove(&id);
+        let secrets = local.file.secrets.remove(&id).unwrap_or_default();
         local.commit();
         let revision = local.file.revision;
         drop(local);
         lock(&self.mcp.observed).remove(&id);
+        self.mcp_forget_secrets(&id, &secrets);
         self.mcp_changed(&id, true);
         json(McpRemoveResult { revision })
     }

@@ -41,12 +41,13 @@ fn need(state: &State, permission: Permission, what: &str) -> Result<(), Error> 
 
 fn node_at<'a>(root: &'a Node, path: &[u32]) -> Option<&'a Node> {
     path.iter()
-        .try_fold(root, |node, &i| node.children.get(i as usize))
+        .try_fold(root, |node, &i| node.children.get(usize::try_from(i).ok()?))
 }
 
 fn node_at_mut<'a>(root: &'a mut Node, path: &[u32]) -> Option<&'a mut Node> {
-    path.iter()
-        .try_fold(root, |node, &i| node.children.get_mut(i as usize))
+    path.iter().try_fold(root, |node, &i| {
+        node.children.get_mut(usize::try_from(i).ok()?)
+    })
 }
 
 fn gone(target: &ElementRef) -> Error {

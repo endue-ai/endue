@@ -53,11 +53,11 @@ pub fn score(lang: &str, recorded: &[Recorded]) -> Option<Scored> {
     }
     let owned: Vec<Recorded> = set.iter().map(|r| (*r).clone()).collect();
     let acts = acts(&owned);
-    let total = set.len() as f64;
+    let total = float(set.len());
     let at = |t: f64| {
         let over: Vec<&(f64, bool)> = acts.iter().filter(|(c, _)| *c >= t).collect();
-        let wrong = over.iter().filter(|(_, w)| *w).count() as f64;
-        (wrong / total, over.len() as f64 / total)
+        let wrong = float(over.iter().filter(|(_, w)| *w).count());
+        (wrong / total, float(over.len()) / total)
     };
     let mut candidates: Vec<f64> = acts.iter().map(|(c, _)| *c).collect();
     candidates.push(1.0);
@@ -79,4 +79,26 @@ pub fn score(lang: &str, recorded: &[Recorded]) -> Option<Scored> {
         acts: acted,
         examples: set.len(),
     })
+}
+
+/// `n` as the float nearest to it, as a cast rounds it: each half of its 64 bits is exact as a
+/// float, and the one addition rounds their sum once, to the nearest.
+fn float(n: usize) -> f64 {
+    let n = u64::try_from(n).unwrap_or(u64::MAX);
+    let half = |bits: u64| f64::from(u32::try_from(bits & 0xFFFF_FFFF).unwrap_or(u32::MAX));
+    half(n >> 32) * 4_294_967_296.0 + half(n)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_count_is_the_float_a_cast_gives() {
+        // Past 2^53 a float skips whole numbers, and a tie rounds to the even one.
+        let past = [32, 53, 54, 63].map(|bits| (1usize << bits) + 1);
+        for n in [0, 1, 7, usize::MAX].into_iter().chain(past) {
+            assert_eq!(float(n), n as f64, "{n}");
+        }
+    }
 }

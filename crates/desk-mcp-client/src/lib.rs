@@ -6,11 +6,13 @@
 //! it (ADR 0505).
 //!
 //! - [`rpc`]: JSON-RPC over newline-delimited JSON, the stdio transport.
+//! - [`http`]: Streamable HTTP to a server on this computer (ADR 0562).
 //! - [`session`]: the handshake, `tools/list` and `tools/call`.
 //! - [`process`]: starting a server with only the environment it is given.
 //! - [`tools`]: tools as commands, results as answers.
 //! - [`Host`]: the servers of one desk, attached to its core.
 
+pub mod http;
 pub mod process;
 pub mod rpc;
 pub mod session;
@@ -20,10 +22,12 @@ mod calls;
 mod confined;
 mod grants;
 mod host;
+mod reads;
+mod serve;
 mod supervisor;
 
 pub use host::{Host, configs};
-pub use process::{Confine, Server, ServerConfig};
+pub use process::{Confine, Secret, Server, ServerConfig};
 pub use rpc::{Connection, Failure, Notification};
 pub use session::{PROTOCOL, PROTOCOLS, Session, Tool, ToolResult};
 pub use supervisor::Supervisor;

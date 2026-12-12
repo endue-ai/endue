@@ -90,10 +90,11 @@ pub(crate) struct KeyMap {
 impl KeyMap {
     fn rows(&self) -> impl Iterator<Item = (u8, &[u32])> {
         let per = usize::from(self.per.max(1));
-        self.keysyms
-            .chunks(per)
-            .enumerate()
-            .map(move |(i, row)| (self.min_keycode.saturating_add(i as u8), row))
+        self.keysyms.chunks(per).enumerate().map(move |(i, row)| {
+            // A row past the last keycode is the last, as the addition already makes it.
+            let i = u8::try_from(i).unwrap_or(u8::MAX);
+            (self.min_keycode.saturating_add(i), row)
+        })
     }
 
     /// The keycode that gives `keysym` and whether it takes Shift (it is in the second column).

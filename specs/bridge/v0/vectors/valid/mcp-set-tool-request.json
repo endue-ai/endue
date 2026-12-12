@@ -1,0 +1,16 @@
+{
+  "target": "BridgeRequest",
+  "description": "turn one tool of a server off",
+  "instance": {
+    "id": 12,
+    "method": "mcp.setTool",
+    "params": {
+      "id": "notes",
+      "tool": "delete_note",
+      "enabled": false,
+      "scope": {
+        "permission": "connector:manage"
+      }
+    }
+  }
+}

@@ -1147,6 +1147,24 @@ is turned off on this device only); `mcp.remove` removes a device server and giv
 All take `connector:manage`; an `agent:` or `mcp:` caller is `permission_denied`. Each change reaches
 the holders as **mcp.changed** (`id`, `revision`).
 
+A server is a program (`command`, `args`, `env`) or, since ADR 0562, a local web service: a `url` on
+`http://127.0.0.1` or `http://localhost` (Streamable HTTP), saved with `mcp.save` in place of a command.
+Turning one on asks for `net:fetch` of its host and port; the desk connects to `127.0.0.1` through no
+proxy and follows no redirect. `mcp.previewImport` drafts such entries with their `url`.
+
+**mcp.tools** (ADR 0563) answers the tools a server listed at its latest connection (`name`, `title`,
+`description`, `readOnly`, `enabled`); **mcp.setTool** turns one off or on as a command, kept on this
+device for `init.yaml` servers too. The server reconnects without asking again.
+
+**mcp.setSecret** (ADR 0564) keeps a server's secret in the OS keychain (`value`), or forgets it (no
+`value`): a variable passed to a program, or a header sent to a local web service. `mcp.list` answers the
+names in `secrets`; no value is ever answered or kept in `mcp-local.json`. A new or removed name asks the
+person to approve the server again; a new value reconnects it. Without a keychain it is `unsupported`.
+
+**mcp.resources**, **mcp.readResource**, **mcp.prompts** and **mcp.getPrompt** (ADR 0566) read a ready
+server's resources (text cut at 256 KB, binary parts by size) and prompts (filled, as text messages) for
+the person; a server not ready or offering none is `unsupported`. Agents do not reach them.
+
 **mcp.previewImport** (ADR 0561) reads the MCP servers another tool already lists in its own user
 configuration (`source`: `claude-desktop`, `claude-code`, `vscode`, `cursor` or `codex`) and answers
 `found`, the `file` read (with `~` for home), the device `revision` and up to 64 `drafts`: each with its

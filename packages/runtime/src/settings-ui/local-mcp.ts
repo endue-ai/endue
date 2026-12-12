@@ -13,6 +13,9 @@ import { h, render } from "../shell/dom";
 import * as catalogs from "./catalogs";
 import type { SettingsLanguage } from "./copy";
 import { commandLine, mountMcpImport } from "./local-mcp-import";
+import { type McpReadsPanel, mountMcpReads } from "./local-mcp-reads";
+import { type McpSecretsPanel, mountMcpSecrets } from "./local-mcp-secrets";
+import { type McpToolsPanel, mountMcpTools } from "./local-mcp-tools";
 
 const SCOPE = { permission: "connector:manage" } as const;
 
@@ -50,6 +53,39 @@ export function mountLocalMcp(options: {
   let revision = 0;
   let pending: Promise<void> = Promise.resolve();
   let disposed = false;
+  // Each server's Tools panel, kept across redraws so a switch does not close it.
+  const toolPanels = new Map<string, McpToolsPanel>();
+  const toolsOf = (id: string) => {
+    let panel = toolPanels.get(id);
+    if (!panel) {
+      panel = mountMcpTools({ bridge, tr: (key, vars) => tr(key as Copy, vars), id });
+      toolPanels.set(id, panel);
+    }
+    return panel.el;
+  };
+  // Each server's Secrets panel, kept the same way (ADR 0564).
+  const secretPanels = new Map<string, McpSecretsPanel>();
+  const secretsOf = (server: McpServer) => {
+    let panel = secretPanels.get(server.id);
+    if (!panel) {
+      const tr2 = (key: string, vars?: Record<string, string>) => tr(key as Copy, vars);
+      const web = server.url !== undefined;
+      panel = mountMcpSecrets({ bridge, tr: tr2, id: server.id, web, queue: (w) => queue(w) });
+      secretPanels.set(server.id, panel);
+    }
+    panel.show(server.secrets ?? []);
+    return panel.el;
+  };
+  // Each server's Resources and prompts panel, kept the same way (ADR 0566).
+  const readPanels = new Map<string, McpReadsPanel>();
+  const readsOf = (id: string) => {
+    let panel = readPanels.get(id);
+    if (!panel) {
+      panel = mountMcpReads({ bridge, tr: (key, vars) => tr(key as Copy, vars), id });
+      readPanels.set(id, panel);
+    }
+    return panel.el;
+  };
   const importer = mountMcpImport({
     bridge,
     tr: (key, vars) => tr(key as Copy, vars),
@@ -128,6 +164,9 @@ export function mountLocalMcp(options: {
           h("b", { class: `connection-state mcp-${state}` }, tr(`state.${state}` as Copy)),
           detail.length ? ` · ${detail.join(" · ")}` : "",
         ),
+        toolsOf(server.id),
+        secretsOf(server),
+        readsOf(server.id),
       ),
       h("div", { class: "connection-actions" }, toggle, remove),
     );
@@ -167,12 +206,15 @@ export function mountLocalMcp(options: {
         (form.elements.namedItem(name) as HTMLInputElement | HTMLTextAreaElement).value;
       const id = value("id").trim();
       const label = value("label").trim();
+      const command = value("command").trim();
+      // A local web service is typed in the same field, by its URL (ADR 0562).
+      const launch = /^https?:\/\//.test(command)
+        ? { url: command }
+        : { command, args: linesOf(value("args")), env: linesOf(value("env")) };
       const params = {
         id,
         ...(label ? { label } : {}),
-        command: value("command").trim(),
-        args: linesOf(value("args")),
-        env: linesOf(value("env")),
+        ...launch,
         revision,
         scope: SCOPE,
       };
