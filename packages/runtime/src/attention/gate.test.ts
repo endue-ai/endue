@@ -1,10 +1,11 @@
 // Acceptance tests of #1281 and #1283: the gate says a line at once while her voice is free, holds it
 // while the person is busy and says it at the next pause, says what waited through a meeting in one
 // line, shows an urgent line without a sound, drops what no longer stands, and after the person was
-// away says how many things came up and lists them on the HUD.
+// away says how many things came up and lists them on the HUD. Of #1311 (ADR 0646): while away, a
+// line goes to an open phone page and is not said again; with no page open it is held.
 import type { AttentionSignal, AttentionState } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
-import { Gate, verdictOf } from "./gate";
+import { Gate, type Line, verdictOf } from "./gate";
 import { Attention, OPEN } from "./state";
 
 const busy = (...active: AttentionSignal[]): AttentionState => ({
@@ -15,18 +16,32 @@ const busy = (...active: AttentionSignal[]): AttentionState => ({
   since: "2026-12-12T10:00:00.000Z",
 });
 
-function gate(lang: "en" | "ko" = "ko") {
+function gate(lang: "en" | "ko" = "ko", pages?: () => number) {
   const attention = new Attention();
   const said: string[] = [];
   const shown: string[] = [];
   const briefed: string[] = [];
+  const told: Line[] = [];
+  const phone = pages
+    ? async (line: Line) => {
+        told.push(line);
+        return pages() > 0;
+      }
+    : undefined;
   const g = new Gate(
     attention,
-    { say: (l) => said.push(l), show: (l) => shown.push(l), brief: (l) => briefed.push(l) },
+    {
+      say: (l) => said.push(l),
+      show: (l) => shown.push(l),
+      brief: (l) => briefed.push(l),
+      ...(phone ? { phone } : {}),
+    },
     () => lang,
   );
-  return { attention, g, said, shown, briefed };
+  return { attention, g, said, shown, briefed, told };
 }
+
+const settle = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("the gate", () => {
   it("says at once while her voice is free", () => {
@@ -122,5 +137,37 @@ describe("the gate", () => {
     attention.take(OPEN);
     expect(said).toEqual(["보고서가 준비됐어요."]);
     expect(briefed).toEqual([]);
+  });
+
+  it("while away, a line she would say first goes to an open phone page and is not said again", async () => {
+    const { attention, g, said, briefed, told } = gate("ko", () => 1);
+    // Held while typing, before the person went away: it goes once they are away.
+    attention.take(busy("typing"));
+    g.offer({ line: "빌드가 끝났어요." });
+    expect(told).toEqual([]);
+    attention.take(busy("idle", "away"));
+    g.offer({ line: "회의가 10분 뒤에 있어요.", short: "회의 10분 전", kind: "feed" });
+    await settle();
+    expect(told.map((l) => l.line)).toEqual(["빌드가 끝났어요.", "회의가 10분 뒤에 있어요."]);
+    expect(told[1]?.kind).toBe("feed");
+    expect(g.held()).toEqual([]);
+    attention.take(OPEN);
+    expect(said).toEqual([]);
+    expect(briefed).toEqual([]);
+    // Back at the desk, she speaks again.
+    g.offer({ line: "보고서가 준비됐어요." });
+    expect(said).toEqual(["보고서가 준비됐어요."]);
+    expect(told).toHaveLength(2);
+  });
+
+  it("with no page open it is held", async () => {
+    const { attention, g, said, told } = gate("ko", () => 0);
+    attention.take(busy("away"));
+    g.offer({ line: "보고서가 준비됐어요." });
+    await settle();
+    expect(told).toHaveLength(1);
+    expect(g.held()).toHaveLength(1);
+    attention.take(OPEN);
+    expect(said).toEqual(["보고서가 준비됐어요."]);
   });
 });

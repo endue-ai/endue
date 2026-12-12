@@ -8064,6 +8064,9 @@ pub enum BridgeRequest {
     PhoneSetEnabled(PhoneSetEnabledRequest),
     PhonePair(PhonePairRequest),
     PhoneUnpair(PhoneUnpairRequest),
+    PhoneAsks(PhoneAsksRequest),
+    PhoneTell(PhoneTellRequest),
+    PhoneLineTaken(PhoneLineTakenRequest),
     AttentionGet(AttentionGetRequest),
 }
 
@@ -8197,6 +8200,7 @@ pub enum BridgeEvent {
     RoutinesChanged(RoutinesChangedEvent),
     McpChanged(McpChangedEvent),
     PhoneChanged(PhoneChangedEvent),
+    PhoneLine(PhoneLineEvent),
     AttentionChanged(AttentionChangedEvent),
 }
 
@@ -13833,6 +13837,126 @@ pub struct PhoneChangedEvent {
 pub struct PhoneChangedData {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub paired: Option<PhoneDeviceId>,
+}
+
+/// A question Eris holds for the person (ADR 0621), as the open phone pages show it. A tier 3 question is an act that cannot be taken back: the phone shows its number, and only that number typed there approves it (ADR 0646).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneAsk {
+    /// The question's id in the runtime's queue.
+    pub id: String,
+    /// The question, with what will happen, as she asks it.
+    pub line: String,
+    /// 2: a yes answers it. 3: only its number does.
+    pub tier: i64,
+    /// The two-digit number of a tier 3 question for the phone, a number of its own, not the one on the desk's screen.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub code: Option<u64>,
+}
+
+/// What a told line is: something from her feed, the day's briefing or wrap-up, the line that catches the person up, or anything else she would say first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum PhoneTellKind {
+    #[serde(rename = "feed")]
+    Feed,
+    #[serde(rename = "briefing")]
+    Briefing,
+    #[serde(rename = "catchUp")]
+    CatchUp,
+    #[serde(rename = "other")]
+    Other,
+}
+
+/// The questions Eris holds, for every open phone page and every page that opens: the list replaces the one before, and an empty list clears it. While a list is published, a line from a phone is offered to the runtime first (phone.line).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneAsksRequest {
+    pub id: RequestId,
+    pub method: PhoneAsksRequestMethod,
+    pub params: PhoneAsksParams,
+}
+
+/// Parameters of phone.asks.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneAsksParams {
+    pub items: Vec<PhoneAsk>,
+}
+
+/// Result of phone.asks: how many open pages show it now.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneAsksResult {
+    pub open: u64,
+}
+
+/// Her line to every open phone page now, shown and read aloud as hers: what she would say first while the person is away from the desk. Nothing is kept for a page that opens later.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneTellRequest {
+    pub id: RequestId,
+    pub method: PhoneTellRequestMethod,
+    pub params: PhoneTellParams,
+}
+
+/// Parameters of phone.tell.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneTellParams {
+    pub text: String,
+    pub kind: PhoneTellKind,
+}
+
+/// Result of phone.tell: how many open pages it reached; 0 when none is open, and the runtime keeps the line as it would.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneTellResult {
+    pub delivered: u64,
+}
+
+/// The runtime's verdict on a phone's line (phone.line): taken, it answered a question and goes no further, and reply is what the phone shows; not taken, it goes to Eris as the person's line. A line without a verdict within 2 s goes to Eris. not_found for a line that no longer waits.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneLineTakenRequest {
+    pub id: RequestId,
+    pub method: PhoneLineTakenRequestMethod,
+    pub params: PhoneLineTakenParams,
+}
+
+/// Parameters of phone.lineTaken.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneLineTakenParams {
+    #[serde(rename = "lineId")]
+    pub line_id: String,
+    pub taken: bool,
+    /// What the phone shows, as her line: the answer taken, or what she needs instead (the number).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reply: Option<String>,
+}
+
+/// Result of phone.lineTaken.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneLineTakenResult {}
+
+/// A paired phone's line while questions are published: the runtime reads it as an answer first and says so with phone.lineTaken. For the runtime alone.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneLineEvent {
+    pub event: PhoneLineEventEvent,
+    pub data: PhoneLineData,
+}
+
+/// Payload of phone.line.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneLineData {
+    #[serde(rename = "deviceId")]
+    pub device_id: PhoneDeviceId,
+    #[serde(rename = "lineId")]
+    pub line_id: String,
+    pub text: String,
 }
 
 /// Start a program. Output arrives as proc.output events, the end as proc.exit.
@@ -23253,6 +23377,38 @@ pub enum PhoneChangedEventEvent {
     #[default]
     #[serde(rename = "phone.changed")]
     PhoneChanged,
+}
+
+/// The `method` of [`PhoneAsksRequest`]: always `"phone.asks"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum PhoneAsksRequestMethod {
+    #[default]
+    #[serde(rename = "phone.asks")]
+    PhoneAsks,
+}
+
+/// The `method` of [`PhoneTellRequest`]: always `"phone.tell"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum PhoneTellRequestMethod {
+    #[default]
+    #[serde(rename = "phone.tell")]
+    PhoneTell,
+}
+
+/// The `method` of [`PhoneLineTakenRequest`]: always `"phone.lineTaken"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum PhoneLineTakenRequestMethod {
+    #[default]
+    #[serde(rename = "phone.lineTaken")]
+    PhoneLineTaken,
+}
+
+/// The `event` of [`PhoneLineEvent`]: always `"phone.line"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum PhoneLineEventEvent {
+    #[default]
+    #[serde(rename = "phone.line")]
+    PhoneLine,
 }
 
 /// The `method` of [`ProcSpawnRequest`]: always `"proc.spawn"`.

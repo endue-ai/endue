@@ -1,6 +1,7 @@
 //! The phone page's host (ADR 0645): what the core answers phone.* from. It keeps the device file,
 //! starts the listener when the page is switched on and stops it when switched off, begins and
-//! ends pairings, removes phones, and follows the desk's events for the open pages.
+//! ends pairings, removes phones, follows the desk's events for the open pages, and carries the
+//! runtime's questions, lines and verdicts to them (ADR 0646).
 
 use std::net::Ipv4Addr;
 use std::path::PathBuf;
@@ -8,15 +9,19 @@ use std::sync::{Arc, Mutex, Weak};
 use std::thread;
 use std::time::{Duration, SystemTime};
 
-use desk_bridge::{PhoneDevice, PhonePairing, PhoneState, PhoneStatus};
+use desk_bridge::{PhoneAsk, PhoneDevice, PhonePairing, PhoneState, PhoneStatus, PhoneTellKind};
 use desk_core::{PhoneHost, PhoneRefusal};
 
 use crate::desk::{Desk, DeskEvent};
 use crate::lan::local_address;
 use crate::pairing::{PAIRING_WINDOW, Pending};
+use crate::questions::Verdict;
 use crate::server::Server;
 use crate::shared::{Shared, lock};
 use crate::store::{MAX_DEVICES, Store};
+
+/// How long a phone's line waits for the runtime's verdict by default.
+const VERDICT_WAIT: Duration = Duration::from_secs(2);
 
 /// How the host is set up; the defaults are the desk's.
 #[derive(Clone, Debug)]
@@ -31,6 +36,8 @@ pub struct Options {
     pub port: Option<u16>,
     /// How long a pairing waits.
     pub pairing_window: Duration,
+    /// How long a phone's line waits for the runtime's verdict while questions wait (ADR 0646).
+    pub verdict_wait: Duration,
 }
 
 impl Default for Options {
@@ -41,6 +48,7 @@ impl Default for Options {
             bind: Ipv4Addr::UNSPECIFIED,
             port: None,
             pairing_window: PAIRING_WINDOW,
+            verdict_wait: VERDICT_WAIT,
         }
     }
 }
@@ -63,7 +71,7 @@ impl Phone {
     pub fn new(desk: Arc<dyn Desk>, options: Options) -> Arc<Self> {
         let store = Store::open(options.file.clone());
         let enabled = store.file.enabled;
-        let shared = Arc::new(Shared::new(Arc::clone(&desk), store));
+        let shared = Arc::new(Shared::new(Arc::clone(&desk), store, options.verdict_wait));
         follow(&desk, Arc::downgrade(&shared));
         let phone = Arc::new(Self {
             shared,
@@ -218,6 +226,22 @@ impl PhoneHost for Phone {
         }
         self.shared.desk.changed(None);
         Some(self.status())
+    }
+
+    fn asks(&self, items: Vec<PhoneAsk>) -> u64 {
+        let frame = self.shared.questions.publish(items);
+        self.shared.hub.broadcast(&frame)
+    }
+
+    fn tell(&self, text: &str, kind: PhoneTellKind) -> u64 {
+        let frame = serde_json::json!({ "type": "said", "text": text, "kind": kind });
+        self.shared.hub.broadcast(&frame)
+    }
+
+    fn line_taken(&self, line_id: &str, taken: bool, reply: Option<String>) -> bool {
+        self.shared
+            .questions
+            .verdict(line_id, Verdict { taken, reply })
     }
 }
 
