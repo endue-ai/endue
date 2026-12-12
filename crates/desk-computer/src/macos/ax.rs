@@ -112,7 +112,7 @@ pub(super) fn ax_value<T: Default>(value: &CFType, kind: AXValueType) -> Option<
 }
 
 /// One element's attributes, in one message, and its actions.
-fn read(element: &AXUIElement) -> Element {
+pub(super) fn read(element: &AXUIElement) -> Element {
     let names: Vec<CFRetained<CFString>> =
         ATTRIBUTES.iter().map(|n| CFString::from_str(n)).collect();
     let names = CFArray::from_retained_objects(&names);
