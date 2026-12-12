@@ -61,8 +61,9 @@ Chosen option: "protocols in the runtime", because only the runtime reaches all 
   the run. Nothing that ran is undone.
 * **Routines by name.** "<routine name> 실행" / "run <name>" starts that routine; two routines with
   one name are not guessed between.
-* **Where a line stops.** Her waiting question, then her waiting offer, then a phrase, a teaching or
-  a routine's name (`line-hooks.ts`), for typed and spoken lines alike.
+* **Where a line stops.** Her waiting question, then her waiting offer, then a line about her
+  promises (ADR 0650), then a phrase, a teaching or a routine's name: `takeLine` (`line-hooks.ts`)
+  for a typed line, `answerSpoken` (`ask-mount.ts`) for a spoken one.
 * **Settings.** Settings › Eris voice › Your phrases lists them, one step per line, to edit, add and
   forget; an edit or a new phrase is kept only as a teaching would be, with "Mine wins" for a clash.
 
@@ -75,8 +76,8 @@ Chosen option: "protocols in the runtime", because only the runtime reaches all 
 * Bad, because a step's failure is what its own path reports: a line her turn answered with a reason,
   a routine that would not start, a queue that did not take the task. A step that "ran" but did
   nothing useful is not caught.
-* Neutral, because long runs say each step aloud; a progress line shared with other long work comes
-  with #1322.
+* Neutral, because a run says each step as it starts ("작업 모드 2/3"); "how far along?" (ADR 0670)
+  does not follow protocol runs yet.
 
 ### Confirmation
 
