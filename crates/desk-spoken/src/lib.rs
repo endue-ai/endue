@@ -11,6 +11,7 @@ mod keys;
 mod numbers;
 mod outcome;
 mod route;
+mod soften;
 mod text;
 mod tier;
 

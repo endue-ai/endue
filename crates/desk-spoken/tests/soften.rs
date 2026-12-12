@@ -1,12 +1,137 @@
-//! Acceptance tests of #1259 (VC-01): the request words people wrap a command in, in each of the
-//! desk's six languages, do not hide it from the grammar; a line that parses as said is kept.
+//! Acceptance tests of #1259 (VC-01): the usual names of the system commands parse in each of the
+//! desk's six languages, the request words people wrap a command in do not hide it from the
+//! grammar, and a line that parses as said is kept.
 
 use desk_spoken::{Command, Context, Lang, Parsed, SystemOp, parse};
+
+/// The order of every row's lines.
+const LANGS: [Lang; 6] = [Lang::Ko, Lang::En, Lang::Ja, Lang::Zh, Lang::Fr, Lang::De];
 
 fn command(line: &str, lang: Lang) -> Option<Command> {
     match parse(line, lang, &Context::default()) {
         Parsed::Command(command) => Some(command),
         _ => None,
+    }
+}
+
+#[test]
+fn other_names_of_a_system_command_parse_in_every_language() {
+    let table: Vec<(Command, [&str; 6])> = vec![
+        (
+            Command::System(SystemOp::Screenshot),
+            [
+                "스크린샷",
+                "Screenshot.",
+                "スクショ撮って",
+                "屏幕截图",
+                "capture écran",
+                "Screenshot",
+            ],
+        ),
+        (
+            Command::System(SystemOp::Screenshot),
+            [
+                "화면 캡처",
+                "capture the screen",
+                "画面キャプチャ",
+                "截个图",
+                "fais une capture d'écran",
+                "mach einen Screenshot",
+            ],
+        ),
+        (
+            Command::System(SystemOp::Screenshot),
+            [
+                "캡처",
+                "take screenshot",
+                "スクリーンショットを撮って",
+                "截一下屏",
+                "copie d'écran",
+                "Bildschirmfoto machen",
+            ],
+        ),
+        (
+            Command::System(SystemOp::VolumeUp),
+            [
+                "볼륨 올려",
+                "turn up the volume",
+                "ボリュームを上げて",
+                "声音大一点",
+                "augmente le volume",
+                "mach lauter",
+            ],
+        ),
+        (
+            Command::System(SystemOp::VolumeDown),
+            [
+                "볼륨 낮춰",
+                "turn down the volume",
+                "ボリュームを下げて",
+                "声音小一点",
+                "baisse le volume",
+                "mach leiser",
+            ],
+        ),
+        (
+            Command::System(SystemOp::Brighter),
+            [
+                "밝기 올려",
+                "turn up the brightness",
+                "画面を明るく",
+                "屏幕调亮",
+                "augmente la luminosité",
+                "Helligkeit hoch",
+            ],
+        ),
+        (
+            Command::System(SystemOp::Dimmer),
+            [
+                "밝기 내려",
+                "turn down the brightness",
+                "画面を暗く",
+                "屏幕调暗",
+                "baisse la luminosité",
+                "Helligkeit runter",
+            ],
+        ),
+        (
+            Command::System(SystemOp::Lock),
+            [
+                "화면 잠금",
+                "lock the screen",
+                "ロックして",
+                "锁定屏幕",
+                "verrouiller l'écran",
+                "sperr den Bildschirm",
+            ],
+        ),
+        (
+            Command::System(SystemOp::DarkMode(false)),
+            [
+                "라이트 모드",
+                "light mode",
+                "ライトモード",
+                "浅色模式",
+                "mode clair",
+                "Hellmodus",
+            ],
+        ),
+        (
+            Command::System(SystemOp::DarkMode(true)),
+            [
+                "다크 모드",
+                "dark mode",
+                "ダークモード",
+                "深色模式",
+                "mode sombre",
+                "Dunkelmodus",
+            ],
+        ),
+    ];
+    for (want, lines) in table {
+        for (lang, line) in LANGS.iter().zip(lines) {
+            assert_eq!(command(line, *lang), Some(want.clone()), "{lang:?}: {line}");
+        }
     }
 }
 

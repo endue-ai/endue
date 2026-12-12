@@ -9,8 +9,9 @@ Layer: Rust core. It knows no OS: callers hear the words, act on the computer an
 - `parse(line, lang, &Context) -> Parsed`: a `Command`, a `Choose` of the closest apps when an app's
   name was misheard, or `Unknown`. `Lang` is one of the desk's six (`Ko`, `En`, `Ja`, `Zh`, `Fr`,
   `De`; `Lang::ALL`, `code`, `from_code`), each with its own rules in `src/grammar/` saying the same
-  commands; `Context` lists the apps a line may name. `number` and `chord` read spoken numbers and
-  keys; `phrases(lang)` lists what can be said.
+  commands; `Context` lists the apps a line may name. A line that is no command as said is read
+  again without its request words ("좀", "줘", "please", "bitte"; `soften.rs`), never for dictation.
+  `number` and `chord` read spoken numbers and keys; `phrases(lang)` lists what can be said.
 - `Router`: `hear(text, done, &Context) -> Route` (`Run`, `Eris`, `Text`, `Choose`, `Answer`, `Wait`,
   `Ignore`). It keeps the `Mode` (`Command`, `Dictation`, `Resting`, `Named`), runs a partial line
   early only when no longer line can change it, hears an `Answer` only while `set_asking(true)`, and

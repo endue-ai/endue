@@ -124,6 +124,59 @@ pub(super) const RULES: &[Rule] = &[
         "bildschirmfoto",
         Make::Just(|| Command::System(SystemOp::Screenshot)),
     ),
+    // #1259: other ways to say the system commands above.
+    rule(
+        "screenshot",
+        Make::Just(|| Command::System(SystemOp::Screenshot)),
+    ),
+    rule(
+        "mach einen screenshot",
+        Make::Just(|| Command::System(SystemOp::Screenshot)),
+    ),
+    rule(
+        "einen screenshot machen",
+        Make::Just(|| Command::System(SystemOp::Screenshot)),
+    ),
+    rule(
+        "bildschirmfoto machen",
+        Make::Just(|| Command::System(SystemOp::Screenshot)),
+    ),
+    rule(
+        "mach lauter",
+        Make::Just(|| Command::System(SystemOp::VolumeUp)),
+    ),
+    rule(
+        "lauter machen",
+        Make::Just(|| Command::System(SystemOp::VolumeUp)),
+    ),
+    rule(
+        "mach leiser",
+        Make::Just(|| Command::System(SystemOp::VolumeDown)),
+    ),
+    rule(
+        "leiser machen",
+        Make::Just(|| Command::System(SystemOp::VolumeDown)),
+    ),
+    rule(
+        "helligkeit hoch",
+        Make::Just(|| Command::System(SystemOp::Brighter)),
+    ),
+    rule(
+        "helligkeit runter",
+        Make::Just(|| Command::System(SystemOp::Dimmer)),
+    ),
+    rule(
+        "sperr den bildschirm",
+        Make::Just(|| Command::System(SystemOp::Lock)),
+    ),
+    rule(
+        "dunkelmodus",
+        Make::Just(|| Command::System(SystemOp::DarkMode(true))),
+    ),
+    rule(
+        "hellmodus",
+        Make::Just(|| Command::System(SystemOp::DarkMode(false))),
+    ),
     rule(
         "nicht stören an",
         Make::Just(|| Command::System(SystemOp::DoNotDisturb(true))),

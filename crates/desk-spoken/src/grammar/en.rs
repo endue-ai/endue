@@ -127,6 +127,75 @@ pub(super) const RULES: &[Rule] = &[
         "take a screenshot",
         Make::Just(|| Command::System(SystemOp::Screenshot)),
     ),
+    // #1259: other ways to say the system commands above.
+    rule(
+        "screenshot",
+        Make::Just(|| Command::System(SystemOp::Screenshot)),
+    ),
+    rule(
+        "take screenshot",
+        Make::Just(|| Command::System(SystemOp::Screenshot)),
+    ),
+    rule(
+        "screen capture",
+        Make::Just(|| Command::System(SystemOp::Screenshot)),
+    ),
+    rule(
+        "capture the screen",
+        Make::Just(|| Command::System(SystemOp::Screenshot)),
+    ),
+    rule(
+        "capture screen",
+        Make::Just(|| Command::System(SystemOp::Screenshot)),
+    ),
+    rule(
+        "turn up the volume",
+        Make::Just(|| Command::System(SystemOp::VolumeUp)),
+    ),
+    rule(
+        "turn the volume up",
+        Make::Just(|| Command::System(SystemOp::VolumeUp)),
+    ),
+    rule(
+        "turn down the volume",
+        Make::Just(|| Command::System(SystemOp::VolumeDown)),
+    ),
+    rule(
+        "turn the volume down",
+        Make::Just(|| Command::System(SystemOp::VolumeDown)),
+    ),
+    rule(
+        "brightness up",
+        Make::Just(|| Command::System(SystemOp::Brighter)),
+    ),
+    rule(
+        "turn up the brightness",
+        Make::Just(|| Command::System(SystemOp::Brighter)),
+    ),
+    rule(
+        "brightness down",
+        Make::Just(|| Command::System(SystemOp::Dimmer)),
+    ),
+    rule(
+        "turn down the brightness",
+        Make::Just(|| Command::System(SystemOp::Dimmer)),
+    ),
+    rule(
+        "lock the screen",
+        Make::Just(|| Command::System(SystemOp::Lock)),
+    ),
+    rule(
+        "lock my computer",
+        Make::Just(|| Command::System(SystemOp::Lock)),
+    ),
+    rule(
+        "dark mode",
+        Make::Just(|| Command::System(SystemOp::DarkMode(true))),
+    ),
+    rule(
+        "light mode",
+        Make::Just(|| Command::System(SystemOp::DarkMode(false))),
+    ),
     rule(
         "do not disturb on",
         Make::Just(|| Command::System(SystemOp::DoNotDisturb(true))),

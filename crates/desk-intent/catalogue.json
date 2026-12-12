@@ -338,6 +338,35 @@
       ]
     },
     {
+      "key": "system.screenshot",
+      "command": "endue.system.screenshot",
+      "args": {},
+      "when": "Take a screenshot of the whole screen to the clipboard",
+      "needs": [],
+      "said": {
+        "en": "Took a screenshot to the clipboard.",
+        "ko": "스크린샷을 클립보드에 담았어요."
+      },
+      "examples": [
+        {
+          "lang": "ko",
+          "line": "스크린샷 찍어 줘"
+        },
+        {
+          "lang": "ko",
+          "line": "지금 화면 캡처해 줄래"
+        },
+        {
+          "lang": "en",
+          "line": "take a screenshot"
+        },
+        {
+          "lang": "en",
+          "line": "grab the screen for me"
+        }
+      ]
+    },
+    {
       "key": "computer.open",
       "command": "endue.computer.open",
       "args": {
