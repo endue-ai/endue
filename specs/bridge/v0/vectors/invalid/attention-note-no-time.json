@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "a note needs the time she spoke",
+  "instance": {
+    "id": 8,
+    "method": "attention.note",
+    "params": { "line": "빌드가 끝났어요." }
+  }
+}

@@ -1,5 +1,6 @@
 // A desk's stores, faked for the keeps tests (ADR 0667): a core answering memory, conversations,
-// hand-offs, phones and the wake sayings; shell storage stamped as the desk stamps it; settings.
+// hand-offs, phones, timing notes and the wake sayings; shell storage stamped as the desk stamps
+// it; settings.
 import { vi } from "vitest";
 import { emptyState, Store } from "../shell/state";
 import type { EraseCtx } from "./erase";
@@ -38,6 +39,10 @@ export function fakeDesk(): FakeDesk {
   const tasks = [{ id: 1, updatedAt: "2026-12-11T12:00:00Z" }];
   const devices = [
     { id: "p1", name: "iPhone", pairedAt: "2026-12-01T00:00:00Z", seenAt: "2026-12-12T08:00:00Z" },
+  ];
+  const notes = [
+    { at: "2026-12-12T08:30:00Z", saidAt: "2026-12-12T08:29:40Z", signals: ["typing"] },
+    { at: "2026-12-11T15:00:00Z", saidAt: "2026-12-11T14:59:30Z", signals: ["meeting"] },
   ];
   let wake: unknown = { sayings: [[0.1], [0.2], [0.3]] };
   const call = vi.fn(async (method: string, params: Record<string, unknown>) => {
@@ -82,6 +87,10 @@ export function fakeDesk(): FakeDesk {
           1,
         );
         return {};
+      case "attention.notes":
+        return { notes };
+      case "attention.forget":
+        return { forgotten: notes.splice(0).length };
       case "store.get":
         return params.key === "audio.wake" ? { value: wake } : {};
       default:
