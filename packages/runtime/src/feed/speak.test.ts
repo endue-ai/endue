@@ -89,11 +89,17 @@ function desk(settings: Record<string, unknown> = {}, events: EventItem[] = [], 
     },
   } as unknown as ShellCtx;
   const core = {
-    call: vi.fn(async (method: string, params: { query?: { kinds?: string[] } }) => {
-      if (method !== "data.query") return {};
-      const kind = params.query?.kinds?.[0];
-      return { items: kind === "event" ? events : kind === "message" ? messages : [] };
-    }),
+    call: vi.fn(
+      async (
+        method: string,
+        params: { query?: { kinds?: string[] }; permission?: { kinds?: string[] } },
+      ) => {
+        if (method === "perm.request") return { granted: true };
+        if (method !== "data.query") return {};
+        const kind = params.query?.kinds?.[0];
+        return { items: kind === "event" ? events : kind === "message" ? messages : [] };
+      },
+    ),
   };
   const aloud = vi.fn((_text: string, _lang: string) => null);
   const every = (_ms: number, look: () => void) => {
@@ -193,7 +199,8 @@ describe("Eris speaks first from her feed", () => {
     await d.settle();
     const kinds = d.core.call.mock.calls.map(([, p]) => p.query?.kinds?.[0]);
     expect(kinds).not.toContain("event");
-    expect(d.ctx.bridge.perm.request).not.toHaveBeenCalledWith("calendar");
+    const asked = d.core.call.mock.calls.filter(([method]) => method === "perm.request");
+    expect(asked.map(([, p]) => p.permission?.kinds?.[0])).not.toContain("event");
     d.push(notice("Mira가 승인을 기다려요"));
     await d.settle();
     expect(d.said).toEqual([]);

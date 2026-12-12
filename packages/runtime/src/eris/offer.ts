@@ -2,7 +2,7 @@
  * What Eris offers to do, answered in words (ADR 0625): one offer waits at a time, a short while.
  * The next line the person types or says is read first as an answer to it: yes takes the step, no
  * lets it go, later brings it back after a while; any other line goes on to Eris as before, and the
- * offer stays until it lapses. JV-17 (#1288) answers approvals the same way and may take this over.
+ * offer stays until it lapses. JV-17 (issue 1288) answers approvals the same way and may take this over.
  */
 import type { Language } from "@endue-ai/bridge";
 import type { Store } from "../shell/state";
@@ -153,6 +153,11 @@ export class Offers {
     this.#offer = offer;
   }
 
+  /** Whether an offer was put and not yet answered or dropped (it may have lapsed). */
+  waiting(): boolean {
+    return this.#offer !== undefined;
+  }
+
   /** The offer that waits at `now`, if one does. */
   pending(now: number): Offer | undefined {
     if (this.#offer && this.#offer.until <= now) this.#offer = undefined;
@@ -188,25 +193,32 @@ export function offersFor(store: Store): Offers {
 }
 
 /**
- * Read a line the person typed or said as the answer to her offer. Answers what she says back, or
- * undefined when the line is not an answer and goes on to Eris.
+ * Read a line the person typed or said as the answer to her offer: what she says back once its
+ * step is taken, or undefined, at once, when no offer waits or the line is not an answer and goes
+ * on to Eris.
  */
-export async function answerOffer(
+export function answerOffer(
   ctx: { store: Store; wall(): number },
   line: string,
-): Promise<string | undefined> {
-  const taken = offersFor(ctx.store).take(line, ctx.wall());
+): Promise<string> | undefined {
+  const offers = offersFor(ctx.store);
+  if (!offers.waiting()) return undefined;
+  const taken = offers.take(line, ctx.wall());
   if (!taken) return undefined;
   const lang: Language = ctx.store.get().lang;
   const { answer, offer } = taken;
-  if (answer === "no") offer.no?.();
-  else if (answer === "later") offer.later?.();
-  else
-    await Promise.resolve()
-      .then(() => offer.yes())
-      .catch(() => undefined);
-  return erisText(
+  const back = erisText(
     lang,
     answer === "yes" ? "offer.yes" : answer === "no" ? "offer.no" : "offer.later",
   );
+  if (answer === "no") offer.no?.();
+  else if (answer === "later") offer.later?.();
+  else
+    return Promise.resolve()
+      .then(() => offer.yes())
+      .then(
+        () => back,
+        () => back,
+      );
+  return Promise.resolve(back);
 }

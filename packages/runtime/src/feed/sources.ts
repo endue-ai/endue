@@ -1,7 +1,7 @@
 /**
  * Where Eris's feed looks (ADR 0625), each source behind its switch in Settings › Eris voice:
- * the calendar and the mail in the desk's index (`data.query`, asked for once with
- * `perm.request`), the computer through `endue.system.state` (battery and disk), and the notices
+ * the calendar and the mail in the desk's index (`data.query`, data:read of that kind asked of the
+ * core once with `perm.request`), the computer through `endue.system.state` (battery and disk), and the notices
  * Usage, Traffic and Fleet raise. Nothing here leaves the computer.
  */
 import type {
@@ -13,6 +13,7 @@ import type {
   SystemState,
 } from "@endue-ai/bridge";
 import type { ShellCtx } from "../shell/context";
+import { feedText } from "./copy";
 import { BATTERY, batteryItem, DISK, diskItem, mailItem, meetingItem, noticeItem } from "./rules";
 import type { FeedItem, FeedSource } from "./types";
 
@@ -49,12 +50,22 @@ export function watchSources(
   deps: SourceDeps,
 ): () => void {
   const lang = (): Language => ctx.store.get().lang;
-  // The person's answer to the one question per kind, for this run of the desk.
+  // The person's answer to the one question per kind, for this run of the desk: data:read of the
+  // events or the messages, asked of the core as the runtime, with why in the person's language.
   const asked = new Map<"calendar" | "mail", Promise<boolean>>();
   const allowed = (scope: "calendar" | "mail") => {
     let answer = asked.get(scope);
     if (!answer) {
-      answer = ctx.bridge.perm.request(scope).catch(() => false);
+      const kind: ItemKind = scope === "calendar" ? "event" : "message";
+      answer = core
+        .call("perm.request", {
+          permission: { permission: "data:read", kinds: [kind] },
+          reason: feedText(lang(), scope === "calendar" ? "ask.calendar" : "ask.mail"),
+        })
+        .then(
+          ({ granted }) => granted,
+          () => false,
+        );
       asked.set(scope, answer);
     }
     return answer;

@@ -57,19 +57,6 @@ function permissionOf(scope: string): { permission: Permission; reason: string }
   if (scope === "mic.wake") {
     return { permission: MIC_WAKE, reason: "Eris listens for her name on this computer." };
   }
-  // Her feed (ADR 0625): the events and the messages in the desk's index, read on this computer.
-  if (scope === "calendar") {
-    return {
-      permission: { permission: "data:read", kinds: ["event"] },
-      reason: "Eris tells you before a meeting on your calendar starts.",
-    };
-  }
-  if (scope === "mail") {
-    return {
-      permission: { permission: "data:read", kinds: ["message"] },
-      reason: "Eris tells you when important mail arrives.",
-    };
-  }
   const path = scope.startsWith("fs.read:")
     ? scope.slice("fs.read:".length).replace(/\/+$/, "")
     : "";

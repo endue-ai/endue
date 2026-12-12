@@ -16,5 +16,7 @@
     "one": "One more is waiting.",
     "other": "{count} more are waiting."
   },
-  "feed.command.list": "Eris: what may matter now"
+  "feed.command.list": "Eris: what may matter now",
+  "feed.ask.calendar": "Eris reads your calendar's events on this computer to tell you before a meeting starts.",
+  "feed.ask.mail": "Eris reads your messages on this computer to tell you when important mail arrives."
 }

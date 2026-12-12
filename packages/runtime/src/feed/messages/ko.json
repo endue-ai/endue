@@ -13,5 +13,7 @@
   "feed.app.traffic": "트래픽",
   "feed.app.fleet": "Fleet",
   "feed.more": "{count}건이 더 있어요.",
-  "feed.command.list": "Eris: 지금 챙길 것"
+  "feed.command.list": "Eris: 지금 챙길 것",
+  "feed.ask.calendar": "회의가 시작되기 전에 알려 드리려고 Eris가 이 컴퓨터에서 캘린더 일정을 읽어요.",
+  "feed.ask.mail": "중요한 메일이 오면 알려 드리려고 Eris가 이 컴퓨터에서 메일을 읽어요."
 }

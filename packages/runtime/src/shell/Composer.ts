@@ -249,8 +249,8 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx, attached = new A
       return;
     }
     // A yes, no or later to what she offered is its answer, not a new line (ADR 0625).
-    const back = await answerOffer(ctx, text);
-    if (back !== undefined) return void ctx.eris.say(back);
+    const answered = answerOffer(ctx, text);
+    if (answered) return void answered.then((back) => ctx.eris.say(back));
     const to = route(text);
     if (to.to === "helpers") {
       await runGesture(ctx.runtime, "desk.eris.helpers");

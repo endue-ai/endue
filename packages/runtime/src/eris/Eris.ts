@@ -165,8 +165,8 @@ export function mountEris(
     // (ADR 0089), and she speaks once every errand is back.
     answer: async (text) => {
       // A yes, no or later to what she offered answers it (ADR 0625).
-      const back = await answerOffer(ctx, text);
-      if (back !== undefined) return { text: back };
+      const answered = answerOffer(ctx, text);
+      if (answered) return { text: await answered };
       if (wantsHelpers(text)) {
         await ctx.runtime.commands.run("desk.eris.helpers");
         return { text: erisText(ctx.store.get().lang, "helpers.title") };

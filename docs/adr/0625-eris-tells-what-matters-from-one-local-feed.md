@@ -40,8 +40,8 @@ is a turn of the brain, which costs a turn and fails offline (ADR 0502's reason 
   shell storage under `eris-feed`: at most 50 items, the dismissed keys with when each ends, what
   was told, and how many lines she said first today.
 * **Sources**, each with a switch: events starting within the meeting lead and important unread
-  mail from the desk's index (`data.query`; the runtime asks once with `perm.request("calendar")`
-  or `"mail"`, data:read of that kind, and a refusal keeps the source quiet); battery and disk
+  mail from the desk's index (`data.query`; the runtime asks the core once with `perm.request` for
+  data:read of that kind, with a reason in the person's language, and a refusal keeps the source quiet); battery and disk
   through `endue.system.state` every 5 minutes, so the runtime gains no system grant; the notices
   of `endue.usage`, `endue.traffic` and `desk.fleet` as they arrive (`RuntimeNotices.onPushed`,
   held ones too). Important mail is flagged, from an address in `desk.eris.feed.vip`, or has an

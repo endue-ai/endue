@@ -13,5 +13,7 @@
   "feed.app.traffic": "流量",
   "feed.app.fleet": "Fleet",
   "feed.more": "还有 {count} 件。",
-  "feed.command.list": "Eris：现在值得留意的事"
+  "feed.command.list": "Eris：现在值得留意的事",
+  "feed.ask.calendar": "为了在会议开始前提醒你，Eris 会在这台电脑上读取你的日历日程。",
+  "feed.ask.mail": "为了在重要邮件到达时提醒你，Eris 会在这台电脑上读取你的邮件。"
 }
