@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "the phone page as it stands",
+  "instance": {
+    "id": 1,
+    "method": "phone.status",
+    "params": {}
+  }
+}
