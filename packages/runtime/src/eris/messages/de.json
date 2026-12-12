@@ -128,5 +128,8 @@
     "one": "{count} Sache wartet auf Sie",
     "other": "{count} Sachen warten auf Sie"
   },
-  "eris.waits.list": "{waiting}: {items}"
+  "eris.waits.list": "{waiting}: {items}",
+  "eris.offer.yes": "Mach ich.",
+  "eris.offer.no": "Gut, ich lasse es.",
+  "eris.offer.later": "Ich erinnere Sie später noch einmal."
 }

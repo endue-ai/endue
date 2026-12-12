@@ -116,5 +116,8 @@
   "eris.waits.failed": "{name}을(를) 끝내지 못했어요",
   "eris.waits.ready": "{name}을(를) 끝냈어요",
   "eris.waits.count": "기다리는 일 {count}개",
-  "eris.waits.list": "{waiting}: {items}"
+  "eris.waits.list": "{waiting}: {items}",
+  "eris.offer.yes": "네, 할게요.",
+  "eris.offer.no": "알겠어요, 넘어갈게요.",
+  "eris.offer.later": "이따 다시 말씀드릴게요."
 }

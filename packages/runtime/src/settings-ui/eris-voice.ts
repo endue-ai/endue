@@ -5,7 +5,8 @@
  * follow-up window (ADR 0601) and her earcons (ADR 0602) are the desk's own settings, read and
  * written here as everywhere else; her voice and hearing models' rows move here from General; the
  * approval level stays in General, one link away. Her HUD over other apps (ADR 0604) has its
- * switch here, and a row that puts it back at the top centre. Only the person changes these: an
+ * switch here, and a row that puts it back at the top centre. Speaking first (ADR 0625) is the
+ * group of her feed's switches (`eris-feed.ts`). Only the person changes these: an
  * agent writes its own settings, never the desk's.
  */
 import type { Commands } from "../commands";
@@ -16,6 +17,7 @@ import { HUD_RESET, HUD_SETTING } from "../eris/hud";
 import type { Settings } from "../settings";
 import { h } from "../shell/dom";
 import { type SettingsCopy, type SettingsLanguage, settingsText } from "./copy";
+import { mountFeedSettings } from "./eris-feed";
 import { settingsIcon } from "./icons";
 import type { SettingsSection } from "./panels";
 
@@ -143,6 +145,8 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
     if (keys.includes(HEY_SETTING) && listen)
       listen.checked = settings.get<unknown>(HEY_SETTING) === true;
   });
+  // What she says before she is asked (ADR 0625).
+  const feed = mountFeedSettings(settings, language);
   const el = h(
     "div",
     { class: "settings-panel-body settings-eris" },
@@ -152,8 +156,15 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
       h("h3", {}, tr("voice")),
       h("div", { class: "settings-group-rows" }, rows),
     ),
+    feed.el,
     ...(options.more ?? []),
     approvals,
   );
-  return { el, dispose: off };
+  return {
+    el,
+    dispose: () => {
+      off();
+      feed.dispose();
+    },
+  };
 }

@@ -1,0 +1,20 @@
+{
+  "feed.meeting.soon": "{title} beginnt in {minutes} Min.",
+  "feed.meeting.now": "{title} beginnt jetzt.",
+  "feed.meeting.link": "Soll ich den Meeting-Link öffnen?",
+  "feed.meeting.today": "Soll ich den heutigen Kalender öffnen?",
+  "feed.mail.important": "Wichtige Mail von {from}: {title}.",
+  "feed.mail.open": "Soll ich sie öffnen?",
+  "feed.battery.low": "Der Akku steht bei {charge} %.",
+  "feed.battery.minutes": "Der Akku steht bei {charge} %, noch etwa {minutes} Min.",
+  "feed.disk.low": "Auf dem Datenträger sind nur noch {free} frei.",
+  "feed.app.open": "Soll ich {app} öffnen?",
+  "feed.app.usage": "Nutzung",
+  "feed.app.traffic": "Verkehr",
+  "feed.app.fleet": "Fleet",
+  "feed.more": {
+    "one": "Eine weitere Sache wartet.",
+    "other": "{count} weitere Sachen warten."
+  },
+  "feed.command.list": "Eris: was jetzt wichtig ist"
+}

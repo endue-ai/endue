@@ -41,6 +41,15 @@ const DRAWN = new Set([
   "desk.eris.follow-up",
   "desk.eris.earcons",
   "desk.eris.hud",
+  // Settings › Eris voice's Speaking first (eris-feed.ts, ADR 0625).
+  "desk.eris.feed.calendar",
+  "desk.eris.feed.mail",
+  "desk.eris.feed.system",
+  "desk.eris.feed.usage",
+  "desk.eris.feed.traffic",
+  "desk.eris.feed.fleet",
+  "desk.eris.feed.daily-limit",
+  "desk.eris.feed.meeting-lead",
   // Settings › Hand gestures (hands.ts).
   "desk.hands.enabled",
   "desk.hands.sensitivity",

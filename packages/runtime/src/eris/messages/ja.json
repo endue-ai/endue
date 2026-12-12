@@ -116,5 +116,8 @@
   "eris.waits.failed": "{name}は終わりませんでした",
   "eris.waits.ready": "{name}が終わりました",
   "eris.waits.count": "待っていること{count}件",
-  "eris.waits.list": "{waiting}：{items}"
+  "eris.waits.list": "{waiting}：{items}",
+  "eris.offer.yes": "はい、やりますね。",
+  "eris.offer.no": "わかりました、そのままにします。",
+  "eris.offer.later": "あとでまたお知らせします。"
 }

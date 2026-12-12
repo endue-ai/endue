@@ -116,5 +116,8 @@
   "eris.waits.failed": "{name} 没有完成",
   "eris.waits.ready": "{name} 已完成",
   "eris.waits.count": "有 {count} 件事在等你",
-  "eris.waits.list": "{waiting}：{items}"
+  "eris.waits.list": "{waiting}：{items}",
+  "eris.offer.yes": "好的，这就办。",
+  "eris.offer.no": "好的，先不管它。",
+  "eris.offer.later": "稍后再提醒你。"
 }
