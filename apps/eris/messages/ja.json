@@ -77,5 +77,6 @@
   "hud.choices": "番号を言うか、1つ選んでください",
   "hud.timer": "タイマー",
   "hud.due": "お知らせの時間",
-  "hud.timers": "動いているタイマー"
+  "hud.timers": "動いているタイマー",
+  "hud.progress": "進み具合"
 }

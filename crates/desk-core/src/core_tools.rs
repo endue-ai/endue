@@ -28,6 +28,9 @@ pub(crate) const DESK_RUN: &str = "desk-run";
 const DESK: &str = "desk";
 /// The most tools one brain turn offers (`specs/brain/v0`, `TurnRequest.tools`).
 const TURN_TOOLS: usize = 32;
+/// The desk's commands every turn names when not all fit: her word on how far along she is (ADR
+/// 0670), which no line's words call for.
+const PINNED: &[&str] = &["desk.eris.progress"];
 /// The longest tool name a brain turn takes.
 const NAME_MAX: usize = 64;
 /// How many tools cmd.tools answers when the call names no limit.
@@ -159,7 +162,7 @@ impl Core {
     /// desk-tools and desk-run, desk-remember on a desk with memory (ADR 0096), and every agent
     /// command by name when all of them fit in the turn. When they do not, as many as fit in the
     /// order `turn_order` gives (ADR 0495): what `line` bears on, and where the command's app is
-    /// on `desk` (ADR 0109); desk-tools finds the others.
+    /// on `desk` (ADR 0109), after the desk's `PINNED` ones; desk-tools finds the others.
     pub(crate) fn offer(
         &self,
         desk: Option<&BrainDesk>,
@@ -186,11 +189,15 @@ impl Core {
             tools.extend(named);
             return Some(tools);
         }
+        let pinned =
+            |info: &CommandInfo| info.provider == DESK && PINNED.contains(&info.id.as_str());
+        tools.extend(commands.iter().filter(|c| pinned(c)).filter_map(tool));
         for n in self.turn_order(&commands, desk, line) {
             if tools.len() == TURN_TOOLS {
                 break;
             }
-            tools.extend(commands.get(n).and_then(tool));
+            let info = commands.get(n).filter(|c| !pinned(c));
+            tools.extend(info.and_then(tool));
         }
         Some(tools)
     }

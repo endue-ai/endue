@@ -456,5 +456,12 @@
   "settingsUi.erisFeedQuiet": "不主动说的内容",
   "settingsUi.erisFeedQuietHint": "在提醒之后马上说“这种别告诉我”，这一类就会出现在这里。你问的时候她仍会回答。",
   "settingsUi.erisFeedQuietNone": "暂无",
-  "settingsUi.erisFeedQuietUndo": "重新提起{x}"
+  "settingsUi.erisFeedQuietUndo": "重新提起{x}",
+  "settingsUi.erisProgress": "进度",
+  "settingsUi.erisProgressVoice": "说出进度",
+  "settingsUi.erisProgressVoiceHint": "用语音交代的任务超过 8 秒时，她会在每个节点简短说明进度。关闭后只显示。",
+  "settingsUi.erisProgressEvery": "最短间隔",
+  "settingsUi.erisProgressEveryHint": "两次进度提示之间的最短时间。",
+  "settingsUi.erisProgressPercent": "显示百分比",
+  "settingsUi.erisProgressPercentHint": "知道步骤数时，卡片和 HUD 显示百分比和进度条。"
 }

@@ -10,7 +10,8 @@
 // A run and a summary end with the share done against a target (`--target 0.9`, `90%` or `43/48`;
 // by default TARGET, the one docs/qa/eris-errands.md records) and exit 1 when it is not met.
 //
-// The run writes its report to the file named, else target/eval-eris/<brain>-<time>.json. It sets
+// The run writes its report to the file named, else target/eval-eris/<brain>-<time>.json, with the
+// desk's own counts for it (`metrics`, ADR 0665) in the shape the desk keeps them. It sets
 // no variable: it hands the run its brain and report in target/eval-eris/request.json, which it
 // removes once the run ends. Each brain reads the desk's own variables (docs/environment.md).
 
@@ -165,6 +166,23 @@ export function compare(before, after) {
   ].join("\n");
 }
 
+const two = (/** @type {number} */ n) => String(n).padStart(2, "0");
+
+/**
+ * The run's counts as the desk keeps its own (`eris-metrics`, ADR 0665): one local day, the day it
+ * started, with each errand's end as a request's; a count of none is left out.
+ * @param {Report} report
+ */
+export function metricsOf(report) {
+  const at = new Date(report.startedAt);
+  const day = `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`;
+  /** @type {Record<string, number>} */
+  const counts = {};
+  for (const status of /** @type {const} */ (["done", "failed", "stopped"]))
+    if (report[status] > 0) counts[`request.${status}`] = report[status];
+  return { version: 1, days: { [day]: { counts, ms: {} } } };
+}
+
 /** @param {string} file */
 const read = (file) => /** @type {Report} */ (JSON.parse(readFileSync(file, "utf8")));
 
@@ -203,6 +221,10 @@ function run(
     rmSync(file, { force: true });
   }
   const kept = read(asked.report);
+  writeFileSync(
+    asked.report,
+    `${JSON.stringify({ ...kept, metrics: metricsOf(kept) }, null, 2)}\n`,
+  );
   console.log(`\n${summary(kept)}\n\nreport: ${asked.report}`);
   judge(kept, target);
 }

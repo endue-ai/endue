@@ -397,3 +397,25 @@ fn a_command_that_worked_for_a_like_line_ranks_higher() {
     );
     assert_eq!(commands(&after)[0], "example.jot.prepend");
 }
+
+#[test]
+fn every_crowded_turn_names_her_progress_tool() {
+    let echo = Echo::start();
+    let home = home("rank-pinned");
+    let desk = desk(&echo, &home);
+    crowded(&desk.core, &home);
+    // The runtime's own desk.eris.progress (ADR 0670): no line's words call for it.
+    let progress = json!({ "id": "desk.eris.progress", "title": "Tell how far along you are",
+        "agent": true, "readOnly": true, "description": "Tell the person how far along your task is." });
+    call(&desk.core, "desk", "cmd.register", progress).unwrap();
+    let named = turn(&desk, "is there a forecast for tomorrow");
+    assert_eq!(named.len(), 32, "{named:?}");
+    assert!(
+        named.contains(&"desk_eris_progress".to_owned()),
+        "{named:?}"
+    );
+    assert!(
+        named.contains(&"example_weather_forecast".to_owned()),
+        "{named:?}"
+    );
+}

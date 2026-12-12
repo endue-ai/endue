@@ -1,8 +1,9 @@
 /**
  * What Eris asks the person, one question at a time (ADR 0621): an agent's call that waits for
  * approval, a routine's held call, an endue AI task that needs input. The queue keeps them and
- * reads a line as the answer to the one in front: yes, no, later, a change (her own calls), the
- * line itself (a task's input), or a question back (unclear once, a tier 3 question's number).
+ * reads a line as the answer to the one in front, with the card's answers only (ADR 0623): yes
+ * (once), for this conversation, no, later, all of them; the line itself (a task's input); or a
+ * question back (unclear once, a tier 3 question's number, all of them when one takes a number).
  * `ask-mount.ts` says them and hears the answers; this holds no timers and touches no bridge.
  */
 import type { Language } from "@endue-ai/bridge";
@@ -26,16 +27,19 @@ export interface Ask {
   /** A task's input has neither: its `reply` takes the line. */
   yes?(): unknown;
   no?(): unknown;
-  /** Only her own calls take a change: the call is denied and the line goes on to her. */
+  /** For this conversation, where the call offers it; a yes answers otherwise. */
+  conversation?(): unknown;
+  /** Her own call: a no that says more denies it, and the line goes on to her. */
   change?(line: string): unknown;
   /** A task's input: any line answers, and goes to the task as it is. */
   reply?(line: string): unknown;
 }
 
 export type Taken =
-  | { kind: "yes" | "no" | "later"; ask: Ask }
+  | { kind: "yes" | "conversation" | "no" | "later"; ask: Ask }
   | { kind: "change" | "reply"; ask: Ask; line: string }
-  | { kind: "again"; ask: Ask; why: "unclear" | "number" | "wrong" };
+  | { kind: "all"; ask: Ask; asks: Ask[] }
+  | { kind: "again"; ask: Ask; why: "unclear" | "number" | "wrong" | "all" };
 
 /** How long "later" puts a question off. */
 export const LATER_MS = 10 * 60_000;
@@ -120,7 +124,11 @@ export class Asks {
     if (!front || !asked) return undefined;
     const { ask, code } = front;
     const read = readAnswer(line, lang);
-    const again = (why: "unclear" | "number" | "wrong"): Taken => ({ kind: "again", ask, why });
+    const again = (why: "unclear" | "number" | "wrong" | "all"): Taken => ({
+      kind: "again",
+      ask,
+      why,
+    });
     if (read?.kind === "later") return this.#later(ask, now);
     if (read?.kind === "unclear" && asked.unclear === 0) {
       asked.unclear += 1;
@@ -133,11 +141,14 @@ export class Asks {
         if (ask.tier !== 3) return undefined;
         return read.n === code ? this.#done({ kind: "yes", ask }) : again("wrong");
       case "yes":
-        return ask.tier === 3 ? again("number") : this.#done({ kind: "yes", ask });
+      case "conversation":
+        if (ask.tier === 3) return again("number");
+        return this.#done({ kind: ask.conversation ? read.kind : "yes", ask });
       case "no":
+        if (read.line && ask.change) return this.#done({ kind: "change", ask, line: read.line });
         return this.#done({ kind: "no", ask });
-      case "change":
-        return ask.change ? this.#done({ kind: "change", ask, line: read.line }) : undefined;
+      case "all":
+        return this.#all(ask) ?? again("all");
       default:
         return undefined;
     }
@@ -146,6 +157,18 @@ export class Asks {
   onChange(listener: () => void): () => void {
     this.#listeners.add(listener);
     return () => this.#listeners.delete(listener);
+  }
+
+  /** Every call that waits, each allowed once, if none takes a number; a task's input waits on. */
+  #all(ask: Ask): Taken | undefined {
+    const calls = this.#items.filter((a) => !a.reply);
+    if (calls.some((a) => a.tier === 3)) return undefined;
+    const gone = new Set(calls.map((a) => a.id));
+    this.#items = this.#items.filter((a) => !gone.has(a.id));
+    for (const id of gone) this.#after.delete(id);
+    this.#asked = undefined;
+    this.#changed();
+    return { kind: "all", ask, asks: calls };
   }
 
   #later(ask: Ask, now: number): Taken {
