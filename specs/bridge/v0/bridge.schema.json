@@ -332,7 +332,10 @@
         { "$ref": "hands.schema.json#/$defs/HandsStartRequest" },
         { "$ref": "hands.schema.json#/$defs/HandsStopRequest" },
         { "$ref": "hands.schema.json#/$defs/HandsPointerRequest" },
-        { "$ref": "attention.schema.json#/$defs/AttentionGetRequest" }
+        { "$ref": "attention.schema.json#/$defs/AttentionGetRequest" },
+        { "$ref": "attention.schema.json#/$defs/AttentionNoteRequest" },
+        { "$ref": "attention.schema.json#/$defs/AttentionNotesRequest" },
+        { "$ref": "attention.schema.json#/$defs/AttentionForgetRequest" }
       ]
     },
     "BridgeResponse": {

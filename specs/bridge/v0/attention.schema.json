@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://endue.ai/specs/bridge/v0/attention.schema.json",
   "title": "endue bridge v0: attention",
-  "description": "Reading the room (ADR 0630): what the desk tells of the person from the computer, so Eris knows when to speak, when only to show and when to wait. attention.get answers the state; attention.changed carries each change. The runtime alone calls and hears them. Only on/off flags and levels the capture already computes are read: no audio, camera or screen frame is read or kept.",
+  "description": "Reading the room (ADR 0630): what the desk tells of the person from the computer, so Eris knows when to speak, when only to show and when to wait. attention.get answers the state; attention.changed carries each change; attention.note, attention.notes and attention.forget keep the person's word about her timing (ADR 0632). The runtime alone calls and hears them. Only on/off flags and levels the capture already computes are read: no audio, camera or screen frame is read or kept.",
   "$defs": {
     "AttentionGetRequest": {
       "description": "The attention state now. Only the runtime may call it: forbidden to every other caller.",
@@ -38,6 +38,165 @@
       "required": ["state"],
       "additionalProperties": false
     },
+    "AttentionNoteRequest": {
+      "description": "Keep a timing note: the person said she should not have spoken first then (ADR 0632). The core keeps the app in front and the signals of the moment she spoke. Only the runtime may call it.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "attention.note"
+        },
+        "params": {
+          "$ref": "#/$defs/AttentionNoteParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AttentionNoteParams": {
+      "description": "Parameters of attention.note.",
+      "type": "object",
+      "properties": {
+        "saidAt": {
+          "description": "When she spoke first (RFC 3339): the note keeps the moment then, from the last two minutes.",
+          "type": "string",
+          "format": "date-time"
+        },
+        "line": {
+          "description": "What she said.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      },
+      "required": ["saidAt"],
+      "additionalProperties": false
+    },
+    "AttentionNoteResult": {
+      "description": "Result of attention.note.",
+      "type": "object",
+      "properties": {
+        "note": {
+          "$ref": "#/$defs/AttentionNote"
+        }
+      },
+      "required": ["note"],
+      "additionalProperties": false
+    },
+    "AttentionNotesRequest": {
+      "description": "The timing notes kept on this computer, newest first (at most 200). Only the runtime may call it.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "attention.notes"
+        },
+        "params": {
+          "$ref": "#/$defs/AttentionNotesParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AttentionNotesParams": {
+      "description": "Parameters of attention.notes.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "AttentionNotesResult": {
+      "description": "Result of attention.notes.",
+      "type": "object",
+      "properties": {
+        "notes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AttentionNote"
+          },
+          "maxItems": 200
+        }
+      },
+      "required": ["notes"],
+      "additionalProperties": false
+    },
+    "AttentionForgetRequest": {
+      "description": "Forget every timing note. Only the runtime may call it.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "attention.forget"
+        },
+        "params": {
+          "$ref": "#/$defs/AttentionForgetParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AttentionForgetParams": {
+      "description": "Parameters of attention.forget.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "AttentionForgetResult": {
+      "description": "Result of attention.forget.",
+      "type": "object",
+      "properties": {
+        "forgotten": {
+          "description": "How many notes went.",
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["forgotten"],
+      "additionalProperties": false
+    },
+    "AttentionNote": {
+      "description": "A timing note: the moment she spoke first and the person said not then.",
+      "type": "object",
+      "properties": {
+        "at": {
+          "description": "When the person said it (RFC 3339).",
+          "type": "string",
+          "format": "date-time"
+        },
+        "saidAt": {
+          "description": "When she had spoken (RFC 3339).",
+          "type": "string",
+          "format": "date-time"
+        },
+        "signals": {
+          "description": "The signals that held when she spoke, idle left out.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AttentionSignal"
+          },
+          "uniqueItems": true
+        },
+        "app": {
+          "description": "The app in front when she spoke, when the desk knew it.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "line": {
+          "description": "What she said.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 500
+        }
+      },
+      "required": ["at", "saidAt", "signals"],
+      "additionalProperties": false
+    },
     "AttentionState": {
       "description": "What the desk tells of the person now, and what it means for Eris. A signal whose switch (the desk setting eris.attention.<signal>) is off is never active.",
       "type": "object",
@@ -59,16 +218,19 @@
           "uniqueItems": true
         },
         "voice": {
-          "description": "Whether she may speak aloud first now: false while meeting, sharing, presenting, speaking, typing, focus or away holds.",
+          "description": "Whether she may speak aloud first now: false while meeting, sharing, presenting, speaking, typing, focus, away or asked holds.",
           "type": "boolean"
         },
         "hud": {
-          "description": "Whether her HUD may show now: false while sharing holds and the desk setting eris.attention.while-sharing is nothing.",
+          "description": "Whether her surfaces over other apps may show now (her HUD, overlay marks, answer cards, progress lines; ADR 0632): false while sharing holds and the desk setting eris.attention.while-sharing is nothing.",
           "type": "boolean"
         },
         "listen": {
           "description": "Whether her ear may stay open for her name (ADR 0631): false while the screen is locked or the displays sleep.",
           "type": "boolean"
+        },
+        "output": {
+          "$ref": "#/$defs/AttentionOutput"
         },
         "app": {
           "description": "The meeting app's name, while meeting holds and the desk knows it.",
@@ -86,9 +248,24 @@
       "additionalProperties": false
     },
     "AttentionSignal": {
-      "description": "What the desk tells of the person: meeting (a meeting app in front, or the microphone or camera used by another app), sharing (the screen shared or recorded), presenting (another app full screen in front), speaking (a voice in the desk's own microphone), typing (keys in a burst), focus (the desk's or the OS's do-not-disturb), idle (no input for a minute) and away (no input for the away time, the desk setting eris.attention.away-after, or the screen locked or asleep; ADR 0631).",
+      "description": "What the desk tells of the person: meeting (a meeting app in front, or the microphone or camera used by another app), sharing (the screen shared or recorded), presenting (another app full screen in front), speaking (a voice in the desk's own microphone), typing (keys in a burst), focus (the desk's or the OS's do-not-disturb), idle (no input for a minute) and away (no input for the away time, the desk setting eris.attention.away-after, or the screen locked or asleep; ADR 0631), and asked (the person asked her not to speak first in this moment: a timing note with the same app in front and the same signals; ADR 0632).",
       "type": "string",
-      "enum": ["meeting", "sharing", "presenting", "speaking", "typing", "focus", "idle", "away"]
+      "enum": [
+        "meeting",
+        "sharing",
+        "presenting",
+        "speaking",
+        "typing",
+        "focus",
+        "idle",
+        "away",
+        "asked"
+      ]
+    },
+    "AttentionOutput": {
+      "description": "Where sound goes now (ADR 0632): headphones (wired, Bluetooth, a headset) or speakers, from the OS's output device. Absent from the state where the OS does not say.",
+      "type": "string",
+      "enum": ["headphones", "speakers"]
     },
     "AttentionChangedEvent": {
       "description": "The attention state changed. Reaches the runtime alone.",
