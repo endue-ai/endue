@@ -11990,6 +11990,7 @@ export interface SystemState {
   awake?: SystemAwake;
   wifi?: SystemWifi;
   bluetooth?: SystemBluetooth;
+  disk?: SystemDisk;
 }
 
 /** The output volume, from 0 (silent) to 100. */
@@ -12040,6 +12041,12 @@ export interface SystemPower {
   charge?: number;
   charging?: boolean;
   minutesLeft?: number;
+}
+
+/** The volume that holds the home folder: how many bytes it holds in all and how many are free for the person now. Absent where the system cannot tell. */
+export interface SystemDisk {
+  free: number;
+  total: number;
 }
 
 /** Change the volume, the mute, the appearance, the brightness, do-not-disturb or a radio; what is absent stays. Answers the state after the change. A change the system has no supported way to make is unsupported, and nothing changed. */

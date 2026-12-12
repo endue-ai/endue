@@ -37,7 +37,11 @@ const HELD: RoutineHeld = {
 
 type Manner = ModeEris["manner"];
 
-function desk(manner: Partial<Manner> = {}, settings: Record<string, unknown> = {}) {
+function desk(
+  manner: Partial<Manner> = {},
+  settings: Record<string, unknown> = {},
+  options: { briefingDue?: () => boolean } = {},
+) {
   const store = new Store(emptyState("en"));
   const eris: ModeEris = {
     scope: { folders: [], calendar: false, mail: false, mic: "off" },
@@ -82,7 +86,7 @@ function desk(manner: Partial<Manner> = {}, settings: Record<string, unknown> = 
     }),
   };
   const aloud = vi.fn((_text: string, _lang: string) => null);
-  const off = mountSpeakUp(ctx, core as never, { doc: document, speak: aloud });
+  const off = mountSpeakUp(ctx, core as never, { doc: document, speak: aloud, ...options });
   return {
     store,
     ctx,
@@ -207,5 +211,19 @@ describe("speaking up", () => {
     await settle();
     expect(silent.said).toEqual(["Focus time."]);
     expect(silent.aloud).not.toHaveBeenCalled();
+  });
+
+  it("the day's greeting waits for the briefing when it is due (ADR 0626)", async () => {
+    let due = true;
+    const d = desk({ greeting: "Good morning." }, {}, { briefingDue: () => due });
+    offs.push(d.off);
+    await settle();
+    // The briefing opens with the greeting; it is not said on its own as well.
+    expect(d.said).toEqual([]);
+    due = false;
+    d.nextDay();
+    document.dispatchEvent(new Event("visibilitychange"));
+    await settle();
+    expect(d.said).toEqual(["Good morning."]);
   });
 });

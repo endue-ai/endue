@@ -188,6 +188,11 @@ impl Core {
         // Under the table's lock, so the runtime hears the lists in the order they changed.
         capturing(self.events(), captures.in_force());
         drop(captures);
+        // A line the person starts speaking: where their pointer is as it begins (ADR 0617). An
+        // echo capture opens while she speaks (ADR 0610), not when the person starts a line.
+        if caller == RUNTIME && lang.is_some() && !wake_word && echo_out.is_none() {
+            self.mark_spoken();
+        }
         json(AudioCaptureStartResult {
             capture_id,
             echo: echo_out,

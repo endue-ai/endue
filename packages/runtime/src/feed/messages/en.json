@@ -1,0 +1,27 @@
+{
+  "feed.meeting.soon": "{title} starts in {minutes} min.",
+  "feed.meeting.now": "{title} is starting now.",
+  "feed.meeting.link": "Shall I open the meeting link?",
+  "feed.meeting.today": "Shall I open today's schedule?",
+  "feed.mail.important": "Important mail from {from}: {title}.",
+  "feed.mail.open": "Shall I open it?",
+  "feed.battery.low": "The battery is at {charge}%.",
+  "feed.battery.minutes": "The battery is at {charge}%, about {minutes} min left.",
+  "feed.disk.low": "Only {free} left on the disk.",
+  "feed.app.open": "Shall I open {app}?",
+  "feed.app.usage": "Usage",
+  "feed.app.traffic": "Traffic",
+  "feed.app.fleet": "Fleet",
+  "feed.more": {
+    "one": "One more is waiting.",
+    "other": "{count} more are waiting."
+  },
+  "feed.command.list": "Eris: what may matter now",
+  "feed.ask.calendar": "Eris reads your calendar's events on this computer to tell you before a meeting starts and in her briefing.",
+  "feed.ask.mail": "Eris reads your messages on this computer to tell you when important mail arrives and in her briefing.",
+  "feed.pace.stretch": "You've been at it for {time} without a break. Time for a short one.",
+  "feed.pace.night": "It's past {time}. Try not to stay up too late.",
+  "feed.pace.hm": "{h} h {m} min",
+  "feed.pace.h": "{h} h",
+  "feed.pace.m": "{m} min"
+}

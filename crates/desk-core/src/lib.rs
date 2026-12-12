@@ -162,6 +162,7 @@ mod eris_context;
 mod eris_front;
 mod eris_lines;
 mod eris_persona;
+mod eris_point;
 mod events;
 mod exif_location;
 mod grants;
