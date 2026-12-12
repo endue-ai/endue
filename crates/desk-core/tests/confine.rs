@@ -165,3 +165,25 @@ fn a_confined_refusal_is_on_the_perm_log_with_its_target() {
         json!({ "permission": "fs:read", "paths": ["~/Notes/a.md"] })
     );
 }
+
+#[test]
+fn net_fetch_reaches_only_the_web_ports_of_its_host() {
+    let (core, _) = core("fetch-ports");
+    core.grant(
+        CALLER,
+        permission(json!({ "permission": "net:fetch", "hosts": ["api.example.com"] })),
+    );
+    let check = core.confinement(CALLER).hosts.unwrap();
+    assert!(check("api.example.com", 443));
+    assert!(check("api.example.com", 80));
+    assert!(!check("api.example.com", 22));
+    assert!(!check("api.example.com", 8443));
+    assert!(!core.reaches_host(CALLER, "api.example.com", 5432));
+    // Another port of the same host takes `net:connect` of that port.
+    core.grant(
+        CALLER,
+        permission(json!({ "permission": "net:connect", "hosts": ["api.example.com:8443"] })),
+    );
+    assert!(check("api.example.com", 8443));
+    assert!(!check("api.example.com", 22));
+}

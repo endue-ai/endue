@@ -37,20 +37,48 @@ pub struct Rules {
 }
 
 /// System folders every program reads to start: libraries, frameworks, the dynamic linker's cache,
-/// time zones, `/etc` and the usual install folders. `/Library/Keychains` is denied again below.
+/// time zones, `/etc` and the usual install folders. Of `/Library` only what programs load from
+/// (frameworks, fonts, colour profiles, audio and GPU drivers, the language runtimes' modules), not
+/// what other programs keep there (`Application Support`, `Logs`, `Receipts`, `Keychains`).
 const SYSTEM_READ: &[&str] = &[
     "/System",
     "/usr",
     "/bin",
     "/sbin",
-    "/Library",
     "/opt",
     "/Applications/Xcode.app",
+    "/Library/Apple",
+    "/Library/Frameworks",
     "/Library/Developer/CommandLineTools",
+    "/Library/Fonts",
+    "/Library/ColorSync",
+    "/Library/Audio",
+    "/Library/GPUBundles",
+    "/Library/Java",
+    "/Library/Perl",
+    "/Library/Ruby",
+    "/Library/TeX",
+    "/Library/Managed Preferences",
+    "/Library/Preferences/Logging",
     "/private/etc",
     "/private/var/db/timezone",
     "/private/var/db/dyld",
-    "/dev",
+    "/dev/fd",
+];
+
+/// System files and devices every program may read: the machine-wide settings at the top of
+/// `/Library/Preferences` (not the network's, in its `SystemConfiguration`), and the devices a
+/// program uses. A terminal of its own is in `seatbelt`.
+const SYSTEM_FILES: &[&str] = &[
+    "(regex #\"^/Library/Preferences/[^/]+\\.plist$\")",
+    "(literal \"/dev/null\")",
+    "(literal \"/dev/zero\")",
+    "(literal \"/dev/random\")",
+    "(literal \"/dev/urandom\")",
+    "(literal \"/dev/tty\")",
+    "(literal \"/dev/dtracehelper\")",
+    "(literal \"/dev/autofs_nowait\")",
+    "(regex #\"^/dev/ttys[0-9]+$\")",
 ];
 
 /// System services a program may look up: name resolution of users, notifications, logging, the
@@ -150,7 +178,13 @@ pub fn seatbelt(rules: &Rules) -> String {
     // The root folder itself, not what is in it: dyld reads it as a program starts, and a program
     // refused it is killed before its first line (macOS 26).
     let root = std::iter::once("(literal \"/\")".to_owned());
-    let read: Vec<String> = root.chain(system).chain(runtime).chain(read).collect();
+    let files = SYSTEM_FILES.iter().map(|f| (*f).to_owned());
+    let read: Vec<String> = root
+        .chain(system)
+        .chain(files)
+        .chain(runtime)
+        .chain(read)
+        .collect();
     rule(&mut out, "allow file-read*", &read);
     let temp = [subpath(&rules.temp)];
     let devices = ["/dev/null", "/dev/tty", "/dev/zero", "/dev/dtracehelper"]
