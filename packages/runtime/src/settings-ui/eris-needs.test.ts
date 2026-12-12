@@ -36,6 +36,7 @@ function mount(needs: SystemAccessNeed[], has = true) {
 
 const NEEDS: SystemAccessNeed[] = [
   { need: "microphone", state: "granted" },
+  { need: "contacts", state: "notAsked" },
   { need: "accessibility", state: "denied" },
   { need: "camera", state: "unsupported" },
   { need: "automation", state: "unknown" },
@@ -64,6 +65,11 @@ describe("Settings › Eris voice › What Eris needs", () => {
       settingsText("en", "erisNeedUnknown"),
     );
     expect(q("eris-need-open-automation")).not.toBeNull();
+    // Never asked: the system lists the desk on its page only once it has asked.
+    expect(q<HTMLElement>("eris-need-contacts")?.textContent).toContain(
+      settingsText("en", "erisNeedNotAsked"),
+    );
+    expect(q("eris-need-open-contacts")).toBeNull();
     const camera = q<HTMLElement>("eris-need-camera");
     expect(camera?.textContent).toContain(settingsText("en", "erisNeedUnsupported"));
     expect(q("eris-need-open-camera")).toBeNull();

@@ -56,7 +56,9 @@ to speak from.
   `notAsked` and `unknown` count as working, because the first use asks. It is left out when this
   computer has none of its needs.
 * **Settings › Eris voice › What Eris needs** lists each need with the features that use it, its
-  state and Open for one not allowed. It reads again when the window comes back to the front.
+  state and Open for one denied, restricted or unknown. One never asked has no Open: the system
+  lists an app on its page only once the app has asked, and the feature's first use asks. The list
+  reads again when the window comes back to the front.
 * **"뭐 할 수 있어?"** (and its five other languages, as the whole line) is a talk-line route that
   runs `desk.eris.abilities` at once, with or without a brain: she says what works now and, per
   missing permission, what allowing it would add, naming the permission, aloud when her voice is on.
