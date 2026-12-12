@@ -5,6 +5,7 @@
   "command.resume": "Computer: Let Eris use the computer again",
   "command.look": "Computer: Look at the screen",
   "command.find": "Computer: Find on the screen",
+  "command.point": "Computer: Show where something is",
   "command.click": "Computer: Click",
   "command.type": "Computer: Type",
   "command.keys": "Computer: Press keys",

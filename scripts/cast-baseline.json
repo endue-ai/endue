@@ -25,6 +25,7 @@
   "crates/desk-mcp": 0,
   "crates/desk-mcp-client": 1,
   "crates/desk-memory": 2,
+  "crates/desk-overlay": 0,
   "crates/desk-pg": 4,
   "crates/desk-phone": 0,
   "crates/desk-platform": 5,

@@ -5,6 +5,7 @@
   "command.resume": "电脑：让 Eris 再次使用电脑",
   "command.look": "电脑：查看屏幕",
   "command.find": "电脑：在屏幕上查找",
+  "command.point": "电脑：指出位置",
   "command.click": "电脑：点击",
   "command.type": "电脑：输入",
   "command.keys": "电脑：按键",

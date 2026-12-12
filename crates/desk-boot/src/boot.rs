@@ -153,6 +153,11 @@ pub fn boot(input: BootInput) -> Booted {
     if let Some(tracker) = desk_sys::hands::os() {
         core = core.with_hands(Arc::from(tracker));
     }
+    // The person's macOS Shortcuts as commands (ADR 0640): none elsewhere, where the list says
+    // so. Nothing runs until a call.
+    if let Some(shortcuts) = desk_sys::shortcuts::os() {
+        core = core.with_shortcuts(Arc::from(shortcuts));
+    }
     // The computer itself for system.* and spoken commands (ADR 0465): macOS's own tools, and
     // `unsupported` elsewhere. Nothing runs until a call.
     core = core.with_system(desk_sys::system::os());

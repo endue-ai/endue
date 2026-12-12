@@ -4912,6 +4912,7 @@ export type BridgeRequest =
   | ComputerAppsQuitRequest
   | ComputerAxTreeRequest
   | ComputerAxFindRequest
+  | ComputerPointRequest
   | ComputerAxPerformRequest
   | ComputerInputClickRequest
   | ComputerInputMoveRequest
@@ -5064,6 +5065,7 @@ export type BridgeEvent =
   | AgentCancelledEvent
   | AgentChangedEvent
   | ComputerActivityEvent
+  | ComputerPointEvent
   | WebChangedEvent
   | RoutinesChangedEvent
   | McpChangedEvent
@@ -5846,6 +5848,26 @@ export interface ComputerAxFindResult {
   elements: ComputerElement[];
 }
 
+/** Show the person where something is on the screen: a ring round frame, with a short caption, over any app for seconds (ADR 0635). It only draws: nothing is pressed and nothing takes the focus. A new ring replaces the last; Stop takes it away. Only callers holding computer:see may ask; the desk draws it where it can, and leaves it out of screen captures where the OS allows. */
+export interface ComputerPointRequest {
+  id: RequestId;
+  method: "computer.point";
+  params: ComputerPointParams;
+}
+
+/** Parameters of computer.point. frame is what to ring, in global display points, with an area; caption a few words on one line; seconds how long it stays, 4 by default. */
+export interface ComputerPointParams {
+  frame: ComputerRect;
+  caption?: string;
+  seconds?: number;
+  scope: ComputerSeePermission;
+}
+
+/** Result of computer.point: how long the ring stays. */
+export interface ComputerPointResult {
+  seconds: number;
+}
+
 /** Perform an accessibility action on an element: invalid_params when it does not offer it. */
 export interface ComputerAxPerformRequest {
   id: RequestId;
@@ -6110,6 +6132,19 @@ export interface ComputerActivityData {
   action?: string;
   app?: string;
   runId?: string;
+}
+
+/** Payload of computer.point: the frame to ring in global display points, its one-line caption, and for how many seconds. */
+export interface ComputerPointData {
+  frame: ComputerRect;
+  caption?: string;
+  seconds: number;
+}
+
+/** A ring for the desk to draw over other apps (computer.point), for the runtime alone. */
+export interface ComputerPointEvent {
+  event: "computer.point";
+  data: ComputerPointData;
 }
 
 /** What is being done to the computer, as it happens, so the desk shows a banner with Stop while an agent operates it. Sent to perm:manage holders and callers holding computer:see without apps. */
@@ -13493,6 +13528,7 @@ export interface BridgeMethodMap {
   "computer.apps.quit": { params: ComputerAppParams; result: ComputerAppsQuitResult };
   "computer.ax.tree": { params: ComputerAxTreeParams; result: ComputerAxTreeResult };
   "computer.ax.find": { params: ComputerAxFindParams; result: ComputerAxFindResult };
+  "computer.point": { params: ComputerPointParams; result: ComputerPointResult };
   "computer.ax.perform": { params: ComputerAxPerformParams; result: ComputerAxPerformResult };
   "computer.input.click": { params: ComputerInputClickParams; result: ComputerInputClickResult };
   "computer.input.move": { params: ComputerInputMoveParams; result: ComputerInputMoveResult };
@@ -13806,6 +13842,7 @@ export const BRIDGE_METHODS = [
   "computer.apps.quit",
   "computer.ax.tree",
   "computer.ax.find",
+  "computer.point",
   "computer.ax.perform",
   "computer.input.click",
   "computer.input.move",
