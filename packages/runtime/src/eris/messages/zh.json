@@ -176,7 +176,6 @@
   "eris.ask.all": "好的，{count}个全部继续。",
   "eris.ask.allNumber": "其中有无法撤回的，我会一个一个问。",
   "eris.ask.now": "Eris：再问一次等待中的问题",
-  "eris.ask.now": "Eris：再问一次等待中的问题",
   "eris.progress.of": "共 {total} 步，正在做第 {n} 步。",
   "eris.progress.ofStep": "共 {total} 步，第 {n} 步：{step}。",
   "eris.progress.almost": "快好了。",

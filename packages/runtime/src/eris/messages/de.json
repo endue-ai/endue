@@ -188,7 +188,6 @@
   "eris.ask.all": "Erledigt, alle {count} laufen weiter.",
   "eris.ask.allNumber": "Eine davon lässt sich nicht rückgängig machen, deshalb frage ich einzeln.",
   "eris.ask.now": "Eris: Wartende Frage noch einmal stellen",
-  "eris.ask.now": "Eris: Wartende Frage noch einmal stellen",
   "eris.progress.of": "Schritt {n} von {total}.",
   "eris.progress.ofStep": "Schritt {n} von {total}: {step}.",
   "eris.progress.almost": "Fast fertig.",

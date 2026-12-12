@@ -192,7 +192,6 @@
   "eris.ask.all": "C’est fait, les {count} continuent.",
   "eris.ask.allNumber": "L’une d’elles est irréversible, je vais donc demander une par une.",
   "eris.ask.now": "Eris : redemander ce qui attend",
-  "eris.ask.now": "Eris : redemander ce qui attend",
   "eris.progress.of": "Étape {n} sur {total}.",
   "eris.progress.ofStep": "Étape {n} sur {total} : {step}.",
   "eris.progress.almost": "C'est presque fini.",

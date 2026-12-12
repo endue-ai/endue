@@ -176,7 +176,6 @@
   "eris.ask.all": "네, {count}개 모두 진행합니다.",
   "eris.ask.allNumber": "되돌릴 수 없는 일이 있어서 하나씩 물어볼게요.",
   "eris.ask.now": "Eris: 기다리는 질문 다시 묻기",
-  "eris.ask.now": "Eris: 기다리는 질문 다시 묻기",
   "eris.progress.of": "{total}개 중 {n}번째 하는 중이에요.",
   "eris.progress.ofStep": "{total}개 중 {n}번째, {step} 중이에요.",
   "eris.progress.almost": "거의 다 됐어요.",

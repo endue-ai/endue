@@ -176,7 +176,6 @@
   "eris.ask.all": "はい、{count}件すべて進めます。",
   "eris.ask.allNumber": "取り消せないものがあるので、一つずつ聞きます。",
   "eris.ask.now": "Eris：待っている質問をもう一度聞く",
-  "eris.ask.now": "Eris：待っている質問をもう一度聞く",
   "eris.progress.of": "{total}件中{n}件目をしています。",
   "eris.progress.ofStep": "{total}件中{n}件目、{step}中です。",
   "eris.progress.almost": "もうすぐ終わります。",
