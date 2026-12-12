@@ -34,12 +34,17 @@ fn ended() -> io::Error {
     io::Error::other("the recognition ended")
 }
 
-/// The helper's command: fixed arguments, the model's path and a language of the desk's.
-pub(crate) fn command(helper: &Path, model: &Path, lang: &str) -> Command {
+/// The helper's command: fixed arguments, the model's path, a language of the desk's and, when the
+/// person has words of their own, whisper's prompt with them (ADR 0660).
+pub fn command(helper: &Path, model: &Path, lang: &str, prompt: Option<&str>) -> Command {
     let mut cmd = Command::new(helper);
     cmd.arg("-m")
         .arg(model)
-        .args(["-l", lang, "--no-timestamps", "--no-prints", "-f", "-"]);
+        .args(["-l", lang, "--no-timestamps", "--no-prints"]);
+    if let Some(prompt) = prompt {
+        cmd.arg("--prompt").arg(prompt);
+    }
+    cmd.args(["-f", "-"]);
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -181,6 +186,7 @@ mod tests {
             Path::new("/opt/endue/eris-hearing"),
             Path::new("/m/ggml.bin"),
             "ko",
+            None,
         );
         let args: Vec<_> = cmd
             .get_args()
