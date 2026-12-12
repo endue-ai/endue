@@ -1,0 +1,19 @@
+{
+  "feed.meeting.soon": "{minutes}分後に「{title}」があります。",
+  "feed.meeting.now": "「{title}」がまもなく始まります。",
+  "feed.meeting.link": "会議のリンクを開きますか？",
+  "feed.meeting.today": "今日の予定を開きますか？",
+  "feed.mail.important": "{from}さんから重要なメールです：「{title}」。",
+  "feed.mail.open": "開きますか？",
+  "feed.battery.low": "バッテリー残量が{charge}%です。",
+  "feed.battery.minutes": "バッテリー残量が{charge}%、あと約{minutes}分です。",
+  "feed.disk.low": "ディスクの空きが{free}しかありません。",
+  "feed.app.open": "{app}を開きますか？",
+  "feed.app.usage": "使用量",
+  "feed.app.traffic": "トラフィック",
+  "feed.app.fleet": "Fleet",
+  "feed.more": "ほかに{count}件あります。",
+  "feed.command.list": "Eris：いま気にかけること",
+  "feed.ask.calendar": "会議の前にお知らせするため、Eris がこのコンピュータでカレンダーの予定を読みます。",
+  "feed.ask.mail": "重要なメールが届いたらお知らせするため、Eris がこのコンピュータでメールを読みます。"
+}

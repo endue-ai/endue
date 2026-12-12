@@ -211,3 +211,31 @@ fn a_desk_given_no_system_answers_unsupported() {
     let none = call(&core, APP, "system.state", json!({ "scope": read() })).unwrap_err();
     assert_eq!(none.code, ErrorCode::Unsupported);
 }
+
+#[test]
+fn system_state_says_how_much_disk_is_free() {
+    // #1273 (ADR 0625): the state carries the free space on the disk that holds the home folder,
+    // through the generated type, and leaves it out where the system cannot read it.
+    use desk_sys::system::Disk;
+    let home = home("system-disk");
+    let disk = Disk {
+        free: 21_474_836_480,
+        total: 494_384_795_648,
+    };
+    let system = Arc::new(FakeSystem::new().with_disk(disk));
+    let core = core(&home, &system);
+    grant(&core, APP, read());
+    let state = call(&core, APP, "system.state", json!({ "scope": read() })).unwrap();
+    assert_eq!(
+        state["disk"],
+        json!({ "free": 21_474_836_480_u64, "total": 494_384_795_648_u64 })
+    );
+    let typed: desk_bridge::SystemState = serde_json::from_value(state).unwrap();
+    assert_eq!(typed.disk.map(|d| d.free), Some(21_474_836_480));
+
+    let unread = Arc::new(FakeSystem::new());
+    let core = self::core(&home, &unread);
+    grant(&core, APP, read());
+    let state = call(&core, APP, "system.state", json!({ "scope": read() })).unwrap();
+    assert!(state.get("disk").is_none(), "{state}");
+}
