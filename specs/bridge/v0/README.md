@@ -345,6 +345,17 @@ fourth replacing the oldest. A saying without 0.2 to 2 seconds of speech is `inv
 **audio.capture.stop** closes a capture. Stopping a capture that already ended is not an error. Another
 caller's capture is `not_found`, except for the runtime, which may stop any (the person's stop).
 
+**audio.play** plays a piece of one of Eris's lines through the desk's own output (`line`, `pcm` as
+mono LINEAR16 at `sampleRate`, base64, ten seconds at most, `last`, and what the line says, `text`); only the runtime may, anyone
+else is `permission_denied`. Pieces of one line play in order, and a piece of another line ends the one
+playing. **audio.hush** ends the line playing at once. The runtime hears `audio.played` once per line:
+`done` after its last piece played, `hushed` after a hush or a new line, or `cut` with the words that
+cut her (`heard`) and the capture that heard them. A capture started with `echo: true` has that voice
+taken out of its frames and words, and its result says whether it has (`echo`: false where the desk
+has no output). While a line plays, a capture of the runtime with `echo` and `transcribe` whose words
+begin with a cut-in (`잠깐`, `wait`, `stop` …) over a near voice ends it as `cut`, unless her own
+line says that cut-in (ADR 0610).
+
 **ui.surface.open** opens one of the surfaces the caller's manifest declares, optionally at a placement
 and with a title, and returns a handle. It needs `ui:surface`. A surface the manifest does not declare is
 `invalid_params`, and so is any call by a caller without a manifest (`desk`, `cli`). The runtime hears

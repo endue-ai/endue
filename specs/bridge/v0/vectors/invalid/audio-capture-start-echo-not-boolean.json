@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "echo is a boolean",
+  "instance": {
+    "id": 14,
+    "method": "audio.capture.start",
+    "params": { "echo": "on", "scope": { "permission": "audio:capture" } }
+  }
+}
