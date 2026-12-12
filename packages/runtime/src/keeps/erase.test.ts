@@ -40,6 +40,9 @@ describe("erasing one store", () => {
     d.settings.set("endue.shortcuts.chosen", [{ id: "a" }]);
     await eraseKeep(d.ctx, d.core, keep("shortcuts"));
     expect(d.settings.get("endue.shortcuts.chosen")).toEqual([]);
+    d.settings.set("desk.eris.words", ["endue"]);
+    await eraseKeep(d.ctx, d.core, keep("words"));
+    expect(d.settings.get("desk.eris.words")).toEqual([]);
     await eraseKeep(d.ctx, d.core, keep("lessons"));
     expect(d.call).toHaveBeenCalledWith("memory.lessons.forget", {
       all: true,

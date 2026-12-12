@@ -8,6 +8,7 @@ describe("what each store holds", () => {
     const d = fakeDesk();
     d.settings.set("endue.shortcuts.chosen", [{ id: "a" }, { id: "b" }]);
     d.settings.set("desk.eris.protocols", [{ phrase: "작업 모드", steps: [] }]);
+    d.settings.set("desk.eris.words", ["endue", "Eris", "지수"]);
     await d.ctx.bridge.storage.set("eris-feed", { items: [{ key: "a" }] });
     await d.ctx.bridge.storage.set("eris-feed-counts", { v: 1 });
     const states = await readKeeps(d.ctx, d.core);
@@ -26,6 +27,7 @@ describe("what each store holds", () => {
     expect(of("wake")).toEqual({ id: "wake", count: 3 });
     expect(of("shortcuts")).toEqual({ id: "shortcuts", count: 2 });
     expect(of("protocols")).toEqual({ id: "protocols", count: 1 });
+    expect(of("words")).toEqual({ id: "words", count: 3 });
     // What she learned: every lesson kept, the newest written last (#1383).
     expect(of("lessons")).toEqual({
       id: "lessons",
@@ -39,7 +41,7 @@ describe("what each store holds", () => {
     );
     expect(feed?.at).toBe(T0);
     expect(of("habits")).toEqual({ id: "habits", bytes: 0 });
-    expect(states.map((s) => s.id)).toHaveLength(17);
+    expect(states.map((s) => s.id)).toHaveLength(18);
   });
 
   it("says a store could not be read, and the others still answer", async () => {

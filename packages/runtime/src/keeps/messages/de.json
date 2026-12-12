@@ -41,6 +41,8 @@
   "keeps.store.shortcutsHint": "Die Kurzbefehle und Szenen, die sie ausführen darf, und ihre Sätze.",
   "keeps.store.protocols": "Beigebrachte Sätze",
   "keeps.store.protocolsHint": "Die Sätze, die Sie ihr beigebracht haben, und die Schritte dazu.",
+  "keeps.store.words": "Ihre Wörter",
+  "keeps.store.wordsHint": "Namen und Begriffe, die Sie hinzugefügt haben, damit sie sie so hört, wie Sie sie sagen.",
   "keeps.store.feed": "Was sie anspricht",
   "keeps.store.feedHint": "Was sie Ihnen sagt, bevor Sie fragen, und was daraus wurde.",
   "keeps.store.habits": "Bemerkte Gewohnheiten",
@@ -92,6 +94,10 @@
   "keeps.count.protocols": {
     "one": "{count} Satz",
     "other": "{count} Sätze"
+  },
+  "keeps.count.words": {
+    "one": "{count} Wort",
+    "other": "{count} Wörter"
   },
   "keeps.count.timing": {
     "one": "1 Notiz",

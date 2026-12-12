@@ -41,6 +41,8 @@
   "keeps.store.shortcutsHint": "Les Raccourcis et scènes que vous la laissez lancer, et leurs phrases.",
   "keeps.store.protocols": "Phrases apprises",
   "keeps.store.protocolsHint": "Les phrases que vous lui avez apprises et les étapes de chacune.",
+  "keeps.store.words": "Vos mots",
+  "keeps.store.wordsHint": "Les noms et expressions que vous avez ajoutés pour qu'elle les entende comme vous les dites.",
   "keeps.store.feed": "Ce qu'elle signale",
   "keeps.store.feedHint": "Ce qu'elle vous dit avant que vous demandiez, et ce qu'il en est advenu.",
   "keeps.store.habits": "Habitudes remarquées",
@@ -101,6 +103,11 @@
     "one": "{count} phrase",
     "many": "{count} phrases",
     "other": "{count} phrases"
+  },
+  "keeps.count.words": {
+    "one": "{count} mot",
+    "many": "{count} mots",
+    "other": "{count} mots"
   },
   "keeps.count.timing": {
     "one": "1 note",
