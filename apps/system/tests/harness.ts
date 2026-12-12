@@ -1,6 +1,6 @@
 // Mounts endue.system on the SDK's test host: system.* answered as desk-core answers it on its fake
-// (volume 50, light, on battery), each call kept with its params, and a view that keeps every state
-// it was asked to draw. The SDK is imported by its workspace path.
+// (volume 50, light, on battery, the speakers and ABC picked), each call kept with its params, and a
+// view that keeps every state it was asked to draw. The SDK is imported by its workspace path.
 
 import { defineUiApp } from "../../../packages/app-sdk/src/index";
 import { createTestHost, type TestHost } from "../../../packages/app-sdk/src/testing/index";
@@ -19,6 +19,20 @@ export async function mount(lacking: string[] = []) {
     muted: false,
     appearance: "light",
     power: { battery: true, charge: 64, charging: false, minutesLeft: 190 },
+    outputs: {
+      current: "BuiltInSpeakerDevice",
+      devices: [
+        { id: "BuiltInSpeakerDevice", name: "MacBook Pro Speakers" },
+        { id: "AirPods-UID", name: "AirPods" },
+      ],
+    },
+    inputSources: {
+      current: "com.apple.keylayout.ABC",
+      sources: [
+        { id: "com.apple.keylayout.ABC", name: "ABC" },
+        { id: "com.apple.inputmethod.Korean.2SetKorean", name: "2-Set Korean" },
+      ],
+    },
   };
   const radios = {
     wifi: { on: true, network: "Home" },
@@ -33,13 +47,22 @@ export async function mount(lacking: string[] = []) {
   const handlers = {
     "system.state": kept("system.state", (p) => (p.radios ? { ...now, ...radios } : now)),
     "system.set": kept("system.set", (p) => {
-      const { scope: _scope, invocationId: _id, ...fields } = p;
-      if (Object.keys(fields).some((f) => lacking.includes(f)))
+      const { scope: _scope, invocationId: _id, output, inputSource, ...fields } = p;
+      const named = Object.keys(p).filter((f) => f !== "scope" && f !== "invocationId");
+      if (named.some((f) => lacking.includes(f)))
         throw new StubError("unsupported", "no supported way", undefined);
       now = { ...now, ...(fields as Partial<State>) };
+      if (typeof output === "string" && now.outputs)
+        now = { ...now, outputs: { ...now.outputs, current: output } };
+      if (typeof inputSource === "string" && now.inputSources)
+        now = { ...now, inputSources: { ...now.inputSources, current: inputSource } };
       return now;
     }),
-    "system.act": kept("system.act", () => ({ done: true })),
+    "system.act": kept("system.act", (p) => {
+      if (lacking.includes(String(p.act)))
+        throw new StubError("unsupported", "no supported way", undefined);
+      return { done: true };
+    }),
     "ui.notify": kept("ui.notify", () => ({ notificationId: "n-1" })),
   };
   const shown: State[] = [];
