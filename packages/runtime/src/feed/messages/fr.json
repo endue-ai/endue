@@ -1,0 +1,23 @@
+{
+  "feed.meeting.soon": "{title} commence dans {minutes} min.",
+  "feed.meeting.now": "{title} commence maintenant.",
+  "feed.meeting.link": "J’ouvre le lien de la réunion ?",
+  "feed.meeting.today": "J’ouvre l’agenda du jour ?",
+  "feed.mail.important": "Mail important de {from} : {title}.",
+  "feed.mail.open": "Je l’ouvre ?",
+  "feed.battery.low": "La batterie est à {charge} %.",
+  "feed.battery.minutes": "La batterie est à {charge} %, environ {minutes} min restantes.",
+  "feed.disk.low": "Il ne reste que {free} sur le disque.",
+  "feed.app.open": "J’ouvre {app} ?",
+  "feed.app.usage": "Usage",
+  "feed.app.traffic": "Trafic",
+  "feed.app.fleet": "Fleet",
+  "feed.more": {
+    "one": "Une autre chose attend.",
+    "many": "{count} autres choses attendent.",
+    "other": "{count} autres choses attendent."
+  },
+  "feed.command.list": "Eris : ce qui compte maintenant",
+  "feed.ask.calendar": "Eris lit les événements de votre agenda sur cet ordinateur pour vous prévenir avant une réunion.",
+  "feed.ask.mail": "Eris lit vos messages sur cet ordinateur pour vous prévenir quand un mail important arrive."
+}
