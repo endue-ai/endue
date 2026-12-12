@@ -2,8 +2,9 @@
  * Undo what she just did (JV-19, ADR 0655). `desk.eris.undo` asks the core to take back her last
  * request as one group (brain.undo) and says what she undid and, by name, what cannot be undone;
  * `desk.eris.redo` does it again; `desk.eris.acts` says what she did for her last request and which
- * acts can be undone (brain.acts). Typed on the talk line, spoken to her or run from Search Desk,
- * with or without a brain. `{ quiet: true }` returns the line without saying it, for her voice turn.
+ * acts can be undone (brain.acts). A protocol run's requests, while still her newest, are one
+ * (#1395). Typed on the talk line, spoken to her or run from Search Desk, with or without a brain.
+ * `{ quiet: true }` returns the line without saying it, for her voice turn.
  * An undo that took something back counts as `request.undone` (ADR 0665).
  */
 import type {
@@ -20,6 +21,7 @@ import { erisText } from "./copy";
 import { replyVoice } from "./local-voice";
 import { mannerOf } from "./manner";
 import { voiceIf } from "./mouth";
+import { keptRun, LISTED, ledgerOf, onTop, type RunActs } from "./protocol-acts";
 import type { TalkDeps } from "./talk-types";
 import { HER_ACTS, REDO_HERS, UNDO_HERS, undoIntent } from "./undo-intent";
 
@@ -62,15 +64,20 @@ export function undoLine(lang: Language, result: BrainUndoResult, redo: boolean)
 const marked = (lang: Language, act: BrainAct) =>
   act.undo === "nothing" ? act.title : erisText(lang, `undo.act.${act.undo}`, { title: act.title });
 
-/** What she did for her last request, and which acts can be undone. */
-export function actsLine(lang: Language, result: BrainActsResult): string {
+/**
+ * What she did for her last request, and which acts can be undone; for a protocol run still on top
+ * (`run`), every act of its requests in the order they ran, under its phrase (#1395).
+ */
+export function actsLine(lang: Language, result: BrainActsResult, run?: RunActs): string {
   const last = result.requests[0];
-  if (!last || last.acts.length === 0) return erisText(lang, "undo.actsNone");
+  const mine = run ? result.requests.slice(0, run.requests.length).reverse() : last ? [last] : [];
+  const acts = mine.flatMap((r) => r.acts);
+  if (!last || acts.length === 0) return erisText(lang, "undo.actsNone");
   const what = list(
     lang,
-    last.acts.map((act) => marked(lang, act)),
+    acts.map((act) => marked(lang, act)),
   );
-  return erisText(lang, "undo.acts", { request: last.request, what });
+  return erisText(lang, "undo.acts", { request: run?.phrase ?? last.request, what });
 }
 
 /** The line a halt adds for the stopped requests' acts that can be undone; null when none. */
@@ -113,8 +120,24 @@ export function mountUndo(ctx: Ctx, core: Core, options: UndoOptions = {}): () =
     aloud(line, lang());
   };
 
+  /** The last protocol run, while its requests are still her newest (#1395). */
+  const runOnTop = async (): Promise<{ run?: RunActs; listed?: BrainActsResult }> => {
+    const run = keptRun(store);
+    if (!run) return {};
+    const listed = ledgerOf(
+      await core.call("brain.acts", { limit: LISTED }).catch(() => undefined),
+    );
+    return listed && onTop(run, listed) ? { run, listed } : listed ? { listed } : {};
+  };
+
   const undo = async (redo: boolean) => {
-    const result = await core.call("brain.undo", redo ? { redo: true } : {});
+    // A protocol run's requests go back, or come again, as one.
+    const { run } = await runOnTop();
+    const params = {
+      ...(redo ? { redo: true } : {}),
+      ...(run ? { requests: run.requests.length } : {}),
+    };
+    const result = await core.call("brain.undo", params);
     // A request taken back counts against her (ADR 0665: undone over done).
     if (!redo && result.done.length > 0) countMetric(ctx, "request.undone");
     const failed = await answers(core, result.invocations ?? []);
@@ -137,9 +160,10 @@ export function mountUndo(ctx: Ctx, core: Core, options: UndoOptions = {}): () =
   const offs = [
     define(UNDO_HERS, "undo.title", ["undo", "take back", "되돌려", "되돌리기"], () => undo(false)),
     define(REDO_HERS, "undo.redoTitle", ["redo", "다시 해"], () => undo(true)),
-    define(HER_ACTS, "undo.actsTitle", ["what did you do", "방금 뭐 했어"], async () =>
-      actsLine(lang(), await core.call("brain.acts", {})),
-    ),
+    define(HER_ACTS, "undo.actsTitle", ["what did you do", "방금 뭐 했어"], async () => {
+      const { run, listed } = await runOnTop();
+      return actsLine(lang(), listed ?? (await core.call("brain.acts", {})), run);
+    }),
   ];
   return () => {
     for (const off of offs) off();

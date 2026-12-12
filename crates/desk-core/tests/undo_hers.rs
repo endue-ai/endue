@@ -1,6 +1,7 @@
 //! Acceptance tests of #1316 (JV-19, ADR 0655): what Eris does for one request lands on the undo
 //! stack as one group named after it; brain.undo takes her last request back and names what cannot
 //! be undone, brain.acts lists what she did; a hands-free "되돌려" goes to her when her act was last.
+//! A protocol run's requests are taken back as one (#1395).
 
 mod common;
 #[allow(dead_code)]
@@ -106,6 +107,41 @@ fn undo_takes_back_her_last_request_and_names_what_cannot_be_undone() {
     let nothing = undo_hers(&core, false);
     assert!(nothing.get("request").is_none(), "{nothing}");
     assert!(strings(&nothing["done"]).is_empty());
+}
+
+#[test]
+fn a_protocol_run_is_taken_back_as_one_and_done_again_in_order() {
+    let echo = Echo::start();
+    let home = home("undo-hers-run");
+    let brain = script(&echo, vec![vec![SEND], vec![TILE], vec![SHOW], vec![TINT]]);
+    let (core, deliveries) = core_on(brain, &home, None);
+    ask(&core, &deliveries, "Send Mina the notes");
+    // The run's three steps: the middle one changes nothing lasting.
+    ask(&core, &deliveries, "Tile my windows");
+    ask(&core, &deliveries, "Show the notes");
+    ask(&core, &deliveries, "Go dark");
+
+    let undone = call(&core, "desk", "brain.undo", json!({ "requests": 3 })).unwrap();
+    assert_eq!(undone["request"], "Go dark", "{undone}");
+    assert_eq!(strings(&undone["done"]), ["Appearance", "Tile windows"]);
+    assert!(
+        strings(&undone["kept"]).is_empty(),
+        "the request before the run is not part of it: {undone}"
+    );
+    let inverses = answer_invoked(&core, &deliveries);
+    let args: Vec<Value> = inverses.iter().map(|d| d["args"]["args"].clone()).collect();
+    assert_eq!(args, [json!({ "what": TINT }), json!({ "what": TILE })]);
+
+    let redo = json!({ "redo": true, "requests": 3 });
+    let redone = call(&core, "desk", "brain.undo", redo).unwrap();
+    assert_eq!(strings(&redone["done"]), ["Tile windows", "Appearance"]);
+    let again = answer_invoked(&core, &deliveries);
+    let ids: Vec<Value> = again.iter().map(|d| d["id"].clone()).collect();
+    assert_eq!(
+        ids,
+        [json!(TILE), json!(TINT)],
+        "done again in the order it ran"
+    );
 }
 
 #[test]
