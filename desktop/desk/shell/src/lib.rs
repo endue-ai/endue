@@ -24,6 +24,7 @@ pub mod displays;
 pub mod drops;
 mod eris_cloud_voice;
 pub mod eris_hud;
+pub mod eris_overlay;
 #[cfg(target_os = "macos")]
 mod eris_voice;
 pub mod eris_window;
