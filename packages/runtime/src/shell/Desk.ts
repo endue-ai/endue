@@ -27,6 +27,8 @@ import { mountFeed } from "../feed/speak";
 import { runGesture } from "../gesture";
 import { installHands } from "../hands/control";
 import { detectPlatform, type Platform } from "../input";
+import { mountKeeps } from "../keeps/mount";
+import { stampWrites } from "../keeps/written";
 import { mountMetrics } from "../metrics/mount";
 import type { SurfacePages } from "../pages/types";
 import { mountPhone } from "../phone/mount";
@@ -167,7 +169,12 @@ export function mountDesk(options: DeskOptions): Desk {
   // The runtime is created below; nothing reads it before then.
   const ctx: ShellCtx = {
     store,
-    bridge: hud ? { ...options.bridge, hud } : options.bridge,
+    // Each shell storage write is stamped, for What Eris keeps (ADR 0667).
+    bridge: {
+      ...options.bridge,
+      ...(hud ? { hud } : {}),
+      storage: stampWrites(options.bridge.storage, () => ctx.wall()),
+    },
     attention,
     ...(hud ? { brief: (line: string) => void hud.brief(line) } : {}),
     windows,
@@ -300,6 +307,8 @@ export function mountDesk(options: DeskOptions): Desk {
     followRoutineRuns(ctx, options.core),
     // How she does, counted on this computer, and what Settings reads of it (ADR 0666).
     mountMetrics(ctx),
+    // Everything she keeps about the person, to read and erase (ADR 0667).
+    mountKeeps(ctx, options.core),
     briefing.dispose,
     // What waits for the person's word she asks, and hears the answer in words (ADR 0621).
     mountAsks(ctx, options.core),

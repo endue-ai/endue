@@ -11,7 +11,7 @@ use objc2_app_kit::{
 };
 use objc2_foundation::{NSError, NSString, NSURL};
 
-use crate::apps::{App, AppOp, Launch};
+use crate::apps::{App, AppOp, Launch, check_app_folder};
 use crate::{Error, ErrorCode, not_found};
 
 /// How long an app may take to launch.
@@ -46,19 +46,27 @@ pub(super) fn running() -> Vec<App> {
     })
 }
 
-/// The app's bundle URL, or `not_found`.
+/// The app's bundle URL, or `not_found`. Whether named by path or resolved from its bundle id, the
+/// bundle must lie in the system's application folders once its links are followed (ADR 0694): a
+/// link in `/Applications` to a bundle elsewhere, or a bundle id Launch Services found in a
+/// download, is refused.
 fn url(launch: &Launch) -> Result<Retained<NSURL>, Error> {
-    match launch {
+    let path = match launch {
         Launch::BundleId(id) => NSWorkspace::sharedWorkspace()
             .URLForApplicationWithBundleIdentifier(&NSString::from_str(id))
-            .ok_or_else(|| not_found(format!("no app {id} is installed"))),
-        Launch::Path(path) => {
-            if !std::path::Path::new(path).is_dir() {
-                return Err(not_found(format!("there is no app at {path}")));
-            }
-            Ok(NSURL::fileURLWithPath(&NSString::from_str(path)))
-        }
-    }
+            .and_then(|url| url.path())
+            .map(|p| p.to_string())
+            .ok_or_else(|| not_found(format!("no app {id} is installed")))?,
+        Launch::Path(path) => path.clone(),
+    };
+    let real = std::fs::canonicalize(&path)
+        .ok()
+        .filter(|real| real.is_dir())
+        .ok_or_else(|| not_found(format!("there is no app at {path}")))?;
+    check_app_folder(&real)?;
+    Ok(NSURL::fileURLWithPath(&NSString::from_str(
+        &real.to_string_lossy(),
+    )))
 }
 
 /// An NSRunningApplication handed from the completion handler's queue to the waiting thread.
