@@ -20,6 +20,7 @@ import { mountFeed } from "../feed/speak";
 import { runGesture } from "../gesture";
 import { installHands } from "../hands/control";
 import { detectPlatform, type Platform } from "../input";
+import { mountMetrics } from "../metrics/mount";
 import type { SurfacePages } from "../pages/types";
 import type { FileFilter } from "../policies/files-open";
 import { followLanguage, osLanguage } from "../policies/language";
@@ -266,6 +267,8 @@ export function mountDesk(options: DeskOptions): Desk {
     mountFeed(ctx, options.core),
     // "Stop everything" and "resume" (JV-10): what the core stopped, said and noticed.
     mountHalt(ctx, options.core),
+    // How she does, counted on this computer, and what Settings and agents read of it (ADR 0665).
+    mountMetrics(ctx),
     briefing.dispose,
     watchLocalAgents(ctx),
     defineEndueCommands(ctx),

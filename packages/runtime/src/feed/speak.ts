@@ -16,6 +16,7 @@ import { replyVoice } from "../eris/local-voice";
 import { mannerOf } from "../eris/manner";
 import { voiceIf } from "../eris/mouth";
 import { OFFER_MS, offersFor } from "../eris/offer";
+import { countMetric } from "../metrics/count";
 import type { ShellCtx } from "../shell/context";
 import { feedText } from "./copy";
 import { Feed } from "./feed";
@@ -109,6 +110,8 @@ export function mountFeed(
       feed?.spoke(now);
     }
     feed?.told(item);
+    // What she brings up, and the yes and no it gets, are counted (ADR 0665).
+    countMetric(ctx, "feed.said");
     quietUntil = now + GAP_MS;
     const offers = offersFor(store);
     if (!item.step) return offers.drop();
@@ -116,8 +119,14 @@ export function mountFeed(
     offers.ask({
       id: item.key,
       until: now + OFFER_MS,
-      yes: () => run(step),
-      no: () => feed?.dismiss(item.key, ctx.wall()),
+      yes: () => {
+        countMetric(ctx, "feed.taken");
+        return run(step);
+      },
+      no: () => {
+        countMetric(ctx, "feed.dismissed");
+        feed?.dismiss(item.key, ctx.wall());
+      },
       later: () => feed?.snooze(item.key, ctx.wall(), LATER_MS),
     });
   };

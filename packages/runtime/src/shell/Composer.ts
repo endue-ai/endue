@@ -17,6 +17,7 @@ import { SAY_TO_ERIS } from "../eris/look";
 import { answerOffer } from "../eris/offer";
 import { trailsOf, type Way } from "../eris/trail";
 import { runGesture } from "../gesture";
+import { answerAboutHerself } from "../metrics/answer";
 import { GESTURES, routeOf } from "../propose/route";
 import { bend } from "./agent-links";
 import { agentOfView, openAgent, windowShowing } from "./agent-ref";
@@ -251,6 +252,9 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx, attached = new A
     // A yes, no or later to what she offered is its answer, not a new line (ADR 0625).
     const answered = answerOffer(ctx, text);
     if (answered) return void answered.then((back) => ctx.eris.say(back));
+    // "오늘 어땠어?" and "I called you": answered on the desk from her counts (ADR 0665).
+    const about = answerAboutHerself(ctx, text);
+    if (about) return void about.then((back) => ctx.eris.say(back));
     const to = route(text);
     if (GESTURES[to.to]) {
       await runGesture(ctx.runtime, GESTURES[to.to] ?? "");

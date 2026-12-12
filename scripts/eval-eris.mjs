@@ -7,7 +7,9 @@
 //   node scripts/eval-eris.mjs summary <report>   the table of one report
 //   node scripts/eval-eris.mjs compare <a> <b>    what changed from report a to report b
 //
-// The run writes its report to the file named, else target/eval-eris/<brain>-<time>.json. It sets
+// The run writes its report to the file named, else target/eval-eris/<brain>-<time>.json, with the
+// desk's own counts for it (`metrics`, ADR 0665) in the shape the desk keeps them, and prints the
+// measures it can tell against the desk's targets (packages/runtime/src/metrics/targets.json). It sets
 // no variable: it hands the run its brain and report in target/eval-eris/request.json, which it
 // removes once the run ends. Each brain reads the desk's own variables (docs/environment.md).
 
@@ -92,6 +94,57 @@ export function compare(before, after) {
   ].join("\n");
 }
 
+/** The desk's names and targets (ADR 0665), the file the runtime reads too. */
+const TARGETS = join(ROOT, "packages", "runtime", "src", "metrics", "targets.json");
+
+const two = (/** @type {number} */ n) => String(n).padStart(2, "0");
+
+/**
+ * The run's counts as the desk keeps its own (`eris-metrics`, ADR 0665): one local day, the day it
+ * started, with each errand's end as a request's; a count of none is left out.
+ * @param {Report} report
+ */
+export function metricsOf(report) {
+  const at = new Date(report.startedAt);
+  const day = `${at.getFullYear()}-${two(at.getMonth() + 1)}-${two(at.getDate())}`;
+  /** @type {Record<string, number>} */
+  const counts = {};
+  for (const status of /** @type {const} */ (["done", "failed", "stopped"]))
+    if (report[status] > 0) counts[`request.${status}`] = report[status];
+  return { version: 1, days: { [day]: { counts, ms: {} } } };
+}
+
+/**
+ * The measures of the desk's targets a run can tell (a share of the counts it writes), a line each.
+ * @param {Report} report
+ */
+export function measures(report) {
+  const targets = JSON.parse(readFileSync(TARGETS, "utf8"));
+  const counts = Object.values(metricsOf(report).days)[0]?.counts ?? {};
+  const told = new Set(["request.done", "request.failed", "request.stopped"]);
+  const sum = (/** @type {string[]} */ names) => names.reduce((a, n) => a + (counts[n] ?? 0), 0);
+  return targets.measures
+    .filter(
+      (/** @type {any} */ m) =>
+        m.kind === "share" && [...m.of, ...m.over].every((/** @type {string} */ n) => told.has(n)),
+    )
+    .map((/** @type {any} */ m) => {
+      const over = sum(m.over);
+      const value = over > 0 ? sum(m.of) / over : undefined;
+      const target =
+        m.least !== undefined ? `at least ${m.least * 100}%` : `at most ${m.most * 100}%`;
+      const met =
+        value === undefined
+          ? "none"
+          : (m.least !== undefined && value < m.least) || (m.most !== undefined && value > m.most)
+            ? "missed"
+            : "met";
+      const shown = value === undefined ? "none" : `${Math.round(value * 100)}%`;
+      return `${m.id}: ${shown} (target: ${target}): ${met}`;
+    })
+    .join("\n");
+}
+
 /** @param {string} file */
 const read = (file) => /** @type {Report} */ (JSON.parse(readFileSync(file, "utf8")));
 
@@ -125,13 +178,20 @@ function run(/** @type {string} */ name, /** @type {string | undefined} */ repor
   } finally {
     rmSync(file, { force: true });
   }
-  console.log(`\n${summary(read(asked.report))}\n\nreport: ${asked.report}`);
+  const kept = read(asked.report);
+  writeFileSync(
+    asked.report,
+    `${JSON.stringify({ ...kept, metrics: metricsOf(kept) }, null, 2)}\n`,
+  );
+  console.log(`\n${summary(kept)}\n\n${measures(kept)}\n\nreport: ${asked.report}`);
 }
 
 function main() {
   const [command, ...args] = process.argv.slice(2);
-  if (command === "summary" && args.length === 1) console.log(summary(read(args[0])));
-  else if (command === "compare" && args.length === 2)
+  if (command === "summary" && args.length === 1) {
+    const kept = read(args[0]);
+    console.log(`${summary(kept)}\n\n${measures(kept)}`);
+  } else if (command === "compare" && args.length === 2)
     console.log(compare(read(args[0]), read(args[1])));
   else if (command && command !== "summary" && command !== "compare" && args.length <= 1)
     run(command, args[0]);

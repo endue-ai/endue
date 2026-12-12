@@ -282,6 +282,7 @@ export class Talk {
     void (async () => {
       const text = ((await ear?.close().catch(() => "")) ?? "").trim();
       if (turn !== this.#turn) return;
+      this.#deps.heard?.(text);
       // The final words stay under her as the turn's first line.
       this.#deps.hearing(text);
       const free = this.#deps.handsFree?.();

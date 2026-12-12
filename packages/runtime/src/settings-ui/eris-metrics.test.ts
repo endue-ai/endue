@@ -3,6 +3,7 @@
 // the switch that turns counting on and off, and Erase counts (ADR 0665, #1319).
 import { describe, expect, it, vi } from "vitest";
 import { CORE_SETTINGS } from "../core/defaults";
+import { eraseMetrics } from "../metrics/count";
 import { readMetrics } from "../metrics/mount";
 import { lastDays, localDay, METRICS_KEY } from "../metrics/tally";
 import { Settings } from "../settings";
@@ -45,10 +46,7 @@ function mount(language: "en" | "ko" = "en") {
   };
   const run = vi.fn(async (id: string) => {
     if (id === "desk.eris.metrics.read") return readMetrics(ctx);
-    if (id === "desk.eris.metrics.erase") {
-      kept.set(METRICS_KEY, { version: 1, days: {} });
-      return { erased: true };
-    }
+    if (id === "desk.eris.metrics.erase") return eraseMetrics(ctx);
     return null;
   });
   const pane = mountErisVoiceSettings({

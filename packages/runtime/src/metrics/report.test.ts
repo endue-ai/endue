@@ -74,15 +74,17 @@ describe("the report", () => {
     expect(row(t, "requestsDone")).toMatchObject({ kind: "share", least: 0.85 });
   });
 
-  it("rates: false wakes a day she listened, timing notes a week", () => {
-    const t = tally({ "wake.heard": 3, "wake.false": 1, "timing.note": 1 });
+  it("rates: false wakes a day she listened, timing notes a week she spoke first", () => {
+    const t = tally({ "wake.heard": 3, "wake.false": 1, "timing.note": 1, "feed.said": 1 });
     t.count("wake.heard", localDay(T0 - DAY_MS), 2);
-    t.count("request.done", localDay(T0 - 2 * DAY_MS));
+    t.count("feed.said", localDay(T0 - 2 * DAY_MS));
+    t.count("request.done", localDay(T0 - 3 * DAY_MS));
     // Two days she listened, one false wake: half a day.
     expect(row(t, "falseWakes").week).toMatchObject({ value: 0.5, of: 1, over: 2, verdict: "met" });
-    // One note over the three days that counted anything: 7/3 a week.
-    expect(row(t, "timingNotes").week.value).toBeCloseTo(7 / 3);
-    expect(row(t, "timingNotes").week.verdict).toBe("missed");
+    // One note over the two days she spoke first: 3.5 a week.
+    expect(row(t, "timingNotes").week).toMatchObject({ value: 3.5, over: 2, verdict: "missed" });
+    // Days she never spoke first measure no timing.
+    expect(row(tally({ "request.done": 3 }), "timingNotes").week.verdict).toBe("none");
   });
 
   it("first sound: p50 within 1 s and p90 within 1.5 s", () => {

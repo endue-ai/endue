@@ -1,4 +1,5 @@
 import type { BrainTurnReason, WordTime } from "../bridge/types";
+import { answerAboutHerself, countMark } from "../metrics/eris";
 import { activeMode } from "../modes/profiles";
 import { moveEris } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
@@ -164,8 +165,8 @@ export function mountEris(
     // A spoken line runs the same agentic loop as a typed one, so its hand-offs are drawn too
     // (ADR 0089), and she speaks once every errand is back.
     answer: async (text) => {
-      // A yes, no or later to what she offered answers it (ADR 0625).
-      const answered = answerOffer(ctx, text);
+      // A yes or no to her offer (ADR 0625), "오늘 어땠어?" from her counts (ADR 0665).
+      const answered = answerOffer(ctx, text) ?? answerAboutHerself(ctx, text);
       if (answered) return { text: await answered };
       if (wantsHelpers(text)) {
         await ctx.runtime.commands.run("desk.eris.helpers");
@@ -190,6 +191,7 @@ export function mountEris(
       }
     },
     hearing: (words) => said.hearing(words),
+    heard: (text) => hey.heard(text),
     typeInstead: (line) => {
       if (line) speakLine(line, undefined);
       // The talk line, with the caret in it.
@@ -212,6 +214,7 @@ export function mountEris(
     // and the earcon its mark calls for.
     shown: (line, mark) => {
       said.shown(line, mark);
+      countMark(ctx, mark);
       const earcon = earconOf(mark);
       if (earcon) sounds.play(earcon);
     },
