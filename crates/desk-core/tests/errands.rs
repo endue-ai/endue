@@ -39,7 +39,7 @@ const REAL: Duration = Duration::from_secs(180);
 fn scripted_run(tag: &str, errands: &[Errand], echo: &Echo) -> (run::Report, std::path::PathBuf) {
     let folder = run::folder(tag);
     let report = run::all("scripted", None, errands, &folder, SCRIPTED, |errand, _| {
-        scripted::Scripted::turns(echo.url(), &errand.scripts()) as Arc<dyn Brain>
+        scripted::Scripted::turns(echo.url(), &scripted::played(errand)) as Arc<dyn Brain>
     });
     (report, folder)
 }
@@ -83,7 +83,14 @@ fn the_scripted_brain_passes_every_errand() {
             outcome.id,
             outcome.reason
         );
-        assert_eq!(outcome.calls, errand.script.calls.len(), "{}", outcome.id);
+        // A turn that changed something also played its check (ADR 0671).
+        let checked = outcome
+            .ran
+            .iter()
+            .any(|(id, _)| id == desk_core::CHECK_COMMAND);
+        let check = errand.check.as_ref().map_or(1, |check| check.calls.len());
+        let calls = errand.script.calls.len() + if checked { check } else { 0 };
+        assert_eq!(outcome.calls, calls, "{}", outcome.id);
     }
     assert_eq!(report.done, set.len());
     // The report is the one the recipe prints: its summary lists every errand as done.
@@ -268,7 +275,13 @@ fn a_correction_in_one_conversation_changes_the_next() {
             .ran
             .iter()
             .filter(|(_, a)| a["folder"] == "~/Documents");
-        assert_eq!((outcome.calls, earlier.count()), (1, 0), "{id}");
+        // Her check before she says it is done is the desk's, not the errand's (ADR 0671).
+        let checks = outcome
+            .ran
+            .iter()
+            .filter(|(c, _)| c == desk_core::CHECK_COMMAND);
+        let calls = outcome.calls - checks.count();
+        assert_eq!((calls, earlier.count()), (1, 0), "{id}");
     }
     let carded = run::carded(pnpm, "memory.remember");
     assert!(!carded, "the default level keeps it without a card");

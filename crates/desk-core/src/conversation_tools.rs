@@ -16,6 +16,11 @@ pub(crate) trait Tools: Send + Sync {
     fn step(&self, _call: &ToolCall) -> Option<BrainTurnTool> {
         None
     }
+    /// Whether the call changes something, so Eris checks the task before she says it is done
+    /// (ADR 0671).
+    fn acted(&self, _call: &ToolCall) -> bool {
+        false
+    }
     /// The tool's output, and whether it failed. `turn` is the desk's turn the call belongs to.
     fn run(&self, turn: &str, call: &ToolCall) -> (Value, bool);
     fn session(&self, _turn: &str, _mode: &BrainMode, _session: &str) {}
