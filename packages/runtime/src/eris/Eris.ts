@@ -31,6 +31,7 @@ import type { ErisState } from "./states";
 import { defineStop, stopAll, watchListening } from "./stop";
 import { defineSummon } from "./summon";
 import { mountTurns, type TurnHandle } from "./turn";
+import { turnEarcons } from "./turn-earcons";
 import { undoFirst } from "./undo";
 import { type Cue, louder, PULSE_TO_RIM_MS, Voice } from "./voice";
 
@@ -151,6 +152,8 @@ export function mountEris(
     on: () => ctx.runtime.settings.get<unknown>(EARCONS_SETTING) !== false,
     context: earconContext,
   });
+  // Heard, thinking and answer, from the turn's phase (ADR 0698).
+  const turnSounds = turnEarcons((earcon) => sounds.play(earcon));
   // Her spoken turn, counted for how she does (ADR 0666).
   const talk = hey.talk({
     lang: () => ctx.store.get().lang,
@@ -171,7 +174,10 @@ export function mountEris(
     // A spoken line runs the same agentic loop as a typed one (ADR 0089), streamed (ADR 0611);
     // "되돌려", "다시 해", "방금 뭐 했어?" are answered first, with her line (JV-19).
     answer: undoFirst(ctx, spokenAnswer(ctx, { said, soul, turns, errands })),
-    hearing: (words) => said.hearing(words),
+    hearing: (words) => {
+      said.hearing(words);
+      turnSounds.words(words);
+    },
     typeInstead: (line) => {
       if (line) speakLine(line, undefined);
       // The talk line, with the caret in it.
@@ -224,6 +230,7 @@ export function mountEris(
     const { state, waiting } = poseOf(ctx);
     const reduced = ctx.reduced();
     const heard = talk.update(now);
+    turnSounds.update(talk.phase, now);
     const host = ctx.bridge.audio.levels();
     const levels = { user: louder(host.user, heard), eris: host.eris };
     const rings = voice.update(now, levels, reduced, CUES[state] ?? "none");
