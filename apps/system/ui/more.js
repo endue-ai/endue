@@ -9,12 +9,15 @@ const READ = { permission: "system:read" };
 /** @param {string[]} groups */
 const control = (groups) => ({ permission: "system:control", groups });
 
-/** Each pane's group (ADR 0471). */
+/** Each pane's group (ADR 0471, ADR 0660). */
 export const PANE_GROUP = /** @type {const} */ ({
   wifi: "radios",
   bluetooth: "radios",
   displays: "display",
   focus: "focus",
+  sound: "sound",
+  keyboard: "appearance",
+  battery: "power",
 });
 
 /**
@@ -148,7 +151,8 @@ export function createMore(bridge, t, shown) {
     /** @param {unknown} args @param {From} [from] */
     async openSettings(args, from) {
       const pane = /** @type {Pane} */ (object(args).pane);
-      if (!(pane in PANE_GROUP)) throw new Error("pane is wifi, bluetooth, displays or focus.");
+      if (!(pane in PANE_GROUP))
+        throw new Error(`pane is one of ${Object.keys(PANE_GROUP).join(", ")}.`);
       return bridge.call("system.act", {
         act: "open-settings",
         pane,

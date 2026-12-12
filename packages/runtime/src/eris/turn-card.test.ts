@@ -317,3 +317,30 @@ describe("the turn card", () => {
     });
   });
 });
+
+// #1322 (JV-25): how far along the turn is, in the working line, with the kit's bar.
+describe("the turn card's progress", () => {
+  it("shows how far along in the working line, with a bar for the percentage, until it ends", () => {
+    const { c, q } = card();
+    c.begin("Sort my mail");
+    const mail = tool("c1", "endue.mail.latest", "endue.mail", "Latest mail");
+    c.step(mail);
+    expect(c.at()).toBe("Mail");
+    clock = 12_000;
+    c.progress({ text: "1 of 3 · 33%", percent: 33 });
+    expect(q(".turn-working-text")?.textContent).toBe("1 of 3 · 33% · 12 s");
+    const bar = q<HTMLProgressElement>(".turn-progress");
+    expect(bar?.hidden).toBe(false);
+    expect(bar?.value).toBe(33);
+    expect(bar?.getAttribute("aria-label")).toBe("How far along");
+    c.progress({ text: "Now: sorting." });
+    expect(q(".turn-working-text")?.textContent).toBe("Now: sorting. · 12 s");
+    expect(bar?.hidden).toBe(true);
+    c.progress(null);
+    expect(q(".turn-working-text")?.textContent).toBe("Eris is still working · 12 s");
+    c.step(result(mail));
+    expect(c.at()).toBeUndefined();
+    c.end({ text: "Done." });
+    expect(q(".turn-working")?.hidden).toBe(true);
+  });
+});

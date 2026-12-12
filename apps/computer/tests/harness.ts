@@ -78,6 +78,12 @@ export function computerHandlers(calls: Call[], over: Handlers = {}): Handlers {
     "computer.input.move": () => done("move the pointer in Safari"),
     "computer.input.drag": () => done("drag in Safari"),
     "computer.apps.quit": () => done("quit the app of pid 530"),
+    "computer.apps.hide": () => done("hide the app of pid 530"),
+    "computer.volumes.list": () => ({
+      volumes: [{ name: "Installer", path: "/Volumes/Installer" }],
+    }),
+    "computer.volumes.eject": (p) => ({ ejected: { name: "Installer", path: p.path } }),
+    "computer.trash.empty": () => ({ items: 4 }),
     "computer.apps.activate": () => done("activate the app of pid 530"),
     "computer.apps.launch": () => done("launch com.apple.Notes"),
     "computer.files.open": (p) => done(`open ${p.file} in Numbers`),

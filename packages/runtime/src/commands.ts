@@ -5,6 +5,7 @@
  * cmd.invoke. Keys and the palette read a mirror of the registry kept current from cmd.changed.
  */
 import type { BridgeClient, BridgeEvent, CmdAnsweredData, CommandRisk } from "@endue-ai/bridge";
+import { keywordsParam } from "./keywords";
 
 /** Who runs a command: an app by id, or the person (keys, the palette's runs for them) when absent. */
 export interface CommandCaller {
@@ -365,7 +366,7 @@ export class Commands {
         const params = {
           id,
           title: titleOf(spec),
-          ...(spec.keywords ? { keywords: spec.keywords } : {}),
+          ...keywordsParam(id, spec.keywords),
           ...(agent ? { agent: true } : {}),
           ...(description ? { description } : {}),
           ...(argsSchema ? { argsSchema } : {}),

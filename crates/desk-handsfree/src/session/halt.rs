@@ -30,7 +30,14 @@ impl Session {
         self.forget_marks();
     }
 
+    /// Whether everything is halted now, as the caller holds it: "go on" then resumes it all.
+    pub fn set_halted(&self, halted: bool) {
+        self.halted
+            .store(halted, std::sync::atomic::Ordering::SeqCst);
+    }
+
     pub(super) fn everything(&self, heard: &str, said: Everything) -> Heard {
+        self.set_halted(said == Everything::Stop);
         *self
             .everything
             .lock()

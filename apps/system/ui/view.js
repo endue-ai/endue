@@ -1,5 +1,6 @@
-// The System page: the volume, the mute, light or dark, Wi-Fi and Bluetooth, the brightness and
-// do-not-disturb, the awake hold, the power source, and the acts. It draws
+// The System page: the volume, the mute, the output device and what is playing, light or dark, the
+// input source, Wi-Fi and Bluetooth, the brightness and do-not-disturb, the awake hold, the power
+// source, and the acts. It draws
 // what the app hands it and hands back what the person does; restart, shut down and log out ask
 // once more on the button itself before they run.
 
@@ -58,6 +59,12 @@ export function createView(doc, run, t) {
     const box = /** @type {HTMLInputElement} */ (get(name));
     box.addEventListener("change", () => run(name, { on: box.checked }));
   }
+  for (const name of ["output", "input-source"]) {
+    const select = /** @type {HTMLSelectElement} */ (get(name));
+    select.addEventListener("change", () => run(name, { id: select.value }));
+  }
+  for (const button of doc.querySelectorAll("[data-media]"))
+    button.addEventListener("click", () => run(button.getAttribute("data-media") ?? ""));
   for (const button of doc.querySelectorAll("[data-pane]"))
     button.addEventListener("click", () =>
       run("open-settings", { pane: button.getAttribute("data-pane") }),
@@ -100,6 +107,8 @@ export function createView(doc, run, t) {
       // An unread power source leaves no heading on its own.
       /** @type {HTMLElement} */ (get("power").closest("section")).hidden = !state.power;
       showMore(doc, state, t);
+      showChoices(doc, "output", state.outputs?.current, state.outputs?.devices);
+      showChoices(doc, "input-source", state.inputSources?.current, state.inputSources?.sources);
     },
     /** @param {string} text */
     status(text) {
@@ -146,4 +155,25 @@ export function showMore(doc, state, t) {
       }),
     );
   }
+}
+
+/**
+ * Fill the select `id` with the system's list (ADR 0660); one the system cannot list is off.
+ * @param {Document} doc
+ * @param {string} id
+ * @param {string | undefined} current
+ * @param {import("./system.js").Choice[] | undefined} list
+ */
+export function showChoices(doc, id, current, list) {
+  const select = /** @type {HTMLSelectElement} */ (doc.getElementById(id));
+  select.disabled = !list || list.length === 0;
+  select.replaceChildren(
+    ...(list ?? []).map((choice) => {
+      const option = doc.createElement("option");
+      option.value = choice.id;
+      option.textContent = choice.name;
+      option.selected = choice.id === current;
+      return option;
+    }),
+  );
 }

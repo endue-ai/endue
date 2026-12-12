@@ -9,6 +9,10 @@
 //!
 //! `os()` is cpal (CoreAudio, WASAPI, ALSA) with AVFoundation's grant on macOS; `fake` is an input in
 //! memory for tests, here and in the crates above.
+//!
+//! Her voice plays through `speaker::Speaker` over `output()` (cpal's default output) or
+//! `fake_out`; what it played is the far end of each capture's `echo::Canceller`, which takes her
+//! voice out of the microphone, and `gate::Gate` tells a near voice from the room (ADR 0610).
 
 use std::any::Any;
 use std::sync::{Mutex, MutexGuard};
@@ -17,11 +21,17 @@ use crate::{Error, ErrorCode};
 
 #[cfg(all(feature = "audio", target_os = "macos"))]
 mod avfoundation;
+pub mod echo;
 pub mod fake;
+pub mod fake_out;
+pub mod gate;
 mod pipeline;
 mod resample;
+pub mod speaker;
 #[cfg(feature = "audio")]
 mod system;
+#[cfg(feature = "audio")]
+mod system_out;
 pub mod wake;
 
 /// The sample rate a capture delivers unless asked for another, what speech recognition expects.
@@ -138,6 +148,17 @@ pub trait AudioInput: Send + Sync {
 #[cfg(feature = "audio")]
 pub fn os() -> Result<Box<dyn AudioInput>, Error> {
     Ok(Box::new(system::System))
+}
+
+/// The OS's default output for her voice (`speaker::Speaker`), opened when a line plays.
+#[cfg(feature = "audio")]
+pub fn output() -> Box<dyn speaker::OutputDevice> {
+    Box::new(system_out::SystemOutput)
+}
+
+/// How loud `samples` are: RMS and peak relative to full scale (32768), in dBFS.
+pub fn level(samples: &[i16]) -> Level {
+    pipeline::level(samples)
 }
 
 /// A running capture. `stop` and a drop end it alike.

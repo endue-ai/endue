@@ -59,11 +59,16 @@ export function meetingItem(
   return {
     key: `calendar:${event.source.connector}/${event.source.instance}/${event.id}@${event.start}`,
     source: "calendar",
+    kind: "meeting",
     importance: "high",
     line:
       minutes === 0
         ? feedText(lang, "meeting.now", { title })
         : feedText(lang, "meeting.soon", { title, minutes }),
+    aloud:
+      minutes === 0
+        ? feedText(lang, "meeting.nowAloud")
+        : feedText(lang, "meeting.soonAloud", { minutes }),
     step: room
       ? { ask: feedText(lang, "meeting.link"), open: room }
       : { ask: feedText(lang, "meeting.today"), command: "desk.today.open" },
@@ -94,8 +99,10 @@ export function mailItem(
   return {
     key: `mail:${message.source.connector}/${message.source.instance}/${message.id}`,
     source: "mail",
+    kind: "important",
     importance: "high",
     line: feedText(lang, "mail.important", { from, title: message.title }),
+    aloud: feedText(lang, "mail.importantAloud"),
     step: {
       ask: feedText(lang, "mail.open"),
       command: "endue.mail.show",
@@ -119,6 +126,7 @@ export function batteryItem(power: SystemPower, now: number, lang: Language): Fe
   return {
     key: BATTERY,
     source: "system",
+    kind: "battery",
     importance: charge <= 10 ? "urgent" : "high",
     line:
       minutes !== undefined
@@ -147,6 +155,7 @@ export function diskItem(disk: SystemDisk, now: number, lang: Language): FeedIte
   return {
     key: DISK,
     source: "system",
+    kind: "disk",
     importance: urgent ? "urgent" : "high",
     line: feedText(lang, "disk.low", { free: bytesText(disk.free) }),
     at: now,
@@ -175,8 +184,11 @@ export function noticeItem(notice: Notice, now: number, lang: Language): FeedIte
   return {
     key: `notice:${notice.caller}:${title}`,
     source,
+    kind: "notice",
     importance: noticeWeight(source, notice.level),
     line,
+    // A notice may name people: on speakers she says only where it came from.
+    aloud: feedText(lang, "app.noticeAloud", { app }),
     step: { ask: feedText(lang, "app.open", { app }), notice: notice.id },
     at: now,
     until: now + 6 * 60 * MINUTE,

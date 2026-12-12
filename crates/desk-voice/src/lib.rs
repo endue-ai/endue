@@ -5,6 +5,7 @@ mod os_voice;
 mod player;
 mod system_voice;
 mod transfer;
+pub mod voices;
 pub use player::Player;
 
 use model::{Kind, Release};
@@ -59,6 +60,9 @@ struct Choice {
     version: String,
     local: bool,
     never_ask: bool,
+    /// Her voice, the person's pick (ADR 0618); unset, Aiden.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    voice: Option<String>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Serialize)]
@@ -81,6 +85,11 @@ pub struct Status {
     /// The model's size in bytes, and how much of it is on this computer.
     size: u64,
     received: u64,
+    /// Her voice and the voices the model offers, for Settings (ADR 0618); empty for the hearing.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub voice: String,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub voices: Vec<String>,
 }
 
 struct State {
@@ -174,6 +183,7 @@ impl Voice {
     pub fn status(&self) -> Status {
         let s = held(&self.state);
         let current = s.choice.version == s.release.revision;
+        let (voice, voices) = self.offer_voices(s.choice.voice.as_deref());
         Status {
             version: s.release.revision.clone(),
             local: current && s.choice.local,
@@ -185,6 +195,8 @@ impl Voice {
                 Phase::Ready => s.release.size(),
                 _ => s.release.received(&self.root),
             },
+            voice,
+            voices,
         }
     }
 

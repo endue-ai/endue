@@ -1,19 +1,12 @@
 /**
  * Where Eris's feed looks (ADR 0625), each source behind its switch in Settings › Eris voice:
  * the calendar and the mail in the desk's index (`data.query`, data:read of that kind asked of the
- * core once with `perm.request`), the computer through `endue.system.state` (battery and disk), and the notices
+ * core once, `reads.ts`), the computer through `endue.system.state` (battery and disk), and the notices
  * Usage, Traffic and Fleet raise. Nothing here leaves the computer.
  */
-import type {
-  BridgeClient,
-  EventItem,
-  ItemKind,
-  Language,
-  MessageItem,
-  SystemState,
-} from "@endue-ai/bridge";
+import type { BridgeClient, EventItem, Language, MessageItem, SystemState } from "@endue-ai/bridge";
 import type { ShellCtx } from "../shell/context";
-import { feedText } from "./copy";
+import { readsOf } from "./reads";
 import { BATTERY, batteryItem, DISK, diskItem, mailItem, meetingItem, noticeItem } from "./rules";
 import type { FeedItem, FeedSource } from "./types";
 
@@ -50,36 +43,11 @@ export function watchSources(
   deps: SourceDeps,
 ): () => void {
   const lang = (): Language => ctx.store.get().lang;
-  // The person's answer to the one question per kind, for this run of the desk: data:read of the
-  // events or the messages, asked of the core as the runtime, with why in the person's language.
-  const asked = new Map<"calendar" | "mail", Promise<boolean>>();
-  const allowed = (scope: "calendar" | "mail") => {
-    let answer = asked.get(scope);
-    if (!answer) {
-      const kind: ItemKind = scope === "calendar" ? "event" : "message";
-      answer = core
-        .call("perm.request", {
-          permission: { permission: "data:read", kinds: [kind] },
-          reason: feedText(lang(), scope === "calendar" ? "ask.calendar" : "ask.mail"),
-        })
-        .then(
-          ({ granted }) => granted,
-          () => false,
-        );
-      asked.set(scope, answer);
-    }
-    return answer;
-  };
-  const query = async <T>(kind: ItemKind, query: object): Promise<T[]> => {
-    const page = await core.call("data.query", {
-      scope: { permission: "data:read", kinds: [kind] },
-      query: { kinds: [kind], ...query },
-    });
-    return page.items.filter((item) => item.kind === kind) as T[];
-  };
+  const reads = readsOf(core, lang);
+  const query = reads.query;
 
   const calendar = async () => {
-    if (!deps.on("calendar") || !(await allowed("calendar"))) return;
+    if (!deps.on("calendar") || !(await reads.allowed("event"))) return;
     const now = ctx.wall();
     const lead = deps.lead();
     const events = await query<EventItem>("event", {
@@ -99,7 +67,7 @@ export function watchSources(
   // Mail received since the feed last looked; the first look reaches an hour back.
   let since = ctx.wall() - 60 * MINUTE;
   const mail = async () => {
-    if (!deps.on("mail") || !(await allowed("mail"))) return;
+    if (!deps.on("mail") || !(await reads.allowed("message"))) return;
     const now = ctx.wall();
     const messages = await query<MessageItem>("message", {
       where: [

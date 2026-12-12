@@ -9,20 +9,33 @@
  */
 import type { BridgeClient } from "@endue-ai/bridge";
 import type { AppHostOptions } from "../apps";
+import { Attention, followAttention } from "../attention/state";
+import { veilHud } from "../attention/veil";
 import type { ShellBridge } from "../bridge/types";
+import { mountBriefing } from "../briefing/mount";
 import { type Clock, realClock } from "../clock";
+import { mountAsks } from "../eris/ask-mount";
 import { type ErisHandle, mountEris } from "../eris/Eris";
 import { mountHalt } from "../eris/halt";
 import { mountHelpers } from "../eris/helpers-panel";
+import { HUD_SETTING } from "../eris/hud";
+import { followRoutineRuns } from "../eris/progress-mount";
+import { mountProtocols } from "../eris/protocol-run";
 import { mountSpeakUp } from "../eris/speak-up";
+import { mountUndo } from "../eris/undo";
 import { mountErisCard } from "../eris-card/commands";
 import { mountFeed } from "../feed/speak";
 import { runGesture } from "../gesture";
 import { installHands } from "../hands/control";
 import { detectPlatform, type Platform } from "../input";
+import { mountKeeps } from "../keeps/mount";
+import { stampWrites } from "../keeps/written";
+import { mountMetrics } from "../metrics/mount";
 import type { SurfacePages } from "../pages/types";
+import { mountPhone } from "../phone/mount";
 import type { FileFilter } from "../policies/files-open";
 import { followLanguage, osLanguage } from "../policies/language";
+import { mountPromises } from "../promise/mount";
 import { installProposals } from "../propose/install";
 import { createRuntime, type Runtime } from "../runtime";
 import type { StartInfo } from "../start";
@@ -145,10 +158,26 @@ export function mountDesk(options: DeskOptions): Desk {
     // Not while the page follows a desk it was told: that asks the window manager for nothing.
     (id) => (isFollowing(ctx) ? undefined : showApp(ctx, id)),
   );
+  // Reading the room (ADR 0630): the core's attention state, and her HUD hidden while it says so;
+  // a brief line on it, as what came up while the person was away (ADR 0631).
+  const attention = new Attention();
+  const hud =
+    options.bridge.hud &&
+    veilHud(options.bridge.hud, attention, {
+      allowed: () => ctx.runtime?.settings.get<unknown>(HUD_SETTING) !== false,
+      lang: () => store.get().lang,
+    });
   // The runtime is created below; nothing reads it before then.
   const ctx: ShellCtx = {
     store,
-    bridge: options.bridge,
+    // Each shell storage write is stamped, for What Eris keeps (ADR 0667).
+    bridge: {
+      ...options.bridge,
+      ...(hud ? { hud } : {}),
+      storage: stampWrites(options.bridge.storage, () => ctx.wall()),
+    },
+    attention,
+    ...(hud ? { brief: (line: string) => void hud.brief(line) } : {}),
     windows,
     runtime: undefined as unknown as Runtime,
     now: () => ticker.now(),
@@ -227,7 +256,7 @@ export function mountDesk(options: DeskOptions): Desk {
   // The rail and the bottom edge fill their roles until desk.roles names another provider (ADR 0104).
   const settings = ctx.runtime.settings;
   parts.push(
-    byRole(modeLayer, "role:rail", settings, (at) => mountRail(at, ctx)),
+    byRole(modeLayer, "role:rail", settings, (at) => mountRail(at, ctx, options.core)),
     byRole(modeLayer, "role:dock", settings, (at) => mountBottom(at, ctx)),
     // The canvas map under the right rail is the compositor's (#54, ADR 0161).
     mountSurfaces(modeLayer, ctx, options.windowPages),
@@ -247,6 +276,8 @@ export function mountDesk(options: DeskOptions): Desk {
   // An app that started asleep (ADR 0070) wakes when a window of the desktop in front places it.
   const placed = wakePlaced(ctx);
   const restored = keepShell(ctx, placed);
+  // She opens the day and closes it, with a card at the top of the desk (ADR 0626).
+  const briefing = mountBriefing(ctx, options.core, { root });
   const offs = [
     defineCommands(ctx),
     // Eris sees the windows (ADR 0109): desk.windows.list answers what the composer sends.
@@ -255,12 +286,35 @@ export function mountDesk(options: DeskOptions): Desk {
     // desk.agents.* commands are Eris's tools.
     defineLocalAgentCommands(ctx),
     mountHelpers(modeLayer, ctx),
+    // What the desk tells of the person, as the core reads the room (ADR 0630).
+    followAttention(attention, options.core),
+    // Her questions to an open phone page, and her lines there while the person is away (ADR 0646).
+    mountPhone(ctx, options.core),
+    () => hud?.dispose(),
     // She speaks up as the profile says, and stands heads-up while something waits (ADR 0502).
-    mountSpeakUp(ctx, options.core, { ready: runtime.apps?.ready ?? runtime.ready }),
+    mountSpeakUp(ctx, options.core, {
+      ready: runtime.apps?.ready ?? runtime.ready,
+      briefingDue: briefing.due,
+    }),
     // She tells what matters before she is asked, when the moment allows it (ADR 0625).
     mountFeed(ctx, options.core),
+    // She keeps promises: reminders, timers and tell-me-when, said as the room allows (ADR 0650).
+    mountPromises(ctx, options.core),
     // "Stop everything" and "resume" (JV-10): what the core stopped, said and noticed.
     mountHalt(ctx, options.core),
+    // "Undo that", "redo", "what did you just do?" (JV-19): her last request, as one group.
+    mountUndo(ctx, options.core),
+    // The routine runs the person started get progress lines too (ADR 0670).
+    followRoutineRuns(ctx, options.core),
+    // How she does, counted on this computer, and what Settings reads of it (ADR 0666).
+    mountMetrics(ctx),
+    // Everything she keeps about the person, to read and erase (ADR 0667).
+    mountKeeps(ctx, options.core),
+    briefing.dispose,
+    // What waits for the person's word she asks, and hears the answer in words (ADR 0621).
+    mountAsks(ctx, options.core),
+    // The person's phrases for runs of steps, taught in words or in Settings (ADR 0622).
+    mountProtocols(ctx, options.core),
     // Her answer card beside her, and keeping it as a view when the person asks (ADR 0637).
     mountErisCard(ctx, options.core),
     watchLocalAgents(ctx),
@@ -310,7 +364,7 @@ export function mountDesk(options: DeskOptions): Desk {
     void loadEndue(ctx);
     return loadDirectory(ctx);
   };
-  // The rail shows the brain the core has; a host without one leaves it offline.
+  // The avatar's menu shows the brain the core has; a host without one leaves it offline.
   const brain = options.bridge.brain.status().then(
     (status) => store.set({ brain: status }),
     () => undefined,

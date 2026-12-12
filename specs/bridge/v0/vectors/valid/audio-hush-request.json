@@ -1,0 +1,5 @@
+{
+  "target": "BridgeRequest",
+  "description": "audio.hush ends the line playing",
+  "instance": { "id": 11, "method": "audio.hush", "params": {} }
+}

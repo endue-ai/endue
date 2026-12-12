@@ -1,0 +1,11 @@
+{
+  "target": "BridgeRequest",
+  "description": "remove a paired phone",
+  "instance": {
+    "id": 4,
+    "method": "phone.unpair",
+    "params": {
+      "deviceId": "Zt3kQ9-x_2a"
+    }
+  }
+}

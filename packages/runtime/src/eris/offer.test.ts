@@ -114,4 +114,26 @@ describe("answers to what she offers", () => {
     });
     expect(await answerOffer(ctx, "응")).toBe("네, 할게요.");
   });
+
+  it("a line right after an item can be taken before yes or no (ADR 0629)", async () => {
+    const store = new Store(emptyState("ko"));
+    let wall = 0;
+    const ctx = { store, wall: () => wall };
+    const offers = offersFor(store);
+    const yes = vi.fn();
+    offers.ask({ id: "mail:1", until: OFFER_MS, yes });
+    offers.follow({
+      until: OFFER_MS,
+      take: (line) => (line === "이런 건 말하지 마" ? "알겠어요." : undefined),
+    });
+    expect(await answerOffer(ctx, "이런 건 말하지 마")).toBe("알겠어요.");
+    expect(yes).not.toHaveBeenCalled();
+    // What it does not take goes on to the offer as before.
+    expect(await answerOffer(ctx, "응")).toBe("네, 할게요.");
+    expect(yes).toHaveBeenCalledOnce();
+    // Once it lapses, the line goes on to Eris.
+    offers.follow({ until: 1000, take: () => "x" });
+    wall = 2000;
+    expect(answerOffer(ctx, "이런 건 말하지 마")).toBeUndefined();
+  });
 });

@@ -173,7 +173,7 @@ export const WORKSPACE_TOOLS = {
   },
   search: {
     description:
-      "Search the palette's providers. Optionally name groups by title or provider command ID. The limit counts all matches.",
+      'Search the palette\'s providers. Optionally name groups by title or provider command ID. The limit counts all matches. To find a file or app anywhere on this computer by its name, as the system search does, name the group "This computer": each match gives its path and kind, never what the file holds, and desk.search.reveal shows one.',
     args: objectArgs(
       {
         query: { type: "string", minLength: 2, maxLength: 500 },
@@ -183,6 +183,11 @@ export const WORKSPACE_TOOLS = {
       ["query"],
     ),
     readOnly: true,
+  },
+  searchReveal: {
+    description:
+      'Show a match of the "This computer" group of desk.search in the file manager, by its id: the person opens it from there. Search again when it answers that the result expired.',
+    args: idArgs,
   },
   undo: {
     description: "Undo the latest action on the desk's undo stack.",

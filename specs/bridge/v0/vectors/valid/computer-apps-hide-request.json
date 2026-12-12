@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "an app hidden by its pid, for an agent's invocation",
+  "instance": {
+    "id": 7,
+    "method": "computer.apps.hide",
+    "params": {
+      "pid": 530,
+      "invocationId": "inv-8",
+      "scope": { "permission": "computer:control", "apps": ["com.apple.TextEdit"] }
+    }
+  }
+}

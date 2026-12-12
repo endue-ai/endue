@@ -1,0 +1,12 @@
+{
+  "target": "BridgeRequest",
+  "description": "the Trash emptied for an approved invocation of endue.computer.empty-trash",
+  "instance": {
+    "id": 10,
+    "method": "computer.trash.empty",
+    "params": {
+      "invocationId": "inv-10",
+      "scope": { "permission": "computer:control" }
+    }
+  }
+}

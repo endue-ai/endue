@@ -204,15 +204,19 @@ export function createTalk(app) {
    * the program may act (an agent's call of it waits for the person's approval, ADR 0078).
    * @param {boolean} readOnly
    * An agent that asked owns the run and may stop it, by the run's id or by `invocation`, the id
-   * of its call that started it.
-   * @param {boolean} readOnly
-   * @returns {(text: unknown, agentId?: unknown, model?: unknown, folder?: unknown, owner?: string, invocation?: string) => Promise<Answer>}
+   * of its call that started it. A call from or for an agent passes `confine`, its invocation id,
+   * which the program's spawn names so the core confines it to that agent's grants (ADR 0665).
+   * @returns {(text: unknown, agentId?: unknown, model?: unknown, folder?: unknown, owner?: string, invocation?: string, confine?: string) => Promise<Answer>}
    */
-  const once = (readOnly) => async (text, agentId, model, folder, owner, invocation) => {
+  const once = (readOnly) => async (text, agentId, model, folder, owner, invocation, confine) => {
     const prompt = promptOf(text);
     const agent = await app.usable(agentId === undefined ? chatAgentOf(undefined) : agentId);
     if (model !== undefined && !isValue(model)) throw new Error("model is a name with no spaces.");
-    const extra = { readOnly, ...(typeof model === "string" ? { model } : {}) };
+    const extra = {
+      readOnly,
+      ...(typeof model === "string" ? { model } : {}),
+      ...(confine ? { invocation: confine } : {}),
+    };
     const { run, done } = runs.start(
       app.question(agent, prompt, folder === undefined ? extra : { ...extra, folder }),
       "command",

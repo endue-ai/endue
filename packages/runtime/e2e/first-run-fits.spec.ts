@@ -113,7 +113,7 @@ for (const size of SIZES) {
       });
     });
 
-    test("the sources: the cards and the note", async ({ page }) => {
+    test("the sources: the cards, the search and the note", async ({ page }) => {
       const frame = await open(page, "?resume=desk&name=Ada");
       const later = frame.getByRole("button", { name: "Later" });
       await until(page, later);
@@ -122,6 +122,8 @@ for (const size of SIZES) {
         folder: frame.getByRole("button", { name: "Folder" }),
         calendar: frame.getByRole("button", { name: "Calendar" }),
         mail: frame.getByRole("button", { name: "Mail" }),
+        // Beside the cards, the search for more files and folders on this computer.
+        search: frame.getByRole("searchbox", { name: "Find more on this computer" }),
         later,
         said: caption(frame),
       });

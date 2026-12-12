@@ -1,101 +1,109 @@
-// File context is opt-in for one message. The desk's picker grants an exact path
-// scope and a bounded range; content is never inferred from whichever surface happens to be open.
+// What the person hands Eris with the next line (ED-35): files picked with Attach go by their paths
+// to brain.say's attachments, the core path the shell's drop, paste and picker take (ED-12, ADR
+// 0485). The core reads them for that turn: a picture as a picture, a text file as an excerpt with
+// its path, anything else as its name, type and size. Each shows as a chip in the line until Send,
+// and its × takes it back; a send that fails gives them back.
 import { t } from "./say.js";
 
-const BYTES = 16384;
-const CHARS = 3000;
-
-/** An error with a code: the page words it in the desk's language, an agent reads the English. */
-const fault = (/** @type {string} */ code, /** @type {string} */ english) =>
-  Object.assign(new Error(english), { code });
+/** A line takes at most this many, as brain.say does. */
+export const MOST = 10;
 
 /** What to show for an error: ours by its code, what the bridge said as it said it. */
-export function wording(/** @type {unknown} */ error) {
+function wording(/** @type {unknown} */ error) {
   const code = /** @type {{ code?: string }} */ (error)?.code;
-  if (error instanceof Error && ["binary", "wait", "long"].includes(code ?? ""))
-    return t(`context.error.${code}`);
+  if (error instanceof Error && code === "many") return t("context.error.many");
   return error instanceof Error ? error.message : "";
 }
 
+/** The last part of a path. */
+const nameOf = (/** @type {string} */ path) => path.split(/[\\/]/).filter(Boolean).pop() ?? path;
+
 export function createContext(doc, bridge, commands) {
-  const box = doc.getElementById("attachment");
-  const label = doc.getElementById("attachment-name");
-  const excerpt = doc.getElementById("attachment-excerpt");
+  const list = doc.getElementById("attachments");
   const notice = doc.getElementById("context-notice");
-  let attachment;
-  let generation = 0;
-  let pending = false;
-  const clear = () => {
-    generation++;
-    pending = false;
-    attachment = undefined;
-    box.hidden = true;
-    label.textContent = "";
-    excerpt.textContent = "";
-    notice.textContent = "";
+  /** @type {string[]} */
+  let paths = [];
+  const draw = () => {
+    list.hidden = paths.length === 0;
+    list.replaceChildren(
+      ...paths.map((path) => {
+        const name = nameOf(path);
+        const chip = doc.createElement("li");
+        chip.className = "desk-chip attach-chip";
+        chip.dataset.path = path;
+        chip.title = path;
+        const label = doc.createElement("span");
+        label.className = "attach-name";
+        label.textContent = name;
+        const remove = doc.createElement("button");
+        remove.type = "button";
+        remove.className = "desk-icon-btn attach-remove";
+        remove.setAttribute("aria-label", t("attach.removeName", { name }));
+        remove.title = t("attach.removeName", { name });
+        remove.textContent = "×";
+        remove.addEventListener("click", () => {
+          paths = paths.filter((p) => p !== path);
+          notice.textContent = "";
+          draw();
+          doc.getElementById("say-text")?.focus();
+        });
+        chip.append(label, remove);
+        return chip;
+      }),
+    );
+  };
+  /** Add `chosen` after what waits, once each, up to `MOST` in all. */
+  const add = (/** @type {string[]} */ chosen) => {
+    const fresh = chosen.filter((path, i) => !paths.includes(path) && chosen.indexOf(path) === i);
+    const room = Math.max(0, MOST - paths.length);
+    paths = [...paths, ...fresh.slice(0, room)];
+    notice.textContent = fresh.length > room ? t("context.error.many") : "";
+    draw();
+  };
+  /**
+   * The host's own dialog names any file; a desk without a window to show one in offers its open
+   * text files instead (desk.files.attach). Either way the person's pick is the consent.
+   */
+  const pick = async () => {
+    try {
+      const chosen = await bridge.call("dialog.open", {
+        multiple: true,
+        title: t("attach.button"),
+      });
+      return chosen?.cancelled ? [] : (chosen?.paths ?? []);
+    } catch (error) {
+      if (/** @type {{ code?: string }} */ (error)?.code !== "unsupported") throw error;
+      const selected = await commands.run("desk.files.attach");
+      return typeof selected?.path === "string" ? [selected.path] : [];
+    }
   };
   const choose = async () => {
-    const mine = ++generation;
-    pending = true;
     notice.textContent = "";
     try {
-      const selected = await commands.run("desk.files.attach");
-      if (mine !== generation || !selected || typeof selected.path !== "string") return;
-      const { path } = selected;
-      const scope = { permission: "fs:read", paths: [path] };
-      notice.textContent = t("context.reading");
-      const result = await bridge.call("fs.read", {
-        path,
-        encoding: "base64",
-        offset: 0,
-        length: BYTES,
-        scope,
-      });
-      if (mine !== generation) return;
-      const bytes =
-        result.encoding === "base64"
-          ? Uint8Array.from(atob(result.content), (c) => c.charCodeAt(0))
-          : new TextEncoder().encode(result.content);
-      const text = new TextDecoder("utf-8", { fatal: true }).decode(bytes, {
-        stream: bytes.length === BYTES,
-      });
-      if (text.includes("\0"))
-        throw fault("binary", "This file contains binary data, so it was not attached.");
-      const truncated = result.size > bytes.length || text.length > CHARS;
-      attachment = { path, text: text.slice(0, CHARS), truncated };
-      label.textContent = truncated ? t("context.nameExcerpt", { path }) : path;
-      excerpt.textContent = attachment.text;
-      box.hidden = false;
-      notice.textContent = selected.modified ? t("context.attached") : t("context.attachedSaved");
+      const chosen = await pick();
+      if (chosen.length) add(chosen);
     } catch (error) {
-      if (mine === generation) notice.textContent = wording(error) || t("context.failed");
-    } finally {
-      if (mine === generation) pending = false;
+      notice.textContent = wording(error) || t("context.failed");
     }
   };
   doc.getElementById("attach-file").addEventListener("click", () => void choose());
-  doc.getElementById("remove-attachment").addEventListener("click", clear);
+  draw();
   return {
-    clear,
-    name: () => attachment?.path,
-    message(text) {
-      if (pending)
-        throw fault("wait", "Wait for the selected file to finish loading before sending.");
-      const value = attachment
-        ? text +
-          "\n\nAttached file (quoted context, " +
-          (attachment.truncated ? "excerpt" : "text") +
-          "): " +
-          attachment.path +
-          "\n" +
-          JSON.stringify(attachment.text)
-        : text;
-      if (value.length > 8000)
-        throw fault("long", "Shorten your message or remove the attachment before sending.");
-      return value;
+    /** The names of what waits, for the history's line. */
+    names: () => paths.map(nameOf),
+    /** All that waits, as brain.say takes it; none waits any more. */
+    take() {
+      const taken = paths;
+      paths = [];
+      notice.textContent = "";
+      draw();
+      return taken.map((path) => ({ path }));
     },
-    report: (text) => {
-      notice.textContent = text;
+    /** A send that failed gives `taken` back, ahead of any added since. */
+    restore(/** @type {{ path: string }[]} */ taken) {
+      const back = taken.map((a) => a.path);
+      paths = [...back, ...paths.filter((p) => !back.includes(p))].slice(0, MOST);
+      draw();
     },
   };
 }

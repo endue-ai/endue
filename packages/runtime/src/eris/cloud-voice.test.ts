@@ -6,13 +6,16 @@ import {
   type CloudSpoken,
   type CloudVoiceHost,
   cloudReply,
+  cloudVoices,
   SPEECH_DEADLINE_MS,
   sentences,
 } from "./cloud-voice";
 import type { Speech, TalkLang } from "./talk";
+import type { VoiceOutHost, VoicePlayed } from "./voice-out";
 
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllGlobals();
 });
 
 /** A clip the test ends by hand, and whether it was stopped. */
@@ -179,5 +182,112 @@ describe("cloudReply", () => {
     cloudReply({ host, on: () => true, local })("こんにちは。", "ja" as TalkLang);
     expect(host.speech).not.toHaveBeenCalled();
     expect(local).toHaveBeenCalledTimes(3);
+  });
+
+  it("speaks through the desk's output where it has one", async () => {
+    const lines: { line: string; text?: string }[] = [];
+    const listeners = new Set<(played: VoicePlayed) => void>();
+    const out: VoiceOutHost = {
+      play: vi.fn(async (line, _samples, _rate, _last, text) => {
+        lines.push({ line, ...(text ? { text } : {}) });
+      }),
+      hush: vi.fn(async () => {}),
+      onPlayed: (listener) => {
+        listeners.add(listener);
+        return () => listeners.delete(listener);
+      },
+    };
+    const played = (p: VoicePlayed) => {
+      for (const listener of [...listeners]) listener(p);
+    };
+    const decode = async () => ({ samples: new Float32Array(2400), sampleRate: 24_000 });
+    const local = vi.fn(() => clip().speech);
+    const { host, give } = cloud();
+    const speech = cloudReply({ host, on: () => true, local, out, decode })("하나. 둘.", "ko");
+    // The speech says the desk can hear past it.
+    expect(speech?.onCut).toBeTypeOf("function");
+    give(0, { ok: true, format: "mp3", data: btoa("one") });
+    give(1, { ok: true, format: "mp3", data: btoa("two") });
+    await vi.waitFor(() => expect(lines).toEqual([{ line: expect.any(String), text: "하나." }]));
+    played({ line: lines[0]?.line ?? "", reason: "done" });
+    await vi.waitFor(() => expect(lines[1]?.text).toBe("둘."));
+    // A cut over the second sentence ends the reply, and is heard before it ends.
+    const order: string[] = [];
+    speech?.onCut?.((heard) => order.push(heard));
+    void speech?.done.then(() => order.push("done"));
+    played({ line: lines[1]?.line ?? "", reason: "cut", heard: "잠깐" });
+    await speech?.done;
+    expect(order).toEqual(["잠깐", "done"]);
+    expect(local).not.toHaveBeenCalled();
+
+    // Without the desk's output, the clips play in the page as before, and nothing hears past them.
+    const sources: string[] = [];
+    vi.stubGlobal(
+      "Audio",
+      class {
+        onended: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        constructor(src: string) {
+          sources.push(src);
+        }
+        play() {
+          queueMicrotask(() => this.onended?.());
+          return Promise.resolve();
+        }
+        pause() {}
+        removeAttribute() {}
+      },
+    );
+    const page = cloud();
+    const inPage = cloudReply({ host: page.host, on: () => true, local })("하나.", "ko");
+    expect(inPage?.onCut).toBeUndefined();
+    page.give(0, { ok: true, format: "mp3", data: btoa("one") });
+    await inPage?.done;
+    expect(sources).toEqual([`data:audio/mpeg;base64,${btoa("one")}`]);
+    expect(out.play).toHaveBeenCalledTimes(2);
+  });
+
+  it("speaks a streamed reply sentence by sentence as it arrives", async () => {
+    const { host, asked, give } = cloud();
+    const clips: ReturnType<typeof clip>[] = [];
+    const played: string[] = [];
+    const local = vi.fn(() => clip().speech);
+    const queue = cloudVoices({
+      host,
+      on: () => true,
+      local,
+      play: (_format, data) => {
+        played.push(data);
+        const c = clip();
+        clips.push(c);
+        return c.speech;
+      },
+    }).queue("ko");
+    const begins: [number, string, boolean][] = [];
+    queue.onBegin?.((i, text, exact) => begins.push([i, text, exact]));
+    // The first sentence is asked for the moment it comes.
+    queue.push("첫 문장입니다.");
+    expect(asked.map((a) => a.text)).toEqual(["첫 문장입니다."]);
+    give(0);
+    await flush();
+    expect(played).toEqual(["clip-0"]);
+    expect(begins).toEqual([[0, "첫 문장입니다.", true]]);
+    // The next one, pushed while the first plays, is asked one ahead and plays after it.
+    queue.push("둘째 문장입니다.");
+    expect(asked.map((a) => a.seq)).toEqual([0, 1]);
+    give(1);
+    clips[0]?.end();
+    await flush();
+    expect(played).toEqual(["clip-0", "clip-1"]);
+    let ended = false;
+    void queue.done.then(() => {
+      ended = true;
+    });
+    queue.end();
+    clips[1]?.end();
+    await flush();
+    expect(ended).toBe(true);
+    expect(begins.map(([i]) => i)).toEqual([0, 1]);
+    expect(local).not.toHaveBeenCalled();
   });
 });

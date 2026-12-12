@@ -38,7 +38,8 @@ function ratio(sample: { color: string; layers: string[] }): number {
 }
 
 test.describe("at 1440×900", () => {
-  test.use({ viewport: DESK });
+  // The rail's clock reads the fixture's wall clock in one zone on every machine (ADR 0710).
+  test.use({ viewport: DESK, timezoneId: "UTC" });
 
   for (const theme of ["dark", "light"] as const) {
     test(`every visible text is at least 4.5:1 in the ${theme} theme`, async ({ page }) => {
@@ -47,7 +48,7 @@ test.describe("at 1440×900", () => {
         window.__shell.desk.runtime.settings.set("desk.theme.scheme", t);
         await window.__shell.wm.desktop(2);
       }, theme);
-      for (const popover of [null, "tasks", "drawer"] as const) {
+      for (const popover of [null, "clock", "drawer"] as const) {
         await page.evaluate((p) => window.__shell.desk.store.set({ popover: p }), popover);
         await step(page, 100);
         const failing = (await textSamples(page)).filter((s) => ratio(s) < 4.5);

@@ -123,7 +123,7 @@ describe("Use model… with nothing named", () => {
     return { answer, popover: () => popover };
   }
 
-  it("opens_the_rails_brain_list", async () => {
+  it("opens_the_brain_list_in_the_avatars_popover", async () => {
     const { answer, popover } = run(true);
     await expect(answer).resolves.toMatchObject({ said: "Pick the brain Eris thinks with." });
     expect(popover()).toBe("brain");
@@ -135,10 +135,11 @@ describe("Use model… with nothing named", () => {
     expect(popover()).toBeNull();
   });
 
-  it("without_the_rail_says_what_can_be_named", async () => {
+  // The brain list is the avatar's (ADR 0710), and the account bar stays with the rail hidden.
+  it("opens_the_list_with_the_rail_hidden_too", async () => {
     const { answer, popover } = run(false);
-    await expect(answer).rejects.toThrow("Name a model or a brain");
-    expect(popover()).toBeNull();
+    await expect(answer).resolves.toMatchObject({ said: "Pick the brain Eris thinks with." });
+    expect(popover()).toBe("brain");
   });
 });
 

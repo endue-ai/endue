@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "a piece of her voice is at most 48000 Hz",
+  "instance": {
+    "id": 13,
+    "method": "audio.play",
+    "params": { "line": "r1", "pcm": "AAABAAIA", "sampleRate": 96000, "last": false }
+  }
+}

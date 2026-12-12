@@ -70,3 +70,9 @@ footer {
 .ends .muted {
   margin-bottom: var(--desk-space-2);
 }
+
+#output,
+#input-source {
+  flex: 1 1 auto;
+  min-width: 0;
+}

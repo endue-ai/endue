@@ -1,0 +1,5 @@
+{
+  "target": "BridgeEvent",
+  "description": "a line ends as done, hushed or cut",
+  "instance": { "event": "audio.played", "data": { "line": "r1", "reason": "skipped" } }
+}

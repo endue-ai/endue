@@ -169,36 +169,46 @@ body {
 }
 
 
-#attach-file,
-#remove-attachment {
+#attach-file {
   justify-self: start;
 }
 
-#attachment,
+#attachments,
 #attach-file,
 #context-notice {
   grid-column: 1 / -1;
 }
 
-#attachment {
+/* What goes with the next line: a chip each, its name and a button that takes it back. */
+.attach-chips {
   min-width: 0;
-  padding: 8px;
-  border: 1px solid var(--desk-border);
-  border-radius: var(--desk-radius-md);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-#attachment summary {
-  overflow-wrap: anywhere;
-  cursor: pointer;
+.attach-chips[hidden] {
+  display: none;
 }
 
-#attachment pre {
-  max-height: 90px;
-  overflow: auto;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  font: var(--desk-text-2xs)/1.5 var(--desk-font-mono);
-  margin: 6px 0;
+.attach-chip {
+  max-width: 100%;
+  padding-right: var(--desk-space-1);
+  cursor: default;
+}
+
+.attach-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.attach-remove {
+  flex: none;
+  width: calc(var(--desk-control-xs) - var(--desk-space-1));
+  height: calc(var(--desk-control-xs) - var(--desk-space-1));
+  border: 0;
+  border-radius: var(--desk-radius-full);
 }
 
 #context-notice {
@@ -220,7 +230,7 @@ body {
   #say-text { grid-column: 1; }
   .send, .stop { grid-column: 2; }
   #attach-file { grid-row: 2; }
-  #attachment { grid-row: 3; }
+  #attachments { grid-row: 3; }
   #context-notice { grid-row: 4; }
 }
 

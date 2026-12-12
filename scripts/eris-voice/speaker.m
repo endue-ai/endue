@@ -1,5 +1,6 @@
-// Private stdin protocol: one JSON {text,lang} per line. The parent terminates the helper to
-// interrupt both inference and buffered audio. Weights stay mapped between completed turns.
+// Private stdin protocol: one JSON {text,lang,voice} per line, voice optional. The parent
+// terminates the helper to interrupt both inference and buffered audio. Weights stay mapped
+// between completed turns.
 #import <AVFoundation/AVFoundation.h>
 #import <Foundation/Foundation.h>
 #include "qwen_tts.h"
@@ -72,10 +73,13 @@ static BOOL saveRecording(NSData *recording, NSURL *file, double cue) {
     return saved;
 }
 
-static BOOL speak(qwen_tts_ctx_t *model, NSString *text, NSString *lang, NSURL *file, double cue) {
-    // Aiden: the CustomVoice preset that is a bright, sunny male voice (ADR 0446). The 0.6B model
-    // takes no style instruction, so the preset carries the tone, in Korean and English alike.
-    int speaker = qwen_tts_resolve_speaker(model, "aiden");
+static BOOL speak(qwen_tts_ctx_t *model, NSString *text, NSString *lang, NSString *voice,
+                  NSURL *file, double cue) {
+    // The preset the person picked (ADR 0618), else Aiden, the bright, sunny male voice (ADR
+    // 0446). The 0.6B model takes no style instruction, so the preset carries the tone, in Korean
+    // and English alike. A voice this model does not have falls back to Aiden: no reply fails.
+    int speaker = voice.length ? qwen_tts_resolve_speaker(model, voice.UTF8String) : -1;
+    if (speaker < 0) speaker = qwen_tts_resolve_speaker(model, "aiden");
     if (speaker < 0) return NO;
     qwen_tts_set_language(model, [lang isEqualToString:@"ko"] ? "Korean" : "English");
     // The language setter also chooses a default speaker. Eris keeps her own across languages.
@@ -142,11 +146,13 @@ int main(int argc, char **argv) {
         if (![request isKindOfClass:NSDictionary.class]) return 2;
         NSString *text = request[@"text"];
         NSString *lang = request[@"lang"];
+        NSString *voice = request[@"voice"];
         if (![text isKindOfClass:NSString.class] || !text.length ||
             !([lang isEqual:@"ko"] || [lang isEqual:@"en"])) return 2;
+        if (![voice isKindOfClass:NSString.class] || voice.length > 32) voice = nil;
         NSURL *file = render ? [NSURL fileURLWithPath:@(argv[3])] : nil;
         if (file) model->seed = 42;
-        if (!speak(model, text, lang, file, cue)) return 1;
+        if (!speak(model, text, lang, file ? nil : voice, file, cue)) return 1;
         puts("done");
         fflush(stdout);
         if (file) break;

@@ -1,0 +1,63 @@
+{
+  "metrics.group": "Wie gut Eris arbeitet",
+  "metrics.on": "Mitzählen, wie gut sie arbeitet",
+  "metrics.onHint": "Nur auf diesem Computer gezählt und 90 Tage behalten. Aus: Nichts wird mehr gezählt, das Gezählte bleibt.",
+  "metrics.erase": "Zählungen löschen",
+  "metrics.eraseSure": "Alle Zählungen löschen",
+  "metrics.off": "Das Zählen ist aus.",
+  "metrics.windows": "7 Tage: {week} · 30 Tage: {month}",
+  "metrics.share": "{n} %",
+  "metrics.perDay": "{n} am Tag",
+  "metrics.perWeek": "{n} pro Woche",
+  "metrics.seconds": "{n} s",
+  "metrics.empty": "noch nichts",
+  "metrics.atMost": "Ziel: höchstens {value}.",
+  "metrics.atLeast": "Ziel: mindestens {value}.",
+  "metrics.verdict.met": "In den letzten 7 Tagen im Ziel.",
+  "metrics.verdict.missed": "In den letzten 7 Tagen nicht im Ziel.",
+  "metrics.verdict.none": "In den letzten 7 Tagen nichts gezählt.",
+  "metrics.measure.missedCalls": "Verpasste Rufe",
+  "metrics.measure.missedCallsHint": "Rufe, die sie laut Ihnen nicht gehört hat, von allen Rufen.",
+  "metrics.measure.falseWakes": "Falsch aufgewacht",
+  "metrics.measure.falseWakesHint": "Wie oft sie aufwachte und keine Worte hörte, an einem Tag, an dem sie zuhörte.",
+  "metrics.measure.firstSoundP50": "Erster Ton, meistens",
+  "metrics.measure.firstSoundP50Hint": "Vom Ende Ihres Satzes bis zu ihrem ersten Ton: in der Hälfte der Fälle schneller als dies.",
+  "metrics.measure.firstSoundP90": "Erster Ton, die langsamen",
+  "metrics.measure.firstSoundP90Hint": "Neun von zehn Mal schneller als dies.",
+  "metrics.measure.requestsDone": "Erledigte Bitten",
+  "metrics.measure.requestsDoneHint": "Von den Bitten, die sie annahm, die erledigten.",
+  "metrics.measure.requestsUndone": "Rückgängig gemachte Bitten",
+  "metrics.measure.requestsUndoneHint": "Von den erledigten die, die sie rückgängig machen sollte.",
+  "metrics.measure.itemsTaken": "Angenommen",
+  "metrics.measure.itemsTakenHint": "Von dem, was sie von sich aus sagte, wozu Sie Ja sagten.",
+  "metrics.measure.itemsDismissed": "Abgelehnt",
+  "metrics.measure.itemsDismissedHint": "Von dem, was sie von sich aus sagte, wozu Sie Nein sagten oder was Sie stummschalteten.",
+  "metrics.measure.timingNotes": "Schlechter Moment",
+  "metrics.measure.timingNotesHint": "Wie oft Sie ihr sagten, dass sie im falschen Moment sprach.",
+  "metrics.measure.approvalsInWords": "Freigaben in Worten",
+  "metrics.measure.approvalsInWordsHint": "Von den beantworteten Freigaben die in Worten, nicht per Nummer.",
+  "metrics.measure.checksWithGap": "Prüfungen mit Lücke",
+  "metrics.measure.checksWithGapHint": "Von ihren letzten Prüfungen nach einer Bitte die, die etwas Fehlendes fanden.",
+  "metrics.today.off": "Das Zählen ist aus, also habe ich für heute keine Zahlen.",
+  "metrics.today.nothing": "Heute gibt es noch nichts zu zählen.",
+  "metrics.today.requests": {
+    "one": "Heute habe ich {done} von 1 Bitte erledigt.",
+    "other": "Heute habe ich {done} von {count} Bitten erledigt."
+  },
+  "metrics.today.firstSound": "Ich begann meist nach etwa {seconds} Sekunden zu antworten.",
+  "metrics.today.falseWakes": {
+    "one": "Ich bin einmal aufgewacht, ohne dass jemand rief.",
+    "other": "Ich bin {count}-mal aufgewacht, ohne dass jemand rief."
+  },
+  "metrics.today.missed": {
+    "one": "Sie sagten mir, ich hätte einen Ruf verpasst.",
+    "other": "Sie sagten mir, ich hätte {count} Rufe verpasst."
+  },
+  "metrics.today.items": {
+    "one": "Von der einen Sache, die ich ansprach, haben Sie {taken} angenommen.",
+    "other": "Von den {count} Sachen, die ich ansprach, haben Sie {taken} angenommen."
+  },
+  "metrics.noted": "Entschuldigung, dass ich Sie überhört habe. Ich habe es notiert.",
+  "metrics.command.read": "Eris: wie gut sie arbeitet",
+  "metrics.command.erase": "Eris: ihre Zählungen löschen"
+}

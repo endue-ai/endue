@@ -2,9 +2,9 @@
  * When Eris says an item of her feed (ADR 0625): tact over coverage. The profile's manner decides
  * what she may speak of first (ADR 0502); the moment decides whether now is the time. She waits
  * while she listens or thinks, while the person writes to her, while the screen is locked, and while
- * do-not-disturb holds the item's level. Until the attention state of JV-11 (#1281) feeds the rest,
- * `meeting`, `sharing` and `presenting` stay false: then she holds everything while the screen is
- * shared, and in a meeting or a presentation only shows what is urgent, without her voice.
+ * do-not-disturb holds the item's level. The attention state (ADR 0630, read in `room.ts` per
+ * ADR 0629) fills in the rest: she holds everything while the screen is shared, and in a meeting
+ * or a presentation only shows what is urgent, without her voice.
  */
 import type { NotifyLevel } from "@endue-ai/bridge";
 import type { Dnd, Manner } from "../eris/manner";

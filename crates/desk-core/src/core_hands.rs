@@ -33,6 +33,8 @@ pub(crate) struct Hands {
     tracker: Option<Arc<dyn Tracker>>,
     tracking: Arc<Mutex<Option<Running>>>,
     pointer: Mutex<Option<Pointer>>,
+    /// Where the person pointed, for a line that says "this" (ADR 0617).
+    pub(crate) marks: crate::eris_point::Marks,
 }
 
 struct Running {
@@ -161,6 +163,7 @@ impl Core {
             }
         };
         pointer.control.mouse(mouse).map_err(computer_error)?;
+        self.hands.marks.hand(at);
         json(HandsPointerResult {})
     }
 }

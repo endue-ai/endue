@@ -420,7 +420,7 @@
         "title": "Type into the terminal",
         "titleMessage": "command.send",
         "keywords": ["input", "keys", "type"],
-        "description": "Type text into a terminal's program as if the person typed it, then Enter unless enter is false. Whatever the shell makes of it runs, so the person approves every call.",
+        "description": "Type text into a terminal's program as if the person typed it, then Enter unless enter is false. Whatever the shell makes of it runs, so the person approves every call. An agent types only into a terminal it opened (endue.terminal.new, split, restart or run), which runs within its grants.",
         "args": {
           "type": "object",
           "properties": {

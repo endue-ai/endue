@@ -1,10 +1,23 @@
 //! The desk's own commands the errands use, as the runtime registers them for agents (provider
 //! `desk`): the words and schemas copied from packages/runtime (`shell/desk-view.ts`,
-//! `arrange/commands.ts`, `agent-specs.ts`, `eris/delegation.ts`, `policies/clipboard.ts`;
-//! desk.windows.list's shortened).
-//! A brain reads these words, so a change there is copied here.
+//! `arrange/commands.ts`, `agent-specs.ts`, `eris/delegation.ts`, `eris/check.ts`,
+//! `policies/clipboard.ts`; desk.windows.list's shortened).
+//! A brain reads these words, so a change there is copied here. Their keywords are not copied: they
+//! are the runtime's keyword table itself (`packages/runtime/src/keywords/*.json`, ADR 0495), in the
+//! desk's six languages.
 
 use serde_json::{Value, json};
+
+/// The runtime's keyword table, one file per group of commands.
+const KEYWORDS: &[&str] = &[
+    include_str!("../../../../packages/runtime/src/keywords/windows.json"),
+    include_str!("../../../../packages/runtime/src/keywords/setup.json"),
+    include_str!("../../../../packages/runtime/src/keywords/desk.json"),
+    include_str!("../../../../packages/runtime/src/keywords/eris.json"),
+    include_str!("../../../../packages/runtime/src/keywords/agents.json"),
+];
+/// The languages of the table, in the order the runtime registers them.
+const LANGUAGES: &[&str] = &["en", "ko", "ja", "zh", "fr", "de"];
 
 /// The commands the core answers itself, with their providers: the system calendar's save, which a
 /// connected `desk.calendar` declares (ADR 0481). An errand's desk has the calendar of `fixture.rs`.
@@ -17,6 +30,28 @@ pub struct DeskCommand {
     pub read_only: bool,
     /// An agent's call waits for the person's card (ADR 0078), unless the line asks for it.
     pub irreversible: bool,
+}
+
+impl DeskCommand {
+    /// Its words in the desk's six languages, as the runtime registers them from the table.
+    pub fn keywords(&self) -> Vec<String> {
+        let mut words: Vec<String> = Vec::new();
+        for table in KEYWORDS {
+            let table: Value = serde_json::from_str(table).expect("the keyword table reads");
+            let Some(entry) = table.get(self.id) else {
+                continue;
+            };
+            for lang in LANGUAGES {
+                for word in entry[*lang].as_array().into_iter().flatten() {
+                    let word = word.as_str().unwrap_or_default().to_owned();
+                    if !words.contains(&word) {
+                        words.push(word);
+                    }
+                }
+            }
+        }
+        words
+    }
 }
 
 fn object(properties: Value, required: &[&str]) -> Value {
@@ -128,6 +163,41 @@ pub fn commands() -> Vec<DeskCommand> {
                 json!({ "tasks": { "type": "array", "minItems": 1, "maxItems": 16, "items": task } }),
                 &["tasks"],
             ),
+            read_only: false,
+            irreversible: false,
+        },
+        DeskCommand {
+            id: "desk.eris.check",
+            description: "Before you say that a task which changed something is done, check it against what the person asked: give each part of the request with its state (met: what a tool answered shows it; fixed: it was missed and you did it now; missing: it is not done) and the evidence, such as what a tool answered or what you read back. Call it again with every part after you fix one. It answers how many parts are missing and what to say: never that a missing part is done.",
+            args: object(
+                json!({ "parts": { "type": "array", "minItems": 1, "maxItems": 12,
+                    "items": object(
+                        json!({ "part": { "type": "string", "minLength": 1, "maxLength": 200 },
+                            "state": choice(&["met", "fixed", "missing"]),
+                            "evidence": { "type": "string", "maxLength": 300 } }),
+                        &["part", "state"],
+                    ) } }),
+                &["parts"],
+            ),
+            read_only: true,
+            irreversible: false,
+        },
+        DeskCommand {
+            id: "desk.search",
+            description: "Search the palette's providers. Optionally name groups by title or provider command ID. The limit counts all matches. To find a file or app anywhere on this computer by its name, as the system search does, name the group \"This computer\": each match gives its path and kind, never what the file holds, and desk.search.reveal shows one.",
+            args: object(
+                json!({ "query": { "type": "string", "minLength": 2, "maxLength": 500 },
+                    "groups": { "type": "array", "items": text },
+                    "limit": { "type": "integer", "minimum": 1, "maximum": 50 } }),
+                &["query"],
+            ),
+            read_only: true,
+            irreversible: false,
+        },
+        DeskCommand {
+            id: "desk.search.reveal",
+            description: "Show a match of the \"This computer\" group of desk.search in the file manager, by its id: the person opens it from there. Search again when it answers that the result expired.",
+            args: object(json!({ "id": text }), &["id"]),
             read_only: false,
             irreversible: false,
         },

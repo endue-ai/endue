@@ -240,6 +240,38 @@ input {
   text-align: center;
 }
 
+/* endue ID: its "ID" is the purple ID logo, here and in the buttons and words that name it. */
+.endue-id {
+  white-space: nowrap;
+}
+
+.endue-id .id-mark {
+  display: inline-block;
+  margin-left: 0.1em;
+  padding: 0.05em 0.32em;
+  border-radius: var(--desk-radius-sm);
+  background: var(--desk-chart-4);
+  color: var(--desk-primary-foreground);
+  font-weight: 700;
+  font-size: 0.86em;
+  letter-spacing: 0.02em;
+  line-height: 1;
+  vertical-align: 0.04em;
+}
+
+#formslot .entry-brand {
+  font-size: var(--desk-text-lg);
+  font-weight: 600;
+  color: var(--desk-text);
+}
+
+/* A short window keeps the entry's choices whole: the mark stays in the Sign in button. */
+@media (max-height: 640px) {
+  #formslot .entry-brand {
+    display: none;
+  }
+}
+
 #formslot .entry-eyebrow {
   font-size: var(--desk-text-xs);
   font-weight: 600;

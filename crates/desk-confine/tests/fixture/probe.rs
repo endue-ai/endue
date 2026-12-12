@@ -6,6 +6,8 @@
 //! - `connect <host> <port>`: opens a TCP connection directly.
 //! - `proxied <host> <port>`: asks the proxy in `HTTPS_PROXY` to CONNECT to it.
 //! - `child <op> <args...>`: starts itself with the rest and exits as it does.
+//! - `open <path>`: opens the file or device to read, and closes it unread.
+//! - `exec <program> <args...>`: runs the program and exits as it does.
 
 use std::io::{Read, Write};
 use std::net::TcpStream;
@@ -26,6 +28,14 @@ fn main() -> ExitCode {
         {
             Ok(status) if status.success() => Ok(()),
             Ok(_) => Err("the child was refused".to_owned()),
+            Err(e) => Err(e.to_string()),
+        },
+        "open" => std::fs::File::open(arg(1))
+            .map(drop)
+            .map_err(|e| e.to_string()),
+        "exec" => match Command::new(arg(1)).args(args.iter().skip(2)).status() {
+            Ok(status) if status.success() => Ok(()),
+            Ok(status) => Err(format!("{} ended with {status}", arg(1))),
             Err(e) => Err(e.to_string()),
         },
         other => Err(format!("no such probe {other}")),

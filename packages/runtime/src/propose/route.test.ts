@@ -11,6 +11,12 @@ describe("the talk line's routes", () => {
     expect(to("Stop everything.")).toBe("stop-all");
     expect(to("재개해")).toBe("resume-all");
     expect(to("resume everything", false)).toBe("resume-all");
+    // "Undo that", "redo" and "what did you just do?" are hers at once, brain or not (JV-19).
+    expect(to("되돌려")).toBe("undo");
+    expect(to("Undo that.")).toBe("undo");
+    expect(to("다시 해", false)).toBe("redo");
+    expect(to("redo")).toBe("redo");
+    expect(to("방금 뭐 했어?")).toBe("acts");
     expect(to("Show me your active subagents")).toBe("helpers");
     expect(to("Build a new app that shows today's date")).toBe("talk");
     expect(to("Show me a list of dates")).toBe("propose");

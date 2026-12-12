@@ -137,7 +137,8 @@ test("signed in with endue ID, the bar and the popover show the profile (ADR 011
   await expect(profile).toHaveAccessibleName("User information · Inbox · 2");
   await profile.click();
   const account = page.getByRole("dialog", { name: "User information", exact: true });
-  await expect(account.getByRole("menuitem")).toHaveCount(2);
+  // Inbox, the brain (ADR 0710) and Settings.
+  await expect(account.getByRole("menuitem")).toHaveCount(3);
   await expect(account.getByRole("button")).toHaveText(["Sign in with endue ID", "Create account"]);
   await account.getByRole("button", { name: "Create account" }).click();
   await expect(account.locator("[data-key=account-code]")).toHaveText("WDJB-MJHT");

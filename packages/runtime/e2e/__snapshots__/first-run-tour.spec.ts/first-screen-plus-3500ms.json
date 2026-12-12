@@ -304,18 +304,6 @@
             },
             {
               "tag": "div",
-              "class": "slot eris-slot",
-              "style": {
-                "display": "block",
-                "visibility": "visible",
-                "opacity": "1",
-                "transform": "none",
-                "filter": "none",
-                "color": "rgb(179, 175, 165)"
-              }
-            },
-            {
-              "tag": "div",
               "class": "slot agent",
               "style": {
                 "display": "grid",
@@ -714,6 +702,18 @@
           "children": [
             {
               "tag": "div",
+              "class": "slot eris-slot",
+              "style": {
+                "display": "block",
+                "visibility": "visible",
+                "opacity": "1",
+                "transform": "none",
+                "filter": "none",
+                "color": "rgb(179, 175, 165)"
+              }
+            },
+            {
+              "tag": "div",
               "class": "talk",
               "style": {
                 "display": "flex",
@@ -724,18 +724,6 @@
                 "color": "rgb(179, 175, 165)"
               },
               "children": [
-                {
-                  "tag": "i",
-                  "class": "talk-orb",
-                  "style": {
-                    "display": "block",
-                    "visibility": "visible",
-                    "opacity": "1",
-                    "transform": "none",
-                    "filter": "none",
-                    "color": "rgb(179, 175, 165)"
-                  }
-                },
                 {
                   "tag": "span",
                   "class": "talk-text",
@@ -1303,7 +1291,7 @@
         "display": "flex",
         "visibility": "visible",
         "opacity": "1",
-        "transform": "matrix(0.5, 0, 0, 0.5, -296, 25)",
+        "transform": "matrix(0.5, 0, 0, 0.5, -296, 21)",
         "filter": "none",
         "color": "rgb(243, 241, 236)"
       },
@@ -1365,7 +1353,7 @@
                             "display": "block",
                             "visibility": "visible",
                             "opacity": "1",
-                            "transform": "matrix(1, 0, 0, 1, 0, 0.49)",
+                            "transform": "matrix(1, 0, 0, 1, 0, -0.21)",
                             "filter": "none",
                             "color": "rgb(243, 241, 236)"
                           },
@@ -1525,8 +1513,8 @@
                             "display": "block",
                             "visibility": "visible",
                             "opacity": "1",
-                            "transform": "matrix(1.02, 0, 0, 1.02, 0, 1.354)",
-                            "filter": "blur(2.37px)",
+                            "transform": "matrix(1.029, 0, 0, 1.029, 0, 1.941)",
+                            "filter": "blur(3.397px)",
                             "color": "rgb(243, 241, 236)"
                           },
                           "text": "T"
@@ -1538,8 +1526,8 @@
                             "display": "block",
                             "visibility": "visible",
                             "opacity": "1",
-                            "transform": "matrix(1.025, 0, 0, 1.025, 0, 1.669)",
-                            "filter": "blur(2.92px)",
+                            "transform": "matrix(1.036, 0, 0, 1.036, 0, 2.409)",
+                            "filter": "blur(4.216px)",
                             "color": "rgb(243, 241, 236)"
                           },
                           "text": "h"
@@ -1551,8 +1539,8 @@
                             "display": "block",
                             "visibility": "visible",
                             "opacity": "1",
-                            "transform": "matrix(1.031, 0, 0, 1.031, 0, 2.063)",
-                            "filter": "blur(3.611px)",
+                            "transform": "matrix(1.045, 0, 0, 1.045, 0, 3.008)",
+                            "filter": "blur(5.264px)",
                             "color": "rgb(243, 241, 236)"
                           },
                           "text": "i"
@@ -1563,9 +1551,9 @@
                           "style": {
                             "display": "block",
                             "visibility": "visible",
-                            "opacity": "1",
-                            "transform": "matrix(1.038, 0, 0, 1.038, 0, 2.566)",
-                            "filter": "blur(4.49px)",
+                            "opacity": "0.881",
+                            "transform": "matrix(1.057, 0, 0, 1.057, 0, 3.771)",
+                            "filter": "blur(6.599px)",
                             "color": "rgb(243, 241, 236)"
                           },
                           "text": "s"
@@ -1590,9 +1578,9 @@
                           "style": {
                             "display": "block",
                             "visibility": "visible",
-                            "opacity": "0.192",
-                            "transform": "matrix(1.106, 0, 0, 1.106, 0, 7.08)",
-                            "filter": "blur(12.389px)",
+                            "opacity": "0",
+                            "transform": "matrix(1.12, 0, 0, 1.12, 0, 8)",
+                            "filter": "blur(14px)",
                             "color": "rgb(243, 241, 236)"
                           },
                           "text": "s"

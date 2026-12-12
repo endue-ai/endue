@@ -10,12 +10,15 @@
 //! query or fragment; a document gives its file name, never its folder. A read that fails, answers
 //! `unsupported` or is too slow leaves the part out and the turn goes on. Nothing is kept: the words
 //! go in the turn's message and nowhere else.
+//!
+//! What the person points at as the line begins comes first when the line points (eris_point.rs,
+//! ADR 0617), under its own rule for "this" and "there".
 
 use desk_bridge::BrainDesk;
 use desk_computer::Computer;
 use desk_computer::apps::App;
 use desk_computer::front::Front;
-use desk_computer::screen::WindowScope;
+use desk_computer::screen::{Window, WindowScope};
 use serde_json::Value;
 
 use crate::desk_context;
@@ -25,7 +28,7 @@ use crate::handler::Core;
 const SWITCH: &str = "eris.context";
 const SKIP: &str = "eris.context-skip";
 /// The most characters of a window title, of the selected text and of a page's address.
-const TITLE: usize = 200;
+pub(crate) const TITLE: usize = 200;
 const SELECTION: usize = 4_000;
 const URL: usize = 500;
 
@@ -65,6 +68,13 @@ const IN_FRONT: &str = "[The desk as the person sees it while saying the line be
     text first, then its page or window, unless the line names a desk window. Take a screenshot \
     only when these lines give no text to work on. Hand desk work to that app's tools.]\n";
 
+/// The rule for "this" and "there" when the line points; it replaces the desk's.
+const POINTED: &str = "[The desk as the person sees it while saying the line below, what was \
+    under the pointer and the app in front. \"this\", \"that\" or \"이거\" mean what was under \
+    the pointer as the line began, ahead of the app in front and the desk's focused window; \
+    \"there\" or \"저기\" mean where the pointer ended, when it is named. To move a window there, \
+    place it by its id at that point. Hand desk work to that app's tools.]\n";
+
 /// What the person looks at outside the desk, in words, and the rule for "this" that goes with it
 /// (none when the desk's own rule stands).
 pub(crate) struct Seen {
@@ -89,22 +99,33 @@ pub(crate) fn render(
 }
 
 impl Core {
-    /// What the person looks at outside the desk as they say a line; none when the switch is off,
-    /// the app is kept out, the desk has no computer or the read fails.
-    pub(crate) fn front_seen(&self) -> Option<Seen> {
+    /// What the person points at and looks at outside the desk as they say a line; none when the
+    /// switch is off, the desk has no computer, or the line points at nothing and the app in front
+    /// is kept out or its read fails.
+    pub(crate) fn front_seen(&self, desk: &BrainDesk) -> Option<Seen> {
+        let pointing = self.pointing();
         let switch = self.setting_in_force("desk", SWITCH);
         if matches!(switch, Some(Value::Bool(false))) {
             return None;
         }
         let computer = self.computer.computer().ok()?;
-        let (app, behind) = in_front(computer.as_ref())?;
-        if secret(&app) || skipped(&app, self.setting_in_force("desk", SKIP).as_ref()) {
-            return None;
-        }
-        let front = computer.front(app.pid).ok()?;
+        let skip = self.setting_in_force("desk", SKIP);
+        let kept_out = |app: &App| secret(app) || skipped(app, skip.as_ref());
+        let pointed = pointing.map(|pointing| {
+            crate::eris_point::described(computer.as_ref(), desk, &pointing, &kept_out)
+        });
+        let front = in_front(computer.as_ref())
+            .filter(|(app, _)| !kept_out(app))
+            .and_then(|(app, behind)| Some((computer.front(app.pid).ok()?, app, behind)));
+        let head = match (&pointed, &front) {
+            (Some(_), _) => Some(POINTED),
+            (None, Some((_, _, behind))) => (!behind).then_some(IN_FRONT),
+            (None, None) => return None,
+        };
+        let front = front.map(|(front, app, behind)| words(&app, &front, behind));
         Some(Seen {
-            head: (!behind).then_some(IN_FRONT),
-            words: words(&app, &front, behind),
+            head,
+            words: pointed.unwrap_or_default() + &front.unwrap_or_default(),
         })
     }
 }
@@ -120,20 +141,29 @@ fn in_front(computer: &dyn Computer) -> Option<(App, bool)> {
     }
     let desk_in_front = active.is_some();
     let windows = computer.windows(WindowScope::OnScreen).ok()?;
-    let window = windows
-        .into_iter()
-        .find(|w| w.pid != desk && w.layer == 0 && w.on_screen && w.alpha > 0.0)?;
-    let app = apps.into_iter().find(|app| app.pid == window.pid);
-    let app = app.unwrap_or(App {
+    let window =
+        (windows.iter()).find(|w| w.pid != desk && w.layer == 0 && w.on_screen && w.alpha > 0.0)?;
+    Some((app_of(&apps, window), desk_in_front))
+}
+
+/// The running app that shows `window`, or one made from the window when it is not listed.
+pub(crate) fn app_of(apps: &[App], window: &Window) -> App {
+    let app = apps.iter().find(|app| app.pid == window.pid).cloned();
+    app.unwrap_or_else(|| App {
         pid: window.pid,
-        name: window.app,
-        bundle_id: window.bundle_id,
+        name: window.app.clone(),
+        bundle_id: window.bundle_id.clone(),
         path: None,
         active: false,
         hidden: false,
         regular: true,
-    });
-    Some((app, desk_in_front))
+    })
+}
+
+/// An app as the brain reads it: its name and bundle id.
+pub(crate) fn named(app: &App) -> String {
+    let bundle = app.bundle_id.as_deref().unwrap_or("no bundle id");
+    format!("{} ({bundle})", one_line(&app.name, TITLE))
 }
 
 fn secret(app: &App) -> bool {
@@ -158,9 +188,7 @@ fn skipped(app: &App, list: Option<&Value>) -> bool {
 
 /// The app and what it shows, as the brain reads it: one line each, its text as data.
 fn words(app: &App, front: &Front, behind: bool) -> String {
-    let name = format!("{} ({})", one_line(&app.name, TITLE), {
-        app.bundle_id.as_deref().unwrap_or("no bundle id")
-    });
+    let name = named(app);
     let mut out = if behind {
         format!(
             "[Behind the desk: {name}, the app the person looked at before the desk. What it \
@@ -207,12 +235,12 @@ fn cut(text: &str, max: usize) -> String {
 }
 
 /// One plain line: hidden characters out, white space runs one space, within `max` characters.
-fn one_line(text: &str, max: usize) -> String {
+pub(crate) fn one_line(text: &str, max: usize) -> String {
     let plain: String = text.chars().filter(|c| !hidden(*c) || *c == '\n').collect();
     cut(&plain.split_whitespace().collect::<Vec<_>>().join(" "), max)
 }
 
-fn quote(text: &str) -> String {
+pub(crate) fn quote(text: &str) -> String {
     serde_json::to_string(text).unwrap_or_else(|_| "\"\"".to_owned())
 }
 

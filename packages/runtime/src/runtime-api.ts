@@ -116,4 +116,10 @@ export interface RuntimeNotices {
   onPushed?(listener: (notice: Notice) => void): () => void;
   /** Act on notice `id` as a click would: its first action with `action`, else open its source. */
   activate(id: string, action: boolean): Promise<void>;
+  /**
+   * How many notices arrived since the notification centre was last open, and each change to that
+   * (the rail's tile, ADR 0710). Hosts that only show notices may leave them out.
+   */
+  unread?(): number;
+  onChange?(listener: () => void): () => void;
 }

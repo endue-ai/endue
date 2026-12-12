@@ -283,8 +283,10 @@ describe("permission words: the computer itself", () => {
   it("system:control says, in words, each part of the computer it names (ADR 0470)", () => {
     const groups = (...names: string[]) =>
       permissionWords({ permission: "system:control", groups: names } as never);
-    expect(groups("sound")).toBe("change your computer's sound");
-    expect(groups("sound", "appearance")).toBe("change your computer's sound and appearance");
+    expect(groups("sound")).toBe("change your computer's sound (volume, output, what is playing)");
+    expect(groups("sound", "appearance")).toBe(
+      "change your computer's sound (volume, output, what is playing) and appearance (light or dark, input source)",
+    );
     expect(groups("display", "session", "power")).toBe(
       "change your computer's display (brightness), session (lock, log out) and power (sleep, restart, shut down, staying awake)",
     );
@@ -292,7 +294,7 @@ describe("permission words: the computer itself", () => {
       "change your computer's Wi-Fi and Bluetooth and do-not-disturb",
     );
     expect(permissionWords({ permission: "system:read" })).toBe(
-      "read your computer's volume, appearance, battery, Wi-Fi and Bluetooth",
+      "read your computer's volume, sound output, input source, appearance, battery, Wi-Fi and Bluetooth",
     );
   });
 });

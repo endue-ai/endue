@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://endue.ai/specs/bridge/v0/audio.schema.json",
   "title": "endue bridge v0: audio",
-  "description": "Microphone capture: audio.frame events carry the captured audio, audio.heard the words an on-device recogniser heard in it, audio.ended says a capture ended, audio.capturing tells the runtime who captures, and audio.wake the wake word. Scoped by audio:capture.",
+  "description": "Microphone capture and her voice: audio.frame events carry the captured audio, audio.heard the words an on-device recogniser heard in it, audio.ended says a capture ended, audio.capturing tells the runtime who captures, and audio.wake the wake word, scoped by audio:capture. The runtime plays Eris's voice through the desk with audio.play and audio.hush, and hears audio.played when a line of hers ends: a capture with echo has that voice taken out (ADR 0610).",
   "$defs": {
     "AudioCaptureStartRequest": {
       "description": "Start capturing the microphone. With transcribe, audio.heard events carry the words heard on this computer: unsupported when no on-device recogniser serves the language, forbidden when the OS refuses speech recognition; nothing opens for either. With wakeWord, only the on-device wake engine hears the capture until her name is said (ADR 0503): no audio.frame and no audio.heard reach the caller before it, and the recogniser does not run; then audio.wake comes once, and the frames and words of the line follow until the caller stops the capture. A wake capture is 16000 Hz; with no saying learned (audio.wake.learn) it is not_found and nothing opens.",
@@ -30,6 +30,10 @@
           "maximum": 48000
         },
         "transcribe": { "$ref": "#/$defs/AudioTranscribe" },
+        "echo": {
+          "description": "Take the desk's own voice, what audio.play plays, out of the capture's frames and words (ADR 0610). While one of her lines plays, a capture of the runtime with echo and transcribe whose words begin with a cut-in ends that line (audio.played, cut).",
+          "type": "boolean"
+        },
         "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/AudioCapturePermission" }
       },
       "required": ["scope"],
@@ -53,7 +57,11 @@
       "description": "Result of audio.capture.start.",
       "type": "object",
       "properties": {
-        "captureId": { "type": "string", "minLength": 1 }
+        "captureId": { "type": "string", "minLength": 1 },
+        "echo": {
+          "description": "Whether the desk's own voice is taken out of this capture: false where it has no output to play her voice through.",
+          "type": "boolean"
+        }
       },
       "required": ["captureId"],
       "additionalProperties": false
@@ -150,6 +158,116 @@
       "type": "object",
       "properties": {},
       "additionalProperties": false
+    },
+    "AudioPlayRequest": {
+      "description": "Play a piece of one of Eris's lines through the desk's own output, so a capture with echo can take it out. Only the runtime plays her voice; anyone else is permission_denied. Pieces of one line play in order; a piece of another line ends the one playing (audio.played, hushed). The line ends with audio.played, done, once its last piece has played.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "audio.play" },
+        "params": { "$ref": "#/$defs/AudioPlayParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AudioPlayParams": {
+      "description": "Parameters of audio.play.",
+      "type": "object",
+      "properties": {
+        "line": {
+          "description": "Which of her lines the piece belongs to.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "pcm": {
+          "description": "The piece: mono signed 16-bit little-endian PCM (LINEAR16) at sampleRate, base64; ten seconds at most.",
+          "type": "string",
+          "contentEncoding": "base64",
+          "maxLength": 1300000
+        },
+        "sampleRate": {
+          "description": "Samples per second of pcm.",
+          "type": "integer",
+          "minimum": 8000,
+          "maximum": 48000
+        },
+        "last": {
+          "description": "This is the line's last piece: audio.played, done, follows once it has played.",
+          "type": "boolean"
+        },
+        "text": {
+          "description": "What the line says, with any of its pieces: a cut-in that her own line says does not cut it, as what is left of her voice in the microphone is not the person's.",
+          "type": "string",
+          "maxLength": 8000
+        }
+      },
+      "required": ["line", "pcm", "sampleRate", "last"],
+      "additionalProperties": false
+    },
+    "AudioPlayResult": {
+      "description": "Result of audio.play: the piece is queued.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "AudioHushRequest": {
+      "description": "End the line of hers playing at once (audio.played, hushed); nothing when none plays. Only the runtime.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "audio.hush" },
+        "params": { "$ref": "#/$defs/AudioHushParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AudioHushParams": {
+      "description": "Parameters of audio.hush.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "AudioHushResult": {
+      "description": "Result of audio.hush.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "AudioPlayedEvent": {
+      "description": "One of her lines ended. Only the runtime hears it.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "audio.played" },
+        "data": { "$ref": "#/$defs/AudioPlayedData" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "AudioPlayedData": {
+      "description": "Payload of audio.played.",
+      "type": "object",
+      "properties": {
+        "line": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "reason": { "$ref": "#/$defs/AudioPlayedReason" },
+        "heard": {
+          "description": "For cut: the words that cut her, as the capture's audio.heard gave them, up to and with the cut-in.",
+          "type": "string",
+          "maxLength": 8000
+        },
+        "captureId": {
+          "description": "For cut: the capture that heard the cut-in.",
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": ["line", "reason"],
+      "additionalProperties": false
+    },
+    "AudioPlayedReason": {
+      "description": "Why the line ended: it played to its end, audio.hush or another line ended it, or the person cut in over it (a capture with echo heard a cut-in).",
+      "type": "string",
+      "enum": ["done", "hushed", "cut"]
     },
     "AudioFrameEvent": {
       "description": "20 ms of captured audio, for the caller that started the capture, in order.",

@@ -1,8 +1,9 @@
 // The Routines window (ADR 0500, ADR 0501): the routines with when each runs next or what starts
 // it and what it reads, Run now, Pause or Resume and Remove; the calls they held for the person,
-// with Approve and Deny; and the recent runs. All of it goes through the desk's desk.routines.*
-// commands. It reads again after each act, and every few seconds while it shows, so a run that
-// ends shows without a click.
+// which Eris asks about and the person answers her in words (ADR 0621), so they carry no buttons
+// here; and the recent runs. All of it goes through the desk's desk.routines.* commands. It reads
+// again after each act, and every few seconds while it shows, so a run that ends shows without a
+// click.
 
 /** How often the window reads the routines again while it shows. */
 const EVERY_MS = 5_000;
@@ -98,7 +99,9 @@ export const app = {
   /** @param {import("@endue-ai/app-sdk").AppContext} ctx */
   async mount(ctx) {
     const doc = document;
-    const { commands } = ctx;
+    const { commands, messages } = ctx;
+    await messages.ready;
+    const { t } = messages;
     const $ = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id));
     const form = /** @type {HTMLFormElement} */ ($("edit"));
     const zone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
@@ -171,15 +174,11 @@ export const app = {
       const held = $("held-rows");
       held.replaceChildren();
       $("held").hidden = listed.held.length === 0;
+      $("held-title").textContent = t("held.title");
       for (const call of listed.held) {
         const name = routines.find((l) => l.routine.id === call.routineId)?.routine.name;
-        const { li, meta } = row(call.title, `${name ?? call.routineId} held it for you.`);
-        const answer = (/** @type {string} */ a) =>
-          act("desk.routines.answer", { heldId: call.heldId, answer: a });
-        meta.append(
-          button("Deny", () => answer("deny")),
-          button("Approve", () => answer("approve"), "desk-btn-primary"),
-        );
+        const { li, meta } = row(call.title, t("held.by", { name: name ?? call.routineId }));
+        meta.append(el(doc, "span", { class: "desk-badge" }, t("held.answer")));
         held.append(li);
       }
       const ran = $("run-rows");

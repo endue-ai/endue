@@ -2,7 +2,8 @@
 //! the desk setting `eris.approvals` (`every`, `important`, the default, or `never`), and the
 //! `always` grants the person keeps with an `always` answer. Every other agent waits at `every`.
 //! A call let through without a card is logged as `allowed` with reason `level`, or as approved
-//! `always` under the grant that names it.
+//! `always` under the grant that names it. A brain.run turn may run with nobody there, so neither
+//! lets its calls through: they wait for the person (ADR 0664).
 
 use desk_bridge::{ApprovalAnswer, CommandRisk, GrantDuration, Permission};
 use serde_json::Value;
@@ -116,7 +117,8 @@ impl Core {
     }
 
     /// Let a held call through without a card when an always grant names it or the level lets it
-    /// run; logged either way. A write keeps its own version, as under a task answer.
+    /// run; logged either way. A write keeps its own version, as under a task answer. Never for
+    /// standing configuration, a call asked every time, or a brain.run turn's call.
     pub(super) fn pass_unasked(
         &self,
         caller: &str,
@@ -124,7 +126,10 @@ impl Core {
         action: &Action<'_>,
         task: Option<&str>,
     ) -> bool {
-        if crate::core_routines_gate::standing(action) || action.every_time() {
+        if crate::core_routines_gate::standing(action)
+            || action.every_time()
+            || self.is_brain_run(task)
+        {
             return false;
         }
         if let Some(grant) = self.always_granted(caller, scope, action) {

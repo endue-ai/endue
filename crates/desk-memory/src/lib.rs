@@ -3,11 +3,13 @@
 //! and answered) and `index.sqlite` (full-text search, derived from both). The files are the truth:
 //! a hand edit or a file another desk synced is read on the next call, and the index follows.
 
+mod concepts;
 mod facts;
 mod files;
 mod ids;
 mod index;
 pub mod learned;
+mod recall;
 mod time;
 
 use std::fmt;
@@ -197,11 +199,7 @@ impl Memory {
         limit: usize,
     ) -> Result<Vec<MemoryHit>, MemoryError> {
         let state = self.fresh()?;
-        let kind = kind.map(|kind| match kind {
-            MemoryKind::Fact => "fact",
-            MemoryKind::Episode => "episode",
-        });
-        let found = state.index.search(query, kind, limit.max(1))?;
+        let found = state.index.search(query, kind_name(kind), limit.max(1))?;
         Ok(found
             .into_iter()
             .filter_map(|(id, snippet)| {
@@ -286,6 +284,14 @@ impl Memory {
         state.seen = seen;
         Ok(state)
     }
+}
+
+/// How the index names an entry's kind.
+fn kind_name(kind: Option<MemoryKind>) -> Option<&'static str> {
+    kind.map(|kind| match kind {
+        MemoryKind::Fact => "fact",
+        MemoryKind::Episode => "episode",
+    })
 }
 
 fn id(entry: &MemoryEntry) -> &str {

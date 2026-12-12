@@ -98,7 +98,9 @@ test("the brain popover's segments take a design system's tab height and hold th
   page,
 }) => {
   await openShell(page, "?designs=1&lang=en");
-  await page.click('[data-rail="brain"]');
+  // The brains are the avatar's (ADR 0710): its menu's row opens them.
+  await page.click('[data-key="account-profile"]');
+  await page.click('[data-key="account-brain"]');
   const popover = page.locator('[data-popover="brain"]');
   const segments = async () => ({
     ...(await popover.locator(".segmented").evaluate((group) => ({

@@ -20,6 +20,11 @@ export default defineConfig({
         find: /^@endue-ai\/formats\//,
         replacement: fileURLToPath(new URL("./apps/formats/lib/", import.meta.url)),
       },
+      // The first run imports the Eris app's page modules as `eris/` (apps/onboarding/ui/index.html).
+      {
+        find: /^eris\//,
+        replacement: fileURLToPath(new URL("./apps/eris/ui/", import.meta.url)),
+      },
       {
         find: /^@endue-ai\/owners\//,
         replacement: fileURLToPath(new URL("./apps/owners/lib/", import.meta.url)),

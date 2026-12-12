@@ -1,4 +1,5 @@
-// Terminal sessions, PTY I/O, split layout, shell integration, and desk buffers.
+// Terminal sessions, PTY I/O, split layout, shell integration, buffers, whose each is (ADR 0693).
+import { createOwners } from "./agent.js";
 import { createKeeper, createPace, keyOf, whereOf } from "./keep.js";
 import { createLaunch } from "./launch.js";
 import { createMoves } from "./moves.js";
@@ -30,7 +31,7 @@ import { scopeOf } from "./spawn.js";
 /**
  * @param {Pick<AppContext, "bridge" | "commands" | "state" | "surface" | "instance" | "messages">} ctx
  * @param {View} view
- * @param {{ platform: Platform, snapshotMs?: number, restMs?: number, looking?: (id: string) => boolean, now?: () => number }} options
+ * @param {{ platform: Platform, snapshotMs?: number, restMs?: number, restartMs?: number, looking?: (id: string) => boolean, now?: () => number }} options
  */
 export function createTerminals(
   { bridge, commands, state, surface, instance, messages },
@@ -92,7 +93,7 @@ export function createTerminals(
   const { retitle, rename } = createNames({ view, commands, sessions, held, changed, printed, t });
   const { move, ratio } = createMoves({ tabset, view, changed });
 
-  const { ended, launch, signal, speak } = createLaunch({
+  const launched = createLaunch({
     bridge,
     view,
     held,
@@ -108,6 +109,9 @@ export function createTerminals(
     },
     t,
   });
+  const { ended, signal, speak } = launched;
+  const owners = createOwners(launched.launch, options.restartMs);
+  const { launch } = owners;
 
   const show = (/** @type {string} */ id) => {
     held(id);
@@ -149,7 +153,7 @@ export function createTerminals(
     /** @type {Program | undefined} */ program = undefined,
     /** @type {string | undefined} */ cwd = undefined,
     /** @type {{ beside: string, direction: Split } | undefined} */ place = undefined,
-    /** @type {string | undefined} */ invocationId = undefined,
+    /** @type {{ invocationId?: string, agent?: string } | undefined} */ by = undefined,
   ) => {
     next += 1;
     const id = `t-${next}`;
@@ -167,13 +171,16 @@ export function createTerminals(
     view.layout(tab.id, tab.layout);
     show(id);
     await buffer(session);
-    await launch(session, invocationId);
+    await launch(session, by?.invocationId, by?.agent);
     return session;
   };
 
-  /** A shell beside the pane `id`, in its folder, in its tab. */
-  const split = (/** @type {string} */ id, /** @type {Split} */ direction) =>
-    open(undefined, whereOf(held(id)) ?? undefined, { beside: id, direction });
+  /** A shell beside the pane `id`, in its folder, in its tab; for an agent's invocation `by`. */
+  const split = (
+    /** @type {string} */ id,
+    /** @type {Split} */ direction,
+    /** @type {{ invocationId: string, agent: string }=} */ by = undefined,
+  ) => open(undefined, whereOf(held(id)) ?? undefined, { beside: id, direction }, by);
 
   /** Forget a session: its program gets a hang-up, as when a terminal window closes. */
   const remove = (/** @type {string} */ id) => {
@@ -198,13 +205,19 @@ export function createTerminals(
     return session;
   };
 
-  const { close, restart } = protection.lifecycle({
+  const { close, restart: again } = protection.lifecycle({
     sessions,
     remove,
     signal,
     launch,
     line: (id, text) => view.line(id, text),
   });
+  /** Start the session's program again, for an agent's invocation `by` or for the person. */
+  const restart = (
+    /** @type {string} */ id,
+    /** @type {boolean | undefined} */ force = undefined,
+    /** @type {{ invocationId: string, agent: string }=} */ by = undefined,
+  ) => owners.restart(held(id), () => again(id, force), by);
 
   const input = (/** @type {string} */ id, /** @type {import("./pipe.js").Input} */ data) => {
     const session = held(id);
@@ -274,7 +287,7 @@ export function createTerminals(
     changed();
     if (session.relaunch) {
       session.relaunch = false;
-      void restart(session.id);
+      void again(session.id).then(() => owners.relaunched(session));
       return;
     }
     ended(session, t(...why), why);
@@ -375,6 +388,8 @@ export function createTerminals(
     present,
     shown: () => shown,
     ids: order,
+    /** The agent the session's program was started for; none for the person's. */
+    ownerOf: (/** @type {string} */ id) => owners.of(held(id)),
     /** The session whose desk buffer this is. */
     byBuffer: (/** @type {unknown} */ buffer) =>
       [...sessions.values()].find((s) => s.buffer === buffer)?.id,

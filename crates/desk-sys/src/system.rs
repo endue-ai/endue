@@ -2,8 +2,9 @@
 //! power (the battery), and acts that happen once: sleep the displays, lock the session, sleep,
 //! restart, shut down, log out and a screenshot. ED-05 (ADR 0471) adds Wi-Fi, Bluetooth, the
 //! brightness, do-not-disturb, keeping the computer awake and opening a pane of the system's settings
-//! (`more`), and ADR 0625 the free space on the disk (`disk`); where the OS offers no supported way,
-//! the call is `unsupported`. Who may read or change
+//! (`more`), ADR 0625 the free space on the disk (`disk`), and ED-30 (ADR 0660) the sound output
+//! device, the keyboard input source and the media keys (`choice`); where the OS offers no
+//! supported way, the call is `unsupported`. Who may read or change
 //! what is decided above this crate, by group; here a [`System`] only does it.
 //!
 //! `os()` is macOS's own tools (`mac`), Linux's (`linux`, ADR 0492) and Windows's own calls
@@ -16,17 +17,22 @@ use std::sync::Arc;
 
 use crate::{Error, ErrorCode};
 
+mod choice;
 mod disk;
 pub mod fake;
 pub mod linux;
 mod linux_power;
 pub mod mac;
+#[cfg(target_os = "macos")]
+mod mac_audio;
+pub mod mac_keys;
 pub mod mac_more;
 mod more;
 pub mod windows;
 #[cfg(windows)]
 mod windows_os;
 
+pub use choice::{Choice, Choices, Media, not_listed};
 pub use disk::{Disk, disk_of, home_disk};
 pub use linux_power::power_from;
 pub use more::{Bluetooth, BluetoothDevice, Pane, Wifi, no_way};
@@ -163,6 +169,26 @@ pub trait System: Send + Sync {
     }
     fn open_pane(&self, _pane: Pane) -> Result<(), Error> {
         no_way("opening the system's settings")
+    }
+    /// The sound output devices and the one sound plays on now (ADR 0660).
+    fn outputs(&self) -> Result<Choices, Error> {
+        no_way("listing the sound outputs")
+    }
+    /// Play sound on the output `id` lists; another id is `not_found`.
+    fn set_output(&self, _id: &str) -> Result<(), Error> {
+        no_way("choosing the sound output")
+    }
+    /// The keyboard input sources the person enabled and the one typing goes through now.
+    fn input_sources(&self) -> Result<Choices, Error> {
+        no_way("listing the input sources")
+    }
+    /// Type through the enabled input source `id`; another id is `not_found`.
+    fn set_input_source(&self, _id: &str) -> Result<(), Error> {
+        no_way("choosing the input source")
+    }
+    /// Press a media key, on whatever app is playing now.
+    fn media(&self, _key: Media) -> Result<(), Error> {
+        no_way("the media keys")
     }
     /// The free space on the disk that holds the home folder (ADR 0625); every OS answers it the
     /// same way.

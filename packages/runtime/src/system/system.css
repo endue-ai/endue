@@ -121,11 +121,16 @@
 }
 /* The dialog holds the focus itself while none of its buttons does: no ring around the whole of it. */
 .shell .account-popover:focus-visible { outline: none; }
-/* The avatar's menu: Inbox with its count and Settings with its key, over the person's profile. */
+/* The avatar's menu: the brain, Inbox with its count and Settings with its key, over the profile. */
 .account-menu { display: grid; gap: 2px; }
 .account-row { gap: var(--space-2); }
 .account-row svg { flex: none; }
 .account-row .badge { position: static; flex: none; }
+.account-row .dot { flex: none; margin-inline: var(--space-1); }
+/* The brains to choose from (account-brain.ts, ADR 0710): a segment is one line high, so a brain's
+   name never breaks; the popover is as wide as they need. */
+.account-popover[data-popover="brain"] { width: min-content; min-width: 280px; overflow-wrap: normal; }
+.account-popover[data-popover="brain"] .segment { white-space: nowrap; }
 .account-identity { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2); }
 .account-identity > div { min-width: 0; }
 .account-identity strong, .account-identity small { display: block; }

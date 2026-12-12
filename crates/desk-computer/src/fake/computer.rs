@@ -189,6 +189,14 @@ impl Computer for FakeComputer {
         })
     }
 
+    fn element_at(&self, point: crate::Point) -> Result<Element, Error> {
+        let state = self.record(Call::ElementAt(point));
+        need(&state, Permission::Accessibility, "hit-testing the screen")?;
+        let hit = state.hits.iter().find(|(rect, _)| rect.contains(point));
+        hit.map(|(_, element)| element.clone())
+            .ok_or_else(|| not_found("nothing is under that point"))
+    }
+
     fn front(&self, pid: i32) -> Result<Front, Error> {
         let state = self.record(Call::Front(pid));
         if state.accessibility

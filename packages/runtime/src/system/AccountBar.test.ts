@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { browserBridge } from "../bridge/browser";
+import type { BrainStatus } from "../bridge/types";
 import type { ShellCtx } from "../shell/context";
 import { type DeskState, Store, sampleState } from "../shell/state";
 import { mountAccountBar } from "./AccountBar";
@@ -87,7 +88,7 @@ describe("the person's controls (ADR 0111)", () => {
     unmount();
   });
 
-  it("the avatar's menu starts with Inbox and Settings, then what the account popover held", async () => {
+  it("the avatar's menu starts with Inbox, the brain and Settings, then what the account popover held", async () => {
     const { store, popover, profile, open, unmount } = setup();
     // A profile in force and a space, so the popover holds a row for each.
     const spaces = [{ id: "home", name: "Home" }] as DeskState["spaces"];
@@ -105,11 +106,21 @@ describe("the person's controls (ADR 0111)", () => {
     const rows = [...(menu?.children ?? [])] as HTMLElement[];
     expect(rows.map((r) => [r.getAttribute("role"), r.dataset.key])).toEqual([
       ["menuitem", "account-inbox"],
+      ["menuitem", "account-brain"],
       ["menuitem", "account-settings"],
     ]);
-    // Inbox with its count, Settings with its key.
-    expect(rows.map((r) => r.textContent)).toEqual(["Inbox2", `Open settings${SETTINGS_KEY}`]);
-    expect(rows.map((r) => r.getAttribute("aria-label"))).toEqual(["Inbox · 2", "Open settings"]);
+    // Inbox with its count, the brain in force with its dot (ADR 0710), Settings with its key.
+    expect(rows.map((r) => r.textContent)).toEqual([
+      "Inbox2",
+      "brainLocal",
+      `Open settings${SETTINGS_KEY}`,
+    ]);
+    expect(rows.map((r) => r.getAttribute("aria-label"))).toEqual([
+      "Inbox · 2",
+      "brainLocal",
+      "Open settings",
+    ]);
+    expect(rows[1]?.querySelector(".dot-success")).not.toBeNull();
     expect(rule?.getAttribute("role")).toBe("separator");
 
     // Then the person, endue ID with its buttons, the profile and the space, as before.
@@ -194,7 +205,8 @@ describe("the person's controls (ADR 0111)", () => {
         press(key);
         return focused();
       });
-    expect(walk("ArrowDown", 4)).toEqual([
+    expect(walk("ArrowDown", 5)).toEqual([
+      "account-brain",
       "account-settings",
       "account-sign-in",
       "account-create",
@@ -266,6 +278,71 @@ describe("the person's controls (ADR 0111)", () => {
     const buttons = [...(popover()?.querySelectorAll(".account-actions button") ?? [])];
     expect(buttons.map((b) => b.textContent)).toEqual(["Sign in with endue ID", "Create account"]);
     expect(buttons.every((b) => b.getAttribute("type") === "button")).toBe(true);
+    unmount();
+  });
+});
+
+describe("the brain in the avatar's popover (ADR 0710; ADR 0094)", () => {
+  /** The avatar's popover showing the brains, the desk on endue AI. */
+  const brains = async () => {
+    const rig = setup();
+    const use = vi.fn();
+    rig.bridge.brain.use = use;
+    rig.store.set({ brain: { mode: "cloud", credits: 0, brain: "endue" } });
+    await rig.open();
+    rig.row("account-brain")?.click();
+    await vi.waitFor(() => expect(rig.popover()?.dataset.popover).toBe("brain"));
+    return { ...rig, use };
+  };
+  const segments = (popover: HTMLElement | null) =>
+    [...(popover?.querySelectorAll<HTMLButtonElement>("[role=radio]") ?? [])].map((b) => [
+      b.dataset.key,
+      b.getAttribute("aria-checked"),
+    ]);
+
+  it("opens from the menu's row and offers endue AI, Codex, Claude Code, local and echo", async () => {
+    const { popover, unmount } = await brains();
+    expect(popover()?.getAttribute("aria-label")).toBe("brain");
+    expect(segments(popover())).toEqual([
+      ["brain-endue", "true"],
+      ["brain-codex", "false"],
+      ["brain-claude", "false"],
+      ["brain-local", "false"],
+      ["brain-echo", "false"],
+    ]);
+    // Opened, its first choice has the focus, so the arrows walk the brains.
+    expect(focused()).toBe("brain-endue");
+    unmount();
+  });
+
+  it("chooses the person's Claude Code through bridge.brain.use (ADR 0109)", async () => {
+    const { popover, store, use, unmount } = await brains();
+    const claude: BrainStatus = { mode: "cloud", credits: 0, brain: "claude" };
+    use.mockResolvedValue(claude);
+    popover()?.querySelector<HTMLButtonElement>("[data-key=brain-claude]")?.click();
+    await vi.waitFor(() => expect(store.get().brain).toEqual(claude));
+    expect(use).toHaveBeenCalledWith("claude");
+    expect(segments(popover())[2]).toEqual(["brain-claude", "true"]);
+    expect(popover()?.querySelector(".pop-title")?.textContent).toBe("brainClaude");
+    unmount();
+  });
+
+  it("names the brain that stands in for the chosen one, and why", async () => {
+    const { popover, store, unmount } = await brains();
+    store.set({ brain: { mode: "cloud", credits: 0, brain: "endue", answering: "codex" } });
+    expect(popover()?.querySelector(".pop-title")?.textContent).toBe("brainCodex");
+    expect(segments(popover())[0]).toEqual(["brain-endue", "true"]);
+    store.set({ brain: { mode: "local", model: "llama3.2", brain: "echo", fallback: true } });
+    expect(segments(popover())[4]).toEqual(["brain-echo", "true"]);
+    expect(popover()?.querySelector(".brain-fallback")?.textContent).toBe("brainFallback");
+    unmount();
+  });
+
+  it("closes on Escape and gives the focus back to the avatar", async () => {
+    const { store, profile, unmount } = await brains();
+    press("Escape");
+    expect(store.get().popover).toBeNull();
+    expect(document.activeElement).toBe(profile());
     unmount();
   });
 });

@@ -60,6 +60,8 @@ impl Core {
             R::BrainRun(r) => (r.id, self.brain_run(caller, r.params)),
             R::BrainStop(r) => (r.id, self.brain_stop(caller, r.params)),
             R::BrainHalt(r) => (r.id, self.brain_halt(caller, r.params)),
+            R::BrainUndo(r) => (r.id, self.brain_undo(caller, r.params)),
+            R::BrainActs(r) => (r.id, self.brain_acts(caller, r.params)),
             R::BrainAgentsList(r) => (r.id, self.brain_agents_list(caller, r.params)),
             R::BrainAgentsCard(r) => (r.id, self.brain_agents_card(caller, r.params)),
             R::BrainSpacesList(r) => (r.id, self.brain_spaces_list(caller, r.params)),
@@ -109,6 +111,8 @@ impl Core {
             R::AudioCaptureStop(r) => (r.id, self.audio_capture_stop(caller, r.params)),
             R::AudioWakeLearn(r) => (r.id, self.audio_wake_learn(caller, r.params)),
             R::AudioWakeForget(r) => (r.id, self.audio_wake_forget(caller, r.params)),
+            R::AudioPlay(r) => (r.id, self.audio_play(caller, r.params)),
+            R::AudioHush(r) => (r.id, self.audio_hush(caller, r.params)),
             R::UiSurfaceOpen(r) => (r.id, self.surface_open(caller, r.params)),
             R::UiSurfaceClose(r) => (r.id, self.surface_close(caller, r.params)),
             R::UiSurfaceSnapshot(r) => (r.id, self.surface_snapshot(caller, r.params)),
@@ -297,7 +301,11 @@ impl Core {
             | R::ComputerAppsList(_)
             | R::ComputerAppsLaunch(_)
             | R::ComputerAppsActivate(_)
+            | R::ComputerAppsHide(_)
             | R::ComputerAppsQuit(_)
+            | R::ComputerVolumesList(_)
+            | R::ComputerVolumesEject(_)
+            | R::ComputerTrashEmpty(_)
             | R::ComputerAxTree(_)
             | R::ComputerAxFind(_)
             | R::ComputerPoint(_)
@@ -351,9 +359,20 @@ impl Core {
             R::McpReadResource(r) => (r.id, self.mcp_read_resource(caller, r.params)),
             R::McpPrompts(r) => (r.id, self.mcp_prompts(caller, r.params)),
             R::McpGetPrompt(r) => (r.id, self.mcp_get_prompt(caller, r.params)),
+            R::PhoneStatus(r) => (r.id, self.phone_status(caller, r.params)),
+            R::PhoneSetEnabled(r) => (r.id, self.phone_set_enabled(caller, r.params)),
+            R::PhonePair(r) => (r.id, self.phone_pair(caller, r.params)),
+            R::PhoneUnpair(r) => (r.id, self.phone_unpair(caller, r.params)),
+            R::PhoneAsks(r) => (r.id, self.phone_asks(caller, r.params)),
+            R::PhoneTell(r) => (r.id, self.phone_tell(caller, r.params)),
+            R::PhoneLineTaken(r) => (r.id, self.phone_line_taken(caller, r.params)),
             R::HandsStart(r) => (r.id, self.hands_start(caller, r.params)),
             R::HandsStop(r) => (r.id, self.hands_stop(caller, r.params)),
             R::HandsPointer(r) => (r.id, self.hands_pointer(caller, r.params)),
+            R::AttentionGet(r) => (r.id, self.attention_get(caller, r.params)),
+            R::AttentionNote(r) => (r.id, self.attention_note(caller, r.params)),
+            R::AttentionNotes(r) => (r.id, self.attention_notes(caller, r.params)),
+            R::AttentionForget(r) => (r.id, self.attention_forget(caller, r.params)),
         }
     }
 }
