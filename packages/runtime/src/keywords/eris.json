@@ -158,5 +158,21 @@
     "zh": ["主动提醒次数", "忽略的提醒", "提醒统计"],
     "fr": ["combien de fois Eris a parlé", "rappels ignorés", "statistiques"],
     "de": ["wie oft Eris sprach", "verworfene Hinweise", "Statistik"]
+  },
+  "desk.eris.metrics.read": {
+    "en": ["how are you doing", "quality", "how well", "missed calls"],
+    "ko": ["품질 지표", "얼마나 잘했어", "오늘 어땠어", "놓친 호출"],
+    "ja": ["品質", "調子はどう", "どれだけうまく"],
+    "zh": ["表现", "质量", "做得怎么样"],
+    "fr": ["qualité", "comment ça va", "appels manqués"],
+    "de": ["Qualität", "wie läuft es", "verpasste Rufe"]
+  },
+  "desk.eris.keeps.read": {
+    "en": ["what do you know about me", "what you keep", "my data", "privacy"],
+    "ko": ["나에 대해 뭘 알아", "기억하는 것", "내 정보", "개인정보"],
+    "ja": ["私について何を知ってる", "覚えていること", "個人情報"],
+    "zh": ["你知道我什么", "记住的内容", "个人信息"],
+    "fr": ["que sais-tu de moi", "ce que tu gardes", "vie privée"],
+    "de": ["was weißt du über mich", "was du behältst", "Datenschutz"]
   }
 }
