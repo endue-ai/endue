@@ -10,6 +10,7 @@ import type { ModeEris } from "../modes/types";
 import type { Notice } from "../notify";
 import type { ShellCtx } from "../shell/context";
 import { emptyState, Store } from "../shell/state";
+import { feedEntry } from "./entry";
 import { FEED_KEY } from "./settings";
 import { GAP_MS, mountFeed } from "./speak";
 
@@ -196,6 +197,34 @@ describe("Eris speaks first from her feed", () => {
       "feed.dismissed": 1,
     });
     d.off();
+  });
+
+  it("a source hears that its item was told and that the person said no (ADR 0628)", async () => {
+    const d = desk();
+    await d.settle();
+    await d.settle();
+    const told = vi.fn();
+    const no = vi.fn();
+    feedEntry(d.store)?.take(
+      {
+        key: "habit:1",
+        source: "habits",
+        importance: "high",
+        line: "평일 오전 9:00쯤이면 늘 이걸 하시네요: 메일 열기 및 창 정리.",
+        step: { ask: "루틴으로 만들까요?", command: "desk.habits.make", args: { key: "habit:1" } },
+        at: T0,
+      },
+      { told, no },
+    );
+    await d.settle();
+    expect(d.said.at(-1)).toBe(
+      "평일 오전 9:00쯤이면 늘 이걸 하시네요: 메일 열기 및 창 정리. 루틴으로 만들까요?",
+    );
+    expect(told).toHaveBeenCalledOnce();
+    expect(await answerOffer(d.ctx, "아니")).toBe("알겠어요, 넘어갈게요.");
+    expect(no).toHaveBeenCalledOnce();
+    d.off();
+    expect(feedEntry(d.store)).toBeUndefined();
   });
 
   it("what was held is said in one line at the next pause", async () => {

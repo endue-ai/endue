@@ -331,7 +331,8 @@
         { "$ref": "mcp.schema.json#/$defs/McpGetPromptRequest" },
         { "$ref": "hands.schema.json#/$defs/HandsStartRequest" },
         { "$ref": "hands.schema.json#/$defs/HandsStopRequest" },
-        { "$ref": "hands.schema.json#/$defs/HandsPointerRequest" }
+        { "$ref": "hands.schema.json#/$defs/HandsPointerRequest" },
+        { "$ref": "attention.schema.json#/$defs/AttentionGetRequest" }
       ]
     },
     "BridgeResponse": {
@@ -447,7 +448,8 @@
         { "$ref": "computer.schema.json#/$defs/ComputerPointEvent" },
         { "$ref": "web.schema.json#/$defs/WebChangedEvent" },
         { "$ref": "routines.schema.json#/$defs/RoutinesChangedEvent" },
-        { "$ref": "mcp.schema.json#/$defs/McpChangedEvent" }
+        { "$ref": "mcp.schema.json#/$defs/McpChangedEvent" },
+        { "$ref": "attention.schema.json#/$defs/AttentionChangedEvent" }
       ]
     }
   }

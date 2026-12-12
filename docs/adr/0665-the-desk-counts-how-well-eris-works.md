@@ -63,8 +63,8 @@ grows with use.
   "오늘 어땠어?", typed or said, gets at most three sentences about today on the desk, without a
   brain.
 * **By hand** `just eval-eris <brain>` adds `metrics` to its report in the same day shape (its
-  requests done, failed and stopped) and prints the measures it can tell against the same targets;
-  it never writes into the desk's own store.
+  requests done, failed and stopped); it never writes into the desk's own store. The run judges
+  its share done against the errand set's own recorded target (#1341), so it prints no second one.
 
 ### Consequences
 

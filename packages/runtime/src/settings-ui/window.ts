@@ -1,4 +1,6 @@
 /** A runtime-owned system settings window. No app or shell is required to open it. */
+
+import { attentionRows } from "../attention/rows";
 import type { Preferences } from "../core/preferences";
 import { canonical, comboOf } from "../input";
 import { installMarketTools } from "../policies/app-tools";
@@ -64,6 +66,7 @@ export function installSettingsWindow(
   let keyboard: ReturnType<typeof mountKeyboard> | undefined;
   let hands: ReturnType<typeof mountHandsSettings> | undefined;
   let eris: ReturnType<typeof mountErisVoiceSettings> | undefined;
+  let attention: ReturnType<typeof attentionRows> | undefined;
   let connections: ReturnType<typeof mountConnections> | undefined;
   let market: ReturnType<typeof mountMarket> | undefined;
   let account: ReturnType<typeof mountAccount> | undefined;
@@ -71,9 +74,10 @@ export function installSettingsWindow(
   // Who is signed in to endue, first in the sidebar: its one way to the account's settings (#993).
   const identity = mountAccountIdentity(ctx.bridge, language, () => navigate("account"));
   const panels = () => {
-    for (const pane of [voice, hearing, keyboard, hands, eris, connections, market, account])
-      pane?.dispose();
-    voice = hearing = keyboard = hands = eris = connections = market = account = undefined;
+    const open = [voice, hearing, keyboard, hands, eris, attention, connections, market, account];
+    for (const pane of open) pane?.dispose();
+    voice = hearing = keyboard = hands = eris = attention = undefined;
+    connections = market = account = undefined;
   };
   const close = () => {
     if (!dialog.open) return;
@@ -215,7 +219,9 @@ export function installSettingsWindow(
       if (selected === "voice") {
         voice = ctx.voice && voiceSettings(ctx.voice, language);
         hearing = ctx.hearing && hearingSettings(ctx.hearing, language);
-        const more = [voice?.el, hearing?.el].filter((el) => el !== undefined);
+        // When she speaks (ADR 0630): the room as the core reads it, and a switch per signal.
+        attention = attentionRows({ settings, bridge: ctx.bridge, language });
+        const more = [attention.el, voice?.el, hearing?.el].filter((el) => el !== undefined);
         eris = mountErisVoiceSettings({ settings, commands, language, navigate, more });
         return [eris.el];
       }

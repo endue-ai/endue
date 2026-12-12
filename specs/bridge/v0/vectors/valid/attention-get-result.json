@@ -1,0 +1,13 @@
+{
+  "target": "AttentionGetResult",
+  "description": "sharing the screen: no voice and no HUD",
+  "instance": {
+    "state": {
+      "active": ["sharing"],
+      "unknown": ["typing"],
+      "voice": false,
+      "hud": false,
+      "since": "2026-12-12T09:42:00.000Z"
+    }
+  }
+}

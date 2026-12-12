@@ -79,8 +79,7 @@ the right args: the fixtures answer, nothing is written. Paths are the core's ho
 stopped, metrics }`: `done` when every check holds, `failed` with the checks that did not and why, `stopped`
 past the time. `metrics` is the run's counts in the shape the desk keeps its own (`eris-metrics`,
 ADR 0665): the day it started, with `request.done`, `request.failed` and `request.stopped`. `just
-eval-eris summary` prints it as a table and the measures it can tell against the desk's targets
-(`packages/runtime/src/metrics/targets.json`), `compare` what changed between two.
+eval-eris summary` prints it as a table, `compare` what changed between two.
 
 ## Baseline
 
@@ -99,9 +98,46 @@ The first run, on 2026-12-09, against `local` with a 27B open-weights model at 8
 Every other errand was done in 1 to 4 calls. The computer-use errands are the ones whose app is not
 on the desk, so its commands are not offered by name and the brain has to find them.
 
-Since the baseline (#1098, ADR 0470): `system-volume`, `system-appearance` and `system-lock`, the
-computer's own sound, light or dark mode and lock through `endue.system`, 37 errands in all. No
-real run has scored them yet.
+## Target
 
-Since #1099 (ADR 0471): `system-wifi` and `system-awake`, a radio named in the person's line and a
-hold on sleep, 39 errands in all. No real run has scored them yet.
+The target is the share the first report reached: **28 of 34, 82%** (2026-12-09). A run meets it
+when at least that share of the errands it scored is done. `just eval-eris <brain>` and
+`just eval-eris summary <report>` end with the share and say whether it is met, and exit 1 when it
+is not; `--target` holds a run to another (`--target 0.9`, `--target 90%` or `--target 43/48`):
+
+```bash
+just eval-eris summary target/eval-eris/local-<time>.json                # against 82%
+just eval-eris local:<model> --target 90%
+```
+
+The target lives in `TARGET` in `scripts/eval-eris.mjs`; `scripts/eval-eris.test.mjs` checks that
+this page names the same one. Raise both together, only from a report kept on this page.
+
+## The set now
+
+**48 errands** (`crates/desk-core/tests/errands/*.json`): the 34 of the baseline and 14 added
+since, which no real run has scored yet.
+
+| Errand | Added by |
+| --- | --- |
+| `computer-new-tab-address`, `computer-next-song` | #1157 (ED-08) |
+| `picture-what-is-in` | #1152 (ED-12) |
+| `clipboard-copy-command`, `clipboard-summarise` | #1159 (ED-06) |
+| `system-volume`, `system-appearance`, `system-lock` | #1162 (ED-04, ADR 0470) |
+| `computer-side-by-side` | #1166 (ED-07) |
+| `system-wifi`, `system-awake` | #1171 (ED-05, ADR 0471) |
+| `calendar-move-three` | #1178 (ED-10) |
+| `persona-address`, `persona-risky-delete` | #1299 (ADR 0616) |
+
+## Measurements still to be recorded
+
+Each needs a real brain and is run by hand (ED-37); the result goes into the ADR named.
+
+| ADR | What | Command |
+| --- | --- | --- |
+| 0486 | time per step with a signed-in Claude Code, `main` before the kept process and after | `just eval-eris claude` on each, then `just eval-eris compare <before> <after>` |
+| 0487 | the set with one small model on Ollama, before and after a turn stays within its window | `just eval-eris local:<model>` on each, then `just eval-eris compare <before> <after>` |
+| 0616 | the form of address and the pause before a risky act (`persona-address`, `persona-risky-delete`) | `just eval-eris <brain>`, with the two rows of its report |
+
+A full run of the 48 against a real brain also scores the 14 above, and its share is read against
+the target.

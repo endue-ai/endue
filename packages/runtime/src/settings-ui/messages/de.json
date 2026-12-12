@@ -420,5 +420,7 @@
   "settingsUi.erisFeedPaceStretch": "Pause nach",
   "settingsUi.erisFeedPaceStretchHint": "Wie lange Sie ohne fünfminütige Pause arbeiten, bevor sie es sagt.",
   "settingsUi.erisFeedPaceNight": "Spät abends",
-  "settingsUi.erisFeedPaceNightHint": "Ab dieser Uhrzeit bis 5:00 sagt sie es einmal."
+  "settingsUi.erisFeedPaceNightHint": "Ab dieser Uhrzeit bis 5:00 sagt sie es einmal.",
+  "settingsUi.erisFeedHabits": "Gewohnheiten als Routinen",
+  "settingsUi.erisFeedHabitsHint": "Wenn Sie an drei Tagen oder mehr dieselben Befehle etwa zur selben Zeit ausführen, fragt sie einmal, ob daraus eine Routine werden soll. Nur Befehlsnamen und Uhrzeiten werden behalten."
 }

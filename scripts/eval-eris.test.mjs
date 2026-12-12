@@ -1,8 +1,23 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { resolve, sep } from "node:path";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve, sep } from "node:path";
 import { describe, it } from "node:test";
-import { brainOf, compare, measures, metricsOf, REQUEST, request, summary } from "./eval-eris.mjs";
+import { fileURLToPath } from "node:url";
+import {
+  brainOf,
+  compare,
+  metricsOf,
+  parseArgs,
+  REQUEST,
+  request,
+  share,
+  summary,
+  TARGET,
+  targetOf,
+  verdict,
+} from "./eval-eris.mjs";
 
 /** @returns {import("./eval-eris.mjs").Report} */
 const report = (brain, startedAt, errands) => ({
@@ -109,19 +124,74 @@ describe("eval-eris", () => {
     assert.deepEqual(Object.values(clean.days)[0].counts, { "request.done": 1 });
   });
 
-  it("prints the measures it can tell against the desk's targets", () => {
-    const targets = JSON.parse(
-      readFileSync(
-        resolve(import.meta.dirname, "../packages/runtime/src/metrics/targets.json"),
-        "utf8",
-      ),
+  it("keeps the target the first report set, as the errands' page records it", () => {
+    assert.deepEqual(TARGET, { done: 28, of: 34, share: 28 / 34 });
+    const page = readFileSync(new URL("../docs/qa/eris-errands.md", import.meta.url), "utf8");
+    assert.match(page, /target[^\n]*\*\*28 of 34, 82%\*\*/i);
+  });
+
+  it("reads a target as a share, a percentage or done of a number", () => {
+    assert.equal(targetOf("0.9").share, 0.9);
+    assert.equal(targetOf("90%").share, 0.9);
+    assert.equal(targetOf("40/48").share, 40 / 48);
+    assert.equal(targetOf("1").share, 1);
+    for (const text of ["", "x", "120%", "-1", "1.5", "3/0", "5/4", "%"]) {
+      assert.throws(() => targetOf(text), /no target/, text);
+    }
+  });
+
+  it("takes --target anywhere after the command and leaves the rest in order", () => {
+    assert.deepEqual(parseArgs(["summary", "r.json"]), {
+      command: "summary",
+      args: ["r.json"],
+      target: TARGET,
+    });
+    const asked = parseArgs(["local:small", "--target", "90%", "out.json"]);
+    assert.deepEqual(
+      [asked.command, asked.args, asked.target.share],
+      ["local:small", ["out.json"], 0.9],
     );
-    const done = targets.measures.find((m) => m.id === "requestsDone");
-    assert.equal(done.least, 0.85);
-    assert.equal(measures(before), "requestsDone: 33% (target: at least 85%): missed");
-    const good = report("echo", "2026-12-09T10:00:00Z", [
-      { id: "a", status: "done", calls: 1, ms: 1 },
+    assert.equal(parseArgs(["summary", "--target=0.5", "r.json"]).target.share, 0.5);
+    assert.throws(() => parseArgs(["summary", "r.json", "--target"]), /no target/);
+  });
+
+  it("says a run under the target did not meet it, and one at or over it did", () => {
+    assert.equal(share(before), 1 / 3);
+    assert.deepEqual(verdict(before, targetOf("50%")), {
+      met: false,
+      line: "1 of 3 done, 33%: under the target of 50%, not met",
+    });
+    assert.deepEqual(verdict(before, targetOf("1/3")), {
+      met: true,
+      line: "1 of 3 done, 33%: the target of 33% met",
+    });
+    const baseline = report("local", "2026-12-09T10:00:00Z", [
+      ...Array.from({ length: 28 }, (_, i) => ({ id: `d${i}`, status: "done", calls: 1, ms: 1 })),
+      ...Array.from({ length: 6 }, (_, i) => ({ id: `f${i}`, status: "failed", calls: 1, ms: 1 })),
     ]);
-    assert.equal(measures(good), "requestsDone: 100% (target: at least 85%): met");
+    assert.equal(verdict(baseline, TARGET).met, true);
+    assert.equal(verdict(report("x", "t", []), TARGET).met, false);
+  });
+
+  it("exits non-zero for a report under the target and zero for one at or over it", () => {
+    const dir = mkdtempSync(join(tmpdir(), "eval-eris-"));
+    try {
+      const file = join(dir, "r.json");
+      writeFileSync(file, JSON.stringify(before));
+      const script = fileURLToPath(new URL("./eval-eris.mjs", import.meta.url));
+      const node = (/** @type {string[]} */ args) =>
+        spawnSync(process.execPath, [script, "summary", file, ...args], { encoding: "utf8" });
+      const under = node([]);
+      assert.equal(under.status, 1);
+      assert.match(under.stdout, /1 of 3 done, 33%: under the target of 82%, not met/);
+      const at = node(["--target", "1/3"]);
+      assert.equal(at.status, 0, at.stderr);
+      assert.match(at.stdout, /the target of 33% met/);
+      const over = node(["--target", "20%"]);
+      assert.equal(over.status, 0, over.stderr);
+      assert.match(over.stdout, /the target of 20% met/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
