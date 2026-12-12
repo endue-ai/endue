@@ -48,6 +48,19 @@ describe("app.json", () => {
       expect(command(name)?.agent, name).toBe(true);
       expect(command(name)?.description?.length ?? 0, name).toBeGreaterThan(40);
     }
+    // ADR 0660: the output, the input source, the media keys, and what answers with its pane.
+    const devices = ["output", "input-source", "play-pause", "next", "previous"];
+    const panes = ["keyboard-backlight", "night-shift", "true-tone", "low-power"];
+    for (const name of [...devices, ...panes]) {
+      expect(command(name)?.agent, name).toBe(true);
+      expect(command(name)?.description?.length ?? 0, name).toBeGreaterThan(40);
+    }
+    for (const name of panes) expect(command(name)?.readOnly, name).toBe(true);
+    expect(command("open-settings")?.args).toMatchObject({
+      properties: {
+        pane: { enum: ["wifi", "bluetooth", "displays", "focus", "sound", "keyboard", "battery"] },
+      },
+    });
     // Joining a network and pairing a device have no command: the pane is the way.
     expect(commands.some((c) => /join|pair|forget/.test(c.id))).toBe(false);
     expect(command("radios")?.readOnly).toBe(true);
