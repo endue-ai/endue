@@ -187,6 +187,35 @@ describe("a plain drag on the empty desk", () => {
     expect(picked(store).selected).toEqual(["one", "two"]);
   });
 
+  it("starts on no window, even one whose page the desk cannot find", async () => {
+    // A window is the window manager's wherever it is drawn, open page or not.
+    const { root, store } = setup();
+    root.querySelector('[data-surface="one"]')?.remove();
+    const area = () => document.querySelector<HTMLElement>(".sweep-area:not([hidden])");
+    root.dispatchEvent(pointer("pointerdown", 150, 110, {}));
+    window.dispatchEvent(pointer("pointermove", 400, 300, {}));
+    expect(area()).toBeNull();
+    window.dispatchEvent(pointer("pointerup", 400, 300, {}));
+    await tick();
+    expect(picked(store)).toEqual({ selected: [], floats: [] });
+  });
+
+  it("stops at once when the window manager takes the press for a window", async () => {
+    // Whatever the page missed: once a window is held (moved or resized), no area is drawn.
+    const { root, store, ctx } = setup();
+    const area = () => document.querySelector<HTMLElement>(".sweep-area:not([hidden])");
+    root.dispatchEvent(pointer("pointerdown", 50, 50, {}));
+    window.dispatchEvent(pointer("pointermove", 200, 300, {}));
+    expect(area()).not.toBeNull();
+    ctx.held?.hold("one", { x: 150, y: 250, w: 300, h: 200 });
+    expect(area()).toBeNull();
+    window.dispatchEvent(pointer("pointermove", 500, 560, {}));
+    expect(area()).toBeNull();
+    window.dispatchEvent(pointer("pointerup", 500, 560, {}));
+    await tick();
+    expect(picked(store)).toEqual({ selected: [], floats: [] });
+  });
+
   it("keeps Cmd+drag's modes: Cmd + Shift adds in Select", async () => {
     const { root, store } = setup();
     sweep(root, [50, 50], [500, 400], { metaKey: true });

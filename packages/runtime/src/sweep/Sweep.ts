@@ -30,7 +30,7 @@ import {
   touched,
   windowLines,
 } from "./model";
-import { floatsSeen, stillPicked, windowsSeen } from "./picked";
+import { floatsSeen, onAWindow, stillPicked, windowsSeen } from "./picked";
 import { type Seen, takeSnapshot } from "./snapshot";
 
 export { windowsSeen } from "./picked";
@@ -99,10 +99,16 @@ export function mountSweep(root: HTMLElement, ctx: ShellCtx): () => void {
   const empty = (e: MouseEvent) => {
     if (!background(e.target)) return false;
     const { x, y } = at(e);
-    return !windowsSeen(root, ctx).some(
-      ({ box }) => x >= box.x && x < box.x + box.w && y >= box.y && y < box.y + box.h,
-    );
+    return !onAWindow(root, ctx, x, y);
   };
+  /** A sweep under way ends drawing nothing and picking nothing. */
+  const stop = () => {
+    sweeping = null;
+    area.hidden = true;
+    draw();
+  };
+  /** The window manager holds a window: it took the press for a move or a resize. */
+  const windowHeld = () => ctx.store.get().wm.front.some((w) => ctx.held?.rect(w.id));
   const place = (el: HTMLElement, box: Box) => {
     el.style.left = `${box.x}px`;
     el.style.top = `${box.y}px`;
@@ -276,7 +282,7 @@ export function mountSweep(root: HTMLElement, ctx: ShellCtx): () => void {
       },
       start: (down) => {
         const how = plain(down) ? "plain" : "mod";
-        if (how === "mod" && mode() === "pan") return;
+        if ((how === "mod" && mode() === "pan") || windowHeld()) return;
         sweeping = how;
         from = at(down);
         area.hidden = false;
@@ -296,12 +302,16 @@ export function mountSweep(root: HTMLElement, ctx: ShellCtx): () => void {
         area.hidden = true;
         void act(boxBetween(from.x, from.y, to.x, to.y), e.shiftKey, how).finally(draw);
       },
-      cancel: () => {
-        sweeping = null;
-        area.hidden = true;
-        draw();
-      },
+      cancel: stop,
     }),
+    // Whatever the page took for the empty desk, a window the window manager holds is no sweep's.
+    ...(ctx.held
+      ? [
+          ctx.held.onChange(() => {
+            if (sweeping && windowHeld()) stop();
+          }),
+        ]
+      : []),
     // A plain click on the empty canvas lets the selection go; the click after a drag never comes.
     listen(root, "click", (e) => {
       if (plain(e) && empty(e) && holding()) clear();
