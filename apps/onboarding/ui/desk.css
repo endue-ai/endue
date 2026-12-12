@@ -141,8 +141,11 @@
   border-radius: var(--desk-radius-full);
 }
 
-/* Eris's place: her gold core and a faint shell, until she settles into it (work.js). */
+/* Eris's place, left of the talk line: her gold core and a faint shell, until she settles into it (work.js). */
 #frame .eris-slot {
+  width: 40px;
+  height: 40px;
+  flex: none;
   background:
     radial-gradient(circle, var(--eris-gold-light) 0 2px, transparent 3px),
     radial-gradient(circle, transparent 52%, color-mix(in srgb, var(--eris-gold) 40%, transparent) 56%, transparent 64%);
@@ -239,7 +242,7 @@
   white-space: nowrap;
 }
 
-/* The bottom: the talk line, as the shell's, and the layouts kept beside it. */
+/* The bottom: Eris's place left of the talk line, as the shell's composer, and the layouts kept beside it. */
 #frame .dock {
   position: absolute;
   left: 0;
@@ -260,16 +263,6 @@
   gap: var(--desk-space-3);
   padding: 0 var(--desk-space-2) 0 var(--desk-space-3);
   border-radius: var(--desk-radius-full);
-}
-
-#frame .talk-orb {
-  width: 18px;
-  height: 18px;
-  flex: none;
-  border-radius: var(--desk-radius-full);
-  background:
-    radial-gradient(circle, var(--eris-gold-light) 0 2px, transparent 3px),
-    radial-gradient(circle, transparent 50%, color-mix(in srgb, var(--eris-gold) 55%, transparent) 56%, transparent 68%);
 }
 
 #frame .talk-text {

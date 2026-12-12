@@ -21,6 +21,8 @@ export function greeting(d, shift) {
       words,
       out: shifted.out,
       overlap: true,
+      // The caption spells her name; her voice never says the letters.
+      recording: line.plain ? t(line.plain) : undefined,
     });
   }
   d.orb.shrink(last.at + shift);
