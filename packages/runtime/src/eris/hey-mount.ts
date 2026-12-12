@@ -7,6 +7,7 @@
  * 0444) and only gets push to talk.
  */
 import { spokenLanguage } from "@endue-ai/bridge";
+import { earLock } from "../attention/ear";
 import type { ShellCtx } from "../shell/context";
 import { erisText } from "./copy";
 import { followHey, LISTEN, RELEARN, toggleListening } from "./hey";
@@ -68,7 +69,8 @@ export function heyFor(ctx: ShellCtx, talk: () => Talk, wake: () => void): HeyMo
         return learned;
       },
     },
-    ctx.bridge.screen,
+    // Her ear closes while the screen is locked or asleep, as the shell or the core reads it.
+    earLock(ctx.bridge.screen, ctx.attention),
   );
   const commands = ctx.runtime.commands;
   const offListen =
