@@ -471,5 +471,7 @@
   "settingsUi.erisProgressEvery": "最短间隔",
   "settingsUi.erisProgressEveryHint": "两次进度提示之间的最短时间。",
   "settingsUi.erisProgressPercent": "显示百分比",
-  "settingsUi.erisProgressPercentHint": "知道步骤数时，卡片和 HUD 显示百分比和进度条。"
+  "settingsUi.erisProgressPercentHint": "知道步骤数时，卡片和 HUD 显示百分比和进度条。",
+  "settingsUi.erisCheck": "完成前检查",
+  "settingsUi.erisCheckHint": "改动了内容的任务，她会在说完成之前逐项核对你的要求，没完成的会直接说明。"
 }

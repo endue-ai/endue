@@ -6,16 +6,19 @@
  * Once the turn ends the working line goes; the rows and the answer stay. A turn with no step shows
  * no card: her soul text or her card's text says it, as before. Changes are announced politely, once
  * per state change, and the end in words for screen readers only. How far along the turn is
- * (JV-25, ADR 0670) takes the working line's words when known, with a bar for its percentage.
+ * (JV-25, ADR 0672) takes the working line's words when known, with a bar for its percentage;
+ * what she checked before saying it is done (JV-26, ADR 0671) shows under her answer.
  */
 import type { Language } from "@endue-ai/bridge";
 import type { BrainReply, BrainStep } from "../bridge/types";
 import { h } from "../shell/dom";
 import { icon } from "../shell/icons";
+import type { Part } from "./check";
 import { erisText } from "./copy";
 import type { Helper } from "./delegation";
 import type { ProgressView } from "./progress-board";
 import { prose } from "./prose";
+import { mountTurnChecked } from "./turn-checked";
 import { mountTurnHelpers } from "./turn-helpers";
 import { type Component, type Hint, type Row, TurnModel } from "./turn-model";
 
@@ -63,6 +66,8 @@ export interface TurnCard {
   at(): string | undefined;
   /** How far along the turn is, in the working line; null puts back its own words. */
   progress(view: ProgressView | null): void;
+  /** What she checked before saying the task is done (ADR 0671); it stays after the turn ends. */
+  checked(parts: readonly Part[]): void;
 }
 
 const seconds = (ms: number) => Math.max(0, Math.round(ms / 1000));
@@ -92,6 +97,7 @@ export function mountTurnCard(
   const rows = h("ul", { class: "turn-rows", "aria-label": tr("turn.rows"), hidden: true });
   const answer = h("div", { class: "turn-answer", hidden: true });
   const helpers = mountTurnHelpers(lang, (url) => act.openConversation(url));
+  const checks = mountTurnChecked(lang);
   // The working line: the star (she is at work), how long, and Stop. It goes when the turn ends.
   const status = h("span", { class: "turn-working-text" });
   const stop = h("button", { class: "btn btn-outline turn-stop", type: "button" });
@@ -121,6 +127,7 @@ export function mountTurnCard(
     line,
     rows,
     answer,
+    checks.el,
     helpers.el,
     working,
     told,
@@ -277,6 +284,7 @@ export function mountTurnCard(
       line.title = said;
       line.hidden = !said.trim();
       helpers.show([]);
+      checks.show([]);
       draw(true);
     },
     step(step, hint) {
@@ -319,6 +327,10 @@ export function mountTurnCard(
     progress(view) {
       progress = view;
       if (turn && !turn.outcome) draw();
+    },
+    checked(parts) {
+      const changed = checks.show(parts);
+      if (changed && !el.hidden) say(changed);
     },
   };
 }

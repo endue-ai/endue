@@ -289,7 +289,7 @@ export function mountDesk(options: DeskOptions): Desk {
     mountPromises(ctx, options.core),
     // "Stop everything" and "resume" (JV-10): what the core stopped, said and noticed.
     mountHalt(ctx, options.core),
-    // The routine runs the person started get progress lines too (ADR 0670).
+    // The routine runs the person started get progress lines too (ADR 0672).
     followRoutineRuns(ctx, options.core),
     // How she does, counted on this computer, and what Settings reads of it (ADR 0665).
     mountMetrics(ctx),

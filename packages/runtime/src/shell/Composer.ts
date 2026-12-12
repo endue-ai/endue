@@ -249,7 +249,7 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx, attached = new A
     // (ADR 0650) or about how she did (ADR 0665), is no new line.
     const answered = answerHere(ctx, text) ?? answerAboutHerself(ctx, text);
     if (answered) return void answered.then((back) => ctx.eris.say(back));
-    // "How far along?" while she works is answered without stopping it (ADR 0670).
+    // "How far along?" while she works is answered without stopping it (ADR 0672).
     if (tellProgress(ctx, text)) return;
     const to = route(text);
     if (GESTURES[to.to]) {

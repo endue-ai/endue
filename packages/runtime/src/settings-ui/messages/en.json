@@ -471,5 +471,7 @@
   "settingsUi.erisProgressEvery": "At most every",
   "settingsUi.erisProgressEveryHint": "The least time between two progress lines.",
   "settingsUi.erisProgressPercent": "Show the percentage",
-  "settingsUi.erisProgressPercentHint": "Her card and HUD show a percentage with a bar when the steps are known."
+  "settingsUi.erisProgressPercentHint": "Her card and HUD show a percentage with a bar when the steps are known.",
+  "settingsUi.erisCheck": "Check before saying done",
+  "settingsUi.erisCheckHint": "When a task changed something, she checks each part you asked for before she says it is done, and says plainly what is missing."
 }

@@ -180,7 +180,6 @@
   "eris.ask.all": "はい、{count}件すべて進めます。",
   "eris.ask.allNumber": "取り消せないものがあるので、一つずつ聞きます。",
   "eris.ask.now": "Eris：待っている質問をもう一度聞く",
-  "eris.ask.now": "Eris：待っている質問をもう一度聞く",
   "eris.progress.of": "{total}件中{n}件目をしています。",
   "eris.progress.ofStep": "{total}件中{n}件目、{step}中です。",
   "eris.progress.almost": "もうすぐ終わります。",
@@ -194,6 +193,13 @@
   "eris.progress.answerTime": "{s}秒経ちました。",
   "eris.progress.answerDone": "ちょうど終わりました。",
   "eris.progress.tool": "進み具合を伝える",
+  "eris.check.tool": "終える前に確かめる",
+  "eris.check.title": "確かめたこと",
+  "eris.check.met": "完了",
+  "eris.check.fixed": "修正",
+  "eris.check.missing": "未完了",
+  "eris.check.said": "{n}件を確かめました。すべて完了です。",
+  "eris.check.saidMissing": "{n}件を確かめました。{missing}件が未完了です。",
   "eris.progress.label": "進み具合",
   "eris.progress.routine": "ルーティン「{name}」の{n}段階目です。"
 }

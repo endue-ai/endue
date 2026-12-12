@@ -1,8 +1,11 @@
 /**
- * Settings › Eris voice › Progress (ADR 0670): whether she says how far along she is aloud, how
- * often at most, and whether her card and HUD show the percentage. The keys are the desk's own
- * (`eris/progress-settings.ts`); only the person changes them.
+ * Settings › Eris voice › Progress (ADR 0672): whether she says how far along she is aloud, how
+ * often at most, and whether her card and HUD show the percentage; and whether she checks a task
+ * before she says it is done (ADR 0671). The keys are the desk's own (`eris/progress-settings.ts`,
+ * `eris/check.ts`); only the person changes them.
  */
+
+import { CHECK_SETTING, checksOn } from "../eris/check";
 import {
   EVERY_CHOICES,
   PROGRESS_EVERY,
@@ -43,6 +46,7 @@ export function mountProgressSettings(
   };
   const voice = toggle(PROGRESS_VOICE, "eris-progress-voice", "erisProgressVoice");
   const percent = toggle(PROGRESS_PERCENT, "eris-progress-percent", "erisProgressPercent");
+  const check = toggle(CHECK_SETTING, "eris-check", "erisCheck");
   const every = h(
     "select",
     {
@@ -56,6 +60,7 @@ export function mountProgressSettings(
   const show = () => {
     voice.checked = progressVoice(settings);
     percent.checked = progressPercent(settings);
+    check.checked = checksOn(settings);
     const n = progressEvery(settings);
     // A value set elsewhere that the list does not offer still shows as itself.
     if (!EVERY_CHOICES.some((c) => c === n))
@@ -64,7 +69,7 @@ export function mountProgressSettings(
   };
   show();
   const off = settings.onChange((keys) => {
-    if (keys.some((key) => key.startsWith("desk.eris.progress."))) show();
+    if (keys.some((key) => key.startsWith("desk.eris.progress.") || key === CHECK_SETTING)) show();
   });
   const el = h(
     "section",
@@ -76,6 +81,7 @@ export function mountProgressSettings(
       row(PROGRESS_VOICE, "erisProgressVoice", "erisProgressVoiceHint", voice),
       row(PROGRESS_EVERY, "erisProgressEvery", "erisProgressEveryHint", every),
       row(PROGRESS_PERCENT, "erisProgressPercent", "erisProgressPercentHint", percent),
+      row(CHECK_SETTING, "erisCheck", "erisCheckHint", check),
     ),
   );
   return { el, dispose: off };

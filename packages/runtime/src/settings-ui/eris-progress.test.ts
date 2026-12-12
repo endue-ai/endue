@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
-// Settings › Eris voice › Progress (ADR 0670, #1322): progress by voice on or off, the least
+// Settings › Eris voice › Progress (ADR 0672, #1322): progress by voice on or off, the least
 // interval between lines, the percentage on or off, each writing the desk's own key and following
-// a change made elsewhere.
+// a change made elsewhere. With them, her check before she says a task is done (ADR 0671, #1323).
 import { describe, expect, it } from "vitest";
 import { CORE_SETTINGS } from "../core/defaults";
 import { Settings } from "../settings";
@@ -57,5 +57,20 @@ describe("Settings › Eris voice › Progress", () => {
     expect(q<HTMLSelectElement>("eris-progress-every").value).toBe("45");
     settings.set("desk.eris.progress.voice", false);
     expect(q<HTMLInputElement>("eris-progress-voice").checked).toBe(false);
+  });
+
+  it("has her check before she says done, on by default, writing desk.eris.check", () => {
+    const { settings, q, pane } = mount("ko");
+    const check = q<HTMLInputElement>("eris-check");
+    const row = pane.el.querySelector(
+      '[data-group="eris-progress"] [data-setting="desk.eris.check"]',
+    );
+    expect(row?.textContent).toContain("끝내기 전 확인");
+    expect(check.checked).toBe(true);
+    check.checked = false;
+    check.dispatchEvent(new Event("change"));
+    expect(settings.get("desk.eris.check")).toBe(false);
+    settings.set("desk.eris.check", true);
+    expect(check.checked).toBe(true);
   });
 });

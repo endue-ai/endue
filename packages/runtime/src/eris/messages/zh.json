@@ -180,7 +180,6 @@
   "eris.ask.all": "好的，{count}个全部继续。",
   "eris.ask.allNumber": "其中有无法撤回的，我会一个一个问。",
   "eris.ask.now": "Eris：再问一次等待中的问题",
-  "eris.ask.now": "Eris：再问一次等待中的问题",
   "eris.progress.of": "共 {total} 步，正在做第 {n} 步。",
   "eris.progress.ofStep": "共 {total} 步，第 {n} 步：{step}。",
   "eris.progress.almost": "快好了。",
@@ -194,6 +193,13 @@
   "eris.progress.answerTime": "已经 {s} 秒了。",
   "eris.progress.answerDone": "刚刚完成。",
   "eris.progress.tool": "告知进度",
+  "eris.check.tool": "完成前检查",
+  "eris.check.title": "已检查",
+  "eris.check.met": "已完成",
+  "eris.check.fixed": "已补上",
+  "eris.check.missing": "未完成",
+  "eris.check.said": "已检查 {n} 项：全部完成。",
+  "eris.check.saidMissing": "已检查 {n} 项：{missing} 项未完成。",
   "eris.progress.label": "进度",
   "eris.progress.routine": "例程“{name}”正在第 {n} 步。"
 }

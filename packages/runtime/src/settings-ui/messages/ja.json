@@ -471,5 +471,7 @@
   "settingsUi.erisProgressEvery": "最短の間隔",
   "settingsUi.erisProgressEveryHint": "進み具合を伝える間隔の最短時間です。",
   "settingsUi.erisProgressPercent": "パーセントを表示",
-  "settingsUi.erisProgressPercentHint": "手順の数がわかるとき、カードとHUDにパーセントとバーを表示します。"
+  "settingsUi.erisProgressPercentHint": "手順の数がわかるとき、カードとHUDにパーセントとバーを表示します。",
+  "settingsUi.erisCheck": "終える前に確かめる",
+  "settingsUi.erisCheckHint": "何かを変えた作業は、終わったと言う前に頼まれた部分を一つずつ確かめ、足りないものはそのまま伝えます。"
 }

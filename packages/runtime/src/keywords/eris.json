@@ -158,5 +158,21 @@
     "zh": ["主动提醒次数", "忽略的提醒", "提醒统计"],
     "fr": ["combien de fois Eris a parlé", "rappels ignorés", "statistiques"],
     "de": ["wie oft Eris sprach", "verworfene Hinweise", "Statistik"]
+  },
+  "desk.eris.progress": {
+    "en": ["how far along", "progress", "percent done"],
+    "ko": ["진행 상황", "어디까지", "몇 퍼센트"],
+    "ja": ["進み具合", "どこまで", "何パーセント"],
+    "zh": ["进度", "做到哪了", "百分之几"],
+    "fr": ["avancement", "où en est", "pourcentage"],
+    "de": ["Fortschritt", "wie weit", "Prozent"]
+  },
+  "desk.eris.check": {
+    "en": ["check before done", "verify the result", "did it all"],
+    "ko": ["끝내기 전 확인", "결과 확인", "빠진 것 확인"],
+    "ja": ["終える前に確認", "結果を確認", "抜けを確認"],
+    "zh": ["完成前检查", "检查结果", "检查遗漏"],
+    "fr": ["vérifier avant de finir", "vérifier le résultat"],
+    "de": ["vor dem Abschluss prüfen", "Ergebnis prüfen"]
   }
 }

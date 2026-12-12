@@ -471,5 +471,7 @@
   "settingsUi.erisProgressEvery": "Höchstens alle",
   "settingsUi.erisProgressEveryHint": "Die kürzeste Zeit zwischen zwei Fortschrittsmeldungen.",
   "settingsUi.erisProgressPercent": "Prozent anzeigen",
-  "settingsUi.erisProgressPercentHint": "Ihre Karte und das HUD zeigen einen Prozentwert mit Balken, wenn die Schritte bekannt sind."
+  "settingsUi.erisProgressPercentHint": "Ihre Karte und das HUD zeigen einen Prozentwert mit Balken, wenn die Schritte bekannt sind.",
+  "settingsUi.erisCheck": "Vor dem Fertig prüfen",
+  "settingsUi.erisCheckHint": "Hat eine Aufgabe etwas geändert, prüft sie jeden Teil Ihrer Bitte, bevor sie sie fertig nennt, und sagt klar, was fehlt."
 }

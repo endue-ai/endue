@@ -1,7 +1,8 @@
 //! The scripted brain: brain-echo for sessions and leases, and turns that replay an errand's
 //! script. Each call goes by the tool name the turn offers, else through desk-run, each after the
 //! last one's result; then the script's words end the turn. An errand with an earlier conversation
-//! has a script per line: a turn plays the one whose line it hears (the longest, else the last).
+//! has a script per line: a turn plays the one whose line it hears (the longest, else the last); the
+//! desk's check line (ADR 0671) is the longest, so the check's script answers it.
 
 use std::sync::{Arc, Mutex};
 
@@ -12,9 +13,31 @@ use desk_brain::{
 use desk_brain_endue::HttpBrain;
 use serde_json::{Value, json};
 
-use super::errand::{REMEMBER, Script};
+use desk_core::{CHECK_COMMAND, CHECK_LINE};
+
+use super::errand::{Call, Errand, REMEMBER, Script};
 
 const TURN: &str = "turn1";
+
+/// The turns the scripted brain plays for `errand`: its scripts, with the default check when it
+/// writes none: the line's one part met, and the script's words (ADR 0671).
+pub fn played(errand: &Errand) -> Vec<(String, Script)> {
+    let mut played: Vec<(String, Script)> = errand
+        .scripts()
+        .into_iter()
+        .map(|(line, script)| (line.to_owned(), script.clone()))
+        .collect();
+    if errand.check.is_none() {
+        let parts = json!({ "parts": [{ "part": errand.line, "state": "met" }] });
+        let calls = vec![Call {
+            command: CHECK_COMMAND.to_owned(),
+            args: parts.as_object().cloned().unwrap_or_default(),
+        }];
+        let say = errand.script.say.clone();
+        played.push((CHECK_LINE.to_owned(), Script { calls, say }));
+    }
+    played
+}
 
 pub struct Scripted {
     inner: HttpBrain,
@@ -42,15 +65,12 @@ fn event(value: Value) -> TurnEvent {
 
 impl Scripted {
     pub fn new(echo: &str, script: Script) -> Arc<Self> {
-        Self::turns(echo, &[("", &script)])
+        Self::turns(echo, &[(String::new(), script)])
     }
 
     /// A brain whose turns play the script of the line they hear.
-    pub fn turns(echo: &str, scripts: &[(&str, &Script)]) -> Arc<Self> {
-        let scripts: Vec<(String, Script)> = scripts
-            .iter()
-            .map(|(line, script)| ((*line).to_owned(), (*script).clone()))
-            .collect();
+    pub fn turns(echo: &str, scripts: &[(String, Script)]) -> Arc<Self> {
+        let scripts = scripts.to_vec();
         let last = scripts.last().map(|(_, s)| s.clone()).expect("a script");
         Arc::new(Self {
             inner: HttpBrain::new(echo).expect("brain-echo's address"),

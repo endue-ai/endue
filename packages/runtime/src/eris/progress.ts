@@ -1,5 +1,5 @@
 /**
- * How far along Eris is (JV-25, ADR 0670): what is known of a task of hers now (the plan the brain
+ * How far along Eris is (JV-25, ADR 0672): what is known of a task of hers now (the plan the brain
  * gave with `desk.eris.progress`, the work she handed to other agents, where her card says she is),
  * as a count and a percentage when the steps are known and as words when they are not; the one
  * short line it comes to at a milestone; when such a line is due (past `AFTER_MS`, at most once per

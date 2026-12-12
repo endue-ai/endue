@@ -192,7 +192,6 @@
   "eris.ask.all": "Done, all {count} go ahead.",
   "eris.ask.allNumber": "One of them can’t be taken back, so I’ll ask one at a time.",
   "eris.ask.now": "Eris: ask what waits again",
-  "eris.ask.now": "Eris: ask what waits again",
   "eris.progress.of": "Step {n} of {total}.",
   "eris.progress.ofStep": "Step {n} of {total}: {step}.",
   "eris.progress.almost": "Almost done.",
@@ -206,6 +205,13 @@
   "eris.progress.answerTime": "{s} s in.",
   "eris.progress.answerDone": "That just finished.",
   "eris.progress.tool": "Tell how far along you are",
+  "eris.check.tool": "Check before saying done",
+  "eris.check.title": "Checked",
+  "eris.check.met": "done",
+  "eris.check.fixed": "fixed",
+  "eris.check.missing": "missing",
+  "eris.check.said": "Checked {n} parts: all done.",
+  "eris.check.saidMissing": "Checked {n} parts: {missing} missing.",
   "eris.progress.label": "How far along",
   "eris.progress.routine": "Routine “{name}”: step {n}."
 }

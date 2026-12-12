@@ -8,7 +8,7 @@
  * picked on the HUD is heard as its number. Her promises (ADR 0650) show on it too, with Listening
  * off as well, unless `desk.eris.hud` is off: the timers that run, counted down by the page, and the
  * card of a promise told while her voice was held. While she thinks, how far along she is shows
- * under her line (JV-25, ADR 0670). The shell draws it, keeps it out of the desk's way (hidden while
+ * under her line (JV-25, ADR 0672). The shell draws it, keeps it out of the desk's way (hidden while
  * the desk has the focus) and remembers where the person put it.
  */
 import type { TalkPhase } from "./talk";

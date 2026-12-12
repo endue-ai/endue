@@ -192,7 +192,6 @@
   "eris.ask.all": "Erledigt, alle {count} laufen weiter.",
   "eris.ask.allNumber": "Eine davon lässt sich nicht rückgängig machen, deshalb frage ich einzeln.",
   "eris.ask.now": "Eris: Wartende Frage noch einmal stellen",
-  "eris.ask.now": "Eris: Wartende Frage noch einmal stellen",
   "eris.progress.of": "Schritt {n} von {total}.",
   "eris.progress.ofStep": "Schritt {n} von {total}: {step}.",
   "eris.progress.almost": "Fast fertig.",
@@ -206,6 +205,13 @@
   "eris.progress.answerTime": "Seit {s} s.",
   "eris.progress.answerDone": "Gerade fertig geworden.",
   "eris.progress.tool": "Sagen, wie weit die Arbeit ist",
+  "eris.check.tool": "Vor dem Fertig prüfen",
+  "eris.check.title": "Geprüft",
+  "eris.check.met": "erledigt",
+  "eris.check.fixed": "nachgeholt",
+  "eris.check.missing": "fehlt",
+  "eris.check.said": "Teile geprüft: {n}, alle erledigt.",
+  "eris.check.saidMissing": "Teile geprüft: {n}, davon fehlen: {missing}.",
   "eris.progress.label": "Fortschritt",
   "eris.progress.routine": "Routine „{name}“: Schritt {n}."
 }

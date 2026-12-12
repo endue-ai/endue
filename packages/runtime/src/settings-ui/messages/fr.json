@@ -475,5 +475,7 @@
   "settingsUi.erisProgressEvery": "Au plus toutes les",
   "settingsUi.erisProgressEveryHint": "Le temps minimum entre deux phrases d’avancement.",
   "settingsUi.erisProgressPercent": "Afficher le pourcentage",
-  "settingsUi.erisProgressPercentHint": "Sa carte et le HUD affichent un pourcentage et une barre quand les étapes sont connues."
+  "settingsUi.erisProgressPercentHint": "Sa carte et le HUD affichent un pourcentage et une barre quand les étapes sont connues.",
+  "settingsUi.erisCheck": "Vérifier avant de dire que c’est fait",
+  "settingsUi.erisCheckHint": "Quand une tâche a changé quelque chose, elle vérifie chaque partie de la demande avant de dire que c’est fait, et dit clairement ce qui manque."
 }

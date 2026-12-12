@@ -399,21 +399,24 @@ fn a_command_that_worked_for_a_like_line_ranks_higher() {
 }
 
 #[test]
-fn every_crowded_turn_names_her_progress_tool() {
+fn every_crowded_turn_names_her_progress_and_check_tools() {
     let echo = Echo::start();
     let home = home("rank-pinned");
     let desk = desk(&echo, &home);
     crowded(&desk.core, &home);
-    // The runtime's own desk.eris.progress (ADR 0670): no line's words call for it.
+    // The runtime's own desk.eris.progress (ADR 0672): no line's words call for it.
     let progress = json!({ "id": "desk.eris.progress", "title": "Tell how far along you are",
         "agent": true, "readOnly": true, "description": "Tell the person how far along your task is." });
     call(&desk.core, "desk", "cmd.register", progress).unwrap();
+    // And her check before she says a task is done (ADR 0671).
+    let check = json!({ "id": "desk.eris.check", "title": "Check before saying done",
+        "agent": true, "readOnly": true, "description": "Check the task against the request." });
+    call(&desk.core, "desk", "cmd.register", check).unwrap();
     let named = turn(&desk, "is there a forecast for tomorrow");
     assert_eq!(named.len(), 32, "{named:?}");
-    assert!(
-        named.contains(&"desk_eris_progress".to_owned()),
-        "{named:?}"
-    );
+    for pinned in ["desk_eris_progress", "desk_eris_check"] {
+        assert!(named.contains(&pinned.to_owned()), "{named:?}");
+    }
     assert!(
         named.contains(&"example_weather_forecast".to_owned()),
         "{named:?}"

@@ -471,5 +471,7 @@
   "settingsUi.erisProgressEvery": "최소 간격",
   "settingsUi.erisProgressEveryHint": "진행 상황을 두 번 알릴 때 사이의 최소 시간이에요.",
   "settingsUi.erisProgressPercent": "퍼센트 표시",
-  "settingsUi.erisProgressPercentHint": "단계 수를 알 때 카드와 HUD에 퍼센트와 막대를 보여요."
+  "settingsUi.erisProgressPercentHint": "단계 수를 알 때 카드와 HUD에 퍼센트와 막대를 보여요.",
+  "settingsUi.erisCheck": "끝내기 전 확인",
+  "settingsUi.erisCheckHint": "무언가를 바꾼 일은 끝났다고 말하기 전에 요청한 부분을 하나씩 확인하고, 빠진 것은 그대로 말해요."
 }
