@@ -1,13 +1,17 @@
 // What agents read of the terminals and how they type into one (ADR 0088): the sessions, the text a
 // session's program printed last (its kept tail, escape sequences taken out), and text typed into
 // its program. Typing runs whatever the shell makes of it, so the manifest marks endue.terminal.send
-// irreversible: an agent's call waits for the person's approval with the text shown (ADR 0078). No DOM.
+// irreversible: an agent's call waits for the person's approval with the text shown (ADR 0078). An
+// agent types only into a terminal it opened, whose program the core confined to its grants; the
+// person's own shells are theirs (ADR 0693). No DOM.
 import { decode } from "./output.js";
 
 /**
  * @typedef {import("@endue-ai/app-sdk").AppCommands} AppCommands
  * @typedef {ReturnType<typeof import("./sessions.js").createTerminals>} Terminals
  * @typedef {import("./output.js").Chunk} Chunk
+ * @typedef {import("./types.js").Session} Session
+ * @typedef {import("@endue-ai/app-sdk").Invocation} Invocation
  * @typedef {{ isWrapped: boolean, translateToString(trimRight?: boolean): string }} ScrollbackLine
  * @typedef {{ length: number, getLine(index: number): ScrollbackLine | undefined }} Scrollback
  */
@@ -38,6 +42,85 @@ export function plainText(/** @type {Chunk[]} */ chunks) {
     .split("\n")
     .map((line) => line.replace(/\r$/, "").split("\r").at(-1) ?? "")
     .join("\n");
+}
+
+/** The callers that act on their own: an agent, an MCP server, a routine (ADR 0590). */
+const ACTORS = ["agent:", "mcp:", "routine:"];
+/** Whether an agent, an MCP server or a routine made the call, or it was made on its behalf. */
+const byAnActor = (/** @type {Invocation | undefined} */ invocation) =>
+  [invocation?.caller, invocation?.onBehalfOf].some(
+    (who) => !!who && ACTORS.some((prefix) => who.startsWith(prefix)),
+  );
+
+/**
+ * The agent a program started for `invocation` runs for, as the core finds it (ADR 0692): the one
+ * the call was made on behalf of, else the caller, when that is an agent. The core confines it to
+ * that agent's grants; an MCP server's or a routine's call names nobody there, so none here.
+ * @returns {{ invocationId: string, agent: string } | undefined}
+ */
+export const agentOf = (/** @type {Invocation | undefined} */ invocation) => {
+  const who = invocation?.onBehalfOf ?? invocation?.caller;
+  return invocation && who?.startsWith("agent:")
+    ? { invocationId: invocation.invocationId, agent: who }
+    : undefined;
+};
+
+/**
+ * Which agent each session's program was started for (ADR 0693). `launch` starts it, for the
+ * agent's invocation when there is one (named on the restart that leads to it); a launch for the
+ * person (a restart, a reload) leaves it the person's. An agent's restart of a running program
+ * waits, within its call, until the program ended and the next one started, at most `ms`.
+ * @param {(session: Session, invocationId?: string) => Promise<void>} launch
+ */
+export function createOwners(launch, ms = 5000) {
+  /** @type {WeakMap<Session, string>} */
+  const owner = new WeakMap();
+  /** @type {WeakMap<Session, { invocationId: string, agent: string }>} */
+  const queued = new WeakMap();
+  /** @type {WeakMap<Session, () => void>} */
+  const waiting = new WeakMap();
+  return {
+    /** Start the session's program, for `invocationId` and `agent` or for what a restart named. */
+    async launch(
+      /** @type {Session} */ session,
+      /** @type {string | undefined} */ invocationId = undefined,
+      /** @type {string | undefined} */ agent = undefined,
+    ) {
+      const by = queued.get(session);
+      queued.delete(session);
+      owner.delete(session);
+      await launch(session, invocationId ?? by?.invocationId);
+      const who = agent ?? by?.agent;
+      if (who && session.procId) owner.set(session, who);
+    },
+    /** The agent the session's program runs for; none for the person's. */
+    of: (/** @type {Session} */ session) => owner.get(session),
+    /** Restart through `go`, for `by` or for the person; an agent's waits for the new program. */
+    async restart(
+      /** @type {Session} */ session,
+      /** @type {() => Promise<void>} */ go,
+      /** @type {{ invocationId: string, agent: string } | undefined} */ by,
+    ) {
+      if (by) queued.set(session, by);
+      else queued.delete(session);
+      await go();
+      if (!by || !session.relaunch) return;
+      /** @type {ReturnType<typeof setTimeout> | undefined} */
+      let timer;
+      const started = await new Promise((done) => {
+        waiting.set(session, () => done(true));
+        timer = setTimeout(() => done(false), ms);
+      });
+      clearTimeout(timer);
+      waiting.delete(session);
+      if (started) return;
+      session.relaunch = false;
+      queued.delete(session);
+      throw new Error(`${session.title} did not end, so it was not restarted.`);
+    },
+    /** The program a restart ended was started again. */
+    relaunched: (/** @type {Session} */ session) => waiting.get(session)?.(),
+  };
 }
 
 /** Join cells that wrap onto another row while keeping the first row number. @param {Scrollback} buffer */
@@ -130,8 +213,14 @@ export function wireAgent(commands, app, showFind, scrollback) {
     };
   });
 
-  commands.on("endue.terminal.send", (args) => {
+  commands.on("endue.terminal.send", (args, invocation) => {
     const session = sessionOf(args);
+    const owner = app.ownerOf(session.id);
+    if (byAnActor(invocation) && (!owner || owner !== agentOf(invocation)?.agent))
+      throw new Error(
+        `You did not open ${session.title}, or the person started it again as theirs, so you ` +
+          "cannot type into it: open your own with endue.terminal.new and type there.",
+      );
     const { text, enter } = /** @type {{ text?: unknown, enter?: unknown }} */ (args ?? {});
     if (typeof text !== "string" || text.length > SEND_MAX)
       throw new Error(`Say what to type: text, ${SEND_MAX} characters at most.`);

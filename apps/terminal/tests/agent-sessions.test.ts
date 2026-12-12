@@ -18,12 +18,15 @@ async function invoke(
   const invocationId = `i-${next}`;
   host.emit({ event: "cmd.invoked", data: { id, invocationId, caller, args, ...extra } });
   await settle();
-  const answer = host.calls
+  return { invocationId, answer: answerOf({ host } as Mounted, invocationId) };
+}
+
+/** The app's cmd.answer for `invocationId`, once it answered. */
+const answerOf = ({ host }: Mounted, invocationId: string) =>
+  host.calls
     .filter((call) => call.method === "cmd.answer")
     .map((call) => call.params as { invocationId: string; result?: unknown; error?: unknown })
     .find((params) => params.invocationId === invocationId);
-  return { invocationId, answer };
-}
 
 const spawns = (mounted: Mounted) =>
   mounted.params("proc.spawn").map((p) => (p as { invocationId?: string }).invocationId);
@@ -74,12 +77,32 @@ describe("a terminal an agent opens (ADR 0693)", () => {
     await mounted.settle();
     expect(mounted.params("proc.kill")).toMatchObject([{ procId: "p1", signal: "term" }]);
     mounted.host.emit({ event: "proc.exit", data: { procId: "p1", code: 0 } });
-    const { invocationId, answer } = await going;
+    const { invocationId } = await going;
     await mounted.settle();
     expect(spawns(mounted)).toEqual([undefined, invocationId]);
-    expect(answer).not.toHaveProperty("error");
+    expect(answerOf(mounted, invocationId)).toMatchObject({ invocationId });
+    expect(answerOf(mounted, invocationId)).not.toHaveProperty("error");
     const typed = await invoke(mounted, "endue.terminal.send", { text: "ls" }, "agent:eris");
     expect(typed.answer).not.toHaveProperty("error");
+  });
+
+  it("does not start the program again for the agent once its call has given up", async () => {
+    const mounted = await mount({ restartMs: 20 });
+    const { invocationId } = await invoke(
+      mounted,
+      "endue.terminal.restart",
+      { session: "t-1", force: true },
+      "agent:eris",
+    );
+    await new Promise((done) => setTimeout(done, 40));
+    await mounted.settle();
+    expect(answerOf(mounted, invocationId)).toMatchObject({
+      error: { message: expect.stringContaining("did not end") },
+    });
+    // The program ends later: it is not started again, for the agent or the person.
+    mounted.host.emit({ event: "proc.exit", data: { procId: "p1", code: 0 } });
+    await mounted.settle();
+    expect(spawns(mounted)).toEqual([undefined]);
   });
 });
 
