@@ -53,12 +53,24 @@ impl Core {
     /// Serve computer.volumes.* and computer.trash.empty through `volumes`: macOS's tools in the
     /// app, a fake in tests.
     pub fn with_volumes(self, volumes: Arc<dyn Volumes>) -> Self {
-        *self.computer.disks.volumes.write().unwrap_or_else(|e| e.into_inner()) = volumes;
+        *self
+            .computer
+            .disks
+            .volumes
+            .write()
+            .unwrap_or_else(|e| e.into_inner()) = volumes;
         self
     }
 
     fn volumes(&self) -> Arc<dyn Volumes> {
-        Arc::clone(&self.computer.disks.volumes.read().unwrap_or_else(|e| e.into_inner()))
+        Arc::clone(
+            &self
+                .computer
+                .disks
+                .volumes
+                .read()
+                .unwrap_or_else(|e| e.into_inner()),
+        )
     }
 
     pub(crate) fn computer_volumes(&self, caller: &str, params: ComputerSeeParams) -> Answer {
@@ -70,8 +82,17 @@ impl Core {
         })
     }
 
-    pub(crate) fn computer_eject(&self, caller: &str, params: ComputerVolumesEjectParams) -> Answer {
-        self.disk_act(caller, params.scope, params.invocation_id.as_deref(), "eject")?;
+    pub(crate) fn computer_eject(
+        &self,
+        caller: &str,
+        params: ComputerVolumesEjectParams,
+    ) -> Answer {
+        self.disk_act(
+            caller,
+            params.scope,
+            params.invocation_id.as_deref(),
+            "eject",
+        )?;
         let volumes = self.volumes();
         let volume = volumes::find(volumes.as_ref(), Path::new(&params.path)).map_err(sys_error)?;
         volumes.eject(&volume.path).map_err(sys_error)?;
@@ -133,7 +154,10 @@ impl Core {
         };
         let an_agents = agent.is_some() || agent_of(caller).is_some();
         if an_agents && self.computer_stopped() {
-            return Err(error(ErrorCode::Cancelled, "computer use is stopped".to_owned()));
+            return Err(error(
+                ErrorCode::Cancelled,
+                "computer use is stopped".to_owned(),
+            ));
         }
         Ok(())
     }

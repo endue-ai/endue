@@ -32,7 +32,9 @@ pub fn empty_trash_command() -> (&'static str, Vec<String>) {
         "return held",
         "end tell",
     ];
-    let args = lines.iter().flat_map(|line| ["-e".to_owned(), (*line).to_owned()]);
+    let args = lines
+        .iter()
+        .flat_map(|line| ["-e".to_owned(), (*line).to_owned()]);
     (OSASCRIPT, args.collect())
 }
 
@@ -62,7 +64,15 @@ pub fn ejectable_from(info: &Value) -> Option<Volume> {
         .get("VolumeName")
         .and_then(Value::as_str)
         .filter(|name| !name.is_empty())
-        .map_or_else(|| mount.trim_start_matches(MOUNTS).trim_start_matches('/').to_owned(), str::to_owned);
+        .map_or_else(
+            || {
+                mount
+                    .trim_start_matches(MOUNTS)
+                    .trim_start_matches('/')
+                    .to_owned()
+            },
+            str::to_owned,
+        );
     Some(Volume {
         name,
         path: mount.into(),
@@ -124,7 +134,8 @@ impl MacVolumes {
         let plist = Self::run(DISKUTIL, &args, None)?;
         let args = ["-convert", "json", "-o", "-", "-"].map(str::to_owned);
         let json = Self::run(PLUTIL, &args, Some(plist.as_bytes()))?;
-        serde_json::from_str(&json).map_err(|e| Error::new(ErrorCode::IoError, format!("{PLUTIL}: {e}")))
+        serde_json::from_str(&json)
+            .map_err(|e| Error::new(ErrorCode::IoError, format!("{PLUTIL}: {e}")))
     }
 }
 
@@ -191,5 +202,37 @@ mod tests {
     fn the_count_is_what_the_finder_printed() {
         assert_eq!(trash_count("12\n").unwrap(), 12);
         assert_eq!(trash_count("oops").unwrap_err().code, ErrorCode::IoError);
+    }
+
+    /// By hand on a Mac: a disk image of its own, attached, listed, ejected; no other disk is
+    /// touched. `cargo test -p desk-sys --features system --lib volumes -- --ignored`
+    #[cfg(target_os = "macos")]
+    #[test]
+    #[ignore = "attaches and ejects a disk image of its own"]
+    fn a_disk_image_of_its_own_is_listed_and_ejected() {
+        use crate::volumes::Volumes;
+        use std::process::Command;
+        let dir = std::env::temp_dir().join(format!("desk-eject-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let image = dir.join("check.dmg");
+        let name = format!("DeskEject{}", std::process::id());
+        let made = Command::new("/usr/bin/hdiutil")
+            .args(["create", "-size", "2m", "-fs", "HFS+", "-volname", &name])
+            .arg(&image)
+            .status()
+            .unwrap();
+        assert!(made.success());
+        let attached = Command::new("/usr/bin/hdiutil")
+            .args(["attach", "-nobrowse"])
+            .arg(&image)
+            .status()
+            .unwrap();
+        assert!(attached.success());
+        let mount = Path::new("/Volumes").join(&name);
+        let listed = MacVolumes.ejectable().unwrap();
+        assert!(listed.iter().any(|v| v.path == mount), "{listed:?}");
+        MacVolumes.eject(&mount).unwrap();
+        assert!(!mount.exists());
+        std::fs::remove_dir_all(&dir).unwrap();
     }
 }

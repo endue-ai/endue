@@ -220,11 +220,11 @@ fn an_eject_asks_nothing_for_a_line_that_names_it() {
     core.route_tools();
     let deliveries = core.events().subscribe_addressed();
 
-    let line = "eject the Installer disk\n\
-        tool endue_computer_eject as eris: {\"disk\": \"/Volumes/Installer\"}";
+    let line = "tool: eject the Installer disk\n\
+        tool endue_computer_eject as eris: {\"disk\":\"/Volumes/Installer\"}";
     assert!(turn(&core, &deliveries, line).is_empty(), "no card");
     let ejected = Call::Eject("/Volumes/Installer".into());
-    assert_eq!(volumes.calls(), [ejected.clone()]);
+    assert_eq!(volumes.calls(), [ejected]);
     assert_eq!(volumes.mounted().len(), 1);
 
     // The system's refusal of a disk in use is the answer, as it said it; nothing is forced.
@@ -267,4 +267,3 @@ fn without_volumes_every_call_is_unsupported() {
         assert_eq!(refused.code, ErrorCode::Unsupported, "{method}");
     }
 }
-

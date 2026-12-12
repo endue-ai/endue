@@ -15,7 +15,7 @@ use crate::{Error, ErrorCode};
 pub use crate::volumes_fake::{Call, FakeVolumes};
 #[cfg(target_os = "macos")]
 pub use crate::volumes_mac::MacVolumes;
-pub use crate::volumes_mac::{ejectable_from, eject_command, empty_trash_command, trash_count};
+pub use crate::volumes_mac::{eject_command, ejectable_from, empty_trash_command, trash_count};
 
 /// A disk that can be ejected: its name and where it is mounted.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -46,7 +46,10 @@ pub fn find(volumes: &dyn Volumes, path: &Path) -> Result<Volume, Error> {
         .into_iter()
         .find(|volume| volume.path == wanted)
         .ok_or_else(|| {
-            let none = format!("no disk that can be ejected is mounted at {}", path.display());
+            let none = format!(
+                "no disk that can be ejected is mounted at {}",
+                path.display()
+            );
             Error::new(ErrorCode::NotFound, none)
         })
 }

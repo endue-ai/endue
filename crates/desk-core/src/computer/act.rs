@@ -144,14 +144,14 @@ impl Core {
             // A hide is undone by showing the app again (ADR 0662): no card, as a move.
             let hides = !act.actions.is_empty()
                 && act.actions.iter().all(|a| {
-                matches!(
-                    a,
-                    Action::App {
-                        op: AppOp::Hide,
-                        ..
-                    }
-                )
-            });
+                    matches!(
+                        a,
+                        Action::App {
+                            op: AppOp::Hide,
+                            ..
+                        }
+                    )
+                });
             let harmless = hides
                 || matches!(
                     act.method,

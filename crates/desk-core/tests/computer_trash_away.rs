@@ -61,7 +61,10 @@ fn emptying_the_trash_is_held_for_a_run_without_the_person() {
     call(&core, "desk", "routines.set", json!({ "routine": routine })).unwrap();
     call(&core, "desk", "routines.run", json!({ "id": "tidy" })).unwrap();
     let (run, approvals) = until_ended(&core, &deliveries);
-    assert!(approvals.is_empty(), "no card for an empty chair: {approvals:?}");
+    assert!(
+        approvals.is_empty(),
+        "no card for an empty chair: {approvals:?}"
+    );
     assert_eq!(run["waits"].as_array().unwrap().len(), 1, "{run}");
     let listed = call(&core, "desk", "routines.list", json!({})).unwrap();
     assert_eq!(listed["held"][0]["command"], id);

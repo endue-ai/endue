@@ -22,7 +22,11 @@ fn hide_hides_the_app_named_and_the_list_reports_it_hidden() {
             op: AppOp::Hide,
         })
         .unwrap();
-    assert!(done.summary.starts_with("hide the app of pid 412"), "{}", done.summary);
+    assert!(
+        done.summary.starts_with("hide the app of pid 412"),
+        "{}",
+        done.summary
+    );
     assert_eq!(fake.acts(), [Call::App(PID, AppOp::Hide)]);
     let listed = desk_computer::Computer::apps(fake.as_ref()).unwrap();
     for app in &listed {
