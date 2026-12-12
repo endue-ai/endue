@@ -82,10 +82,10 @@ describe("endue.computer.point", () => {
       handlers: { "computer.point": () => ({ seconds: 4 }) },
     });
     const frame = { x: 40, y: 600, width: 120, height: 36 };
-    const answer = (await host.invoke("endue.computer.point", { frame, caption: "Here" })) as Record<
-      string,
-      unknown
-    >;
+    const answer = (await host.invoke("endue.computer.point", {
+      frame,
+      caption: "Here",
+    })) as Record<string, unknown>;
     expect(sent(host, "computer.ax.find")).toEqual([]);
     expect(sent(host, "computer.point")).toEqual([
       { frame, caption: "Here", scope: { permission: "computer:see" } },

@@ -4,7 +4,7 @@
   "instance": {
     "event": "computer.point",
     "data": {
-      "frame": { "x": 812, "y": 64, "width": 72, "height": 28 },
+      "frame": { "x": 812.5, "y": 64.5, "width": 72.0, "height": 28.0 },
       "caption": "Save is here",
       "seconds": 4
     }

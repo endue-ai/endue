@@ -9,7 +9,7 @@ allows, the apps she may operate, Stop and what she did lately. Off until the pe
 | Command | computer.* | |
 | --- | --- | --- |
 | `endue.computer.look` | `ax.tree` + `screenshot` | the focused window's elements and the screen; reads only |
-| `endue.computer.find` | `ax.find` | elements by role and title; reads only |
+| `endue.computer.find` / `point` | `ax.find` / `ax.find` + `point` | elements by role and title; a ring round one, or a frame she saw, over any app (ADR 0635); reads only |
 | `endue.computer.status` | `permissions.status` | OS permissions, stop state and allowed apps |
 | `endue.computer.apps` | `apps.list` | the running apps; reads only |
 | `endue.computer.click` | `input.click`, or `ax.perform` for an element | |
@@ -20,9 +20,9 @@ allows, the apps she may operate, Stop and what she did lately. Off until the pe
 | `endue.computer.verbs` / `do` | `verbs` / `do` | an app's verbs (reads only); one verb down its ladder, as spoken (ADR 0475) |
 | `endue.computer.windows` / `place` / `window` | `windows` / `windows.act` | windows and work areas (reads only); move, size, minimise, full-screen, close (ADR 0476) |
 
-Acts carry their invocation ID so the core applies the agent's allowlist and records the action
-on the runs board. The app list in `endue.computer.apps` narrows each call (empty allows any app).
-Move and scroll use no approval card. A verb's tier decides its card: `now` none once the app has an
+Acts carry their invocation ID so the core applies the agent's allowlist and records the action on
+the runs board. The app list in `endue.computer.apps` narrows each call (empty allows any app). Move
+and scroll use no approval card. A verb's tier decides its card: `now` none once the app has an
 allowance, `confirm` and `code` (sending, paying, deleting) one at every call, as closing a window
 does. For a card on one app, the person can approve input for the rest of the turn or until they stop
 computer use or change conversations (ADR 0375).
@@ -35,6 +35,6 @@ with `computer.activity`), with Stop; the stop key is Escape held, or `endue.com
 
 ## Testing
 
-`pnpm exec vitest run apps/computer`: `tools.test.ts` (tools map to computer.*), `banner*.test.ts`
-(shown while she operates, Stop), `page.test.ts` (OS status, read again on focus and while one is
-missing, ask, settings, Screen Recording's restart, the app list), `approval-card`, `manifest`.
+`pnpm exec vitest run apps/computer`: `tools.test.ts`, `point.test.ts` (a ring by title or frame),
+`banner*.test.ts` (shown while she operates, Stop), `page.test.ts` (OS status, read again on focus,
+ask, settings, Screen Recording's restart, the app list), `approval-card`, `manifest`.

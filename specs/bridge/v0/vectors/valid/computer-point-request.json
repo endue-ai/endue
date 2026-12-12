@@ -5,7 +5,7 @@
     "id": 21,
     "method": "computer.point",
     "params": {
-      "frame": { "x": 812, "y": 64, "width": 72, "height": 28 },
+      "frame": { "x": 812.5, "y": 64.5, "width": 72.0, "height": 28.0 },
       "caption": "여기 저장 버튼이 있어요",
       "seconds": 5,
       "scope": {
