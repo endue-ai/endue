@@ -456,5 +456,12 @@
   "settingsUi.erisFeedQuiet": "Was sie nicht von sich aus sagt",
   "settingsUi.erisFeedQuietHint": "Sagen Sie direkt nach einer Meldung „sag mir so etwas nicht mehr“, dann landet die Art hier. Auf Nachfrage antwortet sie weiterhin.",
   "settingsUi.erisFeedQuietNone": "Noch nichts",
-  "settingsUi.erisFeedQuietUndo": "{x} wieder sagen"
+  "settingsUi.erisFeedQuietUndo": "{x} wieder sagen",
+  "settingsUi.erisProgress": "Fortschritt",
+  "settingsUi.erisProgressVoice": "Fortschritt ansagen",
+  "settingsUi.erisProgressVoiceHint": "Wenn du per Stimme gefragt hast und die Aufgabe länger als 8 Sekunden dauert, sagt sie bei jedem Abschnitt, wie weit sie ist. Aus, wird es nur angezeigt.",
+  "settingsUi.erisProgressEvery": "Höchstens alle",
+  "settingsUi.erisProgressEveryHint": "Die kürzeste Zeit zwischen zwei Fortschrittsmeldungen.",
+  "settingsUi.erisProgressPercent": "Prozent anzeigen",
+  "settingsUi.erisProgressPercentHint": "Ihre Karte und das HUD zeigen einen Prozentwert mit Balken, wenn die Schritte bekannt sind."
 }

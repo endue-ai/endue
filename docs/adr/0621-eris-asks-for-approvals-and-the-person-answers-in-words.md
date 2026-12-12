@@ -11,6 +11,8 @@ approval), [ADR 0500](0500-routines-run-on-this-computer-and-nobody-approves-for
 (how a held call is answered) and
 [ADR 0641](0641-an-agents-approval-card-has-three-answers-and-no-lasting-one.md) (the card is now
 opt-in). Keeps the tiers of [ADR 0444](0444-a-spoken-command-is-the-persons-own-act.md).
+Amended by [ADR 0623](0623-spoken-approvals-take-the-cards-answers-and-not-her-own-voice.md): the
+card's answers only, an answer window, and her own voice never answering.
 
 ## Context and Problem Statement
 
