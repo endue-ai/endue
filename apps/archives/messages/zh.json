@@ -67,7 +67,7 @@
   "say.noOpen": "文件未能打开。",
   "say.nothing": "没有可解压的内容。",
   "say.noneExtracted": "未解压任何内容。",
-  "say.once": "未解压任何内容：“仅允许一次”只能让归档写入一个文件，而 {name} 有 {count} 个文件要写入。请重新解压，并在本次会话中允许。",
+  "say.once": "未解压任何内容：“允许一次”只能让归档写入一个文件，而 {name} 有 {count} 个文件要写入。请重新解压，并选择“始终允许”。",
   "say.extracting": "正在将 {count} 个文件解压到 {target}。",
   "say.extracted": "已将 {count} 个文件（{size}）解压到 {target}。",
   "say.stopped": "解压了 {done} / {count} 个文件后停止。",
