@@ -1,0 +1,11 @@
+{
+  "target": "PhoneStatusResult",
+  "description": "a state is off, listening or failed",
+  "instance": {
+    "status": {
+      "enabled": true,
+      "state": "paired",
+      "devices": []
+    }
+  }
+}
