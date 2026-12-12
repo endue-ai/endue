@@ -182,6 +182,7 @@ impl Core {
                 text: Some(params.text),
                 mode: mode_out(session.mode()),
                 ends: None,
+                say: None,
             });
         }
         let heard = session.hear(&params.text, params.r#final);
