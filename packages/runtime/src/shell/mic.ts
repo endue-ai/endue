@@ -40,12 +40,13 @@ export function micLabel(ctx: ShellCtx, captures: readonly CaptureInForce[]): st
   return `${ctx.tr("mic")} · ${ctx.tr("on")} · ${who}`;
 }
 
-/** The person pressed the microphone: every capture stops, and Hey Eris with them. */
+/** The person pressed the microphone: every capture stops, Hey Eris and kept listening too. */
 export async function stopEveryCapture(
   ctx: ShellCtx,
   captures: readonly CaptureInForce[],
 ): Promise<void> {
-  if (ctx.store.get().listening) ctx.store.set({ listening: false });
+  const s = ctx.store.get();
+  if (s.listening || s.keepListening) ctx.store.set({ listening: false, keepListening: false });
   const stop = ctx.bridge.audio?.stopCapture;
   if (!stop) return;
   for (const { captureId } of captures) await stop(captureId).catch(() => {});
