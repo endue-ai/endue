@@ -460,5 +460,12 @@
   "settingsUi.erisFeedQuiet": "Ce qu'elle n'évoque plus",
   "settingsUi.erisFeedQuietHint": "Dites « ne me parle plus de ça » juste après une phrase et ce type arrive ici. Elle répond toujours quand vous demandez.",
   "settingsUi.erisFeedQuietNone": "Rien pour l'instant",
-  "settingsUi.erisFeedQuietUndo": "Évoquer à nouveau : {x}"
+  "settingsUi.erisFeedQuietUndo": "Évoquer à nouveau : {x}",
+  "settingsUi.erisProgress": "Avancement",
+  "settingsUi.erisProgressVoice": "Dire l’avancement à voix haute",
+  "settingsUi.erisProgressVoiceHint": "Quand vous avez demandé à voix haute et que la tâche dure plus de 8 secondes, elle dit où elle en est à chaque étape. Désactivé, cela s’affiche seulement.",
+  "settingsUi.erisProgressEvery": "Au plus toutes les",
+  "settingsUi.erisProgressEveryHint": "Le temps minimum entre deux phrases d’avancement.",
+  "settingsUi.erisProgressPercent": "Afficher le pourcentage",
+  "settingsUi.erisProgressPercentHint": "Sa carte et le HUD affichent un pourcentage et une barre quand les étapes sont connues."
 }

@@ -19,6 +19,7 @@ import { type ErisHandle, mountEris } from "../eris/Eris";
 import { mountHalt } from "../eris/halt";
 import { mountHelpers } from "../eris/helpers-panel";
 import { HUD_SETTING } from "../eris/hud";
+import { followRoutineRuns } from "../eris/progress-mount";
 import { mountSpeakUp } from "../eris/speak-up";
 import { mountFeed } from "../feed/speak";
 import { runGesture } from "../gesture";
@@ -288,7 +289,9 @@ export function mountDesk(options: DeskOptions): Desk {
     mountPromises(ctx, options.core),
     // "Stop everything" and "resume" (JV-10): what the core stopped, said and noticed.
     mountHalt(ctx, options.core),
-    // How she does, counted on this computer, and what Settings and agents read of it (ADR 0665).
+    // The routine runs the person started get progress lines too (ADR 0670).
+    followRoutineRuns(ctx, options.core),
+    // How she does, counted on this computer, and what Settings reads of it (ADR 0665).
     mountMetrics(ctx),
     briefing.dispose,
     // What waits for the person's word she asks, and hears the answer in words (ADR 0621).

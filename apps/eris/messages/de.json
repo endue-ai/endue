@@ -77,5 +77,6 @@
   "hud.choices": "Sagen Sie eine Nummer oder wählen Sie",
   "hud.timer": "Timer",
   "hud.due": "Wie gewünscht",
-  "hud.timers": "Laufende Timer"
+  "hud.timers": "Laufende Timer",
+  "hud.progress": "Fortschritt"
 }

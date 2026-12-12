@@ -77,5 +77,6 @@
   "hud.choices": "说出编号，或选一个",
   "hud.timer": "计时器",
   "hud.due": "提醒时间到",
-  "hud.timers": "正在运行的计时器"
+  "hud.timers": "正在运行的计时器",
+  "hud.progress": "进度"
 }
