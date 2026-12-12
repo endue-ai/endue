@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ABILITIES } from "../eris/abilities";
+import { SETUP } from "../eris/setup-walk";
 import { GESTURES, routeOf } from "./route";
 
 const to = (text: string, proposing = true) => routeOf(text, proposing).to;
@@ -11,6 +12,14 @@ describe("the talk line's routes", () => {
     expect(to("what can you do", false)).toBe("abilities");
     expect(GESTURES.abilities).toBe(ABILITIES);
     expect(to("뭐 할 수 있어? 메일 정리 좀 해 줘")).toBe("talk");
+  });
+
+  it("walks through what Eris needs at once, brain or not (#1347)", () => {
+    for (const line of ["Eris 설정", "set up Eris", "Erisの設定", "设置 Eris", "Eris einrichten"])
+      expect(to(line), line).toBe("setup");
+    expect(to("configurer Eris", false)).toBe("setup");
+    expect(GESTURES.setup).toBe(SETUP);
+    expect(to("Eris 설정에서 목소리 바꿔 줘")).not.toBe("setup");
   });
 
   it("shows the workers directly and sends app creation to Eris for delegation", () => {
