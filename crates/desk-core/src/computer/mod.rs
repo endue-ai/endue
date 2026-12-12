@@ -3,7 +3,8 @@
 //! flag, and where the screenshots of agents' acts are kept. `act` is the pipeline every act takes,
 //! `read` the see methods, `point` the ring that shows where something is (ADR 0635), `runs` the
 //! record on the runs board and the activity events, `verbs` a verb down its app's ladder
-//! (`ladders`, shared with hands-free use), `map` the bridge's shapes.
+//! (`ladders`, shared with hands-free use), `volumes` the disks to eject and the Trash (ADR 0662),
+//! `map` the bridge's shapes.
 
 mod act;
 mod allowances;
@@ -14,6 +15,7 @@ mod point;
 mod read;
 mod runs;
 mod verbs;
+mod volumes;
 mod windows;
 
 use std::cell::RefCell;
@@ -56,6 +58,8 @@ pub(crate) struct Seat {
     shots: RwLock<Option<PathBuf>>,
     stop: StopFlag,
     taken: AtomicU64,
+    /// The disks to eject and the Trash (`volumes`, ADR 0662).
+    disks: volumes::Disks,
 }
 
 impl Seat {

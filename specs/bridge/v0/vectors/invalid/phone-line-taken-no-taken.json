@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "a verdict says whether the line was taken",
+  "instance": {
+    "id": 27,
+    "method": "phone.lineTaken",
+    "params": { "lineId": "l-3", "reply": "보냈어요." }
+  }
+}

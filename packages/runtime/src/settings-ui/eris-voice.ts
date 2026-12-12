@@ -9,9 +9,15 @@
  * with each line (ADR 0615) has its switch and the apps kept out of it, as a group of its own; her
  * manner (ADR 0616), how she addresses the person and how much she says, another. Speaking first
  * (ADR 0625) is the group of her feed's switches (`eris-feed.ts`); Briefing (ADR 0626) is how she
- * opens the day and closes it (`eris-briefing.ts`). What she needs (#1317, ADR 0643) lists the
- * system's permissions and what each one is for (`eris-needs.ts`). Only the person changes these:
- * an agent writes its own settings, never the desk's.
+ * opens the day and closes it (`eris-briefing.ts`); Promises and timers (ADR 0650) lists what she
+ * promised to say and cancels it (`eris-promises.ts`); Your phrases (ADR 0622) lists what she was
+ * taught to run on a phrase (`eris-protocols.ts`); Progress (ADR 0670) is how she tells how far
+ * along she is (`eris-progress.ts`); How Eris is doing (ADR 0666) is each measure against its
+ * target and the switch that counts them (`eris-metrics.ts`); What Eris keeps (ADR 0667) lists
+ * every store she keeps about the person, to open or erase (`eris-keeps.ts`); Response time (ADR 0611) shows how
+ * quickly she answered (`eris-latency.ts`); What Eris needs (ADR 0643) lists the system's
+ * permissions and what each one is for (`eris-needs.ts`). Only the person changes these: an agent
+ * writes its own settings, never the desk's.
  */
 import type { Commands } from "../commands";
 import {
@@ -30,7 +36,13 @@ import { h } from "../shell/dom";
 import { type SettingsCopy, type SettingsLanguage, settingsText } from "./copy";
 import { mountBriefingSettings } from "./eris-briefing";
 import { mountFeedSettings } from "./eris-feed";
+import { mountKeepsSettings } from "./eris-keeps";
+import { erisLatency } from "./eris-latency";
+import { mountMetricsSettings } from "./eris-metrics";
 import { mountNeedsSettings } from "./eris-needs";
+import { mountProgressSettings } from "./eris-progress";
+import { mountPromiseSettings } from "./eris-promises";
+import { mountProtocolSettings } from "./eris-protocols";
 import { settingsIcon } from "./icons";
 import type { SettingsSection } from "./panels";
 
@@ -229,6 +241,16 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
   const feed = mountFeedSettings(settings, language);
   // How she opens the day and closes it (ADR 0626).
   const briefing = mountBriefingSettings(settings, commands, language);
+  // What she promised to say, and a Cancel for each (ADR 0650).
+  const promises = mountPromiseSettings(commands, language);
+  // What she runs on a phrase she was taught (ADR 0622).
+  const phrases = mountProtocolSettings(settings, commands, language);
+  // How she tells how far along she is (ADR 0670).
+  const progress = mountProgressSettings(settings, language);
+  // How she does, against her targets (ADR 0666).
+  const metrics = mountMetricsSettings(settings, commands, language);
+  // Everything she keeps about the person, to open or erase (ADR 0667).
+  const keeps = mountKeepsSettings(commands, language);
   // The system's permissions she uses, where the desk can read them (ADR 0643).
   const needs = mountNeedsSettings(commands, language);
   const el = h(
@@ -254,8 +276,15 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
     ),
     feed.el,
     briefing.el,
+    promises.el,
+    phrases.el,
+    progress.el,
+    metrics.el,
+    keeps.el,
     ...(needs.el ? [needs.el] : []),
     ...(options.more ?? []),
+    // How quickly she answered (ADR 0611).
+    erisLatency(language),
     approvals,
   );
   return {
@@ -264,6 +293,11 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
       off();
       feed.dispose();
       briefing.dispose();
+      promises.dispose();
+      phrases.dispose();
+      progress.dispose();
+      metrics.dispose();
+      keeps.dispose();
       needs.dispose();
     },
   };

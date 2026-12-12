@@ -5,7 +5,9 @@
  * its own), then the weather, the day's schedule, the runs that ended overnight, important mail
  * and what waits. The evening one says what ended today, what was held and how tomorrow starts,
  * what is left, what runs tonight and tomorrow's weather. A part with nothing to say keeps quiet
- * in speech and says so on the card; a day with nothing at all is one short line. Pure.
+ * in speech and says so on the card; a day with nothing at all is one short line. On speakers
+ * (ADR 0629) she says the quiet speech: counts and times, never an event's title or a sender, which
+ * stay on the card. Pure.
  */
 import type { EventItem, Language } from "@endue-ai/bridge";
 import { waitingText } from "../eris/waiting";
@@ -32,6 +34,8 @@ interface Said {
   part: Part;
   label: Row["label"];
   sentence?: string;
+  /** The sentence with no title or sender in it, for the speakers (ADR 0629). */
+  aloud?: string;
   line: string;
   entries: string[];
 }
@@ -91,7 +95,10 @@ const mailPart = (facts: Facts, speak: boolean): Said => {
     mail.length === 1
       ? briefingText(lang, "mail.one", { from: senderOf(first), title: first.title })
       : briefingText(lang, "mail.many", { count: mail.length, from: senderOf(first) });
-  return { part: "mail", label, ...(speak ? { sentence } : {}), line: sentence, entries };
+  const aloud = briefingText(lang, "mail.quiet", {
+    mail: briefingText(lang, "mails.count", { count: mail.length }),
+  });
+  return { part: "mail", label, ...(speak ? { sentence, aloud } : {}), line: sentence, entries };
 };
 
 const waitingPart = (facts: Facts, speak: boolean): Said => {
@@ -133,13 +140,20 @@ const schedulePart = (facts: Facts): Said => {
     const first = today.find((e) => !e.allDay) ?? today[0];
     if (!first)
       return { part: "schedule", label, line: briefingText(lang, "schedule.none"), entries };
+    const counted = briefingText(lang, "events.count", { count: today.length });
+    const when = whenText(lang, first);
     const sentence = briefingText(lang, "schedule.some", {
-      events: briefingText(lang, "events.count", { count: today.length }),
+      events: counted,
       title: first.title,
-      when: whenText(lang, first),
+      when,
       count: today.length,
     });
-    return { part: "schedule", label, sentence, line: sentence, entries };
+    const aloud = briefingText(lang, "schedule.someQuiet", {
+      events: counted,
+      when,
+      count: today.length,
+    });
+    return { part: "schedule", label, sentence, aloud, line: sentence, entries };
   }
   const held = events.filter(
     (e) => Date.parse(e.start) < now && Date.parse(e.start) >= midnight(now),
@@ -151,23 +165,34 @@ const schedulePart = (facts: Facts): Said => {
   const entries = next.slice(0, ENTRIES).map((e) => eventEntry(lang, e));
   const count = held.length;
   const heldText = briefingText(lang, "events.count", { count });
-  const sentence =
+  const when = first ? whenText(lang, first) : "";
+  const [sentence, aloud] =
     count > 0 && first
-      ? briefingText(lang, "schedule.both", {
-          events: heldText,
-          title: first.title,
-          when: whenText(lang, first),
-          count,
-        })
+      ? [
+          briefingText(lang, "schedule.both", {
+            events: heldText,
+            title: first.title,
+            when,
+            count,
+          }),
+          briefingText(lang, "schedule.bothQuiet", { events: heldText, when, count }),
+        ]
       : count > 0
-        ? briefingText(lang, "schedule.held", { events: heldText, count })
+        ? [briefingText(lang, "schedule.held", { events: heldText, count })]
         : first
-          ? briefingText(lang, "schedule.tomorrow", {
-              title: first.title,
-              when: whenText(lang, first),
-            })
-          : briefingText(lang, "schedule.free");
-  return { part: "schedule", label, sentence, line: sentence, entries };
+          ? [
+              briefingText(lang, "schedule.tomorrow", { title: first.title, when }),
+              briefingText(lang, "schedule.tomorrowQuiet", { when }),
+            ]
+          : [briefingText(lang, "schedule.free")];
+  return {
+    part: "schedule",
+    label,
+    sentence,
+    ...(aloud ? { aloud } : {}),
+    line: sentence,
+    entries,
+  };
 };
 
 const tonightPart = (facts: Facts): Said => {
@@ -216,7 +241,8 @@ export function assemble(facts: Facts, on: (part: Part) => boolean): Briefing {
   }
   const open =
     facts.greeting.trim() || briefingText(lang, morning ? "open.morning" : "open.evening");
-  const sentences = [open, ...said(facts, parts, on)].slice(0, 6);
+  const sentences = [open, ...said(facts, parts, on, false)].slice(0, 6);
+  const quiet = [open, ...said(facts, parts, on, true)].slice(0, 6);
   return {
     kind,
     title: briefingText(lang, morning ? "title.morning" : "title.evening", {
@@ -224,12 +250,16 @@ export function assemble(facts: Facts, on: (part: Part) => boolean): Briefing {
     }),
     sentences,
     speech: sentences.join(" "),
+    quiet: quiet.join(" "),
     rows: parts.map(({ part, label, line, entries }) => ({ part, label, line, entries })),
   };
 }
 
-/** The sentences after the opening: a quiet day is one line; the evening's left is one. */
-function said(facts: Facts, parts: Said[], on: (part: Part) => boolean): string[] {
+/**
+ * The sentences after the opening: a quiet day is one line; the evening's left is one. `quiet`
+ * takes each part's sentence with no title or sender in it, where it has one.
+ */
+function said(facts: Facts, parts: Said[], on: (part: Part) => boolean, quiet: boolean): string[] {
   const morning = facts.kind === "morning";
   const busy =
     (on("overnight") && facts.ended.length > 0) ||
@@ -253,7 +283,8 @@ function said(facts: Facts, parts: Said[], on: (part: Part) => boolean): string[
       if (sentence) out.push(sentence);
       continue;
     }
-    if (part.sentence) out.push(part.sentence);
+    const sentence = quiet ? (part.aloud ?? part.sentence) : part.sentence;
+    if (sentence) out.push(sentence);
   }
   return out;
 }

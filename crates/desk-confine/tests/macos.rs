@@ -137,3 +137,102 @@ fn children_are_confined_with_it() {
         &["child", "read", note.to_str().unwrap()]
     ));
 }
+
+/// Run the probe with no confinement: whether the same access works for the OS user, so a refusal
+/// confined is the profile's and not the file's own permissions.
+fn unconfined(args: &[&str]) -> bool {
+    Command::new(PROBE)
+        .args(args)
+        .output()
+        .is_ok_and(|o| o.status.success())
+}
+
+#[test]
+fn the_data_volume_is_not_a_second_way_to_a_path() {
+    let (granted, outside) = setup("data-volume");
+    let secret = outside.join("secret.txt");
+    let through = Path::new("/System/Volumes/Data").join(secret.strip_prefix("/").unwrap());
+    let through = through.to_str().unwrap();
+    assert!(unconfined(&["read", through]), "{through} reads unconfined");
+    assert!(!probe(&granted, true, &["read", through]));
+    // A granted file still reads by its own path.
+    let note = granted.join("in/note.txt");
+    assert!(probe(&granted, true, &["read", note.to_str().unwrap()]));
+}
+
+#[test]
+fn system_folders_that_hold_no_program_stay_shut() {
+    let (granted, _) = setup("system");
+    // What was installed and when, and other programs' machine-wide data: no program needs them
+    // to run.
+    for path in [
+        "/Library/Receipts/InstallHistory.plist",
+        "/Library/Application Support",
+        "/Library/Logs",
+    ] {
+        if unconfined(&["open", path]) {
+            assert!(!probe(&granted, true, &["open", path]), "{path}");
+        }
+    }
+    // What every program reads to start still reads.
+    for path in [
+        "/Library/Preferences/.GlobalPreferences.plist",
+        "/System/Library/CoreServices/SystemVersion.plist",
+        "/private/etc/hosts",
+    ] {
+        if unconfined(&["open", path]) {
+            assert!(probe(&granted, true, &["open", path]), "{path}");
+        }
+    }
+}
+
+#[test]
+fn only_the_devices_a_program_uses_open() {
+    let (granted, _) = setup("devices");
+    for device in ["/dev/null", "/dev/zero", "/dev/random", "/dev/urandom"] {
+        assert!(probe(&granted, true, &["open", device]), "{device}");
+    }
+    for device in [
+        "/dev/auditsessions",
+        "/dev/fsevents",
+        "/dev/aes_0",
+        "/dev/lockstat",
+    ] {
+        if unconfined(&["open", device]) {
+            assert!(!probe(&granted, true, &["open", device]), "{device}");
+        }
+    }
+}
+
+#[test]
+fn it_cannot_start_another_app_or_job_through_the_systems_services() {
+    let (granted, _) = setup("services");
+    // It runs programs: what is refused is the service, not the start.
+    assert!(probe(&granted, true, &["exec", "/usr/bin/true"]));
+    assert!(!probe(
+        &granted,
+        true,
+        &["exec", "/usr/bin/open", "-g", "-j", "-a", "Calculator"]
+    ));
+    let label = format!("ai.endue.desk-confine-test.{}", std::process::id());
+    let submitted = probe(
+        &granted,
+        true,
+        &[
+            "exec",
+            "/bin/launchctl",
+            "submit",
+            "-l",
+            &label,
+            "--",
+            "/usr/bin/true",
+        ],
+    );
+    let _ = Command::new("/bin/launchctl")
+        .args(["remove", &label])
+        .output();
+    assert!(
+        !submitted,
+        "a job submitted to launchd runs outside the sandbox"
+    );
+}

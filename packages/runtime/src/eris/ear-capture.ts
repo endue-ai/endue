@@ -60,12 +60,15 @@ export type NoEar = "unheard" | "speech-refused";
  * microphone, or there is none. With `wake`, a wake capture (ADR 0503): it hears nothing until her
  * name, then calls `onWake`; `unlearned` when no saying of her name is learned yet. Otherwise, while
  * `cloud` is on, endue AI hears the turn too (ADR 0515); a wake capture never sends it anything.
+ * With `echo`, her voice played through the desk is taken out of it (ADR 0610); null where the
+ * desk cannot take it out.
  */
 export async function captureEar(
   capture: NonNullable<ShellBridge["audio"]["capture"]>,
   lang: AudioLang,
   wake?: { onWake(): void },
   cloud?: CloudEar,
+  echo?: boolean,
 ): Promise<Ear | NoEar | "unlearned" | null> {
   const turn = !wake && cloud?.on() ? new TurnAudio() : undefined;
   let latest: Bands = SILENT;
@@ -86,6 +89,7 @@ export async function captureEar(
     {
       transcribe: { lang },
       ...(wake ? { wakeWord: true, onWake: () => wake.onWake() } : {}),
+      ...(echo ? { echo: true } : {}),
       onHeard: (text, done) => {
         words = text;
         if (!done) return;
@@ -95,6 +99,10 @@ export async function captureEar(
     },
   ).catch(() => null);
   if (!mic || typeof mic === "string") return mic;
+  if (echo && mic.echo !== true) {
+    await mic.stop().catch(() => {});
+    return null;
+  }
   return {
     live: true,
     words: true,

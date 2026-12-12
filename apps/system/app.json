@@ -6,7 +6,7 @@
   "entry": "ui/index.html",
   "autoload": true,
   "messages": "messages",
-  "description": "The computer itself (ADR 0470, ADR 0471): its volume, mute, light or dark mode, power, Wi-Fi, Bluetooth, brightness and do-not-disturb on one page, with the same controls Eris and other agents use, keeping it awake, and lock, sleep, restart and shut down.",
+  "description": "The computer itself (ADR 0470, ADR 0471, ADR 0660): its volume, mute, sound output, what is playing, light or dark mode, input source, power, Wi-Fi, Bluetooth, brightness and do-not-disturb on one page, with the same controls Eris and other agents use, keeping it awake, and lock, sleep, restart and shut down.",
   "permissions": [
     {
       "permission": "system:read"
@@ -45,7 +45,14 @@
           "소리",
           "다크 모드",
           "잠금",
-          "재시작"
+          "재시작",
+          "output",
+          "play",
+          "pause",
+          "input source",
+          "출력",
+          "재생",
+          "입력 소스"
         ],
         "runs": {
           "command": "desk.apps.open",
@@ -58,7 +65,7 @@
         "id": "endue.system.state",
         "title": "System: Read the computer's state",
         "titleMessage": "command.state",
-        "description": "Read the computer's output volume (0 to 100), whether sound is muted, the appearance (light or dark) and the power source with the battery's charge.",
+        "description": "Read the computer's output volume (0 to 100), whether sound is muted, the sound output devices and the current one (outputs), the keyboard input sources and the current one (inputSources), the appearance (light or dark) and the power source with the battery's charge.",
         "agent": true,
         "args": {
           "type": "object",
@@ -79,6 +86,12 @@
               "enum": ["light", "dark"]
             },
             "power": {
+              "type": "object"
+            },
+            "outputs": {
+              "type": "object"
+            },
+            "inputSources": {
               "type": "object"
             }
           }
@@ -508,18 +521,168 @@
         "id": "endue.system.open-settings",
         "title": "System: Open a settings pane",
         "titleMessage": "command.openSettings",
-        "description": "Open a pane of the system's settings for the person: wifi (join a network), bluetooth (pair or forget a device), displays or focus. Use it when a command answered unsupported, or for what stays the person's.",
+        "description": "Open a pane of the system's settings for the person: wifi (join a network), bluetooth (pair or forget a device), displays (Night Shift, True Tone), focus, sound (outputs), keyboard (backlight, input sources) or battery (Low Power Mode). Use it when a command answered unsupported, or for what stays the person's.",
         "agent": true,
         "args": {
           "type": "object",
           "properties": {
             "pane": {
-              "enum": ["wifi", "bluetooth", "displays", "focus"]
+              "enum": ["wifi", "bluetooth", "displays", "focus", "sound", "keyboard", "battery"]
             }
           },
           "additionalProperties": false,
           "required": ["pane"]
         }
+      },
+      {
+        "id": "endue.system.output",
+        "title": "System: Play sound on another output",
+        "titleMessage": "command.output",
+        "description": "Play the computer's sound on another output device: id is one of the outputs endue.system.state lists (speakers, headphones, a display). Answers the state before and after; the person can undo it. Answers { unsupported: true, pane: \"sound\" } where the computer has no way.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          },
+          "additionalProperties": false,
+          "required": ["id"]
+        },
+        "undo": "endue.system.restore"
+      },
+      {
+        "id": "endue.system.input-source",
+        "title": "System: Type in another input source",
+        "titleMessage": "command.inputSource",
+        "description": "Switch typing to another of the keyboard input sources the person enabled: id is one of the inputSources endue.system.state lists. Answers the state before and after; the person can undo it. Answers { unsupported: true, pane: \"keyboard\" } where the computer has no way.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          },
+          "additionalProperties": false,
+          "required": ["id"]
+        },
+        "undo": "endue.system.restore"
+      },
+      {
+        "id": "endue.system.play-pause",
+        "title": "System: Play or pause what is playing",
+        "titleMessage": "command.playPause",
+        "description": "Play or pause whatever app is playing now, as the keyboard's play key does (not only Music or Spotify). Runs at once; when the person did not ask, a notice offers to press it again. Answers { unsupported: true, pane: \"sound\" } where the computer has no way.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.system.next",
+        "title": "System: Skip to the next track",
+        "titleMessage": "command.next",
+        "description": "Skip to the next track in whatever app is playing now, as the keyboard's media key does. Runs at once; a notice offers to go back.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.system.previous",
+        "title": "System: Go back to the previous track",
+        "titleMessage": "command.previous",
+        "description": "Go back to the previous track (or the start of this one) in whatever app is playing now, as the keyboard's media key does. Runs at once; a notice offers to skip forward again.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {},
+          "additionalProperties": false
+        }
+      },
+      {
+        "id": "endue.system.keyboard-backlight",
+        "title": "System: Set the keyboard's backlight",
+        "titleMessage": "command.keyboardBacklight",
+        "description": "Set the keyboard's backlight, level 0 to 100. The system offers no supported way, so it answers { unsupported: true, pane: \"keyboard\" }: offer the person the Keyboard pane.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "level": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "additionalProperties": false,
+          "required": ["level"]
+        },
+        "readOnly": true
+      },
+      {
+        "id": "endue.system.night-shift",
+        "title": "System: Turn Night Shift on or off",
+        "titleMessage": "command.nightShift",
+        "description": "Turn Night Shift (warmer colours at night) on (on true) or off. The system offers no supported way, so it answers { unsupported: true, pane: \"displays\" }: offer the person the Displays pane.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "on": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "required": ["on"]
+        },
+        "readOnly": true
+      },
+      {
+        "id": "endue.system.true-tone",
+        "title": "System: Turn True Tone on or off",
+        "titleMessage": "command.trueTone",
+        "description": "Turn True Tone (colours matched to the room's light) on (on true) or off. The system offers no supported way, so it answers { unsupported: true, pane: \"displays\" }: offer the person the Displays pane.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "on": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "required": ["on"]
+        },
+        "readOnly": true
+      },
+      {
+        "id": "endue.system.low-power",
+        "title": "System: Turn Low Power Mode on or off",
+        "titleMessage": "command.lowPower",
+        "description": "Turn Low Power Mode on (on true) or off. The system offers no supported way without an administrator's password, so it answers { unsupported: true, pane: \"battery\" }: offer the person the Battery pane.",
+        "agent": true,
+        "args": {
+          "type": "object",
+          "properties": {
+            "on": {
+              "type": "boolean"
+            }
+          },
+          "additionalProperties": false,
+          "required": ["on"]
+        },
+        "readOnly": true
       }
     ]
   }

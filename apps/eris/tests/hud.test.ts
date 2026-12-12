@@ -7,7 +7,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { beforeEach, describe, expect, it } from "vitest";
-import { lineParts, mountHud } from "../ui/hud.js";
+import { leftText, lineParts, mountHud } from "../ui/hud.js";
 import { catalog } from "./english";
 
 const html = readFileSync(join(import.meta.dirname, "../ui/hud.html"), "utf8");
@@ -102,6 +102,55 @@ describe("hud.html", () => {
     ]);
   });
 
+  it("draws each timer's label and time left", () => {
+    // #1315 (JV-18): her promises' timers, counted down each second by the page itself.
+    const sent: Sent[] = [];
+    let now = 1_000_000;
+    const ticks: (() => void)[] = [];
+    let stopped = 0;
+    const words = {
+      t: (id: string) => catalog("ko")[id] ?? id,
+      load: async () => {},
+      language: () => "ko",
+    };
+    const hud = mountHud(document, (cmd, args) => sent.push(args ? [cmd, args] : [cmd]), words, {
+      frame: (run: () => void) => run(),
+      now: () => now,
+      every: (_ms: number, run: () => void) => {
+        ticks.push(run);
+        return () => {
+          stopped++;
+        };
+      },
+    });
+    hud.show(
+      view({
+        ring: "timer",
+        timers: [
+          { label: "라면 타이머", at: now + 3 * 60_000, length: 3 * 60_000 },
+          { label: "1시간 타이머", at: now + 3_725_000, length: 3_725_000 },
+        ],
+      }),
+    );
+    expect(byId("hud").dataset.ring).toBe("timer");
+    expect(byId("hud-state").textContent).toBe(catalog("ko")["hud.timer"]);
+    const rows = [...byId("hud-timers").querySelectorAll("li")];
+    expect(rows.map((r) => r.querySelector(".label")?.textContent)).toEqual([
+      "라면 타이머",
+      "1시간 타이머",
+    ]);
+    expect(rows.map((r) => r.querySelector(".left")?.textContent)).toEqual(["3:00", "1:02:05"]);
+    now += 61_000;
+    for (const tick of ticks) tick();
+    expect(rows[0]?.querySelector(".left")?.textContent).toBe("1:59");
+    // A timer past its end reads 0:00; none left stops the count.
+    expect(leftText(-5000)).toBe("0:00");
+    hud.show(view({ ring: "due", line: "라면 3분 타이머가 끝났어요." }));
+    expect(byId("hud-timers").hidden).toBe(true);
+    expect(stopped).toBe(1);
+    expect(byId("hud-state").textContent).toBe(catalog("ko")["hud.due"]);
+  });
+
   it("shows the follow-up window's time for the page to count down", () => {
     const { hud } = mounted();
     hud.show(view({ follow: 8000, line: "“screenshot”", ring: "listening" }));
@@ -183,5 +232,19 @@ describe("hud.html", () => {
     await Promise.resolve();
     expect(byId("hud-state").textContent).toBe(catalog("ko")["hud.thinking"]);
     expect(byId("hud-close").getAttribute("aria-label")).toBe(catalog("ko")["hud.close"]);
+  });
+  it("shows how far along her task is, with the kit's bar when the percentage is known (#1322)", () => {
+    const { hud } = mounted();
+    hud.show(view({ ring: "thinking", progress: { text: "1 of 3 · 33%", percent: 33 } }));
+    expect(byId("hud-progress").hidden).toBe(false);
+    expect(byId("hud-progress-text").textContent).toBe("1 of 3 · 33%");
+    const bar = byId("hud-progress-bar") as HTMLProgressElement;
+    expect(bar.hidden).toBe(false);
+    expect(bar.value).toBe(33);
+    expect(bar.getAttribute("aria-label")).toBe(catalog("en")["hud.progress"]);
+    hud.show(view({ ring: "thinking", progress: { text: "Now: sorting." } }));
+    expect(bar.hidden).toBe(true);
+    hud.show(view({ ring: "speaking" }));
+    expect(byId("hud-progress").hidden).toBe(true);
   });
 });

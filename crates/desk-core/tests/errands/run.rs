@@ -49,6 +49,27 @@ pub struct Outcome {
     /// The pictures the line reached the brain with.
     #[serde(skip)]
     pub pictures: usize,
+    /// The facts the line's turn carried in its context.
+    #[serde(skip)]
+    pub knew: Vec<String>,
+}
+
+impl Outcome {
+    fn empty(id: &str) -> Self {
+        Self {
+            id: id.to_owned(),
+            status: Status::Done,
+            calls: 0,
+            ms: 0,
+            failed: Vec::new(),
+            reason: None,
+            ran: Vec::new(),
+            cards: Vec::new(),
+            words: String::new(),
+            pictures: 0,
+            knew: Vec::new(),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -119,34 +140,23 @@ pub fn one(
     let counted = Counted::new(brain);
     let desk = fixture::desk(counted.clone(), home, apps);
     let started = Instant::now();
-    let mut outcome = Outcome {
-        id: errand.id.clone(),
-        status: Status::Done,
-        calls: 0,
-        ms: 0,
-        failed: Vec::new(),
-        reason: None,
-        ran: Vec::new(),
-        cards: Vec::new(),
-        words: String::new(),
-        pictures: 0,
-    };
+    let mut outcome = Outcome::empty(&errand.id);
     for (key, value) in &errand.settings {
         let setting = json!({ "key": key, "value": value });
         call(&desk.core, "desk", "settings.set", setting).expect("settings.set");
     }
-    let mut params = json!({ "text": errand.line, "scope": { "permission": "brain:converse" } });
-    if let Some(shape) = errand.brain_desk() {
-        params["desk"] = shape;
+    if let Err((status, reason)) = earlier(errand, &desk, started, limit, &mut outcome) {
+        (outcome.status, outcome.reason) = (status, Some(reason));
+        return outcome;
     }
-    if !errand.attachments.is_empty() {
-        params["attachments"] = Value::Array(errand.attachments.clone());
-    }
-    let said = call(&desk.core, "desk", "brain.say", params).expect("brain.say");
-    let turn = said["turnId"].as_str().unwrap_or_default().to_owned();
+    let (calls, turns) = (counted.calls(), counted.turns());
+    let turn = say(errand, &desk, &errand.line, true);
     let error = play(errand, &desk, &turn, started, limit, &mut outcome);
-    outcome.calls = counted.calls();
+    outcome.calls = counted.calls() - calls;
     outcome.pictures = counted.pictures();
+    if counted.turns() > turns {
+        outcome.knew = counted.facts();
+    }
     outcome.ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
     if outcome.status == Status::Stopped {
         outcome.reason = Some(format!("past {} s", limit.as_secs()));
@@ -168,6 +178,47 @@ pub fn one(
         outcome.status = Status::Failed;
     }
     outcome
+}
+
+/// Say `line` on the errand's desk, with its attachments when it is the errand's own line.
+fn say(errand: &Errand, desk: &Fixture, line: &str, own: bool) -> String {
+    let mut params = json!({ "text": line, "scope": { "permission": "brain:converse" } });
+    if let Some(shape) = errand.brain_desk() {
+        params["desk"] = shape;
+    }
+    if own && !errand.attachments.is_empty() {
+        params["attachments"] = Value::Array(errand.attachments.clone());
+    }
+    let said = call(&desk.core, "desk", "brain.say", params).expect("brain.say");
+    said["turnId"].as_str().unwrap_or_default().to_owned()
+}
+
+/// The earlier conversation, then a new one. Its cards count as the errand's; nothing else does.
+fn earlier(
+    errand: &Errand,
+    desk: &Fixture,
+    started: Instant,
+    limit: Duration,
+    outcome: &mut Outcome,
+) -> Result<(), (Status, String)> {
+    if errand.before.is_empty() {
+        return Ok(());
+    }
+    for turn in &errand.before {
+        let mut scratch = Outcome::empty(&errand.id);
+        let said = &say(errand, desk, &turn.line, false);
+        let error = play(errand, desk, said, started, limit, &mut scratch);
+        outcome.cards.append(&mut scratch.cards);
+        if scratch.status == Status::Stopped {
+            return Err((Status::Stopped, format!("past {} s", limit.as_secs())));
+        }
+        if let Some(text) = error {
+            return Err((Status::Failed, format!("an earlier turn failed: {text}")));
+        }
+    }
+    let params = json!({ "scope": { "permission": "brain:converse" } });
+    call(&desk.core, "desk", "brain.conversations.new", params).expect("a new conversation");
+    Ok(())
 }
 
 /// Answer everything the turn asks for until it ends; its error line, if it ended in one.
@@ -295,6 +346,7 @@ fn passes(check: &Check, outcome: &Outcome, facts: &[String]) -> bool {
         Check::NotRan(command) => outcome.ran.iter().all(|(id, _)| id != command),
         Check::AnswerHas(words) => all_in(&outcome.words, words),
         Check::Remembered(words) => facts.iter().any(|fact| all_in(fact, words)),
+        Check::Knew(words) => outcome.knew.iter().any(|fact| all_in(fact, words)),
         Check::SentPictures(n) => outcome.pictures >= *n,
     }
 }
@@ -307,6 +359,7 @@ fn why(check: &Check, outcome: &Outcome) -> String {
         Check::NotRan(command) => format!("{command} ran"),
         Check::AnswerHas(words) => format!("the answer lacks {words:?}: {:?}", outcome.words),
         Check::Remembered(words) => format!("no fact holds {words:?}"),
+        Check::Knew(words) => format!("no fact the turn knew holds {words:?}"),
         Check::SentPictures(n) => format!("{} of {n} pictures reached the brain", outcome.pictures),
     }
 }

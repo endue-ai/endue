@@ -70,22 +70,22 @@ const RESTORE_ARGS = {
   additionalProperties: false,
 };
 
-/** Who may run what: the arranging commands with their schemas for agents (ADR 0088). */
-const ARRANGE: Record<Kind, { id: string; title: ArrangeCopyKey; words: string[]; does: string }> =
-  {
-    tile: {
-      id: TILE,
-      title: "tile",
-      words: ["tile", "grid", "arrange", "windows", "바둑판", "정렬", "창"],
-      does: "Lay every normal window on the current desktop out in a grid that fills the screen.",
-    },
-    cascade: {
-      id: CASCADE,
-      title: "cascade",
-      words: ["cascade", "stack", "overlap", "arrange", "windows", "계단식", "겹치기", "창"],
-      does: "Stack every normal window on the current desktop diagonally from the top left, all the same size, the focused one on top.",
-    },
-  };
+/**
+ * Who may run what: the arranging commands with their schemas for agents (ADR 0088). Their words,
+ * in the desk's six languages, are the keyword table's (`keywords/windows.json`, ADR 0495).
+ */
+const ARRANGE: Record<Kind, { id: string; title: ArrangeCopyKey; does: string }> = {
+  tile: {
+    id: TILE,
+    title: "tile",
+    does: "Lay every normal window on the current desktop out in a grid that fills the screen.",
+  },
+  cascade: {
+    id: CASCADE,
+    title: "cascade",
+    does: "Stack every normal window on the current desktop diagonally from the top left, all the same size, the focused one on top.",
+  },
+};
 
 const isArranged = (value: unknown): value is Arranged =>
   typeof value === "object" && value !== null && typeof (value as Arranged).entry === "string";
@@ -101,7 +101,6 @@ export function defineArrangeCommands(ctx: Ctx, keys?: (window: string) => void)
     const spec = ARRANGE[kind];
     return commands.define(spec.id, {
       title: () => say(spec.title),
-      keywords: spec.words,
       owner: "desk",
       undo: RESTORE,
       run: async (): Promise<Arranged> => {
@@ -119,7 +118,6 @@ export function defineArrangeCommands(ctx: Ctx, keys?: (window: string) => void)
   offs.push(
     commands.define(RESTORE, {
       title: () => say("restore"),
-      keywords: ["restore", "undo", "previous", "layout", "windows", "되돌리기", "이전", "배치"],
       owner: "desk",
       run: async (args) => {
         // cmd.undo hands the inverse { args, result } of the arrangement it undoes.
@@ -141,7 +139,6 @@ export function defineArrangeCommands(ctx: Ctx, keys?: (window: string) => void)
     }),
     commands.define(SPREAD, {
       title: () => say("spread"),
-      keywords: ["spread", "expose", "overview", "mission control", "windows", "펼치기", "창"],
       owner: "desk",
       run: () => ctx.wm.run({ op: "spread" }),
       agent: {
@@ -152,7 +149,6 @@ export function defineArrangeCommands(ctx: Ctx, keys?: (window: string) => void)
     }),
     commands.define(FOCUS, {
       title: () => say("focus"),
-      keywords: ["focus", "switch", "window", "go to", "창", "전환"],
       owner: "desk",
       run: async (args) => {
         const window = (args as { window?: unknown } | undefined)?.window;
@@ -184,7 +180,6 @@ export function defineArrangeCommands(ctx: Ctx, keys?: (window: string) => void)
     }),
     commands.define(CLOSE, {
       title: () => say("close"),
-      keywords: ["close", "window", "닫기", "창"],
       owner: "desk",
       run: async (args) => {
         const window = (args as { window?: unknown } | undefined)?.window;

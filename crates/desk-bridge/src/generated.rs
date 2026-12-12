@@ -6242,6 +6242,84 @@ pub enum AppChange {
     Disabled,
 }
 
+/// The attention state now. Only the runtime may call it: forbidden to every other caller.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AttentionGetRequest {
+    pub id: RequestId,
+    pub method: AttentionGetRequestMethod,
+    pub params: AttentionGetParams,
+}
+
+/// Parameters of attention.get.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AttentionGetParams {}
+
+/// Result of attention.get.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AttentionGetResult {
+    pub state: AttentionState,
+}
+
+/// What the desk tells of the person now, and what it means for Eris. A signal whose switch (the desk setting eris.attention.<signal>) is off is never active.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AttentionState {
+    /// The signals that hold now, in the order of AttentionSignal.
+    pub active: Vec<AttentionSignal>,
+    /// The signals this computer cannot tell now (no way on this OS, or nothing to read them from, as speaking while nothing listens).
+    pub unknown: Vec<AttentionSignal>,
+    /// Whether she may speak aloud first now: false while meeting, sharing, presenting, speaking, typing, focus or away holds.
+    pub voice: bool,
+    /// Whether her HUD may show now: false while sharing holds and the desk setting eris.attention.while-sharing is nothing.
+    pub hud: bool,
+    /// Whether her ear may stay open for her name (ADR 0631): false while the screen is locked or the displays sleep.
+    pub listen: bool,
+    /// The meeting app's name, while meeting holds and the desk knows it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<String>,
+    /// When the state last changed (RFC 3339).
+    pub since: String,
+}
+
+/// What the desk tells of the person: meeting (a meeting app in front, or the microphone or camera used by another app), sharing (the screen shared or recorded), presenting (another app full screen in front), speaking (a voice in the desk's own microphone), typing (keys in a burst), focus (the desk's or the OS's do-not-disturb), idle (no input for a minute) and away (no input for the away time, the desk setting eris.attention.away-after, or the screen locked or asleep; ADR 0631).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum AttentionSignal {
+    #[serde(rename = "meeting")]
+    Meeting,
+    #[serde(rename = "sharing")]
+    Sharing,
+    #[serde(rename = "presenting")]
+    Presenting,
+    #[serde(rename = "speaking")]
+    Speaking,
+    #[serde(rename = "typing")]
+    Typing,
+    #[serde(rename = "focus")]
+    Focus,
+    #[serde(rename = "idle")]
+    Idle,
+    #[serde(rename = "away")]
+    Away,
+}
+
+/// The attention state changed. Reaches the runtime alone.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AttentionChangedEvent {
+    pub event: AttentionChangedEventEvent,
+    pub data: AttentionChangedData,
+}
+
+/// Payload of attention.changed.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AttentionChangedData {
+    pub state: AttentionState,
+}
+
 /// Start capturing the microphone. With transcribe, audio.heard events carry the words heard on this computer: unsupported when no on-device recogniser serves the language, forbidden when the OS refuses speech recognition; nothing opens for either. With wakeWord, only the on-device wake engine hears the capture until her name is said (ADR 0503): no audio.frame and no audio.heard reach the caller before it, and the recogniser does not run; then audio.wake comes once, and the frames and words of the line follow until the caller stops the capture. A wake capture is 16000 Hz; with no saying learned (audio.wake.learn) it is not_found and nothing opens.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -6267,6 +6345,9 @@ pub struct AudioCaptureStartParams {
     pub sample_rate: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub transcribe: Option<AudioTranscribe>,
+    /// Take the desk's own voice, what audio.play plays, out of the capture's frames and words (ADR 0610). While one of her lines plays, a capture of the runtime with echo and transcribe whose words begin with a cut-in ends that line (audio.played, cut).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub echo: Option<bool>,
     pub scope: AudioCapturePermission,
 }
 
@@ -6300,6 +6381,9 @@ pub enum AudioLang {
 pub struct AudioCaptureStartResult {
     #[serde(rename = "captureId")]
     pub capture_id: String,
+    /// Whether the desk's own voice is taken out of this capture: false where it has no output to play her voice through.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub echo: Option<bool>,
 }
 
 /// Stop a capture. A caller stops its own captures; the runtime may stop any caller's, as the person does from the chrome. Another caller's captureId is not_found.
@@ -6371,6 +6455,90 @@ pub struct AudioWakeForgetParams {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AudioWakeForgetResult {}
+
+/// Play a piece of one of Eris's lines through the desk's own output, so a capture with echo can take it out. Only the runtime plays her voice; anyone else is permission_denied. Pieces of one line play in order; a piece of another line ends the one playing (audio.played, hushed). The line ends with audio.played, done, once its last piece has played.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioPlayRequest {
+    pub id: RequestId,
+    pub method: AudioPlayRequestMethod,
+    pub params: AudioPlayParams,
+}
+
+/// Parameters of audio.play.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioPlayParams {
+    /// Which of her lines the piece belongs to.
+    pub line: String,
+    /// The piece: mono signed 16-bit little-endian PCM (LINEAR16) at sampleRate, base64; ten seconds at most.
+    pub pcm: String,
+    /// Samples per second of pcm.
+    #[serde(rename = "sampleRate")]
+    pub sample_rate: u64,
+    /// This is the line's last piece: audio.played, done, follows once it has played.
+    pub last: bool,
+    /// What the line says, with any of its pieces: a cut-in that her own line says does not cut it, as what is left of her voice in the microphone is not the person's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+}
+
+/// Result of audio.play: the piece is queued.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioPlayResult {}
+
+/// End the line of hers playing at once (audio.played, hushed); nothing when none plays. Only the runtime.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioHushRequest {
+    pub id: RequestId,
+    pub method: AudioHushRequestMethod,
+    pub params: AudioHushParams,
+}
+
+/// Parameters of audio.hush.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioHushParams {}
+
+/// Result of audio.hush.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioHushResult {}
+
+/// One of her lines ended. Only the runtime hears it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioPlayedEvent {
+    pub event: AudioPlayedEventEvent,
+    pub data: AudioPlayedData,
+}
+
+/// Payload of audio.played.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioPlayedData {
+    pub line: String,
+    pub reason: AudioPlayedReason,
+    /// For cut: the words that cut her, as the capture's audio.heard gave them, up to and with the cut-in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub heard: Option<String>,
+    /// For cut: the capture that heard the cut-in.
+    #[serde(rename = "captureId", default, skip_serializing_if = "Option::is_none")]
+    pub capture_id: Option<String>,
+}
+
+/// Why the line ended: it played to its end, audio.hush or another line ended it, or the person cut in over it (a capture with echo heard a cut-in).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum AudioPlayedReason {
+    #[serde(rename = "done")]
+    Done,
+    #[serde(rename = "hushed")]
+    Hushed,
+    #[serde(rename = "cut")]
+    Cut,
+}
 
 /// 20 ms of captured audio, for the caller that started the capture, in order.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -6856,6 +7024,96 @@ pub struct BrainHalted {
     pub routines: Vec<String>,
     pub agents: Vec<String>,
     pub computer: bool,
+}
+
+/// Take back what Eris did for the person's last request, or do it again (JV-19, ADR 0655): every undoable act of her newest request that still has one (one turn, one routine run) is undone as one group, newest first, and the answer names what cannot be undone. Only the runtime calls it, as brain.halt.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainUndoRequest {
+    pub id: RequestId,
+    pub method: BrainUndoRequestMethod,
+    pub params: BrainUndoParams,
+}
+
+/// Parameters of brain.undo. redo does again what the newest undone request of hers took back, oldest first.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainUndoParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub redo: Option<bool>,
+}
+
+/// Result of brain.undo: the request it was about (absent when there was nothing to undo or redo), the titles of the acts taken back or done again, the titles of its acts that cannot be undone, the later changes of others that touch the same things and so kept it from undoing anything, the inverse or redo invocations it started (their answers reach the runtime as cmd.answered), and why it stopped half way.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainUndoResult {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub request: Option<String>,
+    pub done: Vec<String>,
+    pub kept: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub after: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub invocations: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+}
+
+/// What Eris did for the person's last requests (JV-19, ADR 0655), newest first: each act and whether it can be undone. Kept in memory only. Only the runtime calls it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainActsRequest {
+    pub id: RequestId,
+    pub method: BrainActsRequestMethod,
+    pub params: BrainActsParams,
+}
+
+/// Parameters of brain.acts: how many requests, newest first (5 when absent).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainActsParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u64>,
+}
+
+/// Result of brain.acts: her requests that did something, newest first.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainActsResult {
+    pub requests: Vec<BrainActs>,
+}
+
+/// One request of the person's that Eris acted on: their line (or the routine's name), when she last acted on it, whether a halt stopped it, and her acts in order.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainActs {
+    pub request: String,
+    pub at: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stopped: Option<bool>,
+    pub acts: Vec<BrainAct>,
+}
+
+/// One act of hers: the command, its title, and whether it can be undone.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainAct {
+    pub command: CommandId,
+    pub title: String,
+    pub undo: BrainActUndo,
+}
+
+/// Whether an act can be undone: can (it is on the desk's undo stack), cannot (it is irreversible, or acts on the computer with no inverse: a click, typing, keys, a drag), nothing (it changed nothing to take back: opened or showed something), undone (it was taken back).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum BrainActUndo {
+    #[serde(rename = "can")]
+    Can,
+    #[serde(rename = "cannot")]
+    Cannot,
+    #[serde(rename = "nothing")]
+    Nothing,
+    #[serde(rename = "undone")]
+    Undone,
 }
 
 /// Ask the brain one question and get the answer as structured values: the arguments it calls the caller's tool with.
@@ -7624,6 +7882,8 @@ pub enum BridgeRequest {
     AudioCaptureStop(AudioCaptureStopRequest),
     AudioWakeLearn(AudioWakeLearnRequest),
     AudioWakeForget(AudioWakeForgetRequest),
+    AudioPlay(AudioPlayRequest),
+    AudioHush(AudioHushRequest),
     UiSurfaceOpen(UiSurfaceOpenRequest),
     UiSurfaceClose(UiSurfaceCloseRequest),
     UiSurfaceSnapshot(UiSurfaceSnapshotRequest),
@@ -7652,6 +7912,8 @@ pub enum BridgeRequest {
     BrainRun(BrainRunRequest),
     BrainStop(BrainStopRequest),
     BrainHalt(BrainHaltRequest),
+    BrainUndo(BrainUndoRequest),
+    BrainActs(BrainActsRequest),
     BrainAgentsList(BrainAgentsListRequest),
     BrainAgentsCard(BrainAgentsCardRequest),
     BrainSpacesList(BrainSpacesListRequest),
@@ -7830,7 +8092,11 @@ pub enum BridgeRequest {
     ComputerAppsLaunch(ComputerAppsLaunchRequest),
     ComputerFilesOpen(ComputerFilesOpenRequest),
     ComputerAppsActivate(ComputerAppsActivateRequest),
+    ComputerAppsHide(ComputerAppsHideRequest),
     ComputerAppsQuit(ComputerAppsQuitRequest),
+    ComputerVolumesList(ComputerVolumesListRequest),
+    ComputerVolumesEject(ComputerVolumesEjectRequest),
+    ComputerTrashEmpty(ComputerTrashEmptyRequest),
     ComputerAxTree(ComputerAxTreeRequest),
     ComputerAxFind(ComputerAxFindRequest),
     ComputerPoint(ComputerPointRequest),
@@ -7888,6 +8154,14 @@ pub enum BridgeRequest {
     HandsStart(HandsStartRequest),
     HandsStop(HandsStopRequest),
     HandsPointer(HandsPointerRequest),
+    PhoneStatus(PhoneStatusRequest),
+    PhoneSetEnabled(PhoneSetEnabledRequest),
+    PhonePair(PhonePairRequest),
+    PhoneUnpair(PhoneUnpairRequest),
+    PhoneAsks(PhoneAsksRequest),
+    PhoneTell(PhoneTellRequest),
+    PhoneLineTaken(PhoneLineTakenRequest),
+    AttentionGet(AttentionGetRequest),
 }
 
 /// The answer to one request: a result, or an error.
@@ -7978,6 +8252,7 @@ pub enum BridgeEvent {
     AudioEnded(AudioEndedEvent),
     AudioCapturing(AudioCapturingEvent),
     AudioWake(AudioWakeEvent),
+    AudioPlayed(AudioPlayedEvent),
     VoiceNumbers(VoiceNumbersEvent),
     VoiceList(VoiceListEvent),
     HandsFrame(HandsFrameEvent),
@@ -8018,6 +8293,9 @@ pub enum BridgeEvent {
     WebChanged(WebChangedEvent),
     RoutinesChanged(RoutinesChangedEvent),
     McpChanged(McpChangedEvent),
+    PhoneChanged(PhoneChangedEvent),
+    PhoneLine(PhoneLineEvent),
+    AttentionChanged(AttentionChangedEvent),
 }
 
 /// Describe what the caller can bind, show and run.
@@ -8592,7 +8870,7 @@ pub struct CmdAnsweredData {
     pub error: Option<CommandFailure>,
 }
 
-/// A name the caller chooses for several file changes that are one step for the person (a paste, a drop of several entries).
+/// A name the caller chooses for several file changes that are one step for the person (a paste, a drop of several entries), or the desk's name for the changes one request of Eris's made (JV-19, ADR 0655).
 pub type UndoGroup = String;
 
 /// One invocation on the desk's undo stack: what ran, with what, what it answered, who ran it and when, and the command that undoes it.
@@ -8612,9 +8890,12 @@ pub struct UndoEntry {
     pub at: String,
     /// The command that undoes it: its `undo`, or fs.restore for a write.
     pub inverse: CommandId,
-    /// The group the caller gave a rename or a copy: entries next to each other on the stack with the same caller and group are undone and redone as one step.
+    /// The group the caller gave a rename or a copy, or the desk gave every change of one request of Eris's: entries next to each other on the stack with the same caller and group (file operations, or entries that carry a request) are undone and redone as one step.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group: Option<UndoGroup>,
+    /// The person's request a group of Eris's changes was made for: their line, or the routine's name (JV-19, ADR 0655).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub request: Option<String>,
 }
 
 /// Undo the newest entry of the desk's undo stack, whoever pushed it: run its inverse with { args, result }.
@@ -9104,7 +9385,7 @@ pub struct ComputerFilesOpenParams {
 /// Result of computer.files.open: the app that opened the file, once it runs.
 pub type ComputerFilesOpenResult = ComputerDone;
 
-/// Parameters of computer.apps.activate and computer.apps.quit: the running app's pid.
+/// Parameters of computer.apps.activate, computer.apps.hide and computer.apps.quit: the running app's pid.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ComputerAppParams {
@@ -9129,6 +9410,18 @@ pub struct ComputerAppsActivateRequest {
 
 /// Result of computer.apps.activate.
 pub type ComputerAppsActivateResult = ComputerDone;
+
+/// Hide an app with its windows, as the Dock's Hide does (ADR 0662). Showing it again (computer.apps.activate) undoes it, so an agent's hide asks for no approval card.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerAppsHideRequest {
+    pub id: RequestId,
+    pub method: ComputerAppsHideRequestMethod,
+    pub params: ComputerAppParams,
+}
+
+/// Result of computer.apps.hide: the app, hidden.
+pub type ComputerAppsHideResult = ComputerDone;
 
 /// Ask an app to quit, as the Dock's Quit does: it may ask the person to save first, or refuse. Nothing force-quits.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -9704,6 +9997,89 @@ pub struct ComputerPointData {
 pub struct ComputerPointEvent {
     pub event: ComputerPointEventEvent,
     pub data: ComputerPointData,
+}
+
+/// A disk the person can eject, as the Finder's sidebar shows it (ADR 0662): its name and where it is mounted.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerVolume {
+    pub name: String,
+    pub path: String,
+}
+
+/// The disks that can be ejected now: disk images and external or removable disks. Never the startup disk. Reads only, under computer:see.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerVolumesListRequest {
+    pub id: RequestId,
+    pub method: ComputerVolumesListRequestMethod,
+    pub params: ComputerSeeParams,
+}
+
+/// Result of computer.volumes.list.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerVolumesListResult {
+    pub volumes: Vec<ComputerVolume>,
+}
+
+/// Eject a disk by the path computer.volumes.list gave, as the Finder's Eject does (ADR 0662). A path that is not an ejectable disk now is not_found. When the system refuses (a program still uses the disk, or work on it is unsaved), its refusal is the answer as it said it, and nothing is forced. It can be taken back by connecting the disk again, so an agent's eject asks for no approval card. Under computer:control.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerVolumesEjectRequest {
+    pub id: RequestId,
+    pub method: ComputerVolumesEjectRequestMethod,
+    pub params: ComputerVolumesEjectParams,
+}
+
+/// Parameters of computer.volumes.eject: the disk's path. invocationId: the agent's command endue.computer.eject this eject serves, from endue.computer alone.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerVolumesEjectParams {
+    pub path: String,
+    #[serde(
+        rename = "invocationId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub invocation_id: Option<ComputerInvocationId>,
+    pub scope: ComputerControlPermission,
+}
+
+/// Result of computer.volumes.eject: the disk that was ejected.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerVolumesEjectResult {
+    pub ejected: ComputerVolume,
+}
+
+/// Empty the Trash, as the Finder's Empty Trash does (ADR 0662). It cannot be taken back: an agent never calls it itself (permission_denied); it asks through the command endue.computer.empty-trash, which waits for the person's approval at every call and is held while they are away (ADR 0500). Under computer:control.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerTrashEmptyRequest {
+    pub id: RequestId,
+    pub method: ComputerTrashEmptyRequestMethod,
+    pub params: ComputerTrashEmptyParams,
+}
+
+/// Parameters of computer.trash.empty. invocationId: the agent's command endue.computer.empty-trash this serves, from endue.computer alone, good for one emptying.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerTrashEmptyParams {
+    #[serde(
+        rename = "invocationId",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub invocation_id: Option<ComputerInvocationId>,
+    pub scope: ComputerControlPermission,
+}
+
+/// Result of computer.trash.empty: how many items were in the Trash.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerTrashEmptyResult {
+    pub items: u64,
 }
 
 /// What is being done to the computer, as it happens, so the desk shows a banner with Stop while an agent operates it. Sent to perm:manage holders and callers holding computer:see without apps.
@@ -13382,6 +13758,302 @@ pub enum GrantChange {
     Revoked,
     #[serde(rename = "expired")]
     Expired,
+}
+
+/// A paired phone's id, or the id a pairing gives the phone that scans it: 11 characters of unpadded base64url (64 random bits).
+pub type PhoneDeviceId = String;
+
+/// How the phone page stands on this computer: off (switched off, nothing listens), listening (served on the local network at url) or failed (switched on, but it cannot listen; problem says why).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum PhoneState {
+    #[serde(rename = "off")]
+    Off,
+    #[serde(rename = "listening")]
+    Listening,
+    #[serde(rename = "failed")]
+    Failed,
+}
+
+/// A paired phone.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneDevice {
+    pub id: PhoneDeviceId,
+    /// What the phone said it is when it paired, such as iPhone · Safari.
+    pub name: String,
+    /// When it paired (RFC 3339).
+    #[serde(rename = "pairedAt")]
+    pub paired_at: String,
+    /// When it last made a request (RFC 3339); absent until it does.
+    #[serde(rename = "seenAt", default, skip_serializing_if = "Option::is_none")]
+    pub seen_at: Option<String>,
+    /// Whether its page is open now, hearing what waits and her answers.
+    pub open: bool,
+}
+
+/// A QR code as its modules: size rows of size characters, 1 dark and 0 light, without the quiet zone around it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneQr {
+    pub size: u64,
+    pub rows: Vec<String>,
+}
+
+/// A pairing waiting for a phone to scan it: one QR code pairs one phone, until it ends. The URL holds the phone's key in its fragment, which a browser never sends; show it only on this computer's screen.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhonePairing {
+    #[serde(rename = "deviceId")]
+    pub device_id: PhoneDeviceId,
+    /// http://<this computer's local address>:<port>/#<deviceId>.<key>
+    pub url: String,
+    pub qr: PhoneQr,
+    /// When the pairing ends unscanned (RFC 3339), five minutes after it began.
+    #[serde(rename = "expiresAt")]
+    pub expires_at: String,
+}
+
+/// The phone page on this computer: whether it is switched on, where it listens, the paired phones and the pairing that waits.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneStatus {
+    /// Switched on (phone.setEnabled); off until the person switches it on.
+    pub enabled: bool,
+    pub state: PhoneState,
+    /// Where a paired phone opens the page: http://<local address>:<port>/. Present while listening.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    /// Why it cannot listen, as one sentence. Present while failed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub problem: Option<String>,
+    pub devices: Vec<PhoneDevice>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pairing: Option<PhonePairing>,
+}
+
+/// The phone page's state: switched on or not, where it listens, the paired phones. The runtime alone calls phone.*; any other caller is permission_denied, and a desk that cannot serve the page answers unsupported.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneStatusRequest {
+    pub id: RequestId,
+    pub method: PhoneStatusRequestMethod,
+    pub params: PhoneStatusParams,
+}
+
+/// Parameters of phone.status.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneStatusParams {}
+
+/// Result of phone.status.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneStatusResult {
+    pub status: PhoneStatus,
+}
+
+/// Switch the phone page on (listen on the local network) or off (stop listening, end every open page and any pairing). Paired phones stay paired.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneSetEnabledRequest {
+    pub id: RequestId,
+    pub method: PhoneSetEnabledRequestMethod,
+    pub params: PhoneSetEnabledParams,
+}
+
+/// Parameters of phone.setEnabled.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneSetEnabledParams {
+    pub enabled: bool,
+}
+
+/// Result of phone.setEnabled: the state it left the page in.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneSetEnabledResult {
+    pub status: PhoneStatus,
+}
+
+/// Begin pairing a phone: a new key and the QR code that carries it, replacing a pairing that still waits. invalid_value while the page is not listening, already_exists when eight phones are paired.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhonePairRequest {
+    pub id: RequestId,
+    pub method: PhonePairRequestMethod,
+    pub params: PhonePairParams,
+}
+
+/// Parameters of phone.pair.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhonePairParams {}
+
+/// Result of phone.pair.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhonePairResult {
+    pub pairing: PhonePairing,
+}
+
+/// Remove a paired phone at once: its key is forgotten, its open page ends and its next request is refused. The id of the pairing that waits ends that pairing. not_found for any other id.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneUnpairRequest {
+    pub id: RequestId,
+    pub method: PhoneUnpairRequestMethod,
+    pub params: PhoneUnpairParams,
+}
+
+/// Parameters of phone.unpair.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneUnpairParams {
+    #[serde(rename = "deviceId")]
+    pub device_id: PhoneDeviceId,
+}
+
+/// Result of phone.unpair.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneUnpairResult {
+    pub status: PhoneStatus,
+}
+
+/// The phone page changed: switched on or off, began or stopped listening, a phone paired, was removed, opened or closed its page, or a pairing ended. For the runtime alone; phone.status says how it stands.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneChangedEvent {
+    pub event: PhoneChangedEventEvent,
+    pub data: PhoneChangedData,
+}
+
+/// Payload of phone.changed: the phone that just paired, when one did.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneChangedData {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub paired: Option<PhoneDeviceId>,
+}
+
+/// A question Eris holds for the person (ADR 0621), as the open phone pages show it. A tier 3 question is an act that cannot be taken back: the phone shows its number, and only that number typed there approves it (ADR 0646).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneAsk {
+    /// The question's id in the runtime's queue.
+    pub id: String,
+    /// The question, with what will happen, as she asks it.
+    pub line: String,
+    /// 2: a yes answers it. 3: only its number does.
+    pub tier: i64,
+    /// The two-digit number of a tier 3 question for the phone, a number of its own, not the one on the desk's screen.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub code: Option<u64>,
+}
+
+/// What a told line is: something from her feed, the day's briefing or wrap-up, the line that catches the person up, or anything else she would say first.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum PhoneTellKind {
+    #[serde(rename = "feed")]
+    Feed,
+    #[serde(rename = "briefing")]
+    Briefing,
+    #[serde(rename = "catchUp")]
+    CatchUp,
+    #[serde(rename = "other")]
+    Other,
+}
+
+/// The questions Eris holds, for every open phone page and every page that opens: the list replaces the one before, and an empty list clears it. While a list is published, a line from a phone is offered to the runtime first (phone.line).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneAsksRequest {
+    pub id: RequestId,
+    pub method: PhoneAsksRequestMethod,
+    pub params: PhoneAsksParams,
+}
+
+/// Parameters of phone.asks.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneAsksParams {
+    pub items: Vec<PhoneAsk>,
+}
+
+/// Result of phone.asks: how many open pages show it now.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneAsksResult {
+    pub open: u64,
+}
+
+/// Her line to every open phone page now, shown and read aloud as hers: what she would say first while the person is away from the desk. Nothing is kept for a page that opens later.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneTellRequest {
+    pub id: RequestId,
+    pub method: PhoneTellRequestMethod,
+    pub params: PhoneTellParams,
+}
+
+/// Parameters of phone.tell.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneTellParams {
+    pub text: String,
+    pub kind: PhoneTellKind,
+}
+
+/// Result of phone.tell: how many open pages it reached; 0 when none is open, and the runtime keeps the line as it would.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneTellResult {
+    pub delivered: u64,
+}
+
+/// The runtime's verdict on a phone's line (phone.line): taken, it answered a question and goes no further, and reply is what the phone shows; not taken, it goes to Eris as the person's line. A line without a verdict within 2 s goes to Eris. not_found for a line that no longer waits.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneLineTakenRequest {
+    pub id: RequestId,
+    pub method: PhoneLineTakenRequestMethod,
+    pub params: PhoneLineTakenParams,
+}
+
+/// Parameters of phone.lineTaken.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneLineTakenParams {
+    #[serde(rename = "lineId")]
+    pub line_id: String,
+    pub taken: bool,
+    /// What the phone shows, as her line: the answer taken, or what she needs instead (the number).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reply: Option<String>,
+}
+
+/// Result of phone.lineTaken.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneLineTakenResult {}
+
+/// A paired phone's line while questions are published: the runtime reads it as an answer first and says so with phone.lineTaken. For the runtime alone.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneLineEvent {
+    pub event: PhoneLineEventEvent,
+    pub data: PhoneLineData,
+}
+
+/// Payload of phone.line.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneLineData {
+    #[serde(rename = "deviceId")]
+    pub device_id: PhoneDeviceId,
+    #[serde(rename = "lineId")]
+    pub line_id: String,
+    pub text: String,
 }
 
 /// Start a program. Output arrives as proc.output events, the end as proc.exit.
@@ -18786,6 +19458,14 @@ pub struct SystemState {
     pub bluetooth: Option<SystemBluetooth>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub disk: Option<SystemDisk>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outputs: Option<SystemOutputs>,
+    #[serde(
+        rename = "inputSources",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub input_sources: Option<SystemInputSources>,
 }
 
 /// The output volume, from 0 (silent) to 100.
@@ -18871,7 +19551,36 @@ pub struct SystemDisk {
     pub total: u64,
 }
 
-/// Change the volume, the mute, the appearance, the brightness, do-not-disturb or a radio; what is absent stays. Answers the state after the change. A change the system has no supported way to make is unsupported, and nothing changed.
+/// The sound output devices (ADR 0660) and the one sound plays on now (current, a device's id; absent when the system names none). Absent where the system cannot list them.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SystemOutputs {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub current: Option<SystemDeviceId>,
+    pub devices: Vec<SystemChoice>,
+}
+
+/// The keyboard input sources the person enabled (ADR 0660) and the one typing goes through now (current, a source's id). Absent where the system cannot list them.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SystemInputSources {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub current: Option<SystemDeviceId>,
+    pub sources: Vec<SystemChoice>,
+}
+
+/// An output device or an input source: the id system.set takes and the name the system shows.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SystemChoice {
+    pub id: SystemDeviceId,
+    pub name: String,
+}
+
+/// The system's own id of an output device (Core Audio's device UID on macOS) or an input source (com.apple.keylayout.US).
+pub type SystemDeviceId = String;
+
+/// Change the volume, the mute, the output device, the input source, the appearance, the brightness, do-not-disturb or a radio; what is absent stays. Answers the state after the change. A change the system has no supported way to make is unsupported, and nothing changed.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SystemSetRequest {
@@ -18880,7 +19589,7 @@ pub struct SystemSetRequest {
     pub params: SystemSetParams,
 }
 
-/// Parameters of system.set. volume and muted need the sound group, appearance the appearance group, brightness the display group, focus the focus group, wifi and bluetooth the radios group; at least one is given.
+/// Parameters of system.set. volume, muted and output need the sound group, appearance and inputSource the appearance group, brightness the display group, focus the focus group, wifi and bluetooth the radios group; at least one is given.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SystemSetParams {
@@ -18888,6 +19597,16 @@ pub struct SystemSetParams {
     pub volume: Option<SystemVolume>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub muted: Option<bool>,
+    /// Play sound on this output device (an id from system.state's outputs).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub output: Option<SystemDeviceId>,
+    /// Type through this enabled input source (an id from system.state's inputSources).
+    #[serde(
+        rename = "inputSource",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub input_source: Option<SystemDeviceId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub appearance: Option<SystemAppearance>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -18914,7 +19633,7 @@ pub struct SystemSetParams {
 /// Result of system.set: the state after the change.
 pub type SystemSetResult = SystemState;
 
-/// Do one thing now. keep-awake and allow-sleep are the power group; open-settings is the group of its pane (wifi and bluetooth radios, displays display, focus focus). sleep-display and screenshot are the display group, lock and log-out the session group, sleep, restart and shut-down the power group. An agent's restart, shut-down and log-out wait for the person's approval (ADR 0078); the person's own spoken command keeps its spoken tier (ADR 0444).
+/// Do one thing now. play-pause, next and previous are the sound group; keep-awake and allow-sleep are the power group; open-settings is the group of its pane (wifi and bluetooth radios, displays display, focus focus, sound sound, keyboard appearance, battery power). sleep-display and screenshot are the display group, lock and log-out the session group, sleep, restart and shut-down the power group. An agent's restart, shut-down and log-out wait for the person's approval (ADR 0078); the person's own spoken command keeps its spoken tier (ADR 0444).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SystemActRequest {
@@ -18953,9 +19672,15 @@ pub struct SystemActParams {
     pub invocation_id: Option<String>,
 }
 
-/// sleep-display: turn the displays off now. lock: lock the login session (the login window asks for the password). sleep: put the computer to sleep. restart, shut-down, log-out: as the system's own menu, apps asked to quit first. screenshot: the whole screen, as a PNG file or on the clipboard. keep-awake: keep the computer from sleeping for a reason, until allow-sleep, its run ends, its minutes pass or the desk quits; a new hold replaces the one before. allow-sleep: end the hold. open-settings: open a pane of the system's settings, where the person joins a network, pairs a device or sets what the system offers no other way to set.
+/// play-pause, next, previous: the media keys, on whatever app is playing now (ADR 0660). sleep-display: turn the displays off now. lock: lock the login session (the login window asks for the password). sleep: put the computer to sleep. restart, shut-down, log-out: as the system's own menu, apps asked to quit first. screenshot: the whole screen, as a PNG file or on the clipboard. keep-awake: keep the computer from sleeping for a reason, until allow-sleep, its run ends, its minutes pass or the desk quits; a new hold replaces the one before. allow-sleep: end the hold. open-settings: open a pane of the system's settings, where the person joins a network, pairs a device or sets what the system offers no other way to set.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum SystemAct {
+    #[serde(rename = "play-pause")]
+    PlayPause,
+    #[serde(rename = "next")]
+    Next,
+    #[serde(rename = "previous")]
+    Previous,
     #[serde(rename = "sleep-display")]
     SleepDisplay,
     #[serde(rename = "lock")]
@@ -18989,6 +19714,12 @@ pub enum SystemPane {
     Displays,
     #[serde(rename = "focus")]
     Focus,
+    #[serde(rename = "sound")]
+    Sound,
+    #[serde(rename = "keyboard")]
+    Keyboard,
+    #[serde(rename = "battery")]
+    Battery,
 }
 
 /// Read what this computer lets the desk use, one entry per need. Reads only: it never shows a system prompt. Only the desk (its runtime) calls it; any other caller is permission_denied.
@@ -21335,6 +22066,22 @@ pub enum AppChangedEventEvent {
     AppChanged,
 }
 
+/// The `method` of [`AttentionGetRequest`]: always `"attention.get"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AttentionGetRequestMethod {
+    #[default]
+    #[serde(rename = "attention.get")]
+    AttentionGet,
+}
+
+/// The `event` of [`AttentionChangedEvent`]: always `"attention.changed"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AttentionChangedEventEvent {
+    #[default]
+    #[serde(rename = "attention.changed")]
+    AttentionChanged,
+}
+
 /// The `method` of [`AudioCaptureStartRequest`]: always `"audio.capture.start"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum AudioCaptureStartRequestMethod {
@@ -21365,6 +22112,30 @@ pub enum AudioWakeForgetRequestMethod {
     #[default]
     #[serde(rename = "audio.wake.forget")]
     AudioWakeForget,
+}
+
+/// The `method` of [`AudioPlayRequest`]: always `"audio.play"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AudioPlayRequestMethod {
+    #[default]
+    #[serde(rename = "audio.play")]
+    AudioPlay,
+}
+
+/// The `method` of [`AudioHushRequest`]: always `"audio.hush"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AudioHushRequestMethod {
+    #[default]
+    #[serde(rename = "audio.hush")]
+    AudioHush,
+}
+
+/// The `event` of [`AudioPlayedEvent`]: always `"audio.played"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AudioPlayedEventEvent {
+    #[default]
+    #[serde(rename = "audio.played")]
+    AudioPlayed,
 }
 
 /// The `event` of [`AudioFrameEvent`]: always `"audio.frame"`.
@@ -21437,6 +22208,22 @@ pub enum BrainHaltRequestMethod {
     #[default]
     #[serde(rename = "brain.halt")]
     BrainHalt,
+}
+
+/// The `method` of [`BrainUndoRequest`]: always `"brain.undo"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum BrainUndoRequestMethod {
+    #[default]
+    #[serde(rename = "brain.undo")]
+    BrainUndo,
+}
+
+/// The `method` of [`BrainActsRequest`]: always `"brain.acts"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum BrainActsRequestMethod {
+    #[default]
+    #[serde(rename = "brain.acts")]
+    BrainActs,
 }
 
 /// The `method` of [`BrainAskRequest`]: always `"brain.ask"`.
@@ -21823,6 +22610,14 @@ pub enum ComputerAppsActivateRequestMethod {
     ComputerAppsActivate,
 }
 
+/// The `method` of [`ComputerAppsHideRequest`]: always `"computer.apps.hide"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerAppsHideRequestMethod {
+    #[default]
+    #[serde(rename = "computer.apps.hide")]
+    ComputerAppsHide,
+}
+
 /// The `method` of [`ComputerAppsQuitRequest`]: always `"computer.apps.quit"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum ComputerAppsQuitRequestMethod {
@@ -21949,6 +22744,30 @@ pub enum ComputerPointEventEvent {
     #[default]
     #[serde(rename = "computer.point")]
     ComputerPoint,
+}
+
+/// The `method` of [`ComputerVolumesListRequest`]: always `"computer.volumes.list"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerVolumesListRequestMethod {
+    #[default]
+    #[serde(rename = "computer.volumes.list")]
+    ComputerVolumesList,
+}
+
+/// The `method` of [`ComputerVolumesEjectRequest`]: always `"computer.volumes.eject"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerVolumesEjectRequestMethod {
+    #[default]
+    #[serde(rename = "computer.volumes.eject")]
+    ComputerVolumesEject,
+}
+
+/// The `method` of [`ComputerTrashEmptyRequest`]: always `"computer.trash.empty"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerTrashEmptyRequestMethod {
+    #[default]
+    #[serde(rename = "computer.trash.empty")]
+    ComputerTrashEmpty,
 }
 
 /// The `event` of [`ComputerActivityEvent`]: always `"computer.activity"`.
@@ -22725,6 +23544,78 @@ pub enum PermChangedEventEvent {
     #[default]
     #[serde(rename = "perm.changed")]
     PermChanged,
+}
+
+/// The `method` of [`PhoneStatusRequest`]: always `"phone.status"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum PhoneStatusRequestMethod {
+    #[default]
+    #[serde(rename = "phone.status")]
+    PhoneStatus,
+}
+
+/// The `method` of [`PhoneSetEnabledRequest`]: always `"phone.setEnabled"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum PhoneSetEnabledRequestMethod {
+    #[default]
+    #[serde(rename = "phone.setEnabled")]
+    PhoneSetEnabled,
+}
+
+/// The `method` of [`PhonePairRequest`]: always `"phone.pair"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum PhonePairRequestMethod {
+    #[default]
+    #[serde(rename = "phone.pair")]
+    PhonePair,
+}
+
+/// The `method` of [`PhoneUnpairRequest`]: always `"phone.unpair"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum PhoneUnpairRequestMethod {
+    #[default]
+    #[serde(rename = "phone.unpair")]
+    PhoneUnpair,
+}
+
+/// The `event` of [`PhoneChangedEvent`]: always `"phone.changed"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum PhoneChangedEventEvent {
+    #[default]
+    #[serde(rename = "phone.changed")]
+    PhoneChanged,
+}
+
+/// The `method` of [`PhoneAsksRequest`]: always `"phone.asks"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum PhoneAsksRequestMethod {
+    #[default]
+    #[serde(rename = "phone.asks")]
+    PhoneAsks,
+}
+
+/// The `method` of [`PhoneTellRequest`]: always `"phone.tell"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum PhoneTellRequestMethod {
+    #[default]
+    #[serde(rename = "phone.tell")]
+    PhoneTell,
+}
+
+/// The `method` of [`PhoneLineTakenRequest`]: always `"phone.lineTaken"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum PhoneLineTakenRequestMethod {
+    #[default]
+    #[serde(rename = "phone.lineTaken")]
+    PhoneLineTaken,
+}
+
+/// The `event` of [`PhoneLineEvent`]: always `"phone.line"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum PhoneLineEventEvent {
+    #[default]
+    #[serde(rename = "phone.line")]
+    PhoneLine,
 }
 
 /// The `method` of [`ProcSpawnRequest`]: always `"proc.spawn"`.
@@ -24175,6 +25066,10 @@ pub const SCHEMAS: &[(&str, &str)] = &[
         include_str!("../../../specs/bridge/v0/apps.schema.json"),
     ),
     (
+        "https://endue.ai/specs/bridge/v0/attention.schema.json",
+        include_str!("../../../specs/bridge/v0/attention.schema.json"),
+    ),
+    (
         "https://endue.ai/specs/bridge/v0/audio.schema.json",
         include_str!("../../../specs/bridge/v0/audio.schema.json"),
     ),
@@ -24257,6 +25152,10 @@ pub const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://endue.ai/specs/bridge/v0/perm.schema.json",
         include_str!("../../../specs/bridge/v0/perm.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/phone.schema.json",
+        include_str!("../../../specs/bridge/v0/phone.schema.json"),
     ),
     (
         "https://endue.ai/specs/bridge/v0/proc.schema.json",

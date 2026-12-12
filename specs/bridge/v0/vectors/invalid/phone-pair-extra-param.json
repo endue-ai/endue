@@ -1,0 +1,11 @@
+{
+  "target": "BridgeRequest",
+  "description": "phone.pair takes no parameters",
+  "instance": {
+    "id": 7,
+    "method": "phone.pair",
+    "params": {
+      "name": "iPhone"
+    }
+  }
+}

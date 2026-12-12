@@ -1,8 +1,8 @@
 //! Any brain, with its tool calls counted as they stream to the core: every call of a turn,
 //! desk-tools and desk-remember too, which the turn's steps do not show.
 
-use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 
 use desk_brain::{
     Brain, BrainFailure, CreateSessionRequest, Lease, LeaseAcquireRequest, LeaseRenewRequest,
@@ -14,6 +14,9 @@ pub struct Counted {
     calls: AtomicUsize,
     /// The pictures the person's lines reached the brain with (ED-12).
     pictures: AtomicUsize,
+    /// The turns the brain was asked, and the facts the last one's context carried.
+    turns: AtomicUsize,
+    facts: Mutex<Vec<String>>,
 }
 
 impl Counted {
@@ -22,7 +25,18 @@ impl Counted {
             inner,
             calls: AtomicUsize::new(0),
             pictures: AtomicUsize::new(0),
+            turns: AtomicUsize::new(0),
+            facts: Mutex::default(),
         })
+    }
+
+    pub fn turns(&self) -> usize {
+        self.turns.load(Ordering::SeqCst)
+    }
+
+    /// The facts the last turn's context carried.
+    pub fn facts(&self) -> Vec<String> {
+        self.facts.lock().unwrap().clone()
     }
 
     pub fn calls(&self) -> usize {
@@ -64,6 +78,10 @@ impl Brain for Counted {
             .iter()
             .filter(|p| p.as_image().is_some());
         self.pictures.fetch_add(pictures.count(), Ordering::SeqCst);
+        self.turns.fetch_add(1, Ordering::SeqCst);
+        let context = request.context.as_ref().and_then(|c| c.facts.as_ref());
+        let facts = context.into_iter().flatten().map(|f| f.text.clone());
+        *self.facts.lock().unwrap() = facts.collect();
         self.inner
             .create_turn(session, request, &mut self.count(on))
     }

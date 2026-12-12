@@ -22,6 +22,7 @@ import { followersOf, lay, place, render, type Spark } from "./errand-spark";
 import { edgeOf, erisAt, labelOf, type Target, targetsOf } from "./errand-targets";
 import type { Point } from "./errand-thread";
 import { setMind, takeIn } from "./mind";
+import { PROGRESS_COMMAND } from "./progress";
 import { USE, VISITING, visitingOf } from "./visiting";
 
 export { centre, labelOf, nameOf, targetOf, windowOf } from "./errand-targets";
@@ -329,6 +330,7 @@ export function mountErrands(shell: () => HTMLElement, ctx: ShellCtx): Errands {
       });
     },
     step(step) {
+      if (step.command === PROGRESS_COMMAND) return;
       if (step.kind === "tool") go(step);
       else back(step);
     },

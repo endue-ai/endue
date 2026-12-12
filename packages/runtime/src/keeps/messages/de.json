@@ -1,0 +1,88 @@
+{
+  "keeps.group": "Was Eris behält",
+  "keeps.groupHint": "Alles, was sie über Sie behält, nur auf diesem Computer. Löschen Sie einen Speicher oder alle, nachdem sie nach der Zahl auf dem Bildschirm fragt.",
+  "keeps.eraseAll": "Alles löschen",
+  "keeps.erase": "Löschen",
+  "keeps.eraseSure": "Wirklich löschen",
+  "keeps.open": "Öffnen",
+  "keeps.empty": "Nichts gespeichert",
+  "keeps.bytes": "{n} B",
+  "keeps.kilobytes": "{n} KB",
+  "keeps.when": "zuletzt geschrieben {when}",
+  "keeps.failed": "Gerade nicht lesbar.",
+  "keeps.restart": "Gelöscht. Was sie noch im Speicher hält, verschwindet beim Neustart des Desks.",
+  "keeps.relearn": "Gelöscht. Zuhören bleibt aus, bis sie ihren Namen wieder lernt.",
+  "keeps.asking": "Eris fragt nach, bevor sie alles löscht.",
+  "keeps.askCode": "Sagen Sie {code} oder tippen Sie es hier ein.",
+  "keeps.answerLabel": "Die Zahl auf dem Bildschirm",
+  "keeps.ask.all": "Alles löschen, was ich über Sie behalte? Fakten, Gespräche, Versprechen und Aufzeichnungen verschwinden.",
+  "keeps.erased.all": "Ich habe alles gelöscht. Was ich noch im Speicher halte, verschwindet beim Neustart des Desks.",
+  "keeps.erased.some": "Ich habe gelöscht, was ging; einiges ließ sich gerade nicht löschen. Die Einstellungen zeigen, was.",
+  "keeps.answer.some": "Ich behalte {list} über Sie. Die ganze Liste ist in den Einstellungen geöffnet.",
+  "keeps.answer.little": "Ich behalte noch fast nichts über Sie. Die Liste ist in den Einstellungen geöffnet.",
+  "keeps.command.read": "Eris: was sie über Sie behält",
+  "keeps.command.erase": "Eris: Gespeichertes löschen",
+  "keeps.command.asking": "Eris: die Frage vor dem Löschen",
+  "keeps.store.facts": "Fakten und Vorlieben",
+  "keeps.store.factsHint": "Was sie über Sie weiß und wie Sie Dinge mögen, auch Ihre Korrekturen.",
+  "keeps.store.episodes": "Gemerkte Wortwechsel",
+  "keeps.store.episodesHint": "Was Sie gefragt haben, was sie tat und antwortete, über die Sitzung hinaus behalten.",
+  "keeps.store.conversations": "Gespräche",
+  "keeps.store.conversationsHint": "Jedes Gespräch mit ihr, Zeile für Zeile.",
+  "keeps.store.delegations": "An Agenten übergebene Arbeit",
+  "keeps.store.delegationsHint": "Aufgaben, die sie Ihren Agenten gab, und wo sie laufen.",
+  "keeps.store.wake": "Ihr Name, wie Sie ihn sagen",
+  "keeps.store.wakeHint": "Die Aussprachen, aus denen sie ihren Namen lernte, als Merkmale, nie als Audio.",
+  "keeps.store.phones": "Gekoppelte Telefone",
+  "keeps.store.phonesHint": "Telefone, die mit ihr sprechen können, und ihre Schlüssel.",
+  "keeps.store.shortcuts": "Gewählte Kurzbefehle",
+  "keeps.store.shortcutsHint": "Die Kurzbefehle und Szenen, die sie ausführen darf, und ihre Sätze.",
+  "keeps.store.protocols": "Beigebrachte Sätze",
+  "keeps.store.protocolsHint": "Die Sätze, die Sie ihr beigebracht haben, und die Schritte dazu.",
+  "keeps.store.feed": "Was sie anspricht",
+  "keeps.store.feedHint": "Was sie Ihnen sagt, bevor Sie fragen, und was daraus wurde.",
+  "keeps.store.habits": "Bemerkte Gewohnheiten",
+  "keeps.store.habitsHint": "Arbeit, die Sie wiederholen und die sie als Routine anbieten kann.",
+  "keeps.store.pace": "Ihr Tempo",
+  "keeps.store.paceHint": "Wann Sie arbeiten und pausieren, damit sie auf Ihr Tempo achtet.",
+  "keeps.store.briefing": "Briefings",
+  "keeps.store.briefingHint": "Wie sie Ihre Tage eröffnet und abgeschlossen hat.",
+  "keeps.store.promises": "Versprechen und Timer",
+  "keeps.store.promisesHint": "Was sie Ihnen wann zu sagen versprach.",
+  "keeps.store.metrics": "Wie es ihr gelingt",
+  "keeps.store.metricsHint": "Ihre eigenen Zählungen, wie gut sie arbeitet.",
+  "keeps.store.closed": "Kürzlich geschlossene Fenster",
+  "keeps.store.closedHint": "Die zuletzt geschlossenen Fenster, damit sie eines zurückholt.",
+  "keeps.count.facts": {
+    "one": "1 Fakt",
+    "other": "{count} Fakten"
+  },
+  "keeps.count.episodes": {
+    "one": "1 Wortwechsel",
+    "other": "{count} Wortwechsel"
+  },
+  "keeps.count.conversations": {
+    "one": "1 Gespräch",
+    "other": "{count} Gespräche"
+  },
+  "keeps.count.delegations": {
+    "one": "1 Aufgabe",
+    "other": "{count} Aufgaben"
+  },
+  "keeps.count.wake": {
+    "one": "1 Aussprache",
+    "other": "{count} Aussprachen"
+  },
+  "keeps.count.phones": {
+    "one": "1 Telefon",
+    "other": "{count} Telefone"
+  },
+  "keeps.count.shortcuts": {
+    "one": "1 Kurzbefehl",
+    "other": "{count} Kurzbefehle"
+  },
+  "keeps.count.protocols": {
+    "one": "{count} Satz",
+    "other": "{count} Sätze"
+  }
+}

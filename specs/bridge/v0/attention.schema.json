@@ -1,0 +1,119 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/attention.schema.json",
+  "title": "endue bridge v0: attention",
+  "description": "Reading the room (ADR 0630): what the desk tells of the person from the computer, so Eris knows when to speak, when only to show and when to wait. attention.get answers the state; attention.changed carries each change. The runtime alone calls and hears them. Only on/off flags and levels the capture already computes are read: no audio, camera or screen frame is read or kept.",
+  "$defs": {
+    "AttentionGetRequest": {
+      "description": "The attention state now. Only the runtime may call it: forbidden to every other caller.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "attention.get"
+        },
+        "params": {
+          "$ref": "#/$defs/AttentionGetParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "AttentionGetParams": {
+      "description": "Parameters of attention.get.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "AttentionGetResult": {
+      "description": "Result of attention.get.",
+      "type": "object",
+      "properties": {
+        "state": {
+          "$ref": "#/$defs/AttentionState"
+        }
+      },
+      "required": ["state"],
+      "additionalProperties": false
+    },
+    "AttentionState": {
+      "description": "What the desk tells of the person now, and what it means for Eris. A signal whose switch (the desk setting eris.attention.<signal>) is off is never active.",
+      "type": "object",
+      "properties": {
+        "active": {
+          "description": "The signals that hold now, in the order of AttentionSignal.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AttentionSignal"
+          },
+          "uniqueItems": true
+        },
+        "unknown": {
+          "description": "The signals this computer cannot tell now (no way on this OS, or nothing to read them from, as speaking while nothing listens).",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/AttentionSignal"
+          },
+          "uniqueItems": true
+        },
+        "voice": {
+          "description": "Whether she may speak aloud first now: false while meeting, sharing, presenting, speaking, typing, focus or away holds.",
+          "type": "boolean"
+        },
+        "hud": {
+          "description": "Whether her HUD may show now: false while sharing holds and the desk setting eris.attention.while-sharing is nothing.",
+          "type": "boolean"
+        },
+        "listen": {
+          "description": "Whether her ear may stay open for her name (ADR 0631): false while the screen is locked or the displays sleep.",
+          "type": "boolean"
+        },
+        "app": {
+          "description": "The meeting app's name, while meeting holds and the desk knows it.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "since": {
+          "description": "When the state last changed (RFC 3339).",
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["active", "unknown", "voice", "hud", "listen", "since"],
+      "additionalProperties": false
+    },
+    "AttentionSignal": {
+      "description": "What the desk tells of the person: meeting (a meeting app in front, or the microphone or camera used by another app), sharing (the screen shared or recorded), presenting (another app full screen in front), speaking (a voice in the desk's own microphone), typing (keys in a burst), focus (the desk's or the OS's do-not-disturb), idle (no input for a minute) and away (no input for the away time, the desk setting eris.attention.away-after, or the screen locked or asleep; ADR 0631).",
+      "type": "string",
+      "enum": ["meeting", "sharing", "presenting", "speaking", "typing", "focus", "idle", "away"]
+    },
+    "AttentionChangedEvent": {
+      "description": "The attention state changed. Reaches the runtime alone.",
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "attention.changed"
+        },
+        "data": {
+          "$ref": "#/$defs/AttentionChangedData"
+        }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "AttentionChangedData": {
+      "description": "Payload of attention.changed.",
+      "type": "object",
+      "properties": {
+        "state": {
+          "$ref": "#/$defs/AttentionState"
+        }
+      },
+      "required": ["state"],
+      "additionalProperties": false
+    }
+  }
+}

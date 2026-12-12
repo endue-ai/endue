@@ -298,3 +298,19 @@ describe("withHud", () => {
     expect(calls).toEqual(["hearing 열어", "shown “열어” done", "say 좋아요", "fail 안 됐어요"]);
   });
 });
+
+// #1322 (JV-25): how far along her task is, under her line while she thinks.
+describe("the HUD's progress", () => {
+  test("shows while she thinks, and goes when she speaks", () => {
+    const { hud, sent } = setup();
+    hud.woke();
+    hud.tick("thinking", null);
+    hud.progress({ text: "3개 중 1개 · 33%", percent: 33 });
+    expect(sent.at(-1)?.progress).toEqual({ text: "3개 중 1개 · 33%", percent: 33 });
+    hud.tick("speaking", null);
+    expect(sent.at(-1)?.progress).toBeUndefined();
+    hud.tick("thinking", null);
+    hud.progress(null);
+    expect(sent.at(-1)?.progress).toBeUndefined();
+  });
+});

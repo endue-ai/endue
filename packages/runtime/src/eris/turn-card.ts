@@ -5,7 +5,8 @@
  * (`turn-helpers.ts`), and while the turn runs a working line with the star and Stop (ER-01).
  * Once the turn ends the working line goes; the rows and the answer stay. A turn with no step shows
  * no card: her soul text or her card's text says it, as before. Changes are announced politely, once
- * per state change, and the end in words for screen readers only.
+ * per state change, and the end in words for screen readers only. How far along the turn is
+ * (JV-25, ADR 0670) takes the working line's words when known, with a bar for its percentage.
  */
 import type { Language } from "@endue-ai/bridge";
 import type { BrainReply, BrainStep } from "../bridge/types";
@@ -13,6 +14,7 @@ import { h } from "../shell/dom";
 import { icon } from "../shell/icons";
 import { erisText } from "./copy";
 import type { Helper } from "./delegation";
+import type { ProgressView } from "./progress-board";
 import { prose } from "./prose";
 import { mountTurnHelpers } from "./turn-helpers";
 import { type Component, type Hint, type Row, TurnModel } from "./turn-model";
@@ -57,6 +59,10 @@ export interface TurnCard {
   close(): void;
   /** Keep the working line's seconds current. */
   tick(): void;
+  /** What the running turn is at now: the newest row at work, by name. */
+  at(): string | undefined;
+  /** How far along the turn is, in the working line; null puts back its own words. */
+  progress(view: ProgressView | null): void;
 }
 
 const seconds = (ms: number) => Math.max(0, Math.round(ms / 1000));
@@ -89,12 +95,19 @@ export function mountTurnCard(
   // The working line: the star (she is at work), how long, and Stop. It goes when the turn ends.
   const status = h("span", { class: "turn-working-text" });
   const stop = h("button", { class: "btn btn-outline turn-stop", type: "button" });
+  const bar = h("progress", {
+    class: "desk-progress turn-progress",
+    max: "100",
+    "aria-label": tr("progress.label"),
+    hidden: true,
+  });
   const working = h(
     "div",
     { class: "turn-working", hidden: true },
     h("span", { class: "turn-mark", "aria-hidden": "true" }),
     status,
     stop,
+    bar,
   );
   const told = announce ? null : h("p", { class: "sr-only", "aria-live": "polite" });
   const say =
@@ -117,6 +130,7 @@ export function mountTurnCard(
   let announced = "";
   let shownAnswer = "";
   let shownStatus = "";
+  let progress: ProgressView | null = null;
 
   /** A row's title, with how many times she called it when more than once (ER-01). */
   const titled = (row: Row): string => {
@@ -196,6 +210,7 @@ export function mountTurnCard(
   const statusText = (t: TurnModel) => {
     const c = t.counts();
     const s = seconds((t.ended ?? now()) - t.started);
+    if (!t.outcome && progress) return `${progress.text} · ${tr("progress.seconds", { s })}`;
     if (!t.outcome && c.total === 0) return tr("turn.thinking", { s });
     if (!t.outcome) return tr("turn.working", { s });
     if (t.outcome === "stopped") return tr("turn.endedStopped", { steps: c.steps, s });
@@ -240,6 +255,9 @@ export function mountTurnCard(
       shownStatus = text;
       status.textContent = text;
     }
+    const percent = over ? undefined : progress?.percent;
+    bar.hidden = percent === undefined;
+    if (percent !== undefined && bar.value !== percent) bar.value = percent;
     el.dataset.outcome = t.outcome ?? "running";
   };
 
@@ -251,6 +269,7 @@ export function mountTurnCard(
     begin(said, about, spoken = false) {
       turn = new TurnModel(said, now(), about);
       closed = false;
+      progress = null;
       announced = "";
       shownAnswer = "";
       label.textContent = tr(spoken ? "turn.heard" : "turn.wrote");
@@ -293,6 +312,12 @@ export function mountTurnCard(
       draw();
     },
     tick() {
+      if (turn && !turn.outcome) draw();
+    },
+    at: () =>
+      turn && !turn.outcome ? turn.rows().findLast((r) => r.state === "working")?.name : undefined,
+    progress(view) {
+      progress = view;
       if (turn && !turn.outcome) draw();
     },
   };

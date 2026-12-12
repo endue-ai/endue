@@ -2,7 +2,8 @@
 //! hands the core. Every call checks `agents:manage`; without local agents it answers
 //! `unsupported`. agents.import tells the holders of `agents:manage` with `agents.changed`, and a
 //! run of agents.ask reports its steps to them and to its caller as `agents.run`, and is a run item
-//! (`agent_local_runs`). The first call starts the watch of the sessions people start themselves
+//! (`agent_local_runs`), confined to its caller's grants when an agent asked (ADR 0665). The first
+//! call starts the watch of the sessions people start themselves
 //! (`agent_observed_runs`).
 
 mod limits;
@@ -236,7 +237,9 @@ impl Core {
         let mut to = self.holders(&manage());
         to.push(caller.to_owned());
         let paths = images.paths();
-        let confined = self.local_confinement(agent, &program, &cwd, access, paths, &mut args);
+        // An agent's ask runs confined to its grants whatever the setting says (ADR 0665).
+        let confined =
+            self.local_confinement(caller, agent, &program, &cwd, access, paths, &mut args);
         let (confine, failed) = confined.unzip();
         let plan = AskPlan {
             agent,

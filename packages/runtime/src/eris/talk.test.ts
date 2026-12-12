@@ -1,10 +1,10 @@
 import { LANGUAGES, type Language } from "@endue-ai/bridge";
 import { describe, expect, test } from "vitest";
 import type { Bands, BrainTurnReason, WordTime } from "../bridge/types";
+import { END_COMPLETE_MS, END_UNSURE_MS } from "./endpoint";
 import type { ErisState } from "./states";
 import {
   type Ear,
-  END_SILENCE_MS,
   FAILED_LINES,
   MIN_THINK_MS,
   NO_SPEECH_MS,
@@ -176,7 +176,7 @@ describe("a spoken turn with Eris", () => {
     await flush();
     expect(t.talk.phase).toBe("listening");
     expect(t.states).toEqual(["listening"]);
-    await t.run(1200 + END_SILENCE_MS + 40);
+    await t.run(1200 + END_COMPLETE_MS + 40);
     expect(t.talk.phase).toBe("thinking");
     expect(t.states.at(-1)).toBe("thinking");
     const thinking = t.at();
@@ -192,7 +192,9 @@ describe("a spoken turn with Eris", () => {
   test("thinking shows for at least MIN_THINK_MS even when the answer is instant", async () => {
     const t = turn({ ear: mic(0, 200, "hi") });
     t.talk.toggle(0);
-    await t.run(200 + END_SILENCE_MS + 20);
+    // "hi" reads complete: the short pause after the last loud frame (180) ends the line.
+    await t.run(200 + END_COMPLETE_MS);
+    expect(t.talk.phase).toBe("thinking");
     const from = t.at();
     await t.run(from + MIN_THINK_MS - 100);
     expect(t.talk.phase).toBe("thinking");
@@ -203,7 +205,7 @@ describe("a spoken turn with Eris", () => {
   test("heard_words_go_to_the_brain_as_a_typed_line", async () => {
     const t = turn({ ear: mic(0, 400, "what time is it") });
     t.talk.toggle(0);
-    await t.run(400 + END_SILENCE_MS + MIN_THINK_MS + 100);
+    await t.run(400 + END_UNSURE_MS + MIN_THINK_MS + 100);
     expect(t.asked).toEqual(["what time is it"]);
     // The words so far stood under her while she listened; the final words stay.
     expect(t.hearing).toContain("what");
@@ -214,7 +216,7 @@ describe("a spoken turn with Eris", () => {
   test("a_voice_without_words_is_not_answered_with_a_sample", async () => {
     const heard = turn({ ear: mic(0, 400) });
     heard.talk.toggle(0);
-    await heard.run(400 + END_SILENCE_MS + MIN_THINK_MS + 100);
+    await heard.run(400 + END_UNSURE_MS + MIN_THINK_MS + 100);
     expect(heard.asked).toEqual([]);
     expect(heard.lines.map((l) => l.text)).toEqual([NOTHING_LINES.en]);
     const quiet = turn({ ear: mic(0, 0) });
@@ -229,14 +231,14 @@ describe("a spoken turn with Eris", () => {
       reply: { text: "I can't reach a brain right now.", reason: "no_brain" },
     });
     own.talk.toggle(0);
-    await own.run(200 + END_SILENCE_MS + MIN_THINK_MS + 80);
+    await own.run(200 + END_UNSURE_MS + MIN_THINK_MS + 80);
     expect(own.failed).toEqual([["I can't reach a brain right now.", "no_brain"]]);
     expect(own.lines).toEqual([]);
     expect(own.talk.phase).toBe("off");
 
     const thrown = turn({ ear: mic(0, 200, "hello"), fails: true });
     thrown.talk.toggle(0);
-    await thrown.run(200 + END_SILENCE_MS + MIN_THINK_MS + 80);
+    await thrown.run(200 + END_UNSURE_MS + MIN_THINK_MS + 80);
     expect(thrown.failed).toEqual([[FAILED_LINES.en, "failed"]]);
     expect(thrown.lines).toEqual([]);
   });
@@ -281,7 +283,7 @@ describe("a spoken turn with Eris", () => {
   test("a click while she speaks stops her and listens again; Escape ends the turn", async () => {
     const t = turn({ ear: mic(0, 200, "hello") });
     t.talk.toggle(0);
-    await t.run(200 + END_SILENCE_MS + MIN_THINK_MS + 80);
+    await t.run(200 + END_UNSURE_MS + MIN_THINK_MS + 80);
     expect(t.talk.phase).toBe("speaking");
     t.talk.toggle(t.at());
     expect(t.hushed()).toBe(1);
@@ -369,7 +371,7 @@ describe("a spoken turn with Eris", () => {
   test("each syllable sends a pulse", async () => {
     const t = turn({ ear: mic(0, 200, "x"), reply: { text: "Good morning" } });
     t.talk.toggle(0);
-    await t.run(200 + END_SILENCE_MS + MIN_THINK_MS + 80);
+    await t.run(200 + END_UNSURE_MS + MIN_THINK_MS + 80);
     // Good (1) + mor-ning (2)
     expect(t.lines[0]?.pulses).toHaveLength(3);
   });

@@ -1,0 +1,15 @@
+{
+  "target": "BridgeEvent",
+  "description": "voice is required",
+  "instance": {
+    "event": "attention.changed",
+    "data": {
+      "state": {
+        "active": [],
+        "unknown": [],
+        "hud": true,
+        "since": "2026-12-12T09:41:00.000Z"
+      }
+    }
+  }
+}

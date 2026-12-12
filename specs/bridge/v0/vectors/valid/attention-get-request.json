@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "the attention state now",
+  "instance": {
+    "id": 1,
+    "method": "attention.get",
+    "params": {}
+  }
+}

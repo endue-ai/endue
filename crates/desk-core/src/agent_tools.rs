@@ -202,6 +202,7 @@ impl Tools for Core {
     }
 
     fn ended(&self, turn: &str) {
+        self.acts.ended(turn);
         self.end_task(turn);
         self.end_turn_reads(turn);
         self.turn_stops.ended(turn);
@@ -259,11 +260,14 @@ impl Tools for Core {
     }
 
     fn heard(&self, turn: &str, line: &str) {
+        self.acts.line(turn, line);
         self.heard_line(turn, line);
         self.heard_pointing(line);
     }
 
     fn quick(&self, turn: &str, line: &str) -> bool {
+        // A new turn of hers: what it does is one request, named after the line (ADR 0655).
+        self.acts.begin(turn, line);
         self.quick_line(turn, line)
     }
 

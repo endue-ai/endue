@@ -64,7 +64,7 @@ function desk(helpers: Helper[] = [], speaking = false) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    call: vi.fn(async (_method: string, _params: unknown) => ({ halted: true })),
+    call: vi.fn(async (_method: string, _params?: unknown): Promise<unknown> => ({ halted: true })),
   };
   const off = mountHalt(ctx, core as never, {
     speak: (line) => {
@@ -117,6 +117,32 @@ describe("stop everything", () => {
     await d.emit({ halted: false });
     expect(d.said.at(-1)).toBe("Everything goes on again: routines and control of the computer.");
     expect(await d.defined.get(RESUME_ALL)?.run()).toEqual({ said: "Nothing is stopped." });
+  });
+
+  it("names what of her stopped request can be undone", async () => {
+    const d = desk();
+    const acts = {
+      requests: [
+        {
+          request: "Tidy up",
+          at: "2026-12-12T11:00:00Z",
+          stopped: true,
+          acts: [
+            { command: "desk.windows.tile", title: "Tile windows", undo: "can" },
+            { command: "endue.mail.send-message", title: "Send message", undo: "cannot" },
+          ],
+        },
+        { request: "Earlier", at: "2026-12-12T10:00:00Z", acts: [] },
+      ],
+    };
+    d.core.call.mockImplementation(async (method: string) =>
+      method === "brain.acts" ? acts : { halted: true },
+    );
+    await d.emit({ halted: true, stopped: { ...NONE, turns: 1 } });
+    expect(d.core.call).toHaveBeenCalledWith("brain.acts", {});
+    expect(d.said).toEqual([
+      'I stopped everything: my answer. Nothing already done was undone. Of what I had done, these can be undone: Tile windows. Say "undo that" to take them back.',
+    ]);
   });
 
   it("says when nothing was running that routine starts wait", async () => {

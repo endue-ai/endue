@@ -1,7 +1,8 @@
 //! brain.run (ED-16, ADR 0496): an agent other than Eris runs a line through the desk's loop, in a
 //! conversation of its own. Its tool calls run as that agent whatever agent the brain names; it
 //! reads and keeps nothing of Eris's (memory, episodes, the desk's session) and is offered no
-//! desk-remember; the caller leaving stops it, as brain.stop does.
+//! desk-remember; the caller leaving stops it, as brain.stop does. Nobody approves for a person who
+//! is not there: a call that cannot be taken back waits for the person even under an always grant.
 
 mod common;
 mod support;
@@ -92,11 +93,19 @@ fn desk(echo: &Echo, home: &Path) -> (Arc<Core>, Arc<Recording>) {
     let manifest = json!({ "id": NOTES, "version": "0.1.0", "kind": "ui", "entry": "ui/index.html",
         "contributes": { "commands": [
             { "id": "example.notes.append", "title": "Notes: append",
-              "description": "Add text at the end of the shopping note.", "agent": true } ] } });
+              "description": "Add text at the end of the shopping note.", "agent": true },
+            { "id": "example.notes.send", "title": "Notes: send",
+              "description": "Send the shopping note.", "agent": true, "irreversible": true,
+              "risk": "send" } ] } });
     fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
     core.install_app(&dir, false);
-    let registered = json!({ "id": "example.notes.append", "title": "Notes: append" });
-    call(&core, NOTES, "cmd.register", registered).unwrap();
+    for (id, title) in [
+        ("example.notes.append", "Notes: append"),
+        ("example.notes.send", "Notes: send"),
+    ] {
+        let registered = json!({ "id": id, "title": title });
+        call(&core, NOTES, "cmd.register", registered).unwrap();
+    }
     (core, brain)
 }
 
@@ -196,4 +205,47 @@ fn a_caller_that_leaves_stops_its_turn() {
     let ended = waiter.join().unwrap();
     assert_eq!(ended["kind"], "error", "{ended}");
     assert_eq!(ended["reason"], "stopped", "{ended}");
+}
+
+#[test]
+fn a_run_holds_what_cannot_be_taken_back_even_under_an_always_grant() {
+    let echo = Echo::start();
+    let home = home("brain-run-always");
+    let (core, _) = desk(&echo, &home);
+    grant(&core, "desk", manage());
+    // With someone holding perm:manage, a scope is asked of them, not the Prompter: grant it first.
+    grant(&core, CI, json!({ "permission": "brain:converse" }));
+    let deliveries = core.events().subscribe_addressed();
+    let send = || {
+        let params = json!({ "id": "example.notes.send", "args": { "to": "team" },
+            "scope": { "permission": "cmd:invoke", "ids": ["example.notes.send"] } });
+        call(&core, CI, "cmd.invoke", params)
+    };
+    // The person answers the agent's own call "always": the next one runs without a question.
+    let (_, first) = held(&core, &deliveries, "always", send);
+    assert!(first.unwrap()["invocationId"].is_string());
+    assert!(send().unwrap()["invocationId"].is_string());
+    assert!(
+        named(&deliveries, "perm.approval").is_empty(),
+        "the grant stands"
+    );
+
+    // In a brain.run turn, which may run with nobody there, the same call waits for the person.
+    let events = core.events().subscribe();
+    let line = r#"tool example_notes_send: {"to": "team"}"#;
+    let turn = run(&core, CI, line).expect("an agent runs a line");
+    let approval = wait_for(&deliveries, "perm.approval");
+    assert_eq!(approval.data()["caller"], CI);
+    assert_eq!(approval.data()["target"], "example.notes.send");
+    approve_as_desk(&core, &approval, "once");
+    let mut callers = Vec::new();
+    let ended = end(
+        &core,
+        &events,
+        &turn,
+        Some(json!({ "sent": true })),
+        &mut callers,
+    );
+    assert_eq!(ended["kind"], "completed", "{ended}");
+    assert_eq!(callers, [CI], "it runs once the person answers");
 }

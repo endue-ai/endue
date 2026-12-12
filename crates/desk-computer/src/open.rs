@@ -2,7 +2,8 @@
 //! them, because a file's default app can be the system running it. Here a file is opened only
 //! once it is plainly a document: a regular file, no link, no execute bit, and not of a kind the
 //! system runs, opens as an app, mounts or installs. The check runs before anyone is asked and
-//! again just before the system is.
+//! again just before the system is. Nor does a document open in an app whose role is running what
+//! it is given, a terminal or a script runner (ADR 0694): there it would run, not show.
 
 use std::fmt;
 use std::path::{Path, PathBuf};
@@ -62,6 +63,40 @@ const PROGRAMS: &[(&str, &[&str])] = &[
             "terminal",
             "desktop",
             "action",
+            "py",
+            "pyw",
+            "pyc",
+            "pyo",
+            "pyz",
+            "rb",
+            "pl",
+            "pm",
+            "php",
+            "lua",
+            "tcl",
+            "mjs",
+            "cjs",
+            "vb",
+            "ws",
+            "wsc",
+            "sct",
+            "scf",
+            "psd1",
+            "ps1xml",
+            "psc1",
+            "msh",
+            "msh1",
+            "msh2",
+            "mshxml",
+            "inf",
+            "run",
+            "application",
+            "appref-ms",
+            "xbap",
+            "gadget",
+            "settingcontent-ms",
+            "library-ms",
+            "searchconnector-ms",
         ],
     ),
     (
@@ -94,9 +129,111 @@ const PROGRAMS: &[(&str, &[&str])] = &[
             "snap",
             "prefpane",
             "kext",
+            "msp",
+            "mst",
+            "msixbundle",
+            "appxbundle",
+            "appinstaller",
+            "flatpak",
+            "mobileconfig",
+            "apk",
+            "ipa",
+            "xpi",
+            "crx",
+            "vsix",
+            "safariextz",
+        ],
+    ),
+    (
+        "a library or plug-in",
+        &[
+            "dll",
+            "ocx",
+            "sys",
+            "drv",
+            "so",
+            "dylib",
+            "bundle",
+            "plugin",
+            "osax",
+            "appex",
+            "xpc",
+            "framework",
+            "qlgenerator",
+            "mdimporter",
+            "saver",
         ],
     ),
 ];
+
+/// Apps whose role is running what they are given, by bundle id, desktop id or program file name
+/// (lowercase). [`crate::apps::SHELLS`] are refused too.
+const RUNNERS: &[&str] = &[
+    "com.apple.terminal",
+    "com.apple.scripteditor2",
+    "com.apple.diskimagemounter",
+    "com.apple.jarlauncher",
+    "com.googlecode.iterm2",
+    "dev.warp.warp-stable",
+    "co.zeit.hyper",
+    "org.tabby",
+    "org.gnome.console",
+    "org.gnome.ptyxis",
+    "com.raggesilver.blackbox",
+    "tilix",
+    "com.gexperts.tilix",
+    "terminator",
+    "guake",
+    "yakuake",
+    "wine",
+    "wt",
+    "wt.exe",
+    "windowsterminal.exe",
+];
+
+/// Words in an app's id or name that say it runs what it is given.
+const RUNNER_WORDS: &[&str] = &[
+    "terminal",
+    "iterm",
+    "scripteditor",
+    "script editor",
+    "automator",
+    "shortcuts",
+    "installer",
+    "pythonlauncher",
+    "python launcher",
+    "powershell",
+    "konsole",
+    "xterm",
+    "wezterm",
+    "alacritty",
+    "kitty",
+    "ghostty",
+];
+
+/// `permission_denied` when `app` is a terminal, a shell or a script runner: a document opened
+/// there would run, and it would run as the person.
+pub fn check_opener(app: &Opener) -> Result<(), Error> {
+    let id = app.bundle_id.trim().to_ascii_lowercase();
+    let name = app.name.trim().to_ascii_lowercase();
+    let runner = RUNNERS.contains(&id.as_str())
+        || crate::apps::shell_program(&id).is_some()
+        || crate::apps::shell_program(&name).is_some()
+        || RUNNER_WORDS
+            .iter()
+            .any(|word| id.contains(word) || name.contains(word));
+    if !runner {
+        return Ok(());
+    }
+    Err(Error::new(
+        ErrorCode::PermissionDenied,
+        format!(
+            "{} runs what it opens (a terminal or a script runner): a document is opened in an app \
+             that shows it, never a program",
+            app.name
+        ),
+    ))
+}
 
 /// The kind of program `file`'s extension names, if it names one.
 pub fn program_kind(file: &Path) -> Option<&'static str> {

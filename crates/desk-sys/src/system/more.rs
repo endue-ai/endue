@@ -26,13 +26,18 @@ pub struct Bluetooth {
     pub devices: Vec<BluetoothDevice>,
 }
 
-/// A pane of the system's settings.
+/// A pane of the system's settings. Sound, Keyboard and Battery are ED-30's (ADR 0660): the
+/// output device and the input source where the system has no way, the keyboard's backlight, and
+/// Low Power Mode; Night Shift and True Tone are in Displays.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Pane {
     Wifi,
     Bluetooth,
     Displays,
     Focus,
+    Sound,
+    Keyboard,
+    Battery,
     /// Where the person allows or forbids one permission (ADR 0643).
     Privacy(Privacy),
 }

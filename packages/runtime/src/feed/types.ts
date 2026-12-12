@@ -1,14 +1,29 @@
 /**
  * What Eris's feed holds (ADR 0625): one item per thing that may matter now, from the calendar, the
- * mail, the computer itself, the notices Usage, Traffic and Fleet already raise, and the person's
- * pace (ADR 0627). Each item is
+ * mail, the computer itself, the notices Usage, Traffic and Fleet already raise, the person's
+ * pace (ADR 0627) and their habits (ADR 0628). Each item is
  * one sentence in the person's language, with at most one next step she offers to take.
  */
 
-/** Where an item came from; each has its own switch in Settings › Eris voice. */
-export type FeedSource = "calendar" | "mail" | "system" | "usage" | "traffic" | "fleet" | "pace";
+/**
+ * Where an item came from. Each source has its own switch in Settings › Eris voice, except her
+ * promises (ADR 0650): told elsewhere and kept here only so what was missed lists them.
+ */
+export type FeedSource =
+  | "calendar"
+  | "mail"
+  | "system"
+  | "usage"
+  | "traffic"
+  | "fleet"
+  | "pace"
+  | "habits"
+  | "promise";
 
-export const FEED_SOURCES: readonly FeedSource[] = [
+/** The sources with a switch. */
+export type SwitchSource = Exclude<FeedSource, "promise">;
+
+export const FEED_SOURCES: readonly SwitchSource[] = [
   "calendar",
   "mail",
   "system",
@@ -16,6 +31,7 @@ export const FEED_SOURCES: readonly FeedSource[] = [
   "traffic",
   "fleet",
   "pace",
+  "habits",
 ];
 
 /**
@@ -42,8 +58,15 @@ export interface FeedItem {
   key: string;
   source: FeedSource;
   importance: Importance;
+  /** Its kind within the source (battery, disk, stretch, night…), for quieting (ADR 0629). */
+  kind?: string;
   /** One sentence. */
   line: string;
+  /**
+   * The sentence said aloud where private content may not be (on speakers, ADR 0629): no names,
+   * subjects or titles. Absent when `line` holds nothing private.
+   */
+  aloud?: string;
   step?: FeedStep;
   /** When it came or last changed, on the wall clock (ms since the epoch). */
   at: number;

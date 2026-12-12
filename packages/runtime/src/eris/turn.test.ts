@@ -260,3 +260,34 @@ describe("asking her endue AI agents", () => {
     }
   });
 });
+
+// #1322 (JV-25): whoever follows how far along she is hears the turn, and her word on it is no row.
+describe("her turn and its progress", () => {
+  it("tells the watcher each turn, her answer and the end, and keeps desk.eris.progress off the rows", () => {
+    const heard: string[] = [];
+    const store = new Store(emptyState("en"));
+    const ctx = {
+      store,
+      ticker: { now: () => 0 },
+      bridge: { brain: {} },
+      eris: { setState: vi.fn() },
+      runtime: { commands: { watchRuns: () => () => undefined } },
+    } as unknown as ShellCtx;
+    const t = mountTurns(ctx, undefined, () => ({
+      begin: (spoken) => heard.push(`begin:${spoken}`),
+      answering: () => heard.push("answering"),
+      end: () => heard.push("end"),
+      work: (rows) => heard.push(`work:${rows.length}`),
+    }));
+    document.body.append(t.card.el);
+    const turn = t.begin("sort my mail", [], true);
+    turn.step({ kind: "tool", callId: "p1", command: "desk.eris.progress", provider: "desk" });
+    expect(t.card.el.querySelectorAll(".turn-row")).toHaveLength(0);
+    turn.step(tool("c1", "Latest mail"));
+    expect(t.card.el.querySelectorAll(".turn-row")).toHaveLength(1);
+    turn.hooks.answer?.("");
+    turn.hooks.answer?.("Sorted.");
+    turn.end({ text: "Sorted." });
+    expect(heard).toEqual(["begin:true", "answering", "end"]);
+  });
+});

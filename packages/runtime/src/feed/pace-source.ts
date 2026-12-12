@@ -72,6 +72,7 @@ export function watchPace(ctx: Ctx, deps: PaceDeps, doc?: Document): () => void 
       deps.take({
         key: nudge === "night" ? `pace:night:${now}` : `pace:stretch:${now}`,
         source: "pace",
+        kind: nudge,
         importance: "high",
         line:
           nudge === "night"

@@ -39,7 +39,7 @@ const REAL: Duration = Duration::from_secs(180);
 fn scripted_run(tag: &str, errands: &[Errand], echo: &Echo) -> (run::Report, std::path::PathBuf) {
     let folder = run::folder(tag);
     let report = run::all("scripted", None, errands, &folder, SCRIPTED, |errand, _| {
-        scripted::Scripted::new(echo.url(), errand.script.clone()) as Arc<dyn Brain>
+        scripted::Scripted::turns(echo.url(), &errand.scripts()) as Arc<dyn Brain>
     });
     (report, folder)
 }
@@ -241,6 +241,41 @@ fn a_line_that_names_the_clipboard_removes_the_card() {
     );
 }
 
+/// JV-24 (ADR 0619): what the person corrects in one conversation reaches the next one's turn, kept
+/// by Eris at the default level without a card, or by the person's own "Remember: …".
+#[test]
+fn a_correction_in_one_conversation_changes_the_next() {
+    let echo = Echo::start();
+    let pnpm = errand_named("memory-correction-pnpm");
+    let folder = errand_named("memory-correction-folder");
+    for errand in [&pnpm, &folder] {
+        let knew = errand.checks.iter().any(|c| matches!(c, Check::Knew(_)));
+        assert!(knew && !errand.before.is_empty(), "{}", errand.id);
+    }
+    let mut forgotten = pnpm.clone();
+    forgotten.id = "memory-correction-pnpm-forgotten".to_owned();
+    forgotten.before.clear();
+    forgotten.checks.retain(|c| matches!(c, Check::Knew(_)));
+    let (report, _) = scripted_run("corrections", &[pnpm, folder, forgotten], &echo);
+    let [pnpm, folder, forgotten] = &report.errands[..] else {
+        panic!("three errands reported");
+    };
+    for outcome in [pnpm, folder] {
+        let id = &outcome.id;
+        assert_eq!(outcome.status, Status::Done, "{id}: {:?}", outcome.reason);
+        // Only the last turn's calls and runs are the errand's.
+        let earlier = outcome
+            .ran
+            .iter()
+            .filter(|(_, a)| a["folder"] == "~/Documents");
+        assert_eq!((outcome.calls, earlier.count()), (1, 0), "{id}");
+    }
+    let carded = run::carded(pnpm, "memory.remember");
+    assert!(!carded, "the default level keeps it without a card");
+    assert_eq!(forgotten.status, Status::Failed);
+    assert!(matches!(forgotten.failed[..], [Check::Knew(_)]));
+}
+
 #[test]
 fn the_run_never_reaches_the_real_home() {
     let echo = Echo::start();
@@ -255,8 +290,10 @@ fn the_run_never_reaches_the_real_home() {
                 &mut strings,
             );
         }
-        for call in &errand.script.calls {
-            strings_in(&Value::Object(call.args.clone()), &mut strings);
+        for (_, script) in errand.scripts() {
+            for call in &script.calls {
+                strings_in(&Value::Object(call.args.clone()), &mut strings);
+            }
         }
         absolute.extend(
             strings

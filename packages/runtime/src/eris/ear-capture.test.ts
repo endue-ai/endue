@@ -289,3 +289,25 @@ describe("Eris's ear through endue AI (ADR 0515)", () => {
     expect(dictate).not.toHaveBeenCalled();
   });
 });
+
+describe("an echo ear (#1270, ADR 0610)", () => {
+  it("asks for her voice taken out, and is no ear where the desk cannot take it out", async () => {
+    const mic = fakeMic();
+    const capture = mic.audio.capture as NonNullable<ShellBridge["audio"]["capture"]>;
+    // This microphone answers without echo: her voice would be heard as the person's.
+    await expect(captureEar(capture, "ko", undefined, undefined, true)).resolves.toBeNull();
+    expect(mic.options()?.echo).toBe(true);
+    expect(mic.stop).toHaveBeenCalledTimes(1);
+
+    const stop = vi.fn(async () => {});
+    let options: CaptureOptions | undefined;
+    const echoing: typeof capture = async (_frame, _ended, o) => {
+      options = o;
+      return { captureId: "c2", echo: true, stop };
+    };
+    const ear = asEar(await captureEar(echoing, "ko", undefined, undefined, true));
+    expect(options).toMatchObject({ transcribe: { lang: "ko" }, echo: true });
+    expect(ear.words).toBe(true);
+    expect(stop).not.toHaveBeenCalled();
+  });
+});

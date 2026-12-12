@@ -4,13 +4,15 @@
 //! allowlist and the person's approval, the banner's activity, the run with its screenshots.
 //! `computer.stop` raises the desk's one stop flag: running and queued acts end `cancelled` and new
 //! ones are refused until the person resumes. Without a driver every call is `unsupported`.
+//! computer.apps.hide asks for no card, as showing the app again undoes it; computer.volumes.* and
+//! computer.trash.empty are `computer/volumes.rs` (ADR 0662).
 
 use std::path::PathBuf;
 use std::sync::Arc;
 
 use desk_bridge::{
-    ApprovalAction, BridgeRequest, ComputerActivityState, ComputerStopParams, ComputerStopResult,
-    ErrorCode, Permission, RequestId,
+    ApprovalAction, BridgeError, BridgeRequest, ComputerActivityState, ComputerStopParams,
+    ComputerStopResult, ErrorCode, Permission, RequestId,
 };
 use desk_computer::apps::{AppOp, Launch};
 use desk_computer::input::Mouse;
@@ -21,6 +23,7 @@ use crate::agents::agent_of;
 use crate::computer::map::{self, invalid};
 use crate::computer::{Act, Reach};
 use crate::handler::{Answer, Core, error, json, sys_error};
+use crate::paths::glob_match;
 use crate::perm::Target;
 
 /// Who the stop key and the app call as.
@@ -103,6 +106,11 @@ impl Core {
                     (None, Some(path)) => (Launch::Path(path), Reach::Unknown),
                     _ => return (r.id, Err(invalid("give bundleId or path".to_owned()))),
                 };
+                if let Err(refused) =
+                    self.launch_unwritten(caller, p.invocation_id.as_deref(), &launch)
+                {
+                    return (r.id, Err(refused));
+                }
                 let act = Act {
                     method: ApprovalAction::ComputerAppsLaunch,
                     actions: vec![Action::Launch(launch)],
@@ -120,6 +128,13 @@ impl Core {
                 let p = r.params;
                 (r.id, self.app_act(caller, p, AppOp::Quit))
             }
+            R::ComputerAppsHide(r) => {
+                let p = r.params;
+                (r.id, self.app_act(caller, p, AppOp::Hide))
+            }
+            R::ComputerVolumesList(r) => (r.id, self.computer_volumes(caller, r.params)),
+            R::ComputerVolumesEject(r) => (r.id, self.computer_eject(caller, r.params)),
+            R::ComputerTrashEmpty(r) => (r.id, self.computer_trash(caller, r.params)),
             R::ComputerAxPerform(r) => {
                 let p = r.params;
                 let answer = map::element_ref(&p.element).and_then(|element| {
@@ -233,11 +248,61 @@ impl Core {
         }
     }
 
+    /// ADR 0694: an app computer use starts runs as the person, so it must be one no agent behind
+    /// the call could have put in place. Refused when the caller, or the agent whose invocation it
+    /// serves, holds `fs:write` reaching the bundle named or the folders launches start apps from.
+    fn launch_unwritten(
+        &self,
+        caller: &str,
+        invocation: Option<&str>,
+        launch: &Launch,
+    ) -> Result<(), BridgeError> {
+        let mut probes: Vec<String> = desk_computer::apps::launch_folders(self.home())
+            .iter()
+            .map(|folder| folder.join("app").to_string_lossy().into_owned())
+            .collect();
+        if let Launch::Path(path) = launch {
+            probes.push(path.trim_end_matches('/').to_owned());
+        }
+        let mut callers = vec![caller.to_owned()];
+        if agent_of(caller).is_none()
+            && let Some(id) = invocation
+            && let Ok(Some(agent)) = self.cmd_agent(caller, id, None)
+        {
+            callers.push(agent.caller);
+        }
+        for who in &callers {
+            let grants = self.permissions().grants(who);
+            let writable: Vec<String> = grants
+                .iter()
+                .filter_map(|grant| match &grant.permission {
+                    Permission::FsWrite(scope) => Some(self.absolute(&scope.paths)),
+                    _ => None,
+                })
+                .flatten()
+                .collect();
+            let reached = probes
+                .iter()
+                .find(|probe| writable.iter().any(|w| glob_match(w, probe)));
+            if let Some(reached) = reached {
+                return Err(error(
+                    ErrorCode::PermissionDenied,
+                    format!(
+                        "{who} may write {reached}, where the app would come from: computer use \
+                         starts only apps no agent behind the call could have put in place"
+                    ),
+                ));
+            }
+        }
+        Ok(())
+    }
+
     fn app_act(&self, caller: &str, p: desk_bridge::ComputerAppParams, op: AppOp) -> Answer {
         let pid = map::pid(p.pid)?;
+        // A hide asks for no card (ADR 0662), so it borrows activate's action, its undoing.
         let method = match op {
-            AppOp::Activate => ApprovalAction::ComputerAppsActivate,
-            AppOp::Hide | AppOp::Quit => ApprovalAction::ComputerAppsQuit,
+            AppOp::Activate | AppOp::Hide => ApprovalAction::ComputerAppsActivate,
+            AppOp::Quit => ApprovalAction::ComputerAppsQuit,
         };
         let act = Act {
             method,
