@@ -146,6 +146,8 @@ export interface DeskState {
   attention: AttentionItem[];
   brain: BrainStatus;
   listening: boolean;
+  /** Kept listening (a long press on Eris, ADR 0711): her ear opens again after every line. */
+  keepListening: boolean;
   popover: Popover;
   dialog: "new-mode" | null;
   eris: { state: ErisState; density: DensityName; soul: SoulStyle; saying: string };
@@ -258,6 +260,7 @@ export function emptyState(lang: Lang): DeskState {
     attention: [],
     brain: { mode: "offline" },
     listening: false,
+    keepListening: false,
     popover: null,
     dialog: null,
     eris: { state: "idle", density: "balanced", soul: "wisp", saying: "" },

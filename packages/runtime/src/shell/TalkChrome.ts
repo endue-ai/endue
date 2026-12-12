@@ -17,6 +17,7 @@ import { agentFace, agentLabel, talkableAgents } from "./agent-ref";
 import type { ShellCtx } from "./context";
 import { h, listen, render } from "./dom";
 import { icon } from "./icons";
+import { longPress } from "./long-press";
 import { currentAddress, nextTalkTo } from "./talk-address";
 import { addressName, talkChip } from "./talk-chip";
 import { mountTalkPlace } from "./talk-place";
@@ -110,7 +111,8 @@ export function mountTalkChrome(root: HTMLElement, ctx: ShellCtx): () => void {
     },
     icon("plus", 16),
   );
-  // FT-02's spoken turn; the words so far show under Eris as she hears them.
+  // FT-02's spoken turn; the words so far show under Eris as she hears them. Held still, it keeps
+  // her listening after every line (ADR 0711), and a press ends that.
   const mic = h(
     "button",
     { class: "talk-mic icon-button", type: "button", onClick: () => ctx.eris?.talk?.() },
@@ -182,6 +184,7 @@ export function mountTalkChrome(root: HTMLElement, ctx: ShellCtx): () => void {
     agentButton.setAttribute("aria-label", ctx.tr("agents"));
     agentButton.setAttribute("aria-expanded", String(picking));
     mic.hidden = !open || !ctx.eris?.talk;
+    mic.toggleAttribute("data-kept", s.keepListening);
     mic.setAttribute("aria-label", ctx.tr("talkMic"));
     agents.setAttribute("aria-label", ctx.tr("agents"));
     agents.hidden = !picking || !open;
@@ -282,12 +285,14 @@ export function mountTalkChrome(root: HTMLElement, ctx: ShellCtx): () => void {
         s.talkTo,
         s.floats,
         s.brain,
+        s.keepListening,
       ],
       () => {
         if (!ctx.store.get().composer.open) picking = false;
         draw();
       },
     ),
+    longPress(mic, () => ctx.eris?.keep?.()),
     listen(el, "pointerenter", hover(true)),
     listen(el, "pointerleave", hover(false)),
     listen(el, "focusin", () => {
