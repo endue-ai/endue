@@ -18,5 +18,10 @@
   },
   "feed.command.list": "Eris: what may matter now",
   "feed.ask.calendar": "Eris reads your calendar's events on this computer to tell you before a meeting starts and in her briefing.",
-  "feed.ask.mail": "Eris reads your messages on this computer to tell you when important mail arrives and in her briefing."
+  "feed.ask.mail": "Eris reads your messages on this computer to tell you when important mail arrives and in her briefing.",
+  "feed.pace.stretch": "You've been at it for {time} without a break. Time for a short one.",
+  "feed.pace.night": "It's past {time}. Try not to stay up too late.",
+  "feed.pace.hm": "{h} h {m} min",
+  "feed.pace.h": "{h} h",
+  "feed.pace.m": "{m} min"
 }

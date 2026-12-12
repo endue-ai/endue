@@ -414,5 +414,11 @@
   "settingsUi.erisBriefingPlaceExample": "Berlin",
   "settingsUi.erisBriefingPlaceNone": "Kein Ort: kein Wetter, und nichts geht ins Netzwerk.",
   "settingsUi.erisBriefingPlaceFinding": "Suche …",
-  "settingsUi.erisBriefingPlaceMissing": "Unter diesem Namen wurde nichts gefunden."
+  "settingsUi.erisBriefingPlaceMissing": "Unter diesem Namen wurde nichts gefunden.",
+  "settingsUi.erisFeedPace": "Arbeitstempo",
+  "settingsUi.erisFeedPaceHint": "Ein sanfter Hinweis nach langer Arbeit ohne Pause und einmal spät abends. Nur Ihre Eingaben auf dem Desk zählen.",
+  "settingsUi.erisFeedPaceStretch": "Pause nach",
+  "settingsUi.erisFeedPaceStretchHint": "Wie lange Sie ohne fünfminütige Pause arbeiten, bevor sie es sagt.",
+  "settingsUi.erisFeedPaceNight": "Spät abends",
+  "settingsUi.erisFeedPaceNightHint": "Ab dieser Uhrzeit bis 5:00 sagt sie es einmal."
 }

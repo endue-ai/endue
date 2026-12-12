@@ -15,5 +15,10 @@
   "feed.more": "ほかに{count}件あります。",
   "feed.command.list": "Eris：いま気にかけること",
   "feed.ask.calendar": "会議の前とブリーフィングでお知らせするため、Eris がこのコンピュータでカレンダーの予定を読みます。",
-  "feed.ask.mail": "重要なメールが届いたときとブリーフィングでお知らせするため、Eris がこのコンピュータでメールを読みます。"
+  "feed.ask.mail": "重要なメールが届いたときとブリーフィングでお知らせするため、Eris がこのコンピュータでメールを読みます。",
+  "feed.pace.stretch": "{time}休まずに作業しています。少し休憩しましょう。",
+  "feed.pace.night": "{time}を過ぎました。遅くなりすぎないようにしてくださいね。",
+  "feed.pace.hm": "{h}時間{m}分",
+  "feed.pace.h": "{h}時間",
+  "feed.pace.m": "{m}分"
 }

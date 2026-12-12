@@ -15,5 +15,10 @@
   "feed.more": "还有 {count} 件。",
   "feed.command.list": "Eris：现在值得留意的事",
   "feed.ask.calendar": "为了在会议开始前和简报中提醒你，Eris 会在这台电脑上读取你的日历日程。",
-  "feed.ask.mail": "为了在重要邮件到达时和简报中提醒你，Eris 会在这台电脑上读取你的邮件。"
+  "feed.ask.mail": "为了在重要邮件到达时和简报中提醒你，Eris 会在这台电脑上读取你的邮件。",
+  "feed.pace.stretch": "你已经连续工作{time}没有休息了，稍微休息一下吧。",
+  "feed.pace.night": "已经过了{time}，别熬得太晚。",
+  "feed.pace.hm": "{h}小时{m}分钟",
+  "feed.pace.h": "{h}小时",
+  "feed.pace.m": "{m}分钟"
 }

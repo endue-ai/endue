@@ -414,5 +414,11 @@
   "settingsUi.erisBriefingPlaceExample": "Seoul",
   "settingsUi.erisBriefingPlaceNone": "No place set: no weather, and nothing goes to the network.",
   "settingsUi.erisBriefingPlaceFinding": "Finding…",
-  "settingsUi.erisBriefingPlaceMissing": "Nothing found by that name."
+  "settingsUi.erisBriefingPlaceMissing": "Nothing found by that name.",
+  "settingsUi.erisFeedPace": "Pace",
+  "settingsUi.erisFeedPaceHint": "A gentle word after a long stretch without a break, and once late at night. Only your input on the desk counts.",
+  "settingsUi.erisFeedPaceStretch": "Break after",
+  "settingsUi.erisFeedPaceStretchHint": "How long you work without a five-minute break before she says so.",
+  "settingsUi.erisFeedPaceNight": "Late at night",
+  "settingsUi.erisFeedPaceNightHint": "From this hour until 5:00 she says so once."
 }

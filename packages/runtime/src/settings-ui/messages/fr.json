@@ -418,5 +418,11 @@
   "settingsUi.erisBriefingPlaceExample": "Paris",
   "settingsUi.erisBriefingPlaceNone": "Aucun lieu : pas de météo, et rien ne part sur le réseau.",
   "settingsUi.erisBriefingPlaceFinding": "Recherche…",
-  "settingsUi.erisBriefingPlaceMissing": "Aucun lieu trouvé sous ce nom."
+  "settingsUi.erisBriefingPlaceMissing": "Aucun lieu trouvé sous ce nom.",
+  "settingsUi.erisFeedPace": "Rythme",
+  "settingsUi.erisFeedPaceHint": "Un mot doux après une longue période sans pause, et une fois tard le soir. Seules vos saisies sur le bureau comptent.",
+  "settingsUi.erisFeedPaceStretch": "Pause après",
+  "settingsUi.erisFeedPaceStretchHint": "La durée sans pause de cinq minutes avant qu’elle le dise.",
+  "settingsUi.erisFeedPaceNight": "Tard le soir",
+  "settingsUi.erisFeedPaceNightHint": "De cette heure jusqu’à 5 h, elle le dit une fois."
 }

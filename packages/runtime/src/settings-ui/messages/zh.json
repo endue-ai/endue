@@ -414,5 +414,11 @@
   "settingsUi.erisBriefingPlaceExample": "北京",
   "settingsUi.erisBriefingPlaceNone": "未设定地点：没有天气，也不向网络发送任何内容。",
   "settingsUi.erisBriefingPlaceFinding": "正在查找…",
-  "settingsUi.erisBriefingPlaceMissing": "没有找到这个名称的地点。"
+  "settingsUi.erisBriefingPlaceMissing": "没有找到这个名称的地点。",
+  "settingsUi.erisFeedPace": "工作节奏",
+  "settingsUi.erisFeedPaceHint": "长时间不休息时和深夜各温和提醒一次。只看你在桌面上的输入。",
+  "settingsUi.erisFeedPaceStretch": "休息提醒",
+  "settingsUi.erisFeedPaceStretchHint": "连续工作这么久、中间没有五分钟休息时提醒你。",
+  "settingsUi.erisFeedPaceNight": "深夜",
+  "settingsUi.erisFeedPaceNightHint": "从这个时间到凌晨 5 点提醒一次。"
 }

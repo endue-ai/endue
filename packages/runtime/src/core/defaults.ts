@@ -126,6 +126,27 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
     default: true,
     description: "Eris says what Fleet tells: an agent's run that needs you (ADR 0625).",
   },
+  "desk.eris.feed.pace": {
+    kind: "boolean",
+    default: false,
+    description:
+      "Eris says a gentle word after a long stretch without a break and once late at night (ADR 0627), from your input on the desk only. Off until you turn it on.",
+  },
+  "desk.eris.feed.pace-stretch": {
+    kind: "integer",
+    default: 90,
+    minimum: 15,
+    maximum: 480,
+    description:
+      "How many minutes of work without a five-minute break before Eris says so (ADR 0627).",
+  },
+  "desk.eris.feed.pace-night": {
+    kind: "string",
+    default: "23:00",
+    pattern: "^([01][0-9]|2[0-3]):([0-5][0-9])$",
+    description:
+      "From when, until 05:00, Eris says once that it is late, HH:MM in 24 hours (ADR 0627).",
+  },
   "desk.eris.feed.daily-limit": {
     kind: "integer",
     default: 8,
