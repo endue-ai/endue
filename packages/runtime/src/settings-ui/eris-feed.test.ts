@@ -1,0 +1,65 @@
+// @vitest-environment jsdom
+// Settings › Eris voice › Speaking first: a switch per source of her feed, a daily limit and how
+// long before a meeting she tells it, each writing the desk's own key (ADR 0625, #1273).
+import { describe, expect, it } from "vitest";
+import { CORE_SETTINGS } from "../core/defaults";
+import { Settings } from "../settings";
+import { mountErisVoiceSettings } from "./eris-voice";
+
+function mount(language: "en" | "ko" = "en") {
+  const settings = new Settings();
+  settings.setDefaults(CORE_SETTINGS);
+  const pane = mountErisVoiceSettings({
+    settings,
+    commands: { has: () => false, run: async () => {} } as never,
+    language,
+    navigate: () => {},
+  });
+  document.body.replaceChildren(pane.el);
+  const q = <T extends Element>(key: string) =>
+    pane.el.querySelector<T>(`[data-key="${key}"]`) as T;
+  return { settings, pane, q };
+}
+
+describe("Settings › Eris voice › Speaking first", () => {
+  it("Settings › Eris voice has a switch per source and a daily limit", () => {
+    const { settings, pane, q } = mount();
+    const group = pane.el.querySelector('[data-group="eris-feed"]');
+    expect(group?.querySelector("h3")?.textContent).toBe("Speaking first");
+    for (const source of ["calendar", "mail", "system", "usage", "traffic", "fleet"]) {
+      const toggle = q<HTMLInputElement>(`eris-feed-${source}`);
+      expect(toggle.checked, source).toBe(true);
+      toggle.checked = false;
+      toggle.dispatchEvent(new Event("change"));
+      expect(settings.get(`desk.eris.feed.${source}`), source).toBe(false);
+    }
+    const limit = q<HTMLSelectElement>("eris-feed-limit");
+    expect(limit.value).toBe("8");
+    expect([...limit.options].map((o) => o.textContent)).toEqual([
+      "Never first",
+      "3",
+      "8",
+      "15",
+      "30",
+    ]);
+    limit.value = "0";
+    limit.dispatchEvent(new Event("change"));
+    expect(settings.get("desk.eris.feed.daily-limit")).toBe(0);
+    const lead = q<HTMLSelectElement>("eris-feed-lead");
+    expect(lead.value).toBe("10");
+    lead.value = "5";
+    lead.dispatchEvent(new Event("change"));
+    expect(settings.get("desk.eris.feed.meeting-lead")).toBe(5);
+    // A change made elsewhere shows at once.
+    settings.set("desk.eris.feed.mail", true);
+    expect(q<HTMLInputElement>("eris-feed-mail").checked).toBe(true);
+    pane.dispose();
+  });
+
+  it("speaks the person's language", () => {
+    const { pane, q } = mount("ko");
+    expect(pane.el.querySelector('[data-group="eris-feed"] h3')?.textContent).toBe("먼저 말하기");
+    expect(q<HTMLSelectElement>("eris-feed-lead").options[0]?.textContent).toBe("5분");
+    pane.dispose();
+  });
+});

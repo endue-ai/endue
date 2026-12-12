@@ -100,4 +100,29 @@ describe("desk.notify's status line", () => {
     policy.notify({ caller: "desk", title: "Plain notice", level: "info" });
     expect(toggled.at(-1)).toEqual(["has-actions", false]);
   });
+
+  it("onPushed hears held notices too", () => {
+    // Eris's feed takes what Usage, Traffic and Fleet tell, do-not-disturb or not (ADR 0625).
+    const ctx = { ...context(), mounted: () => false } as unknown as DeskContext;
+    const policy = installNotify(ctx, statusLine());
+    const pushed: { title: string; held: boolean }[] = [];
+    const shown: string[] = [];
+    const stop = policy.onPushed?.((n) => pushed.push({ title: n.title, held: n.held }));
+    policy.onShown((n) => shown.push(n.title));
+    policy.notify({
+      caller: "desk.fleet",
+      title: "Mira waits for your approval",
+      level: "warning",
+    });
+    ctx.hub.settings.set("desk.notify.dnd", true);
+    policy.notify({ caller: "endue.usage", title: "Claude is at 95%", level: "warning" });
+    expect(pushed).toEqual([
+      { title: "Mira waits for your approval", held: false },
+      { title: "Claude is at 95%", held: true },
+    ]);
+    expect(shown).toEqual(["Mira waits for your approval"]);
+    stop?.();
+    policy.notify({ caller: "desk", title: "After", level: "info" });
+    expect(pushed).toHaveLength(2);
+  });
 });
