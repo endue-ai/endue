@@ -148,6 +148,7 @@ const mail = (id: string, from: string, title: string): MessageItem => ({
   title,
   updatedAt: "2026-12-14T00:40:00Z",
   from: { name: from, email: `${from.toLowerCase()}@example.com` },
+  receivedAt: "2026-12-14T00:40:00Z",
   unread: true,
   raw: { flagged: true },
 });

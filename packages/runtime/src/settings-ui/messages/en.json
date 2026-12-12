@@ -422,5 +422,11 @@
   "settingsUi.erisFeedPaceNight": "Late at night",
   "settingsUi.erisFeedPaceNightHint": "From this hour until 5:00 she says so once.",
   "settingsUi.erisFeedHabits": "Habits as routines",
-  "settingsUi.erisFeedHabitsHint": "When you run the same commands at about the same time on three days, she asks once whether to make them a routine. Only command names and times are kept."
+  "settingsUi.erisFeedHabitsHint": "When you run the same commands at about the same time on three days, she asks once whether to make them a routine. Only command names and times are kept.",
+  "settingsUi.erisFeedContentOnSpeakers": "Say what it is on speakers",
+  "settingsUi.erisFeedContentOnSpeakersHint": "Off, on speakers she only says that something came, such as a meeting soon or an important mail, and the names stay on screen. With headphones she says it all.",
+  "settingsUi.erisFeedQuiet": "Kinds she doesn't bring up",
+  "settingsUi.erisFeedQuietHint": "Say “don't tell me about these” right after a line and its kind lands here. She still answers when you ask.",
+  "settingsUi.erisFeedQuietNone": "Nothing yet",
+  "settingsUi.erisFeedQuietUndo": "Bring up {x} again"
 }

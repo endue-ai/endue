@@ -78,5 +78,7 @@ export interface Briefing {
   /** What she says, in at most six sentences. */
   sentences: string[];
   speech: string;
+  /** The speech with no event title or sender in it, said on speakers (ADR 0629). */
+  quiet: string;
   rows: Row[];
 }

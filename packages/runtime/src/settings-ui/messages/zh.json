@@ -422,5 +422,11 @@
   "settingsUi.erisFeedPaceNight": "深夜",
   "settingsUi.erisFeedPaceNightHint": "从这个时间到凌晨 5 点提醒一次。",
   "settingsUi.erisFeedHabits": "把习惯设为例行任务",
-  "settingsUi.erisFeedHabitsHint": "当您连续三天以上在差不多的时间运行相同的命令时，她会问一次是否设为例行任务。只保留命令名称和时间。"
+  "settingsUi.erisFeedHabitsHint": "当您连续三天以上在差不多的时间运行相同的命令时，她会问一次是否设为例行任务。只保留命令名称和时间。",
+  "settingsUi.erisFeedContentOnSpeakers": "外放时也说内容",
+  "settingsUi.erisFeedContentOnSpeakersHint": "关闭时，外放只说来了什么，比如马上有会议、来了重要邮件，名称只显示在屏幕上。戴耳机时全部说出。",
+  "settingsUi.erisFeedQuiet": "不主动说的内容",
+  "settingsUi.erisFeedQuietHint": "在提醒之后马上说“这种别告诉我”，这一类就会出现在这里。你问的时候她仍会回答。",
+  "settingsUi.erisFeedQuietNone": "暂无",
+  "settingsUi.erisFeedQuietUndo": "重新提起{x}"
 }
