@@ -2,8 +2,9 @@
  * Her HUD while the screen is shared (ADR 0630): the shell's host shows nothing while
  * `showsOverApps` is false (sharing, with `desk.eris.attention.while-sharing` at `nothing`), and
  * what it was last asked to show comes back once that ends. The overlay marks follow the same rule
- * in the shell, and answer cards and progress lines are to read it too (ADR 0632). macOS 15.4 and later capture windows that ask
- * to stay out of captures, so hiding is the only sure way. The HUD itself (`eris/hud.ts`) is
+ * in the shell; progress lines (ADR 0670) are a row of her HUD, so they follow it here, and answer
+ * cards are to read it too (ADR 0632). macOS 15.4 and later capture windows that ask to stay out of
+ * captures, so hiding is the only sure way. The HUD itself (`eris/hud.ts`) is
  * unchanged: it talks to the veiled host as to any other.
  *
  * A brief (ADR 0631) is one line the veil shows on its own, as what came up while the person was
