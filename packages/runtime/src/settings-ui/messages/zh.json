@@ -483,5 +483,7 @@
   "settingsUi.erisProtocolClash": "内置语音命令或快捷指令已经在用这句话。要使用，请勾选“优先”。",
   "settingsUi.erisProtocolBad": "口令须少于 60 个字符且不是她自己的词，步骤为 1 到 16 步。",
   "settingsUi.erisProtocolTaken": "已经有同样的口令。",
-  "settingsUi.erisProtocolAdd": "添加口令"
+  "settingsUi.erisProtocolAdd": "添加口令",
+  "settingsUi.erisCheck": "完成前检查",
+  "settingsUi.erisCheckHint": "改动了内容的任务，她会在说完成之前逐项核对你的要求，没完成的会直接说明。"
 }

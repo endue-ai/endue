@@ -28,9 +28,9 @@ pub(crate) const DESK_RUN: &str = "desk-run";
 const DESK: &str = "desk";
 /// The most tools one brain turn offers (`specs/brain/v0`, `TurnRequest.tools`).
 const TURN_TOOLS: usize = 32;
-/// The desk's commands every turn names when not all fit: her word on how far along she is (ADR
-/// 0670), which no line's words call for.
-const PINNED: &[&str] = &["desk.eris.progress"];
+/// The desk's commands every turn names when not all fit, which no line's words call for: her word
+/// on how far along she is (ADR 0670) and her check before she says a task is done (ADR 0671).
+const PINNED: &[&str] = &["desk.eris.progress", crate::eris_lines::CHECK_COMMAND];
 /// The longest tool name a brain turn takes.
 const NAME_MAX: usize = 64;
 /// How many tools cmd.tools answers when the call names no limit.
@@ -168,7 +168,7 @@ impl Core {
         desk: Option<&BrainDesk>,
         line: &str,
     ) -> Option<Vec<ToolDefinition>> {
-        let commands = self.agent_commands();
+        let commands = self.turn_commands(self.agent_commands());
         // Eris keeps facts on a desk with memory, whether or not apps offer commands (ADR 0096).
         let remember = self.memory().is_some();
         if commands.is_empty() && !remember {

@@ -4,7 +4,8 @@
  * `desk.routines.run`, a task through her delegation queue. Before each step the run checks the
  * halt (JV-10); a failed step stops it unless it may go on; a step that sends, pays, publishes or
  * deletes asks through her questions with the number first (ADR 0621). She says each step as it
- * starts and how the run ended; nothing that ran is undone. A teaching line ("작업 모드라고 하면 …")
+ * starts and how the run ended, and her progress board follows the run for "how far along?" (ADR
+ * 0670); nothing that ran is undone. A teaching line ("작업 모드라고 하면 …")
  * is read back and asked about before it is kept, and refused when the phrase clashes with a
  * built-in command, a shortcut phrase or a routine's name, unless the person says theirs wins.
  * "<routine name> 실행" runs that routine. `takeProtocol` answers at once, or leaves the line.
@@ -17,6 +18,7 @@ import { asksFor } from "./asks";
 import { erisText } from "./copy";
 import { admitTask } from "./delegation";
 import { runLine } from "./lines";
+import { progressFor } from "./progress-mount";
 import {
   type Known,
   refusalOf,
@@ -61,6 +63,8 @@ export function mountProtocols(ctx: Ctx, core: Pick<BridgeClient, "onEvent" | "c
   let routines: RoutineName[] = [];
   /** Halts heard (`brain.halted`): a run that sees the count move stops before its next step. */
   let halts = 0;
+  /** Runs started, for each run's own id on the progress board. */
+  let runs = 0;
 
   const known = (): Known => {
     const s = store.get();
@@ -107,7 +111,7 @@ export function mountProtocols(ctx: Ctx, core: Pick<BridgeClient, "onEvent" | "c
     }
   };
 
-  const run = async (p: Protocol) => {
+  const steps = async (p: Protocol, moved: (done: number, step: string) => void) => {
     const started = halts;
     const count = p.steps.length;
     const phrase = p.phrase;
@@ -120,6 +124,7 @@ export function mountProtocols(ctx: Ctx, core: Pick<BridgeClient, "onEvent" | "c
         return ctx.eris.say(t("protocol.halted", { phrase, n, count, done: i }));
       if (step.kind === "line" && critical(step.text) && !(await confirm(p, n, step)))
         return ctx.eris.say(t("protocol.declined", { phrase, n, count, done: i }));
+      moved(i, words);
       ctx.eris.say(t("protocol.step", { phrase, n, count, step: words }));
       try {
         await runStep(step);
@@ -129,6 +134,17 @@ export function mountProtocols(ctx: Ctx, core: Pick<BridgeClient, "onEvent" | "c
       }
     }
     ctx.eris.say(t("protocol.done", { phrase, count }));
+  };
+
+  /** Run `p`, followed on her progress board so "how far along?" names its count (ADR 0670). */
+  const run = async (p: Protocol) => {
+    runs += 1;
+    const seen = { id: `protocol:${runs}`, phrase: p.phrase, total: p.steps.length };
+    try {
+      await steps(p, (done, step) => progressFor(store)?.protocol({ ...seen, done, step }));
+    } finally {
+      progressFor(store)?.protocol({ ...seen, done: seen.total, ended: true });
+    }
   };
 
   /** What the phrase clashes with, in words, or undefined. */
