@@ -404,7 +404,7 @@
       "additionalProperties": false
     },
     "BrainHalted": {
-      "description": "What a halt stopped: how many of Eris's turns, the names of the routines whose runs ended, the names of the local agents (Claude Code, Codex) whose runs Eris started, once per run, and whether the computer stop was raised just now.",
+      "description": "What a halt stopped: how many of Eris's turns, the names of the routines whose runs ended, the names of the local agents (Claude Code, Codex) whose runs Eris started, once per run, whether the computer stop was raised just now, and the names of the person's shortcuts whose runs it ended, once per run (left out when it ended none).",
       "type": "object",
       "properties": {
         "turns": { "type": "integer", "minimum": 0 },
@@ -418,7 +418,12 @@
           "items": { "type": "string", "minLength": 1, "maxLength": 200 },
           "maxItems": 50
         },
-        "computer": { "type": "boolean" }
+        "computer": { "type": "boolean" },
+        "shortcuts": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "maxItems": 50
+        }
       },
       "required": ["turns", "routines", "agents", "computer"],
       "additionalProperties": false

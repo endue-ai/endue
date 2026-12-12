@@ -6848,7 +6848,7 @@ pub struct BrainHaltResult {
     pub stopped: Option<BrainHalted>,
 }
 
-/// What a halt stopped: how many of Eris's turns, the names of the routines whose runs ended, the names of the local agents (Claude Code, Codex) whose runs Eris started, once per run, and whether the computer stop was raised just now.
+/// What a halt stopped: how many of Eris's turns, the names of the routines whose runs ended, the names of the local agents (Claude Code, Codex) whose runs Eris started, once per run, whether the computer stop was raised just now, and the names of the person's shortcuts whose runs it ended, once per run (left out when it ended none).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BrainHalted {
@@ -6856,6 +6856,8 @@ pub struct BrainHalted {
     pub routines: Vec<String>,
     pub agents: Vec<String>,
     pub computer: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub shortcuts: Option<Vec<String>>,
 }
 
 /// Ask the brain one question and get the answer as structured values: the arguments it calls the caller's tool with.

@@ -4178,12 +4178,13 @@ export interface BrainHaltResult {
   stopped?: BrainHalted;
 }
 
-/** What a halt stopped: how many of Eris's turns, the names of the routines whose runs ended, the names of the local agents (Claude Code, Codex) whose runs Eris started, once per run, and whether the computer stop was raised just now. */
+/** What a halt stopped: how many of Eris's turns, the names of the routines whose runs ended, the names of the local agents (Claude Code, Codex) whose runs Eris started, once per run, whether the computer stop was raised just now, and the names of the person's shortcuts whose runs it ended, once per run (left out when it ended none). */
 export interface BrainHalted {
   turns: number;
   routines: string[];
   agents: string[];
   computer: boolean;
+  shortcuts?: string[];
 }
 
 /** Ask the brain one question and get the answer as structured values: the arguments it calls the caller's tool with. */
