@@ -1,3 +1,4 @@
+import type { Attention } from "../attention/state";
 import type { BrainTurnReason } from "../bridge/types";
 import type { ErisState } from "../eris/states";
 import type { TurnHandle } from "../eris/turn";
@@ -30,6 +31,11 @@ export interface ShellCtx extends Ctx {
   pickFile?: () => Promise<string | null>;
   /** Where each window's DOM lies, this page or a page of its own (ADR 0201); absent in a desk without. */
   pages?: WindowDocs;
+  /**
+   * Reading the room (ADR 0630): what the desk tells of the person now, kept from the core's
+   * attention.changed. Whoever has Eris speak first asks it (`gate.ts`); absent in a desk without.
+   */
+  attention?: Attention;
   /** Eris's controls for parts that make her react (the composer, the rail). */
   eris: {
     say(text: string, words?: { word: string; at: number }[]): void;

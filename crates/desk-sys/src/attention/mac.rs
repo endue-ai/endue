@@ -130,18 +130,25 @@ fn address(selector: u32) -> Address {
     }
 }
 
+/// The bytes of one 32-bit property value.
+const WORD: u32 = 4;
+
+/// How many 32-bit values `bytes` bytes hold.
+fn words(bytes: u32) -> Option<usize> {
+    Some(usize::try_from(bytes).ok()? / size_of::<u32>())
+}
+
 /// The object ids a Core Audio list property holds; `None` when the system has no such property.
 fn audio_ids(object: u32, selector: u32) -> Option<Vec<u32>> {
     let address = address(selector);
     let mut size = 0u32;
     // SAFETY: the address lives through the call; size is written.
-    let status = unsafe {
-        AudioObjectGetPropertyDataSize(object, &address, 0, std::ptr::null(), &mut size)
-    };
+    let status =
+        unsafe { AudioObjectGetPropertyDataSize(object, &address, 0, std::ptr::null(), &mut size) };
     if status != 0 {
         return None;
     }
-    let mut ids = vec![0u32; size as usize / size_of::<u32>()];
+    let mut ids = vec![0u32; words(size)?];
     let mut size = u32::try_from(ids.len() * size_of::<u32>()).ok()?;
     // SAFETY: ids holds `size` bytes, and Core Audio writes at most that many.
     let status = unsafe {
@@ -157,7 +164,7 @@ fn audio_ids(object: u32, selector: u32) -> Option<Vec<u32>> {
     if status != 0 {
         return None;
     }
-    ids.truncate(size as usize / size_of::<u32>());
+    ids.truncate(words(size)?);
     Some(ids)
 }
 
@@ -165,7 +172,7 @@ fn audio_ids(object: u32, selector: u32) -> Option<Vec<u32>> {
 fn audio_u32(object: u32, selector: u32) -> Option<u32> {
     let address = address(selector);
     let mut value = 0u32;
-    let mut size = size_of::<u32>() as u32;
+    let mut size = WORD;
     // SAFETY: value holds 4 bytes, the size Core Audio is told.
     let status = unsafe {
         AudioObjectGetPropertyData(
@@ -184,7 +191,7 @@ fn audio_u32(object: u32, selector: u32) -> Option<u32> {
 fn microphone(me: i32) -> Option<bool> {
     let processes = audio_ids(SYSTEM, PROCESSES)?;
     Some(processes.into_iter().any(|process| {
-        let pid = audio_u32(process, PROCESS_PID).map(|pid| pid as i32);
+        let pid = audio_u32(process, PROCESS_PID).and_then(|pid| i32::try_from(pid).ok());
         let input = audio_u32(process, PROCESS_INPUT).is_some_and(|on| on != 0);
         input && pid.is_some_and(|pid| pid != me && parent(pid) != Some(me))
     }))
@@ -195,16 +202,12 @@ fn parent(pid: i32) -> Option<i32> {
     let mut info: libc::proc_bsdinfo = unsafe { std::mem::zeroed() };
     let size = c_int::try_from(size_of::<libc::proc_bsdinfo>()).ok()?;
     // SAFETY: info is a zeroed proc_bsdinfo of `size` bytes, which the call fills.
-    let read = unsafe {
-        libc::proc_pidinfo(
-            pid,
-            libc::PROC_PIDTBSDINFO,
-            0,
-            (&raw mut info).cast(),
-            size,
-        )
-    };
-    (read == size).then_some(info.pbi_ppid as i32)
+    let read =
+        unsafe { libc::proc_pidinfo(pid, libc::PROC_PIDTBSDINFO, 0, (&raw mut info).cast(), size) };
+    if read != size {
+        return None;
+    }
+    i32::try_from(info.pbi_ppid).ok()
 }
 
 /// Whether any video device runs, for anyone.
@@ -218,7 +221,7 @@ fn camera() -> Option<bool> {
     if status != 0 {
         return None;
     }
-    let mut devices = vec![0u32; size as usize / size_of::<u32>()];
+    let mut devices = vec![0u32; words(size)?];
     let mut used = 0u32;
     let room = u32::try_from(devices.len() * size_of::<u32>()).ok()?;
     // SAFETY: devices holds `room` bytes; CoreMediaIO writes at most that many.
@@ -236,7 +239,7 @@ fn camera() -> Option<bool> {
     if status != 0 {
         return None;
     }
-    devices.truncate(used as usize / size_of::<u32>());
+    devices.truncate(words(used)?);
     let running_at = address(RUNNING_SOMEWHERE);
     Some(devices.into_iter().any(|device| {
         let mut running = 0u32;
@@ -248,7 +251,7 @@ fn camera() -> Option<bool> {
                 &running_at,
                 0,
                 std::ptr::null(),
-                size_of::<u32>() as u32,
+                WORD,
                 &mut used,
                 (&raw mut running).cast(),
             )

@@ -5,9 +5,7 @@
     "event": "attention.changed",
     "data": {
       "state": {
-        "active": [
-          "sleeping"
-        ],
+        "active": ["sleeping"],
         "unknown": [],
         "voice": true,
         "hud": true,

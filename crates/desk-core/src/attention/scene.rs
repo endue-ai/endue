@@ -40,7 +40,11 @@ impl Scene {
         self.windows
             .iter()
             .filter(|w| w.on_screen && w.layer == 0)
-            .find(|w| w.title.as_deref().is_some_and(|t| meeting_title(t) || huddle(w, t)))
+            .find(|w| {
+                w.title
+                    .as_deref()
+                    .is_some_and(|t| meeting_title(t) || huddle(w, t))
+            })
             .map(meeting_name)
     }
 
@@ -116,7 +120,8 @@ pub(crate) fn meeting_title(title: &str) -> bool {
         "facetime call",
     ];
     SAYS.iter().any(|says| title.contains(says))
-        || (title.contains("microsoft teams") && (title.contains("meeting") || title.contains("call")))
+        || (title.contains("microsoft teams")
+            && (title.contains("meeting") || title.contains("call")))
 }
 
 /// Slack's huddle window.

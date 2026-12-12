@@ -9,6 +9,8 @@
  */
 import type { BridgeClient } from "@endue-ai/bridge";
 import type { AppHostOptions } from "../apps";
+import { Attention, followAttention } from "../attention/state";
+import { veilHud } from "../attention/veil";
 import type { ShellBridge } from "../bridge/types";
 import { type Clock, realClock } from "../clock";
 import { type ErisHandle, mountEris } from "../eris/Eris";
@@ -142,10 +144,14 @@ export function mountDesk(options: DeskOptions): Desk {
     // Not while the page follows a desk it was told: that asks the window manager for nothing.
     (id) => (isFollowing(ctx) ? undefined : showApp(ctx, id)),
   );
+  // Reading the room (ADR 0630): the core's attention state, and her HUD hidden while it says so.
+  const attention = new Attention();
+  const hud = options.bridge.hud && veilHud(options.bridge.hud, attention);
   // The runtime is created below; nothing reads it before then.
   const ctx: ShellCtx = {
     store,
-    bridge: options.bridge,
+    bridge: hud ? { ...options.bridge, hud } : options.bridge,
+    attention,
     windows,
     runtime: undefined as unknown as Runtime,
     now: () => ticker.now(),
@@ -252,6 +258,9 @@ export function mountDesk(options: DeskOptions): Desk {
     // desk.agents.* commands are Eris's tools.
     defineLocalAgentCommands(ctx),
     mountHelpers(modeLayer, ctx),
+    // What the desk tells of the person, as the core reads the room (ADR 0630).
+    followAttention(attention, options.core),
+    () => hud?.dispose(),
     // She speaks up as the profile says, and stands heads-up while something waits (ADR 0502).
     mountSpeakUp(ctx, options.core, { ready: runtime.apps?.ready ?? runtime.ready }),
     watchLocalAgents(ctx),

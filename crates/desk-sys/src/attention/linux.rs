@@ -33,7 +33,7 @@ impl Linux {
     }
 
     fn idle(&self) -> Option<Duration> {
-        std::env::var_os("DISPLAY")?;
+        desk_env::named("DISPLAY")?;
         let mut x11 = self.x11.lock().unwrap_or_else(|p| p.into_inner());
         if x11.is_none() {
             let (conn, screen) = x11rb::connect(None).ok()?;
@@ -41,7 +41,10 @@ impl Linux {
             *x11 = Some((conn, root));
         }
         let (conn, root) = x11.as_ref()?;
-        let info = conn.screensaver_query_info(*root).ok().and_then(|c| c.reply().ok());
+        let info = conn
+            .screensaver_query_info(*root)
+            .ok()
+            .and_then(|c| c.reply().ok());
         match info {
             Some(info) => Some(Duration::from_millis(u64::from(info.ms_since_user_input))),
             None => {

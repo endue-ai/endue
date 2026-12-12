@@ -5,13 +5,8 @@
     "event": "attention.changed",
     "data": {
       "state": {
-        "active": [
-          "meeting",
-          "typing"
-        ],
-        "unknown": [
-          "speaking"
-        ],
+        "active": ["meeting", "typing"],
+        "unknown": ["speaking"],
         "voice": false,
         "hud": true,
         "app": "zoom.us",

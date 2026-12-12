@@ -5,6 +5,7 @@
  * settings are (specs/runtime/v0/settings.md). Arrays and objects are left to init.yaml.
  */
 import type { SettingContribution } from "@endue-ai/bridge";
+import { ATTENTION_SETTINGS } from "../attention/settings";
 import { CORE_SETTINGS, PERSONAL_KEYS, SEQUENCE_TIMEOUT } from "../core/defaults";
 import type { Preferences } from "../core/preferences";
 import type { PolicyHub } from "../hub";
@@ -41,6 +42,8 @@ const DRAWN = new Set([
   "desk.eris.follow-up",
   "desk.eris.earcons",
   "desk.eris.hud",
+  // Settings › Eris voice › When she speaks (attention/rows.ts).
+  ...Object.keys(ATTENTION_SETTINGS),
   // Settings › Hand gestures (hands.ts).
   "desk.hands.enabled",
   "desk.hands.sensitivity",

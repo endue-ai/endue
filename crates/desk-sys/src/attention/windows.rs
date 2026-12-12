@@ -21,7 +21,8 @@ use windows_registry::{CURRENT_USER, Key};
 use super::{Readings, Sensor};
 
 /// Where Windows keeps which app uses the microphone and the camera.
-const STORE: &str = r"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore";
+const STORE: &str =
+    r"Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore";
 
 /// Windows's own calls.
 #[derive(Debug)]
@@ -63,13 +64,22 @@ fn idle() -> Option<Duration> {
     }
     // SAFETY: a plain read of the tick count.
     let now = unsafe { GetTickCount() };
-    Some(Duration::from_millis(u64::from(now.wrapping_sub(info.dwTime))))
+    Some(Duration::from_millis(u64::from(
+        now.wrapping_sub(info.dwTime),
+    )))
 }
 
 fn presenting() -> Option<bool> {
     // SAFETY: a plain query of the shell's state.
     let state = unsafe { SHQueryUserNotificationState() }.ok()?;
-    Some([QUNS_BUSY, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN].contains(&state))
+    Some(
+        [
+            QUNS_BUSY,
+            QUNS_PRESENTATION_MODE,
+            QUNS_RUNNING_D3D_FULL_SCREEN,
+        ]
+        .contains(&state),
+    )
 }
 
 /// Whether an app other than `me` uses `capability` now.

@@ -143,8 +143,10 @@ impl Core {
                 event: Default::default(),
                 data: AttentionChangedData { state },
             };
-            self.events()
-                .publish_to(vec![RUNTIME.to_owned()], BridgeEvent::AttentionChanged(event));
+            self.events().publish_to(
+                vec![RUNTIME.to_owned()],
+                BridgeEvent::AttentionChanged(event),
+            );
         }
     }
 

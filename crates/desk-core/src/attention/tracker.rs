@@ -169,12 +169,16 @@ impl Tracker {
 
         // The screen shared: the OS's flag or a call's sharing bar.
         let bar = scene.is_some_and(Scene::sharing_bar);
-        on[1] = self.sharing.feed(r.screen_captured == Some(true) || bar, now);
+        on[1] = self
+            .sharing
+            .feed(r.screen_captured == Some(true) || bar, now);
         known[1] = r.screen_captured.is_some() || scene.is_some_and(Scene::titles);
 
         // Presenting: the OS says so, or the app in front fills a display.
         let full = scene.is_some_and(|s| s.full_screen(input.me));
-        on[2] = self.presenting.feed(r.presenting == Some(true) || full, now);
+        on[2] = self
+            .presenting
+            .feed(r.presenting == Some(true) || full, now);
         known[2] = r.presenting.is_some() || scene.is_some_and(|s| !s.displays.is_empty());
 
         on[3] = self.speaking(input.heard, now);
