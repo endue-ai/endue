@@ -4,7 +4,8 @@
 //! - `Computer` is the platform: permissions (TCC), displays, windows, screenshots, the
 //!   accessibility tree (read, find, perform, set), synthesized input and apps. `os()` is macOS
 //!   (Accessibility, CGEvent, ScreenCaptureKit, NSWorkspace) or Windows (UI Automation, SendInput,
-//!   GDI); elsewhere every call answers `unsupported`. `fake::FakeComputer` records calls and returns scripted screens and trees.
+//!   GDI); elsewhere every call answers `unsupported`. `front` is what an app shows in front (its
+//!   window title, selection, page and document, ADR 0615). `fake::FakeComputer` records calls and returns scripted screens and trees.
 //! - `Control` is the only way to act. Every action passes a caller-supplied `Guard` first (the
 //!   core's approval flow, ADR 0078), then the `StopFlag` and the input `RateLimit`, one action at
 //!   a time. A `Computer`'s acting methods take a `Permit`, which only `Control` can make.
@@ -24,6 +25,7 @@ pub mod ax;
 mod computer;
 mod control;
 pub mod fake;
+pub mod front;
 mod geometry;
 pub mod input;
 pub mod keys;

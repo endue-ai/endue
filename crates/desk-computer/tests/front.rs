@@ -62,10 +62,16 @@ fn the_fake_answers_the_scripted_front() {
             ])
             .with_front(SAFARI, Ok(notes_page()))
     };
-    let front = listed().with_permissions(false, true).front(SAFARI).unwrap();
+    let front = listed()
+        .with_permissions(false, true)
+        .front(SAFARI)
+        .unwrap();
     assert_eq!(front.title.as_deref(), Some("Release notes"));
     assert_eq!((front.selection, front.url), (None, None));
-    let hidden = listed().with_permissions(false, false).front(SAFARI).unwrap();
+    let hidden = listed()
+        .with_permissions(false, false)
+        .front(SAFARI)
+        .unwrap();
     assert!(hidden.is_empty());
     assert!(FakeComputer::new().front(SAFARI).unwrap().is_empty());
 }
