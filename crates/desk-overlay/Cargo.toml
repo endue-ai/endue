@@ -1,0 +1,18 @@
+[package]
+name = "desk-overlay"
+description = "What Eris draws over other apps (ADR 0635): hands-free numbers and the grid, and a ring with a caption round what she points at, laid out per display in its own points and built as a desk-compositor scene in the theme's colours. Knows no windows."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+desk-compositor.workspace = true
+
+[dev-dependencies]
+pollster.workspace = true
+
+[lints]
+workspace = true

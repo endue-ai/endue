@@ -13,6 +13,7 @@ export const PREFIX = "endue.computer.";
 export const TOOLS = [
   "look",
   "find",
+  "point",
   "click",
   "type",
   "keys",
@@ -32,7 +33,7 @@ export const TOOLS = [
 ].map((name) => PREFIX + name);
 /** The tools that only read. */
 export const READS = new Set(
-  ["look", "find", "apps", "status", "verbs", "windows"].map((name) => PREFIX + name),
+  ["look", "find", "point", "apps", "status", "verbs", "windows"].map((name) => PREFIX + name),
 );
 
 /** The display that holds most of `frame`, else the main one. */
@@ -161,6 +162,40 @@ export function createTools(bridge, scopes) {
         limit: args.limit ?? 20,
       });
       return { elements: outline(found.elements, found.pid) };
+    },
+    async point(args) {
+      // A ring over any app (ADR 0635): what the brain saw on the screen, else the control the
+      // accessibility tree names. It only shows, so it is a read.
+      const ring = (/** @type {any} */ frame) =>
+        see("computer.point", {
+          frame,
+          ...(args.caption ? { caption: String(args.caption) } : {}),
+          ...(args.seconds === undefined ? {} : { seconds: Number(args.seconds) }),
+        });
+      if (args.frame) {
+        const { seconds } = await ring(frameOf(args.frame));
+        return { found: true, frame: frameOf(args.frame), seconds };
+      }
+      if (!args.title && !args.role) {
+        throw new Error("Say what to show: its title (and role), or the frame you saw.");
+      }
+      const root = await rootOf(args.app);
+      const found = await see("computer.ax.find", {
+        ...root,
+        ...(args.role ? { role: args.role } : {}),
+        ...(args.title ? { title: args.title } : {}),
+        limit: 1,
+      });
+      const element = found.elements.find((/** @type {any} */ e) => e.frame);
+      if (!element) {
+        return {
+          found: false,
+          hint: "Not in the app's interface. Look at the screen with endue.computer.look, then call again with the frame you saw (x, y, width, height in screen points).",
+        };
+      }
+      const { seconds } = await ring(element.frame);
+      const [seen] = outline([element], found.pid);
+      return { found: true, ...seen, frame: element.frame, seconds };
     },
     async click(args, invocation) {
       if (args.element) {
@@ -298,6 +333,21 @@ export function createTools(bridge, scopes) {
     if (!tool) return Promise.reject(new Error(`no tool ${id}`));
     return tool(argsOf(raw), invocation);
   };
+}
+
+/** A frame from an agent's args: four finite numbers, with an area. */
+function frameOf(/** @type {any} */ raw) {
+  const frame = {
+    x: Number(raw?.x),
+    y: Number(raw?.y),
+    width: Number(raw?.width),
+    height: Number(raw?.height),
+  };
+  const finite = Object.values(frame).every(Number.isFinite);
+  if (!finite || frame.width <= 0 || frame.height <= 0) {
+    throw new Error("frame is { x, y, width, height } in screen points, with an area.");
+  }
+  return frame;
 }
 
 /** What a window act tells the agent: what it did, and the window after (none once closed). */

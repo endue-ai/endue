@@ -167,6 +167,7 @@ impl Core {
         if (info.provider == DESK && info.id == "desk.clipboard.read")
             || crate::calendar_writes::is_save(info)
             || crate::core_contacts::is_find(info)
+            || crate::core_shortcuts::is_shortcut_command(info)
         {
             return true;
         }
