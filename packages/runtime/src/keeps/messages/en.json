@@ -51,6 +51,8 @@
   "keeps.store.briefingHint": "How she opened and closed your days.",
   "keeps.store.promises": "Promises and timers",
   "keeps.store.promisesHint": "What she promised to tell you, and when.",
+  "keeps.store.timing": "Her timing notes",
+  "keeps.store.timingHint": "The moments you told her \"not now\", so she waits at moments like them.",
   "keeps.store.metrics": "How she is doing",
   "keeps.store.metricsHint": "Her own counts of how well she works.",
   "keeps.store.closed": "Recently closed windows",
@@ -90,5 +92,9 @@
   "keeps.count.protocols": {
     "one": "{count} phrase",
     "other": "{count} phrases"
+  },
+  "keeps.count.timing": {
+    "one": "1 note",
+    "other": "{count} notes"
   }
 }

@@ -3798,25 +3798,91 @@ export interface AttentionGetResult {
   state: AttentionState;
 }
 
+/** Keep a timing note: the person said she should not have spoken first then (ADR 0632). The core keeps the app in front and the signals of the moment she spoke. Only the runtime may call it. */
+export interface AttentionNoteRequest {
+  id: RequestId;
+  method: "attention.note";
+  params: AttentionNoteParams;
+}
+
+/** Parameters of attention.note. */
+export interface AttentionNoteParams {
+  /** When she spoke first (RFC 3339): the note keeps the moment then, from the last two minutes. */
+  saidAt: string;
+  /** What she said. */
+  line?: string;
+}
+
+/** Result of attention.note. */
+export interface AttentionNoteResult {
+  note: AttentionNote;
+}
+
+/** The timing notes kept on this computer, newest first (at most 200). Only the runtime may call it. */
+export interface AttentionNotesRequest {
+  id: RequestId;
+  method: "attention.notes";
+  params: AttentionNotesParams;
+}
+
+/** Parameters of attention.notes. */
+export type AttentionNotesParams = Record<string, never>;
+
+/** Result of attention.notes. */
+export interface AttentionNotesResult {
+  notes: AttentionNote[];
+}
+
+/** Forget every timing note. Only the runtime may call it. */
+export interface AttentionForgetRequest {
+  id: RequestId;
+  method: "attention.forget";
+  params: AttentionForgetParams;
+}
+
+/** Parameters of attention.forget. */
+export type AttentionForgetParams = Record<string, never>;
+
+/** Result of attention.forget. */
+export interface AttentionForgetResult {
+  /** How many notes went. */
+  forgotten: number;
+}
+
+/** A timing note: the moment she spoke first and the person said not then. */
+export interface AttentionNote {
+  /** When the person said it (RFC 3339). */
+  at: string;
+  /** When she had spoken (RFC 3339). */
+  saidAt: string;
+  /** The signals that held when she spoke, idle left out. */
+  signals: AttentionSignal[];
+  /** The app in front when she spoke, when the desk knew it. */
+  app?: string;
+  /** What she said. */
+  line?: string;
+}
+
 /** What the desk tells of the person now, and what it means for Eris. A signal whose switch (the desk setting eris.attention.<signal>) is off is never active. */
 export interface AttentionState {
   /** The signals that hold now, in the order of AttentionSignal. */
   active: AttentionSignal[];
   /** The signals this computer cannot tell now (no way on this OS, or nothing to read them from, as speaking while nothing listens). */
   unknown: AttentionSignal[];
-  /** Whether she may speak aloud first now: false while meeting, sharing, presenting, speaking, typing, focus or away holds. */
+  /** Whether she may speak aloud first now: false while meeting, sharing, presenting, speaking, typing, focus, away or asked holds. */
   voice: boolean;
-  /** Whether her HUD may show now: false while sharing holds and the desk setting eris.attention.while-sharing is nothing. */
+  /** Whether her surfaces over other apps may show now (her HUD, overlay marks, answer cards, progress lines; ADR 0632): false while sharing holds and the desk setting eris.attention.while-sharing is nothing. */
   hud: boolean;
   /** Whether her ear may stay open for her name (ADR 0631): false while the screen is locked or the displays sleep. */
   listen: boolean;
+  output?: AttentionOutput;
   /** The meeting app's name, while meeting holds and the desk knows it. */
   app?: string;
   /** When the state last changed (RFC 3339). */
   since: string;
 }
 
-/** What the desk tells of the person: meeting (a meeting app in front, or the microphone or camera used by another app), sharing (the screen shared or recorded), presenting (another app full screen in front), speaking (a voice in the desk's own microphone), typing (keys in a burst), focus (the desk's or the OS's do-not-disturb), idle (no input for a minute) and away (no input for the away time, the desk setting eris.attention.away-after, or the screen locked or asleep; ADR 0631). */
+/** What the desk tells of the person: meeting (a meeting app in front, or the microphone or camera used by another app), sharing (the screen shared or recorded), presenting (another app full screen in front), speaking (a voice in the desk's own microphone), typing (keys in a burst), focus (the desk's or the OS's do-not-disturb), idle (no input for a minute) and away (no input for the away time, the desk setting eris.attention.away-after, or the screen locked or asleep; ADR 0631), and asked (the person asked her not to speak first in this moment: a timing note with the same app in front and the same signals; ADR 0632). */
 export type AttentionSignal =
   | "meeting"
   | "sharing"
@@ -3825,7 +3891,11 @@ export type AttentionSignal =
   | "typing"
   | "focus"
   | "idle"
-  | "away";
+  | "away"
+  | "asked";
+
+/** Where sound goes now (ADR 0632): headphones (wired, Bluetooth, a headset) or speakers, from the OS's output device. Absent from the state where the OS does not say. */
+export type AttentionOutput = "headphones" | "speakers";
 
 /** The attention state changed. Reaches the runtime alone. */
 export interface AttentionChangedEvent {
@@ -5154,7 +5224,10 @@ export type BridgeRequest =
   | PhoneAsksRequest
   | PhoneTellRequest
   | PhoneLineTakenRequest
-  | AttentionGetRequest;
+  | AttentionGetRequest
+  | AttentionNoteRequest
+  | AttentionNotesRequest
+  | AttentionForgetRequest;
 
 /** The answer to one request: a result, or an error. */
 export type BridgeResponse = BridgeSuccess | BridgeFailure;
@@ -14030,6 +14103,9 @@ export interface BridgeMethodMap {
   "phone.tell": { params: PhoneTellParams; result: PhoneTellResult };
   "phone.lineTaken": { params: PhoneLineTakenParams; result: PhoneLineTakenResult };
   "attention.get": { params: AttentionGetParams; result: AttentionGetResult };
+  "attention.note": { params: AttentionNoteParams; result: AttentionNoteResult };
+  "attention.notes": { params: AttentionNotesParams; result: AttentionNotesResult };
+  "attention.forget": { params: AttentionForgetParams; result: AttentionForgetResult };
 }
 
 /** A bridge method name. */
@@ -14358,4 +14434,7 @@ export const BRIDGE_METHODS = [
   "phone.tell",
   "phone.lineTaken",
   "attention.get",
+  "attention.note",
+  "attention.notes",
+  "attention.forget",
 ] as const satisfies readonly BridgeMethod[];

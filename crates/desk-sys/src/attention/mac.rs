@@ -10,7 +10,10 @@
 //!   so a system without it answers `None` and nothing breaks.
 //! - Locked: the session dictionary's `CGSSessionScreenIsLocked` (ADR 0631); asleep: the main
 //!   display asleep.
+//! - Where sound goes: the default output device's transport and data source (`output`, ADR 0632).
 #![allow(unsafe_code)]
+
+mod output;
 
 use std::ffi::{c_char, c_int, c_void};
 use std::sync::OnceLock;
@@ -137,6 +140,7 @@ impl Sensor for Mac {
             presenting: None,
             locked: locked(),
             asleep: asleep(),
+            output: output::read(),
         }
     }
 }

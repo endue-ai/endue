@@ -93,10 +93,12 @@ describe("the registry of what Eris keeps", () => {
   it("every store has its words in the desk's six languages and a way to erase it", () => {
     const counted = new Set([
       "memory",
+      "lessons",
       "conversations",
       "delegations",
       "wake",
       "phones",
+      "timing",
       "setting",
     ]);
     for (const keep of KEEPS) {

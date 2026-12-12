@@ -22,6 +22,7 @@ export type KeepId =
   | "pace"
   | "briefing"
   | "promises"
+  | "timing"
   | "metrics"
   | "closed";
 
@@ -33,6 +34,7 @@ export type Where =
   | { kind: "delegations" }
   | { kind: "wake" }
   | { kind: "phones" }
+  | { kind: "timing" }
   | { kind: "setting"; key: string }
   | { kind: "metrics" }
   | { kind: "shell" };
@@ -100,6 +102,7 @@ export const KEEPS: readonly Keep[] = [
   { id: "pace", where: { kind: "shell" }, keys: ["eris-pace"], held: true },
   { id: "briefing", where: { kind: "shell" }, keys: ["eris-briefing", "eris-greeted"], held: true },
   { id: "promises", where: { kind: "shell" }, keys: ["eris-promises"], held: true, open: VOICE },
+  { id: "timing", where: { kind: "timing" }, erasers: ["attention.forget"], open: VOICE },
   { id: "metrics", where: { kind: "metrics" }, keys: ["eris-metrics"], open: VOICE },
   { id: "closed", where: { kind: "shell" }, keys: ["closed-windows"], held: true },
 ];

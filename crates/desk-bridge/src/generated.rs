@@ -6263,6 +6263,96 @@ pub struct AttentionGetResult {
     pub state: AttentionState,
 }
 
+/// Keep a timing note: the person said she should not have spoken first then (ADR 0632). The core keeps the app in front and the signals of the moment she spoke. Only the runtime may call it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AttentionNoteRequest {
+    pub id: RequestId,
+    pub method: AttentionNoteRequestMethod,
+    pub params: AttentionNoteParams,
+}
+
+/// Parameters of attention.note.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AttentionNoteParams {
+    /// When she spoke first (RFC 3339): the note keeps the moment then, from the last two minutes.
+    #[serde(rename = "saidAt")]
+    pub said_at: String,
+    /// What she said.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line: Option<String>,
+}
+
+/// Result of attention.note.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AttentionNoteResult {
+    pub note: AttentionNote,
+}
+
+/// The timing notes kept on this computer, newest first (at most 200). Only the runtime may call it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AttentionNotesRequest {
+    pub id: RequestId,
+    pub method: AttentionNotesRequestMethod,
+    pub params: AttentionNotesParams,
+}
+
+/// Parameters of attention.notes.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AttentionNotesParams {}
+
+/// Result of attention.notes.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AttentionNotesResult {
+    pub notes: Vec<AttentionNote>,
+}
+
+/// Forget every timing note. Only the runtime may call it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AttentionForgetRequest {
+    pub id: RequestId,
+    pub method: AttentionForgetRequestMethod,
+    pub params: AttentionForgetParams,
+}
+
+/// Parameters of attention.forget.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AttentionForgetParams {}
+
+/// Result of attention.forget.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AttentionForgetResult {
+    /// How many notes went.
+    pub forgotten: u64,
+}
+
+/// A timing note: the moment she spoke first and the person said not then.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AttentionNote {
+    /// When the person said it (RFC 3339).
+    pub at: String,
+    /// When she had spoken (RFC 3339).
+    #[serde(rename = "saidAt")]
+    pub said_at: String,
+    /// The signals that held when she spoke, idle left out.
+    pub signals: Vec<AttentionSignal>,
+    /// The app in front when she spoke, when the desk knew it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<String>,
+    /// What she said.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line: Option<String>,
+}
+
 /// What the desk tells of the person now, and what it means for Eris. A signal whose switch (the desk setting eris.attention.<signal>) is off is never active.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -6271,12 +6361,14 @@ pub struct AttentionState {
     pub active: Vec<AttentionSignal>,
     /// The signals this computer cannot tell now (no way on this OS, or nothing to read them from, as speaking while nothing listens).
     pub unknown: Vec<AttentionSignal>,
-    /// Whether she may speak aloud first now: false while meeting, sharing, presenting, speaking, typing, focus or away holds.
+    /// Whether she may speak aloud first now: false while meeting, sharing, presenting, speaking, typing, focus, away or asked holds.
     pub voice: bool,
-    /// Whether her HUD may show now: false while sharing holds and the desk setting eris.attention.while-sharing is nothing.
+    /// Whether her surfaces over other apps may show now (her HUD, overlay marks, answer cards, progress lines; ADR 0632): false while sharing holds and the desk setting eris.attention.while-sharing is nothing.
     pub hud: bool,
     /// Whether her ear may stay open for her name (ADR 0631): false while the screen is locked or the displays sleep.
     pub listen: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub output: Option<AttentionOutput>,
     /// The meeting app's name, while meeting holds and the desk knows it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub app: Option<String>,
@@ -6284,7 +6376,7 @@ pub struct AttentionState {
     pub since: String,
 }
 
-/// What the desk tells of the person: meeting (a meeting app in front, or the microphone or camera used by another app), sharing (the screen shared or recorded), presenting (another app full screen in front), speaking (a voice in the desk's own microphone), typing (keys in a burst), focus (the desk's or the OS's do-not-disturb), idle (no input for a minute) and away (no input for the away time, the desk setting eris.attention.away-after, or the screen locked or asleep; ADR 0631).
+/// What the desk tells of the person: meeting (a meeting app in front, or the microphone or camera used by another app), sharing (the screen shared or recorded), presenting (another app full screen in front), speaking (a voice in the desk's own microphone), typing (keys in a burst), focus (the desk's or the OS's do-not-disturb), idle (no input for a minute) and away (no input for the away time, the desk setting eris.attention.away-after, or the screen locked or asleep; ADR 0631), and asked (the person asked her not to speak first in this moment: a timing note with the same app in front and the same signals; ADR 0632).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum AttentionSignal {
     #[serde(rename = "meeting")]
@@ -6303,6 +6395,17 @@ pub enum AttentionSignal {
     Idle,
     #[serde(rename = "away")]
     Away,
+    #[serde(rename = "asked")]
+    Asked,
+}
+
+/// Where sound goes now (ADR 0632): headphones (wired, Bluetooth, a headset) or speakers, from the OS's output device. Absent from the state where the OS does not say.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum AttentionOutput {
+    #[serde(rename = "headphones")]
+    Headphones,
+    #[serde(rename = "speakers")]
+    Speakers,
 }
 
 /// The attention state changed. Reaches the runtime alone.
@@ -8162,6 +8265,9 @@ pub enum BridgeRequest {
     PhoneTell(PhoneTellRequest),
     PhoneLineTaken(PhoneLineTakenRequest),
     AttentionGet(AttentionGetRequest),
+    AttentionNote(AttentionNoteRequest),
+    AttentionNotes(AttentionNotesRequest),
+    AttentionForget(AttentionForgetRequest),
 }
 
 /// The answer to one request: a result, or an error.
@@ -22046,6 +22152,30 @@ pub enum AttentionGetRequestMethod {
     #[default]
     #[serde(rename = "attention.get")]
     AttentionGet,
+}
+
+/// The `method` of [`AttentionNoteRequest`]: always `"attention.note"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AttentionNoteRequestMethod {
+    #[default]
+    #[serde(rename = "attention.note")]
+    AttentionNote,
+}
+
+/// The `method` of [`AttentionNotesRequest`]: always `"attention.notes"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AttentionNotesRequestMethod {
+    #[default]
+    #[serde(rename = "attention.notes")]
+    AttentionNotes,
+}
+
+/// The `method` of [`AttentionForgetRequest`]: always `"attention.forget"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AttentionForgetRequestMethod {
+    #[default]
+    #[serde(rename = "attention.forget")]
+    AttentionForget,
 }
 
 /// The `event` of [`AttentionChangedEvent`]: always `"attention.changed"`.

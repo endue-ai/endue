@@ -372,6 +372,9 @@ impl Core {
             R::HandsStop(r) => (r.id, self.hands_stop(caller, r.params)),
             R::HandsPointer(r) => (r.id, self.hands_pointer(caller, r.params)),
             R::AttentionGet(r) => (r.id, self.attention_get(caller, r.params)),
+            R::AttentionNote(r) => (r.id, self.attention_note(caller, r.params)),
+            R::AttentionNotes(r) => (r.id, self.attention_notes(caller, r.params)),
+            R::AttentionForget(r) => (r.id, self.attention_forget(caller, r.params)),
         }
     }
 }

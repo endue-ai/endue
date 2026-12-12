@@ -8,15 +8,27 @@
 //! - Presenting: the shell's notification state (presentation mode, a full-screen app or game).
 //! - The screen captured: Windows tells no app, so `None`.
 //! - Locked: the session's lock flag (`WTSSessionInfoEx`, ADR 0631); asleep: the screen saver runs.
+//! - Where sound goes: the default render endpoint's form factor (ADR 0632), in the multithreaded
+//!   apartment for the length of the read.
 #![allow(unsafe_code)]
 
 use std::time::Duration;
 
+use windows::Win32::Media::Audio::{
+    DigitalAudioDisplayDevice, EndpointFormFactor, Handset, Headphones, Headset,
+    IMMDeviceEnumerator, LineLevel, MMDeviceEnumerator, PKEY_AudioEndpoint_FormFactor, SPDIF,
+    Speakers, eConsole, eRender,
+};
+use windows::Win32::System::Com::StructuredStorage::PropVariantClear;
+use windows::Win32::System::Com::{
+    CLSCTX_ALL, COINIT_MULTITHREADED, CoCreateInstance, CoInitializeEx, CoUninitialize, STGM_READ,
+};
 use windows::Win32::System::RemoteDesktop::{
     WTS_CURRENT_SERVER_HANDLE, WTS_CURRENT_SESSION, WTS_SESSIONSTATE_LOCK, WTS_SESSIONSTATE_UNLOCK,
     WTSFreeMemory, WTSINFOEXW, WTSQuerySessionInformationW, WTSSessionInfoEx,
 };
 use windows::Win32::System::SystemInformation::GetTickCount;
+use windows::Win32::System::Variant::VT_UI4;
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
 use windows::Win32::UI::Shell::{
     QUNS_BUSY, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN, SHQueryUserNotificationState,
@@ -26,7 +38,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows_registry::{CURRENT_USER, Key};
 
-use super::{Readings, Sensor};
+use super::{Output, Readings, Sensor};
 
 /// Where Windows keeps which app uses the microphone and the camera.
 const STORE: &str =
@@ -59,6 +71,7 @@ impl Sensor for Windows {
             presenting: presenting(),
             locked: locked(),
             asleep: screen_saver(),
+            output: output(),
         }
     }
 }
@@ -172,4 +185,43 @@ fn screen_saver() -> Option<bool> {
     }
     .ok()?;
     Some(running.as_bool())
+}
+
+/// Where sound goes: the default render endpoint's form factor.
+fn output() -> Option<Output> {
+    // SAFETY: the apartment is this thread's, and is left after the interfaces.
+    let joined = unsafe { CoInitializeEx(None, COINIT_MULTITHREADED) }.is_ok();
+    let factor = (|| -> Option<i32> {
+        // SAFETY: COM is initialized on this thread; the interfaces drop in it.
+        let devices: IMMDeviceEnumerator =
+            unsafe { CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL) }.ok()?;
+        let device = unsafe { devices.GetDefaultAudioEndpoint(eRender, eConsole) }.ok()?;
+        let store = unsafe { device.OpenPropertyStore(STGM_READ) }.ok()?;
+        let mut value = unsafe { store.GetValue(&PKEY_AudioEndpoint_FormFactor) }.ok()?;
+        // SAFETY: the union is read as a u32 only when its tag says it holds one.
+        let factor = unsafe {
+            let inner = &value.Anonymous.Anonymous;
+            (inner.vt == VT_UI4).then(|| inner.Anonymous.ulVal)
+        };
+        // SAFETY: the value came from GetValue and is cleared once.
+        drop(unsafe { PropVariantClear(&raw mut value) });
+        i32::try_from(factor?).ok()
+    })();
+    if joined {
+        // SAFETY: paired with the successful CoInitializeEx above.
+        unsafe { CoUninitialize() };
+    }
+    form(EndpointFormFactor(factor?))
+}
+
+/// Headphones, a headset or a handset are worn; speakers, a line out, S/PDIF or a display's sound
+/// fill the room; the rest tell nothing.
+fn form(factor: EndpointFormFactor) -> Option<Output> {
+    if [Headphones, Headset, Handset].contains(&factor) {
+        Some(Output::Headphones)
+    } else if [Speakers, LineLevel, SPDIF, DigitalAudioDisplayDevice].contains(&factor) {
+        Some(Output::Speakers)
+    } else {
+        None
+    }
 }

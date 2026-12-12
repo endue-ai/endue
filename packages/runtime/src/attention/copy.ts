@@ -14,12 +14,26 @@ export const attentionText = (lang: Language, key: AttentionCopy, params?: Messa
 export const signalText = (lang: Language, signal: AttentionSignal): string =>
   text(lang, `signal.${signal}`);
 
+/** One to ten as catalog ids spell them (an id's part starts with a letter). */
+const COUNTS = [
+  "one",
+  "two",
+  "three",
+  "four",
+  "five",
+  "six",
+  "seven",
+  "eight",
+  "nine",
+  "ten",
+] as const;
+
 /**
  * "Three things" as she says it (ADR 0631): one to ten as their catalogs word them, where digits
  * sound stiff aloud ("세 가지", "three things"); digits past ten.
  */
 export function thingsText(lang: Language, count: number): string {
-  if (Number.isInteger(count) && count >= 1 && count <= 10)
-    return text(lang, `things.${count}` as AttentionCopy);
+  const word = Number.isInteger(count) ? COUNTS[count - 1] : undefined;
+  if (word) return text(lang, `things.${word}`);
   return text(lang, "things", { count });
 }

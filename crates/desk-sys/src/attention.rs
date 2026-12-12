@@ -1,8 +1,9 @@
 //! What the computer tells of the person, for reading the room (ADR 0630): how long since their
 //! last input and last key, whether another program captures from a microphone, whether a camera
 //! runs, whether the screen is captured (shared or recorded), whether the OS says something
-//! presents, and whether the screen is locked or the displays asleep (ADR 0631). desk-core turns
-//! these into the attention state Eris speaks by.
+//! presents, whether the screen is locked or the displays asleep (ADR 0631), and whether sound goes
+//! to headphones or speakers (ADR 0632). desk-core turns these into the attention state Eris speaks
+//! by.
 //!
 //! Only flags and timers are read: never a sound, a camera frame or a picture of the screen. Each
 //! reading is `None` where this computer has no way to tell it, never an error, so a desk on any OS
@@ -19,6 +20,15 @@ mod linux;
 mod mac;
 #[cfg(windows)]
 mod windows;
+
+/// Where the computer's sound goes now.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Output {
+    /// Headphones, earbuds or a headset, wired or wireless: only the person hears.
+    Headphones,
+    /// Speakers, a display's or a TV's sound, a line out: the room hears.
+    Speakers,
+}
 
 /// One reading of the computer. `None` is what this computer cannot tell.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -39,6 +49,8 @@ pub struct Readings {
     pub locked: Option<bool>,
     /// The displays sleep, or the screen saver runs.
     pub asleep: Option<bool>,
+    /// Where sound goes: the OS's default output device.
+    pub output: Option<Output>,
 }
 
 /// Reads the computer. Each read is quick (no process is started) and safe from any thread.
