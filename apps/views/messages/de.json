@@ -25,7 +25,6 @@
   "preview.retrying": "Eris versucht es erneut…",
   "later.calendar": "Kalender folgt später",
   "later.kanban": "Kanban folgt später",
-  "later.chart": "Diagramm folgt später",
   "later.detail": "Detailansicht folgt später",
   "state.unbound": "Noch keine Quelle verbunden.",
   "state.denied": "endue darf diese Einträge noch nicht lesen.",

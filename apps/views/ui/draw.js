@@ -81,6 +81,21 @@ function itemsOf(doc, component, env, buttons) {
       });
       return markdown;
     }
+    case "chart": {
+      // Universal views' chart (ADR 0637): one chart for both engines.
+      const chart = /** @type {HTMLElement & Record<string, unknown>} */ (
+        make(doc, "desk-universal-view", {
+          class: "chart",
+          "aria-label": data.label,
+          "time-zone": env.zone,
+          locale: env.locale,
+          state: "ready",
+        })
+      );
+      chart.view = { type: "chart", options: { chart: data.chart } };
+      chart.data = { entries: data.entries };
+      return chart;
+    }
     case "card": {
       const card = make(doc, "desk-card", data.heading ? { heading: data.heading } : {});
       for (const line of data.lines) {

@@ -1,6 +1,6 @@
 // What each component shows of its items, as data for its @endue-ai/ui element: list options,
-// table columns and rows, agenda events, a stat's number, markdown source, a card's lines. Pure: the
-// DOM view (render.js) sets these on the elements; tests read them as they are.
+// table columns and rows, agenda events, a stat's number, markdown source, a card's lines, a chart's
+// entries. Pure: the DOM view (render.js) sets these on the elements; tests read them as they are.
 
 import { fill, firstPath, rfc3339, valueAt } from "./template.js";
 
@@ -18,7 +18,9 @@ import { fill, firstPath, rfc3339, valueAt } from "./template.js";
  * @typedef {{ kind: "stat", label: string, value: string, unit: string }} StatData
  * @typedef {{ kind: "markdown", source: string }} MarkdownData
  * @typedef {{ kind: "card", heading: string, lines: Array<{ label?: string, text: string }> }} CardData
- * @typedef {ListData | TableData | AgendaData | StatData | MarkdownData | CardData} Presented
+ * @typedef {{ kind: "chart", label: string, chart: "bar" | "line" | "sparkline",
+ *   entries: Array<Record<string, unknown>> }} ChartData
+ * @typedef {ListData | TableData | AgendaData | StatData | MarkdownData | CardData | ChartData} Presented
  */
 
 const TITLE = [{ value: "{title}" }];
@@ -111,6 +113,8 @@ export function present(component, env) {
       };
     case "stat":
       return { kind: "stat", label, ...statOf(component, env) };
+    case "chart":
+      return { kind: "chart", label, chart: node.chart ?? "bar", entries: chartEntries(component) };
     case "markdown": {
       const text = node.text ?? items[0]?.body ?? "";
       return { kind: "markdown", source: fill(text, items[0] ?? {}, env) };
@@ -154,4 +158,25 @@ function statOf({ node, items, more }, env) {
   }
   const count = new Intl.NumberFormat(env.locale).format(items.length);
   return { value: more ? `${count}+` : count, unit: "" };
+}
+
+/**
+ * A chart's entries for <desk-universal-view> (ADR 0637): a metric item's points as entries of its
+ * own series (its title as the group), any other item as one entry under its `groupBy` value, else
+ * its kind, for the chart to count.
+ * @param {ComponentModel} component
+ */
+function chartEntries({ node, items }) {
+  return items.flatMap((item) => {
+    if (item.kind === "metric")
+      return item.points.map((point, i) => ({
+        id: `${item.id}#${i}`,
+        title: item.title,
+        group: item.title,
+        start: point.t,
+        value: point.v,
+      }));
+    const group = node.groupBy ? valueAt(item, node.groupBy) : item.kind;
+    return [{ id: item.id, title: item.title, group: group == null ? "" : String(group) }];
+  });
 }

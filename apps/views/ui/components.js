@@ -28,7 +28,7 @@ import { dayStart, fill, fillValue, rfc3339 } from "./template.js";
  */
 
 /** Components the engine does not draw yet; each says so instead of drawing nothing. */
-export const LATER = new Set(["calendar", "kanban", "chart", "detail"]);
+export const LATER = new Set(["calendar", "kanban", "detail"]);
 const CONTAINERS = new Set(["grid", "split", "tabs", "stack"]);
 const named = (/** @type {string} */ type) => type.charAt(0).toUpperCase() + type.slice(1);
 

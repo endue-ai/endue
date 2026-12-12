@@ -1,9 +1,14 @@
 // @vitest-environment jsdom
-// An item view's chart (ADR 0032, ADR 0636): drawn by @endue-ai/ui's <desk-universal-view> over the
+// An item view's chart (ADR 0032, ADR 0637): drawn by @endue-ai/ui's <desk-universal-view> over the
 // items as universal entries, so item views and universal views share one chart. Metric items are a
 // series each, from their points; other items are counted per groupBy value.
 import { describe, expect, it } from "vitest";
-import { FIXTURE_CONNECTOR, type Item, type View } from "../../../packages/bridge/src/index";
+import {
+  FIXTURE_CONNECTOR,
+  type Item,
+  type TaskStatus,
+  type View,
+} from "../../../packages/bridge/src/index";
 import { drawComponent } from "../ui/draw.js";
 import type { ComponentModel } from "../ui/engine.js";
 import { present } from "../ui/present.js";
@@ -108,7 +113,7 @@ describe("an item view's chart", () => {
   });
 
   it("other items are counted per groupBy value", () => {
-    const task = (id: string, status: string): Item => ({
+    const task = (id: string, status: TaskStatus): Item => ({
       kind: "task",
       id,
       source,
