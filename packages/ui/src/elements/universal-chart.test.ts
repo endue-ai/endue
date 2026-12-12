@@ -8,7 +8,7 @@ import { universalCss } from "./universal-css";
 
 defineElements();
 
-// A chart of a few series (ADR 0636): a line or a group of bars per series, a legend naming them.
+// A chart of a few series (ADR 0637): a line or a group of bars per series, a legend naming them.
 const rain: UniversalData = {
   entries: [
     { id: "s1", title: "Mon", group: "Seoul", value: 3 },
@@ -37,7 +37,8 @@ describe("desk-universal-view chart series", () => {
     const lines = classed("line series-");
     expect(lines.map((el) => el.getAttribute("class"))).toEqual(["line series-1", "line series-2"]);
     expect(classed("chart-legend-name").map((el) => el.textContent)).toEqual(["Seoul", "Busan"]);
-    expect(classed("chart-label").map((el) => el.textContent)).toEqual(["Mon", "Tue", "Wed"]);
+    const labels = queryAll(root, (el) => el.getAttribute("class") === "chart-label");
+    expect(labels.map((el) => el.textContent)).toEqual(["Mon", "Tue", "Wed"]);
     const svg = queryAll(root, (el) => el.localName === "svg")[0];
     const said = svg?.getAttribute("aria-label") ?? "";
     expect(said).toContain("Seoul");

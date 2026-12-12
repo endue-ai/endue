@@ -2,7 +2,7 @@ import type { UniversalData } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
 import { chartOf, rowsOf, type UniversalEnv } from "./index";
 
-// A chart of a few series (ADR 0636): values under two or more groups, each row with an x of its own.
+// A chart of a few series (ADR 0637): values under two or more groups, each row with an x of its own.
 const env: UniversalEnv = {
   zone: "Asia/Seoul",
   locale: "en-US",
