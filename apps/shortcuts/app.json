@@ -1,0 +1,57 @@
+{
+  "id": "endue.shortcuts",
+  "name": "Shortcuts",
+  "version": "0.1.0",
+  "kind": "ui",
+  "entry": "ui/index.html",
+  "autoload": true,
+  "messages": "messages",
+  "description": "The person's macOS Shortcuts for Eris (ADR 0640): which ones she may run, whether each runs at once or waits for a yes, and the phrases that run one from voice and the talk line. HomeKit scenes, lights and devices are reached through them; elsewhere a local MCP server is the way.",
+  "permissions": [
+    {
+      "permission": "cmd:invoke",
+      "ids": ["desk.shortcuts.*"]
+    }
+  ],
+  "surfaces": [
+    {
+      "id": "main",
+      "title": "Shortcuts",
+      "titleMessage": "title",
+      "placement": "center"
+    }
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "id": "endue.shortcuts.open",
+        "title": "Shortcuts: Choose what Eris may run",
+        "titleMessage": "command.open",
+        "keywords": [
+          "shortcuts",
+          "homekit",
+          "home",
+          "scene",
+          "lights",
+          "단축어",
+          "홈",
+          "장면",
+          "조명"
+        ],
+        "runs": {
+          "command": "desk.apps.open",
+          "args": {
+            "app": "endue.shortcuts"
+          }
+        }
+      }
+    ],
+    "settings": {
+      "endue.shortcuts.chosen": {
+        "kind": "array",
+        "default": [],
+        "description": "The shortcuts Eris and agents may run, each { id, name, tier, phrases }: id is the shortcut's identifier, tier now (runs at once) or ask (waits for the person's yes each time), phrases the words that run it from voice and the talk line."
+      }
+    }
+  }
+}

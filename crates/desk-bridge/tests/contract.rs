@@ -433,6 +433,7 @@ fn valid_vectors_roundtrip_through_generated_types() {
                 "DialogSaveResult" => roundtrip::<desk_bridge::DialogSaveResult>(vector),
                 "BrainDesk" => roundtrip::<BrainDesk>(vector),
                 "BrainStopResult" => roundtrip::<desk_bridge::BrainStopResult>(vector),
+                "BrainHaltResult" => roundtrip::<desk_bridge::BrainHaltResult>(vector),
                 "StudioMessagesListResult" => {
                     roundtrip::<desk_bridge::StudioMessagesListResult>(vector)
                 }

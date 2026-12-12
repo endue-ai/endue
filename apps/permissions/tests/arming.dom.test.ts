@@ -23,13 +23,13 @@ const model = {
   reason: "To run SQL on Shop",
   duration: "session",
   waiting: 0,
-  preferPersistent: false,
+  recommended: true,
 };
 
 /** The view of the case before: its listeners stay on the document, so its card is put away. */
 let last: { prompt(model: null): void } | undefined;
 
-function opened(preferPersistent = false) {
+function opened(recommended = true) {
   let clock = 1000;
   const answers: string[] = [];
   const keys: string[] = [];
@@ -55,7 +55,7 @@ function opened(preferPersistent = false) {
     },
   );
   const timers: Array<{ at: number; fn: () => void }> = [];
-  view.prompt({ ...model, preferPersistent } as never);
+  view.prompt({ ...model, recommended } as never);
   last = view;
   const later = (ms: number) => {
     clock += ms;
@@ -119,16 +119,16 @@ describe("the question's arming delay (PG-01g)", () => {
     expect(t.answers).toEqual(["once"]);
   });
 
-  it("offers Always allow first for built-ins and leaves refusal focused", () => {
+  it("offers three answers, Always allow first and marked recommended, and leaves refusal focused", () => {
     const t = opened(true);
     const choices = [
       ...document.querySelectorAll<HTMLButtonElement>("#prompt button:not([hidden])"),
     ];
-    expect(choices.map((choice) => choice.dataset.answer)).toEqual([
-      "always",
-      "session",
-      "once",
-      "refuse",
+    expect(choices.map((choice) => choice.dataset.answer)).toEqual(["always", "once", "refuse"]);
+    expect(choices.map((choice) => choice.textContent?.replace(/\s+/g, " ").trim())).toEqual([
+      "Always allow Recommended",
+      "Allow once",
+      "Don't allow",
     ]);
     expect(choices[0]?.classList.contains("desk-btn-primary")).toBe(true);
     const note = document.getElementById("prompt-revoke");
@@ -138,14 +138,48 @@ describe("the question's arming delay (PG-01g)", () => {
     choices[0]?.dispatchEvent(new MouseEvent("click", { bubbles: true, detail: 1 }));
     expect(t.answers).toEqual(["always"]);
 
-    t.view.prompt({ ...model, promptId: "p-2" } as never);
-    expect(
-      [...document.querySelectorAll<HTMLButtonElement>("#prompt button:not([hidden])")].map(
-        (choice) => choice.dataset.answer,
-      ),
-    ).toEqual(["once", "session", "always", "refuse"]);
+    // A broad request recommends nothing: Allow once comes first and Always allow is plain.
+    t.view.prompt({ ...model, promptId: "p-2", recommended: false } as never);
+    const broad = [...document.querySelectorAll<HTMLButtonElement>("#prompt button:not([hidden])")];
+    expect(broad.map((choice) => choice.dataset.answer)).toEqual(["once", "always", "refuse"]);
     expect(choices[0]?.classList.contains("desk-btn-primary")).toBe(false);
+    expect(choices[0]?.querySelector<HTMLElement>(".recommended")?.hidden).toBe(true);
     expect(note?.hidden).toBe(true);
+  });
+
+  it("offers an agent's call three answers at most, this conversation first and recommended", () => {
+    const t = opened();
+    const card = {
+      kind: "approval",
+      approvalId: "a-1",
+      title: "Agent eris wants to run a program",
+      caller: { id: "agent:eris", name: "Eris", kind: "Agent" },
+      action: "Run a program",
+      target: "git push",
+      preview: null,
+      size: "",
+      task: "Allow for this conversation: its other git runs until the conversation ends.",
+      // The core may offer lasting answers; the card keeps to three and offers none of them.
+      always: "Always allow: it no longer asks before this (Run programs: git).",
+      app: "Allow in Terminal until I stop",
+      waiting: 0,
+      same: [],
+    };
+    t.view.approval(card as never);
+    const shown = () =>
+      [...document.querySelectorAll<HTMLButtonElement>("#approval button:not([hidden])")].map(
+        (choice) => choice.textContent?.replace(/\s+/g, " ").trim(),
+      );
+    expect(shown()).toEqual(["Allow for this conversation Recommended", "Allow once", "Deny"]);
+    expect(document.querySelector("#approval [data-answer=task]")?.classList).toContain(
+      "desk-btn-primary",
+    );
+    expect(document.getElementById("approval")?.textContent).not.toMatch(/Always allow/);
+    expect(focused()).toBe("Deny");
+    // Outside a conversation there is no task answer: Allow once and Deny.
+    t.view.approval({ ...card, approvalId: "a-2", task: null } as never);
+    expect(shown()).toEqual(["Allow once", "Deny"]);
+    t.view.approval(null);
   });
 
   it("explains what each answer permits for an agent's write scope", () => {
@@ -159,8 +193,8 @@ describe("the question's arming delay (PG-01g)", () => {
     const effects = document.getElementById("prompt-effects");
     expect(effects?.hidden).toBe(false);
     expect(effects?.textContent).toMatch(/once.*one reversible write/i);
-    expect(effects?.textContent).toMatch(/session.*reversible writes.*until.*session ends/i);
-    expect(effects?.textContent).toMatch(/always.*until.*revoke/i);
+    expect(effects?.textContent).toMatch(/always.*reversible writes.*until.*revoke/i);
+    expect(effects?.textContent).not.toMatch(/session/i);
     expect(effects?.textContent).toMatch(/non-reversible writes still ask/i);
   });
 

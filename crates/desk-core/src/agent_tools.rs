@@ -271,11 +271,12 @@ impl Tools for Core {
     }
 
     fn describe(&self, desk: &BrainDesk) -> String {
-        crate::desk_context::render(desk, &|app| self.tool_names(app))
+        let seen = self.front_seen();
+        crate::eris_front::render(desk, &|app| self.tool_names(app), seen.as_ref())
     }
 
     fn context(&self, line: &str) -> Option<TurnContext> {
-        self.turn_context(line)
+        self.with_character(self.turn_context(line))
     }
 
     fn finished(&self, asked: &str, answered: &str, steps: Vec<MemoryStep>) {

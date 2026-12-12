@@ -526,6 +526,38 @@
       "required": ["pid", "elements"],
       "additionalProperties": false
     },
+    "ComputerPointRequest": {
+      "description": "Show the person where something is on the screen: a ring round frame, with a short caption, over any app for seconds (ADR 0635). It only draws: nothing is pressed and nothing takes the focus. A new ring replaces the last; Stop takes it away. Only callers holding computer:see may ask; the desk draws it where it can, and leaves it out of screen captures where the OS allows.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.point" },
+        "params": { "$ref": "#/$defs/ComputerPointParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerPointParams": {
+      "description": "Parameters of computer.point. frame is what to ring, in global display points, with an area; caption a few words on one line; seconds how long it stays, 4 by default.",
+      "type": "object",
+      "properties": {
+        "frame": { "$ref": "#/$defs/ComputerRect" },
+        "caption": { "type": "string", "maxLength": 80 },
+        "seconds": { "type": "integer", "minimum": 1, "maximum": 15 },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerSeePermission" }
+      },
+      "required": ["frame", "scope"],
+      "additionalProperties": false
+    },
+    "ComputerPointResult": {
+      "description": "Result of computer.point: how long the ring stays.",
+      "type": "object",
+      "properties": {
+        "seconds": { "type": "integer", "minimum": 1, "maximum": 15 }
+      },
+      "required": ["seconds"],
+      "additionalProperties": false
+    },
     "ComputerAxPerformRequest": {
       "description": "Perform an accessibility action on an element: invalid_params when it does not offer it.",
       "type": "object",
@@ -935,6 +967,27 @@
         "runId": { "type": "string", "minLength": 1, "maxLength": 128 }
       },
       "required": ["state", "caller"],
+      "additionalProperties": false
+    },
+    "ComputerPointData": {
+      "description": "Payload of computer.point: the frame to ring in global display points, its one-line caption, and for how many seconds.",
+      "type": "object",
+      "properties": {
+        "frame": { "$ref": "#/$defs/ComputerRect" },
+        "caption": { "type": "string", "maxLength": 80 },
+        "seconds": { "type": "integer", "minimum": 1, "maximum": 15 }
+      },
+      "required": ["frame", "seconds"],
+      "additionalProperties": false
+    },
+    "ComputerPointEvent": {
+      "description": "A ring for the desk to draw over other apps (computer.point), for the runtime alone.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "computer.point" },
+        "data": { "$ref": "#/$defs/ComputerPointData" }
+      },
+      "required": ["event", "data"],
       "additionalProperties": false
     },
     "ComputerActivityEvent": {

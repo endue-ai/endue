@@ -1,6 +1,6 @@
 //! Global shortcuts registered through `global-hotkey`: Search Desk's
-//! (`DESK_PALETTE_SHORTCUT`, else `desk.palette.shortcut`, else ⌘⇧Space; `palette/shortcut.rs`), Eris's (ADR 0121, `shortcut.rs`) and the computer-use
-//! stop key while an agent acts (ADR 0123). Shortcut strings keep the existing syntax
+//! (`DESK_PALETTE_SHORTCUT`, else `desk.palette.shortcut`, else ⌘⇧Space; `palette/shortcut.rs`), Eris's (ADR 0121, `shortcut.rs`), the computer-use
+//! stop key while an agent acts (ADR 0123) and stop everything (ADR 0620, `halt_key.rs`). Shortcut strings keep the existing syntax
 //! (`CommandOrControl+Shift+Space`, `Alt+Enter`, `Escape`): the same parser. Presses reach the event
 //! loop as jobs; which action a press is lives in [`Table`], tested without the OS.
 
@@ -25,6 +25,8 @@ pub enum Action {
     Eris,
     /// Stop the agent operating the computer (ADR 0123).
     StopComputer,
+    /// Stop everything that acts for the person (JV-10, ADR 0620; `halt_key.rs`).
+    StopAll,
 }
 
 /// A shortcut as Tauri's global-shortcut app read it.

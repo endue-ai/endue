@@ -87,7 +87,7 @@
   "say.noOpen": "Le fichier ne s’est pas ouvert.",
   "say.nothing": "Rien à extraire.",
   "say.noneExtracted": "Rien n’a été extrait.",
-  "say.once": "Rien n’a été extrait : « Autoriser une fois » permet à Archives d’écrire un seul fichier, et {name} en compte {count} à écrire. Extrayez à nouveau et autorisez pour cette session.",
+  "say.once": "Rien n’a été extrait : « Autoriser une fois » permet à Archives d’écrire un seul fichier, et {name} en compte {count} à écrire. Extrayez à nouveau et choisissez « Toujours autoriser ».",
   "say.extracting": {
     "one": "Extraction de {count} fichier vers {target}.",
     "many": "Extraction de {count} de fichiers vers {target}.",

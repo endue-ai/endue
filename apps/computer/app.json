@@ -68,6 +68,37 @@
         "readOnly": true
       },
       {
+        "id": "endue.computer.point",
+        "title": "Computer: Show where something is",
+        "titleMessage": "command.point",
+        "description": "Show the person where something is on the screen: ring it over any app for a few seconds with a short caption, without clicking. Use it for questions such as where is the Save button. Pass title (and role) to find it in the frontmost app's interface, or in the app named; when it is not found, look at the screen (endue.computer.look) and pass the frame you saw in screen points. caption: a few words on one line.",
+        "keywords": ["where", "show", "point", "highlight", "ring", "어디", "보여", "가리켜"],
+        "args": {
+          "type": "object",
+          "properties": {
+            "title": { "type": "string", "minLength": 1, "maxLength": 500 },
+            "role": { "type": "string", "minLength": 1, "maxLength": 64 },
+            "app": { "type": "string", "minLength": 1, "maxLength": 255 },
+            "frame": {
+              "type": "object",
+              "properties": {
+                "x": { "type": "number" },
+                "y": { "type": "number" },
+                "width": { "type": "number", "exclusiveMinimum": 0 },
+                "height": { "type": "number", "exclusiveMinimum": 0 }
+              },
+              "required": ["x", "y", "width", "height"],
+              "additionalProperties": false
+            },
+            "caption": { "type": "string", "maxLength": 80 },
+            "seconds": { "type": "integer", "minimum": 1, "maximum": 15 }
+          },
+          "additionalProperties": false
+        },
+        "agent": true,
+        "readOnly": true
+      },
+      {
         "id": "endue.computer.click",
         "title": "Computer: Click",
         "titleMessage": "command.click",

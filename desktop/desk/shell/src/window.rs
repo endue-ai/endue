@@ -147,8 +147,7 @@ impl Shell {
         self.panes.get(&Role::Main)
     }
 
-    /// The main window, its services and the other windows, once the loop runs: the compositor,
-    /// then the system surfaces in their order (`System::ALL`, ADR 0160).
+    /// Once the loop runs: the compositor, then the system surfaces (`System::ALL`, ADR 0160).
     fn start(&mut self, event_loop: &ActiveEventLoop) {
         self.started = true;
         let attributes = Window::default_attributes()
@@ -178,6 +177,7 @@ impl Shell {
             }
         }
         eris_window::setup(self, event_loop);
+        crate::halt_key::setup(self);
     }
 
     /// The tray offers to restart into `version`, or no longer offers it.
@@ -194,6 +194,7 @@ impl Shell {
             Some(Action::Palette) if pressed => palette::toggle(self),
             Some(Action::Eris) if pressed => eris_window::summon(self),
             Some(Action::StopComputer) => computer::key(self, &self.computer, pressed),
+            Some(Action::StopAll) if pressed => crate::halt_key::pressed(self),
             _ => {}
         }
     }

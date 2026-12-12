@@ -1,5 +1,5 @@
-//! Windows that float over every app (ADR 0120): the computer-use banner, the palette and Eris's
-//! HUD (ADR 0604).
+//! Windows that float over every app (ADR 0120): the computer-use banner, the palette, Eris's
+//! HUD (ADR 0604) and her marks over other apps (ADR 0635).
 //! On macOS they join every Space (the banner also joins full-screen Spaces),
 //! stay put in Mission Control, out of ⌘` cycling and out of the Window menu, and show without taking the focus
 //! from the app in front (`orderFrontRegardless`), the AppKit parts winit has no option for. Elsewhere
@@ -58,6 +58,19 @@ pub fn keep_out_of_captures(window: &Window) {
     #[cfg(target_os = "windows")]
     windows::keep_out_of_captures(window);
     let _ = window;
+}
+
+/// Let every press and the pointer through `window` to what is under it (Eris's marks, ADR 0635):
+/// winit's hit test off (macOS `ignoresMouseEvents`, Windows `WS_EX_TRANSPARENT`, an empty input
+/// region elsewhere). On macOS it also stands over the menu bar, so numbers there show.
+pub fn click_through(window: &Window) {
+    if let Err(why) = window.set_cursor_hittest(false) {
+        desk_boot::report::Channel::Shell
+            .warn(format!("a floating window takes the pointer ({why})"))
+            .say();
+    }
+    #[cfg(target_os = "macos")]
+    mac::over_menu_bar(window);
 }
 
 /// A press on a floating window made the desk the app in front: give the focus back to the app
@@ -129,6 +142,12 @@ pub(crate) mod mac {
         ns_window.setCollectionBehavior(behavior);
         // The Window menu lists the desk and its windows out of the canvas, not what floats (#235).
         ns_window.setExcludedFromWindowsMenu(true);
+    }
+
+    pub fn over_menu_bar(window: &Window) {
+        if let Some(ns_window) = ns_window(window) {
+            ns_window.setLevel(objc2_app_kit::NSStatusWindowLevel);
+        }
     }
 
     pub fn keep_out_of_captures(window: &Window) {

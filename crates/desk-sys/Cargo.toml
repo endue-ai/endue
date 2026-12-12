@@ -114,6 +114,9 @@ hands = [
   "dep:objc2-foundation",
   "dep:objc2-vision",
 ]
+## The person's macOS Shortcuts (ADR 0640): list them and run one by its identifier through
+## macOS's own /usr/bin/shortcuts, text in on stdin and out on stdout; none elsewhere, and a fake.
+shortcuts = []
 ## Secrets in the OS keychain: get, set and delete one string under a service and an account.
 ## keyring-core over the Keychain on macOS, Credential Manager on Windows, the Secret Service on
 ## Linux (zbus, pure Rust crypto), and a fake (ADR 0239).
@@ -450,6 +453,10 @@ required-features = ["system"]
 [[test]]
 name = "speech_local"
 required-features = ["speech"]
+
+[[test]]
+name = "shortcuts"
+required-features = ["shortcuts"]
 
 [lints]
 workspace = true

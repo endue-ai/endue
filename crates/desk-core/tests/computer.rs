@@ -13,6 +13,8 @@ mod common;
 mod fake;
 #[path = "computer/open.rs"]
 mod open;
+#[path = "computer/point.rs"]
+mod point;
 mod support;
 #[path = "computer/verbs.rs"]
 mod verbs;

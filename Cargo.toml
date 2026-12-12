@@ -31,6 +31,7 @@ desk-handoff = { path = "crates/desk-handoff" }
 desk-index = { path = "crates/desk-index" }
 desk-intent = { path = "crates/desk-intent" }
 desk-memory = { path = "crates/desk-memory" }
+desk-overlay = { path = "crates/desk-overlay" }
 desk-pg = { path = "crates/desk-pg" }
 desk-ssh = { path = "crates/desk-ssh" }
 desk-app-host = { path = "crates/desk-app-host" }

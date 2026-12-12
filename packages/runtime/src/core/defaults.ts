@@ -9,6 +9,13 @@ export const SEQUENCE_TIMEOUT = "desk.keys.sequence-timeout";
 export const LIVE_SURFACES = "desk.surfaces.live";
 /** How often Eris's irreversible acts wait for the person (ADR 0464); only the person sets it. */
 export const ERIS_APPROVALS = "desk.eris.approvals";
+/** Whether Eris reads the app in front with the person's line (ADR 0615), and the apps kept out. */
+export const ERIS_CONTEXT = "desk.eris.context";
+export const ERIS_CONTEXT_SKIP = "desk.eris.context-skip";
+/** How Eris addresses the person and how much she says (ADR 0616). */
+export const ERIS_ADDRESS = "desk.eris.address";
+export const ERIS_TALK = "desk.eris.talk";
+export const TALK_CHOICES = ["brief", "normal", "chatty"] as const;
 export const CORE_SETTINGS: Record<string, SettingContribution> = {
   [PERSONAL_KEYS]: {
     kind: "array",
@@ -84,6 +91,31 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
     default: {},
     description:
       "Where the person left Eris's HUD, kept by the desk per display: { last, places: { display: { x, y } } } in points from the display's top left. Settings › Eris voice puts it back at the top.",
+  },
+  [ERIS_CONTEXT]: {
+    kind: "boolean",
+    default: true,
+    description:
+      'What Eris sees (ADR 0615): with each line you say on the desk, she reads the app in front (its name, its window\'s title, the page a browser shows and the text you selected), so "this" means what you look at. Nothing is read from password boxes or password managers, nothing leaves this computer but the turn itself, and nothing is kept. Off, she sees the desk only.',
+  },
+  [ERIS_CONTEXT_SKIP]: {
+    kind: "string",
+    default: "",
+    description:
+      "Apps Eris never reads with your line (ADR 0615): bundle ids or app names, comma separated (com.example.Bank, Notes). Password managers and the keychain are always left out.",
+  },
+  [ERIS_ADDRESS]: {
+    kind: "string",
+    default: "",
+    description:
+      'How Eris addresses you (ADR 0616): a name or a title ("Tony", "boss", "대표님"), used in every language; empty, she uses none. Kept on this computer and sent with each turn.',
+  },
+  [ERIS_TALK]: {
+    kind: "string",
+    default: "brief",
+    choices: [...TALK_CHOICES],
+    description:
+      "How much Eris says (ADR 0616): brief, one or two short sentences unless you ask for more; normal, as much as the question needs; chatty, a few sentences and a remark of her own when it fits.",
   },
   [ERIS_APPROVALS]: {
     kind: "string",

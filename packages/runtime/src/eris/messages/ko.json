@@ -116,5 +116,19 @@
   "eris.waits.failed": "{name}을(를) 끝내지 못했어요",
   "eris.waits.ready": "{name}을(를) 끝냈어요",
   "eris.waits.count": "기다리는 일 {count}개",
-  "eris.waits.list": "{waiting}: {items}"
+  "eris.waits.list": "{waiting}: {items}",
+  "eris.halt.title": "전부 멈추기",
+  "eris.halt.resumeTitle": "전부 다시 시작",
+  "eris.halt.turn": "제 답변",
+  "eris.halt.tasks": "맡긴 작업 {count}개",
+  "eris.halt.routines": "루틴 {names}",
+  "eris.halt.agents": "{names} 실행",
+  "eris.halt.computer": "컴퓨터 조작",
+  "eris.halt.done": "전부 멈췄어요: {what}. 이미 한 일은 되돌리지 않았어요.",
+  "eris.halt.nothing": "멈출 일이 없었어요. 다시 시작할 때까지 새 루틴은 기다려요.",
+  "eris.halt.endue": "endue AI에 맡긴 {count}개는 그곳에서 계속돼요.",
+  "eris.halt.resumed": "다시 움직여요. 루틴과 컴퓨터 조작을 다시 시작했어요.",
+  "eris.halt.notStopped": "멈춘 게 없어요.",
+  "eris.halt.notice": "전부 멈췄어요",
+  "eris.halt.resumeAction": "다시 시작"
 }
