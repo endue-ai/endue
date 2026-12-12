@@ -84,6 +84,8 @@ impl Core {
     pub fn start_connectors(self: &Arc<Self>) {
         let _ = self.connectors.me.set(Arc::downgrade(self));
         self.load_builtins();
+        // The person's shortcuts are answered on threads of the core's own (ADR 0640).
+        self.start_shortcuts();
         for info in self.apps() {
             self.install_connector(&info);
         }

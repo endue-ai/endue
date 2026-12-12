@@ -7907,6 +7907,7 @@ pub enum BridgeRequest {
     ComputerAppsQuit(ComputerAppsQuitRequest),
     ComputerAxTree(ComputerAxTreeRequest),
     ComputerAxFind(ComputerAxFindRequest),
+    ComputerPoint(ComputerPointRequest),
     ComputerAxPerform(ComputerAxPerformRequest),
     ComputerInputClick(ComputerInputClickRequest),
     ComputerInputMove(ComputerInputMoveRequest),
@@ -8086,6 +8087,7 @@ pub enum BridgeEvent {
     AgentCancelled(AgentCancelledEvent),
     AgentChanged(AgentChangedEvent),
     ComputerActivity(ComputerActivityEvent),
+    ComputerPoint(ComputerPointEvent),
     WebChanged(WebChangedEvent),
     RoutinesChanged(RoutinesChangedEvent),
     McpChanged(McpChangedEvent),
@@ -9285,6 +9287,34 @@ pub struct ComputerAxFindResult {
     pub elements: Vec<ComputerElement>,
 }
 
+/// Show the person where something is on the screen: a ring round frame, with a short caption, over any app for seconds (ADR 0635). It only draws: nothing is pressed and nothing takes the focus. A new ring replaces the last; Stop takes it away. Only callers holding computer:see may ask; the desk draws it where it can, and leaves it out of screen captures where the OS allows.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerPointRequest {
+    pub id: RequestId,
+    pub method: ComputerPointRequestMethod,
+    pub params: ComputerPointParams,
+}
+
+/// Parameters of computer.point. frame is what to ring, in global display points, with an area; caption a few words on one line; seconds how long it stays, 4 by default.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerPointParams {
+    pub frame: ComputerRect,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub caption: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seconds: Option<u64>,
+    pub scope: ComputerSeePermission,
+}
+
+/// Result of computer.point: how long the ring stays.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerPointResult {
+    pub seconds: u64,
+}
+
 /// Perform an accessibility action on an element: invalid_params when it does not offer it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -9730,6 +9760,24 @@ pub struct ComputerActivityData {
     pub app: Option<String>,
     #[serde(rename = "runId", default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<String>,
+}
+
+/// Payload of computer.point: the frame to ring in global display points, its one-line caption, and for how many seconds.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerPointData {
+    pub frame: ComputerRect,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub caption: Option<String>,
+    pub seconds: u64,
+}
+
+/// A ring for the desk to draw over other apps (computer.point), for the runtime alone.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerPointEvent {
+    pub event: ComputerPointEventEvent,
+    pub data: ComputerPointData,
 }
 
 /// What is being done to the computer, as it happens, so the desk shows a banner with Stop while an agent operates it. Sent to perm:manage holders and callers holding computer:see without apps.
@@ -21785,6 +21833,14 @@ pub enum ComputerAxFindRequestMethod {
     ComputerAxFind,
 }
 
+/// The `method` of [`ComputerPointRequest`]: always `"computer.point"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerPointRequestMethod {
+    #[default]
+    #[serde(rename = "computer.point")]
+    ComputerPoint,
+}
+
 /// The `method` of [`ComputerAxPerformRequest`]: always `"computer.ax.perform"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum ComputerAxPerformRequestMethod {
@@ -21871,6 +21927,14 @@ pub enum ComputerStopRequestMethod {
     #[default]
     #[serde(rename = "computer.stop")]
     ComputerStop,
+}
+
+/// The `event` of [`ComputerPointEvent`]: always `"computer.point"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerPointEventEvent {
+    #[default]
+    #[serde(rename = "computer.point")]
+    ComputerPoint,
 }
 
 /// The `event` of [`ComputerActivityEvent`]: always `"computer.activity"`.

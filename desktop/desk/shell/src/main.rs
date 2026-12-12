@@ -240,6 +240,8 @@ fn boot(
         attach: Some(Box::new(move |core: &std::sync::Arc<desk_core::Core>| {
             let watching = computer::attach(core, &computer_pump, &computer_data);
             *attached.lock().unwrap_or_else(|e| e.into_inner()) = Some(watching);
+            // Eris's marks over other apps: hands-free numbers and her ring (ADR 0635).
+            desk_shell::eris_overlay::attach(core, &computer_pump);
         })),
         // The repository's apps/ in development (DESK_APP_DIRS), else the package's copy.
         app_dirs: paths::app_dirs(),
