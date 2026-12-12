@@ -49,6 +49,8 @@
   "keeps.store.briefingHint": "Comment elle a ouvert et clos vos journées.",
   "keeps.store.promises": "Promesses et minuteurs",
   "keeps.store.promisesHint": "Ce qu'elle a promis de vous dire, et quand.",
+  "keeps.store.timing": "Notes de moment",
+  "keeps.store.timingHint": "Les fois où vous avez dit « pas maintenant », pour qu'elle attende dans ces moments-là.",
   "keeps.store.metrics": "Comment elle s'en sort",
   "keeps.store.metricsHint": "Ses propres comptes de la qualité de son travail.",
   "keeps.store.closed": "Fenêtres fermées récemment",
@@ -92,5 +94,10 @@
     "one": "{count} phrase",
     "many": "{count} phrases",
     "other": "{count} phrases"
+  },
+  "keeps.count.timing": {
+    "one": "1 note",
+    "many": "{count} notes",
+    "other": "{count} notes"
   }
 }

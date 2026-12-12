@@ -97,6 +97,7 @@ describe("the registry of what Eris keeps", () => {
       "delegations",
       "wake",
       "phones",
+      "timing",
       "setting",
     ]);
     for (const keep of KEEPS) {

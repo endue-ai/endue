@@ -49,6 +49,8 @@
   "keeps.store.briefingHint": "一日をどう始め、どう締めたかです。",
   "keeps.store.promises": "約束とタイマー",
   "keeps.store.promisesHint": "いつ何を知らせると約束したかです。",
+  "keeps.store.timing": "タイミングのメモ",
+  "keeps.store.timingHint": "「今は話さないで」と言われたときです。似たときは自分から話しません。",
   "keeps.store.metrics": "品質の記録",
   "keeps.store.metricsHint": "どれだけうまく働けたかを数えた記録です。",
   "keeps.store.closed": "最近閉じたウィンドウ",
@@ -60,5 +62,6 @@
   "keeps.count.wake": "名前の声{count}件",
   "keeps.count.phones": "電話{count}台",
   "keeps.count.shortcuts": "ショートカット{count}件",
-  "keeps.count.protocols": "教えた言葉{count}件"
+  "keeps.count.protocols": "教えた言葉{count}件",
+  "keeps.count.timing": "タイミングのメモ{count}件"
 }

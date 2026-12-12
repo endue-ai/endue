@@ -49,6 +49,8 @@
   "keeps.store.briefingHint": "Wie sie Ihre Tage eröffnet und abgeschlossen hat.",
   "keeps.store.promises": "Versprechen und Timer",
   "keeps.store.promisesHint": "Was sie Ihnen wann zu sagen versprach.",
+  "keeps.store.timing": "Notizen zum Zeitpunkt",
+  "keeps.store.timingHint": "Die Male, als Sie „nicht jetzt“ sagten, damit sie in solchen Momenten wartet.",
   "keeps.store.metrics": "Wie es ihr gelingt",
   "keeps.store.metricsHint": "Ihre eigenen Zählungen, wie gut sie arbeitet.",
   "keeps.store.closed": "Kürzlich geschlossene Fenster",
@@ -84,5 +86,9 @@
   "keeps.count.protocols": {
     "one": "{count} Satz",
     "other": "{count} Sätze"
+  },
+  "keeps.count.timing": {
+    "one": "1 Notiz",
+    "other": "{count} Notizen"
   }
 }
