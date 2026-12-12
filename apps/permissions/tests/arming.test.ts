@@ -20,7 +20,7 @@ const prompt = (promptId: string) => ({
   scope: "~/Notes/**",
   duration: "session",
   waiting: 0,
-  preferPersistent: false,
+  recommended: false,
 });
 
 function mounted() {
