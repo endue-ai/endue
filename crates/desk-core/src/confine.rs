@@ -65,7 +65,7 @@ impl Core {
 
     /// Whether a grant of `caller` lets it reach `host` on `port`: `net:fetch` of the host on the
     /// web's ports (80 and 443; HTTP and HTTPS go through the proxy by name), or `net:connect` of
-    /// the host and port for any other (ADR 0670).
+    /// the host and port for any other (ADR 0690).
     pub fn reaches_host(&self, caller: &str, host: &str, port: u16) -> bool {
         self.permissions()
             .grants(caller)
