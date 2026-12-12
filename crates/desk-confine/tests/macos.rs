@@ -35,6 +35,7 @@ fn probe(granted: &Path, hosts: bool, args: &[&str]) -> bool {
         runtime: install_folder(Path::new(PROBE), &home())
             .into_iter()
             .collect(),
+        ..Policy::default()
     };
     let quiet: OnRefusal = Arc::new(|_| {});
     let confinement = Confinement::start(&policy, &home(), quiet).unwrap();
