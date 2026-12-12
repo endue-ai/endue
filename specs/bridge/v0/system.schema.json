@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://endue.ai/specs/bridge/v0/system.schema.json",
   "title": "endue bridge v0: system",
-  "description": "The computer itself (ED-03, ADR 0465; ED-05, ADR 0471): system.state reads sound, appearance, power, brightness, do-not-disturb, the awake hold, the free space on the disk (ADR 0625) and, when asked, Wi-Fi and Bluetooth; system.set changes sound, appearance, brightness, do-not-disturb and the radios; system.act does one thing now: sleep the display, lock, sleep, restart, shut down, log out, take a screenshot, keep the computer awake or let it sleep again, or open a pane of the system's settings. Reading needs system:read; each change and act needs system:control naming its group. macOS first; elsewhere every call is unsupported.",
+  "description": "The computer itself (ED-03, ADR 0465; ED-05, ADR 0471; ED-30, ADR 0660): system.state reads sound, the sound output devices, the keyboard input sources, appearance, power, brightness, do-not-disturb, the awake hold, the free space on the disk (ADR 0625) and, when asked, Wi-Fi and Bluetooth; system.set changes sound, the output device, the input source, appearance, brightness, do-not-disturb and the radios; system.act does one thing now: play or pause what is playing or skip it, sleep the display, lock, sleep, restart, shut down, log out, take a screenshot, keep the computer awake or let it sleep again, or open a pane of the system's settings. Reading needs system:read; each change and act needs system:control naming its group. macOS, Windows and Linux implement it (ADR 0492); what a system has no supported way for is unsupported, on any of them.",
   "$defs": {
     "SystemStateRequest": {
       "description": "Read the output volume, whether sound is muted, the appearance and the power source.",
@@ -76,6 +76,12 @@
         },
         "disk": {
           "$ref": "#/$defs/SystemDisk"
+        },
+        "outputs": {
+          "$ref": "#/$defs/SystemOutputs"
+        },
+        "inputSources": {
+          "$ref": "#/$defs/SystemInputSources"
         }
       },
       "required": ["volume", "muted", "appearance", "power"],
@@ -216,8 +222,63 @@
       "required": ["free", "total"],
       "additionalProperties": false
     },
+    "SystemOutputs": {
+      "description": "The sound output devices (ADR 0660) and the one sound plays on now (current, a device's id; absent when the system names none). Absent where the system cannot list them.",
+      "type": "object",
+      "properties": {
+        "current": {
+          "$ref": "#/$defs/SystemDeviceId"
+        },
+        "devices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SystemChoice"
+          }
+        }
+      },
+      "required": ["devices"],
+      "additionalProperties": false
+    },
+    "SystemInputSources": {
+      "description": "The keyboard input sources the person enabled (ADR 0660) and the one typing goes through now (current, a source's id). Absent where the system cannot list them.",
+      "type": "object",
+      "properties": {
+        "current": {
+          "$ref": "#/$defs/SystemDeviceId"
+        },
+        "sources": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SystemChoice"
+          }
+        }
+      },
+      "required": ["sources"],
+      "additionalProperties": false
+    },
+    "SystemChoice": {
+      "description": "An output device or an input source: the id system.set takes and the name the system shows.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/SystemDeviceId"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": ["id", "name"],
+      "additionalProperties": false
+    },
+    "SystemDeviceId": {
+      "description": "The system's own id of an output device (Core Audio's device UID on macOS) or an input source (com.apple.keylayout.US).",
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    },
     "SystemSetRequest": {
-      "description": "Change the volume, the mute, the appearance, the brightness, do-not-disturb or a radio; what is absent stays. Answers the state after the change. A change the system has no supported way to make is unsupported, and nothing changed.",
+      "description": "Change the volume, the mute, the output device, the input source, the appearance, the brightness, do-not-disturb or a radio; what is absent stays. Answers the state after the change. A change the system has no supported way to make is unsupported, and nothing changed.",
       "type": "object",
       "properties": {
         "id": {
@@ -234,7 +295,7 @@
       "additionalProperties": false
     },
     "SystemSetParams": {
-      "description": "Parameters of system.set. volume and muted need the sound group, appearance the appearance group, brightness the display group, focus the focus group, wifi and bluetooth the radios group; at least one is given.",
+      "description": "Parameters of system.set. volume, muted and output need the sound group, appearance and inputSource the appearance group, brightness the display group, focus the focus group, wifi and bluetooth the radios group; at least one is given.",
       "type": "object",
       "properties": {
         "volume": {
@@ -242,6 +303,14 @@
         },
         "muted": {
           "type": "boolean"
+        },
+        "output": {
+          "description": "Play sound on this output device (an id from system.state's outputs).",
+          "$ref": "#/$defs/SystemDeviceId"
+        },
+        "inputSource": {
+          "description": "Type through this enabled input source (an id from system.state's inputSources).",
+          "$ref": "#/$defs/SystemDeviceId"
         },
         "appearance": {
           "$ref": "#/$defs/SystemAppearance"
@@ -278,7 +347,7 @@
       "$ref": "#/$defs/SystemState"
     },
     "SystemActRequest": {
-      "description": "Do one thing now. keep-awake and allow-sleep are the power group; open-settings is the group of its pane (wifi and bluetooth radios, displays display, focus focus). sleep-display and screenshot are the display group, lock and log-out the session group, sleep, restart and shut-down the power group. An agent's restart, shut-down and log-out wait for the person's approval (ADR 0078); the person's own spoken command keeps its spoken tier (ADR 0444).",
+      "description": "Do one thing now. play-pause, next and previous are the sound group; keep-awake and allow-sleep are the power group; open-settings is the group of its pane (wifi and bluetooth radios, displays display, focus focus, sound sound, keyboard appearance, battery power). sleep-display and screenshot are the display group, lock and log-out the session group, sleep, restart and shut-down the power group. An agent's restart, shut-down and log-out wait for the person's approval (ADR 0078); the person's own spoken command keeps its spoken tier (ADR 0444).",
       "type": "object",
       "properties": {
         "id": {
@@ -338,9 +407,12 @@
       "additionalProperties": false
     },
     "SystemAct": {
-      "description": "sleep-display: turn the displays off now. lock: lock the login session (the login window asks for the password). sleep: put the computer to sleep. restart, shut-down, log-out: as the system's own menu, apps asked to quit first. screenshot: the whole screen, as a PNG file or on the clipboard. keep-awake: keep the computer from sleeping for a reason, until allow-sleep, its run ends, its minutes pass or the desk quits; a new hold replaces the one before. allow-sleep: end the hold. open-settings: open a pane of the system's settings, where the person joins a network, pairs a device or sets what the system offers no other way to set.",
+      "description": "play-pause, next, previous: the media keys, on whatever app is playing now (ADR 0660). sleep-display: turn the displays off now. lock: lock the login session (the login window asks for the password). sleep: put the computer to sleep. restart, shut-down, log-out: as the system's own menu, apps asked to quit first. screenshot: the whole screen, as a PNG file or on the clipboard. keep-awake: keep the computer from sleeping for a reason, until allow-sleep, its run ends, its minutes pass or the desk quits; a new hold replaces the one before. allow-sleep: end the hold. open-settings: open a pane of the system's settings, where the person joins a network, pairs a device or sets what the system offers no other way to set.",
       "type": "string",
       "enum": [
+        "play-pause",
+        "next",
+        "previous",
         "sleep-display",
         "lock",
         "sleep",
@@ -356,7 +428,7 @@
     "SystemPane": {
       "description": "A pane of the system's settings.",
       "type": "string",
-      "enum": ["wifi", "bluetooth", "displays", "focus"]
+      "enum": ["wifi", "bluetooth", "displays", "focus", "sound", "keyboard", "battery"]
     },
     "SystemActResult": {
       "description": "Result of system.act: the act was handed to the system.",

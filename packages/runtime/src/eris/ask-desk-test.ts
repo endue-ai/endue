@@ -19,6 +19,8 @@ export interface AskDeskOptions {
   titles?: Record<string, string>;
   /** What `random` gives: 0.32 makes a tier 3 number 38. */
   random?: number;
+  /** Her spoken lines go on until the test calls `spoken()`, as a voice that takes its time. */
+  slowVoice?: boolean;
 }
 
 export function askDesk(options: AskDeskOptions = {}) {
@@ -93,7 +95,12 @@ export function askDesk(options: AskDeskOptions = {}) {
     removeEventListener: (kind: string, listener: () => void) =>
       pageListeners.get(kind)?.delete(listener),
   };
-  const aloud = vi.fn((_text: string, _lang: string) => null);
+  let ends: (() => void)[] = [];
+  const aloud = vi.fn((_text: string, _lang: string) => {
+    if (!options.slowVoice) return null;
+    const done = new Promise<void>((end) => ends.push(end));
+    return { done, waitForEnd: true, stop: () => {} };
+  });
   const asksOptions: AsksOptions = {
     doc: page as unknown as Document,
     speak: aloud,
@@ -129,6 +136,12 @@ export function askDesk(options: AskDeskOptions = {}) {
       fire("visibilitychange");
     },
     input: () => fire("keydown"),
+    /** Her voice finishes what it says (`slowVoice`). */
+    spoken: async () => {
+      for (const end of ends) end();
+      ends = [];
+      await settle();
+    },
     run: (id: string, args?: unknown) => defined.get(id)?.run(args),
   };
 }

@@ -456,5 +456,12 @@
   "settingsUi.erisFeedQuiet": "自分から話さないもの",
   "settingsUi.erisFeedQuietHint": "お知らせの直後に「こういうのは言わないで」と言うと、その種類がここに入ります。聞かれれば今までどおり答えます。",
   "settingsUi.erisFeedQuietNone": "まだありません",
-  "settingsUi.erisFeedQuietUndo": "{x}をまた話す"
+  "settingsUi.erisFeedQuietUndo": "{x}をまた話す",
+  "settingsUi.erisProgress": "進み具合",
+  "settingsUi.erisProgressVoice": "進み具合を声で伝える",
+  "settingsUi.erisProgressVoiceHint": "声で頼んだ作業が8秒を超えると、区切りごとに進み具合を短く伝えます。オフにすると表示だけになります。",
+  "settingsUi.erisProgressEvery": "最短の間隔",
+  "settingsUi.erisProgressEveryHint": "進み具合を伝える間隔の最短時間です。",
+  "settingsUi.erisProgressPercent": "パーセントを表示",
+  "settingsUi.erisProgressPercentHint": "手順の数がわかるとき、カードとHUDにパーセントとバーを表示します。"
 }

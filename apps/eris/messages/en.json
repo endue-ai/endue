@@ -77,5 +77,6 @@
   "hud.choices": "Say a number, or pick one",
   "hud.timer": "Timer",
   "hud.due": "As you asked",
-  "hud.timers": "Timers running"
+  "hud.timers": "Timers running",
+  "hud.progress": "How far along"
 }
