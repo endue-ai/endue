@@ -33,8 +33,9 @@ pub struct SpawnOptions {
     pub pty: Option<PtySize>,
     /// Confined to this policy (ADR 0505, ADR 0590): the program, found as usual, runs under the
     /// system sandbox with its install folder readable, and its children with it. Where the system
-    /// cannot confine a process the spawn is `unsupported`, never started unconfined instead. None:
-    /// with the OS user's rights.
+    /// cannot confine a process the spawn is `unsupported`, never started unconfined instead, and
+    /// the core passes none there for a program an agent, an MCP server or a routine starts only
+    /// once the person let it run unconfined (ADR 0691). None: with the OS user's rights.
     pub confine: Option<desk_confine::Confine>,
 }
 
