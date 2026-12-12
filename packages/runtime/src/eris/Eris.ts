@@ -4,6 +4,7 @@ import { moveEris } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
 import { attr, h, listen } from "../shell/dom";
 import { draggable } from "../shell/drag";
+import { answerAsk } from "./ask-mount";
 import { echoEar } from "./barge";
 import { erisText } from "./copy";
 import { BODY } from "./draw";
@@ -165,8 +166,7 @@ export function mountEris(
     // A spoken line runs the same agentic loop as a typed one, so its hand-offs are drawn too
     // (ADR 0089), and she speaks once every errand is back.
     answer: async (text) => {
-      // A yes, no or later to what she offered answers it (ADR 0625).
-      const answered = answerOffer(ctx, text);
+      const answered = answerAsk(ctx, text) ?? answerOffer(ctx, text); // ADR 0621, ADR 0625
       if (answered) return { text: await answered };
       if (wantsHelpers(text)) {
         await ctx.runtime.commands.run("desk.eris.helpers");
