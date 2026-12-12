@@ -20,10 +20,10 @@ const DESCRIBED: Record<string, Key> = {
   sohee: "voice.preset.sohee",
   vivian: "voice.preset.vivian",
   serena: "voice.preset.serena",
-  uncle_fu: "voice.preset.uncle_fu",
+  uncle_fu: "voice.preset.uncleFu",
   dylan: "voice.preset.dylan",
   eric: "voice.preset.eric",
-  ono_anna: "voice.preset.ono_anna",
+  ono_anna: "voice.preset.onoAnna",
 };
 
 /** "uncle_fu" as people read it: "Uncle Fu". */

@@ -1,6 +1,7 @@
 // endue.system put together (ADR 0470): its commands, each answered by createSystem, and the page,
 // whose controls run the same functions as the person. The view is handed in, so the tests mount the
 // app on the SDK's test host without a DOM.
+import { createDevices, MEDIA, NO_WAY } from "./devices.js";
 import { createMore } from "./more.js";
 import { ACTS, CHANGES, createSystem, explain, PREFIX, worded } from "./system.js";
 
@@ -35,6 +36,15 @@ const TITLES = /** @type {Record<string, string>} */ ({
   "keep-awake": "System: Keep the computer awake",
   "allow-sleep": "System: Let the computer sleep again",
   "open-settings": "System: Open a settings pane",
+  output: "System: Play sound on another output",
+  "input-source": "System: Type in another input source",
+  "play-pause": "System: Play or pause what is playing",
+  next: "System: Skip to the next track",
+  previous: "System: Go back to the previous track",
+  "keyboard-backlight": "System: Set the keyboard's backlight",
+  "night-shift": "System: Turn Night Shift on or off",
+  "true-tone": "System: Turn True Tone on or off",
+  "low-power": "System: Turn Low Power Mode on or off",
 });
 
 /**
@@ -45,6 +55,7 @@ export function createApp(ctx, view) {
   const { bridge, commands } = ctx;
   const system = createSystem(bridge, ctx.messages.t, view.show);
   const more = createMore(bridge, ctx.messages.t, view.show);
+  const devices = createDevices(bridge, ctx.messages.t);
   /** @type {Record<string, (args: unknown, from?: From) => Promise<unknown>>} */
   const handlers = {
     state: () => system.state(),
@@ -60,8 +71,14 @@ export function createApp(ctx, view) {
     "keep-awake": more.keepAwake,
     "allow-sleep": more.allowSleep,
     "open-settings": more.openSettings,
+    output: (args, from) => system.pick("output", args, from),
+    "input-source": (args, from) => system.pick("inputSource", args, from),
   };
   for (const act of ACTS) handlers[act] = (args, from) => system.act(act, args, from);
+  for (const key of /** @type {Array<keyof typeof MEDIA>} */ (Object.keys(MEDIA)))
+    handlers[key] = async (_args, from) => devices.media(key, from);
+  for (const name of /** @type {Array<keyof typeof NO_WAY>} */ (Object.keys(NO_WAY)))
+    handlers[name] = async () => devices.noWay(name);
   for (const [name, run] of Object.entries(handlers)) {
     const id = `${PREFIX}${name}`;
     void bridge.call("cmd.register", { id, title: TITLES[name] ?? id }).catch(() => {});

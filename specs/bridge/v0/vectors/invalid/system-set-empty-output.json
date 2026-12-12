@@ -1,0 +1,12 @@
+{
+  "target": "BridgeRequest",
+  "description": "an output device is named by its id, never an empty one",
+  "instance": {
+    "id": 9,
+    "method": "system.set",
+    "params": {
+      "output": "",
+      "scope": { "permission": "system:control", "groups": ["sound"] }
+    }
+  }
+}

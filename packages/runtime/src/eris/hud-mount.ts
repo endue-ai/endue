@@ -2,8 +2,10 @@
  * Her HUD over other apps on the desk (ADR 0604): what `Hud` shows goes to the shell's host while
  * Listening is on and `desk.eris.hud` is not off; hands-free use's numbered lists reach it, a choice
  * picked on it is heard as its number, and `desk.eris.hud.reset` puts it back at the top centre.
+ * Her promises' timers and cards (ADR 0650) reach it from the desk's promise hub.
  */
 import { spokenLanguage } from "@endue-ai/bridge";
+import { hubFor } from "../promise/hub";
 import type { ShellCtx } from "../shell/context";
 import { erisText } from "./copy";
 import { FOLLOW_UP_SETTING, followUpOf } from "./follow";
@@ -26,6 +28,7 @@ export function mountHud(
 ): { hud: Hud; dispose(): void } {
   const lang = () => ctx.store.get().lang;
   const host = ctx.bridge.hud;
+  const promises = hubFor(ctx.store);
   const hud = new Hud({
     host,
     on: () => ctx.store.get().listening && ctx.runtime.settings.get<unknown>(HUD_SETTING) !== false,
@@ -34,6 +37,8 @@ export function mountHud(
     hear: async (n) => ctx.bridge.handsFree?.hear(String(n), true, spokenLanguage(lang())),
     shown,
     windowMs: () => followUpOf(ctx.runtime.settings.get<unknown>(FOLLOW_UP_SETTING)) * 1000,
+    promises,
+    allowed: () => ctx.runtime.settings.get<unknown>(HUD_SETTING) !== false,
   });
   huds.set(ctx.store, hud);
   const offs = [
@@ -45,6 +50,7 @@ export function mountHud(
       if (keys.includes(HUD_SETTING)) hud.refresh();
     }),
     ctx.bridge.handsFree?.onList?.((items) => hud.choices(items)),
+    promises.watch(() => hud.promises()),
     host &&
       ctx.runtime.commands?.define(HUD_RESET, {
         title: () => erisText(lang(), "hud.reset"),
