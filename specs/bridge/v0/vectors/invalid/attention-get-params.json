@@ -1,0 +1,11 @@
+{
+  "target": "BridgeRequest",
+  "description": "attention.get takes no parameters",
+  "instance": {
+    "id": 2,
+    "method": "attention.get",
+    "params": {
+      "signal": "meeting"
+    }
+  }
+}

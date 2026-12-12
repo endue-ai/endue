@@ -6242,6 +6242,80 @@ pub enum AppChange {
     Disabled,
 }
 
+/// The attention state now. Only the runtime may call it: forbidden to every other caller.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AttentionGetRequest {
+    pub id: RequestId,
+    pub method: AttentionGetRequestMethod,
+    pub params: AttentionGetParams,
+}
+
+/// Parameters of attention.get.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AttentionGetParams {}
+
+/// Result of attention.get.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AttentionGetResult {
+    pub state: AttentionState,
+}
+
+/// What the desk tells of the person now, and what it means for Eris. A signal whose switch (the desk setting eris.attention.<signal>) is off is never active.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AttentionState {
+    /// The signals that hold now, in the order of AttentionSignal.
+    pub active: Vec<AttentionSignal>,
+    /// The signals this computer cannot tell now (no way on this OS, or nothing to read them from, as speaking while nothing listens).
+    pub unknown: Vec<AttentionSignal>,
+    /// Whether she may speak aloud first now: false while meeting, sharing, presenting, speaking, typing or focus holds.
+    pub voice: bool,
+    /// Whether her HUD may show now: false while sharing holds and the desk setting eris.attention.while-sharing is nothing.
+    pub hud: bool,
+    /// The meeting app's name, while meeting holds and the desk knows it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub app: Option<String>,
+    /// When the state last changed (RFC 3339).
+    pub since: String,
+}
+
+/// What the desk tells of the person: meeting (a meeting app in front, or the microphone or camera used by another app), sharing (the screen shared or recorded), presenting (another app full screen in front), speaking (a voice in the desk's own microphone), typing (keys in a burst), focus (the desk's or the OS's do-not-disturb) and idle (no input for a minute).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum AttentionSignal {
+    #[serde(rename = "meeting")]
+    Meeting,
+    #[serde(rename = "sharing")]
+    Sharing,
+    #[serde(rename = "presenting")]
+    Presenting,
+    #[serde(rename = "speaking")]
+    Speaking,
+    #[serde(rename = "typing")]
+    Typing,
+    #[serde(rename = "focus")]
+    Focus,
+    #[serde(rename = "idle")]
+    Idle,
+}
+
+/// The attention state changed. Reaches the runtime alone.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AttentionChangedEvent {
+    pub event: AttentionChangedEventEvent,
+    pub data: AttentionChangedData,
+}
+
+/// Payload of attention.changed.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AttentionChangedData {
+    pub state: AttentionState,
+}
+
 /// Start capturing the microphone. With transcribe, audio.heard events carry the words heard on this computer: unsupported when no on-device recogniser serves the language, forbidden when the OS refuses speech recognition; nothing opens for either. With wakeWord, only the on-device wake engine hears the capture until her name is said (ADR 0503): no audio.frame and no audio.heard reach the caller before it, and the recogniser does not run; then audio.wake comes once, and the frames and words of the line follow until the caller stops the capture. A wake capture is 16000 Hz; with no saying learned (audio.wake.learn) it is not_found and nothing opens.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -7886,6 +7960,7 @@ pub enum BridgeRequest {
     HandsStart(HandsStartRequest),
     HandsStop(HandsStopRequest),
     HandsPointer(HandsPointerRequest),
+    AttentionGet(AttentionGetRequest),
 }
 
 /// The answer to one request: a result, or an error.
@@ -8016,6 +8091,7 @@ pub enum BridgeEvent {
     WebChanged(WebChangedEvent),
     RoutinesChanged(RoutinesChangedEvent),
     McpChanged(McpChangedEvent),
+    AttentionChanged(AttentionChangedEvent),
 }
 
 /// Describe what the caller can bind, show and run.
@@ -21239,6 +21315,22 @@ pub enum AppChangedEventEvent {
     AppChanged,
 }
 
+/// The `method` of [`AttentionGetRequest`]: always `"attention.get"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AttentionGetRequestMethod {
+    #[default]
+    #[serde(rename = "attention.get")]
+    AttentionGet,
+}
+
+/// The `event` of [`AttentionChangedEvent`]: always `"attention.changed"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AttentionChangedEventEvent {
+    #[default]
+    #[serde(rename = "attention.changed")]
+    AttentionChanged,
+}
+
 /// The `method` of [`AudioCaptureStartRequest`]: always `"audio.capture.start"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum AudioCaptureStartRequestMethod {
@@ -24061,6 +24153,10 @@ pub const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://endue.ai/specs/bridge/v0/apps.schema.json",
         include_str!("../../../specs/bridge/v0/apps.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/attention.schema.json",
+        include_str!("../../../specs/bridge/v0/attention.schema.json"),
     ),
     (
         "https://endue.ai/specs/bridge/v0/audio.schema.json",

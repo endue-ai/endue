@@ -1,5 +1,6 @@
 /** Settings supplied by the core even when no policy apps are installed. */
 import { type KeyBinding, LANGUAGES, type SettingContribution } from "@endue-ai/bridge";
+import { ATTENTION_SETTINGS } from "../attention/settings";
 import { BRIEFING_SETTINGS } from "../briefing/settings";
 import { isSequence } from "../sequences/parse";
 
@@ -244,6 +245,8 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
     choices: ["right", "left"],
     description: "The hand followed first when both are in view.",
   },
+  // Reading the room (ADR 0630): a switch per signal and the HUD while sharing.
+  ...ATTENTION_SETTINGS,
   [LIVE_SURFACES]: {
     kind: "integer",
     default: 8,
