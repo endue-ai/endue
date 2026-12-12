@@ -98,7 +98,9 @@ export function nativeVoice(): ErisVoiceHost {
     later: () => call("later"),
     retry: () => call("retry"),
     warm: () => void call("warm").catch(() => {}),
-    speak: (text, lang) => playback("speak", crypto.randomUUID(), { text, lang }),
+    pick: (voice) => call("pick", { voice }),
+    speak: (text, lang, voice) =>
+      playback("speak", crypto.randomUUID(), voice ? { text, lang, voice } : { text, lang }),
     cloud: cloudVoice(),
   };
 }

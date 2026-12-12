@@ -127,6 +127,24 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
     default: true,
     description: "Eris says what Fleet tells: an agent's run that needs you (ADR 0625).",
   },
+  "desk.eris.feed.habits": {
+    kind: "boolean",
+    default: true,
+    description:
+      "When you run the same commands at about the same time on three days or more, Eris asks once whether to make them a routine (ADR 0628). Only command names and times are kept on this computer.",
+  },
+  "desk.eris.feed.content-on-speakers": {
+    kind: "boolean",
+    default: false,
+    description:
+      "Whether Eris says what a line is about on speakers (ADR 0629). Off, she says only that a meeting is near or an important mail came, and the names stay on screen; with headphones she says it all.",
+  },
+  "desk.eris.feed.quiet": {
+    kind: "array",
+    default: [],
+    description:
+      'The kinds Eris no longer brings up first, added when you say "don\'t tell me about these" right after one (ADR 0629): calendar, mail, system:battery, system:disk, usage, traffic, fleet, pace:stretch, pace:night, habits. She still answers when asked.',
+  },
   "desk.eris.feed.pace": {
     kind: "boolean",
     default: false,

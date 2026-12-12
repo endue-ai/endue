@@ -83,6 +83,36 @@ describe("Settings › Eris voice › Speaking first", () => {
     expect(settings.get("desk.eris.feed.pace-night")).toBe("22:00");
   });
 
+  it("the habits switch is on by default (ADR 0628)", () => {
+    const { settings, pane, q } = mount("ko");
+    const habits = q<HTMLInputElement>("eris-feed-habits");
+    expect(habits.checked).toBe(true);
+    expect(habits.getAttribute("aria-label")).toBe("습관을 루틴으로");
+    habits.checked = false;
+    habits.dispatchEvent(new Event("change"));
+    expect(settings.get("desk.eris.feed.habits")).toBe(false);
+    pane.dispose();
+  });
+
+  it("content on speakers is a switch, off, and what was quieted shows with an undo (ADR 0629)", () => {
+    const { settings, pane, q } = mount();
+    const aloud = q<HTMLInputElement>("eris-feed-content-on-speakers");
+    expect(aloud.checked).toBe(false);
+    aloud.checked = true;
+    aloud.dispatchEvent(new Event("change"));
+    expect(settings.get("desk.eris.feed.content-on-speakers")).toBe(true);
+    const row = () => pane.el.querySelector('[data-setting="desk.eris.feed.quiet"]');
+    expect(row()?.querySelectorAll("[data-quiet]")).toHaveLength(0);
+    settings.set("desk.eris.feed.quiet", ["mail", "system:battery"]);
+    const kinds = [...(row()?.querySelectorAll<HTMLElement>("[data-quiet]") ?? [])];
+    expect(kinds.map((k) => k.dataset.quiet)).toEqual(["mail", "system:battery"]);
+    expect(kinds[0]?.textContent).toContain("important mail");
+    kinds[0]?.querySelector("button")?.click();
+    expect(settings.get("desk.eris.feed.quiet")).toEqual(["system:battery"]);
+    expect(row()?.querySelectorAll("[data-quiet]")).toHaveLength(1);
+    pane.dispose();
+  });
+
   it("speaks the person's language", () => {
     const { pane, q } = mount("ko");
     expect(pane.el.querySelector('[data-group="eris-feed"] h3')?.textContent).toBe("먼저 말하기");

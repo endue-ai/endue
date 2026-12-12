@@ -150,4 +150,22 @@ describe("the briefing's words", () => {
     expect(b.speech).not.toContain("Seoul");
     expect(b.rows.map((r) => r.part)).toEqual(["schedule", "overnight", "waiting"]);
   });
+
+  it("on speakers the speech names no event or sender (ADR 0629)", () => {
+    const b = assemble(morning(), all);
+    expect(b.quiet).not.toContain("Stand-up");
+    expect(b.quiet).not.toContain("Mina Park");
+    expect(b.quiet).not.toContain("Contract draft");
+    expect(b.quiet).toContain("3 events");
+    expect(b.quiet).toContain("10:00");
+    expect(b.quiet).toContain("1 important mail");
+    expect(b.quiet).toContain("Seoul");
+    // The card keeps the names.
+    const rows = b.rows.flatMap((r) => [r.line, ...r.entries]).join(" ");
+    expect(rows).toContain("Stand-up");
+    expect(rows).toContain("Mina Park");
+    // A day with nothing private says the same either way.
+    const plain = assemble(morning({ events: [], mail: [] }), all);
+    expect(plain.quiet).toBe(plain.speech);
+  });
 });

@@ -2,6 +2,7 @@ import { erisText } from "../eris/copy";
 import type { ErisVoiceHost, VoiceStatus } from "../eris/local-voice";
 import { h } from "../shell/dom";
 import type { SettingsLanguage } from "./copy";
+import { voicePick } from "./eris-voice-pick";
 
 /** Device preferences. Poll only while the General panel is visible. */
 export function voiceSettings(host: ErisVoiceHost, language: SettingsLanguage) {
@@ -32,6 +33,8 @@ export function voiceSettings(host: ErisVoiceHost, language: SettingsLanguage) {
   const retry = button("voice.retry");
   const download = button("voice.download");
   const stop = button("voice.stop");
+  // Her voice, picked by listening (ADR 0618): below the local voice it plays through.
+  const pick = voicePick(host, language);
   const row = h(
     "section",
     { class: "settings-group", "data-setting": "eris-voice" },
@@ -53,6 +56,7 @@ export function voiceSettings(host: ErisVoiceHost, language: SettingsLanguage) {
         download,
         stop,
       ),
+      pick.el,
     ),
   );
   let state: VoiceStatus | undefined;
@@ -86,6 +90,7 @@ export function voiceSettings(host: ErisVoiceHost, language: SettingsLanguage) {
       select.value = next.local ? "local" : "system";
       suppress.checked = next.neverAsk;
       show(next);
+      pick.show(next);
       controls(false);
     } catch {
       if (disposed || current !== sequence) return;
@@ -117,6 +122,7 @@ export function voiceSettings(host: ErisVoiceHost, language: SettingsLanguage) {
     dispose() {
       disposed = true;
       clearTimeout(timer);
+      pick.dispose();
     },
   };
 }
