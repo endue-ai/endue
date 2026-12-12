@@ -8,6 +8,11 @@
 //! where is desk-overlay's; the windows are drawn by desk-compositor on a device of their own, on a
 //! thread of their own (`paint`). A ring goes after its seconds; Stop takes the ring and the numbers
 //! away; the numbers otherwise stay until hands-free use takes them away.
+//!
+//! While the screen is shared or recorded nothing shows (ADR 0632): the attention state's `hud` is
+//! the one rule for every surface she draws over other apps, and macOS 15.4 and later capture
+//! windows that ask to stay out of captures, so the marks hide rather than trust that. What they
+//! held comes back once sharing ends, unless the person keeps them showing while sharing.
 
 mod paint;
 
@@ -62,6 +67,7 @@ pub fn attach(core: &Arc<Core>, pump: &Pump) {
             BridgeEvent::VoiceNumbers(_)
                 | BridgeEvent::ComputerPoint(_)
                 | BridgeEvent::ComputerActivity(_)
+                | BridgeEvent::AttentionChanged(_)
         )
     });
     overlay().pump = Some(pump.clone());
@@ -71,17 +77,26 @@ pub fn attach(core: &Arc<Core>, pump: &Pump) {
         .spawn(move || {
             let mut marks = Marks::default();
             let mut until: Option<Instant> = None;
+            let mut hidden = !core.attention().hud;
             loop {
                 let wait = until.map_or(IDLE, |at| at.saturating_duration_since(Instant::now()));
                 let changed = match events.recv_timeout(wait) {
-                    Ok(event) => heard(&mut marks, &mut until, event, Instant::now()),
+                    Ok(event) => match veils(&event) {
+                        Some(hide) => std::mem::replace(&mut hidden, hide) != hide,
+                        None => heard(&mut marks, &mut until, event, Instant::now()),
+                    },
                     Err(RecvTimeoutError::Timeout) => {
                         expired(&mut marks, &mut until, Instant::now())
                     }
                     Err(RecvTimeoutError::Disconnected) => return,
                 };
                 if changed {
-                    let (marks, core) = (marks.clone(), Arc::clone(&core));
+                    let marks = if hidden {
+                        Marks::default()
+                    } else {
+                        marks.clone()
+                    };
+                    let core = Arc::clone(&core);
                     pump.run(move |_, event_loop| show(event_loop, &core, &marks));
                 }
             }
@@ -90,6 +105,15 @@ pub fn attach(core: &Arc<Core>, pump: &Pump) {
         Channel::Shell
             .warn(format!("Eris's marks over other apps are off ({why})"))
             .say();
+    }
+}
+
+/// Whether `event` hides the marks (true) or lets them show (false): the attention state's one
+/// rule for every surface over other apps (ADR 0632). `None` for any other event.
+pub fn veils(event: &BridgeEvent) -> Option<bool> {
+    match event {
+        BridgeEvent::AttentionChanged(changed) => Some(!changed.data.state.hud),
+        _ => None,
     }
 }
 
