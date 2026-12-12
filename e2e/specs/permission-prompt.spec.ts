@@ -129,10 +129,10 @@ describe("a permission question always reaches the person", () => {
     expect(rect).toEqual([0, 0, 1280, 800]);
     const { viewport, buttons, focused } = await buttonsOf("#prompt");
     expect(viewport).toEqual([1280, 800]);
+    // Three answers, the recommended one first and marked (ADR 0636).
     expect(buttons.map((b) => b.text)).toEqual([
+      "Always allow Recommended",
       "Allow once",
-      "Allow this session",
-      "Always allow",
       "Don't allow",
     ]);
     for (const { text, rect } of buttons) {

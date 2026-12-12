@@ -5,11 +5,13 @@
  * follow-up window (ADR 0601) and her earcons (ADR 0602) are the desk's own settings, read and
  * written here as everywhere else; her voice and hearing models' rows move here from General; the
  * approval level stays in General, one link away. Her HUD over other apps (ADR 0604) has its
- * switch here, and a row that puts it back at the top centre. Speaking first (ADR 0625) is the
- * group of her feed's switches (`eris-feed.ts`). Only the person changes these: an
- * agent writes its own settings, never the desk's.
+ * switch here, and a row that puts it back at the top centre. What she sees of the app in front
+ * with each line (ADR 0615) has its switch and the apps kept out of it, as a group of its own.
+ * Speaking first (ADR 0625) is the group of her feed's switches (`eris-feed.ts`). Only the
+ * person changes these: an agent writes its own settings, never the desk's.
  */
 import type { Commands } from "../commands";
+import { ERIS_CONTEXT, ERIS_CONTEXT_SKIP } from "../core/defaults";
 import { EARCONS_SETTING } from "../eris/earcons";
 import { FOLLOW_UP_SETTING, followUpOf } from "../eris/follow";
 import { HEY_SETTING, LISTEN, RELEARN } from "../eris/hey";
@@ -127,6 +129,33 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
       ),
     );
   rows.push(hudRow);
+  // What she reads of the app in front with each line, and the apps she never reads.
+  const sees = toggle(
+    "eris-context",
+    "erisContext",
+    settings.get<unknown>(ERIS_CONTEXT) !== false,
+    (on) => settings.set(ERIS_CONTEXT, on),
+  );
+  const skipOf = () => {
+    const value = settings.get<unknown>(ERIS_CONTEXT_SKIP);
+    return typeof value === "string" ? value : "";
+  };
+  const skip = h("input", {
+    type: "text",
+    class: "input",
+    placeholder: "com.example.Bank, Notes",
+    "aria-label": tr("erisContextSkip"),
+    "data-key": "eris-context-skip",
+    onChange: () => {
+      const apps = skip.value.split(",").map((app) => app.trim());
+      settings.set(ERIS_CONTEXT_SKIP, apps.filter(Boolean).join(", "));
+    },
+  });
+  skip.value = skipOf();
+  const seen = [
+    row(ERIS_CONTEXT, "erisContext", "erisContextHint", sees),
+    row(ERIS_CONTEXT_SKIP, "erisContextSkip", "erisContextSkipHint", skip),
+  ];
   const approvals = h(
     "button",
     { class: "settings-link", type: "button", onClick: () => options.navigate("general") },
@@ -141,6 +170,8 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
     if (keys.includes(EARCONS_SETTING))
       sounds.checked = settings.get<unknown>(EARCONS_SETTING) !== false;
     if (keys.includes(HUD_SETTING)) hud.checked = settings.get<unknown>(HUD_SETTING) !== false;
+    if (keys.includes(ERIS_CONTEXT)) sees.checked = settings.get<unknown>(ERIS_CONTEXT) !== false;
+    if (keys.includes(ERIS_CONTEXT_SKIP)) skip.value = skipOf();
     const listen = el.querySelector<HTMLInputElement>('[data-key="eris-listen"]');
     if (keys.includes(HEY_SETTING) && listen)
       listen.checked = settings.get<unknown>(HEY_SETTING) === true;
@@ -155,6 +186,12 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
       { class: "settings-group" },
       h("h3", {}, tr("voice")),
       h("div", { class: "settings-group-rows" }, rows),
+    ),
+    h(
+      "section",
+      { class: "settings-group" },
+      h("h3", {}, tr("erisSees")),
+      h("div", { class: "settings-group-rows" }, seen),
     ),
     feed.el,
     ...(options.more ?? []),

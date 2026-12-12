@@ -9,6 +9,9 @@ export const SEQUENCE_TIMEOUT = "desk.keys.sequence-timeout";
 export const LIVE_SURFACES = "desk.surfaces.live";
 /** How often Eris's irreversible acts wait for the person (ADR 0464); only the person sets it. */
 export const ERIS_APPROVALS = "desk.eris.approvals";
+/** Whether Eris reads the app in front with the person's line (ADR 0615), and the apps kept out. */
+export const ERIS_CONTEXT = "desk.eris.context";
+export const ERIS_CONTEXT_SKIP = "desk.eris.context-skip";
 export const CORE_SETTINGS: Record<string, SettingContribution> = {
   [PERSONAL_KEYS]: {
     kind: "array",
@@ -137,6 +140,18 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
     default: [],
     description:
       "Email addresses whose unread mail is always important to Eris's feed (ADR 0625). Set it in init.yaml.",
+  },
+  [ERIS_CONTEXT]: {
+    kind: "boolean",
+    default: true,
+    description:
+      'What Eris sees (ADR 0615): with each line you say on the desk, she reads the app in front (its name, its window\'s title, the page a browser shows and the text you selected), so "this" means what you look at. Nothing is read from password boxes or password managers, nothing leaves this computer but the turn itself, and nothing is kept. Off, she sees the desk only.',
+  },
+  [ERIS_CONTEXT_SKIP]: {
+    kind: "string",
+    default: "",
+    description:
+      "Apps Eris never reads with your line (ADR 0615): bundle ids or app names, comma separated (com.example.Bank, Notes). Password managers and the keychain are always left out.",
   },
   [ERIS_APPROVALS]: {
     kind: "string",

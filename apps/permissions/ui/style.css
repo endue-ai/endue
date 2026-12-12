@@ -156,6 +156,20 @@ button:focus-visible,
   white-space: normal;
 }
 
+/* The recommended answer says so on the button itself. */
+.actions .recommended {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: var(--desk-radius-full);
+  background: color-mix(in srgb, currentColor 18%, transparent);
+  font-size: var(--desk-text-xs);
+}
+
+/* Don't allow stands apart from the two ways to allow, at the far end of the row. */
+#prompt .actions .refuse {
+  margin-left: auto;
+}
+
 /* What an answer did, under the panel, while the overlay is up. */
 #status {
   position: fixed;

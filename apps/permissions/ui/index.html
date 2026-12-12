@@ -60,11 +60,12 @@
         <p id="prompt-revoke" class="kind" data-t="prompt.revokeNote" hidden></p>
       </div>
       <div class="actions">
+        <button type="button" data-answer="always" class="desk-btn desk-btn-primary"
+          ><span data-t="answer.always"></span> <span class="recommended" data-t="answer.recommended"></span
+        ></button>
         <button type="button" data-answer="once" class="desk-btn" data-t="answer.once"></button>
-        <button type="button" data-answer="session" class="desk-btn" data-t="answer.session"></button>
-        <button type="button" data-answer="always" class="desk-btn" data-t="answer.always"></button>
         <button type="button" data-answer="parent" hidden class="desk-btn"></button>
-        <button type="button" data-answer="refuse" class="desk-btn" data-t="answer.refuse"></button>
+        <button type="button" data-answer="refuse" class="desk-btn desk-btn-quiet refuse" data-t="answer.refuse"></button>
       </div>
       <p id="prompt-waiting"></p>
     </section>
