@@ -245,12 +245,10 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx, attached = new A
       await toAgent(address, text);
       return;
     }
-    // An answer to what Eris asked (ADR 0621), else to what she offered (ADR 0625), is no new line.
-    const answered = answerAsk(ctx, text) ?? answerOffer(ctx, text);
+    // Her ask (ADR 0621), her offer (ADR 0625) or how she did (ADR 0665): answered, no new line.
+    const answered =
+      answerAsk(ctx, text) ?? answerOffer(ctx, text) ?? answerAboutHerself(ctx, text);
     if (answered) return void answered.then((back) => ctx.eris.say(back));
-    // "오늘 어땠어?" and "I called you": answered on the desk from her counts (ADR 0665).
-    const about = answerAboutHerself(ctx, text);
-    if (about) return void about.then((back) => ctx.eris.say(back));
     const to = route(text);
     if (GESTURES[to.to]) {
       await runGesture(ctx.runtime, GESTURES[to.to] ?? "");
