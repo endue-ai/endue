@@ -1,0 +1,19 @@
+{
+  "feed.meeting.soon": "{minutes} 分钟后有「{title}」。",
+  "feed.meeting.now": "「{title}」马上开始。",
+  "feed.meeting.link": "要打开会议链接吗？",
+  "feed.meeting.today": "要打开今天的日程吗？",
+  "feed.mail.important": "{from} 发来一封重要邮件：「{title}」。",
+  "feed.mail.open": "要打开吗？",
+  "feed.battery.low": "电池电量还剩 {charge}%。",
+  "feed.battery.minutes": "电池电量还剩 {charge}%，大约还能用 {minutes} 分钟。",
+  "feed.disk.low": "磁盘只剩 {free} 可用空间。",
+  "feed.app.open": "要打开{app}吗？",
+  "feed.app.usage": "用量",
+  "feed.app.traffic": "流量",
+  "feed.app.fleet": "Fleet",
+  "feed.more": "还有 {count} 件。",
+  "feed.command.list": "Eris：现在值得留意的事",
+  "feed.ask.calendar": "为了在会议开始前提醒你，Eris 会在这台电脑上读取你的日历日程。",
+  "feed.ask.mail": "为了在重要邮件到达时提醒你，Eris 会在这台电脑上读取你的邮件。"
+}

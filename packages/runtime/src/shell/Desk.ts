@@ -15,6 +15,7 @@ import { type ErisHandle, mountEris } from "../eris/Eris";
 import { mountHalt } from "../eris/halt";
 import { mountHelpers } from "../eris/helpers-panel";
 import { mountSpeakUp } from "../eris/speak-up";
+import { mountFeed } from "../feed/speak";
 import { runGesture } from "../gesture";
 import { installHands } from "../hands/control";
 import { detectPlatform, type Platform } from "../input";
@@ -255,6 +256,8 @@ export function mountDesk(options: DeskOptions): Desk {
     mountHelpers(modeLayer, ctx),
     // She speaks up as the profile says, and stands heads-up while something waits (ADR 0502).
     mountSpeakUp(ctx, options.core, { ready: runtime.apps?.ready ?? runtime.ready }),
+    // She tells what matters before she is asked, when the moment allows it (ADR 0625).
+    mountFeed(ctx, options.core),
     // "Stop everything" and "resume" (JV-10): what the core stopped, said and noticed.
     mountHalt(ctx, options.core),
     watchLocalAgents(ctx),
