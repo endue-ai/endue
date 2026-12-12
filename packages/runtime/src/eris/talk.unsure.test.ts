@@ -77,7 +77,10 @@ const answers: Record<string, HandsFreeHeard> = {
 
 describe("a question back", () => {
   test("is said aloud, and the answer is the next line", async () => {
-    const t = desk([mic(100, 600, LINE), mic(6000, 6500, "첫 번째요"), mic(99999, 99999, "")], answers);
+    const t = desk(
+      [mic(100, 600, LINE), mic(6000, 6500, "첫 번째요"), mic(99999, 99999, "")],
+      answers,
+    );
     t.talk.toggle(0);
     await t.run(5800);
     expect(t.shown).toEqual([[QUESTION, "asking"]]);

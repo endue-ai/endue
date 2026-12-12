@@ -10,8 +10,9 @@
  * manner (ADR 0616), how she addresses the person and how much she says, another. Speaking first
  * (ADR 0625) is the group of her feed's switches (`eris-feed.ts`); Briefing (ADR 0626) is how she
  * opens the day and closes it (`eris-briefing.ts`); Promises and timers (ADR 0650) lists what she
- * promised to say and cancels it (`eris-promises.ts`). Only the person changes these: an agent
- * writes its own settings, never the desk's.
+ * promised to say and cancels it (`eris-promises.ts`). Your words (ADR 0660) are the names and
+ * phrases she should hear as the person says them (`eris-words.ts`). Only the person changes
+ * these: an agent writes its own settings, never the desk's.
  */
 import type { Commands } from "../commands";
 import {
@@ -31,6 +32,7 @@ import { type SettingsCopy, type SettingsLanguage, settingsText } from "./copy";
 import { mountBriefingSettings } from "./eris-briefing";
 import { mountFeedSettings } from "./eris-feed";
 import { mountPromiseSettings } from "./eris-promises";
+import { mountWordSettings } from "./eris-words";
 import { settingsIcon } from "./icons";
 import type { SettingsSection } from "./panels";
 
@@ -231,6 +233,8 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
   const briefing = mountBriefingSettings(settings, commands, language);
   // What she promised to say, and a Cancel for each (ADR 0650).
   const promises = mountPromiseSettings(commands, language);
+  // The names and phrases she should hear as the person says them (ADR 0660).
+  const words = mountWordSettings(settings, language);
   const el = h(
     "div",
     { class: "settings-panel-body settings-eris" },
@@ -252,6 +256,7 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
       h("h3", {}, tr("erisSees")),
       h("div", { class: "settings-group-rows" }, seen),
     ),
+    words.el,
     feed.el,
     briefing.el,
     promises.el,
@@ -265,6 +270,7 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
       feed.dispose();
       briefing.dispose();
       promises.dispose();
+      words.dispose();
     },
   };
 }

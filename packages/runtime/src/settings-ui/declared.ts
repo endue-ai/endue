@@ -64,6 +64,7 @@ const DRAWN = new Set([
   "desk.eris.context-skip",
   "desk.eris.address",
   "desk.eris.talk",
+  "desk.eris.words",
   // Settings › Eris voice's Briefing (eris-briefing.ts, ADR 0626).
   ...BRIEFING_DRAWN,
   // Settings › Hand gestures (hands.ts).

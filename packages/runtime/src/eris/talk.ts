@@ -304,8 +304,8 @@ export class Talk {
         if (turn !== this.#turn || this.#phase !== "thinking") return;
         if (made.heard !== "eris") {
           this.#show(made);
-          // A question back is said aloud; her ear opens for the answer after it (ADR 0660).
-          if (made.say) return void (this.#reply = { text: made.say });
+          // A question back is said aloud at once; her ear opens for the answer after (ADR 0660).
+          if (made.say) return this.#speak({ text: made.say });
           this.#phase = "off";
           return this.#again(made.heard === "shown" && !made.ends);
         }
