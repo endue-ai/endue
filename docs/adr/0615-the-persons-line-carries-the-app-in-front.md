@@ -73,5 +73,5 @@ brain the words at no extra round trip and stays on this computer until the turn
 
 ## More Information
 
-Issue #1272 (JV-03), part of the Jarvis-gap epic. Routine runs and `endue ask` carry no desk, so no
+Issue #1272 (JV-03), part of epic #1289. Routine runs and `endue ask` carry no desk, so no
 front part. Pointing at something while speaking (JV-12) builds on this read.
