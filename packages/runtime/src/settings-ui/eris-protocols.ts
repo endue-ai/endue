@@ -1,14 +1,22 @@
 /**
  * Settings › Eris voice › Your phrases (ADR 0622): the protocols the person taught Eris, a card
  * each: the phrase, its steps one per line in the person's words (`stepText`), "Mine wins" where
- * the phrase says what a built-in command or a shortcut's phrase says, and Forget. An edit is read
+ * the phrase says what a built-in command or a shortcut's phrase says, and Forget; Add opens an
+ * empty card, kept once it holds a phrase and its steps. An edit or a new phrase is read
  * as a teaching is (`stepOf`) and kept only as a teaching would be: a phrase under 60 characters
  * that is none of her own words and no other phrase, 1 to 16 steps, and no clash unless it wins.
  * What the setting holds that is not well formed is not listed, and goes at the next write.
  */
 import type { Commands } from "../commands";
 import { type Known, refusalOf, stepOf, stepText } from "../eris/protocol-teach";
-import { PROTOCOLS, type Protocol, phraseKey, protocolsOf, VOICE_KNOWS } from "../eris/protocols";
+import {
+  MAX_PHRASES,
+  PROTOCOLS,
+  type Protocol,
+  phraseKey,
+  protocolsOf,
+  VOICE_KNOWS,
+} from "../eris/protocols";
 import type { Settings } from "../settings";
 import { h } from "../shell/dom";
 import { type SettingsCopy, type SettingsLanguage, settingsText } from "./copy";
@@ -40,6 +48,7 @@ export function mountProtocolSettings(
     return knows?.command === true || Boolean(knows?.shortcut);
   };
 
+  /** A phrase's card; with no phrase yet, a new one that Forget only closes. */
   const card = (kept: Protocol) => {
     const key = phraseKey(kept.phrase);
     const note = h("p", { class: "settings-protocol-note", role: "status" });
@@ -114,9 +123,12 @@ export function mountProtocolSettings(
         steps: lines.map((line) => stepOf(line, known)),
         ...(clash ? { wins: true } : {}),
       };
+      const kept = protocols.some((p) => phraseKey(p.phrase) === key);
       settings.set(
         PROTOCOLS,
-        protocols.map((p) => (phraseKey(p.phrase) === key ? edited : p)),
+        kept
+          ? protocols.map((p) => (phraseKey(p.phrase) === key ? edited : p))
+          : [...protocols, edited],
       );
     };
     return h(
@@ -147,8 +159,27 @@ export function mountProtocolSettings(
         ),
       ),
       ...protocols.map(card),
+      ...(protocols.length < MAX_PHRASES ? [add] : []),
     );
   };
+  const add = h(
+    "div",
+    { class: "settings-row" },
+    h(
+      "button",
+      {
+        type: "button",
+        class: "btn btn-xs btn-outline",
+        "data-key": "eris-protocol-add",
+        onClick: () => {
+          const blank = card({ phrase: "", steps: [] });
+          add.replaceWith(blank);
+          blank.querySelector<HTMLInputElement>("input")?.focus();
+        },
+      },
+      tr("erisProtocolAdd"),
+    ),
+  );
   show();
   const off = settings.onChange((keys) => {
     if (keys.includes(PROTOCOLS)) show();

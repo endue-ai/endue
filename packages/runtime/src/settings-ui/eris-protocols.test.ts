@@ -108,6 +108,28 @@ describe("Settings › Eris voice › Your phrases", () => {
     expect((settings.get(PROTOCOLS) as unknown[]).length).toBe(2);
   });
 
+  it("adds a phrase from an empty card once it holds a phrase and its steps", async () => {
+    const { settings, group, cards, q } = mount([WORK]);
+    q<HTMLButtonElement>(group(), "eris-protocol-add").click();
+    const blank = cards()[1] as HTMLElement;
+    commit(q(blank, "eris-protocol-phrase"), "focus");
+    await settle();
+    expect(blank.querySelector(".settings-protocol-note")?.textContent).toContain("1 to 16 steps");
+    expect((settings.get(PROTOCOLS) as unknown[]).length).toBe(1);
+    commit(q(blank, "eris-protocol-steps"), "mute\nrun Morning");
+    await settle();
+    expect(settings.get(PROTOCOLS)).toEqual([
+      WORK,
+      {
+        phrase: "focus",
+        steps: [
+          { kind: "line", text: "mute" },
+          { kind: "routine", id: "r-am", name: "Morning" },
+        ],
+      },
+    ]);
+  });
+
   it("forgets a phrase", () => {
     const { settings, cards, q } = mount([WORK]);
     q<HTMLButtonElement>(cards()[0] as HTMLElement, "eris-protocol-forget").click();

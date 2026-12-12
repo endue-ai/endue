@@ -425,5 +425,6 @@
   "settingsUi.erisProtocolForget": "잊기",
   "settingsUi.erisProtocolClash": "기본 음성 명령이나 단축어에서 이미 쓰는 말이에요. 쓰려면 “내 것 우선”을 켜세요.",
   "settingsUi.erisProtocolBad": "말은 60자보다 짧고 Eris가 쓰는 말이 아니어야 하고, 단계는 1~16개여야 해요.",
-  "settingsUi.erisProtocolTaken": "같은 말이 이미 있어요."
+  "settingsUi.erisProtocolTaken": "같은 말이 이미 있어요.",
+  "settingsUi.erisProtocolAdd": "말 명령 추가"
 }

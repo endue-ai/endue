@@ -425,5 +425,6 @@
   "settingsUi.erisProtocolForget": "忘れる",
   "settingsUi.erisProtocolClash": "組み込みの音声コマンドかショートカットがすでに使っています。使うには「自分のものを優先」をオンにしてください。",
   "settingsUi.erisProtocolBad": "言葉は60文字未満で私が使う言葉以外にし、ステップは1〜16個にしてください。",
-  "settingsUi.erisProtocolTaken": "同じ言葉がすでにあります。"
+  "settingsUi.erisProtocolTaken": "同じ言葉がすでにあります。",
+  "settingsUi.erisProtocolAdd": "言葉を追加"
 }

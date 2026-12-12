@@ -429,5 +429,6 @@
   "settingsUi.erisProtocolForget": "Oublier",
   "settingsUi.erisProtocolClash": "Une commande vocale intégrée ou un raccourci dit déjà cela. Cochez « La mienne l’emporte » pour l’utiliser.",
   "settingsUi.erisProtocolBad": "Donnez une phrase de moins de 60 caractères qui ne soit pas l’un de ses mots, et de 1 à 16 étapes.",
-  "settingsUi.erisProtocolTaken": "Une autre phrase dit déjà cela."
+  "settingsUi.erisProtocolTaken": "Une autre phrase dit déjà cela.",
+  "settingsUi.erisProtocolAdd": "Ajouter une phrase"
 }

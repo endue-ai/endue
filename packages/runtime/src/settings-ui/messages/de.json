@@ -425,5 +425,6 @@
   "settingsUi.erisProtocolForget": "Vergessen",
   "settingsUi.erisProtocolClash": "Ein eingebauter Sprachbefehl oder ein Kurzbefehl sagt das schon. Hake „Meiner gilt“ an, um ihn zu nehmen.",
   "settingsUi.erisProtocolBad": "Gib einen Satz unter 60 Zeichen an, der keines ihrer eigenen Wörter ist, und 1 bis 16 Schritte.",
-  "settingsUi.erisProtocolTaken": "Ein anderer Satz sagt das schon."
+  "settingsUi.erisProtocolTaken": "Ein anderer Satz sagt das schon.",
+  "settingsUi.erisProtocolAdd": "Satz hinzufügen"
 }

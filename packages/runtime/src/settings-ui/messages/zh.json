@@ -425,5 +425,6 @@
   "settingsUi.erisProtocolForget": "忘掉",
   "settingsUi.erisProtocolClash": "内置语音命令或快捷指令已经在用这句话。要使用，请勾选“优先”。",
   "settingsUi.erisProtocolBad": "口令须少于 60 个字符且不是她自己的词，步骤为 1 到 16 步。",
-  "settingsUi.erisProtocolTaken": "已经有同样的口令。"
+  "settingsUi.erisProtocolTaken": "已经有同样的口令。",
+  "settingsUi.erisProtocolAdd": "添加口令"
 }

@@ -63,8 +63,8 @@ Chosen option: "protocols in the runtime", because only the runtime reaches all 
   one name are not guessed between.
 * **Where a line stops.** Her waiting question, then her waiting offer, then a phrase, a teaching or
   a routine's name (`line-hooks.ts`), for typed and spoken lines alike.
-* **Settings.** Settings › Eris voice › Your phrases lists them, one step per line, for editing and
-  Forget; an edit is kept only as a teaching would be, with "Mine wins" for a clash.
+* **Settings.** Settings › Eris voice › Your phrases lists them, one step per line, to edit, add and
+  forget; an edit or a new phrase is kept only as a teaching would be, with "Mine wins" for a clash.
 
 ### Consequences
 
