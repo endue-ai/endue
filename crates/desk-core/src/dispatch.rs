@@ -59,6 +59,7 @@ impl Core {
             R::BrainAsk(r) => (r.id, self.brain_ask(caller, r.params)),
             R::BrainRun(r) => (r.id, self.brain_run(caller, r.params)),
             R::BrainStop(r) => (r.id, self.brain_stop(caller, r.params)),
+            R::BrainHalt(r) => (r.id, self.brain_halt(caller, r.params)),
             R::BrainAgentsList(r) => (r.id, self.brain_agents_list(caller, r.params)),
             R::BrainAgentsCard(r) => (r.id, self.brain_agents_card(caller, r.params)),
             R::BrainSpacesList(r) => (r.id, self.brain_spaces_list(caller, r.params)),
