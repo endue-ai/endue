@@ -12,6 +12,7 @@ import type { AppHostOptions } from "../apps";
 import type { ShellBridge } from "../bridge/types";
 import { mountBriefing } from "../briefing/mount";
 import { type Clock, realClock } from "../clock";
+import { mountAbilities } from "../eris/abilities";
 import { type ErisHandle, mountEris } from "../eris/Eris";
 import { mountHalt } from "../eris/halt";
 import { mountHelpers } from "../eris/helpers-panel";
@@ -266,6 +267,8 @@ export function mountDesk(options: DeskOptions): Desk {
     mountFeed(ctx, options.core),
     // "Stop everything" and "resume" (JV-10): what the core stopped, said and noticed.
     mountHalt(ctx, options.core),
+    // What the system lets her use, for Settings and "뭐 할 수 있어?" (ADR 0643).
+    mountAbilities(ctx, options.core),
     briefing.dispose,
     watchLocalAgents(ctx),
     defineEndueCommands(ctx),
