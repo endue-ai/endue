@@ -118,3 +118,5 @@ Follows [ADR 0505](0505-programs-run-confined-by-the-os-sandbox.md); amends
 [ADR 0580](0580-a-local-agents-run-outlives-the-desk-and-is-joined-again.md) and
 [ADR 0154](0154-a-native-app-is-a-process-the-desk-starts-with-its-two-connections.md). Issue #1148, epic #1094.
 Amended by [ADR 0691](0691-where-nothing-confines-an-agents-program-waits-for-the-person.md) (#1333).
+Amended by [ADR 0692](0692-an-apps-program-for-an-agents-command-runs-within-its-grants.md) (#1334):
+any app's program started while serving an agent's command runs within that agent's grants.
