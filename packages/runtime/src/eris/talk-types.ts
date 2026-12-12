@@ -83,13 +83,14 @@ export interface TalkDeps {
   woke?(): void;
   /** The one line and mark a heard line ended with. */
   shown?(line: string, mark: NonNullable<HandsFreeHeard["mark"]>): void;
-  /** A line's final words once her ear closed; "" when none came (ADR 0665 counts that wake). */
-  heard?(text: string): void;
   /** Ask for the microphone and open it once the person allows it. */
   openEar(signal: AbortSignal): Promise<Opened>;
   answer(heard: string): Promise<Reply>;
-  /** The words heard so far, shown under her; "" when there are none. */
-  hearing(words: string): void;
+  /**
+   * The words heard so far, shown under her; "" when there are none. `final` once her ear closed:
+   * the line's last words, "" when none came (ADR 0665 counts such a wake as false).
+   */
+  hearing(words: string, final?: boolean): void;
   /**
    * She cannot hear words here: say `line` (once a session; null after) and open the talk line
    * with the caret in it.

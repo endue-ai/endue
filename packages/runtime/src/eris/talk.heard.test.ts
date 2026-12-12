@@ -1,6 +1,6 @@
 /**
- * A spoken line hands `heard` its final words, and "" when nothing was heard, so the desk can tell
- * a wake that heard no words (ADR 0665, #1319).
+ * A spoken line hands `hearing` its final words, marked final, and "" when nothing was heard, so
+ * the desk can tell a wake that heard no words (ADR 0665, #1319).
  */
 import { describe, expect, test } from "vitest";
 import type { Bands } from "../bridge/types";
@@ -35,14 +35,15 @@ function desk(ear: Ear) {
     lang: () => "ko",
     openEar: async () => ear,
     answer: async () => ({ text: "네." }),
-    hearing: () => {},
+    hearing: (words, final) => {
+      if (final) heard.push(words);
+    },
     typeInstead: () => {},
     failed: () => {},
     line: () => now,
     voice: () => null,
     setState: () => {},
     hush: () => {},
-    heard: (text) => heard.push(text),
   };
   const talk = new Talk(deps);
   const run = async (until: number) => {

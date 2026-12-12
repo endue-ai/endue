@@ -5,15 +5,17 @@
  * Eris voice turns Listening on or off and has her name learned again through `desk.eris.listen`
  * and `desk.eris.relearn`. A desk with no wake engine keeps hands-free listening as it was (ADR
  * 0444) and only gets push to talk. A wake by her name is counted (`wake.heard`, ADR 0665), and so
- * is one whose line heard no words (`wake.false`).
+ * is one whose line heard no words (`wake.false`); `talk` makes her spoken turn with the rest of
+ * its counts (`metrics/eris.ts`).
  */
 import { spokenLanguage } from "@endue-ai/bridge";
 import { countMetric } from "../metrics/count";
+import { countTalk } from "../metrics/eris";
 import type { ShellCtx } from "../shell/context";
 import { erisText } from "./copy";
 import { followHey, LISTEN, RELEARN, toggleListening } from "./hey";
 import { type Hold, pushToTalk } from "./push";
-import type { Opened, Talk } from "./talk";
+import { type Opened, Talk, type TalkDeps } from "./talk";
 import { type MicScope, mountHey } from "./wake";
 import { learnName } from "./wake-learn";
 
@@ -22,8 +24,10 @@ export interface HeyMount {
   first(open: (signal: AbortSignal) => Promise<Opened>): (signal: AbortSignal) => Promise<Opened>;
   /** Eris's shortcut held. */
   readonly hold: Hold;
-  /** The final words of the line her ear heard; "" after a wake by her name is a false wake. */
-  heard(text: string): void;
+  /** Her talk's deps, counted: a wake whose line heard no words is false (ADR 0665). */
+  counted(deps: TalkDeps): TalkDeps;
+  /** Her spoken turn, on `counted` deps. */
+  talk(deps: TalkDeps): Talk;
   stop(): void;
 }
 
@@ -39,7 +43,16 @@ export function heyFor(ctx: ShellCtx, talk: () => Talk, wake: () => void): HeyMo
   );
   const capture = ctx.bridge.audio?.capture;
   const word = ctx.bridge.audio?.wake;
-  if (!capture || !word) return { first: (open) => open, hold, heard: () => {}, stop: () => {} };
+  if (!capture || !word) {
+    const counted = (deps: TalkDeps) => countTalk(ctx, deps);
+    return {
+      first: (open) => open,
+      hold,
+      counted,
+      talk: (d) => new Talk(counted(d)),
+      stop: () => {},
+    };
+  }
   /** Whether her name opened the ear the turn listens through. */
   let woken = false;
   // The switch lasts across restarts where her name, not a click, opens her ear.
@@ -77,6 +90,15 @@ export function heyFor(ctx: ShellCtx, talk: () => Talk, wake: () => void): HeyMo
     },
     ctx.bridge.screen,
   );
+  const counted = (deps: TalkDeps): TalkDeps =>
+    countTalk(ctx, {
+      ...deps,
+      hearing: (words, final) => {
+        if (final && woken && !words) countMetric(ctx, "wake.false");
+        if (final) woken = false;
+        deps.hearing(words, final);
+      },
+    });
   const commands = ctx.runtime.commands;
   const offListen =
     commands?.define(LISTEN, {
@@ -105,10 +127,8 @@ export function heyFor(ctx: ShellCtx, talk: () => Talk, wake: () => void): HeyMo
       return ear ?? open(signal);
     },
     hold,
-    heard: (text) => {
-      if (woken && !text) countMetric(ctx, "wake.false");
-      woken = false;
-    },
+    counted,
+    talk: (deps) => new Talk(counted(deps)),
     stop: () => {
       offListen();
       offRelearn();

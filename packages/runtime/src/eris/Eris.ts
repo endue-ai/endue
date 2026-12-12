@@ -1,5 +1,4 @@
 import type { BrainTurnReason, WordTime } from "../bridge/types";
-import { answerAboutHerself, countMark } from "../metrics/eris";
 import { activeMode } from "../modes/profiles";
 import { moveEris } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
@@ -34,7 +33,6 @@ import { createScene } from "./scene";
 import type { ErisState } from "./states";
 import { defineStop, stopAll, watchListening } from "./stop";
 import { defineSummon } from "./summon";
-import { Talk } from "./talk";
 import { mountTurns, type TurnHandle } from "./turn";
 import { type Cue, louder, PULSE_TO_RIM_MS, Voice } from "./voice";
 
@@ -148,7 +146,8 @@ export function mountEris(
     on: () => ctx.runtime.settings.get<unknown>(EARCONS_SETTING) !== false,
     context: earconContext,
   });
-  const talk = new Talk({
+  // Her spoken turn, counted for how she does (ADR 0665).
+  const talk = hey.talk({
     lang: () => ctx.store.get().lang,
     openEar: hey.first(async (signal) => {
       // Made inside the click, so the page lets it run once the person allows the microphone.
@@ -166,8 +165,8 @@ export function mountEris(
     // A spoken line runs the same agentic loop as a typed one, so its hand-offs are drawn too
     // (ADR 0089), and she speaks once every errand is back.
     answer: async (text) => {
-      // A yes or no to her offer (ADR 0625), "오늘 어땠어?" from her counts (ADR 0665).
-      const answered = answerOffer(ctx, text) ?? answerAboutHerself(ctx, text);
+      // A yes, no or later to what she offered answers it (ADR 0625).
+      const answered = answerOffer(ctx, text);
       if (answered) return { text: await answered };
       if (wantsHelpers(text)) {
         await ctx.runtime.commands.run("desk.eris.helpers");
@@ -192,7 +191,6 @@ export function mountEris(
       }
     },
     hearing: (words) => said.hearing(words),
-    heard: (text) => hey.heard(text),
     typeInstead: (line) => {
       if (line) speakLine(line, undefined);
       // The talk line, with the caret in it.
@@ -217,7 +215,6 @@ export function mountEris(
     // and the earcon its mark calls for.
     shown: (line, mark) => {
       said.shown(line, mark);
-      countMark(ctx, mark);
       const earcon = earconOf(mark);
       if (earcon) sounds.play(earcon);
     },

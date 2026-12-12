@@ -60,7 +60,8 @@ grows with use.
   at most 10% of final checks finding a gap. A measure with nothing to measure has no value and is
   neither met nor missed.
 * **Shown** in Settings › Eris voice › How Eris is doing, read through `desk.eris.metrics.read`
-  (an agent may read it too); Erase counts (`desk.eris.metrics.erase`) asks once more first.
+  (not offered to agents yet: an agent command needs its words in all six languages, ADR 0495;
+  a follow-up). Erase counts (`desk.eris.metrics.erase`) asks once more first.
   "오늘 어땠어?", typed or said, gets at most three sentences about today on the desk, without a
   brain.
 * **By hand** `just eval-eris <brain>` adds `metrics` to its report in the same day shape (its

@@ -1,7 +1,7 @@
 // A wake by her name is counted, and one whose line heard no words is a false wake (ADR 0665, #1319).
 import { describe, expect, it, vi } from "vitest";
 import { heyFor } from "../eris/hey-mount";
-import type { Talk } from "../eris/talk";
+import type { Talk, TalkDeps } from "../eris/talk";
 import { baseMode } from "../modes/profiles";
 import type { ShellCtx } from "../shell/context";
 import { emptyState, Store } from "../shell/state";
@@ -55,12 +55,26 @@ function desk() {
     () => talk,
     () => {},
   );
+  const deps = mount.counted({
+    lang: () => "ko",
+    openEar: async () => "none",
+    answer: async () => ({ text: "" }),
+    hearing: () => {},
+    typeInstead: () => {},
+    failed: () => {},
+    line: () => 0,
+    voice: () => null,
+    setState: () => {},
+    hush: () => {},
+  } satisfies TalkDeps);
+  /** Her ear closed on `text`, the line's final words. */
+  const heard = (text: string) => deps.hearing(text, true);
   const counts = async () => {
     await loadMetrics(ctx);
     await saveMetrics(ctx);
     return (kept.get(METRICS_KEY) as TallyState | undefined)?.days[localDay(T0)]?.counts ?? {};
   };
-  return { mount, ctx, counts, capture, wake: () => onWake?.() };
+  return { mount, ctx, counts, capture, heard, wake: () => onWake?.() };
 }
 
 describe("wakes by her name", () => {
@@ -72,10 +86,10 @@ describe("wakes by her name", () => {
     const open = vi.fn(async () => "none" as const);
     // The turn her name started opens its ear through the capture her name woke.
     expect(await d.mount.first(open)(new AbortController().signal)).not.toBe("none");
-    d.mount.heard("");
+    d.heard("");
     // A turn the person started by a click is never a false wake.
     expect(await d.mount.first(open)(new AbortController().signal)).toBe("none");
-    d.mount.heard("");
+    d.heard("");
     expect(await d.counts()).toEqual({ "wake.heard": 1, "wake.false": 1 });
     d.mount.stop();
   });
@@ -85,7 +99,7 @@ describe("wakes by her name", () => {
     await settle();
     d.wake();
     await d.mount.first(async () => "none" as const)(new AbortController().signal);
-    d.mount.heard("메일 확인해줘");
+    d.heard("메일 확인해줘");
     expect(await d.counts()).toEqual({ "wake.heard": 1 });
     d.mount.stop();
   });
