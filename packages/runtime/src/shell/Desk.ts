@@ -15,6 +15,7 @@ import type { ShellBridge } from "../bridge/types";
 import { mountBriefing } from "../briefing/mount";
 import { type Clock, realClock } from "../clock";
 import { mountAbilities } from "../eris/abilities";
+import { mountAccessOffer } from "../eris/access-offer";
 import { mountAsks } from "../eris/ask-mount";
 import { type ErisHandle, mountEris } from "../eris/Eris";
 import { mountHalt } from "../eris/halt";
@@ -22,6 +23,7 @@ import { mountHelpers } from "../eris/helpers-panel";
 import { HUD_SETTING } from "../eris/hud";
 import { followRoutineRuns } from "../eris/progress-mount";
 import { mountProtocols } from "../eris/protocol-run";
+import { mountSetupWalk } from "../eris/setup-walk";
 import { mountSpeakUp } from "../eris/speak-up";
 import { mountUndo } from "../eris/undo";
 import { mountFeed } from "../feed/speak";
@@ -312,6 +314,10 @@ export function mountDesk(options: DeskOptions): Desk {
     mountKeeps(ctx, options.core),
     // What the system lets her use, for Settings and "뭐 할 수 있어?" (ADR 0643).
     mountAbilities(ctx, options.core),
+    // A line that needed a permission that is off: one offer a day to open it (ADR 0644).
+    mountAccessOffer(ctx, options.core),
+    // "Eris 설정": a walk through the permissions that are off, offered once (ADR 0644).
+    mountSetupWalk(ctx, options.core),
     briefing.dispose,
     // What waits for the person's word she asks, and hears the answer in words (ADR 0621).
     mountAsks(ctx, options.core),

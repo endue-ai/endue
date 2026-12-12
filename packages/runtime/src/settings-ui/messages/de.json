@@ -492,5 +492,6 @@
   "settingsUi.erisNeedRestricted": "Auf diesem Computer gesperrt",
   "settingsUi.erisNeedUnknown": "Unbekannt",
   "settingsUi.erisNeedUnsupported": "Auf diesem Computer nicht vorhanden",
-  "settingsUi.erisNeedOpen": "Öffnen"
+  "settingsUi.erisNeedOpen": "Öffnen",
+  "settingsUi.erisNeedAsk": "Erlauben"
 }

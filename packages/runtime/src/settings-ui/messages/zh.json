@@ -492,5 +492,6 @@
   "settingsUi.erisNeedRestricted": "此电脑上已被限制",
   "settingsUi.erisNeedUnknown": "无法判断",
   "settingsUi.erisNeedUnsupported": "此电脑上没有",
-  "settingsUi.erisNeedOpen": "打开"
+  "settingsUi.erisNeedOpen": "打开",
+  "settingsUi.erisNeedAsk": "允许"
 }

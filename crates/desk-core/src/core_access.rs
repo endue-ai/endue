@@ -3,7 +3,8 @@
 //! state is read from the source the core already holds (desk-sys's microphone, speech recogniser,
 //! camera tracker, calendar and contacts; desk-computer's Accessibility and Screen Recording), and
 //! reading never asks the system: the feature's own first use does. A need without its source is
-//! `unsupported`. Automation (Apple Events to Mail, Shortcuts and other apps) has no reader here,
+//! `unsupported`. Opening a need the system never asked about asks for it instead, with the
+//! system's own prompt (ADR 0644). Automation (Apple Events to Mail, Shortcuts and other apps) has no reader here,
 //! and the shell owns notifications, so both answer `unknown`, with their page. Reminders follows
 //! Calendar's access, which desk-sys asks for both. Only the desk (its runtime) calls either.
 
@@ -60,8 +61,21 @@ impl Core {
         params: SystemAccessOpenParams,
     ) -> Answer {
         desk_only(caller)?;
-        if self.access_of(params.need) == SystemAccessState::Unsupported {
-            return json(SystemAccessOpenResult { opened: false });
+        match self.access_of(params.need) {
+            SystemAccessState::Unsupported => {
+                return json(SystemAccessOpenResult {
+                    opened: false,
+                    asked: None,
+                });
+            }
+            // The system lists an app on its page only once the app has asked (ADR 0644).
+            SystemAccessState::NotAsked if self.ask_for(params.need)? => {
+                return json(SystemAccessOpenResult {
+                    opened: true,
+                    asked: Some(true),
+                });
+            }
+            _ => {}
         }
         let opened = match self
             .system()
@@ -71,7 +85,29 @@ impl Core {
             Err(e) if e.code == ErrorCode::Unsupported => false,
             Err(e) => return Err(sys_error(e)),
         };
-        json(SystemAccessOpenResult { opened })
+        json(SystemAccessOpenResult {
+            opened,
+            asked: None,
+        })
+    }
+
+    /// Ask the source of `need` for it, with the system's own prompt: whether one was asked.
+    fn ask_for(&self, need: SystemNeed) -> Result<bool, desk_bridge::BridgeError> {
+        let asked = match need {
+            SystemNeed::Microphone => self.ask_hearing(false),
+            SystemNeed::Speech => self.ask_hearing(true),
+            SystemNeed::Camera => self.ask_camera(),
+            SystemNeed::Calendar | SystemNeed::Reminders => self
+                .calendar
+                .as_ref()
+                .map(|source| source.request_access().map(drop)),
+            SystemNeed::Contacts => self
+                .contacts
+                .as_ref()
+                .map(|source| source.request_access().map(drop)),
+            _ => None,
+        };
+        asked.transpose().map(|a| a.is_some()).map_err(sys_error)
     }
 
     /// The state of `need` on this computer, read without asking.

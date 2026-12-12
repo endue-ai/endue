@@ -262,5 +262,12 @@
   "eris.abilities.all": "我用到的权限都已打开。",
   "eris.abilities.title": "Eris 在这里能做什么",
   "eris.abilities.accessTitle": "读取 Eris 能用的权限",
-  "eris.abilities.openTitle": "打开权限的系统设置"
+  "eris.abilities.openTitle": "打开权限的系统设置",
+  "eris.access.offer": "{need}未开启，我没能{feature}。要打开设置吗？",
+  "eris.setup.lead": "有些权限关着或还没问过（{count}项）。我们一项一项来，想跳过就说“下一个”。",
+  "eris.setup.step": "我用{need}来{features}。要打开吗？",
+  "eris.setup.done": "权限都看过了。",
+  "eris.setup.later": "随时说“设置 Eris”，我就从这里接着来。",
+  "eris.setup.offer": "要一起看看其他功能需要的权限吗？",
+  "eris.setup.title": "设置 Eris：查看权限"
 }

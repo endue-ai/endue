@@ -492,5 +492,6 @@
   "settingsUi.erisNeedRestricted": "이 컴퓨터에서 막혀 있음",
   "settingsUi.erisNeedUnknown": "알 수 없음",
   "settingsUi.erisNeedUnsupported": "이 컴퓨터에 없음",
-  "settingsUi.erisNeedOpen": "열기"
+  "settingsUi.erisNeedOpen": "열기",
+  "settingsUi.erisNeedAsk": "허용하기"
 }

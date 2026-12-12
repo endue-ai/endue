@@ -7,9 +7,9 @@ import type { BridgeEvent, SystemAccessNeed } from "@endue-ai/bridge";
 import { describe, expect, it, vi } from "vitest";
 import type { ShellCtx } from "../shell/context";
 import { emptyState, Store } from "../shell/state";
+import { accessOfferLine, mountAccessOffer, needsOf, OFFERED_KEY } from "./access-offer";
 import { erisText } from "./copy";
 import { answerOffer } from "./offer";
-import { accessOfferLine, mountAccessOffer, needsOf, OFFERED_KEY } from "./access-offer";
 
 const DAY = 24 * 60 * 60_000;
 const NOON = new Date(2026, 11, 12, 12, 0).getTime();

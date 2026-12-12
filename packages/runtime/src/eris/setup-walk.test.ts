@@ -12,7 +12,7 @@ import { emptyState, Store } from "../shell/state";
 import { erisText } from "./copy";
 import { HEY_SETTING } from "./hey";
 import { answerOffer } from "./offer";
-import { SETUP, SETUP_OFFERED_KEY, setupIntent, mountSetupWalk } from "./setup-walk";
+import { mountSetupWalk, SETUP, SETUP_OFFERED_KEY, setupIntent } from "./setup-walk";
 
 const settle = async () => {
   for (let i = 0; i < 6; i++) await new Promise((r) => setTimeout(r, 0));

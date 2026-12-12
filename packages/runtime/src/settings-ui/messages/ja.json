@@ -492,5 +492,6 @@
   "settingsUi.erisNeedRestricted": "このコンピュータでは制限されています",
   "settingsUi.erisNeedUnknown": "不明",
   "settingsUi.erisNeedUnsupported": "このコンピュータにはありません",
-  "settingsUi.erisNeedOpen": "開く"
+  "settingsUi.erisNeedOpen": "開く",
+  "settingsUi.erisNeedAsk": "許可する"
 }

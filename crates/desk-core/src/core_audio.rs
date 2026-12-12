@@ -76,6 +76,18 @@ impl Core {
         (input, speech)
     }
 
+    /// Ask for the microphone (or the speech recogniser): the system's prompt, the first time
+    /// (system.accessOpen, ADR 0644); none without its source.
+    pub(crate) fn ask_hearing(&self, speech: bool) -> Option<Result<(), desk_sys::Error>> {
+        if speech {
+            let source = self.audio.speech.as_ref()?;
+            Some(source.request_access().map(drop))
+        } else {
+            let source = self.audio.input.as_ref()?;
+            Some(source.request_access().map(drop))
+        }
+    }
+
     pub(crate) fn audio_capture_start(
         &self,
         caller: &str,

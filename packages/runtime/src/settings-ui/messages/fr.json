@@ -496,5 +496,6 @@
   "settingsUi.erisNeedRestricted": "Bloqué sur cet ordinateur",
   "settingsUi.erisNeedUnknown": "Impossible à savoir",
   "settingsUi.erisNeedUnsupported": "Absent de cet ordinateur",
-  "settingsUi.erisNeedOpen": "Ouvrir"
+  "settingsUi.erisNeedOpen": "Ouvrir",
+  "settingsUi.erisNeedAsk": "Autoriser"
 }
