@@ -35,7 +35,13 @@ fn the_theme_tokens_colour_the_numbers_and_the_ring() {
 fn without_a_theme_the_overlay_keeps_its_own_look() {
     let look = Look::from_tokens(&Tokens::default());
     assert_eq!(look, Look::default());
-    for color in [look.badge, look.number, look.ring, look.caption, look.caption_text] {
+    for color in [
+        look.badge,
+        look.number,
+        look.ring,
+        look.caption,
+        look.caption_text,
+    ] {
         assert!(color.a > 0.5, "every colour shows: {look:?}");
     }
     assert!(contrast(look.number, look.badge) >= 4.5, "{look:?}");
@@ -45,6 +51,9 @@ fn without_a_theme_the_overlay_keeps_its_own_look() {
 #[test]
 fn a_number_stays_readable_on_a_badge_the_theme_made_light() {
     // A light primary with a light foreground: the number turns dark rather than vanish.
-    let look = Look::from_tokens(&tokens(&[("primary", "#fde68a"), ("primaryForeground", "#fefce8")]));
+    let look = Look::from_tokens(&tokens(&[
+        ("primary", "#fde68a"),
+        ("primaryForeground", "#fefce8"),
+    ]));
     assert!(contrast(look.number, look.badge) >= 4.5, "{look:?}");
 }

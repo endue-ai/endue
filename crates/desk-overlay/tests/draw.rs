@@ -8,7 +8,8 @@ use desk_compositor::headless::{Headless, Target, headless_device};
 use desk_compositor::{Color, Compositor};
 use desk_overlay::{Display, Frame, Look, Marks, Ring, Tag, plan, scene};
 
-const FORMAT: desk_compositor::wgpu::TextureFormat = desk_compositor::wgpu::TextureFormat::Rgba8Unorm;
+const FORMAT: desk_compositor::wgpu::TextureFormat =
+    desk_compositor::wgpu::TextureFormat::Rgba8Unorm;
 
 fn gpu(test: &str) -> Option<&'static Headless> {
     static GPU: OnceLock<Result<Headless, String>> = OnceLock::new();
@@ -84,7 +85,10 @@ fn a_number_is_drawn_where_its_tag_is_and_the_rest_stays_clear() {
     let badge = plans[0].badges[0].frame;
     let rgba = render(gpu, &marks, &look());
     // The badge's left edge, inside its rounded end and away from the digit.
-    let (x, y) = (badge.x + badge.height * 0.5 - 1.0, badge.y + badge.height * 0.5);
+    let (x, y) = (
+        badge.x + badge.height * 0.5 - 1.0,
+        badge.y + badge.height * 0.5,
+    );
     let edge = pixel(&rgba, (badge.x + 3.0) as u32, y as u32);
     let near_digit = pixel(&rgba, x as u32 - 4, y as u32);
     assert!(
@@ -113,9 +117,16 @@ fn the_ring_is_drawn_round_the_frame_and_not_inside() {
     let ring = plans[0].ring.as_ref().expect("a ring").ring;
     let rgba = render(gpu, &marks, &look());
     let (cx, cy) = target.centre();
-    assert_eq!(pixel(&rgba, cx as u32, cy as u32), [0, 0, 0, 0], "what it rings shows through");
+    assert_eq!(
+        pixel(&rgba, cx as u32, cy as u32),
+        [0, 0, 0, 0],
+        "what it rings shows through"
+    );
     // The middle of its left stroke.
     let stroke = pixel(&rgba, (ring.x + 1.0) as u32, cy as u32);
-    assert!(near(stroke, rgba8(look().ring)), "the ring's colour on its edge: {stroke:?}");
+    assert!(
+        near(stroke, rgba8(look().ring)),
+        "the ring's colour on its edge: {stroke:?}"
+    );
     assert_eq!(pixel(&rgba, 20, 280), [0, 0, 0, 0], "clear far from it");
 }

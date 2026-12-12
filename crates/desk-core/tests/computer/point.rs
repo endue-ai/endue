@@ -47,7 +47,11 @@ fn computer_point_tells_the_runtime_where_to_ring() {
     .expect("pointed again");
     assert_eq!(answer, json!({ "seconds": 9 }));
     let seen = named(&deliveries, "computer.point");
-    assert_eq!(seen[0].data(), &json!({ "frame": frame, "seconds": 9 }), "no caption");
+    assert_eq!(
+        seen[0].data(),
+        &json!({ "frame": frame, "seconds": 9 }),
+        "no caption"
+    );
     assert!(fake.acts().is_empty(), "nothing reached the computer");
 }
 
@@ -57,9 +61,18 @@ fn computer_point_needs_computer_see() {
     let core = core(&home, &fake);
     let deliveries = core.events().subscribe_addressed();
     let frame = json!({ "x": 10.0, "y": 10.0, "width": 40.0, "height": 20.0 });
-    let refused = call(&core, APP, "computer.point", point(json!({ "frame": frame }))).unwrap_err();
+    let refused = call(
+        &core,
+        APP,
+        "computer.point",
+        point(json!({ "frame": frame })),
+    )
+    .unwrap_err();
     assert_eq!(refused.code, ErrorCode::PermissionDenied);
-    assert!(named(&deliveries, "computer.point").is_empty(), "nothing drawn");
+    assert!(
+        named(&deliveries, "computer.point").is_empty(),
+        "nothing drawn"
+    );
 }
 
 #[test]
@@ -80,5 +93,8 @@ fn computer_point_refuses_what_it_cannot_draw() {
         let refused = call(&core, APP, "computer.point", point(params.clone())).unwrap_err();
         assert_eq!(refused.code, ErrorCode::InvalidParams, "{params}");
     }
-    assert!(named(&deliveries, "computer.point").is_empty(), "nothing drawn");
+    assert!(
+        named(&deliveries, "computer.point").is_empty(),
+        "nothing drawn"
+    );
 }

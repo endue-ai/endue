@@ -2,7 +2,7 @@
 //! goes to the display that holds its centre, the ring to the one it overlaps most; nothing is
 //! drawn off a display, and a display with nothing on it has no plan.
 
-use crate::marks::{Display, Frame, Marks};
+use crate::marks::{Display, Frame, Marks, Ring, Tag};
 
 /// A tag at least this large is a cell of the grid: outlined, its number in its middle.
 pub const CELL: (f64, f64) = (120.0, 80.0);
@@ -61,6 +61,112 @@ impl Plan {
 
 /// What each display draws, in the order of `displays`; a display with nothing on it has no plan,
 /// so its window hides.
-pub fn plan(_marks: &Marks, _displays: &[Display]) -> Vec<Plan> {
-    Vec::new()
+pub fn plan(marks: &Marks, displays: &[Display]) -> Vec<Plan> {
+    let mut plans: Vec<Plan> = (0..displays.len())
+        .map(|display| Plan {
+            display,
+            ..Plan::default()
+        })
+        .collect();
+    for tag in &marks.tags {
+        let centre = tag.frame.centre();
+        let Some(at) = displays.iter().position(|d| d.frame.holds(centre)) else {
+            continue;
+        };
+        place_tag(&mut plans[at], tag, &displays[at]);
+    }
+    if let Some(ring) = &marks.ring {
+        let best = (displays.iter().enumerate())
+            .map(|(i, d)| (i, d.frame.overlap(&ring.frame)))
+            .filter(|(_, overlap)| *overlap > 0.0)
+            .max_by(|a, b| a.1.total_cmp(&b.1));
+        if let Some((at, _)) = best {
+            plans[at].ring = Some(place_ring(ring, &displays[at]));
+        }
+    }
+    plans.retain(|plan| !plan.is_empty());
+    plans
+}
+
+fn local(frame: &Frame, display: &Display) -> Frame {
+    frame.moved((-display.frame.x, -display.frame.y))
+}
+
+/// `frame` moved, not resized, to lie at least `EDGE` inside a display of `size`, as far as it fits.
+fn kept(frame: Frame, size: (f64, f64)) -> Frame {
+    let clamp = |at: f64, length: f64, room: f64| {
+        let most = (room - EDGE - length).max(EDGE);
+        at.clamp(EDGE, most)
+    };
+    Frame {
+        x: clamp(frame.x, frame.width, size.0),
+        y: clamp(frame.y, frame.height, size.1),
+        ..frame
+    }
+}
+
+fn digits(number: u32) -> f64 {
+    f64::from(number.max(1).ilog10() + 1)
+}
+
+fn place_tag(plan: &mut Plan, tag: &Tag, display: &Display) {
+    let frame = local(&tag.frame, display);
+    let size = (display.frame.width, display.frame.height);
+    let cell = frame.width >= CELL.0 && frame.height >= CELL.1;
+    let badge = if cell {
+        plan.cells.push(frame);
+        let width = CELL_BADGE.max(PADDING * 1.5 + CELL_DIGIT * digits(tag.number));
+        let (x, y) = frame.centre();
+        Frame::new(x - width / 2.0, y - CELL_BADGE / 2.0, width, CELL_BADGE)
+    } else {
+        let width = BADGE.max(PADDING + DIGIT * digits(tag.number));
+        Frame::new(frame.x - LIFT, frame.y - LIFT, width, BADGE)
+    };
+    plan.badges.push(Badge {
+        number: tag.number,
+        frame: if cell { badge } else { kept(badge, size) },
+        cell,
+    });
+}
+
+/// The caption's words: its first line that has any, trimmed, at most `CAPTION_CHARS` long.
+pub fn one_line(caption: &str) -> Option<String> {
+    let line = caption.lines().map(str::trim).find(|l| !l.is_empty())?;
+    if line.chars().count() <= CAPTION_CHARS {
+        return Some(line.to_owned());
+    }
+    let cut: String = line.chars().take(CAPTION_CHARS - 1).collect();
+    Some(format!("{}…", cut.trim_end()))
+}
+
+/// How wide the caption's words are likely set, in points: wide characters (Hangul, kana, CJK)
+/// take a square, the rest about half of one. The box cuts what is wider with an ellipsis.
+fn caption_width(words: &str) -> f64 {
+    let wide = |c: char| matches!(u32::from(c), 0x1100..=0x11ff | 0x2e80..=0xa4cf | 0xac00..=0xd7af | 0xf900..=0xfaff | 0xff00..=0xff60);
+    let set: f64 = words
+        .chars()
+        .map(|c| if wide(c) { 14.0 } else { 7.5 })
+        .sum();
+    (set + CAPTION_PADDING).clamp(CAPTION_WIDTH.0, CAPTION_WIDTH.1)
+}
+
+fn place_ring(ring: &Ring, display: &Display) -> Ringed {
+    let size = (display.frame.width, display.frame.height);
+    let around = local(&ring.frame, display).grown(RING_MARGIN);
+    let caption = ring.caption.as_deref().and_then(one_line).map(|words| {
+        let width = caption_width(&words);
+        let (cx, _) = around.centre();
+        let below = around.bottom() + GAP;
+        let y = if below + CAPTION_HEIGHT <= size.1 - EDGE {
+            below
+        } else {
+            around.y - GAP - CAPTION_HEIGHT
+        };
+        let frame = Frame::new(cx - width / 2.0, y, width, CAPTION_HEIGHT);
+        (words, kept(frame, size))
+    });
+    Ringed {
+        ring: around,
+        caption,
+    }
 }
