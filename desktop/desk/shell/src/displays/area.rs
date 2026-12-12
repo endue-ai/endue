@@ -1,5 +1,6 @@
 //! Work areas as rectangles, apart from any OS: a display clipped to the part the desktop leaves
-//! for windows, and X11's `_NET_WORKAREA` read for one desktop.
+//! for windows, and X11's `_NET_WORKAREA` read for one desktop. Only Linux clips and reads them
+//! (`displays.rs`), so elsewhere they are built for the tests alone.
 
 /// A work area in physical pixels.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -10,6 +11,7 @@ pub struct WorkArea {
     pub height: u32,
 }
 
+#[cfg(any(target_os = "linux", test))]
 impl WorkArea {
     fn right(self) -> i64 {
         i64::from(self.x) + i64::from(self.width)
@@ -22,6 +24,7 @@ impl WorkArea {
 
 /// The part of `display` inside `desktop`'s work area; the whole display when they do not meet.
 /// X11 gives one work area for all displays together, so each display takes its own share of it.
+#[cfg(any(target_os = "linux", test))]
 pub fn clip(display: WorkArea, desktop: WorkArea) -> WorkArea {
     let left = display.x.max(desktop.x);
     let top = display.y.max(desktop.y);
@@ -41,6 +44,7 @@ pub fn clip(display: WorkArea, desktop: WorkArea) -> WorkArea {
 }
 
 /// Desktop `current`'s area in `_NET_WORKAREA`, four cardinals (x, y, width, height) per desktop.
+#[cfg(any(target_os = "linux", test))]
 pub fn net_workarea(values: &[u32], current: usize) -> Option<WorkArea> {
     let start = current.checked_mul(4)?;
     let [x, y, width, height] = *values.get(start..start.checked_add(4)?)? else {

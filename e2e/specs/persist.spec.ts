@@ -41,10 +41,10 @@ describe("persist: grants and settings across a relaunch", () => {
 
     await ask();
     await inFrame(PERMISSIONS, async () => {
-      await $("button[data-answer=always]").waitForDisplayed({ timeout: 15_000 });
+      await $("#prompt button[data-answer=always]").waitForDisplayed({ timeout: 15_000 });
       // The allowing buttons wait a moment after the question comes (ADR 0438).
       await browser.pause(700);
-      await press("button[data-answer=always]");
+      await press("#prompt button[data-answer=always]");
     });
     await waitForData("grants.json", granted, `an always grant of ${FOLDER}`);
     await browser.waitUntil(async () => (await answers()).includes('"granted":true'), {
@@ -68,7 +68,7 @@ describe("persist: grants and settings across a relaunch", () => {
       timeoutMsg: "the request after the relaunch was not granted at once",
     });
     await inFrame(PERMISSIONS, async () => {
-      await expect($("button[data-answer=always]")).not.toBeDisplayed();
+      await expect($("#prompt button[data-answer=always]")).not.toBeDisplayed();
     });
 
     await press(`${MODE} [data-key=rail-brain]`);

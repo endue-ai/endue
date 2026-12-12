@@ -50,14 +50,22 @@ fn after(now: Instant, secs: u64) -> Instant {
     now + std::time::Duration::from_secs(secs)
 }
 
+/// A hosted desk and the start of its clock. Steps `after` the start land on the desk's whole
+/// milliseconds: from an `Instant::now()` read a little later, a step `HIDE_AFTER_MS` on could come
+/// out a rounding short of it in the desk's floating-point milliseconds (21 runs in 100 failed so).
+fn desk() -> (Hosted, Instant) {
+    let hosted = Hosted::new(1.0);
+    let origin = hosted.origin;
+    (hosted, origin)
+}
+
 fn both() -> Vec<String> {
     vec!["endue.mail".into(), "endue.notes".into()]
 }
 
 #[test]
 fn a_window_whose_title_bar_alone_is_in_sight_counts_out_of_sight_once_pictured_and_a_while_on() {
-    let mut hosted = Hosted::new(1.0);
-    let now = Instant::now();
+    let (mut hosted, now) = desk();
     on(&mut hosted, now, 1, stacked(130.0), 0);
     assert!(pictured(&mut hosted));
     // Notes shows its title bar alone: the budget counts it in sight a while (#932) ...
@@ -78,8 +86,7 @@ fn a_window_whose_title_bar_alone_is_in_sight_counts_out_of_sight_once_pictured_
 
 #[test]
 fn a_window_that_never_painted_is_not_counted_out_of_sight() {
-    let mut hosted = Hosted::new(1.0);
-    let now = Instant::now();
+    let (mut hosted, now) = desk();
     // Restored under Mail at the start, its surface made shown (`a_window_restored_under_...`).
     on(&mut hosted, now, 1, stacked(130.0), 0);
     // Out of sight long since, with no picture yet: put to sleep, it would show nothing.
@@ -94,8 +101,7 @@ fn a_window_that_never_painted_is_not_counted_out_of_sight() {
 
 #[test]
 fn a_window_wholly_covered_keeps_its_own_page_shown_so_it_paints_again_when_uncovered() {
-    let mut hosted = Hosted::new(1.0);
-    let now = Instant::now();
+    let (mut hosted, now) = desk();
     on(&mut hosted, now, 1, stacked(100.0), 8);
     pictured(&mut hosted);
     on(&mut hosted, after(now, 5), 2, stacked(100.0), 8);
@@ -144,8 +150,7 @@ fn a_window_restored_under_another_opens_its_surface_shown_and_kept() {
 
 #[test]
 fn a_window_whose_title_bar_alone_is_in_sight_keeps_its_surface_painting() {
-    let mut hosted = Hosted::new(1.0);
-    let now = Instant::now();
+    let (mut hosted, now) = desk();
     on(&mut hosted, now, 1, stacked(130.0), 8);
     pictured(&mut hosted);
     // Pictured and long out of sight: hidden, it would paint its tiles anew when uncovered, during

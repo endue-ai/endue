@@ -116,7 +116,10 @@ describe("eris: a conversation outlives a relaunch, and goes on", () => {
       await expect($("#list [data-conversation] .desk-list-title")).toHaveText(BUSAN);
       await press("#list [data-conversation] button");
       await expect($("#opened-title")).toHaveText(BUSAN);
-      await expect($("#lines")).toHaveText(expect.stringContaining(`echo: ${BUSAN}`));
+      // What was said, and Eris' answer: brain-echo answers a line with the line itself
+      // (examples/brain-echo/brain.mjs).
+      await expect($("#lines article[data-kind=person] p")).toHaveText(BUSAN);
+      await expect($("#lines article[data-kind=eris] p")).toHaveText(BUSAN);
       // The window has no field to talk to Eris in: only its search.
       await expect($$("#conversations input, #conversations textarea")).toBeElementsArrayOfSize(1);
       await press("#resume");
