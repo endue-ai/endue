@@ -1,0 +1,26 @@
+{
+  "target": "BridgeResponse",
+  "description": "memory.lessons.list answers each lesson's standing version",
+  "instance": {
+    "id": 44,
+    "ok": true,
+    "result": {
+      "lessons": [
+        {
+          "id": "les_01jc8x7p2q8r",
+          "what": "word",
+          "key": "엘리스",
+          "value": "Eris",
+          "lang": "ko",
+          "by": "person",
+          "device": "dev_8f3k2m9q",
+          "at": "2026-11-04T18:02:11Z",
+          "updated": "2026-11-05T08:00:00Z",
+          "clock": 3,
+          "scope": "portable",
+          "trust": 60
+        }
+      ]
+    }
+  }
+}

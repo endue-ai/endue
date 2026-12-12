@@ -1,0 +1,15 @@
+{
+  "target": "BridgeRequest",
+  "description": "memory.lessons.forget takes an id or all, not both",
+  "instance": {
+    "id": 47,
+    "method": "memory.lessons.forget",
+    "params": {
+      "id": "les_01jc8x7p2q8r",
+      "all": true,
+      "scope": {
+        "permission": "memory:write"
+      }
+    }
+  }
+}

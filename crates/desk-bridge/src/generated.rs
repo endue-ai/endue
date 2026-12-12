@@ -8096,6 +8096,8 @@ pub enum BridgeRequest {
     MemoryRemember(MemoryRememberRequest),
     MemoryForget(MemoryForgetRequest),
     MemorySearch(MemorySearchRequest),
+    MemoryLessonsList(MemoryLessonsListRequest),
+    MemoryLessonsForget(MemoryLessonsForgetRequest),
     AgentList(AgentListRequest),
     AgentCancel(AgentCancelRequest),
     AgentReport(AgentReportRequest),
@@ -13076,6 +13078,74 @@ pub struct MemoryForgetAll {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct MemoryForgetResult {
+    pub forgotten: u64,
+}
+
+/// What Eris learned while she worked (ADR 0443): the lessons that stand and are not forgotten, believed or not, oldest first.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MemoryLessonsListRequest {
+    pub id: RequestId,
+    pub method: MemoryLessonsListRequestMethod,
+    pub params: MemoryLessonsListParams,
+}
+
+/// Parameters of memory.lessons.list: what keeps one kind of lesson.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MemoryLessonsListParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub what: Option<MemoryLessonKind>,
+    pub scope: MemoryReadPermission,
+}
+
+/// Result of memory.lessons.list: the standing version of each lesson.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MemoryLessonsListResult {
+    pub lessons: Vec<MemoryLesson>,
+}
+
+/// Forget one lesson by its id, or every lesson (all, of one kind when what is given). A forgotten lesson stays as a tombstone so it does not come back from another computer.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MemoryLessonsForgetRequest {
+    pub id: RequestId,
+    pub method: MemoryLessonsForgetRequestMethod,
+    pub params: MemoryLessonsForgetParams,
+}
+
+/// Parameters of memory.lessons.forget: an id, or all (true) with an optional what.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(untagged)]
+pub enum MemoryLessonsForgetParams {
+    MemoryLessonsForgetOne(MemoryLessonsForgetOne),
+    MemoryLessonsForgetAll(MemoryLessonsForgetAll),
+}
+
+/// Forget the lesson with this id.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MemoryLessonsForgetOne {
+    /// les_ and a time-ordered random suffix.
+    pub id: String,
+    pub scope: MemoryWritePermission,
+}
+
+/// Forget every lesson, or every lesson of what.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MemoryLessonsForgetAll {
+    pub all: True,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub what: Option<MemoryLessonKind>,
+    pub scope: MemoryWritePermission,
+}
+
+/// Result of memory.lessons.forget: how many lessons went.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MemoryLessonsForgetResult {
     pub forgotten: u64,
 }
 
@@ -23402,6 +23472,22 @@ pub enum MemoryForgetRequestMethod {
     #[default]
     #[serde(rename = "memory.forget")]
     MemoryForget,
+}
+
+/// The `method` of [`MemoryLessonsListRequest`]: always `"memory.lessons.list"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum MemoryLessonsListRequestMethod {
+    #[default]
+    #[serde(rename = "memory.lessons.list")]
+    MemoryLessonsList,
+}
+
+/// The `method` of [`MemoryLessonsForgetRequest`]: always `"memory.lessons.forget"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum MemoryLessonsForgetRequestMethod {
+    #[default]
+    #[serde(rename = "memory.lessons.forget")]
+    MemoryLessonsForget,
 }
 
 /// The `method` of [`MemorySearchRequest`]: always `"memory.search"`.

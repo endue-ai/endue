@@ -1,6 +1,6 @@
 // A desk's stores, faked for the keeps tests (ADR 0667): a core answering memory, conversations,
-// hand-offs, phones, timing notes and the wake sayings; shell storage stamped as the desk stamps
-// it; settings.
+// hand-offs, phones, timing notes, the wake sayings and what she learned; shell storage stamped
+// as the desk stamps it; settings.
 import { vi } from "vitest";
 import { emptyState, Store } from "../shell/state";
 import type { EraseCtx } from "./erase";
@@ -20,6 +20,7 @@ export interface FakeDesk {
   failing: Set<string>;
   facts: { id: string; at: string; updated?: string }[];
   conversations: { conversationId: string; updatedAt: string; current?: boolean }[];
+  lessons: { id: string; updated: string }[];
 }
 
 export function fakeDesk(): FakeDesk {
@@ -37,6 +38,10 @@ export function fakeDesk(): FakeDesk {
     { conversationId: "c2", updatedAt: "2026-12-11T07:00:00Z" },
   ];
   const tasks = [{ id: 1, updatedAt: "2026-12-11T12:00:00Z" }];
+  const lessons = [
+    { id: "les_00000001", updated: "2026-12-10T08:00:00Z" },
+    { id: "les_00000002", updated: "2026-12-12T06:00:00Z" },
+  ];
   const devices = [
     { id: "p1", name: "iPhone", pairedAt: "2026-12-01T00:00:00Z", seenAt: "2026-12-12T08:00:00Z" },
   ];
@@ -60,6 +65,10 @@ export function fakeDesk(): FakeDesk {
       case "memory.forget":
         if (params.kind === "fact") facts.splice(0);
         return { forgotten: 1 };
+      case "memory.lessons.list":
+        return { lessons: lessons.map((l) => ({ what: "word", key: "k", value: "v", ...l })) };
+      case "memory.lessons.forget":
+        return { forgotten: lessons.splice(0).length };
       case "brain.conversations.list":
         return {
           conversations: conversations.map((c) => ({
@@ -133,5 +142,6 @@ export function fakeDesk(): FakeDesk {
     failing,
     facts,
     conversations,
+    lessons,
   };
 }
