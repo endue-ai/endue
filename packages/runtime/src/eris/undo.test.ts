@@ -7,7 +7,7 @@ import { loadMetrics, saveMetrics } from "../metrics/count";
 import { localDay, METRICS_KEY, type TallyState } from "../metrics/tally";
 import type { ShellCtx } from "../shell/context";
 import { emptyState, Store } from "../shell/state";
-import { actsLine, HER_ACTS, mountUndo, REDO_HERS, UNDO_HERS, undoLine } from "./undo";
+import { actsLine, HER_ACTS, mountUndo, REDO_HERS, UNDO_HERS, undoFirst, undoLine } from "./undo";
 import { undoIntent } from "./undo-intent";
 
 const T0 = new Date(2026, 11, 12, 15, 0).getTime();
@@ -141,6 +141,17 @@ describe("undo what she just did", () => {
     expect(await d.run(UNDO_HERS)).toEqual({
       said: "I undid Appearance, Tile windows. I stopped half way: the window is gone. Send message cannot be undone.",
     });
+  });
+
+  it("answers a spoken undo first, quietly, and passes any other line on", async () => {
+    const run = vi.fn(async (_id: string, _args?: unknown) => ({ said: "I undid Appearance." }));
+    const ctx = { runtime: { commands: { has: (id: string) => id === UNDO_HERS, run } } };
+    const brain = vi.fn(async (text: string) => ({ text: `brain: ${text}` }));
+    const answer = undoFirst(ctx as never, brain);
+    expect(await answer("방금 한 거 되돌려")).toEqual({ text: "I undid Appearance." });
+    expect(run).toHaveBeenCalledWith(UNDO_HERS, { quiet: true });
+    expect(await answer("메일 확인해줘")).toEqual({ text: "brain: 메일 확인해줘" });
+    expect(brain).toHaveBeenCalledTimes(1);
   });
 
   it("returns the line without saying it for her spoken turn", async () => {

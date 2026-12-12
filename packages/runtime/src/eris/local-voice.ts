@@ -2,8 +2,9 @@ import type { Language } from "@endue-ai/bridge";
 import { cloudVoiceOn } from "../modes/profiles";
 import type { ModeEris } from "../modes/types";
 import { h } from "../shell/dom";
+import { type AckVoiceDeps, ackVoice } from "./ack";
 import type { CloudEar } from "./cloud-ear";
-import { type CloudVoiceHost, cloudReply } from "./cloud-voice";
+import { type CloudVoiceHost, cloudVoices, player } from "./cloud-voice";
 import { erisText } from "./copy";
 import { speakAloud } from "./mouth";
 import type { Speech, TalkLang } from "./talk";
@@ -153,13 +154,15 @@ const TOLD = "endue.eris.cloudVoiceTold";
  * Her voice and ear on this desk: through endue AI while the mode's `eris.manner.cloudVoice` is on
  * and the shell reaches it (ADR 0515), else the desk's own. `eris` reads the current mode's Eris;
  * `tell` says once, the first time endue AI would hear her, that it does. Where the desk has its own
- * output (`out`), endue AI's clips play there, so the person can cut in over her (ADR 0610).
+ * output (`out`), endue AI's clips play there, so the person can cut in over her (ADR 0610). A
+ * reply that streams in is said as it comes (`queue`), and her acks are kept in `storage` (ADR 0611).
  */
 export function erisVoices(
   host: ErisVoiceHost | undefined,
   eris: () => ModeEris | undefined,
   tell?: () => void,
   out?: VoiceOutHost,
+  storage?: AckVoiceDeps["storage"],
 ) {
   const cloud = host?.cloud;
   let told = false;
@@ -187,5 +190,8 @@ export function erisVoices(
     return yes;
   };
   const ear: CloudEar | undefined = cloud ? { host: cloud, on } : undefined;
-  return { aloud: cloudReply({ host: cloud, on, local: replyVoice(host), out }), ear };
+  const local = replyVoice(host);
+  const voices = cloudVoices({ host: cloud, on, local, out });
+  const acks = ackVoice({ host: cloud, on, local, play: player({ out }), storage });
+  return { aloud: voices.reply, queue: voices.queue, acks, ear };
 }

@@ -1,5 +1,5 @@
 /**
- * Settings › Eris voice › How Eris is doing (ADR 0665): each measure over the last 7 and 30 days,
+ * Settings › Eris voice › How Eris is doing (ADR 0666): each measure over the last 7 and 30 days,
  * its target and a sentence saying whether the last 7 days met it, read from
  * `desk.eris.metrics.read`; the switch that turns counting on and off (`desk.eris.metrics`); and
  * Erase counts, which asks once more before it runs `desk.eris.metrics.erase`. Only the person

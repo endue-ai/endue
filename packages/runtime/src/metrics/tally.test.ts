@@ -1,4 +1,4 @@
-// The counts kept on this computer, per local day (ADR 0665, #1319).
+// The counts kept on this computer, per local day (ADR 0666, #1319).
 import { describe, expect, it } from "vitest";
 import { KEEP_DAYS, LAST_BUCKET, lastDays, localDay, Tally, tallyState } from "./tally";
 

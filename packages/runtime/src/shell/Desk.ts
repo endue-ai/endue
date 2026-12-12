@@ -294,7 +294,7 @@ export function mountDesk(options: DeskOptions): Desk {
     mountUndo(ctx, options.core),
     // The routine runs the person started get progress lines too (ADR 0670).
     followRoutineRuns(ctx, options.core),
-    // How she does, counted on this computer, and what Settings reads of it (ADR 0665).
+    // How she does, counted on this computer, and what Settings reads of it (ADR 0666).
     mountMetrics(ctx),
     briefing.dispose,
     // What waits for the person's word she asks, and hears the answer in words (ADR 0621).

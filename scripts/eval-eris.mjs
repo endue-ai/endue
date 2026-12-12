@@ -11,7 +11,7 @@
 // by default TARGET, the one docs/qa/eris-errands.md records) and exit 1 when it is not met.
 //
 // The run writes its report to the file named, else target/eval-eris/<brain>-<time>.json, with the
-// desk's own counts for it (`metrics`, ADR 0665) in the shape the desk keeps them. It sets
+// desk's own counts for it (`metrics`, ADR 0666) in the shape the desk keeps them. It sets
 // no variable: it hands the run its brain and report in target/eval-eris/request.json, which it
 // removes once the run ends. Each brain reads the desk's own variables (docs/environment.md).
 
@@ -169,7 +169,7 @@ export function compare(before, after) {
 const two = (/** @type {number} */ n) => String(n).padStart(2, "0");
 
 /**
- * The run's counts as the desk keeps its own (`eris-metrics`, ADR 0665): one local day, the day it
+ * The run's counts as the desk keeps its own (`eris-metrics`, ADR 0666): one local day, the day it
  * started, with each errand's end as a request's; a count of none is left out.
  * @param {Report} report
  */

@@ -20,7 +20,8 @@ import { erisText } from "./copy";
 import { replyVoice } from "./local-voice";
 import { mannerOf } from "./manner";
 import { voiceIf } from "./mouth";
-import { HER_ACTS, REDO_HERS, UNDO_HERS } from "./undo-intent";
+import type { TalkDeps } from "./talk-types";
+import { HER_ACTS, REDO_HERS, UNDO_HERS, undoIntent } from "./undo-intent";
 
 export { HER_ACTS, REDO_HERS, UNDO_HERS } from "./undo-intent";
 
@@ -142,5 +143,22 @@ export function mountUndo(ctx: Ctx, core: Core, options: UndoOptions = {}): () =
   ];
   return () => {
     for (const off of offs) off();
+  };
+}
+
+/**
+ * Her spoken answer with "되돌려", "다시 해" and "방금 뭐 했어?" answered first: the command runs
+ * quietly and its line is her answer, which her voice turn says. Any other line goes to `answer`.
+ */
+export function undoFirst(
+  ctx: Pick<ShellCtx, "runtime">,
+  answer: TalkDeps["answer"],
+): TalkDeps["answer"] {
+  return async (text, soFar) => {
+    const undo = undoIntent(text);
+    const commands = ctx.runtime.commands;
+    if (!undo || !commands?.has(undo)) return answer(text, soFar);
+    const done = (await commands.run(undo, { quiet: true })) as { said?: string } | undefined;
+    return { text: done?.said ?? "" };
   };
 }
