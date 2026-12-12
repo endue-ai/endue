@@ -77,7 +77,7 @@ fn desk_in(
     let app = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps/system");
     assert!(core.install_app(&app, true).built_in);
     set_enabled(&core, SYSTEM, true);
-    for act in ["mute", "volume", "wifi", "lock", "appearance"] {
+    for act in ["mute", "volume", "wifi", "lock", "appearance", "screenshot"] {
         let id = format!("{SYSTEM}.{act}");
         call(
             &core,
@@ -184,6 +184,27 @@ fn a_grammar_line_runs_as_the_person_without_the_brain() {
     );
     assert_eq!(turn.said, "소리를 줄였어요.");
     assert!(decisions.asked().is_empty(), "the grammar asks no model");
+}
+
+#[test]
+fn a_screenshot_line_runs_without_the_brain() {
+    // #1259: the grammar's screenshot, however it was said, has a row of its own.
+    let echo = Echo::start();
+    let (core, deliveries) = desk("quick-screenshot", &echo, None);
+    for (line, said) in [
+        ("스크린샷", "스크린샷을 클립보드에 담았어요."),
+        ("스크린샷 찍어 줘", "스크린샷을 클립보드에 담았어요."),
+        ("take a screenshot", "Took a screenshot to the clipboard."),
+    ] {
+        let turn = say(&core, &deliveries, line, None);
+        assert!(turn.completed, "{line}: {turn:?}");
+        assert_eq!(
+            turn.invoked,
+            vec![(format!("{SYSTEM}.screenshot"), json!({}))],
+            "{line}"
+        );
+        assert_eq!(turn.said, said, "{line}");
+    }
 }
 
 #[test]

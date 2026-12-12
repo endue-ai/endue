@@ -299,6 +299,96 @@ fn table() -> Vec<(Command, [&'static str; 6])> {
                 "Gehe zu endue.ai.",
             ],
         ),
+        // #1259: the usual ways people say the same system commands.
+        (
+            Command::System(SystemOp::Screenshot),
+            ["스크린샷", "Screenshot.", "スクショ撮って", "屏幕截图", "capture écran", "Screenshot"],
+        ),
+        (
+            Command::System(SystemOp::Screenshot),
+            [
+                "화면 캡처",
+                "capture the screen",
+                "画面キャプチャ",
+                "截个图",
+                "fais une capture d'écran",
+                "mach einen Screenshot",
+            ],
+        ),
+        (
+            Command::System(SystemOp::Screenshot),
+            [
+                "캡처",
+                "take screenshot",
+                "スクリーンショットを撮って",
+                "截一下屏",
+                "copie d'écran",
+                "Bildschirmfoto machen",
+            ],
+        ),
+        (
+            Command::System(SystemOp::VolumeUp),
+            [
+                "볼륨 올려",
+                "turn up the volume",
+                "ボリュームを上げて",
+                "声音大一点",
+                "augmente le volume",
+                "mach lauter",
+            ],
+        ),
+        (
+            Command::System(SystemOp::VolumeDown),
+            [
+                "볼륨 낮춰",
+                "turn down the volume",
+                "ボリュームを下げて",
+                "声音小一点",
+                "baisse le volume",
+                "mach leiser",
+            ],
+        ),
+        (
+            Command::System(SystemOp::Brighter),
+            [
+                "밝기 올려",
+                "turn up the brightness",
+                "画面を明るく",
+                "屏幕调亮",
+                "augmente la luminosité",
+                "Helligkeit hoch",
+            ],
+        ),
+        (
+            Command::System(SystemOp::Dimmer),
+            [
+                "밝기 내려",
+                "turn down the brightness",
+                "画面を暗く",
+                "屏幕调暗",
+                "baisse la luminosité",
+                "Helligkeit runter",
+            ],
+        ),
+        (
+            Command::System(SystemOp::Lock),
+            [
+                "화면 잠금",
+                "lock the screen",
+                "ロックして",
+                "锁定屏幕",
+                "verrouiller l'écran",
+                "sperr den Bildschirm",
+            ],
+        ),
+        (
+            Command::System(SystemOp::DarkMode(false)),
+            ["라이트 모드", "light mode", "ライトモード", "浅色模式", "mode clair", "Hellmodus"],
+        ),
+        (
+            Command::System(SystemOp::DarkMode(true)),
+            ["다크 모드", "dark mode", "ダークモード", "深色模式", "mode sombre", "Dunkelmodus"],
+        ),
         (
             Command::Stop,
             ["멈춰!", "Stop!", "止めて！", "停！", "Arrête !", "Stopp!"],
