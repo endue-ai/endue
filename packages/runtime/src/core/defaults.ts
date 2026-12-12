@@ -1,5 +1,6 @@
 /** Settings supplied by the core even when no policy apps are installed. */
 import { type KeyBinding, LANGUAGES, type SettingContribution } from "@endue-ai/bridge";
+import { BRIEFING_SETTINGS } from "../briefing/settings";
 import { isSequence } from "../sequences/parse";
 
 export const PERSONAL_KEYS = "desk.keys.bindings";
@@ -91,6 +92,81 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
     default: {},
     description:
       "Where the person left Eris's HUD, kept by the desk per display: { last, places: { display: { x, y } } } in points from the display's top left. Settings › Eris voice puts it back at the top.",
+  },
+  "desk.eris.feed.calendar": {
+    kind: "boolean",
+    default: true,
+    description:
+      "Eris tells you before a meeting on your calendar starts (ADR 0625). She reads the events in the desk's index on this computer, after you allow it once.",
+  },
+  "desk.eris.feed.mail": {
+    kind: "boolean",
+    default: true,
+    description:
+      "Eris tells you when important mail arrives: flagged, from an address in desk.eris.feed.vip, or with an urgent word in its subject (ADR 0625). She reads the messages in the desk's index on this computer, after you allow it once.",
+  },
+  "desk.eris.feed.system": {
+    kind: "boolean",
+    default: true,
+    description: "Eris tells you when the battery runs low or the disk fills up (ADR 0625).",
+  },
+  "desk.eris.feed.usage": {
+    kind: "boolean",
+    default: true,
+    description: "Eris says what Usage tells: a limit coming close (ADR 0625).",
+  },
+  "desk.eris.feed.traffic": {
+    kind: "boolean",
+    default: true,
+    description: "Eris says what Traffic tells: a program sending somewhere new (ADR 0625).",
+  },
+  "desk.eris.feed.fleet": {
+    kind: "boolean",
+    default: true,
+    description: "Eris says what Fleet tells: an agent's run that needs you (ADR 0625).",
+  },
+  "desk.eris.feed.pace": {
+    kind: "boolean",
+    default: false,
+    description:
+      "Eris says a gentle word after a long stretch without a break and once late at night (ADR 0627), from your input on the desk only. Off until you turn it on.",
+  },
+  "desk.eris.feed.pace-stretch": {
+    kind: "integer",
+    default: 90,
+    minimum: 15,
+    maximum: 480,
+    description:
+      "How many minutes of work without a five-minute break before Eris says so (ADR 0627).",
+  },
+  "desk.eris.feed.pace-night": {
+    kind: "string",
+    default: "23:00",
+    pattern: "^([01][0-9]|2[0-3]):([0-5][0-9])$",
+    description:
+      "From when, until 05:00, Eris says once that it is late, HH:MM in 24 hours (ADR 0627).",
+  },
+  "desk.eris.feed.daily-limit": {
+    kind: "integer",
+    default: 8,
+    minimum: 0,
+    maximum: 50,
+    description:
+      "How many lines Eris says first in a day, from her feed (ADR 0625). Past it, a line shows on her card without her voice; 0: she never speaks first from it.",
+  },
+  "desk.eris.feed.meeting-lead": {
+    kind: "integer",
+    default: 10,
+    minimum: 1,
+    maximum: 120,
+    description: "How many minutes before a meeting Eris tells it (ADR 0625).",
+  },
+  ...BRIEFING_SETTINGS,
+  "desk.eris.feed.vip": {
+    kind: "array",
+    default: [],
+    description:
+      "Email addresses whose unread mail is always important to Eris's feed (ADR 0625). Set it in init.yaml.",
   },
   [ERIS_CONTEXT]: {
     kind: "boolean",

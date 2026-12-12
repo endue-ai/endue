@@ -133,6 +133,9 @@
     "other": "{count} choses vous attendent"
   },
   "eris.waits.list": "{waiting} : {items}",
+  "eris.offer.yes": "Je m’en occupe.",
+  "eris.offer.no": "D’accord, je laisse.",
+  "eris.offer.later": "Je vous le redirai plus tard.",
   "eris.halt.title": "Tout arrêter",
   "eris.halt.resumeTitle": "Tout reprendre",
   "eris.halt.turn": "ma réponse",
