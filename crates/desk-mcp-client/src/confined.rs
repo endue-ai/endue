@@ -14,7 +14,8 @@ use crate::process::{Confine, ServerConfig};
 
 /// How a server is started.
 pub(crate) enum Mode {
-    Confined(Confine),
+    /// Boxed: a policy is far larger than the other modes.
+    Confined(Box<Confine>),
     /// The person let this program run with their full rights.
     Unconfined,
     /// This system cannot confine it.
@@ -24,7 +25,7 @@ pub(crate) enum Mode {
 impl Mode {
     pub(crate) fn confine(&self) -> Option<&Confine> {
         match self {
-            Self::Confined(confine) => Some(confine),
+            Self::Confined(confine) => Some(confine.as_ref()),
             Self::Unconfined | Self::NoIsolation => None,
         }
     }
@@ -80,7 +81,7 @@ pub(crate) fn mode(
         home,
         on_refusal,
     };
-    (Mode::Confined(confine), heard)
+    (Mode::Confined(Box::new(confine)), heard)
 }
 
 /// The scope that lets `command` run unconfined.
