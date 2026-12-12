@@ -7,6 +7,7 @@ import type { CloudEar } from "./cloud-ear";
 import { type CloudVoiceHost, cloudVoices, player } from "./cloud-voice";
 import { erisText } from "./copy";
 import { speakAloud } from "./mouth";
+import { recordedClip } from "./recorded";
 import type { Speech, TalkLang } from "./talk";
 import type { VoiceOutHost } from "./voice-out";
 
@@ -36,6 +37,8 @@ export interface ErisVoiceHost {
   pick?(voice: string): Promise<VoiceStatus>;
   /** `voice` says it in another voice than hers: a sample in Settings. */
   speak(text: string, lang: TalkLang, voice?: string): Speech;
+  /** Play one of her recorded lines by its clip's name (ADR 0697); fails when the shell has none. */
+  recording?(key: string): Speech;
   /** endue AI's ear and voice while signed in (ADR 0515), where the shell reaches them. */
   cloud?: CloudVoiceHost;
 }
@@ -125,16 +128,60 @@ export async function offerVoice(
   await saved.catch(() => {});
 }
 
-/** The native host already falls back to macOS speech. Hosts without native playback use Web Speech. */
+/** The voice her recorded lines are in (ADR 0697): her default one (ADR 0618). */
+const RECORDED_VOICE = "aiden";
+
+/**
+ * A clip of hers, played only while her voice is the one it was recorded in: a person who picked
+ * another voice (ADR 0618) hears that voice say it instead.
+ */
+function inHerVoice(host: ErisVoiceHost, play: () => Speech): Speech {
+  let inner: Speech | null = null;
+  let stopped = false;
+  const done = host.status().then((status) => {
+    if ((status.voice ?? RECORDED_VOICE) !== RECORDED_VOICE) throw Error("another voice");
+    if (stopped) return;
+    inner = play();
+    return inner.done;
+  });
+  return {
+    done,
+    stop() {
+      stopped = true;
+      inner?.stop();
+    },
+  };
+}
+
+/**
+ * One of her fixed lines plays its recording, in her voice, whatever voice engine this desk has
+ * (ADR 0697). Other lines go to the native host, which already falls back to macOS speech. A host
+ * without native playback, and any step that fails, ends in Web Speech.
+ */
 export function replyVoice(host?: ErisVoiceHost) {
   if (!host) return speakAloud;
   return (text: string, lang: TalkLang): Speech => {
-    let active: Speech | null = host.speak(text, lang);
     let stopped = false;
-    const done = active.done.catch(() => {
-      if (!stopped) active = speakAloud(text, lang);
-      return active?.done.catch(() => {});
-    });
+    const record = host.recording?.bind(host);
+    const clip = record ? recordedClip(text, lang) : undefined;
+    const tries: Array<() => Speech | null> = [
+      ...(record && clip ? [() => inHerVoice(host, () => record(clip))] : []),
+      () => host.speak(text, lang),
+      () => speakAloud(text, lang),
+    ];
+    let active: Speech | null = null;
+    const next = (i: number): Promise<void> => {
+      const attempt = tries[i];
+      if (stopped || !attempt) return Promise.resolve();
+      try {
+        active = attempt();
+      } catch {
+        active = null;
+      }
+      if (!active) return next(i + 1);
+      return active.done.catch(() => (i + 1 < tries.length ? next(i + 1) : undefined));
+    };
+    const done = next(0);
     return {
       done,
       waitForEnd: true,

@@ -41,6 +41,7 @@ fn calm() -> Readings {
         presenting: None,
         locked: Some(false),
         asleep: Some(false),
+        output: None,
     }
 }
 
@@ -371,6 +372,7 @@ fn each_signal_has_its_switch() {
         presenting: Some(true),
         locked: Some(false),
         asleep: Some(false),
+        output: None,
     });
     room.set("notify.dnd", json!(true));
     let state = room.through(0, 4);

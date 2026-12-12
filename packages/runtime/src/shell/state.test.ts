@@ -2,13 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 import { emptyState, Store, sampleState } from "./state";
 
 describe("the shell's state", () => {
-  it("starts empty in the app: no sample drawer items, attention, desks, brain or listening", () => {
+  it("starts empty in the app: no sample drawer items, attention, brain or listening", () => {
     const s = emptyState("en");
     expect(s.drawer).toEqual([]);
     expect(s.attention).toEqual([]);
-    expect(s.desks).toEqual([]);
     expect(s.brain).toEqual({ mode: "offline" });
-    expect(s.sees).toEqual({ folders: [], calendar: false, mail: false, mic: false });
     expect(s.listening).toBe(false);
     expect(s.lang).toBe("en");
   });
@@ -50,7 +48,7 @@ describe("watching the shell's state", () => {
     const store = new Store(emptyState("en"));
     const heard = vi.fn();
     store.watch((s) => (s.popover ? s.edges : null), heard);
-    store.set({ popover: "tasks", edges: ["left"] });
+    store.set({ popover: "clock", edges: ["left"] });
     store.set({ edges: ["left", "top"] });
     store.set({ edges: [] });
     store.set({ popover: null });

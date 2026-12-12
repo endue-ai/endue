@@ -1,11 +1,11 @@
-//! Acceptance tests of #1281 and #1283 for desk-sys's attention sensor (ADR 0630, ADR 0631): the
-//! fake answers what a test sets, lock and sleep included, and this computer's sensor reads without failing, answering `None` for what its OS
-//! cannot tell.
+//! Acceptance tests of #1281, #1283 and #1312 for desk-sys's attention sensor (ADR 0630, 0631,
+//! 0632): the fake answers what a test sets, lock, sleep and where sound goes included, and this
+//! computer's sensor reads without failing, answering `None` for what its OS cannot tell.
 
 use std::time::Duration;
 
 use desk_sys::attention::fake::FakeSensor;
-use desk_sys::attention::{Readings, Sensor, os};
+use desk_sys::attention::{Output, Readings, Sensor, os};
 
 #[test]
 fn the_fake_answers_what_it_is_told() {
@@ -46,6 +46,19 @@ fn the_fake_tells_lock_and_sleep() {
 }
 
 #[test]
+fn the_fake_tells_where_sound_goes() {
+    let fake = FakeSensor::new(Readings {
+        output: Some(Output::Headphones),
+        ..Readings::default()
+    });
+    assert_eq!(fake.read().output, Some(Output::Headphones));
+    fake.change(|r| r.output = Some(Output::Speakers));
+    assert_eq!(fake.read().output, Some(Output::Speakers));
+    fake.change(|r| r.output = None);
+    assert_eq!(fake.read().output, None);
+}
+
+#[test]
 fn this_computer_reads_without_panicking() {
     let sensor = os();
     let first = sensor.read();
@@ -58,6 +71,8 @@ fn this_computer_reads_without_panicking() {
     if cfg!(target_os = "linux") {
         // No app on Linux can tell who records from a microphone.
         assert_eq!(first.microphone, None);
+        // Nor where its sound goes.
+        assert_eq!(first.output, None);
     }
     if let (Some(a), Some(b)) = (first.idle, second.idle) {
         assert!(a < Duration::from_secs(60 * 60 * 24 * 365 * 10) && b < Duration::MAX);

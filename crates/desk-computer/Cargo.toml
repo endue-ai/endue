@@ -12,6 +12,8 @@ publish.workspace = true
 # crate needs them.
 
 [dependencies]
+# The person's home folder, read as the desk reads every variable (ADR 0694 application folders).
+desk-env.workspace = true
 # The primitives' error type and the bridge's codes; no desk-sys feature is turned on.
 desk-sys.workspace = true
 # Screenshots leave as PNG, encoded in Rust from the pixels the OS hands over.
@@ -95,7 +97,6 @@ objc2-screen-capture-kit = { version = "0.3.2", default-features = false, featur
 # AT-SPI and the desktop portals over D-Bus (zbus on a Tokio runtime of the driver's own, as
 # desk-sys's zbus), and X11's XTest, GetImage, RandR and EWMH (x11rb, pure Rust). ADR 0491.
 [target.'cfg(target_os = "linux")'.dependencies]
-desk-env.workspace = true
 serde.workspace = true
 futures-core = "0.3"
 tokio = { version = "1.54", default-features = false, features = ["rt-multi-thread", "time", "sync"] }

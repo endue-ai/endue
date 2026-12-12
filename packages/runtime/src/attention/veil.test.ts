@@ -1,10 +1,11 @@
-// Acceptance tests of #1281 and #1283: while the screen is shared, her HUD's host shows nothing, and
-// what it was last asked to show comes back after; a brief line shows on its own for a while and
-// gives way to her turn.
+// Acceptance tests of #1281, #1283 and #1312: while the screen is shared, her HUD's host shows
+// nothing, and what it was last asked to show comes back after; a brief line shows on its own for a
+// while and gives way to her turn; one rule says whether anything of hers shows over other apps.
 import type { AttentionState } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
 import type { HudHost, HudView } from "../eris/hud";
-import { Attention, OPEN } from "./state";
+import { ATTENTION_SETTINGS, WHILE_SHARING } from "./settings";
+import { Attention, OPEN, showsOverApps } from "./state";
 import { veilHud } from "./veil";
 
 const sharing: AttentionState = { ...OPEN, active: ["sharing"], voice: false, hud: false };
@@ -107,5 +108,27 @@ describe("her HUD while sharing", () => {
     expect(veiled.brief("그동안: 메일 한 통")).toBe(false);
     expect(shown.length).toBe(count + 2);
     veiled.dispose();
+  });
+
+  it("every surface follows one sharing rule", () => {
+    expect(showsOverApps(OPEN)).toBe(true);
+    expect(showsOverApps(sharing)).toBe(false);
+    expect(showsOverApps({ ...sharing, hud: true })).toBe(true);
+    // The HUD veil reads the same rule: shown, hidden while sharing, back after.
+    const shown: (HudView | null)[] = [];
+    const host: HudHost = { show: (v) => shown.push(v), reset: () => {}, acts: () => () => {} };
+    const attention = new Attention();
+    const veiled = veilHud(host, attention);
+    const view = { text: "보고서" } as unknown as HudView;
+    veiled.show(view);
+    attention.take(sharing);
+    expect(shown.at(-1)).toBe(null);
+    attention.take(OPEN);
+    expect(shown.at(-1)).toBe(view);
+    veiled.dispose();
+    // The while-sharing choice speaks for every surface she draws over other apps.
+    const said = ATTENTION_SETTINGS[WHILE_SHARING]?.description ?? "";
+    for (const surface of ["HUD", "marks", "answer cards", "progress lines"])
+      expect(said, surface).toContain(surface);
   });
 });

@@ -1,8 +1,9 @@
 /**
  * Eris's tasks in flight and the progress lines they get (JV-25, ADR 0670). Her newest turn, with
- * the work it handed to other agents (which goes on after the turn ends), and the routine runs the
- * person started. Each tick it shows how far along the turn is on her card's working line and her
- * HUD (a count and a percentage with a bar when the steps are known, else the step in words), and
+ * the work it handed to other agents (which goes on after the turn ends), the routine runs the
+ * person started and her protocols' runs (which say each step themselves). Each tick it shows how
+ * far along the turn is on her card's working line and her HUD (a count and a percentage with a bar
+ * when the steps are known, else the step in words), and
  * when a milestone's line is due (`Pacer`) it says it: aloud for a task asked by voice while her
  * voice is free (the room allows it, the person neither types nor speaks), else shown. A question
  * waiting for the person's answer goes first: no line while one waits. Her answer, once it starts,
@@ -56,6 +57,17 @@ export interface RunSeen {
   start: string;
 }
 
+/** A protocol's run (ADR 0622), as `protocol-run.ts` tells it as each step starts and as it ends. */
+export interface ProtocolSeen {
+  id: string;
+  phrase: string;
+  total: number;
+  /** Steps finished. */
+  done: number;
+  step?: string;
+  ended?: boolean;
+}
+
 export interface BoardDeps {
   lang(): Language;
   now(): number;
@@ -92,6 +104,8 @@ interface Task {
   speech?: { stop(): void };
   /** A routine run's name and calls. */
   routine?: { name: string; calls: number };
+  /** A protocol run's phrase: the run says each step itself, so the board says no lines. */
+  protocol?: string;
 }
 
 const handedOf = (rows: readonly Helper[]) =>
@@ -171,12 +185,27 @@ export class ProgressBoard implements TurnWatch {
       });
   }
 
+  /** A protocol's run moved: followed with its count until it ends. */
+  protocol(seen: ProtocolSeen): void {
+    const now = this.deps.now();
+    const was = this.#runs.get(seen.id);
+    if (seen.ended) {
+      if (was && was.ended === undefined) was.ended = now;
+      return;
+    }
+    const task = was ?? { started: now, spoken: false, pacer: new Pacer(now), facts: {} };
+    task.protocol = seen.phrase;
+    task.facts.plan = planOf(seen);
+    this.#runs.set(seen.id, task);
+  }
+
   /** "How far along?": her answer, and whether her card shows it; undefined when not that. */
   asked(text: string): { line: string; shown: boolean } | undefined {
     if (!asksProgress(text)) return undefined;
     const { lang, now } = this.deps;
     const at = now();
-    const t = this.#live();
+    // A running protocol is what the person waits on, even while one of its steps is her turn.
+    const t = this.#running().find((r) => r.protocol !== undefined) ?? this.#live();
     if (!t) {
       const last = [this.#turn, ...this.#runs.values()].some(
         (task) => task?.ended !== undefined && at - task.ended < DONE_MS,
@@ -206,8 +235,8 @@ export class ProgressBoard implements TurnWatch {
       const m = milestoneOf(this.#facts(t));
       this.#due(t, m, at, true);
     }
-    for (const run of this.#runs.values())
-      if (run.ended === undefined) this.#due(run, this.#routineMilestone(run), at, false);
+    for (const run of this.#running())
+      if (!run.protocol) this.#due(run, this.#routineMilestone(run), at, false);
   }
 
   dispose(): void {
@@ -226,10 +255,15 @@ export class ProgressBoard implements TurnWatch {
     this.#draw();
   }
 
-  /** The newest task still running: her turn (or its handed work), else a routine run. */
+  /** The newest task still running: her turn (or its handed work), else a routine or protocol run. */
   #live(): Task | undefined {
     if (this.#turn && this.#turn.ended === undefined) return this.#turn;
-    return [...this.#runs.values()].reverse().find((r) => r.ended === undefined);
+    return this.#running()[0];
+  }
+
+  /** The runs still going, newest first. */
+  #running(): Task[] {
+    return [...this.#runs.values()].reverse().filter((r) => r.ended === undefined);
   }
 
   #facts(t: Task): Facts {

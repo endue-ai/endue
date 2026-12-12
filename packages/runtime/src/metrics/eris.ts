@@ -1,14 +1,15 @@
 /**
- * What Eris's figure counts and answers about how she does (ADR 0666): a line about her day or a
- * missed call (`answer.ts`), and a hands-free command's mark as a request's end.
+ * What Eris's figure counts and answers about how she does (ADR 0666): a line about Eris herself
+ * (her day, a missed call, what she keeps: `keeps/answer.ts`), and a hands-free command's mark as
+ * a request's end.
  */
 import type { HandsFreeHeard, TalkDeps } from "../eris/talk-types";
-import { answerAboutHerself } from "./answer";
+import { answerOnHerOwn } from "../keeps/answer";
 import { countMetric, type MetricsCtx } from "./count";
 
 export { answerAboutHerself } from "./answer";
 
-type Ctx = Parameters<typeof answerAboutHerself>[0];
+type Ctx = Parameters<typeof answerOnHerOwn>[0];
 
 /** A hands-free command that ran, or could not, is a request too. */
 export function countMark(ctx: MetricsCtx, mark: NonNullable<HandsFreeHeard["mark"]>): void {
@@ -17,14 +18,15 @@ export function countMark(ctx: MetricsCtx, mark: NonNullable<HandsFreeHeard["mar
 }
 
 /**
- * Her spoken turn's deps with the counts around them: "오늘 어땠어?" or a missed call is answered
- * from her counts before the line goes on, and a hands-free command's mark is a request's end.
+ * Her spoken turn's deps with the counts around them: "오늘 어땠어?", a missed call or "나에 대해
+ * 뭘 알아?" is answered on the desk before the line goes on, and a hands-free command's mark is a
+ * request's end.
  */
 export function countTalk(ctx: Ctx, deps: TalkDeps): TalkDeps {
   return {
     ...deps,
     answer: (heard) => {
-      const own = answerAboutHerself(ctx, heard);
+      const own = answerOnHerOwn(ctx, heard);
       return own ? own.then((text) => ({ text })) : deps.answer(heard);
     },
     shown: (line, mark) => {

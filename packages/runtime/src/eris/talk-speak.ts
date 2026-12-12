@@ -3,15 +3,19 @@
  * ("네, 볼게요"); her answer is spoken sentence by sentence while the brain still streams it, and
  * each sentence shows as soul text when her voice begins it. The times from the person's last word
  * to her first sound (the ack's, and the answer's) are reported once her answer sounds. While her
- * voice plays through the desk, the person can cut in over her (`barge.ts`, ADR 0610). A turn
- * whose deps give no streaming voice says its answer whole, once it is in, as before.
+ * voice plays through the desk, the person can cut in over her (`barge.ts`, ADR 0610); "계속해"
+ * then goes on from the sentence she was in, and "다시 말해" says her last answer again
+ * (`talk-again.ts`, ADR 0612). A turn whose deps give no streaming voice says its answer whole,
+ * once it is in, as before.
  */
 import type { Language } from "@endue-ai/bridge";
 import { wordTimes } from "../bridge/browser";
+import type { WordTime } from "../bridge/types";
 import { ACK_AFTER_MS } from "./ack";
 import { Barge } from "./barge";
 import { syllablePulses } from "./mouth";
 import { ReplyStream } from "./reply-stream";
+import { Again } from "./talk-again";
 import type { Ear, Measured, Reply, Speech, SpeechQueue, TalkDeps } from "./talk-types";
 
 /** Speaking time per character when the answer has no timestamps (and to time syllables). */
@@ -24,6 +28,22 @@ export const SPEECH_GRACE_MS = 6000;
 
 /** Where a turn's answer stands: still to come, being said, said, or failed (`Reply.reason`). */
 export type Spoken = "thinking" | "speaking" | "said" | "failed";
+
+/** What she was saying when she was cut: the answer so far, and its words from her sentence on. */
+export interface Where {
+  turn: number;
+  text: string;
+  from: string;
+}
+
+const SENTENCE_END = /[.!?。！？\n]/gu;
+
+/** `text` from the start of the sentence that holds character `at`. */
+function sentenceFrom(text: string, at: number): string {
+  let start = 0;
+  for (const end of text.slice(0, at).matchAll(SENTENCE_END)) start = (end.index ?? 0) + 1;
+  return text.slice(start).trim();
+}
 
 export class Speaker {
   readonly #deps: TalkDeps;
@@ -57,6 +77,12 @@ export class Speaker {
   #run: Measured = { approximate: false };
   /** Sounds that began since the last frame: timed at the next frame, so never too early. */
   #marks: ["ack" | "answer", boolean][] = [];
+  /** The answer so far; the streamed sentence being said; a whole line's start and word times. */
+  #text = "";
+  #current = "";
+  #saying: { start: number; words: readonly WordTime[] } | undefined;
+  /** What "go on" and "say that again" pick up; it outlives every turn. */
+  readonly #pickUp = new Again();
 
   constructor(deps: TalkDeps, cut: (ear: Ear) => void) {
     this.#deps = deps;
@@ -90,17 +116,20 @@ export class Speaker {
   /** The answer so far, while the brain streams it. */
   soFar(turn: number, text: string): void {
     if (turn !== this.#turn || !this.#stream || this.#ended) return;
+    this.#text = text;
     this.#held.push(...this.#stream.more(text));
     this.#handOver();
   }
 
-  /** The whole answer. */
+  /** The whole answer. A cut one's grows what "go on" says. */
   answered(turn: number, reply: Reply): void {
+    if (!reply.reason) this.#pickUp.answer(turn, reply.text, turn === this.#turn && this.#brain);
     if (turn !== this.#turn) return;
     if (reply.reason) {
       this.#failed = reply;
       return;
     }
+    this.#text = reply.text;
     if (!this.#stream || (this.#given === 0 && !this.#held.length && !reply.text.trim())) {
       this.#dropQueue();
       this.#reply = reply;
@@ -171,6 +200,46 @@ export class Speaker {
     return this.#speaking;
   }
 
+  /** Whether a line of hers sounds now: her ack, or her answer. */
+  get voiced(): boolean {
+    return this.#acking || this.#speaking;
+  }
+
+  /** The person cut in over her at `now`: "go on" resumes from her sentence, once, next. */
+  cutAt(now: number): void {
+    this.#pickUp.cut(this.where(now));
+  }
+
+  /** A stop or a halt: "go on" has nothing to resume. */
+  drop(): void {
+    this.#pickUp.drop();
+  }
+
+  /** "Go on" or "say that again" as `line`: said with no brain; false when it is neither. */
+  again(turn: number, line: string): boolean {
+    const reply = this.#pickUp.take(line, this.#lang);
+    if (reply) this.answered(turn, reply);
+    return reply !== null;
+  }
+
+  /** What she is saying at `now`, for "go on" after a cut-in (ADR 0612); undefined when nothing. */
+  where(now: number): Where | undefined {
+    if (!this.#speaking || !this.#text.trim()) return undefined;
+    const text = this.#text;
+    if (this.#current) {
+      const at = text.indexOf(this.#current);
+      return { turn: this.#turn, text, from: at >= 0 ? text.slice(at).trim() : this.#current };
+    }
+    // A whole line: the last word begun by now, found in the text.
+    let at = 0;
+    for (const word of this.#saying?.words ?? []) {
+      if (word.at > now - (this.#saying?.start ?? now)) break;
+      const found = text.indexOf(word.word, at);
+      if (found >= 0) at = found + 1;
+    }
+    return { turn: this.#turn, text, from: sentenceFrom(text, at) };
+  }
+
   /** The turn ended, or was cut: nothing more of it is said. */
   stop(): void {
     this.#turn++;
@@ -192,6 +261,9 @@ export class Speaker {
     this.#until = 0;
     this.#run = { approximate: false };
     this.#marks = [];
+    this.#text = "";
+    this.#current = "";
+    this.#saying = undefined;
   }
 
   /** Times the sounds that began, from the person's last word; her answer's is reported. */
@@ -253,6 +325,7 @@ export class Speaker {
   #begun(turn: number, index: number, text: string, exact: boolean): void {
     if (turn !== this.#turn) return;
     if (index === 0 && this.#brain) this.#marks.push(["answer", exact]);
+    this.#current = text;
     this.#show(text, undefined);
   }
 
@@ -269,6 +342,8 @@ export class Speaker {
   /** A whole line: its soul text now, her voice when the soul text starts. */
   #line(reply: Reply): void {
     const start = this.#show(reply.text, reply.words);
+    const ms = MS_PER_CHAR[this.#lang] ?? LATIN_MS_PER_CHAR;
+    this.#saying = { start, words: reply.words?.length ? reply.words : wordTimes(reply.text, ms) };
     this.#reply = undefined;
     this.#voiceAt = { at: start, text: reply.text };
   }

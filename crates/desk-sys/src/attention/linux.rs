@@ -6,6 +6,8 @@
 //! - The camera: a process holding a `/dev/video*` device open, read from `/proc` (only the
 //!   person's own processes can be read, which is where a call runs), at most every 3 s.
 //! - The microphone, the screen captured and presenting: no way an app can read, so `None`.
+//! - Where sound goes (ADR 0632): PipeWire and PulseAudio name their ports differently on every
+//!   distribution, so `None`; the parts that care read it as speakers.
 
 use std::path::Path;
 use std::sync::Mutex;
@@ -85,6 +87,7 @@ impl Sensor for Linux {
             presenting: None,
             locked: None,
             asleep: saver.map(|(_, on)| on),
+            output: None,
         }
     }
 }

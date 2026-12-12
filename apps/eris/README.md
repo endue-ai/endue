@@ -17,7 +17,7 @@ Eris, the secretary. Built-in UI app in the community folder format.
 | `ui/hud.html`, `ui/hud.js`, `ui/hud.css` | Her HUD over other apps (ADR 0604), shown by the desk in a small window of its own: her ring, the words heard so far, the result with the number to say set apart, the choices, the follow-up window running out. No bridge: it moves its own window when dragged and sends the desk's `hud_*` commands; a double-click puts it back at the top |
 | `ui/timeline.js` | Paused Web Animations positioned from an injected clock (ADR 0013); holding none and no cue, it asks for no frame and its time stands still (#134) |
 | `ui/soul-text.css` | Shared styles for soul text and the orb: her words in the theme's roles (her gold is `chart-3`); her body reads the theme's `eris*` tokens where it stands, or their nearest roles |
-| `ui/assets/` | Copies of `brand/eris/*.svg` (brand licence) |
+| `ui/assets/` · `ui/recordings/` | Copies of `brand/eris/*.svg` (brand licence); her fixed lines in her voice, by `scripts/eris-voice/record-eris.mjs` (ADR 0697) |
 | `tests/` | Timing rules (vitest), the asset copies, and `theme.test.ts`: every colour, font, size, radius and duration comes from the theme's `--desk-*` tokens |
 
 The manifest declares the shortcut that summons Eris from any app (ADR 0280), read by the app:

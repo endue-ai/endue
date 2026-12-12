@@ -127,11 +127,12 @@ impl ErisVoice {
                 {
                     return Err("invalid first-run recording".into());
                 }
+                // The first run's lines, and Eris's recorded fixed lines (ADR 0697).
                 let path = crate::paths::app_dirs()
                     .into_iter()
-                    .map(|dir| {
-                        dir.join("onboarding/ui/recordings")
-                            .join(format!("{key}.wav"))
+                    .flat_map(|dir| {
+                        ["onboarding/ui/recordings", "eris/ui/recordings"]
+                            .map(|folder| dir.join(folder).join(format!("{key}.wav")))
                     })
                     .find(|path| path.is_file())
                     .ok_or("missing first-run recording")?;

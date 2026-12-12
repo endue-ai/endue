@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
-// Acceptance test of #1281 (JV-11): Settings › Eris voice › When she speaks says what she does now,
-// has a switch per signal (one this computer cannot tell says so) and the HUD's choice while
-// sharing; each writes the desk setting the core reads, in all six languages.
+// Acceptance tests of #1281, #1283 and #1312: Settings › Eris voice › When she speaks says what she
+// does now and where sound goes, has a switch per signal (one this computer cannot tell says so),
+// the away time, the choice while sharing and the timing notes with Forget; each writes the desk
+// setting the core reads, in all six languages.
 import { type AttentionState, type BridgeEvent, LANGUAGES } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
 import { CORE_SETTINGS } from "../core/defaults";
@@ -92,6 +93,44 @@ describe("Settings › When she speaks", () => {
     expect(settings.get(AWAY_AFTER)).toBe(15);
     settings.set(AWAY_AFTER, 2);
     expect(after.value).toBe("2");
+    rows.dispose();
+  });
+
+  it("where sound goes and the notes", async () => {
+    const settings = new Settings();
+    settings.setDefaults(CORE_SETTINGS);
+    let notes = 3;
+    const calls: string[] = [];
+    const bridge = {
+      call: async (method: string) => {
+        calls.push(method);
+        if (method === "attention.get")
+          return { state: { ...state, active: [], voice: true, output: "headphones" } };
+        if (method === "attention.notes")
+          return {
+            notes: Array.from({ length: notes }, () => ({ at: "", saidAt: "", signals: [] })),
+          };
+        const forgotten = notes;
+        notes = 0;
+        return { forgotten };
+      },
+      onEvent: () => () => {},
+    };
+    const rows = attentionRows({ settings, bridge: bridge as never, language: "ko" });
+    document.body.replaceChildren(rows.el);
+    const q = <T extends Element>(key: string) =>
+      rows.el.querySelector<T>(`[data-key="${key}"]`) as T;
+    for (let i = 0; i < 4; i++) await Promise.resolve();
+    expect(q("attention-now").textContent).toBe("지금: 말해도 돼요. 소리는 헤드폰으로 나가요.");
+    expect(q("attention-notes").textContent).toBe("타이밍 메모 3개");
+    q<HTMLButtonElement>("attention-forget").click();
+    for (let i = 0; i < 4; i++) await Promise.resolve();
+    expect(calls).toContain("attention.forget");
+    expect(q("attention-notes").textContent).toBe("타이밍 메모 없음");
+    expect(q<HTMLButtonElement>("attention-forget").disabled).toBe(true);
+    expect(rows.el.querySelector(`[data-setting="${switchKey("asked")}"] span`)?.textContent).toBe(
+      "말하지 말라고 한 때",
+    );
     rows.dispose();
   });
 });

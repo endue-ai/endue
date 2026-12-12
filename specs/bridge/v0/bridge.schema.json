@@ -100,6 +100,8 @@
         { "$ref": "brain.schema.json#/$defs/BrainRunRequest" },
         { "$ref": "brain.schema.json#/$defs/BrainStopRequest" },
         { "$ref": "brain.schema.json#/$defs/BrainHaltRequest" },
+        { "$ref": "brain.schema.json#/$defs/BrainUndoRequest" },
+        { "$ref": "brain.schema.json#/$defs/BrainActsRequest" },
         { "$ref": "brain.schema.json#/$defs/BrainAgentsListRequest" },
         { "$ref": "brain.schema.json#/$defs/BrainAgentsCardRequest" },
         { "$ref": "brain.schema.json#/$defs/BrainSpacesListRequest" },
@@ -345,7 +347,10 @@
         { "$ref": "phone.schema.json#/$defs/PhoneAsksRequest" },
         { "$ref": "phone.schema.json#/$defs/PhoneTellRequest" },
         { "$ref": "phone.schema.json#/$defs/PhoneLineTakenRequest" },
-        { "$ref": "attention.schema.json#/$defs/AttentionGetRequest" }
+        { "$ref": "attention.schema.json#/$defs/AttentionGetRequest" },
+        { "$ref": "attention.schema.json#/$defs/AttentionNoteRequest" },
+        { "$ref": "attention.schema.json#/$defs/AttentionNotesRequest" },
+        { "$ref": "attention.schema.json#/$defs/AttentionForgetRequest" }
       ]
     },
     "BridgeResponse": {

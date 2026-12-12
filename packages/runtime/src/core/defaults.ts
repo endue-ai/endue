@@ -2,6 +2,7 @@
 import { type KeyBinding, LANGUAGES, type SettingContribution } from "@endue-ai/bridge";
 import { ATTENTION_SETTINGS } from "../attention/settings";
 import { BRIEFING_SETTINGS } from "../briefing/settings";
+import { CHECK_SETTINGS } from "../eris/check";
 import { PROGRESS_SETTINGS } from "../eris/progress-settings";
 import { isSequence } from "../sequences/parse";
 
@@ -282,6 +283,8 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
   ...ATTENTION_SETTINGS,
   // How far along she is (ADR 0670): by voice, how often, the percentage.
   ...PROGRESS_SETTINGS,
+  // Her check before she says a task is done (ADR 0671).
+  ...CHECK_SETTINGS,
   [LIVE_SURFACES]: {
     kind: "integer",
     default: 8,

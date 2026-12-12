@@ -8,7 +8,16 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { $, $$, browser, expect } from "@wdio/globals";
-import { dataFile, inFrame, MODE, press, shellReady, waitForData } from "../support/desk";
+import {
+  BRAINS,
+  closeBrains,
+  dataFile,
+  inFrame,
+  openBrains,
+  press,
+  shellReady,
+  waitForData,
+} from "../support/desk";
 import { openApps } from "../support/windows";
 
 const ECHO_PORT = 8787;
@@ -70,15 +79,14 @@ describe("eris: a conversation outlives a relaunch, and goes on", () => {
   before(async () => {
     echo = await startEcho();
     await shellReady();
-    // The echo brain, picked in the rail as a person does (`persist.spec.ts`).
-    const brains = `${MODE} [data-popover=brain]`;
-    if (!(await $(brains).isExisting())) await press(`${MODE} [data-key=rail-brain]`);
-    await press(`${brains} [data-key=brain-echo]`);
+    // The echo brain, picked in the avatar's menu as a person does (`persist.spec.ts`).
+    await openBrains();
+    await press(`${BRAINS} [data-key=brain-echo]`);
     type Settings = { desk?: Record<string, unknown> };
     const picked = (value: unknown) =>
       (value as Settings | undefined)?.desk?.["brain.use"] === "echo";
     await waitForData("settings.json", picked, "brain.use: echo under desk");
-    if (await $(brains).isExisting()) await press(`${MODE} [data-key=rail-brain]`);
+    await closeBrains();
   });
 
   after(() => {

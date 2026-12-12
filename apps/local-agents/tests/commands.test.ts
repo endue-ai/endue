@@ -89,6 +89,7 @@ describe("the commands", () => {
         data: {
           id: `endue.local-agents.${name}`,
           invocationId,
+          caller: "desk",
           args: { agent: "claude" },
           ...data,
         },

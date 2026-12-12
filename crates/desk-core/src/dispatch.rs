@@ -60,6 +60,8 @@ impl Core {
             R::BrainRun(r) => (r.id, self.brain_run(caller, r.params)),
             R::BrainStop(r) => (r.id, self.brain_stop(caller, r.params)),
             R::BrainHalt(r) => (r.id, self.brain_halt(caller, r.params)),
+            R::BrainUndo(r) => (r.id, self.brain_undo(caller, r.params)),
+            R::BrainActs(r) => (r.id, self.brain_acts(caller, r.params)),
             R::BrainAgentsList(r) => (r.id, self.brain_agents_list(caller, r.params)),
             R::BrainAgentsCard(r) => (r.id, self.brain_agents_card(caller, r.params)),
             R::BrainSpacesList(r) => (r.id, self.brain_spaces_list(caller, r.params)),
@@ -368,6 +370,9 @@ impl Core {
             R::HandsStop(r) => (r.id, self.hands_stop(caller, r.params)),
             R::HandsPointer(r) => (r.id, self.hands_pointer(caller, r.params)),
             R::AttentionGet(r) => (r.id, self.attention_get(caller, r.params)),
+            R::AttentionNote(r) => (r.id, self.attention_note(caller, r.params)),
+            R::AttentionNotes(r) => (r.id, self.attention_notes(caller, r.params)),
+            R::AttentionForget(r) => (r.id, self.attention_forget(caller, r.params)),
         }
     }
 }

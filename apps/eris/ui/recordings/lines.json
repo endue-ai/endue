@@ -1,0 +1,12 @@
+{
+  "en-eris-talk-nothing": "I didn't catch that. Tap and try again.",
+  "en-eris-talk-refused": "I need the microphone to hear you. You can type instead.",
+  "en-eris-talk-unheard": "I can't turn speech into words on this computer yet. Type to me instead.",
+  "en-eris-talk-speechRefused": "macOS did not allow speech recognition. Turn it on for endue in System Settings, under Privacy & Security, Speech Recognition, or type to me.",
+  "en-eris-talk-failed": "I couldn't get an answer to that. Try again in a moment.",
+  "ko-eris-talk-nothing": "잘 안 들렸어요. 다시 말해 주세요.",
+  "ko-eris-talk-refused": "마이크 없이는 들을 수 없어요. 대신 입력해 주세요.",
+  "ko-eris-talk-unheard": "이 컴퓨터에서는 아직 말을 글로 바꿀 수 없어요. 대신 입력해 주세요.",
+  "ko-eris-talk-speechRefused": "macOS가 음성 인식을 허용하지 않았어요. 시스템 설정 › 개인정보 보호 및 보안 › 음성 인식에서 endue를 켜거나, 대신 입력해 주세요.",
+  "ko-eris-talk-failed": "답을 받아 오지 못했어요. 잠시 뒤에 다시 해 주세요."
+}

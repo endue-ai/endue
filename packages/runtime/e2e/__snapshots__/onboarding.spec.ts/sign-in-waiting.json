@@ -430,7 +430,7 @@
         "display": "flex",
         "visibility": "visible",
         "opacity": "1",
-        "transform": "matrix(0.8, 0, 0, 0.8, 0, -26)",
+        "transform": "matrix(0.8, 0, 0, 0.8, 0, -8)",
         "filter": "none",
         "color": "rgb(243, 241, 236)"
       },
@@ -634,6 +634,34 @@
               },
               "children": [
                 {
+                  "tag": "span",
+                  "class": "endue-id entry-brand",
+                  "style": {
+                    "display": "block",
+                    "visibility": "visible",
+                    "opacity": "1",
+                    "transform": "none",
+                    "filter": "none",
+                    "color": "rgb(243, 241, 236)"
+                  },
+                  "text": "endue ",
+                  "children": [
+                    {
+                      "tag": "b",
+                      "class": "id-mark",
+                      "style": {
+                        "display": "inline-block",
+                        "visibility": "visible",
+                        "opacity": "1",
+                        "transform": "none",
+                        "filter": "none",
+                        "color": "rgb(28, 26, 23)"
+                      },
+                      "text": "ID"
+                    }
+                  ]
+                },
+                {
                   "tag": "p",
                   "class": "entry-eyebrow",
                   "style": {
@@ -657,7 +685,37 @@
                     "filter": "none",
                     "color": "rgb(179, 175, 165)"
                   },
-                  "text": "Confirm this code on the endue ID page."
+                  "text": "Confirm this code on the  page.",
+                  "children": [
+                    {
+                      "tag": "span",
+                      "class": "endue-id",
+                      "style": {
+                        "display": "inline",
+                        "visibility": "visible",
+                        "opacity": "1",
+                        "transform": "none",
+                        "filter": "none",
+                        "color": "rgb(179, 175, 165)"
+                      },
+                      "text": "endue ",
+                      "children": [
+                        {
+                          "tag": "b",
+                          "class": "id-mark",
+                          "style": {
+                            "display": "inline-block",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "none",
+                            "filter": "none",
+                            "color": "rgb(28, 26, 23)"
+                          },
+                          "text": "ID"
+                        }
+                      ]
+                    }
+                  ]
                 },
                 {
                   "tag": "p",

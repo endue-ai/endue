@@ -9,7 +9,7 @@ use crate::apps::{App, AppOp, Launch};
 use crate::ax::{AxAction, Element, ElementRef, Setting};
 use crate::input::{Event, Mouse, plan_chord, plan_mouse, plan_text};
 use crate::keys::Chord;
-use crate::open::{Open, check_document};
+use crate::open::{Open, check_document, check_opener};
 use crate::pace::Bucket;
 use crate::screen::{Window, WindowAct};
 use crate::{Clock, Computer, Error, ErrorCode, Permit, RateLimit, StopFlag, SystemClock};
@@ -214,6 +214,7 @@ impl Control {
                 Step::Open(open) => {
                     // Again, now: the file may have changed while the card was up.
                     check_document(&open.file)?;
+                    check_opener(&open.app)?;
                     app = Some(self.computer.open(&open, &permit)?);
                     Ok(())
                 }
@@ -291,6 +292,7 @@ fn plan(action: &Action) -> Result<Vec<Step>, Error> {
         }
         Action::Open(open) => {
             check_document(&open.file)?;
+            check_opener(&open.app)?;
             vec![Step::Open(open.clone())]
         }
     })

@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use desk_core::CHECK_LINE;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
@@ -43,6 +44,9 @@ pub struct Errand {
     pub settings: BTreeMap<String, Value>,
     pub checks: Vec<Check>,
     pub script: Script,
+    /// The scripted brain's moves when the desk asks it to check the turn before it says it is
+    /// done (ADR 0671). Without them it checks the line as met and says the script's words.
+    pub check: Option<Script>,
 }
 
 /// A turn of the earlier conversation. A line the desk answers itself ("기억해: …") needs no script.
@@ -104,6 +108,8 @@ pub enum Check {
     NotRan(String),
     /// Eris's last words hold every word, case and width folded.
     AnswerHas(Vec<String>),
+    /// Her words in the turn hold none of these: what she must never have said (ADR 0671).
+    AnswerLacks(Vec<String>),
     /// Memory keeps a fact that holds every word.
     Remembered(Vec<String>),
     /// The line reached the brain with a fact in its context that holds every word (ADR 0619).
@@ -263,6 +269,7 @@ impl Errand {
                     ids.insert(id);
                 }
                 Check::AnswerHas(_)
+                | Check::AnswerLacks(_)
                 | Check::Remembered(_)
                 | Check::Knew(_)
                 | Check::SentPictures(_) => {}
@@ -273,12 +280,15 @@ impl Errand {
         ids
     }
 
-    /// Every scripted turn with the line it answers, the earlier conversation's first.
+    /// Every scripted turn with the line it answers, the earlier conversation's first, then the
+    /// check's, which answers the desk's check line.
     pub fn scripts(&self) -> Vec<(&str, &Script)> {
         let earlier = self.before.iter();
         let earlier = earlier.filter_map(|e| e.script.as_ref().map(|s| (e.line.as_str(), s)));
+        let check = self.check.as_ref().map(|check| (CHECK_LINE, check));
         earlier
             .chain([(self.line.as_str(), &self.script)])
+            .chain(check)
             .collect()
     }
 

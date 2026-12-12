@@ -1,6 +1,7 @@
 //! Documents opened in an app through Launch Services (ADR 0477): the default app for a file's
 //! type, or the app named by bundle id, then `openURLs:withApplicationAtURL:`. The file was
-//! checked to be a document before this is reached.
+//! checked to be a document before this is reached, and the app is refused when its role is running
+//! what it opens, a terminal or a script runner (ADR 0694).
 
 use std::path::Path;
 use std::sync::mpsc;
@@ -12,8 +13,8 @@ use objc2_app_kit::{NSRunningApplication, NSWorkspace, NSWorkspaceOpenConfigurat
 use objc2_foundation::{NSArray, NSBundle, NSError, NSString, NSURL};
 
 use super::apps::describe;
-use crate::apps::App;
-use crate::open::{Open, Opener};
+use crate::apps::{App, check_app_folder};
+use crate::open::{Open, Opener, check_opener};
 use crate::{Error, ErrorCode, not_found};
 
 /// How long an app may take to open a document.
@@ -59,6 +60,7 @@ pub(super) fn opener(file: &Path, app: Option<&str>) -> Result<Opener, Error> {
                 file.display()
             )));
         }
+        check_opener(&found)?;
         Ok(found)
     })
 }
@@ -67,11 +69,18 @@ pub(super) fn opener(file: &Path, app: Option<&str>) -> Result<Opener, Error> {
 struct Handed(Result<App, Error>);
 
 pub(super) fn open(open: &Open) -> Result<App, Error> {
+    check_opener(&open.app)?;
     let workspace = NSWorkspace::sharedWorkspace();
     let id = NSString::from_str(&open.app.bundle_id);
     let app_url = workspace
         .URLForApplicationWithBundleIdentifier(&id)
         .ok_or_else(|| not_found(format!("no app {} is installed", open.app.bundle_id)))?;
+    // The app that opens it is one the person installed, as a launch's is.
+    let real = app_url
+        .path()
+        .and_then(|p| std::fs::canonicalize(p.to_string()).ok())
+        .ok_or_else(|| not_found(format!("no app {} is installed", open.app.bundle_id)))?;
+    check_app_folder(&real)?;
     let urls = NSArray::from_retained_slice(&[file_url(&open.file)]);
     let (sender, receiver) = mpsc::channel::<Handed>();
     let what = open.to_string();

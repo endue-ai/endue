@@ -5,12 +5,14 @@
 //! granted, live. A run an agent, an MCP server or a routine asks for, through `agents.ask` or
 //! through the Local agents app's `ask` and `work` (the app passes the invocation to `proc.spawn`),
 //! is confined whatever the setting says (ADR 0665): to what its asker and the program's holder
-//! were both granted, plus what the program needs, under the asker's name.
+//! were both granted, plus what the program needs, under the asker's name. Where nothing confines,
+//! such a run starts only once the person let its asker run the program unconfined (ADR 0691); the
+//! person's own runs start as before.
 
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use desk_bridge::{LocalAgentAccess, LocalAgentId, Permission, ProcSpawnParams};
+use desk_bridge::{BridgeError, LocalAgentAccess, LocalAgentId, Permission, ProcSpawnParams};
 use desk_confine::{Availability, Confine, Decision, HostCheck, Policy, availability};
 
 use super::{Heard, spawn::CONFINED};
@@ -190,9 +192,11 @@ impl Core {
     }
 
     /// The confinement of a run of `agent`'s `program` in `folder` that `caller` asked for,
-    /// reading `images` too, where this system confines and the run is to be: the policy with the
-    /// variables its program gets, and what a failed run does. `args` lose the program's own
-    /// sandbox, which macOS does not nest in the desk's.
+    /// reading `images` too, where the run is to be confined: the policy with the variables its
+    /// program gets, and what a failed run does. `args` lose the program's own sandbox, which
+    /// macOS does not nest in the desk's. Where this system cannot confine, none: an agent's, an
+    /// MCP server's or a routine's run once the person let it run the program unconfined, refused
+    /// while they have not; the person's own as before.
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn local_confinement(
         &self,
@@ -203,13 +207,16 @@ impl Core {
         access: LocalAgentAccess,
         images: &[PathBuf],
         args: &mut Vec<String>,
-    ) -> Option<(Confined, Failed)> {
-        if availability() == Availability::None {
-            return None;
-        }
+    ) -> Result<Option<(Confined, Failed)>, BridgeError> {
         let Decision::Confined(holder) = self.local_ask_confined(caller, agent) else {
-            return None;
+            return Ok(None);
         };
+        if availability() == Availability::None {
+            if asker(caller).is_some() {
+                self.unconfined_here(&holder, needs::command(agent))?;
+            }
+            return Ok(None);
+        }
         let mut policy = match asker(caller) {
             Some(asker) => self.local_ask_policy(asker, agent, program, access),
             None => self.local_run_policy(agent, program, folder, access),
@@ -229,7 +236,7 @@ impl Core {
                 core.offer_unconfined(&holder, needs::command(agent), &heard);
             }
         });
-        Some(((confine, env), failed))
+        Ok(Some(((confine, env), failed)))
     }
 
     /// The program of Claude Code or Codex the Local agents app spawns with `params` for a pending

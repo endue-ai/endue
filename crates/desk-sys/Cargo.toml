@@ -115,10 +115,10 @@ hands = [
   "dep:objc2-vision",
 ]
 ## What the computer tells of the person for reading the room (ADR 0630): time since the last input
-## and the last key, a microphone used by another program, a camera running, the screen captured and
-## the OS's presenting state; only flags and timers, never a frame. CoreGraphics, Core Audio and
-## CoreMediaIO on macOS, user32, the shell and the privacy store on Windows, X11 and /proc on Linux,
-## and a fake.
+## and the last key, a microphone used by another program, a camera running, the screen captured,
+## the OS's presenting state and where sound goes; only flags and timers, never a frame. CoreGraphics,
+## Core Audio and CoreMediaIO on macOS, user32, the shell, Core Audio's endpoints and the privacy
+## store on Windows, X11 and /proc on Linux, and a fake.
 attention = ["dep:libc", "dep:windows", "dep:windows-registry", "dep:x11rb"]
 ## The person's macOS Shortcuts (ADR 0640): list them and run one by its identifier through
 ## macOS's own /usr/bin/shortcuts, text in on stdin and out on stdout; none elsewhere, and a fake.
@@ -313,6 +313,7 @@ windows = { version = "0.62", optional = true, features = [
   "Win32_System_Variant",
   "Win32_UI_Input_KeyboardAndMouse",
   "Win32_UI_Shell",
+  "Win32_UI_Shell_PropertiesSystem",
   "Win32_UI_WindowsAndMessaging",
 ] }
 windows-registry = { version = "0.6", optional = true }

@@ -7,6 +7,7 @@ import { signIn } from "./account.js";
 import { arrival, floor } from "./arrival.js";
 import { agents, buildFrame, connect, desk, placeAgent } from "./desk.js";
 import { $, Director, FIRST_RUN, reduced } from "./director.js";
+import { connectFile } from "./find.js";
 import { RESUMABLE, standing } from "./flow.js";
 import { greeting, microphone, name, showSkip } from "./meet.js";
 import { AGENTS, SAY, TIMES } from "./script.js";
@@ -41,6 +42,7 @@ function resume(d, saved) {
   if (built.frame) {
     buildFrame(d, 0, { instant: true });
     for (const id of d.state.connections) connect(d, id, 0);
+    for (const file of d.state.files ?? []) connectFile(d, file, 0);
   }
   if (built.agents) {
     for (const agent of AGENTS) placeAgent(d, agent, 0, { instant: true, dim: !agent.speaks });

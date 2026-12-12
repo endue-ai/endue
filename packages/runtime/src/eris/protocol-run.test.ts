@@ -1,11 +1,12 @@
 // Protocols at work (ADR 0622): a taught phrase is read back and kept on a yes, a clash is refused
 // unless the person's phrase wins, steps run in order, a failed step stops the run unless it may go
 // on, a halt stops it between steps, a step that cannot be taken back asks with its number, and
-// "<routine name> 실행" starts that routine.
+// "<routine name> 실행" starts that routine; "how far along?" names a running protocol's count.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type AskDeskOptions, askDesk, settle } from "./ask-desk-test";
 import { takeLine } from "./line-hooks";
 import { useLines } from "./lines";
+import { answerProgress, mountProgress } from "./progress-mount";
 import { mountProtocols } from "./protocol-run";
 import { PROTOCOLS, protocolsOf, VOICE_KNOWS } from "./protocols";
 
@@ -220,6 +221,34 @@ describe("running a protocol", () => {
     await settle(e);
     expect(e.order).toEqual([]);
     expect(e.said.at(-1)).toBe("work mode stopped at step 1: you said no. 0/2 done.");
+  });
+});
+
+describe("how far along a protocol is (#1322)", () => {
+  it('"how far along?" names its count while a step runs, and that it just finished after', async () => {
+    const d = await protocolDesk(workMode([step("open Terminal"), step("open Mail")]));
+    const progress = mountProgress(d.ctx as never, {
+      card: { running: () => false, at: () => undefined, progress: () => {} },
+      show: () => {},
+      every: () => () => {},
+    });
+    offs.push(progress.dispose);
+    let finish = () => {};
+    d.lines(() => new Promise((end) => (finish = () => end({ text: "ok" }))));
+    await d.take("work mode");
+    await settle(d);
+    expect(answerProgress(d.ctx, "how far along?")?.line).toBe(
+      "0 of 2 done, 0%. Now: open Terminal. 0 s in.",
+    );
+    finish();
+    await settle(d);
+    expect(answerProgress(d.ctx, "how far along?")?.line).toBe(
+      "1 of 2 done, 50%. Now: open Mail. 0 s in.",
+    );
+    finish();
+    await settle(d);
+    expect(d.said.at(-1)).toBe("work mode is done (2/2).");
+    expect(answerProgress(d.ctx, "how far along?")?.line).toBe("That just finished.");
   });
 });
 

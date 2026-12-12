@@ -42,6 +42,7 @@ fn here() -> Readings {
         presenting: None,
         locked: Some(false),
         asleep: Some(false),
+        output: None,
     }
 }
 

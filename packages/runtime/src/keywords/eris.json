@@ -158,5 +158,53 @@
     "zh": ["主动提醒次数", "忽略的提醒", "提醒统计"],
     "fr": ["combien de fois Eris a parlé", "rappels ignorés", "statistiques"],
     "de": ["wie oft Eris sprach", "verworfene Hinweise", "Statistik"]
+  },
+  "desk.eris.metrics.read": {
+    "en": ["how are you doing", "quality", "how well", "missed calls"],
+    "ko": ["품질 지표", "얼마나 잘했어", "오늘 어땠어", "놓친 호출"],
+    "ja": ["品質", "調子はどう", "どれだけうまく"],
+    "zh": ["表现", "质量", "做得怎么样"],
+    "fr": ["qualité", "comment ça va", "appels manqués"],
+    "de": ["Qualität", "wie läuft es", "verpasste Rufe"]
+  },
+  "desk.eris.keeps.read": {
+    "en": ["what do you know about me", "what you keep", "my data", "privacy"],
+    "ko": ["나에 대해 뭘 알아", "기억하는 것", "내 정보", "개인정보"],
+    "ja": ["私について何を知ってる", "覚えていること", "個人情報"],
+    "zh": ["你知道我什么", "记住的内容", "个人信息"],
+    "fr": ["que sais-tu de moi", "ce que tu gardes", "vie privée"],
+    "de": ["was weißt du über mich", "was du behältst", "Datenschutz"]
+  },
+  "desk.promise.add": {
+    "en": ["remind me", "set a timer", "tell me when"],
+    "ko": ["알려 줘", "타이머 맞춰 줘", "끝나면 말해 줘"],
+    "ja": ["教えて", "タイマーをセット", "終わったら知らせて"],
+    "zh": ["提醒我", "设个计时器", "到时候告诉我"],
+    "fr": ["rappelle-moi", "mets un minuteur", "préviens-moi quand"],
+    "de": ["erinnere mich", "Timer stellen", "sag mir wenn"]
+  },
+  "desk.promise.list": {
+    "en": ["my reminders", "timers running", "what you will tell me"],
+    "ko": ["알림 목록", "타이머 뭐 있어", "약속 목록"],
+    "ja": ["リマインダー一覧", "タイマーの一覧", "約束の一覧"],
+    "zh": ["提醒列表", "有哪些计时器", "我的提醒"],
+    "fr": ["mes rappels", "minuteurs en cours", "liste des rappels"],
+    "de": ["meine Erinnerungen", "laufende Timer", "Erinnerungsliste"]
+  },
+  "desk.promise.cancel": {
+    "en": ["cancel the reminder", "stop the timer", "never mind the reminder"],
+    "ko": ["알림 취소", "타이머 꺼 줘", "약속 취소"],
+    "ja": ["リマインダーを取り消す", "タイマーを止めて", "約束を取り消す"],
+    "zh": ["取消提醒", "停止计时器", "不用提醒了"],
+    "fr": ["annule le rappel", "arrête le minuteur", "oublie le rappel"],
+    "de": ["Erinnerung löschen", "Timer stoppen", "Erinnerung abbrechen"]
+  },
+  "desk.promise.postpone": {
+    "en": ["snooze", "remind me later", "push the reminder back"],
+    "ko": ["나중에 다시 알려 줘", "알림 미뤄 줘", "조금 있다가"],
+    "ja": ["あとで知らせて", "リマインダーを延ばす", "スヌーズ"],
+    "zh": ["稍后提醒", "推迟提醒", "过会儿再说"],
+    "fr": ["rappelle-moi plus tard", "repousse le rappel", "plus tard"],
+    "de": ["später erinnern", "Erinnerung verschieben", "schlummern"]
   }
 }

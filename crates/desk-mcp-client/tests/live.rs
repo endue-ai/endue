@@ -14,7 +14,8 @@ use serde_json::{Value, json};
 const WAIT: Duration = Duration::from_secs(30);
 const FIXTURE: &str = env!("CARGO_BIN_EXE_desk-mcp-fixture");
 
-/// Answers every spawn question with `yes`, and counts them.
+/// Answers every spawn question with `yes`, and counts them; the card that lets a program run
+/// unconfined, asked where nothing confines (ADR 0691), is not counted.
 #[derive(Clone, Default)]
 struct Person {
     no: Arc<AtomicBool>,
@@ -23,7 +24,7 @@ struct Person {
 
 impl Prompter for Person {
     fn ask(&self, _: &str, permission: &Permission, _: &str) -> bool {
-        if matches!(permission, Permission::ProcSpawn(_)) {
+        if matches!(permission, Permission::ProcSpawn(s) if s.unconfined != Some(true)) {
             self.asked.fetch_add(1, Ordering::SeqCst);
         }
         !self.no.load(Ordering::SeqCst)

@@ -3798,25 +3798,91 @@ export interface AttentionGetResult {
   state: AttentionState;
 }
 
+/** Keep a timing note: the person said she should not have spoken first then (ADR 0632). The core keeps the app in front and the signals of the moment she spoke. Only the runtime may call it. */
+export interface AttentionNoteRequest {
+  id: RequestId;
+  method: "attention.note";
+  params: AttentionNoteParams;
+}
+
+/** Parameters of attention.note. */
+export interface AttentionNoteParams {
+  /** When she spoke first (RFC 3339): the note keeps the moment then, from the last two minutes. */
+  saidAt: string;
+  /** What she said. */
+  line?: string;
+}
+
+/** Result of attention.note. */
+export interface AttentionNoteResult {
+  note: AttentionNote;
+}
+
+/** The timing notes kept on this computer, newest first (at most 200). Only the runtime may call it. */
+export interface AttentionNotesRequest {
+  id: RequestId;
+  method: "attention.notes";
+  params: AttentionNotesParams;
+}
+
+/** Parameters of attention.notes. */
+export type AttentionNotesParams = Record<string, never>;
+
+/** Result of attention.notes. */
+export interface AttentionNotesResult {
+  notes: AttentionNote[];
+}
+
+/** Forget every timing note. Only the runtime may call it. */
+export interface AttentionForgetRequest {
+  id: RequestId;
+  method: "attention.forget";
+  params: AttentionForgetParams;
+}
+
+/** Parameters of attention.forget. */
+export type AttentionForgetParams = Record<string, never>;
+
+/** Result of attention.forget. */
+export interface AttentionForgetResult {
+  /** How many notes went. */
+  forgotten: number;
+}
+
+/** A timing note: the moment she spoke first and the person said not then. */
+export interface AttentionNote {
+  /** When the person said it (RFC 3339). */
+  at: string;
+  /** When she had spoken (RFC 3339). */
+  saidAt: string;
+  /** The signals that held when she spoke, idle left out. */
+  signals: AttentionSignal[];
+  /** The app in front when she spoke, when the desk knew it. */
+  app?: string;
+  /** What she said. */
+  line?: string;
+}
+
 /** What the desk tells of the person now, and what it means for Eris. A signal whose switch (the desk setting eris.attention.<signal>) is off is never active. */
 export interface AttentionState {
   /** The signals that hold now, in the order of AttentionSignal. */
   active: AttentionSignal[];
   /** The signals this computer cannot tell now (no way on this OS, or nothing to read them from, as speaking while nothing listens). */
   unknown: AttentionSignal[];
-  /** Whether she may speak aloud first now: false while meeting, sharing, presenting, speaking, typing, focus or away holds. */
+  /** Whether she may speak aloud first now: false while meeting, sharing, presenting, speaking, typing, focus, away or asked holds. */
   voice: boolean;
-  /** Whether her HUD may show now: false while sharing holds and the desk setting eris.attention.while-sharing is nothing. */
+  /** Whether her surfaces over other apps may show now (her HUD, overlay marks, answer cards, progress lines; ADR 0632): false while sharing holds and the desk setting eris.attention.while-sharing is nothing. */
   hud: boolean;
   /** Whether her ear may stay open for her name (ADR 0631): false while the screen is locked or the displays sleep. */
   listen: boolean;
+  output?: AttentionOutput;
   /** The meeting app's name, while meeting holds and the desk knows it. */
   app?: string;
   /** When the state last changed (RFC 3339). */
   since: string;
 }
 
-/** What the desk tells of the person: meeting (a meeting app in front, or the microphone or camera used by another app), sharing (the screen shared or recorded), presenting (another app full screen in front), speaking (a voice in the desk's own microphone), typing (keys in a burst), focus (the desk's or the OS's do-not-disturb), idle (no input for a minute) and away (no input for the away time, the desk setting eris.attention.away-after, or the screen locked or asleep; ADR 0631). */
+/** What the desk tells of the person: meeting (a meeting app in front, or the microphone or camera used by another app), sharing (the screen shared or recorded), presenting (another app full screen in front), speaking (a voice in the desk's own microphone), typing (keys in a burst), focus (the desk's or the OS's do-not-disturb), idle (no input for a minute) and away (no input for the away time, the desk setting eris.attention.away-after, or the screen locked or asleep; ADR 0631), and asked (the person asked her not to speak first in this moment: a timing note with the same app in front and the same signals; ADR 0632). */
 export type AttentionSignal =
   | "meeting"
   | "sharing"
@@ -3825,7 +3891,11 @@ export type AttentionSignal =
   | "typing"
   | "focus"
   | "idle"
-  | "away";
+  | "away"
+  | "asked";
+
+/** Where sound goes now (ADR 0632): headphones (wired, Bluetooth, a headset) or speakers, from the OS's output device. Absent from the state where the OS does not say. */
+export type AttentionOutput = "headphones" | "speakers";
 
 /** The attention state changed. Reaches the runtime alone. */
 export interface AttentionChangedEvent {
@@ -4300,6 +4370,63 @@ export interface BrainHalted {
   agents: string[];
   computer: boolean;
 }
+
+/** Take back what Eris did for the person's last request, or do it again (JV-19, ADR 0655): every undoable act of her newest request that still has one (one turn, one routine run) is undone as one group, newest first, and the answer names what cannot be undone. Only the runtime calls it, as brain.halt. */
+export interface BrainUndoRequest {
+  id: RequestId;
+  method: "brain.undo";
+  params: BrainUndoParams;
+}
+
+/** Parameters of brain.undo. redo does again what the newest undone request of hers took back, oldest first. */
+export interface BrainUndoParams {
+  redo?: boolean;
+}
+
+/** Result of brain.undo: the request it was about (absent when there was nothing to undo or redo), the titles of the acts taken back or done again, the titles of its acts that cannot be undone, the later changes of others that touch the same things and so kept it from undoing anything, the inverse or redo invocations it started (their answers reach the runtime as cmd.answered), and why it stopped half way. */
+export interface BrainUndoResult {
+  request?: string;
+  done: string[];
+  kept: string[];
+  after?: string[];
+  invocations?: string[];
+  error?: string;
+}
+
+/** What Eris did for the person's last requests (JV-19, ADR 0655), newest first: each act and whether it can be undone. Kept in memory only. Only the runtime calls it. */
+export interface BrainActsRequest {
+  id: RequestId;
+  method: "brain.acts";
+  params: BrainActsParams;
+}
+
+/** Parameters of brain.acts: how many requests, newest first (5 when absent). */
+export interface BrainActsParams {
+  limit?: number;
+}
+
+/** Result of brain.acts: her requests that did something, newest first. */
+export interface BrainActsResult {
+  requests: BrainActs[];
+}
+
+/** One request of the person's that Eris acted on: their line (or the routine's name), when she last acted on it, whether a halt stopped it, and her acts in order. */
+export interface BrainActs {
+  request: string;
+  at: string;
+  stopped?: boolean;
+  acts: BrainAct[];
+}
+
+/** One act of hers: the command, its title, and whether it can be undone. */
+export interface BrainAct {
+  command: CommandId;
+  title: string;
+  undo: BrainActUndo;
+}
+
+/** Whether an act can be undone: can (it is on the desk's undo stack), cannot (it is irreversible, or acts on the computer with no inverse: a click, typing, keys, a drag), nothing (it changed nothing to take back: opened or showed something), undone (it was taken back). */
+export type BrainActUndo = "can" | "cannot" | "nothing" | "undone";
 
 /** Ask the brain one question and get the answer as structured values: the arguments it calls the caller's tool with. */
 export interface BrainAskRequest {
@@ -4848,6 +4975,8 @@ export type BridgeRequest =
   | BrainRunRequest
   | BrainStopRequest
   | BrainHaltRequest
+  | BrainUndoRequest
+  | BrainActsRequest
   | BrainAgentsListRequest
   | BrainAgentsCardRequest
   | BrainSpacesListRequest
@@ -5093,7 +5222,10 @@ export type BridgeRequest =
   | PhoneAsksRequest
   | PhoneTellRequest
   | PhoneLineTakenRequest
-  | AttentionGetRequest;
+  | AttentionGetRequest
+  | AttentionNoteRequest
+  | AttentionNotesRequest
+  | AttentionForgetRequest;
 
 /** The answer to one request: a result, or an error. */
 export type BridgeResponse = BridgeSuccess | BridgeFailure;
@@ -5564,7 +5696,7 @@ export interface CmdAnsweredData {
   error?: CommandFailure;
 }
 
-/** A name the caller chooses for several file changes that are one step for the person (a paste, a drop of several entries). */
+/** A name the caller chooses for several file changes that are one step for the person (a paste, a drop of several entries), or the desk's name for the changes one request of Eris's made (JV-19, ADR 0655). */
 export type UndoGroup = string;
 
 /** One invocation on the desk's undo stack: what ran, with what, what it answered, who ran it and when, and the command that undoes it. */
@@ -5580,8 +5712,10 @@ export interface UndoEntry {
   at: string;
   /** The command that undoes it: its `undo`, or fs.restore for a write. */
   inverse: CommandId;
-  /** The group the caller gave a rename or a copy: entries next to each other on the stack with the same caller and group are undone and redone as one step. */
+  /** The group the caller gave a rename or a copy, or the desk gave every change of one request of Eris's: entries next to each other on the stack with the same caller and group (file operations, or entries that carry a request) are undone and redone as one step. */
   group?: UndoGroup;
+  /** The person's request a group of Eris's changes was made for: their line, or the routine's name (JV-19, ADR 0655). */
+  request?: string;
 }
 
 /** Undo the newest entry of the desk's undo stack, whoever pushed it: run its inverse with { args, result }. */
@@ -8948,6 +9082,8 @@ export interface ProcSpawnParams {
   pty?: PtySize;
   /** The pending approved command invocation that named this program and its arguments. Valid for one matching spawn by its provider. */
   invocationId?: string;
+  /** With invocationId: the other pending invocations of the provider's commands this spawn may serve, when the app cannot tell which one it serves (several handled at once). The program runs within the grants of every agent, MCP server and routine these and invocationId were called by, at once (ADR 0692). */
+  alsoServing?: string[];
   scope: ProcSpawnPermission;
 }
 
@@ -13547,6 +13683,8 @@ export interface BridgeMethodMap {
   "brain.run": { params: BrainRunParams; result: BrainRunResult };
   "brain.stop": { params: BrainStopParams; result: BrainStopResult };
   "brain.halt": { params: BrainHaltParams; result: BrainHaltResult };
+  "brain.undo": { params: BrainUndoParams; result: BrainUndoResult };
+  "brain.acts": { params: BrainActsParams; result: BrainActsResult };
   "brain.agents.list": { params: BrainAgentsListParams; result: BrainAgentsListResult };
   "brain.agents.card": { params: BrainAgentsCardParams; result: BrainAgentsCardResult };
   "brain.spaces.list": { params: BrainSpacesListParams; result: BrainSpacesListResult };
@@ -13916,6 +14054,9 @@ export interface BridgeMethodMap {
   "phone.tell": { params: PhoneTellParams; result: PhoneTellResult };
   "phone.lineTaken": { params: PhoneLineTakenParams; result: PhoneLineTakenResult };
   "attention.get": { params: AttentionGetParams; result: AttentionGetResult };
+  "attention.note": { params: AttentionNoteParams; result: AttentionNoteResult };
+  "attention.notes": { params: AttentionNotesParams; result: AttentionNotesResult };
+  "attention.forget": { params: AttentionForgetParams; result: AttentionForgetResult };
 }
 
 /** A bridge method name. */
@@ -13994,6 +14135,8 @@ export const BRIDGE_METHODS = [
   "brain.run",
   "brain.stop",
   "brain.halt",
+  "brain.undo",
+  "brain.acts",
   "brain.agents.list",
   "brain.agents.card",
   "brain.spaces.list",
@@ -14240,4 +14383,7 @@ export const BRIDGE_METHODS = [
   "phone.tell",
   "phone.lineTaken",
   "attention.get",
+  "attention.note",
+  "attention.notes",
+  "attention.forget",
 ] as const satisfies readonly BridgeMethod[];

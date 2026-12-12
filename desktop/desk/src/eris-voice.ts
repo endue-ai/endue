@@ -101,6 +101,8 @@ export function nativeVoice(): ErisVoiceHost {
     pick: (voice) => call("pick", { voice }),
     speak: (text, lang, voice) =>
       playback("speak", crypto.randomUUID(), voice ? { text, lang, voice } : { text, lang }),
+    // Her recorded fixed lines (ADR 0697), played by the shell from apps/eris/ui/recordings.
+    recording: (key) => playback("recording", `recording-${crypto.randomUUID()}`, { key }),
     cloud: cloudVoice(),
   };
 }

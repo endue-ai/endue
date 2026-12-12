@@ -174,5 +174,13 @@
     "zh": ["GitHub", "议题", "拉取请求", "审查请求"],
     "fr": ["GitHub", "tickets", "demandes de fusion", "revues"],
     "de": ["GitHub", "Issues", "Pull Requests", "Review-Anfragen"]
+  },
+  "desk.search.reveal": {
+    "en": ["show in Finder", "reveal the file", "where is it"],
+    "ko": ["파일 위치 보기", "폴더에서 보기", "어디 있는지 보여 줘"],
+    "ja": ["フォルダで表示", "ファイルの場所", "場所を見せて"],
+    "zh": ["在文件夹中显示", "显示文件位置", "在哪里"],
+    "fr": ["afficher dans le Finder", "montrer le fichier", "où est-il"],
+    "de": ["im Finder zeigen", "Datei zeigen", "wo liegt"]
   }
 }

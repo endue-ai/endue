@@ -1,7 +1,7 @@
 //! The desk's own commands the errands use, as the runtime registers them for agents (provider
 //! `desk`): the words and schemas copied from packages/runtime (`shell/desk-view.ts`,
-//! `arrange/commands.ts`, `agent-specs.ts`, `eris/delegation.ts`, `policies/clipboard.ts`;
-//! desk.windows.list's shortened).
+//! `arrange/commands.ts`, `agent-specs.ts`, `eris/delegation.ts`, `eris/check.ts`,
+//! `policies/clipboard.ts`; desk.windows.list's shortened).
 //! A brain reads these words, so a change there is copied here. Their keywords are not copied: they
 //! are the runtime's keyword table itself (`packages/runtime/src/keywords/*.json`, ADR 0495), in the
 //! desk's six languages.
@@ -164,6 +164,22 @@ pub fn commands() -> Vec<DeskCommand> {
                 &["tasks"],
             ),
             read_only: false,
+            irreversible: false,
+        },
+        DeskCommand {
+            id: "desk.eris.check",
+            description: "Before you say that a task which changed something is done, check it against what the person asked: give each part of the request with its state (met: what a tool answered shows it; fixed: it was missed and you did it now; missing: it is not done) and the evidence, such as what a tool answered or what you read back. Call it again with every part after you fix one. It answers how many parts are missing and what to say: never that a missing part is done.",
+            args: object(
+                json!({ "parts": { "type": "array", "minItems": 1, "maxItems": 12,
+                    "items": object(
+                        json!({ "part": { "type": "string", "minLength": 1, "maxLength": 200 },
+                            "state": choice(&["met", "fixed", "missing"]),
+                            "evidence": { "type": "string", "maxLength": 300 } }),
+                        &["part", "state"],
+                    ) } }),
+                &["parts"],
+            ),
+            read_only: true,
             irreversible: false,
         },
         DeskCommand {

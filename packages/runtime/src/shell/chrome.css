@@ -186,18 +186,70 @@
    rail's counts sit. */
 .bar-fleet-count { top: 0; right: -2px; }
 
-/* Rail */
+/* Rail: live tiles (ADR 0710) */
 
 .rail { right: var(--bar-inset); }
-/* A state dot at the button's bottom right, ringed 2px in the bar's colour so it reads over the
-   icon; a theme's outline of its dots (a light one's) stays next to the dot. */
-.rail-dot {
-  position: absolute;
-  right: 5px;
-  bottom: 5px;
-  box-shadow: 0 0 0 1px var(--desk-dot-outline), 0 0 0 2px var(--desk-card);
+/* A tile: one value over one word in a square 8 larger than a button (44 with the default theme),
+   room for four CJK characters under it. Five tiles and Arrange keep the rail as tall as its seven
+   icons were (318), which the canvas map under it counts on (draw_map.rs). Its border fills as far
+   as its amount (Rail.ts' ring). */
+.float-bar .rail-tile {
+  position: relative;
+  width: calc(var(--bar-button) + var(--space-2));
+  height: calc(var(--bar-button) + var(--space-2));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 0;
+  color: var(--desk-text);
+  font-variant-numeric: tabular-nums;
 }
-.rail-badge { top: 0; right: -2px; }
+.rail-value {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+.rail-value.is-glyph { display: flex; }
+.rail-word {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--text-2xs);
+  line-height: 1;
+  color: var(--desk-text-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.rail-amount {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  pointer-events: none;
+}
+.rail-amount rect { stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.rail-amount-track { stroke: var(--desk-border); }
+.rail-amount-fill { stroke: var(--desk-text-muted); stroke-linecap: round; }
+/* Colour only where the tile needs the person: soon (warning), now (danger), Eris at it (star). */
+.rail-tile[data-tone="warning"] { background: var(--desk-warning-soft); }
+.rail-tile[data-tone="warning"] :is(.rail-value, .rail-word) { color: var(--desk-warning-text); }
+.rail-tile[data-tone="warning"] .rail-amount-fill { stroke: var(--desk-warning-text); }
+.rail-tile[data-tone="danger"] { background: var(--desk-danger-soft); }
+.rail-tile[data-tone="danger"] :is(.rail-value, .rail-word) { color: var(--desk-danger-text); }
+.rail-tile[data-tone="danger"] .rail-amount-fill { stroke: var(--desk-danger-text); }
+.rail-tile[data-tone="star"] .rail-value { color: var(--desk-star); }
+.rail-tile[data-tone="star"] .rail-amount-fill { stroke: var(--desk-star); }
+.rail-tile[data-tone]:hover:not(:disabled) {
+  background: linear-gradient(var(--desk-hover), var(--desk-hover)) var(--tone-face, transparent);
+}
+.rail-tile[data-tone="warning"] { --tone-face: var(--desk-warning-soft); }
+.rail-tile[data-tone="danger"] { --tone-face: var(--desk-danger-soft); }
+/* A tile's card: its title, its rows, then its buttons in a row that wraps. */
 .rail-popover {
   position: absolute;
   right: var(--bar-reach);
@@ -206,9 +258,18 @@
   display: grid;
   gap: 2px;
 }
-/* A segment is one line high, so a brain's name never breaks: the popover is as wide as they need. */
-.rail-popover[data-popover="brain"] {
-  width: min-content;
-  min-width: 280px;
-}
 .rail-popover .segment { white-space: nowrap; }
+.rail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-2);
+}
+.rail-event-time {
+  flex: none;
+  min-width: calc(var(--space-10) + var(--space-1));
+  color: var(--desk-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.rail-empty { padding: var(--space-1) var(--space-2); color: var(--desk-text-muted); }

@@ -1,7 +1,8 @@
 /**
  * Progress lines on the desk (JV-25, ADR 0670): the board of Eris's tasks in flight
  * (`progress-board.ts`), fed by her turns, read from the settings, the room and the person's typing,
- * drawn on her card and HUD, said with her voice. The brain tells its plan with
+ * drawn on her card and HUD (the veiled one, so nothing shows over a shared screen, ADR 0632), said
+ * with her voice and told to the room as said first. The brain tells its plan with
  * `desk.eris.progress` (a protocol's steps may too, as the desk's own caller); routine runs the
  * person started come from routines.changed. "How far along?" is answered by `answerProgress`,
  * before a line becomes a turn, wherever the person types or speaks.
@@ -64,6 +65,7 @@ export function mountProgress(
   const { store } = ctx;
   const settings = ctx.runtime.settings;
   const lang = () => store.get().lang;
+  const { speak } = parts;
   const board = new ProgressBoard({
     lang,
     now: () => ctx.ticker.now(),
@@ -80,7 +82,16 @@ export function mountProgress(
     // Her question in front of the person (ADR 0621) or her offer (ADR 0625) goes first.
     waiting: () =>
       asksFor(store).asked() !== undefined || offersFor(store).pending(ctx.wall()) !== undefined,
-    ...(parts.speak ? { speak: parts.speak } : {}),
+    ...(speak
+      ? {
+          speak: (line: string) => {
+            const speech = speak(line);
+            // A line she says first, so "그땐 말하지 마" and "왜 지금 말했어?" can name it (ADR 0632).
+            if (speech) ctx.attention?.spoke(line, ctx.wall());
+            return speech;
+          },
+        }
+      : {}),
     show: parts.show,
     ...(parts.announce ? { announce: parts.announce } : {}),
   });

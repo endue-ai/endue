@@ -10,9 +10,9 @@
  * to thinking to speaking. Where her name opens her ear, a line that ran keeps it open for the
  * follow-up window (ADR 0601): the next line needs no name, and silence through it ends it without a
  * word. A line ends by what was heard (`endpoint.ts`, ADR 0611): a complete one after a short
- * pause, an unfinished one after a longer one. Her answer is spoken by `talk-speak.ts`: an ack when
- * the brain is late, the answer as it streams, and the person cutting in over her (ADR 0610). Time
- * comes in through `toggle(now)` and `update(now)`, so tests drive it frame by frame.
+ * pause, an unfinished one after a longer one. Her answer is spoken by `talk-speak.ts` (ADR 0611),
+ * and the person may cut in over her (ADR 0610) or while she works (`cutIn`, ADR 0612). Time comes
+ * in through `toggle(now)` and `update(now)`, so tests drive it frame by frame.
  */
 import { LANGUAGES, type Language, spokenLanguage } from "@endue-ai/bridge";
 import type { Bands } from "../bridge/types";
@@ -26,15 +26,7 @@ export type TalkPhase = "off" | "asking" | "listening" | "thinking" | "speaking"
 /** A language she hears and speaks: every one of the desk's (ADR 0458, ADR 0493). */
 export type TalkLang = Language;
 
-export type {
-  Ear,
-  HandsFree,
-  HandsFreeHeard,
-  Opened,
-  Reply,
-  Speech,
-  TalkDeps,
-} from "./talk-types";
+export type { Ear, HandsFree, HandsFreeHeard, Opened, Reply, Speech, TalkDeps } from "./talk-types";
 
 /** Mean band energy above this is speech. */
 export const SPEECH_LEVEL = 0.1;
@@ -89,8 +81,10 @@ export class Talk {
   #window = 0;
   /** Her ear opened this turn, so a follow-up window may open after it. */
   #opened = false;
-  /** This listen follows a cut-in: silence after it ends the turn without a word. */
+  /** This listen follows a cut-in: silence after it ends the turn without a word, or `#stopped`. */
   #cutIn = false;
+  /** The work a cut-in stopped, said once nothing follows the cut-in (ADR 0612). */
+  #stopped: string | undefined;
   readonly #speaker: Speaker;
 
   constructor(deps: TalkDeps) {
@@ -100,6 +94,11 @@ export class Talk {
 
   get phase(): TalkPhase {
     return this.#phase;
+  }
+
+  /** Whether a line of hers sounds: her ack or her answer. */
+  get voiced(): boolean {
+    return this.#speaker.voiced;
   }
 
   /** While a follow-up window waits for a first word, the share of it left (1 to 0); else null. */
@@ -125,6 +124,7 @@ export class Talk {
 
   /** Escape, or the user talking over her: end the turn where it is. */
   cancel(): void {
+    this.#speaker.drop();
     if (this.#phase === "off") return;
     this.#stop();
     this.#deps.setState("idle");
@@ -155,6 +155,7 @@ export class Talk {
     this.#window = window;
     this.#opened = false;
     this.#cutIn = false;
+    this.#stopped = undefined;
     this.#heard = false;
     this.#partial = { text: "", since: this.#now, tried: false };
     this.#deps.hearing("");
@@ -269,6 +270,7 @@ export class Talk {
     const turn = this.#turn;
     const ear = this.#ear;
     const cutIn = this.#cutIn;
+    const stopped = this.#stopped;
     this.#ear = undefined;
     this.#phase = "thinking";
     this.#since = now;
@@ -300,9 +302,12 @@ export class Talk {
         line = made.text ?? text;
       }
       if (!line && cutIn) {
-        this.#lapse();
+        if (stopped) this.#speak({ text: stopped });
+        else this.#lapse();
         return;
       }
+      // "계속해" after a cut-in, or "다시 말해": her answer, with no brain (ADR 0612).
+      if (line && this.#speaker.again(said, line)) return;
       if (line) this.#speaker.toBrain(said);
       const reply: Reply = line
         ? await this.#deps
@@ -344,17 +349,39 @@ export class Talk {
     this.#again(true);
   }
 
+  /**
+   * The person cut in while she worked (ADR 0612): the caller stopped the turn; what they say next
+   * is her next line, on `ear`; with nothing after the cut-in she says `stopped`.
+   */
+  cutIn(ear: Ear, stopped: string): void {
+    if (this.#phase !== "off" && this.#phase !== "thinking") {
+      void ear.close().catch(() => {});
+      return;
+    }
+    this.#turn++;
+    this.#speaker.drop();
+    this.#hear(ear);
+    this.#stopped = stopped;
+  }
+
   /** The person cut in over her (ADR 0610): what they say next is the next line, on that ear. */
   #cut(ear: Ear): void {
     if (this.#phase !== "speaking") {
       void ear.close().catch(() => {});
       return;
     }
+    this.#speaker.cutAt(this.#now);
     this.#deps.hush();
+    this.#hear(ear);
+  }
+
+  /** Listen on `ear` past a cut-in. */
+  #hear(ear: Ear): void {
     this.#speaker.stop();
     this.#phase = "listening";
     this.#window = 0;
     this.#cutIn = true;
+    this.#stopped = undefined;
     this.#heard = true;
     this.#since = this.#lastLoud = this.#now;
     this.#ear = ear;

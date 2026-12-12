@@ -9,15 +9,17 @@
 //! - focus and idle hold as the computer says, at once;
 //! - away (ADR 0631) holds at once while the screen is locked or asleep, and after the away time
 //!   without input or her name heard, unless a meeting or a presentation holds; it ends at the next
-//!   input, unlock or her name. Locked or asleep also closes her ear (`listen` false).
+//!   input, unlock or her name. Locked or asleep also closes her ear (`listen` false);
+//! - asked (ADR 0632) holds at once while a noted moment is here again (`notes::asked`).
 
 use std::collections::VecDeque;
 use std::time::{Duration, SystemTime};
 
-use desk_bridge::AttentionSignal as S;
-use desk_sys::attention::Readings;
+use desk_bridge::{AttentionOutput, AttentionSignal as S};
+use desk_sys::attention::{Output, Readings};
 
 use super::meter::Heard;
+use super::notes::{self, Moment};
 use super::scene::Scene;
 use super::{HUSH, SIGNALS};
 
@@ -53,6 +55,8 @@ pub(crate) struct Input {
     pub(crate) away_after: Duration,
     /// The desk's own process.
     pub(crate) me: i32,
+    /// The moments the person asked her not to speak first in.
+    pub(crate) notes: Vec<Moment>,
 }
 
 /// The signals now, and what they mean for her.
@@ -64,6 +68,7 @@ pub(crate) struct Snapshot {
     pub(crate) hud: bool,
     pub(crate) listen: bool,
     pub(crate) app: Option<String>,
+    pub(crate) output: Option<AttentionOutput>,
 }
 
 impl Default for Snapshot {
@@ -75,6 +80,7 @@ impl Default for Snapshot {
             hud: true,
             listen: true,
             app: None,
+            output: None,
         }
     }
 }
@@ -217,6 +223,16 @@ impl Tracker {
         on[7] = shut || (!busy && quiet.is_some_and(|quiet| quiet >= input.away_after));
         known[7] = r.idle.is_some() || r.locked.is_some() || r.asleep.is_some();
 
+        // Asked: a noted moment again, by the app in front and the other signals that hold.
+        let holding: Vec<S> = (SIGNALS.into_iter().zip(on).zip(input.switches))
+            .filter(|((_, on), switched)| *on && *switched)
+            .map(|((signal, _), _)| signal)
+            .collect();
+        let front = scene
+            .and_then(|s| s.front.as_ref())
+            .map(|app| app.name.as_str());
+        on[8] = notes::asked(&input.notes, front, &holding);
+
         let mut snapshot = Snapshot::default();
         for (i, signal) in SIGNALS.into_iter().enumerate() {
             if !input.switches[i] {
@@ -235,6 +251,10 @@ impl Tracker {
         if snapshot.active.contains(&S::Meeting) {
             snapshot.app.clone_from(&self.app);
         }
+        snapshot.output = r.output.map(|output| match output {
+            Output::Headphones => AttentionOutput::Headphones,
+            Output::Speakers => AttentionOutput::Speakers,
+        });
         snapshot
     }
 
