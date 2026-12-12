@@ -1,0 +1,12 @@
+{
+  "target": "BridgeRequest",
+  "description": "audio.speaker.learn",
+  "instance": {
+    "id": 8,
+    "method": "audio.speaker.learn",
+    "params": {
+      "pcm": "AAABAAIA",
+      "scope": { "permission": "audio:capture" }
+    }
+  }
+}

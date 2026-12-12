@@ -48,6 +48,13 @@ describe("erasing one store", () => {
     expect((await readKeep(d.ctx, d.core, keep("wake"))).count).toBe(0);
   });
 
+  it("forgets the person's voice, which turns the voice check off (ADR 0613)", async () => {
+    const d = fakeDesk();
+    await eraseKeep(d.ctx, d.core, keep("voice"));
+    expect(d.ctx.bridge.audio?.speaker?.forget).toHaveBeenCalledOnce();
+    expect((await readKeep(d.ctx, d.core, keep("voice"))).count).toBe(0);
+  });
+
   it("holds a store a module keeps in memory until the desk restarts", async () => {
     const d = fakeDesk();
     await d.ctx.bridge.storage.set("eris-feed", { items: [1] });

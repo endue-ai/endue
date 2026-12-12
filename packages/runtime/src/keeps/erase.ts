@@ -2,7 +2,8 @@
  * Erasing what Eris keeps (ADR 0667): each store through its own forget, and all of them only
  * after Eris asks and the person answers with the number she shows (a tier 3 question, ADR 0621).
  * A shell store a running module holds in memory is set to null and not written again until the
- * desk restarts (`written.ts`); forgetting her name turns Listening off until she learns it again.
+ * desk restarts (`written.ts`); forgetting her name turns Listening off until she learns it again,
+ * and forgetting the person's voice turns the voice check off (ADR 0613).
  */
 import { asksFor } from "../eris/asks";
 import { eraseMetrics } from "../metrics/count";
@@ -66,6 +67,9 @@ export async function eraseKeep(ctx: EraseCtx, core: KeepsCore, keep: Keep): Pro
     case "wake":
       await ctx.bridge.audio?.wake?.forget();
       ctx.store.set({ listening: false });
+      break;
+    case "voice":
+      await ctx.bridge.audio?.speaker?.forget();
       break;
     case "setting":
       await ctx.runtime.settings.set(where.key, []);

@@ -41,6 +41,8 @@ pub fn answer(desk: &Desk, sender: &Sender, call: Call) -> Result<Value, String>
         ))),
         // Her hearing model where the system has no recogniser (ADR 0546), on her voice's command.
         "eris_voice" if crate::hearing_model::wanted(&call.args) => desk.hearing.answer(&call.args),
+        // The voice check's speaker model (ADR 0613), on the same command.
+        "eris_voice" if crate::speaker_model::wanted(&call.args) => desk.speaker.answer(&call.args),
         #[cfg(target_os = "macos")]
         "eris_voice" => desk.voice.answer(&call.args),
         "eris_cloud_voice" => crate::eris_cloud_voice::answer(&desk.core, &desk.pages, &call.args),

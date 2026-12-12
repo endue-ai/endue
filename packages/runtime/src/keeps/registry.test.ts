@@ -96,6 +96,7 @@ describe("the registry of what Eris keeps", () => {
       "conversations",
       "delegations",
       "wake",
+      "voice",
       "phones",
       "setting",
     ]);

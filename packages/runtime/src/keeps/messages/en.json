@@ -33,6 +33,8 @@
   "keeps.store.delegationsHint": "Tasks she handed to your agents and where their runs are.",
   "keeps.store.wake": "Her name as you say it",
   "keeps.store.wakeHint": "The sayings she learned her name from, kept as features, never as audio.",
+  "keeps.store.voice": "Your voice for approvals",
+  "keeps.store.voiceHint": "The sayings your voice was learned from for the voice check, kept as numbers, never as audio.",
   "keeps.store.phones": "Paired phones",
   "keeps.store.phonesHint": "Phones that can talk to her, and their keys.",
   "keeps.store.shortcuts": "Chosen shortcuts",
@@ -70,6 +72,10 @@
     "other": "{count} tasks"
   },
   "keeps.count.wake": {
+    "one": "1 saying",
+    "other": "{count} sayings"
+  },
+  "keeps.count.voice": {
     "one": "1 saying",
     "other": "{count} sayings"
   },

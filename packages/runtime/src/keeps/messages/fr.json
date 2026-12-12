@@ -33,6 +33,8 @@
   "keeps.store.delegationsHint": "Les tâches confiées à vos agents et où elles tournent.",
   "keeps.store.wake": "Son nom tel que vous le dites",
   "keeps.store.wakeHint": "Les façons de dire son nom qu'elle a apprises, gardées en traits, jamais en audio.",
+  "keeps.store.voice": "Votre voix pour les approbations",
+  "keeps.store.voiceHint": "Les phrases dont votre voix a été apprise pour la vérification, gardées en nombres, jamais en audio.",
   "keeps.store.phones": "Téléphones associés",
   "keeps.store.phonesHint": "Les téléphones qui peuvent lui parler, et leurs clés.",
   "keeps.store.shortcuts": "Raccourcis choisis",
@@ -77,6 +79,11 @@
     "one": "1 prononciation",
     "many": "{count} prononciations",
     "other": "{count} prononciations"
+  },
+  "keeps.count.voice": {
+    "one": "1 phrase",
+    "many": "{count} phrases",
+    "other": "{count} phrases"
   },
   "keeps.count.phones": {
     "one": "1 téléphone",

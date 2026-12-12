@@ -311,7 +311,7 @@ export class Talk {
       if (line) this.#speaker.toBrain(said);
       const reply: Reply = line
         ? await this.#deps
-            .answer(line, (soFar) => this.#speaker.soFar(said, soFar))
+            .answer(line, (soFar) => this.#speaker.soFar(said, soFar), ear?.voice?.())
             .catch((): Reply => ({ text: FAILED_LINES[lang], reason: "failed" }))
         : { text: NOTHING_LINES[lang] };
       if (turn === this.#turn) this.#speaker.answered(said, reply);

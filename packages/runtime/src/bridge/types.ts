@@ -302,6 +302,8 @@ export interface ShellBridge {
   voice?: import("../eris/local-voice").ErisVoiceHost;
   /** Her hearing model where the system has no recogniser: Windows and Linux (ADR 0546). */
   hearing?: import("../eris/hearing-model").ErisHearingHost;
+  /** The voice check's speaker model, downloaded only after a yes in Settings (ADR 0613). */
+  speakerModel?: import("../eris/voice-print").SpeakerModelHost;
   /**
    * Hands-free use (voice.hear, ADR 0444): every heard line goes to it while the person has
    * Listening on. Hosts without a computer to act on leave it out.
@@ -356,6 +358,8 @@ export interface ShellBridge {
      * `unlearned` until a saying is learned.
      */
     wake?: WakeWord;
+    /** The person's voice, learned on this computer (audio.speaker.*, ADR 0613). */
+    speaker?: import("../eris/voice-print").VoicePrint;
     /** Stop any capture, for the person (the rail's microphone). */
     stopCapture?(captureId: string): Promise<void>;
     /** Her voice through the desk's own output (audio.play, ADR 0610), where the host has a core. */

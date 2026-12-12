@@ -25,6 +25,7 @@ import type {
 } from "@endue-ai/runtime";
 
 import { keptWork } from "./shell-bridge-delegations";
+import { nativeSpeakerModel, voicePrint } from "./shell-bridge-speaker";
 import { microphone, voiceOut } from "./shell-bridge-voice";
 import { MIC_WAKE, wakeWord } from "./shell-bridge-wake";
 import { handsHost } from "./shell-hands";
@@ -224,8 +225,11 @@ export function shellBridge(core: BridgeClient): ShellBridge {
       levels: () => ({ user: SILENT, eris: SILENT }),
       ...microphone(core),
       wake: wakeWord(core),
+      speaker: voicePrint(core),
       out: voiceOut(core),
     },
+    // The voice check's speaker model, on the shell's private command (ADR 0613).
+    speakerModel: nativeSpeakerModel(),
     // Hands-free use (ADR 0444): the core acts on the computer for each heard line.
     hands: handsHost(core),
     handsFree: {

@@ -255,3 +255,49 @@ fn removing_during_a_download_waits_for_it_to_stop_and_leaves_nothing() {
     running.join().unwrap();
     assert!(!held(&voice.state).busy);
 }
+
+#[test]
+fn the_speaker_model_is_pinned_to_its_release_asset() {
+    let release = Release::initial(Kind::Speaker);
+    assert!(release.validate(Kind::Speaker));
+    let [file] = release.files.as_slice() else {
+        panic!("one file");
+    };
+    assert_eq!(file.size, 39_593_766);
+    assert_eq!(file.hash.len(), 64, "pinned by its SHA-256");
+    assert_eq!(
+        file.hash[..40],
+        release.revision,
+        "its version is its own hash"
+    );
+    assert_eq!(
+        Release::latest(Kind::Speaker).unwrap(),
+        release,
+        "never looked up"
+    );
+    assert_eq!(
+        Kind::Speaker.url(&release.revision, &file.name, true),
+        "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recongition-models/\
+         3dspeaker_speech_eres2net_base_200k_sv_zh-cn_16k-common.onnx"
+    );
+}
+
+#[test]
+fn the_speaker_model_is_never_asked_at_start_and_comes_only_after_a_yes() {
+    let dir = tempfile::tempdir().unwrap();
+    let model = Voice::speaker(dir.path().into());
+    assert!(!model.status().ask, "Settings asks, not the start");
+    model.prepare(false);
+    model.prepare(true);
+    {
+        let s = held(&model.state);
+        assert!(!s.busy && s.checked.is_none() && s.phase == Phase::Idle);
+    }
+    say(&model, true);
+    assert!(model.status().local);
+    assert!(
+        model.approved_model().is_none(),
+        "nothing is used before it came whole"
+    );
+    assert!(!Voice::speaker(dir.path().into()).status().ask);
+}

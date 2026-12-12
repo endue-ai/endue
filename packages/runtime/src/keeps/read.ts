@@ -9,7 +9,10 @@ import { erasedNow, type ShellStorage, writtenAt } from "./written";
 
 export interface KeepsCtx {
   wall(): number;
-  bridge: { storage: ShellStorage; audio?: { wake?: { forget(): Promise<void> } } };
+  bridge: {
+    storage: ShellStorage;
+    audio?: { wake?: { forget(): Promise<void> }; speaker?: { forget(): Promise<void> } };
+  };
   runtime: {
     settings: { get<T>(key: string): T | undefined; set(key: string, value: unknown): unknown };
   };
@@ -121,6 +124,13 @@ async function wake(core: KeepsCore): Promise<Counted> {
   return { count: Array.isArray(sayings) ? sayings.length : 0 };
 }
 
+/** The voice check's sayings, kept as embeddings in the core's store of the desk (ADR 0613). */
+async function voice(core: KeepsCore): Promise<Counted> {
+  const { value } = await core.call("store.get", { key: "audio.speaker" });
+  const sayings = (value as { sayings?: unknown } | null | undefined)?.sayings;
+  return { count: Array.isArray(sayings) ? sayings.length : 0 };
+}
+
 async function shell(ctx: KeepsCtx, keys: readonly string[]): Promise<Shelled> {
   const values = await Promise.all(keys.map((key) => ctx.bridge.storage.get<unknown>(key)));
   const times = await writtenAt(ctx.bridge.storage);
@@ -143,6 +153,8 @@ function own(ctx: KeepsCtx, core: KeepsCore, where: Keep["where"]): Promise<Coun
       return phones(core);
     case "wake":
       return wake(core);
+    case "voice":
+      return voice(core);
     case "setting":
       return { count: listOf(ctx.runtime.settings.get<unknown>(where.key)).length };
     default:

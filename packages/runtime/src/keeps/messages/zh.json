@@ -33,6 +33,8 @@
   "keeps.store.delegationsHint": "她交给你的代理的任务及其运行位置。",
   "keeps.store.wake": "你叫她的名字",
   "keeps.store.wakeHint": "她学习名字时的声音特征，从不保存录音。",
+  "keeps.store.voice": "用于批准的你的声音",
+  "keeps.store.voiceHint": "为声音确认学习的声音，只以数字保存，从不保存录音。",
   "keeps.store.phones": "已配对的手机",
   "keeps.store.phonesHint": "可以和她对话的手机及其密钥。",
   "keeps.store.shortcuts": "选定的快捷指令",
@@ -58,6 +60,7 @@
   "keeps.count.conversations": "{count} 段对话",
   "keeps.count.delegations": "{count} 项任务",
   "keeps.count.wake": "{count} 段名字录入",
+  "keeps.count.voice": "{count} 段声音",
   "keeps.count.phones": "{count} 部手机",
   "keeps.count.shortcuts": "{count} 个快捷指令",
   "keeps.count.protocols": "{count} 个教过的说法"
