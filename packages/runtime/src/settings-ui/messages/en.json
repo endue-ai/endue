@@ -439,6 +439,10 @@
   "settingsUi.erisBriefingPlaceNone": "No place set: no weather, and nothing goes to the network.",
   "settingsUi.erisBriefingPlaceFinding": "Finding…",
   "settingsUi.erisBriefingPlaceMissing": "Nothing found by that name.",
+  "settingsUi.erisPromises": "Promises and timers",
+  "settingsUi.erisPromisesNone": "Nothing is waiting",
+  "settingsUi.erisPromisesHint": "Ask Eris “remind me in 10 minutes”, “5 minute timer” or “tell me when the meeting ends”. She keeps them on this computer and says each once.",
+  "settingsUi.erisPromiseCancel": "Cancel",
   "settingsUi.erisFeedPace": "Pace",
   "settingsUi.erisFeedPaceHint": "A gentle word after a long stretch without a break, and once late at night. Only your input on the desk counts.",
   "settingsUi.erisFeedPaceStretch": "Break after",
@@ -452,5 +456,12 @@
   "settingsUi.erisFeedQuiet": "Kinds she doesn't bring up",
   "settingsUi.erisFeedQuietHint": "Say “don't tell me about these” right after a line and its kind lands here. She still answers when you ask.",
   "settingsUi.erisFeedQuietNone": "Nothing yet",
-  "settingsUi.erisFeedQuietUndo": "Bring up {x} again"
+  "settingsUi.erisFeedQuietUndo": "Bring up {x} again",
+  "settingsUi.erisProgress": "Progress",
+  "settingsUi.erisProgressVoice": "Say progress aloud",
+  "settingsUi.erisProgressVoiceHint": "When you asked by voice and the task takes over 8 seconds, she says how far along she is at each milestone. Off, it only shows.",
+  "settingsUi.erisProgressEvery": "At most every",
+  "settingsUi.erisProgressEveryHint": "The least time between two progress lines.",
+  "settingsUi.erisProgressPercent": "Show the percentage",
+  "settingsUi.erisProgressPercentHint": "Her card and HUD show a percentage with a bar when the steps are known."
 }

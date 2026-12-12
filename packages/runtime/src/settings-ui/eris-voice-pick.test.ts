@@ -99,6 +99,16 @@ it("a sample waits for the local voice, and speaks English on desks it has no vo
   ja.group.dispose();
 });
 
+it("describes every preset in the desk's language", async () => {
+  const voice = host(READY);
+  const { group, rows } = mount(voice);
+  await vi.waitFor(() => expect(rows()).toHaveLength(VOICES.length));
+  for (const row of rows()) expect(row.textContent).not.toContain("voice.preset");
+  expect(rows()[5]?.textContent).toContain("연륜 있고 부드러운 남성 목소리");
+  expect(rows()[8]?.textContent).toContain("장난스러운 여성 목소리");
+  group.dispose();
+});
+
 it("a host that offers no voices shows no list", async () => {
   const { voices: _, voice: __, ...older } = READY;
   const voice = host(older);

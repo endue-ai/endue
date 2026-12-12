@@ -14,17 +14,22 @@ import { veilHud } from "../attention/veil";
 import type { ShellBridge } from "../bridge/types";
 import { mountBriefing } from "../briefing/mount";
 import { type Clock, realClock } from "../clock";
+import { mountAsks } from "../eris/ask-mount";
 import { type ErisHandle, mountEris } from "../eris/Eris";
 import { mountHalt } from "../eris/halt";
 import { mountHelpers } from "../eris/helpers-panel";
+import { HUD_SETTING } from "../eris/hud";
+import { followRoutineRuns } from "../eris/progress-mount";
 import { mountSpeakUp } from "../eris/speak-up";
 import { mountFeed } from "../feed/speak";
 import { runGesture } from "../gesture";
 import { installHands } from "../hands/control";
 import { detectPlatform, type Platform } from "../input";
+import { mountMetrics } from "../metrics/mount";
 import type { SurfacePages } from "../pages/types";
 import type { FileFilter } from "../policies/files-open";
 import { followLanguage, osLanguage } from "../policies/language";
+import { mountPromises } from "../promise/mount";
 import { installProposals } from "../propose/install";
 import { createRuntime, type Runtime } from "../runtime";
 import type { StartInfo } from "../start";
@@ -147,14 +152,21 @@ export function mountDesk(options: DeskOptions): Desk {
     // Not while the page follows a desk it was told: that asks the window manager for nothing.
     (id) => (isFollowing(ctx) ? undefined : showApp(ctx, id)),
   );
-  // Reading the room (ADR 0630): the core's attention state, and her HUD hidden while it says so.
+  // Reading the room (ADR 0630): the core's attention state, and her HUD hidden while it says so;
+  // a brief line on it, as what came up while the person was away (ADR 0631).
   const attention = new Attention();
-  const hud = options.bridge.hud && veilHud(options.bridge.hud, attention);
+  const hud =
+    options.bridge.hud &&
+    veilHud(options.bridge.hud, attention, {
+      allowed: () => ctx.runtime?.settings.get<unknown>(HUD_SETTING) !== false,
+      lang: () => store.get().lang,
+    });
   // The runtime is created below; nothing reads it before then.
   const ctx: ShellCtx = {
     store,
     bridge: hud ? { ...options.bridge, hud } : options.bridge,
     attention,
+    ...(hud ? { brief: (line: string) => void hud.brief(line) } : {}),
     windows,
     runtime: undefined as unknown as Runtime,
     now: () => ticker.now(),
@@ -273,9 +285,17 @@ export function mountDesk(options: DeskOptions): Desk {
     }),
     // She tells what matters before she is asked, when the moment allows it (ADR 0625).
     mountFeed(ctx, options.core),
+    // She keeps promises: reminders, timers and tell-me-when, said as the room allows (ADR 0650).
+    mountPromises(ctx, options.core),
     // "Stop everything" and "resume" (JV-10): what the core stopped, said and noticed.
     mountHalt(ctx, options.core),
+    // The routine runs the person started get progress lines too (ADR 0670).
+    followRoutineRuns(ctx, options.core),
+    // How she does, counted on this computer, and what Settings reads of it (ADR 0665).
+    mountMetrics(ctx),
     briefing.dispose,
+    // What waits for the person's word she asks, and hears the answer in words (ADR 0621).
+    mountAsks(ctx, options.core),
     watchLocalAgents(ctx),
     defineEndueCommands(ctx),
     // Signing in or out swaps the agent bar between endue's agents and the directory (ADR 0129).

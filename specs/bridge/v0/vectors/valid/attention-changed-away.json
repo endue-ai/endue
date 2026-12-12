@@ -1,0 +1,17 @@
+{
+  "target": "BridgeEvent",
+  "description": "the screen locked: away, her voice held and her ear closed",
+  "instance": {
+    "event": "attention.changed",
+    "data": {
+      "state": {
+        "active": ["idle", "away"],
+        "unknown": ["speaking"],
+        "voice": false,
+        "hud": true,
+        "listen": false,
+        "since": "2026-12-12T10:05:00.000Z"
+      }
+    }
+  }
+}

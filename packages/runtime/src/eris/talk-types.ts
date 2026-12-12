@@ -25,6 +25,11 @@ export interface Speech {
   readonly done: Promise<void>;
   readonly waitForEnd?: boolean;
   stop(): void;
+  /**
+   * Only where her voice plays through the desk's own output (ADR 0610): an echo ear can hear the
+   * person past it, and `listener` gets the words that cut her, before `done` resolves.
+   */
+  onCut?(listener: (heard: string) => void): void;
 }
 
 export interface Reply {
@@ -81,8 +86,11 @@ export interface TalkDeps {
   /** Ask for the microphone and open it once the person allows it. */
   openEar(signal: AbortSignal): Promise<Opened>;
   answer(heard: string): Promise<Reply>;
-  /** The words heard so far, shown under her; "" when there are none. */
-  hearing(words: string): void;
+  /**
+   * The words heard so far, shown under her; "" when there are none. `final` once her ear closed:
+   * the line's last words, "" when none came (ADR 0665 counts such a wake as false).
+   */
+  hearing(words: string, final?: boolean): void;
   /**
    * She cannot hear words here: say `line` (once a session; null after) and open the talk line
    * with the caret in it.
@@ -94,6 +102,11 @@ export interface TalkDeps {
   line(text: string, words: WordTime[], pulses: number[]): number;
   /** Say the line aloud; null when there is no voice, or she does not speak `lang`. */
   voice(text: string, lang: Language): Speech | null;
+  /**
+   * Her ear while a line that can be cut in on plays (ADR 0610): an on-device capture with her
+   * voice taken out; null where the desk cannot take it out. Nothing it hears leaves the computer.
+   */
+  cutEar?(): Promise<Ear | null>;
   setState(state: ErisState): void;
   /** Stop the soul text and the pulses that have not left the core. */
   hush(): void;

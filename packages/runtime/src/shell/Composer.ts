@@ -14,9 +14,11 @@ import { mountErrands } from "../eris/errand";
 import { centre, erisAt } from "../eris/errand-targets";
 import type { Point } from "../eris/errand-thread";
 import { SAY_TO_ERIS } from "../eris/look";
-import { answerOffer } from "../eris/offer";
+import { tellProgress } from "../eris/progress-mount";
 import { trailsOf, type Way } from "../eris/trail";
 import { runGesture } from "../gesture";
+import { answerAboutHerself } from "../metrics/answer";
+import { answerHere } from "../promise/answer";
 import { GESTURES, routeOf } from "../propose/route";
 import { bend } from "./agent-links";
 import { agentOfView, openAgent, windowShowing } from "./agent-ref";
@@ -229,15 +231,10 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx, attached = new A
     ghost.style.top = `${from.y}px`;
     host.append(ghost);
     // The line fades where it stands while a trail carries it off (FT-05, ADR 0408).
-    void ctx.ticker
-      .animate(
-        GHOST_MS,
-        (t) => t,
-        (t) => {
-          ghost.style.opacity = (1 - t).toFixed(3);
-        },
-      )
-      .then(() => ghost.remove());
+    const fade = (t: number) => {
+      ghost.style.opacity = (1 - t).toFixed(3);
+    };
+    void ctx.ticker.animate(GHOST_MS, (t) => t, fade).then(() => ghost.remove());
     // To the agent's profile, else into Eris.
     const ways = [wayOf(host, address.kind === "agent" ? address.view : undefined, from)];
     // In her (or with the window) once the heads are there; the rings fade after.
@@ -248,9 +245,12 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx, attached = new A
       await toAgent(address, text);
       return;
     }
-    // A yes, no or later to what she offered is its answer, not a new line (ADR 0625).
-    const answered = answerOffer(ctx, text);
+    // An answer to what Eris asked (ADR 0621) or offered (ADR 0625), a line about her promises
+    // (ADR 0650) or about how she did (ADR 0665), is no new line.
+    const answered = answerHere(ctx, text) ?? answerAboutHerself(ctx, text);
     if (answered) return void answered.then((back) => ctx.eris.say(back));
+    // "How far along?" while she works is answered without stopping it (ADR 0670).
+    if (tellProgress(ctx, text)) return;
     const to = route(text);
     if (GESTURES[to.to]) {
       await runGesture(ctx.runtime, GESTURES[to.to] ?? "");

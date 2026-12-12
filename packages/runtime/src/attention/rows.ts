@@ -1,14 +1,21 @@
 /**
  * Settings › Eris voice › When she speaks (ADR 0630): the attention state now in one sentence, a
- * switch per signal (a signal this computer cannot tell says so), and what her HUD does while the
- * screen is shared. Each row reads and writes the desk setting the core reads; the state follows the
+ * switch per signal (a signal this computer cannot tell says so), the away time (ADR 0631), and what
+ * her HUD does while the screen is shared. Each row reads and writes the desk setting the core reads; the state follows the
  * core's attention.changed while the window is open.
  */
 import type { AttentionState, BridgeClient, Language } from "@endue-ai/bridge";
 import type { Settings } from "../settings";
 import { h } from "../shell/dom";
 import { type AttentionCopy, attentionText, signalText } from "./copy";
-import { SIGNALS, switchKey, WHILE_SHARING, WHILE_SHARING_CHOICES } from "./settings";
+import {
+  AWAY_AFTER,
+  AWAY_CHOICES,
+  SIGNALS,
+  switchKey,
+  WHILE_SHARING,
+  WHILE_SHARING_CHOICES,
+} from "./settings";
 import { Attention, followAttention } from "./state";
 
 export interface AttentionRowsOptions {
@@ -60,6 +67,36 @@ export function attentionRows(options: AttentionRowsOptions): { el: HTMLElement;
       ),
     );
   }
+  const away = h(
+    "select",
+    {
+      class: "input",
+      "aria-label": tr("awayAfter"),
+      "data-key": "attention-away-after",
+      onChange: () => settings.set(AWAY_AFTER, Number(away.value)),
+    },
+    AWAY_CHOICES.map((count) =>
+      h("option", { value: String(count) }, attentionText(lang, "minutes", { count })),
+    ),
+  );
+  const awayOf = () => {
+    const minutes = settings.get<unknown>(AWAY_AFTER);
+    return String(typeof minutes === "number" ? minutes : 5);
+  };
+  away.value = awayOf();
+  rows.push(
+    h(
+      "div",
+      { class: "settings-row", "data-setting": AWAY_AFTER },
+      h(
+        "div",
+        { class: "settings-row-label" },
+        h("span", {}, tr("awayAfter")),
+        h("p", {}, tr("awayAfterHint")),
+      ),
+      away,
+    ),
+  );
   const sharing = h(
     "select",
     {
@@ -109,6 +146,7 @@ export function attentionRows(options: AttentionRowsOptions): { el: HTMLElement;
       for (const [key, toggle] of switches)
         if (keys.includes(key)) toggle.checked = settings.get<unknown>(key) !== false;
       if (keys.includes(WHILE_SHARING)) sharing.value = sharingOf();
+      if (keys.includes(AWAY_AFTER)) away.value = awayOf();
     }),
   ];
   draw();

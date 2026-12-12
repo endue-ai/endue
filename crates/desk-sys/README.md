@@ -28,10 +28,10 @@ Primitives behind cargo features (Linux `audio` needs `libasound2-dev`), no perm
 - `clipboard`: `Clipboard` (`state`, `read_text`, `read_files`, `read_image`, `write_text(.., Marks)`), `watch`; `os()`; `fake::FakeClipboard`.
 - `audio`: `AudioInput` (`authorization`, `request_access`, `devices`, `capture(&CaptureOptions,
   on_event) -> Capture`): mono `i16` `Frame { samples, level, at_ms }`s of 20 ms at 8 to 48 kHz, `End`
-  last, `stop` or drop; `permission_denied` until `Authorized`. `os()`: cpal; `fake::FakeInput`; `wake` (ADR 0503).
+  last, `stop` or drop; `permission_denied` until `Authorized`. `os()`: cpal; `fake::FakeInput`; `wake` (ADR 0503); `speaker::Speaker` plays her voice (`output()`, `fake_out`), `echo::Canceller` and `gate::Gate` take it out of a capture (ADR 0610).
 - `speech` (ADR 0406): `Recogniser` (`supports`, `authorization`, `start -> Recognition { feed, finish }`);
   `os()`: Speech on macOS, on-device only, else `local::Local` (whisper.cpp's helper, ADR 0492); `fake`.
-- `system` (ADR 0465, 0471, 0492): `System` (sound, appearance, power, `act`, radios, brightness, focus, `keep_awake`, `open_pane`); `os()`: macOS's, Linux's or Windows's; `fake`. With it `volumes` (ADR 0662): `Volumes` (ejectable disks, `eject`, `empty_trash`), macOS's tools, `FakeVolumes`.
+- `system` (ADR 0465, 0471, 0492, 0660): `System` (sound, appearance, power, `act`, radios, brightness, focus, `keep_awake`, `open_pane`, `outputs`/`set_output`, `input_sources`/`set_input_source`, `media`); `os()`: macOS's, Linux's or Windows's; `fake`. With it `volumes` (ADR 0662): `Volumes`, `FakeVolumes`.
 - `keychain` (ADR 0239): `Keychain` (`get`, `set`, `delete` per account); `os(SERVICE)`; `fake::FakeKeychain`. `contacts` (ADR 0482):
   `ContactsSource` (`authorization`, `request_access`, `contacts(Fields)`, read only); `os()` Contacts on macOS; `fake`. `hands` (ADR 0510): `Tracker`, 21 points a hand; Vision on macOS. `shortcuts` (ADR 0640): `Shortcuts` (`list`, `run(id, input)`) through `/usr/bin/shortcuts`, by identifier; `os()` on macOS only, `not_here()`; `fake`. `attention` (ADR 0630):
   `Sensor::read -> Readings` (idle, key idle, microphone elsewhere, camera, screen captured, presenting; `None` = cannot tell); `os()`; `fake::FakeSensor`.

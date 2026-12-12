@@ -1,19 +1,33 @@
 // Eris's HUD over other apps (ADR 0604): a small window of the desk that shows what her spoken turn
 // does while the person works elsewhere. Her ring (listening, thinking, speaking, done, waiting, a
 // problem), the words heard so far, the result line with the number to say set apart, the choices
-// of a numbered list, and the follow-up window's time running out. The desk hands it what to show
+// of a numbered list, how far along her task is while she thinks (ADR 0670), the follow-up
+// window's time running out, and her promises' timers counted down each second with the card of
+// one told while her voice was held (ADR 0650). The desk hands it what to show
 // with `deskHud.show(view)`. The page has no bridge: what it asks goes to the desk as one of the
 // shell's `hud_*` commands. It moves its own window when dragged, since a window without a frame
 // has nothing to drag by; a double-click puts it back at the top centre.
 
 /**
- * @typedef {{ ring: string, heard: string, line: string, follow: number, choices: string[], lang: string }} View
+ * @typedef {{ text: string, percent?: number }} Progress
+ * @typedef {{ label: string, at: number, length: number }} Timer
+ * @typedef {{ ring: string, heard: string, line: string, follow: number, choices: string[], lang: string, progress?: Progress, timers?: Timer[] }} View
  * @typedef {(id: string, params?: Record<string, string | number>) => string} Say
  * @typedef {{ t: Say, load(language: string): Promise<void>, language(): string }} Words
  * @typedef {(cmd: string, args?: Record<string, unknown>) => void} Send
  */
 
-const RINGS = ["listening", "thinking", "speaking", "done", "working", "asking", "problem"];
+const RINGS = [
+  "listening",
+  "thinking",
+  "speaking",
+  "done",
+  "working",
+  "asking",
+  "problem",
+  "timer",
+  "due",
+];
 /** A press becomes a drag once the pointer moved this far, in CSS pixels. */
 const SLOP = 4;
 /** The number said to confirm an act (ADR 0444): two or three digits. */
@@ -41,14 +55,35 @@ export function lineParts(line, ring) {
 }
 
 /**
+ * The time left on a timer as a clock reads it: 4:05, 1:02:09; never below 0:00.
+ * @param {number} ms
+ * @returns {string}
+ */
+export function leftText(ms) {
+  const total = Math.max(0, Math.ceil(ms / 1000));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = String(total % 60).padStart(2, "0");
+  return h > 0 ? `${h}:${String(m).padStart(2, "0")}:${s}` : `${m}:${s}`;
+}
+
+/**
  * Draw the HUD in `doc` and answer `deskHud.show(view)`; what the person does goes through `send`.
  * @param {Document} doc
  * @param {Send} send
  * @param {Words} words
- * @param {{ frame?: (run: () => void) => void }} [options] when to measure and move: next frame
+ * @param {{ frame?: (run: () => void) => void, now?: () => number, every?: (ms: number, run: () => void) => () => void }} [options]
+ *   when to measure and move (next frame), the clock and the timer that counts timers down
  */
 export function mountHud(doc, send, words, options = {}) {
   const frame = options.frame ?? ((run) => void requestAnimationFrame(() => run()));
+  const now = options.now ?? (() => Date.now());
+  const every =
+    options.every ??
+    ((ms, run) => {
+      const id = setInterval(run, ms);
+      return () => clearInterval(id);
+    });
   const pick = (/** @type {string} */ id) => /** @type {HTMLElement} */ (doc.getElementById(id));
   const root = pick("hud");
   const state = pick("hud-state");
@@ -56,8 +91,46 @@ export function mountHud(doc, send, words, options = {}) {
   const line = pick("hud-line");
   const close = pick("hud-close");
   const choices = pick("hud-choices");
+  const progress = pick("hud-progress");
+  const progressText = pick("hud-progress-text");
+  const bar = /** @type {HTMLProgressElement} */ (pick("hud-progress-bar"));
+  const timers = pick("hud-timers");
   /** @type {View | null} */
   let view = null;
+  /** @type {(() => void) | null} */
+  let ticking = null;
+
+  // Each timer's name and time left, counted down each second while any runs.
+  const count = () => {
+    const list = view?.timers ?? [];
+    for (const [i, item] of [...timers.children].entries()) {
+      const left = item.querySelector(".left");
+      const timer = list[i];
+      if (left && timer) left.textContent = leftText(timer.at - now());
+    }
+  };
+  const showTimers = (/** @type {Timer[]} */ list) => {
+    timers.replaceChildren(
+      ...list.map((timer) => {
+        const item = doc.createElement("li");
+        const label = doc.createElement("span");
+        label.className = "label";
+        label.textContent = timer.label;
+        const left = doc.createElement("span");
+        left.className = "left";
+        item.append(label, left);
+        return item;
+      }),
+    );
+    timers.hidden = list.length === 0;
+    timers.setAttribute("aria-label", words.t("hud.timers"));
+    count();
+    if (list.length > 0 && !ticking) ticking = every(1000, count);
+    else if (list.length === 0 && ticking) {
+      ticking();
+      ticking = null;
+    }
+  };
   let height = 0;
   let follow = 0;
 
@@ -82,6 +155,7 @@ export function mountHud(doc, send, words, options = {}) {
     root.hidden = !view;
     if (!view) {
       showFollow(0);
+      showTimers([]);
       return;
     }
     const ring = RINGS.includes(view.ring) ? view.ring : "done";
@@ -99,6 +173,12 @@ export function mountHud(doc, send, words, options = {}) {
       }),
     );
     line.hidden = !view.line;
+    const far = view.progress;
+    progress.hidden = !far?.text;
+    progressText.textContent = far?.text ?? "";
+    bar.hidden = typeof far?.percent !== "number";
+    if (typeof far?.percent === "number") bar.value = far.percent;
+    bar.setAttribute("aria-label", words.t("hud.progress"));
     choices.replaceChildren(
       ...view.choices.map((choice, i) => {
         const button = doc.createElement("button");
@@ -115,6 +195,7 @@ export function mountHud(doc, send, words, options = {}) {
     );
     choices.hidden = view.choices.length === 0;
     choices.setAttribute("aria-label", words.t("hud.choices"));
+    showTimers(view.timers ?? []);
     showFollow(view.follow);
     frame(() => {
       const now = root.offsetHeight;

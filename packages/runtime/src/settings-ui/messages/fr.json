@@ -443,6 +443,10 @@
   "settingsUi.erisBriefingPlaceNone": "Aucun lieu : pas de météo, et rien ne part sur le réseau.",
   "settingsUi.erisBriefingPlaceFinding": "Recherche…",
   "settingsUi.erisBriefingPlaceMissing": "Aucun lieu trouvé sous ce nom.",
+  "settingsUi.erisPromises": "Rappels et minuteurs",
+  "settingsUi.erisPromisesNone": "Rien n'est en attente",
+  "settingsUi.erisPromisesHint": "Dites à Eris « rappelle-moi dans 10 minutes », « minuteur de 5 minutes » ou « dis-moi quand la réunion se termine ». Elle les garde sur cet ordinateur et dit chacun une fois.",
+  "settingsUi.erisPromiseCancel": "Annuler",
   "settingsUi.erisFeedPace": "Rythme",
   "settingsUi.erisFeedPaceHint": "Un mot doux après une longue période sans pause, et une fois tard le soir. Seules vos saisies sur le bureau comptent.",
   "settingsUi.erisFeedPaceStretch": "Pause après",
@@ -456,5 +460,12 @@
   "settingsUi.erisFeedQuiet": "Ce qu'elle n'évoque plus",
   "settingsUi.erisFeedQuietHint": "Dites « ne me parle plus de ça » juste après une phrase et ce type arrive ici. Elle répond toujours quand vous demandez.",
   "settingsUi.erisFeedQuietNone": "Rien pour l'instant",
-  "settingsUi.erisFeedQuietUndo": "Évoquer à nouveau : {x}"
+  "settingsUi.erisFeedQuietUndo": "Évoquer à nouveau : {x}",
+  "settingsUi.erisProgress": "Avancement",
+  "settingsUi.erisProgressVoice": "Dire l’avancement à voix haute",
+  "settingsUi.erisProgressVoiceHint": "Quand vous avez demandé à voix haute et que la tâche dure plus de 8 secondes, elle dit où elle en est à chaque étape. Désactivé, cela s’affiche seulement.",
+  "settingsUi.erisProgressEvery": "Au plus toutes les",
+  "settingsUi.erisProgressEveryHint": "Le temps minimum entre deux phrases d’avancement.",
+  "settingsUi.erisProgressPercent": "Afficher le pourcentage",
+  "settingsUi.erisProgressPercentHint": "Sa carte et le HUD affichent un pourcentage et une barre quand les étapes sont connues."
 }
