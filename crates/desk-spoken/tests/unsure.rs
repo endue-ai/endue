@@ -1,4 +1,4 @@
-//! Acceptance tests of #1318 (ADR 0660): a line that almost says a command or a name gets one short
+//! Acceptance tests of #1318 (ADR 0696): a line that almost says a command or a name gets one short
 //! question with at most two choices, answered in words; "그건 X라고 해" says what was meant.
 
 use desk_spoken::{

@@ -1,4 +1,4 @@
-//! A line that almost says a command or a name (ADR 0660): the question back with its one or two
+//! A line that almost says a command or a name (ADR 0696): the question back with its one or two
 //! choices, shown and said; the person's pick kept for that wording as a `Word` lesson (heard →
 //! meant) and put right in every line after; "아니" keeps the wording as said; "그건 X라고 해" teaches
 //! the word of the line before that X was heard as.

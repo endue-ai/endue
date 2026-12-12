@@ -72,7 +72,7 @@ impl Core {
     pub(crate) fn studio_agents_list(&self, caller: &str, params: StudioParams) -> Answer {
         let platform = self.platform_for(caller, params.scope)?;
         let agents = platform.list_agents().map_err(failed)?;
-        // Their names are the person's words too (ADR 0660).
+        // Their names are the person's words too (ADR 0696).
         let names = agents.iter().map(|agent| agent.name.clone()).collect();
         self.voice_listed().set(names);
         json(StudioAgentsListResult {

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Settings › Eris voice › Your words (#1318, ADR 0660): one comma separated line, kept as the
+// Settings › Eris voice › Your words (#1318, ADR 0696): one comma separated line, kept as the
 // desk's list `desk.eris.words`, each word once; a change made elsewhere shows at once.
 import { describe, expect, it } from "vitest";
 import { CORE_SETTINGS, ERIS_WORDS } from "../core/defaults";

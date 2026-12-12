@@ -1,4 +1,4 @@
-//! Acceptance tests of #1318 (ADR 0660) through voice.hear: a line near two of the person's words
+//! Acceptance tests of #1318 (ADR 0696) through voice.hear: a line near two of the person's words
 //! is asked back, aloud (`say`) and on screen (a voice.list of the choices), and the answer is
 //! taken in words; the pick is kept for that wording; "그건 X라고 해" teaches the word of the line
 //! before, and the desk's next capture hears with it. What the person taught is kept as `Word`

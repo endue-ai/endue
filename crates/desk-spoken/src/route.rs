@@ -41,7 +41,7 @@ pub enum Route {
     /// Type these dictated words.
     Text(String),
     /// The line almost says a command or a name: ask this question, with one or two choices,
-    /// before anything acts (ADR 0660).
+    /// before anything acts (ADR 0696).
     Unsure(Question),
     /// The person picked `choice` for what was heard as `said`: remember it, then hear its line.
     Picked {

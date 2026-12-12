@@ -29,7 +29,7 @@ Primitives behind cargo features (Linux `audio` needs `libasound2-dev`), no perm
 - `audio`: `AudioInput` (`authorization`, `request_access`, `devices`, `capture(&CaptureOptions,
   on_event) -> Capture`): mono `i16` `Frame { samples, level, at_ms }`s of 20 ms at 8 to 48 kHz, `End`
   last, `stop` or drop; `permission_denied` until `Authorized`. `os()`: cpal; `fake::FakeInput`; `wake` (ADR 0503); `speaker::Speaker` plays her voice (`output()`, `fake_out`), `echo::Canceller` and `gate::Gate` take it out of a capture (ADR 0610).
-- `speech` (ADR 0406): `Recogniser` (`supports`, `authorization`, `start -> Recognition { feed, finish }`);
+- `speech` (ADR 0406): `Recogniser` (`supports`, `authorization`, `start`, `start_with(words)` -> `Recognition { feed, finish }`; words as hints, ADR 0696);
   `os()`: Speech on macOS, on-device only, else `local::Local` (whisper.cpp's helper, ADR 0492); `fake`.
 - `system` (ADR 0465, 0471, 0492, 0660): `System` (sound, appearance, power, `act`, radios, brightness, focus, `keep_awake`, `open_pane`, `outputs`/`set_output`, `input_sources`/`set_input_source`, `media`); `os()`: macOS's, Linux's or Windows's; `fake`.
 - `keychain` (ADR 0239): `Keychain` (`get`, `set`, `delete` per account); `os(SERVICE)`; `fake::FakeKeychain`. `contacts` (ADR 0482):

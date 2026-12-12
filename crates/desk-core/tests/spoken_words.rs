@@ -1,4 +1,4 @@
-//! Acceptance tests of #1318 (ADR 0660): the desk's own ear starts each transcribing capture with
+//! Acceptance tests of #1318 (ADR 0696): the desk's own ear starts each transcribing capture with
 //! the person's words, gathered fresh, so a word they add is heard at the next capture; an app's
 //! capture is heard plain, as is her name. Over a fake input and a fake recogniser, so no test
 //! opens a microphone and nothing leaves the computer.

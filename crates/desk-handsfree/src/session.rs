@@ -2,7 +2,7 @@
 //! (desk-spoken), asks the tier, acts on the computer (desk-computer) or keeps the act until the
 //! person answers, learns from what happened (desk-memory), and says what to show. A line that
 //! almost says a command or a name is asked back first, and what the person picks is kept for
-//! that wording (`unsure`, ADR 0660).
+//! that wording (`unsure`, ADR 0696).
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -34,7 +34,7 @@ pub enum Heard {
     Shown(Shown),
     /// Run a turn of Eris with these words.
     Eris { text: String, shown: Shown },
-    /// A question back: show it, say it aloud, and hear the answer (ADR 0660).
+    /// A question back: show it, say it aloud, and hear the answer (ADR 0696).
     Ask(Shown),
 }
 
@@ -68,7 +68,7 @@ pub(crate) struct State {
     heard: String,
     /// The final line before `heard`, for "그건 X라고 해".
     previous: String,
-    /// The person's names and phrases, set by the caller (ADR 0660).
+    /// The person's names and phrases, set by the caller (ADR 0696).
     names: Vec<String>,
     phrases: Vec<String>,
 }

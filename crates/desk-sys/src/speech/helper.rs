@@ -35,7 +35,7 @@ fn ended() -> io::Error {
 }
 
 /// The helper's command: fixed arguments, the model's path, a language of the desk's and, when the
-/// person has words of their own, whisper's prompt with them (ADR 0660).
+/// person has words of their own, whisper's prompt with them (ADR 0696).
 pub fn command(helper: &Path, model: &Path, lang: &str, prompt: Option<&str>) -> Command {
     let mut cmd = Command::new(helper);
     cmd.arg("-m")

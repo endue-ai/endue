@@ -1,4 +1,4 @@
-//! The person's answer to a question back (ADR 0660): a choice by its name, its place or its
+//! The person's answer to a question back (ADR 0696): a choice by its name, its place or its
 //! number, yes for a single choice, or no: what was heard was meant.
 
 use crate::route::{Answer, answer};

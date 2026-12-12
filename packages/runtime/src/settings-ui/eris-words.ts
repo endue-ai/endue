@@ -1,5 +1,5 @@
 /**
- * Settings › Eris voice › Your words (ADR 0660): the names and phrases she should hear as the
+ * Settings › Eris voice › Your words (ADR 0696): the names and phrases she should hear as the
  * person says them (a project, a person, an agent, a phrase of their own), one comma separated
  * line kept as the list `desk.eris.words`. The desk's on-device recognisers start each line with
  * them, ahead of what she gathers herself, and a line that almost says one is asked back. Saying

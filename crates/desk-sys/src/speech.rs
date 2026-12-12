@@ -9,7 +9,7 @@
 //! person said yes. `fake` is a scripted recogniser for tests, here and in the crates above, and
 //! `wer` counts word errors against recorded audio.
 //!
-//! A recognition may start with the person's own words (`Recogniser::start_with`, ADR 0660): the
+//! A recognition may start with the person's own words (`Recogniser::start_with`, ADR 0696): the
 //! names and phrases they use, most wanted first, which the recogniser favours as far as it can:
 //! the first `MAX_WORDS` as the OS's contextual strings on macOS, the first `PROMPT_CHARS`
 //! characters as whisper's prompt elsewhere. They stay on the computer with the audio.
@@ -64,7 +64,7 @@ pub trait Recogniser: Send + Sync {
         on_words: OnWords,
     ) -> Result<Box<dyn Recognition>, Error>;
     /// `start`, favouring `words`, the person's own (names, phrases), most wanted first (ADR
-    /// 0660). A recogniser with no way to take them starts without them.
+    /// 0696). A recogniser with no way to take them starts without them.
     fn start_with(
         &self,
         lang: &str,

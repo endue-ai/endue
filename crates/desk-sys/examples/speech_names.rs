@@ -1,5 +1,5 @@
 //! How often the on-device recogniser gets the person's names wrong, without and with their words
-//! (#1318, ADR 0660). Each line below is said by the system voice into 16 kHz audio, kept in memory,
+//! (#1318, ADR 0696). Each line below is said by the system voice into 16 kHz audio, kept in memory,
 //! and heard twice by this computer's recogniser: once as it is, once started with the person's
 //! words (`Recogniser::start_with`). A name counts as heard when one of its spellings is in the
 //! words, case and spaces aside. It prints the name error rate and the word error rate of each run.

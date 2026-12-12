@@ -358,7 +358,7 @@ fn a_window_half_uses_the_window_act() {
 fn a_misheard_app_is_offered_picked_and_known_the_next_time() {
     let rig = rig("learn", Lang::Ko);
     let offered = rig.session.hear("스택 열어", true);
-    // Asked back, with the choice listed (ADR 0660).
+    // Asked back, with the choice listed (ADR 0696).
     assert_eq!(shown(&offered).mark, Mark::Asking);
     assert_eq!(shown(&offered).line, "Slack요?");
     assert_eq!(

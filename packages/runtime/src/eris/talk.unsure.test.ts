@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import type { Bands } from "../bridge/types";
 import { type Ear, type HandsFreeHeard, type Reply, Talk, type TalkDeps } from "./talk";
 
-// #1318 (ADR 0660): a line that almost said a name or a command comes back from voice.hear with a
+// #1318 (ADR 0696): a line that almost said a name or a command comes back from voice.hear with a
 // question to `say`. She says it as her reply, shows it with its mark, and hears the answer as the
 // next line, with no turn of hers for the question.
 

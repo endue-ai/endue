@@ -1,4 +1,4 @@
-//! The person's own words (ADR 0660): the names and phrases they use, gathered fresh where they
+//! The person's own words (ADR 0696): the names and phrases they use, gathered fresh where they
 //! live, so a change is heard at the next capture. Most wanted first: the words they added
 //! (`desk.eris.words`), what a pick or "그건 X라고 해" taught (`Word` lessons), agent names (endue
 //! agents as the desk last listed them, init.yaml's, local agents'), their shortcuts' names and

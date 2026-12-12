@@ -1,5 +1,5 @@
 //! How a word sounds, written in any script: its consonants as classes Hangul and Latin letters
-//! share, so "시드" and "Seed" sound alike to the question back (ADR 0660).
+//! share, so "시드" and "Seed" sound alike to the question back (ADR 0696).
 
 /// The consonants of a word as classes a Korean and a Latin spelling share: p (ㅂ ㅍ b p f v),
 /// t (ㄷ ㅌ d t), k (ㄱ ㅋ g k c q x), s (ㅅ ㅈ ㅊ s z j ch sh), l (ㄹ l r), m, n (ㄴ n, ㅇ final).

@@ -1,4 +1,4 @@
-//! Acceptance tests of #1318 (ADR 0660): a recognition starts with the person's own words, most
+//! Acceptance tests of #1318 (ADR 0696): a recognition starts with the person's own words, most
 //! wanted first. The fake keeps them; whisper's helper gets them as its prompt, cut to what the
 //! prompt holds; a recogniser with no way to take them still starts.
 

@@ -1,4 +1,4 @@
-//! Acceptance tests of #1318 (ADR 0660): the hands-free session asks back when a line almost says a
+//! Acceptance tests of #1318 (ADR 0696): the hands-free session asks back when a line almost says a
 //! command or a name, keeps what the person picks for that wording, keeps a wording as said after
 //! "아니", and learns from "그건 X라고 해".
 

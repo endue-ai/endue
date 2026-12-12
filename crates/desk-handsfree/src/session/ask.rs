@@ -56,7 +56,7 @@ impl Session {
     }
 
     /// A number was said: a cell of the grid, or a control. A number for a question back is its
-    /// answer, read before it gets here (ADR 0660).
+    /// answer, read before it gets here (ADR 0696).
     pub(super) fn pick(&self, heard: &str, number: u32) -> Heard {
         if self.state().marks.grid.is_some() {
             let acting = self.acting();

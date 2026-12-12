@@ -17,7 +17,7 @@ export const ERIS_CONTEXT_SKIP = "desk.eris.context-skip";
 /** How Eris addresses the person and how much she says (ADR 0616). */
 export const ERIS_ADDRESS = "desk.eris.address";
 export const ERIS_TALK = "desk.eris.talk";
-/** The names and phrases Eris should hear as the person says them (ADR 0660). */
+/** The names and phrases Eris should hear as the person says them (ADR 0696). */
 export const ERIS_WORDS = "desk.eris.words";
 export const TALK_CHOICES = ["brief", "normal", "chatty"] as const;
 export const CORE_SETTINGS: Record<string, SettingContribution> = {
@@ -213,7 +213,7 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
     kind: "array",
     default: [],
     description:
-      'Your words (ADR 0660): names and phrases Eris should hear as you say them (a project, a person, an agent), a list or one comma separated line. The recognisers on this computer start each line with them, and a line that almost says one is asked back. Saying "그건 X라고 해" adds one to her memory too. Nothing leaves this computer.',
+      'Your words (ADR 0696): names and phrases Eris should hear as you say them (a project, a person, an agent), a list or one comma separated line. The recognisers on this computer start each line with them, and a line that almost says one is asked back. Saying "그건 X라고 해" adds one to her memory too. Nothing leaves this computer.',
   },
   [ERIS_ADDRESS]: {
     kind: "string",

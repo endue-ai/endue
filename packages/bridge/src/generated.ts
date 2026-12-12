@@ -12961,7 +12961,7 @@ export interface VoiceHearResult {
   mode: VoiceMode;
   /** True when the line ended the conversation: stop, or rest. The runtime then listens for her name again at once, with no follow-up window; absent otherwise. */
   ends?: boolean;
-  /** What she says aloud before she listens again: a short question back when the line almost said a command or a name, with at most two choices (ADR 0660). The same question is also line, with mark asking; absent otherwise. */
+  /** What she says aloud before she listens again: a short question back when the line almost said a command or a name, with at most two choices (ADR 0696). The same question is also line, with mark asking; absent otherwise. */
   say?: string;
 }
 

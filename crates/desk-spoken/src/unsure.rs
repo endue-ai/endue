@@ -1,4 +1,4 @@
-//! A line that almost matches (ADR 0660): a slip off a command, a phrase the person taught or one of
+//! A line that almost matches (ADR 0696): a slip off a command, a phrase the person taught or one of
 //! their shortcut phrases, or a name heard wrong where a name stands, gets one short question with at
 //! most two choices ("Seed요, Slack요?"), answered in words. Choices go by sound: the grammar's slip
 //! distance within Hangul, or the same consonants (`skeleton`), so "시드" is near Seed and "sid" too.

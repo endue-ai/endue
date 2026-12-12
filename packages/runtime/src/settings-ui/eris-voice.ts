@@ -10,7 +10,7 @@
  * manner (ADR 0616), how she addresses the person and how much she says, another. Speaking first
  * (ADR 0625) is the group of her feed's switches (`eris-feed.ts`); Briefing (ADR 0626) is how she
  * opens the day and closes it (`eris-briefing.ts`); Promises and timers (ADR 0650) lists what she
- * promised to say and cancels it (`eris-promises.ts`). Your words (ADR 0660) are the names and
+ * promised to say and cancels it (`eris-promises.ts`). Your words (ADR 0696) are the names and
  * phrases she should hear as the person says them (`eris-words.ts`). Only the person changes
  * these: an agent writes its own settings, never the desk's.
  */
@@ -233,7 +233,7 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
   const briefing = mountBriefingSettings(settings, commands, language);
   // What she promised to say, and a Cancel for each (ADR 0650).
   const promises = mountPromiseSettings(commands, language);
-  // The names and phrases she should hear as the person says them (ADR 0660).
+  // The names and phrases she should hear as the person says them (ADR 0696).
   const words = mountWordSettings(settings, language);
   const el = h(
     "div",

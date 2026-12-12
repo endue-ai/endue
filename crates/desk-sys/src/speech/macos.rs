@@ -3,7 +3,7 @@
 //! recogniser cannot run on the device is not offered. A capture's frames are appended to an
 //! `SFSpeechAudioBufferRecognitionRequest` as float buffers; partial results are the words so far,
 //! and the final result comes after `endAudio`. The person's own words go in as the request's
-//! `contextualStrings`, the first `MAX_WORDS` of them (ADR 0660).
+//! `contextualStrings`, the first `MAX_WORDS` of them (ADR 0696).
 //!
 //! Like `audio/avfoundation.rs`, this module is allowed `unsafe` (the workspace denies it everywhere
 //! else): objc2 marks every Speech and AVFAudio method `unsafe`. Each block calls a method with the

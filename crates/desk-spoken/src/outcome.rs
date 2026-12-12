@@ -18,7 +18,7 @@ pub enum Outcome {
     AskedYes,
     /// It waits for this number, said aloud.
     AskedCode(u32),
-    /// It almost said one of these (one or two): which, asked back (ADR 0660).
+    /// It almost said one of these (one or two): which, asked back (ADR 0696).
     Which(Vec<String>),
     /// What was heard wrong (if any word was) is this from now on.
     Noted(Option<String>, String),

@@ -7,7 +7,7 @@
 //! the point of use, from the folder desk-voice keeps it in: `choice.json` names the version the
 //! person chose and whether they said yes, and `<version>/verified.json` lists the files that came
 //! whole and passed their checksums. Without both, no language is supported and nothing starts.
-//! The person's own words reach the helper as whisper's prompt (`super::prompt`, ADR 0660).
+//! The person's own words reach the helper as whisper's prompt (`super::prompt`, ADR 0696).
 
 use std::fs;
 use std::path::{Path, PathBuf};

@@ -28,7 +28,7 @@ const RUNTIME: &str = "desk";
 #[derive(Default)]
 pub(crate) struct Voice {
     sessions: Mutex<HashMap<Lang, Arc<Session>>>,
-    /// The endue agents' names the desk last listed, for the person's words (ADR 0660).
+    /// The endue agents' names the desk last listed, for the person's words (ADR 0696).
     listed: Listed,
 }
 
@@ -145,7 +145,7 @@ impl Core {
 
     pub(crate) fn voice_hear(&self, caller: &str, params: VoiceHearParams) -> Answer {
         let session = self.voice_session(caller, lang(params.lang))?;
-        // A whole line is read with the person's own words, as they are now (ADR 0660): what a
+        // A whole line is read with the person's own words, as they are now (ADR 0696): what a
         // pick or "그건 X라고 해" taught is put right first, and names near a word are asked about.
         if params.r#final {
             let words = self.person_words();
@@ -184,7 +184,7 @@ impl Core {
         let (heard, (line, mark), text) = match heard {
             Heard::Quiet => (VoiceHeard::Quiet, (None, None), None),
             Heard::Shown(line) => (VoiceHeard::Shown, shown(line), None),
-            // A question back is said aloud too, and the answer heard (ADR 0660).
+            // A question back is said aloud too, and the answer heard (ADR 0696).
             Heard::Ask(line) => {
                 say = Some(line.line.clone());
                 (VoiceHeard::Shown, shown(line), None)
