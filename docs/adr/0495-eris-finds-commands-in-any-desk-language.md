@@ -68,6 +68,29 @@ registers with English words only. Still missing: `windows-close-terminal` (the 
 in front" ranks the desk's window commands above `endue.computer.look`) and `computer-type-memo`
 ("써 줘" is not "입력").
 
+### The desk's own commands in six languages (#1328)
+
+The runtime's desk commands registered their keywords in English and Korean only, typed at each
+`define(...)`, so a line in any other language found them by luck. Their words now come from one
+table, `packages/runtime/src/keywords/*.json`: every desk command offered to agents, with what a
+person says for it in en, ko, ja, zh, fr and de. The registry adds the table's words after a
+definition's own (each once, at most the 32 `cmd.register` allows), so no `define(...)` site copies
+them; `keywords/index.test.ts` mounts the whole desk and fails when an agent-offered desk command
+lacks a language, or when the table names a command the desk does not offer. The errands' desk
+(`crates/desk-core/tests/errands/desk.rs`) reads the same files instead of carrying no words.
+
+The same measurement on main at d8e3f43, which has 42 counted errands on 45 apps:
+
+| | Named in the first turn |
+| --- | --- |
+| Desk commands with no words (as the errands' desk had them) | 30 of 42 (71 %) |
+| Desk commands with the six-language table | 34 of 42 (80 %) |
+
+Gained: `delegate-fix-tests`, `windows-focus-notes`, `windows-close-terminal` and
+`clipboard-copy-command`. Still missing, none of them a desk command: `calendar-move-three`
+(`desk.calendar.save`), `computer-front-window`, `computer-new-tab-address`, `computer-next-song`,
+`computer-type-memo`, `system-lock`, `system-volume` and `system-wifi`.
+
 ### Consequences
 
 * Good, because a Korean, Japanese or Chinese line finds its command through `desk-tools`, and a turn
@@ -75,12 +98,14 @@ in front" ranks the desk's window commands above `endue.computer.look`) and `com
 * Good, because the order is the same for the same line and desk, and costs no model call
 * Bad, because synonyms are not matched: "write" is not "type"; a word that is not in a title,
   keyword or description finds nothing
-* Bad, because the desk's own commands carry English words only until the runtime registers their
-  keywords in six languages; Korean lines that need them lost two errands
+* Good, because the desk's own commands carry their words in all six languages from one table
+  (#1328), which won back the two errands this decision first lost
+* Bad, because the table is written by hand: a new agent-offered desk command needs its six
+  languages there, which its test asks for
 
 ## More Information
 
 Issue #1114 (ED-15), epic #1094. `specs/bridge/v0/cmd.schema.json` (`CmdToolsResult.more`),
 `crates/desk-core/src/{tool_rank,core_tools}.rs`, `crates/desk-core/src/apps/words.rs`. Amends ADR
-0088 (cmd.tools order) and ADR 0109 (which tools a turn names). Follow-up: the runtime's desk
-commands register their keywords in the six languages.
+0088 (cmd.tools order) and ADR 0109 (which tools a turn names). The runtime's desk commands
+register their keywords in the six languages from `packages/runtime/src/keywords/` (#1328).
