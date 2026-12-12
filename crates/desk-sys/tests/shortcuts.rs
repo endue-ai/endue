@@ -10,8 +10,7 @@ use std::time::{Duration, Instant};
 use desk_sys::ErrorCode;
 use desk_sys::shortcuts::fake::{FakeShortcuts, Run};
 use desk_sys::shortcuts::{
-    MAX_OUTPUT, Shortcut, Shortcuts, Stop, list_args, not_here, os, output_of, parse_list,
-    run_args,
+    MAX_OUTPUT, Shortcut, Shortcuts, Stop, list_args, not_here, os, output_of, parse_list, run_args,
 };
 
 const MOVIE: &str = "0A1B2C3D-4E5F-6071-8293-A4B5C6D7E8F9";
@@ -66,10 +65,15 @@ fn the_fake_lists_runs_and_keeps_what_ran() {
     fake.prints(MORNING, "Good morning");
     let names: Vec<String> = fake.list().unwrap().into_iter().map(|s| s.name).collect();
     assert_eq!(names, ["영화 모드", "Morning"]);
-    assert_eq!(fake.run(MOVIE, None, &Stop::default()).unwrap().output, None);
+    assert_eq!(
+        fake.run(MOVIE, None, &Stop::default()).unwrap().output,
+        None
+    );
     assert_eq!(
         fake.run(MORNING, Some("today"), &Stop::default())
-            .unwrap().output.as_deref(),
+            .unwrap()
+            .output
+            .as_deref(),
         Some("Good morning")
     );
     let unknown = fake.run("99999999-2222-3333-4444-555555555555", None, &Stop::new());
@@ -108,7 +112,10 @@ fn off_macos_there_are_none_and_the_answer_names_the_other_path() {
 
 #[test]
 fn a_run_that_is_stopped_ends_at_once() {
-    let fake = Arc::new(FakeShortcuts::new(&[(MOVIE, "영화 모드"), (MORNING, "Morning")]));
+    let fake = Arc::new(FakeShortcuts::new(&[
+        (MOVIE, "영화 모드"),
+        (MORNING, "Morning"),
+    ]));
     fake.holds(MOVIE);
     let stop = Stop::new();
     let running = {
@@ -117,10 +124,16 @@ fn a_run_that_is_stopped_ends_at_once() {
     };
     let start = Instant::now();
     while fake.running() == 0 {
-        assert!(start.elapsed() < Duration::from_secs(5), "the held run never started");
+        assert!(
+            start.elapsed() < Duration::from_secs(5),
+            "the held run never started"
+        );
         thread::sleep(Duration::from_millis(2));
     }
-    assert!(!running.is_finished(), "a held run goes on until it is stopped");
+    assert!(
+        !running.is_finished(),
+        "a held run goes on until it is stopped"
+    );
     stop.raise();
     let ended = running.join().unwrap();
     assert_eq!(ended.unwrap_err().code, ErrorCode::Cancelled);

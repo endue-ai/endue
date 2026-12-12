@@ -4,13 +4,17 @@
 //! program with no shell, a shortcut named by its identifier so a rename keeps working; text input
 //! goes on stdin and text output comes back on stdout. Windows and Linux have no Shortcuts: `os()`
 //! is none there and [`not_here`] says where the person can turn instead. Who may run which
-//! shortcut is decided above this crate; here a [`Shortcuts`] only does it.
+//! shortcut is decided above this crate; here a [`Shortcuts`] only does it. A run ends at once,
+//! `cancelled`, when its [`Stop`] is raised ("stop everything", ADR 0642).
 //!
 //! [`parse_list`] and [`run_args`] are public so the tests on every platform read them; `mac`
 //! runs them, and `fake` is a list in memory for tests here and in the crates above.
 
 pub mod fake;
 pub mod mac;
+
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use crate::{Error, ErrorCode};
 
@@ -37,13 +41,45 @@ pub struct Ran {
     pub output: Option<String>,
 }
 
+/// Raised to end a run: shared by whoever runs it and whoever may stop it. A run whose stop is
+/// raised, before or while it runs, ends `cancelled`.
+#[derive(Debug, Clone, Default)]
+pub struct Stop(Arc<AtomicBool>);
+
+impl Stop {
+    /// A stop not raised yet.
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// End the run this stop belongs to.
+    pub fn raise(&self) {
+        self.0.store(true, Ordering::SeqCst);
+    }
+
+    /// Whether it was raised.
+    pub fn raised(&self) -> bool {
+        self.0.load(Ordering::SeqCst)
+    }
+}
+
+/// The answer of a run its [`Stop`] ended.
+pub fn stopped() -> Error {
+    Error::new(
+        ErrorCode::Cancelled,
+        "the shortcut was stopped before it finished",
+    )
+}
+
 /// The person's shortcuts. A failed run is `io_error` with what the program said; one that takes
-/// too long is `timeout`; a platform without Shortcuts is `unsupported` ([`not_here`]).
+/// too long is `timeout`; one stopped is `cancelled` ([`stopped`]); a platform without Shortcuts
+/// is `unsupported` ([`not_here`]).
 pub trait Shortcuts: Send + Sync {
     /// Every shortcut, in the order the Shortcuts app keeps them.
     fn list(&self) -> Result<Vec<Shortcut>, Error>;
-    /// Run the shortcut with identifier `id`, with `input` as its text input when given.
-    fn run(&self, id: &str, input: Option<&str>) -> Result<Ran, Error>;
+    /// Run the shortcut with identifier `id`, with `input` as its text input when given, until it
+    /// ends or `stop` is raised.
+    fn run(&self, id: &str, input: Option<&str>, stop: &Stop) -> Result<Ran, Error>;
 }
 
 /// macOS's Shortcuts; none on any other platform.
