@@ -143,6 +143,7 @@ impl Core {
             words: Mutex::new(words),
             before_name: Mutex::new(before_name),
             heard,
+            meter: Arc::clone(&self.attention.meter),
         };
         let capture = input
             .capture(&options, Box::new(move |event| report.on(event)))
@@ -286,12 +287,15 @@ struct Reporter {
     /// A wake capture until the name is heard: its frames go nowhere else.
     before_name: Mutex<Option<wake::BeforeName>>,
     heard: words::Heard,
+    /// Reading the room (ADR 0630): each frame's level tells whether someone speaks.
+    meter: Arc<crate::attention::meter::Meter>,
 }
 
 impl Reporter {
     fn on(&self, event: Event) {
         match event {
             Event::Frame(frame) => {
+                self.meter.hear(frame.level.rms_db);
                 let mut before_name = lock(&self.before_name);
                 if let Some(listening) = before_name.as_mut() {
                     // Nothing before the name, nor the frame that ends it, reaches the caller.

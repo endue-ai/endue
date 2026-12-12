@@ -27,6 +27,8 @@ pub const INIT_FILE: &str = ".desk/init.yaml";
 
 /// How often the connector scheduler looks for due syncs.
 const CONNECTOR_TICK: Duration = Duration::from_secs(1);
+/// How often the desk reads the room (ADR 0630).
+const ATTENTION_TICK: Duration = Duration::from_secs(1);
 
 /// What a shell attaches to the core once tools are routed (computer use drives its windows).
 pub type Attach = Box<dyn FnOnce(&Arc<Core>)>;
@@ -154,6 +156,8 @@ pub fn boot(input: BootInput) -> Booted {
     // The computer itself for system.* and spoken commands (ADR 0465): macOS's own tools, and
     // `unsupported` elsewhere. Nothing runs until a call.
     core = core.with_system(desk_sys::system::os());
+    // What the computer tells of the person for reading the room (ADR 0630): flags and timers only.
+    core = core.with_attention(desk_sys::attention::os());
     // The clipboard for clipboard.* (ADR 0480): NSPasteboard and user32; none on Linux yet (ED-28).
     if let Ok(clipboard) = desk_sys::clipboard::os() {
         core = core.with_clipboard(clipboard);
@@ -243,6 +247,8 @@ pub fn boot(input: BootInput) -> Booted {
     // agents.usage tells who listens when the count moves (#863); it counts nothing yet.
     core.start_local_agents();
     core.start_connector_scheduler(CONNECTOR_TICK);
+    // Reading the room every second; the runtime hears each change (ADR 0630).
+    core.start_attention(ATTENTION_TICK);
     core.keep_broken_views();
     let start = Start::new(&core, &data, last);
     // A report names the apps that are on: now, and again whenever one turns on or off.
