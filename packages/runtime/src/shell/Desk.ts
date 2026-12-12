@@ -15,6 +15,7 @@ import { type ErisHandle, mountEris } from "../eris/Eris";
 import { mountHalt } from "../eris/halt";
 import { mountHelpers } from "../eris/helpers-panel";
 import { mountSpeakUp } from "../eris/speak-up";
+import { mountErisCard } from "../eris-card/commands";
 import { mountFeed } from "../feed/speak";
 import { runGesture } from "../gesture";
 import { installHands } from "../hands/control";
@@ -260,6 +261,8 @@ export function mountDesk(options: DeskOptions): Desk {
     mountFeed(ctx, options.core),
     // "Stop everything" and "resume" (JV-10): what the core stopped, said and noticed.
     mountHalt(ctx, options.core),
+    // Her answer card beside her, and keeping it as a view when the person asks (ADR 0637).
+    mountErisCard(ctx, options.core),
     watchLocalAgents(ctx),
     defineEndueCommands(ctx),
     // Signing in or out swaps the agent bar between endue's agents and the directory (ADR 0129).
