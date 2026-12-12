@@ -96,6 +96,12 @@
   "source.calendar": "Kalender",
   "source.mail": "Mail",
   "source.note": "Vorerst liefert jede Karte Beispieldaten.",
+  "source.title": "Wählen Sie, was Eris sehen darf",
+  "source.folder.about": "Nur die Dateien eines Ordners Ihrer Wahl, gelesen auf diesem Computer",
+  "source.calendar.about": "Ihre Termine, um Ihre Tage mit Ihnen zu planen",
+  "source.mail.about": "Absender und Betreffzeilen, um Wichtiges zu zeigen",
+  "source.connect": "Verbinden",
+  "source.connected": "Verbunden",
   "choice.later": "Später",
   "choice.done": "Fertig",
   "choice.notNow": "Nicht jetzt",
@@ -131,5 +137,6 @@
   "sample.thu": "Do",
   "sample.fri": "Fr",
   "sample.sat": "Sa",
-  "sample.sun": "So"
+  "sample.sun": "So",
+  "frame.talk": "Mit Eris sprechen"
 }

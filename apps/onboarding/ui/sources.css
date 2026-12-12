@@ -1,0 +1,185 @@
+/* Scene 6's source cards (sources.js) and the icon a chosen one sends to the rail. */
+
+#edge .sources-title {
+  width: 100%;
+  margin: 0;
+  text-align: center;
+  font-size: var(--desk-text-xs);
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  color: var(--desk-text-muted);
+}
+
+.sources {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 264px));
+  justify-content: center;
+  gap: var(--desk-space-3);
+}
+
+/* A design system button (.desk-btn), laid out as a card; the theme's button colours stay. */
+.desk-btn.source {
+  position: relative;
+  display: flex;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: var(--desk-space-3);
+  min-height: 84px;
+  padding: var(--desk-space-3) var(--desk-space-4);
+  box-sizing: border-box;
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-lg);
+  background: var(--desk-card);
+  color: var(--desk-text);
+  height: auto;
+  box-shadow: none;
+  font: inherit;
+  white-space: normal;
+  line-height: 1.3;
+  text-transform: none;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--desk-motion-fast) ease,
+    background-color var(--desk-motion-fast) ease;
+}
+
+.desk-btn.source:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--eris-gold) 40%, var(--desk-border));
+  background: linear-gradient(var(--desk-hover), var(--desk-hover)) var(--desk-card);
+}
+
+.desk-btn.source[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--eris-gold) 70%, transparent);
+  background: linear-gradient(color-mix(in srgb, var(--eris-gold) 8%, transparent), color-mix(in srgb, var(--eris-gold) 8%, transparent)) var(--desk-card);
+}
+
+.source-face {
+  width: 40px;
+  height: 40px;
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: var(--desk-radius-md);
+  background: var(--desk-muted);
+  color: var(--desk-text);
+  transition:
+    background-color var(--desk-motion-fast) ease,
+    color var(--desk-motion-fast) ease;
+}
+
+.source[aria-pressed="true"] .source-face {
+  background: color-mix(in srgb, var(--eris-gold) 18%, transparent);
+  color: var(--eris-gold);
+}
+
+.source .icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.source-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-right: 64px;
+}
+
+.source-name {
+  font-size: var(--desk-text-base);
+  font-weight: 600;
+}
+
+.source-about {
+  font-size: var(--desk-text-xs);
+  line-height: 1.4;
+  color: var(--desk-text-muted);
+}
+
+.source-state {
+  position: absolute;
+  top: var(--desk-space-3);
+  right: var(--desk-space-3);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px var(--desk-space-2);
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-full);
+  font-size: var(--desk-text-2xs);
+  color: var(--desk-text-muted);
+}
+
+.source-state .icon {
+  display: none;
+}
+
+.source[aria-pressed="true"] .source-state {
+  border-color: transparent;
+  background: var(--eris-gold);
+  color: var(--desk-background);
+}
+
+.source[aria-pressed="true"] .source-state .icon {
+  display: block;
+}
+
+.source:focus-visible {
+  outline: 2px solid var(--desk-ring);
+  outline-offset: 2px;
+}
+
+.sources-foot {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--desk-space-4);
+}
+
+/* A short window: the cards keep their names and states, and leave out what each would show. */
+@media (max-height: 700px) {
+  #edge .sources-title,
+  .source-about {
+    display: none;
+  }
+
+  .desk-btn.source {
+    min-height: 0;
+    align-items: center;
+    padding: var(--desk-space-2) var(--desk-space-3);
+  }
+
+  .source-face {
+    width: 32px;
+    height: 32px;
+  }
+}
+
+/* A chosen source's icon on its way to the rail. */
+.ghost {
+  position: absolute;
+  z-index: 3;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--desk-radius-md);
+  background: color-mix(in srgb, var(--eris-gold) 22%, var(--desk-card));
+  color: var(--eris-gold);
+  box-shadow: 0 0 24px color-mix(in srgb, var(--eris-gold) 40%, transparent);
+  pointer-events: none;
+}
+
+.ghost .icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

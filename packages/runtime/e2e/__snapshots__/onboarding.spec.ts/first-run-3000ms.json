@@ -327,19 +327,6 @@
       "children": [
         {
           "tag": "div",
-          "id": "ring",
-          "aria-hidden": "true",
-          "style": {
-            "display": "block",
-            "visibility": "visible",
-            "opacity": "0",
-            "transform": "matrix(0.8, 0, 0, 0.8, 0, 0)",
-            "filter": "none",
-            "color": "rgb(243, 241, 236)"
-          }
-        },
-        {
-          "tag": "div",
           "id": "sphere",
           "class": "sphere",
           "style": {
@@ -364,65 +351,120 @@
               },
               "children": [
                 {
-                  "tag": "img",
-                  "class": "body",
-                  "style": {
-                    "display": "block",
-                    "visibility": "visible",
-                    "opacity": "0",
-                    "transform": "matrix(1.16, 0, 0, 1.16, 0, 0)",
-                    "filter": "blur(18px)",
-                    "color": "rgb(243, 241, 236)"
-                  }
-                },
-                {
                   "tag": "div",
-                  "class": "core-wrap",
+                  "class": "figure",
                   "style": {
                     "display": "block",
                     "visibility": "visible",
                     "opacity": "1",
-                    "transform": "none",
+                    "transform": "matrix(1.55, 0, 0, 1.55, 0, 0)",
                     "filter": "none",
                     "color": "rgb(243, 241, 236)"
                   },
                   "children": [
                     {
                       "tag": "div",
-                      "class": "core",
+                      "class": "assemble",
                       "style": {
                         "display": "block",
                         "visibility": "visible",
                         "opacity": "0",
-                        "transform": "matrix(0.04, 0, 0, 0.04, 0, 0)",
-                        "filter": "none",
+                        "transform": "matrix(0.18, 0, 0, 0.18, 0, 0)",
+                        "filter": "blur(10px)",
                         "color": "rgb(243, 241, 236)"
-                      }
+                      },
+                      "children": [
+                        {
+                          "tag": "div",
+                          "class": "eris-body",
+                          "data-state": "idle",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "matrix(1, 0, 0, 1, 0, -0.07)",
+                            "filter": "none",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "children": [
+                            {
+                              "tag": "span",
+                              "class": "eris-halo",
+                              "hidden": "",
+                              "style": {
+                                "display": "none",
+                                "visibility": "visible",
+                                "opacity": "1",
+                                "transform": "none",
+                                "filter": "none",
+                                "color": "rgb(243, 241, 236)"
+                              }
+                            },
+                            {
+                              "tag": "canvas",
+                              "class": "eris-mesh",
+                              "style": {
+                                "display": "block",
+                                "visibility": "visible",
+                                "opacity": "1",
+                                "transform": "none",
+                                "filter": "none",
+                                "color": "rgb(243, 241, 236)"
+                              }
+                            },
+                            {
+                              "tag": "canvas",
+                              "class": "eris-cloud",
+                              "style": {
+                                "display": "block",
+                                "visibility": "visible",
+                                "opacity": "1",
+                                "transform": "none",
+                                "filter": "none",
+                                "color": "rgb(243, 241, 236)"
+                              }
+                            },
+                            {
+                              "tag": "span",
+                              "class": "eris-moon-box",
+                              "aria-hidden": "true",
+                              "style": {
+                                "display": "block",
+                                "visibility": "visible",
+                                "opacity": "1",
+                                "transform": "matrix(0.967, -0.253, 0.253, 0.967, -9, -9)",
+                                "filter": "none",
+                                "color": "rgb(243, 241, 236)"
+                              },
+                              "children": [
+                                {
+                                  "tag": "canvas",
+                                  "class": "eris-moon",
+                                  "style": {
+                                    "display": "inline",
+                                    "visibility": "visible",
+                                    "opacity": "1",
+                                    "transform": "none",
+                                    "filter": "none",
+                                    "color": "rgb(243, 241, 236)"
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
                     }
                   ]
-                }
-              ]
-            },
-            {
-              "tag": "div",
-              "class": "moon",
-              "style": {
-                "display": "block",
-                "visibility": "visible",
-                "opacity": "0",
-                "transform": "matrix(1, 0, 0, 1, 90, 0)",
-                "filter": "none",
-                "color": "rgb(243, 241, 236)"
-              },
-              "children": [
+                },
                 {
-                  "tag": "img",
-                  "class": "moon-float",
+                  "tag": "div",
+                  "class": "spark",
                   "style": {
-                    "display": "inline",
+                    "display": "block",
                     "visibility": "visible",
-                    "opacity": "1",
-                    "transform": "none",
+                    "opacity": "0",
+                    "transform": "matrix(0.1, 0, 0, 0.1, 0, 0)",
                     "filter": "none",
                     "color": "rgb(243, 241, 236)"
                   }
@@ -432,18 +474,6 @@
             {
               "tag": "div",
               "class": "flash",
-              "style": {
-                "display": "block",
-                "visibility": "visible",
-                "opacity": "0",
-                "transform": "none",
-                "filter": "none",
-                "color": "rgb(243, 241, 236)"
-              }
-            },
-            {
-              "tag": "div",
-              "class": "warning-rim",
               "style": {
                 "display": "block",
                 "visibility": "visible",
@@ -650,12 +680,12 @@
             },
             {
               "tag": "div",
-              "class": "shard",
+              "class": "shard gold",
               "style": {
                 "display": "block",
                 "visibility": "visible",
                 "opacity": "0",
-                "transform": "matrix(0.918, -1.311, 1.311, 0.918, 27, -700)",
+                "transform": "matrix(0.4, 0, 0, 0.4, -22, -774)",
                 "filter": "none",
                 "color": "rgb(243, 241, 236)"
               }
@@ -667,7 +697,7 @@
                 "display": "block",
                 "visibility": "visible",
                 "opacity": "0",
-                "transform": "matrix(1.357, -0.848, 0.848, 1.357, 445, -609)",
+                "transform": "matrix(0.4, 0, 0, 0.4, 107, -509)",
                 "filter": "none",
                 "color": "rgb(243, 241, 236)"
               }
@@ -679,7 +709,7 @@
                 "display": "block",
                 "visibility": "visible",
                 "opacity": "0",
-                "transform": "matrix(-1.131, 1.131, -1.131, -1.131, 742, -396)",
+                "transform": "matrix(0.4, 0, 0, 0.4, 333, -748)",
                 "filter": "none",
                 "color": "rgb(243, 241, 236)"
               }
@@ -691,7 +721,7 @@
                 "display": "block",
                 "visibility": "visible",
                 "opacity": "0",
-                "transform": "matrix(0.701, 1.438, -1.438, 0.701, 897, -59)",
+                "transform": "matrix(0.4, 0, 0, 0.4, 450, -561)",
                 "filter": "none",
                 "color": "rgb(243, 241, 236)"
               }
@@ -703,7 +733,7 @@
                 "display": "block",
                 "visibility": "visible",
                 "opacity": "0",
-                "transform": "matrix(1.552, -0.387, 0.387, 1.552, 814, 298)",
+                "transform": "matrix(0.4, 0, 0, 0.4, 473, -347)",
                 "filter": "none",
                 "color": "rgb(243, 241, 236)"
               }
@@ -715,7 +745,19 @@
                 "display": "block",
                 "visibility": "visible",
                 "opacity": "0",
-                "transform": "matrix(1.596, 0.112, -0.112, 1.596, 547, 556)",
+                "transform": "matrix(0.4, 0, 0, 0.4, 698, -298)",
+                "filter": "none",
+                "color": "rgb(243, 241, 236)"
+              }
+            },
+            {
+              "tag": "div",
+              "class": "shard gold",
+              "style": {
+                "display": "block",
+                "visibility": "visible",
+                "opacity": "0",
+                "transform": "matrix(0.4, 0, 0, 0.4, 734, -62)",
                 "filter": "none",
                 "color": "rgb(243, 241, 236)"
               }
@@ -727,7 +769,7 @@
                 "display": "block",
                 "visibility": "visible",
                 "opacity": "0",
-                "transform": "matrix(-0.223, 1.584, -1.584, -0.223, 43, 699)",
+                "transform": "matrix(0.4, 0, 0, 0.4, 637, 96)",
                 "filter": "none",
                 "color": "rgb(243, 241, 236)"
               }
@@ -739,7 +781,7 @@
                 "display": "block",
                 "visibility": "visible",
                 "opacity": "0",
-                "transform": "matrix(-1.261, -0.985, 0.985, -1.261, -381, 634)",
+                "transform": "matrix(0.4, 0, 0, 0.4, 736, 300)",
                 "filter": "none",
                 "color": "rgb(243, 241, 236)"
               }
@@ -751,7 +793,7 @@
                 "display": "block",
                 "visibility": "visible",
                 "opacity": "0",
-                "transform": "matrix(-1.311, 0.918, -0.918, -1.311, -719, 421)",
+                "transform": "matrix(0.4, 0, 0, 0.4, 504, 391)",
                 "filter": "none",
                 "color": "rgb(243, 241, 236)"
               }
@@ -763,7 +805,7 @@
                 "display": "block",
                 "visibility": "visible",
                 "opacity": "0",
-                "transform": "matrix(-0.278, -1.576, 1.576, -0.278, -895, 73)",
+                "transform": "matrix(0.4, 0, 0, 0.4, 385, 478)",
                 "filter": "none",
                 "color": "rgb(243, 241, 236)"
               }
@@ -775,7 +817,19 @@
                 "display": "block",
                 "visibility": "visible",
                 "opacity": "0",
-                "transform": "matrix(-1.226, 1.028, -1.028, -1.226, -837, -258)",
+                "transform": "matrix(0.4, 0, 0, 0.4, 211, 760)",
+                "filter": "none",
+                "color": "rgb(243, 241, 236)"
+              }
+            },
+            {
+              "tag": "div",
+              "class": "shard gold",
+              "style": {
+                "display": "block",
+                "visibility": "visible",
+                "opacity": "0",
+                "transform": "matrix(0.4, 0, 0, 0.4, 69, 658)",
                 "filter": "none",
                 "color": "rgb(243, 241, 236)"
               }
@@ -787,7 +841,127 @@
                 "display": "block",
                 "visibility": "visible",
                 "opacity": "0",
-                "transform": "matrix(-0.751, -1.413, 1.413, -0.751, -405, -625)",
+                "transform": "matrix(0.4, 0, 0, 0.4, -107, 645)",
+                "filter": "none",
+                "color": "rgb(243, 241, 236)"
+              }
+            },
+            {
+              "tag": "div",
+              "class": "shard",
+              "style": {
+                "display": "block",
+                "visibility": "visible",
+                "opacity": "0",
+                "transform": "matrix(0.4, 0, 0, 0.4, -279, 537)",
+                "filter": "none",
+                "color": "rgb(243, 241, 236)"
+              }
+            },
+            {
+              "tag": "div",
+              "class": "shard",
+              "style": {
+                "display": "block",
+                "visibility": "visible",
+                "opacity": "0",
+                "transform": "matrix(0.4, 0, 0, 0.4, -390, 446)",
+                "filter": "none",
+                "color": "rgb(243, 241, 236)"
+              }
+            },
+            {
+              "tag": "div",
+              "class": "shard",
+              "style": {
+                "display": "block",
+                "visibility": "visible",
+                "opacity": "0",
+                "transform": "matrix(0.4, 0, 0, 0.4, -465, 329)",
+                "filter": "none",
+                "color": "rgb(243, 241, 236)"
+              }
+            },
+            {
+              "tag": "div",
+              "class": "shard",
+              "style": {
+                "display": "block",
+                "visibility": "visible",
+                "opacity": "0",
+                "transform": "matrix(0.4, 0, 0, 0.4, -714, 259)",
+                "filter": "none",
+                "color": "rgb(243, 241, 236)"
+              }
+            },
+            {
+              "tag": "div",
+              "class": "shard gold",
+              "style": {
+                "display": "block",
+                "visibility": "visible",
+                "opacity": "0",
+                "transform": "matrix(0.4, 0, 0, 0.4, -765, 133)",
+                "filter": "none",
+                "color": "rgb(243, 241, 236)"
+              }
+            },
+            {
+              "tag": "div",
+              "class": "shard",
+              "style": {
+                "display": "block",
+                "visibility": "visible",
+                "opacity": "0",
+                "transform": "matrix(0.4, 0, 0, 0.4, -632, -82)",
+                "filter": "none",
+                "color": "rgb(243, 241, 236)"
+              }
+            },
+            {
+              "tag": "div",
+              "class": "shard",
+              "style": {
+                "display": "block",
+                "visibility": "visible",
+                "opacity": "0",
+                "transform": "matrix(0.4, 0, 0, 0.4, -537, -206)",
+                "filter": "none",
+                "color": "rgb(243, 241, 236)"
+              }
+            },
+            {
+              "tag": "div",
+              "class": "shard",
+              "style": {
+                "display": "block",
+                "visibility": "visible",
+                "opacity": "0",
+                "transform": "matrix(0.4, 0, 0, 0.4, -442, -439)",
+                "filter": "none",
+                "color": "rgb(243, 241, 236)"
+              }
+            },
+            {
+              "tag": "div",
+              "class": "shard",
+              "style": {
+                "display": "block",
+                "visibility": "visible",
+                "opacity": "0",
+                "transform": "matrix(0.4, 0, 0, 0.4, -461, -568)",
+                "filter": "none",
+                "color": "rgb(243, 241, 236)"
+              }
+            },
+            {
+              "tag": "div",
+              "class": "shard",
+              "style": {
+                "display": "block",
+                "visibility": "visible",
+                "opacity": "0",
+                "transform": "matrix(0.4, 0, 0, 0.4, -295, -724)",
                 "filter": "none",
                 "color": "rgb(243, 241, 236)"
               }

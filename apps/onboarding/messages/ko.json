@@ -96,6 +96,12 @@
   "source.calendar": "캘린더",
   "source.mail": "메일",
   "source.note": "지금은 카드마다 예시 데이터를 보여 드려요.",
+  "source.title": "Eris에게 보여 줄 것 고르기",
+  "source.folder.about": "고른 폴더의 파일만, 이 컴퓨터 안에서 읽어요",
+  "source.calendar.about": "일정을 보고 하루를 함께 짜 드려요",
+  "source.mail.about": "보낸 사람과 제목으로 중요한 걸 짚어 드려요",
+  "source.connect": "연결",
+  "source.connected": "연결됨",
   "choice.later": "나중에",
   "choice.done": "완료",
   "choice.notNow": "나중에",
@@ -131,5 +137,6 @@
   "sample.thu": "목",
   "sample.fri": "금",
   "sample.sat": "토",
-  "sample.sun": "일"
+  "sample.sun": "일",
+  "frame.talk": "Eris에게 말하기"
 }

@@ -96,6 +96,12 @@
   "source.calendar": "Calendrier",
   "source.mail": "E-mail",
   "source.note": "Pour l’instant, chaque carte apporte des données d’exemple.",
+  "source.title": "Choisissez ce qu’Eris peut voir",
+  "source.folder.about": "Seulement les fichiers du dossier choisi, lus sur cet ordinateur",
+  "source.calendar.about": "Vos événements, pour organiser vos journées avec vous",
+  "source.mail.about": "Expéditeurs et objets, pour signaler l’important",
+  "source.connect": "Connecter",
+  "source.connected": "Connecté",
   "choice.later": "Plus tard",
   "choice.done": "Terminé",
   "choice.notNow": "Pas maintenant",
@@ -131,5 +137,6 @@
   "sample.thu": "Jeu",
   "sample.fri": "Ven",
   "sample.sat": "Sam",
-  "sample.sun": "Dim"
+  "sample.sun": "Dim",
+  "frame.talk": "Parler à Eris"
 }

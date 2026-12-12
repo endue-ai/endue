@@ -48,7 +48,7 @@ body {
   transform-origin: 50% 0;
 }
 
-/* Scene 1: starlight, the count, the floor, the beam and the polygons. */
+/* Scene 1: starlight, the count, the floor, the beam and the points of light. */
 #space {
   position: absolute;
   inset: 0;
@@ -68,6 +68,7 @@ body {
   background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--eris-frost) 90%, transparent));
 }
 
+/* The desk's floor: a field of fine points that fades towards the horizon, lit under her. */
 .floor {
   position: absolute;
   left: -100%;
@@ -75,10 +76,21 @@ body {
   top: 74%;
   height: 160%;
   transform-origin: 50% 0;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80'%3E%3Cpath d='M0 .75H80M.75 0V80' stroke='%23e9edf4' stroke-opacity='.22' stroke-width='1.5' fill='none'/%3E%3C/svg%3E");
-  background-size: 80px 80px;
-  /* A mask: only the alpha of its colours counts. */
-  mask-image: radial-gradient(ellipse 30% 40% at 50% 0%, black 10%, transparent 70%);
+  background-image:
+    radial-gradient(circle, color-mix(in srgb, var(--eris-frost) 55%, transparent) 1px, transparent 1.6px),
+    radial-gradient(ellipse 40% 30% at 50% 0%, color-mix(in srgb, var(--eris-gold) 14%, transparent), transparent 70%);
+  background-size: 40px 40px, 100% 100%;
+  /* A mask: only the alpha of its colours counts. Its near edge fades in, so no line marks the
+     horizon. */
+  mask-image:
+    linear-gradient(transparent, black 18%),
+    radial-gradient(ellipse 34% 44% at 50% 0%, black 8%, transparent 72%);
+  mask-composite: intersect;
+}
+
+/* Once the desk stands the floor sinks back to a trace (desk.js). */
+.floor.faded {
+  opacity: 0.18;
 }
 
 .sphere .count {
@@ -104,21 +116,31 @@ body {
   height: 1000px;
   transform-origin: 50% 0;
   background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--eris-white) 90%, transparent));
+  box-shadow: 0 0 18px 2px color-mix(in srgb, var(--eris-gold) 35%, transparent);
 }
 
+/* Points of light: they gather onto her outer shell as she arrives (arrival.js) and leave her for the
+   panels she builds (work.js). */
 .shard {
   position: absolute;
-  width: 22px;
-  height: 22px;
-  background: color-mix(in srgb, var(--eris-frost) 36%, transparent);
+  width: 4px;
+  height: 4px;
+  border-radius: var(--desk-radius-full);
+  background: var(--eris-white);
+  box-shadow: 0 0 8px 1px color-mix(in srgb, var(--eris-frost) 50%, transparent);
   pointer-events: none;
+}
+
+.shard.gold {
+  background: var(--eris-gold-light);
+  box-shadow: 0 0 12px 3px color-mix(in srgb, var(--eris-gold) 55%, transparent);
 }
 
 .shard.loose {
   z-index: 3;
-  clip-path: polygon(50% 0%, 100% 100%, 0% 85%);
+  background: var(--eris-gold-light);
+  box-shadow: 0 0 12px 3px color-mix(in srgb, var(--eris-gold) 55%, transparent);
 }
-
 
 .user-rise {
   position: absolute;
@@ -337,28 +359,6 @@ button:focus-visible {
   }
 }
 
-/* The ring around her follows the person's voice while she listens (hear.js); silent, it is gone.
-   director.level() keeps it on the orb as fit.js scales and moves it. */
-#ring {
-  --level: 0;
-  position: absolute;
-  top: 0;
-  left: 50%;
-  width: 360px;
-  height: 388px;
-  margin-left: -180px;
-  pointer-events: none;
-  border-radius: var(--desk-radius-full);
-  opacity: calc(var(--level) * 0.9);
-  transform: scale(calc(0.8 + var(--level) * 0.16));
-  box-shadow:
-    0 0 calc(var(--level) * 48px) color-mix(in srgb, var(--eris-frost) 55%, transparent),
-    inset 0 0 calc(var(--level) * 32px) color-mix(in srgb, var(--eris-frost) 35%, transparent);
-  transition:
-    opacity var(--desk-motion-fast) linear,
-    transform var(--desk-motion-fast) linear;
-}
-
 /* While she hears words, the hint under the field says so and the field glows a little. */
 #formslot p.hint[data-hearing] {
   color: var(--desk-text);
@@ -377,8 +377,7 @@ button:focus-visible {
 
 @media (prefers-reduced-motion: reduce) {
   #progress li,
-  #progress .dot,
-  #ring {
+  #progress .dot {
     transition: none;
   }
 }

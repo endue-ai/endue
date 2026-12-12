@@ -6,7 +6,7 @@ import { buildOrb } from "eris/orb.js";
 import { signIn } from "./account.js";
 import { arrival, floor } from "./arrival.js";
 import { agents, buildFrame, connect, desk, placeAgent } from "./desk.js";
-import { $, ASSETS, Director, FIRST_RUN, reduced } from "./director.js";
+import { $, Director, FIRST_RUN, reduced } from "./director.js";
 import { RESUMABLE, standing } from "./flow.js";
 import { greeting, microphone, name, showSkip } from "./meet.js";
 import { AGENTS, SAY, TIMES } from "./script.js";
@@ -24,7 +24,7 @@ function firstRun(d) {
 
 function welcomeBack(d, saved) {
   d.scene("welcome-back");
-  d.orb = buildOrb(document, d.timeline, $("sphere"), { assets: ASSETS, reduced, quick: true });
+  d.orb = buildOrb(document, d.timeline, $("sphere"), { reduced, quick: true });
   const hour = new Date().getHours();
   d.say(SAY.welcome(hour, saved.name), 1200, { stay: true, recording: SAY.welcome(hour, null) });
   d.timeline.at(4200, () => d.finish());
@@ -35,7 +35,7 @@ function resume(d, saved) {
   d.scene("resume");
   const { done: _done, scene, ...state } = saved;
   Object.assign(d.state, state);
-  d.orb = buildOrb(document, d.timeline, $("sphere"), { assets: ASSETS, reduced, quick: true });
+  d.orb = buildOrb(document, d.timeline, $("sphere"), { reduced, quick: true });
   if (!reduced) floor(d, { instant: true });
   const built = standing(scene, d.state);
   if (built.frame) {

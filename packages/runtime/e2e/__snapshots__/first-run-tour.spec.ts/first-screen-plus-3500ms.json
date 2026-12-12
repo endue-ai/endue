@@ -54,14 +54,42 @@
           "tag": "div",
           "class": "mode",
           "style": {
-            "display": "block",
+            "display": "flex",
             "visibility": "visible",
             "opacity": "1",
             "transform": "none",
             "filter": "none",
             "color": "rgb(243, 241, 236)"
           },
-          "text": "endue"
+          "text": "endue",
+          "children": [
+            {
+              "tag": "svg",
+              "class": "icon icon-sun",
+              "aria-hidden": "true",
+              "style": {
+                "display": "block",
+                "visibility": "visible",
+                "opacity": "1",
+                "transform": "none",
+                "filter": "none",
+                "color": "rgb(202, 128, 0)"
+              },
+              "children": [
+                {
+                  "tag": "path",
+                  "style": {
+                    "display": "inline",
+                    "visibility": "visible",
+                    "opacity": "1",
+                    "transform": "none",
+                    "filter": "none",
+                    "color": "rgb(202, 128, 0)"
+                  }
+                }
+              ]
+            }
+          ]
         },
         {
           "tag": "div",
@@ -79,79 +107,82 @@
               "tag": "span",
               "class": "on",
               "style": {
-                "display": "grid",
+                "display": "flex",
                 "visibility": "visible",
                 "opacity": "1",
                 "transform": "none",
                 "filter": "none",
                 "color": "rgb(243, 241, 236)"
               },
-              "text": "1"
+              "text": "1",
+              "children": [
+                {
+                  "tag": "i",
+                  "class": "mini",
+                  "style": {
+                    "display": "block",
+                    "visibility": "visible",
+                    "opacity": "0.7",
+                    "transform": "none",
+                    "filter": "none",
+                    "color": "rgb(243, 241, 236)"
+                  }
+                }
+              ]
             },
             {
               "tag": "span",
               "style": {
-                "display": "grid",
+                "display": "flex",
                 "visibility": "visible",
                 "opacity": "1",
                 "transform": "none",
                 "filter": "none",
                 "color": "rgb(179, 175, 165)"
               },
-              "text": "2"
+              "text": "2",
+              "children": [
+                {
+                  "tag": "i",
+                  "class": "mini",
+                  "style": {
+                    "display": "block",
+                    "visibility": "visible",
+                    "opacity": "0.7",
+                    "transform": "none",
+                    "filter": "none",
+                    "color": "rgb(179, 175, 165)"
+                  }
+                }
+              ]
             },
             {
               "tag": "span",
               "style": {
-                "display": "grid",
+                "display": "flex",
                 "visibility": "visible",
                 "opacity": "1",
                 "transform": "none",
                 "filter": "none",
                 "color": "rgb(179, 175, 165)"
               },
-              "text": "3"
+              "text": "3",
+              "children": [
+                {
+                  "tag": "i",
+                  "class": "mini",
+                  "style": {
+                    "display": "block",
+                    "visibility": "visible",
+                    "opacity": "0.7",
+                    "transform": "none",
+                    "filter": "none",
+                    "color": "rgb(179, 175, 165)"
+                  }
+                }
+              ]
             }
           ]
-        },
-        {
-          "tag": "div",
-          "class": "toolbar",
-          "style": {
-            "display": "flex",
-            "visibility": "visible",
-            "opacity": "1",
-            "transform": "none",
-            "filter": "none",
-            "color": "rgb(179, 175, 165)"
-          },
-          "children": [
-            {
-              "tag": "div",
-              "class": "chip",
-              "style": {
-                "display": "block",
-                "visibility": "visible",
-                "opacity": "1",
-                "transform": "none",
-                "filter": "none",
-                "color": "rgb(243, 241, 236)"
-              },
-              "text": "Calendar"
-            }
-          ]
-        },
-        {
-          "tag": "div",
-          "class": "dock",
-          "style": {
-            "display": "flex",
-            "visibility": "visible",
-            "opacity": "1",
-            "transform": "none",
-            "filter": "none",
-            "color": "rgb(179, 175, 165)"
-          }
         },
         {
           "tag": "div",
@@ -165,6 +196,112 @@
             "color": "rgb(179, 175, 165)"
           },
           "children": [
+            {
+              "tag": "div",
+              "class": "bar-group",
+              "style": {
+                "display": "grid",
+                "visibility": "visible",
+                "opacity": "1",
+                "transform": "none",
+                "filter": "none",
+                "color": "rgb(179, 175, 165)"
+              },
+              "children": [
+                {
+                  "tag": "i",
+                  "class": "tool",
+                  "style": {
+                    "display": "grid",
+                    "visibility": "visible",
+                    "opacity": "1",
+                    "transform": "none",
+                    "filter": "none",
+                    "color": "rgb(179, 175, 165)"
+                  },
+                  "children": [
+                    {
+                      "tag": "svg",
+                      "class": "icon icon-search",
+                      "aria-hidden": "true",
+                      "style": {
+                        "display": "block",
+                        "visibility": "visible",
+                        "opacity": "1",
+                        "transform": "none",
+                        "filter": "none",
+                        "color": "rgb(179, 175, 165)"
+                      },
+                      "children": [
+                        {
+                          "tag": "path",
+                          "style": {
+                            "display": "inline",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "none",
+                            "filter": "none",
+                            "color": "rgb(179, 175, 165)"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "tag": "i",
+                  "class": "tool",
+                  "style": {
+                    "display": "grid",
+                    "visibility": "visible",
+                    "opacity": "1",
+                    "transform": "none",
+                    "filter": "none",
+                    "color": "rgb(179, 175, 165)"
+                  },
+                  "children": [
+                    {
+                      "tag": "svg",
+                      "class": "icon icon-plus",
+                      "aria-hidden": "true",
+                      "style": {
+                        "display": "block",
+                        "visibility": "visible",
+                        "opacity": "1",
+                        "transform": "none",
+                        "filter": "none",
+                        "color": "rgb(179, 175, 165)"
+                      },
+                      "children": [
+                        {
+                          "tag": "path",
+                          "style": {
+                            "display": "inline",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "none",
+                            "filter": "none",
+                            "color": "rgb(179, 175, 165)"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "hr",
+              "class": "bar-rule",
+              "style": {
+                "display": "block",
+                "visibility": "visible",
+                "opacity": "1",
+                "transform": "none",
+                "filter": "none",
+                "color": "rgb(128, 128, 128)"
+              }
+            },
             {
               "tag": "div",
               "class": "slot eris-slot",
@@ -186,7 +323,7 @@
                 "opacity": "1",
                 "transform": "none",
                 "filter": "none",
-                "color": "rgb(0, 174, 117)"
+                "color": "rgb(243, 241, 236)"
               },
               "children": [
                 {
@@ -198,7 +335,7 @@
                     "opacity": "1",
                     "transform": "none",
                     "filter": "none",
-                    "color": "rgb(0, 174, 117)"
+                    "color": "rgb(243, 241, 236)"
                   },
                   "text": "T"
                 },
@@ -211,7 +348,7 @@
                     "opacity": "1",
                     "transform": "none",
                     "filter": "none",
-                    "color": "rgb(0, 174, 117)"
+                    "color": "rgb(243, 241, 236)"
                   }
                 }
               ]
@@ -225,7 +362,7 @@
                 "opacity": "1",
                 "transform": "none",
                 "filter": "none",
-                "color": "rgb(0, 159, 172)"
+                "color": "rgb(243, 241, 236)"
               },
               "children": [
                 {
@@ -237,7 +374,7 @@
                     "opacity": "1",
                     "transform": "none",
                     "filter": "none",
-                    "color": "rgb(0, 159, 172)"
+                    "color": "rgb(243, 241, 236)"
                   },
                   "text": "S"
                 },
@@ -250,7 +387,7 @@
                     "opacity": "1",
                     "transform": "none",
                     "filter": "none",
-                    "color": "rgb(0, 159, 172)"
+                    "color": "rgb(243, 241, 236)"
                   }
                 }
               ]
@@ -261,10 +398,10 @@
               "style": {
                 "display": "grid",
                 "visibility": "visible",
-                "opacity": "0.35",
+                "opacity": "1",
                 "transform": "none",
                 "filter": "none",
-                "color": "rgb(247, 74, 93)"
+                "color": "rgb(243, 241, 236)"
               },
               "children": [
                 {
@@ -276,7 +413,7 @@
                     "opacity": "1",
                     "transform": "none",
                     "filter": "none",
-                    "color": "rgb(247, 74, 93)"
+                    "color": "rgb(243, 241, 236)"
                   },
                   "text": "M"
                 },
@@ -289,8 +426,341 @@
                     "opacity": "1",
                     "transform": "none",
                     "filter": "none",
-                    "color": "rgb(247, 74, 93)"
+                    "color": "rgb(243, 241, 236)"
                   }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "class": "toolbar",
+          "style": {
+            "display": "flex",
+            "visibility": "visible",
+            "opacity": "1",
+            "transform": "none",
+            "filter": "none",
+            "color": "rgb(179, 175, 165)"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "class": "bar-group",
+              "style": {
+                "display": "grid",
+                "visibility": "visible",
+                "opacity": "1",
+                "transform": "none",
+                "filter": "none",
+                "color": "rgb(179, 175, 165)"
+              },
+              "children": [
+                {
+                  "tag": "i",
+                  "class": "tool",
+                  "style": {
+                    "display": "grid",
+                    "visibility": "visible",
+                    "opacity": "1",
+                    "transform": "none",
+                    "filter": "none",
+                    "color": "rgb(179, 175, 165)"
+                  },
+                  "children": [
+                    {
+                      "tag": "svg",
+                      "class": "icon icon-eye",
+                      "aria-hidden": "true",
+                      "style": {
+                        "display": "block",
+                        "visibility": "visible",
+                        "opacity": "1",
+                        "transform": "none",
+                        "filter": "none",
+                        "color": "rgb(179, 175, 165)"
+                      },
+                      "children": [
+                        {
+                          "tag": "path",
+                          "style": {
+                            "display": "inline",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "none",
+                            "filter": "none",
+                            "color": "rgb(179, 175, 165)"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "tag": "i",
+                  "class": "tool",
+                  "style": {
+                    "display": "grid",
+                    "visibility": "visible",
+                    "opacity": "1",
+                    "transform": "none",
+                    "filter": "none",
+                    "color": "rgb(179, 175, 165)"
+                  },
+                  "children": [
+                    {
+                      "tag": "svg",
+                      "class": "icon icon-link",
+                      "aria-hidden": "true",
+                      "style": {
+                        "display": "block",
+                        "visibility": "visible",
+                        "opacity": "1",
+                        "transform": "none",
+                        "filter": "none",
+                        "color": "rgb(179, 175, 165)"
+                      },
+                      "children": [
+                        {
+                          "tag": "path",
+                          "style": {
+                            "display": "inline",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "none",
+                            "filter": "none",
+                            "color": "rgb(179, 175, 165)"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "tag": "i",
+                  "class": "tool",
+                  "style": {
+                    "display": "grid",
+                    "visibility": "visible",
+                    "opacity": "1",
+                    "transform": "none",
+                    "filter": "none",
+                    "color": "rgb(179, 175, 165)"
+                  },
+                  "children": [
+                    {
+                      "tag": "svg",
+                      "class": "icon icon-box",
+                      "aria-hidden": "true",
+                      "style": {
+                        "display": "block",
+                        "visibility": "visible",
+                        "opacity": "1",
+                        "transform": "none",
+                        "filter": "none",
+                        "color": "rgb(179, 175, 165)"
+                      },
+                      "children": [
+                        {
+                          "tag": "path",
+                          "style": {
+                            "display": "inline",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "none",
+                            "filter": "none",
+                            "color": "rgb(179, 175, 165)"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "tag": "i",
+                  "class": "tool",
+                  "style": {
+                    "display": "grid",
+                    "visibility": "visible",
+                    "opacity": "1",
+                    "transform": "none",
+                    "filter": "none",
+                    "color": "rgb(179, 175, 165)"
+                  },
+                  "children": [
+                    {
+                      "tag": "svg",
+                      "class": "icon icon-mic",
+                      "aria-hidden": "true",
+                      "style": {
+                        "display": "block",
+                        "visibility": "visible",
+                        "opacity": "1",
+                        "transform": "none",
+                        "filter": "none",
+                        "color": "rgb(179, 175, 165)"
+                      },
+                      "children": [
+                        {
+                          "tag": "path",
+                          "style": {
+                            "display": "inline",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "none",
+                            "filter": "none",
+                            "color": "rgb(179, 175, 165)"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "tag": "hr",
+              "class": "bar-rule",
+              "style": {
+                "display": "block",
+                "visibility": "visible",
+                "opacity": "1",
+                "transform": "none",
+                "filter": "none",
+                "color": "rgb(128, 128, 128)"
+              }
+            },
+            {
+              "tag": "div",
+              "class": "chip",
+              "style": {
+                "display": "flex",
+                "visibility": "visible",
+                "opacity": "1",
+                "transform": "matrix(1, 0, 0, 1, 0, 0)",
+                "filter": "blur(0px)",
+                "color": "rgb(243, 241, 236)"
+              },
+              "children": [
+                {
+                  "tag": "i",
+                  "class": "chip-face",
+                  "style": {
+                    "display": "grid",
+                    "visibility": "visible",
+                    "opacity": "1",
+                    "transform": "none",
+                    "filter": "none",
+                    "color": "rgb(202, 128, 0)"
+                  },
+                  "children": [
+                    {
+                      "tag": "svg",
+                      "class": "icon icon-calendar",
+                      "aria-hidden": "true",
+                      "style": {
+                        "display": "block",
+                        "visibility": "visible",
+                        "opacity": "1",
+                        "transform": "none",
+                        "filter": "none",
+                        "color": "rgb(202, 128, 0)"
+                      },
+                      "children": [
+                        {
+                          "tag": "path",
+                          "style": {
+                            "display": "inline",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "none",
+                            "filter": "none",
+                            "color": "rgb(202, 128, 0)"
+                          }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "tag": "span",
+                  "class": "chip-name",
+                  "style": {
+                    "display": "block",
+                    "visibility": "visible",
+                    "opacity": "1",
+                    "transform": "none",
+                    "filter": "none",
+                    "color": "rgb(243, 241, 236)"
+                  },
+                  "text": "Calendar"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "tag": "div",
+          "class": "dock",
+          "style": {
+            "display": "flex",
+            "visibility": "visible",
+            "opacity": "1",
+            "transform": "none",
+            "filter": "none",
+            "color": "rgb(179, 175, 165)"
+          },
+          "children": [
+            {
+              "tag": "div",
+              "class": "talk",
+              "style": {
+                "display": "flex",
+                "visibility": "visible",
+                "opacity": "1",
+                "transform": "none",
+                "filter": "none",
+                "color": "rgb(179, 175, 165)"
+              },
+              "children": [
+                {
+                  "tag": "i",
+                  "class": "talk-orb",
+                  "style": {
+                    "display": "block",
+                    "visibility": "visible",
+                    "opacity": "1",
+                    "transform": "none",
+                    "filter": "none",
+                    "color": "rgb(179, 175, 165)"
+                  }
+                },
+                {
+                  "tag": "span",
+                  "class": "talk-text",
+                  "style": {
+                    "display": "block",
+                    "visibility": "visible",
+                    "opacity": "1",
+                    "transform": "none",
+                    "filter": "none",
+                    "color": "rgb(179, 175, 165)"
+                  },
+                  "text": "Talk to Eris"
+                },
+                {
+                  "tag": "i",
+                  "class": "talk-keys",
+                  "style": {
+                    "display": "block",
+                    "visibility": "visible",
+                    "opacity": "1",
+                    "transform": "none",
+                    "filter": "none",
+                    "color": "rgb(179, 175, 165)"
+                  },
+                  "text": "⌥ Space"
                 }
               ]
             }
@@ -833,24 +1303,11 @@
         "display": "flex",
         "visibility": "visible",
         "opacity": "1",
-        "transform": "matrix(0.5, 0, 0, 0.5, -296, 29)",
+        "transform": "matrix(0.5, 0, 0, 0.5, -296, 25)",
         "filter": "none",
         "color": "rgb(243, 241, 236)"
       },
       "children": [
-        {
-          "tag": "div",
-          "id": "ring",
-          "aria-hidden": "true",
-          "style": {
-            "display": "block",
-            "visibility": "visible",
-            "opacity": "0",
-            "transform": "matrix(0.8, 0, 0, 0.8, 0, 0)",
-            "filter": "none",
-            "color": "rgb(243, 241, 236)"
-          }
-        },
         {
           "tag": "div",
           "id": "sphere",
@@ -871,71 +1328,126 @@
                 "display": "block",
                 "visibility": "visible",
                 "opacity": "1",
-                "transform": "matrix(1, 0, 0, 1, 0, -1.857)",
+                "transform": "none",
                 "filter": "none",
                 "color": "rgb(243, 241, 236)"
               },
               "children": [
                 {
-                  "tag": "img",
-                  "class": "body",
-                  "style": {
-                    "display": "block",
-                    "visibility": "visible",
-                    "opacity": "1",
-                    "transform": "matrix(1, 0, 0, 1, 0, 0)",
-                    "filter": "blur(0px)",
-                    "color": "rgb(243, 241, 236)"
-                  }
-                },
-                {
                   "tag": "div",
-                  "class": "core-wrap",
+                  "class": "figure",
                   "style": {
                     "display": "block",
                     "visibility": "visible",
                     "opacity": "1",
-                    "transform": "none",
+                    "transform": "matrix(1.55, 0, 0, 1.55, 0, 0)",
                     "filter": "none",
                     "color": "rgb(243, 241, 236)"
                   },
                   "children": [
                     {
                       "tag": "div",
-                      "class": "core",
+                      "class": "assemble",
                       "style": {
                         "display": "block",
                         "visibility": "visible",
                         "opacity": "1",
                         "transform": "matrix(1, 0, 0, 1, 0, 0)",
-                        "filter": "brightness(1.199)",
+                        "filter": "blur(0px)",
                         "color": "rgb(243, 241, 236)"
-                      }
+                      },
+                      "children": [
+                        {
+                          "tag": "div",
+                          "class": "eris-body",
+                          "data-state": "idle",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "matrix(1, 0, 0, 1, 0, 0.49)",
+                            "filter": "none",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "children": [
+                            {
+                              "tag": "span",
+                              "class": "eris-halo",
+                              "hidden": "",
+                              "style": {
+                                "display": "none",
+                                "visibility": "visible",
+                                "opacity": "1",
+                                "transform": "none",
+                                "filter": "none",
+                                "color": "rgb(243, 241, 236)"
+                              }
+                            },
+                            {
+                              "tag": "canvas",
+                              "class": "eris-mesh",
+                              "style": {
+                                "display": "block",
+                                "visibility": "visible",
+                                "opacity": "1",
+                                "transform": "none",
+                                "filter": "none",
+                                "color": "rgb(243, 241, 236)"
+                              }
+                            },
+                            {
+                              "tag": "canvas",
+                              "class": "eris-cloud",
+                              "style": {
+                                "display": "block",
+                                "visibility": "visible",
+                                "opacity": "1",
+                                "transform": "none",
+                                "filter": "none",
+                                "color": "rgb(243, 241, 236)"
+                              }
+                            },
+                            {
+                              "tag": "span",
+                              "class": "eris-moon-box",
+                              "aria-hidden": "true",
+                              "style": {
+                                "display": "block",
+                                "visibility": "visible",
+                                "opacity": "1",
+                                "transform": "matrix(0.967, -0.253, 0.253, 0.967, -9, -9)",
+                                "filter": "none",
+                                "color": "rgb(243, 241, 236)"
+                              },
+                              "children": [
+                                {
+                                  "tag": "canvas",
+                                  "class": "eris-moon",
+                                  "style": {
+                                    "display": "inline",
+                                    "visibility": "visible",
+                                    "opacity": "1",
+                                    "transform": "none",
+                                    "filter": "none",
+                                    "color": "rgb(243, 241, 236)"
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
                     }
                   ]
-                }
-              ]
-            },
-            {
-              "tag": "div",
-              "class": "moon",
-              "style": {
-                "display": "block",
-                "visibility": "visible",
-                "opacity": "1",
-                "transform": "matrix(1, 0, 0, 1, 0, 0)",
-                "filter": "none",
-                "color": "rgb(243, 241, 236)"
-              },
-              "children": [
+                },
                 {
-                  "tag": "img",
-                  "class": "moon-float",
+                  "tag": "div",
+                  "class": "spark",
                   "style": {
-                    "display": "inline",
+                    "display": "block",
                     "visibility": "visible",
-                    "opacity": "1",
-                    "transform": "matrix(1, 0, 0, 1, 0, -7.229)",
+                    "opacity": "0",
+                    "transform": "matrix(1.6, 0, 0, 1.6, 0, 0)",
                     "filter": "none",
                     "color": "rgb(243, 241, 236)"
                   }
@@ -950,18 +1462,6 @@
                 "visibility": "visible",
                 "opacity": "0",
                 "transform": "matrix(1.3, 0, 0, 1.3, 0, 0)",
-                "filter": "none",
-                "color": "rgb(243, 241, 236)"
-              }
-            },
-            {
-              "tag": "div",
-              "class": "warning-rim",
-              "style": {
-                "display": "block",
-                "visibility": "visible",
-                "opacity": "0",
-                "transform": "none",
                 "filter": "none",
                 "color": "rgb(243, 241, 236)"
               }

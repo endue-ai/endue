@@ -1,8 +1,11 @@
-/* Scenes 6-10: the desk's frame, the cards and examples along the edge, the agents in the left bar
-   and the screens Eris builds. Every piece is placed at the edges; the centre stays Eris's and the
-   person's. */
+/* Scenes 6-10: the desk's frame as the shell draws it (filled bars, line icons, the talk line), the
+   source cards and examples along the edge, the agents in the left bar and the screens Eris builds.
+   Every piece is placed at the edges; the centre stays Eris's and the person's. Pieces are centred by
+   layout (auto margins on a fit-content box), never by a transform: their switch-on animates
+   `transform` (boot.js), and the scenes measure them by their layout offsets (director.centre). */
 
 #frame {
+  --boot: var(--eris-gold);
   position: absolute;
   inset: 0;
   z-index: 1;
@@ -11,134 +14,159 @@
   color: var(--desk-text-muted);
 }
 
+#frame .icon {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The surfaces: the shell's card fill and hairline. */
+#frame :is(.mode, .desktops, .bar, .toolbar, .talk, .saved) {
+  box-sizing: border-box;
+  border: 1px solid var(--desk-border);
+  background: var(--desk-card);
+}
+
 #frame .mode {
   position: absolute;
-  left: 96px;
-  top: 20px;
-  padding: 4px 12px;
-  border-bottom: 1px solid var(--desk-border);
+  left: var(--desk-space-6);
+  top: var(--desk-space-6);
+  height: 32px;
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+  padding: 0 var(--desk-space-3);
+  border-radius: var(--desk-radius-md);
   color: var(--desk-text);
   font-weight: 500;
-  letter-spacing: 0.04em;
+}
+
+#frame .mode .icon {
+  color: var(--eris-gold);
 }
 
 #frame .desktops {
   position: absolute;
-  right: 24px;
-  top: 20px;
+  right: var(--desk-space-6);
+  top: var(--desk-space-6);
   display: flex;
-  gap: 4px;
-  padding: 4px;
-  border: 1px solid var(--desk-border);
+  gap: 2px;
+  padding: 3px;
   border-radius: var(--desk-radius-md);
 }
 
 #frame .desktops span {
-  width: 24px;
+  width: 44px;
   height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: var(--desk-radius-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+#frame .desktops .on {
+  background: var(--desk-primary-soft);
+  color: var(--desk-text);
+}
+
+/* A desktop's miniature: four small windows. */
+#frame .desktops .mini {
+  width: 10px;
+  height: 10px;
+  opacity: 0.7;
+  background:
+    linear-gradient(currentColor 0 0) 0 0 / 4px 4px no-repeat,
+    linear-gradient(currentColor 0 0) 6px 0 / 4px 4px no-repeat,
+    linear-gradient(currentColor 0 0) 0 6px / 4px 4px no-repeat,
+    linear-gradient(currentColor 0 0) 6px 6px / 4px 4px no-repeat;
+}
+
+/* The left bar and the right rail: a column of tools, a rule, then what joins them. */
+#frame :is(.bar, .toolbar) {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  height: fit-content;
+  margin: auto 0;
+  width: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--desk-space-2);
+  padding: var(--desk-space-2) 0;
+  border-radius: var(--desk-radius-lg);
+}
+
+#frame .bar {
+  left: var(--desk-space-4);
+  min-height: 300px;
+}
+
+#frame .toolbar {
+  right: var(--desk-space-4);
+  min-height: 220px;
+}
+
+#frame .bar-group {
+  display: grid;
+  justify-items: center;
+  gap: var(--desk-space-1);
+}
+
+#frame .tool {
+  width: 36px;
+  height: 36px;
   display: grid;
   place-items: center;
   border-radius: var(--desk-radius-md);
 }
 
-#frame .desktops .on {
-  background: var(--desk-card);
-  color: var(--desk-text);
-}
-
-#frame .toolbar {
-  position: absolute;
-  right: 16px;
-  top: 50%;
-  width: 56px;
-  height: 280px;
-  margin-top: -140px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 12px 0;
-  box-sizing: border-box;
-  border: 1px solid var(--desk-border);
-  border-radius: var(--desk-radius-lg);
-}
-
-#frame .chip {
-  width: 44px;
-  padding: 6px 0;
-  border-radius: var(--desk-radius-md);
-  background: var(--desk-card);
-  color: var(--desk-text);
-  font-size: calc(var(--desk-text-2xs) - 1px);
-  text-align: center;
-}
-
-#frame .dock {
-  position: absolute;
-  left: 50%;
-  bottom: 16px;
-  width: 400px;
-  height: 56px;
-  margin-left: -200px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border: 1px solid var(--desk-border);
-  border-radius: var(--desk-radius-lg);
-}
-
-#frame .saved {
-  padding: 8px 14px;
-  border-radius: var(--desk-radius-lg);
-  background: var(--desk-card);
-  color: var(--desk-text);
-}
-
-#frame .bar {
-  position: absolute;
-  left: 16px;
-  top: 50%;
-  width: 56px;
-  height: 320px;
-  margin-top: -160px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 0;
-  box-sizing: border-box;
-  border: 1px solid var(--desk-border);
-  border-radius: var(--desk-radius-full);
+#frame .bar-rule {
+  width: 24px;
+  height: 1px;
+  margin: var(--desk-space-1) 0;
+  border: 0;
+  background: var(--desk-border);
 }
 
 #frame .slot {
   position: relative;
   flex-shrink: 0;
-  width: 40px;
-  height: 40px;
+  width: 36px;
+  height: 36px;
   border-radius: var(--desk-radius-full);
 }
 
+/* Eris's place: her gold core and a faint shell, until she settles into it (work.js). */
 #frame .eris-slot {
-  border: 1px dashed var(--desk-border);
+  background:
+    radial-gradient(circle, var(--eris-gold-light) 0 2px, transparent 3px),
+    radial-gradient(circle, transparent 52%, color-mix(in srgb, var(--eris-gold) 40%, transparent) 56%, transparent 64%);
+  border: 1px solid color-mix(in srgb, var(--eris-gold) 28%, transparent);
+  transition: border-color var(--desk-motion-base) ease;
 }
 
 #frame .eris-slot.filled {
-  border-color: var(--desk-chart-3);
+  border-color: var(--eris-gold);
+  background:
+    radial-gradient(circle, var(--eris-gold-light) 0 3px, transparent 4px),
+    radial-gradient(circle, transparent 46%, color-mix(in srgb, var(--eris-gold) 60%, transparent) 52%, transparent 66%);
 }
 
+/* An agent: its initial on a filled face, ringed in its colour, as on the shell's bar. */
 #frame .agent {
   display: grid;
   place-items: center;
-  background: color-mix(in srgb, var(--agent) 22%, transparent);
-  border: 1px solid var(--agent);
-  color: var(--agent);
+  background: var(--desk-muted);
+  box-shadow:
+    0 0 0 2px var(--desk-card),
+    0 0 0 3.5px var(--agent);
+  color: var(--desk-text);
   font-weight: 600;
-}
-
-#frame .agent.dim {
-  opacity: 0.35;
 }
 
 /* An agent speaks next to its own circle: 24 px soul text in its colour. */
@@ -169,11 +197,107 @@
   text-shadow: 0 0 12px color-mix(in srgb, var(--agent) 40%, transparent);
 }
 
+/* A connected source in the rail: its icon with a live dot, and its name under it. */
+#frame .chip {
+  width: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  color: var(--desk-text);
+  font-size: calc(var(--desk-text-2xs) - 1px);
+  text-align: center;
+}
+
+#frame .chip-face {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--desk-radius-md);
+  background: color-mix(in srgb, var(--eris-gold) 14%, transparent);
+  color: var(--eris-gold);
+}
+
+#frame .chip-face::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--desk-radius-full);
+  background: var(--desk-success);
+  box-shadow: 0 0 0 2px var(--desk-card);
+}
+
+#frame .chip-name {
+  max-width: 48px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The bottom: the talk line, as the shell's, and the layouts kept beside it. */
+#frame .dock {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: var(--desk-space-4);
+  width: fit-content;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-2);
+}
+
+#frame .talk {
+  width: 440px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: var(--desk-space-3);
+  padding: 0 var(--desk-space-2) 0 var(--desk-space-3);
+  border-radius: var(--desk-radius-full);
+}
+
+#frame .talk-orb {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  border-radius: var(--desk-radius-full);
+  background:
+    radial-gradient(circle, var(--eris-gold-light) 0 2px, transparent 3px),
+    radial-gradient(circle, transparent 50%, color-mix(in srgb, var(--eris-gold) 55%, transparent) 56%, transparent 68%);
+}
+
+#frame .talk-text {
+  flex: 1;
+}
+
+#frame .talk-keys {
+  padding: 2px var(--desk-space-2);
+  border: 1px solid var(--desk-border);
+  border-radius: var(--desk-radius-sm);
+  font-size: var(--desk-text-2xs);
+  font-style: normal;
+}
+
+#frame .saved {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  padding: 0 var(--desk-space-4);
+  border-radius: var(--desk-radius-full);
+  color: var(--desk-text);
+}
+
 #edge {
   position: absolute;
   left: 96px;
   right: 96px;
-  bottom: 88px;
+  bottom: 80px;
   z-index: 2;
   display: flex;
   flex-wrap: wrap;
@@ -183,38 +307,10 @@
 }
 
 #edge .note {
-  width: 100%;
   margin: 0;
   text-align: center;
   font-size: var(--desk-text-xs);
   color: var(--desk-text-muted);
-}
-
-.card {
-  min-width: 112px;
-  height: 56px;
-  padding: 0 16px;
-  font-size: calc(var(--desk-text-sm) + 1px);
-}
-
-.card[aria-pressed="true"] {
-  border-color: var(--desk-primary-text);
-  color: var(--desk-primary-text);
-}
-
-.card.quiet {
-  background: transparent;
-  color: var(--desk-text-muted);
-}
-
-.ghost {
-  position: absolute;
-  z-index: 3;
-  padding: 8px 14px;
-  border-radius: var(--desk-radius-lg);
-  background: var(--desk-card);
-  color: var(--desk-text);
-  pointer-events: none;
 }
 
 #canvas {
@@ -284,65 +380,15 @@
   color: var(--desk-text-muted);
 }
 
+/* A day still to fill: a soft well, lit a little at its top. */
 .panel .empty {
   height: 120px;
-  border: 1px dashed var(--desk-border);
   border-radius: var(--desk-radius-md);
+  background: linear-gradient(color-mix(in srgb, var(--desk-text) 5%, transparent), transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--desk-border) 70%, transparent);
 }
 
 .panel .body {
   margin: 0;
   line-height: 1.5;
-}
-
-/* The desk boots like a heads-up display (boot.js): while a piece forms in the middle the frame
-   stands over the orb and a targeting ring frames the piece until it flies home. */
-#frame.booting {
-  z-index: 3;
-}
-
-.boot-ring {
-  --boot: var(--desk-eris-glow, var(--desk-chart-3));
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  z-index: 3;
-  box-sizing: border-box;
-  border: 1px solid color-mix(in srgb, var(--boot) 55%, transparent);
-  border-radius: var(--desk-radius-full);
-  box-shadow:
-    0 0 24px color-mix(in srgb, var(--boot) 35%, transparent),
-    inset 0 0 18px color-mix(in srgb, var(--boot) 20%, transparent);
-  pointer-events: none;
-}
-
-/* A dashed ring just outside it, and four tick marks on it. */
-.boot-ring::before,
-.boot-ring::after {
-  content: "";
-  position: absolute;
-  border-radius: var(--desk-radius-full);
-  pointer-events: none;
-}
-
-.boot-ring::before {
-  inset: -10px;
-  border: 1px dashed color-mix(in srgb, var(--boot) 45%, transparent);
-}
-
-.boot-ring::after {
-  inset: -4px;
-  background: repeating-conic-gradient(var(--boot) 0 3deg, transparent 3deg 90deg);
-  mask: radial-gradient(closest-side, transparent calc(100% - 5px), var(--desk-text) calc(100% - 4px));
-}
-
-/* A bright arc on the ring; the ring turns, so the arc sweeps. */
-.boot-ring .sweep {
-  position: absolute;
-  inset: 0;
-  box-sizing: border-box;
-  border-radius: var(--desk-radius-full);
-  border: 2px solid transparent;
-  border-top-color: var(--boot);
-  filter: drop-shadow(0 0 6px var(--boot));
 }

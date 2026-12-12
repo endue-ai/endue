@@ -1,32 +1,26 @@
 // Scene 1, arrival (0-8 s), with no words: a warp, a count of three, the desk's floor unfolding, a
-// beam of light that becomes the core, and the polygons that lock in around it, one facet at a time,
-// before Dysnomia slides in. Sounds ride the same timeline. With reduced motion the warp and the
+// beam of light that lands as a spark, and points of light that gather onto her outer shell, one
+// after another, as her shells of dots open out of the spark (ADR 0570). Sounds ride the same timeline. With reduced motion the warp and the
 // floor are left out and the orb fades in.
 import { buildOrb } from "eris/orb.js";
 import { mulberry32, renderLine } from "eris/soul-text.js";
-import { $, ASSETS, EASE, element, reduced, style } from "./director.js";
+import { $, EASE, element, reduced, style } from "./director.js";
 import { COUNT, TIMES } from "./script.js";
 
 const STARS = 32;
-const SHARDS = 12;
-/** The core's centre and the rim's radius inside the 360x388 sphere. */
+const MOTES = 24;
+/** Her centre and her outer shell's radius inside the 360x388 sphere (orb.js shows her at 1.55x). */
 const CORE = { x: 180, y: 188 };
-const RIM = 132;
-const SHARD_FACES = [
-  "polygon(50% 0%, 100% 100%, 0% 85%)",
-  "polygon(0% 0%, 100% 30%, 40% 100%)",
-  "polygon(20% 0%, 100% 60%, 0% 100%)",
-];
+const RIM = 76;
 
 /** Build scene 1 and return how far it pushes the greeting back (0 with reduced motion). */
 export function arrival(d) {
   const sphere = $("sphere");
   if (reduced) {
-    d.orb = buildOrb(document, d.timeline, sphere, { assets: ASSETS, reduced });
+    d.orb = buildOrb(document, d.timeline, sphere, { reduced });
     return 0;
   }
   d.orb = buildOrb(document, d.timeline, sphere, {
-    assets: ASSETS,
     arrival: true,
     at: TIMES.arrival,
   });
@@ -35,7 +29,7 @@ export function arrival(d) {
   count(d, sphere);
   floor(d);
   beam(d, sphere);
-  shards(d, sphere);
+  motes(d, sphere);
   return TIMES.arrival;
 }
 
@@ -103,7 +97,7 @@ export function floor(d, { instant = false } = {}) {
   );
 }
 
-/** 5-6 s: a beam comes down from above and lands as a point: the core. */
+/** 5-6 s: a beam comes down from above and lands as a point: her spark. */
 function beam(d, sphere) {
   const ray = element("div", "beam");
   sphere.append(ray);
@@ -121,45 +115,45 @@ function beam(d, sphere) {
   d.timeline.at(6300, () => ray.remove());
 }
 
-/** 6-7.5 s: polygons fly in from the edges and lock in around the rim, each with a click. */
-function shards(d, sphere) {
+/** 6-7.5 s: points of light fly in from the edges and settle on her outer shell, each with a click. */
+function motes(d, sphere) {
   const random = mulberry32(88);
   const pieces = [];
-  for (let i = 0; i < SHARDS; i++) {
-    const angle = ((-100 + (i * 360) / SHARDS + random() * 14) * Math.PI) / 180;
+  for (let i = 0; i < MOTES; i++) {
+    const angle = ((-100 + (i * 360) / MOTES + random() * 10) * Math.PI) / 180;
     const x = Math.round(CORE.x + RIM * Math.cos(angle));
     const y = Math.round(CORE.y + RIM * Math.sin(angle));
-    pieces.push({ x, y, angle, land: 6000 + i * 115, face: SHARD_FACES[i % SHARD_FACES.length] });
+    pieces.push({ x, y, angle, land: 6000 + i * 58, gold: i % 6 === 0 });
   }
   d.timeline.at(7500, () => d.sound.chime());
-  for (const piece of pieces) {
-    const shard = element("div", "shard");
-    Object.assign(shard.style, { left: `${piece.x - 11}px`, top: `${piece.y - 11}px` });
-    if (piece.face) shard.style.clipPath = piece.face;
-    sphere.append(shard);
-    const dx = Math.round(Math.cos(piece.angle) * 900);
-    const dy = Math.round(Math.sin(piece.angle) * 700);
-    const turn = Math.round(random() * 540 - 270);
+  pieces.forEach((piece, i) => {
+    const mote = element("div", piece.gold ? "shard gold" : "shard");
+    Object.assign(mote.style, { left: `${piece.x - 2}px`, top: `${piece.y - 2}px` });
+    sphere.append(mote);
+    const reach = 520 + Math.round(random() * 300);
+    const dx = Math.round(Math.cos(piece.angle) * reach);
+    const dy = Math.round(Math.sin(piece.angle) * reach);
     d.timeline.add(
-      shard.animate(
+      mote.animate(
         [
-          { opacity: 0, transform: `translate(${dx}px, ${dy}px) rotate(${turn}deg) scale(1.6)` },
-          { opacity: 1, transform: "none" },
+          { opacity: 0, transform: `translate(${dx}px, ${dy}px) scale(0.4)` },
+          { offset: 0.3, opacity: 1 },
+          { opacity: 1, transform: "scale(1.6)" },
         ],
         { delay: piece.land - 700, duration: 700, easing: EASE, fill: "both" },
       ),
     );
-    // Locked in: the body has settled underneath, so the piece melts into it.
+    // Settled: her shell has opened underneath, so the point melts into it.
     d.timeline.add(
-      shard.animate([{ opacity: 1 }, { opacity: 0 }], {
+      mote.animate([{ opacity: 1 }, { opacity: 0 }], {
         delay: Math.max(piece.land + 250, 7700),
         duration: 500,
         fill: "forwards",
       }),
     );
-    d.timeline.at(piece.land, () => d.sound.click());
-  }
+    if (i % 2 === 0) d.timeline.at(piece.land, () => d.sound.click());
+  });
   d.timeline.at(8400, () => {
-    for (const shard of sphere.querySelectorAll(".shard")) shard.remove();
+    for (const mote of sphere.querySelectorAll(".shard")) mote.remove();
   });
 }

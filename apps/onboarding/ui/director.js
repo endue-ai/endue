@@ -18,7 +18,6 @@ export const style = reduced ? REDUCED : WISP;
 export const $ = (id) => document.getElementById(id);
 export const FIRST_RUN = "first-run";
 export const LAYOUTS = "layouts";
-export const ASSETS = "../../endue.eris/ui/assets";
 export const EASE = "cubic-bezier(.2,.7,.2,1)";
 /** Without voice timestamps a line's words spread at about speaking speed. */
 const MS_PER_CHAR = 55;
@@ -146,6 +145,8 @@ export class Director {
       into.append(handle.element);
       if (announce) this.announce(who ? `${who}: ${text}` : text);
       if (speak) this.voice.speak(recording);
+      // Her voice leaves her core a syllable at a time, and her body swells with it (ADR 0570).
+      if (speak) this.orb?.speak(text, MS_PER_CHAR);
     });
     if (line.out !== null) {
       const gone = line.out + style.jitterMs + style.outMs + 50;
@@ -330,7 +331,7 @@ export class Director {
 
   /**
    * Listen for the answer to question `token` with the Mac's own recogniser (hear.js): the words so
-   * far fill the field as they come, the ring around her follows the voice, and the final words,
+   * far fill the field as they come, her cloud carries the voice in, and the final words,
    * through `heard` (a name out of "My name is Ada"), answer. A question still open after an answer
    * (an empty name) listens again. Where nothing hears words, the person types.
    */
@@ -362,14 +363,9 @@ export class Director {
     this.ear = ear;
   }
 
-  /** The ring around her follows the person's voice: 0 is silence, 1 a near voice. */
+  /** The person's voice comes in through her cloud: 0 is silence, 1 a near voice. */
   level(value) {
-    const ring = $("ring");
-    if (!ring) return;
-    const sphere = $("sphere");
-    ring.style.top = sphere.style.marginTop || "0px";
-    ring.style.scale = sphere.style.scale || "1";
-    ring.style.setProperty("--level", value.toFixed(3));
+    this.orb?.hear(value);
   }
 
   /** Buttons along the bottom edge (choices never sit in the centre). Returns them. */
