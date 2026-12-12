@@ -8,8 +8,9 @@
  * switch here, and a row that puts it back at the top centre. What she sees of the app in front
  * with each line (ADR 0615) has its switch and the apps kept out of it, as a group of its own; her
  * manner (ADR 0616), how she addresses the person and how much she says, another. Speaking first
- * (ADR 0625) is the group of her feed's switches (`eris-feed.ts`). Only the person changes these:
- * an agent writes its own settings, never the desk's.
+ * (ADR 0625) is the group of her feed's switches (`eris-feed.ts`); Briefing (ADR 0626) is how she
+ * opens the day and closes it (`eris-briefing.ts`). Only the person changes these: an agent writes
+ * its own settings, never the desk's.
  */
 import type { Commands } from "../commands";
 import {
@@ -26,6 +27,7 @@ import { HUD_RESET, HUD_SETTING } from "../eris/hud";
 import type { Settings } from "../settings";
 import { h } from "../shell/dom";
 import { type SettingsCopy, type SettingsLanguage, settingsText } from "./copy";
+import { mountBriefingSettings } from "./eris-briefing";
 import { mountFeedSettings } from "./eris-feed";
 import { settingsIcon } from "./icons";
 import type { SettingsSection } from "./panels";
@@ -223,6 +225,8 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
   });
   // What she says before she is asked (ADR 0625).
   const feed = mountFeedSettings(settings, language);
+  // How she opens the day and closes it (ADR 0626).
+  const briefing = mountBriefingSettings(settings, commands, language);
   const el = h(
     "div",
     { class: "settings-panel-body settings-eris" },
@@ -245,6 +249,7 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
       h("div", { class: "settings-group-rows" }, seen),
     ),
     feed.el,
+    briefing.el,
     ...(options.more ?? []),
     approvals,
   );
@@ -253,6 +258,7 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
     dispose: () => {
       off();
       feed.dispose();
+      briefing.dispose();
     },
   };
 }

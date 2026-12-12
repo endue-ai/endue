@@ -5,6 +5,7 @@
  * settings are (specs/runtime/v0/settings.md). Arrays and objects are left to init.yaml.
  */
 import type { SettingContribution } from "@endue-ai/bridge";
+import { BRIEFING_DRAWN } from "../briefing/settings";
 import { CORE_SETTINGS, PERSONAL_KEYS, SEQUENCE_TIMEOUT } from "../core/defaults";
 import type { Preferences } from "../core/preferences";
 import type { PolicyHub } from "../hub";
@@ -54,6 +55,8 @@ const DRAWN = new Set([
   "desk.eris.context-skip",
   "desk.eris.address",
   "desk.eris.talk",
+  // Settings › Eris voice's Briefing (eris-briefing.ts, ADR 0626).
+  ...BRIEFING_DRAWN,
   // Settings › Hand gestures (hands.ts).
   "desk.hands.enabled",
   "desk.hands.sensitivity",
