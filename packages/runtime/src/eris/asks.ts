@@ -24,6 +24,8 @@ export interface Ask {
   tier: Tier;
   /** The person waits on it now (a call of the turn they started): asked first, at once. */
   urgent?: boolean;
+  /** What she says back instead of her usual words (a protocol kept, ADR 0622). */
+  replies?: { yes?: string; no?: string };
   /** A task's input has neither: its `reply` takes the line. */
   yes?(): unknown;
   no?(): unknown;

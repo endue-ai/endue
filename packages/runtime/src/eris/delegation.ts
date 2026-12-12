@@ -43,6 +43,10 @@ export function updateHelper(store: Store, id: string, patch: Partial<Helper>): 
     store.set((s) => ({ helpers: s.helpers.map((r) => (r.id === id ? { ...r, ...patch } : r)) }));
 }
 
+const admitters = new WeakMap<Store, (tasks: Assignment[]) => unknown>();
+/** Give her queue a task as she would (a protocol's step, ADR 0622); undefined without a queue. */
+export const admitTask = (store: Store, task: Assignment) => admitters.get(store)?.([task]);
+
 export function helperRows(s: DeskState): Helper[] {
   const local = s.localRuns.filter(
     (run) => run.caller === "agent:eris" || s.erisRuns.includes(run.runId),
@@ -205,9 +209,12 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
         throw bad(
           `Task ${same.id} (${same.name}) is still on this work. Stop it with ${STOP_TASK} first, or wait for its answer.`,
         );
-      return keeper.loaded() ? admit(tasks) : keeper.ready.then(() => admit(tasks));
+      return admitted(tasks);
     },
   });
+  const admitted = (tasks: Assignment[]) =>
+    keeper.loaded() ? admit(tasks) : keeper.ready.then(() => admit(tasks));
+  admitters.set(store, admitted);
   // A checked batch takes the next free number (kept rows count) and joins the queue.
   function admit(tasks: Assignment[]) {
     const s = store.get();
