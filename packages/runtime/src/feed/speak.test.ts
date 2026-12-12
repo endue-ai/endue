@@ -3,6 +3,8 @@
 import type { EventItem, MessageItem } from "@endue-ai/bridge";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { answerOffer } from "../eris/offer";
+import { loadMetrics, saveMetrics } from "../metrics/count";
+import { localDay, METRICS_KEY, type TallyState } from "../metrics/tally";
 import { baseMode } from "../modes/profiles";
 import type { ModeEris } from "../modes/types";
 import type { Notice } from "../notify";
@@ -173,6 +175,26 @@ describe("Eris speaks first from her feed", () => {
     await d.look();
     expect(d.said).toHaveLength(2);
     expect(d.ctx.runtime.notices.activate).not.toHaveBeenCalled();
+    d.off();
+  });
+
+  it("counts what she tells, and the yes and no it gets (ADR 0665)", async () => {
+    const d = desk({}, [standup]);
+    await d.settle();
+    await d.settle();
+    await answerOffer(d.ctx, "응");
+    d.later(GAP_MS);
+    d.push(notice("Mira가 승인을 기다려요"));
+    await d.settle();
+    await answerOffer(d.ctx, "아니");
+    await loadMetrics(d.ctx);
+    await saveMetrics(d.ctx);
+    const kept = d.kept.get(METRICS_KEY) as TallyState;
+    expect(kept.days[localDay(T0)]?.counts).toEqual({
+      "feed.said": 2,
+      "feed.taken": 1,
+      "feed.dismissed": 1,
+    });
     d.off();
   });
 

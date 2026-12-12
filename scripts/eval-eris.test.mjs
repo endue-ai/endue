@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { resolve, sep } from "node:path";
 import { describe, it } from "node:test";
-import { brainOf, compare, REQUEST, request, summary } from "./eval-eris.mjs";
+import { brainOf, compare, measures, metricsOf, REQUEST, request, summary } from "./eval-eris.mjs";
 
 /** @returns {import("./eval-eris.mjs").Report} */
 const report = (brain, startedAt, errands) => ({
@@ -91,5 +91,37 @@ describe("eval-eris", () => {
     );
     const script = readFileSync(new URL("./eval-eris.mjs", import.meta.url), "utf8");
     assert.doesNotMatch(script, /process\.env|DESK_EVAL_/);
+  });
+  it("writes the desk's own counts for the run, in the shape the desk keeps them (ADR 0665)", () => {
+    const metrics = metricsOf(before);
+    const day = Object.keys(metrics.days);
+    assert.equal(metrics.version, 1);
+    assert.equal(day.length, 1);
+    assert.match(day[0], /^2026-12-(09|10)$/);
+    assert.deepEqual(metrics.days[day[0]], {
+      counts: { "request.done": 1, "request.failed": 1, "request.stopped": 1 },
+      ms: {},
+    });
+    // A count of none is left out, as the desk leaves it out.
+    const clean = metricsOf(
+      report("echo", "2026-12-09T10:00:00Z", [{ id: "a", status: "done", calls: 1, ms: 1 }]),
+    );
+    assert.deepEqual(Object.values(clean.days)[0].counts, { "request.done": 1 });
+  });
+
+  it("prints the measures it can tell against the desk's targets", () => {
+    const targets = JSON.parse(
+      readFileSync(
+        resolve(import.meta.dirname, "../packages/runtime/src/metrics/targets.json"),
+        "utf8",
+      ),
+    );
+    const done = targets.measures.find((m) => m.id === "requestsDone");
+    assert.equal(done.least, 0.85);
+    assert.equal(measures(before), "requestsDone: 33% (target: at least 85%): missed");
+    const good = report("echo", "2026-12-09T10:00:00Z", [
+      { id: "a", status: "done", calls: 1, ms: 1 },
+    ]);
+    assert.equal(measures(good), "requestsDone: 100% (target: at least 85%): met");
   });
 });
