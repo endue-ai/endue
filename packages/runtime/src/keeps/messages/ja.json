@@ -41,6 +41,8 @@
   "keeps.store.shortcutsHint": "Eris に実行を任せたショートカットとシーン、その呼び方です。",
   "keeps.store.protocols": "教えた言葉",
   "keeps.store.protocolsHint": "Eris に教えた言葉と、それぞれが実行する手順です。",
+  "keeps.store.words": "自分の言葉",
+  "keeps.store.wordsHint": "あなたの言い方のまま聞き取れるように追加した名前や言い回しです。",
   "keeps.store.feed": "先に伝えたこと",
   "keeps.store.feedHint": "聞かれる前に伝えたことと、その結果です。",
   "keeps.store.habits": "気づいた習慣",
@@ -66,5 +68,6 @@
   "keeps.count.phones": "電話{count}台",
   "keeps.count.shortcuts": "ショートカット{count}件",
   "keeps.count.protocols": "教えた言葉{count}件",
+  "keeps.count.words": "自分の言葉{count}件",
   "keeps.count.timing": "タイミングのメモ{count}件"
 }

@@ -41,6 +41,8 @@
   "keeps.store.shortcutsHint": "Eris가 실행하도록 고른 단축어와 장면, 그리고 부르는 말이에요.",
   "keeps.store.protocols": "가르친 말",
   "keeps.store.protocolsHint": "Eris에게 가르친 말과 그 말이 실행하는 단계예요.",
+  "keeps.store.words": "내 단어",
+  "keeps.store.wordsHint": "내가 말하는 그대로 알아듣도록 추가한 이름과 표현이에요.",
   "keeps.store.feed": "먼저 챙긴 것",
   "keeps.store.feedHint": "묻기 전에 알려 준 것과 그 결과예요.",
   "keeps.store.habits": "알아챈 습관",
@@ -66,5 +68,6 @@
   "keeps.count.phones": "폰 {count}대",
   "keeps.count.shortcuts": "단축어 {count}개",
   "keeps.count.protocols": "가르친 말 {count}개",
+  "keeps.count.words": "내 단어 {count}개",
   "keeps.count.timing": "타이밍 메모 {count}개"
 }

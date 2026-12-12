@@ -41,6 +41,8 @@
   "keeps.store.shortcutsHint": "The Shortcuts and scenes you let her run, and the phrases for them.",
   "keeps.store.protocols": "Taught phrases",
   "keeps.store.protocolsHint": "The phrases you taught her and the steps each one runs.",
+  "keeps.store.words": "Your words",
+  "keeps.store.wordsHint": "Names and phrases you added so she hears them as you say them.",
   "keeps.store.feed": "What she brings up",
   "keeps.store.feedHint": "Things she tells you before you ask, and what came of each.",
   "keeps.store.habits": "Habits she noticed",
@@ -92,6 +94,10 @@
   "keeps.count.protocols": {
     "one": "{count} phrase",
     "other": "{count} phrases"
+  },
+  "keeps.count.words": {
+    "one": "{count} word",
+    "other": "{count} words"
   },
   "keeps.count.timing": {
     "one": "1 note",

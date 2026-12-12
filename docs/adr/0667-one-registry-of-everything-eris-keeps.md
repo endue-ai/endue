@@ -41,21 +41,22 @@ list stay complete?
 Chosen: the registry in the runtime. Every store is reachable from the desk already, so no spec
 changes, and the list sits next to the shell storage keys the runtime writes.
 
-* **The registry** lists 16 stores: facts, episodes (`memory.list` / `memory.forget` by kind),
-  what she learned (`memory.lessons.list` / `.forget`, see below), conversations (`brain.conversations.list` / `.delete` each), hand-offs (`brain.delegations.list`
-  / `.clear`, their local run links and the cut turn told), her name as the person says it (the
-  core's `audio.wake` sayings / `audio.wake.forget`), paired phones (`phone.status` /
-  `phone.unpair`), chosen shortcuts (`endue.shortcuts.chosen`), taught phrases (`desk.eris.protocols`,
-  ADR 0622), and the shell stores: feed, habits, pace, briefings, promises, quality counts
-  (`eraseMetrics`, ADR 0666) and recently closed windows.
+* **The registry** lists 18 stores: facts, episodes (`memory.list` / `memory.forget` by kind),
+  what she learned (`memory.lessons.list` / `.forget`, see below), conversations
+  (`brain.conversations.list` / `.delete` each), hand-offs (`brain.delegations.list` / `.clear`,
+  their local run links and the cut turn told), her name as the person says it (the core's
+  `audio.wake` sayings / `audio.wake.forget`), paired phones (`phone.status` / `phone.unpair`),
+  timing notes (`attention.notes` / `attention.forget`, #1312), chosen shortcuts
+  (`endue.shortcuts.chosen`), taught phrases (`desk.eris.protocols`, ADR 0622), the person's own
+  words (`desk.eris.words`, ADR 0696), and the shell stores: feed, habits, pace, briefings,
+  promises, quality counts (`eraseMetrics`, ADR 0666) and recently closed windows.
   Settings, routines, app data, endue AI and Studio data are not what Eris keeps and are listed
   with why.
 * **Complete by test**: `keeps/registry.test.ts` scans the runtime's sources for every
   `storage.set(` key and reads every bridge method ending in `.forget`, `.delete`, `.clear`,
-  `.remove`, `.unpair`, `.erase` or `.purge`; each must be a store's or have a reason. Timing notes
-  (#1312), the voice print (#1284) and the person's own words (#1318) add their entries with the
-  PRs that land them. The scan cannot see a store with no bridge method at all, which is how the
-  lessons were missed at first (below).
+  `.remove`, `.unpair`, `.erase` or `.purge`; each must be a store's or have a reason. The voice
+  print (#1284) adds its entry with the PR that lands it. The scan cannot see a store with no
+  bridge method at all, which is how the lessons were missed at first (below).
 * **Last written**: the shell storage keeps no times, so the desk wraps it once where it makes its
   context (`keeps/written.ts`): every write stamps its key, kept under `keeps-written`. Core stores
   give their own times (a fact's edit, a conversation's update, a phone's last request).

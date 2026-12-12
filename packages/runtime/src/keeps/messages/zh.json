@@ -41,6 +41,8 @@
   "keeps.store.shortcutsHint": "你允许她运行的快捷指令和场景，以及对应的说法。",
   "keeps.store.protocols": "教过的说法",
   "keeps.store.protocolsHint": "你教给她的说法，以及每个说法要执行的步骤。",
+  "keeps.store.words": "你的词语",
+  "keeps.store.wordsHint": "你添加的名字和说法，让她按你的说法听懂。",
   "keeps.store.feed": "主动告知的内容",
   "keeps.store.feedHint": "她在你开口前告诉你的事，以及每件事的结果。",
   "keeps.store.habits": "留意到的习惯",
@@ -66,5 +68,6 @@
   "keeps.count.phones": "{count} 部手机",
   "keeps.count.shortcuts": "{count} 个快捷指令",
   "keeps.count.protocols": "{count} 个教过的说法",
+  "keeps.count.words": "{count} 个你的词语",
   "keeps.count.timing": "{count} 条时机记录"
 }
