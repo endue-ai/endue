@@ -63,7 +63,7 @@ const DRAWN = new Set([
   "desk.eris.feed.pace-night",
   "desk.eris.context",
   "desk.eris.context-skip",
-  // Settings › Eris voice's How Eris is doing (eris-metrics.ts, ADR 0665).
+  // Settings › Eris voice's How Eris is doing (eris-metrics.ts, ADR 0666).
   "desk.eris.metrics",
   "desk.eris.address",
   "desk.eris.talk",

@@ -1,6 +1,6 @@
 /**
  * A spoken line hands `hearing` its final words, marked final, and "" when nothing was heard, so
- * the desk can tell a wake that heard no words (ADR 0665, #1319).
+ * the desk can tell a wake that heard no words (ADR 0666, #1319).
  */
 import { describe, expect, test } from "vitest";
 import type { Bands } from "../bridge/types";

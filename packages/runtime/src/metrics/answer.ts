@@ -1,5 +1,5 @@
 /**
- * What Eris says about how she did (ADR 0665), on the desk and without a brain: "오늘 어땠어?" gets
+ * What Eris says about how she did (ADR 0666), on the desk and without a brain: "오늘 어땠어?" gets
  * a short summary of today from the tally, at most three sentences; a line that says she missed a
  * call counts it (`wake.missed`) and she says she noted it. Any other line goes on as before.
  */

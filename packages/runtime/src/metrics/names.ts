@@ -1,5 +1,5 @@
 /**
- * What the desk counts about how Eris works (ADR 0665), and the targets it holds her to. The names
+ * What the desk counts about how Eris works (ADR 0666), and the targets it holds her to. The names
  * and targets are one file, `targets.json`, which `scripts/eval-eris.mjs` reads too, so a by-hand
  * run on a real brain writes the same numbers; the lists here are its types, and a test keeps the
  * two the same.

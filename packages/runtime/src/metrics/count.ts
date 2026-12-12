@@ -1,5 +1,5 @@
 /**
- * The counter API every part of Eris counts through (ADR 0665): `countMetric(ctx, name)` and
+ * The counter API every part of Eris counts through (ADR 0666): `countMetric(ctx, name)` and
  * `timeMetric(ctx, name, ms)`, at the local day of `ctx.wall()`. One tally per desk, read from the
  * shell storage on first use and written back a second after a change; what is counted before it
  * is read is added to it. With `desk.eris.metrics` off nothing is counted, and what was counted

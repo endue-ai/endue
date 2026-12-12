@@ -1,5 +1,5 @@
 /**
- * Each measure over a window of days, against its target (ADR 0665): a share of two sums, a rate a
+ * Each measure over a window of days, against its target (ADR 0666): a share of two sums, a rate a
  * day or a week of the days that counted, or a percentile of a time. A measure with nothing to
  * measure has no value and is neither met nor missed.
  */

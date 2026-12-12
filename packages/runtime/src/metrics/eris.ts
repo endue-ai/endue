@@ -1,5 +1,5 @@
 /**
- * What Eris's figure counts and answers about how she does (ADR 0665): a line about her day or a
+ * What Eris's figure counts and answers about how she does (ADR 0666): a line about her day or a
  * missed call (`answer.ts`), and a hands-free command's mark as a request's end.
  */
 import type { HandsFreeHeard, TalkDeps } from "../eris/talk-types";
