@@ -4,7 +4,7 @@
  * streams (ADR 0611). Her voice says a reply whole or as it streams, through endue AI while the mode
  * allows it (ADR 0515), else the desk's own; her manner can keep her quiet (soul text only). Her ack
  * comes from the same voices, and the times to her first sound are kept on this computer and
- * counted for how she does (ADR 0665).
+ * counted for how she does (ADR 0666).
  */
 import type { Language } from "@endue-ai/bridge";
 import { timeMetric } from "../metrics/count";
@@ -36,7 +36,7 @@ export function spokenAnswer(ctx: ShellCtx, parts: AnswerParts): TalkDeps["answe
     // What she asked or offered, or a line about her promises (ADR 0621, 0623, 0625, 0650).
     const answered = answerSpoken(ctx, text);
     if (answered) return { text: await answered };
-    // "How far along?" while she works: answered, the work goes on (ADR 0672).
+    // "How far along?" while she works: answered, the work goes on (ADR 0670).
     const asked = answerProgress(ctx, text);
     if (asked) return { text: asked.line };
     if (wantsHelpers(text)) {
@@ -102,7 +102,7 @@ export function spokenVoice(ctx: ShellCtx, root: HTMLElement, signal: AbortSigna
     ack: (lang) => (speaks(lang) && aloud() ? voices.acks.say(lang) : null),
     measured: (run) => {
       void log.add(run);
-      // Her first sound, ack or answer, for how she does against 1 s (ADR 0665).
+      // Her first sound, ack or answer, for how she does against 1 s (ADR 0666).
       const first = Math.min(run.ack ?? Infinity, run.answer ?? Infinity);
       if (Number.isFinite(first)) timeMetric(ctx, "first-sound", first);
     },

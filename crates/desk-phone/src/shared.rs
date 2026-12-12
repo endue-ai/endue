@@ -1,14 +1,15 @@
 //! What the host and the server's threads share: the desk, the device file, the pairing that waits,
-//! the hub of streams and turns, the page, and when each phone was last seen.
+//! the hub of streams and turns, the page, Eris's questions, and when each phone was last seen.
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard};
-use std::time::SystemTime;
+use std::time::{Duration, SystemTime};
 
 use crate::desk::Desk;
 use crate::hub::Hub;
 use crate::page::Page;
 use crate::pairing::{Pending, rfc3339};
+use crate::questions::Questions;
 use crate::seal::Key;
 use crate::store::Store;
 
@@ -18,6 +19,10 @@ pub struct Shared {
     pub pending: Mutex<Option<Pending>>,
     pub hub: Hub,
     pub page: Option<Page>,
+    /// Eris's questions for the open pages, and the phone lines that wait for the runtime's verdict.
+    pub questions: Questions,
+    /// How long a phone's line waits for that verdict before it goes to Eris.
+    pub verdict_wait: Duration,
     seen: Mutex<HashMap<String, String>>,
 }
 
@@ -32,13 +37,15 @@ pub enum Holder {
 }
 
 impl Shared {
-    pub fn new(desk: Arc<dyn Desk>, store: Store) -> Self {
+    pub fn new(desk: Arc<dyn Desk>, store: Store, verdict_wait: Duration) -> Self {
         Self {
             desk,
             store: Mutex::new(store),
             pending: Mutex::new(None),
             hub: Hub::default(),
             page: Page::build().ok(),
+            questions: Questions::default(),
+            verdict_wait,
             seen: Mutex::new(HashMap::new()),
         }
     }

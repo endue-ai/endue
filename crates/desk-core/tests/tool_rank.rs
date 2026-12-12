@@ -404,7 +404,7 @@ fn every_crowded_turn_names_her_progress_and_check_tools() {
     let home = home("rank-pinned");
     let desk = desk(&echo, &home);
     crowded(&desk.core, &home);
-    // The runtime's own desk.eris.progress (ADR 0672): no line's words call for it.
+    // The runtime's own desk.eris.progress (ADR 0670): no line's words call for it.
     let progress = json!({ "id": "desk.eris.progress", "title": "Tell how far along you are",
         "agent": true, "readOnly": true, "description": "Tell the person how far along your task is." });
     call(&desk.core, "desk", "cmd.register", progress).unwrap();

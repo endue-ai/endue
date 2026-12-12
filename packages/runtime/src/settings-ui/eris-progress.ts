@@ -1,5 +1,5 @@
 /**
- * Settings › Eris voice › Progress (ADR 0672): whether she says how far along she is aloud, how
+ * Settings › Eris voice › Progress (ADR 0670): whether she says how far along she is aloud, how
  * often at most, and whether her card and HUD show the percentage; and whether she checks a task
  * before she says it is done (ADR 0671). The keys are the desk's own (`eris/progress-settings.ts`,
  * `eris/check.ts`); only the person changes them.

@@ -11,6 +11,12 @@ import { type CommandSpec, Commands } from "../commands";
 import { mountDesk } from "../shell/Desk";
 import { DESK_WORDS, deskKeywords } from "./index";
 
+/**
+ * The commands every brain turn names whatever the line says (crates/desk-core core_tools.rs
+ * `PINNED`, ADR 0670 and ADR 0671): no line's words call for them, so they carry none.
+ */
+const PINNED = ["desk.eris.progress", "desk.eris.check"];
+
 afterEach(() => {
   vi.restoreAllMocks();
   document.body.replaceChildren();
@@ -61,7 +67,7 @@ describe("the desk's command words", () => {
     const offered = [...defined].filter(([, spec]) => spec.agent).map(([id]) => id);
     expect(offered.length).toBeGreaterThan(100);
     const missing: string[] = [];
-    for (const id of offered) {
+    for (const id of offered.filter((id) => !PINNED.includes(id))) {
       for (const lang of LANGUAGES) {
         if (!DESK_WORDS[id]?.[lang]?.length) missing.push(`${id} ${lang}`);
       }

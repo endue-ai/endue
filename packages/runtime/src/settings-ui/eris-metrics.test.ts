@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 // Settings › Eris voice › How Eris is doing: each measure over 7 and 30 days against its target,
-// the switch that turns counting on and off, and Erase counts (ADR 0665, #1319).
+// the switch that turns counting on and off, and Erase counts (ADR 0666, #1319).
 import { describe, expect, it, vi } from "vitest";
 import { CORE_SETTINGS } from "../core/defaults";
 import { eraseMetrics } from "../metrics/count";

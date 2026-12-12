@@ -32,7 +32,10 @@ import type { ErisState } from "./states";
 import { defineStop, stopAll, watchListening } from "./stop";
 import { defineSummon } from "./summon";
 import { mountTurns, type TurnHandle } from "./turn";
+import { turnEarcons } from "./turn-earcons";
+import { undoFirst } from "./undo";
 import { type Cue, louder, PULSE_TO_RIM_MS, Voice } from "./voice";
+import { cutWork, WorkEar, workEar, workOf } from "./work-ear";
 
 const DEFAULT_TOP = 40;
 const CUES: Partial<Record<ErisState, Cue>> = { listening: "listen", thinking: "think" };
@@ -136,7 +139,7 @@ export function mountEris(
   const unmounted = new AbortController();
   // Her voices, her ack and the times to her first sound (ADR 0611).
   const spoken = spokenVoice(ctx, root, unmounted.signal);
-  // How far along she is (JV-25, ADR 0672): on her card and HUD, and said at milestones.
+  // How far along she is (JV-25, ADR 0670): on her card and HUD, and said at milestones.
   const progress = mountProgress(ctx, {
     card: turns.card,
     hud: eye.hud,
@@ -151,7 +154,9 @@ export function mountEris(
     on: () => ctx.runtime.settings.get<unknown>(EARCONS_SETTING) !== false,
     context: earconContext,
   });
-  // Her spoken turn, counted for how she does (ADR 0665).
+  // Heard, thinking and answer, from the turn's phase (ADR 0698).
+  const turnSounds = turnEarcons((earcon) => sounds.play(earcon));
+  // Her spoken turn, counted for how she does (ADR 0666).
   const talk = hey.talk({
     lang: () => ctx.store.get().lang,
     openEar: hey.first(async (signal) => {
@@ -168,9 +173,13 @@ export function mountEris(
       spoken.warm(lang);
       return (await openMic(lang, audio, ctx.bridge.audio, spoken.ear)) ?? "none";
     }),
-    // A spoken line runs the same agentic loop as a typed one (ADR 0089), streamed (ADR 0611).
-    answer: spokenAnswer(ctx, { said, soul, turns, errands }),
-    hearing: (words) => said.hearing(words),
+    // A spoken line runs the same agentic loop as a typed one (ADR 0089), streamed (ADR 0611);
+    // "되돌려", "다시 해", "방금 뭐 했어?" are answered first, with her line (JV-19).
+    answer: undoFirst(ctx, spokenAnswer(ctx, { said, soul, turns, errands })),
+    hearing: (words) => {
+      said.hearing(words);
+      turnSounds.words(words);
+    },
     typeInstead: (line) => {
       if (line) speakLine(line, undefined);
       // The talk line, with the caret in it.
@@ -217,12 +226,20 @@ export function mountEris(
           wake();
         });
   observer?.observe(el);
+  // While she works, "잠깐" stops it (ADR 0612).
+  const working = new WorkEar(
+    (lang) => workEar(ctx.bridge.audio, lang),
+    () => ctx.store.get().lang,
+  );
   const frame = (now: number) => {
     const s = ctx.store.get();
     // Idle with something waiting on the person, she stands heads-up with how many (ADR 0502).
     const { state, waiting } = poseOf(ctx);
     const reduced = ctx.reduced();
     const heard = talk.update(now);
+    const cut = working.update(now, workOf(ctx, talk, turns));
+    if (cut) cutWork(ctx, talk, turns, cut);
+    turnSounds.update(talk.phase, now);
     const host = ctx.bridge.audio.levels();
     const levels = { user: louder(host.user, heard), eris: host.eris };
     const rings = voice.update(now, levels, reduced, CUES[state] ?? "none");
@@ -372,6 +389,7 @@ export function mountEris(
       pace.dispose();
       observer?.disconnect();
       talk.dispose();
+      working.close();
       sounds.dispose();
       errands.dispose();
       turns.dispose();

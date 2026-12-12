@@ -2,7 +2,8 @@
 //! run ends `stopped`, every other turn of Eris's in flight ends `stopped` with the local agent runs
 //! it started, every other local agent run Eris started stops, hands-free acts stop and the
 //! computer stop is raised; routine starts are held until the person resumes (`core_routines`).
-//! Nothing is undone: a call already sent runs on, and what a run already did stays. The runtime
+//! Nothing is undone: a call already sent runs on, and what a run already did stays, marked
+//! `stopped` among her acts so the runtime can say what of it can be undone (ADR 0655). The runtime
 //! hears `brain.halted` and stops her voice and its queue of delegated tasks. A spoken "stop
 //! everything" (`core_voice`) and the shell's shortcut halt through the same [`Core::halt`].
 
@@ -31,15 +32,17 @@ impl Core {
     /// what it stopped. Halting while halted stops what started since.
     pub fn halt(&self) -> BrainHalted {
         self.routines.halted.store(true, Ordering::SeqCst);
-        let runs: Vec<(String, String)> = {
+        let runs: Vec<(String, String, String)> = {
             let turns = self.routines.turns();
-            let going = turns.values();
+            let going = turns.iter();
             going
-                .map(|a| (a.run.clone(), a.routine.name.clone()))
+                .map(|(turn, a)| (turn.clone(), a.run.clone(), a.routine.name.clone()))
                 .collect()
         };
         let mut routines = Vec::new();
-        for (run, name) in runs {
+        for (turn, run, name) in runs {
+            // What it already did stays; brain.acts says which of it can be undone (ADR 0655).
+            self.acts.stopped(&turn);
             if self.stop_run(&run) {
                 routines.push(name);
             }
@@ -47,6 +50,7 @@ impl Core {
         let mut agents = Vec::new();
         let turns = self.turn_stops.stop_all();
         for (turn, runs) in &turns {
+            self.acts.stopped(turn);
             for run in runs {
                 agents.extend(self.stop_named(run));
             }

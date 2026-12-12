@@ -1,4 +1,4 @@
-/** The words of how Eris is doing (ADR 0665), in the desk's languages. */
+/** The words of how Eris is doing (ADR 0666), in the desk's languages. */
 import type { Language, MessageParams } from "@endue-ai/bridge";
 import { type KeyOf, moduleText } from "../i18n/messages";
 import * as catalogs from "./catalogs";

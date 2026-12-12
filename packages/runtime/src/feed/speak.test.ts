@@ -51,7 +51,7 @@ describe("Eris speaks first from her feed", () => {
     d.off();
   });
 
-  it("counts what she tells, and the yes and no it gets (ADR 0665)", async () => {
+  it("counts what she tells, and the yes and no it gets (ADR 0666)", async () => {
     const d = desk({}, [standup]);
     await d.settle();
     await d.settle();

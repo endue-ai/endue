@@ -1,7 +1,7 @@
 // Eris's HUD over other apps (ADR 0604): a small window of the desk that shows what her spoken turn
 // does while the person works elsewhere. Her ring (listening, thinking, speaking, done, waiting, a
 // problem), the words heard so far, the result line with the number to say set apart, the choices
-// of a numbered list, how far along her task is while she thinks (ADR 0672), the follow-up
+// of a numbered list, how far along her task is while she thinks (ADR 0670), the follow-up
 // window's time running out, and her promises' timers counted down each second with the card of
 // one told while her voice was held (ADR 0650). The desk hands it what to show
 // with `deskHud.show(view)`. The page has no bridge: what it asks goes to the desk as one of the

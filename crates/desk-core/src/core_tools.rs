@@ -29,7 +29,7 @@ const DESK: &str = "desk";
 /// The most tools one brain turn offers (`specs/brain/v0`, `TurnRequest.tools`).
 const TURN_TOOLS: usize = 32;
 /// The desk's commands every turn names when not all fit, which no line's words call for: her word
-/// on how far along she is (ADR 0672) and her check before she says a task is done (ADR 0671).
+/// on how far along she is (ADR 0670) and her check before she says a task is done (ADR 0671).
 const PINNED: &[&str] = &["desk.eris.progress", crate::eris_lines::CHECK_COMMAND];
 /// The longest tool name a brain turn takes.
 const NAME_MAX: usize = 64;

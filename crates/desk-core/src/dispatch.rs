@@ -60,6 +60,8 @@ impl Core {
             R::BrainRun(r) => (r.id, self.brain_run(caller, r.params)),
             R::BrainStop(r) => (r.id, self.brain_stop(caller, r.params)),
             R::BrainHalt(r) => (r.id, self.brain_halt(caller, r.params)),
+            R::BrainUndo(r) => (r.id, self.brain_undo(caller, r.params)),
+            R::BrainActs(r) => (r.id, self.brain_acts(caller, r.params)),
             R::BrainAgentsList(r) => (r.id, self.brain_agents_list(caller, r.params)),
             R::BrainAgentsCard(r) => (r.id, self.brain_agents_card(caller, r.params)),
             R::BrainSpacesList(r) => (r.id, self.brain_spaces_list(caller, r.params)),
@@ -299,7 +301,11 @@ impl Core {
             | R::ComputerAppsList(_)
             | R::ComputerAppsLaunch(_)
             | R::ComputerAppsActivate(_)
+            | R::ComputerAppsHide(_)
             | R::ComputerAppsQuit(_)
+            | R::ComputerVolumesList(_)
+            | R::ComputerVolumesEject(_)
+            | R::ComputerTrashEmpty(_)
             | R::ComputerAxTree(_)
             | R::ComputerAxFind(_)
             | R::ComputerPoint(_)
@@ -357,6 +363,9 @@ impl Core {
             R::PhoneSetEnabled(r) => (r.id, self.phone_set_enabled(caller, r.params)),
             R::PhonePair(r) => (r.id, self.phone_pair(caller, r.params)),
             R::PhoneUnpair(r) => (r.id, self.phone_unpair(caller, r.params)),
+            R::PhoneAsks(r) => (r.id, self.phone_asks(caller, r.params)),
+            R::PhoneTell(r) => (r.id, self.phone_tell(caller, r.params)),
+            R::PhoneLineTaken(r) => (r.id, self.phone_line_taken(caller, r.params)),
             R::HandsStart(r) => (r.id, self.hands_start(caller, r.params)),
             R::HandsStop(r) => (r.id, self.hands_stop(caller, r.params)),
             R::HandsPointer(r) => (r.id, self.hands_pointer(caller, r.params)),

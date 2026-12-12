@@ -64,13 +64,13 @@ const DRAWN = new Set([
   "desk.eris.feed.pace-night",
   "desk.eris.context",
   "desk.eris.context-skip",
-  // Settings › Eris voice's How Eris is doing (eris-metrics.ts, ADR 0665).
+  // Settings › Eris voice's How Eris is doing (eris-metrics.ts, ADR 0666).
   "desk.eris.metrics",
   "desk.eris.address",
   "desk.eris.talk",
   // Settings › Eris voice's Briefing (eris-briefing.ts, ADR 0626).
   ...BRIEFING_DRAWN,
-  // Settings › Eris voice's Progress (eris-progress.ts, ADR 0672), with her check (ADR 0671).
+  // Settings › Eris voice's Progress (eris-progress.ts, ADR 0670), with her check (ADR 0671).
   ...Object.keys(PROGRESS_SETTINGS),
   ...Object.keys(CHECK_SETTINGS),
   // Settings › Hand gestures (hands.ts).

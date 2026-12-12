@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Settings › Eris voice › Progress (ADR 0672, #1322): progress by voice on or off, the least
+// Settings › Eris voice › Progress (ADR 0670, #1322): progress by voice on or off, the least
 // interval between lines, the percentage on or off, each writing the desk's own key and following
 // a change made elsewhere. With them, her check before she says a task is done (ADR 0671, #1323).
 import { describe, expect, it } from "vitest";

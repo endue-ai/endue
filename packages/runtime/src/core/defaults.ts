@@ -86,6 +86,12 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
     description:
       "Seconds after Eris finishes a question in which a spoken answer counts (ADR 0623). Later, the question waits on her HUD and a spoken yes goes to her as a new line; a typed answer counts any time.",
   },
+  "desk.eris.protocols": {
+    kind: "array",
+    default: [],
+    description:
+      'Your phrases for runs of steps (ADR 0622): { phrase, steps, wins? }, a step { kind: "line", text } | { kind: "routine", id, name } | { kind: "agent", source, agent, name, task }, each with goOn? to go on when it fails. Up to 50 phrases of 16 steps. Teach Eris in words or edit them in Settings › Eris voice.',
+  },
   "desk.eris.earcons": {
     kind: "boolean",
     default: true,
@@ -195,7 +201,7 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
     kind: "boolean",
     default: true,
     description:
-      "Count how well Eris works (ADR 0665): wakes, missed calls and false wakes, the time to her first sound, requests done, failed, stopped and undone, what she brought up and how you answered, timing notes, approvals in words and final checks, a record a day. Kept on this computer only, for 90 days; Settings › Eris voice shows them against their targets. Off, nothing is counted and what was counted stays.",
+      "Count how well Eris works (ADR 0666): wakes, missed calls and false wakes, the time to her first sound, requests done, failed, stopped and undone, what she brought up and how you answered, timing notes, approvals in words and final checks, a record a day. Kept on this computer only, for 90 days; Settings › Eris voice shows them against their targets. Off, nothing is counted and what was counted stays.",
   },
   "desk.eris.feed.vip": {
     kind: "array",
@@ -275,7 +281,7 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
   },
   // Reading the room (ADR 0630): a switch per signal and the HUD while sharing.
   ...ATTENTION_SETTINGS,
-  // How far along she is (ADR 0672): by voice, how often, the percentage.
+  // How far along she is (ADR 0670): by voice, how often, the percentage.
   ...PROGRESS_SETTINGS,
   // Her check before she says a task is done (ADR 0671).
   ...CHECK_SETTINGS,

@@ -68,3 +68,22 @@ body {
   justify-content: flex-end;
   gap: var(--desk-space-2);
 }
+
+.phone-asks {
+  margin: 0 var(--desk-space-3) var(--desk-space-2);
+}
+
+.phone-asks .desk-list {
+  margin: var(--desk-space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.phone-ask {
+  display: block;
+}
+
+.phone-ask-line {
+  margin: 0 0 var(--desk-space-1);
+  overflow-wrap: anywhere;
+}

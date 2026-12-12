@@ -7,7 +7,7 @@
  * Stop asks the core to stop the turn, a row brings its window forward, Review has her ask the
  * approval again (ADR 0621), and an agent's row stops its run or opens its conversation. The card
  * keeps clear of the field the person types in and of the talk line. Whoever follows how far along
- * she is (`progress-board.ts`, ADR 0672) hears each turn begin, her answer start, the turn end and
+ * she is (`progress-board.ts`, ADR 0670) hears each turn begin, her answer start, the turn end and
  * the work it handed off. What she checked before saying it is done (`desk.eris.check`, ADR 0671)
  * shows on the card, and each turn's check is counted.
  */
@@ -226,7 +226,7 @@ export function mountTurns(
           },
         },
         end: (reply) => {
-          // Each request's end is counted, done, stopped or failed (ADR 0665).
+          // Each request's end is counted, done, stopped or failed (ADR 0666).
           const reason = reply.reason;
           countMetric(
             ctx,

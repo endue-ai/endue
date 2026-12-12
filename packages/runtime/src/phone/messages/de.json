@@ -1,0 +1,11 @@
+{
+  "phone.yes": "Erledigt.",
+  "phone.no": "Ich mache es nicht.",
+  "phone.later": "Ich frage später noch einmal.",
+  "phone.sent": "Weitergegeben.",
+  "phone.failed": "Das hat nicht geklappt.",
+  "phone.number": "Das lässt sich nicht rückgängig machen, ein Wort genügt nicht. Zum Erlauben geben Sie {code} ein.",
+  "phone.wrongNumber": "Das ist nicht die Nummer. Zum Erlauben geben Sie {code} ein.",
+  "phone.atDesk": "Ich lasse es für Sie am Schreibtisch.",
+  "phone.unclear": "Antworten Sie mit ja, nein oder später."
+}

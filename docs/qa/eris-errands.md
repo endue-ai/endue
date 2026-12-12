@@ -81,7 +81,7 @@ the right args: the fixtures answer, nothing is written. Paths are the core's ho
 `{ brain, model?, startedAt, errands: [{ id, status, calls, ms, failed?, reason? }], done, failed,
 stopped, metrics }`: `done` when every check holds, `failed` with the checks that did not and why, `stopped`
 past the time. `metrics` is the run's counts in the shape the desk keeps its own (`eris-metrics`,
-ADR 0665): the day it started, with `request.done`, `request.failed` and `request.stopped`. `just
+ADR 0666): the day it started, with `request.done`, `request.failed` and `request.stopped`. `just
 eval-eris summary` prints it as a table, `compare` what changed between two.
 
 ## Baseline

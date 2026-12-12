@@ -41,7 +41,7 @@ cannot split a request into parts or judge a tool's answer by itself (3).
   it before saying a task that changed something is done, and again after fixing a part. It answers
   how many parts are missing and what to say: name each missing part plainly, never that the task
   is done, and end with one short sentence on what was checked. The core names it in every crowded
-  turn (`PINNED`, as ADR 0672's progress tool).
+  turn (`PINNED`, as ADR 0670's progress tool).
 * **What is checked.** A turn that called a command not marked read-only (computer control, files,
   delegation) changed something (`Tools::acted`, `Core::changes`). A turn that only read is not
   checked. Short commands take the quick path (ADR 0472) and never reach the brain.
@@ -74,4 +74,4 @@ cannot split a request into parts or judge a tool's answer by itself (3).
 ## More Information
 
 #1323. The scripted brain's check script and `answer-lacks` are in `docs/qa/eris-errands.md`.
-Progress lines are ADR 0672; the counts and the quality page are ADR 0665.
+Progress lines are ADR 0670; the counts and the quality page are ADR 0665.

@@ -20,6 +20,7 @@ fn context() -> Context {
             app("com.tinyspeck.slackmacgap", &["Slack", "슬랙", "スラック"]),
             app("com.apple.stocks", &["Stocks", "주식", "株価"]),
         ],
+        ..Context::default()
     }
 }
 

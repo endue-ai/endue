@@ -1,5 +1,5 @@
 /**
- * Progress lines on the desk (JV-25, ADR 0672): the board of Eris's tasks in flight
+ * Progress lines on the desk (JV-25, ADR 0670): the board of Eris's tasks in flight
  * (`progress-board.ts`), fed by her turns, read from the settings, the room and the person's typing,
  * drawn on her card and HUD, said with her voice. The brain tells its plan with
  * `desk.eris.progress` (a protocol's steps may too, as the desk's own caller); routine runs the

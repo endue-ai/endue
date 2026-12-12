@@ -6,7 +6,7 @@
  * Once the turn ends the working line goes; the rows and the answer stay. A turn with no step shows
  * no card: her soul text or her card's text says it, as before. Changes are announced politely, once
  * per state change, and the end in words for screen readers only. How far along the turn is
- * (JV-25, ADR 0672) takes the working line's words when known, with a bar for its percentage;
+ * (JV-25, ADR 0670) takes the working line's words when known, with a bar for its percentage;
  * what she checked before saying it is done (JV-26, ADR 0671) shows under her answer.
  */
 import type { Language } from "@endue-ai/bridge";

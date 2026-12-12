@@ -1,6 +1,7 @@
 //! What the phone page needs of the desk, so the server is tested without a brain: say a line to
 //! Eris as the person, stop her turn, what waits on the person, the desk's language, the
-//! permission log, the runtime told of a change, and the events of turns and of what waits.
+//! permission log, the runtime told of a change, a phone's line offered to the runtime first, and the
+//! events of turns and of what waits.
 //! [`crate::CoreDesk`] answers it from the core.
 
 use std::sync::mpsc::Receiver;
@@ -72,6 +73,9 @@ pub trait Desk: Send + Sync {
     fn log(&self, entry: Logged);
     /// Tell the runtime the page changed; `paired` names a phone that just paired.
     fn changed(&self, paired: Option<String>);
+    /// Offer a phone's line to the runtime first, while Eris's questions wait (ADR 0646): its
+    /// verdict comes back through the host's `line_taken`.
+    fn offer(&self, device: &str, line_id: &str, text: &str);
     /// A new receiver of the desk's events.
     fn subscribe(&self) -> Receiver<DeskEvent>;
 }

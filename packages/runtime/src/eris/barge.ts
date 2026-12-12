@@ -35,7 +35,7 @@ export async function echoEar(
 }
 
 /** `ear` with the words up to and with the cut-in left out. */
-function past(ear: Ear, heard: string): Ear {
+export function past(ear: Ear, heard: string): Ear {
   return {
     live: ear.live,
     words: ear.words,

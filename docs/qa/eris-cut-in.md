@@ -29,3 +29,20 @@ through synthesized rooms; real speakers, rooms, microphones and Bluetooth delay
 
 For 2 to 5, how long from the end of the word to silence (a phone's screen recording with sound is
 enough). For 7 and 8, whether she ever stopped. Put the numbers in ADR 0610's More Information.
+
+## While she works, go on, say again (#1309, ADR 0612)
+
+With Listening on (Hey Eris), the desk's language Korean, then English.
+
+| # | Do | Expect |
+| --- | --- | --- |
+| 11 | Ask for a long computer task ("Safari에서 날씨 찾아서 메모에 적어 줘") and, while she works, say "잠깐" | Within a blink the task stops; she says what she stopped |
+| 12 | As 11, but say "잠깐, 메일 먼저 열어 줘" | The task stops and she opens Mail; she does not talk over you |
+| 13 | Type a long task, then say "잠깐" while it runs | It stops; with Listening off, nothing listens (no microphone indicator) |
+| 14 | While she works, have someone across the room say "아니" | She keeps working |
+| 15 | Cut in over a long answer with "잠깐", then say "계속해" | She goes on from the sentence she was in |
+| 16 | After any answer, say "다시 말해" | She says her last answer again, whole |
+| 17 | Say "전부 멈춰", then "계속해" | Everything goes on again (not her answer) |
+| 18 | While she asks to send something, say only "잠깐" | Nothing is sent; she asks again later |
+| 19 | Play music from another app at a fixed volume; while it plays, ask her something long and cut in | The music's loudness never changes (measure with a sound meter app near the speaker before and while she listens) |
+

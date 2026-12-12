@@ -42,7 +42,8 @@ new method keeps `endue run`'s behaviour on a server unchanged.
   with the same brain, tool routing and approvals; every tool call runs as the calling agent, also
   when the brain's call says otherwise. Scopes are asked for on the desk at their first use and
   `agents.<id>.allow` caps them. The prompter (the desk's own yes) never decides one of these
-  turns' approvals: with nobody to answer, the act is held. When the caller's connection ends, the
+  turns' approvals: with nobody to answer, the act is held. Nor does an always grant or a level:
+  an act that cannot be taken back always waits for the person's answer (ADR 0664). When the caller's connection ends, the
   turn stops as `brain.stop` stops it, unless an act waits: that stays held for the person.
 * `crates/desk-cli/src/ask.rs`: `endue ask [--agent <id>] [--file <path>]... [--wait <seconds>]
   [--start] [--] <line>`. It becomes `agent:<id>` (default `cli`, `eris` refused) on the socket,
@@ -69,3 +70,4 @@ new method keeps `endue run`'s behaviour on a server unchanged.
 
 Issue #1116 (ED-16), epic #1094. Builds on ADR 0086 (agent connections), ADR 0078 (approvals),
 ADR 0434 (no socket caller is Eris) and ADR 0485 (attachments). `endue run` stays as it is.
+Amended by ADR 0664 (#1327, ED-33): no always grant lets a turn's irreversible act through.

@@ -1,5 +1,5 @@
 /**
- * Eris's tasks in flight and the progress lines they get (JV-25, ADR 0672). Her newest turn, with
+ * Eris's tasks in flight and the progress lines they get (JV-25, ADR 0670). Her newest turn, with
  * the work it handed to other agents (which goes on after the turn ends), and the routine runs the
  * person started. Each tick it shows how far along the turn is on her card's working line and her
  * HUD (a count and a percentage with a bar when the steps are known, else the step in words), and
