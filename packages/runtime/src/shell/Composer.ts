@@ -9,15 +9,14 @@
  */
 
 import { clamp01, easeOutExpo } from "../ease";
-import { answerAsk } from "../eris/ask-mount";
 import { erisText } from "../eris/copy";
 import { mountErrands } from "../eris/errand";
 import { centre, erisAt } from "../eris/errand-targets";
 import type { Point } from "../eris/errand-thread";
 import { SAY_TO_ERIS } from "../eris/look";
-import { answerOffer } from "../eris/offer";
 import { trailsOf, type Way } from "../eris/trail";
 import { runGesture } from "../gesture";
+import { answerHere } from "../promise/answer";
 import { GESTURES, routeOf } from "../propose/route";
 import { bend } from "./agent-links";
 import { agentOfView, openAgent, windowShowing } from "./agent-ref";
@@ -244,8 +243,9 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx, attached = new A
       await toAgent(address, text);
       return;
     }
-    // An answer to what Eris asked (ADR 0621), else to what she offered (ADR 0625), is no new line.
-    const answered = answerAsk(ctx, text) ?? answerOffer(ctx, text);
+    // An answer to what Eris asked (ADR 0621) or offered (ADR 0625), or a line about her promises
+    // (ADR 0650), is no new line.
+    const answered = answerHere(ctx, text);
     if (answered) return void answered.then((back) => ctx.eris.say(back));
     const to = route(text);
     if (GESTURES[to.to]) {
