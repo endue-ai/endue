@@ -159,7 +159,9 @@ describe("running a protocol", () => {
       "work mode stopped at step 1 (open Terminal): it failed. 0/3 done; nothing was undone.",
     );
 
-    const e = await protocolDesk(workMode([step("open Terminal", { goOn: true }), ...three.slice(1)]));
+    const e = await protocolDesk(
+      workMode([step("open Terminal", { goOn: true }), ...three.slice(1)]),
+    );
     e.lines(async () => undefined);
     e.routines(() => {
       throw new Error("no such routine");

@@ -118,6 +118,7 @@ mod core_perm;
 mod core_proc;
 mod core_processes;
 mod core_prompts;
+mod core_protocol_lines;
 mod core_quick;
 mod core_quick_run;
 mod core_recent;

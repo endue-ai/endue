@@ -203,16 +203,17 @@ export function mountAsks(
   };
 
   const handle = (taken: Taken): Promise<string> | undefined => {
-    const run = (act: () => unknown, key: Key) =>
+    const run = (act: () => unknown, key: Key, said?: string) =>
       Promise.resolve()
         .then(act)
         .then(
-          () => t(key),
+          () => said ?? t(key),
           () => t("ask.failed"),
         );
+    const { replies } = taken.ask;
     switch (taken.kind) {
       case "yes":
-        return run(() => taken.ask.yes?.(), "ask.yes");
+        return run(() => taken.ask.yes?.(), "ask.yes", replies?.yes);
       case "conversation":
         return run(() => taken.ask.conversation?.(), "ask.yes");
       case "all": {
@@ -222,7 +223,7 @@ export function mountAsks(
           .then((ok) => (ok ? t("ask.all", { count }) : t("ask.failed")));
       }
       case "no":
-        return run(() => taken.ask.no?.(), "ask.no");
+        return run(() => taken.ask.no?.(), "ask.no", replies?.no);
       case "reply":
         return run(() => taken.ask.reply?.(taken.line), "ask.sent");
       case "later":

@@ -18,7 +18,12 @@ afterEach(() => {
 async function hookDesk() {
   const d = askDesk({
     routines: [{ id: "r-am", name: "Morning" }],
-    settings: { [PROTOCOLS]: [{ phrase: "yes", steps: [{ kind: "line", text: "open Mail" }] }, { phrase: "work mode", steps: [{ kind: "line", text: "open Terminal" }] }] },
+    settings: {
+      [PROTOCOLS]: [
+        { phrase: "yes", steps: [{ kind: "line", text: "open Mail" }] },
+        { phrase: "work mode", steps: [{ kind: "line", text: "open Terminal" }] },
+      ],
+    },
   });
   const lines: string[] = [];
   offs.push(
@@ -37,7 +42,14 @@ describe("where a line stops", () => {
   it("goes to her waiting question before anything else", async () => {
     const d = await hookDesk();
     const yes = vi.fn();
-    asksFor(d.store).add({ id: "a", kind: "approval", line: "Shall Codex go?", tier: 2, yes, no: vi.fn() });
+    asksFor(d.store).add({
+      id: "a",
+      kind: "approval",
+      line: "Shall Codex go?",
+      tier: 2,
+      yes,
+      no: vi.fn(),
+    });
     await expect(takeLine(d.ctx, "yes")).resolves.toBe("Done, going ahead.");
     expect(yes).toHaveBeenCalledOnce();
     expect(d.lines).toEqual([]);

@@ -16,22 +16,35 @@ const line = (text: string) => ({ kind: "line", text });
 describe("protocols in the setting", () => {
   it("keeps what is well formed and leaves the rest out", () => {
     const kept = protocolsOf([
-      { phrase: "작업 모드", steps: [line("터미널 열어"), { kind: "routine", id: "r1", name: "아침" }] },
+      {
+        phrase: "작업 모드",
+        steps: [line("터미널 열어"), { kind: "routine", id: "r1", name: "아침" }],
+      },
       { phrase: "", steps: [line("a")] },
       { phrase: "no steps", steps: [] },
-      { phrase: "bad step", steps: [{ kind: "agent", source: "elsewhere", agent: "a", name: "A", task: "t" }] },
+      {
+        phrase: "bad step",
+        steps: [{ kind: "agent", source: "elsewhere", agent: "a", name: "A", task: "t" }],
+      },
       { phrase: "x".repeat(61), steps: [line("a")] },
       { phrase: "too many", steps: Array.from({ length: MAX_STEPS + 1 }, () => line("a")) },
       { phrase: "wins", steps: [{ ...line("a"), goOn: true }], wins: true },
       "junk",
     ]);
     expect(kept.map((p) => p.phrase)).toEqual(["작업 모드", "wins"]);
-    expect(kept[1]).toEqual({ phrase: "wins", steps: [{ kind: "line", text: "a", goOn: true }], wins: true });
+    expect(kept[1]).toEqual({
+      phrase: "wins",
+      steps: [{ kind: "line", text: "a", goOn: true }],
+      wins: true,
+    });
     expect(protocolsOf({})).toEqual([]);
   });
 
   it("caps the phrases at fifty", () => {
-    const many = Array.from({ length: MAX_PHRASES + 5 }, (_, i) => ({ phrase: `p${i}`, steps: [line("a")] }));
+    const many = Array.from({ length: MAX_PHRASES + 5 }, (_, i) => ({
+      phrase: `p${i}`,
+      steps: [line("a")],
+    }));
     expect(protocolsOf(many)).toHaveLength(MAX_PHRASES);
   });
 });

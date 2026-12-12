@@ -17,7 +17,14 @@ const WORK = {
   steps: [
     { kind: "line", text: "open Terminal" },
     { kind: "routine", id: "r-am", name: "Morning" },
-    { kind: "agent", source: "local", agent: "codex", name: "Codex", task: "run the tests", goOn: true },
+    {
+      kind: "agent",
+      source: "local",
+      agent: "codex",
+      name: "Codex",
+      task: "run the tests",
+      goOn: true,
+    },
   ],
 };
 
@@ -53,19 +60,24 @@ describe("Settings › Eris voice › Your phrases", () => {
     const { group, cards, q } = mount([WORK]);
     expect(group().querySelector("h3")?.textContent).toBe("Your phrases");
     const [card] = cards();
-    expect(q<HTMLInputElement>(card as HTMLElement, "eris-protocol-phrase").value).toBe("work mode");
+    expect(q<HTMLInputElement>(card as HTMLElement, "eris-protocol-phrase").value).toBe(
+      "work mode",
+    );
     expect(q<HTMLTextAreaElement>(card as HTMLElement, "eris-protocol-steps").value).toBe(
       "open Terminal\nrun Morning\nask Codex to run the tests — even if it fails",
     );
     const ko = mount([WORK], "ko");
     expect(ko.group().querySelector("h3")?.textContent).toBe("내 말 명령");
-    expect(ko.q<HTMLTextAreaElement>(ko.cards()[0] as HTMLElement, "eris-protocol-steps").value).toBe(
-      "open Terminal\nMorning 실행\nCodex에게 run the tests — 실패해도 계속",
-    );
+    expect(
+      ko.q<HTMLTextAreaElement>(ko.cards()[0] as HTMLElement, "eris-protocol-steps").value,
+    ).toBe("open Terminal\nMorning 실행\nCodex에게 run the tests — 실패해도 계속");
   });
 
   it("keeps an edit read as a teaching is, and refuses one a teaching would not keep", async () => {
-    const { settings, cards, q } = mount([WORK, { phrase: "focus", steps: [{ kind: "line", text: "mute" }] }]);
+    const { settings, cards, q } = mount([
+      WORK,
+      { phrase: "focus", steps: [{ kind: "line", text: "mute" }] },
+    ]);
     const card = cards()[0] as HTMLElement;
     commit(q(card, "eris-protocol-steps"), "open Mail\nrun Morning\nask Codex to fix the build");
     await settle();

@@ -4,7 +4,10 @@ import { describe, expect, it } from "vitest";
 import { type Known, refusalOf, stepOf, stepText, teachingOf } from "./protocol-teach";
 
 const known: Known = {
-  routines: [{ id: "r-am", name: "아침" }, { id: "r-en", name: "Morning" }],
+  routines: [
+    { id: "r-am", name: "아침" },
+    { id: "r-en", name: "Morning" },
+  ],
   agents: [
     { source: "local", id: "codex", name: "Codex" },
     { source: "endue", id: "ag-1", name: "Writer" },
@@ -13,16 +16,21 @@ const known: Known = {
 
 describe("a teaching line", () => {
   it("reads the phrase and steps in six languages", () => {
-    expect(teachingOf("작업 모드라고 하면 터미널 열어, 방해 금지 켜, 그리고 codex에게 테스트 돌려 달라고 해")).toEqual({
+    expect(
+      teachingOf(
+        "작업 모드라고 하면 터미널 열어, 방해 금지 켜, 그리고 codex에게 테스트 돌려 달라고 해",
+      ),
+    ).toEqual({
       phrase: "작업 모드",
       steps: ["터미널 열어", "방해 금지 켜", "codex에게 테스트 돌려 달라고 해"],
       wins: false,
     });
-    expect(teachingOf("When I say work mode, open Terminal, then turn on Do Not Disturb.")?.steps).toEqual([
-      "open Terminal",
-      "turn on Do Not Disturb",
-    ]);
-    expect(teachingOf("集中モードと言ったら、ターミナルを開いて、それから音楽を止めて")).toMatchObject({
+    expect(
+      teachingOf("When I say work mode, open Terminal, then turn on Do Not Disturb.")?.steps,
+    ).toEqual(["open Terminal", "turn on Do Not Disturb"]);
+    expect(
+      teachingOf("集中モードと言ったら、ターミナルを開いて、それから音楽を止めて"),
+    ).toMatchObject({
       phrase: "集中モード",
       steps: ["ターミナルを開いて", "音楽を止めて"],
     });
@@ -30,11 +38,15 @@ describe("a teaching line", () => {
       phrase: "工作模式",
       steps: ["打开终端", "关掉音乐"],
     });
-    expect(teachingOf("Quand je dis mode travail, ouvre le Terminal, puis coupe la musique")).toMatchObject({
+    expect(
+      teachingOf("Quand je dis mode travail, ouvre le Terminal, puis coupe la musique"),
+    ).toMatchObject({
       phrase: "mode travail",
       steps: ["ouvre le Terminal", "coupe la musique"],
     });
-    expect(teachingOf("Wenn ich Arbeitsmodus sage, öffne das Terminal, dann stopp die Musik")).toMatchObject({
+    expect(
+      teachingOf("Wenn ich Arbeitsmodus sage, öffne das Terminal, dann stopp die Musik"),
+    ).toMatchObject({
       phrase: "Arbeitsmodus",
       steps: ["öffne das Terminal", "stopp die Musik"],
     });
@@ -76,15 +88,28 @@ describe("each step", () => {
   });
 
   it("may go on when it fails", () => {
-    expect(stepOf("음악 꺼 실패해도 계속", known)).toEqual({ kind: "line", text: "음악 꺼", goOn: true });
-    expect(stepOf("run Morning even if it fails", known)).toMatchObject({ kind: "routine", goOn: true });
+    expect(stepOf("음악 꺼 실패해도 계속", known)).toEqual({
+      kind: "line",
+      text: "음악 꺼",
+      goOn: true,
+    });
+    expect(stepOf("run Morning even if it fails", known)).toMatchObject({
+      kind: "routine",
+      goOn: true,
+    });
   });
 
   it("reads back in words that read as the same step again", () => {
     for (const lang of ["ko", "en", "ja", "zh", "fr", "de"] as const)
       for (const step of [
         { kind: "routine", id: "r-en", name: "Morning" } as const,
-        { kind: "agent", source: "local", agent: "codex", name: "Codex", task: "run the tests" } as const,
+        {
+          kind: "agent",
+          source: "local",
+          agent: "codex",
+          name: "Codex",
+          task: "run the tests",
+        } as const,
         { kind: "line", text: "open Terminal", goOn: true } as const,
       ])
         expect(stepOf(stepText(step, lang), known)).toEqual(step);
@@ -95,7 +120,14 @@ describe("what is refused", () => {
   const teaching = (phrase: string, steps: string[]) => ({ phrase, steps, wins: false });
   it("no steps, more than sixteen, her own words, a phrase too long", () => {
     expect(refusalOf(teaching("작업 모드", []))).toBe("noSteps");
-    expect(refusalOf(teaching("작업 모드", Array.from({ length: 17 }, () => "a")))).toBe("tooMany");
+    expect(
+      refusalOf(
+        teaching(
+          "작업 모드",
+          Array.from({ length: 17 }, () => "a"),
+        ),
+      ),
+    ).toBe("tooMany");
     expect(refusalOf(teaching("멈춰", ["a"]))).toBe("own");
     expect(refusalOf(teaching("yes", ["a"]))).toBe("own");
     expect(refusalOf(teaching("x".repeat(61), ["a"]))).toBe("long");

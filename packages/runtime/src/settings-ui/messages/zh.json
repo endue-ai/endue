@@ -414,5 +414,16 @@
   "settingsUi.erisBriefingPlaceExample": "北京",
   "settingsUi.erisBriefingPlaceNone": "未设定地点：没有天气，也不向网络发送任何内容。",
   "settingsUi.erisBriefingPlaceFinding": "正在查找…",
-  "settingsUi.erisBriefingPlaceMissing": "没有找到这个名称的地点。"
+  "settingsUi.erisBriefingPlaceMissing": "没有找到这个名称的地点。",
+  "settingsUi.erisProtocols": "我的口令",
+  "settingsUi.erisProtocolsTeach": "用话教她",
+  "settingsUi.erisProtocolsHint": "说“我说工作模式的时候，打开终端，然后让Codex运行测试”。她会复述一遍，你说好就记住；之后这句话会按顺序执行各步骤。这里每行一步。",
+  "settingsUi.erisProtocolsEmpty": "还没有口令。",
+  "settingsUi.erisProtocolPhrase": "口令",
+  "settingsUi.erisProtocolSteps": "步骤（每行一步）",
+  "settingsUi.erisProtocolWins": "优先于内置命令或快捷指令",
+  "settingsUi.erisProtocolForget": "忘掉",
+  "settingsUi.erisProtocolClash": "内置语音命令或快捷指令已经在用这句话。要使用，请勾选“优先”。",
+  "settingsUi.erisProtocolBad": "口令须少于 60 个字符且不是她自己的词，步骤为 1 到 16 步。",
+  "settingsUi.erisProtocolTaken": "已经有同样的口令。"
 }

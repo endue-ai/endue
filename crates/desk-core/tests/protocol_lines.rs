@@ -32,7 +32,11 @@ fn desk(tag: &str) -> (Arc<Core>, Receiver<Delivery>, Arc<FakeSystem>) {
         .with_system(system.clone())
         .with_shortcuts(shortcuts as _);
     grant(&core, "desk", app_manage());
-    grant(&core, "desk", json!({ "permission": "cmd:invoke", "ids": ["*"] }));
+    grant(
+        &core,
+        "desk",
+        json!({ "permission": "cmd:invoke", "ids": ["*"] }),
+    );
     let app = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../apps/shortcuts");
     assert!(core.install_app(&app, true).built_in);
     let deliveries = core.events().subscribe_addressed();
@@ -65,7 +69,10 @@ fn knows(
         let seen = wait_for(deliveries, "cmd.answered");
         if seen.data()["invocationId"] == invocation.as_str() {
             let data = seen.data().clone();
-            return data.get("result").cloned().unwrap_or_else(|| data["error"].clone());
+            return data
+                .get("result")
+                .cloned()
+                .unwrap_or_else(|| data["error"].clone());
         }
     }
 }
@@ -111,10 +118,19 @@ fn only_the_desk_asks_what_a_phrase_means() {
     assert_eq!(command["agent"], false, "{command}");
     assert_eq!(command["readOnly"], true, "{command}");
 
-    grant(&core, "agent:eris", json!({ "permission": "cmd:invoke", "ids": [KNOWS] }));
+    grant(
+        &core,
+        "agent:eris",
+        json!({ "permission": "cmd:invoke", "ids": [KNOWS] }),
+    );
     let refused = knows(&core, &deliveries, "agent:eris", "화면 찍어", "ko");
     assert!(refused.get("command").is_none(), "{refused}");
-    assert!(refused["message"].as_str().is_some_and(|m| m.contains("desk")), "{refused}");
+    assert!(
+        refused["message"]
+            .as_str()
+            .is_some_and(|m| m.contains("desk")),
+        "{refused}"
+    );
 }
 
 #[test]

@@ -4,7 +4,7 @@ import { moveEris } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
 import { attr, h, listen } from "../shell/dom";
 import { draggable } from "../shell/drag";
-import { answerAsk, onAsking } from "./ask-mount";
+import { onAsking } from "./ask-mount";
 import { erisText } from "./copy";
 import { BODY } from "./draw";
 import { audioContext, openMic } from "./ear";
@@ -19,12 +19,12 @@ import { heyFor } from "./hey-mount";
 import { mountHud, withHud } from "./hud-mount";
 import { erisKeys } from "./keys";
 import { doingOf, labelOf, poseOf, watchWaiting } from "./label";
+import { takeLine } from "./line-hooks";
 import { erisVoices, offerVoice, warmVoice } from "./local-voice";
 import { mannerOf } from "./manner";
 import { mindOf } from "./mind";
 import { defineModelCommands } from "./model";
 import { voiceIf } from "./mouth";
-import { answerOffer } from "./offer";
 import { atWork, Pace, pillOf, placeOf, Rest, roomOf, showRest, watchCard } from "./rest";
 import { SoulText } from "./SoulText";
 import { mountSaid } from "./said";
@@ -165,8 +165,8 @@ export function mountEris(
     // A spoken line runs the same agentic loop as a typed one, so its hand-offs are drawn too
     // (ADR 0089), and she speaks once every errand is back.
     answer: async (text) => {
-      // An answer to what she asked (ADR 0621), else to what she offered (ADR 0625), is no new turn.
-      const answered = answerAsk(ctx, text, { spoken: true }) ?? answerOffer(ctx, text);
+      // An answer to her question or offer, a protocol or a teaching is no new turn (ADR 0622).
+      const answered = takeLine(ctx, text, { spoken: true });
       if (answered) return { text: await answered };
       if (wantsHelpers(text)) {
         await ctx.runtime.commands.run("desk.eris.helpers");

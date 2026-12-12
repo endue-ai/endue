@@ -82,6 +82,14 @@
 .settings-declared-control .input[type="number"] { width: 96px; }
 .settings-declared-control .input[aria-invalid="true"] { border-color: var(--desk-danger); }
 .settings-row select { max-width: 45%; border: 1px solid var(--settings-line); border-radius: var(--desk-radius-md); padding: 4px 7px; background: var(--settings-card); }
+/* Settings › Eris voice › Your phrases (ADR 0622): a card per phrase, its steps one per line. */
+.settings-protocol { display: grid; gap: 8px; margin: 0 14px; padding: 13px 0; border-top: 1px solid var(--settings-line); }
+.settings-protocol-head { display: flex; align-items: center; gap: 8px; }
+.settings-protocol-head .input { flex: 1; min-width: 0; }
+.settings-protocol textarea.input { width: 100%; resize: vertical; font: inherit; }
+.settings-protocol-wins { display: flex; align-items: center; gap: 8px; font-size: var(--desk-text-2xs); }
+.settings-protocol-wins[hidden], .settings-protocol-note:empty { display: none; }
+.settings-protocol-note { font-size: var(--desk-text-2xs); color: var(--desk-danger); }
 .settings-footnote { font-size: var(--desk-text-2xs); color: var(--settings-muted); padding: 0 3px; }
 .settings-about { display: grid; justify-items: center; gap: 7px; padding: 12px 0 18px; }
 .settings-about h2 { font-size: var(--desk-text-2xl); font-weight: 650; }

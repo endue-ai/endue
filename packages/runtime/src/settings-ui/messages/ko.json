@@ -414,5 +414,16 @@
   "settingsUi.erisBriefingPlaceExample": "서울",
   "settingsUi.erisBriefingPlaceNone": "장소가 없어요: 날씨는 빠지고, 네트워크로 아무것도 보내지 않아요.",
   "settingsUi.erisBriefingPlaceFinding": "찾는 중…",
-  "settingsUi.erisBriefingPlaceMissing": "그 이름으로 찾은 곳이 없어요."
+  "settingsUi.erisBriefingPlaceMissing": "그 이름으로 찾은 곳이 없어요.",
+  "settingsUi.erisProtocols": "내 말 명령",
+  "settingsUi.erisProtocolsTeach": "말로 가르치기",
+  "settingsUi.erisProtocolsHint": "“작업 모드라고 하면 터미널 열어, 그리고 codex에게 테스트 돌려 달라고 해”처럼 말하세요. Eris가 읽어 주고, 좋다고 하면 기억해요. 그다음엔 그 말로 단계를 차례로 해요. 여기서는 한 줄에 한 단계예요.",
+  "settingsUi.erisProtocolsEmpty": "아직 없어요.",
+  "settingsUi.erisProtocolPhrase": "말",
+  "settingsUi.erisProtocolSteps": "단계 (한 줄에 하나)",
+  "settingsUi.erisProtocolWins": "기본 명령이나 단축어보다 내 것 우선",
+  "settingsUi.erisProtocolForget": "잊기",
+  "settingsUi.erisProtocolClash": "기본 음성 명령이나 단축어에서 이미 쓰는 말이에요. 쓰려면 “내 것 우선”을 켜세요.",
+  "settingsUi.erisProtocolBad": "말은 60자보다 짧고 Eris가 쓰는 말이 아니어야 하고, 단계는 1~16개여야 해요.",
+  "settingsUi.erisProtocolTaken": "같은 말이 이미 있어요."
 }
