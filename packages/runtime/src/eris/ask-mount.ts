@@ -14,6 +14,7 @@
  * (`ask-voice.ts`, ADR 0613); otherwise she asks for it typed.
  */
 import type { BridgeClient, Language, NotifyLevel } from "@endue-ai/bridge";
+import { countMetric } from "../metrics/count";
 import { hubFor } from "../promise/hub";
 import type { ShellCtx } from "../shell/context";
 import type { Store } from "../shell/state";
@@ -43,8 +44,10 @@ const ECHO = 2 / 3;
 const DND = "desk.notify.dnd";
 const DND_ALLOWS = "desk.notify.dnd-allows";
 const BUSY = new Set(["listening", "thinking", "speaking"]);
+/** What answers a call: allowed (once or for the conversation) or denied, with or without more words. */
+const ANSWERS = new Set<Taken["kind"]>(["yes", "conversation", "no", "change"]);
 
-type Ctx = Pick<ShellCtx, "store" | "eris" | "bridge" | "runtime" | "ticker">;
+type Ctx = Pick<ShellCtx, "store" | "eris" | "bridge" | "runtime" | "ticker" | "wall">;
 type Key = Parameters<typeof erisText>[1];
 
 export interface AsksOptions {
@@ -272,6 +275,14 @@ export function mountAsks(
         );
     }
   };
+  /** Each call answered in words, or a tier 3 one by its number (ADR 0666); a task's input is none. */
+  const tally = (taken: Taken, code?: number) => {
+    const answered = taken.kind === "all" ? taken.asks : ANSWERS.has(taken.kind) ? [taken.ask] : [];
+    const calls = answered.filter((a) => a.kind !== "input").length;
+    if (calls === 0) return;
+    const name = code && taken.kind === "yes" ? "approval.number" : "approval.words";
+    countMetric(ctx, name, calls);
+  };
   const gate = voiceGate(() => ctx.bridge.audio?.speaker, core);
   const answer = (line: string, spoken: boolean, voice?: Int16Array) => {
     const front = asks.asked();
@@ -286,11 +297,13 @@ export function mountAsks(
     return gate.confirm(voice).then((same) => (same ? (take(line) ?? "") : t("ask.typeNumber")));
   };
   const take = (line: string): Promise<string> | undefined => {
+    const code = asks.asked()?.code;
     const taken = asks.take(line, lang(), ticker.now());
     if (!taken) {
       if (asks.list().length > 0) addressed = true;
       return undefined;
     }
+    tally(taken, code);
     const reply = handle(taken);
     if (!reply) return undefined;
     answering += 1;

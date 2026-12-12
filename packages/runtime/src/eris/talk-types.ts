@@ -81,6 +81,18 @@ export interface HandsFreeHeard {
   ends?: boolean;
 }
 
+/**
+ * Kept listening (a long press on her, ADR 0711): while it is on she listens again after every
+ * line, and a listen that hears no words ends without a line of hers.
+ */
+export interface Kept {
+  on(): boolean;
+  /** It ends: "stop" or "rest" was heard, the turn was cancelled, or her ear cannot hear. */
+  end(): void;
+  /** Whether a line's last words end it ("stop", "rest"), where hands-free use does not hear it. */
+  ends(words: string): boolean;
+}
+
 /** Hands-free use: every heard line goes to it first, and she listens again after each. */
 export interface HandsFree {
   hear(text: string, final: boolean, lang: AudioLang): Promise<HandsFreeHeard>;
@@ -94,6 +106,8 @@ export interface TalkDeps {
   handsFree?(): HandsFree | undefined;
   /** False where her name, not the end of a line, opens her ear again (ADR 0503). */
   listensAgain?(): boolean;
+  /** Kept listening; absent where nothing keeps her ear open. */
+  kept?: Kept;
   /**
    * Where her name opens her ear: seconds she keeps listening after a line ran, without her name
    * (`desk.eris.follow-up`, ADR 0601); 0 for none.

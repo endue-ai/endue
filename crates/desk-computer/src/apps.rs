@@ -91,9 +91,7 @@ pub fn mac_app_folders(home: Option<&Path>) -> Vec<PathBuf> {
 
 /// The person's home folder, as the desk process has it.
 fn person_home() -> Option<PathBuf> {
-    std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .filter(|home| home.is_absolute())
+    desk_env::HOME.get().filter(|home| home.is_absolute())
 }
 
 /// `permission_denied` unless the app bundle at `path` lies in the application folders of

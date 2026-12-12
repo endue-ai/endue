@@ -172,8 +172,9 @@ export function connect(transport: Transport = windowTransport()): Promise<AppCo
         new Promise<ResultOf<M>>((res, reject) => {
           const id = nextId++;
           pending.set(id, { method, resolve: res as (v: unknown) => void, reject });
-          // A program started while serving an agent's command runs for that agent (ADR 0692).
-          const params = spawnFor(method, given, commands.servingAgent());
+          // A program started while serving an agent's, an MCP server's or a routine's command runs
+          // within that caller's grants, or all of theirs when several are served (ADR 0692).
+          const params = spawnFor(method, given, commands.servingNow());
           // Calls made in the same tick leave together in one postMessage.
           if (queue.length === 0) queueMicrotask(flush);
           queue.push({ id, method, params } as BridgeRequest);

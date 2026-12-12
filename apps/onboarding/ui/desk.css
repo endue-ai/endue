@@ -101,9 +101,10 @@
   border-radius: var(--desk-radius-lg);
 }
 
+/* Room for the agents that join; Eris stands by the talk line, not here. */
 #frame .bar {
   left: var(--desk-space-4);
-  min-height: 300px;
+  min-height: 252px;
 }
 
 #frame .toolbar {

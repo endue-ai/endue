@@ -57,9 +57,10 @@ drive an interactive program it started itself.
 * **`send`.** From an agent, an MCP server or a routine, `send` types only into a terminal whose
   running program was started for that same agent. Into any other it fails with the reason: the
   agent did not open it, or the person started it again as theirs, and it can open its own with
-  `endue.terminal.new`. The core never confines an MCP server's or a routine's call of an app
-  command (ADR 0692), so they type into none. From the person, the desk or an app acting for
-  itself, `send` is unchanged. `send` still waits for the person's approval (ADR 0078).
+  `endue.terminal.new`. Since ED-44 (ADR 0692) a terminal an MCP server or a routine opens runs
+  confined to its grants through the SDK, but the Terminal records no owner for it, so they still
+  type into none. From the person, the desk or an app acting for itself, `send` is unchanged.
+  `send` still waits for the person's approval (ADR 0078).
 
 ### Consequences
 

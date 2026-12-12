@@ -49,6 +49,8 @@ export interface ShellCtx extends Ctx {
     setState(state: ErisState): void;
     /** Start or end a spoken turn (FT-02), as a click on her does; the talk line's microphone. */
     talk?(): void;
+    /** Keep her listening, or stop: a long press on her or on the microphone (ADR 0711). */
+    keep?(): void;
     /** A typed line's turn, shown on her card (FT-06); `about`, the windows the line names. */
     turn?(line: string, about?: string[]): TurnHandle | undefined;
   };
