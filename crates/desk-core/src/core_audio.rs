@@ -9,41 +9,46 @@
 //! (`Core::with_speech`, ADR 0406): its caller alone hears `audio.heard`, the words so far, then the
 //! final words before `audio.ended`; every end of the capture ends the recogniser with it. A capture
 //! with `wakeWord` (`wake`, ADR 0503) is heard by the wake engine alone until the name: then
-//! `audio.wake`, and its frames and words as above.
+//! `audio.wake`, and its frames and words as above. Her voice plays through the desk with audio.play
+//! (`voice`), and a capture with `echo` has it taken out; a runtime capture with echo and words is
+//! also a cut-in ear that ends her line when the person cuts in over it (`cut_in`, ADR 0610).
 
-use std::sync::{Arc, Mutex, MutexGuard, Weak};
+use std::sync::{Arc, Mutex, MutexGuard};
 
-use base64::Engine as _;
 use desk_bridge::{
     AudioCaptureInForce, AudioCaptureStartParams, AudioCaptureStartResult, AudioCaptureStopParams,
-    AudioCaptureStopResult, AudioCapturingData, AudioCapturingEvent, AudioEndReason,
-    AudioEndedData, AudioEndedEvent, AudioFrameData, AudioFrameEvent, BridgeEvent, ErrorCode,
-    Permission,
+    AudioCaptureStopResult, AudioCapturingData, AudioCapturingEvent, AudioEndReason, BridgeEvent,
+    ErrorCode, Permission,
 };
-use desk_sys::audio::{AudioInput, Authorization, CaptureOptions, DEFAULT_SAMPLE_RATE, Event};
-use desk_sys::speech::{Recogniser, Recognition};
+use desk_sys::audio::{AudioInput, Authorization, CaptureOptions, DEFAULT_SAMPLE_RATE};
+use desk_sys::speech::Recogniser;
 
 mod captures;
+mod cut_in;
+mod report;
+mod voice;
 mod wake;
 mod words;
 
 use captures::{Captures, Entry};
+use report::Reporter;
 
 use crate::events::EventBus;
 use crate::handler::{Answer, Core, error, json, sys_error};
 use crate::perm::Target;
 
 /// The caller the person's own chrome speaks as; it may stop any capture.
-const RUNTIME: &str = "desk";
+pub(super) const RUNTIME: &str = "desk";
 const REASON: &str = "listens to the microphone";
 /// The captures one caller may hold at once; another start is `forbidden` until one ends.
 pub(crate) const MAX_PER_CALLER: usize = 4;
-/// The input and the captures: what `Core` keeps for audio.*.
+/// The input, the captures and her voice: what `Core` keeps for audio.*.
 #[derive(Default)]
 pub(crate) struct Audio {
     input: Option<Arc<dyn AudioInput>>,
     speech: Option<Arc<dyn Recogniser>>,
     captures: Arc<Mutex<Captures>>,
+    voice: Option<Arc<voice::Voice>>,
 }
 
 impl Core {
@@ -116,10 +121,35 @@ impl Core {
         let key = captures.next;
         let capture_id = format!("a-{key}");
         let reason = Arc::new(Mutex::new(AudioEndReason::Stopped));
+        // Her voice out of an echo capture; a runtime one that hears words is a cut-in ear.
+        let seen = Arc::new(Mutex::new(cut_in::Seen::default()));
+        let voice = self
+            .audio
+            .voice
+            .as_ref()
+            .filter(|_| params.echo == Some(true));
+        let echo = voice.and_then(|voice| {
+            let canceller = voice.lend(sample_rate)?;
+            Some(cut_in::Echo::new(voice, canceller, Arc::clone(&seen)))
+        });
+        let cut = match (&echo, voice, lang) {
+            (Some(_), Some(voice), Some(lang)) if caller == RUNTIME => {
+                Some(Arc::new(cut_in::Cutter {
+                    voice: Arc::clone(voice),
+                    seen,
+                    lang,
+                    capture_id: capture_id.clone(),
+                    events: self.events().clone(),
+                }))
+            }
+            _ => None,
+        };
+        let echo_out = params.echo.map(|_| echo.is_some());
         let heard = words::Heard {
             capture_id: capture_id.clone(),
             caller: caller.to_owned(),
             events: self.events().clone(),
+            cut,
         };
         // A wake capture opens its recogniser only once the name is heard.
         let (words, before_name) = match (detector, speech, lang) {
@@ -142,6 +172,7 @@ impl Core {
             captures: Arc::downgrade(&self.audio.captures),
             words: Mutex::new(words),
             before_name: Mutex::new(before_name),
+            echo: Mutex::new(echo),
             heard,
             meter: Arc::clone(&self.attention.meter),
         };
@@ -158,11 +189,15 @@ impl Core {
         // Under the table's lock, so the runtime hears the lists in the order they changed.
         capturing(self.events(), captures.in_force());
         drop(captures);
-        // A line the person starts speaking: where their pointer is as it begins (ADR 0617).
-        if caller == RUNTIME && lang.is_some() && !wake_word {
+        // A line the person starts speaking: where their pointer is as it begins (ADR 0617). An
+        // echo capture opens while she speaks (ADR 0610), not when the person starts a line.
+        if caller == RUNTIME && lang.is_some() && !wake_word && echo_out.is_none() {
             self.mark_spoken();
         }
-        json(AudioCaptureStartResult { capture_id })
+        json(AudioCaptureStartResult {
+            capture_id,
+            echo: echo_out,
+        })
     }
 
     /// Owning the capture is all a stop needs, as net.close: a stop only takes access away, and a
@@ -276,102 +311,8 @@ fn end(entry: Entry, reason: AudioEndReason) {
     entry.capture.stop();
 }
 
-/// The callback of one capture: its frames as `audio.frame` for the caller, then `audio.ended` and
-/// the runtime's `audio.capturing`, once the entry has left the table.
-struct Reporter {
-    key: u64,
-    capture_id: String,
-    caller: String,
-    sample_rate: u32,
-    reason: Arc<Mutex<AudioEndReason>>,
-    events: EventBus,
-    captures: Weak<Mutex<Captures>>,
-    /// The recognition fed with the frames, for a capture that transcribes.
-    words: Mutex<Option<Box<dyn Recognition>>>,
-    /// A wake capture until the name is heard: its frames go nowhere else.
-    before_name: Mutex<Option<wake::BeforeName>>,
-    heard: words::Heard,
-    /// Reading the room (ADR 0630): each frame's level tells whether someone speaks.
-    meter: Arc<crate::attention::meter::Meter>,
-}
-
-impl Reporter {
-    fn on(&self, event: Event) {
-        match event {
-            Event::Frame(frame) => {
-                self.meter.hear(frame.level.rms_db);
-                let mut before_name = lock(&self.before_name);
-                if let Some(listening) = before_name.as_mut() {
-                    // Nothing before the name, nor the frame that ends it, reaches the caller.
-                    if let Some(words) = listening.hear(&frame.samples, &self.heard, &self.events) {
-                        *before_name = None;
-                        *lock(&self.words) = words;
-                    }
-                    return;
-                }
-                drop(before_name);
-                if let Some(words) = lock(&self.words).as_mut() {
-                    words.feed(&frame.samples);
-                }
-                let pcm: Vec<u8> = frame.samples.iter().flat_map(|s| s.to_le_bytes()).collect();
-                let data = AudioFrameData {
-                    capture_id: self.capture_id.clone(),
-                    at_ms: frame.at_ms,
-                    sample_rate: u64::from(self.sample_rate),
-                    pcm: base64::engine::general_purpose::STANDARD.encode(pcm),
-                    rms_db: f64::from(frame.level.rms_db),
-                    peak_db: f64::from(frame.level.peak_db),
-                };
-                self.events.publish_to(
-                    vec![self.caller.clone()],
-                    BridgeEvent::AudioFrame(AudioFrameEvent {
-                        event: Default::default(),
-                        data,
-                    }),
-                );
-            }
-            Event::End(failure) => self.ended(failure),
-        }
-    }
-
-    fn ended(&self, failure: Option<desk_sys::Error>) {
-        // The final words come before the end, and the recogniser ends with the capture.
-        if let Some(words) = lock(&self.words).take() {
-            words::finish(&self.capture_id, &self.caller, &self.events, words);
-        }
-        let (reason, message) = match failure {
-            Some(err) => (AudioEndReason::Device, Some(err.message)),
-            None => (*lock(&self.reason), None),
-        };
-        let ended = BridgeEvent::AudioEnded(AudioEndedEvent {
-            event: Default::default(),
-            data: AudioEndedData {
-                capture_id: self.capture_id.clone(),
-                reason,
-                message,
-            },
-        });
-        let Some(captures) = self.captures.upgrade() else {
-            self.events.publish_to(vec![self.caller.clone()], ended);
-            return;
-        };
-        // A device failure ends a capture still in the table: it leaves it here, and its `Capture`
-        // is dropped on this thread once the table is unlocked, which `Capture::stop` allows. The
-        // end and the new list go out under the table's lock, in the order the table changed.
-        let gone = {
-            let mut captures = lock(&captures);
-            let gone = captures.entries.remove(&self.key);
-            captures.remember_ended(&self.caller, &self.capture_id);
-            self.events.publish_to(vec![self.caller.clone()], ended);
-            capturing(&self.events, captures.in_force());
-            gone
-        };
-        drop(gone);
-    }
-}
-
 /// `audio.capturing` for the runtime: every capture in force.
-fn capturing(events: &EventBus, captures: Vec<AudioCaptureInForce>) {
+pub(super) fn capturing(events: &EventBus, captures: Vec<AudioCaptureInForce>) {
     events.publish_to(
         vec![RUNTIME.to_owned()],
         BridgeEvent::AudioCapturing(AudioCapturingEvent {
@@ -381,6 +322,6 @@ fn capturing(events: &EventBus, captures: Vec<AudioCaptureInForce>) {
     );
 }
 
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
+pub(super) fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
     mutex.lock().unwrap_or_else(|e| e.into_inner())
 }

@@ -3,6 +3,8 @@
  * The next line the person types or says is read first as an answer to it: yes takes the step, no
  * lets it go, later brings it back after a while; any other line goes on to Eris as before, and the
  * offer stays until it lapses. JV-17 (issue 1288) answers approvals the same way and may take this over.
+ * A follower (ADR 0629) reads the line first for a short while after something she said, so "이런
+ * 건 말하지 마" right after an item is about that item.
  */
 import type { Language } from "@endue-ai/bridge";
 import type { Store } from "../shell/state";
@@ -21,6 +23,12 @@ export interface Offer {
   yes(): Promise<unknown> | unknown;
   no?(): void;
   later?(): void;
+}
+
+/** Reads the line before yes or no, until it lapses: what she says back, or undefined. */
+export interface Follower {
+  until: number;
+  take(line: string): Promise<string> | string | undefined;
 }
 
 /** Longer lines are what the person wants said, not an answer. */
@@ -147,15 +155,34 @@ export function answerOf(line: string): Answer | undefined {
 
 export class Offers {
   #offer: Offer | undefined;
+  #follower: Follower | undefined;
+
+  /** Read the next lines first, in place of the follower before, until it lapses. */
+  follow(follower: Follower): void {
+    this.#follower = follower;
+  }
+
+  /** What the follower that waits at `now` says back to `line`; it goes once it takes one. */
+  followed(line: string, now: number): Promise<string> | string | undefined {
+    const follower = this.#follower;
+    if (!follower) return undefined;
+    if (follower.until <= now) {
+      this.#follower = undefined;
+      return undefined;
+    }
+    const back = follower.take(line);
+    if (back !== undefined) this.#follower = undefined;
+    return back;
+  }
 
   /** Put an offer in front of the person, in place of the one before. */
   ask(offer: Offer): void {
     this.#offer = offer;
   }
 
-  /** Whether an offer was put and not yet answered or dropped (it may have lapsed). */
+  /** Whether an offer or a follower was put and not yet answered or dropped (it may have lapsed). */
   waiting(): boolean {
-    return this.#offer !== undefined;
+    return this.#offer !== undefined || this.#follower !== undefined;
   }
 
   /** The offer that waits at `now`, if one does. */
@@ -203,6 +230,8 @@ export function answerOffer(
 ): Promise<string> | undefined {
   const offers = offersFor(ctx.store);
   if (!offers.waiting()) return undefined;
+  const followed = offers.followed(line, ctx.wall());
+  if (followed !== undefined) return Promise.resolve(followed);
   const taken = offers.take(line, ctx.wall());
   if (!taken) return undefined;
   const lang: Language = ctx.store.get().lang;

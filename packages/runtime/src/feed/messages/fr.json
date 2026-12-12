@@ -33,5 +33,21 @@
   "feed.habits.when.day": "Le {day} vers {time}",
   "feed.habits.name": "{when} : {steps}",
   "feed.habits.routine": "Lancez ces commandes dans cet ordre : {steps}.",
-  "feed.command.habitsMake": "Eris : faire d’une habitude une routine"
+  "feed.command.habitsMake": "Eris : faire d’une habitude une routine",
+  "feed.meeting.soonAloud": "Vous avez une réunion dans {minutes} min.",
+  "feed.meeting.nowAloud": "Une réunion commence maintenant.",
+  "feed.mail.importantAloud": "Un courrier important est arrivé.",
+  "feed.app.noticeAloud": "{app} a une notification.",
+  "feed.quiet.done": "D’accord. Je ne parlerai plus de moi-même des {what}. Vous pouvez l’annuler dans les Réglages.",
+  "feed.quiet.calendar": "réunions à venir",
+  "feed.quiet.mail": "courriers importants",
+  "feed.quiet.systemBattery": "alertes de batterie",
+  "feed.quiet.systemDisk": "alertes de disque",
+  "feed.quiet.usage": "notifications d’Usage",
+  "feed.quiet.traffic": "notifications de Trafic",
+  "feed.quiet.fleet": "notifications de Fleet",
+  "feed.quiet.paceStretch": "rappels de pause",
+  "feed.quiet.paceNight": "rappels de fin de soirée",
+  "feed.quiet.habits": "suggestions de routines",
+  "feed.command.counts": "Eris : ce qu’il est advenu de ce qu’elle a dit d’elle-même"
 }

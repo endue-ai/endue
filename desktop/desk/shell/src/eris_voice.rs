@@ -29,6 +29,12 @@ enum Action {
         id: String,
         text: String,
         lang: String,
+        /// A voice to say it with instead of hers: Settings' sample of another (ADR 0618).
+        voice: Option<String>,
+    },
+    /// The person picks her voice (ADR 0618).
+    Pick {
+        voice: String,
     },
     Recording {
         id: String,
@@ -96,13 +102,22 @@ impl ErisVoice {
                     self.prepare(true);
                 }
             }
-            Action::Speak { id, text, lang } => {
+            Action::Speak {
+                id,
+                text,
+                lang,
+                voice,
+            } => {
                 self.prepare(false);
+                let voice = voice.as_deref().filter(|v| desk_voice::voices::offered(v));
+                let voice = voice.unwrap_or(self.model.voice());
+                let model = self.model.approved_model();
                 self.player
-                    .start(self.model.approved_model().as_deref(), &id, &text, &lang)
+                    .start(model.as_deref(), &id, &text, &lang, voice)
                     .map_err(|e| e.to_string())?;
                 return Ok(Value::Null);
             }
+            Action::Pick { voice } => self.model.pick(&voice).map_err(|e| e.to_string())?,
             Action::Recording { id, key } => {
                 if id.len() > 128
                     || !id.starts_with("recording-")

@@ -29,5 +29,21 @@
   "feed.habits.when.day": "매주 {day} {time}",
   "feed.habits.name": "{when}: {steps}",
   "feed.habits.routine": "다음 명령을 이 순서대로 실행하세요: {steps}.",
-  "feed.command.habitsMake": "Eris: 습관을 루틴으로 만들기"
+  "feed.command.habitsMake": "Eris: 습관을 루틴으로 만들기",
+  "feed.meeting.soonAloud": "{minutes}분 뒤에 일정이 있어요.",
+  "feed.meeting.nowAloud": "지금 일정이 시작해요.",
+  "feed.mail.importantAloud": "중요한 메일이 한 통 왔어요.",
+  "feed.app.noticeAloud": "{app}에서 알림이 왔어요.",
+  "feed.quiet.done": "알겠어요. 이제 {what}은 먼저 말하지 않을게요. 설정에서 되돌릴 수 있어요.",
+  "feed.quiet.calendar": "곧 시작하는 일정",
+  "feed.quiet.mail": "중요한 메일",
+  "feed.quiet.systemBattery": "배터리 알림",
+  "feed.quiet.systemDisk": "디스크 알림",
+  "feed.quiet.usage": "사용량 알림",
+  "feed.quiet.traffic": "트래픽 알림",
+  "feed.quiet.fleet": "Fleet 알림",
+  "feed.quiet.paceStretch": "쉬는 시간 알림",
+  "feed.quiet.paceNight": "늦은 밤 알림",
+  "feed.quiet.habits": "루틴 제안",
+  "feed.command.counts": "Eris: 먼저 말한 것의 집계"
 }
