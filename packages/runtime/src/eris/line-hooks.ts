@@ -1,7 +1,7 @@
 /**
  * The one place a line the person typed stops before it reaches Eris as a new line (ADR 0621, ADR
  * 0625, ADR 0650, ADR 0622): the answer to her waiting question first, then to her waiting offer,
- * then a line about her promises (`answerHere`), then one about how she did (ADR 0665), then a
+ * then a line about her promises (`answerHere`), then one about how she did (ADR 0666), then a
  * protocol's phrase, a teaching, or "<routine name> 실행". A spoken line goes the same way through `answerSpoken` (ask-mount.ts), whose answer
  * to her question counts only in its window (ADR 0623). Her reply, or undefined at once.
  */

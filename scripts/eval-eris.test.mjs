@@ -107,7 +107,7 @@ describe("eval-eris", () => {
     const script = readFileSync(new URL("./eval-eris.mjs", import.meta.url), "utf8");
     assert.doesNotMatch(script, /process\.env|DESK_EVAL_/);
   });
-  it("writes the desk's own counts for the run, in the shape the desk keeps them (ADR 0665)", () => {
+  it("writes the desk's own counts for the run, in the shape the desk keeps them (ADR 0666)", () => {
     const metrics = metricsOf(before);
     const day = Object.keys(metrics.days);
     assert.equal(metrics.version, 1);

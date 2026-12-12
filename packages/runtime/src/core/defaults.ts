@@ -200,7 +200,7 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
     kind: "boolean",
     default: true,
     description:
-      "Count how well Eris works (ADR 0665): wakes, missed calls and false wakes, the time to her first sound, requests done, failed, stopped and undone, what she brought up and how you answered, timing notes, approvals in words and final checks, a record a day. Kept on this computer only, for 90 days; Settings › Eris voice shows them against their targets. Off, nothing is counted and what was counted stays.",
+      "Count how well Eris works (ADR 0666): wakes, missed calls and false wakes, the time to her first sound, requests done, failed, stopped and undone, what she brought up and how you answered, timing notes, approvals in words and final checks, a record a day. Kept on this computer only, for 90 days; Settings › Eris voice shows them against their targets. Off, nothing is counted and what was counted stays.",
   },
   "desk.eris.feed.vip": {
     kind: "array",

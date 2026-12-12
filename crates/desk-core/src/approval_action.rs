@@ -72,12 +72,14 @@ pub(crate) enum Action<'a> {
     },
 }
 
-/// The commands of the built-in `endue.system` that end the person's work (ADR 0470): an agent's
-/// call waits for the person every time, at every approval level, once at a time.
-pub(crate) const ENDS_WORK: [&str; 3] = [
+/// The commands of the built-ins that end the person's work (ADR 0470) or delete it for good
+/// (emptying the Trash, ADR 0662): an agent's call waits for the person every time, at every
+/// approval level, once at a time.
+pub(crate) const ENDS_WORK: [&str; 4] = [
     "endue.system.restart",
     "endue.system.shut-down",
     "endue.system.log-out",
+    "endue.computer.empty-trash",
 ];
 
 impl<'a> Action<'a> {

@@ -5026,7 +5026,11 @@ export type BridgeRequest =
   | ComputerAppsLaunchRequest
   | ComputerFilesOpenRequest
   | ComputerAppsActivateRequest
+  | ComputerAppsHideRequest
   | ComputerAppsQuitRequest
+  | ComputerVolumesListRequest
+  | ComputerVolumesEjectRequest
+  | ComputerTrashEmptyRequest
   | ComputerAxTreeRequest
   | ComputerAxFindRequest
   | ComputerPointRequest
@@ -5893,7 +5897,7 @@ export interface ComputerFilesOpenParams {
 /** Result of computer.files.open: the app that opened the file, once it runs. */
 export type ComputerFilesOpenResult = ComputerDone;
 
-/** Parameters of computer.apps.activate and computer.apps.quit: the running app's pid. */
+/** Parameters of computer.apps.activate, computer.apps.hide and computer.apps.quit: the running app's pid. */
 export interface ComputerAppParams {
   pid: number;
   invocationId?: ComputerInvocationId;
@@ -5909,6 +5913,16 @@ export interface ComputerAppsActivateRequest {
 
 /** Result of computer.apps.activate. */
 export type ComputerAppsActivateResult = ComputerDone;
+
+/** Hide an app with its windows, as the Dock's Hide does (ADR 0662). Showing it again (computer.apps.activate) undoes it, so an agent's hide asks for no approval card. */
+export interface ComputerAppsHideRequest {
+  id: RequestId;
+  method: "computer.apps.hide";
+  params: ComputerAppParams;
+}
+
+/** Result of computer.apps.hide: the app, hidden. */
+export type ComputerAppsHideResult = ComputerDone;
 
 /** Ask an app to quit, as the Dock's Quit does: it may ask the person to save first, or refuse. Nothing force-quits. */
 export interface ComputerAppsQuitRequest {
@@ -6265,6 +6279,61 @@ export interface ComputerPointData {
 export interface ComputerPointEvent {
   event: "computer.point";
   data: ComputerPointData;
+}
+
+/** A disk the person can eject, as the Finder's sidebar shows it (ADR 0662): its name and where it is mounted. */
+export interface ComputerVolume {
+  name: string;
+  path: string;
+}
+
+/** The disks that can be ejected now: disk images and external or removable disks. Never the startup disk. Reads only, under computer:see. */
+export interface ComputerVolumesListRequest {
+  id: RequestId;
+  method: "computer.volumes.list";
+  params: ComputerSeeParams;
+}
+
+/** Result of computer.volumes.list. */
+export interface ComputerVolumesListResult {
+  volumes: ComputerVolume[];
+}
+
+/** Eject a disk by the path computer.volumes.list gave, as the Finder's Eject does (ADR 0662). A path that is not an ejectable disk now is not_found. When the system refuses (a program still uses the disk, or work on it is unsaved), its refusal is the answer as it said it, and nothing is forced. It can be taken back by connecting the disk again, so an agent's eject asks for no approval card. Under computer:control. */
+export interface ComputerVolumesEjectRequest {
+  id: RequestId;
+  method: "computer.volumes.eject";
+  params: ComputerVolumesEjectParams;
+}
+
+/** Parameters of computer.volumes.eject: the disk's path. invocationId: the agent's command endue.computer.eject this eject serves, from endue.computer alone. */
+export interface ComputerVolumesEjectParams {
+  path: string;
+  invocationId?: ComputerInvocationId;
+  scope: ComputerControlPermission;
+}
+
+/** Result of computer.volumes.eject: the disk that was ejected. */
+export interface ComputerVolumesEjectResult {
+  ejected: ComputerVolume;
+}
+
+/** Empty the Trash, as the Finder's Empty Trash does (ADR 0662). It cannot be taken back: an agent never calls it itself (permission_denied); it asks through the command endue.computer.empty-trash, which waits for the person's approval at every call and is held while they are away (ADR 0500). Under computer:control. */
+export interface ComputerTrashEmptyRequest {
+  id: RequestId;
+  method: "computer.trash.empty";
+  params: ComputerTrashEmptyParams;
+}
+
+/** Parameters of computer.trash.empty. invocationId: the agent's command endue.computer.empty-trash this serves, from endue.computer alone, good for one emptying. */
+export interface ComputerTrashEmptyParams {
+  invocationId?: ComputerInvocationId;
+  scope: ComputerControlPermission;
+}
+
+/** Result of computer.trash.empty: how many items were in the Trash. */
+export interface ComputerTrashEmptyResult {
+  items: number;
 }
 
 /** What is being done to the computer, as it happens, so the desk shows a banner with Stop while an agent operates it. Sent to perm:manage holders and callers holding computer:see without apps. */
@@ -13691,7 +13760,14 @@ export interface BridgeMethodMap {
   "computer.apps.launch": { params: ComputerAppsLaunchParams; result: ComputerAppsLaunchResult };
   "computer.files.open": { params: ComputerFilesOpenParams; result: ComputerFilesOpenResult };
   "computer.apps.activate": { params: ComputerAppParams; result: ComputerAppsActivateResult };
+  "computer.apps.hide": { params: ComputerAppParams; result: ComputerAppsHideResult };
   "computer.apps.quit": { params: ComputerAppParams; result: ComputerAppsQuitResult };
+  "computer.volumes.list": { params: ComputerSeeParams; result: ComputerVolumesListResult };
+  "computer.volumes.eject": {
+    params: ComputerVolumesEjectParams;
+    result: ComputerVolumesEjectResult;
+  };
+  "computer.trash.empty": { params: ComputerTrashEmptyParams; result: ComputerTrashEmptyResult };
   "computer.ax.tree": { params: ComputerAxTreeParams; result: ComputerAxTreeResult };
   "computer.ax.find": { params: ComputerAxFindParams; result: ComputerAxFindResult };
   "computer.point": { params: ComputerPointParams; result: ComputerPointResult };
@@ -14008,7 +14084,11 @@ export const BRIDGE_METHODS = [
   "computer.apps.launch",
   "computer.files.open",
   "computer.apps.activate",
+  "computer.apps.hide",
   "computer.apps.quit",
+  "computer.volumes.list",
+  "computer.volumes.eject",
+  "computer.trash.empty",
   "computer.ax.tree",
   "computer.ax.find",
   "computer.point",

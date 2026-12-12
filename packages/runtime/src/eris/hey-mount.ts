@@ -4,7 +4,7 @@
  * learned, her shortcut held for push to talk, and the switch kept in `desk.eris.hey`. Settings ›
  * Eris voice turns Listening on or off and has her name learned again through `desk.eris.listen`
  * and `desk.eris.relearn`. A desk with no wake engine keeps hands-free listening as it was (ADR
- * 0444) and only gets push to talk. A wake by her name is counted (`wake.heard`, ADR 0665), and so
+ * 0444) and only gets push to talk. A wake by her name is counted (`wake.heard`, ADR 0666), and so
  * is one whose line heard no words (`wake.false`); `talk` makes her spoken turn with the rest of
  * its counts (`metrics/eris.ts`).
  */
@@ -25,7 +25,7 @@ export interface HeyMount {
   first(open: (signal: AbortSignal) => Promise<Opened>): (signal: AbortSignal) => Promise<Opened>;
   /** Eris's shortcut held. */
   readonly hold: Hold;
-  /** Her talk's deps, counted: a wake whose line heard no words is false (ADR 0665). */
+  /** Her talk's deps, counted: a wake whose line heard no words is false (ADR 0666). */
   counted(deps: TalkDeps): TalkDeps;
   /** Her spoken turn, on `counted` deps. */
   talk(deps: TalkDeps): Talk;

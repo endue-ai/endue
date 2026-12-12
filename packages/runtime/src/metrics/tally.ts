@@ -1,5 +1,5 @@
 /**
- * The counts kept on this computer (ADR 0665): one record per local day, its counts and its times.
+ * The counts kept on this computer (ADR 0666): one record per local day, its counts and its times.
  * A time goes into a 50 ms bucket (the last one holds 10 s and over), so a day's times stay small
  * and two days add up; a percentile reads the buckets. Days older than 90 are dropped. `toJSON` is
  * what the shell storage keeps (`eris-metrics`), and a new tally reads it back; what does not fit
