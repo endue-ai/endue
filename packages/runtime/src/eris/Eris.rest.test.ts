@@ -64,7 +64,7 @@ function mount(options: { place?: Place; pill?: boolean; reduced?: boolean } = {
       brain: { say: () => new Promise(() => {}) },
     },
     runtime: {
-      settings: { onChange: () => () => {} },
+      settings: { get: () => undefined, onChange: () => () => {} },
       themes: { onChange: () => () => {} },
     },
   } as unknown as ShellCtx;

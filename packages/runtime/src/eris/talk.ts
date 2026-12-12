@@ -157,7 +157,7 @@ export class Talk {
     return SILENT;
   }
 
-  #listen(_now: number, window = 0): void {
+  #listen(_now: number, window = 0, fresh = true): void {
     const turn = ++this.#turn;
     this.#phase = "asking";
     this.#window = window;
@@ -192,6 +192,7 @@ export class Talk {
       this.#lastLoud = this.#now;
       this.#ear = opened;
       this.#deps.setState("listening");
+      if (fresh) this.#deps.woke?.();
     };
     this.#opening = new AbortController();
     this.#deps.openEar(this.#opening.signal).then(arrive, () => arrive("refused"));
@@ -259,7 +260,7 @@ export class Talk {
     const window = again ? 0 : Math.max(0, this.#deps.followUp?.() ?? 0) * 1000;
     if (!again && (!ran || !this.#opened || window <= 0)) return;
     this.#deps.setState("idle");
-    this.#listen(this.#now, window);
+    this.#listen(this.#now, window, false);
   }
 
   /** A follow-up window passed in silence, or cannot hear: she stops listening without a word. */

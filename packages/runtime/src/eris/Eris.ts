@@ -7,6 +7,7 @@ import { draggable } from "../shell/drag";
 import { erisText } from "./copy";
 import { BODY } from "./draw";
 import { audioContext, openMic } from "./ear";
+import { EARCONS_SETTING, earconContext, earconOf, earcons } from "./earcons";
 import { mountErrands } from "./errand";
 import { moonsOf } from "./faces";
 import { mountFleetCard } from "./fleet-card";
@@ -137,6 +138,10 @@ export function mountEris(
     return aloud(text, lang);
   };
   const hey = heyFor(ctx, () => talk, wake);
+  const sounds = earcons({
+    on: () => ctx.runtime.settings.get<unknown>(EARCONS_SETTING) !== false,
+    context: earconContext,
+  });
   const talk = new Talk({
     lang: () => ctx.store.get().lang,
     openEar: hey.first(async (signal) => {
@@ -196,8 +201,14 @@ export function mountEris(
     handsFree: () => (ctx.store.get().listening ? ctx.bridge.handsFree : undefined),
     listensAgain: () => !ctx.bridge.audio?.wake,
     followUp: () => followUpOf(ctx.runtime.settings.get<unknown>(FOLLOW_UP_SETTING)),
-    // The one line a heard line ended with and its mark, kept until the person speaks again.
-    shown: (line, mark) => said.shown(line, mark),
+    // The one line a heard line ended with and its mark, kept until the person speaks again,
+    // and the earcon its mark calls for.
+    shown: (line, mark) => {
+      said.shown(line, mark);
+      const earcon = earconOf(mark);
+      if (earcon) sounds.play(earcon);
+    },
+    woke: () => sounds.play("wake"),
   });
 
   const size = () => ({
@@ -374,6 +385,7 @@ export function mountEris(
       pace.dispose();
       observer?.disconnect();
       talk.dispose();
+      sounds.dispose();
       errands.dispose();
       turns.dispose();
       for (const off of offs) off();

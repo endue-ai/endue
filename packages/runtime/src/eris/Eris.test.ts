@@ -77,7 +77,7 @@ function shell(mic = false) {
       perm: { request: async () => mic },
     },
     runtime: {
-      settings: { onChange: subscribe(settings) },
+      settings: { get: () => undefined, onChange: subscribe(settings) },
       themes: { onChange: subscribe(themes) },
     },
   } as unknown as ShellCtx;
