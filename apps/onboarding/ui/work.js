@@ -167,6 +167,12 @@ function discord(d, screen, at) {
   });
 }
 
+/** The centre of `el` as it is drawn now, in the window's coordinates. */
+function drawn(el) {
+  const box = el.getBoundingClientRect();
+  return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+}
+
 /** Scene 9. The named layout folds into a card in the dock and is kept in the current mode. */
 export function layout(d, at) {
   let question = d.say(SAY.keep, at, { stay: true });
@@ -212,15 +218,17 @@ export function layout(d, at) {
 function fold(d, at, name) {
   const canvas = $("canvas");
   const dock = $("frame").querySelector(".dock");
-  const from = centre(canvas);
-  const to = centre(dock);
-  const frames = name
-    ? [
-        { opacity: 1, transform: "none" },
-        { opacity: 0, transform: `translate(${to.x - from.x}px, ${to.y - from.y}px) scale(0.1)` },
-      ]
-    : [{ opacity: 1 }, { opacity: 0 }];
-  d.move(canvas, frames, at, 800);
+  d.timeline.at(at, () => {
+    const from = drawn(canvas);
+    const to = drawn(dock);
+    const frames = name
+      ? [
+          { opacity: 1, transform: "none" },
+          { opacity: 0, transform: `translate(${to.x - from.x}px, ${to.y - from.y}px) scale(0.1)` },
+        ]
+      : [{ opacity: 1 }, { opacity: 0 }];
+    d.move(canvas, frames, d.timeline.time, 800);
+  });
   d.timeline.at(at + 800, () => {
     canvas.replaceChildren();
     if (!name) return;
@@ -238,21 +246,31 @@ async function keep(d, name) {
   await d.store(LAYOUTS, { ...layouts, endue: mode });
 }
 
-/** Scene 10. The orb moves into its slot; "Hey Eris" stays two seconds, then follows her there. */
+/** Scene 10. The orb moves into its place; "Hey Eris" stays two seconds, then follows her there. */
 export function outro(d, at) {
   const first = d.say(SAY.tour, at);
   const sphere = $("sphere");
   const slot = $("frame").querySelector(".eris-slot");
-  const from = centre(sphere);
-  const to = centre(slot);
-  // The fitted orb's own scale (fit.js) applies over this transform: the move is divided by it.
-  const fitted = orbScale();
-  const [dx, dy] = [(to.x - from.x) / fitted, (to.y - from.y) / fitted];
-  // Her body, 152 px across (orb.js), comes to fill her 40 px place; her cloud fades as she goes.
-  const into = `translate(${dx}px, ${dy}px) scale(${38 / 152 / fitted})`;
-  d.move(sphere, [{ transform: "none" }, { transform: into }], at + 600, 1200);
-  const cloud = sphere.querySelector(".eris-cloud");
-  if (cloud) d.move(cloud, [{ opacity: 1 }, { opacity: 0 }], at + 600, 700);
+  // Her place moves while she speaks: the saved layout joins the dock beside it, which re-centres
+  // the dock. So the flight is worked out from what is drawn when it starts, not a scene earlier.
+  d.timeline.at(at + 600, () => {
+    const now = d.timeline.time;
+    // The fitted orb's own scale (fit.js) applies over this transform: the move is divided by it.
+    const fitted = orbScale();
+    // Her body, 152 px across (orb.js), comes to fill her 40 px place.
+    const scale = 38 / 152 / fitted;
+    const core = drawn(sphere);
+    const body = drawn(sphere.querySelector(".eris-body") ?? sphere);
+    const place = drawn(slot);
+    // She shrinks about the sphere's centre, so her body keeps that share of its offset from it.
+    const dx = (place.x - core.x - (body.x - core.x) * scale) / fitted;
+    const dy = (place.y - core.y - (body.y - core.y) * scale) / fitted;
+    const into = `translate(${dx}px, ${dy}px) scale(${scale})`;
+    d.move(sphere, [{ transform: "none" }, { transform: into }], now, 1200);
+    // Her cloud fades as she goes.
+    const cloud = sphere.querySelector(".eris-cloud");
+    if (cloud) d.move(cloud, [{ opacity: 1 }, { opacity: 0 }], now, 700);
+  });
   d.timeline.at(at + 1800, () => slot.classList.add("filled"));
   const heyAt = first.out + 300;
   const hey = d.say(SAY.hey, heyAt, { stay: true });
@@ -260,12 +278,16 @@ export function outro(d, at) {
   d.timeline.at(leave, () => {
     const line = hey.element;
     if (!line) return;
-    const here = centre(line);
+    const here = drawn(line);
+    const place = drawn(slot);
     d.move(
       line,
       [
         { opacity: 1, transform: "none" },
-        { opacity: 0, transform: `translate(${to.x - here.x}px, ${to.y - here.y}px) scale(0.1)` },
+        {
+          opacity: 0,
+          transform: `translate(${place.x - here.x}px, ${place.y - here.y}px) scale(0.1)`,
+        },
       ],
       leave,
       700,
