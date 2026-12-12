@@ -74,6 +74,7 @@
   "eris.stop.title": "Stop Eris",
   "eris.listen.title": "Eris: Listening on or off",
   "eris.hey.relearn": "Eris: Learn her name again",
+  "eris.hud.reset": "Eris: Put the HUD back at the top",
   "eris.stop.none": "Eris is not working on anything.",
   "eris.talk.speechRefused": "macOS did not allow speech recognition. Turn it on for endue in System Settings, under Privacy & Security, Speech Recognition, or type to me.",
   "eris.helpers.show": "Show Eris’s agents",

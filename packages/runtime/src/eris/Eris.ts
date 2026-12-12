@@ -15,6 +15,7 @@ import { FOLLOW_UP_SETTING, followUpOf, showFollow } from "./follow";
 import { askHearing } from "./hearing-model";
 import { wantsHelpers } from "./helper-intent";
 import { heyFor } from "./hey-mount";
+import { mountHud, withHud } from "./hud-mount";
 import { erisKeys } from "./keys";
 import { doingOf, labelOf, poseOf, watchWaiting } from "./label";
 import { erisVoices, offerVoice, warmVoice } from "./local-voice";
@@ -22,7 +23,7 @@ import { mannerOf } from "./manner";
 import { mindOf } from "./mind";
 import { defineModelCommands } from "./model";
 import { voiceIf } from "./mouth";
-import { atWork, homeOf, Pace, pillOf, Rest, showRest, watchCard } from "./rest";
+import { atWork, Pace, pillOf, placeOf, Rest, roomOf, showRest, watchCard } from "./rest";
 import { SoulText } from "./SoulText";
 import { mountSaid } from "./said";
 import { workingMoons } from "./satellites";
@@ -79,7 +80,9 @@ export function mountEris(
   const turns = mountTurns(ctx, (text) => {
     soul.live.textContent = text;
   });
-  const said = mountSaid(root, ctx, soul.el, turns.card);
+  // Her HUD over other apps hears what her lines show (ADR 0604).
+  const eye = mountHud(ctx, (line, mark) => said.shown(line, mark));
+  const said = withHud(mountSaid(root, ctx, soul.el, turns.card), eye.hud);
 
   const voice = new Voice();
   let dragging: { x: number; y: number } | null = null;
@@ -208,22 +211,14 @@ export function mountEris(
       const earcon = earconOf(mark);
       if (earcon) sounds.play(earcon);
     },
-    woke: () => sounds.play("wake"),
+    woke: () => {
+      sounds.play("wake");
+      eye.hud.woke();
+    },
   });
 
-  const size = () => ({
-    width: Math.min(root.clientWidth || window.innerWidth, window.innerWidth),
-    height: Math.min(root.clientHeight || window.innerHeight, window.innerHeight),
-  });
-  const position = () => {
-    const { width: vw, height: vh } = size();
-    const p =
-      dragging ?? layout() ?? homeOf(root, BODY, { x: (vw - BODY.width) / 2, y: DEFAULT_TOP });
-    return {
-      x: Math.max(0, Math.min(p.x, vw - BODY.width)),
-      y: Math.max(0, Math.min(p.y, vh - BODY.height)),
-    };
-  };
+  const size = () => roomOf(root);
+  const position = () => placeOf(root, size(), dragging ?? layout(), DEFAULT_TOP);
 
   let inView = true;
   let paintedOnce = false;
@@ -257,7 +252,7 @@ export function mountEris(
     attr(el, "data-state", state);
     attr(el, "data-waiting", waiting > 0 ? String(waiting) : null);
     attr(el, "data-talk", talk.phase === "off" ? null : talk.phase);
-    showFollow(el, talk.followLeft(now));
+    eye.hud.tick(talk.phase, showFollow(el, talk.followLeft(now)));
     const shown = soul.visible(now);
     const words = shown || said.kept() !== "";
     const work = { state, phase: talk.phase, words, dragging: dragging !== null };
@@ -363,6 +358,7 @@ export function mountEris(
       else toHer();
     }),
     erisKeys(el, ctx, { talk, turns, toHer, position, wake }),
+    eye.dispose,
   ];
 
   return {

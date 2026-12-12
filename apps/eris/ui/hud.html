@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title></title>
+    <link rel="stylesheet" href="/_desk/tokens.css" />
+    <link rel="stylesheet" href="/_desk/base.css" />
+    <link rel="stylesheet" href="./hud.css" />
+  </head>
+  <body>
+    <main id="hud" role="status" aria-live="polite" hidden>
+      <span class="ring" aria-hidden="true"></span>
+      <div class="words">
+        <span id="hud-state"></span>
+        <p id="hud-heard" hidden></p>
+        <p id="hud-line" hidden></p>
+      </div>
+      <button id="hud-close" class="desk-btn" type="button">
+        <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
+          <path d="M4 4l8 8M12 4l-8 8" />
+        </svg>
+      </button>
+      <ol id="hud-choices" hidden></ol>
+    </main>
+    <script type="module">
+      import { mountHud, nativeSend, wordsOf } from "./hud.js";
+      window.deskHud = mountHud(document, nativeSend(window), await wordsOf(window.location));
+    </script>
+  </body>
+</html>

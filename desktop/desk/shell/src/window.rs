@@ -1,4 +1,4 @@
-//! The shell's winit application: the main window, palette, banner and the windows popped
+//! The shell's winit application: the main window, palette, banner, HUD and the windows popped
 //! out (each a `Pane`; `apps`, #235), the tray, menu bar, global shortcuts (Eris's: `eris_window`) and
 //! CEF's message loop work when the pump says it is due; other threads reach it through its jobs.
 //! Closing the main window hides it and the desk runs on (`resident.rs`); it quits from the tray,
@@ -370,6 +370,7 @@ impl ApplicationHandler<Wake> for Shell {
                 {
                     compositor.focused(focused);
                 }
+                crate::eris_hud::focused(self, event_loop, role, focused);
                 if role == Role::Palette
                     && !focused
                     && let Some(pane) = self.pane(Role::Palette)

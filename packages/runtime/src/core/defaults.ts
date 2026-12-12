@@ -73,6 +73,18 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
     description:
       "Short sounds for what Eris does (ADR 0602): a tone when she wakes, a click when a spoken command ran, a low tone when it found nothing, two tones when it waits for your yes or a number. Quiet, and silent while the computer is muted.",
   },
+  "desk.eris.hud": {
+    kind: "boolean",
+    default: true,
+    description:
+      "Eris's HUD over other apps (ADR 0604): while Listening is on and another app is in front, a small panel shows what she heard and did, the number to say and the choices. Off, nothing of hers shows over other apps.",
+  },
+  "desk.eris.hud-places": {
+    kind: "object",
+    default: {},
+    description:
+      "Where the person left Eris's HUD, kept by the desk per display: { last, places: { display: { x, y } } } in points from the display's top left. Settings › Eris voice puts it back at the top.",
+  },
   [ERIS_APPROVALS]: {
     kind: "string",
     default: "important",

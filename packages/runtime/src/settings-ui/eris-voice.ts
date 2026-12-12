@@ -4,13 +4,15 @@
  * (`desk.eris.listen`, `desk.eris.relearn`), so the row and the rail's button are one switch; the
  * follow-up window (ADR 0601) and her earcons (ADR 0602) are the desk's own settings, read and
  * written here as everywhere else; her voice and hearing models' rows move here from General; the
- * approval level stays in General, one link away. Only the person changes these: an agent writes
- * its own settings, never the desk's.
+ * approval level stays in General, one link away. Her HUD over other apps (ADR 0604) has its
+ * switch here, and a row that puts it back at the top centre. Only the person changes these: an
+ * agent writes its own settings, never the desk's.
  */
 import type { Commands } from "../commands";
 import { EARCONS_SETTING } from "../eris/earcons";
 import { FOLLOW_UP_SETTING, followUpOf } from "../eris/follow";
 import { HEY_SETTING, LISTEN, RELEARN } from "../eris/hey";
+import { HUD_RESET, HUD_SETTING } from "../eris/hud";
 import type { Settings } from "../settings";
 import { h } from "../shell/dom";
 import { type SettingsCopy, type SettingsLanguage, settingsText } from "./copy";
@@ -104,6 +106,25 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
     (on) => settings.set(EARCONS_SETTING, on),
   );
   rows.push(row(EARCONS_SETTING, "erisEarcons", "erisEarconsHint", sounds));
+  const hud = toggle("eris-hud", "erisHud", settings.get<unknown>(HUD_SETTING) !== false, (on) =>
+    settings.set(HUD_SETTING, on),
+  );
+  const hudRow = row(HUD_SETTING, "erisHud", "erisHudHint", hud);
+  // Where the desk has a HUD: the shell puts it back at the top centre of its display.
+  if (commands.has(HUD_RESET))
+    hudRow.append(
+      h(
+        "button",
+        {
+          class: "btn btn-xs btn-outline",
+          type: "button",
+          "data-key": "eris-hud-reset",
+          onClick: () => void commands.run(HUD_RESET).catch(() => {}),
+        },
+        tr("erisHudReset"),
+      ),
+    );
+  rows.push(hudRow);
   const approvals = h(
     "button",
     { class: "settings-link", type: "button", onClick: () => options.navigate("general") },
@@ -117,6 +138,7 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
       follow.value = String(followUpOf(settings.get<unknown>(FOLLOW_UP_SETTING)));
     if (keys.includes(EARCONS_SETTING))
       sounds.checked = settings.get<unknown>(EARCONS_SETTING) !== false;
+    if (keys.includes(HUD_SETTING)) hud.checked = settings.get<unknown>(HUD_SETTING) !== false;
     const listen = el.querySelector<HTMLInputElement>('[data-key="eris-listen"]');
     if (keys.includes(HEY_SETTING) && listen)
       listen.checked = settings.get<unknown>(HEY_SETTING) === true;

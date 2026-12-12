@@ -74,6 +74,7 @@
   "eris.stop.title": "Eris stoppen",
   "eris.listen.title": "Eris: Zuhören ein oder aus",
   "eris.hey.relearn": "Eris: Ihren Namen neu lernen",
+  "eris.hud.reset": "Eris: HUD wieder oben in die Mitte",
   "eris.stop.none": "Eris arbeitet gerade an nichts.",
   "eris.talk.speechRefused": "macOS hat die Spracherkennung nicht erlaubt. Schalten Sie sie für endue in den Systemeinstellungen unter „Datenschutz & Sicherheit“ › „Spracherkennung“ ein oder schreiben Sie mir.",
   "eris.helpers.show": "Agenten von Eris anzeigen",

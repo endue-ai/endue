@@ -68,5 +68,16 @@
   "conversations.couldNot": "Eris n’a pas pu répondre",
   "conversations.stepDone": "Eris a fait : {step}",
   "conversations.stepFailed": "Eris n’a pas pu faire : {step}",
-  "conversations.attached": "Pièces jointes : {names}"
+  "conversations.attached": "Pièces jointes : {names}",
+  "hud.window": "HUD d’Eris",
+  "hud.listening": "À l’écoute",
+  "hud.thinking": "Réfléchit",
+  "hud.speaking": "Parle",
+  "hud.done": "Fait",
+  "hud.working": "En cours",
+  "hud.asking": "Attend votre réponse",
+  "hud.problem": "Ça n’a pas marché",
+  "hud.close": "Masquer jusqu’au prochain appel d’Eris",
+  "hud.move": "Faites glisser pour déplacer. Double-cliquez pour le remettre en haut.",
+  "hud.choices": "Dites un numéro, ou choisissez"
 }

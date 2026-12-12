@@ -68,5 +68,16 @@
   "conversations.couldNot": "Eris could not answer",
   "conversations.stepDone": "Eris did: {step}",
   "conversations.stepFailed": "Eris could not do: {step}",
-  "conversations.attached": "Attached: {names}"
+  "conversations.attached": "Attached: {names}",
+  "hud.window": "Eris HUD",
+  "hud.listening": "Listening",
+  "hud.thinking": "Thinking",
+  "hud.speaking": "Speaking",
+  "hud.done": "Done",
+  "hud.working": "Working on it",
+  "hud.asking": "Waiting for you",
+  "hud.problem": "Didn't work",
+  "hud.close": "Hide until Eris is called again",
+  "hud.move": "Drag to move. Double-click to put it back at the top.",
+  "hud.choices": "Say a number, or pick one"
 }

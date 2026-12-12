@@ -23,6 +23,7 @@ pub mod dialog;
 pub mod displays;
 pub mod drops;
 mod eris_cloud_voice;
+pub mod eris_hud;
 #[cfg(target_os = "macos")]
 mod eris_voice;
 pub mod eris_window;

@@ -9,6 +9,7 @@
  */
 import { attr } from "../shell/dom";
 import { IDLE, type Ticker } from "../shell/ticker";
+import { BODY } from "./draw";
 import { REST_MS } from "./states";
 import type { TalkPhase } from "./talk";
 
@@ -132,6 +133,28 @@ export function homeOf(
 ) {
   const pill = pillOf(root);
   return pill ? overPill(pill, root, body) : { x: Math.round(top.x), y: top.y };
+}
+
+/** The room her root gives her, within the window. */
+export function roomOf(root: HTMLElement): { width: number; height: number } {
+  return {
+    width: Math.min(root.clientWidth || window.innerWidth, window.innerWidth),
+    height: Math.min(root.clientHeight || window.innerHeight, window.innerHeight),
+  };
+}
+
+/** Where she stands in `room`: where she is dragged or laid out, else at home; held inside it. */
+export function placeOf(
+  root: HTMLElement,
+  room: { width: number; height: number },
+  at: { x: number; y: number } | null,
+  top: number,
+): { x: number; y: number } {
+  const p = at ?? homeOf(root, BODY, { x: (room.width - BODY.width) / 2, y: top });
+  return {
+    x: Math.max(0, Math.min(p.x, room.width - BODY.width)),
+    y: Math.max(0, Math.min(p.y, room.height - BODY.height)),
+  };
 }
 
 /** Draw her resting or out: hidden from the pointer, the keyboard and the accessibility tree. */

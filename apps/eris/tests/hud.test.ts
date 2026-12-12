@@ -43,7 +43,11 @@ const view = (over: Record<string, unknown> = {}) => ({
 
 const byId = (id: string) => document.getElementById(id) as HTMLElement;
 
-const pointer = (type: string, target: Element, at: { x: number; y: number; sx: number; sy: number }) =>
+const pointer = (
+  type: string,
+  target: Element,
+  at: { x: number; y: number; sx: number; sy: number },
+) =>
   target.dispatchEvent(
     new MouseEvent(type, {
       bubbles: true,
@@ -93,7 +97,9 @@ describe("hud.html", () => {
       { text: "”.", code: false },
     ]);
     // Only a line that waits for a number has one set apart.
-    expect(lineParts("Opened 3 windows", "done")).toEqual([{ text: "Opened 3 windows", code: false }]);
+    expect(lineParts("Opened 3 windows", "done")).toEqual([
+      { text: "Opened 3 windows", code: false },
+    ]);
   });
 
   it("shows the follow-up window's time for the page to count down", () => {

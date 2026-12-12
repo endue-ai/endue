@@ -1,6 +1,7 @@
 /**
  * Acceptance tests of #1262 (VC-04): the small HUD over other apps hears what her spoken turn does.
- * It hides at rest and while Listening or the setting is off; it shows when her ear opens, with the
+ * It hides at rest and while Listening or the setting is off; it shows when her ear opens for a
+ * turn the person started (her name, a click, her shortcut: `woke`, ADR 0602), with the
  * words heard so far, while she thinks and speaks; a result stays about 3 s (a line waiting for a
  * yes or a number longer), then it hides on its own; the follow-up window shows with its time; a
  * numbered list shows as choices and a choice picked on it is heard as its number; closed, it stays
@@ -48,6 +49,7 @@ function setup(over: Partial<HudDeps> = {}) {
       return { heard: "shown", line: `“${n}”`, mark: "done" };
     },
     shown: (line) => shown.push(line),
+    windowMs: () => 8000,
     ...over,
   });
   const last = () => sent.at(-1);
@@ -79,6 +81,7 @@ describe("when the HUD shows", () => {
   test("her ear opening shows it listening, then the words heard so far", () => {
     const { hud, last } = setup();
     hud.tick("off", null);
+    hud.woke();
     hud.tick("listening", null);
     expect(last()).toMatchObject({ ring: "listening", heard: "", line: "", lang: "ko" });
     hud.hearing("스크린샷");
@@ -87,6 +90,7 @@ describe("when the HUD shows", () => {
 
   test("it shows while she thinks and speaks", () => {
     const { hud, last } = setup();
+    hud.woke();
     hud.tick("listening", null);
     hud.tick("thinking", null);
     expect(last()?.ring).toBe("thinking");
@@ -97,6 +101,7 @@ describe("when the HUD shows", () => {
 
   test("with Listening or the setting off it hides", () => {
     const { hud, last, setOn } = setup();
+    hud.woke();
     hud.tick("listening", null);
     expect(last()).not.toBeNull();
     setOn(false);
@@ -106,16 +111,14 @@ describe("when the HUD shows", () => {
   });
 
   test("hands-free listening that never stops shows only once words come", () => {
-    const { hud, sent, last } = setup();
-    // Listening was on before the HUD heard of it: the ear did not just open for a turn.
-    hud.tick("thinking", null);
+    const { hud, clock, last } = setup();
+    // Each line ends at rest and her ear opens again by itself: no turn the person started.
     hud.tick("listening", null);
+    hud.tick("thinking", null);
     hud.tick("off", null);
     hud.tick("listening", null);
-    sent.length = 0;
-    hud.tick("thinking", null);
-    hud.tick("listening", null);
-    expect(last()).toBeNull();
+    clock.advance(LINGER_MS + 10);
+    expect(last() ?? null).toBeNull();
     hud.hearing("슬랙");
     expect(last()?.heard).toBe("슬랙");
   });
@@ -124,6 +127,7 @@ describe("when the HUD shows", () => {
 describe("how long a result stays", () => {
   test("a result stays about 3 s, then hides without another frame", () => {
     const { hud, clock, last } = setup();
+    hud.woke();
     hud.tick("listening", null);
     hud.hearing("스크린샷");
     hud.shown("“스크린샷”", "done");
@@ -137,6 +141,7 @@ describe("how long a result stays", () => {
 
   test("a line waiting for a number stays longer and keeps the number in its line", () => {
     const { hud, clock, last } = setup();
+    hud.woke();
     hud.tick("listening", null);
     hud.shown("“보내 47”라고 말해 주세요.", "asking");
     hud.tick("off", null);
@@ -149,6 +154,7 @@ describe("how long a result stays", () => {
 
   test("a problem and her failed turn show as problems", () => {
     const { hud, last } = setup();
+    hud.woke();
     hud.tick("listening", null);
     hud.shown("“스택”을 찾지 못했어요.", "problem");
     hud.tick("off", null);
@@ -161,6 +167,7 @@ describe("how long a result stays", () => {
 
   test("after her spoken reply it stays about 3 s from when she stopped speaking", () => {
     const { hud, clock, last } = setup();
+    hud.woke();
     hud.tick("listening", null);
     hud.tick("thinking", null);
     hud.said("네, 알겠어요.");
@@ -175,6 +182,7 @@ describe("how long a result stays", () => {
 
   test("a long line is cut to one line", () => {
     const { hud, last } = setup();
+    hud.woke();
     hud.tick("listening", null);
     hud.said(`${"가".repeat(300)}\n다음 줄`);
     const line = last()?.line ?? "";
@@ -186,17 +194,19 @@ describe("how long a result stays", () => {
 describe("the follow-up window", () => {
   test("it shows listening with the time the window had when it opened", () => {
     const { hud, clock, last, sent } = setup();
+    hud.woke();
     hud.tick("listening", null);
     hud.shown("“스크린샷”", "done");
     hud.tick("thinking", null);
-    hud.tick("listening", 8000);
+    // Talk says the share of the window left; the HUD sends its length once, as it opens.
+    hud.tick("listening", 1);
     expect(last()).toMatchObject({ ring: "listening", follow: 8000, line: "“스크린샷”" });
     const count = sent.length;
     // The countdown itself is the page's: nothing is sent as it runs.
     clock.advance(1000);
-    hud.tick("listening", 7000);
+    hud.tick("listening", 0.875);
     clock.advance(1000);
-    hud.tick("listening", 6000);
+    hud.tick("listening", 0.75);
     expect(sent.length).toBe(count);
     // The window closes on silence: back to rest, the result's time is long over.
     clock.advance(6000);
@@ -208,6 +218,7 @@ describe("the follow-up window", () => {
 describe("choices and the person's acts", () => {
   test("a numbered list shows as choices and a picked one is heard as its number", async () => {
     const { hud, last, press, heard, shown } = setup();
+    hud.woke();
     hud.tick("listening", null);
     hud.hearing("스택 열어");
     hud.choices(["Slack", "Stocks", "Stickies", "a", "b", "c", "d", "e"]);
@@ -224,6 +235,7 @@ describe("choices and the person's acts", () => {
 
   test("closed on the HUD, it stays hidden until her ear opens again", () => {
     const { hud, last, press } = setup();
+    hud.woke();
     hud.tick("listening", null);
     hud.hearing("열어");
     press({ act: "close" });
@@ -231,12 +243,14 @@ describe("choices and the person's acts", () => {
     hud.shown("“열어”", "done");
     expect(last()).toBeNull();
     hud.tick("off", null);
+    hud.woke();
     hud.tick("listening", null);
     expect(last()?.ring).toBe("listening");
   });
 
   test("nothing is sent twice", () => {
     const { hud, sent } = setup();
+    hud.woke();
     hud.tick("listening", null);
     hud.tick("listening", null);
     hud.hearing("열어");
@@ -248,6 +262,7 @@ describe("choices and the person's acts", () => {
 
   test("without a host nothing happens", () => {
     const { hud } = setup({ host: undefined });
+    hud.woke();
     hud.tick("listening", null);
     hud.hearing("열어");
     expect(hud.view()).toBeNull();
@@ -265,10 +280,11 @@ describe("withHud", () => {
         calls.push(`say ${line}`);
         return true;
       },
-      fail: (line: string) => calls.push(`fail ${line}`),
+      fail: (line: string, _reason: string) => calls.push(`fail ${line}`),
       other: () => "kept",
     };
     const wrapped = withHud(said, hud);
+    hud.woke();
     hud.tick("listening", null);
     wrapped.hearing("열어");
     expect(last()?.heard).toBe("열어");

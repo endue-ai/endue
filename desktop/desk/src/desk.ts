@@ -39,6 +39,7 @@ import { sendLanguageToPalette } from "./palette-language";
 import { sendThemeToPalette } from "./palette-theme";
 import { installQuit } from "./quit";
 import { shellBridge } from "./shell-bridge";
+import { hudHost } from "./shell-hud";
 import { readStart, relauncher } from "./start";
 import { nextPaint, reportStartup } from "./startup";
 import { followSystemNotices } from "./system-notices";
@@ -99,6 +100,7 @@ const desk = mountDesk({
   root,
   bridge: {
     ...shellBridge(core),
+    hud: hudHost(),
     // macOS hears with its own recogniser; elsewhere Eris's hearing model is asked for (ADR 0546).
     ...(navigator.userAgent.includes("Macintosh")
       ? { voice: nativeVoice() }

@@ -16,14 +16,15 @@ export function followUpOf(value: unknown): number {
   return Math.min(FOLLOW_UP_MAX, Math.max(0, Math.round(value)));
 }
 
-/** Show the share of the window left (1 to 0) on her figure; null hides it. */
-export function showFollow(el: HTMLElement, left: number | null): void {
+/** Show the share of the window left (1 to 0) on her figure; null hides it. Returns `left`. */
+export function showFollow(el: HTMLElement, left: number | null): number | null {
   if (left === null) {
-    if (!el.hasAttribute("data-follow")) return;
+    if (!el.hasAttribute("data-follow")) return left;
     el.removeAttribute("data-follow");
     el.style.removeProperty("--eris-follow");
-    return;
+    return left;
   }
   el.setAttribute("data-follow", "");
   el.style.setProperty("--eris-follow", left.toFixed(3));
+  return left;
 }

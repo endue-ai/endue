@@ -61,6 +61,8 @@ const MAIN_COMMANDS: &[&str] = &[
     "compositor_snapshot",
     // The desk's window commands on a window out of the canvas move its OS window (ADR 0294).
     "app_window",
+    // What Eris's HUD over other apps shows, and putting it back at the top (ADR 0604).
+    "eris_hud",
     // A desk.edit.* command: the Edit menu's command where the keys are (ADR 0296).
     "compositor_edit_command",
     // Accessibility (#57): the tree the platform adapter has, and a screen reader's request, for
@@ -87,6 +89,8 @@ pub enum Role {
     Palette,
     /// The computer-use banner (ADR 0120): an app page without the bridge.
     Banner,
+    /// Eris's HUD over other apps (ADR 0604): an app page without the bridge, with its commands.
+    Hud,
 }
 
 /// The origin a frame belongs to, as the bridge sees it.
@@ -98,6 +102,8 @@ pub enum Sender {
     Palette,
     /// An app's frame: it calls as itself, whatever it claims.
     App(String),
+    /// Eris's HUD's page in its window: no bridge, only the HUD's commands.
+    Hud,
     /// Anything else: no bridge.
     Unknown,
 }
@@ -130,6 +136,8 @@ impl Sender {
             (Role::Main, sender) => sender,
             (Role::Palette, Self::Runtime) => Self::Palette,
             (Role::Banner, Self::Runtime) => Self::Unknown,
+            (Role::Hud, _) if hud::is_hud_page(url) => Self::Hud,
+            (Role::Hud, Self::Runtime) => Self::Unknown,
             (_, sender) => sender,
         }
     }
@@ -141,7 +149,7 @@ impl Sender {
             Self::Runtime => Some(named.unwrap_or(RUNTIME).to_owned()),
             Self::Palette => Some(PALETTE.to_owned()),
             Self::App(id) => Some(id.clone()),
-            Self::Unknown => None,
+            Self::Hud | Self::Unknown => None,
         }
     }
 
@@ -150,6 +158,7 @@ impl Sender {
         let allowed = match self {
             Self::Runtime => MAIN_COMMANDS,
             Self::Palette => PALETTE_COMMANDS,
+            Self::Hud => hud::HUD_COMMANDS,
             Self::App(_) | Self::Unknown => &[],
         };
         allowed.contains(&cmd)

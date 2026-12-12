@@ -1,0 +1,176 @@
+/* Eris's HUD over other apps (ADR 0604): her ring, what she heard and did, and the choices, in a
+   window just the size of it. Colours, type, sizes and durations are the desk's tokens, so the
+   theme in force restyles it; her gold is the theme's chart-3, as on the desk. */
+html,
+body {
+  margin: 0;
+  background: transparent;
+  overflow: hidden;
+}
+
+#hud {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: var(--desk-space-1) var(--desk-space-3);
+  box-sizing: border-box;
+  width: 100vw;
+  padding: var(--desk-space-2) var(--desk-space-3);
+  overflow: hidden;
+  background: var(--desk-popover);
+  color: var(--desk-text);
+  border: var(--desk-border-width) solid var(--desk-border);
+  border-radius: var(--desk-radius-lg);
+  font-size: var(--desk-text-sm);
+  cursor: grab;
+  user-select: none;
+}
+
+#hud[hidden] {
+  display: none;
+}
+
+#hud:active {
+  cursor: grabbing;
+}
+
+.ring {
+  width: var(--desk-space-5);
+  height: var(--desk-space-5);
+  box-sizing: border-box;
+  border: var(--desk-space-1) solid var(--desk-chart-3);
+  border-radius: var(--desk-radius-full);
+}
+
+#hud[data-ring="listening"] .ring,
+#hud[data-ring="speaking"] .ring {
+  animation: hud-breathe var(--desk-motion-slow) ease-in-out infinite alternate;
+}
+
+#hud[data-ring="thinking"] .ring {
+  border-right-color: transparent;
+  animation: hud-turn var(--desk-motion-slow) linear infinite;
+}
+
+#hud[data-ring="asking"] .ring {
+  border-color: var(--desk-warning);
+}
+
+#hud[data-ring="problem"] .ring {
+  border-color: var(--desk-danger);
+}
+
+.words {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+#hud-state {
+  color: var(--desk-text-muted);
+  font-size: var(--desk-text-xs);
+}
+
+#hud-heard,
+#hud-line {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#hud-heard {
+  font-style: italic;
+}
+
+#hud-line .code {
+  padding: 0 var(--desk-space-1);
+  color: var(--desk-warning-text);
+  background: var(--desk-warning-soft);
+  border-radius: var(--desk-radius-sm);
+  font-size: var(--desk-text-lg);
+  font-variant-numeric: tabular-nums;
+}
+
+#hud-close {
+  align-self: start;
+  padding: var(--desk-space-1);
+  cursor: default;
+}
+
+#hud-close svg {
+  display: block;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+}
+
+#hud-choices {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--desk-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#hud-choices[hidden] {
+  display: none;
+}
+
+#hud-choices button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--desk-space-1);
+  padding: var(--desk-space-1) var(--desk-space-2);
+  color: var(--desk-text);
+  background: var(--desk-muted);
+  border: var(--desk-border-width) solid var(--desk-border);
+  border-radius: var(--desk-radius-md);
+  font: inherit;
+  cursor: default;
+}
+
+#hud-choices .n {
+  color: var(--desk-chart-3);
+  font-weight: 600;
+}
+
+/* The follow-up window running out: a line along the bottom, from full to nothing. */
+#hud[data-follow="on"]::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: var(--desk-border-width);
+  width: 100%;
+  background: var(--desk-chart-3);
+  transform-origin: left;
+  animation: hud-follow var(--hud-follow) linear forwards;
+}
+
+@keyframes hud-follow {
+  to {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes hud-breathe {
+  to {
+    opacity: 0.45;
+  }
+}
+
+@keyframes hud-turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #hud .ring {
+    animation: none;
+  }
+}

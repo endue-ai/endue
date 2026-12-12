@@ -13,6 +13,7 @@ Eris, the secretary. Built-in UI app in the community folder format.
 | `ui/soul-text.js` | Soul text: per-character timing from word start times (900 ms in, 35 ms apart, 1.6 s out with seeded 0–450 ms jitter), wisp, solemn and reduced styles, `wordsFromText` when there are no voice timestamps |
 | `ui/orb.js` | The orb: core of light, body and Dysnomia, assembled on a timeline (full, arrival, quick 1.2 s, reduced); gestures: listen, flash, turn, shrink, heads-up (the gold face lifts) |
 | `ui/voice.js` | Her voice in a plain page: a bright male system voice in the desk's language (Web Speech API, ADR 0446), or silence when there is none or the browser is automated; soul text keeps its own timing |
+| `ui/hud.html`, `ui/hud.js`, `ui/hud.css` | Her HUD over other apps (ADR 0604), shown by the desk in a small window of its own: her ring, the words heard so far, the result with the number to say set apart, the choices, the follow-up window running out. No bridge: it moves its own window when dragged and sends the desk's `hud_*` commands; a double-click puts it back at the top |
 | `ui/timeline.js` | Paused Web Animations positioned from an injected clock (ADR 0013); holding none and no cue, it asks for no frame and its time stands still (#134) |
 | `ui/soul-text.css` | Shared styles for soul text and the orb: her words in the theme's roles (her gold is `chart-3`), her body over the brand art in the theme's `eris*` tokens, which the shell's Eris reads too |
 | `ui/assets/` | Copies of `brand/eris/*.svg` (brand licence) |
