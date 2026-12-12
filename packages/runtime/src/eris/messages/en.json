@@ -186,5 +186,21 @@
   "eris.ask.more": "{count} more after this one.",
   "eris.ask.all": "Done, all {count} go ahead.",
   "eris.ask.allNumber": "One of them can’t be taken back, so I’ll ask one at a time.",
-  "eris.ask.now": "Eris: ask what waits again"
+  "eris.ask.now": "Eris: ask what waits again",
+  "eris.ask.now": "Eris: ask what waits again",
+  "eris.progress.of": "Step {n} of {total}.",
+  "eris.progress.ofStep": "Step {n} of {total}: {step}.",
+  "eris.progress.almost": "Almost done.",
+  "eris.progress.handed": "{over} of {total} handed-off tasks are done.",
+  "eris.progress.step": "Now: {step}.",
+  "eris.progress.at": "Working in {name}.",
+  "eris.progress.still": "Still on it.",
+  "eris.progress.count": "{done} of {total}",
+  "eris.progress.seconds": "{s} s",
+  "eris.progress.answerCount": "{done} of {total} done, {percent}%.",
+  "eris.progress.answerTime": "{s} s in.",
+  "eris.progress.answerDone": "That just finished.",
+  "eris.progress.tool": "Tell how far along you are",
+  "eris.progress.label": "How far along",
+  "eris.progress.routine": "Routine “{name}”: step {n}."
 }

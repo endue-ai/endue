@@ -7,8 +7,9 @@
  * own timer, since no frame may come. Hands-free use's numbered list shows as choices, and a choice
  * picked on the HUD is heard as its number. Her promises (ADR 0650) show on it too, with Listening
  * off as well, unless `desk.eris.hud` is off: the timers that run, counted down by the page, and the
- * card of a promise told while her voice was held. The shell draws it, keeps it out of the desk's way
- * (hidden while the desk has the focus) and remembers where the person put it.
+ * card of a promise told while her voice was held. While she thinks, how far along she is shows
+ * under her line (JV-25, ADR 0670). The shell draws it, keeps it out of the desk's way (hidden while
+ * the desk has the focus) and remembers where the person put it.
  */
 import type { TalkPhase } from "./talk";
 import type { HandsFreeHeard } from "./talk-types";
@@ -36,7 +37,8 @@ export interface HudTimerView {
 
 /**
  * What the HUD shows: `follow` is the follow-up window's milliseconds as it opened, 0 for none;
- * `timers`, when any run.
+ * `timers`, when any run; `progress`, how far along her task is while she thinks, with its
+ * percentage when known.
  */
 export interface HudView {
   ring: HudRing;
@@ -45,6 +47,7 @@ export interface HudView {
   follow: number;
   choices: string[];
   lang: string;
+  progress?: { text: string; percent?: number };
   timers?: HudTimerView[];
 }
 
@@ -109,6 +112,7 @@ export class Hud {
   #until = 0;
   #closed = false;
   #sent = "";
+  #progress: HudView["progress"] | undefined;
   #timer: (() => void) | undefined;
   #cardTimer: (() => void) | undefined;
   #card = "";
@@ -171,6 +175,12 @@ export class Hud {
     this.#mark = problem ? "problem" : "done";
     this.#awake = false;
     this.#linger(LINGER_MS);
+    this.#push();
+  }
+
+  /** How far along her task is; null when nothing is known. Shown while she thinks. */
+  progress(view: HudView["progress"] | null): void {
+    this.#progress = view ? { ...view, text: oneLine(view.text) } : undefined;
     this.#push();
   }
 
@@ -255,6 +265,7 @@ export class Hud {
         : listening
           ? "listening"
           : (this.#mark ?? (this.#choices.length > 0 ? "asking" : "done"));
+    const progress = phase === "thinking" ? this.#progress : undefined;
     return {
       ring,
       heard: this.#heard,
@@ -262,6 +273,7 @@ export class Hud {
       follow: phase === "listening" ? this.#follow : 0,
       choices: [...this.#choices],
       lang: lang(),
+      ...(progress ? { progress } : {}),
     };
   }
 
