@@ -181,6 +181,8 @@
         { "$ref": "memory.schema.json#/$defs/MemoryRememberRequest" },
         { "$ref": "memory.schema.json#/$defs/MemoryForgetRequest" },
         { "$ref": "memory.schema.json#/$defs/MemorySearchRequest" },
+        { "$ref": "memory.schema.json#/$defs/MemoryLessonsListRequest" },
+        { "$ref": "memory.schema.json#/$defs/MemoryLessonsForgetRequest" },
         { "$ref": "agent.schema.json#/$defs/AgentListRequest" },
         { "$ref": "agent.schema.json#/$defs/AgentCancelRequest" },
         { "$ref": "agent.schema.json#/$defs/AgentReportRequest" },

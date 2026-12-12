@@ -11,14 +11,15 @@
  * follow-up window (ADR 0601): the next line needs no name, and silence through it ends it without a
  * word. A line ends by what was heard (`endpoint.ts`, ADR 0611): a complete one after a short
  * pause, an unfinished one after a longer one. Her answer is spoken by `talk-speak.ts` (ADR 0611),
- * and the person may cut in over her (ADR 0610) or while she works (`cutIn`, ADR 0612). Time comes
- * in through `toggle(now)` and `update(now)`, so tests drive it frame by frame. A question back from
- * hands-free use (`say`) is said at once as her reply, and the answer is the next line.
+ * and the person may cut in over her (ADR 0610) or while she works (`cutIn`, ADR 0612). Kept
+ * listening (a long press, ADR 0711) opens her ear again after every line, and a listen that hears
+ * no words ends without a line of hers. Time comes in through `toggle(now)` and `update(now)`, so
+ * tests drive it frame by frame. A question back (`say`) is her reply; the answer is the next line.
  */
-import { LANGUAGES, type Language, spokenLanguage } from "@endue-ai/bridge";
+import { type Language, spokenLanguage } from "@endue-ai/bridge";
 import type { Bands } from "../bridge/types";
-import { erisText } from "./copy";
 import { endSilence } from "./endpoint";
+import * as lines from "./talk-lines";
 import { Speaker } from "./talk-speak";
 import type { Ear, HandsFreeHeard, Opened, Reply, TalkDeps } from "./talk-types";
 
@@ -27,6 +28,7 @@ export type TalkPhase = "off" | "asking" | "listening" | "thinking" | "speaking"
 /** A language she hears and speaks: every one of the desk's (ADR 0458, ADR 0493). */
 export type TalkLang = Language;
 
+export * from "./talk-lines";
 export type { Ear, HandsFree, HandsFreeHeard, Opened, Reply, Speech, TalkDeps } from "./talk-types";
 
 /** Mean band energy above this is speech. */
@@ -40,22 +42,6 @@ export const HOLD_MS = 350;
 /** Thinking shows at least this long, so the change reads even when the answer is instant. */
 export const MIN_THINK_MS = 300;
 export { SPEECH_GRACE_MS } from "./talk-speak";
-
-/** One of her lines in every language, from Eris's catalogs (`eris.talk.*`). */
-type Lines = Record<Language, string>;
-const lines = (key: "nothing" | "refused" | "unheard" | "speechRefused" | "failed"): Lines =>
-  Object.fromEntries(LANGUAGES.map((lang) => [lang, erisText(lang, `talk.${key}`)])) as Lines;
-
-/** What she says when she heard a voice and no words; short enough for one line of soul text. */
-export const NOTHING_LINES = lines("nothing");
-/** What she says when the person did not allow the microphone, or there is none. */
-export const REFUSED_LINES = lines("refused");
-/** What she says, once a session, when this computer cannot turn speech into words. */
-export const UNHEARD_LINES = lines("unheard");
-/** What she says when the OS refused speech recognition: where to turn it on, or type. */
-export const SPEECH_REFUSED_LINES = lines("speechRefused");
-/** What she says when the answer itself could not be had (the bridge failed). */
-export const FAILED_LINES = lines("failed");
 
 const SILENT: Bands = Object.freeze([0, 0, 0, 0, 0, 0, 0, 0, 0]);
 const mean = (b: Bands) => b.reduce((a, v) => a + v, 0) / Math.max(1, b.length);
@@ -121,8 +107,9 @@ export class Talk {
     this.#listen(now);
   }
 
-  /** Escape, or the user talking over her: end the turn where it is. */
+  /** Escape, or the user talking over her: end the turn where it is, and kept listening. */
   cancel(): void {
+    this.#deps.kept?.end();
     this.#speaker.drop();
     if (this.#phase === "off") return;
     this.#stop();
@@ -169,8 +156,9 @@ export class Talk {
         this.#lapse();
         return;
       }
+      if (typeof opened !== "object" || !opened.words) this.#deps.kept?.end();
       if (opened === "refused" || opened === "none") {
-        this.#speak({ text: REFUSED_LINES[this.#deps.lang()] });
+        this.#speak({ text: lines.REFUSED_LINES[this.#deps.lang()] });
         return;
       }
       if (opened === "unheard" || opened === "speech-refused" || !opened.words) {
@@ -205,7 +193,7 @@ export class Talk {
       (this.#heard && now - this.#lastLoud > pause) ||
       (!this.#heard && waited > (this.#window || NO_SPEECH_MS)) ||
       waited > this.#window + MAX_LISTEN_MS;
-    if (ended && this.#window > 0 && !this.#heard) {
+    if (ended && !this.#heard && (this.#window > 0 || this.#deps.kept?.on())) {
       this.#lapse();
       return SILENT;
     }
@@ -234,6 +222,7 @@ export class Talk {
         if (made.heard !== "shown" || turn !== this.#turn || this.#phase !== "listening") return;
         this.#show(made);
         this.#stop();
+        if (made.ends) this.#deps.kept?.end();
         this.#again(!made.ends);
       },
       () => {},
@@ -245,12 +234,13 @@ export class Talk {
   }
 
   /**
-   * Hands-free, a line ended: where the end of a line opens her ear she listens for the next one;
-   * where her name does, a line that `ran` opens the follow-up window.
+   * A line ended: kept listening, or hands-free use where the end of a line opens her ear, listens
+   * for the next one; hands-free where her name does, a line that `ran` opens the follow-up window.
    */
   #again(ran = false): void {
-    if (this.#phase !== "off" || !this.#deps.handsFree?.()) return;
-    const again = this.#deps.listensAgain?.() !== false;
+    const kept = this.#deps.kept?.on() === true;
+    if (this.#phase !== "off" || (!kept && !this.#deps.handsFree?.())) return;
+    const again = kept || this.#deps.listensAgain?.() !== false;
     const window = again ? 0 : Math.max(0, this.#deps.followUp?.() ?? 0) * 1000;
     if (!again && (!ran || !this.#opened || window <= 0)) return;
     this.#deps.setState("idle");
@@ -262,6 +252,8 @@ export class Talk {
     this.#stop();
     this.#deps.hearing("");
     this.#deps.setState("idle");
+    // Kept listening: silence passes the same way, and her ear opens again.
+    if (this.#deps.kept?.on()) this.#listen(this.#now, 0, false);
   }
 
   /** The line ended at `end` (the person's last word, or the click): she thinks from `now`. */
@@ -270,6 +262,7 @@ export class Talk {
     const ear = this.#ear;
     const cutIn = this.#cutIn;
     const stopped = this.#stopped;
+    const kept = this.#deps.kept;
     this.#ear = undefined;
     this.#phase = "thinking";
     this.#since = now;
@@ -295,25 +288,32 @@ export class Talk {
           this.#show(made);
           // A question back is said aloud at once; her ear opens for the answer after (ADR 0696).
           if (made.say) return this.#speak({ text: made.say });
+          if (made.ends) kept?.end();
           this.#speaker.stop();
           this.#phase = "off";
           return this.#again(made.heard === "shown" && !made.ends);
         }
         line = made.text ?? text;
+      } else if (line && kept?.on() && kept.ends(line)) {
+        // Kept listening, without hands-free use to hear it: "stop" or "rest" ends it.
+        kept.end();
+        return this.#lapse();
       }
       if (!line && cutIn) {
         if (stopped) this.#speak({ text: stopped });
         else this.#lapse();
         return;
       }
+      // Kept listening: a listen that heard no words passes without a line of hers.
+      if (!line && kept?.on()) return this.#lapse();
       // "계속해" after a cut-in, or "다시 말해": her answer, with no brain (ADR 0612).
       if (line && this.#speaker.again(said, line)) return;
       if (line) this.#speaker.toBrain(said);
       const reply: Reply = line
         ? await this.#deps
             .answer(line, (soFar) => this.#speaker.soFar(said, soFar))
-            .catch((): Reply => ({ text: FAILED_LINES[lang], reason: "failed" }))
-        : { text: NOTHING_LINES[lang] };
+            .catch((): Reply => ({ text: lines.FAILED_LINES[lang], reason: "failed" }))
+        : { text: lines.NOTHING_LINES[lang] };
       if (turn === this.#turn) this.#speaker.answered(said, reply);
     })();
   }
@@ -329,7 +329,7 @@ export class Talk {
     this.#deps.setState("idle");
     const lang = this.#deps.lang();
     this.#deps.typeInstead(
-      told ? null : refused ? SPEECH_REFUSED_LINES[lang] : UNHEARD_LINES[lang],
+      told ? null : refused ? lines.SPEECH_REFUSED_LINES[lang] : lines.UNHEARD_LINES[lang],
     );
   }
 

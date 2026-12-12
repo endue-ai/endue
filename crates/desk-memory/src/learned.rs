@@ -7,6 +7,7 @@
 //! device id. Merging two computers is taking both their files, and both then read the same state.
 
 mod files;
+mod kept;
 mod scores;
 
 use std::collections::HashMap;

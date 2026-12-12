@@ -282,6 +282,8 @@
 .talk-who > svg { flex: none; }
 .talk-agent-button { grid-area: agents; }
 .talk-mic { grid-area: mic; }
+/* Kept listening (ADR 0711): the microphone in her colour while a long press keeps her ear open. */
+.talk-mic[data-kept] { color: var(--desk-eris); }
 .talk-agent-list { position: absolute; bottom: calc(100% + var(--space-3)); left: 0; width: 252px; max-height: 280px; overflow: auto; padding: var(--space-1); }
 /* Moved by the person (talk-place.ts): drawn at its own left and bottom, gliding there when it grows
    near an edge, but never while dragged. High up, its lists open below it. */

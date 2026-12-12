@@ -62,6 +62,9 @@ push to talk), and it works with no brain.
   `endue.permissions.approval-cards` is on; its Review and the turn card's Review run
   `desk.eris.ask-now`. The routines notice and window mark a held call "Answer Eris". Speak-up no
   longer says held calls or tasks that need input: the question says them.
+* **Counted.** Each call answered through her counts `approval.words`, or `approval.number` when a
+  tier 3 yes is the number, for the quality counters (ADR 0666); "all of them" counts each call it
+  answers. Later, an unclear line and a task's reply count nothing, nor do card answers.
 
 ### Consequences
 
@@ -76,6 +79,6 @@ push to talk), and it works with no brain.
 ### Confirmation
 
 `packages/runtime/src/eris/ask-*.test.ts` and `asks.test.ts` (answers, queue, tier 3, later, empty
-chair, sources), `apps/permissions/tests/eris-asks.test.ts`, `apps/routines/tests/app.test.ts`,
+chair, sources, counts), `apps/permissions/tests/eris-asks.test.ts`, `apps/routines/tests/app.test.ts`,
 `packages/runtime/src/policies/routines.test.ts`, `packages/runtime/src/eris/speak-up.test.ts`.
 By hand: an agent's push and a routine's held mail answered by voice, and the number for a send.

@@ -198,6 +198,7 @@ export function mountDesk(options: DeskOptions): Desk {
       fail: (text, reason) => pending.fail?.(text, reason),
       setState: (s) => pending.setState(s),
       talk: () => pending.talk?.(),
+      keep: () => pending.keep?.(),
       turn: (line, about) => pending.turn?.(line, about),
     },
   };
@@ -245,6 +246,7 @@ export function mountDesk(options: DeskOptions): Desk {
   pending.say = eris.say;
   pending.fail = eris.fail;
   pending.talk = eris.talk;
+  pending.keep = eris.keep;
   pending.turn = eris.turn;
   pending.setState = eris.setState;
   // The agents called up float beside her, and each at work links to what it looks at (ADR 0460).
