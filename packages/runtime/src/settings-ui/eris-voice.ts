@@ -13,10 +13,11 @@
  * promised to say and cancels it (`eris-promises.ts`); Your phrases (ADR 0622) lists what she was
  * taught to run on a phrase (`eris-protocols.ts`); Progress (ADR 0670) is how she tells how far
  * along she is (`eris-progress.ts`); How Eris is doing (ADR 0666) is each measure against its
- * target and the switch that counts them (`eris-metrics.ts`); Response time (ADR 0611) shows how
- * quickly she answered (`eris-latency.ts`). Your words (ADR 0696) are the names and phrases she
- * should hear as the person says them (`eris-words.ts`). Only the person changes these: an agent
- * writes its own settings, never the desk's.
+ * target and the switch that counts them (`eris-metrics.ts`); What Eris keeps (ADR 0667) lists
+ * every store she keeps about the person, to open or erase (`eris-keeps.ts`); Response time (ADR
+ * 0611) shows how quickly she answered (`eris-latency.ts`). Your words (ADR 0696) are the names and
+ * phrases she should hear as the person says them (`eris-words.ts`). Only the person changes these:
+ * an agent writes its own settings, never the desk's.
  */
 import type { Commands } from "../commands";
 import {
@@ -35,6 +36,7 @@ import { h } from "../shell/dom";
 import { type SettingsCopy, type SettingsLanguage, settingsText } from "./copy";
 import { mountBriefingSettings } from "./eris-briefing";
 import { mountFeedSettings } from "./eris-feed";
+import { mountKeepsSettings } from "./eris-keeps";
 import { erisLatency } from "./eris-latency";
 import { mountMetricsSettings } from "./eris-metrics";
 import { mountProgressSettings } from "./eris-progress";
@@ -247,6 +249,8 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
   const progress = mountProgressSettings(settings, language);
   // How she does, against her targets (ADR 0666).
   const metrics = mountMetricsSettings(settings, commands, language);
+  // Everything she keeps about the person, to open or erase (ADR 0667).
+  const keeps = mountKeepsSettings(commands, language);
   // The names and phrases she should hear as the person says them (ADR 0696).
   const words = mountWordSettings(settings, language);
   const el = h(
@@ -277,6 +281,7 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
     phrases.el,
     progress.el,
     metrics.el,
+    keeps.el,
     ...(options.more ?? []),
     // How quickly she answered (ADR 0611).
     erisLatency(language),
@@ -292,6 +297,7 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
       phrases.dispose();
       progress.dispose();
       metrics.dispose();
+      keeps.dispose();
       words.dispose();
     },
   };
