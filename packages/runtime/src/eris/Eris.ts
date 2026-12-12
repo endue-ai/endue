@@ -24,6 +24,7 @@ import { mindOf } from "./mind";
 import { defineModelCommands } from "./model";
 import { voiceIf } from "./mouth";
 import { answerOffer } from "./offer";
+import { undoIntent } from "./undo-intent";
 import { atWork, Pace, pillOf, placeOf, Rest, roomOf, showRest, watchCard } from "./rest";
 import { SoulText } from "./SoulText";
 import { mountSaid } from "./said";
@@ -170,6 +171,12 @@ export function mountEris(
       if (wantsHelpers(text)) {
         await ctx.runtime.commands.run("desk.eris.helpers");
         return { text: erisText(ctx.store.get().lang, "helpers.title") };
+      }
+      // "되돌려", "다시 해", "방금 뭐 했어?": her line, spoken as her answer (JV-19).
+      const undo = undoIntent(text);
+      if (undo && ctx.runtime.commands.has(undo)) {
+        const done = (await ctx.runtime.commands.run(undo, { quiet: true })) as { said?: string };
+        return { text: done?.said ?? "" };
       }
       said.began(true);
       soul.stop(ctx.ticker.now());

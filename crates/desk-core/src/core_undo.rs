@@ -8,7 +8,9 @@
 //! start for any reason but a refusal to the caller (it is not registered any more, it does not
 //! accept the args) leaves the stack with the error, so it never blocks the entries before it.
 //! File operations a caller gave one `group` and that sit next to each other are one step: undone
-//! newest first and redone oldest first by one call (ADR 0247). Kept in memory: 200 entries.
+//! newest first and redone oldest first by one call (ADR 0247), and so are the entries of one request
+//! of Eris's, which carry its group and `request` (ADR 0655, `core_acts_undo`). Kept in memory: 200
+//! entries.
 
 use std::collections::VecDeque;
 use std::sync::MutexGuard;
@@ -33,8 +35,8 @@ const RESTORE: &str = "fs.restore";
 
 #[derive(Default)]
 pub(crate) struct Stacks {
-    undo: VecDeque<UndoEntry>,
-    redo: Vec<UndoEntry>,
+    pub(crate) undo: VecDeque<UndoEntry>,
+    pub(crate) redo: Vec<UndoEntry>,
 }
 
 /// Whether `entry` is a write the core kept a version of: undone and redone by restoring one.
@@ -46,17 +48,16 @@ fn is_write(entry: &UndoEntry) -> bool {
 /// stay (ADR 0076, 0125): the person can clear the way and undo again. A command's entry stays when
 /// its inverse was refused to this caller (another caller, or the person's later yes, may run it);
 /// an inverse that is gone or refuses the entry's `{ args, result }` never will.
-fn stays(entry: &UndoEntry, why: &BridgeError) -> bool {
+pub(crate) fn stays(entry: &UndoEntry, why: &BridgeError) -> bool {
     is_write(entry) || is_fs_op(entry) || why.code == ErrorCode::PermissionDenied
 }
 
-/// Whether `next` is one step with `first`: file operations of the same caller and group.
+/// Whether `next` is one step with `first`: the same caller and group, both file operations (ADR
+/// 0247) or both of one request of Eris's (ADR 0655).
 fn same_group(next: &UndoEntry, first: &UndoEntry) -> bool {
-    first.group.is_some()
-        && next.group == first.group
-        && next.caller == first.caller
-        && is_fs_op(next)
-        && is_fs_op(first)
+    let kind = (is_fs_op(next) && is_fs_op(first))
+        || (next.request.is_some() && first.request.is_some());
+    first.group.is_some() && next.group == first.group && next.caller == first.caller && kind
 }
 
 /// `entry` with `result.version` set to `version`.
@@ -129,6 +130,7 @@ impl Core {
         let invocation_id = match undone {
             Ok((invocation, redo)) => {
                 self.stacks().redo.extend(redo);
+                self.acts_moved(&entry, true);
                 invocation
             }
             Err(why) if stays(&entry, &why) => {
@@ -174,24 +176,7 @@ impl Core {
                 invocation_id: None,
             });
         };
-        let redone = if is_write(&entry) {
-            self.restore_entry(caller, &scope, &entry).map(|kept| {
-                if let Some(version) = kept {
-                    self.push_undo(with_version(&entry, version), false);
-                }
-                None
-            })
-        } else if is_fs_op(&entry) {
-            self.redo_fs_op(&entry).map(|next| {
-                self.push_undo(next, false);
-                None
-            })
-        } else {
-            let args = entry.args.clone();
-            self.start_invocation(caller, &scope, &entry.command, args, Kind::Redo)
-                .map(Some)
-        };
-        let invocation_id = match redone {
+        let invocation_id = match self.redo_entry(caller, &scope, &entry) {
             Ok(invocation) => invocation,
             Err(why) => {
                 self.stacks().redo.push(entry);
@@ -225,10 +210,15 @@ impl Core {
             let Some(entry) = self.stacks().undo.pop_back() else {
                 return Ok(());
             };
-            match self.undo_fs_op(&entry) {
-                Ok(()) => self.stacks().redo.push(entry),
+            match self.reverse(caller, scope, &entry) {
+                Ok((_, redo)) => {
+                    self.acts_moved(&entry, true);
+                    self.stacks().redo.extend(redo);
+                }
                 Err(why) => {
-                    self.stacks().undo.push_back(entry);
+                    if stays(&entry, &why) {
+                        self.stacks().undo.push_back(entry);
+                    }
                     return Err(why);
                 }
             }
@@ -252,19 +242,48 @@ impl Core {
             let Some(entry) = self.stacks().redo.pop() else {
                 return Ok(());
             };
-            match self.redo_fs_op(&entry) {
-                Ok(again) => self.push_undo(again, false),
-                Err(why) => {
-                    self.stacks().redo.push(entry);
-                    return Err(why);
-                }
+            if let Err(why) = self.redo_entry(caller, scope, &entry) {
+                self.stacks().redo.push(entry);
+                return Err(why);
             }
         }
     }
 
+    /// Do `entry` again as `caller`, pushing what it did back on the undo stack: the invocation
+    /// it started, for a command (whose answer pushes it, with the entry's group and request).
+    pub(crate) fn redo_entry(
+        &self,
+        caller: &str,
+        scope: &Permission,
+        entry: &UndoEntry,
+    ) -> Result<Option<String>, BridgeError> {
+        let redone = if is_write(entry) {
+            self.restore_entry(caller, scope, entry).map(|kept| {
+                if let Some(version) = kept {
+                    self.push_undo(with_version(entry, version), false);
+                }
+                None
+            })
+        } else if is_fs_op(entry) {
+            self.redo_fs_op(entry).map(|next| {
+                self.push_undo(next, false);
+                None
+            })
+        } else {
+            let args = entry.args.clone();
+            let invocation = self.start_invocation(caller, scope, &entry.command, args, Kind::Redo)?;
+            self.regroup(&invocation, entry);
+            Ok(Some(invocation))
+        };
+        if redone.is_ok() {
+            self.acts_moved(entry, false);
+        }
+        redone
+    }
+
     /// Run `entry`'s inverse as `caller`: the invocation it started, if any, and what goes on the
     /// redo side.
-    fn reverse(
+    pub(crate) fn reverse(
         &self,
         caller: &str,
         scope: &Permission,
@@ -314,7 +333,7 @@ impl Core {
     }
 
     /// `cmd.undone` for the caller that did it and the callers subscribed to it.
-    fn undone(&self, caller: &str, entry: &UndoEntry, redo: bool) {
+    pub(crate) fn undone(&self, caller: &str, entry: &UndoEntry, redo: bool) {
         let to = self.recipients(EventName::CmdUndone, vec![caller.to_owned()]);
         self.events().publish_to(
             to,
@@ -332,7 +351,7 @@ impl Core {
     /// Refuse to undo or redo a change of files that `caller` did not make and may not write: the
     /// stack is the desk's, but a file is changed only by one who may change it. The runtime (the
     /// person's Undo) and the CLI may, and so may the caller that made the change.
-    fn may_change(&self, caller: &str, entry: &UndoEntry) -> Result<(), BridgeError> {
+    pub(crate) fn may_change(&self, caller: &str, entry: &UndoEntry) -> Result<(), BridgeError> {
         if ["desk", "cli"].contains(&caller) || entry.caller == caller {
             return Ok(());
         }
@@ -353,7 +372,7 @@ impl Core {
         Ok(())
     }
 
-    fn stacks(&self) -> MutexGuard<'_, Stacks> {
+    pub(crate) fn stacks(&self) -> MutexGuard<'_, Stacks> {
         self.undo
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())

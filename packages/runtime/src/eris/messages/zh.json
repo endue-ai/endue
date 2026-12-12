@@ -133,5 +133,22 @@
   "eris.halt.resumed": "已恢复：例行任务和电脑操作重新开始。",
   "eris.halt.notStopped": "没有已停止的内容。",
   "eris.halt.notice": "已全部停止",
-  "eris.halt.resumeAction": "恢复"
+  "eris.halt.resumeAction": "恢复",
+  "eris.undo.title": "撤销 Eris 刚才做的事",
+  "eris.undo.redoTitle": "重做已撤销的事",
+  "eris.undo.actsTitle": "Eris 刚才做了什么",
+  "eris.undo.done": "已撤销: {what}。",
+  "eris.undo.redone": "已重做: {what}。",
+  "eris.undo.kept": "无法撤销: {what}。",
+  "eris.undo.after": "没有撤销。我之后有操作改了同样的东西: {what}。先撤销它，我的也会撤销。",
+  "eris.undo.failed": "中途停下了: {why}。",
+  "eris.undo.nothing": "我没有可撤销的事。",
+  "eris.undo.nothingRedo": "没有可重做的事。",
+  "eris.undo.acts": "为「{request}」我做了: {what}。",
+  "eris.undo.actsNone": "我最近没做什么。",
+  "eris.undo.act.can": "{title}(可撤销)",
+  "eris.undo.act.cannot": "{title}(无法撤销)",
+  "eris.undo.act.undone": "{title}(已撤销)",
+  "eris.undo.more": "等 {count} 项",
+  "eris.undo.halted": "已做的事中可以撤销的: {what}。说「撤销」就能撤回。"
 }

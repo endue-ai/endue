@@ -133,5 +133,22 @@
   "eris.halt.resumed": "다시 움직여요. 루틴과 컴퓨터 조작을 다시 시작했어요.",
   "eris.halt.notStopped": "멈춘 게 없어요.",
   "eris.halt.notice": "전부 멈췄어요",
-  "eris.halt.resumeAction": "다시 시작"
+  "eris.halt.resumeAction": "다시 시작",
+  "eris.undo.title": "에리스가 방금 한 일 되돌리기",
+  "eris.undo.redoTitle": "되돌린 일 다시 하기",
+  "eris.undo.actsTitle": "에리스가 방금 한 일",
+  "eris.undo.done": "되돌렸어요: {what}.",
+  "eris.undo.redone": "다시 했어요: {what}.",
+  "eris.undo.kept": "되돌릴 수 없는 일: {what}.",
+  "eris.undo.after": "되돌리지 않았어요. 제 뒤에 같은 것을 바꾼 일이 있어요: {what}. 그것부터 되돌리면 제 일도 되돌릴게요.",
+  "eris.undo.failed": "중간에 멈췄어요: {why}.",
+  "eris.undo.nothing": "제가 되돌릴 일이 없어요.",
+  "eris.undo.nothingRedo": "다시 할 일이 없어요.",
+  "eris.undo.acts": "\"{request}\" 요청에 한 일: {what}.",
+  "eris.undo.actsNone": "최근에 한 일이 없어요.",
+  "eris.undo.act.can": "{title}(되돌릴 수 있음)",
+  "eris.undo.act.cannot": "{title}(되돌릴 수 없음)",
+  "eris.undo.act.undone": "{title}(되돌림)",
+  "eris.undo.more": "외 {count}개",
+  "eris.undo.halted": "이미 한 일 중 되돌릴 수 있는 것: {what}. \"되돌려\"라고 하면 되돌릴게요."
 }

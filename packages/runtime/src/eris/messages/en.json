@@ -145,5 +145,22 @@
   "eris.halt.resumed": "Everything goes on again: routines and control of the computer.",
   "eris.halt.notStopped": "Nothing is stopped.",
   "eris.halt.notice": "Everything is stopped",
-  "eris.halt.resumeAction": "Resume"
+  "eris.halt.resumeAction": "Resume",
+  "eris.undo.title": "Undo what Eris just did",
+  "eris.undo.redoTitle": "Redo what Eris undid",
+  "eris.undo.actsTitle": "What Eris just did",
+  "eris.undo.done": "I undid {what}.",
+  "eris.undo.redone": "I did it again: {what}.",
+  "eris.undo.kept": "{what} cannot be undone.",
+  "eris.undo.after": "I undid nothing: {what} changed the same thing after me. Undo that first if you want mine undone.",
+  "eris.undo.failed": "I stopped half way: {why}.",
+  "eris.undo.nothing": "There is nothing of mine to undo.",
+  "eris.undo.nothingRedo": "There is nothing to redo.",
+  "eris.undo.acts": "For \"{request}\" I did: {what}.",
+  "eris.undo.actsNone": "I haven't done anything lately.",
+  "eris.undo.act.can": "{title} (can be undone)",
+  "eris.undo.act.cannot": "{title} (cannot be undone)",
+  "eris.undo.act.undone": "{title} (undone)",
+  "eris.undo.more": "and {count} more",
+  "eris.undo.halted": "Of what I had done, these can be undone: {what}. Say \"undo that\" to take them back."
 }

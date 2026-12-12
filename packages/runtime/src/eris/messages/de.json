@@ -145,5 +145,22 @@
   "eris.halt.resumed": "Alles läuft wieder: Routinen und die Steuerung des Computers.",
   "eris.halt.notStopped": "Nichts ist gestoppt.",
   "eris.halt.notice": "Alles ist gestoppt",
-  "eris.halt.resumeAction": "Fortsetzen"
+  "eris.halt.resumeAction": "Fortsetzen",
+  "eris.undo.title": "Rückgängig machen, was Eris gerade getan hat",
+  "eris.undo.redoTitle": "Wiederholen, was Eris rückgängig gemacht hat",
+  "eris.undo.actsTitle": "Was Eris gerade getan hat",
+  "eris.undo.done": "Rückgängig gemacht: {what}.",
+  "eris.undo.redone": "Wieder getan: {what}.",
+  "eris.undo.kept": "Nicht rückgängig zu machen: {what}.",
+  "eris.undo.after": "Ich habe nichts rückgängig gemacht: {what} hat nach mir dasselbe geändert. Mach das zuerst rückgängig, dann auch meins.",
+  "eris.undo.failed": "Ich habe auf halbem Weg aufgehört: {why}.",
+  "eris.undo.nothing": "Ich habe nichts rückgängig zu machen.",
+  "eris.undo.nothingRedo": "Es gibt nichts zu wiederholen.",
+  "eris.undo.acts": "Für „{request}“ habe ich getan: {what}.",
+  "eris.undo.actsNone": "Ich habe in letzter Zeit nichts getan.",
+  "eris.undo.act.can": "{title} (rückgängig möglich)",
+  "eris.undo.act.cannot": "{title} (nicht rückgängig)",
+  "eris.undo.act.undone": "{title} (rückgängig gemacht)",
+  "eris.undo.more": "und {count} weitere",
+  "eris.undo.halted": "Von dem, was ich getan hatte, lässt sich rückgängig machen: {what}. Sag „nimm das zurück“, dann nehme ich es zurück."
 }

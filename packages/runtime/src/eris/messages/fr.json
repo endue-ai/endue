@@ -149,5 +149,22 @@
   "eris.halt.resumed": "Tout reprend : les routines et le contrôle de l’ordinateur.",
   "eris.halt.notStopped": "Rien n’est arrêté.",
   "eris.halt.notice": "Tout est arrêté",
-  "eris.halt.resumeAction": "Reprendre"
+  "eris.halt.resumeAction": "Reprendre",
+  "eris.undo.title": "Annuler ce qu'Eris vient de faire",
+  "eris.undo.redoTitle": "Refaire ce qu'Eris a annulé",
+  "eris.undo.actsTitle": "Ce qu'Eris vient de faire",
+  "eris.undo.done": "J'ai annulé : {what}.",
+  "eris.undo.redone": "Je l'ai refait : {what}.",
+  "eris.undo.kept": "Impossible à annuler : {what}.",
+  "eris.undo.after": "Je n'ai rien annulé : {what} a changé la même chose après moi. Annulez-le d'abord si vous voulez que j'annule le mien.",
+  "eris.undo.failed": "Je me suis arrêtée en route : {why}.",
+  "eris.undo.nothing": "Je n'ai rien à annuler.",
+  "eris.undo.nothingRedo": "Il n'y a rien à refaire.",
+  "eris.undo.acts": "Pour « {request} », j'ai fait : {what}.",
+  "eris.undo.actsNone": "Je n'ai rien fait récemment.",
+  "eris.undo.act.can": "{title} (annulable)",
+  "eris.undo.act.cannot": "{title} (non annulable)",
+  "eris.undo.act.undone": "{title} (annulé)",
+  "eris.undo.more": "et {count} de plus",
+  "eris.undo.halted": "De ce que j'avais fait, ceci peut être annulé : {what}. Dites « annule ça » pour le reprendre."
 }

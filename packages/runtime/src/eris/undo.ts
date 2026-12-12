@@ -1,0 +1,142 @@
+/**
+ * Undo what she just did (JV-19, ADR 0655). `desk.eris.undo` asks the core to take back her last
+ * request as one group (brain.undo) and says what she undid and, by name, what cannot be undone;
+ * `desk.eris.redo` does it again; `desk.eris.acts` says what she did for her last request and which
+ * acts can be undone (brain.acts). Typed on the talk line, spoken to her or run from Search Desk,
+ * with or without a brain. `{ quiet: true }` returns the line without saying it, for her voice turn.
+ */
+import type {
+  BrainAct,
+  BrainActsResult,
+  BrainUndoResult,
+  BridgeClient,
+  BridgeEvent,
+  Language,
+} from "@endue-ai/bridge";
+import type { ShellCtx } from "../shell/context";
+import { erisText } from "./copy";
+import { replyVoice } from "./local-voice";
+import { mannerOf } from "./manner";
+import { voiceIf } from "./mouth";
+import { HER_ACTS, REDO_HERS, UNDO_HERS } from "./undo-intent";
+
+export { HER_ACTS, REDO_HERS, UNDO_HERS } from "./undo-intent";
+
+type Ctx = Pick<ShellCtx, "store" | "eris" | "bridge" | "runtime">;
+type Core = Pick<BridgeClient, "call" | "onEvent">;
+type Key = Parameters<typeof erisText>[1];
+
+/** How long she waits for the inverses she started to answer. */
+const ANSWER_MS = 5000;
+/** The most acts named in one line. */
+const NAMED = 6;
+
+export interface UndoOptions {
+  /** Say a line aloud (the desk's voice by default); called only while her voice is on. */
+  speak?: Parameters<typeof voiceIf>[1];
+}
+
+const list = (lang: Language, items: string[]) => {
+  const names = [...new Set(items)];
+  const shown = names.slice(0, NAMED).join(", ");
+  const more = names.length - NAMED;
+  return more > 0 ? `${shown} ${erisText(lang, "undo.more", { count: more })}` : shown;
+};
+
+/** What an undo (or a redo) did, in her words. */
+export function undoLine(lang: Language, result: BrainUndoResult, redo: boolean): string {
+  const t = (key: Key, params?: Record<string, string | number>) => erisText(lang, key, params);
+  if (!result.request) return t(redo ? "undo.nothingRedo" : "undo.nothing");
+  if (result.after?.length) return t("undo.after", { what: list(lang, result.after) });
+  const parts: string[] = [];
+  if (result.done.length > 0)
+    parts.push(t(redo ? "undo.redone" : "undo.done", { what: list(lang, result.done) }));
+  if (result.error) parts.push(t("undo.failed", { why: result.error }));
+  if (result.kept.length > 0) parts.push(t("undo.kept", { what: list(lang, result.kept) }));
+  return parts.length > 0 ? parts.join(" ") : t(redo ? "undo.nothingRedo" : "undo.nothing");
+}
+
+const marked = (lang: Language, act: BrainAct) =>
+  act.undo === "nothing" ? act.title : erisText(lang, `undo.act.${act.undo}`, { title: act.title });
+
+/** What she did for her last request, and which acts can be undone. */
+export function actsLine(lang: Language, result: BrainActsResult): string {
+  const last = result.requests[0];
+  if (!last || last.acts.length === 0) return erisText(lang, "undo.actsNone");
+  const what = list(
+    lang,
+    last.acts.map((act) => marked(lang, act)),
+  );
+  return erisText(lang, "undo.acts", { request: last.request, what });
+}
+
+/** The line a halt adds for the stopped requests' acts that can be undone; null when none. */
+export function haltUndoLine(lang: Language, result: BrainActsResult): string | null {
+  const stopped = result.requests.filter((r) => r.stopped);
+  const can = stopped.flatMap((r) => r.acts.filter((a) => a.undo === "can").map((a) => a.title));
+  return can.length > 0 ? erisText(lang, "undo.halted", { what: list(lang, can) }) : null;
+}
+
+/** Wait for the answers of `ids` (cmd.answered); the failures' messages. */
+function answers(core: Core, ids: string[]): Promise<string[]> {
+  if (ids.length === 0) return Promise.resolve([]);
+  return new Promise((settle) => {
+    const left = new Set(ids);
+    const failed: string[] = [];
+    const done = () => {
+      off();
+      clearTimeout(timer);
+      settle(failed);
+    };
+    const off = core.onEvent((event: BridgeEvent) => {
+      if (event.event !== "cmd.answered" || !left.has(event.data.invocationId)) return;
+      left.delete(event.data.invocationId);
+      if (!event.data.ok && event.data.error) failed.push(event.data.error.message);
+      if (left.size === 0) done();
+    });
+    const timer = setTimeout(done, ANSWER_MS);
+  });
+}
+
+export function mountUndo(ctx: Ctx, core: Core, options: UndoOptions = {}): () => void {
+  const { store, runtime } = ctx;
+  const commands = runtime.commands;
+  const lang = (): Language => store.get().lang;
+  const speak = options.speak ?? replyVoice(ctx.bridge.voice);
+  const aloud = voiceIf(() => mannerOf(store.get()).voice, speak);
+  const say = (line: string, args: unknown) => {
+    if ((args as { quiet?: boolean } | undefined)?.quiet) return;
+    ctx.eris.say(line);
+    aloud(line, lang());
+  };
+
+  const undo = async (redo: boolean) => {
+    const result = await core.call("brain.undo", redo ? { redo: true } : {});
+    const failed = await answers(core, result.invocations ?? []);
+    const error = [result.error, ...failed].filter(Boolean).join("; ");
+    return undoLine(lang(), { ...result, ...(error ? { error } : {}) }, redo);
+  };
+
+  const define = (id: string, title: Key, keywords: string[], line: () => Promise<string>) =>
+    commands?.define(id, {
+      title: () => erisText(lang(), title),
+      owner: "desk",
+      keywords,
+      run: async (args?: unknown) => {
+        const said = await line();
+        say(said, args);
+        return { said };
+      },
+    }) ?? (() => {});
+
+  const offs = [
+    define(UNDO_HERS, "undo.title", ["undo", "take back", "되돌려", "되돌리기"], () => undo(false)),
+    define(REDO_HERS, "undo.redoTitle", ["redo", "다시 해"], () => undo(true)),
+    define(HER_ACTS, "undo.actsTitle", ["what did you do", "방금 뭐 했어"], async () =>
+      actsLine(lang(), await core.call("brain.acts", {})),
+    ),
+  ];
+  return () => {
+    for (const off of offs) off();
+  };
+}

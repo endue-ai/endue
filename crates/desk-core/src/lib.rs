@@ -96,6 +96,8 @@ mod core_events;
 mod core_files_gesture;
 mod core_fs;
 mod core_fs_url;
+mod core_acts;
+mod core_acts_undo;
 mod core_halt;
 mod core_hands;
 mod core_history;

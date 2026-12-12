@@ -133,5 +133,22 @@
   "eris.halt.resumed": "再開しました。ルーティンとコンピューターの操作がまた動きます。",
   "eris.halt.notStopped": "止まっているものはありません。",
   "eris.halt.notice": "すべて止めました",
-  "eris.halt.resumeAction": "再開"
+  "eris.halt.resumeAction": "再開",
+  "eris.undo.title": "Eris が今したことを取り消す",
+  "eris.undo.redoTitle": "取り消したことをやり直す",
+  "eris.undo.actsTitle": "Eris が今したこと",
+  "eris.undo.done": "取り消しました: {what}。",
+  "eris.undo.redone": "やり直しました: {what}。",
+  "eris.undo.kept": "取り消せないこと: {what}。",
+  "eris.undo.after": "取り消していません。私の後に同じものを変えた操作があります: {what}。先にそれを取り消せば、私の分も取り消します。",
+  "eris.undo.failed": "途中で止まりました: {why}。",
+  "eris.undo.nothing": "私が取り消せることはありません。",
+  "eris.undo.nothingRedo": "やり直すことはありません。",
+  "eris.undo.acts": "「{request}」でしたこと: {what}。",
+  "eris.undo.actsNone": "最近したことはありません。",
+  "eris.undo.act.can": "{title}(取り消し可)",
+  "eris.undo.act.cannot": "{title}(取り消し不可)",
+  "eris.undo.act.undone": "{title}(取り消し済み)",
+  "eris.undo.more": "ほか {count} 件",
+  "eris.undo.halted": "したことのうち取り消せるもの: {what}。「取り消して」と言えば取り消します。"
 }
