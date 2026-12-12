@@ -9,6 +9,7 @@ const meeting: AttentionState = {
   unknown: [],
   voice: false,
   hud: true,
+  listen: true,
   app: "zoom.us",
   since: "2026-12-12T10:00:00.000Z",
 };

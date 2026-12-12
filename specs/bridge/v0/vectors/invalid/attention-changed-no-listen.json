@@ -1,0 +1,16 @@
+{
+  "target": "BridgeEvent",
+  "description": "a state without listen",
+  "instance": {
+    "event": "attention.changed",
+    "data": {
+      "state": {
+        "active": [],
+        "unknown": [],
+        "voice": true,
+        "hud": true,
+        "since": "2026-12-12T10:05:00.000Z"
+      }
+    }
+  }
+}
