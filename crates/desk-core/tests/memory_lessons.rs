@@ -118,6 +118,12 @@ fn a_desk_without_memory_answers_unsupported() {
     let home = home("lessons-none");
     let core = Core::new(roots(&home));
     grant(&core, "desk", read());
-    let failed = call(&core, "desk", "memory.lessons.list", json!({ "scope": read() })).unwrap_err();
+    let failed = call(
+        &core,
+        "desk",
+        "memory.lessons.list",
+        json!({ "scope": read() }),
+    )
+    .unwrap_err();
     assert_eq!(code(failed), "unsupported");
 }

@@ -12,9 +12,9 @@ use desk_bridge::{
     BridgeError, BridgeEvent, ErrorCode, MemoryChange, MemoryChangedData, MemoryChangedEvent,
     MemoryForgetParams, MemoryForgetResult, MemoryGetParams, MemoryGetResult, MemoryKind,
     MemoryLessonsForgetParams, MemoryLessonsForgetResult, MemoryLessonsListParams,
-    MemoryLessonsListResult, MemoryListParams, MemoryListResult, MemoryReadPermission, MemoryRememberParams,
-    MemoryRememberResult, MemorySearchParams, MemorySearchResult, MemoryWritePermission,
-    Permission,
+    MemoryLessonsListResult, MemoryListParams, MemoryListResult, MemoryReadPermission,
+    MemoryRememberParams, MemoryRememberResult, MemorySearchParams, MemorySearchResult,
+    MemoryWritePermission, Permission,
 };
 use desk_memory::learned::LocalLessons;
 use desk_memory::{Memory, MemoryEpisode, MemoryError, MemoryFact, MemoryStep};

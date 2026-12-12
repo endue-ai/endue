@@ -269,7 +269,10 @@ fn kept_lists_every_standing_lesson_and_forgetting_them_all_leaves_only_tombston
     let dir = folder("kept-all");
     let store = open(&dir);
     let word = store
-        .learn(Lesson::new(Kind::Word, "엘리스", "Eris").lang("ko"), "person")
+        .learn(
+            Lesson::new(Kind::Word, "엘리스", "Eris").lang("ko"),
+            "person",
+        )
         .expect("learned");
     let doubted = store
         .learn(Lesson::new(Kind::Word, "스택", "Slack"), "eris")
@@ -283,7 +286,10 @@ fn kept_lists_every_standing_lesson_and_forgetting_them_all_leaves_only_tombston
     // A lesson no longer believed is not used, but it is still kept about the person.
     assert_eq!(store.lessons(Some(Kind::Word)).expect("read").len(), 1);
     let kept: Vec<String> = store.kept(None).into_iter().map(|l| l.id).collect();
-    assert_eq!(kept, [word.id.clone(), doubted.id.clone(), choice.id.clone()]);
+    assert_eq!(
+        kept,
+        [word.id.clone(), doubted.id.clone(), choice.id.clone()]
+    );
     assert_eq!(store.kept(Some(Kind::Preference)).len(), 1);
 
     assert_eq!(store.forget_lessons(Some(Kind::Word)).expect("forgot"), 2);
