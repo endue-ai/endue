@@ -31,7 +31,8 @@ export function stopAll(
   talk: Pick<Talk, "phase" | "cancel">,
   turns: Pick<Turns, "stop">,
 ): boolean {
-  const spoken = talk.phase !== "off";
+  // Kept listening between two lines is a spoken turn in flight, too (ADR 0711).
+  const spoken = talk.phase !== "off" || ctx.store.get().keepListening;
   const stopped = turns.stop();
   if (spoken) endSpoken(ctx, talk);
   return stopped || spoken;
@@ -39,11 +40,12 @@ export function stopAll(
 
 /**
  * End her spoken turn where it is. Stopping her ends hands-free use too, so the Listening switch
- * turns off and says what is so, instead of showing on while nothing listens.
+ * turns off and says what is so, instead of showing on while nothing listens; and kept listening.
  */
 export function endSpoken(ctx: Pick<ShellCtx, "store">, talk: Pick<Talk, "cancel">): void {
   talk.cancel();
-  if (ctx.store.get().listening) ctx.store.set({ listening: false });
+  const s = ctx.store.get();
+  if (s.listening || s.keepListening) ctx.store.set({ listening: false, keepListening: false });
 }
 
 /**
