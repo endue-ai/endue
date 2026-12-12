@@ -6,14 +6,28 @@
 import type { AttentionSignal, AttentionState, BridgeClient } from "@endue-ai/bridge";
 
 /** Before the core answers, and on a desk without one: nothing holds, she may speak and show. */
-export const OPEN: AttentionState = { active: [], unknown: [], voice: true, hud: true, since: "" };
+export const OPEN: AttentionState = {
+  active: [],
+  unknown: [],
+  voice: true,
+  hud: true,
+  listen: true,
+  since: "",
+};
 
 /** The signals that end in one line of what was held, rather than at the next pause. */
-export const LONG: readonly AttentionSignal[] = ["meeting", "sharing", "presenting", "focus"];
+export const LONG: readonly AttentionSignal[] = [
+  "meeting",
+  "sharing",
+  "presenting",
+  "focus",
+  "away",
+];
 
 const same = (a: AttentionState, b: AttentionState) =>
   a.voice === b.voice &&
   a.hud === b.hud &&
+  a.listen === b.listen &&
   a.app === b.app &&
   a.active.join() === b.active.join() &&
   a.unknown.join() === b.unknown.join();

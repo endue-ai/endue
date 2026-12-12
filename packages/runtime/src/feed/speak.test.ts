@@ -153,7 +153,14 @@ const mail = (id: string, from: string, title: string): MessageItem => ({
   raw: { flagged: true },
 });
 
-const OPEN: AttentionState = { active: [], unknown: [], voice: true, hud: true, since: "" };
+const OPEN: AttentionState = {
+  active: [],
+  unknown: [],
+  voice: true,
+  hud: true,
+  listen: true,
+  since: "",
+};
 const room = (...active: AttentionSignal[]): AttentionState => ({
   ...OPEN,
   active,

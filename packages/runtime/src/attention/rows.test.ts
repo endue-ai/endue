@@ -8,13 +8,14 @@ import { CORE_SETTINGS } from "../core/defaults";
 import { Settings } from "../settings";
 import { attentionText, signalText } from "./copy";
 import { attentionRows } from "./rows";
-import { SIGNALS, switchKey, WHILE_SHARING } from "./settings";
+import { AWAY_AFTER, SIGNALS, switchKey, WHILE_SHARING } from "./settings";
 
 const state: AttentionState = {
   active: ["meeting", "typing"],
   unknown: ["speaking"],
   voice: false,
   hud: true,
+  listen: true,
   since: "2026-12-12T10:00:00.000Z",
 };
 
@@ -69,5 +70,28 @@ describe("Settings › When she speaks", () => {
       }
       expect(attentionText(lang, "title")).not.toBe("attention.title");
     }
+  });
+
+  it("away has its switch and its time", () => {
+    const settings = new Settings();
+    settings.setDefaults(CORE_SETTINGS);
+    const rows = attentionRows({ settings, language: "ko" });
+    document.body.replaceChildren(rows.el);
+    const q = <T extends Element>(key: string) =>
+      rows.el.querySelector<T>(`[data-key="${key}"]`) as T;
+    const away = q<HTMLInputElement>("attention-away");
+    expect(away.checked).toBe(true);
+    expect(rows.el.querySelector(`[data-setting="${switchKey("away")}"] span`)?.textContent).toBe(
+      "자리를 비웠을 때",
+    );
+    const after = q<HTMLSelectElement>("attention-away-after");
+    expect(after.value).toBe("5");
+    expect([...after.options].map((o) => o.textContent)).toContain("10분");
+    after.value = "15";
+    after.dispatchEvent(new Event("change"));
+    expect(settings.get(AWAY_AFTER)).toBe(15);
+    settings.set(AWAY_AFTER, 2);
+    expect(after.value).toBe("2");
+    rows.dispose();
   });
 });

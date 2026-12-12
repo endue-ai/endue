@@ -9,6 +9,7 @@
         "unknown": [],
         "voice": true,
         "hud": true,
+        "listen": true,
         "since": "2026-12-12T09:41:00.000Z"
       }
     }

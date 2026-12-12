@@ -1,5 +1,6 @@
-// Acceptance test of #1281 (JV-11): while the screen is shared, her HUD's host shows nothing, and
-// what it was last asked to show comes back after.
+// Acceptance tests of #1281 and #1283: while the screen is shared, her HUD's host shows nothing, and
+// what it was last asked to show comes back after; a brief line shows on its own for a while and
+// gives way to her turn.
 import type { AttentionState } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
 import type { HudHost, HudView } from "../eris/hud";
@@ -36,6 +37,75 @@ describe("her HUD while sharing", () => {
     // Sharing with the HUD kept: nothing hides.
     attention.take({ ...sharing, hud: true });
     expect(shown).toHaveLength(3);
+    veiled.dispose();
+  });
+
+  it("a brief shows on the HUD and gives way to her turn", () => {
+    const shown: (HudView | null)[] = [];
+    let act: ((a: { act: "pick"; n: number } | { act: "close" }) => void) | undefined;
+    const host: HudHost = {
+      show: (view) => shown.push(view),
+      reset: () => {},
+      acts: (listener) => {
+        act = listener;
+        return () => {};
+      },
+    };
+    const timers: (() => void)[] = [];
+    const clock = {
+      after: (_ms: number, callback: () => void) => {
+        timers.push(callback);
+        return () => {};
+      },
+    };
+    let allowed = true;
+    const attention = new Attention();
+    const veiled = veilHud(host, attention, { allowed: () => allowed, lang: () => "ko", clock });
+    const acts: unknown[] = [];
+    veiled.acts((a) => acts.push(a));
+
+    // Shown without Listening, as a finished line with nothing to pick.
+    expect(veiled.brief("그동안: 빌드 실패, 회의 10분 전")).toBe(true);
+    expect(shown).toEqual([
+      {
+        ring: "done",
+        heard: "",
+        line: "그동안: 빌드 실패, 회의 10분 전",
+        follow: 0,
+        choices: [],
+        lang: "ko",
+      },
+    ]);
+    // A close on it ends the brief and does not reach her HUD.
+    act?.({ act: "close" });
+    expect(shown.at(-1)).toBeNull();
+    expect(acts).toEqual([]);
+
+    // Its time passes: what her HUD showed before comes back.
+    const turn = { ring: "speaking" } as unknown as HudView;
+    veiled.show(turn);
+    veiled.brief("그동안: 메일 한 통");
+    timers.at(-1)?.();
+    expect(shown.at(-1)).toBe(turn);
+
+    // Her next turn wins over a brief.
+    veiled.brief("그동안: 메일 한 통");
+    const next = { ring: "listening" } as unknown as HudView;
+    veiled.show(next);
+    expect(shown.at(-1)).toBe(next);
+    timers.at(-1)?.();
+    expect(shown.at(-1)).toBe(next);
+    act?.({ act: "close" });
+    expect(acts).toEqual([{ act: "close" }]);
+
+    // Not while the screen is shared, nor with her HUD turned off.
+    const count = shown.length;
+    attention.take(sharing);
+    expect(veiled.brief("그동안: 메일 한 통")).toBe(false);
+    attention.take(OPEN);
+    allowed = false;
+    expect(veiled.brief("그동안: 메일 한 통")).toBe(false);
+    expect(shown.length).toBe(count + 2);
     veiled.dispose();
   });
 });
