@@ -150,7 +150,7 @@ export function mountEris(
     on: () => ctx.runtime.settings.get<unknown>(EARCONS_SETTING) !== false,
     context: earconContext,
   });
-  // Her spoken turn, counted for how she does (ADR 0665).
+  // Her spoken turn, counted for how she does (ADR 0666).
   const talk = hey.talk({
     lang: () => ctx.store.get().lang,
     openEar: hey.first(async (signal) => {

@@ -214,7 +214,7 @@ export function mountTurns(
           },
         },
         end: (reply) => {
-          // Each request's end is counted, done, stopped or failed (ADR 0665).
+          // Each request's end is counted, done, stopped or failed (ADR 0666).
           const reason = reply.reason;
           countMetric(
             ctx,

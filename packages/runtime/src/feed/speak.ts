@@ -58,7 +58,7 @@ export const LATER_MS = 15 * 60_000;
 const TICK_MS = 30_000;
 /** How long after a change the feed is written to the shell storage. */
 const SAVE_MS = 1000;
-/** What came of an item, as the quality counters name it (ADR 0665). */
+/** What came of an item, as the quality counters name it (ADR 0666). */
 const METRIC_OF = {
   said: "feed.said",
   shown: "feed.said",
@@ -110,7 +110,7 @@ export function mountFeed(
   const saveCounts = () => void ctx.bridge.storage.set(COUNTS_KEY, counts.toJSON()).catch(() => {});
   const count = (item: FeedItem, kind: CountKind) => {
     counts.add(item.source, kind, ctx.wall());
-    // The quality page counts the same, across sources (ADR 0665).
+    // The quality page counts the same, across sources (ADR 0666).
     countMetric(ctx, METRIC_OF[kind]);
     clearTimeout(savingCounts);
     savingCounts = setTimeout(saveCounts, SAVE_MS);

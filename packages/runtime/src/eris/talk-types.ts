@@ -110,7 +110,7 @@ export interface TalkDeps {
   answer(heard: string, soFar?: (text: string) => void): Promise<Reply>;
   /**
    * The words heard so far, shown under her; "" when there are none. `final` once her ear closed:
-   * the line's last words, "" when none came (ADR 0665 counts such a wake as false).
+   * the line's last words, "" when none came (ADR 0666 counts such a wake as false).
    */
   hearing(words: string, final?: boolean): void;
   /**

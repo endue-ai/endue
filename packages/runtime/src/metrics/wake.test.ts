@@ -1,4 +1,4 @@
-// A wake by her name is counted, and one whose line heard no words is a false wake (ADR 0665, #1319).
+// A wake by her name is counted, and one whose line heard no words is a false wake (ADR 0666, #1319).
 import { describe, expect, it, vi } from "vitest";
 import { heyFor } from "../eris/hey-mount";
 import type { Talk, TalkDeps } from "../eris/talk";

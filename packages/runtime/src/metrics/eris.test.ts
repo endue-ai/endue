@@ -1,5 +1,5 @@
 // Her spoken turn, counted: her day answered from her counts, a hands-free mark as a request's end
-// (ADR 0665, #1319).
+// (ADR 0666, #1319).
 import { describe, expect, it, vi } from "vitest";
 import type { TalkDeps } from "../eris/talk-types";
 import { loadMetrics, saveMetrics } from "./count";

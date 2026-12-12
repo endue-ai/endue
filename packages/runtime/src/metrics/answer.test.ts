@@ -1,4 +1,4 @@
-// "오늘 어땠어?" and a missed call, answered on the desk (ADR 0665, #1319).
+// "오늘 어땠어?" and a missed call, answered on the desk (ADR 0666, #1319).
 import { describe, expect, it } from "vitest";
 import { aboutHerself, answerAboutHerself, todaySummary } from "./answer";
 import { loadMetrics, METRICS_SETTING, saveMetrics } from "./count";

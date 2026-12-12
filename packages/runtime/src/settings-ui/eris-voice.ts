@@ -11,7 +11,7 @@
  * (ADR 0625) is the group of her feed's switches (`eris-feed.ts`); Briefing (ADR 0626) is how she
  * opens the day and closes it (`eris-briefing.ts`); Promises and timers (ADR 0650) lists what she
  * promised to say and cancels it (`eris-promises.ts`); Progress (ADR 0670) is how she tells how far
- * along she is (`eris-progress.ts`); How Eris is doing (ADR 0665) is each measure against its
+ * along she is (`eris-progress.ts`); How Eris is doing (ADR 0666) is each measure against its
  * target and the switch that counts them (`eris-metrics.ts`); Response time (ADR 0611) shows how
  * quickly she answered (`eris-latency.ts`). Only the person changes these: an agent writes its own
  * settings, never the desk's.
@@ -239,7 +239,7 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
   const promises = mountPromiseSettings(commands, language);
   // How she tells how far along she is (ADR 0670).
   const progress = mountProgressSettings(settings, language);
-  // How she does, against her targets (ADR 0665).
+  // How she does, against her targets (ADR 0666).
   const metrics = mountMetricsSettings(settings, commands, language);
   const el = h(
     "div",

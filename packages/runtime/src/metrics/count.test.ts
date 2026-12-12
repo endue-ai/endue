@@ -1,4 +1,4 @@
-// The counter API and the desk's commands for how Eris is doing (ADR 0665, #1319).
+// The counter API and the desk's commands for how Eris is doing (ADR 0666, #1319).
 import { describe, expect, it, vi } from "vitest";
 import { countMetric, loadMetrics, METRICS_SETTING, saveMetrics, timeMetric } from "./count";
 import { ERASE, type MetricsRead, mountMetrics, READ } from "./mount";

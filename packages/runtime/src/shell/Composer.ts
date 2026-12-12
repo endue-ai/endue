@@ -246,7 +246,7 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx, attached = new A
       return;
     }
     // An answer to what Eris asked (ADR 0621) or offered (ADR 0625), a line about her promises
-    // (ADR 0650) or about how she did (ADR 0665), is no new line.
+    // (ADR 0650) or about how she did (ADR 0666), is no new line.
     const answered = answerHere(ctx, text) ?? answerAboutHerself(ctx, text);
     if (answered) return void answered.then((back) => ctx.eris.say(back));
     // "How far along?" while she works is answered without stopping it (ADR 0670).
