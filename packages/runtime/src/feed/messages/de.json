@@ -23,5 +23,14 @@
   "feed.pace.night": "Es ist schon nach {time}. Bleiben Sie nicht zu lange auf.",
   "feed.pace.hm": "{h} Std. {m} Min.",
   "feed.pace.h": "{h} Std.",
-  "feed.pace.m": "{m} Min."
+  "feed.pace.m": "{m} Min.",
+  "feed.habits.line": "{when} führen Sie immer {steps} aus.",
+  "feed.habits.ask": "Soll ich eine Routine daraus machen?",
+  "feed.habits.when.weekdays": "Werktags gegen {time}",
+  "feed.habits.when.weekend": "Am Wochenende gegen {time}",
+  "feed.habits.when.daily": "Jeden Tag gegen {time}",
+  "feed.habits.when.day": "{day}s gegen {time}",
+  "feed.habits.name": "{when}: {steps}",
+  "feed.habits.routine": "Führe diese Befehle in dieser Reihenfolge aus: {steps}.",
+  "feed.command.habitsMake": "Eris: eine Gewohnheit zur Routine machen"
 }

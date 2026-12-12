@@ -420,5 +420,7 @@
   "settingsUi.erisFeedPaceStretch": "쉬는 시간 알림",
   "settingsUi.erisFeedPaceStretchHint": "5분 쉬는 틈 없이 이만큼 일하면 알려 드려요.",
   "settingsUi.erisFeedPaceNight": "늦은 밤",
-  "settingsUi.erisFeedPaceNightHint": "이 시각부터 새벽 5시까지 한 번 알려 드려요."
+  "settingsUi.erisFeedPaceNightHint": "이 시각부터 새벽 5시까지 한 번 알려 드려요.",
+  "settingsUi.erisFeedHabits": "습관을 루틴으로",
+  "settingsUi.erisFeedHabitsHint": "같은 명령을 사흘 이상 비슷한 시간에 실행하시면 루틴으로 만들지 한 번 여쭤요. 명령 이름과 시각만 남겨요."
 }

@@ -20,5 +20,14 @@
   "feed.pace.night": "{time}이 넘었어요. 너무 늦지 않게 마무리하세요.",
   "feed.pace.hm": "{h}시간 {m}분",
   "feed.pace.h": "{h}시간",
-  "feed.pace.m": "{m}분"
+  "feed.pace.m": "{m}분",
+  "feed.habits.line": "{when}쯤이면 늘 이걸 하시네요: {steps}.",
+  "feed.habits.ask": "루틴으로 만들까요?",
+  "feed.habits.when.weekdays": "평일 {time}",
+  "feed.habits.when.weekend": "주말 {time}",
+  "feed.habits.when.daily": "매일 {time}",
+  "feed.habits.when.day": "매주 {day} {time}",
+  "feed.habits.name": "{when}: {steps}",
+  "feed.habits.routine": "다음 명령을 이 순서대로 실행하세요: {steps}.",
+  "feed.command.habitsMake": "Eris: 습관을 루틴으로 만들기"
 }

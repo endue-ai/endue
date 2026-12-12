@@ -20,5 +20,14 @@
   "feed.pace.night": "已经过了{time}，别熬得太晚。",
   "feed.pace.hm": "{h}小时{m}分钟",
   "feed.pace.h": "{h}小时",
-  "feed.pace.m": "{m}分钟"
+  "feed.pace.m": "{m}分钟",
+  "feed.habits.line": "{when}，您总会运行{steps}。",
+  "feed.habits.ask": "要把它设为例行任务吗？",
+  "feed.habits.when.weekdays": "工作日{time}左右",
+  "feed.habits.when.weekend": "周末{time}左右",
+  "feed.habits.when.daily": "每天{time}左右",
+  "feed.habits.when.day": "每{day}{time}左右",
+  "feed.habits.name": "{when}：{steps}",
+  "feed.habits.routine": "请按此顺序运行这些命令：{steps}。",
+  "feed.command.habitsMake": "Eris：把习惯设为例行任务"
 }
