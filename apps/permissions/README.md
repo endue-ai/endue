@@ -5,10 +5,9 @@ API only. Its one surface is a hidden overlay, never a window (ADR 0190): each `
 in front of everything, whole at any size, with the keys; the answer goes back with `perm.answer`. An
 agent's irreversible call (`perm.approval`, ADR 0078) is Eris's question, answered in words (ADR 0621);
 with the setting `approval-cards` on it gets a card too (`perm.approve`). A card answered elsewhere
-or withdrawn leaves with `perm.settled`. One card shows at a time; pending cards survive a reload.
-Opened by the person (the palette, Eris), it lists every caller's grants to revoke, the brain's agents
-(`agent:<id>`, ADR 0072) under their own heading, and this session's refusals (CORE-03), each with
-Allow (`perm.grant`) to take it back.
+leaves with `perm.settled`; one shows at a time; pending ones survive a reload. Opened by the person,
+it lists every caller's grants to revoke, the brain's agents (`agent:<id>`, ADR 0072) under their own
+heading, and this session's refusals (CORE-03), each with Allow (`perm.grant`) to take it back.
 
 | Permission | Why |
 | --- | --- |
