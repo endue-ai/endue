@@ -439,6 +439,10 @@
   "settingsUi.erisBriefingPlaceNone": "장소가 없어요: 날씨는 빠지고, 네트워크로 아무것도 보내지 않아요.",
   "settingsUi.erisBriefingPlaceFinding": "찾는 중…",
   "settingsUi.erisBriefingPlaceMissing": "그 이름으로 찾은 곳이 없어요.",
+  "settingsUi.erisPromises": "약속과 타이머",
+  "settingsUi.erisPromisesNone": "기다리는 약속이 없어요",
+  "settingsUi.erisPromisesHint": "Eris에게 ‘10분 뒤에 알려줘’, ‘5분 타이머’, ‘회의 끝나면 말해줘’처럼 말해보세요. 이 컴퓨터에 두었다가 때가 되면 한 번 말해요.",
+  "settingsUi.erisPromiseCancel": "취소",
   "settingsUi.erisFeedPace": "작업 페이스",
   "settingsUi.erisFeedPaceHint": "오래 쉬지 않고 일할 때와 밤늦게 한 번, 가볍게 알려 드려요. 데스크에서의 입력만 봐요.",
   "settingsUi.erisFeedPaceStretch": "쉬는 시간 알림",
@@ -452,5 +456,12 @@
   "settingsUi.erisFeedQuiet": "먼저 말하지 않는 것",
   "settingsUi.erisFeedQuietHint": "알림 바로 뒤에 “이런 건 말하지 마”라고 하면 그 종류가 여기에 들어가요. 물어보면 여전히 알려줘요.",
   "settingsUi.erisFeedQuietNone": "아직 없어요",
-  "settingsUi.erisFeedQuietUndo": "{x} 다시 말하기"
+  "settingsUi.erisFeedQuietUndo": "{x} 다시 말하기",
+  "settingsUi.erisProgress": "진행 상황",
+  "settingsUi.erisProgressVoice": "진행 상황 말하기",
+  "settingsUi.erisProgressVoiceHint": "말로 시킨 일이 8초 넘게 걸리면 단계마다 어디까지 했는지 짧게 말해요. 끄면 화면에만 보여요.",
+  "settingsUi.erisProgressEvery": "최소 간격",
+  "settingsUi.erisProgressEveryHint": "진행 상황을 두 번 알릴 때 사이의 최소 시간이에요.",
+  "settingsUi.erisProgressPercent": "퍼센트 표시",
+  "settingsUi.erisProgressPercentHint": "단계 수를 알 때 카드와 HUD에 퍼센트와 막대를 보여요."
 }

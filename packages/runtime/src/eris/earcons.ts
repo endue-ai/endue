@@ -2,7 +2,8 @@
  * Her earcons (ADR 0602): short sounds that say what she is doing without a look. Wake, one high
  * tone, when her ear opens for a turn; done, a soft click, when a spoken command ran; problem, one
  * low tone, when a line found nothing or failed; asking, two high tones, when an act waits for a
- * spoken yes or a number. Each is under 250 ms, made here with Web Audio (no file, no network),
+ * spoken yes or a number; due, three rising tones, when a promise of hers comes due (ADR 0650).
+ * Each is under 250 ms, made here with Web Audio (no file, no network),
  * and never louder than `QUIET`; a muted computer mutes them with everything else. The desk's
  * audio is not tied to a window, so they are heard over other apps. `desk.eris.earcons` turns
  * them off.
@@ -11,7 +12,7 @@ import type { HandsFreeHeard } from "./talk-types";
 
 export const EARCONS_SETTING = "desk.eris.earcons";
 
-export type Earcon = "wake" | "done" | "problem" | "asking";
+export type Earcon = "wake" | "done" | "problem" | "asking" | "due";
 
 /** One tone: its pitch (Hz), when it starts and how long it lasts (ms). */
 export interface Note {
@@ -27,6 +28,11 @@ export const NOTES: Record<Earcon, readonly Note[]> = {
   asking: [
     { hz: 1480, at: 0, ms: 90 },
     { hz: 1480, at: 140, ms: 90 },
+  ],
+  due: [
+    { hz: 988, at: 0, ms: 60 },
+    { hz: 1319, at: 80, ms: 60 },
+    { hz: 1760, at: 160, ms: 80 },
   ],
 };
 

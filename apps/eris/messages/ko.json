@@ -74,5 +74,9 @@
   "hud.problem": "안 됐어요",
   "hud.close": "다시 부를 때까지 숨기기",
   "hud.move": "끌어서 옮기세요. 두 번 누르면 맨 위로 돌아가요.",
-  "hud.choices": "번호를 말하거나 하나를 고르세요"
+  "hud.choices": "번호를 말하거나 하나를 고르세요",
+  "hud.timer": "타이머",
+  "hud.due": "말씀하신 시간",
+  "hud.timers": "돌아가는 타이머",
+  "hud.progress": "진행 상황"
 }

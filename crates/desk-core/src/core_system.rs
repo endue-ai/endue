@@ -11,8 +11,8 @@
 //! cmd.invoke and run once approved; its lock, sleep and display sleep run when the person's line of
 //! the agent's turn asked for them (`system_asked`) and wait for the person otherwise.
 //!
-//! The radios, brightness, do-not-disturb, keeping awake and the settings panes (ADR 0471) are in
-//! `core_system_more`. The state carries the disk's free space too where it can be read (ADR 0625).
+//! ADR 0471's radios, brightness, focus, awake hold and panes are in `core_system_more`, ADR 0660's
+//! output, input source and media keys in `core_system_media`, and the disk's space (ADR 0625) here.
 
 use std::collections::HashSet;
 use std::sync::{Arc, Mutex};
@@ -28,6 +28,7 @@ use crate::agent_runs::RUNS;
 use crate::approval_action::Action;
 use crate::approvals::in_task;
 use crate::core_cmd::AgentInvocation;
+use crate::core_system_media::{device_set, media_key};
 use crate::core_system_more::more_set;
 use crate::handler::{Answer, Core, error, json, sys_error};
 use crate::perm::Target;
@@ -67,6 +68,7 @@ fn group_of(act: SystemAct) -> SystemGroup {
         SystemAct::KeepAwake | SystemAct::AllowSleep | SystemAct::OpenSettings => {
             SystemGroup::Power
         }
+        SystemAct::PlayPause | SystemAct::Next | SystemAct::Previous => SystemGroup::Sound,
     }
 }
 
@@ -90,6 +92,9 @@ fn name_of(act: SystemAct) -> &'static str {
         SystemAct::KeepAwake => "keep-awake",
         SystemAct::AllowSleep => "allow-sleep",
         SystemAct::OpenSettings => "open-settings",
+        SystemAct::PlayPause => "play-pause",
+        SystemAct::Next => "next",
+        SystemAct::Previous => "previous",
     }
 }
 
@@ -128,6 +133,8 @@ fn state_out(state: State) -> SystemState {
         wifi: None,
         bluetooth: None,
         disk: None,
+        outputs: None,
+        input_sources: None,
     }
 }
 
@@ -155,6 +162,7 @@ impl Core {
             total: disk.total,
         });
         self.system_state_more(&mut out, radios)?;
+        self.system_state_devices(&mut out)?;
         json(out)
     }
 
@@ -165,6 +173,7 @@ impl Core {
 
     pub(crate) fn system_set(&self, caller: &str, params: SystemSetParams) -> Answer {
         let more = more_set(&params)?;
+        let devices = device_set(&params);
         let SystemSetParams {
             volume,
             muted,
@@ -174,6 +183,7 @@ impl Core {
             ..
         } = params;
         let mut groups = more.groups();
+        groups.extend(devices.groups());
         if volume.is_some() || muted.is_some() {
             groups.push(SystemGroup::Sound);
         }
@@ -181,7 +191,7 @@ impl Core {
             groups.push(SystemGroup::Appearance);
         }
         if groups.is_empty() {
-            let none = "give volume, muted, appearance, brightness, focus, wifi or bluetooth";
+            let none = "give volume, muted, output, inputSource, appearance, brightness, focus, wifi or bluetooth";
             return Err(error(ErrorCode::InvalidParams, none.to_owned()));
         }
         let volume = volume
@@ -192,6 +202,7 @@ impl Core {
         match invocation_id {
             Some(id) => {
                 let alone = volume.is_none() && muted.is_none() && appearance.is_none();
+                let alone = alone && devices.none();
                 self.radio_tier(caller, &id, &more, alone, &scope)?;
             }
             None => self.check(caller, &scope, &Target::None)?,
@@ -207,13 +218,16 @@ impl Core {
             let appearance = appearance_in(appearance);
             system.set_appearance(appearance).map_err(sys_error)?;
         }
+        devices.apply(system.as_ref())?;
         more.apply(system.as_ref())?;
         self.system_state_now(false)
     }
 
     pub(crate) fn system_act(&self, caller: &str, params: SystemActParams) -> Answer {
-        if more_act(params.act) {
-            return self.system_act_more(caller, params);
+        match params.act {
+            act if more_act(act) => return self.system_act_more(caller, params),
+            act if media_key(act).is_some() => return self.system_act_media(caller, params),
+            _ => {}
         }
         let SystemActParams {
             act,
@@ -241,9 +255,8 @@ impl Core {
             SystemAct::ShutDown => Act::ShutDown,
             SystemAct::LogOut => Act::LogOut,
             SystemAct::Screenshot => Act::Screenshot(self.shot(to.as_deref())?),
-            SystemAct::KeepAwake | SystemAct::AllowSleep | SystemAct::OpenSettings => {
-                return Err(error(ErrorCode::Internal, name_of(act).to_owned()));
-            }
+            // The acts of core_system_more and core_system_media were served above.
+            other => return Err(error(ErrorCode::Internal, name_of(other).to_owned())),
         };
         if act != SystemAct::Screenshot && to.is_some() {
             let only = "to is for a screenshot only";

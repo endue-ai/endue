@@ -47,8 +47,14 @@ const NO_SURFACE = { show() {}, hide() {} };
 /**
  * @param {Pick<AppContext, "bridge" | "messages"> & { surface?: Surface, state?: State }} ctx
  * @param {View} view
+ * @param {{ cards?: () => boolean }} [options] whether an agent's approval gets a card; Eris asks
+ *   it in words otherwise (ADR 0621, `asked.js`)
  */
-export function createPermissions({ bridge, surface = NO_SURFACE, state, messages }, view) {
+export function createPermissions(
+  { bridge, surface = NO_SURFACE, state, messages },
+  view,
+  { cards = () => true } = {},
+) {
   const { t, language } = messages;
   /** @type {AppInfo[]} */
   let apps = [];
@@ -143,6 +149,7 @@ export function createPermissions({ bridge, surface = NO_SURFACE, state, message
 
   /** @param {Card} card */
   const enqueue = (card) => {
+    if (card.kind === "approval" && !cards()) return;
     const id = idOf(card);
     if (settled.has(`${card.kind}:${id}`)) return;
     if (queue.some((c) => c.kind === card.kind && idOf(c) === id)) return;
