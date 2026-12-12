@@ -7,8 +7,8 @@
 use std::process::Command;
 
 use super::{
-    Act, Appearance, Bluetooth, MAX_VOLUME, Pane, Power, Shot, Sound, System, Wifi, check_shot,
-    mac_more,
+    Act, Appearance, Bluetooth, Choices, MAX_VOLUME, Media, Pane, Power, Shot, Sound, System, Wifi,
+    check_shot, mac_keys, mac_more,
 };
 use crate::{Error, ErrorCode};
 
@@ -226,6 +226,40 @@ impl System for Mac {
 
     fn open_pane(&self, pane: Pane) -> Result<(), Error> {
         mac_more::open_pane(pane)
+    }
+
+    fn outputs(&self) -> Result<Choices, Error> {
+        #[cfg(target_os = "macos")]
+        {
+            super::mac_audio::outputs()
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            super::no_way("listing the sound outputs")
+        }
+    }
+
+    fn set_output(&self, id: &str) -> Result<(), Error> {
+        #[cfg(target_os = "macos")]
+        {
+            super::mac_audio::set_output(id)
+        }
+        #[cfg(not(target_os = "macos"))]
+        {
+            super::no_way(&format!("choosing the sound output {id}"))
+        }
+    }
+
+    fn input_sources(&self) -> Result<Choices, Error> {
+        mac_keys::input_sources()
+    }
+
+    fn set_input_source(&self, id: &str) -> Result<(), Error> {
+        mac_keys::set_input_source(id)
+    }
+
+    fn media(&self, key: Media) -> Result<(), Error> {
+        mac_keys::media(key)
     }
 }
 
