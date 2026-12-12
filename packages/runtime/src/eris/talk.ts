@@ -11,6 +11,7 @@
  * follow-up window (ADR 0601): the next line needs no name, and silence through it ends it without a
  * word. Where her voice plays through the desk, the person can cut in over her (`barge.ts`, ADR
  * 0610). Time comes in through `toggle(now)` and `update(now)`, so tests drive it frame by frame.
+ * A question back from hands-free use (`say`) is her reply, and the answer is the next line.
  */
 import { LANGUAGES, type Language, spokenLanguage } from "@endue-ai/bridge";
 import { wordTimes } from "../bridge/browser";
@@ -55,11 +56,9 @@ const TAIL_MS = 400;
 export const SPEECH_GRACE_MS = 6000;
 
 /** One of her lines in every language, from Eris's catalogs (`eris.talk.*`). */
-const lines = (key: "nothing" | "refused" | "unheard" | "speechRefused" | "failed") =>
-  Object.fromEntries(LANGUAGES.map((lang) => [lang, erisText(lang, `talk.${key}`)])) as Record<
-    Language,
-    string
-  >;
+type Lines = Record<Language, string>;
+const lines = (key: "nothing" | "refused" | "unheard" | "speechRefused" | "failed"): Lines =>
+  Object.fromEntries(LANGUAGES.map((lang) => [lang, erisText(lang, `talk.${key}`)])) as Lines;
 
 /** What she says when she heard a voice and no words; short enough for one line of soul text. */
 export const NOTHING_LINES = lines("nothing");
@@ -305,9 +304,10 @@ export class Talk {
         if (turn !== this.#turn || this.#phase !== "thinking") return;
         if (made.heard !== "eris") {
           this.#show(made);
+          // A question back is said aloud; her ear opens for the answer after it (ADR 0660).
+          if (made.say) return void (this.#reply = { text: made.say });
           this.#phase = "off";
-          this.#again(made.heard === "shown" && !made.ends);
-          return;
+          return this.#again(made.heard === "shown" && !made.ends);
         }
         said = made.text ?? text;
       }

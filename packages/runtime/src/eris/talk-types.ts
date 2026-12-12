@@ -56,6 +56,8 @@ export interface HandsFreeHeard {
   text?: string;
   /** The line ended the conversation (stop, rest): no follow-up window opens. */
   ends?: boolean;
+  /** A question back to say aloud before she listens again (ADR 0660); `line` shows it too. */
+  say?: string;
 }
 
 /** Hands-free use: every heard line goes to it first, and she listens again after each. */
