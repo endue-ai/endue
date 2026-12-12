@@ -918,7 +918,7 @@ characters of assistant text. The question body is the text the caller supplied 
 computer under `computer:see`, and **computer.point** shows the person where something is under it: a ring round a
 frame with a one-line caption, over any app for a few seconds, sent to the runtime as the event `computer.point`
 (ADR 0635); **computer.input.click**, **.move**, **.drag**, **.scroll**, **.type** and
-**.keys**, **computer.ax.perform**, **computer.apps.launch**, **.activate** and **.quit**, **computer.do**, and
+**.keys**, **computer.ax.perform**, **computer.apps.launch**, **.activate**, **.hide** and **.quit**, **computer.do**, and
 **computer.stop** operate it under `computer:control` (ADR 0120, ADR 0123). The core serves them
 through the desk-computer driver the app injects; without one, or on a platform without one (anything
 but macOS today), every call is `unsupported`. A scope's `apps` (bundle ids) limit a call to those apps:
@@ -949,6 +949,17 @@ bundle is one), a symbolic link, a file with an execute bit, and executables, sc
 images and installer packages by type are refused before the system is asked, again just before the
 open. It needs a read of the file and `computer:control` for the app that opens it; an agent's card
 names both.
+
+**computer.apps.hide** hides a running app by its pid, as the Dock's Hide does (ADR 0662): showing it
+again undoes it, so an agent's hide asks for no card. **computer.volumes.list** (under `computer:see`)
+lists the disks that can be ejected, never the startup disk, and **computer.volumes.eject** ejects one by
+its path under `computer:control`, asking for no card either; when the system refuses (a program still
+uses the disk), its refusal is the answer as it said it, and nothing is forced. **computer.trash.empty**
+empties the Trash and answers how many items it held. It cannot be taken back: an agent never calls it
+itself; it asks through `endue.computer.empty-trash`, an irreversible command that waits for the
+person's approval at every call and is held while they are away (ADR 0500), and the computer app names
+that invocation, good for one emptying. Where the system offers no way (Linux and Windows today) each
+is `unsupported`.
 
 **update.status**, **update.check**, **update.download** and **update.apply** drive the desk's own
 updates (ADR 0054). Each needs an `update:manage` scope, which the desk grants to the runtime and the
