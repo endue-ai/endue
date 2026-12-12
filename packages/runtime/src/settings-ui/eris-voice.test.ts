@@ -3,9 +3,10 @@
 // again, the follow-up window, her earcons and a way to the approval level; each row reads and
 // writes the setting the rest of the desk uses, at once; it is found in all six languages.
 // #1262 (VC-04) adds the HUD over other apps: a switch, and a row that puts it back at the top.
+// #1272 (JV-03) adds what Eris sees in the app in front: a switch, and the apps kept out of it.
 import { LANGUAGES } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
-import { CORE_SETTINGS } from "../core/defaults";
+import { CORE_SETTINGS, ERIS_CONTEXT, ERIS_CONTEXT_SKIP } from "../core/defaults";
 import { EARCONS_SETTING } from "../eris/earcons";
 import { FOLLOW_UP_SETTING } from "../eris/follow";
 import { HEY_SETTING, LISTEN, RELEARN } from "../eris/hey";
@@ -97,6 +98,25 @@ describe("Settings › Eris voice", () => {
     q<HTMLButtonElement>("eris-hud-reset")?.click();
     expect(ran).toEqual([HUD_RESET]);
     expect(findSections("hud")).toContain("voice");
+  });
+
+  it("what Eris sees has a switch and a skip list", () => {
+    const { settings, q } = mount();
+    const sees = q<HTMLInputElement>("eris-context") as HTMLInputElement;
+    const skip = q<HTMLInputElement>("eris-context-skip") as HTMLInputElement;
+    expect(sees.checked).toBe(true);
+    expect(skip.value).toBe("");
+    sees.click();
+    expect(settings.get(ERIS_CONTEXT)).toBe(false);
+    settings.set(ERIS_CONTEXT, true);
+    expect(sees.checked).toBe(true);
+    skip.value = " com.example.Bank ,, com.apple.Notes ";
+    skip.dispatchEvent(new Event("change"));
+    expect(settings.get(ERIS_CONTEXT_SKIP)).toBe("com.example.Bank, com.apple.Notes");
+    settings.set(ERIS_CONTEXT_SKIP, "com.apple.mail");
+    expect(skip.value).toBe("com.apple.mail");
+    expect(findSections("what eris sees")).toContain("voice");
+    expect(findSections("지금 보는")).toContain("voice");
   });
 
   it("leads to the approval level in General", () => {

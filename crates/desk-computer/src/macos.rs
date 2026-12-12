@@ -12,6 +12,7 @@
 
 use crate::apps::{App, AppOp, Launch};
 use crate::ax::{AxAction, Budget, Element, ElementRef, Query, Setting, Tree};
+use crate::front::Front;
 use crate::input::Event;
 use crate::open::{Open, Opener};
 use crate::permissions::{Permission, Permissions, missing};
@@ -23,6 +24,7 @@ mod ax;
 mod capture;
 mod cf;
 mod events;
+mod front;
 mod image;
 mod open;
 mod screen;
@@ -115,6 +117,20 @@ impl Computer for MacOs {
 
     fn apps(&self) -> Result<Vec<App>, Error> {
         Ok(apps::running())
+    }
+
+    fn front(&self, pid: i32) -> Result<Front, Error> {
+        // Without Accessibility, or when the app names no focused window, the window list gives
+        // the title (with Screen Recording).
+        let mut front = match tcc::accessibility(false) {
+            true => front::front(pid)?,
+            false => Front::default(),
+        };
+        if front.title.is_none() {
+            let windows = self.windows(WindowScope::OnScreen)?;
+            front.title = Front::from_windows(&windows, pid).title;
+        }
+        Ok(front)
     }
 
     fn post(&self, event: &Event, _: &Permit) -> Result<(), Error> {

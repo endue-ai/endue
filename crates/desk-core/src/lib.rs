@@ -157,6 +157,7 @@ mod desk_files;
 mod dispatch;
 mod endue_binding;
 mod eris_context;
+mod eris_front;
 mod eris_lines;
 mod events;
 mod exif_location;

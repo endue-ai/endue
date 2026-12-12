@@ -6,6 +6,7 @@ use std::path::Path;
 use super::{Call, FakeComputer, State};
 use crate::apps::{App, AppOp, Launch};
 use crate::ax::{self, AxAction, Budget, Element, ElementRef, Node, Query, Setting, Source, Tree};
+use crate::front::Front;
 use crate::input::Event;
 use crate::open::{Open, Opener};
 use crate::permissions::{Permission, Permissions, missing};
@@ -186,6 +187,21 @@ impl Computer for FakeComputer {
             element: at(&state.focus.1),
             app,
         })
+    }
+
+    fn front(&self, pid: i32) -> Result<Front, Error> {
+        let state = self.record(Call::Front(pid));
+        if state.accessibility
+            && let Some(front) = state.fronts.get(&pid)
+        {
+            return front.clone();
+        }
+        let titles = state.screen_recording;
+        let mut front = Front::from_windows(&state.windows, pid);
+        if !titles {
+            front.title = None;
+        }
+        Ok(front)
     }
 
     fn tree(&self, root: &ElementRef, budget: Budget) -> Result<Tree, Error> {
