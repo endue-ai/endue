@@ -434,6 +434,8 @@ fn valid_vectors_roundtrip_through_generated_types() {
                 "BrainDesk" => roundtrip::<BrainDesk>(vector),
                 "BrainStopResult" => roundtrip::<desk_bridge::BrainStopResult>(vector),
                 "BrainHaltResult" => roundtrip::<desk_bridge::BrainHaltResult>(vector),
+                "BrainUndoResult" => roundtrip::<desk_bridge::BrainUndoResult>(vector),
+                "BrainActsResult" => roundtrip::<desk_bridge::BrainActsResult>(vector),
                 "StudioMessagesListResult" => {
                     roundtrip::<desk_bridge::StudioMessagesListResult>(vector)
                 }

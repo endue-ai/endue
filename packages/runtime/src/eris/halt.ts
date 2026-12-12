@@ -4,7 +4,8 @@
  * agent runs she started and the computer stop there, and routine starts wait. Whoever halted, the
  * core says so with `brain.halted`, and here her voice ends, every delegated task still queued or
  * running on this desk stops, and she says one line of what stopped and that nothing was undone,
- * with a notice that offers Resume. `desk.eris.resume-all` lets it all go on again.
+ * with a notice that offers Resume; what of her stopped requests can be undone she names too
+ * (brain.acts, JV-19). `desk.eris.resume-all` lets it all go on again.
  */
 import type { BrainHalted, BridgeClient, Language } from "@endue-ai/bridge";
 import type { ShellCtx } from "../shell/context";
@@ -15,6 +16,7 @@ import { replyVoice } from "./local-voice";
 import { mannerOf } from "./manner";
 import { voiceIf } from "./mouth";
 import { STOP } from "./stop";
+import { haltUndoLine } from "./undo";
 
 export { RESUME_ALL, STOP_ALL } from "./halt-intent";
 
@@ -83,7 +85,11 @@ export function mountHalt(
     // Her voice and her card's turn end where they are; the core already stopped the turn.
     const spoke = commands.has(STOP) && (await commands.run(STOP).catch(() => null)) === undefined;
     const { tasks, endue } = await stopTasks();
-    const line = haltLine(lang(), stopped, { spoke, tasks, endue });
+    const stoppedLine = haltLine(lang(), stopped, { spoke, tasks, endue });
+    // What she already did stays; she names what of it "undo that" takes back (ADR 0655).
+    const acts = await core.call("brain.acts", {}).catch(() => null);
+    const undoable = acts && Array.isArray(acts.requests) ? haltUndoLine(lang(), acts) : null;
+    const line = undoable ? `${stoppedLine} ${undoable}` : stoppedLine;
     say(line);
     runtime.notify({
       caller: "desk",

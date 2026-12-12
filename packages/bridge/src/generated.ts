@@ -4371,6 +4371,63 @@ export interface BrainHalted {
   computer: boolean;
 }
 
+/** Take back what Eris did for the person's last request, or do it again (JV-19, ADR 0655): every undoable act of her newest request that still has one (one turn, one routine run) is undone as one group, newest first, and the answer names what cannot be undone. Only the runtime calls it, as brain.halt. */
+export interface BrainUndoRequest {
+  id: RequestId;
+  method: "brain.undo";
+  params: BrainUndoParams;
+}
+
+/** Parameters of brain.undo. redo does again what the newest undone request of hers took back, oldest first. */
+export interface BrainUndoParams {
+  redo?: boolean;
+}
+
+/** Result of brain.undo: the request it was about (absent when there was nothing to undo or redo), the titles of the acts taken back or done again, the titles of its acts that cannot be undone, the later changes of others that touch the same things and so kept it from undoing anything, the inverse or redo invocations it started (their answers reach the runtime as cmd.answered), and why it stopped half way. */
+export interface BrainUndoResult {
+  request?: string;
+  done: string[];
+  kept: string[];
+  after?: string[];
+  invocations?: string[];
+  error?: string;
+}
+
+/** What Eris did for the person's last requests (JV-19, ADR 0655), newest first: each act and whether it can be undone. Kept in memory only. Only the runtime calls it. */
+export interface BrainActsRequest {
+  id: RequestId;
+  method: "brain.acts";
+  params: BrainActsParams;
+}
+
+/** Parameters of brain.acts: how many requests, newest first (5 when absent). */
+export interface BrainActsParams {
+  limit?: number;
+}
+
+/** Result of brain.acts: her requests that did something, newest first. */
+export interface BrainActsResult {
+  requests: BrainActs[];
+}
+
+/** One request of the person's that Eris acted on: their line (or the routine's name), when she last acted on it, whether a halt stopped it, and her acts in order. */
+export interface BrainActs {
+  request: string;
+  at: string;
+  stopped?: boolean;
+  acts: BrainAct[];
+}
+
+/** One act of hers: the command, its title, and whether it can be undone. */
+export interface BrainAct {
+  command: CommandId;
+  title: string;
+  undo: BrainActUndo;
+}
+
+/** Whether an act can be undone: can (it is on the desk's undo stack), cannot (it is irreversible, or acts on the computer with no inverse: a click, typing, keys, a drag), nothing (it changed nothing to take back: opened or showed something), undone (it was taken back). */
+export type BrainActUndo = "can" | "cannot" | "nothing" | "undone";
+
 /** Ask the brain one question and get the answer as structured values: the arguments it calls the caller's tool with. */
 export interface BrainAskRequest {
   id: RequestId;
@@ -4918,6 +4975,8 @@ export type BridgeRequest =
   | BrainRunRequest
   | BrainStopRequest
   | BrainHaltRequest
+  | BrainUndoRequest
+  | BrainActsRequest
   | BrainAgentsListRequest
   | BrainAgentsCardRequest
   | BrainSpacesListRequest
@@ -5637,7 +5696,7 @@ export interface CmdAnsweredData {
   error?: CommandFailure;
 }
 
-/** A name the caller chooses for several file changes that are one step for the person (a paste, a drop of several entries). */
+/** A name the caller chooses for several file changes that are one step for the person (a paste, a drop of several entries), or the desk's name for the changes one request of Eris's made (JV-19, ADR 0655). */
 export type UndoGroup = string;
 
 /** One invocation on the desk's undo stack: what ran, with what, what it answered, who ran it and when, and the command that undoes it. */
@@ -5653,8 +5712,10 @@ export interface UndoEntry {
   at: string;
   /** The command that undoes it: its `undo`, or fs.restore for a write. */
   inverse: CommandId;
-  /** The group the caller gave a rename or a copy: entries next to each other on the stack with the same caller and group are undone and redone as one step. */
+  /** The group the caller gave a rename or a copy, or the desk gave every change of one request of Eris's: entries next to each other on the stack with the same caller and group (file operations, or entries that carry a request) are undone and redone as one step. */
   group?: UndoGroup;
+  /** The person's request a group of Eris's changes was made for: their line, or the routine's name (JV-19, ADR 0655). */
+  request?: string;
 }
 
 /** Undo the newest entry of the desk's undo stack, whoever pushed it: run its inverse with { args, result }. */
@@ -13620,6 +13681,8 @@ export interface BridgeMethodMap {
   "brain.run": { params: BrainRunParams; result: BrainRunResult };
   "brain.stop": { params: BrainStopParams; result: BrainStopResult };
   "brain.halt": { params: BrainHaltParams; result: BrainHaltResult };
+  "brain.undo": { params: BrainUndoParams; result: BrainUndoResult };
+  "brain.acts": { params: BrainActsParams; result: BrainActsResult };
   "brain.agents.list": { params: BrainAgentsListParams; result: BrainAgentsListResult };
   "brain.agents.card": { params: BrainAgentsCardParams; result: BrainAgentsCardResult };
   "brain.spaces.list": { params: BrainSpacesListParams; result: BrainSpacesListResult };
@@ -14070,6 +14133,8 @@ export const BRIDGE_METHODS = [
   "brain.run",
   "brain.stop",
   "brain.halt",
+  "brain.undo",
+  "brain.acts",
   "brain.agents.list",
   "brain.agents.card",
   "brain.spaces.list",

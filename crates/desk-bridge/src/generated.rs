@@ -7129,6 +7129,96 @@ pub struct BrainHalted {
     pub computer: bool,
 }
 
+/// Take back what Eris did for the person's last request, or do it again (JV-19, ADR 0655): every undoable act of her newest request that still has one (one turn, one routine run) is undone as one group, newest first, and the answer names what cannot be undone. Only the runtime calls it, as brain.halt.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainUndoRequest {
+    pub id: RequestId,
+    pub method: BrainUndoRequestMethod,
+    pub params: BrainUndoParams,
+}
+
+/// Parameters of brain.undo. redo does again what the newest undone request of hers took back, oldest first.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainUndoParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub redo: Option<bool>,
+}
+
+/// Result of brain.undo: the request it was about (absent when there was nothing to undo or redo), the titles of the acts taken back or done again, the titles of its acts that cannot be undone, the later changes of others that touch the same things and so kept it from undoing anything, the inverse or redo invocations it started (their answers reach the runtime as cmd.answered), and why it stopped half way.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainUndoResult {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub request: Option<String>,
+    pub done: Vec<String>,
+    pub kept: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub after: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub invocations: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+}
+
+/// What Eris did for the person's last requests (JV-19, ADR 0655), newest first: each act and whether it can be undone. Kept in memory only. Only the runtime calls it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainActsRequest {
+    pub id: RequestId,
+    pub method: BrainActsRequestMethod,
+    pub params: BrainActsParams,
+}
+
+/// Parameters of brain.acts: how many requests, newest first (5 when absent).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainActsParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u64>,
+}
+
+/// Result of brain.acts: her requests that did something, newest first.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainActsResult {
+    pub requests: Vec<BrainActs>,
+}
+
+/// One request of the person's that Eris acted on: their line (or the routine's name), when she last acted on it, whether a halt stopped it, and her acts in order.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainActs {
+    pub request: String,
+    pub at: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stopped: Option<bool>,
+    pub acts: Vec<BrainAct>,
+}
+
+/// One act of hers: the command, its title, and whether it can be undone.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainAct {
+    pub command: CommandId,
+    pub title: String,
+    pub undo: BrainActUndo,
+}
+
+/// Whether an act can be undone: can (it is on the desk's undo stack), cannot (it is irreversible, or acts on the computer with no inverse: a click, typing, keys, a drag), nothing (it changed nothing to take back: opened or showed something), undone (it was taken back).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum BrainActUndo {
+    #[serde(rename = "can")]
+    Can,
+    #[serde(rename = "cannot")]
+    Cannot,
+    #[serde(rename = "nothing")]
+    Nothing,
+    #[serde(rename = "undone")]
+    Undone,
+}
+
 /// Ask the brain one question and get the answer as structured values: the arguments it calls the caller's tool with.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -7925,6 +8015,8 @@ pub enum BridgeRequest {
     BrainRun(BrainRunRequest),
     BrainStop(BrainStopRequest),
     BrainHalt(BrainHaltRequest),
+    BrainUndo(BrainUndoRequest),
+    BrainActs(BrainActsRequest),
     BrainAgentsList(BrainAgentsListRequest),
     BrainAgentsCard(BrainAgentsCardRequest),
     BrainSpacesList(BrainSpacesListRequest),
@@ -8882,7 +8974,7 @@ pub struct CmdAnsweredData {
     pub error: Option<CommandFailure>,
 }
 
-/// A name the caller chooses for several file changes that are one step for the person (a paste, a drop of several entries).
+/// A name the caller chooses for several file changes that are one step for the person (a paste, a drop of several entries), or the desk's name for the changes one request of Eris's made (JV-19, ADR 0655).
 pub type UndoGroup = String;
 
 /// One invocation on the desk's undo stack: what ran, with what, what it answered, who ran it and when, and the command that undoes it.
@@ -8902,9 +8994,12 @@ pub struct UndoEntry {
     pub at: String,
     /// The command that undoes it: its `undo`, or fs.restore for a write.
     pub inverse: CommandId,
-    /// The group the caller gave a rename or a copy: entries next to each other on the stack with the same caller and group are undone and redone as one step.
+    /// The group the caller gave a rename or a copy, or the desk gave every change of one request of Eris's: entries next to each other on the stack with the same caller and group (file operations, or entries that carry a request) are undone and redone as one step.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub group: Option<UndoGroup>,
+    /// The person's request a group of Eris's changes was made for: their line, or the routine's name (JV-19, ADR 0655).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub request: Option<String>,
 }
 
 /// Undo the newest entry of the desk's undo stack, whoever pushed it: run its inverse with { args, result }.
@@ -22147,6 +22242,22 @@ pub enum BrainHaltRequestMethod {
     #[default]
     #[serde(rename = "brain.halt")]
     BrainHalt,
+}
+
+/// The `method` of [`BrainUndoRequest`]: always `"brain.undo"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum BrainUndoRequestMethod {
+    #[default]
+    #[serde(rename = "brain.undo")]
+    BrainUndo,
+}
+
+/// The `method` of [`BrainActsRequest`]: always `"brain.acts"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum BrainActsRequestMethod {
+    #[default]
+    #[serde(rename = "brain.acts")]
+    BrainActs,
 }
 
 /// The `method` of [`BrainAskRequest`]: always `"brain.ask"`.
