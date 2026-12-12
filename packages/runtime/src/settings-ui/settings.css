@@ -201,6 +201,17 @@
 .market-badge.verified { color: var(--desk-success); }
 .market-ask { margin-top: 8px; padding: 8px 10px; border: 1px solid var(--settings-accent); border-radius: var(--desk-radius-md); font-size: var(--desk-text-xs); }
 .market-ask ul { margin: 4px 0 8px; padding-left: 18px; }
+/* Settings › Phone (ADR 0645). The pairing code is dark on light whatever the theme: a camera reads
+   only that, so its two colours are its content. */
+.settings-phone .settings-group-rows .btn { flex-shrink: 0; }
+.settings-phone-pairing { display: grid; justify-items: center; gap: 10px; margin: 0 14px; padding: 16px 0 18px; border-top: 1px solid var(--settings-line); font-size: var(--desk-text-xs); color: var(--settings-muted); }
+.settings-phone-qr { border-radius: var(--desk-radius-md); }
+.settings-phone-qr-ground { fill: #fff; } /* theme: content */
+.settings-phone-qr-dark { fill: #000; } /* theme: content */
+.settings-phone-none { margin: 0 14px; padding: 14px 0; color: var(--settings-muted); font-size: var(--desk-text-xs); }
+.settings-phone-open { color: var(--desk-success) !important; }
+.settings-phone-news, .settings-phone-note { margin: 7px 3px 0; font-size: var(--desk-text-2xs); color: var(--settings-muted); }
+.settings-phone .settings-row-error:not(:empty) { margin: 7px 3px 0; font-size: var(--desk-text-2xs); }
 .settings-empty h2 { font-size: var(--desk-text-base); margin-bottom: 6px; }
 @media (max-width: 640px) {
   .desk-settings { width: calc(100vw - 16px); height: calc(100dvh - 24px); }

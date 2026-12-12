@@ -1230,6 +1230,22 @@ a key: no approval card; Accessibility not granted or the computer stop raised i
 Frames never leave the computer and are never kept. Only the runtime calls and hears them; every other
 caller is refused. macOS serves them; elsewhere `hands.start` is `unsupported`.
 
+**phone.status**, **phone.setEnabled**, **phone.pair** and **phone.unpair** (ADR 0645) manage the page
+a paired phone opens on the local network to talk and type to Eris. It is off until the person switches
+it on; `setEnabled` then listens on this computer's private address (`url`, `state: listening`) or says
+why it cannot (`failed`, `problem`), and switching it off ends every open page and any pairing while the
+phones stay paired. **phone.pair** begins a pairing: a new device id and 32-byte key, the URL
+`http://<address>:<port>/#<deviceId>.<key>` and its QR code (`qr`, modules as rows of `0` and `1`),
+for five minutes; the key travels only in the URL's fragment, which a browser never sends, and seals
+every request and answer between that phone and the desk (ChaCha20-Poly1305). One QR pairs one phone;
+a new pairing replaces one that waits; eight phones at most (`already_exists`); `invalid_value` while
+the page is not listening. **phone.unpair** removes a paired phone at once (its next request is
+refused, its open page ends) or ends the pairing that waits. Only peers on the local network are
+answered, every request of a phone, served or refused, is a `perm` log entry of `phone:<deviceId>`, and
+what a phone says goes to Eris as the person's own line. `phone.changed` tells the runtime of each
+change (`paired` names a phone that just paired). Only the runtime calls and hears them; every other
+caller is `permission_denied`, and a desk that cannot serve the page answers `unsupported`.
+
 **attention.get** (ADR 0630) answers what the desk tells of the person now, so Eris knows when to
 speak, when only to show and when to wait: the `active` signals (`meeting`: a meeting app in front, or
 the microphone or camera used by another app; `sharing`: the screen shared or recorded; `presenting`:
