@@ -3,6 +3,7 @@ import { moveEris } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
 import { attr, h, listen } from "../shell/dom";
 import { draggable } from "../shell/drag";
+import { onAsking } from "./ask-mount";
 import { echoEar } from "./barge";
 import { BODY } from "./draw";
 import { audioContext, openMic } from "./ear";
@@ -276,6 +277,7 @@ export function mountEris(
   let moved = false;
   const offs = [
     ctx.ticker.add(frame),
+    onAsking(ctx.store, () => talk.followLeft(ctx.ticker.now()) !== null && talk.cancel()),
     // What wakes her from rest: her state, a line, her place, the window's size, a pointer on her.
     ctx.store.watch((s) => s.eris, wake),
     watchWaiting(ctx, wake),

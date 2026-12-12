@@ -176,5 +176,8 @@
   "eris.ask.number": "진행하려면 화면의 숫자를 말해 주세요.",
   "eris.ask.wrongNumber": "숫자가 달라요. 화면에 보이는 숫자를 말해 주세요.",
   "eris.ask.back": "자리를 비우신 사이 {count}개가 답을 기다렸어요.",
+  "eris.ask.more": "이 뒤로 {count}개 더 기다려요.",
+  "eris.ask.all": "네, {count}개 모두 진행합니다.",
+  "eris.ask.allNumber": "되돌릴 수 없는 일이 있어서 하나씩 물어볼게요.",
   "eris.ask.now": "Eris: 기다리는 질문 다시 묻기"
 }

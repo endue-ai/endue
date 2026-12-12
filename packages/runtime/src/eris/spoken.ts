@@ -7,8 +7,8 @@
  */
 import type { Language } from "@endue-ai/bridge";
 import { activeMode } from "../modes/profiles";
-import { answerHere } from "../promise/answer";
 import type { ShellCtx } from "../shell/context";
+import { answerSpoken } from "./ask-mount";
 import { erisText } from "./copy";
 import type { Errands } from "./errand";
 import { wantsHelpers } from "./helper-intent";
@@ -30,8 +30,8 @@ export interface AnswerParts {
 export function spokenAnswer(ctx: ShellCtx, parts: AnswerParts): TalkDeps["answer"] {
   const { said, soul, turns, errands } = parts;
   return async (text, soFar) => {
-    // What she asked or offered, or a line about her promises (ADR 0621, 0625, 0650).
-    const answered = answerHere(ctx, text);
+    // What she asked or offered, or a line about her promises (ADR 0621, 0623, 0625, 0650).
+    const answered = answerSpoken(ctx, text);
     if (answered) return { text: await answered };
     if (wantsHelpers(text)) {
       await ctx.runtime.commands.run("desk.eris.helpers");

@@ -2,8 +2,10 @@
  * Agents' held calls asked in words (ADR 0621): each `perm.approval` of an agent (Eris's own
  * too) becomes her question, and the person's answer goes back with `perm.approve`, as the
  * Permissions app's buttons did. What waits at start comes from `perm.pending`; a call another
- * answerer settled, or whose caller went, leaves with `perm.settled`. Her own call takes a change:
- * it is denied, and the person's line goes on to her as her next line.
+ * answerer settled, or whose caller went, leaves with `perm.settled`. The answers are the card's
+ * (ADR 0623): yes allows once, "for this conversation" answers `task` where the call has a task, no
+ * denies; nothing spoken gives a lasting grant. Her own call denied by a no that says more hands
+ * the person's line on to her as her next line.
  */
 import type { BridgeClient, PermApprovalData } from "@endue-ai/bridge";
 import type { ShellCtx } from "../shell/context";
@@ -39,7 +41,7 @@ export function watchApprovals(
       data.action === "cmd.invoke"
         ? ctx.runtime.commands.list().find((c) => c.id === data.target)?.title
         : undefined;
-    const answer = (answer: "once" | "deny") => () =>
+    const answer = (answer: "once" | "task" | "deny") => () =>
       core.call("perm.approve", { approvalId: data.approvalId, answer, scope: MANAGE });
     const lang = ctx.store.get().lang;
     asks.add({
@@ -51,6 +53,7 @@ export function watchApprovals(
       ...(mine && data.task ? { urgent: true } : {}),
       yes: answer("once"),
       no: answer("deny"),
+      ...(data.task ? { conversation: answer("task") } : {}),
       ...(mine ? { change: answer("deny") } : {}),
     });
   };

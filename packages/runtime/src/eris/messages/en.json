@@ -188,5 +188,8 @@
   "eris.ask.number": "Say the number on the screen to go ahead.",
   "eris.ask.wrongNumber": "That isn’t the number. Say the one on the screen.",
   "eris.ask.back": "While you were away, {count} things waited for your answer.",
+  "eris.ask.more": "{count} more after this one.",
+  "eris.ask.all": "Done, all {count} go ahead.",
+  "eris.ask.allNumber": "One of them can’t be taken back, so I’ll ask one at a time.",
   "eris.ask.now": "Eris: ask what waits again"
 }
