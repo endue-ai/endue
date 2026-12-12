@@ -284,6 +284,7 @@ mod tests {
             args: &["-c".to_owned(), check],
             cwd: Path::new("/"),
             path: None,
+            env: &[],
             out: out.reopen().unwrap(),
             err: tempfile::tempfile().unwrap(),
         };
