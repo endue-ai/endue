@@ -23,8 +23,12 @@ const NAME: u32 = code(b"lnam");
 
 #[link(name = "CoreFoundation", kind = "framework")]
 unsafe extern "C" {
-    fn CFStringGetCString(text: *const c_void, buffer: *mut c_char, size: isize, encoding: u32)
-    -> u8;
+    fn CFStringGetCString(
+        text: *const c_void,
+        buffer: *mut c_char,
+        size: isize,
+        encoding: u32,
+    ) -> u8;
 }
 
 /// Where sound goes now; `None` when there is no default output or its kind says nothing.
@@ -56,16 +60,32 @@ pub(super) fn read() -> Option<Output> {
 
 /// A wireless device that is a speaker by its name; the rest are headphones or earbuds.
 fn speaker(name: &str) -> bool {
-    ["speaker", "homepod", "soundlink", "soundbar", "boombox", "스피커"]
-        .iter()
-        .any(|word| name.contains(word))
+    [
+        "speaker",
+        "homepod",
+        "soundlink",
+        "soundbar",
+        "boombox",
+        "스피커",
+    ]
+    .iter()
+    .any(|word| name.contains(word))
 }
 
 /// A wired USB device that is worn, by its name; the rest are speakers or interfaces.
 fn headset(name: &str) -> bool {
-    ["headphone", "headset", "earphone", "earbud", "airpods", "헤드폰", "헤드셋", "이어폰"]
-        .iter()
-        .any(|word| name.contains(word))
+    [
+        "headphone",
+        "headset",
+        "earphone",
+        "earbud",
+        "airpods",
+        "헤드폰",
+        "헤드셋",
+        "이어폰",
+    ]
+    .iter()
+    .any(|word| name.contains(word))
 }
 
 /// The built-in device's data source in the output scope.
