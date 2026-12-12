@@ -20,23 +20,41 @@ function sectionOf(root: HTMLElement, id: string, ctx: Seeing): HTMLElement | nu
   return [...all].find((el) => el.dataset.surface === id) ?? null;
 }
 
+type Front = ReturnType<Seeing["store"]["get"]>["wm"]["front"][number];
+
+/** Window `w` where it is drawn, in CSS pixels from the desk's top left: zoomed unless floating. */
+function drawnBox(root: HTMLElement, ctx: Seeing, w: Front): Box {
+  const s = ctx.store.get();
+  const origin = root.getBoundingClientRect();
+  const z = placementOf(s, w.id)?.floating ? 1 : zoomOf(s);
+  const at = ctx.held?.rect(w.id) ?? w.rect;
+  return { x: at.x * z - origin.left, y: at.y * z - origin.top, w: at.w * z, h: at.h * z };
+}
+
+/**
+ * Whether the point (CSS pixels from the desk's top left) is on a window of the desktop in front,
+ * where it is drawn, whether or not the desk can find its page: the empty desk is where none is.
+ */
+export function onAWindow(root: HTMLElement, ctx: Seeing, x: number, y: number): boolean {
+  return ctx.store.get().wm.front.some((w) => {
+    const box = drawnBox(root, ctx, w);
+    return x >= box.x && x < box.x + box.w && y >= box.y && y < box.y + box.h;
+  });
+}
+
 /**
  * The windows on screen, in CSS pixels from the desk's top left, where they are drawn; those the
  * selection holds `moved` further while it moves as one.
  */
 export function windowsSeen(root: HTMLElement, ctx: Seeing, moved?: Distance): Seen[] {
   const s = ctx.store.get();
-  const origin = root.getBoundingClientRect();
-  const zoom = zoomOf(s);
   const picked = new Set(s.sweep.selected);
   return s.wm.front.flatMap((w) => {
     const section = sectionOf(root, w.id, ctx);
     if (!section || section.hidden) return [];
     const p = placementOf(s, w.id);
     const held = ctx.held?.rect(w.id);
-    const z = p?.floating ? 1 : zoom;
-    const at = held ?? w.rect;
-    const box = { x: at.x * z - origin.left, y: at.y * z - origin.top, w: at.w * z, h: at.h * z };
+    const box = drawnBox(root, ctx, w);
     const goes = !held && picked.has(w.id) && p !== undefined && movable(p);
     const app = p?.app ?? w.id.split("#")[0] ?? w.id;
     const title = section.querySelector(".surface-title")?.textContent?.trim() || app;
