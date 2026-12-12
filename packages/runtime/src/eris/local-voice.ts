@@ -17,6 +17,9 @@ export interface VoiceStatus {
   /** The model's size in bytes, and how much of it is on this computer. */
   size: number;
   received: number;
+  /** Her voice, and the voices the local model offers (ADR 0618); absent from an older host. */
+  voice?: string;
+  voices?: string[];
 }
 
 export interface ErisVoiceHost {
@@ -27,7 +30,10 @@ export interface ErisVoiceHost {
   later(): Promise<VoiceStatus>;
   retry(): Promise<VoiceStatus>;
   warm?(): void;
-  speak(text: string, lang: TalkLang): Speech;
+  /** Keep `voice`, one of `voices`, as hers (ADR 0618). */
+  pick?(voice: string): Promise<VoiceStatus>;
+  /** `voice` says it in another voice than hers: a sample in Settings. */
+  speak(text: string, lang: TalkLang, voice?: string): Speech;
   /** endue AI's ear and voice while signed in (ADR 0515), where the shell reaches them. */
   cloud?: CloudVoiceHost;
 }
