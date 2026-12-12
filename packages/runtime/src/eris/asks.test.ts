@@ -121,7 +121,7 @@ describe("what Eris asks", () => {
     asksFor(d.store).add(ask("other"));
     expect(d.said).toEqual([]);
     asksFor(d.store).add(ask("mine", { urgent: true }));
-    expect(d.said).toEqual(["Shall Codex do mine?"]);
+    expect(d.said).toEqual(["Shall Codex do mine? 1 more after this one."]);
   });
 
   it("her caption and voice say how many more wait after this one (JV-17b)", () => {
@@ -129,8 +129,8 @@ describe("what Eris asks", () => {
     d.store.set((s) => ({ eris: { ...s.eris, state: "thinking" } }));
     for (const id of ["a", "b", "c"]) asksFor(d.store).add(ask(id));
     d.store.set((s) => ({ eris: { ...s.eris, state: "idle" } }));
-    expect(d.said).toEqual(["Shall Codex do a? 2 more wait after this one."]);
-    expect(d.aloud).toHaveBeenCalledWith("Shall Codex do a? 2 more wait after this one.", "en");
+    expect(d.said).toEqual(["Shall Codex do a? 2 more after this one."]);
+    expect(d.aloud).toHaveBeenCalledWith("Shall Codex do a? 2 more after this one.", "en");
   });
 
   it("all of them allows every waiting call once, only when none takes a number", async () => {

@@ -4,7 +4,7 @@ import { moveEris } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
 import { attr, h, listen } from "../shell/dom";
 import { draggable } from "../shell/drag";
-import { answerAsk } from "./ask-mount";
+import { answerAsk, onAsking } from "./ask-mount";
 import { erisText } from "./copy";
 import { BODY } from "./draw";
 import { audioContext, openMic } from "./ear";
@@ -166,7 +166,7 @@ export function mountEris(
     // (ADR 0089), and she speaks once every errand is back.
     answer: async (text) => {
       // An answer to what she asked (ADR 0621), else to what she offered (ADR 0625), is no new turn.
-      const answered = answerAsk(ctx, text) ?? answerOffer(ctx, text);
+      const answered = answerAsk(ctx, text, { spoken: true }) ?? answerOffer(ctx, text);
       if (answered) return { text: await answered };
       if (wantsHelpers(text)) {
         await ctx.runtime.commands.run("desk.eris.helpers");
@@ -311,6 +311,8 @@ export function mountEris(
   let moved = false;
   const offs = [
     ctx.ticker.add(frame),
+    // Her follow-up ear closes while she asks aloud, until echo removal (ADR 0623).
+    onAsking(ctx.store, () => talk.followLeft(ctx.ticker.now()) !== null && talk.cancel()),
     // What wakes her from rest: her state, a line, her place, the window's size, a pointer on her.
     ctx.store.watch((s) => s.eris, wake),
     watchWaiting(ctx, wake),

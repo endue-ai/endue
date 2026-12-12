@@ -1,6 +1,6 @@
 // Agents' held calls asked in words (ADR 0621): perm.approval becomes her question, the answer
 // goes back with perm.approve, and what sends or deletes takes the number on screen.
-import type { PermApprovalData } from "@endue-ai/bridge";
+import type { PermApprovalData, Permission } from "@endue-ai/bridge";
 import { afterEach, describe, expect, it } from "vitest";
 import { askDesk, settle } from "./ask-desk-test";
 import { answerAsk } from "./ask-mount";
@@ -8,6 +8,7 @@ import { approvalTier } from "./ask-words";
 import { asksFor } from "./asks";
 
 const MANAGE = { permission: "perm:manage" };
+const PUSH: Permission = { permission: "cmd:invoke", ids: ["example.notes.add"] };
 const approval = (id: string, more: Partial<PermApprovalData> = {}): PermApprovalData => ({
   approvalId: id,
   caller: "agent:codex",
@@ -50,11 +51,14 @@ describe("agents' held calls, asked in words", () => {
   it("for this conversation answers task where the call offers it, else once; never a lasting grant", async () => {
     const d = desk();
     await settle(d);
-    d.emit({ event: "perm.approval", data: approval("a-6", { task: "turn-9", always: true }) });
+    d.emit({ event: "perm.approval", data: approval("a-6", { task: "turn-9", always: PUSH }) });
     await answerAsk(d.ctx, "for this conversation");
     expect(d.calls("perm.approve")).toEqual([{ approvalId: "a-6", answer: "task", scope: MANAGE }]);
     await settle(d);
-    d.emit({ event: "perm.approval", data: approval("a-7", { always: true, untilStopApp: true }) });
+    d.emit({
+      event: "perm.approval",
+      data: approval("a-7", { always: PUSH, untilStopApp: "com.apple.Safari" }),
+    });
     await answerAsk(d.ctx, "for this conversation");
     expect(d.calls("perm.approve").at(-1)).toEqual({
       approvalId: "a-7",

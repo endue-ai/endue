@@ -75,6 +75,14 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
     description:
       'Seconds Eris keeps listening after a spoken line ran, so the next one needs no name (ADR 0601). Silence through them, "stop" or "rest" ends it; 0 turns it off.',
   },
+  "desk.eris.answer-window": {
+    kind: "integer",
+    default: 10,
+    minimum: 5,
+    maximum: 60,
+    description:
+      "Seconds after Eris finishes a question in which a spoken answer counts (ADR 0623). Later, the question waits on her HUD and a spoken yes goes to her as a new line; a typed answer counts any time.",
+  },
   "desk.eris.earcons": {
     kind: "boolean",
     default: true,
