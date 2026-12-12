@@ -54,7 +54,10 @@ not.
 * **The room** (`feed/room.ts`, `signalsOf`): the feed and the briefing read the attention state
   into the moment of ADR 0625: `meeting`, `sharing`, `presenting` as before, `speaking` as busy,
   `typing` as writing, `focus` as do-not-disturb. Both look again when the attention state
-  changes, so what waited is said as the room opens.
+  changes, so what waited is said as the room opens. Away (ADR 0631) holds like a locked screen;
+  back with more than one line held, she says how many in one line ("그동안 두 가지가 있었어요.",
+  the attention catalog's `back`) and shows their list on her HUD (`back.list`, `ctx.brief`), with
+  no offer; each counts as told. One line held is said as usual (#1350).
 * **"이런 건 말하지 마"** (`feed/quiet.ts`, `eris/offer.ts`): for the offer's two minutes after a
   line, a follower hears the next thing the person says; the words for "don't tell me about
   these" in the desk's six languages quiet that line's kind: its source, or source and kind for
