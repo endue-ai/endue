@@ -115,7 +115,7 @@ describe("one extraction, one question (#162 finding 15)", () => {
     expect(written).toEqual([]);
     expect(params("perm.revoke")).toEqual([{ grantId: "g7" }]);
     expect(view.statuses.at(-1)).toBe(
-      `Nothing was extracted: "Allow once" lets Archives write one file, and pack.zip has 3 to write. Extract again and allow it for this session.`,
+      `Nothing was extracted: "Allow once" lets Archives write one file, and pack.zip has 3 to write. Extract again and choose "Always allow".`,
     );
   });
 
