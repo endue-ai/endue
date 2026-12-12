@@ -100,8 +100,10 @@ fn said(line: &str, lang: &str, dir: &Path) -> Result<Vec<i16>, String> {
         .position(|w| w == b"data")
         .ok_or("no data in the WAV")?;
     Ok(bytes[data + 8..]
-        .chunks_exact(2)
-        .map(|b| i16::from_le_bytes([b[0], b[1]]))
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|b| i16::from_le_bytes(*b))
         .collect())
 }
 
