@@ -73,7 +73,9 @@ impl Request {
     }
 
     fn has(&self, kind: Kind, undone: bool) -> bool {
-        self.acts.iter().any(|a| a.kind == kind && a.undone == undone)
+        self.acts
+            .iter()
+            .any(|a| a.kind == kind && a.undone == undone)
     }
 }
 
@@ -153,7 +155,13 @@ impl Acts {
 
     /// One act of turn `turn`, at `at`; `routine` names a routine run's request. The request's
     /// group and name, for the act's entry on the undo stack.
-    pub(crate) fn record(&self, turn: &str, routine: Option<String>, act: Act, at: String) -> (String, String) {
+    pub(crate) fn record(
+        &self,
+        turn: &str,
+        routine: Option<String>,
+        act: Act,
+        at: String,
+    ) -> (String, String) {
         let mut state = self.lock();
         state.seq += 1;
         state.hers = Some((state.seq, Instant::now()));
@@ -249,9 +257,10 @@ impl Acts {
         let Some(request) = state.requests.iter_mut().find(|r| r.group == group) else {
             return;
         };
-        let act = request.acts.iter_mut().find(|a| {
-            a.kind == Kind::Can && a.command == command && a.undone != undone
-        });
+        let act = request
+            .acts
+            .iter_mut()
+            .find(|a| a.kind == Kind::Can && a.command == command && a.undone != undone);
         if let Some(act) = act {
             act.undone = undone;
         }
@@ -263,7 +272,10 @@ impl Acts {
         let Some(request) = state.requests.iter_mut().find(|r| r.group == group) else {
             return Vec::new();
         };
-        let left = request.acts.iter_mut().filter(|a| a.kind == Kind::Can && !a.undone);
+        let left = request
+            .acts
+            .iter_mut()
+            .filter(|a| a.kind == Kind::Can && !a.undone);
         left.map(|act| {
             act.kind = Kind::Cannot;
             act.title.clone()

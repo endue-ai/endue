@@ -59,7 +59,13 @@ function desk(answers: Record<string, unknown>, failed: Record<string, string> =
       for (const invocationId of ids) {
         const error = failed[invocationId];
         const data = error
-          ? { invocationId, id: "x", caller: "desk", ok: false, error: { code: "failed", message: error } }
+          ? {
+              invocationId,
+              id: "x",
+              caller: "desk",
+              ok: false,
+              error: { code: "failed", message: error },
+            }
           : { invocationId, id: "x", caller: "desk", ok: true };
         for (const listener of listeners) listener({ event: "cmd.answered", data } as BridgeEvent);
       }
@@ -134,13 +140,33 @@ describe("undo what she just did", () => {
   });
 
   it("reads undo, redo and what she did in the desk's languages", () => {
-    for (const line of ["되돌려", "방금 한 거 되돌려", "Undo that.", "取り消して", "撤销", "Annule ça", "Mach das rückgängig"])
+    for (const line of [
+      "되돌려",
+      "방금 한 거 되돌려",
+      "Undo that.",
+      "取り消して",
+      "撤销",
+      "Annule ça",
+      "Mach das rückgängig",
+    ])
       expect(undoIntent(line), line).toBe(UNDO_HERS);
     for (const line of ["다시 해", "Redo", "やり直して", "重做", "Refais", "Wiederhole das"])
       expect(undoIntent(line), line).toBe(REDO_HERS);
-    for (const line of ["방금 뭐 했어?", "What did you just do?", "今何したの", "你刚才做了什么", "Qu'as-tu fait ?", "Was hast du gerade gemacht?"])
+    for (const line of [
+      "방금 뭐 했어?",
+      "What did you just do?",
+      "今何したの",
+      "你刚才做了什么",
+      "Qu'as-tu fait ?",
+      "Was hast du gerade gemacht?",
+    ])
       expect(undoIntent(line), line).toBe(HER_ACTS);
-    for (const line of ["되돌려 놓은 파일 보여 줘", "undo the last commit in git", "전부 멈춰", "다시 시작"])
+    for (const line of [
+      "되돌려 놓은 파일 보여 줘",
+      "undo the last commit in git",
+      "전부 멈춰",
+      "다시 시작",
+    ])
       expect(undoIntent(line), line).toBeNull();
   });
 });

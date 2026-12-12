@@ -341,7 +341,12 @@ impl Core {
         let ok = error.is_none() && invocation.kind == Kind::Command;
         let turn = invocation.turn.as_deref().filter(|_| ok);
         let hers = turn.and_then(|turn| {
-            self.her_act(&invocation.id, &invocation.caller, turn, invocation.undo.is_some())
+            self.her_act(
+                &invocation.id,
+                &invocation.caller,
+                turn,
+                invocation.undo.is_some(),
+            )
         });
         if let (None, Some(inverse), false) =
             (&error, &invocation.undo, invocation.kind == Kind::Undo)

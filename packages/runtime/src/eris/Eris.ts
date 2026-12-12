@@ -25,7 +25,6 @@ import { mindOf } from "./mind";
 import { defineModelCommands } from "./model";
 import { voiceIf } from "./mouth";
 import { answerOffer } from "./offer";
-import { undoIntent } from "./undo-intent";
 import { atWork, Pace, pillOf, placeOf, Rest, roomOf, showRest, watchCard } from "./rest";
 import { SoulText } from "./SoulText";
 import { mountSaid } from "./said";
@@ -36,6 +35,7 @@ import { defineStop, stopAll, watchListening } from "./stop";
 import { defineSummon } from "./summon";
 import { Talk } from "./talk";
 import { mountTurns, type TurnHandle } from "./turn";
+import { undoIntent } from "./undo-intent";
 import { type Cue, louder, PULSE_TO_RIM_MS, Voice } from "./voice";
 
 const DEFAULT_TOP = 40;

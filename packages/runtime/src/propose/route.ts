@@ -12,8 +12,8 @@
  */
 import { haltIntent, RESUME_ALL, STOP_ALL } from "../eris/halt-intent";
 import { wantsHelpers } from "../eris/helper-intent";
-import { HER_ACTS, REDO_HERS, UNDO_HERS, undoIntent } from "../eris/undo-intent";
 import { isDesignRequest, isLookRequest } from "../eris/look";
+import { HER_ACTS, REDO_HERS, UNDO_HERS, undoIntent } from "../eris/undo-intent";
 import { serviceOf } from "./pack";
 import { proposalOf } from "./talk";
 

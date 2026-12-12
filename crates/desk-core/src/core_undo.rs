@@ -55,8 +55,8 @@ pub(crate) fn stays(entry: &UndoEntry, why: &BridgeError) -> bool {
 /// Whether `next` is one step with `first`: the same caller and group, both file operations (ADR
 /// 0247) or both of one request of Eris's (ADR 0655).
 fn same_group(next: &UndoEntry, first: &UndoEntry) -> bool {
-    let kind = (is_fs_op(next) && is_fs_op(first))
-        || (next.request.is_some() && first.request.is_some());
+    let kind =
+        (is_fs_op(next) && is_fs_op(first)) || (next.request.is_some() && first.request.is_some());
     first.group.is_some() && next.group == first.group && next.caller == first.caller && kind
 }
 
@@ -271,7 +271,8 @@ impl Core {
             })
         } else {
             let args = entry.args.clone();
-            let invocation = self.start_invocation(caller, scope, &entry.command, args, Kind::Redo)?;
+            let invocation =
+                self.start_invocation(caller, scope, &entry.command, args, Kind::Redo)?;
             self.regroup(&invocation, entry);
             Ok(Some(invocation))
         };

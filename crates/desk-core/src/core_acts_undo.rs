@@ -11,8 +11,8 @@ use desk_bridge::{
 };
 use serde_json::Value;
 
-use crate::agents::agent_caller;
 use crate::agent_tools::ERIS;
+use crate::agents::agent_caller;
 use crate::core_acts::{Act, Kind, kind_of};
 use crate::core_undo::stays;
 use crate::handler::{Answer, Core, error, json};
@@ -79,7 +79,11 @@ impl Core {
         let info = self.command(id);
         let kind = kind_of(id, info.as_ref(), undoable)?;
         let title = info.map_or_else(|| id.to_owned(), |info| info.title);
-        let routine = self.routines.turns().get(turn).map(|a| a.routine.name.clone());
+        let routine = self
+            .routines
+            .turns()
+            .get(turn)
+            .map(|a| a.routine.name.clone());
         let act = Act {
             command: id.to_owned(),
             title,
@@ -147,7 +151,11 @@ impl Core {
         }
         answer.invocations = (!ran.invocations.is_empty()).then_some(ran.invocations);
         answer.error = ran.error;
-        let newest = if redo { ran.done.last() } else { ran.done.first() };
+        let newest = if redo {
+            ran.done.last()
+        } else {
+            ran.done.first()
+        };
         if let Some(newest) = newest {
             self.undone(RUNTIME, newest, redo);
         }
@@ -170,7 +178,10 @@ impl Core {
         };
         let mut titles: Vec<String> = later
             .iter()
-            .map(|e| self.command(&e.command).map_or_else(|| e.command.clone(), |c| c.title))
+            .map(|e| {
+                self.command(&e.command)
+                    .map_or_else(|| e.command.clone(), |c| c.title)
+            })
             .collect();
         titles.dedup();
         titles

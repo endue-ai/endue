@@ -64,7 +64,7 @@ function desk(helpers: Helper[] = [], speaking = false) {
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
-    call: vi.fn(async (_method: string, _params: unknown) => ({ halted: true })),
+    call: vi.fn(async (_method: string, _params?: unknown): Promise<unknown> => ({ halted: true })),
   };
   const off = mountHalt(ctx, core as never, {
     speak: (line) => {

@@ -14,9 +14,9 @@ use common::Echo;
 use desk_bridge::ErrorCode;
 use desk_computer::input::Event;
 use desk_computer::keys::Key;
+use her::*;
 use serde_json::{Value, json};
 use support::*;
-use her::*;
 
 const LINE: &str = "Tidy my windows, send Mina the notes and go dark";
 
@@ -122,7 +122,10 @@ fn later_changes_of_others_stay_unless_they_touch_the_same_thing() {
     assert!(undone.get("after").is_none());
     answer_invoked(&core, &deliveries);
     let theirs = undo_stack(&core, false);
-    assert_eq!(theirs["undone"]["command"], TINT, "theirs is still on the stack");
+    assert_eq!(
+        theirs["undone"]["command"], TINT,
+        "theirs is still on the stack"
+    );
     assert_eq!(theirs["undone"]["caller"], "desk");
     answer_invoked(&core, &deliveries);
 
@@ -144,7 +147,11 @@ fn only_the_desk_undoes_hers_or_reads_her_acts() {
     for caller in [TIDY, "agent:eris", "cli"] {
         for method in ["brain.undo", "brain.acts"] {
             let refused = call(&core, caller, method, json!({})).unwrap_err();
-            assert_eq!(refused.code, ErrorCode::PermissionDenied, "{caller} {method}");
+            assert_eq!(
+                refused.code,
+                ErrorCode::PermissionDenied,
+                "{caller} {method}"
+            );
         }
     }
 }
@@ -153,7 +160,10 @@ fn only_the_desk_undoes_hers_or_reads_her_acts() {
 fn what_she_did_lists_her_acts_newest_first() {
     let echo = Echo::start();
     let home = home("undo-hers-acts");
-    let brain = script(&echo, vec![vec![TINT], vec![TILE, SEND, SHOW, PEEK], vec![TILE, TINT]]);
+    let brain = script(
+        &echo,
+        vec![vec![TINT], vec![TILE, SEND, SHOW, PEEK], vec![TILE, TINT]],
+    );
     let (core, deliveries) = core_on(brain, &home, None);
     ask(&core, &deliveries, "Go dark");
     ask(&core, &deliveries, LINE);
@@ -192,7 +202,10 @@ fn what_she_did_lists_her_acts_newest_first() {
     wait_for(&deliveries, "cmd.invoked");
     call(&core, "desk", "brain.halt", json!({})).unwrap();
     let stopped = acts(&core);
-    assert_eq!(stopped["requests"][0]["request"], "Tile and tint", "{stopped}");
+    assert_eq!(
+        stopped["requests"][0]["request"], "Tile and tint",
+        "{stopped}"
+    );
     assert_eq!(stopped["requests"][0]["stopped"], true);
     assert_eq!(stopped["requests"][0]["acts"][0]["undo"], "can");
     assert!(stopped["requests"][1].get("stopped").is_none());

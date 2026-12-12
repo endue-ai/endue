@@ -197,7 +197,11 @@ pub fn core_on(
     let core = Arc::new(core);
     core.route_tools();
     grant(&core, "desk", json!({ "permission": "brain:converse" }));
-    grant(&core, "desk", json!({ "permission": "cmd:invoke", "ids": ["*"] }));
+    grant(
+        &core,
+        "desk",
+        json!({ "permission": "cmd:invoke", "ids": ["*"] }),
+    );
     grant(&core, "desk", manage());
     for command in commands.as_array().unwrap() {
         let params = json!({ "id": command["id"], "title": command["title"] });
@@ -240,10 +244,11 @@ pub fn play(core: &Core, deliveries: &Receiver<Delivery>, turn: &str) -> Vec<Str
                     "scope": manage() });
                 call(core, "desk", "perm.approve", params).unwrap();
             }
-            Some("brain.turn") if data["turnId"] == turn => {
-                if data["kind"] == "completed" || data["kind"] == "error" {
-                    return invoked;
-                }
+            Some("brain.turn")
+                if data["turnId"] == turn
+                    && (data["kind"] == "completed" || data["kind"] == "error") =>
+            {
+                return invoked;
             }
             _ => {}
         }
@@ -269,7 +274,11 @@ pub fn answer_invoked(core: &Core, deliveries: &Receiver<Delivery>) -> Vec<Value
 }
 
 pub fn undo_hers(core: &Core, redo: bool) -> Value {
-    let params = if redo { json!({ "redo": true }) } else { json!({}) };
+    let params = if redo {
+        json!({ "redo": true })
+    } else {
+        json!({})
+    };
     call(core, "desk", "brain.undo", params).unwrap()
 }
 
