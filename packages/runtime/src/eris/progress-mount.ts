@@ -9,6 +9,7 @@
 import type { BridgeClient } from "@endue-ai/bridge";
 import type { ShellCtx } from "../shell/context";
 import type { Store } from "../shell/state";
+import { asksFor } from "./asks";
 import { erisText } from "./copy";
 import { offersFor } from "./offer";
 import { PROGRESS_COMMAND } from "./progress";
@@ -76,7 +77,9 @@ export function mountProgress(
       const writing = s.composer.open && s.composer.text.trim() !== "";
       return (ctx.attention?.now().voice ?? true) && !writing && s.eris.state !== "listening";
     },
-    waiting: () => offersFor(store).pending(ctx.wall()) !== undefined,
+    // Her question in front of the person (ADR 0621) or her offer (ADR 0625) goes first.
+    waiting: () =>
+      asksFor(store).asked() !== undefined || offersFor(store).pending(ctx.wall()) !== undefined,
     ...(parts.speak ? { speak: parts.speak } : {}),
     show: parts.show,
     ...(parts.announce ? { announce: parts.announce } : {}),

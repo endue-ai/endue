@@ -1,14 +1,17 @@
 /**
  * When Eris speaks first (ADR 0630). A line offered to the gate is said at once while her voice is
- * free; while the person is in a meeting, shares or presents the screen, speaks, types in a burst or
- * has do-not-disturb on, it is held, and an urgent one shows without a sound (unless her HUD is
- * hidden for a shared screen). What was held is said when her voice is free again: at the next
- * pause, as it was; after a meeting, sharing, presenting or focus, more than one becomes one line.
- * A held line whose subject no longer stands (`stands()` false) is dropped. Lane P's speak-up
- * sends her lines here; this module decides only when.
+ * free; while the person is in a meeting, shares or presents the screen, speaks, types in a burst,
+ * has do-not-disturb on or is away, it is held, and an urgent one shows without a sound (unless her
+ * HUD is hidden for a shared screen). What was held is said when her voice is free again: at the
+ * next pause, as it was; after a meeting, sharing, presenting or focus, more than one becomes one
+ * line. Back from away (ADR 0631), more than one becomes one short line ("그동안 세 가지가
+ * 있었어요.") and their list shows on her HUD (`brief`). A held line whose subject no longer stands
+ * (`stands()` false) is dropped. The parts that speak first send their lines here (`gateFor`);
+ * this module decides only when.
  */
 import type { AttentionSignal, AttentionState, Language } from "@endue-ai/bridge";
-import { attentionText } from "./copy";
+import type { ShellCtx } from "../shell/context";
+import { attentionText, thingsText } from "./copy";
 import { type Attention, LONG } from "./state";
 
 /** A line she would say first. */
@@ -37,6 +40,8 @@ export interface GateOut {
   say(line: string): void;
   /** Show a line without a sound. */
   show(line: string): void;
+  /** Show a line on her HUD for a while, as the list of what came up while the person was away. */
+  brief?(line: string): void;
 }
 
 export class Gate {
@@ -94,7 +99,27 @@ export class Gate {
     }
     const lang = this.lang();
     const list = lines.map((l) => l.short ?? l.line).join(", ");
-    const after = through.includes("meeting") ? "after.meeting" : "after.away";
-    this.out.say(attentionText(lang, after, { count: lines.length, list }));
+    const things = thingsText(lang, lines.length);
+    if (through.includes("away") && !through.includes("meeting")) {
+      this.out.say(attentionText(lang, "back", { things }));
+      this.out.brief?.(attentionText(lang, "back.list", { list }));
+      return;
+    }
+    const after = through.includes("meeting") ? "after.meeting" : "after.busy";
+    this.out.say(attentionText(lang, after, { things, list }));
   }
+}
+
+/**
+ * The gate for a part of the desk that speaks first: its lines said by `say`, an urgent one shown
+ * on her HUD without a sound, and the list after the person was away shown there too. Undefined on
+ * a desk that does not read the room.
+ */
+export function gateFor(
+  ctx: Pick<ShellCtx, "attention" | "brief" | "store">,
+  say: (line: string) => void,
+): Gate | undefined {
+  if (!ctx.attention) return undefined;
+  const brief = (line: string) => ctx.brief?.(line);
+  return new Gate(ctx.attention, { say, show: brief, brief }, () => ctx.store.get().lang);
 }

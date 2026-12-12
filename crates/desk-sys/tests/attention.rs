@@ -1,5 +1,5 @@
-//! Acceptance tests of #1281 for desk-sys's attention sensor (ADR 0630): the fake answers what a
-//! test sets, and this computer's sensor reads without failing, answering `None` for what its OS
+//! Acceptance tests of #1281 and #1283 for desk-sys's attention sensor (ADR 0630, ADR 0631): the
+//! fake answers what a test sets, lock and sleep included, and this computer's sensor reads without failing, answering `None` for what its OS
 //! cannot tell.
 
 use std::time::Duration;
@@ -27,6 +27,22 @@ fn the_fake_answers_what_it_is_told() {
     assert_eq!(second.screen_captured, Some(true));
     assert_eq!(second.idle, Some(Duration::from_secs(3)));
     assert_eq!(fake.reads(), 2);
+}
+
+#[test]
+fn the_fake_tells_lock_and_sleep() {
+    let fake = FakeSensor::new(Readings {
+        locked: Some(true),
+        ..Readings::default()
+    });
+    assert_eq!(fake.read().locked, Some(true));
+    assert_eq!(fake.read().asleep, None);
+    fake.change(|r| {
+        r.locked = Some(false);
+        r.asleep = Some(true);
+    });
+    let read = fake.read();
+    assert_eq!((read.locked, read.asleep), (Some(false), Some(true)));
 }
 
 #[test]

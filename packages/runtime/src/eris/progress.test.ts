@@ -129,9 +129,9 @@ describe('"how far along?"', () => {
     ])
       expect(asksProgress(line), line).toBe(true);
     expect(asksProgress("오늘 날씨 알려 줘")).toBe(false);
-    expect(asksProgress("어디까지 했는지 보고서로 정리해서 팀 채널에 올리고 메일로도 보내 줘")).toBe(
-      false,
-    );
+    expect(
+      asksProgress("어디까지 했는지 보고서로 정리해서 팀 채널에 올리고 메일로도 보내 줘"),
+    ).toBe(false);
   });
 
   it("is answered with the count, the percentage, the step and the time", () => {

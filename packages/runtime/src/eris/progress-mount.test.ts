@@ -11,6 +11,7 @@ import { OPEN } from "../attention/state";
 import type { CommandSpec } from "../commands";
 import type { ShellCtx } from "../shell/context";
 import { emptyState, Store } from "../shell/state";
+import { asksFor } from "./asks";
 import { offersFor } from "./offer";
 import { followRoutineRuns, mountProgress, tellProgress } from "./progress-mount";
 
@@ -89,7 +90,9 @@ describe("desk.eris.progress", () => {
     expect(spec?.agent?.description).toMatch(/three or more steps/);
     expect(spec?.run({ total: 3 }, {} as never)).toEqual({ shown: false });
     d.mounted.board.begin(false);
-    expect(spec?.run({ total: 3, done: 1, step: "메일 정리" }, {} as never)).toEqual({ shown: true });
+    expect(spec?.run({ total: 3, done: 1, step: "메일 정리" }, {} as never)).toEqual({
+      shown: true,
+    });
     expect(d.cards.at(-1)).toEqual({ text: "3개 중 1개 · 33% · 메일 정리", percent: 33 });
   });
 
@@ -124,11 +127,33 @@ describe("the room and the person", () => {
 
   it("waits while her offer waits for an answer", () => {
     const d = desk();
-    offersFor(d.store).ask({ id: "o", until: 60_000, yes: () => {}, no: () => {}, later: () => {} });
+    offersFor(d.store).ask({
+      id: "o",
+      until: 60_000,
+      yes: () => {},
+      no: () => {},
+      later: () => {},
+    });
     d.mounted.board.begin(true);
     d.at(9000);
     expect(d.spoken).toEqual([]);
     expect(d.told).toEqual([]);
+  });
+});
+
+describe("her question first", () => {
+  it("says nothing while her question waits in front of the person", () => {
+    const d = desk();
+    const asks = asksFor(d.store);
+    const ask = { id: "approval:a1", kind: "approval", tier: 2, line: "보낼까요?" } as const;
+    asks.add(ask);
+    asks.put(ask);
+    d.mounted.board.begin(true);
+    d.at(9000);
+    expect(d.spoken).toEqual([]);
+    asks.drop("approval:a1");
+    d.at(10_000);
+    expect(d.spoken).toEqual(["아직 하고 있어요."]);
   });
 });
 
@@ -160,7 +185,13 @@ describe("routine runs", () => {
         return () => {};
       },
     });
-    const run = { runId: "r", routineId: "a", name: "아침 정리", start: "person", state: "running" };
+    const run = {
+      runId: "r",
+      routineId: "a",
+      name: "아침 정리",
+      start: "person",
+      state: "running",
+    };
     listener({
       event: "routines.changed",
       data: { run: { ...run, startedAt: "", calls: 0, did: [], waits: [] } },
