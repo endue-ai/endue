@@ -1,0 +1,178 @@
+{
+  "desk.search": {
+    "en": ["search", "find anything", "look up"],
+    "ko": ["검색", "찾아 줘", "데스크 검색"],
+    "ja": ["検索", "探して"],
+    "zh": ["搜索", "查找"],
+    "fr": ["rechercher", "chercher"],
+    "de": ["suchen", "finden"]
+  },
+  "desk.undo": {
+    "en": ["undo", "take back"],
+    "ko": ["실행 취소", "되돌리기", "방금 거 취소"],
+    "ja": ["元に戻す", "取り消し"],
+    "zh": ["撤销", "撤回"],
+    "fr": ["annuler", "défaire"],
+    "de": ["rückgängig", "widerrufen"]
+  },
+  "desk.redo": {
+    "en": ["redo", "do again"],
+    "ko": ["다시 실행", "다시 하기"],
+    "ja": ["やり直し", "やり直す"],
+    "zh": ["重做", "恢复操作"],
+    "fr": ["rétablir", "refaire"],
+    "de": ["wiederholen", "wiederherstellen"]
+  },
+  "desk.processes": {
+    "en": ["processes", "memory use", "what is running"],
+    "ko": ["프로세스", "메모리 사용량", "실행 중인 것"],
+    "ja": ["プロセス", "メモリ使用量"],
+    "zh": ["进程", "内存占用"],
+    "fr": ["processus", "mémoire utilisée"],
+    "de": ["Prozesse", "Speicherverbrauch"]
+  },
+  "desk.clipboard.read": {
+    "en": ["clipboard", "what I copied"],
+    "ko": ["클립보드", "복사한 거", "복사한 내용"],
+    "ja": ["クリップボード", "コピーしたもの"],
+    "zh": ["剪贴板", "复制的内容"],
+    "fr": ["presse-papiers", "texte copié"],
+    "de": ["Zwischenablage", "kopierter Text"]
+  },
+  "desk.clipboard.write": {
+    "en": ["copy", "copy to clipboard"],
+    "ko": ["복사", "복사해 줘", "클립보드에 넣기"],
+    "ja": ["コピー", "コピーして"],
+    "zh": ["复制", "复制到剪贴板"],
+    "fr": ["copier", "copier dans le presse-papiers"],
+    "de": ["kopieren", "in die Zwischenablage"]
+  },
+  "desk.apps.list": {
+    "en": ["installed apps", "list apps"],
+    "ko": ["설치된 앱", "앱 목록"],
+    "ja": ["インストール済みアプリ", "アプリ一覧"],
+    "zh": ["已安装的应用", "应用列表"],
+    "fr": ["apps installées", "liste des apps"],
+    "de": ["installierte Apps", "App-Liste"]
+  },
+  "desk.apps.turn-off": {
+    "en": ["turn off app", "disable app"],
+    "ko": ["앱 끄기", "앱 비활성화"],
+    "ja": ["アプリをオフ", "アプリを無効化"],
+    "zh": ["关闭应用", "停用应用"],
+    "fr": ["désactiver une app", "éteindre une app"],
+    "de": ["App ausschalten", "App deaktivieren"]
+  },
+  "desk.apps.open": {
+    "en": ["open app", "launch", "show app"],
+    "ko": ["앱 열기", "열어 줘", "실행"],
+    "ja": ["アプリを開く", "起動"],
+    "zh": ["打开应用", "启动"],
+    "fr": ["ouvrir une app", "lancer"],
+    "de": ["App öffnen", "starten"]
+  },
+  "endue.permissions.grants": {
+    "en": ["permissions", "grants", "access"],
+    "ko": ["권한", "권한 목록", "허용한 것"],
+    "ja": ["権限", "許可一覧"],
+    "zh": ["权限", "授权列表"],
+    "fr": ["autorisations", "permissions"],
+    "de": ["Berechtigungen", "Freigaben"]
+  },
+  "endue.permissions.revoke": {
+    "en": ["revoke permission", "take away access"],
+    "ko": ["권한 취소", "권한 회수"],
+    "ja": ["権限を取り消す", "許可を取り消す"],
+    "zh": ["撤销权限", "收回授权"],
+    "fr": ["retirer une autorisation", "révoquer"],
+    "de": ["Berechtigung entziehen", "Zugriff entziehen"]
+  },
+  "desk.files.open": {
+    "en": ["open file", "file"],
+    "ko": ["파일 열기", "파일"],
+    "ja": ["ファイルを開く", "ファイル"],
+    "zh": ["打开文件", "文件"],
+    "fr": ["ouvrir un fichier", "fichier"],
+    "de": ["Datei öffnen", "Datei"]
+  },
+  "desk.files.recent": {
+    "en": ["recent files", "recently opened"],
+    "ko": ["최근 파일", "최근에 연 파일"],
+    "ja": ["最近のファイル", "最近開いた"],
+    "zh": ["最近的文件", "最近打开"],
+    "fr": ["fichiers récents", "ouverts récemment"],
+    "de": ["zuletzt geöffnet", "letzte Dateien"]
+  },
+  "desk.files.save": {
+    "en": ["save file", "save"],
+    "ko": ["파일 저장", "저장"],
+    "ja": ["ファイルを保存", "保存"],
+    "zh": ["保存文件", "保存"],
+    "fr": ["enregistrer le fichier", "enregistrer"],
+    "de": ["Datei speichern", "speichern"]
+  },
+  "desk.buffers.list": {
+    "en": ["open buffers", "open files"],
+    "ko": ["열린 버퍼", "열려 있는 파일"],
+    "ja": ["開いているバッファ", "開いているファイル"],
+    "zh": ["打开的缓冲区", "打开的文件"],
+    "fr": ["tampons ouverts", "fichiers ouverts"],
+    "de": ["offene Puffer", "offene Dateien"]
+  },
+  "desk.buffers.switch": {
+    "en": ["switch buffer", "go to file"],
+    "ko": ["버퍼 전환", "파일로 가기"],
+    "ja": ["バッファを切り替え", "ファイルに切り替え"],
+    "zh": ["切换缓冲区", "切换文件"],
+    "fr": ["changer de tampon", "aller au fichier"],
+    "de": ["Puffer wechseln", "zur Datei wechseln"]
+  },
+  "desk.buffers.close": {
+    "en": ["close buffer", "close file"],
+    "ko": ["버퍼 닫기", "파일 닫기"],
+    "ja": ["バッファを閉じる", "ファイルを閉じる"],
+    "zh": ["关闭缓冲区", "关闭文件"],
+    "fr": ["fermer le tampon", "fermer le fichier"],
+    "de": ["Puffer schließen", "Datei schließen"]
+  },
+  "desk.frames.wait": {
+    "en": ["frozen", "keep waiting"],
+    "ko": ["멈춤", "좀 더 기다리기"],
+    "ja": ["応答なし", "待つ", "固まった"],
+    "zh": ["无响应", "等待", "卡住"],
+    "fr": ["ne répond pas", "attendre", "bloqué"],
+    "de": ["reagiert nicht", "warten", "hängt"]
+  },
+  "desk.frames.stop": {
+    "en": ["force stop", "frozen"],
+    "ko": ["강제 종료", "응답 없는 창 멈추기"],
+    "ja": ["強制終了", "応答なし"],
+    "zh": ["强制停止", "无响应"],
+    "fr": ["arrêt forcé", "ne répond pas"],
+    "de": ["Beenden erzwingen", "reagiert nicht"]
+  },
+  "desk.frames.reload": {
+    "en": ["reload window", "restart app", "wake up"],
+    "ko": ["새로 고침", "창 깨우기"],
+    "ja": ["再読み込み", "ウィンドウを再起動"],
+    "zh": ["重新加载", "刷新窗口"],
+    "fr": ["recharger", "relancer la fenêtre"],
+    "de": ["neu laden", "Fenster neu starten"]
+  },
+  "desk.capabilities": {
+    "en": ["what can you do"],
+    "ko": ["뭐 할 수 있어", "도움말"],
+    "ja": ["何ができる", "ヘルプ", "できること"],
+    "zh": ["你能做什么", "帮助", "功能"],
+    "fr": ["que peux-tu faire", "aide", "commandes"],
+    "de": ["was kannst du", "Hilfe", "Befehle"]
+  },
+  "endue.github.work": {
+    "en": ["github", "issues", "pull requests", "review requests"],
+    "ko": ["깃허브", "이슈", "풀 리퀘스트", "리뷰 요청"],
+    "ja": ["GitHub", "イシュー", "プルリクエスト", "レビュー依頼"],
+    "zh": ["GitHub", "议题", "拉取请求", "审查请求"],
+    "fr": ["GitHub", "tickets", "demandes de fusion", "revues"],
+    "de": ["GitHub", "Issues", "Pull Requests", "Review-Anfragen"]
+  }
+}

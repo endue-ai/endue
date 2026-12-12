@@ -1,0 +1,31 @@
+# Cutting in over Eris, by hand
+
+What a person checks on a Mac for #1270 (ADR 0610). The automated tests play recorded voices
+through synthesized rooms; real speakers, rooms, microphones and Bluetooth delays are only here.
+
+## Before
+
+- A desk signed in to endue AI with endue AI's voice on (Settings › Eris voice), the desk's language
+  Korean, then English. Her voice must come from endue AI: the local and system voices still play
+  outside the desk, and her ear stays closed while they speak.
+- The built-in speakers and microphone first, then wired headphones, then Bluetooth headphones.
+
+## Checklist
+
+| # | Do | Expect |
+| --- | --- | --- |
+| 1 | Ask something with a long answer ("오늘 일정 다 읽어 줘") and say nothing | She speaks to the end; her own voice never stops her, and the microphone indicator is on while she speaks |
+| 2 | While she speaks, say "잠깐" | She stops within a blink, and listens without asking for the microphone |
+| 3 | While she speaks, say "아니, 내일 일정" | She stops and answers "내일 일정"; "아니" is not part of what she answers |
+| 4 | While she speaks, say "멈춰" and nothing else | She stops and says nothing more |
+| 5 | Say "wait", "no" and "stop" over her in English | As in 2 to 4 |
+| 6 | While she speaks, say something that is not a cut-in ("음, 그래서") | She keeps speaking |
+| 7 | Play music at a normal level from another app while she speaks | She keeps speaking |
+| 8 | Play a talk show from another app (a TV across the room) while she speaks | She keeps speaking, even when the show says "stop" or "no" |
+| 9 | Turn endue AI's voice off and ask again; say "잠깐" over her | Her ear is closed: she does not stop (ADR 0601) |
+| 10 | Repeat 2 and 7 with Bluetooth headphones | Write down whether it works: a delay past about half a second defeats the canceller |
+
+## Write down
+
+For 2 to 5, how long from the end of the word to silence (a phone's screen recording with sound is
+enough). For 7 and 8, whether she ever stopped. Put the numbers in ADR 0610's More Information.

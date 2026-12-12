@@ -5,6 +5,7 @@ import { moveEris } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
 import { attr, h, listen } from "../shell/dom";
 import { draggable } from "../shell/drag";
+import { echoEar } from "./barge";
 import { erisText } from "./copy";
 import { BODY } from "./draw";
 import { audioContext, openMic } from "./ear";
@@ -136,7 +137,7 @@ export function mountEris(
   const erisMode = () => activeMode(ctx.store.get())?.eris;
   const told = () =>
     ctx.runtime.notify({ caller: "desk", title: erisText(ctx.store.get().lang, "voice.cloudOn") });
-  const { aloud, ear } = erisVoices(ctx.bridge.voice, erisMode, told);
+  const { aloud, ear } = erisVoices(ctx.bridge.voice, erisMode, told, ctx.bridge.audio.out);
   const speakReply: typeof aloud = (text, lang) => {
     const shell = root.closest<HTMLElement>(".shell") ?? root;
     if (ctx.bridge.voice) void offerVoice(ctx.bridge.voice, shell, lang, unmounted.signal);
@@ -200,6 +201,8 @@ export function mountEris(
     failed: (text, reason) => fail(text, reason),
     line: (text, words, pulses) => speakLine(text, words, pulses),
     voice: voiceIf(() => mannerOf(ctx.store.get()).voice, speakReply),
+    // While her voice plays through the desk, she hears the person cut in (ADR 0610).
+    cutEar: () => echoEar(ctx.bridge.audio, ctx.store.get().lang),
     setState,
     hush: () => {
       const now = ctx.ticker.now();

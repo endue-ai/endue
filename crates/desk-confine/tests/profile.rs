@@ -116,3 +116,25 @@ fn a_terminal_keychain_graphics_and_own_folders_are_written_into_the_profile() {
     assert!(profile[own..].starts_with("(subpath"));
     assert!(profile[deny..own].contains("(subpath \"/home/a/.desk\")"));
 }
+
+#[test]
+fn system_reads_are_what_programs_load_and_the_devices_they_use() {
+    let profile = seatbelt(&rules());
+    // Not the whole of `/Library` or `/dev`.
+    assert!(!profile.contains("(subpath \"/Library\")"));
+    assert!(!profile.contains("(subpath \"/dev\")"));
+    assert!(!profile.contains("Application Support"));
+    assert!(profile.contains("(subpath \"/Library/Frameworks\")"));
+    for device in [
+        "/dev/null",
+        "/dev/zero",
+        "/dev/random",
+        "/dev/urandom",
+        "/dev/tty",
+    ] {
+        assert!(
+            profile.contains(&format!("(literal \"{device}\")")),
+            "{device}"
+        );
+    }
+}

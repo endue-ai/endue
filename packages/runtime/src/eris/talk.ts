@@ -9,11 +9,13 @@
  * (issue 161). Each phase from listening on is one of her states, so the mesh flows from listening
  * to thinking to speaking. Where her name opens her ear, a line that ran keeps it open for the
  * follow-up window (ADR 0601): the next line needs no name, and silence through it ends it without a
- * word. Time comes in through `toggle(now)` and `update(now)`, so tests drive it frame by frame.
+ * word. Where her voice plays through the desk, the person can cut in over her (`barge.ts`, ADR
+ * 0610). Time comes in through `toggle(now)` and `update(now)`, so tests drive it frame by frame.
  */
 import { LANGUAGES, type Language, spokenLanguage } from "@endue-ai/bridge";
 import { wordTimes } from "../bridge/browser";
 import type { Bands } from "../bridge/types";
+import { Barge } from "./barge";
 import { erisText } from "./copy";
 import { syllablePulses } from "./mouth";
 import type { Ear, HandsFreeHeard, Opened, Reply, Speech, TalkDeps } from "./talk-types";
@@ -96,9 +98,13 @@ export class Talk {
   #window = 0;
   /** Her ear opened this turn, so a follow-up window may open after it. */
   #opened = false;
+  /** This listen follows a cut-in: silence after it ends the turn without a word. */
+  #cutIn = false;
+  readonly #barge: Barge;
 
   constructor(deps: TalkDeps) {
     this.#deps = deps;
+    this.#barge = new Barge(deps);
   }
 
   get phase(): TalkPhase {
@@ -151,6 +157,7 @@ export class Talk {
       if (said && !this.#voiceAt && now >= this.#until) {
         this.#speech = undefined;
         this.#phase = "off";
+        this.#barge.close();
         this.#again(true);
       }
     }
@@ -162,6 +169,7 @@ export class Talk {
     this.#phase = "asking";
     this.#window = window;
     this.#opened = false;
+    this.#cutIn = false;
     this.#heard = false;
     this.#partial = { text: "", since: this.#now, tried: false };
     this.#deps.hearing("");
@@ -273,6 +281,7 @@ export class Talk {
   #think(now: number): void {
     const turn = this.#turn;
     const ear = this.#ear;
+    const cutIn = this.#cutIn;
     this.#ear = undefined;
     this.#phase = "thinking";
     this.#since = now;
@@ -302,6 +311,10 @@ export class Talk {
           return;
         }
         said = made.text ?? text;
+      }
+      if (!said && cutIn) {
+        this.#lapse();
+        return;
       }
       const reply: Reply = said
         ? await this.#deps
@@ -353,10 +366,28 @@ export class Talk {
     void speech?.done.finally(() => {
       if (turn === this.#turn) this.#speech = undefined;
     });
+    if (speech) this.#barge.listen(speech, (ear) => this.#cut(turn, ear));
+  }
+
+  /** The person cut in over her (ADR 0610): what they say next is the next line, on that ear. */
+  #cut(turn: number, ear: Ear): void {
+    if (turn !== this.#turn || this.#phase !== "speaking") {
+      void ear.close().catch(() => {});
+      return;
+    }
+    this.#deps.hush();
+    this.#phase = "listening";
+    this.#window = 0;
+    this.#cutIn = true;
+    this.#heard = true;
+    this.#since = this.#lastLoud = this.#now;
+    this.#ear = ear;
+    this.#deps.setState("listening");
   }
 
   #stop(): void {
     this.#opening?.abort();
+    this.#barge.close();
     this.#turn++;
     void this.#ear?.close().catch(() => {});
     this.#ear = undefined;

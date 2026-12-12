@@ -25,6 +25,11 @@ export interface Speech {
   readonly done: Promise<void>;
   readonly waitForEnd?: boolean;
   stop(): void;
+  /**
+   * Only where her voice plays through the desk's own output (ADR 0610): an echo ear can hear the
+   * person past it, and `listener` gets the words that cut her, before `done` resolves.
+   */
+  onCut?(listener: (heard: string) => void): void;
 }
 
 export interface Reply {
@@ -96,6 +101,11 @@ export interface TalkDeps {
   line(text: string, words: WordTime[], pulses: number[]): number;
   /** Say the line aloud; null when there is no voice, or she does not speak `lang`. */
   voice(text: string, lang: Language): Speech | null;
+  /**
+   * Her ear while a line that can be cut in on plays (ADR 0610): an on-device capture with her
+   * voice taken out; null where the desk cannot take it out. Nothing it hears leaves the computer.
+   */
+  cutEar?(): Promise<Ear | null>;
   setState(state: ErisState): void;
   /** Stop the soul text and the pulses that have not left the core. */
   hush(): void;
