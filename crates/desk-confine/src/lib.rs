@@ -4,11 +4,13 @@
 //! the hosts it was granted, through a proxy the desk runs for it, or to none. The OS enforces it: on
 //! macOS the system sandbox (Seatbelt) with a profile written from the grants. Its children are
 //! confined with it. Refused reads, writes and connections are reported with their path or host.
-//! Elsewhere `availability` answers no isolation and nothing is confined yet.
+//! Elsewhere `availability` answers no isolation: nothing is confined yet, and a program an agent,
+//! an MCP server or a routine would start waits for the person to let it run unconfined (ADR 0691).
 
 use std::fmt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 mod launch;
 pub mod profile;
@@ -163,13 +165,26 @@ impl Availability {
 /// The macOS program that applies a sandbox profile and then runs the program.
 pub const SANDBOX_EXEC: &str = "/usr/bin/sandbox-exec";
 
+/// Set by `pretend_unavailable`: this process answers as a system that cannot confine.
+static UNAVAILABLE: AtomicBool = AtomicBool::new(false);
+
 /// How this system confines a process.
 pub fn availability() -> Availability {
+    if UNAVAILABLE.load(Ordering::Relaxed) {
+        return Availability::None;
+    }
     if cfg!(target_os = "macos") && Path::new(SANDBOX_EXEC).is_file() {
         Availability::Seatbelt
     } else {
         Availability::None
     }
+}
+
+/// From now on this process answers `Availability::None`, as Linux and Windows do today: for tests
+/// of what the desk does where nothing confines. It only takes confinement away, never claims it.
+#[doc(hidden)]
+pub fn pretend_unavailable() {
+    UNAVAILABLE.store(true, Ordering::Relaxed);
 }
 
 /// The macOS app a program is inside of (`…/Name.app`), whose frameworks and resources it may read.

@@ -87,7 +87,7 @@ impl Core {
             Some(path) => self.resolve(path)?,
             None => self.home().to_path_buf(),
         };
-        let confined = self.spawn_confinement(caller, &mut params);
+        let confined = self.spawn_confinement(caller, &mut params)?;
         let options = SpawnOptions {
             program: params.command.clone(),
             args: params.args.unwrap_or_default(),

@@ -235,6 +235,11 @@ fn the_apps_ask_and_work_for_an_agent_run_confined_to_the_agent() {
             Decision::Confined(ERIS.to_owned()),
             "{command}"
         );
+        // Where nothing confines, the spawn waits for the person's "run it unconfined" instead
+        // (ADR 0691, `confine_unavailable.rs`).
+        if desk_confine::availability() == desk_confine::Availability::None {
+            continue;
+        }
         // The app spawns on its own grant: naming the invocation only narrows what runs.
         let spawned = call(
             &core,
