@@ -1,0 +1,10 @@
+{
+  "erisCard.cmdCard": "Eris · Afficher une carte",
+  "erisCard.cmdKeep": "Eris · Garder la dernière carte comme vue",
+  "erisCard.cmdRemove": "Eris · Retirer la vue d’une carte gardée",
+  "erisCard.label": "Carte d’Eris",
+  "erisCard.untitled": "Carte d’Eris",
+  "erisCard.hint": "Dites « garde-la » pour la garder comme vue.",
+  "erisCard.kept": "Eris a gardé la carte comme vue : {where}",
+  "erisCard.undo": "Annuler"
+}

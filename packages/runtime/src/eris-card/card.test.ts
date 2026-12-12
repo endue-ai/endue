@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Her answer card (ADR 0636): an answer easier seen than said comes as a short-lived card in her card
+// Her answer card (ADR 0637): an answer easier seen than said comes as a short-lived card in her card
 // beside her: a title, Markdown text, a small table and a chart drawn by <desk-universal-view>.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { mountSaid } from "../eris/said";
@@ -12,13 +12,13 @@ type Run = (args?: unknown, from?: unknown) => unknown;
 function desk() {
   document.body.replaceChildren();
   const commands = new Map<string, Run>();
-  const specs = new Map<string, { agent?: { readOnly?: boolean; args?: unknown } }>();
+  const specs = new Map<string, { run: Run; agent?: { readOnly?: boolean } }>();
   const ctx = {
     store: new Store(emptyState("en")),
     wall: () => Date.parse("2026-12-12T10:00:00Z"),
     runtime: {
       commands: {
-        define: (id: string, spec: { run: Run }) => {
+        define: (id: string, spec: { run: Run; agent?: { readOnly?: boolean } }) => {
           commands.set(id, spec.run);
           specs.set(id, spec);
           return () => commands.delete(id);

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// Keeping her card (ADR 0636): asked in words ("keep it"), desk.eris.card.keep saves the last card
+// Keeping her card (ADR 0637): asked in words ("keep it"), desk.eris.card.keep saves the last card
 // as a universal view, or a page of one section per part, and opens it with a notice and Undo.
 import { describe, expect, it } from "vitest";
 import universal from "../../../../specs/view/v0/universal.schema.json";
@@ -95,7 +95,8 @@ describe("keeping her card", () => {
       id,
       notice: { action: { command: REMOVE, args: { id } } },
     });
-    expect(String((open?.[1] as { notice: { text: string } }).notice.text)).toContain(where);
+    const notice = (open?.[1] as { notice?: { text?: string } } | undefined)?.notice;
+    expect(String(notice?.text)).toContain(where);
 
     // Undo: the view leaves the screen and its file goes.
     await d.run(REMOVE, { id });

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { openShell, step } from "./shell-helpers";
 
-// Her answer card at the app's 1280×800 (ADR 0636): desk.eris.card, as her brain calls it, shows a
+// Her answer card at the app's 1280×800 (ADR 0637): desk.eris.card, as her brain calls it, shows a
 // two-series chart in her card beside her, inside the desk, with a line per series and a legend.
 test.use({ viewport: { width: 1280, height: 800 } });
 
