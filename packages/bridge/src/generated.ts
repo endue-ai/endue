@@ -3783,6 +3783,58 @@ export interface AppChangedData {
 /** What happened to the app. */
 export type AppChange = "installed" | "updated" | "removed" | "enabled" | "disabled";
 
+/** The attention state now. Only the runtime may call it: forbidden to every other caller. */
+export interface AttentionGetRequest {
+  id: RequestId;
+  method: "attention.get";
+  params: AttentionGetParams;
+}
+
+/** Parameters of attention.get. */
+export type AttentionGetParams = Record<string, never>;
+
+/** Result of attention.get. */
+export interface AttentionGetResult {
+  state: AttentionState;
+}
+
+/** What the desk tells of the person now, and what it means for Eris. A signal whose switch (the desk setting eris.attention.<signal>) is off is never active. */
+export interface AttentionState {
+  /** The signals that hold now, in the order of AttentionSignal. */
+  active: AttentionSignal[];
+  /** The signals this computer cannot tell now (no way on this OS, or nothing to read them from, as speaking while nothing listens). */
+  unknown: AttentionSignal[];
+  /** Whether she may speak aloud first now: false while meeting, sharing, presenting, speaking, typing or focus holds. */
+  voice: boolean;
+  /** Whether her HUD may show now: false while sharing holds and the desk setting eris.attention.while-sharing is nothing. */
+  hud: boolean;
+  /** The meeting app's name, while meeting holds and the desk knows it. */
+  app?: string;
+  /** When the state last changed (RFC 3339). */
+  since: string;
+}
+
+/** What the desk tells of the person: meeting (a meeting app in front, or the microphone or camera used by another app), sharing (the screen shared or recorded), presenting (another app full screen in front), speaking (a voice in the desk's own microphone), typing (keys in a burst), focus (the desk's or the OS's do-not-disturb) and idle (no input for a minute). */
+export type AttentionSignal =
+  | "meeting"
+  | "sharing"
+  | "presenting"
+  | "speaking"
+  | "typing"
+  | "focus"
+  | "idle";
+
+/** The attention state changed. Reaches the runtime alone. */
+export interface AttentionChangedEvent {
+  event: "attention.changed";
+  data: AttentionChangedData;
+}
+
+/** Payload of attention.changed. */
+export interface AttentionChangedData {
+  state: AttentionState;
+}
+
 /** Start capturing the microphone. With transcribe, audio.heard events carry the words heard on this computer: unsupported when no on-device recogniser serves the language, forbidden when the OS refuses speech recognition; nothing opens for either. With wakeWord, only the on-device wake engine hears the capture until her name is said (ADR 0503): no audio.frame and no audio.heard reach the caller before it, and the recogniser does not run; then audio.wake comes once, and the frames and words of the line follow until the caller stops the capture. A wake capture is 16000 Hz; with no saying learned (audio.wake.learn) it is not_found and nothing opens. */
 export interface AudioCaptureStartRequest {
   id: RequestId;
@@ -4968,7 +5020,8 @@ export type BridgeRequest =
   | PhoneStatusRequest
   | PhoneSetEnabledRequest
   | PhonePairRequest
-  | PhoneUnpairRequest;
+  | PhoneUnpairRequest
+  | AttentionGetRequest;
 
 /** The answer to one request: a result, or an error. */
 export type BridgeResponse = BridgeSuccess | BridgeFailure;
@@ -5069,7 +5122,8 @@ export type BridgeEvent =
   | WebChangedEvent
   | RoutinesChangedEvent
   | McpChangedEvent
-  | PhoneChangedEvent;
+  | PhoneChangedEvent
+  | AttentionChangedEvent;
 
 /** Describe what the caller can bind, show and run. */
 export interface CatalogGetRequest {
@@ -13592,6 +13646,7 @@ export interface BridgeMethodMap {
   "phone.setEnabled": { params: PhoneSetEnabledParams; result: PhoneSetEnabledResult };
   "phone.pair": { params: PhonePairParams; result: PhonePairResult };
   "phone.unpair": { params: PhoneUnpairParams; result: PhoneUnpairResult };
+  "attention.get": { params: AttentionGetParams; result: AttentionGetResult };
 }
 
 /** A bridge method name. */
@@ -13906,4 +13961,5 @@ export const BRIDGE_METHODS = [
   "phone.setEnabled",
   "phone.pair",
   "phone.unpair",
+  "attention.get",
 ] as const satisfies readonly BridgeMethod[];

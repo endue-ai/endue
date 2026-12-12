@@ -335,7 +335,8 @@
         { "$ref": "phone.schema.json#/$defs/PhoneStatusRequest" },
         { "$ref": "phone.schema.json#/$defs/PhoneSetEnabledRequest" },
         { "$ref": "phone.schema.json#/$defs/PhonePairRequest" },
-        { "$ref": "phone.schema.json#/$defs/PhoneUnpairRequest" }
+        { "$ref": "phone.schema.json#/$defs/PhoneUnpairRequest" },
+        { "$ref": "attention.schema.json#/$defs/AttentionGetRequest" }
       ]
     },
     "BridgeResponse": {
@@ -452,7 +453,8 @@
         { "$ref": "web.schema.json#/$defs/WebChangedEvent" },
         { "$ref": "routines.schema.json#/$defs/RoutinesChangedEvent" },
         { "$ref": "mcp.schema.json#/$defs/McpChangedEvent" },
-        { "$ref": "phone.schema.json#/$defs/PhoneChangedEvent" }
+        { "$ref": "phone.schema.json#/$defs/PhoneChangedEvent" },
+        { "$ref": "attention.schema.json#/$defs/AttentionChangedEvent" }
       ]
     }
   }

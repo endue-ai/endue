@@ -1,4 +1,6 @@
 /** A runtime-owned system settings window. No app or shell is required to open it. */
+
+import { attentionRows } from "../attention/rows";
 import type { Preferences } from "../core/preferences";
 import { canonical, comboOf } from "../input";
 import { installMarketTools } from "../policies/app-tools";
@@ -63,14 +65,15 @@ export function installSettingsWindow(
   let voice: ReturnType<typeof voiceSettings> | undefined;
   let hearing: ReturnType<typeof hearingSettings> | undefined;
   let keyboard: ReturnType<typeof mountKeyboard> | undefined;
+  let attention: ReturnType<typeof attentionRows> | undefined;
   let market: ReturnType<typeof mountMarket> | undefined;
   let pane: { el: HTMLElement; dispose(): void } | undefined; // one nothing reaches into
   let focus: ConnectionsFocus = {};
   // Who is signed in to endue, first in the sidebar: its one way to the account's settings (#993).
   const identity = mountAccountIdentity(ctx.bridge, language, () => navigate("account"));
   const panels = () => {
-    for (const shown of [voice, hearing, keyboard, market, pane]) shown?.dispose();
-    voice = hearing = keyboard = market = pane = undefined;
+    for (const shown of [voice, hearing, keyboard, attention, market, pane]) shown?.dispose();
+    voice = hearing = keyboard = attention = market = pane = undefined;
   };
   const close = () => {
     if (!dialog.open) return;
@@ -212,7 +215,9 @@ export function installSettingsWindow(
       if (selected === "voice") {
         voice = ctx.voice && voiceSettings(ctx.voice, language);
         hearing = ctx.hearing && hearingSettings(ctx.hearing, language);
-        const more = [voice?.el, hearing?.el].filter((el) => el !== undefined);
+        // When she speaks (ADR 0630): the room as the core reads it, and a switch per signal.
+        attention = attentionRows({ settings, bridge: ctx.bridge, language });
+        const more = [attention.el, voice?.el, hearing?.el].filter((el) => el !== undefined);
         pane = mountErisVoiceSettings({ settings, commands, language, navigate, more });
         return [pane.el];
       }

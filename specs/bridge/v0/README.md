@@ -1234,3 +1234,15 @@ answered, every request of a phone, served or refused, is a `perm` log entry of 
 what a phone says goes to Eris as the person's own line. `phone.changed` tells the runtime of each
 change (`paired` names a phone that just paired). Only the runtime calls and hears them; every other
 caller is `permission_denied`, and a desk that cannot serve the page answers `unsupported`.
+
+**attention.get** (ADR 0630) answers what the desk tells of the person now, so Eris knows when to
+speak, when only to show and when to wait: the `active` signals (`meeting`: a meeting app in front, or
+the microphone or camera used by another app; `sharing`: the screen shared or recorded; `presenting`:
+another app full screen in front; `speaking`: a voice in the desk's own microphone; `typing`: keys in
+a burst; `focus`: the desk's or the OS's do-not-disturb; `idle`: no input for a minute), the signals
+this computer cannot tell (`unknown`), whether she may speak first aloud (`voice`) and show her HUD
+(`hud`), the meeting `app` when known, and `since`. A signal counts after it held for a moment and
+ends after a pause, and a signal whose desk setting `eris.attention.<signal>` is off never holds.
+`attention.changed` carries each change. Only on/off flags and the levels a capture already computes
+are read; no audio, camera or screen frame is read or kept. Only the runtime calls and hears them;
+every other caller is `forbidden`.

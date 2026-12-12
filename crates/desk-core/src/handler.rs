@@ -151,6 +151,8 @@ pub struct Core {
     pub(crate) phone: crate::core_phone::Seat,
     /// Hand gestures in front of the camera (ADR 0510): the tracker, its tracking and the pointer.
     pub(crate) hands: crate::core_hands::Hands,
+    /// Reading the room (ADR 0630): the sensor, the microphone's meter and the state now.
+    pub(crate) attention: crate::core_attention::Seat,
     pub(crate) themes: crate::core_themes::Themes,
     /// The look in force for the compositor (theme.tokens, ADR 0146).
     pub(crate) theme_tokens: crate::theme::ThemeTokens,
@@ -239,6 +241,7 @@ impl Core {
             mcp: Default::default(),
             phone: Default::default(),
             hands: Default::default(),
+            attention: Default::default(),
             themes: Default::default(),
             theme_tokens: Default::default(),
             snapshots: Default::default(),
