@@ -31,6 +31,7 @@ pub mod features;
 pub mod float;
 pub mod frame_trace;
 pub mod guard;
+pub mod halt_key;
 mod hearing_model;
 pub mod host;
 pub mod hotkeys;

@@ -46,6 +46,11 @@
         "kind": "string",
         "default": "Alt+Enter",
         "description": "The shortcut that brings endue forward and opens the talk line (Option+Enter on macOS). With endue in front, it toggles the talk line. DESK_ERIS_SHORTCUT overrides it. Talk to Eris in the tray works with any shortcut."
+      },
+      "endue.eris.stop-all-shortcut": {
+        "kind": "string",
+        "default": "Control+Alt+Escape",
+        "description": "The shortcut that stops everything that acts for you, from any app: Eris's answer, her delegated tasks, routines, the agent runs she started and control of the computer (Control+Option+Escape on macOS). New routine starts wait until you say \"resume\" or choose Resume everything."
       }
     }
   }

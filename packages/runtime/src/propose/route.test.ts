@@ -6,6 +6,11 @@ const to = (text: string, proposing = true) => routeOf(text, proposing).to;
 describe("the talk line's routes", () => {
   it("shows the workers directly and sends app creation to Eris for delegation", () => {
     expect(to("에리스의 하위 에이전트들을 보여줘")).toBe("helpers");
+    // "Stop everything" and "resume" are the desk's at once, brain or not (JV-10).
+    expect(to("전부 멈춰")).toBe("stop-all");
+    expect(to("Stop everything.")).toBe("stop-all");
+    expect(to("재개해")).toBe("resume-all");
+    expect(to("resume everything", false)).toBe("resume-all");
     expect(to("Show me your active subagents")).toBe("helpers");
     expect(to("Build a new app that shows today's date")).toBe("talk");
     expect(to("Show me a list of dates")).toBe("propose");
