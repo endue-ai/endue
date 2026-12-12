@@ -6,7 +6,10 @@
 //!   after;
 //! - typing is a key in at least 3 of the last 5 readings' seconds, and ends 2.5 s after the last key;
 //! - speaking is a reading in which at least 3 frames in 10 were voiced, and ends 1.5 s after;
-//! - focus and idle hold as the computer says, at once.
+//! - focus and idle hold as the computer says, at once;
+//! - away (ADR 0631) holds at once while the screen is locked or asleep, and after the away time
+//!   without input or her name heard, unless a meeting or a presentation holds; it ends at the next
+//!   input, unlock or her name. Locked or asleep also closes her ear (`listen` false).
 
 use std::collections::VecDeque;
 use std::time::{Duration, SystemTime};
@@ -43,9 +46,11 @@ pub(crate) struct Input {
     pub(crate) dnd: bool,
     pub(crate) os_focus: Option<bool>,
     /// Each signal's switch, in the order of `SIGNALS`.
-    pub(crate) switches: [bool; 7],
+    pub(crate) switches: [bool; SIGNALS.len()],
     /// Her HUD shows while the screen is shared.
     pub(crate) hud_while_sharing: bool,
+    /// No input this long is away.
+    pub(crate) away_after: Duration,
     /// The desk's own process.
     pub(crate) me: i32,
 }
@@ -57,6 +62,7 @@ pub(crate) struct Snapshot {
     pub(crate) unknown: Vec<S>,
     pub(crate) voice: bool,
     pub(crate) hud: bool,
+    pub(crate) listen: bool,
     pub(crate) app: Option<String>,
 }
 
@@ -67,6 +73,7 @@ impl Default for Snapshot {
             unknown: Vec::new(),
             voice: true,
             hud: true,
+            listen: true,
             app: None,
         }
     }
@@ -120,6 +127,7 @@ pub(crate) struct Tracker {
     typing: bool,
     voiced_at: Option<SystemTime>,
     heard_at: Option<SystemTime>,
+    named_at: Option<SystemTime>,
     app: Option<String>,
 }
 
@@ -134,6 +142,7 @@ impl Default for Tracker {
             typing: false,
             voiced_at: None,
             heard_at: None,
+            named_at: None,
             app: None,
         }
     }
@@ -143,8 +152,8 @@ impl Tracker {
     /// Take one reading at `now`.
     pub(crate) fn step(&mut self, input: &Input, now: SystemTime) -> Snapshot {
         let r = &input.readings;
-        let mut on = [false; 7];
-        let mut known = [true; 7];
+        let mut on = [false; SIGNALS.len()];
+        let mut known = [true; SIGNALS.len()];
 
         // A meeting: the microphone or the camera used elsewhere, a meeting's window, or a meeting
         // app in front when neither device can be read.
@@ -194,6 +203,20 @@ impl Tracker {
         on[6] = r.idle.is_some_and(|idle| idle >= IDLE_AFTER);
         known[6] = r.idle.is_some();
 
+        // Away: locked or asleep at once; else the away time without input or her name, unless a
+        // call or a presentation shows the person is there.
+        if input.heard.named {
+            self.named_at = Some(now);
+        }
+        let shut = r.locked == Some(true) || r.asleep == Some(true);
+        let quiet = r.idle.map(|idle| match self.named_at {
+            Some(at) => idle.min(elapsed(at, now)),
+            None => idle,
+        });
+        let busy = on[0] || on[2];
+        on[7] = shut || (!busy && quiet.is_some_and(|quiet| quiet >= input.away_after));
+        known[7] = r.idle.is_some() || r.locked.is_some() || r.asleep.is_some();
+
         let mut snapshot = Snapshot::default();
         for (i, signal) in SIGNALS.into_iter().enumerate() {
             if !input.switches[i] {
@@ -208,6 +231,7 @@ impl Tracker {
         snapshot.voice = !HUSH.iter().any(|s| snapshot.active.contains(s));
         let sharing = snapshot.active.contains(&S::Sharing);
         snapshot.hud = !(sharing && !input.hud_while_sharing);
+        snapshot.listen = !shut;
         if snapshot.active.contains(&S::Meeting) {
             snapshot.app.clone_from(&self.app);
         }

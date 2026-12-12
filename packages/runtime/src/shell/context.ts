@@ -36,6 +36,8 @@ export interface ShellCtx extends Ctx {
    * attention.changed. Whoever has Eris speak first asks it (`gate.ts`); absent in a desk without.
    */
   attention?: Attention;
+  /** Show a line on her HUD for a while without a sound (ADR 0631); absent without a HUD. */
+  brief?: (line: string) => void;
   /** Eris's controls for parts that make her react (the composer, the rail). */
   eris: {
     say(text: string, words?: { word: string; at: number }[]): void;
