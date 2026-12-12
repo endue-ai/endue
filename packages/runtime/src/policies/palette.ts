@@ -5,8 +5,9 @@
  * has no window is left out: to answer, the app would open one as the person types (ADR 0456). The
  * desk's own come first (#304): its open windows (`desk.windows.find`, `arrange/find.ts`) and its
  * settings (`desk.settings.find`, `settings-ui/find.ts`), each while its command is there.
+ * `desk.search` also reads this computer's index when its caller names the group (ADR 0663).
  */
-import type { PaletteResult, PaletteResults } from "@endue-ai/bridge";
+import type { BridgeClient, PaletteResult, PaletteResults } from "@endue-ai/bridge";
 import { WORKSPACE_TOOLS } from "../agent-specs";
 import { hasSurface } from "../apps-launch";
 import { type DeskContext, disposer, type Installed } from "./context";
@@ -17,8 +18,18 @@ export const DESK_PROVIDERS = [
   { command: "desk.settings.find", title: "Settings", owner: "desk" },
 ] as const;
 
-export function installPalette(ctx: Pick<DeskContext, "hub" | "hasWindow">): Installed {
-  const { hub } = ctx;
+/**
+ * The system index's group: never a palette provider, since the palette asks the index itself.
+ * Asked only when a caller of its own names it, and as that caller, so the core's rules for it
+ * hold: an agent's results leave out the desk's own folders, and its open only shows the file.
+ */
+const SYSTEM = { provider: "search.system", title: "This computer", names: ["system"] } as const;
+const SEARCH_SYSTEM = { permission: "search:system" } as const;
+
+export function installPalette(
+  ctx: Pick<DeskContext, "hub" | "hasWindow"> & Partial<Pick<DeskContext, "bridge">>,
+): Installed {
+  const { hub, bridge } = ctx;
   const offs = disposer();
   /** Whether a provider answers without opening a window: the desk does, as does an open app. */
   const runs = ({ command }: { command: string }) => {
@@ -79,6 +90,14 @@ export function installPalette(ctx: Pick<DeskContext, "hub" | "hasWindow">): Ins
             return { provider: command, title, results: matches(answer) };
           }),
         );
+        const system = [SYSTEM.provider, SYSTEM.title.toLowerCase(), ...SYSTEM.names];
+        if (bridge && caller && system.some((name) => names.has(name))) {
+          results.push({
+            provider: SYSTEM.provider,
+            title: SYSTEM.title,
+            results: await systemHits(bridge, query, caller),
+          });
+        }
         let remaining = limit;
         return {
           groups: results.flatMap((group) => {
@@ -90,7 +109,40 @@ export function installPalette(ctx: Pick<DeskContext, "hub" | "hasWindow">): Ins
       },
     }),
   );
+  if (bridge) {
+    offs.add(
+      hub.commands.define("desk.search.reveal", {
+        title: "Show a result of this computer's index",
+        owner: "desk",
+        agent: WORKSPACE_TOOLS.searchReveal,
+        run: async (args, { caller }) => {
+          const { id } = (args ?? {}) as { id?: unknown };
+          if (typeof id !== "string" || !id) throw new Error("Name a result by its id");
+          await bridge.call("search.open", { id, scope: SEARCH_SYSTEM }, { caller });
+          return {};
+        },
+      }),
+    );
+  }
   return { dispose: offs.dispose };
+}
+
+/** This computer's index as `caller` may see it: each hit's path and kind, never its contents. */
+async function systemHits(
+  bridge: BridgeClient,
+  query: string,
+  caller: string,
+): Promise<PaletteResult[]> {
+  const answer = await bridge
+    .call("search.system", { query: query.slice(0, 256), scope: SEARCH_SYSTEM }, { caller })
+    .catch(() => undefined);
+  return (answer?.hits ?? []).map((hit) => ({
+    id: hit.id,
+    title: hit.title,
+    ...(hit.detail ? { detail: hit.detail } : {}),
+    kind: hit.kind,
+    actions: [{ command: "desk.search.reveal", title: "Show", args: { id: hit.id } }],
+  }));
 }
 
 function matches(value: unknown): PaletteResult[] {

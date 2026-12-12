@@ -80,8 +80,9 @@ clipboard = [
 ## (8 to 48 kHz) with a level meter, after the OS grants the microphone. cpal (CoreAudio, WASAPI,
 ## ALSA: Linux builds need libasound2-dev), AVFoundation's grant on macOS, and a fake.
 audio = ["audio-api", "dep:cpal", "dep:block2", "dep:objc2", "dep:objc2-av-foundation"]
-## Audio types, processing and the in-memory input used by the core.
-audio-api = []
+## Audio types, processing and the in-memory input used by the core: her voice's speaker and the
+## echo canceller that takes it out of a capture (WebRTC AEC3 as the pure Rust `sonora`, ADR 0610).
+audio-api = ["dep:sonora", "dep:sonora-aec3"]
 ## Speech into words on this computer (ADR 0406): the Speech framework's recogniser with on-device
 ## recognition required on macOS; on Windows and Linux the desk's own, whisper.cpp in a helper over a
 ## model the person said yes to (ADR 0492). The trait and its fake come with `audio-api`.
@@ -113,6 +114,12 @@ hands = [
   "dep:objc2-foundation",
   "dep:objc2-vision",
 ]
+## What the computer tells of the person for reading the room (ADR 0630): time since the last input
+## and the last key, a microphone used by another program, a camera running, the screen captured and
+## the OS's presenting state; only flags and timers, never a frame. CoreGraphics, Core Audio and
+## CoreMediaIO on macOS, user32, the shell and the privacy store on Windows, X11 and /proc on Linux,
+## and a fake.
+attention = ["dep:libc", "dep:windows", "dep:windows-registry", "dep:x11rb"]
 ## The person's macOS Shortcuts (ADR 0640): list them and run one by its identifier through
 ## macOS's own /usr/bin/shortcuts, text in on stdin and out on stdout; none elsewhere, and a fake.
 shortcuts = []
@@ -146,6 +153,9 @@ boa_engine = { version = "0.22", optional = true, default-features = false }
 time = { version = "0.3.47", optional = true, default-features = false, features = ["formatting", "parsing"] }
 # Default features only: CoreAudio, WASAPI and ALSA; no JACK, PulseAudio, PipeWire or ASIO.
 cpal = { version = "0.18", optional = true }
+# WebRTC audio processing in pure Rust (AEC3): her voice out of the microphone (ADR 0610).
+sonora = { version = "0.3", optional = true, default-features = false }
+sonora-aec3 = { version = "0.3", optional = true }
 keyring-core = { version = "1", optional = true }
 # The approved hearing model's manifest, for `speech` off macOS; system_profiler's JSON, for `system`.
 serde_json = { workspace = true, optional = true }
@@ -282,7 +292,9 @@ objc2-user-notifications = { version = "0.3.2", optional = true, default-feature
 ] }
 
 # WinRT toasts, for `notification` on Windows; the Run key, for `login`; Internet Settings, for `net`;
-# Core Audio, power, the lock and the appearance's broadcast, and the Personalize key, for `system`.
+# Core Audio, power, the lock and the appearance's broadcast, and the Personalize key, for `system`;
+# the last input, the shell's notification state, the privacy store, the session's lock and the
+# screen saver, for `attention`.
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", optional = true, features = [
   "Data_Xml_Dom",
@@ -294,9 +306,13 @@ windows = { version = "0.62", optional = true, features = [
   "Win32_System_Com",
   "Win32_System_Com_StructuredStorage",
   "Win32_System_Power",
+  "Win32_System_RemoteDesktop",
   "Win32_System_Shutdown",
   "Win32_Storage_FileSystem",
+  "Win32_System_SystemInformation",
   "Win32_System_Variant",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_Shell",
   "Win32_UI_WindowsAndMessaging",
 ] }
 windows-registry = { version = "0.6", optional = true }
@@ -315,8 +331,9 @@ futures-core = { version = "0.3", optional = true }
 # The Secret Service, for `keychain` on Linux: zbus on tokio with pure-Rust crypto, no libdbus.
 zbus-secret-service-keyring-store = { version = "1", optional = true, features = ["rt-tokio-crypto-rust"] }
 # The clipboard on Linux: X11's selection with XFixes' change events, and Wayland's data-control
-# protocol, both pure-Rust clients that need no libxcb or libwayland.
-x11rb = { version = "0.13", optional = true, features = ["xfixes"] }
+# protocol, both pure-Rust clients that need no libxcb or libwayland; X11's screen saver extension
+# for the time since the last input (`attention`).
+x11rb = { version = "0.13", optional = true, features = ["xfixes", "screensaver"] }
 wayland-client = { version = "0.31", optional = true }
 wayland-protocols-wlr = { version = "0.3", optional = true, features = ["client"] }
 
@@ -424,6 +441,10 @@ name = "wake"
 required-features = ["audio-api"]
 
 [[test]]
+name = "echo"
+required-features = ["audio-api"]
+
+[[test]]
 name = "keychain"
 required-features = ["keychain"]
 
@@ -457,3 +478,7 @@ workspace = true
 [[test]]
 name = "hands"
 required-features = ["hands"]
+
+[[test]]
+name = "attention"
+required-features = ["attention"]

@@ -10,6 +10,9 @@ export function mounted(
     saved?: unknown;
     files?: Array<{ path?: string; name?: string; modified?: boolean }>;
     pick?: string | null;
+    /** What the host's open dialog answers: the paths chosen, null when cancelled, or
+     * "unsupported" for a desk without a window to show one in. */
+    open?: string[] | null | "unsupported";
     read?: (params: Record<string, unknown>) => unknown;
     granted?: boolean;
     failSend?: boolean;
@@ -39,6 +42,12 @@ export function mounted(
         return { turnId: `t${++turn}` };
       }
       if (method === "perm.request") return { granted: options.granted ?? true };
+      if (method === "dialog.open") {
+        if (options.open === "unsupported")
+          throw Object.assign(new Error("no window"), { code: "unsupported" });
+        const paths = options.open === undefined ? ["~/notes.txt"] : options.open;
+        return paths ? { cancelled: false, paths } : { cancelled: true, paths: [] };
+      }
       if (method === "fs.read")
         return (
           options.read?.(params) ?? {

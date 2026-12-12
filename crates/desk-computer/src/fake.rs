@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::Duration;
 
 use crate::apps::{App, AppOp, Launch};
-use crate::ax::{AxAction, Budget, ElementRef, Node, Query, Setting};
+use crate::ax::{AxAction, Budget, Element, ElementRef, Node, Query, Setting};
 use crate::front::Front;
 use crate::input::Event;
 use crate::open::Open;
@@ -33,6 +33,7 @@ pub enum Call {
     Find(ElementRef, Query, Budget),
     Apps,
     Front(i32),
+    ElementAt(Point),
     Post(Event),
     Perform(ElementRef, AxAction),
     Set(ElementRef, Setting),
@@ -82,6 +83,8 @@ struct State {
     defaults: BTreeMap<String, String>,
     /// What `front` answers for each pid; unscripted ones read the window list.
     fronts: BTreeMap<i32, Result<Front, Error>>,
+    /// What `element_at` finds, first match first: the element under any point of each rect.
+    hits: Vec<(Rect, Element)>,
     calls: Vec<(Duration, Call)>,
 }
 
@@ -183,6 +186,13 @@ impl FakeComputer {
     /// (a slow app's `timeout`). Unscripted, and without Accessibility, it reads the window list.
     pub fn with_front(self, pid: i32, front: Result<Front, Error>) -> Self {
         self.state().fronts.insert(pid, front);
+        self
+    }
+
+    /// What `element_at` answers for a point in `rect` while Accessibility is granted; the first
+    /// rect that holds the point wins, and a point in none is `not_found`.
+    pub fn with_hit(self, rect: Rect, element: Element) -> Self {
+        self.state().hits.push((rect, element));
         self
     }
 

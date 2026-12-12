@@ -9,23 +9,42 @@
  * the screen is locked or do-not-disturb holds the item's level. What waited is said at the next
  * such moment, in one line. After a line she leaves a gap before the next. Past the day's limit a
  * line shows on her card without her voice. `desk.feed.list` answers the feed to an agent, so she
- * can say what she has when asked.
+ * can say what she has when asked. Other modules hand her items through `feedEntry` (ADR 0628) and
+ * hear when one was told or turned down; habit suggestions come that way.
+ *
+ * The room (ADR 0629, `room.ts`): the attention state holds her in a meeting, a presentation or a
+ * shared screen and while the person speaks or types; on speakers she says an item's `aloud` line
+ * and shows the content, in full only into headphones or as Settings allows. "이런 건 말하지 마"
+ * right after an item quiets its kind (`quiet.ts`). What came of each item is counted (`counts.ts`).
  */
-import type { BridgeClient, Language, NotifyLevel } from "@endue-ai/bridge";
+import type { BridgeClient, Language } from "@endue-ai/bridge";
 import { replyVoice } from "../eris/local-voice";
 import { mannerOf } from "../eris/manner";
 import { voiceIf } from "../eris/mouth";
 import { OFFER_MS, offersFor } from "../eris/offer";
 import type { ShellCtx } from "../shell/context";
 import { feedText } from "./copy";
+import { COUNTS_KEY, type CountKind, Counts } from "./counts";
+import { type ItemHooks, openFeedEntry } from "./entry";
 import { Feed } from "./feed";
-import { momentFor, type Signals } from "./moment";
-import { dailyLimit, FEED_KEY, meetingLead, sourceOn, vipOf } from "./settings";
+import { watchHabits } from "./habit-source";
+import { feedInlet } from "./inlet";
+import { momentFor } from "./moment";
+import { watchPace } from "./pace-source";
+import { QUIET, quiet, quieted, quietKeyOf, quietName, quietOf } from "./quiet";
+import { contentAloud, roomKey, signalsOf, watchRoom } from "./room";
+import {
+  dailyLimit,
+  FEED_KEY,
+  meetingLead,
+  paceNight,
+  paceStretch,
+  sourceOn,
+  vipOf,
+} from "./settings";
 import { watchSources } from "./sources";
 import type { FeedItem, FeedSource, FeedStep } from "./types";
 
-const DND = "desk.notify.dnd";
-const DND_ALLOWS = "desk.notify.dnd-allows";
 /** The quiet she leaves after a line before the next. */
 export const GAP_MS = 90_000;
 /** How long a "later" waits. */
@@ -40,9 +59,11 @@ export interface FeedOptions {
   speak?: Parameters<typeof voiceIf>[1];
   /** Run `run` now and every `ms`; answers what stops it. Timers by default. */
   every?: (ms: number, run: () => void) => () => void;
+  /** Where the desk's input is heard, for the pace. */
+  doc?: Document;
 }
 
-type Ctx = Pick<ShellCtx, "store" | "eris" | "wall" | "bridge" | "runtime">;
+type Ctx = Pick<ShellCtx, "store" | "eris" | "wall" | "bridge" | "runtime" | "attention">;
 
 const timers = (ms: number, run: () => void) => {
   run();
@@ -67,16 +88,16 @@ export function mountFeed(
   let locked = false;
   let quietUntil = 0;
   let mounted = true;
-
-  const signals = (): Signals => ({
-    dnd: {
-      on: settings.get<boolean>(DND, false) === true,
-      allows: settings.get<NotifyLevel[]>(DND_ALLOWS, ["error"]) ?? [],
-    },
-    locked,
-    busy: ["listening", "thinking"].includes(store.get().eris.state),
-    writing: store.get().composer.open && store.get().composer.text.trim() !== "",
-  });
+  /** What the sources that asked hear of their items, by key. */
+  const hooks = new Map<string, ItemHooks>();
+  let counts = new Counts();
+  let savingCounts: ReturnType<typeof setTimeout> | undefined;
+  const saveCounts = () => void ctx.bridge.storage.set(COUNTS_KEY, counts.toJSON()).catch(() => {});
+  const count = (item: FeedItem, kind: CountKind) => {
+    counts.add(item.source, kind, ctx.wall());
+    clearTimeout(savingCounts);
+    savingCounts = setTimeout(saveCounts, SAVE_MS);
+  };
 
   const run = async (step: FeedStep) => {
     if (step.open) {
@@ -86,28 +107,56 @@ export function mountFeed(
     else if (step.notice) await ctx.runtime.notices.activate(step.notice, false);
   };
 
+  /** Its kind quieted, at the person's word right after it: what she says back. */
+  const quietIt = (item: FeedItem): string => {
+    const key = quietKeyOf(item);
+    quiet(settings, key);
+    count(item, "quieted");
+    offersFor(store).drop(item.key);
+    return feedText(lang(), "quiet.done", { what: quietName(lang(), key) });
+  };
+
   const tell = (item: FeedItem, more: number, aloudToo: boolean) => {
     const now = ctx.wall();
-    const parts = [item.line];
-    if (more > 0) parts.push(feedText(lang(), "more", { count: more }));
-    if (item.step) parts.push(item.step.ask);
-    const line = parts.join(" ");
+    const words = (first: string) => {
+      const parts = [first];
+      if (more > 0) parts.push(feedText(lang(), "more", { count: more }));
+      if (item.step) parts.push(item.step.ask);
+      return parts.join(" ");
+    };
+    const line = words(item.line);
     ctx.eris.say(line);
+    const spoken = aloudToo && mannerOf(store.get()).voice;
     if (aloudToo) {
-      aloud(line, lang());
+      aloud(contentAloud(ctx) ? line : words(item.aloud ?? item.line), lang());
       feed?.spoke(now);
     }
+    count(item, spoken ? "said" : "shown");
     feed?.told(item);
+    hooks.get(item.key)?.told?.(item);
     quietUntil = now + GAP_MS;
     const offers = offersFor(store);
-    if (!item.step) return offers.drop();
-    const step = item.step;
-    offers.ask({
-      id: item.key,
+    if (!item.step) offers.drop();
+    else {
+      const step = item.step;
+      offers.ask({
+        id: item.key,
+        until: now + OFFER_MS,
+        yes: () => {
+          count(item, "taken");
+          return run(step);
+        },
+        no: () => {
+          count(item, "dismissed");
+          hooks.get(item.key)?.no?.(item);
+          feed?.dismiss(item.key, ctx.wall());
+        },
+        later: () => feed?.snooze(item.key, ctx.wall(), LATER_MS),
+      });
+    }
+    offers.follow({
       until: now + OFFER_MS,
-      yes: () => run(step),
-      no: () => feed?.dismiss(item.key, ctx.wall()),
-      later: () => feed?.snooze(item.key, ctx.wall(), LATER_MS),
+      take: (heard) => (quietOf(heard) ? quietIt(item) : undefined),
     });
   };
 
@@ -116,9 +165,13 @@ export function mountFeed(
     if (!feed || !mounted) return;
     const now = ctx.wall();
     feed.prune(now);
+    const live = new Set(feed.list(now).map((item) => item.key));
+    for (const key of hooks.keys()) if (!live.has(key)) hooks.delete(key);
     const manner = mannerOf(store.get());
-    const moment = signals();
-    const due = feed.due(now).filter((item) => sourceOn(settings, item.source));
+    const moment = signalsOf(ctx, locked);
+    const due = feed
+      .due(now)
+      .filter((item) => sourceOn(settings, item.source) && !quieted(settings, item));
     // What she may not speak of first stays on the feed, for when she is asked.
     const sayable = due.filter((item) => {
       if (momentFor(item.importance, manner, moment) !== "quiet") return true;
@@ -134,8 +187,9 @@ export function mountFeed(
     tell(top, sayable.length - 1, voiced);
   };
 
-  const take = (item: FeedItem) => {
+  const take = (item: FeedItem, heard?: ItemHooks) => {
     if (!feed || !sourceOn(settings, item.source)) return;
+    if (heard) hooks.set(item.key, heard);
     if (feed.add(item) !== "quiet") consider();
   };
 
@@ -159,42 +213,83 @@ export function mountFeed(
         readOnly: true,
       },
     }),
+    ctx.runtime.commands.define("desk.feed.counts", {
+      title: () => feedText(lang(), "command.counts"),
+      owner: "desk",
+      run: (args) => {
+        const day = (args as { day?: unknown } | undefined)?.day;
+        return { counts: typeof day === "string" ? counts.day(day) : counts.toJSON().days };
+      },
+      agent: {
+        description:
+          "What came of what Eris said first, counted on this computer per local day (YYYY-MM-DD) and source: said aloud, shown without her voice, taken, dismissed and quieted. Give day for one day; without it, the last 90 days.",
+        args: { type: "object", properties: { day: { type: "string" } } },
+        readOnly: true,
+      },
+    }),
     store.watch((s) => s.eris.state, consider),
     store.watch((s) => s.composer, consider),
     settings.onChange((keys) => {
-      if (keys.some((k) => k === DND || k.startsWith("desk.eris.feed.") || k === DND_ALLOWS))
+      if (keys.some((k) => roomKey(k) || k.startsWith("desk.eris.feed.") || k === QUIET))
         consider();
     }),
+    // The room changes: a meeting ends, the screen is no longer shared (ADR 0630).
+    watchRoom(ctx, consider),
     ctx.bridge.screen?.locked((now) => {
       locked = now;
       consider();
     }) ?? (() => {}),
   ];
 
-  void ctx.bridge.storage
-    .get<unknown>(FEED_KEY)
-    .catch(() => undefined)
-    .then((kept) => {
-      if (!mounted) return;
-      feed = new Feed(kept);
-      offs.push(feed.onChange(save));
-      offs.push(
-        watchSources(ctx, core, {
-          on: (source: FeedSource) => sourceOn(settings, source),
-          lead: () => meetingLead(settings),
-          vip: () => vipOf(settings),
+  const read = (key: string) => ctx.bridge.storage.get<unknown>(key).catch(() => undefined);
+  void Promise.all([read(FEED_KEY), read(COUNTS_KEY)]).then(([kept, keptCounts]) => {
+    if (!mounted) return;
+    counts = new Counts(keptCounts);
+    counts.prune(ctx.wall());
+    feed = new Feed(kept);
+    offs.push(feed.onChange(save));
+    offs.push(
+      watchSources(ctx, core, {
+        on: (source: FeedSource) => sourceOn(settings, source),
+        lead: () => meetingLead(settings),
+        vip: () => vipOf(settings),
+        take,
+        drop: (key) => feed?.remove(key),
+        every,
+      }),
+    );
+    // The person's pace, while its switch is on (ADR 0627).
+    offs.push(
+      watchPace(
+        ctx,
+        {
+          on: () => sourceOn(settings, "pace"),
+          stretch: () => paceStretch(settings),
+          night: () => paceNight(settings),
           take,
-          drop: (key) => feed?.remove(key),
           every,
-        }),
-      );
-      offs.push(every(TICK_MS, consider));
-    });
+        },
+        options.doc ?? (typeof document === "undefined" ? undefined : document),
+      ),
+    );
+    // Habits she noticed, offered once as routines (ADR 0628).
+    offs.push(watchHabits(ctx, core, { on: () => sourceOn(settings, "habits"), take, every }).stop);
+    offs.push(openFeedEntry(store, { take, drop: (key) => feed?.remove(key) }));
+    // Her promises, told elsewhere (ADR 0650): kept as told, for when she is asked.
+    offs.push(
+      feedInlet(store).open((item) => {
+        if (feed?.add(item) !== "quiet") feed?.told(item);
+      }),
+    );
+    offs.push(every(TICK_MS, consider));
+  });
 
   return () => {
     mounted = false;
     clearTimeout(saving);
+    clearTimeout(savingCounts);
     if (feed) void ctx.bridge.storage.set(FEED_KEY, feed.toJSON()).catch(() => {});
+    saveCounts();
     for (const off of offs) off();
   };
 }

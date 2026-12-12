@@ -33,19 +33,13 @@
       <section id="conversation" aria-label="Conversation history" data-label="page.history" tabindex="0"></section>
       <div id="answer" class="cap"></div>
       <form id="say" class="say" inert>
-        <details id="attachment" hidden open>
-          <summary id="attachment-name"></summary>
-          <pre id="attachment-excerpt"></pre>
-          <button id="remove-attachment" class="desk-btn desk-btn-quiet" type="button" data-t="attach.remove">
-            Remove attachment
-          </button>
-        </details>
+        <ul id="attachments" class="desk-chips attach-chips" aria-label="Attached files" data-label="attach.list" hidden></ul>
         <label for="say-text" class="sr-only" data-t="say.label">Talk to Eris</label>
         <input id="say-text" class="desk-field" type="text" autocomplete="off" maxlength="8000" placeholder="Say something to Eris" data-placeholder="say.placeholder" />
         <button type="submit" class="desk-btn desk-btn-primary send" data-t="say.send">Send</button>
         <button id="stop" class="desk-btn desk-btn-quiet stop" type="button" data-t="say.stop" hidden>Stop</button>
         <button id="attach-file" class="desk-btn desk-btn-quiet" type="button" data-t="attach.button">
-          Attach open text file
+          Attach files
         </button>
         <p id="context-notice" role="status" aria-live="polite"></p>
       </form>

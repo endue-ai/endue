@@ -4,8 +4,11 @@
  * there, the next sentence fetched while one plays, so the first sound comes after one sentence's
  * synthesis rather than the whole reply's. Any miss (signed out, closed, slow, failed, a clip that
  * will not play) hands the rest of the reply to the desk's own voice: she never goes quiet waiting.
+ * Where the desk has its own output, the clips play there (ADR 0610), so the person can cut in over
+ * her: a cut ends the reply, and whoever listens for it hears the words that cut her.
  */
 import type { Speech, TalkLang } from "./talk";
+import { type Decode, deskVoice, type VoiceOutHost } from "./voice-out";
 
 export type CloudMissReason = "signed_out" | "closed" | "unsupported" | "failed" | "timeout";
 export type CloudMiss = { ok: false; reason: CloudMissReason };
@@ -105,13 +108,27 @@ export interface CloudReplyDeps {
   /** The desk's own voice. */
   local: (text: string, lang: TalkLang) => Speech | null;
   play?: (format: string, data: string) => Speech | null;
+  /** The desk's own output, where her clips play when it has one (ADR 0610). */
+  out?: VoiceOutHost;
+  /** How clips are decoded for `out`: the page's own decoder unless a test gives one. */
+  decode?: Decode;
   now?: () => number;
+}
+
+/** How a clip plays: through the desk's output where it has one, else in the page. */
+function player(
+  deps: CloudReplyDeps,
+): (format: string, data: string, text: string) => Speech | null {
+  if (deps.play) return deps.play;
+  if (!deps.out) return playClip;
+  const desk = deskVoice(deps.out, deps.decode);
+  return (format, data, text) => (AUDIO_TYPES[format] ? desk(data, text) : null);
 }
 
 /** Her replies through endue AI where it can, else the desk's own voice. */
 export function cloudReply(deps: CloudReplyDeps): (text: string, lang: TalkLang) => Speech | null {
   const now = deps.now ?? Date.now;
-  const play = deps.play ?? playClip;
+  const play = player(deps);
   let restingUntil = 0;
   return (text, lang) => {
     const host = deps.host;
@@ -120,6 +137,7 @@ export function cloudReply(deps: CloudReplyDeps): (text: string, lang: TalkLang)
       return deps.local(text, lang);
     let stopped = false;
     let current: Speech | null = null;
+    const cuts: ((heard: string) => void)[] = [];
     let halt: () => void = () => {};
     const halted = new Promise<null>((resolve) => {
       halt = () => resolve(null);
@@ -152,9 +170,16 @@ export function cloudReply(deps: CloudReplyDeps): (text: string, lang: TalkLang)
             restingUntil = now() + RESTING_MS;
           return rest(i);
         }
-        const clip = play(spoken.format, spoken.data);
+        const clip = play(spoken.format, spoken.data, parts[i] ?? "");
         if (!clip) return rest(i);
         current = clip;
+        // The person cut in: the reply ends here, and they are heard before it does.
+        clip.onCut?.((heard) => {
+          for (const cut of cuts) cut(heard);
+          stopped = true;
+          current = null;
+          halt();
+        });
         const ended = await Promise.race([
           clip.done.then(
             () => true,
@@ -175,6 +200,9 @@ export function cloudReply(deps: CloudReplyDeps): (text: string, lang: TalkLang)
         current = null;
         halt();
       },
+      ...(deps.out && !deps.play
+        ? { onCut: (cut: (heard: string) => void) => cuts.push(cut) }
+        : {}),
     };
   };
 }

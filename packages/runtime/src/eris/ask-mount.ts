@@ -12,7 +12,9 @@
  * dropped, and her follow-up ear closes while she asks (`onAsking`). A typed answer counts any time.
  */
 import type { BridgeClient, Language, NotifyLevel } from "@endue-ai/bridge";
+import { hubFor } from "../promise/hub";
 import type { ShellCtx } from "../shell/context";
+import type { Store } from "../shell/state";
 import { watchApprovals } from "./ask-approvals";
 import { watchHeld } from "./ask-held";
 import { watchInput } from "./ask-input";
@@ -23,6 +25,7 @@ import { hudFor } from "./hud-mount";
 import { replyVoice } from "./local-voice";
 import { mannerOf, speakFirst } from "./manner";
 import { voiceIf } from "./mouth";
+import { answerOffer } from "./offer";
 
 /** Ask the question that waits again now; `approval` brings that call's question to the front. */
 export const ASK_NOW = "desk.eris.ask-now";
@@ -65,6 +68,14 @@ export function answerAsk(
 ): Promise<string> | undefined {
   return answerers.get(ctx.store)?.(line, how.spoken === true);
 }
+
+/** A spoken line answered on the desk, as `answerHere` answers a typed one (promise/answer.ts):
+ * her question's answer counts only in its window (ADR 0623), then her offer's (ADR 0625), then a
+ * line about her promises (ADR 0650); undefined at once when it is none and is her next line. */
+export const answerSpoken = (ctx: { store: Store; wall(): number }, line: string) =>
+  answerAsk(ctx, line, { spoken: true }) ??
+  answerOffer(ctx, line) ??
+  hubFor(ctx.store).keeper?.answer(line);
 
 /** Hear each time she starts saying a question aloud: her follow-up ear closes then. */
 export function onAsking(store: object, listener: () => void): () => void {

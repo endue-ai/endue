@@ -111,6 +111,16 @@ impl Index {
         let Some(matching) = match_expression(query) else {
             return Ok(Vec::new());
         };
+        self.search_matching(&matching, kind, limit)
+    }
+
+    /// The ids an FTS5 expression of quoted words matches, best first, as `search` answers them.
+    pub fn search_matching(
+        &self,
+        matching: &str,
+        kind: Option<&str>,
+        limit: usize,
+    ) -> Result<Vec<(String, String)>, MemoryError> {
         let mut statement = self
             .db
             .prepare(

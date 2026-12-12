@@ -5,6 +5,7 @@ import type { ShellCtx } from "../shell/context";
 import { attr, h, listen } from "../shell/dom";
 import { draggable } from "../shell/drag";
 import { onAsking } from "./ask-mount";
+import { echoEar } from "./barge";
 import { erisText } from "./copy";
 import { BODY } from "./draw";
 import { audioContext, openMic } from "./ear";
@@ -136,7 +137,7 @@ export function mountEris(
   const erisMode = () => activeMode(ctx.store.get())?.eris;
   const told = () =>
     ctx.runtime.notify({ caller: "desk", title: erisText(ctx.store.get().lang, "voice.cloudOn") });
-  const { aloud, ear } = erisVoices(ctx.bridge.voice, erisMode, told);
+  const { aloud, ear } = erisVoices(ctx.bridge.voice, erisMode, told, ctx.bridge.audio.out);
   const speakReply: typeof aloud = (text, lang) => {
     const shell = root.closest<HTMLElement>(".shell") ?? root;
     if (ctx.bridge.voice) void offerVoice(ctx.bridge.voice, shell, lang, unmounted.signal);
@@ -162,11 +163,9 @@ export function mountEris(
       warmVoice(ctx.bridge.voice, lang);
       return (await openMic(lang, audio, ctx.bridge.audio, ear)) ?? "none";
     }),
-    // A spoken line runs the same agentic loop as a typed one, so its hand-offs are drawn too
-    // (ADR 0089), and she speaks once every errand is back.
+    // A spoken line runs a typed line's agentic loop (ADR 0089); she speaks once errands are back.
     answer: async (text) => {
-      // An answer to her question or offer, a protocol or a teaching is no new turn (ADR 0622).
-      const answered = takeLine(ctx, text, { spoken: true });
+      const answered = takeLine(ctx, text, { spoken: true }); // ADR 0621-0625, 0650
       if (answered) return { text: await answered };
       if (wantsHelpers(text)) {
         await ctx.runtime.commands.run("desk.eris.helpers");
@@ -199,6 +198,8 @@ export function mountEris(
     failed: (text, reason) => fail(text, reason),
     line: (text, words, pulses) => speakLine(text, words, pulses),
     voice: voiceIf(() => mannerOf(ctx.store.get()).voice, speakReply),
+    // While her voice plays through the desk, she hears the person cut in (ADR 0610).
+    cutEar: () => echoEar(ctx.bridge.audio, ctx.store.get().lang),
     setState,
     hush: () => {
       const now = ctx.ticker.now();
@@ -311,7 +312,6 @@ export function mountEris(
   let moved = false;
   const offs = [
     ctx.ticker.add(frame),
-    // Her follow-up ear closes while she asks aloud, until echo removal (ADR 0623).
     onAsking(ctx.store, () => talk.followLeft(ctx.ticker.now()) !== null && talk.cancel()),
     // What wakes her from rest: her state, a line, her place, the window's size, a pointer on her.
     ctx.store.watch((s) => s.eris, wake),

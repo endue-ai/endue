@@ -81,6 +81,36 @@ describe("the commands", () => {
     }
   });
 
+  it("names an agent's ask and work invocation to the core, so the program runs confined", async () => {
+    const m = await mount();
+    const dispatch = (name: string, invocationId: string, data: Record<string, unknown>) =>
+      m.host.emit({
+        event: "cmd.invoked",
+        data: {
+          id: `endue.local-agents.${name}`,
+          invocationId,
+          args: { agent: "claude" },
+          ...data,
+        },
+      });
+    dispatch("ask", "i-ask", { caller: "agent:eris", args: { agent: "claude", prompt: "Look" } });
+    dispatch("work", "i-work", { caller: "agent:eris", args: { agent: "codex", prompt: "Do" } });
+    dispatch("ask", "i-for", {
+      caller: "desk",
+      onBehalfOf: "agent:eris",
+      args: { agent: "claude", prompt: "For her" },
+    });
+    await m.settle();
+    const named = (command: string, prompt: string) =>
+      m.programs.asked(command).find((c) => c.args.some((a) => a.includes(prompt)))?.invocationId;
+    expect(named("claude", "Look")).toBe("i-ask");
+    expect(named("codex", "Do")).toBe("i-work");
+    expect(named("claude", "For her")).toBe("i-for");
+    // The person's own ask names none: it runs as the setting says.
+    await m.host.invoke("endue.local-agents.ask", { agent: "claude", prompt: "Mine" });
+    expect(named("claude", "Mine")).toBeUndefined();
+  });
+
   it("lets an agent stop only its own named work run", async () => {
     const m = await mount({ script: computer({ claude: { hang: true }, codex: { hang: true } }) });
     const dispatch = (

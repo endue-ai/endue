@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "audio.capture.start with her voice taken out and words",
+  "instance": {
+    "id": 9,
+    "method": "audio.capture.start",
+    "params": {
+      "echo": true,
+      "transcribe": { "lang": "ko" },
+      "scope": { "permission": "audio:capture" }
+    }
+  }
+}

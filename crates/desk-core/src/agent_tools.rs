@@ -260,6 +260,7 @@ impl Tools for Core {
 
     fn heard(&self, turn: &str, line: &str) {
         self.heard_line(turn, line);
+        self.heard_pointing(line);
     }
 
     fn quick(&self, turn: &str, line: &str) -> bool {
@@ -271,7 +272,7 @@ impl Tools for Core {
     }
 
     fn describe(&self, desk: &BrainDesk) -> String {
-        let seen = self.front_seen();
+        let seen = self.front_seen(desk);
         crate::eris_front::render(desk, &|app| self.tool_names(app), seen.as_ref())
     }
 

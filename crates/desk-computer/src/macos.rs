@@ -27,6 +27,7 @@ mod events;
 mod front;
 mod image;
 mod open;
+mod point;
 mod screen;
 mod tcc;
 mod windows;
@@ -117,6 +118,11 @@ impl Computer for MacOs {
 
     fn apps(&self) -> Result<Vec<App>, Error> {
         Ok(apps::running())
+    }
+
+    fn element_at(&self, point: crate::Point) -> Result<Element, Error> {
+        require(Permission::Accessibility, "hit-testing the screen")?;
+        point::element_at(point)
     }
 
     fn front(&self, pid: i32) -> Result<Front, Error> {

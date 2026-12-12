@@ -1,5 +1,6 @@
 /** Settings supplied by the core even when no policy apps are installed. */
 import { type KeyBinding, LANGUAGES, type SettingContribution } from "@endue-ai/bridge";
+import { ATTENTION_SETTINGS } from "../attention/settings";
 import { BRIEFING_SETTINGS } from "../briefing/settings";
 import { isSequence } from "../sequences/parse";
 
@@ -139,6 +140,45 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
     default: true,
     description: "Eris says what Fleet tells: an agent's run that needs you (ADR 0625).",
   },
+  "desk.eris.feed.habits": {
+    kind: "boolean",
+    default: true,
+    description:
+      "When you run the same commands at about the same time on three days or more, Eris asks once whether to make them a routine (ADR 0628). Only command names and times are kept on this computer.",
+  },
+  "desk.eris.feed.content-on-speakers": {
+    kind: "boolean",
+    default: false,
+    description:
+      "Whether Eris says what a line is about on speakers (ADR 0629). Off, she says only that a meeting is near or an important mail came, and the names stay on screen; with headphones she says it all.",
+  },
+  "desk.eris.feed.quiet": {
+    kind: "array",
+    default: [],
+    description:
+      'The kinds Eris no longer brings up first, added when you say "don\'t tell me about these" right after one (ADR 0629): calendar, mail, system:battery, system:disk, usage, traffic, fleet, pace:stretch, pace:night, habits. She still answers when asked.',
+  },
+  "desk.eris.feed.pace": {
+    kind: "boolean",
+    default: false,
+    description:
+      "Eris says a gentle word after a long stretch without a break and once late at night (ADR 0627), from your input on the desk only. Off until you turn it on.",
+  },
+  "desk.eris.feed.pace-stretch": {
+    kind: "integer",
+    default: 90,
+    minimum: 15,
+    maximum: 480,
+    description:
+      "How many minutes of work without a five-minute break before Eris says so (ADR 0627).",
+  },
+  "desk.eris.feed.pace-night": {
+    kind: "string",
+    default: "23:00",
+    pattern: "^([01][0-9]|2[0-3]):([0-5][0-9])$",
+    description:
+      "From when, until 05:00, Eris says once that it is late, HH:MM in 24 hours (ADR 0627).",
+  },
   "desk.eris.feed.daily-limit": {
     kind: "integer",
     default: 8,
@@ -231,6 +271,8 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
     choices: ["right", "left"],
     description: "The hand followed first when both are in view.",
   },
+  // Reading the room (ADR 0630): a switch per signal and the HUD while sharing.
+  ...ATTENTION_SETTINGS,
   [LIVE_SURFACES]: {
     kind: "integer",
     default: 8,

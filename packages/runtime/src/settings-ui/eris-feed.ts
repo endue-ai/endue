@@ -1,8 +1,14 @@
 /**
  * Settings › Eris voice › Speaking first (ADR 0625): a switch per source of her feed, how many
- * lines she says first a day, and how long before a meeting she tells it. The keys are the desk's
- * own (`feed/settings.ts`); only the person changes them.
+ * lines she says first a day, how long before a meeting she tells it, the pace's stretch and
+ * night hour (ADR 0627), habits offered as routines (ADR 0628), whether she says what a line is
+ * about on speakers, and the kinds the person told her not to bring up, each with an undo
+ * (ADR 0629). The keys are the desk's own (`feed/settings.ts`, `feed/room.ts`, `feed/quiet.ts`);
+ * only the person changes them.
  */
+
+import { QUIET, quietedOf, quietName, unquiet } from "../feed/quiet";
+import { CONTENT_ON_SPEAKERS } from "../feed/room";
 import {
   DAILY_LIMIT,
   dailyLimit,
@@ -10,30 +16,44 @@ import {
   LIMIT_CHOICES,
   MEETING_LEAD,
   meetingLead,
+  NIGHT_CHOICES,
+  PACE_NIGHT,
+  PACE_STRETCH,
+  paceNight,
+  paceStretch,
+  STRETCH_CHOICES,
   sourceKey,
   sourceOn,
 } from "../feed/settings";
-import { FEED_SOURCES, type FeedSource } from "../feed/types";
+import { FEED_SOURCES, type SwitchSource } from "../feed/types";
 import type { Settings } from "../settings";
-import { h } from "../shell/dom";
+import { h, render } from "../shell/dom";
+import { icon } from "../shell/icons";
 import { type SettingsCopy, type SettingsLanguage, settingsText } from "./copy";
 
-const TITLES: Record<FeedSource, [SettingsCopy, SettingsCopy]> = {
+const TITLES: Record<SwitchSource, [SettingsCopy, SettingsCopy]> = {
   calendar: ["erisFeedCalendar", "erisFeedCalendarHint"],
   mail: ["erisFeedMail", "erisFeedMailHint"],
   system: ["erisFeedSystem", "erisFeedSystemHint"],
   usage: ["erisFeedUsage", "erisFeedUsageHint"],
   traffic: ["erisFeedTraffic", "erisFeedTrafficHint"],
   fleet: ["erisFeedFleet", "erisFeedFleetHint"],
+  pace: ["erisFeedPace", "erisFeedPaceHint"],
+  habits: ["erisFeedHabits", "erisFeedHabitsHint"],
 };
+
+const hhmm = (minutes: number) =>
+  `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
 /** The group, and what stops it following changes made elsewhere. */
 export function mountFeedSettings(
   settings: Pick<Settings, "get" | "set" | "onChange">,
   language: SettingsLanguage,
 ): { el: HTMLElement; dispose(): void } {
-  const tr = (key: SettingsCopy, n?: number) =>
-    settingsText(language, key).replace("{n}", String(n ?? ""));
+  const tr = (key: SettingsCopy, n?: number | string) =>
+    settingsText(language, key)
+      .replace("{n}", String(n ?? ""))
+      .replace("{x}", String(n ?? ""));
   const row = (key: string, title: SettingsCopy, hint: SettingsCopy, control: HTMLElement) =>
     h(
       "div",
@@ -56,30 +76,83 @@ export function mountFeedSettings(
   });
   const select = (
     key: string,
+    dataKey: string,
     label: SettingsCopy,
-    choices: readonly number[],
-    text: (n: number) => string,
+    choices: readonly (number | string)[],
+    text: (choice: number | string) => string,
   ) => {
     const el = h(
       "select",
       {
         class: "input",
         "aria-label": tr(label),
-        "data-key": key === DAILY_LIMIT ? "eris-feed-limit" : "eris-feed-lead",
-        onChange: () => settings.set(key, Number(el.value)),
+        "data-key": dataKey,
+        onChange: () =>
+          settings.set(key, typeof choices[0] === "number" ? Number(el.value) : el.value),
       },
-      choices.map((n) => h("option", { value: String(n) }, text(n))),
+      choices.map((choice) => h("option", { value: String(choice) }, text(choice))),
     );
     return el;
   };
-  const limit = select(DAILY_LIMIT, "erisFeedLimit", LIMIT_CHOICES, (n) =>
+  const limit = select(DAILY_LIMIT, "eris-feed-limit", "erisFeedLimit", LIMIT_CHOICES, (n) =>
     n === 0 ? tr("erisFeedLimitOff") : String(n),
   );
-  const lead = select(MEETING_LEAD, "erisFeedLead", LEAD_CHOICES, (n) => tr("erisMinutes", n));
+  const lead = select(MEETING_LEAD, "eris-feed-lead", "erisFeedLead", LEAD_CHOICES, (n) =>
+    tr("erisMinutes", Number(n)),
+  );
+  const stretch = select(
+    PACE_STRETCH,
+    "eris-feed-pace-stretch",
+    "erisFeedPaceStretch",
+    STRETCH_CHOICES,
+    (n) => tr("erisMinutes", Number(n)),
+  );
+  const night = select(
+    PACE_NIGHT,
+    "eris-feed-pace-night",
+    "erisFeedPaceNight",
+    NIGHT_CHOICES,
+    String,
+  );
+  const content = h("input", {
+    type: "checkbox",
+    class: "desk-check",
+    role: "switch",
+    "aria-label": tr("erisFeedContentOnSpeakers"),
+    "data-key": "eris-feed-content-on-speakers",
+    onChange: () => settings.set(CONTENT_ON_SPEAKERS, content.checked),
+  });
+  const quieted = h("ul", { class: "desk-chips" });
+  const drawQuieted = () =>
+    render(quieted, () => {
+      const keys = quietedOf(settings);
+      if (keys.length === 0) return [h("li", { class: "desk-muted" }, tr("erisFeedQuietNone"))];
+      return keys.map((key) =>
+        h(
+          "li",
+          { class: "desk-chip", "data-quiet": key },
+          h("span", {}, quietName(language, key)),
+          h(
+            "button",
+            {
+              type: "button",
+              class: "icon-button",
+              "aria-label": tr("erisFeedQuietUndo", quietName(language, key)),
+              onClick: () => unquiet(settings, key),
+            },
+            icon("close", 12),
+          ),
+        ),
+      );
+    });
   const show = () => {
     for (const s of switches) s.el.checked = sourceOn(settings, s.source);
+    content.checked = settings.get<unknown>(CONTENT_ON_SPEAKERS) === true;
+    drawQuieted();
     limit.value = String(dailyLimit(settings));
     lead.value = String(meetingLead(settings));
+    stretch.value = String(paceStretch(settings));
+    night.value = hhmm(paceNight(settings));
   };
   show();
   const off = settings.onChange((keys) => {
@@ -95,6 +168,15 @@ export function mountFeedSettings(
       switches.map((s) => s.row),
       row(DAILY_LIMIT, "erisFeedLimit", "erisFeedLimitHint", limit),
       row(MEETING_LEAD, "erisFeedLead", "erisFeedLeadHint", lead),
+      row(PACE_STRETCH, "erisFeedPaceStretch", "erisFeedPaceStretchHint", stretch),
+      row(PACE_NIGHT, "erisFeedPaceNight", "erisFeedPaceNightHint", night),
+      row(
+        CONTENT_ON_SPEAKERS,
+        "erisFeedContentOnSpeakers",
+        "erisFeedContentOnSpeakersHint",
+        content,
+      ),
+      row(QUIET, "erisFeedQuiet", "erisFeedQuietHint", quieted),
     ),
   );
   return { el, dispose: off };

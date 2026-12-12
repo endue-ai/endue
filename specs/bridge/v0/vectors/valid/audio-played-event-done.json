@@ -1,0 +1,5 @@
+{
+  "target": "BridgeEvent",
+  "description": "her line played to its end",
+  "instance": { "event": "audio.played", "data": { "line": "r1", "reason": "done" } }
+}

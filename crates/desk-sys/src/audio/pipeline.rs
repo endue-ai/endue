@@ -270,7 +270,7 @@ fn pcm(sample: f32) -> i16 {
 }
 
 /// RMS and peak relative to full scale (32768), in dBFS.
-fn level(samples: &[i16]) -> Level {
+pub(super) fn level(samples: &[i16]) -> Level {
     let (mut sum, mut peak) = (0.0f64, 0.0f64);
     for &sample in samples {
         let x = f64::from(sample) / 32768.0;

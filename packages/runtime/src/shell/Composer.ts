@@ -13,8 +13,7 @@ import { erisText } from "../eris/copy";
 import { mountErrands } from "../eris/errand";
 import { centre, erisAt } from "../eris/errand-targets";
 import type { Point } from "../eris/errand-thread";
-import { takeLine } from "../eris/line-hooks";
-import { useLines } from "../eris/lines";
+import { takeLine, useLines } from "../eris/line-hooks";
 import { SAY_TO_ERIS } from "../eris/look";
 import { trailsOf, type Way } from "../eris/trail";
 import { runGesture } from "../gesture";
@@ -244,8 +243,7 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx, attached = new A
       await toAgent(address, text);
       return;
     }
-    // An answer to her question or offer, a protocol or a teaching is no new line (ADR 0622).
-    const answered = takeLine(ctx, text);
+    const answered = takeLine(ctx, text); // her answer, a promise or a protocol: no new line
     if (answered) return void answered.then((back) => back && ctx.eris.say(back));
     const to = route(text);
     if (GESTURES[to.to]) {
@@ -329,8 +327,7 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx, attached = new A
   };
 
   const offs = [
-    // A protocol's line step is her turn as a typed line's is, past the hooks (ADR 0622).
-    useLines(ctx.store, (text) => converse(text)),
+    useLines(ctx.store, (text) => converse(text)), // a protocol's line step (ADR 0622)
     ctx.store.watch(
       (s) => s.composer.open,
       (open) => {
