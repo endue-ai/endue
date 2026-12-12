@@ -1,13 +1,15 @@
 /**
  * Hey Eris in her figure (ADR 0503): the wake controller over the desk's bridge (`wake.ts`), her
  * spoken turn started on the capture her name woke, the lines that ask for her name while it is
- * learned, her shortcut held for push to talk, and the switch kept in `desk.eris.hey`. A desk with
- * no wake engine keeps hands-free listening as it was (ADR 0444) and only gets push to talk.
+ * learned, her shortcut held for push to talk, and the switch kept in `desk.eris.hey`. Settings ›
+ * Eris voice turns Listening on or off and has her name learned again through `desk.eris.listen`
+ * and `desk.eris.relearn`. A desk with no wake engine keeps hands-free listening as it was (ADR
+ * 0444) and only gets push to talk.
  */
 import { spokenLanguage } from "@endue-ai/bridge";
 import type { ShellCtx } from "../shell/context";
 import { erisText } from "./copy";
-import { followHey } from "./hey";
+import { followHey, LISTEN, RELEARN, toggleListening } from "./hey";
 import { type Hold, pushToTalk } from "./push";
 import type { Opened, Talk } from "./talk";
 import { type MicScope, mountHey } from "./wake";
@@ -68,10 +70,33 @@ export function heyFor(ctx: ShellCtx, talk: () => Talk, wake: () => void): HeyMo
     },
     ctx.bridge.screen,
   );
+  const commands = ctx.runtime.commands;
+  const offListen =
+    commands?.define(LISTEN, {
+      title: () => erisText(lang(), "listen.title"),
+      owner: "desk",
+      keywords: ["eris", "listen", "hey eris", "microphone", "에리스", "듣기"],
+      run: () => toggleListening(ctx),
+    }) ?? (() => {});
+  // Forgotten, her name is learned again the next time Listening opens the wake capture.
+  const offRelearn =
+    commands?.define(RELEARN, {
+      title: () => erisText(lang(), "hey.relearn"),
+      owner: "desk",
+      keywords: ["eris", "name", "wake word", "에리스", "이름"],
+      run: async () => {
+        await word.forget();
+        ctx.store.set({ listening: false });
+        hey.sync();
+        await toggleListening(ctx);
+      },
+    }) ?? (() => {});
   return {
     first: (open) => async (signal) => hey.take() ?? open(signal),
     hold,
     stop: () => {
+      offListen();
+      offRelearn();
       unfollow();
       hey.stop();
     },

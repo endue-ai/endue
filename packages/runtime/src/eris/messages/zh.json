@@ -72,6 +72,8 @@
   "eris.heard.problem": "未能完成",
   "eris.turn.thinking": "Eris 正在思考 · {s} 秒",
   "eris.stop.title": "停止 Eris",
+  "eris.listen.title": "Eris：开启或关闭聆听",
+  "eris.hey.relearn": "Eris：重新学习她的名字",
   "eris.stop.none": "Eris 目前没有在处理任何工作。",
   "eris.talk.speechRefused": "macOS 不允许语音识别。请在“系统设置”›“隐私与安全性”›“语音识别”中为 endue 开启，或打字给我。",
   "eris.helpers.show": "显示 Eris 的智能体",

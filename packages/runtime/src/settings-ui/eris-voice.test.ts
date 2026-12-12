@@ -97,7 +97,9 @@ describe("Settings › Eris voice", () => {
     expect(findSections("follow-up")).toContain("voice");
     expect(findSections("에리스 음성")).toContain("voice");
     for (const lang of LANGUAGES) {
-      expect(findSections(settingsText(lang, "erisEarcons").toLowerCase()), lang).toContain("voice");
+      expect(findSections(settingsText(lang, "erisEarcons").toLowerCase()), lang).toContain(
+        "voice",
+      );
       expect(settingsText(lang, "voice"), lang).not.toBe("");
     }
   });

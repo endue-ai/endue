@@ -72,6 +72,8 @@
   "eris.heard.problem": "하지 못함",
   "eris.turn.thinking": "Eris가 생각하는 중 · {s}초",
   "eris.stop.title": "Eris 작업 중지",
+  "eris.listen.title": "Eris: 듣기 켜기/끄기",
+  "eris.hey.relearn": "Eris: 이름 다시 익히기",
   "eris.stop.none": "Eris가 하고 있는 일이 없습니다.",
   "eris.talk.speechRefused": "macOS가 음성 인식을 허용하지 않았어요. 시스템 설정 › 개인정보 보호 및 보안 › 음성 인식에서 endue를 켜거나, 대신 입력해 주세요.",
   "eris.helpers.show": "Eris의 에이전트 보기",
