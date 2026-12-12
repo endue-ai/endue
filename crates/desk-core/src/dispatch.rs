@@ -300,6 +300,7 @@ impl Core {
             | R::ComputerAppsQuit(_)
             | R::ComputerAxTree(_)
             | R::ComputerAxFind(_)
+            | R::ComputerPoint(_)
             | R::ComputerAxPerform(_)
             | R::ComputerInputClick(_)
             | R::ComputerInputMove(_)
