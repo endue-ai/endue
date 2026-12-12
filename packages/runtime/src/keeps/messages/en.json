@@ -1,0 +1,82 @@
+{
+  "keeps.group": "What Eris keeps",
+  "keeps.groupHint": "Everything she keeps about you, on this computer only. Erase one store, or all of them after she asks for the number on screen.",
+  "keeps.eraseAll": "Erase all",
+  "keeps.erase": "Erase",
+  "keeps.eraseSure": "Erase it",
+  "keeps.open": "Open",
+  "keeps.empty": "Nothing kept",
+  "keeps.bytes": "{n} B",
+  "keeps.kilobytes": "{n} KB",
+  "keeps.when": "last written {when}",
+  "keeps.failed": "Could not be read now.",
+  "keeps.restart": "Erased. What she still holds in memory goes when the desk restarts.",
+  "keeps.relearn": "Erased. Listening stays off until she learns her name again.",
+  "keeps.asking": "Eris is asking before she erases everything.",
+  "keeps.askCode": "Say {code}, or type it here.",
+  "keeps.answerLabel": "The number on screen",
+  "keeps.ask.all": "Erase everything I keep about you? Facts, conversations, promises and records all go.",
+  "keeps.erased.all": "I erased everything I kept. What I still hold in memory goes when the desk restarts.",
+  "keeps.erased.some": "I erased what I could; some could not be erased now. Settings shows which.",
+  "keeps.answer.some": "I keep {list} about you. The full list is open in Settings.",
+  "keeps.answer.little": "I keep almost nothing about you yet. The list is open in Settings.",
+  "keeps.command.read": "Eris: what she keeps about you",
+  "keeps.command.erase": "Eris: erase what she keeps",
+  "keeps.command.asking": "Eris: the question before erasing everything",
+  "keeps.store.facts": "Facts and preferences",
+  "keeps.store.factsHint": "What she remembers about you and how you like things, including what you corrected.",
+  "keeps.store.episodes": "Turns she remembers",
+  "keeps.store.episodesHint": "What you asked, what she did and what she answered, kept past each session.",
+  "keeps.store.conversations": "Conversations",
+  "keeps.store.conversationsHint": "Every conversation with her, line by line.",
+  "keeps.store.delegations": "Work handed to agents",
+  "keeps.store.delegationsHint": "Tasks she handed to your agents and where their runs are.",
+  "keeps.store.wake": "Her name as you say it",
+  "keeps.store.wakeHint": "The sayings she learned her name from, kept as features, never as audio.",
+  "keeps.store.phones": "Paired phones",
+  "keeps.store.phonesHint": "Phones that can talk to her, and their keys.",
+  "keeps.store.shortcuts": "Chosen shortcuts",
+  "keeps.store.shortcutsHint": "The Shortcuts and scenes you let her run, and the phrases for them.",
+  "keeps.store.feed": "What she brings up",
+  "keeps.store.feedHint": "Things she tells you before you ask, and what came of each.",
+  "keeps.store.habits": "Habits she noticed",
+  "keeps.store.habitsHint": "Work you repeat, which she may offer as a routine.",
+  "keeps.store.pace": "Your pace",
+  "keeps.store.paceHint": "When you work and rest, so she can look after your pace.",
+  "keeps.store.briefing": "Briefings",
+  "keeps.store.briefingHint": "How she opened and closed your days.",
+  "keeps.store.promises": "Promises and timers",
+  "keeps.store.promisesHint": "What she promised to tell you, and when.",
+  "keeps.store.metrics": "How she is doing",
+  "keeps.store.metricsHint": "Her own counts of how well she works.",
+  "keeps.store.closed": "Recently closed windows",
+  "keeps.store.closedHint": "The windows you closed lately, so she can bring one back.",
+  "keeps.count.facts": {
+    "one": "1 fact",
+    "other": "{count} facts"
+  },
+  "keeps.count.episodes": {
+    "one": "1 turn",
+    "other": "{count} turns"
+  },
+  "keeps.count.conversations": {
+    "one": "1 conversation",
+    "other": "{count} conversations"
+  },
+  "keeps.count.delegations": {
+    "one": "1 task",
+    "other": "{count} tasks"
+  },
+  "keeps.count.wake": {
+    "one": "1 saying",
+    "other": "{count} sayings"
+  },
+  "keeps.count.phones": {
+    "one": "1 phone",
+    "other": "{count} phones"
+  },
+  "keeps.count.shortcuts": {
+    "one": "1 shortcut",
+    "other": "{count} shortcuts"
+  }
+}

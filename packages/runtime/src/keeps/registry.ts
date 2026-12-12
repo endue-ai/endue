@@ -1,0 +1,125 @@
+/**
+ * Everything Eris keeps about the person on this computer, one entry per store (ADR 0667): where
+ * it lives, what erases it, where its entries are seen and whether a running module holds it in
+ * memory until the desk restarts. Settings › Eris voice › What Eris keeps reads this list, and so
+ * will the endue AI integration later. `registry.test.ts` fails when a shell storage key the
+ * runtime writes, or a bridge method that forgets or deletes, has no entry here and no reason in
+ * `DESK_OWN` or `NOT_PERSONAL`. A store that lands later adds its entry with it.
+ */
+
+export type KeepId =
+  | "facts"
+  | "episodes"
+  | "conversations"
+  | "delegations"
+  | "wake"
+  | "phones"
+  | "shortcuts"
+  | "feed"
+  | "habits"
+  | "pace"
+  | "briefing"
+  | "promises"
+  | "metrics"
+  | "closed";
+
+/** Where a store lives, which says how it is read and erased (`read.ts`, `erase.ts`). */
+export type Where =
+  | { kind: "memory"; memory: "fact" | "episode" }
+  | { kind: "conversations" }
+  | { kind: "delegations" }
+  | { kind: "wake" }
+  | { kind: "phones" }
+  | { kind: "setting"; key: string }
+  | { kind: "metrics" }
+  | { kind: "shell" };
+
+export interface Keep {
+  id: KeepId;
+  where: Where;
+  /** The shell storage keys it holds (all of a `shell` store, some of others). */
+  keys?: readonly string[];
+  /** The bridge methods that erase it. */
+  erasers?: readonly string[];
+  /** Where its entries are seen: a command and its arguments. */
+  open?: { command: string; args?: Record<string, unknown> };
+  /** A module holds it in memory while the desk runs: erased fully once the desk restarts. */
+  held?: boolean;
+  /** Erasing it stops something until the person sets it up again. */
+  after?: "relearn";
+}
+
+const MEMORY = { command: "endue.memory.open" };
+const VOICE = { command: "desk.settings.open", args: { section: "voice" } };
+
+export const KEEPS: readonly Keep[] = [
+  {
+    id: "facts",
+    where: { kind: "memory", memory: "fact" },
+    erasers: ["memory.forget"],
+    open: MEMORY,
+  },
+  {
+    id: "episodes",
+    where: { kind: "memory", memory: "episode" },
+    erasers: ["memory.forget"],
+    open: MEMORY,
+  },
+  {
+    id: "conversations",
+    where: { kind: "conversations" },
+    erasers: ["brain.conversations.delete"],
+    open: { command: "endue.eris.conversations" },
+  },
+  {
+    id: "delegations",
+    where: { kind: "delegations" },
+    keys: ["desk.eris.delegation-runs", "eris.cut-told"],
+    erasers: ["brain.delegations.clear"],
+    held: true,
+  },
+  { id: "wake", where: { kind: "wake" }, erasers: ["audio.wake.forget"], after: "relearn" },
+  {
+    id: "phones",
+    where: { kind: "phones" },
+    erasers: ["phone.unpair"],
+    open: { command: "desk.settings.open", args: { section: "phone" } },
+  },
+  {
+    id: "shortcuts",
+    where: { kind: "setting", key: "endue.shortcuts.chosen" },
+    open: { command: "desk.apps.open", args: { app: "endue.shortcuts" } },
+  },
+  { id: "feed", where: { kind: "shell" }, keys: ["eris-feed", "eris-feed-counts"], held: true },
+  { id: "habits", where: { kind: "shell" }, keys: ["eris-habits"], held: true },
+  { id: "pace", where: { kind: "shell" }, keys: ["eris-pace"], held: true },
+  { id: "briefing", where: { kind: "shell" }, keys: ["eris-briefing", "eris-greeted"], held: true },
+  { id: "promises", where: { kind: "shell" }, keys: ["eris-promises"], held: true, open: VOICE },
+  { id: "metrics", where: { kind: "metrics" }, keys: ["eris-metrics"], open: VOICE },
+  { id: "closed", where: { kind: "shell" }, keys: ["closed-windows"], held: true },
+];
+
+/** Shell storage keys that are the desk's own, not about the person, and why. */
+export const DESK_OWN: Readonly<Record<string, string>> = {
+  "keeps-written": "When each store above was last written; erased with them.",
+};
+
+/** Bridge methods that erase something that is not what Eris keeps about the person, and why. */
+export const NOT_PERSONAL: Readonly<Record<string, string>> = {
+  "agents.reporter.remove": "An agent's reporter is the person's own setup, managed in Agents.",
+  "app.remove": "Removes an app, not data about the person.",
+  "db.passwords.delete": "A database password an app keeps, managed in Database.",
+  "mcp.remove": "A local MCP server the person added, managed in Settings › Connections.",
+  "routines.remove": "Routines are the person's own, managed in Routines.",
+  "studio.agents.remove": "endue AI's own data, out of scope.",
+  "studio.documents.remove": "endue AI's own data, out of scope.",
+  "studio.wall.remove": "endue AI's own data, out of scope.",
+  "studio.work.clear": "endue AI's own data, out of scope.",
+  "theme.remove": "Removes a theme.",
+  "view.remove": "Removes a view.",
+};
+
+export const keepOf = (id: string): Keep | undefined => KEEPS.find((keep) => keep.id === id);
+
+/** Every shell storage key a store holds. */
+export const keptKeys = (): string[] => KEEPS.flatMap((keep) => keep.keys ?? []);
