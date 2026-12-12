@@ -2,7 +2,8 @@
 //! connection and the bridge connection, named in its environment; watched until it ends. The desk
 //! keeps the other ends: the shell speaks `specs/surface` on the first, the core serves the bridge on
 //! the second as the app (`bridge.rs`). Stopping closes both, which asks the process to exit, and
-//! kills it once its grace has passed.
+//! kills it once its grace has passed. Where the system confines, it starts under the sandbox with
+//! what its app was granted (`confine.rs`, ADR 0590), whose confinement lasts as long as it runs.
 #![allow(unsafe_code)]
 
 use std::io;
@@ -16,6 +17,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use desk_confine::Confinement;
 use desk_surface::env;
 
 use super::{Ended, Exit, NativeLaunch};
@@ -61,9 +63,24 @@ impl NativeProcess {
         let (surface, surface_child) = UnixStream::pair()?;
         let (bridge, bridge_child) = UnixStream::pair()?;
         let fds = [surface_child.as_raw_fd(), bridge_child.as_raw_fd()];
-        let mut command = Command::new(&launch.program);
+        let confinement = match core.native_confinement(launch, extra) {
+            Some(confine) => Some(confine.start(&launch.program)?),
+            None => None,
+        };
+        let mut command = match &confinement {
+            Some(confinement) => {
+                let (sandbox, args) = confinement.command(&launch.program, &launch.args);
+                let mut command = Command::new(sandbox);
+                command.args(args).envs(confinement.env());
+                command
+            }
+            None => {
+                let mut command = Command::new(&launch.program);
+                command.args(&launch.args);
+                command
+            }
+        };
         command
-            .args(&launch.args)
             .current_dir(&launch.dir)
             .stdin(Stdio::null())
             .env(env::APP_ID, &launch.app)
@@ -94,7 +111,7 @@ impl NativeProcess {
             asked: AtomicBool::new(false),
             ended: AtomicBool::new(false),
         });
-        watch(Arc::clone(&watched), ended)?;
+        watch(Arc::clone(&watched), ended, confinement)?;
         Ok(NativeProcess {
             watched,
             pid,
@@ -163,8 +180,12 @@ impl Drop for NativeProcess {
     }
 }
 
-/// Watch the process until it ends, then say how.
-fn watch(watched: Arc<Watched>, ended: impl FnOnce(Ended) + Send + 'static) -> io::Result<()> {
+/// Watch the process until it ends, then say how; its confinement goes a moment after.
+fn watch(
+    watched: Arc<Watched>,
+    ended: impl FnOnce(Ended) + Send + 'static,
+    confinement: Option<Confinement>,
+) -> io::Result<()> {
     thread::Builder::new()
         .name("desk-native-watch".to_owned())
         .spawn(move || {
@@ -177,6 +198,9 @@ fn watch(watched: Arc<Watched>, ended: impl FnOnce(Ended) + Send + 'static) -> i
                 thread::sleep(LOOK);
             };
             watched.ended.store(true, Ordering::SeqCst);
+            if let Some(confinement) = confinement {
+                confinement.linger();
+            }
             let exit = status.map(exit_of).unwrap_or(Exit::Code(-1));
             ended(Ended {
                 exit,

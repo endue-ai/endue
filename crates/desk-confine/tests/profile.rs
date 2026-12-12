@@ -17,6 +17,7 @@ fn rules() -> Rules {
         ],
         proxy_port: Some(40123),
         tag: "desk-confine-test-tag".to_owned(),
+        ..Rules::default()
     }
 }
 
@@ -78,4 +79,40 @@ fn network_is_only_the_proxy_or_none() {
         ..rules()
     });
     assert!(!none.contains("network"));
+}
+
+#[test]
+fn a_terminal_keychain_graphics_and_own_folders_are_written_into_the_profile() {
+    let plain = seatbelt(&rules());
+    // A program in a terminal sets its modes and reads its size on the terminal it was given.
+    assert!(plain.contains("(allow file-ioctl (regex #\"^/dev/ttys[0-9]+$\"))"));
+    assert!(plain.contains("(literal \"/dev/ptmx\")"));
+    // Nothing of the GPU, the keychain or another service unless asked.
+    assert!(!plain.contains("iokit-open"));
+    assert!(!plain.contains("com.apple.SecurityServer"));
+    let asked = Rules {
+        services: vec!["ai.endue.desk.surface.42".to_owned()],
+        graphics: true,
+        keychains: vec![PathBuf::from("/home/a/Library/Keychains")],
+        own: vec![PathBuf::from("/home/a/.desk/apps/example")],
+        deny: vec![PathBuf::from("/home/a/.desk")],
+        ..rules()
+    };
+    let profile = seatbelt(&asked);
+    assert!(profile.contains("(global-name \"ai.endue.desk.surface.42\")"));
+    assert!(profile.contains("(iokit-user-client-class \"IOSurfaceRootUserClient\")"));
+    assert!(profile.contains("(xpc-service-name \"com.apple.MTLCompilerService\")"));
+    // The keychain: its folder read and written, and the security server reachable.
+    assert!(profile.contains("(global-name \"com.apple.SecurityServer\")"));
+    let write = profile.split("(allow file-write*").nth(1).unwrap();
+    let write = &write[..write.find(")\n(").unwrap()];
+    assert!(write.contains("/home/a/Library/Keychains"));
+    // Its own folder is read past the denials, which come after every other allow.
+    let deny = profile.rfind("(deny file-read* file-write*").unwrap();
+    let own = profile
+        .rfind("(subpath \"/home/a/.desk/apps/example\")")
+        .unwrap();
+    assert!(own > deny, "its own folder is read past the denials");
+    assert!(profile[own..].starts_with("(subpath"));
+    assert!(profile[deny..own].contains("(subpath \"/home/a/.desk\")"));
 }

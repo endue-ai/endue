@@ -25,6 +25,15 @@ pub struct Rules {
     pub proxy_port: Option<u16>,
     /// Put on every refusal, to find them in the system log.
     pub tag: String,
+    /// More system services it may look up by name.
+    pub services: Vec<String>,
+    /// The GPU and IOSurface (`GRAPHICS`).
+    pub graphics: bool,
+    /// Keychain folders it may read and write, with the security server; none: the keychain
+    /// stays shut.
+    pub keychains: Vec<PathBuf>,
+    /// Folders it reads past the denials: its own, inside a denied folder.
+    pub own: Vec<PathBuf>,
 }
 
 /// System folders every program reads to start: libraries, frameworks, the dynamic linker's cache,
@@ -61,6 +70,45 @@ const SERVICES: &[&str] = &[
     "com.apple.fonts",
 ];
 
+/// The services that hold the keychain, for a program that keeps its sign-in there.
+const KEYCHAIN_SERVICES: &[&str] = &[
+    "com.apple.SecurityServer",
+    "com.apple.securityd",
+    "com.apple.securityd.xpc",
+    "com.apple.secd",
+    "com.apple.security.agent",
+    "com.apple.security.agent.login",
+    "com.apple.ocspd",
+];
+
+/// What a program that draws with the GPU opens: the accelerator and IOSurface's user clients (the
+/// classes Chromium's GPU process opens), and the Metal compiler, the GPU memory and window
+/// server services. Only for a native app (`Rules::graphics`).
+const GRAPHICS: &str = "(allow iokit-open
+  (iokit-connection \"IOAccelerator\")
+  (iokit-user-client-class \"IOAccelerationUserClient\")
+  (iokit-user-client-class \"IOSurfaceRootUserClient\")
+  (iokit-user-client-class \"IOSurfaceSendRight\")
+  (iokit-user-client-class \"IOGPUDeviceUserClient\")
+  (iokit-user-client-class \"AGXDeviceUserClient\")
+  (iokit-user-client-class \"AGXSharedUserClient\")
+  (iokit-user-client-class \"AppleParavirtDeviceUserClient\")
+  (iokit-user-client-class \"AppleGraphicsControlClient\")
+  (iokit-user-client-class \"AGPMClient\")
+  (iokit-user-client-class \"AppleMGPUPowerControlClient\")
+  (iokit-user-client-class \"IOFramebufferSharedUserClient\")
+  (iokit-user-client-class \"RootDomainUserClient\"))
+(allow iokit-get-properties)
+(allow mach-lookup
+  (xpc-service-name \"com.apple.MTLCompilerService\")
+  (global-name \"com.apple.MTLCompilerService\")
+  (global-name \"com.apple.cvmsServ\")
+  (global-name \"com.apple.gpumemd.source\")
+  (global-name \"com.apple.CARenderServer\")
+  (global-name \"com.apple.windowserver.active\")
+  (global-name \"com.apple.PowerManagement.control\"))
+";
+
 /// What every user's keychains live under, relative to the home folder.
 pub const KEYCHAINS: &str = "Library/Keychains";
 
@@ -77,10 +125,25 @@ pub fn seatbelt(rules: &Rules) -> String {
          (allow file-read-metadata)\n",
     );
     out.push_str("(allow mach-lookup");
-    for service in SERVICES {
-        let _ = write!(out, "\n  (global-name \"{service}\")");
+    let keychain = (!rules.keychains.is_empty()).then_some(KEYCHAIN_SERVICES);
+    let named = SERVICES
+        .iter()
+        .chain(keychain.into_iter().flatten())
+        .copied();
+    for service in named.chain(rules.services.iter().map(String::as_str)) {
+        let _ = write!(out, "\n  (global-name \"{}\")", escape(service));
     }
     out.push_str(")\n");
+    if rules.graphics {
+        out.push_str(GRAPHICS);
+    }
+    if !rules.keychains.is_empty() {
+        // The keychain's own notice that a keychain changed.
+        out.push_str(
+            "(allow ipc-posix-shm-read* ipc-posix-shm-write-data\n  \
+             (ipc-posix-name \"com.apple.AppleDatabaseChanged\"))\n",
+        );
+    }
     let system = SYSTEM_READ.iter().map(|p| subpath(Path::new(p)));
     let runtime = rules.runtime.iter().map(|p| subpath(p));
     let read = rules.read.iter().chain(&rules.write).map(|p| filter(p));
@@ -92,16 +155,25 @@ pub fn seatbelt(rules: &Rules) -> String {
     let temp = [subpath(&rules.temp)];
     let devices = ["/dev/null", "/dev/tty", "/dev/zero", "/dev/dtracehelper"]
         .map(|d| format!("(literal \"{d}\")"));
+    let keychains = rules.keychains.iter().map(|p| subpath(p));
     let write: Vec<String> = temp
         .into_iter()
         .chain(devices)
         .chain(rules.write.iter().map(|p| filter(p)))
+        .chain(keychains.clone())
         .collect();
     rule(&mut out, "allow file-write*", &write);
-    rule(&mut out, "allow file-read*", &[subpath(&rules.temp)]);
-    // Every program built with dtrace probes asks `/dev/dtracehelper` once as it starts.
+    let read: Vec<String> = std::iter::once(subpath(&rules.temp))
+        .chain(keychains)
+        .collect();
+    rule(&mut out, "allow file-read*", &read);
+    // Every program built with dtrace probes asks `/dev/dtracehelper` once as it starts. A program
+    // in a terminal sets its modes and reads its size on the terminal it was handed (`ttys<n>`,
+    // opened before the sandbox, so not otherwise its), and one may open a terminal of its own.
     let ioctl = ["/dev/tty", "/dev/dtracehelper"].map(|d| format!("(literal \"{d}\")"));
     rule(&mut out, "allow file-ioctl", &ioctl);
+    out.push_str("(allow file-ioctl (regex #\"^/dev/ttys[0-9]+$\"))\n");
+    out.push_str("(allow file-read* file-write* file-ioctl (literal \"/dev/ptmx\"))\n");
     if let Some(port) = rules.proxy_port {
         let _ = writeln!(
             out,
@@ -116,6 +188,9 @@ pub fn seatbelt(rules: &Rules) -> String {
         }
         out.push_str(")\n");
     }
+    // Its own folders inside a denied one, read past the denials: the last matching rule wins.
+    let own: Vec<String> = rules.own.iter().map(|p| subpath(p)).collect();
+    rule(&mut out, "allow file-read*", &own);
     out
 }
 

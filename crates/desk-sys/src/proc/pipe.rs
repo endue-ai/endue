@@ -9,7 +9,7 @@ use std::thread;
 use shared_child::SharedChild;
 
 use super::events::{self, Message, OnEvent};
-use super::{Signal, SpawnOptions, Stream, exit_of, program, signal_child};
+use super::{Launch, Signal, SpawnOptions, Stream, exit_of, program, signal_child};
 use crate::{Error, ErrorCode};
 
 pub(super) struct Pipe {
@@ -18,16 +18,17 @@ pub(super) struct Pipe {
 }
 
 pub(super) fn spawn(
-    program: &Path,
+    launch: &Launch,
     cwd: &Path,
     options: &SpawnOptions,
     on_event: OnEvent,
 ) -> Result<(Option<u32>, Pipe), Error> {
-    let mut command = Command::new(program);
+    let mut command = Command::new(&launch.program);
     command
-        .args(&options.args)
+        .args(&launch.args)
         .current_dir(cwd)
         .envs(program::child_env(&options.env))
+        .envs(launch.env.iter().map(|(k, v)| (k, v)))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());

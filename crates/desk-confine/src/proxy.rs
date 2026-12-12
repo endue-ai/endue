@@ -27,7 +27,13 @@ pub struct Proxy {
 impl Proxy {
     /// Listen on `127.0.0.1` on a free port.
     pub fn start(check: HostCheck, refused: OnRefusal) -> io::Result<Self> {
-        let listener = TcpListener::bind(("127.0.0.1", 0))?;
+        Self::start_on(0, check, refused)
+    }
+
+    /// Listen on `127.0.0.1` on `port` (0: a free one): again on the port a program that outlived
+    /// the desk was given, the only one its sandbox lets it reach.
+    pub fn start_on(port: u16, check: HostCheck, refused: OnRefusal) -> io::Result<Self> {
+        let listener = TcpListener::bind(("127.0.0.1", port))?;
         let port = listener.local_addr()?.port();
         let stop = Arc::new(AtomicBool::new(false));
         let stopping = Arc::clone(&stop);

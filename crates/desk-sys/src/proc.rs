@@ -1,7 +1,8 @@
 //! Process primitives: spawn a program without a shell, in pipes or a PTY, write to it, resize the
 //! PTY, signal it, and hear its output and exit; and read the OS process table (`table`), which
 //! starts and signals nothing. No permission checks happen here: desk-core authorizes every call
-//! first.
+//! first, and says when a program runs confined to what it was granted (`SpawnOptions::confine`,
+//! ADR 0590), which the OS then enforces.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -19,7 +20,7 @@ mod table;
 pub use table::{ProcessInfo, table};
 
 /// What to start. The program runs directly, never through a shell, with the arguments as given.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default)]
 pub struct SpawnOptions {
     /// A program name looked up on PATH, or a path to the program.
     pub program: String,
@@ -30,6 +31,19 @@ pub struct SpawnOptions {
     pub env: BTreeMap<String, String>,
     /// Run in a PTY of this size. Output then arrives on `Stream::Pty`.
     pub pty: Option<PtySize>,
+    /// Confined to this policy (ADR 0505, ADR 0590): the program, found as usual, runs under the
+    /// system sandbox with its install folder readable, and its children with it. Where the system
+    /// cannot confine a process the spawn is `unsupported`, never started unconfined instead. None:
+    /// with the OS user's rights.
+    pub confine: Option<desk_confine::Confine>,
+}
+
+/// What a spawn runs: the program and its arguments, through the sandbox when confined, and the
+/// variables the confinement adds after the spawn's own.
+pub(crate) struct Launch {
+    pub(crate) program: PathBuf,
+    pub(crate) args: Vec<String>,
+    pub(crate) env: Vec<(String, String)>,
 }
 
 /// A terminal size in character cells.
@@ -72,10 +86,12 @@ pub enum Event {
 }
 
 /// A running process. Dropping it kills the process (`Signal::Kill`); it is reaped either way, and
-/// its `Exit` event still arrives.
+/// its `Exit` event still arrives. A confined one keeps its confinement (its proxy, the monitor of
+/// its refusals, its temporary folder) until then, and a little after.
 pub struct Process {
     pid: Option<u32>,
     inner: Inner,
+    confinement: Option<desk_confine::Confinement>,
 }
 
 enum Inner {
@@ -95,17 +111,44 @@ pub fn spawn(
         None => std::env::current_dir().map_err(|err| Error::io(&err, "the current folder"))?,
     };
     let program = program::resolve(&options.program, &cwd, &options.env)?;
+    let confinement = match &options.confine {
+        Some(confine) => Some(
+            confine
+                .start(&program)
+                .map_err(|err| Error::io(&err, "confine the program"))?,
+        ),
+        None => None,
+    };
+    let launch = match &confinement {
+        Some(confinement) => {
+            let (sandbox, args) = confinement.command(&program, &options.args);
+            Launch {
+                program: sandbox,
+                args,
+                env: confinement.env(),
+            }
+        }
+        None => Launch {
+            program,
+            args: options.args.clone(),
+            env: Vec::new(),
+        },
+    };
     let (pid, inner) = match options.pty {
         None => {
-            let (pid, pipe) = pipe::spawn(&program, &cwd, options, Box::new(on_event))?;
+            let (pid, pipe) = pipe::spawn(&launch, &cwd, options, Box::new(on_event))?;
             (pid, Inner::Pipe(pipe))
         }
         Some(size) => {
-            let (pid, pty) = pty::spawn(&program, &cwd, options, size, Box::new(on_event))?;
+            let (pid, pty) = pty::spawn(&launch, &cwd, options, size, Box::new(on_event))?;
             (pid, Inner::Pty(pty))
         }
     };
-    Ok(Process { pid, inner })
+    Ok(Process {
+        pid,
+        inner,
+        confinement,
+    })
 }
 
 impl Process {
@@ -166,6 +209,9 @@ impl Process {
 impl Drop for Process {
     fn drop(&mut self) {
         let _ = self.kill(Signal::Kill);
+        if let Some(confinement) = self.confinement.take() {
+            confinement.linger();
+        }
     }
 }
 

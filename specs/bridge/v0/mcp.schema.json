@@ -18,11 +18,7 @@
           "$ref": "#/$defs/McpListParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "McpListParams": {
@@ -33,9 +29,7 @@
           "$ref": "../../app/v0/permission.schema.json#/$defs/ConnectorManagePermission"
         }
       },
-      "required": [
-        "scope"
-      ],
+      "required": ["scope"],
       "additionalProperties": false
     },
     "McpListResult": {
@@ -53,10 +47,7 @@
           }
         }
       },
-      "required": [
-        "revision",
-        "servers"
-      ],
+      "required": ["revision", "servers"],
       "additionalProperties": false
     },
     "McpServerId": {
@@ -67,21 +58,12 @@
     "McpSource": {
       "description": "Where a server is defined: init (init.yaml, mcp.servers; its file belongs to its author) or device (saved in Settings on this computer).",
       "type": "string",
-      "enum": [
-        "init",
-        "device"
-      ]
+      "enum": ["init", "device"]
     },
     "McpState": {
       "description": "A server's state in the running desk. off: not enabled, or the person did not allow it. waiting: asking the person for approval. connecting: starting and listing its tools. ready: its tools are commands. failed: it did not start or it stopped; error says why.",
       "type": "string",
-      "enum": [
-        "off",
-        "waiting",
-        "connecting",
-        "ready",
-        "failed"
-      ]
+      "enum": ["off", "waiting", "connecting", "ready", "failed"]
     },
     "McpServer": {
       "description": "One local MCP server: a program (command, args, env) or a local web service (url). command, args and env are the launch description the person approves; env names variables passed from the desk's environment, never values. url is the local service the person approves by its host and port. tools: how many of its tools are registered as commands while ready. error: the latest reason it is off or failed.",
@@ -137,14 +119,7 @@
           "type": "string"
         }
       },
-      "required": [
-        "id",
-        "source",
-        "args",
-        "env",
-        "enabled",
-        "state"
-      ],
+      "required": ["id", "source", "args", "env", "enabled", "state"],
       "additionalProperties": false
     },
     "McpEnvName": {
@@ -172,11 +147,7 @@
           "$ref": "#/$defs/McpSaveParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "McpSaveParams": {
@@ -221,10 +192,7 @@
           "$ref": "../../app/v0/permission.schema.json#/$defs/ConnectorManagePermission"
         }
       },
-      "required": [
-        "id",
-        "scope"
-      ],
+      "required": ["id", "scope"],
       "additionalProperties": false,
       "anyOf": [
         { "properties": { "command": true }, "required": ["command"] },
@@ -241,9 +209,7 @@
           "minimum": 0
         }
       },
-      "required": [
-        "revision"
-      ],
+      "required": ["revision"],
       "additionalProperties": false
     },
     "McpSetEnabledRequest": {
@@ -260,11 +226,7 @@
           "$ref": "#/$defs/McpSetEnabledParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "McpSetEnabledParams": {
@@ -281,11 +243,7 @@
           "$ref": "../../app/v0/permission.schema.json#/$defs/ConnectorManagePermission"
         }
       },
-      "required": [
-        "id",
-        "enabled",
-        "scope"
-      ],
+      "required": ["id", "enabled", "scope"],
       "additionalProperties": false
     },
     "McpSetEnabledResult": {
@@ -297,9 +255,7 @@
           "minimum": 0
         }
       },
-      "required": [
-        "revision"
-      ],
+      "required": ["revision"],
       "additionalProperties": false
     },
     "McpRemoveRequest": {
@@ -316,11 +272,7 @@
           "$ref": "#/$defs/McpRemoveParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "McpRemoveParams": {
@@ -334,10 +286,7 @@
           "$ref": "../../app/v0/permission.schema.json#/$defs/ConnectorManagePermission"
         }
       },
-      "required": [
-        "id",
-        "scope"
-      ],
+      "required": ["id", "scope"],
       "additionalProperties": false
     },
     "McpRemoveResult": {
@@ -349,9 +298,7 @@
           "minimum": 0
         }
       },
-      "required": [
-        "revision"
-      ],
+      "required": ["revision"],
       "additionalProperties": false
     },
     "McpPreviewImportRequest": {
@@ -368,11 +315,7 @@
           "$ref": "#/$defs/McpPreviewImportParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "McpPreviewImportParams": {
@@ -386,22 +329,13 @@
           "$ref": "../../app/v0/permission.schema.json#/$defs/ConnectorManagePermission"
         }
       },
-      "required": [
-        "source",
-        "scope"
-      ],
+      "required": ["source", "scope"],
       "additionalProperties": false
     },
     "McpImportSource": {
       "description": "The tool whose user configuration is read: claude-desktop (claude_desktop_config.json), claude-code (.claude.json, its user servers), vscode (the user mcp.json), cursor (~/.cursor/mcp.json) or codex (config.toml).",
       "type": "string",
-      "enum": [
-        "claude-desktop",
-        "claude-code",
-        "vscode",
-        "cursor",
-        "codex"
-      ]
+      "enum": ["claude-desktop", "claude-code", "vscode", "cursor", "codex"]
     },
     "McpPreviewImportResult": {
       "description": "Result of mcp.previewImport. found: whether the file exists. file: the file read, with ~ for the home folder. revision: the device file's revision the drafts were judged against.",
@@ -425,22 +359,13 @@
           "maxItems": 64
         }
       },
-      "required": [
-        "found",
-        "file",
-        "revision",
-        "drafts"
-      ],
+      "required": ["found", "file", "revision", "drafts"],
       "additionalProperties": false
     },
     "McpImportStatus": {
       "description": "What importing a draft would do. new: add it under id. same: this device already holds it with the same command line. unsupported: it is neither a local program nor a loopback web service the desk speaks to (a remote host, sse, headers); reason says why.",
       "type": "string",
-      "enum": [
-        "new",
-        "same",
-        "unsupported"
-      ]
+      "enum": ["new", "same", "unsupported"]
     },
     "McpImportDraft": {
       "description": "One server found in the file. name: its name there. command or url: what it would run or connect to. id: the desk id it would be saved under (for same, the id that holds it), free of every id the device and init.yaml hold for something else. env: the names of the variables it passes; values: those whose values the file writes, which are not copied and must come from the desk's environment.",
@@ -484,13 +409,7 @@
           "type": "string"
         }
       },
-      "required": [
-        "name",
-        "status",
-        "args",
-        "env",
-        "values"
-      ],
+      "required": ["name", "status", "args", "env", "values"],
       "additionalProperties": false
     },
     "McpToolsRequest": {
@@ -507,11 +426,7 @@
           "$ref": "#/$defs/McpToolsParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "McpToolsParams": {
@@ -525,10 +440,7 @@
           "$ref": "../../app/v0/permission.schema.json#/$defs/ConnectorManagePermission"
         }
       },
-      "required": [
-        "id",
-        "scope"
-      ],
+      "required": ["id", "scope"],
       "additionalProperties": false
     },
     "McpToolsResult": {
@@ -542,9 +454,7 @@
           }
         }
       },
-      "required": [
-        "tools"
-      ],
+      "required": ["tools"],
       "additionalProperties": false
     },
     "McpTool": {
@@ -568,11 +478,7 @@
           "type": "boolean"
         }
       },
-      "required": [
-        "name",
-        "readOnly",
-        "enabled"
-      ],
+      "required": ["name", "readOnly", "enabled"],
       "additionalProperties": false
     },
     "McpSetToolRequest": {
@@ -589,11 +495,7 @@
           "$ref": "#/$defs/McpSetToolParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "McpSetToolParams": {
@@ -615,12 +517,7 @@
           "$ref": "../../app/v0/permission.schema.json#/$defs/ConnectorManagePermission"
         }
       },
-      "required": [
-        "id",
-        "tool",
-        "enabled",
-        "scope"
-      ],
+      "required": ["id", "tool", "enabled", "scope"],
       "additionalProperties": false
     },
     "McpSetToolResult": {
@@ -632,9 +529,7 @@
           "minimum": 0
         }
       },
-      "required": [
-        "revision"
-      ],
+      "required": ["revision"],
       "additionalProperties": false
     },
     "McpSecretName": {
@@ -656,11 +551,7 @@
           "$ref": "#/$defs/McpSetSecretParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "McpSetSecretParams": {
@@ -682,11 +573,7 @@
           "$ref": "../../app/v0/permission.schema.json#/$defs/ConnectorManagePermission"
         }
       },
-      "required": [
-        "id",
-        "name",
-        "scope"
-      ],
+      "required": ["id", "name", "scope"],
       "additionalProperties": false
     },
     "McpSetSecretResult": {
@@ -698,9 +585,7 @@
           "minimum": 0
         }
       },
-      "required": [
-        "revision"
-      ],
+      "required": ["revision"],
       "additionalProperties": false
     },
     "McpResourcesRequest": {
@@ -717,11 +602,7 @@
           "$ref": "#/$defs/McpResourcesParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "McpResourcesParams": {
@@ -735,10 +616,7 @@
           "$ref": "../../app/v0/permission.schema.json#/$defs/ConnectorManagePermission"
         }
       },
-      "required": [
-        "id",
-        "scope"
-      ],
+      "required": ["id", "scope"],
       "additionalProperties": false
     },
     "McpResourcesResult": {
@@ -752,9 +630,7 @@
           }
         }
       },
-      "required": [
-        "resources"
-      ],
+      "required": ["resources"],
       "additionalProperties": false
     },
     "McpResource": {
@@ -777,10 +653,7 @@
           "type": "string"
         }
       },
-      "required": [
-        "uri",
-        "name"
-      ],
+      "required": ["uri", "name"],
       "additionalProperties": false
     },
     "McpReadResourceRequest": {
@@ -797,11 +670,7 @@
           "$ref": "#/$defs/McpReadResourceParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "McpReadResourceParams": {
@@ -820,11 +689,7 @@
           "$ref": "../../app/v0/permission.schema.json#/$defs/ConnectorManagePermission"
         }
       },
-      "required": [
-        "id",
-        "uri",
-        "scope"
-      ],
+      "required": ["id", "uri", "scope"],
       "additionalProperties": false
     },
     "McpReadResourceResult": {
@@ -838,9 +703,7 @@
           }
         }
       },
-      "required": [
-        "contents"
-      ],
+      "required": ["contents"],
       "additionalProperties": false
     },
     "McpResourceContent": {
@@ -864,9 +727,7 @@
           "minimum": 0
         }
       },
-      "required": [
-        "uri"
-      ],
+      "required": ["uri"],
       "additionalProperties": false
     },
     "McpPromptsRequest": {
@@ -883,11 +744,7 @@
           "$ref": "#/$defs/McpPromptsParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "McpPromptsParams": {
@@ -901,10 +758,7 @@
           "$ref": "../../app/v0/permission.schema.json#/$defs/ConnectorManagePermission"
         }
       },
-      "required": [
-        "id",
-        "scope"
-      ],
+      "required": ["id", "scope"],
       "additionalProperties": false
     },
     "McpPromptsResult": {
@@ -918,9 +772,7 @@
           }
         }
       },
-      "required": [
-        "prompts"
-      ],
+      "required": ["prompts"],
       "additionalProperties": false
     },
     "McpPrompt": {
@@ -943,10 +795,7 @@
           }
         }
       },
-      "required": [
-        "name",
-        "arguments"
-      ],
+      "required": ["name", "arguments"],
       "additionalProperties": false
     },
     "McpPromptArgument": {
@@ -963,10 +812,7 @@
           "type": "boolean"
         }
       },
-      "required": [
-        "name",
-        "required"
-      ],
+      "required": ["name", "required"],
       "additionalProperties": false
     },
     "McpGetPromptRequest": {
@@ -983,11 +829,7 @@
           "$ref": "#/$defs/McpGetPromptParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "McpGetPromptParams": {
@@ -1012,11 +854,7 @@
           "$ref": "../../app/v0/permission.schema.json#/$defs/ConnectorManagePermission"
         }
       },
-      "required": [
-        "id",
-        "name",
-        "scope"
-      ],
+      "required": ["id", "name", "scope"],
       "additionalProperties": false
     },
     "McpGetPromptResult": {
@@ -1033,18 +871,13 @@
           }
         }
       },
-      "required": [
-        "messages"
-      ],
+      "required": ["messages"],
       "additionalProperties": false
     },
     "McpPromptRole": {
       "description": "Who a prompt message speaks as.",
       "type": "string",
-      "enum": [
-        "user",
-        "assistant"
-      ]
+      "enum": ["user", "assistant"]
     },
     "McpPromptMessage": {
       "description": "One message of a filled prompt.",
@@ -1057,10 +890,7 @@
           "type": "string"
         }
       },
-      "required": [
-        "role",
-        "text"
-      ],
+      "required": ["role", "text"],
       "additionalProperties": false
     },
     "McpChangedEvent": {
@@ -1074,10 +904,7 @@
           "$ref": "#/$defs/McpChangedData"
         }
       },
-      "required": [
-        "event",
-        "data"
-      ],
+      "required": ["event", "data"],
       "additionalProperties": false
     },
     "McpChangedData": {
@@ -1092,10 +919,7 @@
           "minimum": 0
         }
       },
-      "required": [
-        "id",
-        "revision"
-      ],
+      "required": ["id", "revision"],
       "additionalProperties": false
     }
   }

@@ -14,14 +14,29 @@ use crate::{Availability, OnRefusal, Policy, SANDBOX_EXEC, availability};
 
 static NEXT: AtomicU64 = AtomicU64::new(0);
 
+/// How long a confinement outlives its program (`linger`).
+const LINGER: std::time::Duration = std::time::Duration::from_secs(2);
+
 /// A confinement ready for one process (and its children).
 pub struct Confinement {
     temp: PathBuf,
     profile: String,
     tag: String,
     proxy: Option<Proxy>,
+    /// Its temporary folder stays when it is dropped: its program outlives the desk.
+    persist: bool,
     #[cfg(target_os = "macos")]
     _monitor: Option<crate::monitor::Monitor>,
+}
+
+impl std::fmt::Debug for Confinement {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Confinement")
+            .field("tag", &self.tag)
+            .field("temp", &self.temp)
+            .field("proxy_port", &self.proxy_port())
+            .finish_non_exhaustive()
+    }
 }
 
 impl Confinement {
@@ -53,16 +68,29 @@ impl Confinement {
             Some(check) => Some(Proxy::start(check.clone(), on_refusal.clone())?),
             None => None,
         };
-        let mut deny = vec![PathBuf::from("/Library/Keychains"), home.join(KEYCHAINS)];
+        let keychains = vec![PathBuf::from("/Library/Keychains"), home.join(KEYCHAINS)];
+        let (mut deny, keychains) = if policy.keychain {
+            (Vec::new(), keychains)
+        } else {
+            (keychains, Vec::new())
+        };
         deny.extend(policy.deny.iter().cloned());
+        let mut write = policy.write.clone();
+        if policy.graphics {
+            write.extend(metal_cache());
+        }
         let rules = Rules {
             read: policy.read.clone(),
-            write: policy.write.clone(),
+            write,
             runtime: policy.runtime.clone(),
             temp: temp.clone(),
             deny,
             proxy_port: proxy.as_ref().map(Proxy::port),
             tag: tag.clone(),
+            services: policy.services.clone(),
+            graphics: policy.graphics,
+            keychains,
+            own: policy.own.clone(),
         };
         #[cfg(target_os = "macos")]
         let _monitor = crate::monitor::Monitor::start(&tag, on_refusal).ok();
@@ -73,9 +101,27 @@ impl Confinement {
             temp,
             tag,
             proxy,
+            persist: false,
             #[cfg(target_os = "macos")]
             _monitor,
         })
+    }
+
+    /// Drop it a little later, on a thread of its own, so the refusals the system logs as its
+    /// program ends are still heard (the log reaches the monitor after the program has ended).
+    pub fn linger(self) {
+        let _ = std::thread::Builder::new()
+            .name("desk-confine-linger".to_owned())
+            .spawn(move || {
+                std::thread::sleep(LINGER);
+                drop(self);
+            });
+    }
+
+    /// Leave its temporary folder when it is dropped, for a program that outlives the desk (a local
+    /// agent's run, ADR 0580): its proxy and monitor still end with it.
+    pub fn persist(&mut self) {
+        self.persist = true;
     }
 
     /// The program to start and its arguments: the sandbox runner with the profile, then `program`
@@ -140,6 +186,17 @@ impl Confinement {
 
 impl Drop for Confinement {
     fn drop(&mut self) {
-        let _ = std::fs::remove_dir_all(&self.temp);
+        if !self.persist {
+            let _ = std::fs::remove_dir_all(&self.temp);
+        }
     }
+}
+
+/// Where Metal keeps the shaders it compiled for this user: `com.apple.metal` in the user's cache
+/// folder, the `C` beside the temporary folder's `T` (`/var/folders/…/T`).
+fn metal_cache() -> Option<String> {
+    let temp = std::env::temp_dir();
+    let temp = temp.canonicalize().unwrap_or(temp);
+    let user = temp.parent().filter(|_| temp.ends_with("T"))?;
+    Some(format!("{}/com.apple.metal/**", user.join("C").display()))
 }

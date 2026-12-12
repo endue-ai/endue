@@ -6,7 +6,7 @@ import { AGENT_IDS } from "./catalog.js";
 
 /**
  * @typedef {{ path: string, folder: string, access: "read-only" | "agent", timeout: number,
- *   parallel: number, agent: string, confirm: boolean }} Settings
+ *   parallel: number, agent: string, confirm: boolean, confined: boolean }} Settings
  */
 
 /** @type {Settings} */
@@ -18,6 +18,7 @@ export const DEFAULTS = Object.freeze({
   parallel: 2,
   agent: "",
   confirm: true,
+  confined: false,
 });
 
 /** Each setting's manifest key. */
@@ -29,6 +30,7 @@ const KEYS = {
   parallel: "endue.local-agents.parallel",
   agent: "endue.local-agents.agent",
   confirm: "endue.local-agents.confirm",
+  confined: "endue.local-agents.confined",
 };
 
 /** @type {Partial<Record<keyof Settings, [number, number]>>} */

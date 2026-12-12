@@ -115,6 +115,21 @@ it("an agent cannot change Traffic's lookup-names or keep", async () => {
   hub.dispose();
 });
 
+it("an agent cannot turn the local agents' confinement off (ADR 0590)", async () => {
+  const hub = await desk();
+  hub.settings.setDefaults({
+    "endue.local-agents.confined": { kind: "boolean", default: false },
+  });
+  await hub.commands.settled();
+  const key = "endue.local-agents.confined";
+  const before = { ...hub.settings.layer("session") };
+  await expect(hub.commands.run("desk.settings.set", { key, value: false })).rejects.toThrow(
+    `Use Settings to change ${key}`,
+  );
+  expect(hub.settings.layer("session")).toEqual(before);
+  hub.dispose();
+});
+
 it("an agent cannot change Traffic's notices, rules, baseline or notice-addresses", async () => {
   const hub = await desk();
   hub.settings.setDefaults({

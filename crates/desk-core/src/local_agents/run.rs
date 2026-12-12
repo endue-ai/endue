@@ -10,6 +10,9 @@
 //! starts again over the same data folder joins each run whose program is still the one it started
 //! (`program`), under the same id, read again from its files, and never starts it again. A joined
 //! run has no callers and no watch: it is read from agents.runs. Only agents.stop ends a program.
+//!
+//! A run may be confined (ADR 0590): its program then starts under the system sandbox, and the run
+//! holds its confinement until it ends (`run_confine`), across a desk that ends too.
 
 use std::collections::VecDeque;
 use std::path::PathBuf;
@@ -19,9 +22,11 @@ use std::time::Duration;
 use desk_bridge::{
     LocalAgentAccess, LocalAgentId, LocalAgentRun, LocalAgentRunKind, LocalAgentRunState,
 };
+use desk_confine::Confine;
 
 use super::follow::{self, Tail};
 use super::program::{self, Launch, Program, Signal};
+use super::run_confine::Held;
 use super::run_files::{Folder, Record, number};
 use super::run_steps::{self, publish, step};
 use super::watch::{RunWatch, Seen};
@@ -34,6 +39,9 @@ use crate::time::rfc3339_now;
 const KEEP: usize = 50;
 /// How long a stopped program has to end before it is killed.
 const GRACE: Duration = Duration::from_secs(3);
+
+/// What a confined run that failed does: offer to run its program unconfined.
+pub(crate) type Failed = Box<dyn FnOnce() + Send>;
 
 /// What one ask runs.
 pub(crate) struct AskPlan {
@@ -54,6 +62,10 @@ pub(crate) struct AskPlan {
     pub(crate) limit: RunLimit,
     /// Who keeps the run as an item, when anyone does.
     pub(crate) watch: Option<RunWatch>,
+    /// Confined to this, with the variables its program gets besides (ADR 0590).
+    pub(crate) confine: Option<(Confine, Vec<(String, String)>)>,
+    /// What it does when it ran confined and failed.
+    pub(crate) failed: Option<Failed>,
 }
 
 pub(crate) struct Entry {
@@ -70,6 +82,9 @@ pub(crate) struct Entry {
     pub(super) fatal: Option<String>,
     pub(super) limit: RunLimit,
     pub(super) watch: Option<RunWatch>,
+    /// Its confinement, until it ended.
+    pub(super) confinement: Option<Held>,
+    pub(super) failed: Option<Failed>,
 }
 
 impl Entry {
@@ -119,9 +134,17 @@ impl Runs {
 }
 
 impl Drop for Runs {
-    /// A desk that keeps no files for its runs cannot join them again: they end with it.
+    /// A desk that keeps no files for its runs cannot join them again: they end with it. One that
+    /// keeps them leaves the temporary folders of its confined runs, for the next to join.
     fn drop(&mut self) {
         if self.folder.keeps() {
+            for held in self
+                .entries
+                .iter_mut()
+                .filter_map(|e| e.confinement.as_mut())
+            {
+                held.persist();
+            }
             return;
         }
         for program in self.entries.iter().filter_map(|e| e.program) {
@@ -134,8 +157,17 @@ impl Drop for Runs {
 pub(crate) fn start(
     runs: &Arc<Mutex<Runs>>,
     events: EventBus,
-    plan: AskPlan,
+    mut plan: AskPlan,
 ) -> Result<LocalAgentRun, desk_sys::Error> {
+    let confined = match plan.confine.take() {
+        Some((confine, env)) => {
+            let confinement = confine
+                .start(&plan.program)
+                .map_err(|e| desk_sys::Error::io(&e, "confine the program"))?;
+            Some((confinement, env))
+        }
+        None => None,
+    };
     let mut table = lock(runs);
     if !plan.fork
         && plan.agent == LocalAgentId::Codex
@@ -180,11 +212,21 @@ pub(crate) fn start(
         .folder
         .create(&run_id)
         .map_err(|e| desk_sys::Error::io(&e, "the run's output file"))?;
+    let (path, args, env) = match &confined {
+        Some((confinement, env)) => {
+            let (sandbox, args) = confinement.command(&plan.program, &plan.args);
+            let mut all = confinement.env();
+            all.extend(env.iter().cloned());
+            (sandbox, args, all)
+        }
+        None => (plan.program.clone(), plan.args.clone(), Vec::new()),
+    };
     let launch = Launch {
-        program: &plan.program,
-        args: &plan.args,
+        program: &path,
+        args: &args,
         cwd: &plan.cwd,
         path: plan.path.as_deref(),
+        env: &env,
         out,
         err,
     };
@@ -206,9 +248,11 @@ pub(crate) fn start(
         table.folder.remove(&run_id);
         return Err(desk_sys::Error::io(&e, "the run's follower"));
     }
+    let held = confined.map(|(confinement, _)| Held::Started(confinement));
     table.folder.keep(&Record {
         run: run.clone(),
         program,
+        confined: held.as_ref().map(Held::kept),
     });
     table.entries.push_back(Entry {
         run: run.clone(),
@@ -222,6 +266,8 @@ pub(crate) fn start(
         fatal: None,
         limit: plan.limit,
         watch: plan.watch,
+        confinement: held,
+        failed: plan.failed,
     });
     if let Some(entry) = table.entries.back() {
         entry.seen(Seen::Started);
@@ -251,8 +297,10 @@ pub(crate) fn join(runs: &Arc<Mutex<Runs>>, limit: impl Fn(LocalAgentId) -> RunL
         }
         if record.run.state != LocalAgentRunState::Running || !record.program.alive() {
             table.folder.remove(&id);
+            record.confined.iter().for_each(|kept| kept.remove());
             continue;
         }
+        let agent = record.run.agent;
         let mut run = record.run;
         run.text.clear();
         run.tools = 0;
@@ -273,6 +321,8 @@ pub(crate) fn join(runs: &Arc<Mutex<Runs>>, limit: impl Fn(LocalAgentId) -> RunL
             answer: None,
             fatal: None,
             watch: None,
+            confinement: record.confined.map(|kept| Held::join(kept, agent)),
+            failed: None,
         };
         run_steps::output(&mut entry, &files.0.read(true));
         run_steps::errors(&mut entry, &files.1.read(true));
@@ -307,6 +357,7 @@ pub(crate) fn stop(runs: &Arc<Mutex<Runs>>, id: &str) -> Option<LocalAgentRun> {
         let record = Record {
             run: run.clone(),
             program,
+            confined: entry.confinement.as_ref().map(Held::kept),
         };
         table.folder.keep(&record);
     }

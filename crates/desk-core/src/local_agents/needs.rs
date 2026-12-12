@@ -1,0 +1,235 @@
+//! What an agent program needs to work confined (ADR 0590), on top of the folder a run works in:
+//! its settings, sign-in and session folders (read and written), its install folder and the
+//! interpreter a script program runs on, the git settings its commands read, the keychain when it
+//! keeps its sign-in there, and its API and sign-in hosts. Taken from the programs' documentation
+//! and the paths they write; the ADR lists the same. To add one, add it to `program` below. What
+//! a program needs past this list it is refused, on the `perm` log under its holder
+//! (`desk.agents.<id>`), and the grants window offers to allow it.
+
+use std::path::{Path, PathBuf};
+
+use desk_bridge::LocalAgentId;
+
+use super::LocalAgentsOptions;
+
+/// What one program needs.
+pub(crate) struct Needs {
+    /// Path patterns it reads and writes.
+    pub(crate) write: Vec<String>,
+    /// Path patterns it reads.
+    pub(crate) read: Vec<String>,
+    /// The hosts it reaches on 443: a name, or `*.` and a domain.
+    pub(crate) hosts: &'static [&'static str],
+    /// It keeps its sign-in in the keychain.
+    pub(crate) keychain: bool,
+}
+
+/// The caller a program's confined runs hold their grants as.
+pub(crate) fn holder(agent: LocalAgentId) -> &'static str {
+    match agent {
+        LocalAgentId::Claude => "desk.agents.claude",
+        LocalAgentId::Codex => "desk.agents.codex",
+    }
+}
+
+/// The command a `proc:spawn` grant with `unconfined` names to let the program run unconfined.
+pub(crate) fn command(agent: LocalAgentId) -> &'static str {
+    match agent {
+        LocalAgentId::Claude => "claude",
+        LocalAgentId::Codex => "codex",
+    }
+}
+
+/// `args` with the program's own sandbox off: macOS does not nest one sandbox in another, so
+/// Codex's would refuse every command it runs inside the desk's, which keeps its run read-only
+/// instead (ADR 0590). Claude Code's plan mode is no sandbox and stays.
+pub(crate) fn without_own_sandbox(agent: LocalAgentId, args: &mut Vec<String>) {
+    if agent != LocalAgentId::Codex {
+        return;
+    }
+    let off = "danger-full-access".to_owned();
+    match args.iter().position(|a| a == "--sandbox") {
+        Some(at) if at + 1 < args.len() => args[at + 1] = off,
+        _ => {
+            let at = args.len().min(3);
+            args.splice(at..at, ["--sandbox".to_owned(), off]);
+        }
+    }
+}
+
+/// Claude Code: the API, and claude.ai and the Console for its sign-in. Its telemetry, error
+/// reports and update checks are turned off in a confined run, so it needs no other host.
+const CLAUDE_HOSTS: &[&str] = &[
+    "api.anthropic.com",
+    "claude.ai",
+    "console.anthropic.com",
+    "platform.claude.com",
+];
+
+/// Codex: the API, ChatGPT's backend for a ChatGPT sign-in, and the sign-in host.
+const CODEX_HOSTS: &[&str] = &["api.openai.com", "chatgpt.com", "auth.openai.com"];
+
+/// The variables a confined run of `agent`'s program gets: Claude Code checks for no update and
+/// sends no telemetry or error report, which would reach hosts it does not need.
+pub(crate) fn env(agent: LocalAgentId) -> &'static [(&'static str, &'static str)] {
+    match agent {
+        LocalAgentId::Claude => &[
+            ("DISABLE_AUTOUPDATER", "1"),
+            ("CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC", "1"),
+        ],
+        LocalAgentId::Codex => &[],
+    }
+}
+
+/// The hosts `agent`'s program reaches.
+pub(crate) fn hosts(agent: LocalAgentId) -> &'static [&'static str] {
+    match agent {
+        LocalAgentId::Claude => CLAUDE_HOSTS,
+        LocalAgentId::Codex => CODEX_HOSTS,
+    }
+}
+
+/// What `agent`'s `program` needs on this computer, with `path` the PATH its run gets.
+pub(crate) fn program(
+    agent: LocalAgentId,
+    options: &LocalAgentsOptions,
+    program: &Path,
+    path: Option<&str>,
+) -> Needs {
+    let home = &options.home;
+    let at = |rest: &str| format!("{}/{rest}", home.display());
+    let shown = |path: &Path| path.display().to_string();
+    // What a command it runs in the work folder reads: git's settings.
+    let mut read = vec![at(".gitconfig"), at(".config/git")];
+    read.extend(path_folders(home, path).iter().map(|dir| shown(dir)));
+    read.extend(interpreter(program, home, path).as_deref().map(shown));
+    let mut needs = match agent {
+        LocalAgentId::Claude => Needs {
+            write: vec![
+                shown(&options.claude_home),
+                // Its settings file, its backups and the files it writes it through.
+                at(".claude.json*"),
+                at("Library/Caches/claude-cli-nodejs"),
+                at(".local/state/claude"),
+                // The files its shell tool keeps its folder in.
+                "/tmp/claude*".to_owned(),
+                "/tmp/claude*/**".to_owned(),
+            ],
+            read: vec![at(".local/share/claude")],
+            hosts: CLAUDE_HOSTS,
+            keychain: true,
+        },
+        LocalAgentId::Codex => Needs {
+            write: vec![shown(&options.codex_home)],
+            read: Vec::new(),
+            hosts: CODEX_HOSTS,
+            keychain: false,
+        },
+    };
+    needs.read.extend(read);
+    needs
+}
+
+/// The folders on the run's PATH, so a program its commands run is found and read; outside the
+/// home folder also the one above a `bin` folder, where its libraries are.
+fn path_folders(home: &Path, path: Option<&str>) -> Vec<PathBuf> {
+    let Some(path) = path else {
+        return Vec::new();
+    };
+    let mut folders = Vec::new();
+    for dir in std::env::split_paths(path).filter(|d| d.is_absolute()) {
+        if home.starts_with(&dir) {
+            continue;
+        }
+        let above = dir
+            .parent()
+            .filter(|_| !dir.starts_with(home) && dir.ends_with("bin"));
+        let folder = above.map_or_else(|| dir.clone(), Path::to_path_buf);
+        if !folders.contains(&folder) {
+            folders.push(folder);
+        }
+    }
+    folders
+}
+
+/// The install folder of the interpreter a script program names on its first line (`#!/usr/bin/env
+/// node` found on `path`, or a path), as `desk_confine::install_folder` gives it.
+fn interpreter(program: &Path, home: &Path, path: Option<&str>) -> Option<PathBuf> {
+    use std::io::Read as _;
+    let program = program.canonicalize().ok()?;
+    let mut head = [0u8; 256];
+    let read = std::fs::File::open(&program).ok()?.read(&mut head).ok()?;
+    let line = head[..read].strip_prefix(b"#!")?;
+    let line = String::from_utf8_lossy(line);
+    let line = line.lines().next()?;
+    let mut words = line.split_whitespace();
+    let first = words.next()?;
+    let found = if first.ends_with("/env") {
+        let name = words.find(|w| !w.starts_with('-'))?;
+        std::env::split_paths(path?)
+            .map(|dir| dir.join(name))
+            .find(|candidate| candidate.is_file())?
+    } else {
+        PathBuf::from(first)
+    };
+    desk_confine::install_folder(&found, home)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn codex_leaves_its_own_sandbox_to_the_desks() {
+        let words = |list: &[&str]| list.iter().map(|w| (*w).to_owned()).collect::<Vec<_>>();
+        let mut read_only = words(&[
+            "exec",
+            "--json",
+            "--skip-git-repo-check",
+            "--sandbox",
+            "read-only",
+            "Hi",
+        ]);
+        without_own_sandbox(LocalAgentId::Codex, &mut read_only);
+        assert_eq!(read_only[3..5], ["--sandbox", "danger-full-access"]);
+        let mut agent = words(&["exec", "--json", "--skip-git-repo-check", "Hi"]);
+        without_own_sandbox(LocalAgentId::Codex, &mut agent);
+        assert_eq!(agent[3..], ["--sandbox", "danger-full-access", "Hi"]);
+        let mut claude = words(&["-p", "--permission-mode", "plan", "Hi"]);
+        without_own_sandbox(LocalAgentId::Claude, &mut claude);
+        assert_eq!(claude.len(), 4);
+    }
+
+    #[test]
+    fn a_path_gives_its_folders_and_a_bin_folders_parent_outside_home() {
+        let home = Path::new("/people/me");
+        let path = "/opt/tool/bin:/people/me/.local/bin:/people/me:/usr/bin:relative";
+        assert_eq!(
+            path_folders(home, Some(path)),
+            [
+                PathBuf::from("/opt/tool"),
+                PathBuf::from("/people/me/.local/bin"),
+                PathBuf::from("/usr"),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_script_programs_interpreter_is_found_on_the_path() {
+        let dir = tempfile::tempdir().unwrap();
+        let tools = dir.path().join("tools/bin");
+        std::fs::create_dir_all(&tools).unwrap();
+        std::fs::write(tools.join("node"), "").unwrap();
+        let script = dir.path().join("claude");
+        std::fs::write(&script, "#!/usr/bin/env node\nconsole.log(1)\n").unwrap();
+        let path = tools.display().to_string();
+        let found = interpreter(&script, Path::new("/nowhere"), Some(&path)).unwrap();
+        assert_eq!(found, dir.path().join("tools").canonicalize().unwrap());
+        let binary = dir.path().join("codex");
+        std::fs::write(&binary, [0x7f, b'E', b'L', b'F']).unwrap();
+        assert_eq!(
+            interpreter(&binary, Path::new("/nowhere"), Some(&path)),
+            None
+        );
+    }
+}

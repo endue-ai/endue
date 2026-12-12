@@ -56,14 +56,16 @@ fn temp_dir(tag: &str) -> PathBuf {
 }
 
 /// A native app folder in `parent` whose program for `platform` is `PROGRAM`, holding
-/// `script` when given; it declares `ui:notify` and a setting of its own.
+/// `script` when given; it declares `ui:notify`, a setting of its own, and that its program may
+/// run unconfined (ADR 0590): the fixtures run this test binary, outside the app's folder, and
+/// write into the folder. `confine_runs_macos.rs` starts one confined.
 fn app(parent: &Path, platform: &str, script: Option<&str>) -> PathBuf {
     let dir = parent.join("native-test");
     fs::create_dir_all(dir.join("bin")).unwrap();
     let manifest = json!({ "id": ID, "version": "0.1.0", "kind": "native",
         "native": { "binaries": { platform: PROGRAM.0 }, "args": ["--hello"], "graceMs": 300 },
         "surfaces": [{ "id": "main", "title": "Native test", "placement": "center" }],
-        "permissions": [{ "permission": "ui:notify" }],
+        "permissions": [{ "permission": "ui:notify" }, unconfined()],
         "contributes": { "settings": {
             "example.native-test.speed": { "kind": "number", "default": 1.5 } } } });
     fs::write(dir.join("app.json"), manifest.to_string()).unwrap();
@@ -78,6 +80,11 @@ fn app(parent: &Path, platform: &str, script: Option<&str>) -> PathBuf {
         }
     }
     dir
+}
+
+/// What lets the app's program run unconfined.
+fn unconfined() -> serde_json::Value {
+    json!({ "permission": "proc:spawn", "commands": [PROGRAM.0], "unconfined": true })
 }
 
 fn core(home: &Path) -> Arc<Core> {
@@ -177,6 +184,7 @@ mod process {
         let dir = app(&home, native::platform(), Some(script));
         let core = core(&home);
         assert_eq!(core.install_app(&dir, false).status, AppStatus::Ready);
+        core.grant(ID, serde_json::from_value(unconfined()).unwrap());
         let launch = core.native_launch(ID).unwrap();
         let (tx, rx) = mpsc::channel();
         // The child can inherit sockets above descriptor 9 even when the tests run serially.
