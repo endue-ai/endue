@@ -57,7 +57,10 @@ not.
   changes, so what waited is said as the room opens. Away (ADR 0631) holds like a locked screen;
   back with more than one line held, she says how many in one line ("그동안 두 가지가 있었어요.",
   the attention catalog's `back`) and shows their list on her HUD (`back.list`, `ctx.brief`), with
-  no offer; each counts as told. One line held is said as usual (#1350).
+  no offer; each counts as told. One line held is said as usual (#1350). While away, each held
+  line and a briefing that comes due are offered once to an open phone page (ADR 0646, kinds
+  `feed` and `briefing`); one the page took is told (a briefing counts as given and its card
+  shows), so the return does not repeat it (#1371).
 * **"이런 건 말하지 마"** (`feed/quiet.ts`, `eris/offer.ts`): for the offer's two minutes after a
   line, a follower hears the next thing the person says; the words for "don't tell me about
   these" in the desk's six languages quiet that line's kind: its source, or source and kind for
