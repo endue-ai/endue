@@ -24,6 +24,7 @@ fn context() -> Context {
             .map(str::to_owned)
             .to_vec(),
         phrases: vec!["영화 모드".to_owned()],
+        ..Context::default()
     }
 }
 

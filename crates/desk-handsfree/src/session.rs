@@ -89,6 +89,8 @@ pub struct Session {
     stopped: std::sync::atomic::AtomicBool,
     /// "Stop everything" or "resume" heard since the caller last asked.
     everything: Mutex<Option<Everything>>,
+    /// Everything is halted: "계속해" resumes it all instead of going to her (JV-02c).
+    halted: std::sync::atomic::AtomicBool,
 }
 
 impl Session {
@@ -140,6 +142,7 @@ impl Session {
             acting: Mutex::new(()),
             stopped: std::sync::atomic::AtomicBool::new(false),
             everything: Mutex::new(None),
+            halted: std::sync::atomic::AtomicBool::new(false),
         }
     }
 

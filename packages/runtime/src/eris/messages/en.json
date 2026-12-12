@@ -245,5 +245,7 @@
   "eris.undo.act.cannot": "{title} (cannot be undone)",
   "eris.undo.act.undone": "{title} (undone)",
   "eris.undo.more": "and {count} more",
-  "eris.undo.halted": "Of what I had done, these can be undone: {what}. Say \"undo that\" to take them back."
+  "eris.undo.halted": "Of what I had done, these can be undone: {what}. Say \"undo that\" to take them back.",
+  "eris.cut.stopped": "Okay, I stopped: {what}.",
+  "eris.cut.stoppedPlain": "Okay, I stopped."
 }

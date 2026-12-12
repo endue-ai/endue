@@ -55,6 +55,8 @@ impl Session {
             | Command::More
             | Command::Learned(..)
             | Command::Meant(_) => End::Done,
+            // Hers: a learned phrase that names one hands the line to her.
+            Command::GoOn | Command::SayAgain => End::Eris,
         }
     }
 }

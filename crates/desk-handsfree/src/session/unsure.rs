@@ -37,6 +37,7 @@ impl Session {
             apps,
             names,
             phrases: state.phrases.clone(),
+            halted: self.halted.load(std::sync::atomic::Ordering::SeqCst),
         }
     }
 

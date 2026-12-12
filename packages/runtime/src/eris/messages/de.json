@@ -245,5 +245,7 @@
   "eris.undo.act.cannot": "{title} (nicht rückgängig)",
   "eris.undo.act.undone": "{title} (rückgängig gemacht)",
   "eris.undo.more": "und {count} weitere",
-  "eris.undo.halted": "Von dem, was ich getan hatte, lässt sich rückgängig machen: {what}. Sag „nimm das zurück“, dann nehme ich es zurück."
+  "eris.undo.halted": "Von dem, was ich getan hatte, lässt sich rückgängig machen: {what}. Sag „nimm das zurück“, dann nehme ich es zurück.",
+  "eris.cut.stopped": "Okay, ich habe aufgehört: {what}.",
+  "eris.cut.stoppedPlain": "Okay, ich habe aufgehört."
 }

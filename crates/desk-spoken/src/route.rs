@@ -248,6 +248,10 @@ impl Router {
         let Some(command) = grammar::settled(text, self.lang) else {
             return Route::Wait;
         };
+        // Go on and say again are hers, and what "go on" means waits for the halt (JV-02c).
+        if matches!(command, Command::GoOn | Command::SayAgain) {
+            return Route::Wait;
+        }
         let stops = matches!(command, Command::Stop | Command::StopAll);
         let heard = match self.mode {
             Mode::Command => !self.asking || stops,
@@ -330,6 +334,10 @@ impl Router {
                 Parsed::Command(meant @ Command::Meant(_)) => self.run(meant),
                 _ => Route::Ignore,
             },
+            // Her answer goes on or is said again: a line for her (JV-02c).
+            Parsed::Command(Command::GoOn | Command::SayAgain) => {
+                Route::Eris(text.trim().to_owned())
+            }
             Parsed::Command(command) => self.run(command),
             // A word the person keeps as said is no app's slip.
             Parsed::Choose(said, _) if unsure::known(&said, context) => {

@@ -249,5 +249,7 @@
   "eris.undo.act.cannot": "{title} (non annulable)",
   "eris.undo.act.undone": "{title} (annulé)",
   "eris.undo.more": "et {count} de plus",
-  "eris.undo.halted": "De ce que j'avais fait, ceci peut être annulé : {what}. Dites « annule ça » pour le reprendre."
+  "eris.undo.halted": "De ce que j'avais fait, ceci peut être annulé : {what}. Dites « annule ça » pour le reprendre.",
+  "eris.cut.stopped": "D'accord, j'ai arrêté : {what}.",
+  "eris.cut.stoppedPlain": "D'accord, j'ai arrêté."
 }

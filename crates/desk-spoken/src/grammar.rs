@@ -33,6 +33,8 @@ pub struct Context {
     /// The person's own phrases said whole, such as their shortcuts': one said as is goes to Eris,
     /// one nearly said is asked about.
     pub phrases: Vec<String>,
+    /// Everything is halted (JV-10): "계속해" then resumes it all instead of her answer (JV-02c).
+    pub halted: bool,
 }
 
 /// What the grammar made of a line.
@@ -84,6 +86,14 @@ pub(crate) fn bare(said: String) -> String {
 /// is wrapped in ("스크린샷 찍어 줘", "please lock the screen"): a line that is no command as said is
 /// read again without them. Dictated words are never read that way: they are typed as said.
 pub fn parse(line: &str, lang: Lang, context: &Context) -> Parsed {
+    match parse_softly(line, lang, context) {
+        // While everything is halted, "go on" lets it all go on again (JV-10, JV-02c).
+        Parsed::Command(Command::GoOn) if context.halted => Parsed::Command(Command::ResumeAll),
+        parsed => parsed,
+    }
+}
+
+fn parse_softly(line: &str, lang: Lang, context: &Context) -> Parsed {
     let said = parse_as_said(line, lang, context);
     if matches!(said, Parsed::Command(_)) {
         return said;
