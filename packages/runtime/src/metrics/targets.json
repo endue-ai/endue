@@ -1,0 +1,100 @@
+{
+  "counts": [
+    "wake.heard",
+    "wake.missed",
+    "wake.false",
+    "request.done",
+    "request.failed",
+    "request.stopped",
+    "request.undone",
+    "feed.said",
+    "feed.taken",
+    "feed.dismissed",
+    "feed.quieted",
+    "timing.note",
+    "approval.words",
+    "approval.number",
+    "check.done",
+    "check.gap"
+  ],
+  "times": ["first-sound"],
+  "measures": [
+    {
+      "id": "missedCalls",
+      "kind": "share",
+      "of": ["wake.missed"],
+      "over": ["wake.heard", "wake.missed"],
+      "most": 0.05
+    },
+    {
+      "id": "falseWakes",
+      "kind": "perDay",
+      "of": ["wake.false"],
+      "days": ["wake.heard", "wake.missed", "wake.false"],
+      "most": 1
+    },
+    {
+      "id": "firstSoundP50",
+      "kind": "percentile",
+      "time": "first-sound",
+      "p": 50,
+      "most": 1000
+    },
+    {
+      "id": "firstSoundP90",
+      "kind": "percentile",
+      "time": "first-sound",
+      "p": 90,
+      "most": 1500
+    },
+    {
+      "id": "requestsDone",
+      "kind": "share",
+      "of": ["request.done"],
+      "over": ["request.done", "request.failed", "request.stopped"],
+      "least": 0.85
+    },
+    {
+      "id": "requestsUndone",
+      "kind": "share",
+      "of": ["request.undone"],
+      "over": ["request.done"],
+      "most": 0.05
+    },
+    {
+      "id": "itemsTaken",
+      "kind": "share",
+      "of": ["feed.taken"],
+      "over": ["feed.said"],
+      "least": 0.25
+    },
+    {
+      "id": "itemsDismissed",
+      "kind": "share",
+      "of": ["feed.dismissed", "feed.quieted"],
+      "over": ["feed.said"],
+      "most": 0.3
+    },
+    {
+      "id": "timingNotes",
+      "kind": "perWeek",
+      "of": ["timing.note"],
+      "most": 1,
+      "days": ["feed.said"]
+    },
+    {
+      "id": "approvalsInWords",
+      "kind": "share",
+      "of": ["approval.words"],
+      "over": ["approval.words", "approval.number"],
+      "least": 0.8
+    },
+    {
+      "id": "checksWithGap",
+      "kind": "share",
+      "of": ["check.gap"],
+      "over": ["check.done"],
+      "most": 0.1
+    }
+  ]
+}

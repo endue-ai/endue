@@ -15,6 +15,7 @@ import { centre, erisAt } from "../eris/errand-targets";
 import type { Point } from "../eris/errand-thread";
 import { takeLine, useLines } from "../eris/line-hooks";
 import { SAY_TO_ERIS } from "../eris/look";
+import { tellProgress } from "../eris/progress-mount";
 import { trailsOf, type Way } from "../eris/trail";
 import { runGesture } from "../gesture";
 import { GESTURES, routeOf } from "../propose/route";
@@ -243,8 +244,11 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx, attached = new A
       await toAgent(address, text);
       return;
     }
-    const answered = takeLine(ctx, text); // her answer, a promise or a protocol: no new line
+    // An answer, a promise, how she did or a protocol is no new line (line-hooks.ts, ADR 0622).
+    const answered = takeLine(ctx, text);
     if (answered) return void answered.then((back) => back && ctx.eris.say(back));
+    // "How far along?" while she works is answered without stopping it (ADR 0670).
+    if (tellProgress(ctx, text)) return;
     const to = route(text);
     if (GESTURES[to.to]) {
       await runGesture(ctx.runtime, GESTURES[to.to] ?? "");

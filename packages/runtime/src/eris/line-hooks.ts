@@ -1,11 +1,14 @@
 /**
- * The one place a line the person typed or said stops before it reaches Eris as a new line (ADR
- * 0621, ADR 0625, ADR 0650, ADR 0622): the answer to her waiting question first (a spoken one only
- * in its window, ADR 0623), then to her waiting offer, then a line about her promises, then a
- * protocol's phrase, a teaching, or "<routine name> 실행". Her reply, or undefined at once.
+ * The one place a line the person typed stops before it reaches Eris as a new line (ADR 0621, ADR
+ * 0625, ADR 0650, ADR 0622): the answer to her waiting question first, then to her waiting offer,
+ * then a line about her promises (`answerHere`), then one about how she did (ADR 0665), then a
+ * protocol's phrase, a teaching, or "<routine name> 실행". A spoken line goes the same way through `answerSpoken` (ask-mount.ts), whose answer
+ * to her question counts only in its window (ADR 0623). Her reply, or undefined at once.
  */
+import { answerAboutHerself } from "../metrics/answer";
+import type { MetricsCtx } from "../metrics/count";
 import { answerHere } from "../promise/answer";
-import type { Store } from "../shell/state";
+import type { ShellCtx } from "../shell/context";
 import { answerSpoken } from "./ask-mount";
 import { takeProtocol } from "./protocol-run";
 
@@ -13,10 +16,10 @@ import { takeProtocol } from "./protocol-run";
 export { useLines } from "./lines";
 
 export function takeLine(
-  ctx: { store: Store; wall(): number },
+  ctx: MetricsCtx & Pick<ShellCtx, "store">,
   line: string,
   how: { spoken?: boolean } = {},
 ): Promise<string> | undefined {
-  const answered = how.spoken ? answerSpoken(ctx, line) : answerHere(ctx, line);
-  return answered ?? takeProtocol(ctx, line);
+  if (how.spoken) return answerSpoken(ctx, line);
+  return answerHere(ctx, line) ?? answerAboutHerself(ctx, line) ?? takeProtocol(ctx, line);
 }

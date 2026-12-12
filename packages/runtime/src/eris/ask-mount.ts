@@ -26,6 +26,7 @@ import { replyVoice } from "./local-voice";
 import { mannerOf, speakFirst } from "./manner";
 import { voiceIf } from "./mouth";
 import { answerOffer } from "./offer";
+import { takeProtocol } from "./protocol-run";
 
 /** Ask the question that waits again now; `approval` brings that call's question to the front. */
 export const ASK_NOW = "desk.eris.ask-now";
@@ -69,13 +70,15 @@ export function answerAsk(
   return answerers.get(ctx.store)?.(line, how.spoken === true);
 }
 
-/** A spoken line answered on the desk, as `answerHere` answers a typed one (promise/answer.ts):
- * her question's answer counts only in its window (ADR 0623), then her offer's (ADR 0625), then a
- * line about her promises (ADR 0650); undefined at once when it is none and is her next line. */
+/** A spoken line answered on the desk, as `takeLine` answers a typed one (line-hooks.ts): her
+ * question's answer counts only in its window (ADR 0623), then her offer's (ADR 0625), then a line
+ * about her promises (ADR 0650), then a protocol's phrase, a teaching or a routine's name (ADR
+ * 0622); undefined at once when it is none and is her next line. */
 export const answerSpoken = (ctx: { store: Store; wall(): number }, line: string) =>
   answerAsk(ctx, line, { spoken: true }) ??
   answerOffer(ctx, line) ??
-  hubFor(ctx.store).keeper?.answer(line);
+  hubFor(ctx.store).keeper?.answer(line) ??
+  takeProtocol(ctx, line);
 
 /** Hear each time she starts saying a question aloud: her follow-up ear closes then. */
 export function onAsking(store: object, listener: () => void): () => void {

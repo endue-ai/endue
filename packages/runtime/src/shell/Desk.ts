@@ -19,12 +19,14 @@ import { type ErisHandle, mountEris } from "../eris/Eris";
 import { mountHalt } from "../eris/halt";
 import { mountHelpers } from "../eris/helpers-panel";
 import { HUD_SETTING } from "../eris/hud";
+import { followRoutineRuns } from "../eris/progress-mount";
 import { mountProtocols } from "../eris/protocol-run";
 import { mountSpeakUp } from "../eris/speak-up";
 import { mountFeed } from "../feed/speak";
 import { runGesture } from "../gesture";
 import { installHands } from "../hands/control";
 import { detectPlatform, type Platform } from "../input";
+import { mountMetrics } from "../metrics/mount";
 import type { SurfacePages } from "../pages/types";
 import type { FileFilter } from "../policies/files-open";
 import { followLanguage, osLanguage } from "../policies/language";
@@ -288,6 +290,10 @@ export function mountDesk(options: DeskOptions): Desk {
     mountPromises(ctx, options.core),
     // "Stop everything" and "resume" (JV-10): what the core stopped, said and noticed.
     mountHalt(ctx, options.core),
+    // The routine runs the person started get progress lines too (ADR 0670).
+    followRoutineRuns(ctx, options.core),
+    // How she does, counted on this computer, and what Settings reads of it (ADR 0665).
+    mountMetrics(ctx),
     briefing.dispose,
     // What waits for the person's word she asks, and hears the answer in words (ADR 0621).
     mountAsks(ctx, options.core),

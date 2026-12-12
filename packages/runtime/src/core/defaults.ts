@@ -2,6 +2,7 @@
 import { type KeyBinding, LANGUAGES, type SettingContribution } from "@endue-ai/bridge";
 import { ATTENTION_SETTINGS } from "../attention/settings";
 import { BRIEFING_SETTINGS } from "../briefing/settings";
+import { PROGRESS_SETTINGS } from "../eris/progress-settings";
 import { isSequence } from "../sequences/parse";
 
 export const PERSONAL_KEYS = "desk.keys.bindings";
@@ -195,6 +196,12 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
     description: "How many minutes before a meeting Eris tells it (ADR 0625).",
   },
   ...BRIEFING_SETTINGS,
+  "desk.eris.metrics": {
+    kind: "boolean",
+    default: true,
+    description:
+      "Count how well Eris works (ADR 0665): wakes, missed calls and false wakes, the time to her first sound, requests done, failed, stopped and undone, what she brought up and how you answered, timing notes, approvals in words and final checks, a record a day. Kept on this computer only, for 90 days; Settings › Eris voice shows them against their targets. Off, nothing is counted and what was counted stays.",
+  },
   "desk.eris.feed.vip": {
     kind: "array",
     default: [],
@@ -273,6 +280,8 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
   },
   // Reading the room (ADR 0630): a switch per signal and the HUD while sharing.
   ...ATTENTION_SETTINGS,
+  // How far along she is (ADR 0670): by voice, how often, the percentage.
+  ...PROGRESS_SETTINGS,
   [LIVE_SURFACES]: {
     kind: "integer",
     default: 8,
