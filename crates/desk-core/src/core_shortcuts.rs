@@ -7,15 +7,18 @@
 //! as their approval level says (ADR 0464); tier `now` runs it with no card. Only the app writes
 //! its setting, so no agent changes what it may run. Off macOS there are no shortcuts: the list
 //! answers so, naming a local MCP server as the way, and no run command is registered.
+//! Every run is kept with its `Stop` while it goes on, so "stop everything" ends them all and names
+//! them, and none starts while everything is halted (ADR 0642).
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use desk_bridge::{
     CmdAnswerParams, CmdInvokedData, CmdUnregisterParams, CommandFailure, CommandFailureCode,
     CommandInfo, CommandRisk,
 };
-use desk_sys::shortcuts::{Shortcuts, is_identifier, not_here};
+use desk_sys::ErrorCode;
+use desk_sys::shortcuts::{Shortcuts, Stop, is_identifier, not_here};
 use serde_json::{Map, Value, json};
 
 use crate::handler::Core;
@@ -31,12 +34,22 @@ const LIST: &str = "desk.shortcuts.list";
 const RUN: &str = "desk.shortcuts.run-";
 /// The most text a run takes as input.
 const INPUT_MAX: usize = 2000;
+/// The answer to a run asked while everything is halted, as `routines.run` answers.
+const HELD: &str = "Everything is stopped: resume first, then run the shortcut.";
 
 /// The shortcuts the core runs through, and the run commands registered now.
 #[derive(Default)]
 pub(crate) struct Seat {
     source: Mutex<Option<Arc<dyn Shortcuts>>>,
     registered: Mutex<BTreeSet<String>>,
+    going: Mutex<Going>,
+}
+
+/// The runs going on now, in the order they started: each one's shortcut name and its stop.
+#[derive(Default)]
+struct Going {
+    next: u64,
+    runs: BTreeMap<u64, (String, Stop)>,
 }
 
 /// The command that runs the shortcut with identifier `id`.
@@ -146,12 +159,55 @@ impl Core {
                 "a shortcut takes at most {INPUT_MAX} characters of input"
             ));
         }
-        let ran = source.run(&shortcut.id, input).map_err(|e| e.message)?;
+        let stop = Stop::new();
+        let key = self.shortcut_started(&shortcut.name, &stop);
+        // Checked once the run is kept, so a halt either finds it or is found here.
+        if self.halted() {
+            self.shortcut_ended(key);
+            return Err(HELD.to_owned());
+        }
+        let ran = source.run(&shortcut.id, input, &stop);
+        self.shortcut_ended(key);
+        let ran = ran.map_err(|e| match e.code {
+            ErrorCode::Cancelled => format!(
+                "{}: {}, as everything was stopped",
+                shortcut.name, e.message
+            ),
+            _ => e.message,
+        })?;
         let mut out = json!({ "shortcut": shortcut.name });
         if let Some(output) = ran.output {
             out["output"] = json!(output);
         }
         Ok(out)
+    }
+}
+
+impl Core {
+    /// End every shortcut run going on (brain.halt): their names, once per run, in the order they
+    /// started. Each run answers `cancelled` and leaves the list itself.
+    pub(crate) fn stop_shortcuts(&self) -> Vec<String> {
+        let going = lock(&self.shortcuts.going);
+        going
+            .runs
+            .values()
+            .map(|(name, stop)| {
+                stop.raise();
+                name.clone()
+            })
+            .collect()
+    }
+
+    fn shortcut_started(&self, name: &str, stop: &Stop) -> u64 {
+        let mut going = lock(&self.shortcuts.going);
+        going.next += 1;
+        let key = going.next;
+        going.runs.insert(key, (name.to_owned(), stop.clone()));
+        key
+    }
+
+    fn shortcut_ended(&self, key: u64) {
+        lock(&self.shortcuts.going).runs.remove(&key);
     }
 }
 

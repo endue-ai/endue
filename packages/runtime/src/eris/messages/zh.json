@@ -127,6 +127,7 @@
   "eris.halt.routines": "例行任务 {names}",
   "eris.halt.agents": "{names} 的运行",
   "eris.halt.computer": "电脑操作",
+  "eris.halt.shortcuts": "快捷指令 {names}",
   "eris.halt.done": "已全部停止：{what}。已经完成的没有撤销。",
   "eris.halt.nothing": "没有正在运行的。恢复之前，新的例行任务会等待。",
   "eris.halt.endue": "交给 endue AI 的 {count} 个会在那里继续。",

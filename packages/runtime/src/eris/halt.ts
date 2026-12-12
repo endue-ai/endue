@@ -25,7 +25,7 @@ export interface HaltOptions {
   speak?: Parameters<typeof voiceIf>[1];
 }
 
-/** What stopped, in her words: her answer, tasks, routines, agents' runs, the computer. */
+/** What stopped, in her words: her answer, tasks, routines, agents' runs, the computer, shortcuts. */
 export function haltLine(
   lang: Language,
   stopped: BrainHalted,
@@ -41,6 +41,8 @@ export function haltLine(
   if (stopped.agents.length > 0)
     parts.push(t("halt.agents", { names: [...new Set(stopped.agents)].join(", ") }));
   if (stopped.computer) parts.push(t("halt.computer"));
+  if (stopped.shortcuts?.length)
+    parts.push(t("halt.shortcuts", { names: [...new Set(stopped.shortcuts)].join(", ") }));
   const line = parts.length > 0 ? t("halt.done", { what: parts.join(", ") }) : t("halt.nothing");
   return local.endue > 0 ? `${line} ${t("halt.endue", { count: local.endue })}` : line;
 }

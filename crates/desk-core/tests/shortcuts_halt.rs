@@ -128,7 +128,8 @@ fn the_persons_own_phrase_run_is_stopped_too() {
     let shortcuts = fake();
     let echo = Echo::start();
     let (core, _deliveries) = desk("shortcuts-halt-phrase", &echo, &shortcuts);
-    let params = json!({ "text": "영화 모드 틀어 줘", "scope": { "permission": "brain:converse" } });
+    let params =
+        json!({ "text": "영화 모드 틀어 줘", "scope": { "permission": "brain:converse" } });
     call(&core, "desk", "brain.say", params).unwrap();
     running(&shortcuts, 1);
 
@@ -148,7 +149,9 @@ fn a_shortcut_run_while_halted_is_refused_and_says_so() {
     let (core, deliveries) = desk("shortcuts-halted", &echo, &shortcuts);
     let halted = halt(&core);
     assert!(
-        halted["stopped"].get("shortcuts").is_none_or(|s| s == &json!([])),
+        halted["stopped"]
+            .get("shortcuts")
+            .is_none_or(|s| s == &json!([])),
         "nothing was running: {halted}"
     );
 

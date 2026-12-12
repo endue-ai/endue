@@ -127,6 +127,7 @@
   "eris.halt.routines": "루틴 {names}",
   "eris.halt.agents": "{names} 실행",
   "eris.halt.computer": "컴퓨터 조작",
+  "eris.halt.shortcuts": "단축어 {names}",
   "eris.halt.done": "전부 멈췄어요: {what}. 이미 한 일은 되돌리지 않았어요.",
   "eris.halt.nothing": "멈출 일이 없었어요. 다시 시작할 때까지 새 루틴은 기다려요.",
   "eris.halt.endue": "endue AI에 맡긴 {count}개는 그곳에서 계속돼요.",
