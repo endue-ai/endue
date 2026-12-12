@@ -60,13 +60,14 @@ One JSON file in `crates/desk-core/tests/errands/`, named by its id:
 | --- | --- |
 | `id`, `lang` | the file's name; `en` or `ko` |
 | `line` | what the person says, as they would say it |
+| `before` | turns of an earlier conversation, said in order before `brain.conversations.new` opens one for `line`: `{ line, script? }`; a line the desk answers itself ("Remember: …") needs no script. Their cards count, what ran in them does not (ADR 0619) |
 | `desk` | `windows` (app ids, back to front) and `focused`: sent with the line as `BrainDesk` |
 | `attachments` | what the person hands Eris with the line, as brain.say takes them (ED-12): `{ path }` or `{ name, mediaType, data }` |
 | `answers` | by command id: the result, or cases `{ when, result }` / `{ when, error }` matched on the args |
 | `approve` | by command id (or `memory.remember`): `approve` or `deny` |
 | `settings` | the desk's settings in force, as the core names them: `{ "eris.address": "보스" }` (ADR 0616) |
-| `checks` | `ran` (an id, or `{ command, with }`), `not-ran`, `answer-has`, `remembered`, `sent-pictures` (how many pictures the line reached the brain with, at least) |
-| `script` | the scripted brain's `calls` (`{ command, args }`, `desk-remember` too) and what it `say`s |
+| `checks` | `ran` (an id, or `{ command, with }`), `not-ran`, `answer-has`, `remembered`, `knew` (a fact in the context the line's turn reached the brain with holds every word), `sent-pictures` (how many pictures the line reached the brain with, at least) |
+| `script` | the scripted brain's `calls` (`{ command, args }`, `desk-remember` too) and what it `say`s; with `before`, each turn plays the script of the line it hears |
 
 `with` holds when the call's args contain it: every field, every array item somewhere, a string as
 words (case and width folded). `answer-has` reads Eris's words in the turn the same way.
@@ -102,3 +103,7 @@ real run has scored them yet.
 
 Since #1099 (ADR 0471): `system-wifi` and `system-awake`, a radio named in the person's line and a
 hold on sleep, 39 errands in all. No real run has scored them yet.
+
+Since #1321 (ADR 0619): `memory-correction-pnpm`, `memory-correction-folder` and `memory-keep-colon`,
+a correction in one conversation reaching the next and the person's own "기억해: …", 51 errands in
+all. No real run has scored them yet.
