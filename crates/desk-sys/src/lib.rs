@@ -2,7 +2,8 @@
 //! calendar (EventKit), contacts (Contacts, read only), notification (UserNotifications, toasts, freedesktop), login (start at
 //! login), clipboard (text, NSPasteboard and user32), audio (cpal, wake word), speech (on-device
 //! recognition), hands (the camera's hand points), attention (what the computer tells of the person),
-//! keychain (secrets in the OS keychain), system (sound, appearance, power and the session) and
+//! keychain (secrets in the OS keychain), system (sound, appearance, power and the session, and with
+//! it volumes: the disks to eject and the Trash) and
 //! shortcuts (the person's macOS Shortcuts), each behind a cargo feature.
 //! No permission checks happen here: desk-core authorizes every call first.
 pub const NAME: &str = env!("CARGO_PKG_NAME");
@@ -46,3 +47,9 @@ pub mod shortcuts;
 pub mod speech;
 #[cfg(feature = "system")]
 pub mod system;
+#[cfg(feature = "system")]
+pub mod volumes;
+#[cfg(feature = "system")]
+mod volumes_fake;
+#[cfg(feature = "system")]
+mod volumes_mac;

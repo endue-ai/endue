@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://endue.ai/specs/bridge/v0/computer.schema.json",
   "title": "endue bridge v0: computer",
-  "description": "Computer use (ADR 0120, ADR 0123): see the screen and every app's interface, and operate them, through desk-computer. computer.permissions.* reports and asks for the OS permissions (Accessibility, Screen Recording); computer.screenshot, computer.windows, computer.apps.list and computer.ax.tree|find and computer.verbs read under computer:see; computer.input.*, computer.ax.perform and computer.apps.launch|activate|quit, computer.do and computer.windows.act act under computer:control, one act at a time, rate-limited, each stoppable by computer.stop. A scope's apps limit the call to those apps: the app under the pointer for the mouse, the frontmost one for the keyboard, the app named for the rest. Every act of an agent (agent:<id>, or an app acting on an agent's invocation) waits for the person's approval on a perm.approval card (ADR 0078) and is a run on the desk's runs board with a screenshot after it (ADR 0100). A desk without a driver, or a platform without one (anything but macOS today), answers unsupported; a missing OS permission is permission_denied naming the System Settings pane; an act the stop ended, or one asked while stopped, is cancelled. Coordinates are global points, the origin at the top left of the main display.",
+  "description": "Computer use (ADR 0120, ADR 0123): see the screen and every app's interface, and operate them, through desk-computer. computer.permissions.* reports and asks for the OS permissions (Accessibility, Screen Recording); computer.screenshot, computer.windows, computer.apps.list and computer.ax.tree|find and computer.verbs read under computer:see; computer.input.*, computer.ax.perform and computer.apps.launch|activate|hide|quit, computer.do, computer.windows.act, computer.volumes.eject and computer.trash.empty act under computer:control; computer.volumes.list reads under computer:see, one act at a time, rate-limited, each stoppable by computer.stop. A scope's apps limit the call to those apps: the app under the pointer for the mouse, the frontmost one for the keyboard, the app named for the rest. Every act of an agent (agent:<id>, or an app acting on an agent's invocation) waits for the person's approval on a perm.approval card (ADR 0078) and is a run on the desk's runs board with a screenshot after it (ADR 0100). A desk without a driver, or a platform without one (anything but macOS today), answers unsupported; a missing OS permission is permission_denied naming the System Settings pane; an act the stop ended, or one asked while stopped, is cancelled. Coordinates are global points, the origin at the top left of the main display.",
   "$defs": {
     "ComputerPoint": {
       "description": "A point in global display points.",
@@ -412,7 +412,7 @@
       "$ref": "#/$defs/ComputerDone"
     },
     "ComputerAppParams": {
-      "description": "Parameters of computer.apps.activate and computer.apps.quit: the running app's pid.",
+      "description": "Parameters of computer.apps.activate, computer.apps.hide and computer.apps.quit: the running app's pid.",
       "type": "object",
       "properties": {
         "pid": { "type": "integer" },
@@ -437,6 +437,21 @@
     },
     "ComputerAppsActivateResult": {
       "description": "Result of computer.apps.activate.",
+      "$ref": "#/$defs/ComputerDone"
+    },
+    "ComputerAppsHideRequest": {
+      "description": "Hide an app with its windows, as the Dock's Hide does (ADR 0662). Showing it again (computer.apps.activate) undoes it, so an agent's hide asks for no approval card.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.apps.hide" },
+        "params": { "$ref": "#/$defs/ComputerAppParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerAppsHideResult": {
+      "description": "Result of computer.apps.hide: the app, hidden.",
       "$ref": "#/$defs/ComputerDone"
     },
     "ComputerAppsQuitRequest": {
@@ -988,6 +1003,97 @@
         "data": { "$ref": "#/$defs/ComputerPointData" }
       },
       "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "ComputerVolume": {
+      "description": "A disk the person can eject, as the Finder's sidebar shows it (ADR 0662): its name and where it is mounted.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "path": { "type": "string", "minLength": 2, "pattern": "^/" }
+      },
+      "required": ["name", "path"],
+      "additionalProperties": false
+    },
+    "ComputerVolumesListRequest": {
+      "description": "The disks that can be ejected now: disk images and external or removable disks. Never the startup disk. Reads only, under computer:see.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.volumes.list" },
+        "params": { "$ref": "#/$defs/ComputerSeeParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerVolumesListResult": {
+      "description": "Result of computer.volumes.list.",
+      "type": "object",
+      "properties": {
+        "volumes": { "type": "array", "items": { "$ref": "#/$defs/ComputerVolume" } }
+      },
+      "required": ["volumes"],
+      "additionalProperties": false
+    },
+    "ComputerVolumesEjectRequest": {
+      "description": "Eject a disk by the path computer.volumes.list gave, as the Finder's Eject does (ADR 0662). A path that is not an ejectable disk now is not_found. When the system refuses (a program still uses the disk, or work on it is unsaved), its refusal is the answer as it said it, and nothing is forced. It can be taken back by connecting the disk again, so an agent's eject asks for no approval card. Under computer:control.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.volumes.eject" },
+        "params": { "$ref": "#/$defs/ComputerVolumesEjectParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerVolumesEjectParams": {
+      "description": "Parameters of computer.volumes.eject: the disk's path. invocationId: the agent's command endue.computer.eject this eject serves, from endue.computer alone.",
+      "type": "object",
+      "properties": {
+        "path": { "type": "string", "minLength": 2, "maxLength": 1024, "pattern": "^/" },
+        "invocationId": { "$ref": "#/$defs/ComputerInvocationId" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerControlPermission" }
+      },
+      "required": ["path", "scope"],
+      "additionalProperties": false
+    },
+    "ComputerVolumesEjectResult": {
+      "description": "Result of computer.volumes.eject: the disk that was ejected.",
+      "type": "object",
+      "properties": {
+        "ejected": { "$ref": "#/$defs/ComputerVolume" }
+      },
+      "required": ["ejected"],
+      "additionalProperties": false
+    },
+    "ComputerTrashEmptyRequest": {
+      "description": "Empty the Trash, as the Finder's Empty Trash does (ADR 0662). It cannot be taken back: an agent never calls it itself (permission_denied); it asks through the command endue.computer.empty-trash, which waits for the person's approval at every call and is held while they are away (ADR 0500). Under computer:control.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "computer.trash.empty" },
+        "params": { "$ref": "#/$defs/ComputerTrashEmptyParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "ComputerTrashEmptyParams": {
+      "description": "Parameters of computer.trash.empty. invocationId: the agent's command endue.computer.empty-trash this serves, from endue.computer alone, good for one emptying.",
+      "type": "object",
+      "properties": {
+        "invocationId": { "$ref": "#/$defs/ComputerInvocationId" },
+        "scope": { "$ref": "../../app/v0/permission.schema.json#/$defs/ComputerControlPermission" }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "ComputerTrashEmptyResult": {
+      "description": "Result of computer.trash.empty: how many items were in the Trash.",
+      "type": "object",
+      "properties": {
+        "items": { "type": "integer", "minimum": 0 }
+      },
+      "required": ["items"],
       "additionalProperties": false
     },
     "ComputerActivityEvent": {

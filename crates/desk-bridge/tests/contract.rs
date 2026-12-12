@@ -468,6 +468,7 @@ fn valid_vectors_roundtrip_through_generated_types() {
                 "VoiceHearResult" => roundtrip::<desk_bridge::VoiceHearResult>(vector),
                 "PhoneStatusResult" => roundtrip::<desk_bridge::PhoneStatusResult>(vector),
                 "PhonePairResult" => roundtrip::<desk_bridge::PhonePairResult>(vector),
+                "PhoneTellResult" => roundtrip::<desk_bridge::PhoneTellResult>(vector),
                 "AttentionGetResult" => roundtrip::<desk_bridge::AttentionGetResult>(vector),
                 other => panic!("{}: no Rust type mapped for {other}", vector.file),
             }

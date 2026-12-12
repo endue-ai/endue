@@ -1,0 +1,8 @@
+{
+  "target": "BridgeEvent",
+  "description": "a phone's line while questions wait, offered to the runtime first",
+  "instance": {
+    "event": "phone.line",
+    "data": { "deviceId": "Zt3kQ9-x_2a", "lineId": "l-3", "text": "47" }
+  }
+}

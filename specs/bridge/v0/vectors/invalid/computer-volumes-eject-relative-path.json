@@ -1,0 +1,12 @@
+{
+  "target": "BridgeRequest",
+  "description": "a disk given as a relative path",
+  "instance": {
+    "id": 9,
+    "method": "computer.volumes.eject",
+    "params": {
+      "path": "Volumes/Installer",
+      "scope": { "permission": "computer:control" }
+    }
+  }
+}

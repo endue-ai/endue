@@ -1,7 +1,8 @@
 //! The desk as the core answers it (ADR 0645). The page's server is part of the desk, so it calls the
 //! core as the person (`desk`, the runtime's caller), and only for this fixed list: `brain.say`,
-//! `brain.stop`, `perm.pending`, `routines.list` and the desk's language. A phone never names a
-//! bridge method itself. Each of its requests is logged in `perm` as `phone:<deviceId>`.
+//! `brain.stop`, `perm.pending`, `routines.list` and the desk's language; a line offered to the
+//! runtime first goes out as the `phone.line` event (ADR 0646). A phone never names a bridge method
+//! itself. Each of its requests is logged in `perm` as `phone:<deviceId>`.
 
 use std::sync::Arc;
 use std::sync::mpsc::{self, Receiver};
@@ -65,6 +66,10 @@ impl Desk for CoreDesk {
             items.extend(list(&routines["held"]).filter_map(held));
         }
         items
+    }
+
+    fn offer(&self, device: &str, line_id: &str, text: &str) {
+        self.core.phone_line(device, line_id, text);
     }
 
     fn language(&self) -> Option<String> {

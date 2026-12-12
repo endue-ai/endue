@@ -1,0 +1,11 @@
+{
+  "phone.yes": "C’est fait.",
+  "phone.no": "Je ne le fais pas.",
+  "phone.later": "Je redemanderai plus tard.",
+  "phone.sent": "C’est transmis.",
+  "phone.failed": "Cela n’a pas marché.",
+  "phone.number": "Cette action est irréversible, un mot ne suffit pas. Pour l’autoriser, tapez {code}.",
+  "phone.wrongNumber": "Ce n’est pas son numéro. Pour l’autoriser, tapez {code}.",
+  "phone.atDesk": "Je vous le laisse pour le bureau.",
+  "phone.unclear": "Répondez oui, non ou plus tard."
+}

@@ -280,7 +280,11 @@
         { "$ref": "computer.schema.json#/$defs/ComputerAppsLaunchRequest" },
         { "$ref": "computer.schema.json#/$defs/ComputerFilesOpenRequest" },
         { "$ref": "computer.schema.json#/$defs/ComputerAppsActivateRequest" },
+        { "$ref": "computer.schema.json#/$defs/ComputerAppsHideRequest" },
         { "$ref": "computer.schema.json#/$defs/ComputerAppsQuitRequest" },
+        { "$ref": "computer.schema.json#/$defs/ComputerVolumesListRequest" },
+        { "$ref": "computer.schema.json#/$defs/ComputerVolumesEjectRequest" },
+        { "$ref": "computer.schema.json#/$defs/ComputerTrashEmptyRequest" },
         { "$ref": "computer.schema.json#/$defs/ComputerAxTreeRequest" },
         { "$ref": "computer.schema.json#/$defs/ComputerAxFindRequest" },
         { "$ref": "computer.schema.json#/$defs/ComputerPointRequest" },
@@ -340,6 +344,9 @@
         { "$ref": "phone.schema.json#/$defs/PhoneSetEnabledRequest" },
         { "$ref": "phone.schema.json#/$defs/PhonePairRequest" },
         { "$ref": "phone.schema.json#/$defs/PhoneUnpairRequest" },
+        { "$ref": "phone.schema.json#/$defs/PhoneAsksRequest" },
+        { "$ref": "phone.schema.json#/$defs/PhoneTellRequest" },
+        { "$ref": "phone.schema.json#/$defs/PhoneLineTakenRequest" },
         { "$ref": "attention.schema.json#/$defs/AttentionGetRequest" }
       ]
     },
@@ -459,6 +466,7 @@
         { "$ref": "routines.schema.json#/$defs/RoutinesChangedEvent" },
         { "$ref": "mcp.schema.json#/$defs/McpChangedEvent" },
         { "$ref": "phone.schema.json#/$defs/PhoneChangedEvent" },
+        { "$ref": "phone.schema.json#/$defs/PhoneLineEvent" },
         { "$ref": "attention.schema.json#/$defs/AttentionChangedEvent" }
       ]
     }
