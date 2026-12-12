@@ -108,6 +108,8 @@ impl Core {
             R::AudioCaptureStop(r) => (r.id, self.audio_capture_stop(caller, r.params)),
             R::AudioWakeLearn(r) => (r.id, self.audio_wake_learn(caller, r.params)),
             R::AudioWakeForget(r) => (r.id, self.audio_wake_forget(caller, r.params)),
+            R::AudioPlay(r) => (r.id, self.audio_play(caller, r.params)),
+            R::AudioHush(r) => (r.id, self.audio_hush(caller, r.params)),
             R::UiSurfaceOpen(r) => (r.id, self.surface_open(caller, r.params)),
             R::UiSurfaceClose(r) => (r.id, self.surface_close(caller, r.params)),
             R::UiSurfaceSnapshot(r) => (r.id, self.surface_snapshot(caller, r.params)),
