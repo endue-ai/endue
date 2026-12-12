@@ -16,8 +16,11 @@
  * shared screen and while the person speaks or types; on speakers she says an item's `aloud` line
  * and shows the content, in full only into headphones or as Settings allows. "이런 건 말하지 마"
  * right after an item quiets its kind (`quiet.ts`). What came of each item is counted (`counts.ts`).
+ * While the person is away (ADR 0631) everything waits; back with more than one line held, she says
+ * how many in one line ("그동안 두 가지가 있었어요.") and shows their list on her HUD.
  */
 import type { BridgeClient, Language } from "@endue-ai/bridge";
+import { attentionText, thingsText } from "../attention/copy";
 import { replyVoice } from "../eris/local-voice";
 import { mannerOf } from "../eris/manner";
 import { voiceIf } from "../eris/mouth";
@@ -31,7 +34,7 @@ import { watchHabits } from "./habit-source";
 import { momentFor } from "./moment";
 import { watchPace } from "./pace-source";
 import { QUIET, quiet, quieted, quietKeyOf, quietName, quietOf } from "./quiet";
-import { contentAloud, roomKey, signalsOf, watchRoom } from "./room";
+import { awayNow, contentAloud, roomKey, signalsOf, watchRoom } from "./room";
 import {
   dailyLimit,
   FEED_KEY,
@@ -62,7 +65,7 @@ export interface FeedOptions {
   doc?: Document;
 }
 
-type Ctx = Pick<ShellCtx, "store" | "eris" | "wall" | "bridge" | "runtime" | "attention">;
+type Ctx = Pick<ShellCtx, "store" | "eris" | "wall" | "bridge" | "runtime" | "attention" | "brief">;
 
 const timers = (ms: number, run: () => void) => {
   run();
@@ -87,6 +90,8 @@ export function mountFeed(
   let locked = false;
   let quietUntil = 0;
   let mounted = true;
+  /** Lines waited while the person was away, to be caught up in one line. */
+  let heldAway = false;
   /** What the sources that asked hear of their items, by key. */
   const hooks = new Map<string, ItemHooks>();
   let counts = new Counts();
@@ -159,6 +164,29 @@ export function mountFeed(
     });
   };
 
+  /** Back from away: how many came up, in one line, and their list on her HUD (ADR 0631). */
+  const catchUp = (items: FeedItem[], voiced: boolean) => {
+    const now = ctx.wall();
+    const words = lang();
+    const line = attentionText(words, "back", { things: thingsText(words, items.length) });
+    const list = attentionText(words, "back.list", { list: items.map((i) => i.line).join(" ") });
+    ctx.eris.say(line);
+    if (ctx.brief) ctx.brief(list);
+    else ctx.eris.say(list);
+    const spoken = voiced && mannerOf(store.get()).voice;
+    if (voiced) {
+      aloud(line, words);
+      feed?.spoke(now);
+    }
+    for (const item of items) {
+      count(item, spoken ? "said" : "shown");
+      feed?.told(item);
+      hooks.get(item.key)?.told?.(item);
+    }
+    quietUntil = now + GAP_MS;
+    offersFor(store).drop();
+  };
+
   /** Say what is due, if now is the moment for it. */
   const consider = () => {
     if (!feed || !mounted) return;
@@ -179,10 +207,18 @@ export function mountFeed(
     });
     const top = sayable[0];
     if (!top) return;
+    if (awayNow(ctx)) {
+      heldAway = true;
+      return;
+    }
     if (now < quietUntil && top.importance !== "urgent") return;
     const when = momentFor(top.importance, manner, moment);
     if (when === "hold" || when === "quiet") return;
     const voiced = when === "say" && feed.maySpeak(now, dailyLimit(settings));
+    if (heldAway) {
+      heldAway = false;
+      if (sayable.length > 1) return catchUp(sayable, voiced);
+    }
     tell(top, sayable.length - 1, voiced);
   };
 
