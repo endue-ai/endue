@@ -1,0 +1,12 @@
+{
+  "target": "PhoneStatusResult",
+  "description": "switched on with no local network to listen on",
+  "instance": {
+    "status": {
+      "enabled": true,
+      "state": "failed",
+      "problem": "This computer is on no local network.",
+      "devices": []
+    }
+  }
+}

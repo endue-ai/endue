@@ -48,9 +48,10 @@ grows with use.
 * **The API** is `countMetric(ctx, name, n)` and `timeMetric(ctx, name, ms)`
   (`metrics/count.ts`), at the local day of `ctx.wall()`. It never throws and counts nothing
   while `desk.eris.metrics` is false (on by default); what was counted stays. This PR counts
-  wakes, false wakes, missed calls, requests and the feed's told, yes and no; first sound (JV-02b),
-  undone (JV-19), quieted (JV-04b), timing notes (JV-11b), approvals (JV-17) and final checks
-  (JV-26) are counted by those lanes when they land.
+  wakes, false wakes, missed calls, requests and what came of the feed's items (told aloud or on
+  her card, taken, dismissed, quieted: the feed's own per-source counts, ADR 0629, feed the same
+  names); first sound (JV-02b), undone (JV-19), timing notes (JV-11b), approvals (JV-17) and final
+  checks (JV-26) are counted by those lanes when they land.
 * **Targets**, each over the last 7 and 30 days: first sound p50 at most 1 s and p90 at most
   1.5 s; missed calls at most 5% of calls (heard plus missed); at most 1 false wake a day she
   listened; at least 85% of requests done (of done, failed and stopped); at most 5% of done ones

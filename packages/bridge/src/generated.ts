@@ -5017,6 +5017,10 @@ export type BridgeRequest =
   | HandsStartRequest
   | HandsStopRequest
   | HandsPointerRequest
+  | PhoneStatusRequest
+  | PhoneSetEnabledRequest
+  | PhonePairRequest
+  | PhoneUnpairRequest
   | AttentionGetRequest;
 
 /** The answer to one request: a result, or an error. */
@@ -5118,6 +5122,7 @@ export type BridgeEvent =
   | WebChangedEvent
   | RoutinesChangedEvent
   | McpChangedEvent
+  | PhoneChangedEvent
   | AttentionChangedEvent;
 
 /** Describe what the caller can bind, show and run. */
@@ -8581,6 +8586,129 @@ export interface PermChangedData {
 
 /** What happened to the grant. */
 export type GrantChange = "granted" | "revoked" | "expired";
+
+/** A paired phone's id, or the id a pairing gives the phone that scans it: 11 characters of unpadded base64url (64 random bits). */
+export type PhoneDeviceId = string;
+
+/** How the phone page stands on this computer: off (switched off, nothing listens), listening (served on the local network at url) or failed (switched on, but it cannot listen; problem says why). */
+export type PhoneState = "off" | "listening" | "failed";
+
+/** A paired phone. */
+export interface PhoneDevice {
+  id: PhoneDeviceId;
+  /** What the phone said it is when it paired, such as iPhone · Safari. */
+  name: string;
+  /** When it paired (RFC 3339). */
+  pairedAt: string;
+  /** When it last made a request (RFC 3339); absent until it does. */
+  seenAt?: string;
+  /** Whether its page is open now, hearing what waits and her answers. */
+  open: boolean;
+}
+
+/** A QR code as its modules: size rows of size characters, 1 dark and 0 light, without the quiet zone around it. */
+export interface PhoneQr {
+  size: number;
+  rows: string[];
+}
+
+/** A pairing waiting for a phone to scan it: one QR code pairs one phone, until it ends. The URL holds the phone's key in its fragment, which a browser never sends; show it only on this computer's screen. */
+export interface PhonePairing {
+  deviceId: PhoneDeviceId;
+  /** http://<this computer's local address>:<port>/#<deviceId>.<key> */
+  url: string;
+  qr: PhoneQr;
+  /** When the pairing ends unscanned (RFC 3339), five minutes after it began. */
+  expiresAt: string;
+}
+
+/** The phone page on this computer: whether it is switched on, where it listens, the paired phones and the pairing that waits. */
+export interface PhoneStatus {
+  /** Switched on (phone.setEnabled); off until the person switches it on. */
+  enabled: boolean;
+  state: PhoneState;
+  /** Where a paired phone opens the page: http://<local address>:<port>/. Present while listening. */
+  url?: string;
+  /** Why it cannot listen, as one sentence. Present while failed. */
+  problem?: string;
+  devices: PhoneDevice[];
+  pairing?: PhonePairing;
+}
+
+/** The phone page's state: switched on or not, where it listens, the paired phones. The runtime alone calls phone.*; any other caller is permission_denied, and a desk that cannot serve the page answers unsupported. */
+export interface PhoneStatusRequest {
+  id: RequestId;
+  method: "phone.status";
+  params: PhoneStatusParams;
+}
+
+/** Parameters of phone.status. */
+export type PhoneStatusParams = Record<string, never>;
+
+/** Result of phone.status. */
+export interface PhoneStatusResult {
+  status: PhoneStatus;
+}
+
+/** Switch the phone page on (listen on the local network) or off (stop listening, end every open page and any pairing). Paired phones stay paired. */
+export interface PhoneSetEnabledRequest {
+  id: RequestId;
+  method: "phone.setEnabled";
+  params: PhoneSetEnabledParams;
+}
+
+/** Parameters of phone.setEnabled. */
+export interface PhoneSetEnabledParams {
+  enabled: boolean;
+}
+
+/** Result of phone.setEnabled: the state it left the page in. */
+export interface PhoneSetEnabledResult {
+  status: PhoneStatus;
+}
+
+/** Begin pairing a phone: a new key and the QR code that carries it, replacing a pairing that still waits. invalid_value while the page is not listening, already_exists when eight phones are paired. */
+export interface PhonePairRequest {
+  id: RequestId;
+  method: "phone.pair";
+  params: PhonePairParams;
+}
+
+/** Parameters of phone.pair. */
+export type PhonePairParams = Record<string, never>;
+
+/** Result of phone.pair. */
+export interface PhonePairResult {
+  pairing: PhonePairing;
+}
+
+/** Remove a paired phone at once: its key is forgotten, its open page ends and its next request is refused. The id of the pairing that waits ends that pairing. not_found for any other id. */
+export interface PhoneUnpairRequest {
+  id: RequestId;
+  method: "phone.unpair";
+  params: PhoneUnpairParams;
+}
+
+/** Parameters of phone.unpair. */
+export interface PhoneUnpairParams {
+  deviceId: PhoneDeviceId;
+}
+
+/** Result of phone.unpair. */
+export interface PhoneUnpairResult {
+  status: PhoneStatus;
+}
+
+/** The phone page changed: switched on or off, began or stopped listening, a phone paired, was removed, opened or closed its page, or a pairing ended. For the runtime alone; phone.status says how it stands. */
+export interface PhoneChangedEvent {
+  event: "phone.changed";
+  data: PhoneChangedData;
+}
+
+/** Payload of phone.changed: the phone that just paired, when one did. */
+export interface PhoneChangedData {
+  paired?: PhoneDeviceId;
+}
 
 /** Start a program. Output arrives as proc.output events, the end as proc.exit. */
 export interface ProcSpawnRequest {
@@ -13514,6 +13642,10 @@ export interface BridgeMethodMap {
   "hands.start": { params: HandsStartParams; result: HandsStartResult };
   "hands.stop": { params: HandsStopParams; result: HandsStopResult };
   "hands.pointer": { params: HandsPointerParams; result: HandsPointerResult };
+  "phone.status": { params: PhoneStatusParams; result: PhoneStatusResult };
+  "phone.setEnabled": { params: PhoneSetEnabledParams; result: PhoneSetEnabledResult };
+  "phone.pair": { params: PhonePairParams; result: PhonePairResult };
+  "phone.unpair": { params: PhoneUnpairParams; result: PhoneUnpairResult };
   "attention.get": { params: AttentionGetParams; result: AttentionGetResult };
 }
 
@@ -13825,5 +13957,9 @@ export const BRIDGE_METHODS = [
   "hands.start",
   "hands.stop",
   "hands.pointer",
+  "phone.status",
+  "phone.setEnabled",
+  "phone.pair",
+  "phone.unpair",
   "attention.get",
 ] as const satisfies readonly BridgeMethod[];

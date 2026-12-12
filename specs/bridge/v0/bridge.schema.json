@@ -332,6 +332,10 @@
         { "$ref": "hands.schema.json#/$defs/HandsStartRequest" },
         { "$ref": "hands.schema.json#/$defs/HandsStopRequest" },
         { "$ref": "hands.schema.json#/$defs/HandsPointerRequest" },
+        { "$ref": "phone.schema.json#/$defs/PhoneStatusRequest" },
+        { "$ref": "phone.schema.json#/$defs/PhoneSetEnabledRequest" },
+        { "$ref": "phone.schema.json#/$defs/PhonePairRequest" },
+        { "$ref": "phone.schema.json#/$defs/PhoneUnpairRequest" },
         { "$ref": "attention.schema.json#/$defs/AttentionGetRequest" }
       ]
     },
@@ -449,6 +453,7 @@
         { "$ref": "web.schema.json#/$defs/WebChangedEvent" },
         { "$ref": "routines.schema.json#/$defs/RoutinesChangedEvent" },
         { "$ref": "mcp.schema.json#/$defs/McpChangedEvent" },
+        { "$ref": "phone.schema.json#/$defs/PhoneChangedEvent" },
         { "$ref": "attention.schema.json#/$defs/AttentionChangedEvent" }
       ]
     }
