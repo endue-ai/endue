@@ -1,15 +1,17 @@
 //! Primitives: fs (notify), proc (portable-pty), net, shell (links and files handed to the system),
 //! calendar (EventKit), contacts (Contacts, read only), notification (UserNotifications, toasts, freedesktop), login (start at
 //! login), clipboard (text, NSPasteboard and user32), audio (cpal, wake word), speech (on-device
-//! recognition), hands (the camera's hand points), keychain (secrets in the OS keychain), system
-//! (sound, appearance, power and the session) and shortcuts (the person's macOS Shortcuts), each
-//! behind a cargo feature.
+//! recognition), hands (the camera's hand points), attention (what the computer tells of the person),
+//! keychain (secrets in the OS keychain), system (sound, appearance, power and the session) and
+//! shortcuts (the person's macOS Shortcuts), each behind a cargo feature.
 //! No permission checks happen here: desk-core authorizes every call first.
 pub const NAME: &str = env!("CARGO_PKG_NAME");
 
 mod error;
 pub use error::{Error, ErrorCode};
 
+#[cfg(feature = "attention")]
+pub mod attention;
 #[cfg(feature = "audio-api")]
 pub mod audio;
 #[cfg(feature = "calendar")]

@@ -1,0 +1,226 @@
+{
+  "desk.windows.tile": {
+    "en": ["tile windows", "grid", "arrange windows", "side by side"],
+    "ko": ["창 정렬", "바둑판식 배열", "창 나란히"],
+    "ja": ["ウィンドウを並べる", "タイル表示", "整列"],
+    "zh": ["平铺窗口", "排列窗口", "并排"],
+    "fr": ["mosaïque", "organiser les fenêtres", "côte à côte"],
+    "de": ["Fenster kacheln", "nebeneinander", "anordnen"]
+  },
+  "desk.windows.cascade": {
+    "en": ["cascade", "stack windows", "overlap"],
+    "ko": ["계단식 배열", "창 겹치기", "겹쳐 놓기"],
+    "ja": ["重ねて表示", "カスケード", "ウィンドウを重ねる"],
+    "zh": ["层叠窗口", "叠放"],
+    "fr": ["cascade", "empiler les fenêtres"],
+    "de": ["überlappend", "Fenster stapeln", "kaskadieren"]
+  },
+  "desk.windows.restore-arrangement": {
+    "en": ["restore layout", "undo arrange", "previous layout"],
+    "ko": ["배치 되돌리기", "이전 배치", "원래대로"],
+    "ja": ["配置を戻す", "元に戻す", "前の配置"],
+    "zh": ["恢复布局", "还原排列", "之前的布局"],
+    "fr": ["rétablir la disposition", "disposition précédente"],
+    "de": ["Anordnung wiederherstellen", "vorheriges Layout"]
+  },
+  "desk.windows.spread": {
+    "en": ["spread windows", "overview", "show all windows"],
+    "ko": ["창 펼치기", "모든 창 보기", "한눈에 보기"],
+    "ja": ["ウィンドウを広げる", "すべてのウィンドウ", "一覧表示"],
+    "zh": ["展开窗口", "所有窗口", "概览"],
+    "fr": ["étaler les fenêtres", "aperçu", "toutes les fenêtres"],
+    "de": ["Fenster ausbreiten", "Übersicht", "alle Fenster"]
+  },
+  "desk.windows.focus": {
+    "en": ["switch to window", "go to window", "bring to front"],
+    "ko": ["창 전환", "창으로 가기", "창으로 이동", "앞으로 가져오기"],
+    "ja": ["ウィンドウに切り替え", "ウィンドウへ移動", "前面に出す"],
+    "zh": ["切换窗口", "转到窗口", "切到前台"],
+    "fr": ["aller à la fenêtre", "passer à la fenêtre", "premier plan"],
+    "de": ["zum Fenster wechseln", "Fenster fokussieren", "nach vorne holen"]
+  },
+  "desk.windows.close": {
+    "en": ["close window", "shut window"],
+    "ko": ["창 닫기", "닫아 줘", "창 끄기"],
+    "ja": ["ウィンドウを閉じる", "閉じて"],
+    "zh": ["关闭窗口", "关掉"],
+    "fr": ["fermer la fenêtre"],
+    "de": ["Fenster schließen", "zumachen"]
+  },
+  "desk.windows.pop-out": {
+    "en": ["pop out", "separate window"],
+    "ko": ["창 꺼내기", "창 분리", "따로 띄우기"],
+    "ja": ["ウィンドウを切り離す", "別ウィンドウ"],
+    "zh": ["弹出窗口", "分离窗口"],
+    "fr": ["détacher la fenêtre", "fenêtre séparée"],
+    "de": ["Fenster abdocken", "eigenes Fenster"]
+  },
+  "desk.windows.dock": {
+    "en": ["dock", "put back on the desk"],
+    "ko": ["데스크로 되돌리기", "창 붙이기", "다시 넣기"],
+    "ja": ["デスクに戻す", "ドッキング"],
+    "zh": ["放回桌面", "停靠"],
+    "fr": ["remettre sur le bureau", "rattacher"],
+    "de": ["andocken", "zurück auf den Desk"]
+  },
+  "desk.windows.put-away": {
+    "en": ["put away", "hide window", "drawer"],
+    "ko": ["창 치우기", "서랍에 넣기", "숨기기"],
+    "ja": ["しまう", "引き出しに入れる", "ウィンドウを隠す"],
+    "zh": ["收起窗口", "放进抽屉", "隐藏窗口"],
+    "fr": ["ranger la fenêtre", "tiroir", "masquer"],
+    "de": ["wegräumen", "Schublade", "Fenster ausblenden"]
+  },
+  "desk.windows.find": {
+    "en": ["find window", "which window", "search windows"],
+    "ko": ["창 찾기", "열린 창 검색"],
+    "ja": ["ウィンドウを探す", "ウィンドウ検索"],
+    "zh": ["查找窗口", "搜索窗口"],
+    "fr": ["trouver une fenêtre", "chercher une fenêtre"],
+    "de": ["Fenster finden", "Fenster suchen"]
+  },
+  "desk.windows.move": {
+    "en": ["move window", "position"],
+    "ko": ["창 옮기기", "창 이동", "위치"],
+    "ja": ["ウィンドウを移動", "位置", "動かす"],
+    "zh": ["移动窗口", "位置"],
+    "fr": ["déplacer la fenêtre", "position"],
+    "de": ["Fenster verschieben", "Position"]
+  },
+  "desk.windows.resize": {
+    "en": ["resize window", "bigger", "smaller"],
+    "ko": ["창 크기", "크게", "작게", "크기 조절"],
+    "ja": ["サイズ変更", "大きく", "小さく"],
+    "zh": ["调整大小", "放大", "缩小"],
+    "fr": ["redimensionner", "agrandir", "réduire", "taille"],
+    "de": ["Größe ändern", "größer", "kleiner"]
+  },
+  "desk.windows.fill": {
+    "en": ["full screen", "left half"],
+    "ko": ["전체 화면", "왼쪽 절반"],
+    "ja": ["最大化", "全画面", "左半分"],
+    "zh": ["全屏", "左半边"],
+    "fr": ["plein écran", "moitié gauche"],
+    "de": ["maximieren", "Vollbild", "linke Hälfte"]
+  },
+  "desk.windows.float": {
+    "en": ["float", "keep in view"],
+    "ko": ["창 띄우기", "떠 있게", "플로팅"],
+    "ja": ["フロート", "浮かせる", "常に見える"],
+    "zh": ["浮动窗口", "悬浮"],
+    "fr": ["fenêtre flottante", "faire flotter"],
+    "de": ["schwebend", "Fenster schweben lassen"]
+  },
+  "desk.windows.pin": {
+    "en": ["pin window", "unpin", "always on top"],
+    "ko": ["창 고정", "맨 위에 두기", "고정 해제"],
+    "ja": ["ピン留め", "最前面に固定", "固定解除"],
+    "zh": ["固定窗口", "置顶", "取消固定"],
+    "fr": ["épingler", "toujours au premier plan", "désépingler"],
+    "de": ["anheften", "immer im Vordergrund", "loslösen"]
+  },
+  "desk.windows.bring-back": {
+    "en": ["bring back", "unhide", "from the drawer"],
+    "ko": ["서랍에서 꺼내기", "다시 꺼내기", "창 되찾기"],
+    "ja": ["引き出しから出す", "再表示"],
+    "zh": ["从抽屉取回", "取回窗口", "重新显示"],
+    "fr": ["sortir du tiroir", "réafficher"],
+    "de": ["aus der Schublade holen", "wieder einblenden"]
+  },
+  "desk.windows.move-to-desktop": {
+    "en": ["move to desktop", "send to desktop", "other desktop"],
+    "ko": ["다른 데스크톱으로", "데스크톱 옮기기", "데스크톱으로 보내기"],
+    "ja": ["デスクトップへ移動", "別のデスクトップ"],
+    "zh": ["移到桌面", "另一个桌面"],
+    "fr": ["déplacer vers le bureau", "autre bureau"],
+    "de": ["auf Desktop verschieben", "anderer Desktop"]
+  },
+  "desk.windows.new": {
+    "en": ["new window", "open window"],
+    "ko": ["새 창", "새 창 열기", "창 열기"],
+    "ja": ["新しいウィンドウ", "ウィンドウを開く"],
+    "zh": ["新窗口", "打开窗口", "新建窗口"],
+    "fr": ["nouvelle fenêtre", "ouvrir une fenêtre"],
+    "de": ["neues Fenster", "Fenster öffnen"]
+  },
+  "desk.windows.new-tab": {
+    "en": ["new tab", "open tab"],
+    "ko": ["새 탭", "탭 열기", "탭 추가"],
+    "ja": ["新しいタブ", "タブを開く"],
+    "zh": ["新标签页", "打开标签"],
+    "fr": ["nouvel onglet", "ouvrir un onglet"],
+    "de": ["neuer Tab", "Tab öffnen"]
+  },
+  "desk.windows.close-tab": {
+    "en": ["close tab"],
+    "ko": ["탭 닫기", "탭 닫아 줘"],
+    "ja": ["タブを閉じる"],
+    "zh": ["关闭标签页", "关掉标签"],
+    "fr": ["fermer un onglet"],
+    "de": ["Tab schließen"]
+  },
+  "desk.windows.list": {
+    "en": ["windows", "apps", "open windows", "what is open"],
+    "ko": ["창 목록", "열린 창", "뭐가 열려 있어"],
+    "ja": ["ウィンドウ一覧", "開いているウィンドウ"],
+    "zh": ["窗口列表", "打开的窗口"],
+    "fr": ["liste des fenêtres", "fenêtres ouvertes"],
+    "de": ["Fensterliste", "offene Fenster"]
+  },
+  "desk.windows.closed": {
+    "en": ["closed windows", "recently closed"],
+    "ko": ["닫은 창", "최근 닫은 창"],
+    "ja": ["閉じたウィンドウ", "最近閉じた"],
+    "zh": ["关闭的窗口", "最近关闭"],
+    "fr": ["fenêtres fermées", "fermées récemment"],
+    "de": ["geschlossene Fenster", "zuletzt geschlossen"]
+  },
+  "desk.windows.reopen": {
+    "en": ["reopen", "undo close"],
+    "ko": ["다시 열기", "닫은 창 열기", "창 복원"],
+    "ja": ["もう一度開く", "閉じたウィンドウを開く"],
+    "zh": ["重新打开", "恢复关闭的窗口"],
+    "fr": ["rouvrir", "rouvrir la fenêtre"],
+    "de": ["wieder öffnen", "erneut öffnen"]
+  },
+  "desk.shell.desktops-list": {
+    "en": ["desktops", "list desktops"],
+    "ko": ["데스크톱 목록", "화면 목록"],
+    "ja": ["デスクトップ一覧", "デスクトップ"],
+    "zh": ["桌面列表", "所有桌面"],
+    "fr": ["liste des bureaux", "bureaux"],
+    "de": ["Desktops", "Desktop-Liste"]
+  },
+  "desk.shell.desktop-new": {
+    "en": ["new desktop", "add desktop"],
+    "ko": ["새 데스크톱", "데스크톱 추가"],
+    "ja": ["新しいデスクトップ", "デスクトップを追加"],
+    "zh": ["新建桌面", "添加桌面"],
+    "fr": ["nouveau bureau", "ajouter un bureau"],
+    "de": ["neuer Desktop", "Desktop hinzufügen"]
+  },
+  "desk.shell.desktop-go": {
+    "en": ["go to desktop", "switch desktop"],
+    "ko": ["데스크톱 전환", "데스크톱으로 가기"],
+    "ja": ["デスクトップを切り替え", "デスクトップへ移動"],
+    "zh": ["切换桌面", "转到桌面"],
+    "fr": ["aller au bureau", "changer de bureau"],
+    "de": ["Desktop wechseln", "zum Desktop"]
+  },
+  "desk.shell.desktop-rename": {
+    "en": ["rename desktop"],
+    "ko": ["데스크톱 이름 바꾸기", "이름 변경"],
+    "ja": ["デスクトップ名を変更", "名前を変える"],
+    "zh": ["重命名桌面", "改名"],
+    "fr": ["renommer le bureau"],
+    "de": ["Desktop umbenennen"]
+  },
+  "desk.shell.desktop-remove": {
+    "en": ["remove desktop", "delete desktop"],
+    "ko": ["데스크톱 삭제", "데스크톱 지우기"],
+    "ja": ["デスクトップを削除"],
+    "zh": ["删除桌面", "移除桌面"],
+    "fr": ["supprimer le bureau"],
+    "de": ["Desktop entfernen", "Desktop löschen"]
+  }
+}

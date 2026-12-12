@@ -7,6 +7,9 @@
 //   node scripts/eval-eris.mjs summary <report>   the table of one report
 //   node scripts/eval-eris.mjs compare <a> <b>    what changed from report a to report b
 //
+// A run and a summary end with the share done against a target (`--target 0.9`, `90%` or `43/48`;
+// by default TARGET, the one docs/qa/eris-errands.md records) and exit 1 when it is not met.
+//
 // The run writes its report to the file named, else target/eval-eris/<brain>-<time>.json. It sets
 // no variable: it hands the run its brain and report in target/eval-eris/request.json, which it
 // removes once the run ends. Each brain reads the desk's own variables (docs/environment.md).
@@ -46,6 +49,76 @@ export function brainOf(name) {
  * @typedef {{ brain: string, model?: string, startedAt: string, errands: Outcome[],
  *   done: number, failed: number, stopped: number }} Report
  */
+
+/**
+ * The share of errands done a run is held to: the first report's, 28 of 34 on 2026-12-09
+ * (docs/qa/eris-errands.md, "Target").
+ */
+export const TARGET = Object.freeze({ done: 28, of: 34, share: 28 / 34 });
+
+/**
+ * A target as written: a share (`0.9`), a percentage (`90%`) or done of a number (`43/48`).
+ * @param {string} text
+ * @returns {{ share: number }}
+ */
+export function targetOf(text) {
+  const fail = () => new Error(`no target ${JSON.stringify(text)}: 0.9, 90% or 43/48`);
+  const number = (/** @type {string} */ t) => (/^\d+(\.\d+)?$/.test(t) ? Number(t) : Number.NaN);
+  const [top, bottom] = text.split("/");
+  const value =
+    bottom !== undefined
+      ? number(top) / number(bottom)
+      : text.endsWith("%")
+        ? number(text.slice(0, -1)) / 100
+        : number(text);
+  if (!(value >= 0 && value <= 1)) throw fail();
+  return { share: value };
+}
+
+/**
+ * The command, its arguments in order, and the target `--target <t>` or `--target=<t>` names.
+ * @param {string[]} argv
+ */
+export function parseArgs(argv) {
+  /** @type {{ share: number }} */
+  let target = TARGET;
+  const rest = [];
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (arg === "--target") target = targetOf(argv[++i] ?? "");
+    else if (arg.startsWith("--target=")) target = targetOf(arg.slice("--target=".length));
+    else rest.push(arg);
+  }
+  const [command, ...args] = rest;
+  return { command, args, target };
+}
+
+/** @param {Report} report the share of its errands done, 0 for none */
+export const share = (report) => (report.errands.length ? report.done / report.errands.length : 0);
+
+const percent = (/** @type {number} */ value) => `${Math.round(value * 100)}%`;
+
+/**
+ * Whether a report meets a target, and the line that says so.
+ * @param {Report} report
+ * @param {{ share: number }} target
+ */
+export function verdict(report, target) {
+  const done = share(report);
+  const met = report.errands.length > 0 && done >= target.share;
+  const head = `${report.done} of ${report.errands.length} done, ${percent(done)}`;
+  const line = met
+    ? `${head}: the target of ${percent(target.share)} met`
+    : `${head}: under the target of ${percent(target.share)}, not met`;
+  return { met, line };
+}
+
+/** Print the verdict and fail the command when the target is not met. */
+function judge(/** @type {Report} */ report, /** @type {{ share: number }} */ target) {
+  const { met, line } = verdict(report, target);
+  console.log(line);
+  if (!met) process.exitCode = 1;
+}
 
 const seconds = (/** @type {number} */ ms) => (ms / 1000).toFixed(1);
 
@@ -107,7 +180,11 @@ export function request(name, report, root = ROOT) {
 }
 
 /** Run the set against `name`, then print the report. */
-function run(/** @type {string} */ name, /** @type {string | undefined} */ report) {
+function run(
+  /** @type {string} */ name,
+  /** @type {string | undefined} */ report,
+  /** @type {{ share: number }} */ target,
+) {
   const { value } = brainOf(name);
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const dir = join(ROOT, "target", "eval-eris");
@@ -125,19 +202,25 @@ function run(/** @type {string} */ name, /** @type {string | undefined} */ repor
   } finally {
     rmSync(file, { force: true });
   }
-  console.log(`\n${summary(read(asked.report))}\n\nreport: ${asked.report}`);
+  const kept = read(asked.report);
+  console.log(`\n${summary(kept)}\n\nreport: ${asked.report}`);
+  judge(kept, target);
 }
 
 function main() {
-  const [command, ...args] = process.argv.slice(2);
-  if (command === "summary" && args.length === 1) console.log(summary(read(args[0])));
-  else if (command === "compare" && args.length === 2)
+  const { command, args, target } = parseArgs(process.argv.slice(2));
+  if (command === "summary" && args.length === 1) {
+    const report = read(args[0]);
+    console.log(summary(report));
+    judge(report, target);
+  } else if (command === "compare" && args.length === 2)
     console.log(compare(read(args[0]), read(args[1])));
   else if (command && command !== "summary" && command !== "compare" && args.length <= 1)
-    run(command, args[0]);
+    run(command, args[0], target);
   else
     throw new Error(
-      "usage: eval-eris.mjs <brain> [report] | summary <report> | compare <before> <after>",
+      "usage: eval-eris.mjs <brain> [report] | summary <report> | compare <before> <after>" +
+        " [--target 0.9 | 90% | 43/48]",
     );
 }
 
