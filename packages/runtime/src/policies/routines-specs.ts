@@ -33,7 +33,8 @@ export const ROUTINES_TOOLS = {
     irreversible: true,
   },
   pause: {
-    description: "Pause a routine, or let it run again.",
+    description:
+      "Pause a routine, or let it run again. Letting a paused routine run again waits for the person's approval.",
     args: object({ id: ID, paused: { type: "boolean" } }, ["id", "paused"]),
     risk: "local",
     irreversible: true,
