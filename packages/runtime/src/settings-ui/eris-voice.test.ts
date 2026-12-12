@@ -4,9 +4,16 @@
 // writes the setting the rest of the desk uses, at once; it is found in all six languages.
 // #1262 (VC-04) adds the HUD over other apps: a switch, and a row that puts it back at the top.
 // #1272 (JV-03) adds what Eris sees in the app in front: a switch, and the apps kept out of it.
+// #1279 (JV-09) adds her manner: how she addresses the person and how much she says.
 import { LANGUAGES } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
-import { CORE_SETTINGS, ERIS_CONTEXT, ERIS_CONTEXT_SKIP } from "../core/defaults";
+import {
+  CORE_SETTINGS,
+  ERIS_ADDRESS,
+  ERIS_CONTEXT,
+  ERIS_CONTEXT_SKIP,
+  ERIS_TALK,
+} from "../core/defaults";
 import { EARCONS_SETTING } from "../eris/earcons";
 import { FOLLOW_UP_SETTING } from "../eris/follow";
 import { HEY_SETTING, LISTEN, RELEARN } from "../eris/hey";
@@ -117,6 +124,28 @@ describe("Settings › Eris voice", () => {
     expect(skip.value).toBe("com.apple.mail");
     expect(findSections("what eris sees")).toContain("voice");
     expect(findSections("지금 보는")).toContain("voice");
+  });
+
+  it("her character: a form of address and how talkative she is", () => {
+    const { settings, q } = mount();
+    const address = q<HTMLInputElement>("eris-address") as HTMLInputElement;
+    const talk = q<HTMLSelectElement>("eris-talk") as HTMLSelectElement;
+    expect(address.value).toBe("");
+    expect(talk.value).toBe("brief");
+    expect([...talk.options].map((o) => o.value)).toEqual(["brief", "normal", "chatty"]);
+    address.value = "  보스 ";
+    address.dispatchEvent(new Event("change"));
+    expect(settings.get(ERIS_ADDRESS)).toBe("보스");
+    talk.value = "chatty";
+    talk.dispatchEvent(new Event("change"));
+    expect(settings.get(ERIS_TALK)).toBe("chatty");
+    settings.set(ERIS_ADDRESS, "Tony");
+    settings.set(ERIS_TALK, "normal");
+    expect(address.value).toBe("Tony");
+    expect(talk.value).toBe("normal");
+    for (const lang of LANGUAGES) {
+      expect(findSections(settingsText(lang, "erisManner").toLowerCase()), lang).toContain("voice");
+    }
   });
 
   it("leads to the approval level in General", () => {
