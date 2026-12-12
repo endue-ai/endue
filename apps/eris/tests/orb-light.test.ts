@@ -179,8 +179,6 @@ function nothingOver(top: Element, art: Element[]) {
   }
 }
 
-const grounds = (top: Element) => all(top).filter((el) => halos(el).length > 0);
-
 beforeAll(() => {
   // jsdom has no Web Animations; the orb's timeline is not under test here.
   Object.defineProperty(Element.prototype, "animate", { configurable: true, value: () => ({}) });
