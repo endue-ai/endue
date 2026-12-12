@@ -233,5 +233,7 @@
   "eris.undo.act.cannot": "{title}(되돌릴 수 없음)",
   "eris.undo.act.undone": "{title}(되돌림)",
   "eris.undo.more": "외 {count}개",
-  "eris.undo.halted": "이미 한 일 중 되돌릴 수 있는 것: {what}. \"되돌려\"라고 하면 되돌릴게요."
+  "eris.undo.halted": "이미 한 일 중 되돌릴 수 있는 것: {what}. \"되돌려\"라고 하면 되돌릴게요.",
+  "eris.cut.stopped": "네, 멈췄어요: {what}.",
+  "eris.cut.stoppedPlain": "네, 멈췄어요."
 }

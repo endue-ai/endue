@@ -233,5 +233,7 @@
   "eris.undo.act.cannot": "{title}(取り消し不可)",
   "eris.undo.act.undone": "{title}(取り消し済み)",
   "eris.undo.more": "ほか {count} 件",
-  "eris.undo.halted": "したことのうち取り消せるもの: {what}。「取り消して」と言えば取り消します。"
+  "eris.undo.halted": "したことのうち取り消せるもの: {what}。「取り消して」と言えば取り消します。",
+  "eris.cut.stopped": "はい、止めました：{what}。",
+  "eris.cut.stoppedPlain": "はい、止めました。"
 }

@@ -233,5 +233,7 @@
   "eris.undo.act.cannot": "{title}(无法撤销)",
   "eris.undo.act.undone": "{title}(已撤销)",
   "eris.undo.more": "等 {count} 项",
-  "eris.undo.halted": "已做的事中可以撤销的: {what}。说「撤销」就能撤回。"
+  "eris.undo.halted": "已做的事中可以撤销的: {what}。说「撤销」就能撤回。",
+  "eris.cut.stopped": "好的，已停止：{what}。",
+  "eris.cut.stoppedPlain": "好的，已停止。"
 }

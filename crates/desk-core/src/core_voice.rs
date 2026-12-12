@@ -169,6 +169,8 @@ impl Core {
                 ends: None,
             });
         }
+        // "계속해" resumes a halt, and otherwise goes on with her answer (JV-02c).
+        session.set_halted(self.halted());
         let heard = session.hear(&params.text, params.r#final);
         if matches!(heard, Heard::Shown(_)) {
             self.acts.person_acted();
