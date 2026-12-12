@@ -81,6 +81,12 @@ impl Core {
             .transcribe
             .map(|t| crate::core_voice::lang(t.lang).code());
         let speech = match lang {
+            // The desk's own ear hears a line with the person's words (ADR 0696); her name and
+            // an app's capture are heard plain.
+            Some(lang) if caller == RUNTIME && !wake_word => {
+                let speech = words::recogniser(self.audio.speech.as_ref(), lang)?;
+                Some(self.hinted(speech))
+            }
             Some(lang) => Some(words::recogniser(self.audio.speech.as_ref(), lang)?),
             None => None,
         };

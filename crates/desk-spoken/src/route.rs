@@ -3,7 +3,9 @@
 
 use crate::grammar::{self, Context, Parsed};
 use crate::text::{normalize, same, squeeze};
-use crate::{AppRef, Command, Lang, ListenOp, numbers};
+use crate::unsure::{self, Choice, Pick, Question};
+pub(crate) use crate::yes_no::{after_name, answer};
+use crate::{Command, Lang, ListenOp, numbers};
 
 /// How Eris listens.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -38,12 +40,22 @@ pub enum Route {
     Eris(String),
     /// Type these dictated words.
     Text(String),
-    /// No app has the name heard (`said`); show these to pick from by number.
-    Choose {
-        /// The word that was heard for the app.
+    /// The line almost says a command or a name: ask this question, with one or two choices,
+    /// before anything acts (ADR 0696).
+    Unsure(Question),
+    /// The person picked `choice` for what was heard as `said`: remember it, then hear its line.
+    Picked {
+        /// What was heard.
         said: String,
-        /// The closest apps.
-        apps: Vec<AppRef>,
+        /// What the person meant.
+        choice: Choice,
+    },
+    /// The person meant what was heard: remember `said` as theirs, and hand `line` to Eris.
+    AsSaid {
+        /// What was heard and meant.
+        said: String,
+        /// The line it was heard in.
+        line: String,
     },
     /// The answer to the question that waits. It never reaches a model.
     Answer(Answer),
@@ -82,6 +94,8 @@ pub struct Router {
     mode: Mode,
     asking: bool,
     picking: bool,
+    /// The question that waits for the person's answer.
+    question: Option<Question>,
     /// The partial line that already ran, and what it ran, until its final words come.
     committed: Option<(String, Command)>,
     learned: Vec<Learned>,
@@ -95,6 +109,7 @@ impl Router {
             mode: Mode::Command,
             asking: false,
             picking: false,
+            question: None,
             committed: None,
             learned: Vec::new(),
         }
@@ -119,6 +134,16 @@ impl Router {
     /// Say whether a question waits for the person's answer.
     pub fn set_asking(&mut self, asking: bool) {
         self.asking = asking;
+    }
+
+    /// Drop the question that waits, if any.
+    pub fn drop_question(&mut self) {
+        self.question = None;
+    }
+
+    /// The question that waits for the person's answer.
+    pub fn question(&self) -> Option<&Question> {
+        self.question.as_ref()
     }
 
     /// The learned phrases.
@@ -201,6 +226,9 @@ impl Router {
                 None => Route::Ignore,
             },
             Mode::Command => {
+                if let Some(route) = self.answer_question(text, context) {
+                    return route;
+                }
                 if self.asking
                     && let Some(answer) = answer(&line, self.lang)
                 {
@@ -208,7 +236,7 @@ impl Router {
                 }
                 match after_name(text, self.lang) {
                     Some(rest) if !rest.is_empty() && !self.is_command(&line, context) => {
-                        Route::Eris(rest)
+                        self.unknown(&rest, context)
                     }
                     _ => self.command(text, context),
                 }
@@ -238,6 +266,54 @@ impl Router {
         self.run(command)
     }
 
+    /// The answer to the question that waits: a choice, "그건 X라고 해", or what was heard was
+    /// meant; any other line drops the question and is heard as itself.
+    fn answer_question(&mut self, text: &str, context: &Context) -> Option<Route> {
+        let question = self.question.take()?;
+        match unsure::pick(text, &question, self.lang) {
+            Some(Pick::Choice(at)) => {
+                return Some(Route::Picked {
+                    said: question.said,
+                    choice: question.choices[at].clone(),
+                });
+            }
+            Some(Pick::AsSaid) => {
+                return Some(Route::AsSaid {
+                    said: question.said,
+                    line: question.line,
+                });
+            }
+            None => {}
+        }
+        if let Parsed::Command(Command::Meant(meant)) = grammar::parse(text, self.lang, context)
+        {
+            let line = unsure::replaced(&question.line, &question.said, &meant);
+            return Some(Route::Picked {
+                said: question.said,
+                choice: Choice { label: meant, line },
+            });
+        }
+        None
+    }
+
+    /// A line the grammar does not cover: one of the person's own phrases goes to Eris as said;
+    /// a line that almost says a command or a name is asked about; the rest goes to Eris.
+    fn unknown(&mut self, text: &str, context: &Context) -> Route {
+        let line = normalize(text);
+        if context.phrases.iter().any(|phrase| same(&normalize(phrase), &line)) {
+            return Route::Eris(text.trim().to_owned());
+        }
+        match unsure::question(text, self.lang, context, &self.learned) {
+            Some(question) => self.ask(question),
+            None => Route::Eris(text.trim().to_owned()),
+        }
+    }
+
+    fn ask(&mut self, question: Question) -> Route {
+        self.question = Some(question.clone());
+        Route::Unsure(question)
+    }
+
     fn is_command(&self, line: &str, context: &Context) -> bool {
         matches!(grammar::parse(line, self.lang, context), Parsed::Command(_))
     }
@@ -253,16 +329,25 @@ impl Router {
             {
                 Route::Ignore
             }
+            // The word that was meant keeps the case it was said in ("Seed").
+            Parsed::Command(Command::Meant(_)) => match grammar::parse(text, self.lang, context) {
+                Parsed::Command(meant @ Command::Meant(_)) => self.run(meant),
+                _ => Route::Ignore,
+            },
             // Her answer goes on or is said again: a line for her (JV-02c).
             Parsed::Command(Command::GoOn | Command::SayAgain) => {
                 Route::Eris(text.trim().to_owned())
             }
             Parsed::Command(command) => self.run(command),
-            Parsed::Choose(said, apps) => {
-                self.picking = true;
-                Route::Choose { said, apps }
+            // A word the person keeps as said is no app's slip.
+            Parsed::Choose(said, _) if unsure::known(&said, context) => {
+                Route::Eris(text.trim().to_owned())
             }
-            Parsed::Unknown => Route::Eris(text.trim().to_owned()),
+            Parsed::Choose(said, apps) => {
+                let names = apps.into_iter().map(|app| app.name).collect();
+                self.ask(unsure::ask_about(&said, text, names))
+            }
+            Parsed::Unknown => self.unknown(text, context),
         }
     }
 
@@ -291,77 +376,4 @@ pub fn expand(steps: &[String], lang: Lang, context: &Context) -> Result<Vec<Com
             _ => Err(at),
         })
         .collect()
-}
-
-/// What follows her name at the start of a line, as it was said; `None` when the line does not
-/// begin with it. Every language hears the Latin "Eris" too, as a recogniser may write it.
-fn after_name(text: &str, lang: Lang) -> Option<String> {
-    let names: &[&str] = match lang {
-        Lang::Ko => &["에리스야", "에리스"],
-        Lang::En => &["hey eris"],
-        Lang::Ja => &["エリス"],
-        Lang::Zh => &["艾瑞斯", "厄里斯"],
-        Lang::Fr => &["éris"],
-        Lang::De => &["hey eris", "hallo eris"],
-    };
-    let text = text.trim_start();
-    let lower = text.to_lowercase();
-    let name = names
-        .iter()
-        .chain(&["eris"])
-        .find(|name| lower.starts_with(**name))?;
-    let rest = text.get(name.len()..)?;
-    // Japanese and Chinese set no space after her name.
-    let apart = lang.unspaced() && !name.is_ascii()
-        || rest.chars().next().is_none_or(|c| !c.is_alphanumeric());
-    apart.then(|| {
-        rest.trim_start_matches(|c: char| !c.is_alphanumeric())
-            .trim_end()
-            .to_owned()
-    })
-}
-
-fn answer(line: &str, lang: Lang) -> Option<Answer> {
-    let (yes, no): (&[&str], &[&str]) = match lang {
-        Lang::Ko => (
-            &["응", "네", "어", "그래", "좋아", "해 줘"],
-            &["아니", "아니야", "취소", "하지 마"],
-        ),
-        Lang::En => (
-            &["yes", "yeah", "ok", "okay", "sure", "do it"],
-            &["no", "nope", "cancel", "don't"],
-        ),
-        Lang::Ja => (
-            &["はい", "うん", "いいよ", "お願い", "オッケー", "ok"],
-            &["いいえ", "いや", "ううん", "キャンセル", "だめ"],
-        ),
-        Lang::Zh => (
-            &["是", "是的", "好", "好的", "可以", "行", "确定"],
-            &["不", "不要", "不用", "取消", "算了"],
-        ),
-        Lang::Fr => (
-            &["oui", "ouais", "d'accord", "ok", "vas-y"],
-            &["non", "annuler", "annule", "laisse tomber"],
-        ),
-        Lang::De => (
-            &["ja", "jawohl", "okay", "ok", "klar", "mach das"],
-            &["nein", "nö", "abbrechen", "lass das"],
-        ),
-    };
-    if yes.iter().any(|word| same(&normalize(word), line)) {
-        return Some(Answer::Yes);
-    }
-    if no.iter().any(|word| same(&normalize(word), line)) {
-        return Some(Answer::No);
-    }
-    // "send forty seven": the number is the line's last words, as many as still say a number.
-    // Japanese and Chinese run the words together ("送信四十七"): there, its last characters.
-    let words: Vec<&str> = line.split(' ').collect();
-    let code = (0..words.len()).find_map(|from| numbers::number(&words[from..].join(" "), lang));
-    let unspaced = || {
-        let ends = line.char_indices().map(|(at, _)| &line[at..]);
-        ends.into_iter().find_map(|end| numbers::number(end, lang))
-    };
-    code.or_else(|| lang.unspaced().then(unspaced).flatten())
-        .map(Answer::Code)
 }
