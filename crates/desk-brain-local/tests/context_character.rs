@@ -30,9 +30,15 @@ fn request(lease: &str, tools: Option<Vec<ToolDefinition>>) -> TurnRequest {
         context: Some(TurnContext {
             facts: Some(vec![
                 fact("f1", "The person's office is on the third floor."),
-                fact("desk.eris.persona", "You are Eris: calm, with a little dry wit."),
+                fact(
+                    "desk.eris.persona",
+                    "You are Eris: calm, with a little dry wit.",
+                ),
                 fact("desk.eris.address", "Call the person \"보스\"."),
-                fact("desk.eris.talk", "Keep answers to one or two short sentences."),
+                fact(
+                    "desk.eris.talk",
+                    "Keep answers to one or two short sentences.",
+                ),
             ]),
             episodes: None,
             working: None,
