@@ -363,7 +363,7 @@ textarea {
   align-items: center;
   gap: var(--desk-space-1);
 }
-.chart-swatch {
+.chart .chart-swatch {
   width: 8px;
   height: 8px;
 }
