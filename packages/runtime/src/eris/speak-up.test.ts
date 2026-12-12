@@ -159,10 +159,14 @@ describe("speaking up", () => {
     offs.push(attention.off);
     attention.emit({ held: HELD });
     attention.emit({ run: RUN });
+    attention.emit({ run: { ...RUN, runId: "r-2", state: "failed" } });
     attention.store.set((s) => withHelpers(s, [helper("w-1", "needs_input")]));
-    expect(attention.said).toHaveLength(2);
-    expect(attention.said[0]).toContain("Send mail");
-    expect(attention.said[1]).toContain("Mira");
+    // A held call and a helper's input are her questions (ADR 0621): listed here, not said.
+    expect(poseOf(attention.ctx).waiting).toBe(3);
+    expect(attention.said).toHaveLength(1);
+    expect(attention.said[0]).toContain("Morning brief");
+    expect(attention.said.join(" ")).not.toContain("Send mail");
+    expect(attention.said.join(" ")).not.toContain("Mira");
 
     const all = desk({ interrupt: "all" });
     offs.push(all.off);
@@ -188,7 +192,8 @@ describe("speaking up", () => {
     d.set("desk.notify.dnd", false);
     await settle();
     expect(d.said).toHaveLength(2);
-    expect(d.said[1]).toContain("Send mail");
+    // The held call is her question to ask, not a line held here (ADR 0621).
+    expect(d.said[1]).not.toContain("Send mail");
     expect(d.said[1]).toContain("Morning brief");
   });
 

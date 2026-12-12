@@ -14,6 +14,7 @@ import { veilHud } from "../attention/veil";
 import type { ShellBridge } from "../bridge/types";
 import { mountBriefing } from "../briefing/mount";
 import { type Clock, realClock } from "../clock";
+import { mountAsks } from "../eris/ask-mount";
 import { type ErisHandle, mountEris } from "../eris/Eris";
 import { mountHalt } from "../eris/halt";
 import { mountHelpers } from "../eris/helpers-panel";
@@ -284,6 +285,8 @@ export function mountDesk(options: DeskOptions): Desk {
     // "Stop everything" and "resume" (JV-10): what the core stopped, said and noticed.
     mountHalt(ctx, options.core),
     briefing.dispose,
+    // What waits for the person's word she asks, and hears the answer in words (ADR 0621).
+    mountAsks(ctx, options.core),
     watchLocalAgents(ctx),
     defineEndueCommands(ctx),
     // Signing in or out swaps the agent bar between endue's agents and the directory (ADR 0129).
