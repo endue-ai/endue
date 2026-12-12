@@ -160,7 +160,10 @@ fn a_meeting_app_in_front_is_a_meeting() {
         assert_eq!(seen.to.as_deref(), Some(&["desk".to_owned()][..]));
     }
     room.computer.bring_to_front(412);
-    assert!(holds(&room.through(5, 8), "meeting"), "it ends after a pause");
+    assert!(
+        holds(&room.through(5, 8), "meeting"),
+        "it ends after a pause"
+    );
     let state = room.through(9, 11);
     assert!(!holds(&state, "meeting"), "{state}");
     assert_eq!(state["voice"], true);
@@ -203,8 +206,20 @@ fn a_shared_screen_hides_the_hud() {
         FakeComputer::new()
             .with_apps(vec![app(412, "Google Chrome", "com.google.Chrome", true)])
             .with_windows(vec![
-                titled(7, 412, "Google Chrome", "Inbox", Rect::new(0.0, 25.0, 1440.0, 800.0)),
-                titled(9, 412, "Google Chrome", "meet.google.com is sharing your screen.", bar),
+                titled(
+                    7,
+                    412,
+                    "Google Chrome",
+                    "Inbox",
+                    Rect::new(0.0, 25.0, 1440.0, 800.0),
+                ),
+                titled(
+                    9,
+                    412,
+                    "Google Chrome",
+                    "meet.google.com is sharing your screen.",
+                    bar,
+                ),
             ]),
     );
     let room = Room::new("attention-share-bar", computer);
@@ -236,9 +251,15 @@ fn a_full_screen_window_in_front_is_presenting() {
     assert!(holds(&state, "presenting"), "{state}");
     assert_eq!(state["voice"], false);
     room.computer.bring_to_front(412);
-    assert!(!holds(&room.through(4, 8), "presenting"), "a window in the work area");
+    assert!(
+        !holds(&room.through(4, 8), "presenting"),
+        "a window in the work area"
+    );
     room.computer.bring_to_front(me);
-    assert!(!holds(&room.through(9, 13), "presenting"), "the desk itself");
+    assert!(
+        !holds(&room.through(9, 13), "presenting"),
+        "the desk itself"
+    );
 }
 
 #[test]
@@ -283,14 +304,25 @@ fn speaking_holds_her_voice_until_a_pause() {
     grant(&core, "desk", json!({ "permission": "audio:capture" }));
     let deliveries = core.events().subscribe_addressed();
     let scope = json!({ "permission": "audio:capture" });
-    call(&core, "desk", "audio.capture.start", json!({ "scope": scope })).unwrap();
+    call(
+        &core,
+        "desk",
+        "audio.capture.start",
+        json!({ "scope": scope }),
+    )
+    .unwrap();
     let t0 = SystemTime::UNIX_EPOCH + Duration::from_secs(1_800_000_000);
     let tick = |secs: f64| {
         core.tick_attention_at(t0 + Duration::from_secs_f64(secs));
         call(&core, "desk", "attention.get", json!({})).unwrap()["state"].clone()
     };
     assert!(active(&tick(0.0)).is_empty());
-    assert!(tick(0.1)["unknown"].as_array().unwrap().contains(&json!("speaking")));
+    assert!(
+        tick(0.1)["unknown"]
+            .as_array()
+            .unwrap()
+            .contains(&json!("speaking"))
+    );
 
     // `n` frames of 20 ms, at most ten at a time (the capture queues one second): a sine at a
     // quarter of full scale is loud, 0.002 is a quiet room.
@@ -362,10 +394,25 @@ fn each_signal_has_its_switch() {
     });
     room.set("notify.dnd", json!(true));
     let state = room.through(0, 4);
-    for signal in ["meeting", "sharing", "presenting", "typing", "focus", "idle"] {
+    for signal in [
+        "meeting",
+        "sharing",
+        "presenting",
+        "typing",
+        "focus",
+        "idle",
+    ] {
         assert!(holds(&state, signal), "{signal}: {state}");
     }
-    for signal in ["meeting", "sharing", "presenting", "typing", "focus", "idle", "speaking"] {
+    for signal in [
+        "meeting",
+        "sharing",
+        "presenting",
+        "typing",
+        "focus",
+        "idle",
+        "speaking",
+    ] {
         room.set(&format!("eris.attention.{signal}"), json!(false));
     }
     let state = room.at(5.0);
