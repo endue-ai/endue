@@ -8,7 +8,7 @@ import type { PledgeEvent } from "./types";
 
 const T0 = Date.parse("2026-12-14T05:00:00Z");
 const state = (active: string[], unknown: string[] = []): AttentionState =>
-  ({ active, unknown, voice: active.length === 0, hud: true, since: "" }) as AttentionState;
+  ({ active, unknown, voice: active.length === 0, hud: true, listen: true, since: "" }) as AttentionState;
 const run = (id: string, over: Partial<RunItem> = {}): RunItem => ({
   id,
   source: { connector: "desk", instance: "default" },
