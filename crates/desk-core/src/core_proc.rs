@@ -45,7 +45,7 @@ pub(crate) struct Processes {
 }
 
 impl Core {
-    pub(crate) fn proc_spawn(&self, caller: &str, params: ProcSpawnParams) -> Answer {
+    pub(crate) fn proc_spawn(&self, caller: &str, mut params: ProcSpawnParams) -> Answer {
         let scope = Permission::ProcSpawn(params.scope.clone());
         if params.pty.is_some()
             && !matches!(&scope, Permission::ProcSpawn(s) if s.pty == Some(true))
@@ -62,7 +62,13 @@ impl Core {
             cwd: params.cwd.as_deref(),
             env: params.env.as_ref(),
         };
-        let approved = if let Some(invocation) = &params.invocation_id {
+        let approved = if let Some(invocation) = &params.invocation_id
+            && self.local_app_invocation(caller, invocation)
+        {
+            // The Local agents app names an agent's invocation only so the program runs confined
+            // to that agent's grants (ADR 0665): it spawns on its own grant, as without one.
+            self.authorize_action(caller, &scope, spawn)?
+        } else if let Some(invocation) = &params.invocation_id {
             if self.undeclared(caller, &scope)
                 || !self.with_provider_approval(caller, invocation, |approval| {
                     approval.use_spawn(&scope, &params)
@@ -81,7 +87,7 @@ impl Core {
             Some(path) => self.resolve(path)?,
             None => self.home().to_path_buf(),
         };
-        let confined = self.spawn_confinement(caller, &params);
+        let confined = self.spawn_confinement(caller, &mut params);
         let options = SpawnOptions {
             program: params.command.clone(),
             args: params.args.unwrap_or_default(),

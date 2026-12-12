@@ -90,6 +90,22 @@ describe("earcons", () => {
     expect(marks.map(earconOf)).toEqual(["done", null, "asking", "problem"]);
   });
 
+  test("a due promise has its own chime, under 250 ms a tone and never louder than QUIET", () => {
+    // #1315 (JV-18): three rising tones, unlike asking's two equal ones.
+    const audio = fakeAudio();
+    const sounds = earcons({ on: () => true, context: () => audio.context });
+    sounds.play("due");
+    const tones = audio.tones;
+    expect(tones).toHaveLength(NOTES.due.length);
+    expect(tones).toHaveLength(3);
+    const length = Math.max(...tones.map((t) => t.to)) - Math.min(...tones.map((t) => t.from));
+    expect(length).toBeLessThan(0.25);
+    for (const tone of tones) expect(tone.peak).toBeLessThanOrEqual(QUIET);
+    const hz = tones.map((t) => t.hz);
+    expect(hz).toEqual([...hz].sort((a, b) => a - b));
+    expect(new Set(hz).size).toBe(3);
+  });
+
   test("the setting turns them off, and no audio is made for nothing", () => {
     let made = 0;
     const sounds = earcons({

@@ -1,5 +1,6 @@
 import type { BrainTurnReason, WordTime } from "../bridge/types";
 import { activeMode } from "../modes/profiles";
+import { answerHere } from "../promise/answer";
 import { moveEris } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
 import { attr, h, listen } from "../shell/dom";
@@ -24,7 +25,6 @@ import { mannerOf } from "./manner";
 import { mindOf } from "./mind";
 import { defineModelCommands } from "./model";
 import { voiceIf } from "./mouth";
-import { answerOffer } from "./offer";
 import { atWork, Pace, pillOf, placeOf, Rest, roomOf, showRest, watchCard } from "./rest";
 import { SoulText } from "./SoulText";
 import { mountSaid } from "./said";
@@ -165,8 +165,8 @@ export function mountEris(
     // A spoken line runs the same agentic loop as a typed one, so its hand-offs are drawn too
     // (ADR 0089), and she speaks once every errand is back.
     answer: async (text) => {
-      // A yes, no or later to what she offered answers it (ADR 0625).
-      const answered = answerOffer(ctx, text);
+      // What she asked or offered, or a line about her promises (ADR 0621, 0625, 0650).
+      const answered = answerHere(ctx, text);
       if (answered) return { text: await answered };
       if (wantsHelpers(text)) {
         await ctx.runtime.commands.run("desk.eris.helpers");

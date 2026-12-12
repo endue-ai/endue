@@ -12,7 +12,8 @@ import { answerOf, apply, emptyReply, reader } from "./parse.js";
  * @typedef {import("./parse.js").Reply} Reply
  * @typedef {{ role: "user" | "agent", text: string }} Turn
  * @typedef {{ agent: Agent, prompt: string, session?: string, model?: string, readOnly: boolean,
- *   history?: Turn[], cwd?: string, timeoutMs?: number }} Question
+ *   history?: Turn[], cwd?: string, timeoutMs?: number, invocation?: string }} Question
+ *   `invocation`: the agent's command invocation it runs for, named to the core (ADR 0665)
  * @typedef {"done" | "failed" | "stopped"} Ending
  * @typedef {{ ending: Ending, reply: Reply, answer: string, error: string, line: string,
  *   fault?: import("./fault.js").Fault }} Result
@@ -64,6 +65,7 @@ export function ask(runner, question, options = {}) {
     };
     const handle = await runner.start(agent.command, args, {
       ...(question.cwd ? { cwd: question.cwd } : {}),
+      ...(question.invocation ? { invocationId: question.invocation } : {}),
       timeoutMs: question.timeoutMs ?? 0,
       onLine: (stream, line) => {
         if (stream === "stdout") feed(read.line(line));
