@@ -2,7 +2,9 @@
 // is cmd.invoke and waits for cmd.answered; `list` is cmd.list; `tools` is cmd.tools, the agent
 // commands the app's grants cover (ADR 0088); `on` answers this app's commands when
 // cmd.invoked arrives (with cmd.answer), handing the handler who invoked it, and the desk's requests
-// to it (desk.files.visit, ...), which come with no invocation.
+// to it (desk.files.visit, ...), which come with no invocation. While a handler serves an agent's
+// invocation, the app's `proc.spawn` names it (`servingAgent`, ADR 0692), so the core runs the
+// program within that agent's grants without the app passing it.
 import type { BridgeEvent, CmdAnsweredData, CommandTool, ParamsOf } from "@endue-ai/bridge";
 import type { CommandOutcome } from "./protocol";
 
@@ -68,6 +70,18 @@ export const fromAnAgent = (from: Pick<Invocation, "caller" | "onBehalfOf"> | un
 
 type Handler = (args: unknown, invocation?: Invocation) => unknown;
 
+/**
+ * `params` of a bridge call, naming `invocationId` when it is a `proc.spawn` that names none: the
+ * invocation of an agent's command the app is serving. The core checks that it is pending for the
+ * app; it only ever narrows what runs.
+ */
+export const spawnFor = <P>(method: string, params: P, invocationId: string | undefined): P => {
+  if (method !== "proc.spawn" || invocationId === undefined) return params;
+  const given = params as { invocationId?: unknown } | undefined;
+  if (!given || typeof given !== "object" || given.invocationId !== undefined) return params;
+  return { ...given, invocationId } as P;
+};
+
 export interface AppCommands {
   /**
    * Answer a command this app provides, or a request the desk sends it, by name. The handler
@@ -114,6 +128,8 @@ export function commandsFor(
   const handlers = new Map<string, Set<Handler>>();
   const waiting = new Map<string, (data: CmdAnsweredData) => void>();
   const early = new Map<string, CmdAnsweredData>();
+  /** The agents' invocations the handlers are serving, oldest first. */
+  const serving: string[] = [];
 
   const handle = async (name: string, args: unknown, invocation?: Invocation): Promise<Outcome> => {
     if (!handlers.get(name)?.size) await mounted;
@@ -183,18 +199,26 @@ export function commandsFor(
 
   return {
     api,
+    /**
+     * The agent's invocation a spawn made now is for: the newest one a handler is still serving.
+     * Spawns the app makes for itself meanwhile are made for it too, which only narrows them.
+     */
+    servingAgent: (): string | undefined => serving.at(-1),
     /** A request the desk sent by name; with a call id, the answer goes back with it. */
     request: (name: string, args: unknown) => handle(name, args),
     /** cmd.invoked for this app's commands, cmd.answered for its runs. */
     event: (event: BridgeEvent) => {
       if (event.event === "cmd.invoked") {
         const { invocationId, id, args, caller, approved, onBehalfOf } = event.data;
+        const forAgent = fromAnAgent({ caller, ...(onBehalfOf ? { onBehalfOf } : {}) });
+        if (forAgent) serving.push(invocationId);
         void handle(id, args ?? {}, {
           invocationId,
           caller,
           ...(approved ? { approved } : {}),
           ...(onBehalfOf ? { onBehalfOf } : {}),
         }).then((outcome) => {
+          if (forAgent) serving.splice(serving.indexOf(invocationId), 1);
           const params = outcome.ok
             ? { invocationId, ...(outcome.result === undefined ? {} : { result: outcome.result }) }
             : {
