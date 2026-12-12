@@ -8,7 +8,7 @@ English summary is `docs/architecture.md`.
 
 | Path | What lives there |
 | --- | --- |
-| `desktop/` | `desk/`: the app's web frontend; `shell/` the app itself, `endue-desk`, a Rust binary on winit and CEF (ADR 0143) |
+| `desktop/` | `desk/`: the app's web frontend; `shell/` the app itself, `endue-desk`, a Rust binary on winit and CEF (ADR 0143); `phone/` the page a paired phone opens on the local network (ADR 0645) |
 | `crates/` | Rust workspace, prefix `desk-`: core, sys, bridge, app host, VM, brain adapters, CLI, MCP server, web (what the desk's URL schemes answer, without an engine) |
 | `packages/` | TypeScript workspace, scope `@endue-ai/`: runtime, bridge, app-sdk, ui, create-app |
 | `apps/` | Built-in features written as apps, in the same format as community apps |
