@@ -7,9 +7,14 @@
  * last line, and away while the desk is out of sight; what waits meanwhile is asked once they are
  * back, after a word on how many wait. A call of the turn they started is asked at once; the rest
  * wait until she is idle and her manner lets her speak first (or the person spoke to her since).
+ * Each question says how many more wait (ADR 0623). A spoken answer counts only within the answer
+ * window after her question ends, never while she still says it; her own question heard back is
+ * dropped, and her follow-up ear closes while she asks (`onAsking`). A typed answer counts any time.
  */
 import type { BridgeClient, Language, NotifyLevel } from "@endue-ai/bridge";
+import { hubFor } from "../promise/hub";
 import type { ShellCtx } from "../shell/context";
+import type { Store } from "../shell/state";
 import { watchApprovals } from "./ask-approvals";
 import { watchHeld } from "./ask-held";
 import { watchInput } from "./ask-input";
@@ -20,11 +25,16 @@ import { hudFor } from "./hud-mount";
 import { replyVoice } from "./local-voice";
 import { mannerOf, speakFirst } from "./manner";
 import { voiceIf } from "./mouth";
+import { answerOffer } from "./offer";
 
 /** Ask the question that waits again now; `approval` brings that call's question to the front. */
 export const ASK_NOW = "desk.eris.ask-now";
 /** The person counts as there this long after their last input or line (ADR 0500). */
 export const PRESENT_MS = 5 * 60_000;
+/** Seconds after her question ends in which a spoken answer counts (ADR 0623). */
+export const ANSWER_WINDOW = "desk.eris.answer-window";
+/** Her own question, heard back: most of a spoken line's words are the question's. */
+const ECHO = 2 / 3;
 const DND = "desk.notify.dnd";
 const DND_ALLOWS = "desk.notify.dnd-allows";
 const BUSY = new Set(["listening", "thinking", "speaking"]);
@@ -42,14 +52,56 @@ export interface AsksOptions {
   hud?: () => Pick<Hud, "shown"> | undefined;
 }
 
-const answerers = new WeakMap<object, (line: string) => Promise<string> | undefined>();
+type Answerer = (line: string, spoken: boolean) => Promise<string> | undefined;
+const answerers = new WeakMap<object, Answerer>();
+const askings = new WeakMap<object, Set<() => void>>();
 
 /**
- * Read a line the person typed or said as the answer to her question: what she says back, or
- * undefined, at once, when no question is in front or the line is no answer and goes on to her.
+ * Read a line the person typed or said as the answer to her question: what she says back (empty
+ * for her own question heard back, which is dropped), or undefined, at once, when no question is
+ * in front or the line is no answer and goes on to her. `spoken` lines count only in the window.
  */
-export function answerAsk(ctx: { store: object }, line: string): Promise<string> | undefined {
-  return answerers.get(ctx.store)?.(line);
+export function answerAsk(
+  ctx: { store: object },
+  line: string,
+  how: { spoken?: boolean } = {},
+): Promise<string> | undefined {
+  return answerers.get(ctx.store)?.(line, how.spoken === true);
+}
+
+/** A spoken line answered on the desk, as `answerHere` answers a typed one (promise/answer.ts):
+ * her question's answer counts only in its window (ADR 0623), then her offer's (ADR 0625), then a
+ * line about her promises (ADR 0650); undefined at once when it is none and is her next line. */
+export const answerSpoken = (ctx: { store: Store; wall(): number }, line: string) =>
+  answerAsk(ctx, line, { spoken: true }) ??
+  answerOffer(ctx, line) ??
+  hubFor(ctx.store).keeper?.answer(line);
+
+/** Hear each time she starts saying a question aloud: her follow-up ear closes then. */
+export function onAsking(store: object, listener: () => void): () => void {
+  const set = askings.get(store) ?? new Set();
+  askings.set(store, set);
+  set.add(listener);
+  return () => set.delete(listener);
+}
+
+/** Whether `line` is mostly the words of `question`, as the ear hears her from the speaker. */
+export function echoes(line: string, question: string): boolean {
+  const plain = (text: string) =>
+    text
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\s]+/gu, " ")
+      .trim();
+  const [heard, asked] = [plain(line), plain(question)];
+  const words = heard.split(/\s+/u).filter(Boolean);
+  if (words.length >= 2) {
+    const known = new Set(asked.split(/\s+/u));
+    return words.filter((w) => known.has(w)).length >= words.length * ECHO;
+  }
+  // Chinese and Japanese go without spaces: by their characters. One other word is no echo.
+  const chars = [...heard.replace(/\s+/gu, "")];
+  if (chars.length < 3 || !/[぀-ヿ㐀-鿿]/u.test(heard)) return false;
+  return chars.filter((c) => asked.includes(c)).length >= chars.length * ECHO;
 }
 
 export function mountAsks(
@@ -80,6 +132,15 @@ export function mountAsks(
   let addressed = false;
   /** Replies she has not said yet: the next question waits for them. */
   let answering = 0;
+  /** Her question is being said aloud now; `spoke` counts them, so an old one's end is ignored. */
+  let speaking = false;
+  let spoke = 0;
+  /** Until when a spoken answer counts. */
+  let window = 0;
+  const open = () => {
+    const seconds = Number(settings.get<number>(ANSWER_WINDOW, 10));
+    window = ticker.now() + Math.min(60, Math.max(5, seconds || 10)) * 1000;
+  };
   const visible = () => doc?.visibilityState !== "hidden";
   const present = () => visible() && ticker.now() - last < PRESENT_MS;
   const mayAsk = (ask: Ask) => {
@@ -101,15 +162,32 @@ export function mountAsks(
     const caption = captionOf(front.ask, front.code);
     ctx.eris.say(caption);
     hud()?.shown(caption, "asking");
+    open();
   };
   /** Put `ask` in front of the person, after `opening` (how many wait, on coming back). */
   const putAsk = (ask: Ask, opening = "") => {
     addressed = false;
     const code = asks.put(ask, options.random);
-    const caption = `${opening}${captionOf(ask, code)}`;
+    const others = asks.list().length - 1;
+    const more = !opening && others > 0 ? ` ${t("ask.more", { count: others })}` : "";
+    const caption = `${opening}${captionOf(ask, code)}${more}`;
     ctx.eris.say(caption);
-    aloud(`${opening}${ask.line}${code ? ` ${t("ask.sayCode")}` : ""}`, lang());
+    const speech = aloud(
+      `${opening}${ask.line}${code ? ` ${t("ask.sayCode")}` : ""}${more}`,
+      lang(),
+    );
     hud()?.shown(caption, "asking");
+    const mine = ++spoke;
+    speaking = speech !== null;
+    if (!speech) return open();
+    for (const listener of [...(askings.get(store) ?? [])]) listener();
+    void speech.done
+      .catch(() => {})
+      .then(() => {
+        if (mine !== spoke) return;
+        speaking = false;
+        open();
+      });
   };
   const put = () => {
     if (asks.asked() || answering > 0) return;
@@ -146,6 +224,14 @@ export function mountAsks(
     switch (taken.kind) {
       case "yes":
         return run(() => taken.ask.yes?.(), "ask.yes");
+      case "conversation":
+        return run(() => taken.ask.conversation?.(), "ask.yes");
+      case "all": {
+        const count = taken.asks.length;
+        return Promise.allSettled(taken.asks.map((a) => Promise.resolve().then(() => a.yes?.())))
+          .then((ends) => ends.every((end) => end.status === "fulfilled"))
+          .then((ok) => (ok ? t("ask.all", { count }) : t("ask.failed")));
+      }
       case "no":
         return run(() => taken.ask.no?.(), "ask.no");
       case "reply":
@@ -166,12 +252,20 @@ export function mountAsks(
               ? "ask.unclear"
               : taken.why === "wrong"
                 ? "ask.wrongNumber"
-                : "ask.number",
+                : taken.why === "all"
+                  ? "ask.allNumber"
+                  : "ask.number",
           ),
         );
     }
   };
-  const answer = (line: string): Promise<string> | undefined => {
+  const answer = (line: string, spoken: boolean): Promise<string> | undefined => {
+    const front = asks.asked();
+    if (spoken && front) {
+      const listening = speaking || ticker.now() <= window;
+      if (listening && echoes(line, front.ask.line)) return Promise.resolve("");
+      if (!listening || speaking) return undefined;
+    }
     last = ticker.now();
     const taken = asks.take(line, lang(), ticker.now());
     if (!taken) {

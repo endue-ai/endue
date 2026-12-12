@@ -1,10 +1,10 @@
 import type { BrainTurnReason, WordTime } from "../bridge/types";
 import { activeMode } from "../modes/profiles";
-import { answerHere } from "../promise/answer";
 import { moveEris } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
 import { attr, h, listen } from "../shell/dom";
 import { draggable } from "../shell/drag";
+import { answerSpoken, onAsking } from "./ask-mount";
 import { echoEar } from "./barge";
 import { erisText } from "./copy";
 import { BODY } from "./draw";
@@ -181,8 +181,7 @@ export function mountEris(
     // A spoken line runs the same agentic loop as a typed one, so its hand-offs are drawn too
     // (ADR 0089), and she speaks once every errand is back.
     answer: async (text) => {
-      // What she asked or offered, or a line about her promises (ADR 0621, 0625, 0650).
-      const answered = answerHere(ctx, text);
+      const answered = answerSpoken(ctx, text); // ADR 0621, 0623, 0625, 0650
       if (answered) return { text: await answered };
       // "How far along?" while she works: answered, the work goes on (ADR 0670).
       const asked = answerProgress(ctx, text);
@@ -332,6 +331,7 @@ export function mountEris(
   let moved = false;
   const offs = [
     ctx.ticker.add(frame),
+    onAsking(ctx.store, () => talk.followLeft(ctx.ticker.now()) !== null && talk.cancel()),
     // What wakes her from rest: her state, a line, her place, the window's size, a pointer on her.
     ctx.store.watch((s) => s.eris, wake),
     watchWaiting(ctx, wake),
