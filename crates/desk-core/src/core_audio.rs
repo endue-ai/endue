@@ -305,6 +305,7 @@ impl Reporter {
                     // Nothing before the name, nor the frame that ends it, reaches the caller.
                     if let Some(words) = listening.hear(&frame.samples, &self.heard, &self.events) {
                         *before_name = None;
+                        self.meter.named();
                         *lock(&self.words) = words;
                     }
                     return;

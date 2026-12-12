@@ -289,7 +289,8 @@ objc2-user-notifications = { version = "0.3.2", optional = true, default-feature
 
 # WinRT toasts, for `notification` on Windows; the Run key, for `login`; Internet Settings, for `net`;
 # Core Audio, power, the lock and the appearance's broadcast, and the Personalize key, for `system`;
-# the last input, the shell's notification state and the privacy store, for `attention`.
+# the last input, the shell's notification state, the privacy store, the session's lock and the
+# screen saver, for `attention`.
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", optional = true, features = [
   "Data_Xml_Dom",
@@ -301,6 +302,7 @@ windows = { version = "0.62", optional = true, features = [
   "Win32_System_Com",
   "Win32_System_Com_StructuredStorage",
   "Win32_System_Power",
+  "Win32_System_RemoteDesktop",
   "Win32_System_Shutdown",
   "Win32_Storage_FileSystem",
   "Win32_System_SystemInformation",
