@@ -14,7 +14,8 @@ use std::path::{Component, Path, PathBuf};
 use crate::{Error, ErrorCode, invalid};
 
 /// The system's application folders on macOS, where installed apps live. Safari and other apps of
-/// the system's cryptex resolve to the last two.
+/// the system's cryptex resolve to the last two. The person's own `~/Applications` is one too
+/// ([`mac_app_folders`]); an agent that may write there is refused by the core instead.
 pub const MAC_APP_FOLDERS: &[&str] = &[
     "/Applications",
     "/System/Applications",
@@ -60,7 +61,7 @@ pub const SHELLS: &[&str] = &[
 ];
 
 /// Whether `path` is absolute, has no `.` or `..` part, and lies strictly inside one of `folders`.
-pub fn in_folders(path: &Path, folders: &[&str]) -> bool {
+pub fn in_folders<P: AsRef<Path>>(path: &Path, folders: &[P]) -> bool {
     let plain = path.is_absolute()
         && path
             .components()
@@ -72,20 +73,49 @@ pub fn in_folders(path: &Path, folders: &[&str]) -> bool {
         })
 }
 
-/// `permission_denied` unless the app bundle at `path` lies in the system's application folders.
-pub fn check_app_folder(path: &Path) -> Result<(), Error> {
-    if in_folders(path, MAC_APP_FOLDERS) {
+/// The application folders on macOS: [`MAC_APP_FOLDERS`] and, given the person's home folder,
+/// their `~/Applications` (as written and with its links followed).
+pub fn mac_app_folders(home: Option<&Path>) -> Vec<PathBuf> {
+    let mut folders: Vec<PathBuf> = MAC_APP_FOLDERS.iter().map(PathBuf::from).collect();
+    if let Some(home) = home.filter(|home| in_folders(home, &["/"])) {
+        let own = home.join("Applications");
+        if let Ok(real) = std::fs::canonicalize(&own)
+            && real != own
+        {
+            folders.push(real);
+        }
+        folders.push(own);
+    }
+    folders
+}
+
+/// The person's home folder, as the desk process has it.
+fn person_home() -> Option<PathBuf> {
+    std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .filter(|home| home.is_absolute())
+}
+
+/// `permission_denied` unless the app bundle at `path` lies in the application folders of
+/// [`mac_app_folders`] for `home`.
+pub fn check_app_folder_in(path: &Path, home: Option<&Path>) -> Result<(), Error> {
+    if in_folders(path, &mac_app_folders(home)) {
         return Ok(());
     }
     Err(Error::new(
         ErrorCode::PermissionDenied,
         format!(
-            "{} is not in the system's application folders ({}): computer use starts only apps \
-             the person installed",
+            "{} is not in the application folders ({}, ~/Applications): computer use starts only \
+             apps the person installed",
             path.display(),
             MAC_APP_FOLDERS[..3].join(", ")
         ),
     ))
+}
+
+/// [`check_app_folder_in`] for the person whose desk this is.
+pub fn check_app_folder(path: &Path) -> Result<(), Error> {
+    check_app_folder_in(path, person_home().as_deref())
 }
 
 /// Of the XDG data folders, those a Linux launch reads desktop entries from: the person's own
@@ -125,21 +155,27 @@ pub fn shell_program(file: &str) -> Option<&'static str> {
     SHELLS.iter().find(|shell| **shell == stem).copied()
 }
 
-/// The folders the apps a launch starts come from on this system: on macOS the application
-/// folders, on Linux their desktop entries' `applications` folders, on Windows none (a launch names
-/// a program, which the shell finds).
-pub fn launch_folders() -> Vec<PathBuf> {
+/// The folders the apps a launch starts come from on this system, for the person whose home is
+/// `home`: on macOS the application folders, `~/Applications` among them; on Linux their desktop
+/// entries' `applications` folders; on Windows none (a launch names a program, which the shell
+/// finds).
+pub fn launch_folders(home: &Path) -> Vec<PathBuf> {
     #[cfg(target_os = "linux")]
     {
-        linux_data_dirs()
+        let mut folders: Vec<PathBuf> = linux_data_dirs()
             .into_iter()
             .map(|dir| dir.join("applications"))
-            .collect()
+            .collect();
+        let own = home.join(".local/share/applications");
+        if !folders.contains(&own) {
+            folders.push(own);
+        }
+        folders
     }
     #[cfg(not(target_os = "linux"))]
     {
         if cfg!(target_os = "macos") {
-            MAC_APP_FOLDERS.iter().map(PathBuf::from).collect()
+            mac_app_folders(Some(home))
         } else {
             Vec::new()
         }

@@ -257,7 +257,7 @@ impl Core {
         invocation: Option<&str>,
         launch: &Launch,
     ) -> Result<(), BridgeError> {
-        let mut probes: Vec<String> = desk_computer::apps::launch_folders()
+        let mut probes: Vec<String> = desk_computer::apps::launch_folders(self.home())
             .iter()
             .map(|folder| folder.join("app").to_string_lossy().into_owned())
             .collect();

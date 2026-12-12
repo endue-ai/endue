@@ -10,7 +10,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use desk_computer::apps::{
-    Launch, MAC_APP_FOLDERS, check_app_folder, in_folders, linux_entry_dirs, shell_program,
+    Launch, MAC_APP_FOLDERS, check_app_folder, check_app_folder_in, in_folders, linux_entry_dirs,
+    mac_app_folders, shell_program,
 };
 use desk_computer::fake::{Call, FakeComputer};
 use desk_computer::open::{Open, Opener, check_opener};
@@ -56,6 +57,7 @@ fn a_bundle_outside_the_application_folders_is_refused() {
         "/Users/someone/Downloads/Thing.app",
         "/tmp/Thing.app",
         "/Users/someone/Applications/Thing.app",
+        "/Users/someone/Downloads/Applications/Thing.app",
         "/Applications/../tmp/Thing.app",
         "/ApplicationsElsewhere/Thing.app",
         "/Volumes/Disk/Applications/Thing.app",
@@ -99,6 +101,51 @@ fn a_bundle_in_the_application_folders_launches() {
             "{folder} itself is not an app"
         );
     }
+}
+
+#[test]
+fn an_app_in_the_persons_own_applications_folder_launches() {
+    let home = Path::new("/Users/someone");
+    for path in [
+        "/Users/someone/Applications/Toolbox.app",
+        "/Users/someone/Applications/Chrome Apps.localized/Docs.app",
+    ] {
+        assert!(
+            check_app_folder_in(Path::new(path), Some(home)).is_ok(),
+            "{path}"
+        );
+    }
+    for path in [
+        "/Users/someone/Downloads/Thing.app",
+        "/Users/someone/Applications/../Downloads/Thing.app",
+        "/Users/other/Applications/Thing.app",
+        "/Users/someone/Applications",
+    ] {
+        let error = check_app_folder_in(Path::new(path), Some(home)).unwrap_err();
+        assert_eq!(error.code, ErrorCode::PermissionDenied, "{path}");
+    }
+    assert!(mac_app_folders(Some(home)).contains(&home.join("Applications")));
+    assert_eq!(
+        mac_app_folders(Some(Path::new("relative"))).len(),
+        MAC_APP_FOLDERS.len()
+    );
+
+    // Through `Control`, for the person running the test.
+    let Some(home) = std::env::var_os("HOME").map(PathBuf::from) else {
+        return;
+    };
+    let path = home
+        .join("Applications/Toolbox.app")
+        .to_string_lossy()
+        .into_owned();
+    let mut toolbox = app(0, "com.jetbrains.toolbox");
+    toolbox.path = Some(path.clone());
+    let fake = Arc::new(FakeComputer::new().with_installed(vec![toolbox]));
+    let control = Control::new(fake.clone(), support::allow);
+    let done = control.act(Action::Launch(Launch::Path(path))).unwrap();
+    let launched = done.app.unwrap();
+    assert_eq!(launched.bundle_id.as_deref(), Some("com.jetbrains.toolbox"));
+    assert!(fake.calls().iter().any(|c| matches!(c, Call::Launch(_))));
 }
 
 #[test]

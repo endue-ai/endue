@@ -39,11 +39,12 @@ Services, the shell or the session's launcher, outside any confinement the desk 
 alone does not say where an app came from.
 
 * **Where an app comes from** (`apps.rs`, `macos/apps.rs`). On macOS a path names a bundle in the
-  system's application folders: `/Applications` and its subfolders, `/System/Applications`,
-  `/System/Library/CoreServices` and the system cryptex that Safari resolves to. The path is checked
-  as given (no `.` or `..` part) and again after its links are followed, and a bundle id is
-  checked the same way once Launch Services resolves it; the app a document opens in is checked
-  likewise. An app in `~/Applications`, a download or a mounted disk is refused.
+  application folders: `/Applications` and its subfolders, `/System/Applications`,
+  `/System/Library/CoreServices`, the system cryptex that Safari resolves to, and the person's own
+  `~/Applications` and its subfolders, where per-user installs and web-app shortcuts live. The path
+  is checked as given (no `.` or `..` part) and again after its links are followed, and a bundle id
+  is checked the same way once Launch Services resolves it; the app a document opens in is checked
+  likewise. An app in a download, another folder of the home or a mounted disk is refused.
 * **Linux** (`apps::linux_entry_dirs`, `linux/desktop.rs`). Desktop entries are read from the
   person's data folder and from shared folders under `/usr`, `/var/lib/flatpak` and
   `/var/lib/snapd`; a folder `$XDG_DATA_DIRS` adds elsewhere is left out. Entries that run in a
@@ -54,8 +55,10 @@ alone does not say where an app came from.
   the person drives, and the agent's typing into it is approved act by act.
 * **What an agent may write** (`desk-core` `core_computer.rs`). A launch is refused when the caller,
   or the agent whose invocation it serves, holds `fs:write` reaching the bundle named or the folders
-  this system starts apps from. On Linux that includes the person's `applications` folder, so an
-  agent with write access to the whole home folder starts no app by desktop id.
+  this system starts apps from. Those include the person's own folders (`~/Applications` on macOS,
+  `~/.local/share/applications` on Linux), which the person can write: this check, not the folder
+  list, keeps an agent's own bundle out of them. An agent with `fs:write` over `~/Applications` or
+  the whole home folder starts no app.
 * **What opens a document** (`open.rs`). More types are refused as programs: interpreted scripts
   (`py`, `rb`, `pl`, `php`, `lua`, `mjs`, …), Windows shell files (`scf`, `inf`, `appref-ms`,
   `settingcontent-ms`, …), installers (`msp`, `mobileconfig`, `apk`, `xpi`, `vsix`, `flatpak`, …)
@@ -70,8 +73,10 @@ alone does not say where an app came from.
   turned into a program by the app chosen to open it.
 * Good, because the Linux folder filter, the Windows shell list and the opener check are pure and
   tested on every OS.
-* Bad, because an app the person keeps in `~/Applications` or runs from a disk image cannot be
-  started by computer use; the person starts it, or moves it to `/Applications`.
+* Bad, because an app the person runs from a disk image or a download cannot be started by
+  computer use; the person starts it, or installs it.
+* Bad, because an agent holding `fs:write` over the home folder can start no app at all; it is
+  given a narrower write grant to launch apps.
 * Bad, because the lists of script types and runners are names, not roles the system reports; an
   app not on them is judged by its document types alone. They grow as such apps are found.
 * Neutral: a Windows launch still finds its program by name through App Paths and `PATH`; the
