@@ -204,7 +204,6 @@
   "eris.progress.tool": "Tell how far along you are",
   "eris.progress.label": "How far along",
   "eris.progress.routine": "Routine “{name}”: step {n}.",
-  "eris.ask.now": "Eris: ask what waits again",
   "eris.undo.title": "Undo what Eris just did",
   "eris.undo.redoTitle": "Redo what Eris undid",
   "eris.undo.actsTitle": "What Eris just did",

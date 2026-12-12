@@ -204,7 +204,6 @@
   "eris.progress.tool": "Sagen, wie weit die Arbeit ist",
   "eris.progress.label": "Fortschritt",
   "eris.progress.routine": "Routine „{name}“: Schritt {n}.",
-  "eris.ask.now": "Eris: Wartende Frage noch einmal stellen",
   "eris.undo.title": "Rückgängig machen, was Eris gerade getan hat",
   "eris.undo.redoTitle": "Wiederholen, was Eris rückgängig gemacht hat",
   "eris.undo.actsTitle": "Was Eris gerade getan hat",

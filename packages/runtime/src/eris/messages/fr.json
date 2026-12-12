@@ -208,7 +208,6 @@
   "eris.progress.tool": "Dire où en est le travail",
   "eris.progress.label": "Avancement",
   "eris.progress.routine": "Routine « {name} » : étape {n}.",
-  "eris.ask.now": "Eris : redemander ce qui attend",
   "eris.undo.title": "Annuler ce qu'Eris vient de faire",
   "eris.undo.redoTitle": "Refaire ce qu'Eris a annulé",
   "eris.undo.actsTitle": "Ce qu'Eris vient de faire",

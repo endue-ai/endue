@@ -4,6 +4,7 @@
  * `desk.eris.redo` does it again; `desk.eris.acts` says what she did for her last request and which
  * acts can be undone (brain.acts). Typed on the talk line, spoken to her or run from Search Desk,
  * with or without a brain. `{ quiet: true }` returns the line without saying it, for her voice turn.
+ * An undo that took something back counts as `request.undone` (ADR 0665).
  */
 import type {
   BrainAct,
@@ -13,6 +14,7 @@ import type {
   BridgeEvent,
   Language,
 } from "@endue-ai/bridge";
+import { countMetric } from "../metrics/count";
 import type { ShellCtx } from "../shell/context";
 import { erisText } from "./copy";
 import { replyVoice } from "./local-voice";
@@ -22,7 +24,7 @@ import { HER_ACTS, REDO_HERS, UNDO_HERS } from "./undo-intent";
 
 export { HER_ACTS, REDO_HERS, UNDO_HERS } from "./undo-intent";
 
-type Ctx = Pick<ShellCtx, "store" | "eris" | "bridge" | "runtime">;
+type Ctx = Pick<ShellCtx, "store" | "eris" | "bridge" | "runtime" | "wall">;
 type Core = Pick<BridgeClient, "call" | "onEvent">;
 type Key = Parameters<typeof erisText>[1];
 
@@ -112,6 +114,8 @@ export function mountUndo(ctx: Ctx, core: Core, options: UndoOptions = {}): () =
 
   const undo = async (redo: boolean) => {
     const result = await core.call("brain.undo", redo ? { redo: true } : {});
+    // A request taken back counts against her (ADR 0665: undone over done).
+    if (!redo && result.done.length > 0) countMetric(ctx, "request.undone");
     const failed = await answers(core, result.invocations ?? []);
     const error = [result.error, ...failed].filter(Boolean).join("; ");
     return undoLine(lang(), { ...result, ...(error ? { error } : {}) }, redo);

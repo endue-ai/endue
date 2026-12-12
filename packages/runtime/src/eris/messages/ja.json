@@ -192,7 +192,6 @@
   "eris.progress.tool": "進み具合を伝える",
   "eris.progress.label": "進み具合",
   "eris.progress.routine": "ルーティン「{name}」の{n}段階目です。",
-  "eris.ask.now": "Eris：待っている質問をもう一度聞く",
   "eris.undo.title": "Eris が今したことを取り消す",
   "eris.undo.redoTitle": "取り消したことをやり直す",
   "eris.undo.actsTitle": "Eris が今したこと",

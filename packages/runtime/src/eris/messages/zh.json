@@ -192,7 +192,6 @@
   "eris.progress.tool": "告知进度",
   "eris.progress.label": "进度",
   "eris.progress.routine": "例程“{name}”正在第 {n} 步。",
-  "eris.ask.now": "Eris：再问一次等待中的问题",
   "eris.undo.title": "撤销 Eris 刚才做的事",
   "eris.undo.redoTitle": "重做已撤销的事",
   "eris.undo.actsTitle": "Eris 刚才做了什么",

@@ -3,10 +3,14 @@
 // she undid, what cannot be undone, what came after, or what she did and which can be undone.
 import type { BrainActsResult, BrainUndoResult, BridgeEvent } from "@endue-ai/bridge";
 import { describe, expect, it, vi } from "vitest";
+import { loadMetrics, saveMetrics } from "../metrics/count";
+import { localDay, METRICS_KEY, type TallyState } from "../metrics/tally";
 import type { ShellCtx } from "../shell/context";
 import { emptyState, Store } from "../shell/state";
 import { actsLine, HER_ACTS, mountUndo, REDO_HERS, UNDO_HERS, undoLine } from "./undo";
 import { undoIntent } from "./undo-intent";
+
+const T0 = new Date(2026, 11, 12, 15, 0).getTime();
 
 const UNDONE: BrainUndoResult = {
   request: "Tidy my windows, send Mina the notes and go dark",
@@ -36,12 +40,20 @@ function desk(answers: Record<string, unknown>, failed: Record<string, string> =
   const spoken: string[] = [];
   const defined = new Map<string, { run: (args?: unknown) => unknown }>();
   const listeners = new Set<(event: BridgeEvent) => void>();
+  const kept = new Map<string, unknown>();
   const ctx = {
     store,
+    wall: () => T0,
     eris: { say: (text: string) => said.push(text), setState: () => {} },
-    bridge: {},
+    bridge: {
+      storage: {
+        get: async (key: string) => kept.get(key),
+        set: async (key: string, value: unknown) => void kept.set(key, value),
+      },
+    },
     runtime: {
       notify: () => {},
+      settings: { get: () => undefined },
       commands: {
         define: (id: string, spec: { run: (args?: unknown) => unknown }) => {
           defined.set(id, spec);
@@ -86,7 +98,12 @@ function desk(answers: Record<string, unknown>, failed: Record<string, string> =
     },
   });
   const run = (id: string, args?: unknown) => defined.get(id)?.run(args);
-  return { call, said, spoken, defined, off, run };
+  const counts = async () => {
+    await loadMetrics(ctx);
+    await saveMetrics(ctx);
+    return (kept.get(METRICS_KEY) as TallyState | undefined)?.days[localDay(T0)]?.counts ?? {};
+  };
+  return { call, said, spoken, defined, off, run, counts };
 }
 
 describe("undo what she just did", () => {
@@ -106,6 +123,13 @@ describe("undo what she just did", () => {
     });
     expect(d.call).toHaveBeenLastCalledWith("brain.undo", { redo: true });
     expect(await d.run(UNDO_HERS)).toEqual({ said: "There is nothing of mine to undo." });
+    expect((await d.counts())["request.undone"]).toBeUndefined();
+  });
+
+  it("counts a request taken back for her quality page", async () => {
+    const d = desk({ "brain.undo": UNDONE });
+    await d.run(UNDO_HERS);
+    expect((await d.counts())["request.undone"]).toBe(1);
   });
 
   it("says what came after when it blocks, and why an inverse failed", async () => {

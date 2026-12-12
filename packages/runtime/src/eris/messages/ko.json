@@ -192,7 +192,6 @@
   "eris.progress.tool": "진행 상황 알리기",
   "eris.progress.label": "진행 상황",
   "eris.progress.routine": "‘{name}’ 루틴 {n}단계째 하는 중이에요.",
-  "eris.ask.now": "Eris: 기다리는 질문 다시 묻기",
   "eris.undo.title": "에리스가 방금 한 일 되돌리기",
   "eris.undo.redoTitle": "되돌린 일 다시 하기",
   "eris.undo.actsTitle": "에리스가 방금 한 일",
