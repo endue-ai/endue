@@ -133,6 +133,7 @@ impl Core {
         });
         let context = Context {
             apps: apps.collect(),
+            ..Context::default()
         };
         let spoken = if lang == "ko" { Lang::Ko } else { Lang::En };
         let Parsed::Command(command) = parse(line, spoken, &context) else {
