@@ -12592,6 +12592,8 @@ export interface VoiceHearResult {
   /** The words for Eris's turn; only with eris. */
   text?: string;
   mode: VoiceMode;
+  /** True when the line ended the conversation: stop, or rest. The runtime then listens for her name again at once, with no follow-up window; absent otherwise. */
+  ends?: boolean;
 }
 
 /** Read how hands-free use listens, or set it: the runtime sets named while a call holds the microphone and command when it ends. Only the runtime may call it. */

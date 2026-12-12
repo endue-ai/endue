@@ -59,6 +59,14 @@ export const CORE_SETTINGS: Record<string, SettingContribution> = {
     description:
       "Hey Eris (ADR 0503): listen on this computer for her name, and only then hear one line. The rail's Listening switch sets it. Off, nothing listens.",
   },
+  "desk.eris.follow-up": {
+    kind: "integer",
+    default: 8,
+    minimum: 0,
+    maximum: 15,
+    description:
+      'Seconds Eris keeps listening after a spoken line ran, so the next one needs no name (ADR 0601). Silence through them, "stop" or "rest" ends it; 0 turns it off.',
+  },
   [ERIS_APPROVALS]: {
     kind: "string",
     default: "important",

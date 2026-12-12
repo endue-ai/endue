@@ -7,99 +7,31 @@
  * and a failed answer is the turn's own line (ADR 0405). Nothing says she listens while the
  * question is open or after a no: a refusal ends the turn with a line saying she can be typed to
  * (issue 161). Each phase from listening on is one of her states, so the mesh flows from listening
- * to thinking to speaking. Time comes in through `toggle(now)` and `update(now)`, so tests drive it
- * frame by frame.
+ * to thinking to speaking. Where her name opens her ear, a line that ran keeps it open for the
+ * follow-up window (ADR 0601): the next line needs no name, and silence through it ends it without a
+ * word. Time comes in through `toggle(now)` and `update(now)`, so tests drive it frame by frame.
  */
-import { type AudioLang, LANGUAGES, type Language, spokenLanguage } from "@endue-ai/bridge";
+import { LANGUAGES, type Language, spokenLanguage } from "@endue-ai/bridge";
 import { wordTimes } from "../bridge/browser";
-import type { Bands, BrainTurnReason, WordTime } from "../bridge/types";
+import type { Bands } from "../bridge/types";
 import { erisText } from "./copy";
 import { syllablePulses } from "./mouth";
-import type { ErisState } from "./states";
+import type { Ear, HandsFreeHeard, Opened, Reply, Speech, TalkDeps } from "./talk-types";
 
 /** `asking`: the microphone question is open, and she does not listen yet. */
 export type TalkPhase = "off" | "asking" | "listening" | "thinking" | "speaking";
 /** A language she hears and speaks: every one of the desk's (ADR 0458, ADR 0493). */
 export type TalkLang = Language;
 
-/** Where the user's voice comes from during a turn. */
-export interface Ear {
-  /** Nine band energies (0..1) at `now`. */
-  bands(now: number): Bands;
-  /** Stop listening; resolves with the final words ("" when none were heard). */
-  close(): Promise<string>;
-  /** False for the recorded sample voice. */
-  readonly live: boolean;
-  /** Whether it turns speech into words. */
-  readonly words: boolean;
-  /** The words heard so far. */
-  interim(): string;
-}
-
-/** The platform's voice saying a line. */
-export interface Speech {
-  readonly done: Promise<void>;
-  readonly waitForEnd?: boolean;
-  stop(): void;
-}
-
-export interface Reply {
-  text: string;
-  words?: WordTime[];
-  /** Set when the turn failed: `text` is then its own sentence (ADR 0405). */
-  reason?: BrainTurnReason;
-}
-
-/**
- * What asking for the microphone gave: the microphone; `none`, allowed but with no microphone to
- * open; `refused`, the person or the OS said no to the microphone; `unheard`, this computer cannot
- * turn speech into words, so no microphone was opened; `speech-refused`, the OS refused speech
- * recognition.
- */
-export type Opened = Ear | "none" | "refused" | "unheard" | "speech-refused";
-
-/** What hands-free use made of a heard line (voice.hear, ADR 0444). */
-export interface HandsFreeHeard {
-  /** `quiet`: nothing to show; `shown`: handled; `eris`: run a turn with `text`. */
-  heard: "quiet" | "shown" | "eris";
-  line?: string;
-  mark?: "done" | "working" | "asking" | "problem";
-  text?: string;
-}
-
-/** Hands-free use: every heard line goes to it first, and she listens again after each. */
-export interface HandsFree {
-  hear(text: string, final: boolean, lang: AudioLang): Promise<HandsFreeHeard>;
-}
-
-export interface TalkDeps {
-  lang(): Language;
-  /** Hands-free use while the person has it on; undefined otherwise. */
-  handsFree?(): HandsFree | undefined;
-  /** False where her name, not the end of a line, opens her ear again (ADR 0503). */
-  listensAgain?(): boolean;
-  /** The one line and mark a heard line ended with. */
-  shown?(line: string, mark: NonNullable<HandsFreeHeard["mark"]>): void;
-  /** Ask for the microphone and open it once the person allows it. */
-  openEar(signal: AbortSignal): Promise<Opened>;
-  answer(heard: string): Promise<Reply>;
-  /** The words heard so far, shown under her; "" when there are none. */
-  hearing(words: string): void;
-  /**
-   * She cannot hear words here: say `line` (once a session; null after) and open the talk line
-   * with the caret in it.
-   */
-  typeInstead(line: string | null): void;
-  /** A failed turn: its own sentence, and the command that fixes it. */
-  failed(text: string, reason: BrainTurnReason): void;
-  /** Show the line as soul text with these pulses (ms after it starts); returns when it starts. */
-  line(text: string, words: WordTime[], pulses: number[]): number;
-  /** Say the line aloud; null when there is no voice, or she does not speak `lang`. */
-  voice(text: string, lang: Language): Speech | null;
-  setState(state: ErisState): void;
-  /** Stop the soul text and the pulses that have not left the core. */
-  hush(): void;
-}
+export type {
+  Ear,
+  HandsFree,
+  HandsFreeHeard,
+  Opened,
+  Reply,
+  Speech,
+  TalkDeps,
+} from "./talk-types";
 
 /** Mean band energy above this is speech. */
 export const SPEECH_LEVEL = 0.1;
@@ -160,6 +92,10 @@ export class Talk {
   #until = 0;
   /** Hands-free: the words so far, since when they stand, and whether they were tried. */
   #partial = { text: "", since: 0, tried: false };
+  /** This listen is a follow-up window: how long it waits for a first word (ms); 0 when not. */
+  #window = 0;
+  /** Her ear opened this turn, so a follow-up window may open after it. */
+  #opened = false;
 
   constructor(deps: TalkDeps) {
     this.#deps = deps;
@@ -167,6 +103,12 @@ export class Talk {
 
   get phase(): TalkPhase {
     return this.#phase;
+  }
+
+  /** While a follow-up window waits for a first word, the share of it left (1 to 0); else null. */
+  followLeft(now: number): number | null {
+    if (this.#phase !== "listening" || this.#window <= 0 || this.#heard) return null;
+    return Math.max(0, 1 - (now - this.#since) / this.#window);
   }
 
   /**
@@ -209,21 +151,29 @@ export class Talk {
       if (said && !this.#voiceAt && now >= this.#until) {
         this.#speech = undefined;
         this.#phase = "off";
-        this.#again();
+        this.#again(true);
       }
     }
     return SILENT;
   }
 
-  #listen(_now: number): void {
+  #listen(_now: number, window = 0): void {
     const turn = ++this.#turn;
     this.#phase = "asking";
+    this.#window = window;
+    this.#opened = false;
     this.#heard = false;
     this.#partial = { text: "", since: this.#now, tried: false };
     this.#deps.hearing("");
     const arrive = (opened: Opened) => {
       if (turn !== this.#turn || this.#phase !== "asking") {
         if (typeof opened === "object") void opened.close();
+        return;
+      }
+      // A follow-up window that cannot hear ends without a word.
+      if (window > 0 && (typeof opened !== "object" || !opened.words)) {
+        if (typeof opened === "object") void opened.close();
+        this.#lapse();
         return;
       }
       if (opened === "refused" || opened === "none") {
@@ -237,6 +187,7 @@ export class Talk {
       }
       // The clock starts once she can hear: a permission prompt is not silence.
       this.#phase = "listening";
+      this.#opened = true;
       this.#since = this.#now;
       this.#lastLoud = this.#now;
       this.#ear = opened;
@@ -254,10 +205,15 @@ export class Talk {
       this.#heard = true;
       this.#lastLoud = now;
     }
+    const waited = now - this.#since;
     const ended =
       (this.#heard && now - this.#lastLoud > END_SILENCE_MS) ||
-      (!this.#heard && now - this.#since > NO_SPEECH_MS) ||
-      now - this.#since > MAX_LISTEN_MS;
+      (!this.#heard && waited > (this.#window || NO_SPEECH_MS)) ||
+      waited > this.#window + MAX_LISTEN_MS;
+    if (ended && this.#window > 0 && !this.#heard) {
+      this.#lapse();
+      return SILENT;
+    }
     if (ended) this.#think(now);
     else this.#early(now);
     return bands;
@@ -283,7 +239,7 @@ export class Talk {
         if (made.heard !== "shown" || turn !== this.#turn || this.#phase !== "listening") return;
         this.#show(made);
         this.#stop();
-        this.#again();
+        this.#again(!made.ends);
       },
       () => {},
     );
@@ -293,12 +249,24 @@ export class Talk {
     if (made.line && made.mark) this.#deps.shown?.(made.line, made.mark);
   }
 
-  /** Hands-free: a line ended, so she listens for the next one. */
-  #again(): void {
-    if (this.#phase !== "off" || !this.#deps.handsFree?.() || this.#deps.listensAgain?.() === false)
-      return;
+  /**
+   * Hands-free, a line ended: where the end of a line opens her ear she listens for the next one;
+   * where her name does, a line that `ran` opens the follow-up window.
+   */
+  #again(ran = false): void {
+    if (this.#phase !== "off" || !this.#deps.handsFree?.()) return;
+    const again = this.#deps.listensAgain?.() !== false;
+    const window = again ? 0 : Math.max(0, this.#deps.followUp?.() ?? 0) * 1000;
+    if (!again && (!ran || !this.#opened || window <= 0)) return;
     this.#deps.setState("idle");
-    this.#listen(this.#now);
+    this.#listen(this.#now, window);
+  }
+
+  /** A follow-up window passed in silence, or cannot hear: she stops listening without a word. */
+  #lapse(): void {
+    this.#stop();
+    this.#deps.hearing("");
+    this.#deps.setState("idle");
   }
 
   #think(now: number): void {
@@ -328,7 +296,7 @@ export class Talk {
         if (made.heard !== "eris") {
           this.#show(made);
           this.#phase = "off";
-          this.#again();
+          this.#again(made.heard === "shown" && !made.ends);
           return;
         }
         said = made.text ?? text;
@@ -362,7 +330,7 @@ export class Talk {
       this.#phase = "off";
       this.#reply = undefined;
       this.#deps.failed(reply.text, reply.reason);
-      this.#again();
+      this.#again(true);
       return;
     }
     const ms = MS_PER_CHAR[this.#deps.lang()] ?? LATIN_MS_PER_CHAR;

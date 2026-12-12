@@ -25,6 +25,13 @@
 }
 .eris:hover .eris-ring,
 .eris:focus-visible .eris-ring { opacity: 1; }
+/* The follow-up window (follow.ts, ADR 0601): her ring, in her colour, holds the time left in which
+   the next line needs no name, and shrinks clockwise as it runs out. */
+.eris[data-follow] .eris-ring {
+  border: 2px solid color-mix(in srgb, var(--desk-eris) 70%, transparent);
+  opacity: 1;
+  mask: conic-gradient(currentColor calc(var(--eris-follow, 1) * 360deg), transparent 0);
+}
 /* Her orb's box, for what other parts measure from her; it draws nothing and takes no pointer. */
 .eris-anchor {
   position: absolute; left: 50%; top: 67px; width: 104px; height: 104px;

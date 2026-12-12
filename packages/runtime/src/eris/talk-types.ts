@@ -1,0 +1,93 @@
+/**
+ * The shapes a spoken turn (`talk.ts`) works with: the ear it listens through, the voice it speaks
+ * with, the answer it gets, hands-free use, and what the desk gives it.
+ */
+import type { AudioLang, Language } from "@endue-ai/bridge";
+import type { Bands, BrainTurnReason, WordTime } from "../bridge/types";
+import type { ErisState } from "./states";
+
+/** Where the user's voice comes from during a turn. */
+export interface Ear {
+  /** Nine band energies (0..1) at `now`. */
+  bands(now: number): Bands;
+  /** Stop listening; resolves with the final words ("" when none were heard). */
+  close(): Promise<string>;
+  /** False for the recorded sample voice. */
+  readonly live: boolean;
+  /** Whether it turns speech into words. */
+  readonly words: boolean;
+  /** The words heard so far. */
+  interim(): string;
+}
+
+/** The platform's voice saying a line. */
+export interface Speech {
+  readonly done: Promise<void>;
+  readonly waitForEnd?: boolean;
+  stop(): void;
+}
+
+export interface Reply {
+  text: string;
+  words?: WordTime[];
+  /** Set when the turn failed: `text` is then its own sentence (ADR 0405). */
+  reason?: BrainTurnReason;
+}
+
+/**
+ * What asking for the microphone gave: the microphone; `none`, allowed but with no microphone to
+ * open; `refused`, the person or the OS said no to the microphone; `unheard`, this computer cannot
+ * turn speech into words, so no microphone was opened; `speech-refused`, the OS refused speech
+ * recognition.
+ */
+export type Opened = Ear | "none" | "refused" | "unheard" | "speech-refused";
+
+/** What hands-free use made of a heard line (voice.hear, ADR 0444). */
+export interface HandsFreeHeard {
+  /** `quiet`: nothing to show; `shown`: handled; `eris`: run a turn with `text`. */
+  heard: "quiet" | "shown" | "eris";
+  line?: string;
+  mark?: "done" | "working" | "asking" | "problem";
+  text?: string;
+  /** The line ended the conversation (stop, rest): no follow-up window opens. */
+  ends?: boolean;
+}
+
+/** Hands-free use: every heard line goes to it first, and she listens again after each. */
+export interface HandsFree {
+  hear(text: string, final: boolean, lang: AudioLang): Promise<HandsFreeHeard>;
+}
+
+export interface TalkDeps {
+  lang(): Language;
+  /** Hands-free use while the person has it on; undefined otherwise. */
+  handsFree?(): HandsFree | undefined;
+  /** False where her name, not the end of a line, opens her ear again (ADR 0503). */
+  listensAgain?(): boolean;
+  /**
+   * Where her name opens her ear: seconds she keeps listening after a line ran, without her name
+   * (`desk.eris.follow-up`, ADR 0601); 0 for none.
+   */
+  followUp?(): number;
+  /** The one line and mark a heard line ended with. */
+  shown?(line: string, mark: NonNullable<HandsFreeHeard["mark"]>): void;
+  /** Ask for the microphone and open it once the person allows it. */
+  openEar(signal: AbortSignal): Promise<Opened>;
+  answer(heard: string): Promise<Reply>;
+  /** The words heard so far, shown under her; "" when there are none. */
+  hearing(words: string): void;
+  /**
+   * She cannot hear words here: say `line` (once a session; null after) and open the talk line
+   * with the caret in it.
+   */
+  typeInstead(line: string | null): void;
+  /** A failed turn: its own sentence, and the command that fixes it. */
+  failed(text: string, reason: BrainTurnReason): void;
+  /** Show the line as soul text with these pulses (ms after it starts); returns when it starts. */
+  line(text: string, words: WordTime[], pulses: number[]): number;
+  /** Say the line aloud; null when there is no voice, or she does not speak `lang`. */
+  voice(text: string, lang: Language): Speech | null;
+  setState(state: ErisState): void;
+  /** Stop the soul text and the pulses that have not left the core. */
+  hush(): void;
+}

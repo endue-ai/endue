@@ -10,9 +10,11 @@ import { audioContext, openMic } from "./ear";
 import { mountErrands } from "./errand";
 import { moonsOf } from "./faces";
 import { mountFleetCard } from "./fleet-card";
+import { FOLLOW_UP_SETTING, followUpOf, showFollow } from "./follow";
 import { askHearing } from "./hearing-model";
 import { wantsHelpers } from "./helper-intent";
 import { heyFor } from "./hey-mount";
+import { erisKeys } from "./keys";
 import { doingOf, labelOf, poseOf, watchWaiting } from "./label";
 import { erisVoices, offerVoice, warmVoice } from "./local-voice";
 import { mannerOf } from "./manner";
@@ -25,7 +27,7 @@ import { mountSaid } from "./said";
 import { workingMoons } from "./satellites";
 import { createScene } from "./scene";
 import type { ErisState } from "./states";
-import { defineStop, endSpoken, stopAll, watchListening } from "./stop";
+import { defineStop, stopAll, watchListening } from "./stop";
 import { defineSummon } from "./summon";
 import { Talk } from "./talk";
 import { mountTurns, type TurnHandle } from "./turn";
@@ -193,6 +195,7 @@ export function mountEris(
     // Hands-free use is the rail's Listening, wherever the desk can act on the computer.
     handsFree: () => (ctx.store.get().listening ? ctx.bridge.handsFree : undefined),
     listensAgain: () => !ctx.bridge.audio?.wake,
+    followUp: () => followUpOf(ctx.runtime.settings.get<unknown>(FOLLOW_UP_SETTING)),
     // The one line a heard line ended with and its mark, kept until the person speaks again.
     shown: (line, mark) => said.shown(line, mark),
   });
@@ -243,6 +246,7 @@ export function mountEris(
     attr(el, "data-state", state);
     attr(el, "data-waiting", waiting > 0 ? String(waiting) : null);
     attr(el, "data-talk", talk.phase === "off" ? null : talk.phase);
+    showFollow(el, talk.followLeft(now));
     const shown = soul.visible(now);
     const words = shown || said.kept() !== "";
     const work = { state, phase: talk.phase, words, dragging: dragging !== null };
@@ -347,30 +351,7 @@ export function mountEris(
       if (moved) moved = false;
       else toHer();
     }),
-    listen(el, "keydown", (e) => {
-      wake();
-      const k = e as KeyboardEvent;
-      if (k.key === "Enter" || k.key === " ") {
-        k.preventDefault();
-        toHer();
-        return;
-      }
-      if (k.key === "Escape" && talk.phase !== "off") {
-        k.preventDefault();
-        k.stopPropagation();
-        // A spoken turn she is thinking about stops in the core too, not only on screen.
-        if (talk.phase === "thinking") turns.stop();
-        endSpoken(ctx, talk);
-        return;
-      }
-      const step = { ArrowLeft: [-8, 0], ArrowRight: [8, 0], ArrowUp: [0, -8], ArrowDown: [0, 8] }[
-        k.key
-      ];
-      if (!step) return;
-      k.preventDefault();
-      const p = position();
-      moveEris(ctx, { x: p.x + (step[0] ?? 0), y: p.y + (step[1] ?? 0) });
-    }),
+    erisKeys(el, ctx, { talk, turns, toHer, position, wake }),
   ];
 
   return {

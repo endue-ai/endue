@@ -273,7 +273,12 @@ describe("Settings, General", () => {
     // The live budget is the one the panels leave to these rows.
     const own = shown(coreSettings({ hub, preferences, language: "en" }));
     if (!own) throw new Error("no generated rows");
-    expect(rows(own)).toEqual(["desk.agents.watch", "desk.eris.hey", "desk.surfaces.live"]);
+    expect(rows(own)).toEqual([
+      "desk.agents.watch",
+      "desk.eris.hey",
+      "desk.eris.follow-up",
+      "desk.surfaces.live",
+    ]);
     own.remove();
     const startAtLogin: SettingContribution = {
       kind: "boolean",
@@ -286,6 +291,7 @@ describe("Settings, General", () => {
     expect(rows(el)).toEqual([
       "desk.agents.watch",
       "desk.eris.hey",
+      "desk.eris.follow-up",
       "desk.surfaces.live",
       "desk.start-at-login",
     ]);

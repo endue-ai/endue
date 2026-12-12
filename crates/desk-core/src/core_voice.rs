@@ -3,7 +3,8 @@
 //! key they press is, so it takes no approval card; what matters waits for their spoken answer
 //! inside the session. Only the runtime may call, which does while the person has hands-free use
 //! on. "Stop" also raises the desk's stop flag, so agents stop too; the person's next line for
-//! Eris lowers it again, since a person without hands cannot press Resume.
+//! Eris lowers it again, since a person without hands cannot press Resume. "Stop" and "rest" end
+//! the conversation (`ends`), so the runtime opens no follow-up window (#1260).
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -137,9 +138,13 @@ impl Core {
     pub(crate) fn voice_hear(&self, caller: &str, params: VoiceHearParams) -> Answer {
         let session = self.voice_session(caller, lang(params.lang))?;
         let heard = session.hear(&params.text, params.r#final);
-        if session.took_stop() {
+        let stopped = session.took_stop();
+        if stopped {
             self.stop_computer();
         }
+        let mode = session.mode();
+        // Stop, or rest: the conversation is over and no follow-up window opens (#1260).
+        let ends = stopped || (mode == Mode::Resting && !matches!(heard, Heard::Quiet));
         let shown = |shown: Shown| (Some(shown.line), Some(mark(shown.mark)));
         let (heard, (line, mark), text) = match heard {
             Heard::Quiet => (VoiceHeard::Quiet, (None, None), None),
@@ -155,7 +160,8 @@ impl Core {
             line,
             mark,
             text,
-            mode: mode_out(session.mode()),
+            mode: mode_out(mode),
+            ends: ends.then_some(true),
         })
     }
 
