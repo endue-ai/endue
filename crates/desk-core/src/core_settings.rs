@@ -76,6 +76,8 @@ impl Core {
             .set(caller, &params.key, params.value.clone())
             .map_err(|message| error(ErrorCode::InvalidParams, message))?;
         let watch = caller == "desk" && params.key == crate::agent_observed_runs::WATCH;
+        let shortcuts =
+            caller == crate::core_shortcuts::APP && params.key == crate::core_shortcuts::CHOSEN;
         self.settings_changed(Setting {
             owner: caller.to_owned(),
             key: params.key,
@@ -84,6 +86,9 @@ impl Core {
         });
         if watch {
             self.watch_setting_changed();
+        }
+        if shortcuts {
+            self.shortcuts_chosen();
         }
         json(SettingsSetResult {})
     }
