@@ -74,6 +74,9 @@ fn pane_id(pane: Pane) -> &'static str {
         Pane::Bluetooth => "com.apple.BluetoothSettings",
         Pane::Displays => "com.apple.Displays-Settings.extension",
         Pane::Focus => "com.apple.Focus-Settings.extension",
+        Pane::Sound => "com.apple.Sound-Settings.extension",
+        Pane::Keyboard => "com.apple.Keyboard-Settings.extension",
+        Pane::Battery => "com.apple.Battery-Settings.extension",
     }
 }
 

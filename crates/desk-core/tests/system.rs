@@ -69,7 +69,13 @@ fn system_read_needs_system_read() {
             "appearance": "light",
             "power": { "battery": true, "charge": 64, "charging": false, "minutesLeft": 190 },
             "brightness": 70,
-            "focus": false
+            "focus": false,
+            "outputs": { "current": "BuiltInSpeakerDevice", "devices": [
+                { "id": "BuiltInSpeakerDevice", "name": "MacBook Pro Speakers" },
+                { "id": "AirPods-UID", "name": "AirPods" } ] },
+            "inputSources": { "current": "com.apple.keylayout.ABC", "sources": [
+                { "id": "com.apple.keylayout.ABC", "name": "ABC" },
+                { "id": "com.apple.inputmethod.Korean.2SetKorean", "name": "2-Set Korean" } ] }
         })
     );
     // system:read changes nothing.

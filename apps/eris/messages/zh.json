@@ -75,5 +75,8 @@
   "hud.close": "隐藏，直到再次呼叫 Eris",
   "hud.move": "拖动可移动。双击回到顶部。",
   "hud.choices": "说出编号，或选一个",
+  "hud.timer": "计时器",
+  "hud.due": "提醒时间到",
+  "hud.timers": "正在运行的计时器",
   "hud.progress": "进度"
 }

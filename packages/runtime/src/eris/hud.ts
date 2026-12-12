@@ -5,9 +5,11 @@
  * words heard so far, while she thinks and speaks, and through the follow-up window (ADR 0601); a
  * result stays `LINGER_MS` (a line waiting for a yes or a number, `ASKING_MS`), then it hides on its
  * own timer, since no frame may come. Hands-free use's numbered list shows as choices, and a choice
- * picked on the HUD is heard as its number. The shell draws it, keeps it out of the desk's way
- * (hidden while the desk has the focus) and remembers where the person put it. While she thinks,
- * how far along she is shows under her line (JV-25, ADR 0670).
+ * picked on the HUD is heard as its number. Her promises (ADR 0650) show on it too, with Listening
+ * off as well, unless `desk.eris.hud` is off: the timers that run, counted down by the page, and the
+ * card of a promise told while her voice was held. While she thinks, how far along she is shows
+ * under her line (JV-25, ADR 0670). The shell draws it, keeps it out of the desk's way (hidden while
+ * the desk has the focus) and remembers where the person put it.
  */
 import type { TalkPhase } from "./talk";
 import type { HandsFreeHeard } from "./talk-types";
@@ -24,11 +26,19 @@ export const ASKING_MS = 20_000;
 const MAX_CHOICES = 6;
 const MAX_LINE = 140;
 
-export type HudRing = "listening" | "thinking" | "speaking" | Mark;
+export type HudRing = "listening" | "thinking" | "speaking" | Mark | "timer" | "due";
+
+/** A timer the page counts down: its name, when it ends and its length (ms). */
+export interface HudTimerView {
+  label: string;
+  at: number;
+  length: number;
+}
 
 /**
  * What the HUD shows: `follow` is the follow-up window's milliseconds as it opened, 0 for none;
- * `progress`, how far along her task is while she thinks, with its percentage when known.
+ * `timers`, when any run; `progress`, how far along her task is while she thinks, with its
+ * percentage when known.
  */
 export interface HudView {
   ring: HudRing;
@@ -38,6 +48,13 @@ export interface HudView {
   choices: string[];
   lang: string;
   progress?: { text: string; percent?: number };
+  timers?: HudTimerView[];
+}
+
+/** Her promises, as the HUD reads them (`promise/hub.ts`). */
+export interface HudPromises {
+  timers(): readonly HudTimerView[];
+  card(now: number): { line: string; until: number } | undefined;
 }
 
 /** What the person did on the HUD: picked choice `n` (from 1), or closed it. */
@@ -64,6 +81,10 @@ export interface HudDeps {
   shown?(line: string, mark: Mark): void;
   /** The follow-up window's length in milliseconds (`desk.eris.follow-up`). */
   windowMs?(): number;
+  /** Her promises' timers and card. */
+  promises?: HudPromises;
+  /** `desk.eris.hud` is not off: her promises show with Listening off too. */
+  allowed?(): boolean;
 }
 
 const ACTIVE = new Set<TalkPhase>(["thinking", "speaking"]);
@@ -93,6 +114,8 @@ export class Hud {
   #sent = "";
   #progress: HudView["progress"] | undefined;
   #timer: (() => void) | undefined;
+  #cardTimer: (() => void) | undefined;
+  #card = "";
   readonly #off: (() => void) | undefined;
 
   constructor(deps: HudDeps) {
@@ -188,9 +211,49 @@ export class Hud {
     this.#push();
   }
 
+  /** Her promises changed: a timer started or ended, or a card came, which opens a closed HUD. */
+  promises(): void {
+    const { clock, promises } = this.#deps;
+    const card = promises?.card(clock.now());
+    const key = card ? `${card.until}:${card.line}` : "";
+    if (card && key !== this.#card) {
+      this.#closed = false;
+      this.#cardTimer?.();
+      this.#cardTimer = clock.after(card.until - clock.now() + 1, () => {
+        this.#cardTimer = undefined;
+        this.#push();
+      });
+    }
+    this.#card = key;
+    this.#push();
+  }
+
   view(): HudView | null {
-    const { host, on, lang, clock } = this.#deps;
-    if (!host || !on() || this.#closed) return null;
+    const { host, lang, clock, promises } = this.#deps;
+    if (!host || this.#closed) return null;
+    const shown = this.#deps.allowed?.() === true && promises !== undefined;
+    const timers = shown
+      ? promises.timers().map(({ label, at, length }) => ({ label, at, length }))
+      : [];
+    const card = shown ? promises.card(clock.now()) : undefined;
+    const turn = this.#turn();
+    if (turn) return timers.length > 0 ? { ...turn, timers } : turn;
+    if (timers.length === 0 && !card) return null;
+    return {
+      ring: card ? "due" : "timer",
+      heard: "",
+      line: card ? oneLine(card.line) : "",
+      follow: 0,
+      choices: [],
+      lang: lang(),
+      ...(timers.length > 0 ? { timers } : {}),
+    };
+  }
+
+  /** What her spoken turn shows, while Listening is on. */
+  #turn(): HudView | null {
+    const { on, lang, clock } = this.#deps;
+    if (!on()) return null;
     const phase = this.#phase;
     const listening =
       phase === "listening" && (this.#awake || this.#heard !== "" || this.#follow > 0);
@@ -216,6 +279,7 @@ export class Hud {
 
   dispose(): void {
     this.#timer?.();
+    this.#cardTimer?.();
     this.#off?.();
   }
 

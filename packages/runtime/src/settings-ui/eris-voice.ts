@@ -9,7 +9,8 @@
  * with each line (ADR 0615) has its switch and the apps kept out of it, as a group of its own; her
  * manner (ADR 0616), how she addresses the person and how much she says, another. Speaking first
  * (ADR 0625) is the group of her feed's switches (`eris-feed.ts`); Briefing (ADR 0626) is how she
- * opens the day and closes it (`eris-briefing.ts`); Progress (ADR 0670) is how she tells how far
+ * opens the day and closes it (`eris-briefing.ts`); Promises and timers (ADR 0650) lists what she
+ * promised to say and cancels it (`eris-promises.ts`); Progress (ADR 0670) is how she tells how far
  * along she is (`eris-progress.ts`). Only the person changes these: an agent writes its own
  * settings, never the desk's.
  */
@@ -31,6 +32,7 @@ import { type SettingsCopy, type SettingsLanguage, settingsText } from "./copy";
 import { mountBriefingSettings } from "./eris-briefing";
 import { mountFeedSettings } from "./eris-feed";
 import { mountProgressSettings } from "./eris-progress";
+import { mountPromiseSettings } from "./eris-promises";
 import { settingsIcon } from "./icons";
 import type { SettingsSection } from "./panels";
 
@@ -229,6 +231,8 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
   const feed = mountFeedSettings(settings, language);
   // How she opens the day and closes it (ADR 0626).
   const briefing = mountBriefingSettings(settings, commands, language);
+  // What she promised to say, and a Cancel for each (ADR 0650).
+  const promises = mountPromiseSettings(commands, language);
   // How she tells how far along she is (ADR 0670).
   const progress = mountProgressSettings(settings, language);
   const el = h(
@@ -254,6 +258,7 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
     ),
     feed.el,
     briefing.el,
+    promises.el,
     progress.el,
     ...(options.more ?? []),
     approvals,
@@ -264,6 +269,7 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
       off();
       feed.dispose();
       briefing.dispose();
+      promises.dispose();
       progress.dispose();
     },
   };

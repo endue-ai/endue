@@ -122,6 +122,31 @@ impl Core {
         json(MemoryRememberResult { fact })
     }
 
+    /// Keep `text` as the person's own fact, with no card: the line that says so is their own
+    /// act (ADR 0619, eris_keep.rs).
+    pub(crate) fn keep_for_person(&self, text: &str) -> Result<MemoryFact, BridgeError> {
+        let memory = self.memory_or_unsupported()?;
+        let fact = memory
+            .remember(text, None, &writer("desk"))
+            .map_err(failed)?;
+        self.memory_changed(
+            MemoryChange::Remembered,
+            vec![fact.id.clone()],
+            Some(MemoryKind::Fact),
+        );
+        Ok(fact)
+    }
+
+    /// Forget the fact `id` because the person said so (ADR 0619); true when it went.
+    pub(crate) fn forget_for_person(&self, id: &str) -> Result<bool, BridgeError> {
+        let gone = self.memory_or_unsupported()?.forget(id).map_err(failed)? > 0;
+        if gone {
+            let ids = vec![id.to_owned()];
+            self.memory_changed(MemoryChange::Forgotten, ids, Some(MemoryKind::Fact));
+        }
+        Ok(gone)
+    }
+
     pub(crate) fn undo_fact_change(
         &self,
         saved: &MemoryFact,

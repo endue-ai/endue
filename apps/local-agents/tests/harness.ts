@@ -36,6 +36,8 @@ export interface ProgramCall {
   args: string[];
   cwd?: string;
   env?: Record<string, string>;
+  /** The command invocation the spawn was made for, so the core confines it (ADR 0665). */
+  invocationId?: string;
 }
 
 export interface Reply {
@@ -92,6 +94,7 @@ export function fakePrograms(script: Script): FakePrograms {
         args: [...(params.args ?? [])],
         ...(params.cwd ? { cwd: params.cwd } : {}),
         ...(params.env ? { env: params.env } : {}),
+        ...(params.invocationId ? { invocationId: params.invocationId } : {}),
       };
       const reply = script(call);
       if (reply === "missing")

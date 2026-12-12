@@ -2,14 +2,16 @@
 //! appearance it is set to, answers the power it was given, and records every change and act as a
 //! [`Call`]; it checks a screenshot's target as the OS system does. It has Wi-Fi on a network named
 //! `Home`, Bluetooth on with one connected and one paired device, brightness 70 and do-not-disturb
-//! off, and no disk it can read until `with_disk`; `lacking` makes one of its calls `unsupported`,
-//! as the OS's are where it has no way.
+//! off, and no disk it can read until `with_disk`; two outputs (the speakers, then AirPods) and
+//! two input sources (ABC, then 2-Set Korean), the first of each picked, and nothing playing until
+//! play-pause (ADR 0660). `lacking` makes one of its calls `unsupported`, as the OS's are where it
+//! has no way.
 
 use std::sync::{Mutex, MutexGuard};
 
 use super::{
-    Act, Appearance, Bluetooth, BluetoothDevice, Disk, MAX_VOLUME, Pane, Power, Sound, System,
-    Wifi, check_shot, no_way,
+    Act, Appearance, Bluetooth, BluetoothDevice, Choice, Choices, Disk, MAX_VOLUME, Media, Pane,
+    Power, Sound, System, Wifi, check_shot, no_way, not_listed,
 };
 use crate::Error;
 
@@ -27,6 +29,9 @@ pub enum Call {
     /// keep_awake: the minutes of a hold, or `None` for its release.
     Awake(Option<u32>),
     Pane(Pane),
+    Output(String),
+    InputSource(String),
+    Media(Media),
 }
 
 #[derive(Debug)]
@@ -39,6 +44,9 @@ struct Inner {
     brightness: u8,
     focus: bool,
     disk: Option<Disk>,
+    outputs: Choices,
+    input_sources: Choices,
+    playing: bool,
     lacking: Vec<&'static str>,
     calls: Vec<Call>,
 }
@@ -79,6 +87,15 @@ impl Default for FakeSystem {
                 brightness: 70,
                 focus: false,
                 disk: None,
+                outputs: choices(&[
+                    ("BuiltInSpeakerDevice", "MacBook Pro Speakers"),
+                    ("AirPods-UID", "AirPods"),
+                ]),
+                input_sources: choices(&[
+                    ("com.apple.keylayout.ABC", "ABC"),
+                    ("com.apple.inputmethod.Korean.2SetKorean", "2-Set Korean"),
+                ]),
+                playing: false,
                 lacking: Vec::new(),
                 calls: Vec::new(),
             }),
@@ -86,9 +103,28 @@ impl Default for FakeSystem {
     }
 }
 
+/// `(id, name)` pairs, the first one picked.
+fn choices(pairs: &[(&str, &str)]) -> Choices {
+    Choices {
+        current: pairs.first().map(|(id, _)| (*id).to_owned()),
+        list: pairs
+            .iter()
+            .map(|(id, name)| Choice {
+                id: (*id).to_owned(),
+                name: (*name).to_owned(),
+            })
+            .collect(),
+    }
+}
+
 impl FakeSystem {
     pub fn new() -> Self {
         Self::default()
+    }
+
+    /// Whether something plays now: play-pause turns it over.
+    pub fn playing(&self) -> bool {
+        self.inner().playing
     }
 
     /// Answer `power` from now on.
@@ -244,6 +280,43 @@ impl System for FakeSystem {
 
     fn open_pane(&self, pane: Pane) -> Result<(), Error> {
         self.has("open_pane")?.calls.push(Call::Pane(pane));
+        Ok(())
+    }
+
+    fn outputs(&self) -> Result<Choices, Error> {
+        Ok(self.has("outputs")?.outputs.clone())
+    }
+
+    fn set_output(&self, id: &str) -> Result<(), Error> {
+        let mut inner = self.has("set_output")?;
+        if !inner.outputs.has(id) {
+            return not_listed("sound outputs", id);
+        }
+        inner.outputs.current = Some(id.to_owned());
+        inner.calls.push(Call::Output(id.to_owned()));
+        Ok(())
+    }
+
+    fn input_sources(&self) -> Result<Choices, Error> {
+        Ok(self.has("input_sources")?.input_sources.clone())
+    }
+
+    fn set_input_source(&self, id: &str) -> Result<(), Error> {
+        let mut inner = self.has("set_input_source")?;
+        if !inner.input_sources.has(id) {
+            return not_listed("input sources", id);
+        }
+        inner.input_sources.current = Some(id.to_owned());
+        inner.calls.push(Call::InputSource(id.to_owned()));
+        Ok(())
+    }
+
+    fn media(&self, key: Media) -> Result<(), Error> {
+        let mut inner = self.has("media")?;
+        if key == Media::PlayPause {
+            inner.playing = !inner.playing;
+        }
+        inner.calls.push(Call::Media(key));
         Ok(())
     }
 

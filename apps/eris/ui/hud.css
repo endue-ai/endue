@@ -61,6 +61,10 @@ body {
   border-color: var(--desk-danger);
 }
 
+#hud[data-ring="due"] .ring {
+  border-color: var(--desk-warning);
+}
+
 .words {
   display: flex;
   flex-direction: column;
@@ -153,6 +157,39 @@ body {
 
 #hud-choices .n {
   color: var(--desk-chart-3);
+  font-weight: 600;
+}
+
+/* Her promises' timers (ADR 0650): each name with its time left, counted down by the page. */
+#hud-timers {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--desk-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+#hud-timers[hidden] {
+  display: none;
+}
+
+#hud-timers li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--desk-space-2);
+}
+
+#hud-timers .label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#hud-timers .left {
+  color: var(--desk-chart-3);
+  font-variant-numeric: tabular-nums;
   font-weight: 600;
 }
 

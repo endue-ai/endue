@@ -28,6 +28,7 @@ import { detectPlatform, type Platform } from "../input";
 import type { SurfacePages } from "../pages/types";
 import type { FileFilter } from "../policies/files-open";
 import { followLanguage, osLanguage } from "../policies/language";
+import { mountPromises } from "../promise/mount";
 import { installProposals } from "../propose/install";
 import { createRuntime, type Runtime } from "../runtime";
 import type { StartInfo } from "../start";
@@ -283,6 +284,8 @@ export function mountDesk(options: DeskOptions): Desk {
     }),
     // She tells what matters before she is asked, when the moment allows it (ADR 0625).
     mountFeed(ctx, options.core),
+    // She keeps promises: reminders, timers and tell-me-when, said as the room allows (ADR 0650).
+    mountPromises(ctx, options.core),
     // "Stop everything" and "resume" (JV-10): what the core stopped, said and noticed.
     mountHalt(ctx, options.core),
     // The routine runs the person started get progress lines too (ADR 0670).

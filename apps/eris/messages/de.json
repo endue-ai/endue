@@ -75,5 +75,8 @@
   "hud.close": "Ausblenden, bis Eris wieder gerufen wird",
   "hud.move": "Zum Verschieben ziehen. Doppelklick bringt es nach oben zurück.",
   "hud.choices": "Sagen Sie eine Nummer oder wählen Sie",
+  "hud.timer": "Timer",
+  "hud.due": "Wie gewünscht",
+  "hud.timers": "Laufende Timer",
   "hud.progress": "Fortschritt"
 }
