@@ -37,6 +37,8 @@
   "keeps.store.phonesHint": "Phones that can talk to her, and their keys.",
   "keeps.store.shortcuts": "Chosen shortcuts",
   "keeps.store.shortcutsHint": "The Shortcuts and scenes you let her run, and the phrases for them.",
+  "keeps.store.protocols": "Taught phrases",
+  "keeps.store.protocolsHint": "The phrases you taught her and the steps each one runs.",
   "keeps.store.feed": "What she brings up",
   "keeps.store.feedHint": "Things she tells you before you ask, and what came of each.",
   "keeps.store.habits": "Habits she noticed",
@@ -78,5 +80,9 @@
   "keeps.count.shortcuts": {
     "one": "1 shortcut",
     "other": "{count} shortcuts"
+  },
+  "keeps.count.protocols": {
+    "one": "{count} phrase",
+    "other": "{count} phrases"
   }
 }

@@ -7,6 +7,7 @@ describe("what each store holds", () => {
   it("reads every store's size and last write", async () => {
     const d = fakeDesk();
     d.settings.set("endue.shortcuts.chosen", [{ id: "a" }, { id: "b" }]);
+    d.settings.set("desk.eris.protocols", [{ phrase: "작업 모드", steps: [] }]);
     await d.ctx.bridge.storage.set("eris-feed", { items: [{ key: "a" }] });
     await d.ctx.bridge.storage.set("eris-feed-counts", { v: 1 });
     const states = await readKeeps(d.ctx, d.core);
@@ -19,6 +20,7 @@ describe("what each store holds", () => {
     expect(of("phones")).toMatchObject({ count: 1, at: Date.parse("2026-12-12T08:00:00Z") });
     expect(of("wake")).toEqual({ id: "wake", count: 3 });
     expect(of("shortcuts")).toEqual({ id: "shortcuts", count: 2 });
+    expect(of("protocols")).toEqual({ id: "protocols", count: 1 });
     // A shell store has no unit: its bytes, and the time the desk stamped on its last write.
     const feed = of("feed");
     expect(feed?.bytes).toBe(
@@ -26,7 +28,7 @@ describe("what each store holds", () => {
     );
     expect(feed?.at).toBe(T0);
     expect(of("habits")).toEqual({ id: "habits", bytes: 0 });
-    expect(states.map((s) => s.id)).toHaveLength(14);
+    expect(states.map((s) => s.id)).toHaveLength(15);
   });
 
   it("says a store could not be read, and the others still answer", async () => {

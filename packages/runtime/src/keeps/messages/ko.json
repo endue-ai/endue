@@ -37,6 +37,8 @@
   "keeps.store.phonesHint": "Eris와 말할 수 있는 폰과 그 키예요.",
   "keeps.store.shortcuts": "고른 단축어",
   "keeps.store.shortcutsHint": "Eris가 실행하도록 고른 단축어와 장면, 그리고 부르는 말이에요.",
+  "keeps.store.protocols": "가르친 말",
+  "keeps.store.protocolsHint": "Eris에게 가르친 말과 그 말이 실행하는 단계예요.",
   "keeps.store.feed": "먼저 챙긴 것",
   "keeps.store.feedHint": "묻기 전에 알려 준 것과 그 결과예요.",
   "keeps.store.habits": "알아챈 습관",
@@ -57,5 +59,6 @@
   "keeps.count.delegations": "맡긴 일 {count}개",
   "keeps.count.wake": "이름 목소리 {count}개",
   "keeps.count.phones": "폰 {count}대",
-  "keeps.count.shortcuts": "단축어 {count}개"
+  "keeps.count.shortcuts": "단축어 {count}개",
+  "keeps.count.protocols": "가르친 말 {count}개"
 }

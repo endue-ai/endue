@@ -37,6 +37,8 @@
   "keeps.store.phonesHint": "Telefone, die mit ihr sprechen können, und ihre Schlüssel.",
   "keeps.store.shortcuts": "Gewählte Kurzbefehle",
   "keeps.store.shortcutsHint": "Die Kurzbefehle und Szenen, die sie ausführen darf, und ihre Sätze.",
+  "keeps.store.protocols": "Beigebrachte Sätze",
+  "keeps.store.protocolsHint": "Die Sätze, die Sie ihr beigebracht haben, und die Schritte dazu.",
   "keeps.store.feed": "Was sie anspricht",
   "keeps.store.feedHint": "Was sie Ihnen sagt, bevor Sie fragen, und was daraus wurde.",
   "keeps.store.habits": "Bemerkte Gewohnheiten",
@@ -78,5 +80,9 @@
   "keeps.count.shortcuts": {
     "one": "1 Kurzbefehl",
     "other": "{count} Kurzbefehle"
+  },
+  "keeps.count.protocols": {
+    "one": "{count} Satz",
+    "other": "{count} Sätze"
   }
 }

@@ -10,7 +10,7 @@ decision-makers: Team endue
 
 What Eris keeps about the person sits in many local stores (#1320, JV-23 of epic #1289): memory
 facts and episodes in the core's memory, conversations and hand-offs in the core's files, her name's
-sayings and paired phones in the core, chosen shortcuts in an app setting, and a dozen records the
+sayings and paired phones in the core, chosen shortcuts and taught phrases in settings, and a dozen records the
 runtime keeps in the shell storage (the feed, habits, pace, briefings, promises, quality counts,
 closed windows). Each lane added its own; none could be seen or erased in one place, and a new one
 could land without anyone noticing. How does the person see and erase all of it, and how does the
@@ -44,8 +44,8 @@ changes, and the list sits next to the shell storage keys the runtime writes.
   conversations (`brain.conversations.list` / `.delete` each), hand-offs (`brain.delegations.list`
   / `.clear`, their local run links and the cut turn told), her name as the person says it (the
   core's `audio.wake` sayings / `audio.wake.forget`), paired phones (`phone.status` /
-  `phone.unpair`), chosen shortcuts (`endue.shortcuts.chosen`), and the shell stores: feed, habits,
-  pace, briefings, promises, quality counts (`eraseMetrics`, ADR 0666) and recently closed windows.
+  `phone.unpair`), chosen shortcuts (`endue.shortcuts.chosen`), taught phrases (`desk.eris.protocols`,
+  ADR 0622), and the shell stores: feed, habits, pace, briefings, promises, quality counts (`eraseMetrics`, ADR 0666) and recently closed windows.
   Settings, routines, app data, endue AI and Studio data are not what Eris keeps and are listed
   with why.
 * **Complete by test**: `keeps/registry.test.ts` scans the runtime's sources for every

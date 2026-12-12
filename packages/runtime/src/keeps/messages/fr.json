@@ -37,6 +37,8 @@
   "keeps.store.phonesHint": "Les téléphones qui peuvent lui parler, et leurs clés.",
   "keeps.store.shortcuts": "Raccourcis choisis",
   "keeps.store.shortcutsHint": "Les Raccourcis et scènes que vous la laissez lancer, et leurs phrases.",
+  "keeps.store.protocols": "Phrases apprises",
+  "keeps.store.protocolsHint": "Les phrases que vous lui avez apprises et les étapes de chacune.",
   "keeps.store.feed": "Ce qu'elle signale",
   "keeps.store.feedHint": "Ce qu'elle vous dit avant que vous demandiez, et ce qu'il en est advenu.",
   "keeps.store.habits": "Habitudes remarquées",
@@ -85,5 +87,10 @@
     "one": "1 raccourci",
     "many": "{count} raccourcis",
     "other": "{count} raccourcis"
+  },
+  "keeps.count.protocols": {
+    "one": "{count} phrase",
+    "many": "{count} phrases",
+    "other": "{count} phrases"
   }
 }

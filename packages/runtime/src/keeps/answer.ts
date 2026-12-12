@@ -62,6 +62,7 @@ const NAMED: readonly KeepId[] = [
   "episodes",
   "delegations",
   "shortcuts",
+  "protocols",
   "phones",
 ];
 

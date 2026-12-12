@@ -15,6 +15,7 @@ export type KeepId =
   | "wake"
   | "phones"
   | "shortcuts"
+  | "protocols"
   | "feed"
   | "habits"
   | "pace"
@@ -90,6 +91,7 @@ export const KEEPS: readonly Keep[] = [
     where: { kind: "setting", key: "endue.shortcuts.chosen" },
     open: { command: "desk.apps.open", args: { app: "endue.shortcuts" } },
   },
+  { id: "protocols", where: { kind: "setting", key: "desk.eris.protocols" }, open: VOICE },
   { id: "feed", where: { kind: "shell" }, keys: ["eris-feed", "eris-feed-counts"], held: true },
   { id: "habits", where: { kind: "shell" }, keys: ["eris-habits"], held: true },
   { id: "pace", where: { kind: "shell" }, keys: ["eris-pace"], held: true },

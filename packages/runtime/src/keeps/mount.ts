@@ -28,7 +28,7 @@ type Ctx = EraseCtx & {
 };
 
 const AGENT =
-  "Everything Eris keeps about the person on this computer, store by store: facts and preferences, turns she remembers, conversations, work handed to agents, her name as the person says it, paired phones, chosen shortcuts, what she brought up first, habits, pace, briefings, promises, her quality counts and recently closed windows. Each has its count (in its own unit) or the bytes kept, when it was last written (ms), and whether it could not be read. Read it when the person asks what she knows or keeps about them; never read facts aloud from it.";
+  "Everything Eris keeps about the person on this computer, store by store: facts and preferences, turns she remembers, conversations, work handed to agents, her name as the person says it, paired phones, chosen shortcuts, phrases the person taught her, what she brought up first, habits, pace, briefings, promises, her quality counts and recently closed windows. Each has its count (in its own unit) or the bytes kept, when it was last written (ms), and whether it could not be read. Read it when the person asks what she knows or keeps about them; never read facts aloud from it.";
 
 export function mountKeeps(c: Ctx, core: KeepsCore): () => void {
   const lang = () => c.store.get().lang;

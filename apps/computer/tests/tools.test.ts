@@ -27,6 +27,9 @@ describe("the tools", () => {
         { from: { x: 10, y: 20 }, to: { x: 30, y: 40 } },
       ],
       ["quit", { app: "TextEdit" }, "computer.apps.quit", { pid: 530 }],
+      ["hide", { app: "TextEdit" }, "computer.apps.hide", { pid: 530 }],
+      ["eject", { disk: "installer" }, "computer.volumes.eject", { path: "/Volumes/Installer" }],
+      ["empty-trash", {}, "computer.trash.empty", {}],
       ["open", { app: "com.apple.Notes" }, "computer.apps.launch", { bundleId: "com.apple.Notes" }],
       ["open", { app: "textedit" }, "computer.apps.activate", { pid: 530 }],
       ["switch", { app: "530" }, "computer.apps.activate", { pid: 530 }],
@@ -168,8 +171,30 @@ describe("the tools", () => {
       actions: ["AXPress"],
     });
     expect(seen.image).toBe("iVBORw0KGgo=");
-    const acting = /^computer\.(input\.|ax\.perform|apps\.(launch|activate|quit)|stop|do)/;
+    const acting =
+      /^computer\.(input\.|ax\.perform|apps\.(launch|activate|hide|quit)|volumes\.eject|trash|stop|do)/;
     expect(calls.filter((c) => acting.test(c.method))).toEqual([]);
+  });
+
+  it("list the disks to eject, eject one by name and say the Trash's count (ADR 0662)", async () => {
+    const { host, invokeAs, computer } = await mount();
+    const listed = await host.invoke("endue.computer.volumes", {});
+    expect(listed).toEqual({ volumes: [{ name: "Installer", path: "/Volumes/Installer" }] });
+    expect(computer("computer.volumes.list")[0]?.params).toEqual({
+      scope: { permission: "computer:see" },
+    });
+    const ejected = await host.invoke("endue.computer.eject", { disk: "/Volumes/Installer" });
+    expect(ejected).toEqual({ ejected: { name: "Installer", path: "/Volumes/Installer" } });
+    await expect(host.invoke("endue.computer.eject", { disk: "Backup" })).rejects.toThrow(
+      /No disk Backup/,
+    );
+    expect(computer("computer.volumes.eject")).toHaveLength(1);
+    await invokeAs("agent:eris", "endue.computer.empty-trash", {});
+    expect(computer("computer.trash.empty")).toHaveLength(1);
+    expect(await host.invoke("endue.computer.empty-trash", {})).toEqual({
+      emptied: true,
+      items: 4,
+    });
   });
 
   it("look answers its screenshot as an image the core can lift", async () => {
