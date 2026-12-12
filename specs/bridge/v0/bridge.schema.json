@@ -70,6 +70,8 @@
         { "$ref": "audio.schema.json#/$defs/AudioCaptureStopRequest" },
         { "$ref": "audio.schema.json#/$defs/AudioWakeLearnRequest" },
         { "$ref": "audio.schema.json#/$defs/AudioWakeForgetRequest" },
+        { "$ref": "audio.schema.json#/$defs/AudioPlayRequest" },
+        { "$ref": "audio.schema.json#/$defs/AudioHushRequest" },
         { "$ref": "ui.schema.json#/$defs/UiSurfaceOpenRequest" },
         { "$ref": "ui.schema.json#/$defs/UiSurfaceCloseRequest" },
         { "$ref": "ui.schema.json#/$defs/UiSurfaceSnapshotRequest" },
@@ -332,6 +334,10 @@
         { "$ref": "hands.schema.json#/$defs/HandsStartRequest" },
         { "$ref": "hands.schema.json#/$defs/HandsStopRequest" },
         { "$ref": "hands.schema.json#/$defs/HandsPointerRequest" },
+        { "$ref": "phone.schema.json#/$defs/PhoneStatusRequest" },
+        { "$ref": "phone.schema.json#/$defs/PhoneSetEnabledRequest" },
+        { "$ref": "phone.schema.json#/$defs/PhonePairRequest" },
+        { "$ref": "phone.schema.json#/$defs/PhoneUnpairRequest" },
         { "$ref": "attention.schema.json#/$defs/AttentionGetRequest" }
       ]
     },
@@ -409,6 +415,7 @@
         { "$ref": "audio.schema.json#/$defs/AudioEndedEvent" },
         { "$ref": "audio.schema.json#/$defs/AudioCapturingEvent" },
         { "$ref": "audio.schema.json#/$defs/AudioWakeEvent" },
+        { "$ref": "audio.schema.json#/$defs/AudioPlayedEvent" },
         { "$ref": "voice.schema.json#/$defs/VoiceNumbersEvent" },
         { "$ref": "voice.schema.json#/$defs/VoiceListEvent" },
         { "$ref": "hands.schema.json#/$defs/HandsFrameEvent" },
@@ -449,6 +456,7 @@
         { "$ref": "web.schema.json#/$defs/WebChangedEvent" },
         { "$ref": "routines.schema.json#/$defs/RoutinesChangedEvent" },
         { "$ref": "mcp.schema.json#/$defs/McpChangedEvent" },
+        { "$ref": "phone.schema.json#/$defs/PhoneChangedEvent" },
         { "$ref": "attention.schema.json#/$defs/AttentionChangedEvent" }
       ]
     }

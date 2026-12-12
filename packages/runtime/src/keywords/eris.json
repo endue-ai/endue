@@ -1,0 +1,162 @@
+{
+  "desk.eris.model": {
+    "en": ["change model", "switch brain", "use model"],
+    "ko": ["모델 바꾸기", "모델 변경", "다른 모델"],
+    "ja": ["モデルを変更", "モデル切り替え"],
+    "zh": ["切换模型", "更换模型"],
+    "fr": ["changer de modèle", "modèle"],
+    "de": ["Modell wechseln", "Modell"]
+  },
+  "desk.eris.models": {
+    "en": ["which model", "current model"],
+    "ko": ["어떤 모델", "지금 모델", "모델 목록"],
+    "ja": ["どのモデル", "使っているモデル"],
+    "zh": ["哪个模型", "当前模型"],
+    "fr": ["quel modèle", "modèle actuel"],
+    "de": ["welches Modell", "aktuelles Modell"]
+  },
+  "desk.eris.run-again": {
+    "en": ["run again", "retry task", "try again"],
+    "ko": ["다시 실행", "다시 시도", "다시 맡기기"],
+    "ja": ["もう一度実行", "再試行"],
+    "zh": ["重新运行", "重试"],
+    "fr": ["relancer", "réessayer"],
+    "de": ["erneut ausführen", "nochmal versuchen"]
+  },
+  "desk.eris.delegate": {
+    "en": ["delegate", "in the background", "hand off", "assign to an agent"],
+    "ko": ["백그라운드로 맡기기", "맡겨 줘", "위임", "에이전트에게 맡기기"],
+    "ja": ["バックグラウンドで任せる", "任せて", "委任"],
+    "zh": ["后台处理", "交给代理", "委派"],
+    "fr": ["déléguer", "en arrière-plan", "confier"],
+    "de": ["delegieren", "im Hintergrund", "übergeben"]
+  },
+  "desk.eris.helpers": {
+    "en": ["delegated tasks", "helpers"],
+    "ko": ["맡긴 일", "작업 진행"],
+    "ja": ["任せた作業", "作業状況"],
+    "zh": ["委派的任务", "任务进度"],
+    "fr": ["tâches déléguées", "avancement"],
+    "de": ["delegierte Aufgaben", "Fortschritt"]
+  },
+  "desk.eris.stop-task": {
+    "en": ["stop task", "cancel delegated task"],
+    "ko": ["작업 중지", "맡긴 일 취소"],
+    "ja": ["作業を止める", "タスクを中止"],
+    "zh": ["停止任务", "取消任务"],
+    "fr": ["arrêter la tâche", "annuler la tâche"],
+    "de": ["Aufgabe stoppen", "Aufgabe abbrechen"]
+  },
+  "desk.routines.list": {
+    "en": ["routines", "scheduled", "automations"],
+    "ko": ["루틴", "루틴 목록", "예약된 일"],
+    "ja": ["ルーティン", "定期実行", "自動化"],
+    "zh": ["例行任务", "定时任务", "自动化"],
+    "fr": ["routines", "tâches planifiées", "automatisations"],
+    "de": ["Routinen", "geplante Aufgaben", "Automatisierungen"]
+  },
+  "desk.routines.add": {
+    "en": ["add routine", "every morning", "schedule", "automate"],
+    "ko": ["루틴 추가", "매일 아침", "정기적으로", "자동으로"],
+    "ja": ["ルーティンを追加", "毎朝", "定期的に"],
+    "zh": ["添加例行任务", "每天早上", "定期"],
+    "fr": ["ajouter une routine", "chaque matin", "planifier"],
+    "de": ["Routine hinzufügen", "jeden Morgen", "planen"]
+  },
+  "desk.routines.change": {
+    "en": ["change routine", "edit routine"],
+    "ko": ["루틴 바꾸기", "루틴 수정"],
+    "ja": ["ルーティンを変更"],
+    "zh": ["修改例行任务"],
+    "fr": ["modifier la routine"],
+    "de": ["Routine ändern"]
+  },
+  "desk.routines.pause": {
+    "en": ["pause routine", "resume routine"],
+    "ko": ["루틴 일시 정지", "루틴 다시 시작"],
+    "ja": ["ルーティンを一時停止", "再開"],
+    "zh": ["暂停例行任务", "恢复例行任务"],
+    "fr": ["mettre en pause", "reprendre"],
+    "de": ["Routine pausieren", "fortsetzen"]
+  },
+  "desk.routines.remove": {
+    "en": ["remove routine", "delete routine"],
+    "ko": ["루틴 삭제", "루틴 지우기"],
+    "ja": ["ルーティンを削除"],
+    "zh": ["删除例行任务"],
+    "fr": ["supprimer la routine"],
+    "de": ["Routine löschen"]
+  },
+  "desk.routines.runs": {
+    "en": ["routine runs", "what routines did"],
+    "ko": ["루틴 실행 기록", "루틴이 한 일"],
+    "ja": ["ルーティンの実行履歴"],
+    "zh": ["例行任务记录"],
+    "fr": ["exécutions des routines", "historique des routines"],
+    "de": ["Routine-Läufe", "Routinenverlauf"]
+  },
+  "desk.sweep.mode": {
+    "en": ["cmd drag"],
+    "ko": ["스윕 모드", "드래그 동작"],
+    "ja": ["スイープ", "ドラッグ操作"],
+    "zh": ["框选模式", "拖动方式"],
+    "fr": ["balayage", "glisser"],
+    "de": ["Aufziehen", "Ziehen"]
+  },
+  "desk.sweep.selection": {
+    "en": ["selected windows", "these windows"],
+    "ko": ["선택한 창", "이 창들"],
+    "ja": ["選択したウィンドウ", "これらのウィンドウ"],
+    "zh": ["选中的窗口", "这些窗口"],
+    "fr": ["fenêtres sélectionnées", "ces fenêtres"],
+    "de": ["ausgewählte Fenster", "diese Fenster"]
+  },
+  "desk.sweep.select": {
+    "en": ["select windows", "pick windows"],
+    "ko": ["창 선택", "창 고르기"],
+    "ja": ["ウィンドウを選択"],
+    "zh": ["选择窗口"],
+    "fr": ["sélectionner des fenêtres"],
+    "de": ["Fenster auswählen"]
+  },
+  "desk.sweep.clear": {
+    "en": ["clear selection"],
+    "ko": ["선택 해제", "선택 지우기"],
+    "ja": ["選択を解除"],
+    "zh": ["取消选择", "清除选择"],
+    "fr": ["désélectionner", "effacer la sélection"],
+    "de": ["Auswahl aufheben"]
+  },
+  "desk.sweep.snapshot": {
+    "en": ["capture the desk"],
+    "ko": ["화면 캡처", "스크린샷"],
+    "ja": ["スナップショット", "スクリーンショット", "画面キャプチャ"],
+    "zh": ["快照", "截图", "截屏"],
+    "fr": ["instantané", "capture du bureau"],
+    "de": ["Bildschirmfoto", "Schnappschuss"]
+  },
+  "desk.briefing.show": {
+    "en": ["morning briefing", "daily summary"],
+    "ko": ["아침 브리핑", "하루 정리", "오늘 일정"],
+    "ja": ["ブリーフィング", "今日のまとめ", "朝の報告"],
+    "zh": ["简报", "今日概要", "每日总结"],
+    "fr": ["briefing du matin", "résumé du jour", "bilan"],
+    "de": ["Briefing", "Tageszusammenfassung", "Tagesrückblick"]
+  },
+  "desk.feed.list": {
+    "en": ["what matters now", "anything new", "what did I miss"],
+    "ko": ["놓친 거", "새 소식", "챙길 일"],
+    "ja": ["見逃したこと", "新着", "気にすべきこと"],
+    "zh": ["错过的", "新消息", "需要关注"],
+    "fr": ["quoi de neuf", "à ne pas manquer", "nouveautés"],
+    "de": ["was gibt es Neues", "verpasst", "Neuigkeiten"]
+  },
+  "desk.feed.counts": {
+    "en": ["how often Eris spoke first", "feed counts", "dismissed"],
+    "ko": ["먼저 말한 횟수", "넘긴 알림", "알림 통계"],
+    "ja": ["先に話した回数", "閉じた通知", "通知の集計"],
+    "zh": ["主动提醒次数", "忽略的提醒", "提醒统计"],
+    "fr": ["combien de fois Eris a parlé", "rappels ignorés", "statistiques"],
+    "de": ["wie oft Eris sprach", "verworfene Hinweise", "Statistik"]
+  }
+}

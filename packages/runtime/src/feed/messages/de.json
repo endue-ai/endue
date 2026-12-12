@@ -32,5 +32,21 @@
   "feed.habits.when.day": "{day}s gegen {time}",
   "feed.habits.name": "{when}: {steps}",
   "feed.habits.routine": "Führe diese Befehle in dieser Reihenfolge aus: {steps}.",
-  "feed.command.habitsMake": "Eris: eine Gewohnheit zur Routine machen"
+  "feed.command.habitsMake": "Eris: eine Gewohnheit zur Routine machen",
+  "feed.meeting.soonAloud": "In {minutes} Min. haben Sie einen Termin.",
+  "feed.meeting.nowAloud": "Jetzt beginnt ein Termin.",
+  "feed.mail.importantAloud": "Eine wichtige Mail ist angekommen.",
+  "feed.app.noticeAloud": "{app} hat eine Mitteilung.",
+  "feed.quiet.done": "Gut. Ich spreche {what} nicht mehr von mir aus an. Sie können das in den Einstellungen rückgängig machen.",
+  "feed.quiet.calendar": "anstehende Termine",
+  "feed.quiet.mail": "wichtige Mails",
+  "feed.quiet.systemBattery": "Akkuwarnungen",
+  "feed.quiet.systemDisk": "Speicherwarnungen",
+  "feed.quiet.usage": "Mitteilungen von Usage",
+  "feed.quiet.traffic": "Mitteilungen von Traffic",
+  "feed.quiet.fleet": "Mitteilungen von Fleet",
+  "feed.quiet.paceStretch": "Pausenerinnerungen",
+  "feed.quiet.paceNight": "Erinnerungen am späten Abend",
+  "feed.quiet.habits": "Routinevorschläge",
+  "feed.command.counts": "Eris: was aus dem wurde, was sie von sich aus sagte"
 }

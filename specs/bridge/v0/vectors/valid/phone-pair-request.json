@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "begin pairing a phone",
+  "instance": {
+    "id": 3,
+    "method": "phone.pair",
+    "params": {}
+  }
+}
