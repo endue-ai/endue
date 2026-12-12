@@ -1,5 +1,6 @@
 //! Routines in the core (ADR 0500): routines.* for the runtime alone, a run of a routine's line as
 //! Eris on a scripted brain, the allow list, and nobody approving for a person who is not there.
+//! Resuming a paused routine is standing configuration, as adding or changing one is.
 
 #[path = "routines/brain.rs"]
 mod brain;
@@ -171,4 +172,38 @@ fn a_due_routine_starts_on_the_tick() {
     let (run, _) = until_ended(&core, &deliveries);
     assert_eq!(run["start"], "time");
     assert_eq!(run["did"], json!(["example.mail.latest"]));
+}
+
+#[test]
+fn an_agent_resuming_a_routine_waits_for_the_person() {
+    let echo = Echo::start();
+    let home = home("routines-resume");
+    let (core, deliveries) = core_on(scripted(&echo, "example_mail_latest", json!({})), &home);
+    grant(&core, "desk", manage());
+    // desk.routines.pause as the runtime registers it: irreversible, its risk local.
+    let registered = json!({ "id": "desk.routines.pause", "title": "Pause a routine",
+        "agent": true, "description": "Pause a routine, or let it run again.",
+        "irreversible": true, "risk": "local" });
+    call(&core, "desk", "cmd.register", registered).unwrap();
+    let pause = |caller: &str, paused: bool| {
+        let params = json!({ "id": "desk.routines.pause",
+            "args": { "id": "weekly", "paused": paused },
+            "scope": { "permission": "cmd:invoke", "ids": ["desk.routines.pause"] } });
+        call(&core, caller, "cmd.invoke", params)
+    };
+    // Pausing is local: Eris's level lets it run without a question.
+    assert!(pause("agent:eris", true).unwrap()["invocationId"].is_string());
+    assert!(named(&deliveries, "perm.approval").is_empty());
+    // Letting it run again waits for the person, whatever Eris's level lets through.
+    let (approval, resumed) = held(&core, &deliveries, "once", || pause("agent:eris", false));
+    assert_eq!(approval.data()["target"], "desk.routines.pause");
+    assert!(resumed.unwrap()["invocationId"].is_string());
+    // The person resuming it is their own act: no question.
+    grant(
+        &core,
+        "desk",
+        json!({ "permission": "cmd:invoke", "ids": ["desk.routines.pause"] }),
+    );
+    assert!(pause("desk", false).unwrap()["invocationId"].is_string());
+    assert!(named(&deliveries, "perm.approval").is_empty());
 }
