@@ -43,9 +43,17 @@ describe("the prompt", () => {
       duration: "This session",
       warning: null,
       parent: null,
-      preferPersistent: false,
+      recommended: true,
       waiting: 0,
     });
+  });
+
+  it("recommends Always allow for any caller, but not for a broad request", async () => {
+    const market = await prompted(core(), ask("p1"));
+    expect(market.view.prompts.at(-1)).toMatchObject({ promptId: "p1", recommended: true });
+    const home: PermPromptData["permission"] = { permission: "fs:read", paths: ["~/**"] };
+    const broad = await prompted(core(), ask("p2", { permission: home }));
+    expect(broad.view.prompts.at(-1)).toMatchObject({ promptId: "p2", recommended: false });
   });
 
   it("presents a lasting grant as the main choice for built-ins", async () => {
@@ -57,7 +65,7 @@ describe("the prompt", () => {
       }),
       ask("p1"),
     );
-    expect(view.prompts.at(-1)).toMatchObject({ preferPersistent: true });
+    expect(view.prompts.at(-1)).toMatchObject({ recommended: true });
     await app.answer("always");
     await settle();
     expect(params("perm.answer")).toEqual([

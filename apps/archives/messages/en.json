@@ -73,7 +73,7 @@
   "say.noOpen": "The file did not open.",
   "say.nothing": "Nothing to extract.",
   "say.noneExtracted": "Nothing was extracted.",
-  "say.once": "Nothing was extracted: \"Allow once\" lets Archives write one file, and {name} has {count} to write. Extract again and allow it for this session.",
+  "say.once": "Nothing was extracted: \"Allow once\" lets Archives write one file, and {name} has {count} to write. Extract again and choose \"Always allow\".",
   "say.extracting": {
     "one": "Extracting {count} file to {target}.",
     "other": "Extracting {count} files to {target}."
