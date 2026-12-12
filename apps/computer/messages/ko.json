@@ -5,6 +5,7 @@
   "command.resume": "컴퓨터: Eris의 컴퓨터 사용 재개",
   "command.look": "컴퓨터: 화면 보기",
   "command.find": "컴퓨터: 화면에서 찾기",
+  "command.point": "컴퓨터: 위치 보여 주기",
   "command.click": "컴퓨터: 클릭",
   "command.type": "컴퓨터: 입력",
   "command.keys": "컴퓨터: 키 누르기",

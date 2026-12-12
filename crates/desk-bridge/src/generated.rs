@@ -6822,6 +6822,42 @@ pub struct BrainStopResult {
     pub stopped: bool,
 }
 
+/// Stop everything that acts for the person, at once, or let it go on again (JV-10, ADR 0620): every turn of Eris's in flight ends stopped, every routine run ends stopped, every local agent run Eris started is stopped, hands-free acts and the computer stop are raised, and routine starts are held until the person resumes. Nothing is undone: what already ran stays. The runtime alone calls it, as routines.* and voice.*; the core also halts on a spoken "stop everything" and the shell's shortcut.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainHaltRequest {
+    pub id: RequestId,
+    pub method: BrainHaltRequestMethod,
+    pub params: BrainHaltParams,
+}
+
+/// Parameters of brain.halt. resume ends the halt instead: routine starts go on (a time missed meanwhile follows the routine's missed) and the computer stop is lowered.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainHaltParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub resume: Option<bool>,
+}
+
+/// Result of brain.halt: whether the halt is on now, and on a halt what it stopped.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainHaltResult {
+    pub halted: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stopped: Option<BrainHalted>,
+}
+
+/// What a halt stopped: how many of Eris's turns, the names of the routines whose runs ended, the names of the local agents (Claude Code, Codex) whose runs Eris started, once per run, and whether the computer stop was raised just now.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainHalted {
+    pub turns: u64,
+    pub routines: Vec<String>,
+    pub agents: Vec<String>,
+    pub computer: bool,
+}
+
 /// Ask the brain one question and get the answer as structured values: the arguments it calls the caller's tool with.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -7429,6 +7465,23 @@ pub struct BrainTurnEvent {
     pub data: BrainTurnData,
 }
 
+/// Everything was stopped, or goes on again (brain.halt, a spoken "stop everything", the shell's shortcut), so the runtime ends her voice and its own queue of delegated tasks and says what stopped. Sent to the runtime alone.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainHaltedEvent {
+    pub event: BrainHaltedEventEvent,
+    pub data: BrainHaltedData,
+}
+
+/// Payload of brain.halted: whether the halt is on now, and on a halt what it stopped.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BrainHaltedData {
+    pub halted: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub stopped: Option<BrainHalted>,
+}
+
 /// Payload of brain.turn. delta carries answer text; error and offline carry a sentence for people. A brain.ask turn's completed carries structured when the brain called the tool. tool and tool-result carry tool: a brain.say turn's hand-off to an app command and its return (ADR 0089).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -7598,6 +7651,7 @@ pub enum BridgeRequest {
     BrainAsk(BrainAskRequest),
     BrainRun(BrainRunRequest),
     BrainStop(BrainStopRequest),
+    BrainHalt(BrainHaltRequest),
     BrainAgentsList(BrainAgentsListRequest),
     BrainAgentsCard(BrainAgentsCardRequest),
     BrainSpacesList(BrainSpacesListRequest),
@@ -7779,6 +7833,7 @@ pub enum BridgeRequest {
     ComputerAppsQuit(ComputerAppsQuitRequest),
     ComputerAxTree(ComputerAxTreeRequest),
     ComputerAxFind(ComputerAxFindRequest),
+    ComputerPoint(ComputerPointRequest),
     ComputerAxPerform(ComputerAxPerformRequest),
     ComputerInputClick(ComputerInputClickRequest),
     ComputerInputMove(ComputerInputMoveRequest),
@@ -7935,6 +7990,7 @@ pub enum BridgeEvent {
     UiSurfaceOpened(UiSurfaceOpenedEvent),
     UiSurfaceClosed(UiSurfaceClosedEvent),
     BrainTurn(BrainTurnEvent),
+    BrainHalted(BrainHaltedEvent),
     CmdChanged(CmdChangedEvent),
     CmdInvoked(CmdInvokedEvent),
     CmdAnswered(CmdAnsweredEvent),
@@ -7956,6 +8012,7 @@ pub enum BridgeEvent {
     AgentCancelled(AgentCancelledEvent),
     AgentChanged(AgentChangedEvent),
     ComputerActivity(ComputerActivityEvent),
+    ComputerPoint(ComputerPointEvent),
     WebChanged(WebChangedEvent),
     RoutinesChanged(RoutinesChangedEvent),
     McpChanged(McpChangedEvent),
@@ -9154,6 +9211,34 @@ pub struct ComputerAxFindResult {
     pub elements: Vec<ComputerElement>,
 }
 
+/// Show the person where something is on the screen: a ring round frame, with a short caption, over any app for seconds (ADR 0635). It only draws: nothing is pressed and nothing takes the focus. A new ring replaces the last; Stop takes it away. Only callers holding computer:see may ask; the desk draws it where it can, and leaves it out of screen captures where the OS allows.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerPointRequest {
+    pub id: RequestId,
+    pub method: ComputerPointRequestMethod,
+    pub params: ComputerPointParams,
+}
+
+/// Parameters of computer.point. frame is what to ring, in global display points, with an area; caption a few words on one line; seconds how long it stays, 4 by default.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerPointParams {
+    pub frame: ComputerRect,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub caption: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub seconds: Option<u64>,
+    pub scope: ComputerSeePermission,
+}
+
+/// Result of computer.point: how long the ring stays.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerPointResult {
+    pub seconds: u64,
+}
+
 /// Perform an accessibility action on an element: invalid_params when it does not offer it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -9599,6 +9684,24 @@ pub struct ComputerActivityData {
     pub app: Option<String>,
     #[serde(rename = "runId", default, skip_serializing_if = "Option::is_none")]
     pub run_id: Option<String>,
+}
+
+/// Payload of computer.point: the frame to ring in global display points, its one-line caption, and for how many seconds.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerPointData {
+    pub frame: ComputerRect,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub caption: Option<String>,
+    pub seconds: u64,
+}
+
+/// A ring for the desk to draw over other apps (computer.point), for the runtime alone.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct ComputerPointEvent {
+    pub event: ComputerPointEventEvent,
+    pub data: ComputerPointData,
 }
 
 /// What is being done to the computer, as it happens, so the desk shows a banner with Stop while an agent operates it. Sent to perm:manage holders and callers holding computer:see without apps.
@@ -21222,6 +21325,14 @@ pub enum BrainStopRequestMethod {
     BrainStop,
 }
 
+/// The `method` of [`BrainHaltRequest`]: always `"brain.halt"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum BrainHaltRequestMethod {
+    #[default]
+    #[serde(rename = "brain.halt")]
+    BrainHalt,
+}
+
 /// The `method` of [`BrainAskRequest`]: always `"brain.ask"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum BrainAskRequestMethod {
@@ -21372,6 +21483,14 @@ pub enum BrainTurnEventEvent {
     #[default]
     #[serde(rename = "brain.turn")]
     BrainTurn,
+}
+
+/// The `event` of [`BrainHaltedEvent`]: always `"brain.halted"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum BrainHaltedEventEvent {
+    #[default]
+    #[serde(rename = "brain.halted")]
+    BrainHalted,
 }
 
 /// The `method` of [`CatalogGetRequest`]: always `"catalog.get"`.
@@ -21622,6 +21741,14 @@ pub enum ComputerAxFindRequestMethod {
     ComputerAxFind,
 }
 
+/// The `method` of [`ComputerPointRequest`]: always `"computer.point"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerPointRequestMethod {
+    #[default]
+    #[serde(rename = "computer.point")]
+    ComputerPoint,
+}
+
 /// The `method` of [`ComputerAxPerformRequest`]: always `"computer.ax.perform"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum ComputerAxPerformRequestMethod {
@@ -21708,6 +21835,14 @@ pub enum ComputerStopRequestMethod {
     #[default]
     #[serde(rename = "computer.stop")]
     ComputerStop,
+}
+
+/// The `event` of [`ComputerPointEvent`]: always `"computer.point"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum ComputerPointEventEvent {
+    #[default]
+    #[serde(rename = "computer.point")]
+    ComputerPoint,
 }
 
 /// The `event` of [`ComputerActivityEvent`]: always `"computer.activity"`.

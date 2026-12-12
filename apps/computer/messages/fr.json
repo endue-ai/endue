@@ -5,6 +5,7 @@
   "command.resume": "Ordinateur : laisser Eris utiliser de nouveau l’ordinateur",
   "command.look": "Ordinateur : regarder l’écran",
   "command.find": "Ordinateur : rechercher à l’écran",
+  "command.point": "Ordinateur : montrer où se trouve un élément",
   "command.click": "Ordinateur : cliquer",
   "command.type": "Ordinateur : saisir",
   "command.keys": "Ordinateur : appuyer sur des touches",

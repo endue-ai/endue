@@ -116,5 +116,19 @@
   "eris.waits.failed": "{name}は終わりませんでした",
   "eris.waits.ready": "{name}が終わりました",
   "eris.waits.count": "待っていること{count}件",
-  "eris.waits.list": "{waiting}：{items}"
+  "eris.waits.list": "{waiting}：{items}",
+  "eris.halt.title": "すべて止める",
+  "eris.halt.resumeTitle": "すべて再開",
+  "eris.halt.turn": "私の返答",
+  "eris.halt.tasks": "任せた作業 {count} 件",
+  "eris.halt.routines": "ルーティン {names}",
+  "eris.halt.agents": "{names} の実行",
+  "eris.halt.computer": "コンピューターの操作",
+  "eris.halt.done": "すべて止めました：{what}。済んだことは元に戻していません。",
+  "eris.halt.nothing": "動いているものはありませんでした。再開するまで新しいルーティンは待ちます。",
+  "eris.halt.endue": "endue AI に任せた {count} 件はそちらで続きます。",
+  "eris.halt.resumed": "再開しました。ルーティンとコンピューターの操作がまた動きます。",
+  "eris.halt.notStopped": "止まっているものはありません。",
+  "eris.halt.notice": "すべて止めました",
+  "eris.halt.resumeAction": "再開"
 }

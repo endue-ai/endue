@@ -10,6 +10,14 @@ const fn rule(pattern: &'static str, make: Make) -> Rule {
 
 pub(super) const RULES: &[Rule] = &[
     rule("stop", Make::Just(|| Command::Stop)),
+    rule("stop everything", Make::Just(|| Command::StopAll)),
+    rule("stop all", Make::Just(|| Command::StopAll)),
+    rule("stop it all", Make::Just(|| Command::StopAll)),
+    rule("halt everything", Make::Just(|| Command::StopAll)),
+    rule("resume", Make::Just(|| Command::ResumeAll)),
+    rule("resume everything", Make::Just(|| Command::ResumeAll)),
+    rule("resume all", Make::Just(|| Command::ResumeAll)),
+    rule("carry on", Make::Just(|| Command::ResumeAll)),
     rule("cancel", Make::Just(|| Command::Cancel)),
     rule("take that back", Make::Just(|| Command::Undo)),
     rule("revert that", Make::Just(|| Command::Undo)),

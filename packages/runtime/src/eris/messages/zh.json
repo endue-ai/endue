@@ -116,5 +116,19 @@
   "eris.waits.failed": "{name} 没有完成",
   "eris.waits.ready": "{name} 已完成",
   "eris.waits.count": "有 {count} 件事在等你",
-  "eris.waits.list": "{waiting}：{items}"
+  "eris.waits.list": "{waiting}：{items}",
+  "eris.halt.title": "全部停止",
+  "eris.halt.resumeTitle": "全部恢复",
+  "eris.halt.turn": "我的回答",
+  "eris.halt.tasks": "委派的任务 {count} 个",
+  "eris.halt.routines": "例行任务 {names}",
+  "eris.halt.agents": "{names} 的运行",
+  "eris.halt.computer": "电脑操作",
+  "eris.halt.done": "已全部停止：{what}。已经完成的没有撤销。",
+  "eris.halt.nothing": "没有正在运行的。恢复之前，新的例行任务会等待。",
+  "eris.halt.endue": "交给 endue AI 的 {count} 个会在那里继续。",
+  "eris.halt.resumed": "已恢复：例行任务和电脑操作重新开始。",
+  "eris.halt.notStopped": "没有已停止的内容。",
+  "eris.halt.notice": "已全部停止",
+  "eris.halt.resumeAction": "恢复"
 }

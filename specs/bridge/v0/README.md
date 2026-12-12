@@ -526,6 +526,14 @@ It needs `brain:converse`; Eris (`agent:eris`) and any caller that is not an age
 `permission_denied`, and a desk without a brain answers `unsupported`. `brain.stop` stops the turn, and so
 does the caller's last connection ending, unless a call of the turn waits for an approval.
 
+**brain.halt** (JV-10, ADR 0620) stops everything that acts for the person at once: every turn of
+Eris's in flight ends `stopped`, every routine run ends `stopped`, every local agent run whose caller is
+`agent:eris` stops, hands-free acts and the computer stop are raised, and routine starts are held: a
+time that comes meanwhile waits, and `routines.run` is refused, until `resume`. On resume the computer
+stop is lowered and a time that passed follows the routine's `missed`. Nothing is undone. The answer
+says whether the halt is on and what stopped; `brain.halted` tells the runtime the same, also when a
+spoken "stop everything" or the shell's shortcut halted. Only the runtime may call it.
+
 **brain.agents.list** returns one page of the person's agents, newest first, as the brain contract's
 `listAgents` answers it (`AgentList` in `specs/brain/v0`, passed through): `spaceId` keeps the agents in
 that space, `status` keeps one status, and `page` (from 1) and `limit` (1 to 100) choose the page, with
@@ -896,7 +904,9 @@ characters of assistant text. The question body is the text the caller supplied 
 
 **computer.permissions.status**, **.request** and **.open**, **computer.screenshot**,
 **computer.windows**, **computer.apps.list**, **computer.ax.tree**, **computer.ax.find** and **computer.verbs** see the
-computer under `computer:see`; **computer.input.click**, **.move**, **.drag**, **.scroll**, **.type** and
+computer under `computer:see`, and **computer.point** shows the person where something is under it: a ring round a
+frame with a one-line caption, over any app for a few seconds, sent to the runtime as the event `computer.point`
+(ADR 0635); **computer.input.click**, **.move**, **.drag**, **.scroll**, **.type** and
 **.keys**, **computer.ax.perform**, **computer.apps.launch**, **.activate** and **.quit**, **computer.do**, and
 **computer.stop** operate it under `computer:control` (ADR 0120, ADR 0123). The core serves them
 through the desk-computer driver the app injects; without one, or on a platform without one (anything

@@ -166,7 +166,8 @@ button:focus-visible,
 }
 
 /* Don't allow stands apart from the two ways to allow, at the far end of the row. */
-#prompt .actions .refuse {
+#prompt .actions .refuse,
+#approval .actions .refuse {
   margin-left: auto;
 }
 
