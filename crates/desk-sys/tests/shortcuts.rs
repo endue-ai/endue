@@ -1,11 +1,17 @@
 //! Acceptance tests of #1287 (ADR 0640): the person's macOS Shortcuts are listed with their
 //! identifiers and run by one, through macOS's own program; off macOS there are none, and the
 //! answer says where to turn instead. The arguments and the parser are read on every platform.
+//! A run ends at once when its `Stop` is raised (#1313, ADR 0642).
+
+use std::sync::Arc;
+use std::thread;
+use std::time::{Duration, Instant};
 
 use desk_sys::ErrorCode;
 use desk_sys::shortcuts::fake::{FakeShortcuts, Run};
 use desk_sys::shortcuts::{
-    MAX_OUTPUT, Shortcut, Shortcuts, list_args, not_here, os, output_of, parse_list, run_args,
+    MAX_OUTPUT, Shortcut, Shortcuts, Stop, list_args, not_here, os, output_of, parse_list,
+    run_args,
 };
 
 const MOVIE: &str = "0A1B2C3D-4E5F-6071-8293-A4B5C6D7E8F9";
@@ -60,12 +66,13 @@ fn the_fake_lists_runs_and_keeps_what_ran() {
     fake.prints(MORNING, "Good morning");
     let names: Vec<String> = fake.list().unwrap().into_iter().map(|s| s.name).collect();
     assert_eq!(names, ["영화 모드", "Morning"]);
-    assert_eq!(fake.run(MOVIE, None).unwrap().output, None);
+    assert_eq!(fake.run(MOVIE, None, &Stop::default()).unwrap().output, None);
     assert_eq!(
-        fake.run(MORNING, Some("today")).unwrap().output.as_deref(),
+        fake.run(MORNING, Some("today"), &Stop::default())
+            .unwrap().output.as_deref(),
         Some("Good morning")
     );
-    let unknown = fake.run("99999999-2222-3333-4444-555555555555", None);
+    let unknown = fake.run("99999999-2222-3333-4444-555555555555", None, &Stop::new());
     assert_eq!(unknown.unwrap_err().code, ErrorCode::NotFound);
     assert_eq!(
         fake.runs(),
@@ -97,4 +104,35 @@ fn off_macos_there_are_none_and_the_answer_names_the_other_path() {
         answer.message
     );
     assert_eq!(os().is_some(), cfg!(target_os = "macos"));
+}
+
+#[test]
+fn a_run_that_is_stopped_ends_at_once() {
+    let fake = Arc::new(FakeShortcuts::new(&[(MOVIE, "영화 모드"), (MORNING, "Morning")]));
+    fake.holds(MOVIE);
+    let stop = Stop::new();
+    let running = {
+        let (fake, stop) = (Arc::clone(&fake), stop.clone());
+        thread::spawn(move || fake.run(MOVIE, None, &stop))
+    };
+    let start = Instant::now();
+    while fake.running() == 0 {
+        assert!(start.elapsed() < Duration::from_secs(5), "the held run never started");
+        thread::sleep(Duration::from_millis(2));
+    }
+    assert!(!running.is_finished(), "a held run goes on until it is stopped");
+    stop.raise();
+    let ended = running.join().unwrap();
+    assert_eq!(ended.unwrap_err().code, ErrorCode::Cancelled);
+    assert!(start.elapsed() < Duration::from_secs(5));
+    assert_eq!(fake.running(), 0);
+
+    // A stop raised before the run starts ends it before it runs.
+    let raised = Stop::new();
+    raised.raise();
+    assert!(raised.raised());
+    let refused = fake.run(MORNING, None, &raised);
+    assert_eq!(refused.unwrap_err().code, ErrorCode::Cancelled);
+    let ran: Vec<String> = fake.runs().into_iter().map(|r| r.id).collect();
+    assert_eq!(ran, [MOVIE]);
 }
