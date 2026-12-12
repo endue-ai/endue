@@ -1,6 +1,7 @@
 /**
  * Settings › Eris voice › Speaking first (ADR 0625): a switch per source of her feed, how many
- * lines she says first a day, and how long before a meeting she tells it. The keys are the desk's
+ * lines she says first a day, how long before a meeting she tells it, and the pace's stretch and
+ * night hour (ADR 0627). The keys are the desk's
  * own (`feed/settings.ts`); only the person changes them.
  */
 import {
@@ -10,6 +11,12 @@ import {
   LIMIT_CHOICES,
   MEETING_LEAD,
   meetingLead,
+  NIGHT_CHOICES,
+  PACE_NIGHT,
+  PACE_STRETCH,
+  paceNight,
+  paceStretch,
+  STRETCH_CHOICES,
   sourceKey,
   sourceOn,
 } from "../feed/settings";
@@ -25,7 +32,11 @@ const TITLES: Record<FeedSource, [SettingsCopy, SettingsCopy]> = {
   usage: ["erisFeedUsage", "erisFeedUsageHint"],
   traffic: ["erisFeedTraffic", "erisFeedTrafficHint"],
   fleet: ["erisFeedFleet", "erisFeedFleetHint"],
+  pace: ["erisFeedPace", "erisFeedPaceHint"],
 };
+
+const hhmm = (minutes: number) =>
+  `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 
 /** The group, and what stops it following changes made elsewhere. */
 export function mountFeedSettings(
@@ -56,30 +67,50 @@ export function mountFeedSettings(
   });
   const select = (
     key: string,
+    dataKey: string,
     label: SettingsCopy,
-    choices: readonly number[],
-    text: (n: number) => string,
+    choices: readonly (number | string)[],
+    text: (choice: number | string) => string,
   ) => {
     const el = h(
       "select",
       {
         class: "input",
         "aria-label": tr(label),
-        "data-key": key === DAILY_LIMIT ? "eris-feed-limit" : "eris-feed-lead",
-        onChange: () => settings.set(key, Number(el.value)),
+        "data-key": dataKey,
+        onChange: () =>
+          settings.set(key, typeof choices[0] === "number" ? Number(el.value) : el.value),
       },
-      choices.map((n) => h("option", { value: String(n) }, text(n))),
+      choices.map((choice) => h("option", { value: String(choice) }, text(choice))),
     );
     return el;
   };
-  const limit = select(DAILY_LIMIT, "erisFeedLimit", LIMIT_CHOICES, (n) =>
+  const limit = select(DAILY_LIMIT, "eris-feed-limit", "erisFeedLimit", LIMIT_CHOICES, (n) =>
     n === 0 ? tr("erisFeedLimitOff") : String(n),
   );
-  const lead = select(MEETING_LEAD, "erisFeedLead", LEAD_CHOICES, (n) => tr("erisMinutes", n));
+  const lead = select(MEETING_LEAD, "eris-feed-lead", "erisFeedLead", LEAD_CHOICES, (n) =>
+    tr("erisMinutes", Number(n)),
+  );
+  const stretch = select(
+    PACE_STRETCH,
+    "eris-feed-pace-stretch",
+    "erisFeedPaceStretch",
+    STRETCH_CHOICES,
+    (n) => tr("erisMinutes", Number(n)),
+  );
+  const night = select(
+    PACE_NIGHT,
+    "eris-feed-pace-night",
+    "erisFeedPaceNight",
+    NIGHT_CHOICES,
+    String,
+  );
   const show = () => {
     for (const s of switches) s.el.checked = sourceOn(settings, s.source);
     limit.value = String(dailyLimit(settings));
     lead.value = String(meetingLead(settings));
+    stretch.value = String(paceStretch(settings));
+    night.value = hhmm(paceNight(settings));
   };
   show();
   const off = settings.onChange((keys) => {
@@ -95,6 +126,8 @@ export function mountFeedSettings(
       switches.map((s) => s.row),
       row(DAILY_LIMIT, "erisFeedLimit", "erisFeedLimitHint", limit),
       row(MEETING_LEAD, "erisFeedLead", "erisFeedLeadHint", lead),
+      row(PACE_STRETCH, "erisFeedPaceStretch", "erisFeedPaceStretchHint", stretch),
+      row(PACE_NIGHT, "erisFeedPaceNight", "erisFeedPaceNightHint", night),
     ),
   );
   return { el, dispose: off };
