@@ -9,6 +9,7 @@
  * its counts (`metrics/eris.ts`).
  */
 import { spokenLanguage } from "@endue-ai/bridge";
+import { earLock } from "../attention/ear";
 import { countMetric } from "../metrics/count";
 import { countTalk } from "../metrics/eris";
 import type { ShellCtx } from "../shell/context";
@@ -88,7 +89,8 @@ export function heyFor(ctx: ShellCtx, talk: () => Talk, wake: () => void): HeyMo
         return learned;
       },
     },
-    ctx.bridge.screen,
+    // Her ear closes while the screen is locked or asleep, as the shell or the core reads it.
+    earLock(ctx.bridge.screen, ctx.attention),
   );
   const counted = (deps: TalkDeps): TalkDeps =>
     countTalk(ctx, {

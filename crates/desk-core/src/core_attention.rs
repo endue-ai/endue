@@ -19,7 +19,7 @@ use serde_json::Value;
 use crate::attention::meter::Meter;
 use crate::attention::scene::Scene;
 use crate::attention::tracker::{Input, Snapshot, Tracker};
-use crate::attention::{DND, SIGNALS, WHILE_SHARING, switch_key};
+use crate::attention::{AWAY_AFTER, AWAY_MINUTES, DND, SIGNALS, WHILE_SHARING, switch_key};
 use crate::handler::{Answer, Core, error, json};
 use crate::time::rfc3339_millis;
 
@@ -96,7 +96,7 @@ impl Core {
             .map_or_else(Readings::default, |sensor| sensor.read());
         let layers = self.layers();
         let desk = |key: &str| layers.in_force(RUNTIME, key).map(|(value, _)| value);
-        let mut switches = [true; 7];
+        let mut switches = [true; SIGNALS.len()];
         for (i, signal) in SIGNALS.into_iter().enumerate() {
             switches[i] = desk(switch_key(signal)) != Some(Value::Bool(false));
         }
@@ -109,6 +109,7 @@ impl Core {
             os_focus: None,
             switches,
             hud_while_sharing: desk(WHILE_SHARING).as_ref().and_then(Value::as_str) == Some("hud"),
+            away_after: away_after(desk(AWAY_AFTER)),
             me: i32::try_from(std::process::id()).unwrap_or(i32::MAX),
         };
         let changed = {
@@ -176,9 +177,19 @@ fn state(inner: &Inner) -> AttentionState {
         unknown: snapshot.unknown.clone(),
         voice: snapshot.voice,
         hud: snapshot.hud,
+        listen: snapshot.listen,
         app: snapshot.app.clone(),
         since: rfc3339_millis(inner.since.unwrap_or(SystemTime::UNIX_EPOCH)),
     }
+}
+
+/// The away time the desk setting says, in whole minutes from 1 to 60.
+fn away_after(value: Option<Value>) -> Duration {
+    let minutes = value
+        .as_ref()
+        .and_then(Value::as_u64)
+        .unwrap_or(AWAY_MINUTES);
+    Duration::from_secs(minutes.clamp(1, 60) * 60)
 }
 
 fn elapsed(since: SystemTime, now: SystemTime) -> Duration {
