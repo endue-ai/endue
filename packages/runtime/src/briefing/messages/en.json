@@ -28,10 +28,13 @@
     "other": "{count} events"
   },
   "briefing.schedule.some": "{events} today, starting with {title} {when}.",
+  "briefing.schedule.someQuiet": "{events} today, the first {when}.",
   "briefing.schedule.none": "Nothing on the calendar today.",
   "briefing.schedule.both": "You had {events} today; tomorrow starts with {title} {when}.",
+  "briefing.schedule.bothQuiet": "You had {events} today; tomorrow starts {when}.",
   "briefing.schedule.held": "You had {events} today.",
   "briefing.schedule.tomorrow": "Tomorrow starts with {title} {when}.",
+  "briefing.schedule.tomorrowQuiet": "Tomorrow starts {when}.",
   "briefing.schedule.free": "Nothing on the calendar tomorrow.",
   "briefing.runs.count": {
     "one": "{count} run",
@@ -48,6 +51,7 @@
   "briefing.state.running": "running",
   "briefing.mail.one": "Important mail from {from}: {title}.",
   "briefing.mail.many": "{count} important mails are unread, the newest from {from}.",
+  "briefing.mail.quiet": "You have {mail} unread.",
   "briefing.mail.none": "No important mail.",
   "briefing.things.count": {
     "one": "{count} thing waiting",

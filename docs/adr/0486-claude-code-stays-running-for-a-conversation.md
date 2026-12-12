@@ -46,6 +46,16 @@ re-reading of the transcript at every step, and keeps no files.
   brain contract has no Stop, so a stopped turn's process waits for the next line or its idle time.
 * **Pictures.** A step with a picture runs once the old way, with only `Read` (ADR 0466).
 * **Codex** has no streaming input and keeps one run per answer.
+* **Confinement** (ADR 0670). Claude Code and Codex, run for the brain, start outside the sandbox
+  of ADR 0505, as the person's own programs, not under a fixed minimal profile. A profile they could
+  run under would hold the person's keychain (Claude Code keeps its sign-in there and refreshes it),
+  writes to their own folders in the home (`~/.claude`, `~/.claude.json`, `~/.codex`) and every host
+  their makers use for the model, sign-in and updates, which change without notice: little narrower
+  than unconfined, and a sign-in that breaks whenever a host or folder moves. What keeps them from
+  acting is in their arguments: Claude Code runs with no tools (only `Read` for a turn with
+  pictures, ADR 0466), no MCP, no hooks or skills and nothing saved; Codex with its own read-only
+  sandbox. They read the conversation on stdin and print an answer; the desk runs each tool call the
+  answer names, through the gate, as the agent's.
 * **Cut results.** A result past 16,000 bytes says how many bytes were left out and to call again
   for less or for the next part (ED-14 names the arguments per command).
 

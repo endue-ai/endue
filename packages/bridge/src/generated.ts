@@ -3783,6 +3783,58 @@ export interface AppChangedData {
 /** What happened to the app. */
 export type AppChange = "installed" | "updated" | "removed" | "enabled" | "disabled";
 
+/** The attention state now. Only the runtime may call it: forbidden to every other caller. */
+export interface AttentionGetRequest {
+  id: RequestId;
+  method: "attention.get";
+  params: AttentionGetParams;
+}
+
+/** Parameters of attention.get. */
+export type AttentionGetParams = Record<string, never>;
+
+/** Result of attention.get. */
+export interface AttentionGetResult {
+  state: AttentionState;
+}
+
+/** What the desk tells of the person now, and what it means for Eris. A signal whose switch (the desk setting eris.attention.<signal>) is off is never active. */
+export interface AttentionState {
+  /** The signals that hold now, in the order of AttentionSignal. */
+  active: AttentionSignal[];
+  /** The signals this computer cannot tell now (no way on this OS, or nothing to read them from, as speaking while nothing listens). */
+  unknown: AttentionSignal[];
+  /** Whether she may speak aloud first now: false while meeting, sharing, presenting, speaking, typing or focus holds. */
+  voice: boolean;
+  /** Whether her HUD may show now: false while sharing holds and the desk setting eris.attention.while-sharing is nothing. */
+  hud: boolean;
+  /** The meeting app's name, while meeting holds and the desk knows it. */
+  app?: string;
+  /** When the state last changed (RFC 3339). */
+  since: string;
+}
+
+/** What the desk tells of the person: meeting (a meeting app in front, or the microphone or camera used by another app), sharing (the screen shared or recorded), presenting (another app full screen in front), speaking (a voice in the desk's own microphone), typing (keys in a burst), focus (the desk's or the OS's do-not-disturb) and idle (no input for a minute). */
+export type AttentionSignal =
+  | "meeting"
+  | "sharing"
+  | "presenting"
+  | "speaking"
+  | "typing"
+  | "focus"
+  | "idle";
+
+/** The attention state changed. Reaches the runtime alone. */
+export interface AttentionChangedEvent {
+  event: "attention.changed";
+  data: AttentionChangedData;
+}
+
+/** Payload of attention.changed. */
+export interface AttentionChangedData {
+  state: AttentionState;
+}
+
 /** Start capturing the microphone. With transcribe, audio.heard events carry the words heard on this computer: unsupported when no on-device recogniser serves the language, forbidden when the OS refuses speech recognition; nothing opens for either. With wakeWord, only the on-device wake engine hears the capture until her name is said (ADR 0503): no audio.frame and no audio.heard reach the caller before it, and the recogniser does not run; then audio.wake comes once, and the frames and words of the line follow until the caller stops the capture. A wake capture is 16000 Hz; with no saying learned (audio.wake.learn) it is not_found and nothing opens. */
 export interface AudioCaptureStartRequest {
   id: RequestId;
@@ -3797,6 +3849,8 @@ export interface AudioCaptureStartParams {
   /** Samples per second. */
   sampleRate?: number;
   transcribe?: AudioTranscribe;
+  /** Take the desk's own voice, what audio.play plays, out of the capture's frames and words (ADR 0610). While one of her lines plays, a capture of the runtime with echo and transcribe whose words begin with a cut-in ends that line (audio.played, cut). */
+  echo?: boolean;
   scope: AudioCapturePermission;
 }
 
@@ -3811,6 +3865,8 @@ export type AudioLang = "ko" | "en" | "ja" | "zh" | "fr" | "de";
 /** Result of audio.capture.start. */
 export interface AudioCaptureStartResult {
   captureId: string;
+  /** Whether the desk's own voice is taken out of this capture: false where it has no output to play her voice through. */
+  echo?: boolean;
 }
 
 /** Stop a capture. A caller stops its own captures; the runtime may stop any caller's, as the person does from the chrome. Another caller's captureId is not_found. */
@@ -3863,6 +3919,62 @@ export interface AudioWakeForgetParams {
 
 /** Result of audio.wake.forget. */
 export type AudioWakeForgetResult = Record<string, never>;
+
+/** Play a piece of one of Eris's lines through the desk's own output, so a capture with echo can take it out. Only the runtime plays her voice; anyone else is permission_denied. Pieces of one line play in order; a piece of another line ends the one playing (audio.played, hushed). The line ends with audio.played, done, once its last piece has played. */
+export interface AudioPlayRequest {
+  id: RequestId;
+  method: "audio.play";
+  params: AudioPlayParams;
+}
+
+/** Parameters of audio.play. */
+export interface AudioPlayParams {
+  /** Which of her lines the piece belongs to. */
+  line: string;
+  /** The piece: mono signed 16-bit little-endian PCM (LINEAR16) at sampleRate, base64; ten seconds at most. */
+  pcm: string;
+  /** Samples per second of pcm. */
+  sampleRate: number;
+  /** This is the line's last piece: audio.played, done, follows once it has played. */
+  last: boolean;
+  /** What the line says, with any of its pieces: a cut-in that her own line says does not cut it, as what is left of her voice in the microphone is not the person's. */
+  text?: string;
+}
+
+/** Result of audio.play: the piece is queued. */
+export type AudioPlayResult = Record<string, never>;
+
+/** End the line of hers playing at once (audio.played, hushed); nothing when none plays. Only the runtime. */
+export interface AudioHushRequest {
+  id: RequestId;
+  method: "audio.hush";
+  params: AudioHushParams;
+}
+
+/** Parameters of audio.hush. */
+export type AudioHushParams = Record<string, never>;
+
+/** Result of audio.hush. */
+export type AudioHushResult = Record<string, never>;
+
+/** One of her lines ended. Only the runtime hears it. */
+export interface AudioPlayedEvent {
+  event: "audio.played";
+  data: AudioPlayedData;
+}
+
+/** Payload of audio.played. */
+export interface AudioPlayedData {
+  line: string;
+  reason: AudioPlayedReason;
+  /** For cut: the words that cut her, as the capture's audio.heard gave them, up to and with the cut-in. */
+  heard?: string;
+  /** For cut: the capture that heard the cut-in. */
+  captureId?: string;
+}
+
+/** Why the line ended: it played to its end, audio.hush or another line ended it, or the person cut in over it (a capture with echo heard a cut-in). */
+export type AudioPlayedReason = "done" | "hushed" | "cut";
 
 /** 20 ms of captured audio, for the caller that started the capture, in order. */
 export interface AudioFrameEvent {
@@ -4703,6 +4815,8 @@ export type BridgeRequest =
   | AudioCaptureStopRequest
   | AudioWakeLearnRequest
   | AudioWakeForgetRequest
+  | AudioPlayRequest
+  | AudioHushRequest
   | UiSurfaceOpenRequest
   | UiSurfaceCloseRequest
   | UiSurfaceSnapshotRequest
@@ -4964,7 +5078,12 @@ export type BridgeRequest =
   | McpGetPromptRequest
   | HandsStartRequest
   | HandsStopRequest
-  | HandsPointerRequest;
+  | HandsPointerRequest
+  | PhoneStatusRequest
+  | PhoneSetEnabledRequest
+  | PhonePairRequest
+  | PhoneUnpairRequest
+  | AttentionGetRequest;
 
 /** The answer to one request: a result, or an error. */
 export type BridgeResponse = BridgeSuccess | BridgeFailure;
@@ -5025,6 +5144,7 @@ export type BridgeEvent =
   | AudioEndedEvent
   | AudioCapturingEvent
   | AudioWakeEvent
+  | AudioPlayedEvent
   | VoiceNumbersEvent
   | VoiceListEvent
   | HandsFrameEvent
@@ -5064,7 +5184,9 @@ export type BridgeEvent =
   | ComputerPointEvent
   | WebChangedEvent
   | RoutinesChangedEvent
-  | McpChangedEvent;
+  | McpChangedEvent
+  | PhoneChangedEvent
+  | AttentionChangedEvent;
 
 /** Describe what the caller can bind, show and run. */
 export interface CatalogGetRequest {
@@ -8527,6 +8649,129 @@ export interface PermChangedData {
 
 /** What happened to the grant. */
 export type GrantChange = "granted" | "revoked" | "expired";
+
+/** A paired phone's id, or the id a pairing gives the phone that scans it: 11 characters of unpadded base64url (64 random bits). */
+export type PhoneDeviceId = string;
+
+/** How the phone page stands on this computer: off (switched off, nothing listens), listening (served on the local network at url) or failed (switched on, but it cannot listen; problem says why). */
+export type PhoneState = "off" | "listening" | "failed";
+
+/** A paired phone. */
+export interface PhoneDevice {
+  id: PhoneDeviceId;
+  /** What the phone said it is when it paired, such as iPhone · Safari. */
+  name: string;
+  /** When it paired (RFC 3339). */
+  pairedAt: string;
+  /** When it last made a request (RFC 3339); absent until it does. */
+  seenAt?: string;
+  /** Whether its page is open now, hearing what waits and her answers. */
+  open: boolean;
+}
+
+/** A QR code as its modules: size rows of size characters, 1 dark and 0 light, without the quiet zone around it. */
+export interface PhoneQr {
+  size: number;
+  rows: string[];
+}
+
+/** A pairing waiting for a phone to scan it: one QR code pairs one phone, until it ends. The URL holds the phone's key in its fragment, which a browser never sends; show it only on this computer's screen. */
+export interface PhonePairing {
+  deviceId: PhoneDeviceId;
+  /** http://<this computer's local address>:<port>/#<deviceId>.<key> */
+  url: string;
+  qr: PhoneQr;
+  /** When the pairing ends unscanned (RFC 3339), five minutes after it began. */
+  expiresAt: string;
+}
+
+/** The phone page on this computer: whether it is switched on, where it listens, the paired phones and the pairing that waits. */
+export interface PhoneStatus {
+  /** Switched on (phone.setEnabled); off until the person switches it on. */
+  enabled: boolean;
+  state: PhoneState;
+  /** Where a paired phone opens the page: http://<local address>:<port>/. Present while listening. */
+  url?: string;
+  /** Why it cannot listen, as one sentence. Present while failed. */
+  problem?: string;
+  devices: PhoneDevice[];
+  pairing?: PhonePairing;
+}
+
+/** The phone page's state: switched on or not, where it listens, the paired phones. The runtime alone calls phone.*; any other caller is permission_denied, and a desk that cannot serve the page answers unsupported. */
+export interface PhoneStatusRequest {
+  id: RequestId;
+  method: "phone.status";
+  params: PhoneStatusParams;
+}
+
+/** Parameters of phone.status. */
+export type PhoneStatusParams = Record<string, never>;
+
+/** Result of phone.status. */
+export interface PhoneStatusResult {
+  status: PhoneStatus;
+}
+
+/** Switch the phone page on (listen on the local network) or off (stop listening, end every open page and any pairing). Paired phones stay paired. */
+export interface PhoneSetEnabledRequest {
+  id: RequestId;
+  method: "phone.setEnabled";
+  params: PhoneSetEnabledParams;
+}
+
+/** Parameters of phone.setEnabled. */
+export interface PhoneSetEnabledParams {
+  enabled: boolean;
+}
+
+/** Result of phone.setEnabled: the state it left the page in. */
+export interface PhoneSetEnabledResult {
+  status: PhoneStatus;
+}
+
+/** Begin pairing a phone: a new key and the QR code that carries it, replacing a pairing that still waits. invalid_value while the page is not listening, already_exists when eight phones are paired. */
+export interface PhonePairRequest {
+  id: RequestId;
+  method: "phone.pair";
+  params: PhonePairParams;
+}
+
+/** Parameters of phone.pair. */
+export type PhonePairParams = Record<string, never>;
+
+/** Result of phone.pair. */
+export interface PhonePairResult {
+  pairing: PhonePairing;
+}
+
+/** Remove a paired phone at once: its key is forgotten, its open page ends and its next request is refused. The id of the pairing that waits ends that pairing. not_found for any other id. */
+export interface PhoneUnpairRequest {
+  id: RequestId;
+  method: "phone.unpair";
+  params: PhoneUnpairParams;
+}
+
+/** Parameters of phone.unpair. */
+export interface PhoneUnpairParams {
+  deviceId: PhoneDeviceId;
+}
+
+/** Result of phone.unpair. */
+export interface PhoneUnpairResult {
+  status: PhoneStatus;
+}
+
+/** The phone page changed: switched on or off, began or stopped listening, a phone paired, was removed, opened or closed its page, or a pairing ended. For the runtime alone; phone.status says how it stands. */
+export interface PhoneChangedEvent {
+  event: "phone.changed";
+  data: PhoneChangedData;
+}
+
+/** Payload of phone.changed: the phone that just paired, when one did. */
+export interface PhoneChangedData {
+  paired?: PhoneDeviceId;
+}
 
 /** Start a program. Output arrives as proc.output events, the end as proc.exit. */
 export interface ProcSpawnRequest {
@@ -13078,6 +13323,8 @@ export interface BridgeMethodMap {
   "audio.capture.stop": { params: AudioCaptureStopParams; result: AudioCaptureStopResult };
   "audio.wake.learn": { params: AudioWakeLearnParams; result: AudioWakeLearnResult };
   "audio.wake.forget": { params: AudioWakeForgetParams; result: AudioWakeForgetResult };
+  "audio.play": { params: AudioPlayParams; result: AudioPlayResult };
+  "audio.hush": { params: AudioHushParams; result: AudioHushResult };
   "ui.surface.open": { params: UiSurfaceOpenParams; result: UiSurfaceOpenResult };
   "ui.surface.close": { params: UiSurfaceCloseParams; result: UiSurfaceCloseResult };
   "ui.surface.snapshot": { params: UiSurfaceSnapshotParams; result: UiSurfaceSnapshotResult };
@@ -13460,6 +13707,11 @@ export interface BridgeMethodMap {
   "hands.start": { params: HandsStartParams; result: HandsStartResult };
   "hands.stop": { params: HandsStopParams; result: HandsStopResult };
   "hands.pointer": { params: HandsPointerParams; result: HandsPointerResult };
+  "phone.status": { params: PhoneStatusParams; result: PhoneStatusResult };
+  "phone.setEnabled": { params: PhoneSetEnabledParams; result: PhoneSetEnabledResult };
+  "phone.pair": { params: PhonePairParams; result: PhonePairResult };
+  "phone.unpair": { params: PhoneUnpairParams; result: PhoneUnpairResult };
+  "attention.get": { params: AttentionGetParams; result: AttentionGetResult };
 }
 
 /** A bridge method name. */
@@ -13508,6 +13760,8 @@ export const BRIDGE_METHODS = [
   "audio.capture.stop",
   "audio.wake.learn",
   "audio.wake.forget",
+  "audio.play",
+  "audio.hush",
   "ui.surface.open",
   "ui.surface.close",
   "ui.surface.snapshot",
@@ -13770,4 +14024,9 @@ export const BRIDGE_METHODS = [
   "hands.start",
   "hands.stop",
   "hands.pointer",
+  "phone.status",
+  "phone.setEnabled",
+  "phone.pair",
+  "phone.unpair",
+  "attention.get",
 ] as const satisfies readonly BridgeMethod[];

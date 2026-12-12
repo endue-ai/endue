@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "phone.setEnabled says on or off",
+  "instance": {
+    "id": 6,
+    "method": "phone.setEnabled",
+    "params": {}
+  }
+}
