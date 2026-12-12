@@ -2,18 +2,21 @@
  * Eris opens the day and closes it (ADR 0626). At the first moment the desk shows after the
  * morning time she gives the morning briefing, opening with the profile's greeting; after the
  * evening time, the wrap-up; each once a day, with its card (`card.ts`). Tact as for her feed
- * (`feed/moment.ts`): not while do-not-disturb holds a warning, the screen is locked, she listens
- * or thinks, or the person writes to her; then at the next moment that allows it. Spoken aloud only
- * while the profile's voice is on. Everything is assembled on the computer (`gather.ts`); only the
+ * (`feed/moment.ts`, `feed/room.ts`): not while do-not-disturb holds a warning, the screen is
+ * locked, she listens or thinks, the person writes to her, or the room says a meeting, a shared
+ * screen, a presentation, speech, typing or focus (ADR 0630); then at the next moment that allows
+ * it. Spoken aloud only while the profile's voice is on, and on speakers as the quiet speech, with
+ * no event title or sender in it (ADR 0629); the card and the talk line keep them. Everything is assembled on the computer (`gather.ts`); only the
  * weather asks the network, and only once a place is set. `desk.briefing.show` gives it when asked,
  * as an answer for her to say; `desk.briefing.find-place` finds the weather's place for Settings.
  */
-import type { BridgeClient, Language, NetFetchParams, NotifyLevel } from "@endue-ai/bridge";
+import type { BridgeClient, Language, NetFetchParams } from "@endue-ai/bridge";
 import { replyVoice } from "../eris/local-voice";
 import { dayOf, mannerOf } from "../eris/manner";
 import { voiceIf } from "../eris/mouth";
 import { GREETED_KEY } from "../eris/speak-up";
 import { momentFor } from "../feed/moment";
+import { contentAloud, roomKey, signalsOf, watchRoom } from "../feed/room";
 import type { ShellCtx } from "../shell/context";
 import { assemble } from "./assemble";
 import { mountCard } from "./card";
@@ -24,8 +27,6 @@ import type { Briefing, BriefingKind } from "./types";
 import { findPlace, type Kept, MET_HOST, PLACE_HOST, weatherFor } from "./weather";
 import { dueKind, type Given, type Times } from "./when";
 
-const DND = "desk.notify.dnd";
-const DND_ALLOWS = "desk.notify.dnd-allows";
 /** How often she looks whether a briefing came due while the desk shows. */
 const TICK_MS = 30_000;
 
@@ -39,7 +40,7 @@ export interface BriefingOptions {
   every?: (ms: number, run: () => void) => () => void;
 }
 
-type Ctx = Pick<ShellCtx, "store" | "eris" | "wall" | "bridge" | "runtime">;
+type Ctx = Pick<ShellCtx, "store" | "eris" | "wall" | "bridge" | "runtime" | "attention">;
 type Stored = Given & { forecast?: Kept };
 
 const timers = (ms: number, run: () => void) => {
@@ -69,23 +70,14 @@ export function mountBriefing(
   let giving = false;
   let locked = false;
   let mounted = true;
-  let waiting: string | undefined;
+  let waiting: Briefing | undefined;
 
   const times = (): Times => ({
     ...(kindOn(settings, "morning") ? { morning: timeOf(settings, "morning") } : {}),
     ...(kindOn(settings, "evening") ? { evening: timeOf(settings, "evening") } : {}),
   });
   const busy = () => ["listening", "thinking"].includes(store.get().eris.state);
-  const moment = () =>
-    momentFor("high", mannerOf(store.get()), {
-      dnd: {
-        on: settings.get<boolean>(DND, false) === true,
-        allows: settings.get<NotifyLevel[]>(DND_ALLOWS, ["error"]) ?? [],
-      },
-      locked,
-      busy: busy(),
-      writing: store.get().composer.open && store.get().composer.text.trim() !== "",
-    });
+  const moment = () => momentFor("high", mannerOf(store.get()), signalsOf(ctx, locked));
   const save = () => void ctx.bridge.storage.set(BRIEFING_KEY, kept).catch(() => {});
 
   // The network, for the weather alone: asked once per run of the desk, for those two hosts.
@@ -121,13 +113,13 @@ export function mountBriefing(
     return assemble(facts, (part) => partOn(settings, part));
   };
 
-  const say = (line: string) => {
+  const say = (briefing: Briefing) => {
     if (busy()) {
-      waiting = line;
+      waiting = briefing;
       return;
     }
-    ctx.eris.say(line);
-    aloud(line, lang());
+    ctx.eris.say(briefing.speech);
+    aloud(contentAloud(ctx) ? briefing.speech : briefing.quiet, lang());
   };
 
   const give = async (kind: BriefingKind) => {
@@ -149,7 +141,7 @@ export function mountBriefing(
       const briefing = await make(kind, greeting);
       if (!mounted) return;
       card?.show(briefing);
-      say(briefing.speech);
+      say(briefing);
     } finally {
       giving = false;
     }
@@ -215,18 +207,18 @@ export function mountBriefing(
       (s) => s.eris.state,
       () => {
         if (waiting !== undefined && !busy()) {
-          const line = waiting;
+          const briefing = waiting;
           waiting = undefined;
-          say(line);
+          say(briefing);
         }
         consider();
       },
     ),
     store.watch((s) => s.composer, consider),
     settings.onChange((keys) => {
-      if (keys.some((k) => k === DND || k === DND_ALLOWS || k.startsWith("desk.eris.briefing.")))
-        consider();
+      if (keys.some((k) => roomKey(k) || k.startsWith("desk.eris.briefing."))) consider();
     }),
+    watchRoom(ctx, consider),
     ctx.bridge.screen?.locked((now) => {
       locked = now;
       consider();

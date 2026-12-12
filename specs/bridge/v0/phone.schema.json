@@ -1,0 +1,306 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/phone.schema.json",
+  "title": "endue bridge v0: the phone page",
+  "description": "The page a paired phone opens on the local network to talk and type to Eris (ADR 0645): off until the person switches it on, paired by a QR code that carries the phone's key, only the local network and only paired phones, each removable at once. phone.status, phone.setEnabled, phone.pair and phone.unpair manage it, and phone.changed reports each change. The runtime alone calls and hears them.",
+  "$defs": {
+    "PhoneDeviceId": {
+      "description": "A paired phone's id, or the id a pairing gives the phone that scans it: 11 characters of unpadded base64url (64 random bits).",
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]{11}$"
+    },
+    "PhoneState": {
+      "description": "How the phone page stands on this computer: off (switched off, nothing listens), listening (served on the local network at url) or failed (switched on, but it cannot listen; problem says why).",
+      "type": "string",
+      "enum": ["off", "listening", "failed"]
+    },
+    "PhoneDevice": {
+      "description": "A paired phone.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/PhoneDeviceId"
+        },
+        "name": {
+          "description": "What the phone said it is when it paired, such as iPhone · Safari.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "pairedAt": {
+          "description": "When it paired (RFC 3339).",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "seenAt": {
+          "description": "When it last made a request (RFC 3339); absent until it does.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "open": {
+          "description": "Whether its page is open now, hearing what waits and her answers.",
+          "type": "boolean"
+        }
+      },
+      "required": ["id", "name", "pairedAt", "open"],
+      "additionalProperties": false
+    },
+    "PhoneQr": {
+      "description": "A QR code as its modules: size rows of size characters, 1 dark and 0 light, without the quiet zone around it.",
+      "type": "object",
+      "properties": {
+        "size": {
+          "type": "integer",
+          "minimum": 21,
+          "maximum": 177
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[01]{21,177}$"
+          },
+          "minItems": 21,
+          "maxItems": 177
+        }
+      },
+      "required": ["size", "rows"],
+      "additionalProperties": false
+    },
+    "PhonePairing": {
+      "description": "A pairing waiting for a phone to scan it: one QR code pairs one phone, until it ends. The URL holds the phone's key in its fragment, which a browser never sends; show it only on this computer's screen.",
+      "type": "object",
+      "properties": {
+        "deviceId": {
+          "$ref": "#/$defs/PhoneDeviceId"
+        },
+        "url": {
+          "description": "http://<this computer's local address>:<port>/#<deviceId>.<key>",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "qr": {
+          "$ref": "#/$defs/PhoneQr"
+        },
+        "expiresAt": {
+          "description": "When the pairing ends unscanned (RFC 3339), five minutes after it began.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        }
+      },
+      "required": ["deviceId", "url", "qr", "expiresAt"],
+      "additionalProperties": false
+    },
+    "PhoneStatus": {
+      "description": "The phone page on this computer: whether it is switched on, where it listens, the paired phones and the pairing that waits.",
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "description": "Switched on (phone.setEnabled); off until the person switches it on.",
+          "type": "boolean"
+        },
+        "state": {
+          "$ref": "#/$defs/PhoneState"
+        },
+        "url": {
+          "description": "Where a paired phone opens the page: http://<local address>:<port>/. Present while listening.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "problem": {
+          "description": "Why it cannot listen, as one sentence. Present while failed.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 300
+        },
+        "devices": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PhoneDevice"
+          },
+          "maxItems": 8
+        },
+        "pairing": {
+          "$ref": "#/$defs/PhonePairing"
+        }
+      },
+      "required": ["enabled", "state", "devices"],
+      "additionalProperties": false
+    },
+    "PhoneStatusRequest": {
+      "description": "The phone page's state: switched on or not, where it listens, the paired phones. The runtime alone calls phone.*; any other caller is permission_denied, and a desk that cannot serve the page answers unsupported.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "phone.status"
+        },
+        "params": {
+          "$ref": "#/$defs/PhoneStatusParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "PhoneStatusParams": {
+      "description": "Parameters of phone.status.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "PhoneStatusResult": {
+      "description": "Result of phone.status.",
+      "type": "object",
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/PhoneStatus"
+        }
+      },
+      "required": ["status"],
+      "additionalProperties": false
+    },
+    "PhoneSetEnabledRequest": {
+      "description": "Switch the phone page on (listen on the local network) or off (stop listening, end every open page and any pairing). Paired phones stay paired.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "phone.setEnabled"
+        },
+        "params": {
+          "$ref": "#/$defs/PhoneSetEnabledParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "PhoneSetEnabledParams": {
+      "description": "Parameters of phone.setEnabled.",
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        }
+      },
+      "required": ["enabled"],
+      "additionalProperties": false
+    },
+    "PhoneSetEnabledResult": {
+      "description": "Result of phone.setEnabled: the state it left the page in.",
+      "type": "object",
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/PhoneStatus"
+        }
+      },
+      "required": ["status"],
+      "additionalProperties": false
+    },
+    "PhonePairRequest": {
+      "description": "Begin pairing a phone: a new key and the QR code that carries it, replacing a pairing that still waits. invalid_value while the page is not listening, already_exists when eight phones are paired.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "phone.pair"
+        },
+        "params": {
+          "$ref": "#/$defs/PhonePairParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "PhonePairParams": {
+      "description": "Parameters of phone.pair.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "PhonePairResult": {
+      "description": "Result of phone.pair.",
+      "type": "object",
+      "properties": {
+        "pairing": {
+          "$ref": "#/$defs/PhonePairing"
+        }
+      },
+      "required": ["pairing"],
+      "additionalProperties": false
+    },
+    "PhoneUnpairRequest": {
+      "description": "Remove a paired phone at once: its key is forgotten, its open page ends and its next request is refused. The id of the pairing that waits ends that pairing. not_found for any other id.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "phone.unpair"
+        },
+        "params": {
+          "$ref": "#/$defs/PhoneUnpairParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "PhoneUnpairParams": {
+      "description": "Parameters of phone.unpair.",
+      "type": "object",
+      "properties": {
+        "deviceId": {
+          "$ref": "#/$defs/PhoneDeviceId"
+        }
+      },
+      "required": ["deviceId"],
+      "additionalProperties": false
+    },
+    "PhoneUnpairResult": {
+      "description": "Result of phone.unpair.",
+      "type": "object",
+      "properties": {
+        "status": {
+          "$ref": "#/$defs/PhoneStatus"
+        }
+      },
+      "required": ["status"],
+      "additionalProperties": false
+    },
+    "PhoneChangedEvent": {
+      "description": "The phone page changed: switched on or off, began or stopped listening, a phone paired, was removed, opened or closed its page, or a pairing ended. For the runtime alone; phone.status says how it stands.",
+      "type": "object",
+      "properties": {
+        "event": {
+          "const": "phone.changed"
+        },
+        "data": {
+          "$ref": "#/$defs/PhoneChangedData"
+        }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "PhoneChangedData": {
+      "description": "Payload of phone.changed: the phone that just paired, when one did.",
+      "type": "object",
+      "properties": {
+        "paired": {
+          "$ref": "#/$defs/PhoneDeviceId"
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

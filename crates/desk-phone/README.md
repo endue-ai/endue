@@ -1,0 +1,32 @@
+# desk-phone
+
+The page a paired phone opens on the local network to talk to Eris (ADR 0645). Layer: Rust, in the
+desk's process; the core only holds its `PhoneHost` and answers `phone.*` to the runtime alone.
+Off until the person turns it on in Settings › Phone; nothing listens while off.
+
+## Public API
+
+- `Phone::new(desk, Options)`: the host. It keeps `phone.json` (mode 0600: the switch, the port,
+  the phones and their keys), listens on port 47321 (another free one when taken) once switched
+  on, makes pairings (a QR code of `http://<address>:<port>/#<id>.<key>`, one phone within 5
+  minutes, at most 8), removes phones, and implements `desk_core::PhoneHost`.
+- `Desk`: what the server asks of the desk: say a line, stop a turn, what waits on the person, the
+  language, a log entry, a change, the events it follows. `CoreDesk` is it over a `Core`, calling as
+  the runtime (`desk`), so a line from the phone is the person's.
+- The routes: `GET /` (one document: page, styles and script, its CSP pinned by hashes) and
+  `POST /api/pair`, `/api/hello`, `/api/say`, `/api/stop`, `/api/events` (a chunked stream of
+  sealed frames: hello, turn, waiting, bye). Every body is ChaCha20-Poly1305 with the phone's key,
+  bound to the phone, path and direction, with a time (±2 min) and a nonce seen once. Peers outside
+  the local ranges and Host headers that are not addresses are refused. Each request is one entry
+  of the permission log (`phone:<id>`).
+
+The page itself lives in `desktop/phone/src` and is built into the binary (`page.rs`).
+
+## Test
+
+```bash
+cargo test -p desk-phone
+```
+
+`tests/support` is a fake desk and a phone that seals over TCP; `tests/seal.rs` meets the page's
+vectors (`desktop/phone/src/vectors.json`).

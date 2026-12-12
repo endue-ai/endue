@@ -4,7 +4,7 @@
 // or Escape in the field, stops her turn in the core (brain.stop) and ends the wait for it. The
 // history is the conversation she goes on in as the core keeps it (recall, ADR 0575).
 
-import { createContext, wording } from "./context.js";
+import { createContext } from "./context.js";
 import { createConversation } from "./conversation.js";
 import { messagesOf } from "./lines.js";
 import { t } from "./say.js";
@@ -121,16 +121,11 @@ export class Talk {
   async send(value) {
     const text = value.trim();
     if (!text || this.#busy) return;
-    let message;
-    try {
-      message = this.#context.message(text);
-    } catch (error) {
-      this.#context.report(wording(error));
-      return;
-    }
     this.#question = text;
     this.#recalls += 1;
-    this.#conversation.begin(text, this.#context.name());
+    this.#conversation.begin(text, this.#context.names());
+    // What the person attached goes with the line by path: the core reads it (ED-35, ADR 0485).
+    const attachments = this.#context.take();
     this.#setBusy(true);
     this.#turn = null;
     this.#el("say-text").value = "";
@@ -138,8 +133,8 @@ export class Talk {
     this.#show("thinking");
     const ticket = ++this.#ticket;
     try {
-      const { turnId } = await this.#bridge.call("brain.say", { text: message, scope: CONVERSE });
-      this.#context.clear();
+      const params = { text, scope: CONVERSE, ...(attachments.length ? { attachments } : {}) };
+      const { turnId } = await this.#bridge.call("brain.say", params);
       if (ticket !== this.#ticket) {
         // Stopped before the desk named the turn: it stops now, unless Stop already reached it.
         if (!this.#stopped.has(turnId)) {
@@ -151,6 +146,8 @@ export class Talk {
       }
       this.#turn ??= turnId;
     } catch {
+      // A send that failed keeps what went with it, for the next try.
+      this.#context.restore(attachments);
       if (ticket === this.#ticket) this.#fail(t("talk.failed"));
     }
   }

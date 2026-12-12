@@ -208,7 +208,7 @@ test.describe("talking to Eris", () => {
       "second question",
     ]);
     await expect(frame.getByLabel("Talk to Eris")).toBeFocused();
-    await expect(frame.getByRole("button", { name: "Attach open text file" })).toBeEnabled();
+    await expect(frame.getByRole("button", { name: "Attach files" })).toBeEnabled();
     await page.locator('[data-surface="endue.eris"] iframe').evaluate((element) => {
       const iframe = element as HTMLIFrameElement;
       iframe.style.setProperty("width", "306px", "important");

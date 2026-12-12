@@ -32,5 +32,21 @@
   "feed.habits.when.day": "On {day}s around {time}",
   "feed.habits.name": "{when}: {steps}",
   "feed.habits.routine": "Run these commands in this order: {steps}.",
-  "feed.command.habitsMake": "Eris: make a habit a routine"
+  "feed.command.habitsMake": "Eris: make a habit a routine",
+  "feed.meeting.soonAloud": "You have a meeting in {minutes} min.",
+  "feed.meeting.nowAloud": "A meeting starts now.",
+  "feed.mail.importantAloud": "An important email came in.",
+  "feed.app.noticeAloud": "{app} has a notice.",
+  "feed.quiet.done": "Okay. I won't bring up {what} first anymore. You can undo it in Settings.",
+  "feed.quiet.calendar": "upcoming meetings",
+  "feed.quiet.mail": "important mail",
+  "feed.quiet.systemBattery": "battery warnings",
+  "feed.quiet.systemDisk": "disk warnings",
+  "feed.quiet.usage": "Usage notices",
+  "feed.quiet.traffic": "Traffic notices",
+  "feed.quiet.fleet": "Fleet notices",
+  "feed.quiet.paceStretch": "break reminders",
+  "feed.quiet.paceNight": "late-night reminders",
+  "feed.quiet.habits": "routine suggestions",
+  "feed.command.counts": "Eris: what came of what she said first"
 }
