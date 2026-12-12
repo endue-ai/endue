@@ -38,7 +38,9 @@ test("the first spoken reply asks before the voice is downloaded, and Settings s
   await offer.getByRole("button", { name: "새 음성 모델이 나와도 다시 묻지 않기" }).click();
   await expect(offer).toHaveCount(0);
 
-  await page.evaluate(() => window.__shell.desk.runtime.commands.run("desk.settings.open"));
+  await page.evaluate(() =>
+    window.__shell.desk.runtime.commands.run("desk.settings.open", { section: "voice" }),
+  );
   const settings = page.locator(".desk-settings");
   const voice = settings.getByRole("combobox", { name: "Eris 음성" });
   const never = settings.getByRole("checkbox", { name: "새 음성 모델이 나와도 다시 묻지 않기" });

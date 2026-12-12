@@ -36,6 +36,10 @@ const DRAWN = new Set([
   "desk.notify.dnd",
   "desk.wallpaper.scene",
   "desk.eris.approvals",
+  // Settings › Eris voice (eris-voice.ts).
+  "desk.eris.hey",
+  "desk.eris.follow-up",
+  "desk.eris.earcons",
   // Settings › Hand gestures (hands.ts).
   "desk.hands.enabled",
   "desk.hands.sensitivity",

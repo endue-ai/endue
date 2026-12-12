@@ -8,6 +8,10 @@
 import type { ShellCtx } from "../shell/context";
 
 export const HEY_SETTING = "desk.eris.hey";
+/** Listening on or off, as the rail's button; defined where the desk hears her name. */
+export const LISTEN = "desk.eris.listen";
+/** Her name forgotten and learned again from three sayings; defined where the desk hears it. */
+export const RELEARN = "desk.eris.relearn";
 
 /** The desks whose microphone question is open now. */
 const asking = new WeakSet<ShellCtx>();

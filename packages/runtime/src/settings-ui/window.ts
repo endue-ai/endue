@@ -11,6 +11,7 @@ import { type ConnectionsFocus, mountConnections } from "./connections";
 import { type SettingsLanguage, settingsText } from "./copy";
 import { appSettings, coreSettings, declaredSearch } from "./declared";
 import { hearingSettings } from "./eris-hearing-row";
+import { mountErisVoiceSettings } from "./eris-voice";
 import { voiceSettings } from "./eris-voice-row";
 import { FIND as FIND_SETTINGS, revealRow, settingsResults } from "./find";
 import { mountHandsSettings } from "./hands";
@@ -62,6 +63,7 @@ export function installSettingsWindow(
   let hearing: ReturnType<typeof hearingSettings> | undefined;
   let keyboard: ReturnType<typeof mountKeyboard> | undefined;
   let hands: ReturnType<typeof mountHandsSettings> | undefined;
+  let eris: ReturnType<typeof mountErisVoiceSettings> | undefined;
   let connections: ReturnType<typeof mountConnections> | undefined;
   let market: ReturnType<typeof mountMarket> | undefined;
   let account: ReturnType<typeof mountAccount> | undefined;
@@ -69,9 +71,9 @@ export function installSettingsWindow(
   // Who is signed in to endue, first in the sidebar: its one way to the account's settings (#993).
   const identity = mountAccountIdentity(ctx.bridge, language, () => navigate("account"));
   const panels = () => {
-    for (const pane of [voice, hearing, keyboard, hands, connections, market, account])
+    for (const pane of [voice, hearing, keyboard, hands, eris, connections, market, account])
       pane?.dispose();
-    voice = hearing = keyboard = hands = connections = market = account = undefined;
+    voice = hearing = keyboard = hands = eris = connections = market = account = undefined;
   };
   const close = () => {
     if (!dialog.open) return;
@@ -210,6 +212,13 @@ export function installSettingsWindow(
         hands = mountHandsSettings({ settings, commands, language });
         return [hands.el];
       }
+      if (selected === "voice") {
+        voice = ctx.voice && voiceSettings(ctx.voice, language);
+        hearing = ctx.hearing && hearingSettings(ctx.hearing, language);
+        const more = [voice?.el, hearing?.el].filter((el) => el !== undefined);
+        eris = mountErisVoiceSettings({ settings, commands, language, navigate, more });
+        return [eris.el];
+      }
       if (selected === "connections") {
         connections = mountConnections({ bridge: ctx.bridge, language, focus });
         return [connections.el];
@@ -225,14 +234,10 @@ export function installSettingsWindow(
       const declared = { hub, preferences, language };
       if (selected === "apps")
         return [appSettings({ ...declared, query: search.value, openApps: appList() })];
-      if (selected === "general" && ctx.voice) voice = voiceSettings(ctx.voice, language);
-      if (selected === "general" && ctx.hearing) hearing = hearingSettings(ctx.hearing, language);
       const general =
         selected === "general"
           ? [
               languageRow({ settings, preferences, language }),
-              ...(voice ? [voice.el] : []),
-              ...(hearing ? [hearing.el] : []),
               coreSettings(declared),
               initFileRow(ctx.bridge, language),
             ]

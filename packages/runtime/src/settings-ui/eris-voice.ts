@@ -1,0 +1,137 @@
+/**
+ * Settings › Eris voice (ADR 0603): one place for how Eris hears and answers. Listening and
+ * learning her name again run the commands her figure defines where the desk hears her name
+ * (`desk.eris.listen`, `desk.eris.relearn`), so the row and the rail's button are one switch; the
+ * follow-up window (ADR 0601) and her earcons (ADR 0602) are the desk's own settings, read and
+ * written here as everywhere else; her voice and hearing models' rows move here from General; the
+ * approval level stays in General, one link away. Only the person changes these: an agent writes
+ * its own settings, never the desk's.
+ */
+import type { Commands } from "../commands";
+import { EARCONS_SETTING } from "../eris/earcons";
+import { FOLLOW_UP_SETTING, followUpOf } from "../eris/follow";
+import { HEY_SETTING, LISTEN, RELEARN } from "../eris/hey";
+import type { Settings } from "../settings";
+import { h } from "../shell/dom";
+import { type SettingsCopy, type SettingsLanguage, settingsText } from "./copy";
+import { settingsIcon } from "./icons";
+import type { SettingsSection } from "./panels";
+
+/** The follow-up lengths offered, in seconds; 0 is off. */
+export const FOLLOW_UP_CHOICES = [0, 5, 8, 15] as const;
+
+export interface ErisVoiceOptions {
+  settings: Settings;
+  commands: Pick<Commands, "has" | "run">;
+  language: SettingsLanguage;
+  navigate(section: SettingsSection): void;
+  /** Her voice and hearing models' rows, where this desk has them. */
+  more?: HTMLElement[];
+}
+
+export function mountErisVoiceSettings(options: ErisVoiceOptions): {
+  el: HTMLElement;
+  dispose(): void;
+} {
+  const { settings, commands, language } = options;
+  const tr = (key: SettingsCopy, n?: number) =>
+    settingsText(language, key).replace("{n}", String(n ?? ""));
+  const row = (key: string, title: SettingsCopy, hint: SettingsCopy, control: HTMLElement) =>
+    h(
+      "div",
+      { class: "settings-row", "data-setting": key },
+      h("div", { class: "settings-row-label" }, h("span", {}, tr(title)), h("p", {}, tr(hint))),
+      control,
+    );
+  const toggle = (key: string, title: SettingsCopy, on: boolean, flip: (on: boolean) => void) => {
+    const el = h("input", {
+      type: "checkbox",
+      class: "desk-check",
+      role: "switch",
+      "aria-label": tr(title),
+      "data-key": key,
+      onChange: () => flip(el.checked),
+    });
+    el.checked = on;
+    return el;
+  };
+  const rows: HTMLElement[] = [];
+  // Where the desk hears her name: her figure defines the commands.
+  if (commands.has(LISTEN)) {
+    const listen = toggle(
+      "eris-listen",
+      "erisListen",
+      settings.get<unknown>(HEY_SETTING) === true,
+      (on) => {
+        // The command asks for the microphone; the switch shows what came of it.
+        if (on !== (settings.get<unknown>(HEY_SETTING) === true))
+          void commands.run(LISTEN).catch(() => {});
+      },
+    );
+    rows.push(row(HEY_SETTING, "erisListen", "erisListenHint", listen));
+  }
+  if (commands.has(RELEARN)) {
+    const learn = h(
+      "button",
+      {
+        class: "btn btn-xs btn-outline",
+        type: "button",
+        "data-key": "eris-relearn",
+        onClick: () => void commands.run(RELEARN).catch(() => {}),
+      },
+      tr("erisNameLearn"),
+    );
+    rows.push(row("eris-name", "erisName", "erisNameHint", learn));
+  }
+  const follow = h(
+    "select",
+    {
+      class: "input",
+      "aria-label": tr("erisFollowUp"),
+      "data-key": "eris-follow-up",
+      onChange: () => settings.set(FOLLOW_UP_SETTING, Number(follow.value)),
+    },
+    FOLLOW_UP_CHOICES.map((n) =>
+      h("option", { value: String(n) }, n === 0 ? tr("erisFollowUpOff") : tr("erisSeconds", n)),
+    ),
+  );
+  follow.value = String(followUpOf(settings.get<unknown>(FOLLOW_UP_SETTING)));
+  rows.push(row(FOLLOW_UP_SETTING, "erisFollowUp", "erisFollowUpHint", follow));
+  const sounds = toggle(
+    "eris-earcons",
+    "erisEarcons",
+    settings.get<unknown>(EARCONS_SETTING) !== false,
+    (on) => settings.set(EARCONS_SETTING, on),
+  );
+  rows.push(row(EARCONS_SETTING, "erisEarcons", "erisEarconsHint", sounds));
+  const approvals = h(
+    "button",
+    { class: "settings-link", type: "button", onClick: () => options.navigate("general") },
+    h("span", { class: "settings-category-icon general" }, settingsIcon("general")),
+    h("span", {}, tr("erisApprovalsLink")),
+    settingsIcon("chevron", 14),
+  );
+  // What changes elsewhere (the rail's button, the settings file) shows here at once.
+  const off = settings.onChange((keys) => {
+    if (keys.includes(FOLLOW_UP_SETTING))
+      follow.value = String(followUpOf(settings.get<unknown>(FOLLOW_UP_SETTING)));
+    if (keys.includes(EARCONS_SETTING))
+      sounds.checked = settings.get<unknown>(EARCONS_SETTING) !== false;
+    const listen = el.querySelector<HTMLInputElement>('[data-key="eris-listen"]');
+    if (keys.includes(HEY_SETTING) && listen)
+      listen.checked = settings.get<unknown>(HEY_SETTING) === true;
+  });
+  const el = h(
+    "div",
+    { class: "settings-panel-body settings-eris" },
+    h(
+      "section",
+      { class: "settings-group" },
+      h("h3", {}, tr("voice")),
+      h("div", { class: "settings-group-rows" }, rows),
+    ),
+    ...(options.more ?? []),
+    approvals,
+  );
+  return { el, dispose: off };
+}

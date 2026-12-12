@@ -10,6 +10,7 @@ const SIZES = [
 const SECTIONS = [
   "account",
   "general",
+  "voice",
   "appearance",
   "keyboard",
   "hands",
