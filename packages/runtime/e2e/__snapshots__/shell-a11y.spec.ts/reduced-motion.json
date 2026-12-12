@@ -1141,79 +1141,61 @@
      "aria-label": "Status",
      "box": [
       1372,
-      291,
+      315,
       52,
-      318
+      270
      ],
      "style": {
       "background": "rgb(29, 28, 25)",
       "border": "solid rgb(50, 48, 43)",
-      "transform": "matrix(1, 0, 0, 1, 0, -159)"
+      "transform": "matrix(1, 0, 0, 1, 0, -135)"
      },
      "children": [
       {
        "tag": "button",
-       "class": "icon-button rail-button",
-       "aria-label": "두뇌 · 로컬 · llama-3.2-3b",
+       "class": "icon-button rail-button rail-tile",
+       "aria-label": "09:00 · 2026년 10월 28일 수요일",
        "aria-expanded": "false",
-       "data-rail": "brain",
+       "data-rail": "clock",
        "box": [
-        1380,
-        299,
-        36,
-        36
+        1376,
+        323,
+        44,
+        44
        ],
        "style": {
         "border": "solid rgba(0, 0, 0, 0)"
        },
        "children": [
         {
-         "tag": "svg",
-         "icon": "brain"
+         "tag": "span",
+         "class": "rail-value",
+         "style": {
+          "color": "rgb(243, 241, 236)"
+         },
+         "text": "09:00"
         },
         {
          "tag": "span",
-         "class": "dot dot-success rail-dot",
+         "class": "rail-word",
          "style": {
-          "background": "rgb(76, 175, 80)",
           "color": "rgb(179, 175, 165)"
-         }
+         },
+         "text": "수"
         }
        ]
       },
       {
        "tag": "button",
-       "class": "icon-button rail-button",
-       "aria-label": "Eris가 보는 것 · 3",
-       "aria-expanded": "false",
-       "data-rail": "sees",
-       "box": [
-        1380,
-        339,
-        36,
-        36
-       ],
-       "style": {
-        "border": "solid rgba(0, 0, 0, 0)"
-       },
-       "children": [
-        {
-         "tag": "svg",
-         "icon": "eye"
-        }
-       ]
-      },
-      {
-       "tag": "button",
-       "class": "icon-button rail-button",
+       "class": "icon-button rail-button rail-tile",
        "aria-label": "작업 · 진행 2 · 대기 1",
        "aria-expanded": "false",
-       "data-rail": "tasks",
+       "data-rail": "progress",
        "box": [
-        1380,
-        379,
-        36,
-        36
+        1376,
+        371,
+        44,
+        44
        ],
        "style": {
         "border": "solid rgba(0, 0, 0, 0)"
@@ -1221,17 +1203,24 @@
        "children": [
         {
          "tag": "svg",
-         "icon": "tasks"
+         "class": "rail-amount",
+         "icon": null
         },
         {
          "tag": "span",
-         "class": "badge rail-badge",
+         "class": "rail-value",
          "style": {
-          "background": "rgb(35, 33, 30)",
-          "color": "rgb(179, 175, 165)",
-          "border": "solid rgba(0, 0, 0, 0)"
+          "color": "rgb(243, 241, 236)"
          },
          "text": "3"
+        },
+        {
+         "tag": "span",
+         "class": "rail-word",
+         "style": {
+          "color": "rgb(179, 175, 165)"
+         },
+         "text": "작업"
         }
        ]
       },
@@ -1246,59 +1235,50 @@
       },
       {
        "tag": "button",
-       "class": "icon-button rail-button",
-       "aria-label": "다른 데스크 · 1",
-       "aria-expanded": "false",
-       "data-rail": "desks",
+       "class": "icon-button rail-button rail-tile",
+       "aria-label": "알림 · 새 알림 0개",
+       "data-rail": "notify",
        "box": [
-        1380,
+        1376,
         432,
-        36,
-        36
+        44,
+        44
        ],
        "style": {
         "border": "solid rgba(0, 0, 0, 0)"
        },
        "children": [
         {
-         "tag": "svg",
-         "icon": "link"
-        }
-       ]
-      },
-      {
-       "tag": "button",
-       "class": "icon-button rail-button",
-       "aria-label": "도구 격리 · 쉬는 중",
-       "aria-expanded": "false",
-       "data-rail": "vm",
-       "box": [
-        1380,
-        472,
-        36,
-        36
-       ],
-       "style": {
-        "border": "solid rgba(0, 0, 0, 0)"
-       },
-       "children": [
+         "tag": "span",
+         "class": "rail-value is-glyph",
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "bell"
+          }
+         ]
+        },
         {
-         "tag": "svg",
-         "icon": "box"
+         "tag": "span",
+         "class": "rail-word",
+         "style": {
+          "color": "rgb(179, 175, 165)"
+         },
+         "text": "알림"
         }
        ]
       },
       {
        "tag": "button",
-       "class": "icon-button rail-button is-on",
+       "class": "icon-button rail-button rail-tile is-on",
        "aria-label": "듣기 · 핸즈프리, 말로 이 컴퓨터를 조작",
        "aria-pressed": "true",
        "data-rail": "listen",
        "box": [
-        1380,
-        512,
-        36,
-        36
+        1376,
+        480,
+        44,
+        44
        ],
        "style": {
         "background": "rgb(53, 50, 45)",
@@ -1306,16 +1286,22 @@
        },
        "children": [
         {
-         "tag": "svg",
-         "icon": "mic"
+         "tag": "span",
+         "class": "rail-value is-glyph",
+         "children": [
+          {
+           "tag": "svg",
+           "icon": "mic"
+          }
+         ]
         },
         {
          "tag": "span",
-         "class": "dot dot-active rail-dot",
+         "class": "rail-word",
          "style": {
-          "background": "rgb(95, 208, 190)",
           "color": "rgb(179, 175, 165)"
-         }
+         },
+         "text": "듣는 중"
         }
        ]
       },
@@ -1336,7 +1322,7 @@
        "data-rail": "arrange",
        "box": [
         1380,
-        565,
+        541,
         36,
         36
        ],
@@ -2018,6 +2004,34 @@
     {
      "tag": "div",
      "class": "surfaces",
+     "style": {
+      "color": "rgb(243, 241, 236)"
+     }
+    }
+   ]
+  },
+  {
+   "tag": "section",
+   "class": "popover eris-briefing",
+   "role": "status",
+   "aria-live": "polite",
+   "hidden": "",
+   "style": {
+    "display": "none",
+    "background": "rgb(42, 40, 36)",
+    "border": "solid rgb(50, 48, 43)"
+   },
+   "children": [
+    {
+     "tag": "p",
+     "class": "pop-title eris-briefing-title",
+     "style": {
+      "color": "rgb(179, 175, 165)"
+     }
+    },
+    {
+     "tag": "ul",
+     "class": "eris-briefing-rows",
      "style": {
       "color": "rgb(243, 241, 236)"
      }

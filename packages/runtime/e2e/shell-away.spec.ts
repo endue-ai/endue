@@ -236,7 +236,7 @@ test.describe("a window that fills the whole app", () => {
     await expect(part(page, ".rail")).toBeVisible();
     await expect(part(page, ".map-strip")).toBeVisible();
     await expect.poll(() => places(page, [".map-strip"])).toEqual({ ".map-strip": [1214, 836] });
-    await page.locator('.rail [data-rail="tasks"]').click();
+    await page.locator('.rail [data-rail="clock"]').click();
     await page.mouse.move(700, 400);
     await page.waitForTimeout(700);
     await expect(part(page, ".rail")).toBeVisible();
@@ -246,12 +246,12 @@ test.describe("a window that fills the whole app", () => {
     // The keyboard's focus on one of its buttons keeps it too, until the focus moves on.
     await page.mouse.move(1437, 400);
     await expect(part(page, ".rail")).toBeVisible();
-    await page.locator('.rail [data-rail="tasks"]').focus();
+    await page.locator('.rail [data-rail="clock"]').focus();
     await page.keyboard.press("ArrowDown");
     await page.mouse.move(700, 400);
     await page.waitForTimeout(700);
     await expect(part(page, ".rail")).toBeVisible();
-    await page.locator('.rail [data-rail="tasks"]').blur();
+    await page.locator('.rail [data-rail="clock"]').blur();
     await expect(part(page, ".rail")).toBeHidden();
 
     // The top edge: the profile switcher, the desktops and Eris; the bottom: the talk pill.

@@ -48,8 +48,8 @@ const PARTS: ReadonlyArray<readonly [selector: string, side: Edge | "nearest"]> 
 
 /** The popovers that belong to each edge's parts: one open keeps its part in sight. */
 const OPEN: Record<Edge, readonly Popover[]> = {
-  left: ["agents-more", "shortcuts", "shortcut-menu", "account", "attention"],
-  right: ["brain", "sees", "tasks", "desks", "vm", "listen", "arrange", "drawer"],
+  left: ["agents-more", "shortcuts", "shortcut-menu", "account", "attention", "brain"],
+  right: ["clock", "timer", "progress", "notify", "sound", "power", "listen", "arrange", "drawer"],
   top: ["mode-menu", "desktop-menu", "desktops-overview"],
   bottom: [],
 };
