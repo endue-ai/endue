@@ -140,6 +140,14 @@ impl Core {
             &Target::None,
         )?;
         let paths = desk_sys::search::search(&params.query).map_err(io_error)?;
+        json(self.system_hits(caller, paths))
+    }
+
+    /// The hits of the index's `paths` for `caller`, each kept for its `search.open` as `caller`'s.
+    /// An agent's or an MCP server's never holds the desk's own folders, which `fs.*` refuses it
+    /// too (`fs_reach`, ADR 0663): only a path and a kind, never what the file holds.
+    fn system_hits(&self, caller: &str, paths: Vec<PathBuf>) -> SearchQueryResult {
+        let kept_out = not_the_persons(caller);
         let mut recent = self
             .search_results
             .lock()
@@ -147,7 +155,7 @@ impl Core {
         let mut seen = HashSet::new();
         let mut hits = Vec::new();
         for path in paths {
-            if !seen.insert(path.clone()) {
+            if !seen.insert(path.clone()) || (kept_out && self.private(&path)) {
                 continue;
             }
             recent.next += 1;
@@ -180,7 +188,15 @@ impl Core {
         while recent.paths.len() > 512 {
             recent.paths.pop_front();
         }
-        json(SearchQueryResult { hits })
+        SearchQueryResult { hits }
+    }
+
+    /// Whether `path` lies in one of the desk's own folders, as written or as the disk resolves it.
+    fn private(&self, path: &std::path::Path) -> bool {
+        let place = crate::fs_reach::real(path);
+        self.private_dirs
+            .iter()
+            .any(|dir| place.starts_with(dir) || path.starts_with(dir))
     }
 
     pub(crate) fn search_open(&self, caller: &str, params: SearchOpenParams) -> Answer {
@@ -206,7 +222,7 @@ impl Core {
                 )
             })?;
         // An agent's or an MCP server's open only shows the file: the person opens it.
-        let how = if crate::agents::agent_of(caller).is_some() || caller.starts_with("mcp:") {
+        let how = if not_the_persons(caller) {
             desk_sys::search::Opening::Reveal
         } else {
             desk_sys::search::opening(&path)
@@ -214,6 +230,11 @@ impl Core {
         desk_sys::search::open(&path, how).map_err(io_error)?;
         json(serde_json::json!({}))
     }
+}
+
+/// An agent or an MCP server: a caller that acts for the person without being their own hand.
+fn not_the_persons(caller: &str) -> bool {
+    crate::agents::agent_of(caller).is_some() || caller.starts_with("mcp:")
 }
 
 fn rank(hit: &SearchHit, text: &str, query: &str, words: &[&str]) -> Option<u8> {
@@ -294,5 +315,34 @@ mod tests {
             core.search_open("a", params).unwrap_err().code,
             ErrorCode::NotFound
         );
+    }
+
+    #[test]
+    fn an_agents_system_results_never_hold_the_desks_own_folders() {
+        let base = std::env::temp_dir().join(format!("desk-search-{}", std::process::id()));
+        let (data, docs) = (base.join("data"), base.join("Documents"));
+        std::fs::create_dir_all(&data).unwrap();
+        std::fs::create_dir_all(&docs).unwrap();
+        let (own, theirs) = (data.join("passport.json"), docs.join("passport.pdf"));
+        std::fs::write(&own, "{}").unwrap();
+        std::fs::write(&theirs, "%PDF").unwrap();
+        let core = Core::new(Roots { home: base.clone() }).with_private_dirs(vec![data.clone()]);
+        let titles = |caller: &str| {
+            core.system_hits(caller, vec![own.clone(), theirs.clone(), data.join("x")])
+                .hits
+                .into_iter()
+                .map(|hit| (hit.title, hit.detail.unwrap_or_default(), hit.kind))
+                .collect::<Vec<_>>()
+        };
+        let paper = (
+            "passport.pdf".to_owned(),
+            theirs.to_string_lossy().into_owned(),
+            desk_bridge::SearchKind::File,
+        );
+        assert_eq!(titles("agent:eris"), vec![paper.clone()]);
+        assert_eq!(titles("mcp:tools"), vec![paper]);
+        // The palette is the person's own hand: it finds what they search for.
+        assert_eq!(titles("palette").len(), 3);
+        std::fs::remove_dir_all(&base).unwrap();
     }
 }
