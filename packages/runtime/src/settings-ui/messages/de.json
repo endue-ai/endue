@@ -52,7 +52,7 @@
   "settingsUi.erisFollowUpOff": "Aus",
   "settingsUi.erisSeconds": "{n} Sekunden",
   "settingsUi.erisEarcons": "Töne",
-  "settingsUi.erisEarconsHint": "Ein kurzer Ton, wenn sie aufwacht, ein Klick, wenn ein Befehl lief, ein tiefer Ton, wenn nichts gefunden wurde, zwei Töne, wenn sie auf Ihr Ja oder eine Nummer wartet.",
+  "settingsUi.erisEarconsHint": "Ein kurzer Ton, wenn sie aufwacht, ein Klick, wenn ein Befehl lief, ein tiefer Ton, wenn nichts gefunden wurde, zwei Töne, wenn sie auf Ihr Ja oder eine Nummer wartet. Im Gespräch: zwei fallende Töne, wenn sie Sie gehört hat, ein leiser Puls, während sie nachdenkt, zwei steigende Töne, wenn sie antwortet.",
   "settingsUi.erisHud": "HUD über anderen Apps",
   "settingsUi.erisHudHint": "Wenn Zuhören an ist und Sie in einer anderen App arbeiten, zeigt ein kleines Feld, was Eris gehört und getan hat, die zu sagende Nummer und die Auswahl. Ziehen Sie es, wohin Sie möchten; die Stelle wird je Bildschirm gemerkt.",
   "settingsUi.erisHudReset": "Wieder nach oben",

@@ -1,0 +1,5 @@
+{
+  "target": "BridgeRequest",
+  "description": "the runtime does again what the last undo took back",
+  "instance": { "id": 42, "method": "brain.undo", "params": { "redo": true } }
+}

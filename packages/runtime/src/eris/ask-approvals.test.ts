@@ -36,7 +36,9 @@ describe("agents' held calls, asked in words", () => {
     await settle(d);
     d.emit({ event: "perm.approval", data: approval("a-1") });
     d.emit({ event: "perm.approval", data: approval("a-2") });
-    expect(d.said.at(-1)).toBe("Codex wants to run “Add a note”: example.notes.add. Shall it?");
+    expect(d.said.at(-1)).toBe(
+      "Codex wants to run “Add a note”: example.notes.add. Shall it? It can’t be undone.",
+    );
     await answerAsk(d.ctx, "yes");
     expect(d.calls("perm.approve")).toEqual([{ approvalId: "a-1", answer: "once", scope: MANAGE }]);
     await settle(d);

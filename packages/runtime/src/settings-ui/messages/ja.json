@@ -52,7 +52,7 @@
   "settingsUi.erisFollowUpOff": "オフ",
   "settingsUi.erisSeconds": "{n} 秒",
   "settingsUi.erisEarcons": "効果音",
-  "settingsUi.erisEarconsHint": "目覚めると短い音、コマンドが実行されるとクリック、見つからないと低い音、確認や番号を待つと2回鳴ります。",
+  "settingsUi.erisEarconsHint": "目覚めると短い音、コマンドが実行されるとクリック、見つからないと低い音、確認や番号を待つと2回鳴ります。会話中は、聞き終えると下がる2音、考えている間はやわらかな脈打つ音、答える直前に上がる2音が鳴ります。",
   "settingsUi.erisHud": "ほかのアプリの上の HUD",
   "settingsUi.erisHudHint": "聞き取りがオンでほかのアプリを使っているとき、Eris が聞いたこととしたこと、言う番号、選択肢を小さなパネルに表示します。好きな場所にドラッグでき、ディスプレイごとに覚えます。",
   "settingsUi.erisHudReset": "上に戻す",
