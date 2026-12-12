@@ -2,13 +2,14 @@
 //! appearance it is set to, answers the power it was given, and records every change and act as a
 //! [`Call`]; it checks a screenshot's target as the OS system does. It has Wi-Fi on a network named
 //! `Home`, Bluetooth on with one connected and one paired device, brightness 70 and do-not-disturb
-//! off; `lacking` makes one of its calls `unsupported`, as the OS's are where it has no way.
+//! off, and no disk it can read until `with_disk`; `lacking` makes one of its calls `unsupported`,
+//! as the OS's are where it has no way.
 
 use std::sync::{Mutex, MutexGuard};
 
 use super::{
-    Act, Appearance, Bluetooth, BluetoothDevice, MAX_VOLUME, Pane, Power, Sound, System, Wifi,
-    check_shot, no_way,
+    Act, Appearance, Bluetooth, BluetoothDevice, Disk, MAX_VOLUME, Pane, Power, Sound, System,
+    Wifi, check_shot, no_way,
 };
 use crate::Error;
 
@@ -37,6 +38,7 @@ struct Inner {
     bluetooth: Bluetooth,
     brightness: u8,
     focus: bool,
+    disk: Option<Disk>,
     lacking: Vec<&'static str>,
     calls: Vec<Call>,
 }
@@ -76,6 +78,7 @@ impl Default for FakeSystem {
                 },
                 brightness: 70,
                 focus: false,
+                disk: None,
                 lacking: Vec::new(),
                 calls: Vec::new(),
             }),
@@ -91,6 +94,12 @@ impl FakeSystem {
     /// Answer `power` from now on.
     pub fn with_power(self, power: Power) -> Self {
         self.inner().power = power;
+        self
+    }
+
+    /// Answer `disk` from now on.
+    pub fn with_disk(self, disk: Disk) -> Self {
+        self.inner().disk = Some(disk);
         self
     }
 
@@ -236,5 +245,12 @@ impl System for FakeSystem {
     fn open_pane(&self, pane: Pane) -> Result<(), Error> {
         self.has("open_pane")?.calls.push(Call::Pane(pane));
         Ok(())
+    }
+
+    fn disk(&self) -> Result<Disk, Error> {
+        match self.has("disk")?.disk {
+            Some(disk) => Ok(disk),
+            None => no_way("reading the disk"),
+        }
     }
 }

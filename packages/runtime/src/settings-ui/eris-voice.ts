@@ -7,8 +7,10 @@
  * approval level stays in General, one link away. Her HUD over other apps (ADR 0604) has its
  * switch here, and a row that puts it back at the top centre. What she sees of the app in front
  * with each line (ADR 0615) has its switch and the apps kept out of it, as a group of its own; her
- * manner (ADR 0616), how she addresses the person and how much she says, another.
- * Only the person changes these: an agent writes its own settings, never the desk's.
+ * manner (ADR 0616), how she addresses the person and how much she says, another. Speaking first
+ * (ADR 0625) is the group of her feed's switches (`eris-feed.ts`); Briefing (ADR 0626) is how she
+ * opens the day and closes it (`eris-briefing.ts`). Only the person changes these: an agent writes
+ * its own settings, never the desk's.
  */
 import type { Commands } from "../commands";
 import {
@@ -25,6 +27,8 @@ import { HUD_RESET, HUD_SETTING } from "../eris/hud";
 import type { Settings } from "../settings";
 import { h } from "../shell/dom";
 import { type SettingsCopy, type SettingsLanguage, settingsText } from "./copy";
+import { mountBriefingSettings } from "./eris-briefing";
+import { mountFeedSettings } from "./eris-feed";
 import { settingsIcon } from "./icons";
 import type { SettingsSection } from "./panels";
 
@@ -219,6 +223,10 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
     if (keys.includes(HEY_SETTING) && listen)
       listen.checked = settings.get<unknown>(HEY_SETTING) === true;
   });
+  // What she says before she is asked (ADR 0625).
+  const feed = mountFeedSettings(settings, language);
+  // How she opens the day and closes it (ADR 0626).
+  const briefing = mountBriefingSettings(settings, commands, language);
   const el = h(
     "div",
     { class: "settings-panel-body settings-eris" },
@@ -240,8 +248,17 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
       h("h3", {}, tr("erisSees")),
       h("div", { class: "settings-group-rows" }, seen),
     ),
+    feed.el,
+    briefing.el,
     ...(options.more ?? []),
     approvals,
   );
-  return { el, dispose: off };
+  return {
+    el,
+    dispose: () => {
+      off();
+      feed.dispose();
+      briefing.dispose();
+    },
+  };
 }

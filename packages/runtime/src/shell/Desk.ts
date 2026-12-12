@@ -10,12 +10,14 @@
 import type { BridgeClient } from "@endue-ai/bridge";
 import type { AppHostOptions } from "../apps";
 import type { ShellBridge } from "../bridge/types";
+import { mountBriefing } from "../briefing/mount";
 import { type Clock, realClock } from "../clock";
 import { mountAsks } from "../eris/ask-mount";
 import { type ErisHandle, mountEris } from "../eris/Eris";
 import { mountHalt } from "../eris/halt";
 import { mountHelpers } from "../eris/helpers-panel";
 import { mountSpeakUp } from "../eris/speak-up";
+import { mountFeed } from "../feed/speak";
 import { runGesture } from "../gesture";
 import { installHands } from "../hands/control";
 import { detectPlatform, type Platform } from "../input";
@@ -246,6 +248,8 @@ export function mountDesk(options: DeskOptions): Desk {
   // An app that started asleep (ADR 0070) wakes when a window of the desktop in front places it.
   const placed = wakePlaced(ctx);
   const restored = keepShell(ctx, placed);
+  // She opens the day and closes it, with a card at the top of the desk (ADR 0626).
+  const briefing = mountBriefing(ctx, options.core, { root });
   const offs = [
     defineCommands(ctx),
     // Eris sees the windows (ADR 0109): desk.windows.list answers what the composer sends.
@@ -255,9 +259,15 @@ export function mountDesk(options: DeskOptions): Desk {
     defineLocalAgentCommands(ctx),
     mountHelpers(modeLayer, ctx),
     // She speaks up as the profile says, and stands heads-up while something waits (ADR 0502).
-    mountSpeakUp(ctx, options.core, { ready: runtime.apps?.ready ?? runtime.ready }),
+    mountSpeakUp(ctx, options.core, {
+      ready: runtime.apps?.ready ?? runtime.ready,
+      briefingDue: briefing.due,
+    }),
+    // She tells what matters before she is asked, when the moment allows it (ADR 0625).
+    mountFeed(ctx, options.core),
     // "Stop everything" and "resume" (JV-10): what the core stopped, said and noticed.
     mountHalt(ctx, options.core),
+    briefing.dispose,
     // What waits for the person's word she asks, and hears the answer in words (ADR 0621).
     mountAsks(ctx, options.core),
     watchLocalAgents(ctx),

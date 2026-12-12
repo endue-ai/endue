@@ -24,6 +24,7 @@ import { mannerOf } from "./manner";
 import { mindOf } from "./mind";
 import { defineModelCommands } from "./model";
 import { voiceIf } from "./mouth";
+import { answerOffer } from "./offer";
 import { atWork, Pace, pillOf, placeOf, Rest, roomOf, showRest, watchCard } from "./rest";
 import { SoulText } from "./SoulText";
 import { mountSaid } from "./said";
@@ -164,8 +165,8 @@ export function mountEris(
     // A spoken line runs the same agentic loop as a typed one, so its hand-offs are drawn too
     // (ADR 0089), and she speaks once every errand is back.
     answer: async (text) => {
-      // An answer to what she asked goes to her question, not to a new turn (ADR 0621).
-      const answered = answerAsk(ctx, text);
+      // An answer to what she asked (ADR 0621), else to what she offered (ADR 0625), is no new turn.
+      const answered = answerAsk(ctx, text) ?? answerOffer(ctx, text);
       if (answered) return { text: await answered };
       if (wantsHelpers(text)) {
         await ctx.runtime.commands.run("desk.eris.helpers");

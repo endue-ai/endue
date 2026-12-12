@@ -6,7 +6,8 @@
  * each failed run, and each result that is ready (a routine run or a helper done), she
  * says first or not as `manner.interrupt` says, holding what do-not-disturb holds until it ends
  * (`manner.ts`). A line that comes while she listens or thinks waits until she is idle. At the
- * first show of a day she says the profile's greeting. Her lines are spoken aloud only when the
+ * first show of a day she says the profile's greeting, unless the morning briefing is due and opens
+ * with it (ADR 0626). Her lines are spoken aloud only when the
  * profile's `manner.voice` is on.
  */
 import type {
@@ -36,6 +37,8 @@ export interface SpeakUpOptions {
   ready?: Promise<unknown>;
   /** Say a line aloud (the desk's voice by default); called only while her voice is on. */
   speak?: Parameters<typeof voiceIf>[1];
+  /** Whether the morning briefing is due: it opens with the greeting, so this one waits (ADR 0626). */
+  briefingDue?: () => boolean;
 }
 
 type Ctx = Pick<ShellCtx, "store" | "eris" | "wall" | "bridge" | "runtime">;
@@ -125,7 +128,7 @@ export function mountSpeakUp(
   const greet = async () => {
     if (greeting || doc?.visibilityState === "hidden" || dnd().on) return;
     const manner = mannerOf(store.get());
-    if (!greetingDue(manner, undefined, ctx.wall())) return;
+    if (!greetingDue(manner, undefined, ctx.wall()) || options.briefingDue?.()) return;
     greeting = true;
     try {
       const last = await ctx.bridge.storage.get<string>(GREETED_KEY).catch(() => undefined);

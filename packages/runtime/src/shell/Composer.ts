@@ -15,6 +15,7 @@ import { mountErrands } from "../eris/errand";
 import { centre, erisAt } from "../eris/errand-targets";
 import type { Point } from "../eris/errand-thread";
 import { SAY_TO_ERIS } from "../eris/look";
+import { answerOffer } from "../eris/offer";
 import { trailsOf, type Way } from "../eris/trail";
 import { runGesture } from "../gesture";
 import { GESTURES, routeOf } from "../propose/route";
@@ -243,8 +244,8 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx, attached = new A
       await toAgent(address, text);
       return;
     }
-    // An answer to what Eris asked goes to her question, not to her as a new line (ADR 0621).
-    const answered = answerAsk(ctx, text);
+    // An answer to what Eris asked (ADR 0621), else to what she offered (ADR 0625), is no new line.
+    const answered = answerAsk(ctx, text) ?? answerOffer(ctx, text);
     if (answered) return void answered.then((back) => ctx.eris.say(back));
     const to = route(text);
     if (GESTURES[to.to]) {
