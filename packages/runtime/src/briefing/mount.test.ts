@@ -220,7 +220,14 @@ describe("Eris's briefing", () => {
     expect(spoken).not.toContain("Stand-up");
     expect(spoken).toContain("10:00");
 
-    const OPEN: AttentionState = { active: [], unknown: [], voice: true, hud: true, since: "" };
+    const OPEN: AttentionState = {
+      active: [],
+      unknown: [],
+      voice: true,
+      hud: true,
+      listen: true,
+      since: "",
+    };
     const ears = desk({ room: { ...OPEN, output: "headphones" } as AttentionState });
     await ears.settle();
     expect(ears.aloud).toHaveBeenCalledWith(ears.said[0], "en");
@@ -231,5 +238,22 @@ describe("Eris's briefing", () => {
     meeting.attention.take(OPEN);
     await meeting.settle();
     expect(meeting.said).toHaveLength(1);
+  });
+
+  it("away holds the briefing until the person is back (#1350)", async () => {
+    const OPEN: AttentionState = {
+      active: [],
+      unknown: [],
+      voice: true,
+      hud: true,
+      listen: true,
+      since: "",
+    };
+    const d = desk({ room: { ...OPEN, active: ["away"], voice: false, listen: false } });
+    await d.settle();
+    expect(d.said).toEqual([]);
+    d.attention.take(OPEN);
+    await d.settle();
+    expect(d.said).toHaveLength(1);
   });
 });

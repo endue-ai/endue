@@ -5,13 +5,16 @@
   "kind": "ui",
   "entry": "ui/index.html",
   "messages": "messages",
-  "description": "Asks the person, in front of everything, when a caller requests a permission or an agent's irreversible call waits; lists every caller's grants and this session's refusals, to revoke or take back.",
+  "description": "Asks the person, in front of everything, when a caller requests a permission (an agent's irreversible call is Eris's question, answered in words, unless approval cards are on); lists every caller's grants and this session's refusals, to revoke or take back.",
   "permissions": [
     { "permission": "perm:manage" },
     { "permission": "events:subscribe", "names": ["perm.changed", "log.entry"] },
     { "permission": "log:read" },
     { "permission": "app:manage" },
-    { "permission": "cmd:invoke", "ids": ["desk.buffers.list", "desk.runs.list"] }
+    {
+      "permission": "cmd:invoke",
+      "ids": ["desk.buffers.list", "desk.runs.list", "desk.eris.ask-now"]
+    }
   ],
   "surfaces": [
     {
@@ -23,6 +26,13 @@
     }
   ],
   "contributes": {
+    "settings": {
+      "endue.permissions.approval-cards": {
+        "kind": "boolean",
+        "default": false,
+        "description": "Show a card with buttons for an agent's call that waits for approval, beside Eris's question. Off: Eris asks and you answer her in words."
+      }
+    },
     "commands": [
       {
         "id": "endue.permissions.approve",

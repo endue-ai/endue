@@ -69,4 +69,7 @@ with its turn, the command's `undo`, `readOnly` and `irreversible`, and the stac
 
 `crates/desk-core/src/core_acts.rs` (her acts), `core_acts_undo.rs` (brain.undo, brain.acts),
 `core_undo.rs` (groups), `core_voice.rs` (hands-free), `packages/runtime/src/eris/undo.ts`.
-The approval question saying "this cannot be undone" (JV-17) follows once #1288 lands.
+Her approval question (ADR 0621) ends with "It can't be undone." for a held call the desk cannot
+take back: a held command (an irreversible one, which names no undo), a spawn, a fetch, a web act,
+a click, typing, keys, a drag, a verb, a quit and a restart; a tier 3 call already says so with the
+number (`packages/runtime/src/eris/ask-words.ts`).

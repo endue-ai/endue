@@ -153,7 +153,7 @@ describe("desk.routines", () => {
     ).rejects.toThrow(/person/);
   });
 
-  it("a finished run says its answer, and a held call offers Approve and Deny", async () => {
+  it("a finished run says its answer, and a held call's notice says Eris asks, with no buttons", async () => {
     const d = desk();
     await d.hub.commands.settled();
     d.stub.emit({ event: "routines.changed", data: { routineId: "morning", run: RUN } });
@@ -162,17 +162,9 @@ describe("desk.routines", () => {
     const [held, answer] = d.notify.notifications.history();
     expect(answer).toMatchObject({ title: "Morning brief", body: "Two meetings today." });
     expect(held?.title).toBe("Morning brief waits for you: Send mail");
-    expect(held?.actions).toEqual([
-      {
-        label: "Approve",
-        command: "desk.routines.answer",
-        args: { heldId: "h-1", answer: "approve" },
-      },
-      { label: "Deny", command: "desk.routines.answer", args: { heldId: "h-1", answer: "deny" } },
-    ]);
-    if (!held) throw new Error("no held notice");
-    await d.notify.activate(held.id, true);
-    expect(d.calls).toContainEqual(["answer", { heldId: "h-1", answer: "approve" }]);
+    expect(held?.body).toMatch(/Eris asks/);
+    // Approvals are answered to Eris in words (ADR 0621), never on a button.
+    expect(held?.actions ?? []).toEqual([]);
   });
 
   it("do-not-disturb holds a run's notices, not the run", async () => {

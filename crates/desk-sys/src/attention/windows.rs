@@ -7,14 +7,22 @@
 //!   microphone's.
 //! - Presenting: the shell's notification state (presentation mode, a full-screen app or game).
 //! - The screen captured: Windows tells no app, so `None`.
+//! - Locked: the session's lock flag (`WTSSessionInfoEx`, ADR 0631); asleep: the screen saver runs.
 #![allow(unsafe_code)]
 
 use std::time::Duration;
 
+use windows::Win32::System::RemoteDesktop::{
+    WTS_CURRENT_SERVER_HANDLE, WTS_CURRENT_SESSION, WTS_SESSIONSTATE_LOCK, WTS_SESSIONSTATE_UNLOCK,
+    WTSFreeMemory, WTSINFOEXW, WTSQuerySessionInformationW, WTSSessionInfoEx,
+};
 use windows::Win32::System::SystemInformation::GetTickCount;
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
 use windows::Win32::UI::Shell::{
     QUNS_BUSY, QUNS_PRESENTATION_MODE, QUNS_RUNNING_D3D_FULL_SCREEN, SHQueryUserNotificationState,
+};
+use windows::Win32::UI::WindowsAndMessaging::{
+    SPI_GETSCREENSAVERRUNNING, SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS, SystemParametersInfoW,
 };
 use windows_registry::{CURRENT_USER, Key};
 
@@ -49,6 +57,8 @@ impl Sensor for Windows {
             camera: in_use("webcam", None),
             screen_captured: None,
             presenting: presenting(),
+            locked: locked(),
+            asleep: screen_saver(),
         }
     }
 }
@@ -107,4 +117,59 @@ fn running(key: &Key) -> bool {
     let started = key.get_u64("LastUsedTimeStart").unwrap_or(0);
     let stopped = key.get_u64("LastUsedTimeStop").unwrap_or(1);
     started > 0 && stopped == 0
+}
+
+/// Whether this session is locked; `None` where Windows does not say.
+fn locked() -> Option<bool> {
+    let mut buffer = windows::core::PWSTR::null();
+    let mut bytes = 0u32;
+    // SAFETY: Windows allocates the buffer, freed below; bytes is written.
+    unsafe {
+        WTSQuerySessionInformationW(
+            Some(WTS_CURRENT_SERVER_HANDLE),
+            WTS_CURRENT_SESSION,
+            WTSSessionInfoEx,
+            &mut buffer,
+            &mut bytes,
+        )
+    }
+    .ok()?;
+    if buffer.is_null() {
+        return None;
+    }
+    let whole = usize::try_from(bytes).is_ok_and(|n| n >= size_of::<WTSINFOEXW>());
+    // SAFETY: the buffer holds a WTSINFOEXW when it is that big; level 1 is the union's one member.
+    let flags = whole
+        .then(|| unsafe {
+            let info = &*buffer.0.cast::<WTSINFOEXW>();
+            if info.Level == 1 {
+                Some(info.Data.WTSInfoExLevel1.SessionFlags)
+            } else {
+                None
+            }
+        })
+        .flatten();
+    // SAFETY: the buffer came from WTSQuerySessionInformationW.
+    unsafe { WTSFreeMemory(buffer.0.cast()) };
+    match u32::try_from(flags?).ok()? {
+        WTS_SESSIONSTATE_LOCK => Some(true),
+        WTS_SESSIONSTATE_UNLOCK => Some(false),
+        _ => None,
+    }
+}
+
+/// Whether the screen saver runs.
+fn screen_saver() -> Option<bool> {
+    let mut running = windows::core::BOOL(0);
+    // SAFETY: running is a BOOL, which this action fills.
+    unsafe {
+        SystemParametersInfoW(
+            SPI_GETSCREENSAVERRUNNING,
+            0,
+            Some((&raw mut running).cast()),
+            SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
+        )
+    }
+    .ok()?;
+    Some(running.as_bool())
 }

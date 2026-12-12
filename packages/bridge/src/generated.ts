@@ -3804,17 +3804,19 @@ export interface AttentionState {
   active: AttentionSignal[];
   /** The signals this computer cannot tell now (no way on this OS, or nothing to read them from, as speaking while nothing listens). */
   unknown: AttentionSignal[];
-  /** Whether she may speak aloud first now: false while meeting, sharing, presenting, speaking, typing or focus holds. */
+  /** Whether she may speak aloud first now: false while meeting, sharing, presenting, speaking, typing, focus or away holds. */
   voice: boolean;
   /** Whether her HUD may show now: false while sharing holds and the desk setting eris.attention.while-sharing is nothing. */
   hud: boolean;
+  /** Whether her ear may stay open for her name (ADR 0631): false while the screen is locked or the displays sleep. */
+  listen: boolean;
   /** The meeting app's name, while meeting holds and the desk knows it. */
   app?: string;
   /** When the state last changed (RFC 3339). */
   since: string;
 }
 
-/** What the desk tells of the person: meeting (a meeting app in front, or the microphone or camera used by another app), sharing (the screen shared or recorded), presenting (another app full screen in front), speaking (a voice in the desk's own microphone), typing (keys in a burst), focus (the desk's or the OS's do-not-disturb) and idle (no input for a minute). */
+/** What the desk tells of the person: meeting (a meeting app in front, or the microphone or camera used by another app), sharing (the screen shared or recorded), presenting (another app full screen in front), speaking (a voice in the desk's own microphone), typing (keys in a burst), focus (the desk's or the OS's do-not-disturb), idle (no input for a minute) and away (no input for the away time, the desk setting eris.attention.away-after, or the screen locked or asleep; ADR 0631). */
 export type AttentionSignal =
   | "meeting"
   | "sharing"
@@ -3822,7 +3824,8 @@ export type AttentionSignal =
   | "speaking"
   | "typing"
   | "focus"
-  | "idle";
+  | "idle"
+  | "away";
 
 /** The attention state changed. Reaches the runtime alone. */
 export interface AttentionChangedEvent {
@@ -12234,6 +12237,8 @@ export interface SystemState {
   wifi?: SystemWifi;
   bluetooth?: SystemBluetooth;
   disk?: SystemDisk;
+  outputs?: SystemOutputs;
+  inputSources?: SystemInputSources;
 }
 
 /** The output volume, from 0 (silent) to 100. */
@@ -12292,17 +12297,42 @@ export interface SystemDisk {
   total: number;
 }
 
-/** Change the volume, the mute, the appearance, the brightness, do-not-disturb or a radio; what is absent stays. Answers the state after the change. A change the system has no supported way to make is unsupported, and nothing changed. */
+/** The sound output devices (ADR 0660) and the one sound plays on now (current, a device's id; absent when the system names none). Absent where the system cannot list them. */
+export interface SystemOutputs {
+  current?: SystemDeviceId;
+  devices: SystemChoice[];
+}
+
+/** The keyboard input sources the person enabled (ADR 0660) and the one typing goes through now (current, a source's id). Absent where the system cannot list them. */
+export interface SystemInputSources {
+  current?: SystemDeviceId;
+  sources: SystemChoice[];
+}
+
+/** An output device or an input source: the id system.set takes and the name the system shows. */
+export interface SystemChoice {
+  id: SystemDeviceId;
+  name: string;
+}
+
+/** The system's own id of an output device (Core Audio's device UID on macOS) or an input source (com.apple.keylayout.US). */
+export type SystemDeviceId = string;
+
+/** Change the volume, the mute, the output device, the input source, the appearance, the brightness, do-not-disturb or a radio; what is absent stays. Answers the state after the change. A change the system has no supported way to make is unsupported, and nothing changed. */
 export interface SystemSetRequest {
   id: RequestId;
   method: "system.set";
   params: SystemSetParams;
 }
 
-/** Parameters of system.set. volume and muted need the sound group, appearance the appearance group, brightness the display group, focus the focus group, wifi and bluetooth the radios group; at least one is given. */
+/** Parameters of system.set. volume, muted and output need the sound group, appearance and inputSource the appearance group, brightness the display group, focus the focus group, wifi and bluetooth the radios group; at least one is given. */
 export interface SystemSetParams {
   volume?: SystemVolume;
   muted?: boolean;
+  /** Play sound on this output device (an id from system.state's outputs). */
+  output?: SystemDeviceId;
+  /** Type through this enabled input source (an id from system.state's inputSources). */
+  inputSource?: SystemDeviceId;
   appearance?: SystemAppearance;
   brightness?: SystemLevel;
   /** Turn do-not-disturb on or off. */
@@ -12319,7 +12349,7 @@ export interface SystemSetParams {
 /** Result of system.set: the state after the change. */
 export type SystemSetResult = SystemState;
 
-/** Do one thing now. keep-awake and allow-sleep are the power group; open-settings is the group of its pane (wifi and bluetooth radios, displays display, focus focus). sleep-display and screenshot are the display group, lock and log-out the session group, sleep, restart and shut-down the power group. An agent's restart, shut-down and log-out wait for the person's approval (ADR 0078); the person's own spoken command keeps its spoken tier (ADR 0444). */
+/** Do one thing now. play-pause, next and previous are the sound group; keep-awake and allow-sleep are the power group; open-settings is the group of its pane (wifi and bluetooth radios, displays display, focus focus, sound sound, keyboard appearance, battery power). sleep-display and screenshot are the display group, lock and log-out the session group, sleep, restart and shut-down the power group. An agent's restart, shut-down and log-out wait for the person's approval (ADR 0078); the person's own spoken command keeps its spoken tier (ADR 0444). */
 export interface SystemActRequest {
   id: RequestId;
   method: "system.act";
@@ -12344,8 +12374,11 @@ export interface SystemActParams {
   invocationId?: string;
 }
 
-/** sleep-display: turn the displays off now. lock: lock the login session (the login window asks for the password). sleep: put the computer to sleep. restart, shut-down, log-out: as the system's own menu, apps asked to quit first. screenshot: the whole screen, as a PNG file or on the clipboard. keep-awake: keep the computer from sleeping for a reason, until allow-sleep, its run ends, its minutes pass or the desk quits; a new hold replaces the one before. allow-sleep: end the hold. open-settings: open a pane of the system's settings, where the person joins a network, pairs a device or sets what the system offers no other way to set. */
+/** play-pause, next, previous: the media keys, on whatever app is playing now (ADR 0660). sleep-display: turn the displays off now. lock: lock the login session (the login window asks for the password). sleep: put the computer to sleep. restart, shut-down, log-out: as the system's own menu, apps asked to quit first. screenshot: the whole screen, as a PNG file or on the clipboard. keep-awake: keep the computer from sleeping for a reason, until allow-sleep, its run ends, its minutes pass or the desk quits; a new hold replaces the one before. allow-sleep: end the hold. open-settings: open a pane of the system's settings, where the person joins a network, pairs a device or sets what the system offers no other way to set. */
 export type SystemAct =
+  | "play-pause"
+  | "next"
+  | "previous"
   | "sleep-display"
   | "lock"
   | "sleep"
@@ -12358,7 +12391,14 @@ export type SystemAct =
   | "open-settings";
 
 /** A pane of the system's settings. */
-export type SystemPane = "wifi" | "bluetooth" | "displays" | "focus";
+export type SystemPane =
+  | "wifi"
+  | "bluetooth"
+  | "displays"
+  | "focus"
+  | "sound"
+  | "keyboard"
+  | "battery";
 
 /** Result of system.act: the act was handed to the system. */
 export interface SystemActResult {

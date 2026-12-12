@@ -1,0 +1,133 @@
+// Eris asks one question at a time and hears the answer in words (ADR 0621): her caption, her
+// voice, the HUD, a tier 3 question's number, unclear answers, later, and the empty chair.
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { askDesk, settle } from "./ask-desk-test";
+import { ASK_NOW, answerAsk } from "./ask-mount";
+import { type Ask, asksFor, LATER_MS } from "./asks";
+
+const ask = (id: string, more: Partial<Ask> = {}): Ask => ({
+  id,
+  kind: "approval",
+  line: `Shall Codex do ${id}?`,
+  tier: 2,
+  yes: vi.fn(),
+  no: vi.fn(),
+  ...more,
+});
+
+let offs: (() => void)[] = [];
+afterEach(() => {
+  for (const off of offs) off();
+  offs = [];
+});
+const desk = (options: Parameters<typeof askDesk>[0] = {}) => {
+  const d = askDesk(options);
+  offs.push(d.off);
+  return d;
+};
+
+describe("what Eris asks", () => {
+  it("asks one question at a time: caption, HUD, aloud only while her voice is on", async () => {
+    const d = desk();
+    const first = ask("a");
+    const second = ask("b");
+    asksFor(d.store).add(first);
+    asksFor(d.store).add(second);
+    expect(d.said).toEqual(["Shall Codex do a?"]);
+    expect(d.shown).toEqual(["Shall Codex do a?"]);
+    expect(d.aloud).not.toHaveBeenCalled();
+    await expect(answerAsk(d.ctx, "yes")).resolves.toBe("Done, going ahead.");
+    expect(first.yes).toHaveBeenCalledOnce();
+    await settle(d);
+    expect(d.said.at(-1)).toBe("Shall Codex do b?");
+    await expect(answerAsk(d.ctx, "no")).resolves.toBe("All right, I won’t.");
+    expect(second.no).toHaveBeenCalledOnce();
+
+    const loud = desk({ manner: { voice: true } });
+    asksFor(loud.store).add(ask("c"));
+    expect(loud.aloud).toHaveBeenCalledWith("Shall Codex do c?", "en");
+  });
+
+  it("a tier 3 question shows its number but never says it, and only the number answers yes", async () => {
+    const d = desk({ manner: { voice: true }, random: 0.32 });
+    const send = ask("send", { tier: 3 });
+    asksFor(d.store).add(send);
+    expect(d.said.at(-1)).toBe("Shall Codex do send? Number: 38");
+    expect(d.shown.at(-1)).toContain("38");
+    const spoken = String(d.aloud.mock.calls.at(-1)?.[0]);
+    expect(spoken).not.toContain("38");
+    expect(spoken).toContain("say the number on the screen");
+    await expect(answerAsk(d.ctx, "yes")).resolves.toBe(
+      "Say the number on the screen to go ahead.",
+    );
+    await expect(answerAsk(d.ctx, "12")).resolves.toBe(
+      "That isn’t the number. Say the one on the screen.",
+    );
+    expect(send.yes).not.toHaveBeenCalled();
+    await expect(answerAsk(d.ctx, "38")).resolves.toBe("Done, going ahead.");
+    expect(send.yes).toHaveBeenCalledOnce();
+  });
+
+  it("an unclear answer gets one question back; the next goes on to her", async () => {
+    const d = desk();
+    asksFor(d.store).add(ask("a"));
+    await expect(answerAsk(d.ctx, "hmm")).resolves.toBe("Shall I go ahead? Say yes or no.");
+    expect(answerAsk(d.ctx, "hmm")).toBeUndefined();
+    expect(asksFor(d.store).asked()?.ask.id).toBe("a");
+  });
+
+  it("leaves a line that is no answer to her, and the question keeps waiting", () => {
+    const d = desk();
+    asksFor(d.store).add(ask("a"));
+    expect(answerAsk(d.ctx, "what is on my calendar tomorrow afternoon")).toBeUndefined();
+    expect(asksFor(d.store).asked()?.ask.id).toBe("a");
+  });
+
+  it("later puts the question off for ten minutes", async () => {
+    const d = desk();
+    asksFor(d.store).add(ask("a"));
+    await expect(answerAsk(d.ctx, "later")).resolves.toBe("I’ll ask again later.");
+    await settle(d);
+    expect(d.said).toEqual(["Shall Codex do a?"]);
+    d.advance(LATER_MS - 60_000);
+    d.input();
+    expect(d.said).toEqual(["Shall Codex do a?"]);
+    d.advance(60_001);
+    expect(d.said).toEqual(["Shall Codex do a?", "Shall Codex do a?"]);
+  });
+
+  it("asks nobody while the person is away, and how many waited once they are back", () => {
+    const d = desk();
+    d.sight("hidden");
+    asksFor(d.store).add(ask("a"));
+    asksFor(d.store).add(ask("b"));
+    expect(d.said).toEqual([]);
+    d.sight("visible");
+    expect(d.said).toEqual([
+      "While you were away, 2 things waited for your answer. Shall Codex do a?",
+    ]);
+
+    const idle = desk();
+    idle.advance(6 * 60_000);
+    asksFor(idle.store).add(ask("c"));
+    expect(idle.said).toEqual([]);
+    idle.input();
+    expect(idle.said).toEqual(["Shall Codex do c?"]);
+  });
+
+  it("asks a call of the turn the person started at once, even while she thinks", () => {
+    const d = desk();
+    d.store.set((s) => ({ eris: { ...s.eris, state: "thinking" } }));
+    asksFor(d.store).add(ask("other"));
+    expect(d.said).toEqual([]);
+    asksFor(d.store).add(ask("mine", { urgent: true }));
+    expect(d.said).toEqual(["Shall Codex do mine?"]);
+  });
+
+  it("desk.eris.ask-now asks the waiting question again", async () => {
+    const d = desk();
+    asksFor(d.store).add(ask("a"));
+    await expect(d.run(ASK_NOW)).toEqual({ asked: true });
+    expect(d.said).toEqual(["Shall Codex do a?", "Shall Codex do a?"]);
+  });
+});

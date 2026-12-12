@@ -6271,10 +6271,12 @@ pub struct AttentionState {
     pub active: Vec<AttentionSignal>,
     /// The signals this computer cannot tell now (no way on this OS, or nothing to read them from, as speaking while nothing listens).
     pub unknown: Vec<AttentionSignal>,
-    /// Whether she may speak aloud first now: false while meeting, sharing, presenting, speaking, typing or focus holds.
+    /// Whether she may speak aloud first now: false while meeting, sharing, presenting, speaking, typing, focus or away holds.
     pub voice: bool,
     /// Whether her HUD may show now: false while sharing holds and the desk setting eris.attention.while-sharing is nothing.
     pub hud: bool,
+    /// Whether her ear may stay open for her name (ADR 0631): false while the screen is locked or the displays sleep.
+    pub listen: bool,
     /// The meeting app's name, while meeting holds and the desk knows it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub app: Option<String>,
@@ -6282,7 +6284,7 @@ pub struct AttentionState {
     pub since: String,
 }
 
-/// What the desk tells of the person: meeting (a meeting app in front, or the microphone or camera used by another app), sharing (the screen shared or recorded), presenting (another app full screen in front), speaking (a voice in the desk's own microphone), typing (keys in a burst), focus (the desk's or the OS's do-not-disturb) and idle (no input for a minute).
+/// What the desk tells of the person: meeting (a meeting app in front, or the microphone or camera used by another app), sharing (the screen shared or recorded), presenting (another app full screen in front), speaking (a voice in the desk's own microphone), typing (keys in a burst), focus (the desk's or the OS's do-not-disturb), idle (no input for a minute) and away (no input for the away time, the desk setting eris.attention.away-after, or the screen locked or asleep; ADR 0631).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum AttentionSignal {
     #[serde(rename = "meeting")]
@@ -6299,6 +6301,8 @@ pub enum AttentionSignal {
     Focus,
     #[serde(rename = "idle")]
     Idle,
+    #[serde(rename = "away")]
+    Away,
 }
 
 /// The attention state changed. Reaches the runtime alone.
@@ -19229,6 +19233,14 @@ pub struct SystemState {
     pub bluetooth: Option<SystemBluetooth>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub disk: Option<SystemDisk>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub outputs: Option<SystemOutputs>,
+    #[serde(
+        rename = "inputSources",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub input_sources: Option<SystemInputSources>,
 }
 
 /// The output volume, from 0 (silent) to 100.
@@ -19314,7 +19326,36 @@ pub struct SystemDisk {
     pub total: u64,
 }
 
-/// Change the volume, the mute, the appearance, the brightness, do-not-disturb or a radio; what is absent stays. Answers the state after the change. A change the system has no supported way to make is unsupported, and nothing changed.
+/// The sound output devices (ADR 0660) and the one sound plays on now (current, a device's id; absent when the system names none). Absent where the system cannot list them.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SystemOutputs {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub current: Option<SystemDeviceId>,
+    pub devices: Vec<SystemChoice>,
+}
+
+/// The keyboard input sources the person enabled (ADR 0660) and the one typing goes through now (current, a source's id). Absent where the system cannot list them.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SystemInputSources {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub current: Option<SystemDeviceId>,
+    pub sources: Vec<SystemChoice>,
+}
+
+/// An output device or an input source: the id system.set takes and the name the system shows.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SystemChoice {
+    pub id: SystemDeviceId,
+    pub name: String,
+}
+
+/// The system's own id of an output device (Core Audio's device UID on macOS) or an input source (com.apple.keylayout.US).
+pub type SystemDeviceId = String;
+
+/// Change the volume, the mute, the output device, the input source, the appearance, the brightness, do-not-disturb or a radio; what is absent stays. Answers the state after the change. A change the system has no supported way to make is unsupported, and nothing changed.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SystemSetRequest {
@@ -19323,7 +19364,7 @@ pub struct SystemSetRequest {
     pub params: SystemSetParams,
 }
 
-/// Parameters of system.set. volume and muted need the sound group, appearance the appearance group, brightness the display group, focus the focus group, wifi and bluetooth the radios group; at least one is given.
+/// Parameters of system.set. volume, muted and output need the sound group, appearance and inputSource the appearance group, brightness the display group, focus the focus group, wifi and bluetooth the radios group; at least one is given.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SystemSetParams {
@@ -19331,6 +19372,16 @@ pub struct SystemSetParams {
     pub volume: Option<SystemVolume>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub muted: Option<bool>,
+    /// Play sound on this output device (an id from system.state's outputs).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub output: Option<SystemDeviceId>,
+    /// Type through this enabled input source (an id from system.state's inputSources).
+    #[serde(
+        rename = "inputSource",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub input_source: Option<SystemDeviceId>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub appearance: Option<SystemAppearance>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -19357,7 +19408,7 @@ pub struct SystemSetParams {
 /// Result of system.set: the state after the change.
 pub type SystemSetResult = SystemState;
 
-/// Do one thing now. keep-awake and allow-sleep are the power group; open-settings is the group of its pane (wifi and bluetooth radios, displays display, focus focus). sleep-display and screenshot are the display group, lock and log-out the session group, sleep, restart and shut-down the power group. An agent's restart, shut-down and log-out wait for the person's approval (ADR 0078); the person's own spoken command keeps its spoken tier (ADR 0444).
+/// Do one thing now. play-pause, next and previous are the sound group; keep-awake and allow-sleep are the power group; open-settings is the group of its pane (wifi and bluetooth radios, displays display, focus focus, sound sound, keyboard appearance, battery power). sleep-display and screenshot are the display group, lock and log-out the session group, sleep, restart and shut-down the power group. An agent's restart, shut-down and log-out wait for the person's approval (ADR 0078); the person's own spoken command keeps its spoken tier (ADR 0444).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SystemActRequest {
@@ -19396,9 +19447,15 @@ pub struct SystemActParams {
     pub invocation_id: Option<String>,
 }
 
-/// sleep-display: turn the displays off now. lock: lock the login session (the login window asks for the password). sleep: put the computer to sleep. restart, shut-down, log-out: as the system's own menu, apps asked to quit first. screenshot: the whole screen, as a PNG file or on the clipboard. keep-awake: keep the computer from sleeping for a reason, until allow-sleep, its run ends, its minutes pass or the desk quits; a new hold replaces the one before. allow-sleep: end the hold. open-settings: open a pane of the system's settings, where the person joins a network, pairs a device or sets what the system offers no other way to set.
+/// play-pause, next, previous: the media keys, on whatever app is playing now (ADR 0660). sleep-display: turn the displays off now. lock: lock the login session (the login window asks for the password). sleep: put the computer to sleep. restart, shut-down, log-out: as the system's own menu, apps asked to quit first. screenshot: the whole screen, as a PNG file or on the clipboard. keep-awake: keep the computer from sleeping for a reason, until allow-sleep, its run ends, its minutes pass or the desk quits; a new hold replaces the one before. allow-sleep: end the hold. open-settings: open a pane of the system's settings, where the person joins a network, pairs a device or sets what the system offers no other way to set.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum SystemAct {
+    #[serde(rename = "play-pause")]
+    PlayPause,
+    #[serde(rename = "next")]
+    Next,
+    #[serde(rename = "previous")]
+    Previous,
     #[serde(rename = "sleep-display")]
     SleepDisplay,
     #[serde(rename = "lock")]
@@ -19432,6 +19489,12 @@ pub enum SystemPane {
     Displays,
     #[serde(rename = "focus")]
     Focus,
+    #[serde(rename = "sound")]
+    Sound,
+    #[serde(rename = "keyboard")]
+    Keyboard,
+    #[serde(rename = "battery")]
+    Battery,
 }
 
 /// Result of system.act: the act was handed to the system.

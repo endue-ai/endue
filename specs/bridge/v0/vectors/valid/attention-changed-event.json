@@ -9,6 +9,7 @@
         "unknown": ["speaking"],
         "voice": false,
         "hud": true,
+        "listen": true,
         "app": "zoom.us",
         "since": "2026-12-12T09:40:00.000Z"
       }
