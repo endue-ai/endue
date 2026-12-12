@@ -161,7 +161,7 @@ fn rig(name: &str, lang: Lang) -> Rig {
 
 fn shown(heard: &Heard) -> &Shown {
     match heard {
-        Heard::Shown(shown) | Heard::Eris { shown, .. } => shown,
+        Heard::Shown(shown) | Heard::Eris { shown, .. } | Heard::Ask(shown) => shown,
         Heard::Quiet => panic!("nothing was shown"),
     }
 }
@@ -358,7 +358,9 @@ fn a_window_half_uses_the_window_act() {
 fn a_misheard_app_is_offered_picked_and_known_the_next_time() {
     let rig = rig("learn", Lang::Ko);
     let offered = rig.session.hear("스택 열어", true);
-    assert_eq!(shown(&offered).mark, Mark::Problem);
+    // Asked back, with the choice listed (ADR 0660).
+    assert_eq!(shown(&offered).mark, Mark::Asking);
+    assert_eq!(shown(&offered).line, "Slack요?");
     assert_eq!(
         rig.drawn.lists.lock().unwrap().last().expect("a list"),
         &["Slack".to_owned()]
@@ -379,10 +381,11 @@ fn a_misheard_app_is_offered_picked_and_known_the_next_time() {
         (words[0].key.as_str(), words[0].value.as_str()),
         ("스택", "Slack")
     );
-    // The word now names the app.
+    // The word now names the app: no question, and the list was taken away after the pick.
     rig.session.hear("스택 열어", true);
     assert_eq!(rig.fake.acts().len(), 2);
-    assert_eq!(rig.drawn.lists.lock().unwrap().len(), 1);
+    let lists = rig.drawn.lists.lock().unwrap().clone();
+    assert_eq!(lists, [vec!["Slack".to_owned()], Vec::new()]);
 }
 
 #[test]

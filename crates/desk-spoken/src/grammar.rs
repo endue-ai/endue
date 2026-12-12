@@ -27,6 +27,12 @@ pub struct App {
 pub struct Context {
     /// The apps on this computer.
     pub apps: Vec<App>,
+    /// The person's own names (agents, people, projects, words they added or kept), most wanted
+    /// first: a line that names one nearly is asked about (ADR 0660).
+    pub names: Vec<String>,
+    /// The person's own phrases said whole, such as their shortcuts': one said as is goes to Eris,
+    /// one nearly said is asked about.
+    pub phrases: Vec<String>,
 }
 
 /// What the grammar made of a line.

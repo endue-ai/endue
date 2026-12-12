@@ -191,4 +191,6 @@ pub enum Command {
     Verb(String, Option<String>),
     /// A phrase the person taught, and the lines it stands for.
     Learned(String, Vec<String>),
+    /// "그건 X라고 해": what was just heard wrong is X, from now on (ADR 0660).
+    Meant(String),
 }

@@ -280,6 +280,8 @@ pub(super) const RULES: &[Rule] = &[
         Make::App(|app| Command::QuitApp(Some(app)), true),
     ),
     rule("{}に切り替えて", Make::App(Command::SwitchApp, true)),
+    rule("それは{}って言って", Make::Words(|said| Command::Meant(bare(said)))),
+    rule("{}って言ったんだよ", Make::Words(|said| Command::Meant(bare(said)))),
     rule("{}を押して", Make::Words(|said| Command::Press(bare(said)))),
     rule(
         "{}をクリック",

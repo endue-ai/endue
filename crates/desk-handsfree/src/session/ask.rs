@@ -1,7 +1,6 @@
 //! What waits for the person: an act kept until a spoken yes or the number on screen, and a
 //! number said for a list, the grid or a control.
 
-use desk_memory::learned::{Lesson, MemoryLessonKind};
 use desk_spoken::{Answer, Command, Facts, Outcome, Tier, press_tier, tier};
 
 use super::{Heard, Kept, Pending, Session};
@@ -56,21 +55,9 @@ impl Session {
         Heard::Shown(self.show(heard, &outcome))
     }
 
-    /// A number was said: an app from the list offered, a cell of the grid, or a control.
+    /// A number was said: a cell of the grid, or a control. A number for a question back is its
+    /// answer, read before it gets here (ADR 0660).
     pub(super) fn pick(&self, heard: &str, number: u32) -> Heard {
-        let at = number.saturating_sub(1) as usize;
-        let choice = self.state().marks.choices.take();
-        if let Some((said, apps)) = choice {
-            let Some(app) = apps.get(at).cloned() else {
-                self.state().marks.choices = Some((said, apps));
-                return Heard::Shown(self.show(heard, &Outcome::NotFound(number.to_string())));
-            };
-            // Next time the word that was heard names this app.
-            let word = Lesson::new(MemoryLessonKind::Word, said, app.name.clone());
-            let _ = self.lessons.learn(word, "eris");
-            let name = app.name.clone();
-            return self.run_all(&name, &[Command::OpenApp(app)]);
-        }
         if self.state().marks.grid.is_some() {
             let acting = self.acting();
             let (end, finished) =

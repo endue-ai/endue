@@ -159,6 +159,7 @@ fn a_file_that_does_not_say_exactly_what_to_do_is_refused() {
 fn every_connector_names_its_app_in_the_six_languages_where_they_differ() {
     let context = Context {
         apps: builtin().expect("the built-in connectors read").apps(),
+        ..Context::default()
     };
     for (lang, line, bundle) in [
         (Lang::Ko, "슬랙 열어", "com.tinyspeck.slackmacgap"),
