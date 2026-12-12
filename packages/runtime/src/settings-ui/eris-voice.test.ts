@@ -2,12 +2,14 @@
 // Acceptance tests of #1263 (VC-05): Settings › Eris voice holds Listening, her name learned
 // again, the follow-up window, her earcons and a way to the approval level; each row reads and
 // writes the setting the rest of the desk uses, at once; it is found in all six languages.
+// #1262 (VC-04) adds the HUD over other apps: a switch, and a row that puts it back at the top.
 import { LANGUAGES } from "@endue-ai/bridge";
 import { describe, expect, it } from "vitest";
 import { CORE_SETTINGS } from "../core/defaults";
 import { EARCONS_SETTING } from "../eris/earcons";
 import { FOLLOW_UP_SETTING } from "../eris/follow";
 import { HEY_SETTING, LISTEN, RELEARN } from "../eris/hey";
+import { HUD_RESET, HUD_SETTING } from "../eris/hud";
 import { Settings } from "../settings";
 import { settingsText } from "./copy";
 import { mountErisVoiceSettings } from "./eris-voice";
@@ -19,7 +21,7 @@ function mount(wake = true) {
   const ran: string[] = [];
   const went: SettingsSection[] = [];
   const commands = {
-    has: (id: string) => wake && (id === LISTEN || id === RELEARN),
+    has: (id: string) => id === HUD_RESET || (wake && (id === LISTEN || id === RELEARN)),
     run: async (id: string) => {
       ran.push(id);
       // As the rail's button does once the microphone is allowed.
@@ -82,6 +84,19 @@ describe("Settings › Eris voice", () => {
     expect(bare.q("eris-listen")).toBeNull();
     expect(bare.q("eris-relearn")).toBeNull();
     expect(bare.q("eris-follow-up")).not.toBeNull();
+  });
+
+  it("shows the HUD over other apps by default; the switch hides it, and a row puts it back at the top", () => {
+    const { settings, q, ran } = mount();
+    const hud = q<HTMLInputElement>("eris-hud") as HTMLInputElement;
+    expect(hud.checked).toBe(true);
+    hud.click();
+    expect(settings.get(HUD_SETTING)).toBe(false);
+    settings.set(HUD_SETTING, true);
+    expect(hud.checked).toBe(true);
+    q<HTMLButtonElement>("eris-hud-reset")?.click();
+    expect(ran).toEqual([HUD_RESET]);
+    expect(findSections("hud")).toContain("voice");
   });
 
   it("leads to the approval level in General", () => {

@@ -7,7 +7,9 @@
 
 use crate::app_scheme::hosts::Host;
 
+mod hud;
 mod system;
+pub use hud::{HUD_PAGE, is_hud_page};
 pub use system::{Level, PARTS, System, SystemPart, part};
 
 /// The runtime's caller id (desk-boot's `RUNTIME_CALLER`).
