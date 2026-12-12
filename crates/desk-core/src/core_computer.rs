@@ -4,6 +4,8 @@
 //! allowlist and the person's approval, the banner's activity, the run with its screenshots.
 //! `computer.stop` raises the desk's one stop flag: running and queued acts end `cancelled` and new
 //! ones are refused until the person resumes. Without a driver every call is `unsupported`.
+//! computer.apps.hide asks for no card, as showing the app again undoes it; computer.volumes.* and
+//! computer.trash.empty are `computer/volumes.rs` (ADR 0662).
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -120,6 +122,13 @@ impl Core {
                 let p = r.params;
                 (r.id, self.app_act(caller, p, AppOp::Quit))
             }
+            R::ComputerAppsHide(r) => {
+                let p = r.params;
+                (r.id, self.app_act(caller, p, AppOp::Hide))
+            }
+            R::ComputerVolumesList(r) => (r.id, self.computer_volumes(caller, r.params)),
+            R::ComputerVolumesEject(r) => (r.id, self.computer_eject(caller, r.params)),
+            R::ComputerTrashEmpty(r) => (r.id, self.computer_trash(caller, r.params)),
             R::ComputerAxPerform(r) => {
                 let p = r.params;
                 let answer = map::element_ref(&p.element).and_then(|element| {
@@ -235,9 +244,10 @@ impl Core {
 
     fn app_act(&self, caller: &str, p: desk_bridge::ComputerAppParams, op: AppOp) -> Answer {
         let pid = map::pid(p.pid)?;
+        // A hide asks for no card (ADR 0662), so it borrows activate's action, its undoing.
         let method = match op {
-            AppOp::Activate => ApprovalAction::ComputerAppsActivate,
-            AppOp::Hide | AppOp::Quit => ApprovalAction::ComputerAppsQuit,
+            AppOp::Activate | AppOp::Hide => ApprovalAction::ComputerAppsActivate,
+            AppOp::Quit => ApprovalAction::ComputerAppsQuit,
         };
         let act = Act {
             method,

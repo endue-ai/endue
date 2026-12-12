@@ -26,6 +26,7 @@ import { replyVoice } from "./local-voice";
 import { mannerOf, speakFirst } from "./manner";
 import { voiceIf } from "./mouth";
 import { answerOffer } from "./offer";
+import { takeProtocol } from "./protocol-run";
 
 /** Ask the question that waits again now; `approval` brings that call's question to the front. */
 export const ASK_NOW = "desk.eris.ask-now";
@@ -69,13 +70,15 @@ export function answerAsk(
   return answerers.get(ctx.store)?.(line, how.spoken === true);
 }
 
-/** A spoken line answered on the desk, as `answerHere` answers a typed one (promise/answer.ts):
- * her question's answer counts only in its window (ADR 0623), then her offer's (ADR 0625), then a
- * line about her promises (ADR 0650); undefined at once when it is none and is her next line. */
+/** A spoken line answered on the desk, as `takeLine` answers a typed one (line-hooks.ts): her
+ * question's answer counts only in its window (ADR 0623), then her offer's (ADR 0625), then a line
+ * about her promises (ADR 0650), then a protocol's phrase, a teaching or a routine's name (ADR
+ * 0622); undefined at once when it is none and is her next line. */
 export const answerSpoken = (ctx: { store: Store; wall(): number }, line: string) =>
   answerAsk(ctx, line, { spoken: true }) ??
   answerOffer(ctx, line) ??
-  hubFor(ctx.store).keeper?.answer(line);
+  hubFor(ctx.store).keeper?.answer(line) ??
+  takeProtocol(ctx, line);
 
 /** Hear each time she starts saying a question aloud: her follow-up ear closes then. */
 export function onAsking(store: object, listener: () => void): () => void {
@@ -214,16 +217,17 @@ export function mountAsks(
   };
 
   const handle = (taken: Taken): Promise<string> | undefined => {
-    const run = (act: () => unknown, key: Key) =>
+    const run = (act: () => unknown, key: Key, said?: string) =>
       Promise.resolve()
         .then(act)
         .then(
-          () => t(key),
+          () => said ?? t(key),
           () => t("ask.failed"),
         );
+    const { replies } = taken.ask;
     switch (taken.kind) {
       case "yes":
-        return run(() => taken.ask.yes?.(), "ask.yes");
+        return run(() => taken.ask.yes?.(), "ask.yes", replies?.yes);
       case "conversation":
         return run(() => taken.ask.conversation?.(), "ask.yes");
       case "all": {
@@ -233,7 +237,7 @@ export function mountAsks(
           .then((ok) => (ok ? t("ask.all", { count }) : t("ask.failed")));
       }
       case "no":
-        return run(() => taken.ask.no?.(), "ask.no");
+        return run(() => taken.ask.no?.(), "ask.no", replies?.no);
       case "reply":
         return run(() => taken.ask.reply?.(taken.line), "ask.sent");
       case "later":

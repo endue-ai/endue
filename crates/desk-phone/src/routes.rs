@@ -16,6 +16,7 @@ use crate::http::{self, Request, Unread};
 use crate::hub::{Frame, Unfresh};
 use crate::lan::{host_ok, is_local};
 use crate::pairing::{millis, rfc3339};
+use crate::questions;
 use crate::seal::{Key, Sealed, event_aad, open, reply_aad, request_aad, seal};
 use crate::shared::{Holder, Shared, lock};
 use crate::store::{Device, MAX_DEVICES};
@@ -196,13 +197,7 @@ fn sealed(
                 let _ = refuse(stream, 400, "bad request");
                 return Refused("malformed");
             }
-            match shared.desk.say(text) {
-                Ok(turn) => {
-                    shared.hub.said(device, text, &turn);
-                    json!({ "turn": turn, "now": at })
-                }
-                Err(why) => json!({ "failed": why, "now": at }),
-            }
+            questions::say(shared, device, text, at)
         }
         "/api/stop" => {
             let turn = body["turn"].as_str().unwrap_or_default();
@@ -258,8 +253,8 @@ fn pair(
     Served
 }
 
-/// What a page that opens is told: the desk's time and language, its name, its last lines and
-/// what waits.
+/// What a page that opens is told: the desk's time and language, its name, its last lines, what
+/// waits and Eris's questions.
 fn hello(shared: &Shared, device: &str, now: u64) -> Value {
     let name = lock(&shared.store).device(device).map(|d| d.name.clone());
     let waiting = shared.desk.waiting();
@@ -271,6 +266,7 @@ fn hello(shared: &Shared, device: &str, now: u64) -> Value {
         "name": name,
         "lines": shared.hub.lines(device),
         "waiting": waiting,
+        "asks": shared.questions.shown(),
     })
 }
 

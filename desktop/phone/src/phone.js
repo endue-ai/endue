@@ -1,6 +1,8 @@
-// The phone page (ADR 0645): talk and type to Eris away from the desk. What waits on the person is
-// listed at the top, with a line saying to answer Eris in words; her answers stream in under the
-// person's lines and are read aloud when the phone can and the person wants it. The page has no
+// The phone page (ADR 0645): talk and type to Eris away from the desk. Her questions come first, a
+// tier 3 one with its number to type (ADR 0646); what else waits on the person is listed under them,
+// with a line saying to answer Eris in words; her answers and what she says first while the person
+// is away stream in under the person's lines and are read aloud when the phone can and the person
+// wants it. The page has no
 // microphone of its own (it is not a secure context): the keyboard's dictation speaks for it.
 
 import { createApi, deviceName, Unpaired } from "./api.js";
@@ -54,6 +56,14 @@ export function mountPhone(root, { api, speech, storage, lang: first }) {
     el("span", { class: "desk-bar-spacer" }),
     speakButton,
   );
+  const asksTitle = el("h2", { class: "desk-list-title" });
+  const asksList = el("ul", { class: "desk-list" });
+  const asks = el(
+    "section",
+    { class: "desk-callout phone-asks", "data-tone": "warning", hidden: true },
+    asksTitle,
+    asksList,
+  );
   const waitingTitle = el("h2", { class: "desk-list-title" });
   const waitingList = el("ul", { class: "desk-list" });
   const waitingHint = el("p", { class: "desk-muted phone-hint" });
@@ -82,7 +92,7 @@ export function mountPhone(root, { api, speech, storage, lang: first }) {
     unpairedTitle,
     unpairedHint,
   );
-  root.replaceChildren(bar, status, waiting, thread, form, unpaired);
+  root.replaceChildren(bar, status, asks, waiting, thread, form, unpaired);
 
   let shown = "connecting";
   const label = () => {
@@ -103,7 +113,10 @@ export function mountPhone(root, { api, speech, storage, lang: first }) {
     unpaired.hidden = !out;
     form.hidden = out;
     thread.hidden = out;
-    if (out) waiting.hidden = true;
+    if (out) {
+      waiting.hidden = true;
+      asks.hidden = true;
+    }
     label();
   };
 
@@ -138,7 +151,12 @@ export function mountPhone(root, { api, speech, storage, lang: first }) {
     speech.cancel();
     speech.speak(utterance);
   };
-  const list = (items) => {
+  let lastWaiting = [];
+  let lastAsks = [];
+  // What waits, less what she asks about already.
+  const list = () => {
+    const asked = new Set(lastAsks.map((a) => a.id));
+    const items = lastWaiting.filter((item) => !asked.has(item.id));
     waiting.hidden = items.length === 0;
     waitingTitle.textContent = wordOf(lang, "waiting", { n: items.length });
     waitingList.replaceChildren(
@@ -147,7 +165,28 @@ export function mountPhone(root, { api, speech, storage, lang: first }) {
       ),
     );
   };
-  let lastWaiting = [];
+  const ask = (item) => {
+    const code = item.tier === 3 ? item.code : undefined;
+    const hint = code ? wordOf(lang, "askCode", { code }) : wordOf(lang, "askYes");
+    return el(
+      "li",
+      { class: "desk-list-row phone-ask", "data-ask": item.id },
+      el(
+        "p",
+        { class: "phone-ask-line" },
+        ...(code ? [el("kbd", { class: "desk-kbd is-hot" }, String(code)), " "] : []),
+        item.line,
+      ),
+      el("p", { class: "desk-muted phone-hint" }, hint),
+    );
+  };
+  const questions = (items) => {
+    lastAsks = items;
+    asks.hidden = items.length === 0;
+    asksTitle.textContent = wordOf(lang, "asks", { n: items.length });
+    asksList.replaceChildren(...items.map(ask));
+    list();
+  };
 
   const heard = (frame) => {
     if (frame.type === "hello") {
@@ -156,11 +195,16 @@ export function mountPhone(root, { api, speech, storage, lang: first }) {
       turns.clear();
       for (const kept of frame.lines ?? []) line(kept.who, kept.text, kept.turn);
       lastWaiting = frame.waiting ?? [];
-      list(lastWaiting);
+      questions(frame.asks ?? []);
       state("open");
     } else if (frame.type === "waiting") {
       lastWaiting = frame.items ?? [];
-      list(lastWaiting);
+      list();
+    } else if (frame.type === "asks") {
+      questions(frame.items ?? []);
+    } else if (frame.type === "said") {
+      line("eris", frame.text ?? "").setAttribute("data-kind", frame.kind ?? "other");
+      read(frame.text ?? "");
     } else if (frame.type === "turn") {
       const text = frame.text ?? "";
       if (frame.kind === "started") working(frame.turn);
@@ -200,7 +244,13 @@ export function mountPhone(root, { api, speech, storage, lang: first }) {
     try {
       const said = await api.tell(text);
       if (said.failed) line("eris", said.failed).setAttribute("data-failed", "");
-      else working(said.turn);
+      else if (said.answered) {
+        // It answered one of her questions: her reply, and no turn.
+        if (said.reply) {
+          line("eris", said.reply);
+          read(said.reply);
+        }
+      } else working(said.turn);
     } catch (why) {
       if (why instanceof Unpaired) state("unpaired");
       else {
@@ -220,7 +270,7 @@ export function mountPhone(root, { api, speech, storage, lang: first }) {
   });
 
   state(api.paired() ? "connecting" : "unpaired");
-  return { heard, state, waiting: () => lastWaiting };
+  return { heard, state, waiting: () => lastWaiting, asks: () => lastAsks };
 }
 
 /** Pair when the key came from the QR code, then keep the stream open, again after a loss. */
