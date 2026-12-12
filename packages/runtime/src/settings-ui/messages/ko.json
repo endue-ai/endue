@@ -446,5 +446,11 @@
   "settingsUi.erisFeedPaceNight": "늦은 밤",
   "settingsUi.erisFeedPaceNightHint": "이 시각부터 새벽 5시까지 한 번 알려 드려요.",
   "settingsUi.erisFeedHabits": "습관을 루틴으로",
-  "settingsUi.erisFeedHabitsHint": "같은 명령을 사흘 이상 비슷한 시간에 실행하시면 루틴으로 만들지 한 번 여쭤요. 명령 이름과 시각만 남겨요."
+  "settingsUi.erisFeedHabitsHint": "같은 명령을 사흘 이상 비슷한 시간에 실행하시면 루틴으로 만들지 한 번 여쭤요. 명령 이름과 시각만 남겨요.",
+  "settingsUi.erisFeedContentOnSpeakers": "스피커로도 내용 말하기",
+  "settingsUi.erisFeedContentOnSpeakersHint": "끄면 스피커로는 곧 일정이 있다, 중요한 메일이 왔다처럼 무엇이 왔는지만 말하고 이름은 화면에만 보여요. 헤드폰에서는 모두 말해요.",
+  "settingsUi.erisFeedQuiet": "먼저 말하지 않는 것",
+  "settingsUi.erisFeedQuietHint": "알림 바로 뒤에 “이런 건 말하지 마”라고 하면 그 종류가 여기에 들어가요. 물어보면 여전히 알려줘요.",
+  "settingsUi.erisFeedQuietNone": "아직 없어요",
+  "settingsUi.erisFeedQuietUndo": "{x} 다시 말하기"
 }
