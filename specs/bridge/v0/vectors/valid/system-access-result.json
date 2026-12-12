@@ -1,0 +1,13 @@
+{
+  "target": "SystemAccessResult",
+  "description": "each need with its state",
+  "instance": {
+    "needs": [
+      { "need": "microphone", "state": "granted" },
+      { "need": "accessibility", "state": "denied" },
+      { "need": "calendar", "state": "notAsked" },
+      { "need": "automation", "state": "unknown" },
+      { "need": "camera", "state": "unsupported" }
+    ]
+  }
+}

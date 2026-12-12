@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://endue.ai/specs/bridge/v0/system.schema.json",
   "title": "endue bridge v0: system",
-  "description": "The computer itself (ED-03, ADR 0465; ED-05, ADR 0471): system.state reads sound, appearance, power, brightness, do-not-disturb, the awake hold, the free space on the disk (ADR 0625) and, when asked, Wi-Fi and Bluetooth; system.set changes sound, appearance, brightness, do-not-disturb and the radios; system.act does one thing now: sleep the display, lock, sleep, restart, shut down, log out, take a screenshot, keep the computer awake or let it sleep again, or open a pane of the system's settings. Reading needs system:read; each change and act needs system:control naming its group. macOS first; elsewhere every call is unsupported.",
+  "description": "The computer itself (ED-03, ADR 0465; ED-05, ADR 0471): system.state reads sound, appearance, power, brightness, do-not-disturb, the awake hold, the free space on the disk (ADR 0625) and, when asked, Wi-Fi and Bluetooth; system.set changes sound, appearance, brightness, do-not-disturb and the radios; system.act does one thing now: sleep the display, lock, sleep, restart, shut down, log out, take a screenshot, keep the computer awake or let it sleep again, or open a pane of the system's settings. Reading needs system:read; each change and act needs system:control naming its group. macOS first; elsewhere every call is unsupported. system.access reads what this computer lets the desk use for each assistant feature (microphone, speech recognition, Accessibility, Screen Recording, camera, Calendar, Reminders, Contacts, automation, notifications) and system.accessOpen opens a permission's page of the system's settings (ADR 0643); only the desk calls them.",
   "$defs": {
     "SystemStateRequest": {
       "description": "Read the output volume, whether sound is muted, the appearance and the power source.",
@@ -357,6 +357,118 @@
       "description": "A pane of the system's settings.",
       "type": "string",
       "enum": ["wifi", "bluetooth", "displays", "focus"]
+    },
+    "SystemAccessRequest": {
+      "description": "Read what this computer lets the desk use, one entry per need. Reads only: it never shows a system prompt. Only the desk (its runtime) calls it; any other caller is permission_denied.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "system.access"
+        },
+        "params": {
+          "$ref": "#/$defs/SystemAccessParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "SystemAccessParams": {
+      "description": "Parameters of system.access: none.",
+      "type": "object",
+      "properties": {},
+      "additionalProperties": false
+    },
+    "SystemAccessResult": {
+      "description": "Result of system.access: every need, in a fixed order.",
+      "type": "object",
+      "properties": {
+        "needs": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/SystemAccessNeed"
+          },
+          "maxItems": 20
+        }
+      },
+      "required": ["needs"],
+      "additionalProperties": false
+    },
+    "SystemAccessNeed": {
+      "description": "One permission and its state on this computer.",
+      "type": "object",
+      "properties": {
+        "need": {
+          "$ref": "#/$defs/SystemNeed"
+        },
+        "state": {
+          "$ref": "#/$defs/SystemAccessState"
+        }
+      },
+      "required": ["need", "state"],
+      "additionalProperties": false
+    },
+    "SystemNeed": {
+      "description": "A permission an assistant feature needs: the microphone, speech recognition, Accessibility (reading and using other apps), Screen Recording (seeing the screen), the camera, Calendar, Reminders, Contacts, automation (sending Apple Events to Mail, Shortcuts and other apps) and notifications.",
+      "type": "string",
+      "enum": [
+        "microphone",
+        "speech",
+        "accessibility",
+        "screenRecording",
+        "camera",
+        "calendar",
+        "reminders",
+        "contacts",
+        "automation",
+        "notifications"
+      ]
+    },
+    "SystemAccessState": {
+      "description": "granted: allowed. denied: the person said no; only the system's settings change it. notAsked: never asked; the feature's first use asks. restricted: a policy (parental controls, device management) forbids it. unknown: the desk cannot read it here; its page tells. unsupported: this computer has no such thing for the desk.",
+      "type": "string",
+      "enum": ["granted", "denied", "notAsked", "restricted", "unknown", "unsupported"]
+    },
+    "SystemAccessOpenRequest": {
+      "description": "Open the page of the system's settings where the person allows or forbids a need. Only the desk (its runtime) calls it; any other caller is permission_denied.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "system.accessOpen"
+        },
+        "params": {
+          "$ref": "#/$defs/SystemAccessOpenParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "SystemAccessOpenParams": {
+      "description": "Parameters of system.accessOpen.",
+      "type": "object",
+      "properties": {
+        "need": {
+          "$ref": "#/$defs/SystemNeed"
+        }
+      },
+      "required": ["need"],
+      "additionalProperties": false
+    },
+    "SystemAccessOpenResult": {
+      "description": "Result of system.accessOpen: whether the page was handed to the system; false where this computer has no page for it.",
+      "type": "object",
+      "properties": {
+        "opened": {
+          "type": "boolean"
+        }
+      },
+      "required": ["opened"],
+      "additionalProperties": false
     },
     "SystemActResult": {
       "description": "Result of system.act: the act was handed to the system.",
