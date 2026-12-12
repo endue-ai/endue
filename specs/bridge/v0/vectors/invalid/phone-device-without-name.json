@@ -1,0 +1,17 @@
+{
+  "target": "PhoneStatusResult",
+  "description": "a paired phone has a name",
+  "instance": {
+    "status": {
+      "enabled": false,
+      "state": "off",
+      "devices": [
+        {
+          "id": "Zt3kQ9-x_2a",
+          "pairedAt": "2026-12-12T10:00:00Z",
+          "open": false
+        }
+      ]
+    }
+  }
+}

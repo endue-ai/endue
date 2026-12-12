@@ -1,7 +1,8 @@
 //! What the computer tells of the person, for reading the room (ADR 0630): how long since their
 //! last input and last key, whether another program captures from a microphone, whether a camera
-//! runs, whether the screen is captured (shared or recorded) and whether the OS says something
-//! presents. desk-core turns these into the attention state Eris speaks by.
+//! runs, whether the screen is captured (shared or recorded), whether the OS says something
+//! presents, and whether the screen is locked or the displays asleep (ADR 0631). desk-core turns
+//! these into the attention state Eris speaks by.
 //!
 //! Only flags and timers are read: never a sound, a camera frame or a picture of the screen. Each
 //! reading is `None` where this computer has no way to tell it, never an error, so a desk on any OS
@@ -34,6 +35,10 @@ pub struct Readings {
     pub screen_captured: Option<bool>,
     /// The OS says an app presents or runs full screen.
     pub presenting: Option<bool>,
+    /// The screen is locked.
+    pub locked: Option<bool>,
+    /// The displays sleep, or the screen saver runs.
+    pub asleep: Option<bool>,
 }
 
 /// Reads the computer. Each read is quick (no process is started) and safe from any thread.

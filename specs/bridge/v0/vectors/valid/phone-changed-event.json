@@ -1,0 +1,10 @@
+{
+  "target": "BridgeEvent",
+  "description": "a phone just paired",
+  "instance": {
+    "event": "phone.changed",
+    "data": {
+      "paired": "Zt3kQ9-x_2a"
+    }
+  }
+}

@@ -159,6 +159,7 @@ export function watchHabits(
       {
         key: habit.key,
         source: "habits",
+        kind: "habit",
         importance: "high",
         line: feedText(lang(), "habits.line", { when: whenText(lang(), habit), steps }),
         step: {

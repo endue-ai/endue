@@ -24,10 +24,8 @@ import type {
   ShellBridge,
 } from "@endue-ai/runtime";
 
-type Audio = Required<ShellBridge["audio"]>;
-type CaptureInForce = Parameters<Parameters<Audio["captures"]>[0]>[0][number];
-
 import { keptWork } from "./shell-bridge-delegations";
+import { microphone, voiceOut } from "./shell-bridge-voice";
 import { MIC_WAKE, wakeWord } from "./shell-bridge-wake";
 import { handsHost } from "./shell-hands";
 import { localAgents } from "./shell-local-agents";
@@ -41,7 +39,6 @@ const BRAIN_MODEL_KEYS = { local: "brain.model", claude: "brain.claude-model" } 
 /** Where a sweep's snapshots go (ADR 0296). */
 const SNAPSHOTS = "~/.desk/snapshots";
 const ACCOUNT = { scope: { permission: "account:manage" } } as const;
-const MIC = { permission: "audio:capture" } as const;
 /** The shell's keys in the runtime's store, apart from the runtime's own (session, profiles). */
 const PREFIX = "shell.";
 const SILENT = Object.freeze([0, 0, 0, 0, 0, 0, 0, 0, 0]);
@@ -191,82 +188,6 @@ function say(
   });
 }
 
-/** LINEAR16 little-endian from base64, as audio.frame carries it. */
-function samplesOf(pcm: string): Int16Array {
-  const bytes = Uint8Array.from(atob(pcm), (c) => c.charCodeAt(0));
-  const view = new DataView(bytes.buffer);
-  return Int16Array.from({ length: bytes.length >> 1 }, (_, i) => view.getInt16(i * 2, true));
-}
-
-/**
- * The microphone as the runtime (ADR 0245): a capture with its frames and its end, and every
- * capture in force, followed from the start so a listener that comes later hears the list now.
- */
-function microphone(core: BridgeClient): Pick<Audio, "capture" | "captures" | "stopCapture"> {
-  const stopCapture = async (captureId: string) => {
-    await core.call("audio.capture.stop", { captureId, scope: MIC });
-  };
-  let inForce: readonly CaptureInForce[] = [];
-  const listeners = new Set<(captures: readonly CaptureInForce[]) => void>();
-  core.onEvent((event) => {
-    if (event.event !== "audio.capturing") return;
-    inForce = event.data.captures;
-    for (const listener of listeners) listener(inForce);
-  });
-  return {
-    async capture(onFrame, onEnded, options) {
-      let captureId: string;
-      const transcribe = options?.transcribe;
-      try {
-        ({ captureId } = await core.call("audio.capture.start", {
-          scope: options?.wakeWord ? MIC_WAKE : MIC,
-          ...(options?.wakeWord ? { wakeWord: true } : {}),
-          ...(transcribe ? { transcribe } : {}),
-        }));
-      } catch (e) {
-        // With words asked for, the core says why none can be had; no microphone opened (ADR 0406).
-        const code = (e as { code?: string }).code;
-        // A wake capture before any saying of her name is learned (ADR 0503).
-        if (options?.wakeWord && code === "not_found") return "unlearned";
-        if (transcribe && code === "unsupported") return "unheard";
-        if (transcribe && code === "forbidden") return "speech-refused";
-        return null;
-      }
-      const off = core.onEvent((event) => {
-        if (event.event === "audio.ended" && event.data.captureId === captureId) {
-          off();
-          onEnded?.();
-          return;
-        }
-        if (event.event === "audio.wake" && event.data.captureId === captureId) {
-          options?.onWake?.(event.data.confidence);
-          return;
-        }
-        if (event.event === "audio.heard" && event.data.captureId === captureId) {
-          options?.onHeard?.(event.data.text, event.data.final);
-          return;
-        }
-        if (event.event !== "audio.frame" || event.data.captureId !== captureId) return;
-        const { pcm, sampleRate, rmsDb, peakDb, atMs } = event.data;
-        onFrame({ samples: samplesOf(pcm), sampleRate, rmsDb, peakDb, atMs });
-      });
-      return {
-        captureId,
-        async stop() {
-          off();
-          await stopCapture(captureId).catch(() => {});
-        },
-      };
-    },
-    captures(listener) {
-      listeners.add(listener);
-      listener(inForce);
-      return () => listeners.delete(listener);
-    },
-    stopCapture,
-  };
-}
-
 /** agents.* as the runtime: every call under agents:manage, steps and imports as one listener. */
 export function shellBridge(core: BridgeClient): ShellBridge {
   const status = async () => statusOf(await core.call("brain.status", { scope: SCOPE }));
@@ -303,6 +224,7 @@ export function shellBridge(core: BridgeClient): ShellBridge {
       levels: () => ({ user: SILENT, eris: SILENT }),
       ...microphone(core),
       wake: wakeWord(core),
+      out: voiceOut(core),
     },
     // Hands-free use (ADR 0444): the core acts on the computer for each heard line.
     hands: handsHost(core),

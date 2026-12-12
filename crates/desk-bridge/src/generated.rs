@@ -6271,10 +6271,12 @@ pub struct AttentionState {
     pub active: Vec<AttentionSignal>,
     /// The signals this computer cannot tell now (no way on this OS, or nothing to read them from, as speaking while nothing listens).
     pub unknown: Vec<AttentionSignal>,
-    /// Whether she may speak aloud first now: false while meeting, sharing, presenting, speaking, typing or focus holds.
+    /// Whether she may speak aloud first now: false while meeting, sharing, presenting, speaking, typing, focus or away holds.
     pub voice: bool,
     /// Whether her HUD may show now: false while sharing holds and the desk setting eris.attention.while-sharing is nothing.
     pub hud: bool,
+    /// Whether her ear may stay open for her name (ADR 0631): false while the screen is locked or the displays sleep.
+    pub listen: bool,
     /// The meeting app's name, while meeting holds and the desk knows it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub app: Option<String>,
@@ -6282,7 +6284,7 @@ pub struct AttentionState {
     pub since: String,
 }
 
-/// What the desk tells of the person: meeting (a meeting app in front, or the microphone or camera used by another app), sharing (the screen shared or recorded), presenting (another app full screen in front), speaking (a voice in the desk's own microphone), typing (keys in a burst), focus (the desk's or the OS's do-not-disturb) and idle (no input for a minute).
+/// What the desk tells of the person: meeting (a meeting app in front, or the microphone or camera used by another app), sharing (the screen shared or recorded), presenting (another app full screen in front), speaking (a voice in the desk's own microphone), typing (keys in a burst), focus (the desk's or the OS's do-not-disturb), idle (no input for a minute) and away (no input for the away time, the desk setting eris.attention.away-after, or the screen locked or asleep; ADR 0631).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 pub enum AttentionSignal {
     #[serde(rename = "meeting")]
@@ -6299,6 +6301,8 @@ pub enum AttentionSignal {
     Focus,
     #[serde(rename = "idle")]
     Idle,
+    #[serde(rename = "away")]
+    Away,
 }
 
 /// The attention state changed. Reaches the runtime alone.
@@ -6341,6 +6345,9 @@ pub struct AudioCaptureStartParams {
     pub sample_rate: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub transcribe: Option<AudioTranscribe>,
+    /// Take the desk's own voice, what audio.play plays, out of the capture's frames and words (ADR 0610). While one of her lines plays, a capture of the runtime with echo and transcribe whose words begin with a cut-in ends that line (audio.played, cut).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub echo: Option<bool>,
     pub scope: AudioCapturePermission,
 }
 
@@ -6374,6 +6381,9 @@ pub enum AudioLang {
 pub struct AudioCaptureStartResult {
     #[serde(rename = "captureId")]
     pub capture_id: String,
+    /// Whether the desk's own voice is taken out of this capture: false where it has no output to play her voice through.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub echo: Option<bool>,
 }
 
 /// Stop a capture. A caller stops its own captures; the runtime may stop any caller's, as the person does from the chrome. Another caller's captureId is not_found.
@@ -6445,6 +6455,90 @@ pub struct AudioWakeForgetParams {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AudioWakeForgetResult {}
+
+/// Play a piece of one of Eris's lines through the desk's own output, so a capture with echo can take it out. Only the runtime plays her voice; anyone else is permission_denied. Pieces of one line play in order; a piece of another line ends the one playing (audio.played, hushed). The line ends with audio.played, done, once its last piece has played.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioPlayRequest {
+    pub id: RequestId,
+    pub method: AudioPlayRequestMethod,
+    pub params: AudioPlayParams,
+}
+
+/// Parameters of audio.play.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioPlayParams {
+    /// Which of her lines the piece belongs to.
+    pub line: String,
+    /// The piece: mono signed 16-bit little-endian PCM (LINEAR16) at sampleRate, base64; ten seconds at most.
+    pub pcm: String,
+    /// Samples per second of pcm.
+    #[serde(rename = "sampleRate")]
+    pub sample_rate: u64,
+    /// This is the line's last piece: audio.played, done, follows once it has played.
+    pub last: bool,
+    /// What the line says, with any of its pieces: a cut-in that her own line says does not cut it, as what is left of her voice in the microphone is not the person's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+}
+
+/// Result of audio.play: the piece is queued.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioPlayResult {}
+
+/// End the line of hers playing at once (audio.played, hushed); nothing when none plays. Only the runtime.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioHushRequest {
+    pub id: RequestId,
+    pub method: AudioHushRequestMethod,
+    pub params: AudioHushParams,
+}
+
+/// Parameters of audio.hush.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioHushParams {}
+
+/// Result of audio.hush.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioHushResult {}
+
+/// One of her lines ended. Only the runtime hears it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioPlayedEvent {
+    pub event: AudioPlayedEventEvent,
+    pub data: AudioPlayedData,
+}
+
+/// Payload of audio.played.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioPlayedData {
+    pub line: String,
+    pub reason: AudioPlayedReason,
+    /// For cut: the words that cut her, as the capture's audio.heard gave them, up to and with the cut-in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub heard: Option<String>,
+    /// For cut: the capture that heard the cut-in.
+    #[serde(rename = "captureId", default, skip_serializing_if = "Option::is_none")]
+    pub capture_id: Option<String>,
+}
+
+/// Why the line ended: it played to its end, audio.hush or another line ended it, or the person cut in over it (a capture with echo heard a cut-in).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum AudioPlayedReason {
+    #[serde(rename = "done")]
+    Done,
+    #[serde(rename = "hushed")]
+    Hushed,
+    #[serde(rename = "cut")]
+    Cut,
+}
 
 /// 20 ms of captured audio, for the caller that started the capture, in order.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -7698,6 +7792,8 @@ pub enum BridgeRequest {
     AudioCaptureStop(AudioCaptureStopRequest),
     AudioWakeLearn(AudioWakeLearnRequest),
     AudioWakeForget(AudioWakeForgetRequest),
+    AudioPlay(AudioPlayRequest),
+    AudioHush(AudioHushRequest),
     UiSurfaceOpen(UiSurfaceOpenRequest),
     UiSurfaceClose(UiSurfaceCloseRequest),
     UiSurfaceSnapshot(UiSurfaceSnapshotRequest),
@@ -7960,6 +8056,10 @@ pub enum BridgeRequest {
     HandsStart(HandsStartRequest),
     HandsStop(HandsStopRequest),
     HandsPointer(HandsPointerRequest),
+    PhoneStatus(PhoneStatusRequest),
+    PhoneSetEnabled(PhoneSetEnabledRequest),
+    PhonePair(PhonePairRequest),
+    PhoneUnpair(PhoneUnpairRequest),
     AttentionGet(AttentionGetRequest),
 }
 
@@ -8051,6 +8151,7 @@ pub enum BridgeEvent {
     AudioEnded(AudioEndedEvent),
     AudioCapturing(AudioCapturingEvent),
     AudioWake(AudioWakeEvent),
+    AudioPlayed(AudioPlayedEvent),
     VoiceNumbers(VoiceNumbersEvent),
     VoiceList(VoiceListEvent),
     HandsFrame(HandsFrameEvent),
@@ -8091,6 +8192,7 @@ pub enum BridgeEvent {
     WebChanged(WebChangedEvent),
     RoutinesChanged(RoutinesChangedEvent),
     McpChanged(McpChangedEvent),
+    PhoneChanged(PhoneChangedEvent),
     AttentionChanged(AttentionChangedEvent),
 }
 
@@ -13456,6 +13558,182 @@ pub enum GrantChange {
     Revoked,
     #[serde(rename = "expired")]
     Expired,
+}
+
+/// A paired phone's id, or the id a pairing gives the phone that scans it: 11 characters of unpadded base64url (64 random bits).
+pub type PhoneDeviceId = String;
+
+/// How the phone page stands on this computer: off (switched off, nothing listens), listening (served on the local network at url) or failed (switched on, but it cannot listen; problem says why).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum PhoneState {
+    #[serde(rename = "off")]
+    Off,
+    #[serde(rename = "listening")]
+    Listening,
+    #[serde(rename = "failed")]
+    Failed,
+}
+
+/// A paired phone.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneDevice {
+    pub id: PhoneDeviceId,
+    /// What the phone said it is when it paired, such as iPhone · Safari.
+    pub name: String,
+    /// When it paired (RFC 3339).
+    #[serde(rename = "pairedAt")]
+    pub paired_at: String,
+    /// When it last made a request (RFC 3339); absent until it does.
+    #[serde(rename = "seenAt", default, skip_serializing_if = "Option::is_none")]
+    pub seen_at: Option<String>,
+    /// Whether its page is open now, hearing what waits and her answers.
+    pub open: bool,
+}
+
+/// A QR code as its modules: size rows of size characters, 1 dark and 0 light, without the quiet zone around it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneQr {
+    pub size: u64,
+    pub rows: Vec<String>,
+}
+
+/// A pairing waiting for a phone to scan it: one QR code pairs one phone, until it ends. The URL holds the phone's key in its fragment, which a browser never sends; show it only on this computer's screen.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhonePairing {
+    #[serde(rename = "deviceId")]
+    pub device_id: PhoneDeviceId,
+    /// http://<this computer's local address>:<port>/#<deviceId>.<key>
+    pub url: String,
+    pub qr: PhoneQr,
+    /// When the pairing ends unscanned (RFC 3339), five minutes after it began.
+    #[serde(rename = "expiresAt")]
+    pub expires_at: String,
+}
+
+/// The phone page on this computer: whether it is switched on, where it listens, the paired phones and the pairing that waits.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneStatus {
+    /// Switched on (phone.setEnabled); off until the person switches it on.
+    pub enabled: bool,
+    pub state: PhoneState,
+    /// Where a paired phone opens the page: http://<local address>:<port>/. Present while listening.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+    /// Why it cannot listen, as one sentence. Present while failed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub problem: Option<String>,
+    pub devices: Vec<PhoneDevice>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pairing: Option<PhonePairing>,
+}
+
+/// The phone page's state: switched on or not, where it listens, the paired phones. The runtime alone calls phone.*; any other caller is permission_denied, and a desk that cannot serve the page answers unsupported.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneStatusRequest {
+    pub id: RequestId,
+    pub method: PhoneStatusRequestMethod,
+    pub params: PhoneStatusParams,
+}
+
+/// Parameters of phone.status.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneStatusParams {}
+
+/// Result of phone.status.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneStatusResult {
+    pub status: PhoneStatus,
+}
+
+/// Switch the phone page on (listen on the local network) or off (stop listening, end every open page and any pairing). Paired phones stay paired.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneSetEnabledRequest {
+    pub id: RequestId,
+    pub method: PhoneSetEnabledRequestMethod,
+    pub params: PhoneSetEnabledParams,
+}
+
+/// Parameters of phone.setEnabled.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneSetEnabledParams {
+    pub enabled: bool,
+}
+
+/// Result of phone.setEnabled: the state it left the page in.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneSetEnabledResult {
+    pub status: PhoneStatus,
+}
+
+/// Begin pairing a phone: a new key and the QR code that carries it, replacing a pairing that still waits. invalid_value while the page is not listening, already_exists when eight phones are paired.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhonePairRequest {
+    pub id: RequestId,
+    pub method: PhonePairRequestMethod,
+    pub params: PhonePairParams,
+}
+
+/// Parameters of phone.pair.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhonePairParams {}
+
+/// Result of phone.pair.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhonePairResult {
+    pub pairing: PhonePairing,
+}
+
+/// Remove a paired phone at once: its key is forgotten, its open page ends and its next request is refused. The id of the pairing that waits ends that pairing. not_found for any other id.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneUnpairRequest {
+    pub id: RequestId,
+    pub method: PhoneUnpairRequestMethod,
+    pub params: PhoneUnpairParams,
+}
+
+/// Parameters of phone.unpair.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneUnpairParams {
+    #[serde(rename = "deviceId")]
+    pub device_id: PhoneDeviceId,
+}
+
+/// Result of phone.unpair.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneUnpairResult {
+    pub status: PhoneStatus,
+}
+
+/// The phone page changed: switched on or off, began or stopped listening, a phone paired, was removed, opened or closed its page, or a pairing ended. For the runtime alone; phone.status says how it stands.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneChangedEvent {
+    pub event: PhoneChangedEventEvent,
+    pub data: PhoneChangedData,
+}
+
+/// Payload of phone.changed: the phone that just paired, when one did.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PhoneChangedData {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub paired: Option<PhoneDeviceId>,
 }
 
 /// Start a program. Output arrives as proc.output events, the end as proc.exit.
@@ -21363,6 +21641,30 @@ pub enum AudioWakeForgetRequestMethod {
     AudioWakeForget,
 }
 
+/// The `method` of [`AudioPlayRequest`]: always `"audio.play"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AudioPlayRequestMethod {
+    #[default]
+    #[serde(rename = "audio.play")]
+    AudioPlay,
+}
+
+/// The `method` of [`AudioHushRequest`]: always `"audio.hush"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AudioHushRequestMethod {
+    #[default]
+    #[serde(rename = "audio.hush")]
+    AudioHush,
+}
+
+/// The `event` of [`AudioPlayedEvent`]: always `"audio.played"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AudioPlayedEventEvent {
+    #[default]
+    #[serde(rename = "audio.played")]
+    AudioPlayed,
+}
+
 /// The `event` of [`AudioFrameEvent`]: always `"audio.frame"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum AudioFrameEventEvent {
@@ -22721,6 +23023,46 @@ pub enum PermChangedEventEvent {
     #[default]
     #[serde(rename = "perm.changed")]
     PermChanged,
+}
+
+/// The `method` of [`PhoneStatusRequest`]: always `"phone.status"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum PhoneStatusRequestMethod {
+    #[default]
+    #[serde(rename = "phone.status")]
+    PhoneStatus,
+}
+
+/// The `method` of [`PhoneSetEnabledRequest`]: always `"phone.setEnabled"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum PhoneSetEnabledRequestMethod {
+    #[default]
+    #[serde(rename = "phone.setEnabled")]
+    PhoneSetEnabled,
+}
+
+/// The `method` of [`PhonePairRequest`]: always `"phone.pair"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum PhonePairRequestMethod {
+    #[default]
+    #[serde(rename = "phone.pair")]
+    PhonePair,
+}
+
+/// The `method` of [`PhoneUnpairRequest`]: always `"phone.unpair"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum PhoneUnpairRequestMethod {
+    #[default]
+    #[serde(rename = "phone.unpair")]
+    PhoneUnpair,
+}
+
+/// The `event` of [`PhoneChangedEvent`]: always `"phone.changed"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum PhoneChangedEventEvent {
+    #[default]
+    #[serde(rename = "phone.changed")]
+    PhoneChanged,
 }
 
 /// The `method` of [`ProcSpawnRequest`]: always `"proc.spawn"`.
@@ -24241,6 +24583,10 @@ pub const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://endue.ai/specs/bridge/v0/perm.schema.json",
         include_str!("../../../specs/bridge/v0/perm.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/phone.schema.json",
+        include_str!("../../../specs/bridge/v0/phone.schema.json"),
     ),
     (
         "https://endue.ai/specs/bridge/v0/proc.schema.json",
