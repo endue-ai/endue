@@ -149,5 +149,20 @@
   "eris.halt.resumed": "Tout reprend : les routines et le contrôle de l’ordinateur.",
   "eris.halt.notStopped": "Rien n’est arrêté.",
   "eris.halt.notice": "Tout est arrêté",
-  "eris.halt.resumeAction": "Reprendre"
+  "eris.halt.resumeAction": "Reprendre",
+  "eris.progress.of": "Étape {n} sur {total}.",
+  "eris.progress.ofStep": "Étape {n} sur {total} : {step}.",
+  "eris.progress.almost": "C'est presque fini.",
+  "eris.progress.handed": "{over} des {total} tâches confiées sont finies.",
+  "eris.progress.step": "En cours : {step}.",
+  "eris.progress.at": "Je travaille dans {name}.",
+  "eris.progress.still": "J'y suis encore.",
+  "eris.progress.count": "{done} sur {total}",
+  "eris.progress.seconds": "{s} s",
+  "eris.progress.answerCount": "{done} sur {total} faits, {percent} %.",
+  "eris.progress.answerTime": "Depuis {s} s.",
+  "eris.progress.answerDone": "C'est fini à l'instant.",
+  "eris.progress.tool": "Dire où en est le travail",
+  "eris.progress.label": "Avancement",
+  "eris.progress.routine": "Routine « {name} » : étape {n}."
 }

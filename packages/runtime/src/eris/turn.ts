@@ -6,7 +6,8 @@
  * `desk.eris.delegate`, followed in the store after the turn ends), and what the card's buttons do:
  * Stop asks the core to stop the turn, a row brings its window forward, Review the approval, and an
  * agent's row stops its run or opens its conversation. The card keeps clear of the field the person
- * types in and of the talk line.
+ * types in and of the talk line. Whoever follows how far along she is (`progress-board.ts`, ADR
+ * 0670) hears each turn begin, her answer start, the turn end and the work it handed off.
  */
 import type { BrainReply, BrainStep, BrainTurnHooks } from "../bridge/types";
 import { windowsOf } from "../shell/actions";
@@ -15,6 +16,8 @@ import { surfaceTitle } from "../shell/titles";
 import { focusTab, showApp } from "../shell/windows";
 import { ASK_ENDUE } from "../system/endue-commands";
 import { agentHome } from "../system/endue-ids";
+import { PROGRESS_COMMAND } from "./progress";
+import type { TurnWatch } from "./progress-board";
 import type { Avoid, Box } from "./said";
 import { mountTurnCard, type TurnCard } from "./turn-card";
 import type { Component, Hint, Row } from "./turn-model";
@@ -52,8 +55,15 @@ const boxIn = (el: Element | null, root: HTMLElement): Box | null => {
   return { x: r.left - f.left, y: r.top - f.top, width: r.width, height: r.height };
 };
 
-/** Turns on `ctx`'s desk; `announce` says a change of the card politely (her live region). */
-export function mountTurns(ctx: ShellCtx, announce?: (text: string) => void): Turns {
+/**
+ * Turns on `ctx`'s desk; `announce` says a change of the card politely (her live region); `watch`
+ * hears each turn as it goes.
+ */
+export function mountTurns(
+  ctx: ShellCtx,
+  announce?: (text: string) => void,
+  watch?: () => TurnWatch | undefined,
+): Turns {
   let turnId: string | undefined;
   /** The newest turn's number: a turn's handle speaks to the card only while it is the newest. */
   let newest = 0;
@@ -113,9 +123,13 @@ export function mountTurns(ctx: ShellCtx, announce?: (text: string) => void): Tu
     },
     announce,
   );
+  const work = (rows: ReturnType<typeof handed>) => {
+    card.work(rows);
+    watch?.()?.work(rows);
+  };
   const offWork = ctx.store.watch(
     (s) => (batches.size ? handed(s) : null),
-    (rows) => card.work(rows ?? []),
+    (rows) => work(rows ?? []),
   );
 
   /** What a call's arguments (or answer) name: a window, a local agent, an endue agent. */
@@ -150,7 +164,7 @@ export function mountTurns(ctx: ShellCtx, announce?: (text: string) => void): Tu
       const batch = (result as { batch?: unknown } | null)?.batch;
       if (id === DELEGATE && typeof batch === "string") {
         batches.add(batch);
-        card.work(handed(ctx.store.get()));
+        work(handed(ctx.store.get()));
       }
       const url = (result as { conversationUrl?: unknown } | null)?.conversationUrl;
       if (typeof url === "string" && hint.agent) urls.set(`endue:${hint.agent.id}`, url);
@@ -180,9 +194,11 @@ export function mountTurns(ctx: ShellCtx, announce?: (text: string) => void): Tu
           window: id,
         }));
       card.begin(line, waiting.length > 1 ? waiting : [], spoken);
+      watch?.()?.begin(spoken);
       return {
         step: (step) => {
-          if (live()) card.step(step);
+          // Her word on how far along she is shows as the card's progress, not as a row.
+          if (live() && step.command !== PROGRESS_COMMAND) card.step(step);
         },
         hooks: {
           started: (id) => {
@@ -191,7 +207,9 @@ export function mountTurns(ctx: ShellCtx, announce?: (text: string) => void): Tu
             if (stopAsked) void ctx.bridge.brain.stop?.(id);
           },
           answer: (soFar) => {
-            if (live()) card.answer(soFar);
+            if (!live()) return;
+            card.answer(soFar);
+            if (soFar.trim()) watch?.()?.answering();
           },
           needs: (approvalId, waiting) => {
             if (live()) card.needs(approvalId, waiting);
@@ -200,6 +218,7 @@ export function mountTurns(ctx: ShellCtx, announce?: (text: string) => void): Tu
         end: (reply) => {
           if (!live()) return;
           card.end(reply);
+          watch?.()?.end();
           if (reply.reason && reply.reason !== "stopped") ctx.eris.setState("oops");
         },
       };

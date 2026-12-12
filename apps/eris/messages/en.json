@@ -79,5 +79,6 @@
   "hud.problem": "Didn't work",
   "hud.close": "Hide until Eris is called again",
   "hud.move": "Drag to move. Double-click to put it back at the top.",
-  "hud.choices": "Say a number, or pick one"
+  "hud.choices": "Say a number, or pick one",
+  "hud.progress": "How far along"
 }

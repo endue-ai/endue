@@ -145,5 +145,20 @@
   "eris.halt.resumed": "Alles läuft wieder: Routinen und die Steuerung des Computers.",
   "eris.halt.notStopped": "Nichts ist gestoppt.",
   "eris.halt.notice": "Alles ist gestoppt",
-  "eris.halt.resumeAction": "Fortsetzen"
+  "eris.halt.resumeAction": "Fortsetzen",
+  "eris.progress.of": "Schritt {n} von {total}.",
+  "eris.progress.ofStep": "Schritt {n} von {total}: {step}.",
+  "eris.progress.almost": "Fast fertig.",
+  "eris.progress.handed": "{over} von {total} abgegebenen Aufgaben sind fertig.",
+  "eris.progress.step": "Gerade: {step}.",
+  "eris.progress.at": "Ich arbeite in {name}.",
+  "eris.progress.still": "Ich bin noch dran.",
+  "eris.progress.count": "{done} von {total}",
+  "eris.progress.seconds": "{s} s",
+  "eris.progress.answerCount": "{done} von {total} erledigt, {percent} %.",
+  "eris.progress.answerTime": "Seit {s} s.",
+  "eris.progress.answerDone": "Gerade fertig geworden.",
+  "eris.progress.tool": "Sagen, wie weit die Arbeit ist",
+  "eris.progress.label": "Fortschritt",
+  "eris.progress.routine": "Routine „{name}“: Schritt {n}."
 }

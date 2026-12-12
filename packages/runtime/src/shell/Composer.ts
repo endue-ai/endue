@@ -15,6 +15,7 @@ import { centre, erisAt } from "../eris/errand-targets";
 import type { Point } from "../eris/errand-thread";
 import { SAY_TO_ERIS } from "../eris/look";
 import { answerOffer } from "../eris/offer";
+import { tellProgress } from "../eris/progress-mount";
 import { trailsOf, type Way } from "../eris/trail";
 import { runGesture } from "../gesture";
 import { GESTURES, routeOf } from "../propose/route";
@@ -251,6 +252,8 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx, attached = new A
     // A yes, no or later to what she offered is its answer, not a new line (ADR 0625).
     const answered = answerOffer(ctx, text);
     if (answered) return void answered.then((back) => ctx.eris.say(back));
+    // "How far along?" while she works is answered without stopping it (ADR 0670).
+    if (tellProgress(ctx, text)) return;
     const to = route(text);
     if (GESTURES[to.to]) {
       await runGesture(ctx.runtime, GESTURES[to.to] ?? "");

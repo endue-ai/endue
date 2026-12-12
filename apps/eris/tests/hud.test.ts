@@ -184,4 +184,18 @@ describe("hud.html", () => {
     expect(byId("hud-state").textContent).toBe(catalog("ko")["hud.thinking"]);
     expect(byId("hud-close").getAttribute("aria-label")).toBe(catalog("ko")["hud.close"]);
   });
+  it("shows how far along her task is, with the kit's bar when the percentage is known (#1322)", () => {
+    const { hud } = mounted();
+    hud.show(view({ ring: "thinking", progress: { text: "1 of 3 · 33%", percent: 33 } }));
+    expect(byId("hud-progress").hidden).toBe(false);
+    expect(byId("hud-progress-text").textContent).toBe("1 of 3 · 33%");
+    const bar = byId("hud-progress-bar") as HTMLProgressElement;
+    expect(bar.hidden).toBe(false);
+    expect(bar.value).toBe(33);
+    expect(bar.getAttribute("aria-label")).toBe(catalog("en")["hud.progress"]);
+    hud.show(view({ ring: "thinking", progress: { text: "Now: sorting." } }));
+    expect(bar.hidden).toBe(true);
+    hud.show(view({ ring: "speaking" }));
+    expect(byId("hud-progress").hidden).toBe(true);
+  });
 });

@@ -420,5 +420,12 @@
   "settingsUi.erisFeedPaceStretch": "쉬는 시간 알림",
   "settingsUi.erisFeedPaceStretchHint": "5분 쉬는 틈 없이 이만큼 일하면 알려 드려요.",
   "settingsUi.erisFeedPaceNight": "늦은 밤",
-  "settingsUi.erisFeedPaceNightHint": "이 시각부터 새벽 5시까지 한 번 알려 드려요."
+  "settingsUi.erisFeedPaceNightHint": "이 시각부터 새벽 5시까지 한 번 알려 드려요.",
+  "settingsUi.erisProgress": "진행 상황",
+  "settingsUi.erisProgressVoice": "진행 상황 말하기",
+  "settingsUi.erisProgressVoiceHint": "말로 시킨 일이 8초 넘게 걸리면 단계마다 어디까지 했는지 짧게 말해요. 끄면 화면에만 보여요.",
+  "settingsUi.erisProgressEvery": "최소 간격",
+  "settingsUi.erisProgressEveryHint": "진행 상황을 두 번 알릴 때 사이의 최소 시간이에요.",
+  "settingsUi.erisProgressPercent": "퍼센트 표시",
+  "settingsUi.erisProgressPercentHint": "단계 수를 알 때 카드와 HUD에 퍼센트와 막대를 보여요."
 }

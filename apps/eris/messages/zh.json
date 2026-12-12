@@ -79,5 +79,6 @@
   "hud.problem": "没能完成",
   "hud.close": "隐藏，直到再次呼叫 Eris",
   "hud.move": "拖动可移动。双击回到顶部。",
-  "hud.choices": "说出编号，或选一个"
+  "hud.choices": "说出编号，或选一个",
+  "hud.progress": "进度"
 }

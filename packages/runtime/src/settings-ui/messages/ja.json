@@ -420,5 +420,12 @@
   "settingsUi.erisFeedPaceStretch": "休憩の目安",
   "settingsUi.erisFeedPaceStretchHint": "5分の休憩なしでこの時間続くとお知らせします。",
   "settingsUi.erisFeedPaceNight": "夜遅く",
-  "settingsUi.erisFeedPaceNightHint": "この時刻から朝5時までに一度お知らせします。"
+  "settingsUi.erisFeedPaceNightHint": "この時刻から朝5時までに一度お知らせします。",
+  "settingsUi.erisProgress": "進み具合",
+  "settingsUi.erisProgressVoice": "進み具合を声で伝える",
+  "settingsUi.erisProgressVoiceHint": "声で頼んだ作業が8秒を超えると、区切りごとに進み具合を短く伝えます。オフにすると表示だけになります。",
+  "settingsUi.erisProgressEvery": "最短の間隔",
+  "settingsUi.erisProgressEveryHint": "進み具合を伝える間隔の最短時間です。",
+  "settingsUi.erisProgressPercent": "パーセントを表示",
+  "settingsUi.erisProgressPercentHint": "手順の数がわかるとき、カードとHUDにパーセントとバーを表示します。"
 }

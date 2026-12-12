@@ -1,13 +1,15 @@
 // Eris's HUD over other apps (ADR 0604): a small window of the desk that shows what her spoken turn
 // does while the person works elsewhere. Her ring (listening, thinking, speaking, done, waiting, a
 // problem), the words heard so far, the result line with the number to say set apart, the choices
-// of a numbered list, and the follow-up window's time running out. The desk hands it what to show
+// of a numbered list, how far along her task is while she thinks (ADR 0670) and the follow-up
+// window's time running out. The desk hands it what to show
 // with `deskHud.show(view)`. The page has no bridge: what it asks goes to the desk as one of the
 // shell's `hud_*` commands. It moves its own window when dragged, since a window without a frame
 // has nothing to drag by; a double-click puts it back at the top centre.
 
 /**
- * @typedef {{ ring: string, heard: string, line: string, follow: number, choices: string[], lang: string }} View
+ * @typedef {{ text: string, percent?: number }} Progress
+ * @typedef {{ ring: string, heard: string, line: string, follow: number, choices: string[], lang: string, progress?: Progress }} View
  * @typedef {(id: string, params?: Record<string, string | number>) => string} Say
  * @typedef {{ t: Say, load(language: string): Promise<void>, language(): string }} Words
  * @typedef {(cmd: string, args?: Record<string, unknown>) => void} Send
@@ -56,6 +58,9 @@ export function mountHud(doc, send, words, options = {}) {
   const line = pick("hud-line");
   const close = pick("hud-close");
   const choices = pick("hud-choices");
+  const progress = pick("hud-progress");
+  const progressText = pick("hud-progress-text");
+  const bar = /** @type {HTMLProgressElement} */ (pick("hud-progress-bar"));
   /** @type {View | null} */
   let view = null;
   let height = 0;
@@ -99,6 +104,12 @@ export function mountHud(doc, send, words, options = {}) {
       }),
     );
     line.hidden = !view.line;
+    const far = view.progress;
+    progress.hidden = !far?.text;
+    progressText.textContent = far?.text ?? "";
+    bar.hidden = typeof far?.percent !== "number";
+    if (typeof far?.percent === "number") bar.value = far.percent;
+    bar.setAttribute("aria-label", words.t("hud.progress"));
     choices.replaceChildren(
       ...view.choices.map((choice, i) => {
         const button = doc.createElement("button");

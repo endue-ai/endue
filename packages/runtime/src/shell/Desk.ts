@@ -17,6 +17,7 @@ import { type Clock, realClock } from "../clock";
 import { type ErisHandle, mountEris } from "../eris/Eris";
 import { mountHalt } from "../eris/halt";
 import { mountHelpers } from "../eris/helpers-panel";
+import { followRoutineRuns } from "../eris/progress-mount";
 import { mountSpeakUp } from "../eris/speak-up";
 import { mountFeed } from "../feed/speak";
 import { runGesture } from "../gesture";
@@ -275,6 +276,8 @@ export function mountDesk(options: DeskOptions): Desk {
     mountFeed(ctx, options.core),
     // "Stop everything" and "resume" (JV-10): what the core stopped, said and noticed.
     mountHalt(ctx, options.core),
+    // The routine runs the person started get progress lines too (ADR 0670).
+    followRoutineRuns(ctx, options.core),
     briefing.dispose,
     watchLocalAgents(ctx),
     defineEndueCommands(ctx),

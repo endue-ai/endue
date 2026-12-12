@@ -133,5 +133,20 @@
   "eris.halt.resumed": "已恢复：例行任务和电脑操作重新开始。",
   "eris.halt.notStopped": "没有已停止的内容。",
   "eris.halt.notice": "已全部停止",
-  "eris.halt.resumeAction": "恢复"
+  "eris.halt.resumeAction": "恢复",
+  "eris.progress.of": "共 {total} 步，正在做第 {n} 步。",
+  "eris.progress.ofStep": "共 {total} 步，第 {n} 步：{step}。",
+  "eris.progress.almost": "快好了。",
+  "eris.progress.handed": "交出去的 {total} 项任务已完成 {over} 项。",
+  "eris.progress.step": "正在{step}。",
+  "eris.progress.at": "正在 {name} 里处理。",
+  "eris.progress.still": "还在做。",
+  "eris.progress.count": "{done}/{total}",
+  "eris.progress.seconds": "{s} 秒",
+  "eris.progress.answerCount": "{total} 步已完成 {done} 步，{percent}%。",
+  "eris.progress.answerTime": "已经 {s} 秒了。",
+  "eris.progress.answerDone": "刚刚完成。",
+  "eris.progress.tool": "告知进度",
+  "eris.progress.label": "进度",
+  "eris.progress.routine": "例程“{name}”正在第 {n} 步。"
 }

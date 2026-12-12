@@ -420,5 +420,12 @@
   "settingsUi.erisFeedPaceStretch": "休息提醒",
   "settingsUi.erisFeedPaceStretchHint": "连续工作这么久、中间没有五分钟休息时提醒你。",
   "settingsUi.erisFeedPaceNight": "深夜",
-  "settingsUi.erisFeedPaceNightHint": "从这个时间到凌晨 5 点提醒一次。"
+  "settingsUi.erisFeedPaceNightHint": "从这个时间到凌晨 5 点提醒一次。",
+  "settingsUi.erisProgress": "进度",
+  "settingsUi.erisProgressVoice": "说出进度",
+  "settingsUi.erisProgressVoiceHint": "用语音交代的任务超过 8 秒时，她会在每个节点简短说明进度。关闭后只显示。",
+  "settingsUi.erisProgressEvery": "最短间隔",
+  "settingsUi.erisProgressEveryHint": "两次进度提示之间的最短时间。",
+  "settingsUi.erisProgressPercent": "显示百分比",
+  "settingsUi.erisProgressPercentHint": "知道步骤数时，卡片和 HUD 显示百分比和进度条。"
 }
