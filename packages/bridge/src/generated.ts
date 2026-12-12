@@ -3797,6 +3797,8 @@ export interface AudioCaptureStartParams {
   /** Samples per second. */
   sampleRate?: number;
   transcribe?: AudioTranscribe;
+  /** Take the desk's own voice, what audio.play plays, out of the capture's frames and words (ADR 0610). While one of her lines plays, a capture of the runtime with echo and transcribe whose words begin with a cut-in ends that line (audio.played, cut). */
+  echo?: boolean;
   scope: AudioCapturePermission;
 }
 
@@ -3811,6 +3813,8 @@ export type AudioLang = "ko" | "en" | "ja" | "zh" | "fr" | "de";
 /** Result of audio.capture.start. */
 export interface AudioCaptureStartResult {
   captureId: string;
+  /** Whether the desk's own voice is taken out of this capture: false where it has no output to play her voice through. */
+  echo?: boolean;
 }
 
 /** Stop a capture. A caller stops its own captures; the runtime may stop any caller's, as the person does from the chrome. Another caller's captureId is not_found. */
@@ -3863,6 +3867,62 @@ export interface AudioWakeForgetParams {
 
 /** Result of audio.wake.forget. */
 export type AudioWakeForgetResult = Record<string, never>;
+
+/** Play a piece of one of Eris's lines through the desk's own output, so a capture with echo can take it out. Only the runtime plays her voice; anyone else is permission_denied. Pieces of one line play in order; a piece of another line ends the one playing (audio.played, hushed). The line ends with audio.played, done, once its last piece has played. */
+export interface AudioPlayRequest {
+  id: RequestId;
+  method: "audio.play";
+  params: AudioPlayParams;
+}
+
+/** Parameters of audio.play. */
+export interface AudioPlayParams {
+  /** Which of her lines the piece belongs to. */
+  line: string;
+  /** The piece: mono signed 16-bit little-endian PCM (LINEAR16) at sampleRate, base64; ten seconds at most. */
+  pcm: string;
+  /** Samples per second of pcm. */
+  sampleRate: number;
+  /** This is the line's last piece: audio.played, done, follows once it has played. */
+  last: boolean;
+  /** What the line says, with any of its pieces: a cut-in that her own line says does not cut it, as what is left of her voice in the microphone is not the person's. */
+  text?: string;
+}
+
+/** Result of audio.play: the piece is queued. */
+export type AudioPlayResult = Record<string, never>;
+
+/** End the line of hers playing at once (audio.played, hushed); nothing when none plays. Only the runtime. */
+export interface AudioHushRequest {
+  id: RequestId;
+  method: "audio.hush";
+  params: AudioHushParams;
+}
+
+/** Parameters of audio.hush. */
+export type AudioHushParams = Record<string, never>;
+
+/** Result of audio.hush. */
+export type AudioHushResult = Record<string, never>;
+
+/** One of her lines ended. Only the runtime hears it. */
+export interface AudioPlayedEvent {
+  event: "audio.played";
+  data: AudioPlayedData;
+}
+
+/** Payload of audio.played. */
+export interface AudioPlayedData {
+  line: string;
+  reason: AudioPlayedReason;
+  /** For cut: the words that cut her, as the capture's audio.heard gave them, up to and with the cut-in. */
+  heard?: string;
+  /** For cut: the capture that heard the cut-in. */
+  captureId?: string;
+}
+
+/** Why the line ended: it played to its end, audio.hush or another line ended it, or the person cut in over it (a capture with echo heard a cut-in). */
+export type AudioPlayedReason = "done" | "hushed" | "cut";
 
 /** 20 ms of captured audio, for the caller that started the capture, in order. */
 export interface AudioFrameEvent {
@@ -4665,6 +4725,8 @@ export type BridgeRequest =
   | AudioCaptureStopRequest
   | AudioWakeLearnRequest
   | AudioWakeForgetRequest
+  | AudioPlayRequest
+  | AudioHushRequest
   | UiSurfaceOpenRequest
   | UiSurfaceCloseRequest
   | UiSurfaceSnapshotRequest
@@ -4985,6 +5047,7 @@ export type BridgeEvent =
   | AudioEndedEvent
   | AudioCapturingEvent
   | AudioWakeEvent
+  | AudioPlayedEvent
   | VoiceNumbersEvent
   | VoiceListEvent
   | HandsFrameEvent
@@ -12996,6 +13059,8 @@ export interface BridgeMethodMap {
   "audio.capture.stop": { params: AudioCaptureStopParams; result: AudioCaptureStopResult };
   "audio.wake.learn": { params: AudioWakeLearnParams; result: AudioWakeLearnResult };
   "audio.wake.forget": { params: AudioWakeForgetParams; result: AudioWakeForgetResult };
+  "audio.play": { params: AudioPlayParams; result: AudioPlayResult };
+  "audio.hush": { params: AudioHushParams; result: AudioHushResult };
   "ui.surface.open": { params: UiSurfaceOpenParams; result: UiSurfaceOpenResult };
   "ui.surface.close": { params: UiSurfaceCloseParams; result: UiSurfaceCloseResult };
   "ui.surface.snapshot": { params: UiSurfaceSnapshotParams; result: UiSurfaceSnapshotResult };
@@ -13424,6 +13489,8 @@ export const BRIDGE_METHODS = [
   "audio.capture.stop",
   "audio.wake.learn",
   "audio.wake.forget",
+  "audio.play",
+  "audio.hush",
   "ui.surface.open",
   "ui.surface.close",
   "ui.surface.snapshot",

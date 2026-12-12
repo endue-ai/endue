@@ -6267,6 +6267,9 @@ pub struct AudioCaptureStartParams {
     pub sample_rate: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub transcribe: Option<AudioTranscribe>,
+    /// Take the desk's own voice, what audio.play plays, out of the capture's frames and words (ADR 0610). While one of her lines plays, a capture of the runtime with echo and transcribe whose words begin with a cut-in ends that line (audio.played, cut).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub echo: Option<bool>,
     pub scope: AudioCapturePermission,
 }
 
@@ -6300,6 +6303,9 @@ pub enum AudioLang {
 pub struct AudioCaptureStartResult {
     #[serde(rename = "captureId")]
     pub capture_id: String,
+    /// Whether the desk's own voice is taken out of this capture: false where it has no output to play her voice through.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub echo: Option<bool>,
 }
 
 /// Stop a capture. A caller stops its own captures; the runtime may stop any caller's, as the person does from the chrome. Another caller's captureId is not_found.
@@ -6371,6 +6377,90 @@ pub struct AudioWakeForgetParams {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct AudioWakeForgetResult {}
+
+/// Play a piece of one of Eris's lines through the desk's own output, so a capture with echo can take it out. Only the runtime plays her voice; anyone else is permission_denied. Pieces of one line play in order; a piece of another line ends the one playing (audio.played, hushed). The line ends with audio.played, done, once its last piece has played.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioPlayRequest {
+    pub id: RequestId,
+    pub method: AudioPlayRequestMethod,
+    pub params: AudioPlayParams,
+}
+
+/// Parameters of audio.play.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioPlayParams {
+    /// Which of her lines the piece belongs to.
+    pub line: String,
+    /// The piece: mono signed 16-bit little-endian PCM (LINEAR16) at sampleRate, base64; ten seconds at most.
+    pub pcm: String,
+    /// Samples per second of pcm.
+    #[serde(rename = "sampleRate")]
+    pub sample_rate: u64,
+    /// This is the line's last piece: audio.played, done, follows once it has played.
+    pub last: bool,
+    /// What the line says, with any of its pieces: a cut-in that her own line says does not cut it, as what is left of her voice in the microphone is not the person's.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+}
+
+/// Result of audio.play: the piece is queued.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioPlayResult {}
+
+/// End the line of hers playing at once (audio.played, hushed); nothing when none plays. Only the runtime.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioHushRequest {
+    pub id: RequestId,
+    pub method: AudioHushRequestMethod,
+    pub params: AudioHushParams,
+}
+
+/// Parameters of audio.hush.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioHushParams {}
+
+/// Result of audio.hush.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioHushResult {}
+
+/// One of her lines ended. Only the runtime hears it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioPlayedEvent {
+    pub event: AudioPlayedEventEvent,
+    pub data: AudioPlayedData,
+}
+
+/// Payload of audio.played.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AudioPlayedData {
+    pub line: String,
+    pub reason: AudioPlayedReason,
+    /// For cut: the words that cut her, as the capture's audio.heard gave them, up to and with the cut-in.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub heard: Option<String>,
+    /// For cut: the capture that heard the cut-in.
+    #[serde(rename = "captureId", default, skip_serializing_if = "Option::is_none")]
+    pub capture_id: Option<String>,
+}
+
+/// Why the line ended: it played to its end, audio.hush or another line ended it, or the person cut in over it (a capture with echo heard a cut-in).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum AudioPlayedReason {
+    #[serde(rename = "done")]
+    Done,
+    #[serde(rename = "hushed")]
+    Hushed,
+    #[serde(rename = "cut")]
+    Cut,
+}
 
 /// 20 ms of captured audio, for the caller that started the capture, in order.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -7571,6 +7661,8 @@ pub enum BridgeRequest {
     AudioCaptureStop(AudioCaptureStopRequest),
     AudioWakeLearn(AudioWakeLearnRequest),
     AudioWakeForget(AudioWakeForgetRequest),
+    AudioPlay(AudioPlayRequest),
+    AudioHush(AudioHushRequest),
     UiSurfaceOpen(UiSurfaceOpenRequest),
     UiSurfaceClose(UiSurfaceCloseRequest),
     UiSurfaceSnapshot(UiSurfaceSnapshotRequest),
@@ -7921,6 +8013,7 @@ pub enum BridgeEvent {
     AudioEnded(AudioEndedEvent),
     AudioCapturing(AudioCapturingEvent),
     AudioWake(AudioWakeEvent),
+    AudioPlayed(AudioPlayedEvent),
     VoiceNumbers(VoiceNumbersEvent),
     VoiceList(VoiceListEvent),
     HandsFrame(HandsFrameEvent),
@@ -21156,6 +21249,30 @@ pub enum AudioWakeForgetRequestMethod {
     #[default]
     #[serde(rename = "audio.wake.forget")]
     AudioWakeForget,
+}
+
+/// The `method` of [`AudioPlayRequest`]: always `"audio.play"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AudioPlayRequestMethod {
+    #[default]
+    #[serde(rename = "audio.play")]
+    AudioPlay,
+}
+
+/// The `method` of [`AudioHushRequest`]: always `"audio.hush"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AudioHushRequestMethod {
+    #[default]
+    #[serde(rename = "audio.hush")]
+    AudioHush,
+}
+
+/// The `event` of [`AudioPlayedEvent`]: always `"audio.played"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum AudioPlayedEventEvent {
+    #[default]
+    #[serde(rename = "audio.played")]
+    AudioPlayed,
 }
 
 /// The `event` of [`AudioFrameEvent`]: always `"audio.frame"`.
