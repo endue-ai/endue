@@ -446,5 +446,11 @@
   "settingsUi.erisFeedPaceNight": "Spät abends",
   "settingsUi.erisFeedPaceNightHint": "Ab dieser Uhrzeit bis 5:00 sagt sie es einmal.",
   "settingsUi.erisFeedHabits": "Gewohnheiten als Routinen",
-  "settingsUi.erisFeedHabitsHint": "Wenn Sie an drei Tagen oder mehr dieselben Befehle etwa zur selben Zeit ausführen, fragt sie einmal, ob daraus eine Routine werden soll. Nur Befehlsnamen und Uhrzeiten werden behalten."
+  "settingsUi.erisFeedHabitsHint": "Wenn Sie an drei Tagen oder mehr dieselben Befehle etwa zur selben Zeit ausführen, fragt sie einmal, ob daraus eine Routine werden soll. Nur Befehlsnamen und Uhrzeiten werden behalten.",
+  "settingsUi.erisFeedContentOnSpeakers": "Über Lautsprecher sagen, worum es geht",
+  "settingsUi.erisFeedContentOnSpeakersHint": "Aus: Über Lautsprecher sagt sie nur, dass etwas kam, etwa ein Termin gleich oder eine wichtige Mail, und Namen bleiben auf dem Bildschirm. Mit Kopfhörern sagt sie alles.",
+  "settingsUi.erisFeedQuiet": "Was sie nicht von sich aus sagt",
+  "settingsUi.erisFeedQuietHint": "Sagen Sie direkt nach einer Meldung „sag mir so etwas nicht mehr“, dann landet die Art hier. Auf Nachfrage antwortet sie weiterhin.",
+  "settingsUi.erisFeedQuietNone": "Noch nichts",
+  "settingsUi.erisFeedQuietUndo": "{x} wieder sagen"
 }

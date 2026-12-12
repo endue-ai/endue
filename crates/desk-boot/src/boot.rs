@@ -145,6 +145,9 @@ pub fn boot(input: BootInput) -> Booted {
     if let Ok(input) = desk_sys::audio::os() {
         core = core.with_audio(Arc::from(input));
     }
+    // Her voice through the default output (audio.play, ADR 0610), so an echo capture can take it
+    // out of the microphone. The output opens only while a line of hers plays.
+    core = core.with_voice_out(Arc::from(desk_sys::audio::output()));
     // What turns a capture into words (ADR 0406): the OS's on-device recognition on macOS, none
     // elsewhere yet. Nothing asks the OS until a capture with `transcribe` starts.
     if let Some(speech) = desk_sys::speech::os() {

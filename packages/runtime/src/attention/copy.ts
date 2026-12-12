@@ -13,3 +13,13 @@ export const attentionText = (lang: Language, key: AttentionCopy, params?: Messa
 /** A signal's name, as Settings lists it. */
 export const signalText = (lang: Language, signal: AttentionSignal): string =>
   text(lang, `signal.${signal}`);
+
+/**
+ * "Three things" as she says it (ADR 0631): one to ten as their catalogs word them, where digits
+ * sound stiff aloud ("세 가지", "three things"); digits past ten.
+ */
+export function thingsText(lang: Language, count: number): string {
+  if (Number.isInteger(count) && count >= 1 && count <= 10)
+    return text(lang, `things.${count}` as AttentionCopy);
+  return text(lang, "things", { count });
+}
