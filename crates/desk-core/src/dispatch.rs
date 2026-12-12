@@ -187,6 +187,8 @@ impl Core {
             R::MemoryRemember(r) => (r.id, self.memory_remember(caller, r.params)),
             R::MemoryForget(r) => (r.id, self.memory_forget(caller, r.params)),
             R::MemorySearch(r) => (r.id, self.memory_search(caller, r.params)),
+            R::MemoryLessonsList(r) => (r.id, self.memory_lessons_list(caller, r.params)),
+            R::MemoryLessonsForget(r) => (r.id, self.memory_lessons_forget(caller, r.params)),
             R::AgentList(r) => (r.id, self.agent_list(caller, r.params)),
             R::AgentCancel(r) => (r.id, self.agent_cancel(caller, r.params)),
             R::AgentReport(r) => (r.id, self.agent_report(caller, r.params)),

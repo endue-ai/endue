@@ -23,7 +23,8 @@ list stay complete?
   back.
 * Erasing everything is hard to undo, so it takes the on-screen number (tier 3), asked by Eris and
   answered in words, never a button alone.
-* No new bridge contract: data stays local, and endue AI's own data is out of scope.
+* No new bridge contract unless a store has no way to be read or erased (the lessons did, below):
+  data stays local, and endue AI's own data is out of scope.
 * A store added later fails a test until it has an entry, and the list serves the later endue AI
   integration.
 
@@ -40,19 +41,21 @@ list stay complete?
 Chosen: the registry in the runtime. Every store is reachable from the desk already, so no spec
 changes, and the list sits next to the shell storage keys the runtime writes.
 
-* **The registry** lists 14 stores: facts, episodes (`memory.list` / `memory.forget` by kind),
-  conversations (`brain.conversations.list` / `.delete` each), hand-offs (`brain.delegations.list`
+* **The registry** lists 16 stores: facts, episodes (`memory.list` / `memory.forget` by kind),
+  what she learned (`memory.lessons.list` / `.forget`, see below), conversations (`brain.conversations.list` / `.delete` each), hand-offs (`brain.delegations.list`
   / `.clear`, their local run links and the cut turn told), her name as the person says it (the
   core's `audio.wake` sayings / `audio.wake.forget`), paired phones (`phone.status` /
   `phone.unpair`), chosen shortcuts (`endue.shortcuts.chosen`), taught phrases (`desk.eris.protocols`,
-  ADR 0622), and the shell stores: feed, habits, pace, briefings, promises, quality counts (`eraseMetrics`, ADR 0666) and recently closed windows.
+  ADR 0622), and the shell stores: feed, habits, pace, briefings, promises, quality counts
+  (`eraseMetrics`, ADR 0666) and recently closed windows.
   Settings, routines, app data, endue AI and Studio data are not what Eris keeps and are listed
   with why.
 * **Complete by test**: `keeps/registry.test.ts` scans the runtime's sources for every
   `storage.set(` key and reads every bridge method ending in `.forget`, `.delete`, `.clear`,
   `.remove`, `.unpair`, `.erase` or `.purge`; each must be a store's or have a reason. Timing notes
-  (#1312), the voice print (#1284), taught phrases (#1275) and the person's own words (#1318) add
-  their entries with the PRs that land them.
+  (#1312), the voice print (#1284) and the person's own words (#1318) add their entries with the
+  PRs that land them. The scan cannot see a store with no bridge method at all, which is how the
+  lessons were missed at first (below).
 * **Last written**: the shell storage keeps no times, so the desk wraps it once where it makes its
   context (`keeps/written.ts`): every write stamps its key, kept under `keeps-written`. Core stores
   give their own times (a fact's edit, a conversation's update, a phone's last request).
@@ -67,9 +70,23 @@ changes, and the list sits next to the shell storage keys the runtime writes.
   answered on the desk by counts, never reading a fact aloud, and opens the page. "그거 잊어"
   forgetting the fact kept last is ADR 0619's.
 
+### What she learned (#1383)
+
+desk-memory's lessons (ADR 0443: words she heard wrongly and what was meant, phrases the person
+named, ways that worked for a verb in an app, choices the person keeps making) had no bridge method,
+so the first registry could not reach them and "erase all" left them. Two methods were added to
+`specs/bridge/v0/memory.schema.json`, under the permissions `memory.list` and `memory.forget`
+already use: `memory.lessons.list` answers every lesson that stands and is not forgotten, believed
+or not (a lesson no longer believed is not used, but it is still kept); `memory.lessons.forget`
+forgets one lesson or all (of one kind). A forgotten lesson keeps a tombstone (id, kind, key, who
+and when) so a merge with another computer forgets it there too, and this computer's file is
+compacted after, so no older version still holds what was learned. Path scores (`MemoryScore`)
+stay out: they rank ways to do a verb in an app and hold no words of the person.
+
 ### Consequences
 
-* Good: one page and one list; a new store cannot land unseen; no wire changes.
+* Good: one page and one list; a new store with a shell key or an erasing method cannot land
+  unseen; the only wire change is the two lesson methods.
 * Good: erasing is real even while modules run, without a forget hook in each of them.
 * Bad: after erasing a held store, new writes to it wait for the restart (a promise made in
   between lasts only until the desk quits). A module can add its own forget later to drop that.

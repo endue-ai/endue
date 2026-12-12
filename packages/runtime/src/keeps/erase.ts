@@ -54,6 +54,9 @@ export async function eraseKeep(ctx: EraseCtx, core: KeepsCore, keep: Keep): Pro
     case "memory":
       await core.call("memory.forget", { all: true, kind: where.memory, scope: WRITE });
       break;
+    case "lessons":
+      await core.call("memory.lessons.forget", { all: true, scope: WRITE });
+      break;
     case "conversations":
       await conversations(core);
       break;

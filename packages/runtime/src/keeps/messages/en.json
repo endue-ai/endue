@@ -27,6 +27,8 @@
   "keeps.store.factsHint": "What she remembers about you and how you like things, including what you corrected.",
   "keeps.store.episodes": "Turns she remembers",
   "keeps.store.episodesHint": "What you asked, what she did and what she answered, kept past each session.",
+  "keeps.store.lessons": "What she learned",
+  "keeps.store.lessonsHint": "Words she heard wrongly and what you meant, ways that worked in your apps, and choices you keep making.",
   "keeps.store.conversations": "Conversations",
   "keeps.store.conversationsHint": "Every conversation with her, line by line.",
   "keeps.store.delegations": "Work handed to agents",
@@ -56,6 +58,10 @@
   "keeps.count.facts": {
     "one": "1 fact",
     "other": "{count} facts"
+  },
+  "keeps.count.lessons": {
+    "one": "{count} lesson",
+    "other": "{count} lessons"
   },
   "keeps.count.episodes": {
     "one": "1 turn",

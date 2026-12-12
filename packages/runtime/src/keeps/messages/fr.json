@@ -27,6 +27,8 @@
   "keeps.store.factsHint": "Ce qu'elle retient de vous et vos préférences, y compris vos corrections.",
   "keeps.store.episodes": "Échanges retenus",
   "keeps.store.episodesHint": "Ce que vous avez demandé, ce qu'elle a fait et répondu, gardé au-delà de la session.",
+  "keeps.store.lessons": "Ce qu'elle a appris",
+  "keeps.store.lessonsHint": "Les mots qu'elle a mal entendus et ce que vous vouliez dire, les façons de faire qui ont marché dans vos apps, et les choix que vous refaites.",
   "keeps.store.conversations": "Conversations",
   "keeps.store.conversationsHint": "Chaque conversation avec elle, ligne par ligne.",
   "keeps.store.delegations": "Travail confié aux agents",
@@ -57,6 +59,11 @@
     "one": "1 fait",
     "many": "{count} faits",
     "other": "{count} faits"
+  },
+  "keeps.count.lessons": {
+    "one": "{count} leçon",
+    "many": "{count} leçons",
+    "other": "{count} leçons"
   },
   "keeps.count.episodes": {
     "one": "1 échange",

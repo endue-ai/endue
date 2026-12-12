@@ -10,6 +10,7 @@
 export type KeepId =
   | "facts"
   | "episodes"
+  | "lessons"
   | "conversations"
   | "delegations"
   | "wake"
@@ -27,6 +28,7 @@ export type KeepId =
 /** Where a store lives, which says how it is read and erased (`read.ts`, `erase.ts`). */
 export type Where =
   | { kind: "memory"; memory: "fact" | "episode" }
+  | { kind: "lessons" }
   | { kind: "conversations" }
   | { kind: "delegations" }
   | { kind: "wake" }
@@ -66,6 +68,7 @@ export const KEEPS: readonly Keep[] = [
     erasers: ["memory.forget"],
     open: MEMORY,
   },
+  { id: "lessons", where: { kind: "lessons" }, erasers: ["memory.lessons.forget"] },
   {
     id: "conversations",
     where: { kind: "conversations" },
