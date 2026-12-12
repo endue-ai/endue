@@ -137,6 +137,19 @@ impl Core {
 
     pub(crate) fn voice_hear(&self, caller: &str, params: VoiceHearParams) -> Answer {
         let session = self.voice_session(caller, lang(params.lang))?;
+        // The person's words for a shortcut they chose mean it, before the grammar (ADR 0640):
+        // the line goes to Eris, whose turn runs it as the person's own.
+        if params.r#final && self.names_shortcut(&params.text) {
+            self.resume_computer();
+            return json(VoiceHearResult {
+                heard: VoiceHeard::Eris,
+                line: None,
+                mark: None,
+                text: Some(params.text),
+                mode: mode_out(session.mode()),
+                ends: None,
+            });
+        }
         let heard = session.hear(&params.text, params.r#final);
         let stopped = session.took_stop();
         if stopped {
