@@ -150,5 +150,13 @@
     "zh": ["错过的", "新消息", "需要关注"],
     "fr": ["quoi de neuf", "à ne pas manquer", "nouveautés"],
     "de": ["was gibt es Neues", "verpasst", "Neuigkeiten"]
+  },
+  "desk.feed.counts": {
+    "en": ["how often Eris spoke first", "feed counts", "dismissed"],
+    "ko": ["먼저 말한 횟수", "넘긴 알림", "알림 통계"],
+    "ja": ["先に話した回数", "閉じた通知", "通知の集計"],
+    "zh": ["主动提醒次数", "忽略的提醒", "提醒统计"],
+    "fr": ["combien de fois Eris a parlé", "rappels ignorés", "statistiques"],
+    "de": ["wie oft Eris sprach", "verworfene Hinweise", "Statistik"]
   }
 }
