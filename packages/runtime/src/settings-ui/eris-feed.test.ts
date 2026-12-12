@@ -56,6 +56,33 @@ describe("Settings › Eris voice › Speaking first", () => {
     pane.dispose();
   });
 
+  it("the pace switch is off by default, with its stretch and night hour (ADR 0627)", () => {
+    const { settings, q } = mount();
+    const pace = q<HTMLInputElement>("eris-feed-pace");
+    expect(pace.checked).toBe(false);
+    pace.checked = true;
+    pace.dispatchEvent(new Event("change"));
+    expect(settings.get("desk.eris.feed.pace")).toBe(true);
+    const stretch = q<HTMLSelectElement>("eris-feed-pace-stretch");
+    expect(stretch.value).toBe("90");
+    expect([...stretch.options].map((o) => o.value)).toEqual(["45", "60", "90", "120"]);
+    stretch.value = "60";
+    stretch.dispatchEvent(new Event("change"));
+    expect(settings.get("desk.eris.feed.pace-stretch")).toBe(60);
+    const night = q<HTMLSelectElement>("eris-feed-pace-night");
+    expect(night.value).toBe("23:00");
+    expect([...night.options].map((o) => o.value)).toEqual([
+      "21:00",
+      "22:00",
+      "23:00",
+      "00:00",
+      "01:00",
+    ]);
+    night.value = "22:00";
+    night.dispatchEvent(new Event("change"));
+    expect(settings.get("desk.eris.feed.pace-night")).toBe("22:00");
+  });
+
   it("speaks the person's language", () => {
     const { pane, q } = mount("ko");
     expect(pane.el.querySelector('[data-group="eris-feed"] h3')?.textContent).toBe("먼저 말하기");

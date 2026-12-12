@@ -20,7 +20,16 @@ import type { ShellCtx } from "../shell/context";
 import { feedText } from "./copy";
 import { Feed } from "./feed";
 import { momentFor, type Signals } from "./moment";
-import { dailyLimit, FEED_KEY, meetingLead, sourceOn, vipOf } from "./settings";
+import { watchPace } from "./pace-source";
+import {
+  dailyLimit,
+  FEED_KEY,
+  meetingLead,
+  paceNight,
+  paceStretch,
+  sourceOn,
+  vipOf,
+} from "./settings";
 import { watchSources } from "./sources";
 import type { FeedItem, FeedSource, FeedStep } from "./types";
 
@@ -40,6 +49,8 @@ export interface FeedOptions {
   speak?: Parameters<typeof voiceIf>[1];
   /** Run `run` now and every `ms`; answers what stops it. Timers by default. */
   every?: (ms: number, run: () => void) => () => void;
+  /** Where the desk's input is heard, for the pace. */
+  doc?: Document;
 }
 
 type Ctx = Pick<ShellCtx, "store" | "eris" | "wall" | "bridge" | "runtime">;
@@ -187,6 +198,20 @@ export function mountFeed(
           drop: (key) => feed?.remove(key),
           every,
         }),
+      );
+      // The person's pace, while its switch is on (ADR 0627).
+      offs.push(
+        watchPace(
+          ctx,
+          {
+            on: () => sourceOn(settings, "pace"),
+            stretch: () => paceStretch(settings),
+            night: () => paceNight(settings),
+            take,
+            every,
+          },
+          options.doc ?? (typeof document === "undefined" ? undefined : document),
+        ),
       );
       offs.push(every(TICK_MS, consider));
     });

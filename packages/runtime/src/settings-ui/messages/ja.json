@@ -414,5 +414,11 @@
   "settingsUi.erisBriefingPlaceExample": "東京",
   "settingsUi.erisBriefingPlaceNone": "場所が未設定です：天気は入らず、ネットワークには何も送りません。",
   "settingsUi.erisBriefingPlaceFinding": "探しています…",
-  "settingsUi.erisBriefingPlaceMissing": "その名前の場所は見つかりませんでした。"
+  "settingsUi.erisBriefingPlaceMissing": "その名前の場所は見つかりませんでした。",
+  "settingsUi.erisFeedPace": "作業のペース",
+  "settingsUi.erisFeedPaceHint": "長く休まず作業したときと、夜遅くに一度、やさしくお知らせします。デスクでの入力だけを見ます。",
+  "settingsUi.erisFeedPaceStretch": "休憩の目安",
+  "settingsUi.erisFeedPaceStretchHint": "5分の休憩なしでこの時間続くとお知らせします。",
+  "settingsUi.erisFeedPaceNight": "夜遅く",
+  "settingsUi.erisFeedPaceNightHint": "この時刻から朝5時までに一度お知らせします。"
 }

@@ -414,5 +414,11 @@
   "settingsUi.erisBriefingPlaceExample": "서울",
   "settingsUi.erisBriefingPlaceNone": "장소가 없어요: 날씨는 빠지고, 네트워크로 아무것도 보내지 않아요.",
   "settingsUi.erisBriefingPlaceFinding": "찾는 중…",
-  "settingsUi.erisBriefingPlaceMissing": "그 이름으로 찾은 곳이 없어요."
+  "settingsUi.erisBriefingPlaceMissing": "그 이름으로 찾은 곳이 없어요.",
+  "settingsUi.erisFeedPace": "작업 페이스",
+  "settingsUi.erisFeedPaceHint": "오래 쉬지 않고 일할 때와 밤늦게 한 번, 가볍게 알려 드려요. 데스크에서의 입력만 봐요.",
+  "settingsUi.erisFeedPaceStretch": "쉬는 시간 알림",
+  "settingsUi.erisFeedPaceStretchHint": "5분 쉬는 틈 없이 이만큼 일하면 알려 드려요.",
+  "settingsUi.erisFeedPaceNight": "늦은 밤",
+  "settingsUi.erisFeedPaceNightHint": "이 시각부터 새벽 5시까지 한 번 알려 드려요."
 }

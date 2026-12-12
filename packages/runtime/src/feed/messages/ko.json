@@ -15,5 +15,10 @@
   "feed.more": "{count}건이 더 있어요.",
   "feed.command.list": "Eris: 지금 챙길 것",
   "feed.ask.calendar": "회의가 시작되기 전과 브리핑에서 알려 드리려고 Eris가 이 컴퓨터에서 캘린더 일정을 읽어요.",
-  "feed.ask.mail": "중요한 메일이 오면, 그리고 브리핑에서 알려 드리려고 Eris가 이 컴퓨터에서 메일을 읽어요."
+  "feed.ask.mail": "중요한 메일이 오면, 그리고 브리핑에서 알려 드리려고 Eris가 이 컴퓨터에서 메일을 읽어요.",
+  "feed.pace.stretch": "{time}째 쉬지 않고 일하고 계세요. 잠깐 쉬어 가세요.",
+  "feed.pace.night": "{time}이 넘었어요. 너무 늦지 않게 마무리하세요.",
+  "feed.pace.hm": "{h}시간 {m}분",
+  "feed.pace.h": "{h}시간",
+  "feed.pace.m": "{m}분"
 }
