@@ -30,13 +30,47 @@ describe("reading an answer", () => {
     expect(kind("nicht jetzt", "de")).toBe("later");
   });
 
-  it("reads a change, which carries the line", () => {
+  it("reads for this conversation and all of them in the six languages (JV-17b)", () => {
+    expect(kind("이번 대화 동안은 계속")).toBe("conversation");
+    expect(kind("응, 이번 대화 동안은 계속 해")).toBe("conversation");
+    expect(kind("for this conversation", "en")).toBe("conversation");
+    expect(kind("yes, for the rest of this conversation", "en")).toBe("conversation");
+    expect(kind("この会話の間は", "ja")).toBe("conversation");
+    expect(kind("这次对话都可以", "zh")).toBe("conversation");
+    expect(kind("pour cette conversation", "fr")).toBe("conversation");
+    expect(kind("für dieses Gespräch", "de")).toBe("conversation");
+    expect(kind("다 해")).toBe("all");
+    expect(kind("전부 허용")).toBe("all");
+    expect(kind("all of them", "en")).toBe("all");
+    expect(kind("yes to all", "en")).toBe("all");
+    expect(kind("全部", "ja")).toBe("all");
+    expect(kind("全部可以", "zh")).toBe("all");
+    expect(kind("tout", "fr")).toBe("all");
+    expect(kind("alle", "de")).toBe("all");
+    // Stopping everything is no yes to everything.
+    expect(kind("전부 멈춰")).toBeUndefined();
+    expect(kind("stop all", "en")).not.toBe("all");
+  });
+
+  it("a cut-in word is no answer", () => {
+    expect(kind("잠깐")).toBeUndefined();
+    expect(kind("wait", "en")).toBeUndefined();
+    expect(kind("ちょっと待って", "ja")).toBeUndefined();
+    expect(kind("等一下", "zh")).toBeUndefined();
+    expect(kind("attends", "fr")).toBeUndefined();
+    expect(kind("warte", "de")).toBeUndefined();
+  });
+
+  it("a no that says more carries its line on; a yes that says more is asked again", () => {
+    expect(readAnswer("아니, 제목만 바꿔서 보내", "ko")).toEqual({
+      kind: "no",
+      line: "아니, 제목만 바꿔서 보내",
+    });
     expect(readAnswer("제목만 바꿔서 보내", "ko")).toEqual({
-      kind: "change",
+      kind: "no",
       line: "제목만 바꿔서 보내",
     });
-    expect(kind("아니, 제목만 바꿔서 보내")).toBe("change");
-    expect(kind("yes but change the subject first", "en")).toBe("change");
+    expect(kind("yes but change the subject first", "en")).toBe("unclear");
   });
 
   it("reads an unclear answer, and leaves a line about something else", () => {

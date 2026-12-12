@@ -171,5 +171,8 @@
   "eris.ask.number": "進めるには画面の番号を言ってください。",
   "eris.ask.wrongNumber": "番号が違います。画面の番号を言ってください。",
   "eris.ask.back": "離席中に {count} 件があなたの返事を待っていました。",
+  "eris.ask.more": "このあとにまだ{count}件待っています。",
+  "eris.ask.all": "はい、{count}件すべて進めます。",
+  "eris.ask.allNumber": "取り消せないものがあるので、一つずつ聞きます。",
   "eris.ask.now": "Eris：待っている質問をもう一度聞く"
 }

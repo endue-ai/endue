@@ -187,5 +187,8 @@
   "eris.ask.number": "Pour continuer, dites le numéro affiché à l’écran.",
   "eris.ask.wrongNumber": "Ce n’est pas le bon numéro. Dites celui de l’écran.",
   "eris.ask.back": "Pendant votre absence, {count} choses attendaient votre réponse.",
+  "eris.ask.more": "{count} autres attendent après celle-ci.",
+  "eris.ask.all": "C’est fait, les {count} continuent.",
+  "eris.ask.allNumber": "L’une d’elles est irréversible, je vais donc demander une par une.",
   "eris.ask.now": "Eris : redemander ce qui attend"
 }
