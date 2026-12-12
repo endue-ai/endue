@@ -83,6 +83,36 @@ fn only_the_desk_halts() {
     assert!(!core.halted());
 }
 
+#[test]
+fn halt_and_resume_are_told_to_the_runtime() {
+    let echo = Echo::start();
+    let home = home("halt-told");
+    let (core, deliveries) = core_on(errands(&echo, 1), &home);
+    drain(&deliveries);
+    let first = halt(&core, json!({})).unwrap();
+    assert_eq!(first["halted"], true);
+    let told = named(&deliveries, "brain.halted");
+    assert_eq!(told.len(), 1);
+    assert_eq!(*told[0].data(), first, "the event carries what stopped");
+    // A second halt finds nothing new to stop.
+    let again = halt(&core, json!({})).unwrap();
+    let nothing = json!({ "turns": 0, "routines": [], "agents": [], "computer": false });
+    assert_eq!(again["stopped"], nothing);
+    assert_eq!(
+        named(&deliveries, "brain.halted")[0].data()["stopped"],
+        nothing
+    );
+    halt(&core, json!({ "resume": true })).unwrap();
+    let told = named(&deliveries, "brain.halted");
+    assert_eq!(told.len(), 1);
+    assert_eq!(*told[0].data(), json!({ "halted": false }));
+    halt(&core, json!({ "resume": true })).unwrap();
+    assert!(
+        named(&deliveries, "brain.halted").is_empty(),
+        "resuming again tells nothing"
+    );
+}
+
 #[cfg(unix)]
 #[test]
 fn halt_stops_her_turn_routines_her_agents_and_the_computer() {

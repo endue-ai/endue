@@ -56,7 +56,7 @@ fn stop_everything_is_its_own_command_in_every_language() {
 }
 
 #[test]
-fn stop_everything_is_heard_while_resting_and_dictating() {
+fn stop_everything_is_heard_while_resting_dictating_and_named() {
     let context = Context::default();
     let mut router = Router::new(Lang::Ko);
     router.set_mode(Mode::Resting);
