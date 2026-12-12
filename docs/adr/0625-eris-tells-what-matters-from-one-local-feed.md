@@ -12,7 +12,7 @@ Eris speaks first only about held calls, runs that need input, failed routines, 
 day's greeting (ADR 0502). Meetings, important mail, a low battery or a full disk, usage limits
 (Usage), new destinations (Traffic) and runs that need the person (Fleet) reach her voice only
 through routines the person builds by hand, and each of those apps raises its own notice (#1273,
-JV-04 of the Jarvis epic). How does she gather them, say only what matters, and say it at a moment
+JV-04 of epic #1289). How does she gather them, say only what matters, and say it at a moment
 that does not cut in, with data kept on this computer?
 
 ## Decision Drivers
