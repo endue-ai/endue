@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import {
   brainOf,
   compare,
+  metricsOf,
   parseArgs,
   REQUEST,
   request,
@@ -105,6 +106,22 @@ describe("eval-eris", () => {
     );
     const script = readFileSync(new URL("./eval-eris.mjs", import.meta.url), "utf8");
     assert.doesNotMatch(script, /process\.env|DESK_EVAL_/);
+  });
+  it("writes the desk's own counts for the run, in the shape the desk keeps them (ADR 0665)", () => {
+    const metrics = metricsOf(before);
+    const day = Object.keys(metrics.days);
+    assert.equal(metrics.version, 1);
+    assert.equal(day.length, 1);
+    assert.match(day[0], /^2026-12-(09|10)$/);
+    assert.deepEqual(metrics.days[day[0]], {
+      counts: { "request.done": 1, "request.failed": 1, "request.stopped": 1 },
+      ms: {},
+    });
+    // A count of none is left out, as the desk leaves it out.
+    const clean = metricsOf(
+      report("echo", "2026-12-09T10:00:00Z", [{ id: "a", status: "done", calls: 1, ms: 1 }]),
+    );
+    assert.deepEqual(Object.values(clean.days)[0].counts, { "request.done": 1 });
   });
 
   it("keeps the target the first report set, as the errands' page records it", () => {

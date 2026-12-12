@@ -3,9 +3,11 @@
  * as a typed line, so its hand-offs are drawn too (ADR 0089), and its text reaches the turn as it
  * streams (ADR 0611). Her voice says a reply whole or as it streams, through endue AI while the mode
  * allows it (ADR 0515), else the desk's own; her manner can keep her quiet (soul text only). Her ack
- * comes from the same voices, and the times to her first sound are kept on this computer.
+ * comes from the same voices, and the times to her first sound are kept on this computer and
+ * counted for how she does (ADR 0665).
  */
 import type { Language } from "@endue-ai/bridge";
+import { timeMetric } from "../metrics/count";
 import { activeMode } from "../modes/profiles";
 import type { ShellCtx } from "../shell/context";
 import { answerSpoken } from "./ask-mount";
@@ -98,7 +100,12 @@ export function spokenVoice(ctx: ShellCtx, root: HTMLElement, signal: AbortSigna
       return voices.queue(lang);
     },
     ack: (lang) => (speaks(lang) && aloud() ? voices.acks.say(lang) : null),
-    measured: (run) => void log.add(run),
+    measured: (run) => {
+      void log.add(run);
+      // Her first sound, ack or answer, for how she does against 1 s (ADR 0665).
+      const first = Math.min(run.ack ?? Infinity, run.answer ?? Infinity);
+      if (Number.isFinite(first)) timeMetric(ctx, "first-sound", first);
+    },
   };
   return {
     deps,

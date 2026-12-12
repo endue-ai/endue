@@ -11,6 +11,7 @@
  * the work it handed off.
  */
 import type { BrainReply, BrainStep, BrainTurnHooks } from "../bridge/types";
+import { countMetric } from "../metrics/count";
 import { windowsOf } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
 import { surfaceTitle } from "../shell/titles";
@@ -213,6 +214,12 @@ export function mountTurns(
           },
         },
         end: (reply) => {
+          // Each request's end is counted, done, stopped or failed (ADR 0665).
+          const reason = reply.reason;
+          countMetric(
+            ctx,
+            !reason ? "request.done" : reason === "stopped" ? "request.stopped" : "request.failed",
+          );
           if (!live()) return;
           card.end(reply);
           watch?.()?.end();

@@ -108,8 +108,11 @@ export interface TalkDeps {
   openEar(signal: AbortSignal): Promise<Opened>;
   /** The brain's answer; `soFar` hears the answer so far while it streams (ADR 0611). */
   answer(heard: string, soFar?: (text: string) => void): Promise<Reply>;
-  /** The words heard so far, shown under her; "" when there are none. */
-  hearing(words: string): void;
+  /**
+   * The words heard so far, shown under her; "" when there are none. `final` once her ear closed:
+   * the line's last words, "" when none came (ADR 0665 counts such a wake as false).
+   */
+  hearing(words: string, final?: boolean): void;
   /**
    * She cannot hear words here: say `line` (once a session; null after) and open the talk line
    * with the caret in it.
