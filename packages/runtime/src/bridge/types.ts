@@ -60,6 +60,8 @@ export interface CaptureOptions {
   wakeWord?: boolean;
   /** Her name was heard, once; the line's frames and words follow. */
   onWake?(confidence: number): void;
+  /** Take her voice, played through `audio.out`, out of what it hears (ADR 0610). */
+  echo?: boolean;
 }
 
 /** Her name as the person says it, learned on this computer (audio.wake.*, ADR 0503). */
@@ -72,6 +74,8 @@ export interface WakeWord {
 /** A capture the runtime started. */
 export interface MicCapture {
   readonly captureId: string;
+  /** For an `echo` capture: whether her voice is taken out of it (ADR 0610). */
+  readonly echo?: boolean;
   stop(): Promise<void>;
 }
 
@@ -354,6 +358,8 @@ export interface ShellBridge {
     wake?: WakeWord;
     /** Stop any capture, for the person (the rail's microphone). */
     stopCapture?(captureId: string): Promise<void>;
+    /** Her voice through the desk's own output (audio.play, ADR 0610), where the host has a core. */
+    out?: import("../eris/voice-out").VoiceOutHost;
   };
   brain: {
     status(): Promise<BrainStatus>;

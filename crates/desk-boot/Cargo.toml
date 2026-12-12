@@ -18,6 +18,7 @@ desk-crash.workspace = true
 desk-env.workspace = true
 desk-ipc = { path = "../desk-ipc" }
 desk-mcp-client = { path = "../desk-mcp-client" }
+desk-phone = { path = "../desk-phone" }
 desk-platform = { path = "../desk-platform" }
 desk-sys = { workspace = true, features = ["calendar", "keychain", "audio", "speech", "system", "clipboard", "contacts", "hands", "shortcuts", "attention"] }
 desk-trace.workspace = true

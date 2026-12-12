@@ -80,8 +80,9 @@ clipboard = [
 ## (8 to 48 kHz) with a level meter, after the OS grants the microphone. cpal (CoreAudio, WASAPI,
 ## ALSA: Linux builds need libasound2-dev), AVFoundation's grant on macOS, and a fake.
 audio = ["audio-api", "dep:cpal", "dep:block2", "dep:objc2", "dep:objc2-av-foundation"]
-## Audio types, processing and the in-memory input used by the core.
-audio-api = []
+## Audio types, processing and the in-memory input used by the core: her voice's speaker and the
+## echo canceller that takes it out of a capture (WebRTC AEC3 as the pure Rust `sonora`, ADR 0610).
+audio-api = ["dep:sonora", "dep:sonora-aec3"]
 ## Speech into words on this computer (ADR 0406): the Speech framework's recogniser with on-device
 ## recognition required on macOS; on Windows and Linux the desk's own, whisper.cpp in a helper over a
 ## model the person said yes to (ADR 0492). The trait and its fake come with `audio-api`.
@@ -152,6 +153,9 @@ boa_engine = { version = "0.22", optional = true, default-features = false }
 time = { version = "0.3.47", optional = true, default-features = false, features = ["formatting", "parsing"] }
 # Default features only: CoreAudio, WASAPI and ALSA; no JACK, PulseAudio, PipeWire or ASIO.
 cpal = { version = "0.18", optional = true }
+# WebRTC audio processing in pure Rust (AEC3): her voice out of the microphone (ADR 0610).
+sonora = { version = "0.3", optional = true, default-features = false }
+sonora-aec3 = { version = "0.3", optional = true }
 keyring-core = { version = "1", optional = true }
 # The approved hearing model's manifest, for `speech` off macOS; system_profiler's JSON, for `system`.
 serde_json = { workspace = true, optional = true }
@@ -434,6 +438,10 @@ required-features = ["audio"]
 
 [[test]]
 name = "wake"
+required-features = ["audio-api"]
+
+[[test]]
+name = "echo"
 required-features = ["audio-api"]
 
 [[test]]

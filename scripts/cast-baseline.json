@@ -27,6 +27,7 @@
   "crates/desk-memory": 2,
   "crates/desk-overlay": 0,
   "crates/desk-pg": 4,
+  "crates/desk-phone": 0,
   "crates/desk-platform": 5,
   "crates/desk-sessions": 4,
   "crates/desk-spoken": 4,

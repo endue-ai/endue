@@ -1,0 +1,11 @@
+{
+  "target": "BridgeRequest",
+  "description": "switch the phone page on",
+  "instance": {
+    "id": 2,
+    "method": "phone.setEnabled",
+    "params": {
+      "enabled": true
+    }
+  }
+}

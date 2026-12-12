@@ -29,10 +29,13 @@
     "many": "{count} événements"
   },
   "briefing.schedule.some": "{events} aujourd'hui, à commencer par {title} {when}.",
+  "briefing.schedule.someQuiet": "{events} aujourd'hui, le premier {when}.",
   "briefing.schedule.none": "Rien à l'agenda aujourd'hui.",
   "briefing.schedule.both": "Vous avez eu {events} aujourd'hui ; demain commence par {title} {when}.",
+  "briefing.schedule.bothQuiet": "Vous avez eu {events} aujourd'hui ; demain commence {when}.",
   "briefing.schedule.held": "Vous avez eu {events} aujourd'hui.",
   "briefing.schedule.tomorrow": "Demain commence par {title} {when}.",
+  "briefing.schedule.tomorrowQuiet": "Demain commence {when}.",
   "briefing.schedule.free": "Rien à l'agenda demain.",
   "briefing.runs.count": {
     "one": "{count} tâche",
@@ -58,6 +61,7 @@
   "briefing.state.running": "en cours",
   "briefing.mail.one": "Courrier important de {from} : {title}.",
   "briefing.mail.many": "{count} courriers importants non lus, le plus récent de {from}.",
+  "briefing.mail.quiet": "À lire : {mail}.",
   "briefing.mail.none": "Aucun courrier important.",
   "briefing.things.count": {
     "one": "{count} chose en attente",
