@@ -1,0 +1,254 @@
+/**
+ * Eris opens the day and closes it (ADR 0626). At the first moment the desk shows after the
+ * morning time she gives the morning briefing, opening with the profile's greeting; after the
+ * evening time, the wrap-up; each once a day, with its card (`card.ts`). Tact as for her feed
+ * (`feed/moment.ts`): not while do-not-disturb holds a warning, the screen is locked, she listens
+ * or thinks, or the person writes to her; then at the next moment that allows it. Spoken aloud only
+ * while the profile's voice is on. Everything is assembled on the computer (`gather.ts`); only the
+ * weather asks the network, and only once a place is set. `desk.briefing.show` gives it when asked,
+ * as an answer for her to say; `desk.briefing.find-place` finds the weather's place for Settings.
+ */
+import type { BridgeClient, Language, NetFetchParams, NotifyLevel } from "@endue-ai/bridge";
+import { replyVoice } from "../eris/local-voice";
+import { dayOf, mannerOf } from "../eris/manner";
+import { voiceIf } from "../eris/mouth";
+import { GREETED_KEY } from "../eris/speak-up";
+import { momentFor } from "../feed/moment";
+import type { ShellCtx } from "../shell/context";
+import { assemble } from "./assemble";
+import { mountCard } from "./card";
+import { briefingText } from "./copy";
+import { gather } from "./gather";
+import { BRIEFING_KEY, kindOn, partOn, placeOf, timeOf } from "./settings";
+import type { Briefing, BriefingKind } from "./types";
+import { findPlace, type Kept, MET_HOST, PLACE_HOST, weatherFor } from "./weather";
+import { dueKind, type Given, type Times } from "./when";
+
+const DND = "desk.notify.dnd";
+const DND_ALLOWS = "desk.notify.dnd-allows";
+/** How often she looks whether a briefing came due while the desk shows. */
+const TICK_MS = 30_000;
+
+export interface BriefingOptions {
+  /** Where the card goes; none, no card. */
+  root?: HTMLElement;
+  doc?: Document;
+  /** Say a line aloud (the desk's voice by default); called only while her voice is on. */
+  speak?: Parameters<typeof voiceIf>[1];
+  /** Run `run` every `ms`; answers what stops it. Timers by default. */
+  every?: (ms: number, run: () => void) => () => void;
+}
+
+type Ctx = Pick<ShellCtx, "store" | "eris" | "wall" | "bridge" | "runtime">;
+type Stored = Given & { forecast?: Kept };
+
+const timers = (ms: number, run: () => void) => {
+  const id = setInterval(run, ms);
+  return () => clearInterval(id);
+};
+
+const keptOf = (value: unknown): Stored =>
+  value && typeof value === "object" ? (value as Stored) : {};
+
+export function mountBriefing(
+  ctx: Ctx,
+  core: Pick<BridgeClient, "call">,
+  options: BriefingOptions = {},
+): { due(): boolean; dispose(): void } {
+  const { store } = ctx;
+  const settings = ctx.runtime.settings;
+  const doc = options.doc ?? (typeof document === "undefined" ? undefined : document);
+  const lang = (): Language => store.get().lang;
+  const aloud = voiceIf(
+    () => mannerOf(store.get()).voice,
+    options.speak ?? replyVoice(ctx.bridge.voice),
+  );
+  const card = options.root ? mountCard(options.root, doc) : undefined;
+  let kept: Stored = {};
+  let loaded = false;
+  let giving = false;
+  let locked = false;
+  let mounted = true;
+  let waiting: string | undefined;
+
+  const times = (): Times => ({
+    ...(kindOn(settings, "morning") ? { morning: timeOf(settings, "morning") } : {}),
+    ...(kindOn(settings, "evening") ? { evening: timeOf(settings, "evening") } : {}),
+  });
+  const busy = () => ["listening", "thinking"].includes(store.get().eris.state);
+  const moment = () =>
+    momentFor("high", mannerOf(store.get()), {
+      dnd: {
+        on: settings.get<boolean>(DND, false) === true,
+        allows: settings.get<NotifyLevel[]>(DND_ALLOWS, ["error"]) ?? [],
+      },
+      locked,
+      busy: busy(),
+      writing: store.get().composer.open && store.get().composer.text.trim() !== "",
+    });
+  const save = () => void ctx.bridge.storage.set(BRIEFING_KEY, kept).catch(() => {});
+
+  // The network, for the weather alone: asked once per run of the desk, for those two hosts.
+  let net: Promise<boolean> | undefined;
+  const netAllowed = () => {
+    net ??= core
+      .call("perm.request", {
+        permission: { permission: "net:fetch", hosts: [MET_HOST, PLACE_HOST] },
+        reason: briefingText(lang(), "ask.net"),
+        duration: "always",
+      })
+      .then(
+        ({ granted }) => granted,
+        () => false,
+      );
+    return net;
+  };
+  const fetch = (params: NetFetchParams) => core.call("net.fetch", params);
+  const weather = async (from: number, to: number) => {
+    const place = placeOf(settings);
+    if (place && !(await netAllowed())) return undefined;
+    const got = await weatherFor(fetch, place, kept.forecast, from, to, ctx.wall());
+    if (got.kept && got.kept !== kept.forecast) {
+      kept = { ...kept, forecast: got.kept };
+      save();
+    }
+    return got.weather;
+  };
+
+  const make = async (kind: BriefingKind, greeting: string): Promise<Briefing> => {
+    const now = ctx.wall();
+    const facts = await gather(ctx, core, kind, { now, given: kept, greeting, weather });
+    return assemble(facts, (part) => partOn(settings, part));
+  };
+
+  const say = (line: string) => {
+    if (busy()) {
+      waiting = line;
+      return;
+    }
+    ctx.eris.say(line);
+    aloud(line, lang());
+  };
+
+  const give = async (kind: BriefingKind) => {
+    giving = true;
+    try {
+      const now = ctx.wall();
+      const day = dayOf(now);
+      kept = { ...kept, [kind]: day, ...(kind === "evening" ? { eveningAt: now } : {}) };
+      save();
+      let greeting = "";
+      const manner = mannerOf(store.get());
+      if (kind === "morning" && manner.greeting.trim() !== "") {
+        const last = await ctx.bridge.storage.get<string>(GREETED_KEY).catch(() => undefined);
+        if (last !== day) {
+          greeting = manner.greeting;
+          await ctx.bridge.storage.set(GREETED_KEY, day).catch(() => {});
+        }
+      }
+      const briefing = await make(kind, greeting);
+      if (!mounted) return;
+      card?.show(briefing);
+      say(briefing.speech);
+    } finally {
+      giving = false;
+    }
+  };
+
+  const consider = () => {
+    if (!loaded || giving || !mounted || doc?.visibilityState === "hidden") return;
+    const kind = dueKind(times(), kept, ctx.wall());
+    if (!kind || moment() !== "say") return;
+    void give(kind).catch(() => {});
+  };
+
+  const show = async (args: unknown) => {
+    const asked = (args as { kind?: unknown } | undefined)?.kind;
+    const now = ctx.wall();
+    const minutes = new Date(now).getHours() * 60 + new Date(now).getMinutes();
+    const kind: BriefingKind =
+      asked === "morning" || asked === "evening"
+        ? asked
+        : minutes >= timeOf(settings, "evening")
+          ? "evening"
+          : "morning";
+    const briefing = await make(kind, "");
+    card?.show(briefing);
+    const { title, sentences, speech, rows } = briefing;
+    return { kind, title, sentences, speech, rows };
+  };
+
+  const find = async (args: unknown) => {
+    const query = (args as { query?: unknown } | undefined)?.query;
+    if (typeof query !== "string" || query.trim() === "" || !(await netAllowed())) return null;
+    return (await findPlace(fetch, query.trim(), lang()).catch(() => undefined)) ?? null;
+  };
+
+  const every = options.every ?? timers;
+  const visible = () => consider();
+  doc?.addEventListener("visibilitychange", visible);
+  const offs: (() => void)[] = [
+    ctx.runtime.commands.define("desk.briefing.show", {
+      title: () => briefingText(lang(), "command.show"),
+      keywords: ["briefing", "brief", "wrap-up", "today", "브리핑", "정리", "오늘"],
+      owner: "desk",
+      run: show,
+      agent: {
+        description:
+          "Eris's briefing, assembled now on this computer, and shown on its card: the morning one (weather, today's schedule, runs that ended overnight, important mail, what waits) or the evening wrap-up (what ended today, how tomorrow starts, what is left, what runs tonight). Answers its sentences in the person's language for you to say. Use it when the person asks for a briefing or how the day went.",
+        args: {
+          type: "object",
+          properties: { kind: { type: "string", enum: ["morning", "evening"] } },
+          additionalProperties: false,
+        },
+        readOnly: true,
+      },
+    }),
+    ctx.runtime.commands.define("desk.briefing.find-place", {
+      title: () => briefingText(lang(), "command.find"),
+      keywords: ["weather", "place", "날씨", "장소"],
+      owner: "desk",
+      run: find,
+    }),
+    every(TICK_MS, consider),
+    store.watch(
+      (s) => s.eris.state,
+      () => {
+        if (waiting !== undefined && !busy()) {
+          const line = waiting;
+          waiting = undefined;
+          say(line);
+        }
+        consider();
+      },
+    ),
+    store.watch((s) => s.composer, consider),
+    settings.onChange((keys) => {
+      if (keys.some((k) => k === DND || k === DND_ALLOWS || k.startsWith("desk.eris.briefing.")))
+        consider();
+    }),
+    ctx.bridge.screen?.locked((now) => {
+      locked = now;
+      consider();
+    }) ?? (() => {}),
+  ];
+
+  void ctx.bridge.storage
+    .get<unknown>(BRIEFING_KEY)
+    .catch(() => undefined)
+    .then((value) => {
+      kept = keptOf(value);
+      loaded = true;
+      consider();
+    });
+
+  return {
+    due: () => dueKind(times(), loaded ? kept : {}, ctx.wall()) === "morning",
+    dispose: () => {
+      mounted = false;
+      doc?.removeEventListener("visibilitychange", visible);
+      for (const off of offs) off();
+      card?.dispose();
+    },
+  };
+}

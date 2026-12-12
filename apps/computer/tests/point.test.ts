@@ -32,7 +32,7 @@ describe("endue.computer.point", () => {
     const { host } = await mount({
       handlers: {
         "computer.ax.find": () => ({ pid: 412, elements: [save] }),
-        "computer.point": (p: Record<string, unknown>) => ({ seconds: p.seconds ?? 4 }),
+        "computer.point": (p) => ({ seconds: p.seconds ?? 4 }),
       },
     });
     const answer = (await host.invoke("endue.computer.point", {

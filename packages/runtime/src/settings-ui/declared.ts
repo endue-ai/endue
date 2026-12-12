@@ -6,6 +6,7 @@
  */
 import type { SettingContribution } from "@endue-ai/bridge";
 import { ATTENTION_SETTINGS } from "../attention/settings";
+import { BRIEFING_DRAWN } from "../briefing/settings";
 import { CORE_SETTINGS, PERSONAL_KEYS, SEQUENCE_TIMEOUT } from "../core/defaults";
 import type { Preferences } from "../core/preferences";
 import type { PolicyHub } from "../hub";
@@ -44,10 +45,21 @@ const DRAWN = new Set([
   "desk.eris.hud",
   // Settings › Eris voice › When she speaks (attention/rows.ts).
   ...Object.keys(ATTENTION_SETTINGS),
+  // Settings › Eris voice's Speaking first (eris-feed.ts, ADR 0625).
+  "desk.eris.feed.calendar",
+  "desk.eris.feed.mail",
+  "desk.eris.feed.system",
+  "desk.eris.feed.usage",
+  "desk.eris.feed.traffic",
+  "desk.eris.feed.fleet",
+  "desk.eris.feed.daily-limit",
+  "desk.eris.feed.meeting-lead",
   "desk.eris.context",
   "desk.eris.context-skip",
   "desk.eris.address",
   "desk.eris.talk",
+  // Settings › Eris voice's Briefing (eris-briefing.ts, ADR 0626).
+  ...BRIEFING_DRAWN,
   // Settings › Hand gestures (hands.ts).
   "desk.hands.enabled",
   "desk.hands.sensitivity",

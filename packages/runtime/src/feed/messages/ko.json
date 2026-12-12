@@ -1,0 +1,19 @@
+{
+  "feed.meeting.soon": "{minutes}분 뒤에 ‘{title}’ 일정이 있어요.",
+  "feed.meeting.now": "지금 ‘{title}’ 일정이 시작해요.",
+  "feed.meeting.link": "회의 링크 열까요?",
+  "feed.meeting.today": "오늘 일정 열까요?",
+  "feed.mail.important": "{from}님에게서 중요한 메일이 왔어요: ‘{title}’.",
+  "feed.mail.open": "열어볼까요?",
+  "feed.battery.low": "배터리가 {charge}% 남았어요.",
+  "feed.battery.minutes": "배터리가 {charge}%, 약 {minutes}분 남았어요.",
+  "feed.disk.low": "디스크 여유 공간이 {free}밖에 안 남았어요.",
+  "feed.app.open": "{app} 열어볼까요?",
+  "feed.app.usage": "사용량",
+  "feed.app.traffic": "트래픽",
+  "feed.app.fleet": "Fleet",
+  "feed.more": "{count}건이 더 있어요.",
+  "feed.command.list": "Eris: 지금 챙길 것",
+  "feed.ask.calendar": "회의가 시작되기 전과 브리핑에서 알려 드리려고 Eris가 이 컴퓨터에서 캘린더 일정을 읽어요.",
+  "feed.ask.mail": "중요한 메일이 오면, 그리고 브리핑에서 알려 드리려고 Eris가 이 컴퓨터에서 메일을 읽어요."
+}
