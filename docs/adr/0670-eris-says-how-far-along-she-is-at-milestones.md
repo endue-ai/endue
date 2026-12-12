@@ -41,9 +41,11 @@ narrates would be spoken only when the turn ends.
   line's words call for it. Its calls are not rows of her card. A protocol (JV-06) may call it as
   the desk's own caller; it applies to the newest task still running.
 * **What counts.** Her newest turn, the work it handed to other agents (followed after her answer,
-  as her card follows it), and routine runs the person started (`start: person`). Without a plan,
-  the handed work's ended count, then the step in words, then where her card says she is, then
-  "still on it".
+  as her card follows it), routine runs the person started (`start: person`), and protocol runs
+  (ADR 0622), whose count the run tells the board as each step starts. A protocol run says each
+  step itself, so the board says no lines for it; "how far along?" names its count first, even
+  while one of its steps is her turn. Without a plan, the handed work's ended count, then the step
+  in words, then where her card says she is, then "still on it".
 * **When.** The first line after 8 s; then at most once per `desk.eris.progress.every` (15 s; 10 to
   120) and only when the milestone changed ("세 개 중 두 번째", "거의 다 됐어요"). Her answer, once it
   streams, ends the turn's lines; the handed work speaks again an interval after it. No line while
