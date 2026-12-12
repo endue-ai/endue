@@ -3,7 +3,7 @@
  * read-only Claude Code or Codex task goes to `desk.agents.ask`, a run of agents.ask in the core,
  * which a restart joins again (`delegation-local`, ADR 0580). */
 import type { ShellCtx } from "../shell/context";
-import type { DeskState } from "../shell/state";
+import type { DeskState, Store } from "../shell/state";
 import { ASK_ENDUE } from "../system/endue-commands";
 import { localName } from "../system/local-ids";
 import { erisText } from "./copy";
@@ -34,6 +34,14 @@ export const helperStateLabel = (state: HelperState) =>
   state === "needs_input" ? "helpers.needsInput" : (`helpers.${state}` as const);
 
 const busy = (row: Helper) => row.state === "queued" || row.state === "running";
+const updaters = new WeakMap<Store, (id: string, patch: Partial<Helper>) => void>();
+/** Change a task's row and keep it, as the scheduler does (a reply asked in words, ADR 0621). */
+export function updateHelper(store: Store, id: string, patch: Partial<Helper>): void {
+  const update = updaters.get(store);
+  if (update) update(id, patch);
+  else
+    store.set((s) => ({ helpers: s.helpers.map((r) => (r.id === id ? { ...r, ...patch } : r)) }));
+}
 
 export function helperRows(s: DeskState): Helper[] {
   const local = s.localRuns.filter(
@@ -84,6 +92,7 @@ export function defineDelegation(ctx: ShellCtx, show: () => void): () => void {
     }));
     keeper.save(store.get().helpers.filter((row) => row.id === id));
   };
+  updaters.set(store, update);
   const stopLocal = (invocation: string) =>
     commands.run(STOP_LOCAL, { invocation }, ERIS).catch(() => undefined);
   const finish = (job: Job, end: End) => {
