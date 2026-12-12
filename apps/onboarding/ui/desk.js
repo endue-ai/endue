@@ -1,46 +1,84 @@
-// Scenes 6 and 7: the desk's frame switches on piece by piece, the person chooses what Eris may look
-// at, and endue's agents join the left bar. The folder picker and the connectors are not connected
-// yet, so a chosen card connects to sample data (samples.js).
+// Scenes 6 and 7: the desk's frame switches on piece by piece, as the shell draws it, the person
+// chooses what Eris may look at (sources.js), and endue's agents join the left bar. The folder
+// picker and the connectors are not connected yet, so a chosen card connects to sample data.
 
 import { AGENT, boot, total } from "./boot.js";
-import { $, centre, element } from "./director.js";
+import { $, element } from "./director.js";
+import { icon } from "./icons.js";
 import { CALENDAR, findOverlap } from "./samples.js";
 import { AGENT_SAY, AGENTS, SAY, SOURCES } from "./script.js";
+import { cards } from "./sources.js";
 import { t } from "./words.js";
 
 /**
- * The frame, in the order it boots: each piece forms in the middle of the screen (how: `from`; a
- * line draws itself along its long side) and flies out to its place, `step` ms after the piece
- * before. The desktops' buttons follow one at a time once their box has landed (`landed`): a button
- * that left while its box still flew would carry the box's flight on top of its own.
+ * The frame, in the order it switches on: each piece comes in at its own place from the edge it
+ * stands on (`from`), `step` ms after the piece before. The desktops' buttons follow one at a time
+ * once their box is there (`landed`).
  */
 const PIECES = [
-  { find: ".mode", from: "scaleX(0)", step: 0 },
-  { find: ".desktops", from: "scaleX(0)", step: 600 },
+  { find: ".mode", from: "top", step: 0 },
+  { find: ".desktops", from: "top", step: 260 },
   { find: '.desktops [data-desktop="1"]', landed: true },
-  { find: '.desktops [data-desktop="2"]', step: 420 },
-  { find: '.desktops [data-desktop="3"]', step: 420 },
-  { find: ".toolbar", from: "scaleY(0)", step: 600 },
-  { find: ".dock", from: "scaleX(0)", step: 600 },
-  { find: ".bar", from: "scaleY(0)", step: 600 },
+  { find: '.desktops [data-desktop="2"]', step: 120 },
+  { find: '.desktops [data-desktop="3"]', step: 120 },
+  { find: ".bar", from: "left", step: 320 },
+  { find: ".toolbar", from: "right", step: 260 },
+  { find: ".dock", from: "bottom", step: 260 },
 ];
 
+/** A tool button of the frame: an icon in a rounded square, as the shell's bars have them. */
+const tool = (name) => {
+  const node = element("i", "tool");
+  node.append(icon(name));
+  return node;
+};
+
+/** The left bar: search and new, Eris's place, then the agents as they join. */
+function sidebar() {
+  const bar = element("div", "bar");
+  const tools = element("div", "bar-group");
+  tools.append(tool("search"), tool("plus"));
+  bar.append(tools, element("hr", "bar-rule"), element("div", "slot eris-slot"));
+  return bar;
+}
+
+/** The right rail: what Eris sees, links, apps and the microphone; connected sources come below. */
+function rail() {
+  const toolbar = element("div", "toolbar");
+  const tools = element("div", "bar-group");
+  tools.append(tool("eye"), tool("link"), tool("box"), tool("mic"));
+  toolbar.append(tools, element("hr", "bar-rule"));
+  return toolbar;
+}
+
+/** The bottom: the line to talk to Eris, as the shell's, and the layouts kept beside it. */
+function dock() {
+  const box = element("div", "dock");
+  const talk = element("div", "talk");
+  talk.append(element("i", "talk-orb"), element("span", "talk-text", t("frame.talk")));
+  const keys = element("i", "talk-keys", "⌥ Space");
+  talk.append(keys);
+  box.append(talk);
+  return box;
+}
+
 /**
- * Build the frame: mode name, virtual desktops, status toolbar, dock, the left bar with Eris's slot.
- * It boots piece by piece from `at` (instant: it simply stands); returns when the last piece lands.
+ * Build the frame: mode, virtual desktops, the left bar with Eris's place, the right rail, the talk
+ * line. It switches on piece by piece from `at` (instant: it simply stands); returns when the last
+ * piece is in.
  */
 export function buildFrame(d, at, { instant = false } = {}) {
   const frame = $("frame");
-  const mode = element("div", "mode", "endue");
+  const mode = element("div", "mode");
+  mode.append(icon("sun", 14), "endue");
   const desktops = element("div", "desktops");
   for (const n of ["1", "2", "3"]) {
     const button = element("span", n === "1" ? "on" : "", n);
     button.dataset.desktop = n;
+    button.append(element("i", "mini"));
     desktops.append(button);
   }
-  const bar = element("div", "bar");
-  bar.append(element("div", "slot eris-slot"));
-  frame.replaceChildren(mode, desktops, element("div", "toolbar"), element("div", "dock"), bar);
+  frame.replaceChildren(mode, desktops, sidebar(), rail(), dock());
   if (instant) return at;
   let when = at;
   let lands = at;
@@ -53,79 +91,35 @@ export function buildFrame(d, at, { instant = false } = {}) {
   return end;
 }
 
-/** A connected source in the toolbar. */
+/** A connected source in the rail: its icon, a dot that says it is live, and its name. */
 export function connect(d, id, at) {
   const source = SOURCES.find((s) => s.id === id);
-  const chip = element("div", "chip", source?.label ?? id);
+  const chip = element("div", "chip");
   chip.dataset.source = id;
+  const face = element("i", "chip-face");
+  face.append(icon(id, 16));
+  chip.append(face, element("span", "chip-name", source?.label ?? id));
   $("frame").querySelector(".toolbar").append(chip);
-  d.move(chip, [{ opacity: 0 }, { opacity: 1 }], at, 300);
+  d.move(
+    chip,
+    [
+      { opacity: 0, transform: "scale(0.6)", filter: "blur(4px)" },
+      { opacity: 1, transform: "none", filter: "blur(0px)" },
+    ],
+    at,
+    420,
+  );
 }
 
 /** Scene 6: the frame switches on while Eris says what the desk is, then she asks what to look at. */
 export function desk(d, at) {
   const booted = buildFrame(d, at);
+  // The floor of her arrival sinks back once the desk stands on it.
+  d.timeline.at(booted, () => $("space").querySelector(".floor")?.classList.add("faded"));
   const first = d.say(SAY.desk, at + 200);
-  // She asks once the frame has booted: the cards come up along an edge that is already there.
+  // She asks once the frame is on: the cards come up along an edge that is already there.
   const question = d.say(SAY.world, Math.max(first.out + 300, booted + 200), { stay: true });
   d.timeline.at(Math.max(first.out + 1300, booted + 1200), () => cards(d, question));
-}
-
-/** The cards along the edge: a press chooses a source, a second takes it back (issue 161, #19). */
-function cards(d, question) {
-  const done = () => {
-    const now = d.timeline.time;
-    $("edge").replaceChildren();
-    d.drop(question, now);
-    if (d.state.connections.length === 0) return d.advance(now + 600);
-    const chosen = d.say(SAY.chosen, now + 300);
-    d.advance(chosen.out + 300);
-  };
-  const choices = SOURCES.map((source) => ({
-    label: source.label,
-    pressed: false,
-    pick: (button) => {
-      const chosen = d.state.connections.includes(source.id);
-      if (chosen) {
-        d.state.connections = d.state.connections.filter((id) => id !== source.id);
-        $("frame").querySelector(`.toolbar [data-source="${source.id}"]`)?.remove();
-      } else {
-        d.state.connections.push(source.id);
-        fly(d, button);
-        connect(d, source.id, d.timeline.time + 600);
-      }
-      button.setAttribute("aria-pressed", String(!chosen));
-      finished.textContent = t(d.state.connections.length > 0 ? "choice.done" : "choice.later");
-    },
-  }));
-  const buttons = d.edge([...choices, { label: t("choice.later"), pick: done }], "card");
-  const finished = buttons[buttons.length - 1];
-  finished.classList.add("quiet");
-  $("edge").append(element("p", "note", t("source.note")));
-  buttons[0]?.focus();
-}
-
-/** A chosen card's copy flies into the toolbar, where its source shows as connected. */
-function fly(d, button) {
-  const from = centre(button);
-  const to = centre($("frame").querySelector(".toolbar"));
-  const ghost = element("div", "ghost", button.textContent);
-  Object.assign(ghost.style, { left: `${from.x}px`, top: `${from.y}px` });
-  $("root").append(ghost);
-  const now = d.timeline.time;
-  d.move(
-    ghost,
-    [
-      { opacity: 1, transform: "translate(-50%, -50%)" },
-      {
-        opacity: 0,
-        transform: `translate(calc(-50% + ${to.x - from.x}px), calc(-50% + ${to.y - from.y}px)) scale(0.4)`,
-      },
-    ],
-    now,
-    600,
-  );
-  d.timeline.at(now + 700, () => ghost.remove());
 }
 
 /** How long an agent takes from the middle of the screen to its circle in the bar. */
@@ -140,7 +134,7 @@ export function placeAgent(d, agent, at, { instant = false, dim = false } = {}) 
   slot.append(element("span", "initial", agent.name.slice(0, 1)), element("div", "say"));
   bar.append(slot);
   if (instant) return slot;
-  boot(d, slot, at, { opacity: dim ? 0.35 : 1, color: agent.color, times: AGENT });
+  boot(d, slot, at, { opacity: dim ? 0.45 : 1, color: agent.color, times: AGENT, from: "left" });
   return slot;
 }
 

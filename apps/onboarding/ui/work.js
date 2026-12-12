@@ -47,7 +47,7 @@ export function task(d, at) {
 
 const SCREENS = { tomorrow, folder, week, answer };
 
-/** Polygons break off the orb's rim, fly to the canvas and open into panels; Eris steps aside. */
+/** Points of light leave her outer shell, fly to the canvas and open into panels; Eris steps aside. */
 function build(d, kind, text, now) {
   const screen = SCREENS[kind](text);
   d.screen = { kind, text, ...screen };
@@ -74,7 +74,7 @@ function build(d, kind, text, now) {
 
 function shards(d, panels, at) {
   const sphere = centre($("sphere"));
-  const rim = 150 * orbScale();
+  const rim = 76 * orbScale();
   panels.forEach((piece, p) => {
     const to = centre(piece);
     for (let i = 0; i < 3; i++) {
@@ -82,7 +82,7 @@ function shards(d, panels, at) {
       const x = Math.round(sphere.x + rim * Math.cos(angle));
       const y = Math.round(sphere.y + rim * Math.sin(angle));
       const shard = element("div", "shard loose");
-      Object.assign(shard.style, { left: `${x - 13}px`, top: `${y - 13}px` });
+      Object.assign(shard.style, { left: `${x - 3}px`, top: `${y - 3}px` });
       $("root").append(shard);
       d.move(
         shard,
@@ -91,7 +91,7 @@ function shards(d, panels, at) {
           { offset: 0.8, opacity: 1 },
           {
             opacity: 0,
-            transform: `translate(${to.x - x}px, ${to.y - y}px) rotate(${90 + i * 60}deg) scale(3)`,
+            transform: `translate(${to.x - x}px, ${to.y - y}px) scale(${2 + i})`,
           },
         ],
         at + i * 80,
@@ -106,11 +106,19 @@ function shards(d, panels, at) {
 function converse(d, text, body) {
   let turn = null;
   let notice = null;
+  // She thinks, her light sweeping round her, until the answer starts or fails.
+  let thinking = true;
+  d.orb.think(d.timeline.time);
+  const answered = () => {
+    if (thinking) d.orb.think(d.timeline.time, false);
+    thinking = false;
+  };
   d.ctx.bridge.onEvent((event) => {
     if (event.event !== "brain.turn") return;
     const { turnId, kind, text: said } = event.data;
     turn ??= turnId; // Desk sends an app only its own turns
     if (turnId !== turn) return;
+    if (kind === "delta" || kind === "error") answered();
     if (kind === "delta") body.textContent += said ?? "";
     if (kind === "offline")
       notice = d.say(said ?? SAY.offline, d.timeline.time, { stay: true, recording: SAY.offline });
@@ -123,6 +131,7 @@ function converse(d, text, body) {
       turn ??= answer.turnId;
     })
     .catch(() => {
+      answered();
       body.textContent = t("task.failed");
     });
 }
@@ -238,8 +247,11 @@ export function outro(d, at) {
   // The fitted orb's own scale (fit.js) applies over this transform: the move is divided by it.
   const fitted = orbScale();
   const [dx, dy] = [(to.x - from.x) / fitted, (to.y - from.y) / fitted];
-  const into = `translate(${dx}px, ${dy}px) scale(${40 / 360 / fitted})`;
+  // Her body, 152 px across (orb.js), comes to fill her 36 px place; her cloud fades as she goes.
+  const into = `translate(${dx}px, ${dy}px) scale(${34 / 152 / fitted})`;
   d.move(sphere, [{ transform: "none" }, { transform: into }], at + 600, 1200);
+  const cloud = sphere.querySelector(".eris-cloud");
+  if (cloud) d.move(cloud, [{ opacity: 1 }, { opacity: 0 }], at + 600, 700);
   d.timeline.at(at + 1800, () => slot.classList.add("filled"));
   const heyAt = first.out + 300;
   const hey = d.say(SAY.hey, heyAt, { stay: true });

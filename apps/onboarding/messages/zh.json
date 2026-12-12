@@ -96,6 +96,12 @@
   "source.calendar": "日历",
   "source.mail": "邮件",
   "source.note": "目前，每张卡片带来的都是示例数据。",
+  "source.title": "选择 Eris 可以看到的内容",
+  "source.folder.about": "只读取你所选文件夹中的文件，且只在这台电脑上",
+  "source.calendar.about": "查看你的日程，和你一起安排每一天",
+  "source.mail.about": "根据发件人和主题，指出重要的内容",
+  "source.connect": "连接",
+  "source.connected": "已连接",
   "choice.later": "稍后",
   "choice.done": "完成",
   "choice.notNow": "暂不",
@@ -131,5 +137,6 @@
   "sample.thu": "周四",
   "sample.fri": "周五",
   "sample.sat": "周六",
-  "sample.sun": "周日"
+  "sample.sun": "周日",
+  "frame.talk": "和 Eris 对话"
 }

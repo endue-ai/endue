@@ -46,7 +46,7 @@ test.describe("first run, scenes 1-5", () => {
     expect(await frameTree(frame)).toMatchSnapshot("first-run-3000ms.json");
   });
 
-  test("arrival: the polygons lock in at 6.8 s", async ({ page }) => {
+  test("arrival: the points of light settle on her shell at 6.8 s", async ({ page }) => {
     const frame = await open(page);
     await run(page, 6800);
     expect(await frameTree(frame)).toMatchSnapshot("first-run-6800ms.json");

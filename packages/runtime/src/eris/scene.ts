@@ -20,8 +20,18 @@ export interface MoonFace {
   face(): Element;
 }
 
-export function createScene(initial: ErisState, start: number) {
-  const pixelRatio = Math.min(3, window.devicePixelRatio || 1);
+/**
+ * Her body and what is around it. `resolution` draws the canvases that many times finer, for a page
+ * that shows her larger than her box (the first run's, standalone.ts); `colorsFrom` is the element
+ * whose tokens she reads (the document's root by default).
+ */
+export function createScene(
+  initial: ErisState,
+  start: number,
+  resolution = 1,
+  colorsFrom: () => Element = () => document.documentElement,
+) {
+  const pixelRatio = Math.min(3, window.devicePixelRatio || 1) * resolution;
   const canvas = h("canvas", {
     class: "eris-mesh",
     width: Math.round(BODY.width * pixelRatio),
@@ -48,7 +58,7 @@ export function createScene(initial: ErisState, start: number) {
   const tween = new LookTween(initial);
   const swell = new Swell();
   const cloud = new Cloud();
-  let colors = readPalette();
+  let colors = readPalette(colorsFrom());
   let painted: { model: FrameModel; look: Look; now: number; still: boolean } | undefined;
   let spin = 0;
   let last = start;
@@ -99,7 +109,7 @@ export function createScene(initial: ErisState, start: number) {
     box.style.transform = `translate(-50%, -50%)${turn} scale(${p.scale.toFixed(3)})`;
   }
   function restyle() {
-    colors = readPalette();
+    colors = readPalette(colorsFrom());
     primary.redraw();
     draw();
   }
@@ -135,7 +145,7 @@ export function createScene(initial: ErisState, start: number) {
     });
     cloud.update(elapsed, rings.cloud, look, reduced);
     if (!colors.gold) {
-      colors = readPalette();
+      colors = readPalette(colorsFrom());
       primary.redraw();
     }
     painted = { model, look, now, still: reduced };

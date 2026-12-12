@@ -96,6 +96,12 @@
   "source.calendar": "カレンダー",
   "source.mail": "メール",
   "source.note": "今のところ、各カードにはサンプルデータが入ります。",
+  "source.title": "Eris に見せるものを選ぶ",
+  "source.folder.about": "選んだフォルダのファイルだけを、このコンピュータの中で読みます",
+  "source.calendar.about": "予定を見て、一日を一緒に組み立てます",
+  "source.mail.about": "差出人と件名から、大事なものを知らせます",
+  "source.connect": "接続",
+  "source.connected": "接続済み",
   "choice.later": "あとで",
   "choice.done": "完了",
   "choice.notNow": "今はしない",
@@ -131,5 +137,6 @@
   "sample.thu": "木",
   "sample.fri": "金",
   "sample.sat": "土",
-  "sample.sun": "日"
+  "sample.sun": "日",
+  "frame.talk": "Eris に話しかける"
 }

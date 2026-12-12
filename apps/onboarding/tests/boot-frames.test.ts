@@ -1,42 +1,47 @@
 import { describe, expect, it } from "vitest";
-import { AGENT, bootFrames, MAX_SCALE, PIECE, SHOW, showScale, total } from "../ui/boot-frames.js";
+import { AGENT, bootFrames, glowFrames, offset, PIECE, SLIDE, total } from "../ui/boot-frames.js";
 
-describe("the heads-up boot", () => {
-  it("forms a piece in the middle, holds it there, then lands it home", () => {
-    const frames = bootFrames({ dx: 300, dy: -200, scale: 2 });
-    const there = "translate(300px, -200px) scale(2)";
-    expect(frames[0]).toMatchObject({ offset: 0, opacity: 0, transform: `${there} scale(0.3)` });
-    const formed = PIECE.appear / total(PIECE);
-    const held = (PIECE.appear + PIECE.hold) / total(PIECE);
-    expect(frames.find((f) => f.offset === formed)?.transform).toBe(`${there} scale(1.06)`);
-    expect(frames.find((f) => f.offset === held)?.transform).toBe(`${there} scale(1)`);
+describe("the desk switching on", () => {
+  it("brings a piece in at its own place, out of the edge it stands on", () => {
+    expect(offset("left")).toEqual([-SLIDE, 0]);
+    expect(offset("right")).toEqual([SLIDE, 0]);
+    expect(offset("top")).toEqual([0, -SLIDE]);
+    expect(offset("bottom")).toEqual([0, SLIDE]);
+    const frames = bootFrames({ from: "left" });
+    expect(frames[0]).toMatchObject({
+      offset: 0,
+      opacity: 0,
+      filter: "blur(12px)",
+      transform: `translate(${-SLIDE}px, 0px) scale(0.96)`,
+    });
     expect(frames.at(-1)).toMatchObject({ offset: 1, opacity: 1, transform: "none" });
   });
 
-  it("draws a line where a piece says so, and lands a waiting agent dim", () => {
-    const frames = bootFrames({
-      dx: 0,
-      dy: 0,
-      scale: 1,
-      from: "scaleX(0)",
-      opacity: 0.35,
-      times: AGENT,
-    });
-    expect(frames[0]?.transform).toBe("translate(0px, 0px) scale(1) scaleX(0)");
-    expect(frames.at(-1)?.opacity).toBe(0.35);
-  });
-
-  it("keeps its offsets in order", () => {
-    for (const times of [PIECE, AGENT]) {
-      const offsets = bootFrames({ dx: 1, dy: 1, scale: 1, times }).map((f) => f.offset);
-      expect(offsets).toEqual([...offsets].sort((a, b) => a - b));
+  it("never sends a piece through the middle of the screen", () => {
+    for (const from of ["left", "right", "top", "bottom"]) {
+      for (const frame of bootFrames({ from })) {
+        const moves = /translate\((-?\d+)px, (-?\d+)px\)/.exec(String(frame.transform ?? ""));
+        if (!moves) continue;
+        expect(Math.abs(Number(moves[1])) + Math.abs(Number(moves[2]))).toBeLessThanOrEqual(SLIDE);
+      }
     }
   });
 
-  it("shows small pieces bigger in the middle and never shrinks a large one", () => {
-    expect(showScale(24, 24)).toBe(MAX_SCALE);
-    expect(showScale(56, 40)).toBeCloseTo(SHOW / 56);
-    expect(showScale(400, 56)).toBe(1);
-    expect(showScale(0, 0)).toBe(MAX_SCALE);
+  it("grows a piece with no edge where it stands, and rests a waiting agent dim", () => {
+    const frames = bootFrames({ opacity: 0.45 });
+    expect(frames[0]?.transform).toBe("scale(0.6)");
+    expect(frames.at(-1)?.opacity).toBe(0.45);
+  });
+
+  it("keeps its offsets in order and lights the outline once", () => {
+    const offsets = bootFrames({ from: "top" }).map((f) => f.offset);
+    expect(offsets).toEqual([...offsets].sort((a, b) => a - b));
+    const glow = glowFrames();
+    expect(glow[0]?.boxShadow).toBe(glow.at(-1)?.boxShadow);
+    expect(glow[1]?.boxShadow).toContain("var(--boot)");
+  });
+
+  it("takes longer for an agent than for a part", () => {
+    expect(total(AGENT)).toBeGreaterThan(total(PIECE));
   });
 });

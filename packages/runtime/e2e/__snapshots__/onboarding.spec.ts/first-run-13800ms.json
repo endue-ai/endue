@@ -353,19 +353,6 @@
       "children": [
         {
           "tag": "div",
-          "id": "ring",
-          "aria-hidden": "true",
-          "style": {
-            "display": "block",
-            "visibility": "visible",
-            "opacity": "0",
-            "transform": "matrix(0.8, 0, 0, 0.8, 0, 0)",
-            "filter": "none",
-            "color": "rgb(243, 241, 236)"
-          }
-        },
-        {
-          "tag": "div",
           "id": "sphere",
           "class": "sphere",
           "style": {
@@ -384,71 +371,126 @@
                 "display": "block",
                 "visibility": "visible",
                 "opacity": "1",
-                "transform": "matrix(1, 0, 0, 1, 0, -0.031)",
+                "transform": "none",
                 "filter": "none",
                 "color": "rgb(243, 241, 236)"
               },
               "children": [
                 {
-                  "tag": "img",
-                  "class": "body",
-                  "style": {
-                    "display": "block",
-                    "visibility": "visible",
-                    "opacity": "1",
-                    "transform": "matrix(0.996, -0.091, 0.091, 0.996, 0, 0)",
-                    "filter": "blur(0px)",
-                    "color": "rgb(243, 241, 236)"
-                  }
-                },
-                {
                   "tag": "div",
-                  "class": "core-wrap",
+                  "class": "figure",
                   "style": {
                     "display": "block",
                     "visibility": "visible",
                     "opacity": "1",
-                    "transform": "none",
+                    "transform": "matrix(1.55, 0, 0, 1.55, 0, 0)",
                     "filter": "none",
                     "color": "rgb(243, 241, 236)"
                   },
                   "children": [
                     {
                       "tag": "div",
-                      "class": "core",
+                      "class": "assemble",
                       "style": {
                         "display": "block",
                         "visibility": "visible",
                         "opacity": "1",
                         "transform": "matrix(1, 0, 0, 1, 0, 0)",
-                        "filter": "brightness(0.887)",
+                        "filter": "blur(0px)",
                         "color": "rgb(243, 241, 236)"
-                      }
+                      },
+                      "children": [
+                        {
+                          "tag": "div",
+                          "class": "eris-body",
+                          "data-state": "idle",
+                          "style": {
+                            "display": "block",
+                            "visibility": "visible",
+                            "opacity": "1",
+                            "transform": "matrix(1, 0, 0, 1, 0, 1.24)",
+                            "filter": "none",
+                            "color": "rgb(243, 241, 236)"
+                          },
+                          "children": [
+                            {
+                              "tag": "span",
+                              "class": "eris-halo",
+                              "hidden": "",
+                              "style": {
+                                "display": "none",
+                                "visibility": "visible",
+                                "opacity": "1",
+                                "transform": "none",
+                                "filter": "none",
+                                "color": "rgb(243, 241, 236)"
+                              }
+                            },
+                            {
+                              "tag": "canvas",
+                              "class": "eris-mesh",
+                              "style": {
+                                "display": "block",
+                                "visibility": "visible",
+                                "opacity": "1",
+                                "transform": "none",
+                                "filter": "none",
+                                "color": "rgb(243, 241, 236)"
+                              }
+                            },
+                            {
+                              "tag": "canvas",
+                              "class": "eris-cloud",
+                              "style": {
+                                "display": "block",
+                                "visibility": "visible",
+                                "opacity": "1",
+                                "transform": "none",
+                                "filter": "none",
+                                "color": "rgb(243, 241, 236)"
+                              }
+                            },
+                            {
+                              "tag": "span",
+                              "class": "eris-moon-box",
+                              "aria-hidden": "true",
+                              "style": {
+                                "display": "block",
+                                "visibility": "visible",
+                                "opacity": "1",
+                                "transform": "matrix(0.967, -0.253, 0.253, 0.967, -9, -9)",
+                                "filter": "none",
+                                "color": "rgb(243, 241, 236)"
+                              },
+                              "children": [
+                                {
+                                  "tag": "canvas",
+                                  "class": "eris-moon",
+                                  "style": {
+                                    "display": "inline",
+                                    "visibility": "visible",
+                                    "opacity": "1",
+                                    "transform": "none",
+                                    "filter": "none",
+                                    "color": "rgb(243, 241, 236)"
+                                  }
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
                     }
                   ]
-                }
-              ]
-            },
-            {
-              "tag": "div",
-              "class": "moon",
-              "style": {
-                "display": "block",
-                "visibility": "visible",
-                "opacity": "1",
-                "transform": "matrix(1, 0, 0, 1, 0, 0)",
-                "filter": "none",
-                "color": "rgb(243, 241, 236)"
-              },
-              "children": [
+                },
                 {
-                  "tag": "img",
-                  "class": "moon-float",
+                  "tag": "div",
+                  "class": "spark",
                   "style": {
-                    "display": "inline",
+                    "display": "block",
                     "visibility": "visible",
-                    "opacity": "1",
-                    "transform": "matrix(1, 0, 0, 1, 0, -0.404)",
+                    "opacity": "0",
+                    "transform": "matrix(1.6, 0, 0, 1.6, 0, 0)",
                     "filter": "none",
                     "color": "rgb(243, 241, 236)"
                   }
@@ -458,18 +500,6 @@
             {
               "tag": "div",
               "class": "flash",
-              "style": {
-                "display": "block",
-                "visibility": "visible",
-                "opacity": "0",
-                "transform": "none",
-                "filter": "none",
-                "color": "rgb(243, 241, 236)"
-              }
-            },
-            {
-              "tag": "div",
-              "class": "warning-rim",
               "style": {
                 "display": "block",
                 "visibility": "visible",

@@ -3,7 +3,7 @@
 
 import { buildOrb } from "eris/orb.js";
 import { floor } from "./arrival.js";
-import { $, ASSETS, element, reduced } from "./director.js";
+import { $, element, reduced } from "./director.js";
 import { cleanName } from "./flow.js";
 import { nameFrom } from "./hear.js";
 import { GREETING, greetingWords, MIC, PLAIN, personal, SAY, TIMES } from "./script.js";
@@ -147,7 +147,7 @@ export function skip(d) {
   delete document.documentElement.dataset.microphone;
   d.scene("sign-in"); // "Fine. I'll be brief." already belongs to the sign-in
   d.state.skipped = true;
-  d.orb = buildOrb(document, d.timeline, $("sphere"), { assets: ASSETS, reduced, assembled: true });
+  d.orb = buildOrb(document, d.timeline, $("sphere"), { reduced, assembled: true });
   if (!reduced) floor(d, { instant: true });
   const brief = d.say(SAY.brief, now + 200, { out: now + 1700 });
   d.go("sign-in", brief.out + 300);

@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
 import type { AppManifest } from "../../../packages/bridge/src/index";
 import { contrast, parseColor, type Rgba } from "../../../packages/ui/src/theme/index";
-import { buildOrb } from "../ui/orb.js";
+import { buildOrb, SCALE } from "../ui/orb.js";
 
 type Scheme = "light" | "dark";
 type Point = [number, number];
@@ -187,39 +187,37 @@ beforeAll(() => {
 });
 
 describe("Eris's orb in the onboarding (arrival scene and greeting)", () => {
-  it("shows the glass and reflector on the dark surface", () => {
-    const sphere = orb("dark");
-    expect(sphere.querySelector(".body")?.getAttribute("src")).toBe("./assets/smoke-glass.svg");
-    for (const el of all(sphere)) expect(style(el).backgroundImage).not.toContain("--eris-night");
+  beforeAll(() => {
+    // jsdom draws no canvas and runs no frames; the scene's painting is the runtime's to test.
+    Object.defineProperty(HTMLCanvasElement.prototype, "getContext", {
+      configurable: true,
+      value: () => null,
+    });
+    Object.defineProperty(window, "requestAnimationFrame", { configurable: true, value: () => 1 });
+    Object.defineProperty(window, "cancelAnimationFrame", { configurable: true, value: () => {} });
   });
 
-  it("uses the same reflector in the light scheme", () => {
-    expect(orb("light").querySelector(".moon-float")?.getAttribute("src")).toBe(
-      "./assets/reflector.svg",
-    );
-  });
-
-  it("paints a night of the theme's erisMoonDark in the light scheme", () => {
-    const sphere = orb("light");
-    expect(night()).toEqual(color(shell.erisMoonDark));
-    expect(grounds(sphere).length).toBeGreaterThan(0);
-  });
-
-  it.each([
-    [".body", "smoke-glass.svg"],
-    [".moon-float", "reflector.svg"],
-  ])("gives %s's outline 3:1 on what sits directly behind it", (selector, file) => {
-    const sphere = orb("light");
-    const art = sphere.querySelector(selector) as Element;
-    const ground = behind(art, file, sphere, "background");
-    expect(contrast(outline(file, ground), ground)).toBeGreaterThanOrEqual(3);
-  });
-
-  it("paints nothing over the art", () => {
-    for (const scheme of ["light", "dark"] as const) {
+  it.each(["dark", "light"] as const)(
+    "shows the shell's body of dots and her voice cloud, not the glass art (%s)",
+    (scheme) => {
       const sphere = orb(scheme);
-      nothingOver(sphere, [...sphere.querySelectorAll(".body, .moon-float")]);
-    }
+      expect(sphere.querySelector(".eris-body canvas.eris-mesh")).not.toBeNull();
+      expect(sphere.querySelector(".eris-body canvas.eris-cloud")).not.toBeNull();
+      expect(sphere.querySelector("img")).toBeNull();
+      for (const el of all(sphere)) expect(style(el).backgroundImage).not.toContain("--eris-night");
+    },
+  );
+
+  it("shows her larger than her box, centred where the orb's centre is", () => {
+    const sphere = orb("dark");
+    const figure = sphere.querySelector(".figure") as Element;
+    const { w, h } = box(figure);
+    const [x, y] = corner(figure, sphere);
+    expect(style(figure).transform).toBe(`scale(${SCALE})`);
+    // Her cloud, 232 px square around her centre, stays inside the 360x388 sphere.
+    expect(232 * SCALE).toBeLessThanOrEqual(360);
+    expect([x + 64, y + 67]).toEqual([180, 188]);
+    expect([w, h]).toEqual([128, 138]);
   });
 });
 

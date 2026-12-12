@@ -13,10 +13,17 @@ import {
   untilScene,
 } from "./first-run";
 
+// This test walks the whole first run frame by frame, and every frame paints Eris's dots and voice
+// cloud on two canvases (ADR 0570), in software in the e2e container: 10 s with the old SVG orb, about
+// 30 s now. It gets twice that, as the long walks in onboarding.spec.ts do (#569). In real time she
+// keeps the opening at 60 frames a second (just perf-opening).
+const WHOLE_RUN = 60_000;
+
 test("a fresh desk can finish setup offline after trying to create an account", async ({
   page,
   context,
 }) => {
+  test.setTimeout(WHOLE_RUN);
   const frame = await open(page);
   await run(page, 1500);
   await frame.getByRole("button", { name: "Skip intro" }).click();
@@ -50,8 +57,15 @@ test("a fresh desk can finish setup offline after trying to create an account", 
       local: true,
       listening: false,
     });
-  await skip(page, 1000);
-  await expect(page.locator('[data-surface="endue.onboarding"]')).toHaveCount(0);
+  // The first run closes a moment after the store answers; that answer can come after a jump of the
+  // paused clock, so the clock moves on until it has closed.
+  const surface = page.locator('[data-surface="endue.onboarding"]');
+  await expect
+    .poll(async () => {
+      await skip(page, 1000);
+      return surface.count();
+    })
+    .toBe(0);
   expect((await accountCalls(page)).map((call) => call.method)).toEqual(["account.status"]);
   expect(await brainCalls(page)).toBe(0);
 });

@@ -96,6 +96,12 @@
   "source.calendar": "Calendar",
   "source.mail": "Mail",
   "source.note": "For now, each card brings in sample data.",
+  "source.title": "Choose what Eris may see",
+  "source.folder.about": "Only the files in a folder you pick, read on this computer",
+  "source.calendar.about": "Your events, so she can plan your days with you",
+  "source.mail.about": "Senders and subjects, to point out what matters",
+  "source.connect": "Connect",
+  "source.connected": "Connected",
   "choice.later": "Later",
   "choice.done": "Done",
   "choice.notNow": "Not now",
@@ -131,5 +137,6 @@
   "sample.thu": "Thu",
   "sample.fri": "Fri",
   "sample.sat": "Sat",
-  "sample.sun": "Sun"
+  "sample.sun": "Sun",
+  "frame.talk": "Talk to Eris"
 }
