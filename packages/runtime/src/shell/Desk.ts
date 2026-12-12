@@ -255,7 +255,7 @@ export function mountDesk(options: DeskOptions): Desk {
   // The rail and the bottom edge fill their roles until desk.roles names another provider (ADR 0104).
   const settings = ctx.runtime.settings;
   parts.push(
-    byRole(modeLayer, "role:rail", settings, (at) => mountRail(at, ctx)),
+    byRole(modeLayer, "role:rail", settings, (at) => mountRail(at, ctx, options.core)),
     byRole(modeLayer, "role:dock", settings, (at) => mountBottom(at, ctx)),
     // The canvas map under the right rail is the compositor's (#54, ADR 0161).
     mountSurfaces(modeLayer, ctx, options.windowPages),
@@ -361,7 +361,7 @@ export function mountDesk(options: DeskOptions): Desk {
     void loadEndue(ctx);
     return loadDirectory(ctx);
   };
-  // The rail shows the brain the core has; a host without one leaves it offline.
+  // The avatar's menu shows the brain the core has; a host without one leaves it offline.
   const brain = options.bridge.brain.status().then(
     (status) => store.set({ brain: status }),
     () => undefined,

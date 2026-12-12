@@ -1,10 +1,16 @@
-//! One attempt at a conversation turn, including its tool calls.
+//! One attempt at a conversation turn, including its tool calls and the check before she says a
+//! task is done (`check.rs`, ADR 0671).
+#[path = "check.rs"]
+mod check;
+
 use std::sync::Weak;
 
 use desk_brain::{
     BrainErrorCode, ClientInfo, CreateSessionRequest, ToolCall, ToolResultRequest, TurnRequest,
 };
 use desk_bridge::{BrainTurnKind, BrainTurnTool};
+
+use check::Check;
 
 use super::images::Pictures;
 use super::window::{Window, fit};
@@ -101,75 +107,87 @@ impl Conversation {
             .create_turn(&session, &request, &mut |event| held.on(sink, event))
             .map_err(|f| stop(state, f))?;
         // Eris's agentic loop: each call runs on the desk and its result goes back to the brain,
-        // until the brain answers in words or may call no more tools (ADR 0459).
+        // until the brain answers in words or may call no more tools (ADR 0459). Once a call
+        // changes something, she checks the task before her words reach the person (ADR 0671).
         let mut steps = 0;
         // The last call when it failed, and how often it has failed in a row.
         let mut failing: Option<(ToolCall, usize)> = None;
-        while let Some((turn_id, call)) = sink.pending.take() {
-            if sink.stopped() {
-                return Err(Stop::Stopped);
-            }
-            let failures = match &failing {
-                Some((last, times)) if same(last, &call) => *times,
-                _ => 0,
-            };
-            if steps == MAX_STEPS || failures == MAX_SAME_FAILURES {
-                return self.last_answer(state, sink, held, &session, line);
-            }
-            steps += 1;
-            let step = routed.as_ref().and_then(|tools| tools.step(&call));
-            if let Some(tool) = &step {
-                sink.step(BrainTurnKind::Tool, tool.clone());
-            }
-            let (output, failed) = routed
-                .as_ref()
-                .map_or_else(|| echo(&call), |tools| tools.run(sink.turn, &call));
-            if let Some(tool) = step {
-                let ok = Some(!failed);
-                let message = failed.then(|| failure_line(&output)).flatten();
-                sink.step(
-                    BrainTurnKind::ToolResult,
-                    BrainTurnTool {
-                        ok,
-                        message,
-                        ..tool
-                    },
-                );
-            }
-            failing = failed.then(|| (call.clone(), failures + 1));
-            // A picture in the answer goes as a part, never as text (ADR 0466).
-            let (output, content) = pictures.lift(output, self.brain.as_ref(), &session);
-            // An answer past the turn's share of the window is cut on a line (ADR 0487).
-            let offered = request.tools.iter().flatten().find(|t| t.name == call.name);
-            let output = fit(output, window.cap(self.brain.as_ref(), &session), offered);
-            if sink.stopped() {
-                return Err(Stop::Stopped);
-            }
-            let request = |lease_id| ToolResultRequest {
-                lease_id,
-                call_id: call.call_id.clone(),
-                output: output.clone(),
-                content: content.clone(),
-                is_error: failed.then_some(true),
-            };
-            // A tool may wait for the person (a prompt, an approval) longer than the lease lasts:
-            // its result then goes back under the lease acquired again, not by running the turn again.
-            for again in [false, true] {
-                let lease_id = state.lease.ensure().map_err(|e| lease_stop(state, e))?;
-                match self.brain.submit_tool_result(
-                    &session,
-                    &turn_id,
-                    &request(lease_id),
-                    &mut |event| held.on(sink, event),
-                ) {
-                    Ok(_) => break,
-                    Err(f) if !again && f.code() == Some(BrainErrorCode::LeaseExpired) => {
-                        state.lease.refused(f);
+        let mut check = Check::new(request.tools.as_deref());
+        loop {
+            while let Some((turn_id, call)) = sink.pending.take() {
+                if sink.stopped() {
+                    return Err(Stop::Stopped);
+                }
+                let failures = match &failing {
+                    Some((last, times)) if same(last, &call) => *times,
+                    _ => 0,
+                };
+                if steps == MAX_STEPS || failures == MAX_SAME_FAILURES {
+                    sink.unsay();
+                    return self.last_answer(state, sink, held, &session, line);
+                }
+                steps += 1;
+                let step = routed.as_ref().and_then(|tools| tools.step(&call));
+                let acted = routed.as_ref().is_some_and(|tools| tools.acted(&call));
+                check.saw(sink, acted, step.as_ref().map(|tool| tool.command.as_str()));
+                if let Some(tool) = &step {
+                    sink.step(BrainTurnKind::Tool, tool.clone());
+                }
+                let (output, failed) = routed
+                    .as_ref()
+                    .map_or_else(|| echo(&call), |tools| tools.run(sink.turn, &call));
+                if let Some(tool) = step {
+                    let ok = Some(!failed);
+                    let message = failed.then(|| failure_line(&output)).flatten();
+                    sink.step(
+                        BrainTurnKind::ToolResult,
+                        BrainTurnTool {
+                            ok,
+                            message,
+                            ..tool
+                        },
+                    );
+                }
+                failing = failed.then(|| (call.clone(), failures + 1));
+                // A picture in the answer goes as a part, never as text (ADR 0466).
+                let (output, content) = pictures.lift(output, self.brain.as_ref(), &session);
+                // An answer past the turn's share of the window is cut on a line (ADR 0487).
+                let offered = request.tools.iter().flatten().find(|t| t.name == call.name);
+                let output = fit(output, window.cap(self.brain.as_ref(), &session), offered);
+                if sink.stopped() {
+                    return Err(Stop::Stopped);
+                }
+                let request = |lease_id| ToolResultRequest {
+                    lease_id,
+                    call_id: call.call_id.clone(),
+                    output: output.clone(),
+                    content: content.clone(),
+                    is_error: failed.then_some(true),
+                };
+                // A tool may wait for the person (a prompt, an approval) longer than the lease lasts:
+                // its result then goes back under the lease acquired again, not by running the turn again.
+                for again in [false, true] {
+                    let lease_id = state.lease.ensure().map_err(|e| lease_stop(state, e))?;
+                    match self.brain.submit_tool_result(
+                        &session,
+                        &turn_id,
+                        &request(lease_id),
+                        &mut |event| held.on(sink, event),
+                    ) {
+                        Ok(_) => break,
+                        Err(f) if !again && f.code() == Some(BrainErrorCode::LeaseExpired) => {
+                            state.lease.refused(f);
+                        }
+                        Err(f) => return Err(stop(state, f)),
                     }
-                    Err(f) => return Err(stop(state, f)),
                 }
             }
+            let tools = request.tools.as_deref();
+            if !check.due(sink) || !self.ask_check(state, sink, held, &session, line, tools) {
+                break;
+            }
         }
+        sink.let_go();
         if sink.completed && !sink.failed {
             Ok(())
         } else {

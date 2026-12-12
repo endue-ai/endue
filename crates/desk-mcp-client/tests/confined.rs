@@ -1,6 +1,7 @@
 //! The fixture server under confinement (ADR 0505). On macOS it starts confined and passes a round
 //! trip; one that cannot work confined asks to run unconfined, and starts only when the person lets
-//! it. Where nothing confines yet, its log says "no isolation".
+//! it. Where nothing confines yet, it asks the same before it starts at all (ADR 0691, and
+//! `unconfined_here.rs`).
 
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -141,13 +142,13 @@ fn a_server_that_cannot_work_confined_asks_to_run_unconfined() {
 
 #[cfg(not(target_os = "macos"))]
 #[test]
-fn no_isolation_is_said_where_confinement_is_unavailable() {
-    let (core, home) = desk("no-isolation", false);
+fn where_nothing_confines_it_starts_only_unconfined_on_the_persons_yes() {
+    let (core, home) = desk("no-isolation", true);
     let _host = attach(&core, home, Vec::new());
     until("echo is registered", || registered(&core));
     let log = server_log(&core);
     assert!(
-        log.iter().any(|l| l.contains("starting: no isolation")),
+        log.iter().any(|l| l.contains("starting: unconfined")),
         "{log:?}"
     );
 }

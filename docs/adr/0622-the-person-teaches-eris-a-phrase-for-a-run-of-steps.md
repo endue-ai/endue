@@ -76,8 +76,8 @@ Chosen option: "protocols in the runtime", because only the runtime reaches all 
 * Bad, because a step's failure is what its own path reports: a line her turn answered with a reason,
   a routine that would not start, a queue that did not take the task. A step that "ran" but did
   nothing useful is not caught.
-* Neutral, because a run says each step as it starts ("작업 모드 2/3"); "how far along?" (ADR 0670)
-  does not follow protocol runs yet.
+* Neutral, because a run says each step as it starts ("작업 모드 2/3"), and "how far along?" (ADR
+  0670) names the run's count from her progress board, which follows each run (#1322).
 
 ### Confirmation
 

@@ -1,9 +1,11 @@
 // Scene 6's question, "To be useful, I need to see a little of your world": one card a source along
 // the bottom edge, each with its icon, what Eris would see through it and whether it is connected. A
 // press connects it, a second takes it back (issue 161, #19); the connectors are not built yet, so a
-// chosen card brings in sample data (samples.js), and the note under the cards says so.
+// chosen card brings in sample data (samples.js), and the note under the cards says so. Under the
+// cards the person can search this computer for more files and folders to connect (find.js).
 import { connect } from "./desk.js";
 import { $, centre, element } from "./director.js";
+import { finder } from "./find.js";
 import { icon } from "./icons.js";
 import { SAY, SOURCES } from "./script.js";
 import { t } from "./words.js";
@@ -42,11 +44,15 @@ export function cards(d, question) {
     const now = d.timeline.time;
     $("edge").replaceChildren();
     d.drop(question, now);
-    if (d.state.connections.length === 0) return d.advance(now + 600);
+    if (d.state.connections.length + d.state.files.length === 0) return d.advance(now + 600);
     const chosen = d.say(SAY.chosen, now + 300);
     d.advance(chosen.out + 300);
   };
   const finished = element("button", "desk-btn desk-btn-quiet btn quiet", t("choice.later"));
+  const settle = () => {
+    const any = d.state.connections.length + d.state.files.length > 0;
+    finished.textContent = t(any ? "choice.done" : "choice.later");
+  };
   finished.type = "button";
   finished.addEventListener("click", done);
   const pick = (source) => (button) => {
@@ -60,7 +66,7 @@ export function cards(d, question) {
       connect(d, source.id, d.timeline.time + 600);
     }
     mark(button, !chosen);
-    finished.textContent = t(d.state.connections.length > 0 ? "choice.done" : "choice.later");
+    settle();
   };
   const list = element("div", "sources");
   list.setAttribute("role", "group");
@@ -71,7 +77,8 @@ export function cards(d, question) {
   head.setAttribute("aria-hidden", "true");
   const foot = element("div", "sources-foot");
   foot.append(element("p", "note", t("source.note")), finished);
-  $("edge").replaceChildren(head, list, foot);
+  // Beside the usual sources, files and folders found on this computer (find.js).
+  $("edge").replaceChildren(head, list, finder(d, settle), foot);
   buttons.forEach((button, i) => {
     d.move(
       button,

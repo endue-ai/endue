@@ -34,6 +34,9 @@ describe("erasing one store", () => {
     expect(d.kept.get("desk.eris.delegation-runs")).toBeNull();
     await eraseKeep(d.ctx, d.core, keep("phones"));
     expect(d.call).toHaveBeenCalledWith("phone.unpair", { deviceId: "p1" });
+    await eraseKeep(d.ctx, d.core, keep("timing"));
+    expect(d.call).toHaveBeenCalledWith("attention.forget", {});
+    expect((await readKeep(d.ctx, d.core, keep("timing"))).count).toBe(0);
     d.settings.set("endue.shortcuts.chosen", [{ id: "a" }]);
     await eraseKeep(d.ctx, d.core, keep("shortcuts"));
     expect(d.settings.get("endue.shortcuts.chosen")).toEqual([]);

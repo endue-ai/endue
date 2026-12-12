@@ -40,9 +40,8 @@ export function signalsOf(ctx: Ctx, locked: boolean): Signals {
 /** Whether her voice may carry private content now: into headphones, or as Settings allows. */
 export function contentAloud(ctx: Ctx): boolean {
   if (ctx.runtime.settings.get<unknown>(CONTENT_ON_SPEAKERS) === true) return true;
-  // JV-11b (#1312) tells where the sound goes; until it does, it goes to speakers.
-  const output = (ctx.attention?.now() as { output?: unknown } | undefined)?.output;
-  return output === "headphones";
+  // Where the sound goes (ADR 0632); unknown counts as speakers.
+  return ctx.attention?.now().output === "headphones";
 }
 
 /** Whether the person is away (ADR 0631): what she would say waits, to be caught up in one line. */

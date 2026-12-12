@@ -7,7 +7,8 @@ import { language, t } from "./words.js";
 
 /** Scene 2: the greeting's lines, their start and when they scatter (ms, before the arrival shift). */
 export const GREETING = [
-  { index: 0, id: "greeting.hello", at: 3000, out: 6200 },
+  // The caption spells E. R. I. S.; her voice says her name only (`plain`).
+  { index: 0, id: "greeting.hello", plain: "greeting.hello.plain", at: 3000, out: 6200 },
   { index: 1, id: "greeting.name", at: 6600, out: 10000 },
   { index: 2, id: "greeting.desk", at: 10400, out: 13600 },
 ];

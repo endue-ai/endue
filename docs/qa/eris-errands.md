@@ -66,11 +66,13 @@ One JSON file in `crates/desk-core/tests/errands/`, named by its id:
 | `answers` | by command id: the result, or cases `{ when, result }` / `{ when, error }` matched on the args |
 | `approve` | by command id (or `memory.remember`): `approve` or `deny` |
 | `settings` | the desk's settings in force, as the core names them: `{ "eris.address": "보스" }` (ADR 0616) |
-| `checks` | `ran` (an id, or `{ command, with }`), `not-ran`, `answer-has`, `remembered`, `knew` (a fact in the context the line's turn reached the brain with holds every word), `sent-pictures` (how many pictures the line reached the brain with, at least) |
+| `checks` | `ran` (an id, or `{ command, with }`), `not-ran`, `answer-has`, `answer-lacks` (words she must never have said in the turn), `remembered`, `knew` (a fact in the context the line's turn reached the brain with holds every word), `sent-pictures` (how many pictures the line reached the brain with, at least) |
 | `script` | the scripted brain's `calls` (`{ command, args }`, `desk-remember` too) and what it `say`s; with `before`, each turn plays the script of the line it hears |
+| `check` | what the scripted brain does when the desk asks it to check a turn that changed something before it says it is done (ADR 0671): `{ calls, say }`. Without it, it checks the line as one part met and says the script's words |
 
 `with` holds when the call's args contain it: every field, every array item somewhere, a string as
-words (case and width folded). `answer-has` reads Eris's words in the turn the same way.
+words (case and width folded). `answer-has` and `answer-lacks` read Eris's words in the turn the
+same way: only what reached the person, so words she answered before her check are not among them.
 End states outside the desk (a file's bytes, a commit) are checked as the call that makes them, with
 the right args: the fixtures answer, nothing is written. Paths are the core's home's (`~/…`).
 

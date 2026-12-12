@@ -18,6 +18,7 @@ import { cubicBezier } from "../ease";
 import { windowsOf } from "../shell/actions";
 import type { ShellCtx } from "../shell/context";
 import { h } from "../shell/dom";
+import { CHECK_COMMAND } from "./check";
 import { followersOf, lay, place, render, type Spark } from "./errand-spark";
 import { edgeOf, erisAt, labelOf, type Target, targetsOf } from "./errand-targets";
 import type { Point } from "./errand-thread";
@@ -330,7 +331,7 @@ export function mountErrands(shell: () => HTMLElement, ctx: ShellCtx): Errands {
       });
     },
     step(step) {
-      if (step.command === PROGRESS_COMMAND) return;
+      if (step.command === PROGRESS_COMMAND || step.command === CHECK_COMMAND) return;
       if (step.kind === "tool") go(step);
       else back(step);
     },

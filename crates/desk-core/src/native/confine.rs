@@ -2,7 +2,10 @@
 //! granted: the folders of its `fs:read` and `fs:write` grants, the hosts of its `net:fetch` and
 //! `net:connect` grants (asked at each connection), its own folder to read, the GPU to draw, and
 //! the shell's service its frames go to. It runs unconfined only when its manifest declares
-//! `proc:spawn` of its program with `unconfined` and it holds that grant.
+//! `proc:spawn` of its program with `unconfined` and it holds that grant. Where this system cannot
+//! confine, it starts as before (ADR 0691): its process starts when the person opens one of its
+//! windows and runs for the app, as an app's own spawn does, not for an agent, an MCP server or a
+//! routine, whose programs wait for the person's "run it unconfined" there.
 
 use desk_confine::{Availability, Confine, Decision, Policy, availability};
 use desk_surface::env;

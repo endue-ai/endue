@@ -63,6 +63,9 @@ export async function eraseKeep(ctx: EraseCtx, core: KeepsCore, keep: Keep): Pro
     case "phones":
       await phones(core);
       break;
+    case "timing":
+      await core.call("attention.forget", {});
+      break;
     case "wake":
       await ctx.bridge.audio?.wake?.forget();
       ctx.store.set({ listening: false });

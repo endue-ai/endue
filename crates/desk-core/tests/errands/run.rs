@@ -17,16 +17,17 @@ use super::errand::{Approval, Check, Errand, REMEMBER_ACTION, contains, fold};
 use super::fixture::{self, Fixture};
 use crate::support::call;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Status {
+    #[default]
     Done,
     Failed,
     Stopped,
 }
 
 /// One errand's line in the report.
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Default, Serialize)]
 pub struct Outcome {
     pub id: String,
     pub status: Status,
@@ -56,18 +57,10 @@ pub struct Outcome {
 
 impl Outcome {
     fn empty(id: &str) -> Self {
+        let id = id.to_owned();
         Self {
-            id: id.to_owned(),
-            status: Status::Done,
-            calls: 0,
-            ms: 0,
-            failed: Vec::new(),
-            reason: None,
-            ran: Vec::new(),
-            cards: Vec::new(),
-            words: String::new(),
-            pictures: 0,
-            knew: Vec::new(),
+            id,
+            ..Self::default()
         }
     }
 }
@@ -345,6 +338,9 @@ fn passes(check: &Check, outcome: &Outcome, facts: &[String]) -> bool {
         }),
         Check::NotRan(command) => outcome.ran.iter().all(|(id, _)| id != command),
         Check::AnswerHas(words) => all_in(&outcome.words, words),
+        Check::AnswerLacks(words) => words
+            .iter()
+            .all(|w| !all_in(&outcome.words, std::slice::from_ref(w))),
         Check::Remembered(words) => facts.iter().any(|fact| all_in(fact, words)),
         Check::Knew(words) => outcome.knew.iter().any(|fact| all_in(fact, words)),
         Check::SentPictures(n) => outcome.pictures >= *n,
@@ -358,6 +354,7 @@ fn why(check: &Check, outcome: &Outcome) -> String {
         Check::Ran(want) => format!("{} did not run as asked; ran: {ran:?}", want.command()),
         Check::NotRan(command) => format!("{command} ran"),
         Check::AnswerHas(words) => format!("the answer lacks {words:?}: {:?}", outcome.words),
+        Check::AnswerLacks(words) => format!("she said one of {words:?}: {:?}", outcome.words),
         Check::Remembered(words) => format!("no fact holds {words:?}"),
         Check::Knew(words) => format!("no fact the turn knew holds {words:?}"),
         Check::SentPictures(n) => format!("{} of {n} pictures reached the brain", outcome.pictures),

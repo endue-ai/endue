@@ -239,7 +239,7 @@ impl Core {
         let paths = images.paths();
         // An agent's ask runs confined to its grants whatever the setting says (ADR 0665).
         let confined =
-            self.local_confinement(caller, agent, &program, &cwd, access, paths, &mut args);
+            self.local_confinement(caller, agent, &program, &cwd, access, paths, &mut args)?;
         let (confine, failed) = confined.unzip();
         let plan = AskPlan {
             agent,

@@ -33,12 +33,12 @@ const tool = (name) => {
   return node;
 };
 
-/** The left bar: search and new, Eris's place, then the agents as they join. */
+/** The left bar: search and new, then the agents as they join. */
 function sidebar() {
   const bar = element("div", "bar");
   const tools = element("div", "bar-group");
   tools.append(tool("search"), tool("plus"));
-  bar.append(tools, element("hr", "bar-rule"), element("div", "slot eris-slot"));
+  bar.append(tools, element("hr", "bar-rule"));
   return bar;
 }
 
@@ -51,20 +51,18 @@ function rail() {
   return toolbar;
 }
 
-/** The bottom: the line to talk to Eris, as the shell's, and the layouts kept beside it. */
+/** The bottom: Eris's place left of the line to talk to her, as the shell's composer has it. */
 function dock() {
   const box = element("div", "dock");
   const talk = element("div", "talk");
-  talk.append(element("i", "talk-orb"), element("span", "talk-text", t("frame.talk")));
-  const keys = element("i", "talk-keys", "⌥ Space");
-  talk.append(keys);
-  box.append(talk);
+  talk.append(element("span", "talk-text", t("frame.talk")), element("i", "talk-keys", "⌥ Space"));
+  box.append(element("div", "slot eris-slot"), talk);
   return box;
 }
 
 /**
- * Build the frame: mode, virtual desktops, the left bar with Eris's place, the right rail, the talk
- * line. It switches on piece by piece from `at` (instant: it simply stands); returns when the last
+ * Build the frame: mode, virtual desktops, the left bar, the right rail, and Eris's place beside the
+ * talk line. It switches on piece by piece from `at` (instant: it simply stands); returns when the last
  * piece is in.
  */
 export function buildFrame(d, at, { instant = false } = {}) {

@@ -188,6 +188,10 @@ impl Tools for Core {
         })
     }
 
+    fn acted(&self, call: &ToolCall) -> bool {
+        self.changes(call)
+    }
+
     fn run(&self, turn: &str, call: &ToolCall) -> (Value, bool) {
         if call.name == "echo" {
             return echo(call);

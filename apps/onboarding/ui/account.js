@@ -4,7 +4,9 @@
 // code; Eris moves up and waits with the code, and the desk finishes by itself on account.changed.
 // Every failure has Eris's line and a way to try again; three bring the help line.
 
+import { waitForConnection } from "./connection.js";
 import { $, element } from "./director.js";
+import { idMark, withIdMark } from "./id-mark.js";
 import { PLAIN, SAY } from "./script.js";
 import { ACCOUNT, ENTRY, failure, needsHelp, step, WAITING } from "./sign-in.js";
 
@@ -55,11 +57,8 @@ async function begin(scene) {
 }
 
 function button(label, primary, run) {
-  const node = element(
-    "button",
-    `btn desk-btn${primary ? " primary desk-btn-primary" : ""}`,
-    label,
-  );
+  const node = element("button", `btn desk-btn${primary ? " primary desk-btn-primary" : ""}`);
+  node.append(...withIdMark(label));
   node.type = "button";
   node.addEventListener("click", run);
   return node;
@@ -91,6 +90,7 @@ function entry(scene) {
   const create = button(ENTRY.create, false, () => open(scene, "sign-up"));
   actions.append(signIn, create);
   card.append(
+    idMark("endue-id entry-brand"),
     element("p", "entry-eyebrow", ENTRY.eyebrow),
     title,
     element("p", "entry-sub", ENTRY.subtitle),
@@ -116,7 +116,7 @@ function open(scene, screen) {
   const local = button(ENTRY.offline, true, () => stayLocal(scene));
   $("formslot").replaceChildren(local);
   local.focus();
-  scene.networkWait = d.waitForConnection(SAY.offline, () => entry(scene));
+  scene.networkWait = waitForConnection(d, SAY.offline, () => entry(scene));
 }
 
 async function start(scene, at) {
@@ -183,9 +183,12 @@ function show(scene, change, shown) {
   card.setAttribute("aria-live", "polite");
   const code = element("p", "entry-code", change.code);
   code.dataset.key = "code";
+  const confirm = element("p", "entry-sub");
+  confirm.append(...withIdMark(WAITING.confirm));
   card.append(
+    idMark("endue-id entry-brand"),
     element("p", "entry-eyebrow", WAITING.title),
-    element("p", "entry-sub", WAITING.confirm),
+    confirm,
     code,
     element("p", "entry-page", change.page),
   );

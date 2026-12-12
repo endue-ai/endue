@@ -2,15 +2,15 @@
 // voice, the person's words rising into the orb, one question at a time, and progress kept in the
 // core store so an interrupted first run picks up where it stopped. The scenes are separate modules;
 // script times decide when things happen, answers only choose branches.
-import { leave, REDUCED, renderLine, WISP, wordsFromText } from "eris/soul-text.js";
+import { leave, REDUCED, renderLine, WISP } from "eris/soul-text.js";
 import { Timeline } from "eris/timeline.js";
 import { fittedTop, orbScale, TOP, watchFit } from "./fit.js";
 import { nextScene, RESUMABLE, RESUME_AT } from "./flow.js";
 import { listen } from "./hear.js";
 import { progressRail } from "./progress.js";
-import { recordedVoice } from "./recordings.js";
 import { SAY, TIMES } from "./script.js";
 import { createSound } from "./sound.js";
+import { herVoice, lineTimes, MS_PER_CHAR } from "./voice-line.js";
 import { spoken, t } from "./words.js";
 
 export const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -19,8 +19,6 @@ export const $ = (id) => document.getElementById(id);
 export const FIRST_RUN = "first-run";
 export const LAYOUTS = "layouts";
 export const EASE = "cubic-bezier(.2,.7,.2,1)";
-/** Without voice timestamps a line's words spread at about speaking speed. */
-const MS_PER_CHAR = 55;
 
 /** An element's centre in #root's coordinates, from layout offsets (transforms do not move it). */
 export function centre(el) {
@@ -45,7 +43,7 @@ export class Director {
     this.ctx = ctx;
     this.scenes = scenes;
     this.timeline = new Timeline();
-    this.voice = recordedVoice(ctx.commands);
+    this.voice = herVoice(ctx.commands, () => this.orb);
     window.addEventListener("pagehide", () => this.voice.cancel(), { once: true });
     this.sound = createSound(window);
     this.next = 10; // line index: seeds each line's scatter
@@ -54,6 +52,7 @@ export class Director {
       listening: false,
       micAsked: false,
       connections: [],
+      files: [],
       skipped: false,
       region: true,
     };
@@ -130,10 +129,9 @@ export class Director {
       announce = true,
       who,
     } = options;
-    const spoken = words ?? wordsFromText(text, at, Math.max(400, text.length * MS_PER_CHAR));
-    const last = spoken[spoken.length - 1]?.at ?? at;
-    const hold = 1000 + Math.min(400, text.length * 10);
-    const line = { index: this.next++, words: spoken, out: stay ? null : (out ?? last + hold) };
+    // A recorded line lasts as long as she takes to say it (voice-line.js).
+    const times = lineTimes(text, at, { words, out, stay, recording, speak });
+    const line = { index: this.next++, words: times.spoken, out: times.out };
     const handle = Object.assign(options.handle ?? {}, { element: null, out: line.out, text });
     this.timeline.at(at, () => {
       const before = this.lines.get(into);
@@ -144,9 +142,9 @@ export class Director {
       this.lines.set(into, handle);
       into.append(handle.element);
       if (announce) this.announce(who ? `${who}: ${text}` : text);
-      if (speak) this.voice.speak(recording);
-      // Her voice leaves her core a syllable at a time, and her body swells with it (ADR 0570).
-      if (speak) this.orb?.speak(text, MS_PER_CHAR);
+      // A recording moves her body once it is heard (the voice's `started`); a line with none
+      // sends her voice from her core a syllable at a time, at speaking speed (ADR 0570).
+      if (speak && !this.voice.speak(recording)) this.orb?.speak(text, MS_PER_CHAR);
     });
     if (line.out !== null) {
       const gone = line.out + style.jitterMs + style.outMs + 50;
@@ -380,24 +378,6 @@ export class Director {
     });
     $("edge").replaceChildren(...buttons);
     return buttons;
-  }
-
-  /** Reconnect once. Choosing a local action aborts both the notice and the pending network action. */
-  waitForConnection(text, resume) {
-    const wait = new AbortController();
-    const notice = this.say(text, this.timeline.time, { stay: true });
-    wait.signal.addEventListener("abort", () => this.drop(notice, this.timeline.time), {
-      once: true,
-    });
-    window.addEventListener(
-      "online",
-      () => {
-        wait.abort();
-        resume();
-      },
-      { once: true, signal: wait.signal },
-    );
-    return wait;
   }
 
   finish() {

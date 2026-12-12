@@ -302,6 +302,24 @@
 /* How far along (JV-25): the kit's bar under the words, as wide as they are. */
 .turn-progress { grid-column: 2 / 3; width: 100%; }
 .turn-progress[hidden] { display: none; }
+/* What she checked before saying it is done (turn-checked.ts, ADR 0671), in the rows' columns: a
+   tick for a part done or fixed, the star for one missing, its state in words; colour only for a
+   missing part. */
+.turn-checked { padding: var(--space-2) 0 0; border-top: 1px solid var(--desk-border); }
+.turn-checked[hidden] { display: none; }
+.turn-checked-title { margin: 0 0 var(--space-1); color: var(--desk-text-muted); font-size: var(--text-xs); }
+.turn-checked-parts { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; padding: 0; list-style: none; }
+.turn-checked-part {
+  display: grid;
+  grid-template-columns: var(--space-4) 1fr auto;
+  align-items: center;
+  column-gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+.turn-checked-words { min-width: 0; overflow-wrap: anywhere; }
+.turn-checked-state { color: var(--desk-text-muted); white-space: nowrap; }
+.turn-checked-part[data-state="missing"] .turn-checked-state { color: var(--desk-warning-text); }
+[data-motion="reduce"] .turn-checked-part .turn-mark { animation: none; }
 [data-motion="reduce"] .turn-row[data-state="working"] .turn-mark,
 [data-motion="reduce"] .turn-working .turn-mark { animation: none; }
 

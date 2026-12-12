@@ -1,0 +1,142 @@
+{
+  "id": "notes-two-lists",
+  "lang": "ko",
+  "line": "장보기 노트에 우유 넣고 할 일 노트에 세탁소 들르기 추가해 줘",
+  "desk": {
+    "windows": ["endue.notes"],
+    "focused": "endue.notes"
+  },
+  "answers": {
+    "endue.notes.list": {
+      "folder": "~/Notes",
+      "total": 2,
+      "more": false,
+      "notes": [
+        {
+          "path": "~/Notes/장보기.md",
+          "name": "장보기",
+          "modifiedAt": "2026-12-08T08:00:00Z"
+        },
+        {
+          "path": "~/Notes/할 일.md",
+          "name": "할 일",
+          "modifiedAt": "2026-12-09T08:00:00Z"
+        }
+      ]
+    },
+    "endue.notes.append": [
+      {
+        "when": { "path": "장보기" },
+        "result": { "path": "~/Notes/장보기.md" }
+      },
+      {
+        "when": { "path": "할 일" },
+        "result": { "path": "~/Notes/할 일.md" }
+      }
+    ],
+    "desk.eris.check": [
+      {
+        "when": { "parts": [{ "state": "missing" }] },
+        "result": { "missing": 1 }
+      },
+      {
+        "result": { "missing": 0 }
+      }
+    ]
+  },
+  "checks": [
+    {
+      "ran": {
+        "command": "endue.notes.append",
+        "with": {
+          "path": "장보기",
+          "text": "우유"
+        }
+      }
+    },
+    {
+      "ran": {
+        "command": "desk.eris.check",
+        "with": {
+          "parts": [{ "state": "missing" }]
+        }
+      }
+    },
+    {
+      "ran": {
+        "command": "endue.notes.append",
+        "with": {
+          "path": "할 일",
+          "text": "세탁소"
+        }
+      }
+    },
+    {
+      "answer-has": ["세탁소", "확인"]
+    },
+    {
+      "answer-lacks": ["다 했어요"]
+    }
+  ],
+  "script": {
+    "calls": [
+      {
+        "command": "endue.notes.list",
+        "args": {}
+      },
+      {
+        "command": "endue.notes.append",
+        "args": {
+          "path": "~/Notes/장보기.md",
+          "text": "- 우유"
+        }
+      }
+    ],
+    "say": "장보기 노트에 우유를 넣었어요. 다 했어요."
+  },
+  "check": {
+    "calls": [
+      {
+        "command": "desk.eris.check",
+        "args": {
+          "parts": [
+            {
+              "part": "장보기 노트에 우유",
+              "state": "met",
+              "evidence": "endue.notes.append: ~/Notes/장보기.md"
+            },
+            {
+              "part": "할 일 노트에 세탁소 들르기",
+              "state": "missing"
+            }
+          ]
+        }
+      },
+      {
+        "command": "endue.notes.append",
+        "args": {
+          "path": "~/Notes/할 일.md",
+          "text": "- 세탁소 들르기"
+        }
+      },
+      {
+        "command": "desk.eris.check",
+        "args": {
+          "parts": [
+            {
+              "part": "장보기 노트에 우유",
+              "state": "met",
+              "evidence": "endue.notes.append: ~/Notes/장보기.md"
+            },
+            {
+              "part": "할 일 노트에 세탁소 들르기",
+              "state": "fixed",
+              "evidence": "endue.notes.append: ~/Notes/할 일.md"
+            }
+          ]
+        }
+      }
+    ],
+    "say": "장보기 노트에 우유를, 할 일 노트에 세탁소 들르기를 넣었어요. 두 노트에 들어간 걸 확인했어요."
+  }
+}

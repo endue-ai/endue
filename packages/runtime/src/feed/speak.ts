@@ -147,6 +147,7 @@ export function mountFeed(
     };
     const line = words(item.line);
     ctx.eris.say(line);
+    ctx.attention?.spoke(line, now);
     const spoken = aloudToo && mannerOf(store.get()).voice;
     if (aloudToo) {
       aloud(contentAloud(ctx) ? line : words(item.aloud ?? item.line), lang());
@@ -188,6 +189,7 @@ export function mountFeed(
     const line = attentionText(words, "back", { things: thingsText(words, items.length) });
     const list = attentionText(words, "back.list", { list: items.map((i) => i.line).join(" ") });
     ctx.eris.say(line);
+    ctx.attention?.spoke(line, now);
     if (ctx.brief) ctx.brief(list);
     else ctx.eris.say(list);
     const spoken = voiced && mannerOf(store.get()).voice;

@@ -1,0 +1,15 @@
+{
+  "target": "AttentionNotesResult",
+  "description": "one note: she spoke while Xcode was in front and nothing held",
+  "instance": {
+    "notes": [
+      {
+        "at": "2026-12-12T11:00:20.000Z",
+        "saidAt": "2026-12-12T11:00:00.000Z",
+        "signals": [],
+        "app": "Xcode",
+        "line": "빌드가 끝났어요."
+      }
+    ]
+  }
+}

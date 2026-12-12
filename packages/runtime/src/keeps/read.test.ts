@@ -18,6 +18,11 @@ describe("what each store holds", () => {
     expect(of("conversations")).toMatchObject({ count: 2, at: Date.parse("2026-12-12T07:00:00Z") });
     expect(of("delegations")).toMatchObject({ count: 1, at: Date.parse("2026-12-11T12:00:00Z") });
     expect(of("phones")).toMatchObject({ count: 1, at: Date.parse("2026-12-12T08:00:00Z") });
+    expect(of("timing")).toEqual({
+      id: "timing",
+      count: 2,
+      at: Date.parse("2026-12-12T08:30:00Z"),
+    });
     expect(of("wake")).toEqual({ id: "wake", count: 3 });
     expect(of("shortcuts")).toEqual({ id: "shortcuts", count: 2 });
     expect(of("protocols")).toEqual({ id: "protocols", count: 1 });
@@ -28,7 +33,7 @@ describe("what each store holds", () => {
     );
     expect(feed?.at).toBe(T0);
     expect(of("habits")).toEqual({ id: "habits", bytes: 0 });
-    expect(states.map((s) => s.id)).toHaveLength(15);
+    expect(states.map((s) => s.id)).toHaveLength(16);
   });
 
   it("says a store could not be read, and the others still answer", async () => {

@@ -8,6 +8,7 @@ use desk_brain::{
     Brain, BrainFailure, CreateSessionRequest, Lease, LeaseAcquireRequest, LeaseRenewRequest,
     Session, ToolResultRequest, TurnEvent, TurnRequest,
 };
+use desk_core::CHECK_LINE;
 
 pub struct Counted {
     inner: Arc<dyn Brain>,
@@ -79,9 +80,13 @@ impl Brain for Counted {
             .filter(|p| p.as_image().is_some());
         self.pictures.fetch_add(pictures.count(), Ordering::SeqCst);
         self.turns.fetch_add(1, Ordering::SeqCst);
+        // The desk's check of a turn (ADR 0671) carries no context: the line's turn's facts stand.
+        let check = request.message.content.iter().any(|p| p.text == CHECK_LINE);
         let context = request.context.as_ref().and_then(|c| c.facts.as_ref());
         let facts = context.into_iter().flatten().map(|f| f.text.clone());
-        *self.facts.lock().unwrap() = facts.collect();
+        if !check {
+            *self.facts.lock().unwrap() = facts.collect();
+        }
         self.inner
             .create_turn(session, request, &mut self.count(on))
     }

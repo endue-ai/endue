@@ -4,7 +4,8 @@
 //! and the levels of the desk's own captures as they come (`meter`); `attention::tracker` turns
 //! them into the signals that hold. Each change reaches the runtime alone as `attention.changed`;
 //! `attention.get` answers the state now. A signal whose desk setting `eris.attention.<signal>` is
-//! false never holds. Nothing of it is kept: the state lives in memory.
+//! false never holds. The state lives in memory; only the timing notes are kept, in the core's own
+//! store on this computer (`core_attention_notes`, ADR 0632).
 
 use std::sync::{Arc, Mutex, MutexGuard};
 use std::time::{Duration, SystemTime};
@@ -17,14 +18,19 @@ use desk_sys::attention::{Readings, Sensor};
 use serde_json::Value;
 
 use crate::attention::meter::Meter;
+use crate::attention::notes::{Moment, kept};
 use crate::attention::scene::Scene;
 use crate::attention::tracker::{Input, Snapshot, Tracker};
 use crate::attention::{AWAY_AFTER, AWAY_MINUTES, DND, SIGNALS, WHILE_SHARING, switch_key};
 use crate::handler::{Answer, Core, error, json};
 use crate::time::rfc3339_millis;
 
+#[path = "core_attention_notes.rs"]
+mod notes;
+use notes::Notes;
+
 /// The caller the runtime calls as: the only one attention.* answers and tells.
-const RUNTIME: &str = "desk";
+pub(crate) const RUNTIME: &str = "desk";
 /// How often the screen and the OS's do-not-disturb are read again.
 const SCENE_EVERY: Duration = Duration::from_millis(1900);
 const FOCUS_EVERY: Duration = Duration::from_secs(10);
@@ -37,6 +43,8 @@ pub(crate) struct Seat {
     /// The levels of the desk's own captures, fed as their frames come.
     pub(crate) meter: Arc<Meter>,
     inner: Mutex<Inner>,
+    /// The timing notes and the moments a note can name.
+    pub(crate) notes: Notes,
 }
 
 impl Default for Seat {
@@ -45,6 +53,7 @@ impl Default for Seat {
             sensor: None,
             meter: Arc::default(),
             inner: Mutex::new(Inner::default()),
+            notes: Notes::default(),
         }
     }
 }
@@ -111,6 +120,7 @@ impl Core {
             hud_while_sharing: desk(WHILE_SHARING).as_ref().and_then(Value::as_str) == Some("hud"),
             away_after: away_after(desk(AWAY_AFTER)),
             me: i32::try_from(std::process::id()).unwrap_or(i32::MAX),
+            notes: self.noted(),
         };
         let changed = {
             let mut inner = lock(&self.attention.inner);
@@ -131,6 +141,16 @@ impl Core {
                 }
             };
             let snapshot = inner.tracker.step(&input, now);
+            let front = (input.scene.as_ref())
+                .and_then(|scene| scene.front.as_ref())
+                .map(|app| app.name.clone());
+            self.attention.notes.moment(
+                now,
+                Moment {
+                    app: front,
+                    signals: kept(&snapshot.active),
+                },
+            );
             let changed = snapshot != inner.snapshot || !inner.ticked;
             inner.ticked = true;
             if changed {
@@ -178,6 +198,7 @@ fn state(inner: &Inner) -> AttentionState {
         voice: snapshot.voice,
         hud: snapshot.hud,
         listen: snapshot.listen,
+        output: snapshot.output,
         app: snapshot.app.clone(),
         since: rfc3339_millis(inner.since.unwrap_or(SystemTime::UNIX_EPOCH)),
     }

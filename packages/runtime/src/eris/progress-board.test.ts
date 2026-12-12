@@ -221,3 +221,26 @@ describe("work that goes on after her answer", () => {
     expect(t.shown).toHaveLength(2);
   });
 });
+
+describe("a protocol's run (#1322, ADR 0622)", () => {
+  it('is answered by "어디까지 했어?" with its count, even inside a step\'s own turn, and says no lines of its own', () => {
+    const t = setup({ running: false });
+    t.board.protocol({ id: "p1", phrase: "작업 모드", total: 3, done: 0, step: "터미널 열기" });
+    t.at(4000);
+    t.board.protocol({ id: "p1", phrase: "작업 모드", total: 3, done: 1, step: "메일 정리" });
+    t.at(25_000);
+    // The step's own turn does not hide the run it belongs to.
+    t.board.begin(false);
+    t.at(30_000);
+    expect(t.board.asked("어디까지 했어?")).toEqual({
+      line: "3개 중 1개 했어요, 33%예요. 메일 정리 중이에요. 30초째예요.",
+      shown: false,
+    });
+    // The run says each step itself as it starts, so the board adds none.
+    expect(t.shown).toEqual([]);
+    t.board.end();
+    t.board.protocol({ id: "p1", phrase: "작업 모드", total: 3, done: 3, ended: true });
+    t.at(40_000);
+    expect(t.board.asked("어디까지 했어?")).toEqual({ line: "방금 끝났어요.", shown: false });
+  });
+});

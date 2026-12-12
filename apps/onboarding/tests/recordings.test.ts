@@ -1,6 +1,13 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { expect, test, vi } from "vitest";
-import { keyOf, LANGUAGES, RECORDED, recordedVoice, recordingOf } from "../ui/recordings.js";
+import {
+  keyOf,
+  LANGUAGES,
+  PAUSE_MS,
+  RECORDED,
+  recordedVoice,
+  recordingOf,
+} from "../ui/recordings.js";
 import { SAY } from "../ui/script.js";
 import { spoken } from "../ui/words.js";
 import { catalog, useWords } from "./words";
@@ -29,12 +36,17 @@ test("every recorded line ships as a mono 24 kHz WAV in each language, and nothi
 
 test("every line she says aloud is recorded, and no recording holds a name or a time", () => {
   const en = catalog("en");
+  // A line with a plain sibling is said by that sibling (her greeting spells her name only in text).
   const spoken = Object.keys(en).filter(
-    (id) => /^(greeting|say|fail)\./.test(id) && !en[id]?.includes("{"),
+    (id) => /^(greeting|say|fail)\./.test(id) && !en[id]?.includes("{") && !(`${id}.plain` in en),
   );
   expect([...RECORDED].sort()).toEqual(spoken.sort());
   for (const lang of LANGUAGES) {
     for (const id of RECORDED) expect(catalog(lang)[id], `${lang} ${id}`).not.toMatch(/\{/);
+  }
+  // Her voice never spells her name.
+  for (const lang of LANGUAGES) {
+    for (const id of RECORDED) expect(catalog(lang)[id], `${lang} ${id}`).not.toMatch(/E\. ?R\./);
   }
   // Each line with a name or a time has a plain sibling that is recorded.
   for (const id of Object.keys(en).filter((id) => /^say\./.test(id) && en[id]?.includes("{"))) {
@@ -75,7 +87,8 @@ test("where she does not speak the words' language, its line plays in English an
   }
 });
 
-test("queues consecutive lines and skips the active and pending lines together", async () => {
+test("queues consecutive lines with a breath between, and skips the active and pending lines together", async () => {
+  vi.useFakeTimers();
   const clips: Array<{
     url: string;
     onended?: () => void;
@@ -93,12 +106,31 @@ test("queues consecutive lines and skips the active and pending lines together",
   expect(clips).toHaveLength(1);
   expect(clips[0]?.url).toMatch(/en-say-microphone\.wav$/);
   clips[0]?.onended?.();
+  // She draws breath before the next line.
+  expect(clips).toHaveLength(1);
+  vi.advanceTimersByTime(PAUSE_MS);
   expect(clips).toHaveLength(2);
   voice.speak(SAY.work);
   voice.cancel();
   expect(clips[1]?.pause).toHaveBeenCalled();
   clips[1]?.onended?.();
+  vi.advanceTimersByTime(PAUSE_MS);
   expect(clips).toHaveLength(2);
+  vi.useRealTimers();
+});
+
+test("her body is told when a clip is heard, and when one is cut short", async () => {
+  const started = vi.fn();
+  const stopped = vi.fn();
+  const make = () => ({ play: vi.fn().mockResolvedValue(undefined), pause: vi.fn() });
+  const voice = recordedVoice(undefined, make, undefined, { started, stopped });
+  expect(voice.speak(SAY.microphone)).toBe(true);
+  expect(voice.speak("Words with no recording")).toBe(false);
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(started).toHaveBeenCalledWith("en-say-microphone");
+  voice.cancel();
+  expect(stopped).toHaveBeenCalledOnce();
 });
 
 test("a blocked clip plays through the desk, and a cancel stops it there", async () => {

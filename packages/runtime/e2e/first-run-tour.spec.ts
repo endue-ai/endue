@@ -79,9 +79,22 @@ test.describe("first run, scenes 6-10", () => {
       endue: [{ name: "Morning", screen: "tomorrow", text: "What's on tomorrow?" }],
     });
 
-    // Scene 10: Eris moves into her slot; "Hey Eris" stays, then the overlay closes.
+    // Scene 10: Eris moves into her place; "Hey Eris" stays, then the overlay closes.
     await untilScene(page, frame, "outro");
     await untilSaid(page, frame, "That's the tour. I'll be right up here.");
+    // She lands on her place beside the talk line, not next to it: the saved layout joined the dock
+    // while she spoke, which moved her place along.
+    await run(page, 2600);
+    const landed = await frame.evaluate(() => {
+      const box = (selector: string) => {
+        const found = document.querySelector(selector)?.getBoundingClientRect();
+        return found ? { x: found.x + found.width / 2, y: found.y + found.height / 2 } : null;
+      };
+      return { her: box("#sphere .eris-body"), place: box("#frame .eris-slot") };
+    });
+    expect(landed.her && landed.place).toBeTruthy();
+    expect(Math.abs((landed.her?.x ?? 0) - (landed.place?.x ?? 0))).toBeLessThan(4);
+    expect(Math.abs((landed.her?.y ?? 0) - (landed.place?.y ?? 0))).toBeLessThan(4);
     await untilSaid(page, frame, 'Say "Hey Eris" anytime.');
     for (let i = 0; i < 40; i++) {
       if ((await stored(page, "first-run"))?.done) break;

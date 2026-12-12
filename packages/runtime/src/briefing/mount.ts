@@ -122,6 +122,7 @@ export function mountBriefing(
       return;
     }
     ctx.eris.say(briefing.speech);
+    ctx.attention?.spoke(briefing.speech, ctx.wall());
     aloud(contentAloud(ctx) ? briefing.speech : briefing.quiet, lang());
   };
 

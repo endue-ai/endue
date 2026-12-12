@@ -1,8 +1,9 @@
 /**
- * Settings › Eris voice › When she speaks (ADR 0630): the attention state now in one sentence, a
- * switch per signal (a signal this computer cannot tell says so), the away time (ADR 0631), and what
- * her HUD does while the screen is shared. Each row reads and writes the desk setting the core reads; the state follows the
- * core's attention.changed while the window is open.
+ * Settings › Eris voice › When she speaks (ADR 0630): the attention state now in one sentence with
+ * where sound goes, a switch per signal (a signal this computer cannot tell says so), the away time
+ * (ADR 0631), what shows over other apps while the screen is shared, and the timing notes with
+ * Forget (ADR 0632). Each row reads and writes the desk setting the core reads; the state follows
+ * the core's attention.changed while the window is open.
  */
 import type { AttentionState, BridgeClient, Language } from "@endue-ai/bridge";
 import type { Settings } from "../settings";
@@ -24,15 +25,16 @@ export interface AttentionRowsOptions {
   language: Language;
 }
 
-/** The sentence that says what she does now. */
+/** The sentence that says what she does now, and where sound goes when the OS says. */
 export function nowLine(lang: Language, state: AttentionState | undefined): string {
   if (!state) return attentionText(lang, "now.unknown");
-  if (state.voice) return attentionText(lang, "now.open");
+  const sound = state.output ? ` ${attentionText(lang, `output.${state.output}`)}` : "";
+  if (state.voice) return attentionText(lang, "now.open") + sound;
   const why = state.active
     .filter((s) => s !== "idle")
     .map((s) => signalText(lang, s))
     .join(", ");
-  return attentionText(lang, "now.quiet", { why });
+  return attentionText(lang, "now.quiet", { why }) + sound;
 }
 
 export function attentionRows(options: AttentionRowsOptions): { el: HTMLElement; dispose(): void } {
@@ -124,6 +126,7 @@ export function attentionRows(options: AttentionRowsOptions): { el: HTMLElement;
       sharing,
     ),
   );
+  rows.push(notesRow(lang, options.bridge));
   const draw = () => {
     const state = read ? attention.now() : undefined;
     status.textContent = nowLine(lang, state);
@@ -164,4 +167,49 @@ export function attentionRows(options: AttentionRowsOptions): { el: HTMLElement;
       for (const off of offs) off();
     },
   };
+}
+
+/** How many timing notes there are, and Forget them (ADR 0632). */
+function notesRow(lang: Language, bridge: AttentionRowsOptions["bridge"]): HTMLElement {
+  const tr = (key: AttentionCopy, count?: number) =>
+    attentionText(lang, key, count === undefined ? undefined : { count });
+  const count = h("span", { "data-key": "attention-notes" });
+  const forget = h(
+    "button",
+    {
+      type: "button",
+      class: "btn btn-xs btn-outline",
+      "data-key": "attention-forget",
+      onClick: () => {
+        forget.disabled = true;
+        void bridge?.call("attention.forget", {}).then(
+          () => show(0),
+          () => show(kept),
+        );
+      },
+    },
+    tr("forget"),
+  );
+  let kept = 0;
+  const show = (n: number) => {
+    kept = n;
+    count.textContent = n > 0 ? tr("notes.count", n) : tr("notes.none");
+    forget.disabled = n === 0;
+  };
+  show(0);
+  void bridge
+    ?.call("attention.notes", {})
+    .then(({ notes }) => show(notes.length))
+    .catch(() => {});
+  return h(
+    "div",
+    { class: "settings-row", "data-setting": "eris-attention-notes" },
+    h(
+      "div",
+      { class: "settings-row-label" },
+      h("span", {}, tr("notes")),
+      h("p", {}, tr("notesHint"), " ", count),
+    ),
+    forget,
+  );
 }

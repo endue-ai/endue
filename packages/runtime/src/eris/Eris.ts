@@ -5,6 +5,7 @@ import { attr, h, listen } from "../shell/dom";
 import { draggable } from "../shell/drag";
 import { onAsking } from "./ask-mount";
 import { echoEar } from "./barge";
+import { mountCheck } from "./check-mount";
 import { BODY } from "./draw";
 import { audioContext, openMic } from "./ear";
 import { EARCONS_SETTING, earconContext, earconOf, earcons } from "./earcons";
@@ -364,6 +365,8 @@ export function mountEris(
     erisKeys(el, ctx, { talk, turns, toHer, position, wake }),
     eye.dispose,
     progress.dispose,
+    // Her check before she says a task is done (JV-26, ADR 0671).
+    mountCheck(ctx),
   ];
 
   return {

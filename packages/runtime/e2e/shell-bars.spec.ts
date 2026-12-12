@@ -83,12 +83,17 @@ test("the shortcut bar, the agent bar, the account bar and the rail have one sha
   expect(shortcuts?.left).toBe(16);
 
   // A button is 36 square with a 10 radius: the shortcut bar's Search and "+", the account bar's
-  // launcher, the rail's seven and the agent bar's Fleet (ADR 0542), New agent and New space.
+  // launcher, the rail's Arrange and the agent bar's Fleet (ADR 0542), New agent and New space.
   const avatars = ".avatar, .space, .account-profile";
-  const buttons = await sizes(page, `.float-bar button:not(${avatars})`);
-  expect(buttons).toHaveLength(13);
+  const buttons = await sizes(page, `.float-bar button:not(${avatars}, .rail-tile)`);
+  expect(buttons).toHaveLength(7);
   for (const button of buttons)
     expect([button.size, button.radius], button.name).toEqual([[36, 36], "10px"]);
+  // A rail tile is 8 larger, as round (ADR 0710): the clock, the sample's work in progress, the
+  // notifications and listening here.
+  const tiles = await sizes(page, ".rail .rail-tile");
+  expect(tiles).toHaveLength(4);
+  for (const tile of tiles) expect([tile.size, tile.radius], tile.name).toEqual([[44, 44], "10px"]);
 
   // An avatar is 34: round for an agent and the person, a 10 radius for a space or a program.
   const faces = await sizes(page, `.float-bar :is(${avatars})`);
@@ -166,19 +171,21 @@ test("the agent bar's tooltip stands to the right of the avatar it names", async
   await expect(tip).toBeHidden();
 });
 
-test("the rail's dividers part three groups, and listening fills its button", async ({ page }) => {
+test("the rail's dividers part three groups, and listening fills its tile", async ({
+  page,
+}, info) => {
   const order = await page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>("#desk .rail > *")].map(
       (part) => part.dataset.rail ?? part.getAttribute("role"),
     ),
   );
+  // The day and the work, then the computer (no sound or battery on this page), then Arrange
+  // (ADR 0710).
   expect(order).toEqual([
-    "brain",
-    "sees",
-    "tasks",
+    "clock",
+    "progress",
     "separator",
-    "desks",
-    "vm",
+    "notify",
     "listen",
     "separator",
     "arrange",
@@ -189,20 +196,27 @@ test("the rail's dividers part three groups, and listening fills its button", as
     [20, 1],
   ]);
 
-  // The sample desk listens: its button is on, and no other is.
+  // The sample desk listens: its tile is on, in Eris's star, and no other is.
   const soft = await colourOf(page, "--desk-primary-soft");
+  const star = await colourOf(page, "--desk-star");
   const listen = page.locator('.rail [data-rail="listen"]');
   await expect(listen).toHaveAttribute("aria-pressed", "true");
   await expect(listen).toHaveCSS("background-color", soft);
+  await expect(listen.locator(".rail-value")).toHaveCSS("color", star);
   await expect(page.locator(".rail .is-on")).toHaveCount(1);
-  // A state dot keeps a 2px ring of the bar's colour, so it reads over the icon.
-  const card = await colourOf(page, "--desk-card");
-  const ring = await listen.locator(".rail-dot").evaluate((dot) => getComputedStyle(dot).boxShadow);
-  expect(ring).toContain(`${card} 0px 0px 0px 2px`);
 
   await listen.click();
   await expect(listen).toHaveAttribute("aria-pressed", "false");
   await page.mouse.move(720, 450);
   await expect(listen).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await expect(page.locator(".rail .is-on")).toHaveCount(0);
+
+  // The rail and the clock's card as the PR shows them (ADR 0710).
+  const shot = info.outputPath("rail-live-tiles.png");
+  await page.locator("#desk .rail").screenshot({ path: shot });
+  await info.attach("The rail's live tiles", { path: shot, contentType: "image/png" });
+  await page.locator('.rail [data-rail="clock"]').click();
+  const card = info.outputPath("rail-clock-card.png");
+  await page.locator('.rail-popover[data-popover="clock"]').screenshot({ path: card });
+  await info.attach("The clock's card", { path: card, contentType: "image/png" });
 });
