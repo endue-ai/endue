@@ -277,6 +277,7 @@ describe("Settings, General", () => {
       "desk.agents.watch",
       "desk.eris.hey",
       "desk.eris.follow-up",
+      "desk.eris.earcons",
       "desk.surfaces.live",
     ]);
     own.remove();
@@ -292,6 +293,7 @@ describe("Settings, General", () => {
       "desk.agents.watch",
       "desk.eris.hey",
       "desk.eris.follow-up",
+      "desk.eris.earcons",
       "desk.surfaces.live",
       "desk.start-at-login",
     ]);
