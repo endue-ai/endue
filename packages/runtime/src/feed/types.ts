@@ -1,7 +1,7 @@
 /**
  * What Eris's feed holds (ADR 0625): one item per thing that may matter now, from the calendar, the
- * mail, the computer itself, the notices Usage, Traffic and Fleet already raise, and the person's
- * pace (ADR 0627). Each item is
+ * mail, the computer itself, the notices Usage, Traffic and Fleet already raise, the person's
+ * pace (ADR 0627) and their habits (ADR 0628). Each item is
  * one sentence in the person's language, with at most one next step she offers to take.
  */
 
@@ -17,6 +17,7 @@ export type FeedSource =
   | "traffic"
   | "fleet"
   | "pace"
+  | "habits"
   | "promise";
 
 /** The sources with a switch. */
@@ -30,6 +31,7 @@ export const FEED_SOURCES: readonly SwitchSource[] = [
   "traffic",
   "fleet",
   "pace",
+  "habits",
 ];
 
 /**
@@ -56,8 +58,15 @@ export interface FeedItem {
   key: string;
   source: FeedSource;
   importance: Importance;
+  /** Its kind within the source (battery, disk, stretch, night…), for quieting (ADR 0629). */
+  kind?: string;
   /** One sentence. */
   line: string;
+  /**
+   * The sentence said aloud where private content may not be (on speakers, ADR 0629): no names,
+   * subjects or titles. Absent when `line` holds nothing private.
+   */
+  aloud?: string;
   step?: FeedStep;
   /** When it came or last changed, on the wall clock (ms since the epoch). */
   at: number;

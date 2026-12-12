@@ -7,6 +7,7 @@ import { type CloudVoiceHost, cloudReply } from "./cloud-voice";
 import { erisText } from "./copy";
 import { speakAloud } from "./mouth";
 import type { Speech, TalkLang } from "./talk";
+import type { VoiceOutHost } from "./voice-out";
 
 export interface VoiceStatus {
   version: string;
@@ -17,6 +18,9 @@ export interface VoiceStatus {
   /** The model's size in bytes, and how much of it is on this computer. */
   size: number;
   received: number;
+  /** Her voice, and the voices the local model offers (ADR 0618); absent from an older host. */
+  voice?: string;
+  voices?: string[];
 }
 
 export interface ErisVoiceHost {
@@ -27,7 +31,10 @@ export interface ErisVoiceHost {
   later(): Promise<VoiceStatus>;
   retry(): Promise<VoiceStatus>;
   warm?(): void;
-  speak(text: string, lang: TalkLang): Speech;
+  /** Keep `voice`, one of `voices`, as hers (ADR 0618). */
+  pick?(voice: string): Promise<VoiceStatus>;
+  /** `voice` says it in another voice than hers: a sample in Settings. */
+  speak(text: string, lang: TalkLang, voice?: string): Speech;
   /** endue AI's ear and voice while signed in (ADR 0515), where the shell reaches them. */
   cloud?: CloudVoiceHost;
 }
@@ -145,12 +152,14 @@ const TOLD = "endue.eris.cloudVoiceTold";
 /**
  * Her voice and ear on this desk: through endue AI while the mode's `eris.manner.cloudVoice` is on
  * and the shell reaches it (ADR 0515), else the desk's own. `eris` reads the current mode's Eris;
- * `tell` says once, the first time endue AI would hear her, that it does.
+ * `tell` says once, the first time endue AI would hear her, that it does. Where the desk has its own
+ * output (`out`), endue AI's clips play there, so the person can cut in over her (ADR 0610).
  */
 export function erisVoices(
   host: ErisVoiceHost | undefined,
   eris: () => ModeEris | undefined,
   tell?: () => void,
+  out?: VoiceOutHost,
 ) {
   const cloud = host?.cloud;
   let told = false;
@@ -178,5 +187,5 @@ export function erisVoices(
     return yes;
   };
   const ear: CloudEar | undefined = cloud ? { host: cloud, on } : undefined;
-  return { aloud: cloudReply({ host: cloud, on, local: replyVoice(host) }), ear };
+  return { aloud: cloudReply({ host: cloud, on, local: replyVoice(host), out }), ear };
 }
