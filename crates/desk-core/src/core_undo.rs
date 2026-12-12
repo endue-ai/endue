@@ -96,6 +96,7 @@ impl Core {
             at: rfc3339(self.clock.now()),
             inverse: inverse.to_owned(),
             group: None,
+            request: None,
         }
     }
 

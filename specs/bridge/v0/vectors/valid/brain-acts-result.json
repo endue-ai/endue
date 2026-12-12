@@ -1,0 +1,19 @@
+{
+  "target": "BrainActsResult",
+  "description": "her last request, stopped by a halt, with one act of each kind",
+  "instance": {
+    "requests": [
+      {
+        "request": "Tidy my windows, send Mina the notes and go dark",
+        "at": "2026-12-12T11:02:00Z",
+        "stopped": true,
+        "acts": [
+          { "command": "desk.windows.tile", "title": "Tile windows", "undo": "can" },
+          { "command": "endue.mail.send-message", "title": "Send message", "undo": "cannot" },
+          { "command": "endue.mail.show", "title": "Show mail", "undo": "nothing" },
+          { "command": "endue.system.appearance", "title": "Appearance", "undo": "undone" }
+        ]
+      }
+    ]
+  }
+}

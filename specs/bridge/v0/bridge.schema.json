@@ -98,6 +98,8 @@
         { "$ref": "brain.schema.json#/$defs/BrainRunRequest" },
         { "$ref": "brain.schema.json#/$defs/BrainStopRequest" },
         { "$ref": "brain.schema.json#/$defs/BrainHaltRequest" },
+        { "$ref": "brain.schema.json#/$defs/BrainUndoRequest" },
+        { "$ref": "brain.schema.json#/$defs/BrainActsRequest" },
         { "$ref": "brain.schema.json#/$defs/BrainAgentsListRequest" },
         { "$ref": "brain.schema.json#/$defs/BrainAgentsCardRequest" },
         { "$ref": "brain.schema.json#/$defs/BrainSpacesListRequest" },
