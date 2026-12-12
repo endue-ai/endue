@@ -17,7 +17,10 @@ use crate::screen::Screen;
 use desk_sys::system::System;
 
 mod ask;
+mod halt;
 mod run;
+
+pub use halt::Everything;
 
 /// What the caller does after a heard line.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -76,6 +79,8 @@ pub struct Session {
     acting: Mutex<()>,
     /// Whether "stop" was heard since the caller last asked.
     stopped: std::sync::atomic::AtomicBool,
+    /// "Stop everything" or "resume" heard since the caller last asked.
+    everything: Mutex<Option<Everything>>,
 }
 
 impl Session {
@@ -122,6 +127,7 @@ impl Session {
             }),
             acting: Mutex::new(()),
             stopped: std::sync::atomic::AtomicBool::new(false),
+            everything: Mutex::new(None),
         }
     }
 
@@ -227,6 +233,8 @@ impl Session {
         match route {
             Route::Wait | Route::Ignore => Heard::Quiet,
             Route::Run(Command::Stop) => self.stop(heard),
+            Route::Run(Command::StopAll) => self.everything(heard, Everything::Stop),
+            Route::Run(Command::ResumeAll) => self.everything(heard, Everything::Resume),
             Route::Eris(text) => Heard::Eris {
                 shown: self.show(heard, &Outcome::WithEris),
                 text,
@@ -260,7 +268,7 @@ impl Session {
         guard
     }
 
-    fn stop(&self, heard: &str) -> Heard {
+    pub(super) fn stop(&self, heard: &str) -> Heard {
         self.control.stop_flag().raise();
         self.stopped
             .store(true, std::sync::atomic::Ordering::SeqCst);
@@ -269,7 +277,7 @@ impl Session {
     }
 
     /// Drop what waits and what is drawn.
-    fn forget_marks(&self) {
+    pub(super) fn forget_marks(&self) {
         let mut state = self.state();
         state.pending = None;
         state.marks = Marks::default();

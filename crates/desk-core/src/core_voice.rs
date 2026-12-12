@@ -15,7 +15,7 @@ use desk_bridge::{
     VoiceNumbersData, VoiceNumbersEvent, VoiceTag,
 };
 use desk_computer::{Action, Control, Verdict};
-use desk_handsfree::{Heard, Screen, Session, Tag};
+use desk_handsfree::{Everything, Heard, Screen, Session, Tag};
 use desk_spoken::{Lang, Mark, Mode, Shown};
 
 use crate::events::EventBus;
@@ -142,6 +142,12 @@ impl Core {
         if stopped {
             self.stop_computer();
         }
+        // "Stop everything" halts all that acts for the person, with no brain needed (JV-10).
+        match session.took_everything() {
+            Some(Everything::Stop) => drop(self.halt()),
+            Some(Everything::Resume) => drop(self.resume_all()),
+            None => {}
+        }
         let mode = session.mode();
         // Stop, or rest: the conversation is over and no follow-up window opens (#1260).
         let ends = stopped || (mode == Mode::Resting && !matches!(heard, Heard::Quiet));
@@ -163,6 +169,15 @@ impl Core {
             mode: mode_out(mode),
             ends: ends.then_some(true),
         })
+    }
+
+    /// Everything halted another way: each session stops what it does and drops what waits.
+    pub(crate) fn voice_stop_now(&self) {
+        let sessions = self.voice.sessions.lock();
+        let sessions = sessions.unwrap_or_else(|e| e.into_inner());
+        for session in sessions.values() {
+            session.stop_now();
+        }
     }
 
     pub(crate) fn voice_mode(&self, caller: &str, params: VoiceModeParams) -> Answer {
