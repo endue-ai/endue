@@ -10,7 +10,8 @@
  * manner (ADR 0616), how she addresses the person and how much she says, another. Speaking first
  * (ADR 0625) is the group of her feed's switches (`eris-feed.ts`); Briefing (ADR 0626) is how she
  * opens the day and closes it (`eris-briefing.ts`); Promises and timers (ADR 0650) lists what she
- * promised to say and cancels it (`eris-promises.ts`); Progress (ADR 0670) is how she tells how far
+ * promised to say and cancels it (`eris-promises.ts`); Your phrases (ADR 0622) lists what she was
+ * taught to run on a phrase (`eris-protocols.ts`); Progress (ADR 0670) is how she tells how far
  * along she is (`eris-progress.ts`); How Eris is doing (ADR 0666) is each measure against its
  * target and the switch that counts them (`eris-metrics.ts`); Response time (ADR 0611) shows how
  * quickly she answered (`eris-latency.ts`). Your words (ADR 0696) are the names and phrases she
@@ -38,6 +39,7 @@ import { erisLatency } from "./eris-latency";
 import { mountMetricsSettings } from "./eris-metrics";
 import { mountProgressSettings } from "./eris-progress";
 import { mountPromiseSettings } from "./eris-promises";
+import { mountProtocolSettings } from "./eris-protocols";
 import { mountWordSettings } from "./eris-words";
 import { settingsIcon } from "./icons";
 import type { SettingsSection } from "./panels";
@@ -239,6 +241,8 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
   const briefing = mountBriefingSettings(settings, commands, language);
   // What she promised to say, and a Cancel for each (ADR 0650).
   const promises = mountPromiseSettings(commands, language);
+  // What she runs on a phrase she was taught (ADR 0622).
+  const phrases = mountProtocolSettings(settings, commands, language);
   // How she tells how far along she is (ADR 0670).
   const progress = mountProgressSettings(settings, language);
   // How she does, against her targets (ADR 0666).
@@ -270,6 +274,7 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
     feed.el,
     briefing.el,
     promises.el,
+    phrases.el,
     progress.el,
     metrics.el,
     ...(options.more ?? []),
@@ -284,6 +289,7 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
       feed.dispose();
       briefing.dispose();
       promises.dispose();
+      phrases.dispose();
       progress.dispose();
       metrics.dispose();
       words.dispose();

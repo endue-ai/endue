@@ -21,6 +21,8 @@ export interface AskDeskOptions {
   random?: number;
   /** Her spoken lines go on until the test calls `spoken()`, as a voice that takes its time. */
   slowVoice?: boolean;
+  /** The routines `routines.list` answers with (ADR 0622). */
+  routines?: { id: string; name: string }[];
 }
 
 export function askDesk(options: AskDeskOptions = {}) {
@@ -50,11 +52,16 @@ export function askDesk(options: AskDeskOptions = {}) {
   const ctx = {
     store,
     ticker,
+    wall: () => now,
     eris: { say: (text: string) => said.push(text), setState: () => {} },
     bridge: {},
     runtime: {
       settings: {
         get: (key: string, fallback?: unknown) => (values.has(key) ? values.get(key) : fallback),
+        set: (key: string, value: unknown) => {
+          values.set(key, value);
+          for (const listener of changes) listener([key]);
+        },
         onChange: (listener: (keys: string[]) => void) => {
           changes.add(listener);
           return () => changes.delete(listener);
@@ -73,7 +80,11 @@ export function askDesk(options: AskDeskOptions = {}) {
   const listeners = new Set<(event: BridgeEvent) => void>();
   const call = vi.fn(async (method: string, _params?: unknown): Promise<unknown> => {
     if (method === "perm.pending") return { prompts: [], approvals: options.pending ?? [] };
-    if (method === "routines.list") return { routines: [], held: options.held ?? [] };
+    if (method === "routines.list")
+      return {
+        routines: (options.routines ?? []).map((routine) => ({ routine })),
+        held: options.held ?? [],
+      };
     if (method === "studio.chat.send") return { conversationId: "c-9", runId: "run-2" };
     return {};
   });
@@ -118,7 +129,10 @@ export function askDesk(options: AskDeskOptions = {}) {
     shown,
     aloud,
     call,
+    core,
     off,
+    /** The settings as they stand. */
+    setting: (key: string) => values.get(key),
     calls: (method: string) => call.mock.calls.filter(([m]) => m === method).map(([, p]) => p),
     emit: (event: unknown) => {
       for (const listener of listeners) listener(event as BridgeEvent);

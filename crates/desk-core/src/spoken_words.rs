@@ -2,8 +2,8 @@
 //! live, so a change is heard at the next capture. Most wanted first: the words they added
 //! (`desk.eris.words`), what a pick or "그건 X라고 해" taught (`Word` lessons), agent names (endue
 //! agents as the desk last listed them, init.yaml's, local agents'), their shortcuts' names and
-//! phrases, the phrases they taught (`Phrase` lessons), the project folders agents work in, the
-//! running apps and the synced contacts. A transcribing capture's recogniser starts with them
+//! phrases, the phrases they taught (`Phrase` lessons, and protocols' in `desk.eris.protocols`, ADR
+//! 0622), the project folders agents work in, the running apps and the synced contacts. A transcribing capture's recogniser starts with them
 //! (`Hinted`); hands-free reads the names and phrases to ask back about a near match. Nothing here
 //! leaves the computer: only the on-device recognisers get them.
 
@@ -25,6 +25,8 @@ use crate::handler::Core;
 
 /// The setting that holds the words the person added, a list (or comma separated).
 pub(crate) const WORDS: &str = "eris.words";
+/// The phrases the person taught for runs of steps (ADR 0622), as the runtime keeps them.
+const PROTOCOLS: &str = "eris.protocols";
 /// The longest word kept, in characters; a longer one is no name.
 const LONGEST: usize = 40;
 /// The most words gathered; each recogniser takes what it can of them.
@@ -129,6 +131,9 @@ impl Core {
         for lesson in taught(MemoryLessonKind::Phrase) {
             phrases.add(&lesson.key);
         }
+        for phrase in protocol_phrases(self.setting_in_force("desk", PROTOCOLS)) {
+            phrases.add(phrase);
+        }
         for run in self.runs_now() {
             let folder = run.item.project.as_deref().or(run.item.cwd.as_deref());
             if let Some(name) = folder.and_then(|f| Path::new(f).file_name()) {
@@ -203,6 +208,18 @@ fn own(value: Option<Value>) -> Vec<String> {
         Some(Value::String(words)) => words.split(',').map(str::to_owned).collect(),
         _ => Vec::new(),
     }
+}
+
+/// The phrases of `desk.eris.protocols`: a list of `{ phrase, .. }`.
+fn protocol_phrases(value: Option<Value>) -> Vec<String> {
+    let Some(Value::Array(protocols)) = value else {
+        return Vec::new();
+    };
+    protocols
+        .iter()
+        .filter_map(|p| p.get("phrase").and_then(Value::as_str))
+        .map(str::to_owned)
+        .collect()
 }
 
 /// A recogniser that starts every recognition with the person's words.

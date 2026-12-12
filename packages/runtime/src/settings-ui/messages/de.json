@@ -475,5 +475,17 @@
   "settingsUi.erisProgressEvery": "Höchstens alle",
   "settingsUi.erisProgressEveryHint": "Die kürzeste Zeit zwischen zwei Fortschrittsmeldungen.",
   "settingsUi.erisProgressPercent": "Prozent anzeigen",
-  "settingsUi.erisProgressPercentHint": "Ihre Karte und das HUD zeigen einen Prozentwert mit Balken, wenn die Schritte bekannt sind."
+  "settingsUi.erisProgressPercentHint": "Ihre Karte und das HUD zeigen einen Prozentwert mit Balken, wenn die Schritte bekannt sind.",
+  "settingsUi.erisProtocols": "Deine Sätze",
+  "settingsUi.erisProtocolsTeach": "In Worten beibringen",
+  "settingsUi.erisProtocolsHint": "Sag „Wenn ich Arbeitsmodus sage, öffne das Terminal, dann sag Codex, die Tests laufen zu lassen.“ Sie liest es vor und merkt es sich auf dein Ja; danach führt der Satz seine Schritte der Reihe nach aus. Hier ein Schritt pro Zeile.",
+  "settingsUi.erisProtocolsEmpty": "Noch keine Sätze.",
+  "settingsUi.erisProtocolPhrase": "Satz",
+  "settingsUi.erisProtocolSteps": "Schritte, einer pro Zeile",
+  "settingsUi.erisProtocolWins": "Meiner gilt vor dem eingebauten Befehl oder Kurzbefehl",
+  "settingsUi.erisProtocolForget": "Vergessen",
+  "settingsUi.erisProtocolClash": "Ein eingebauter Sprachbefehl oder ein Kurzbefehl sagt das schon. Hake „Meiner gilt“ an, um ihn zu nehmen.",
+  "settingsUi.erisProtocolBad": "Gib einen Satz unter 60 Zeichen an, der keines ihrer eigenen Wörter ist, und 1 bis 16 Schritte.",
+  "settingsUi.erisProtocolTaken": "Ein anderer Satz sagt das schon.",
+  "settingsUi.erisProtocolAdd": "Satz hinzufügen"
 }

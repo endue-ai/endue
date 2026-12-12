@@ -30,15 +30,15 @@ own, and what does she do with a line that almost says one? (#1318)
 
 ## Decision Outcome
 
-Chosen option: hints plus a question back, because hints alone leave a third of the names misheard
-on some voices (see the measurement below) and a silent correction picks wrong between two near
+Chosen option: hints plus a question back, because hints alone still leave more than a quarter of
+the names misheard (see the measurement below), and a silent correction picks wrong between two near
 names (Seed, Sid) with no way for the person to see or fix it.
 
 * **Words** (desk-core `spoken_words.rs`). For every transcribing capture the desk's own ear (the
   runtime, not an app, never the wake word) starts, the core gathers, in this order: the words in
   `desk.eris.words`, what a pick or "그건 X라고 해" taught (`Word` lessons), endue agents' names as
   `studio.agents.list` last listed them, init.yaml's and local agents' names, the chosen shortcuts'
-  names and phrases, taught phrases (`Phrase` lessons), the project folders agents run in,
+  names and phrases, taught phrases (`Phrase` lessons, and the protocols' phrases of ADR 0622), the project folders agents run in,
   running apps and synced contacts (only once the person connected Contacts). Each once, at most 40
   characters, 400 in all.
 * **Recognisers** (desk-sys `Recogniser::start_with`). macOS: `SFSpeechRecognitionRequest
@@ -72,7 +72,22 @@ on-device, once without hints and once with the words of the example's desk, and
 and word errors. Synthetic voices are cleaner than a person in a room, so the numbers show the
 direction, not what a person will see.
 
-(The numbers are added from the Mac run before this merges.)
+Run on 2026-12-12 on a Mac (Apple silicon, Rust 1.99), 20 Korean and 12 English lines, the
+example's own words (Seed, Tin, Muse, three people, Kairos, endue, Orbis, Aurora, Slack, Notion,
+Figma, "영화 모드"):
+
+| | Names missed, no words | Names missed, with words | Word errors, no words | Word errors, with words |
+| --- | --- | --- | --- | --- |
+| Korean (Yuna) | 16/23 (69.6%) | 12/23 (52.2%) | 38/79 (48.1%) | 38/79 (48.1%) |
+| English (Samantha) | 7/14 (50.0%) | 4/14 (28.6%) | 9/55 (16.4%) | 4/55 (7.3%) |
+
+The hints help where the recogniser can write the name as it is spelt: 노션 became "Notion",
+카이로스 "Kairos", 에리스 히어링 "Eris-hearing", "Orvis" "Orbis". Run through the question back,
+the lines still missed with words give one more name in English ("Call ZNIN Lee" asks "Seoyeon?",
+3/14 then) and none in Korean: there the recogniser drops a Latin-spelt name said in Korean
+(시드한테 → "한테", "틴," → nothing) or turns it into another word (뮤즈 → 뉴진, 피그마 → 피곤하다),
+which no sound distance reaches. The person adding the Hangul spelling (시드, 뮤즈) as their own word
+is the way for now; writing the person's names in Hangul for a Korean recogniser is a follow-up.
 
 ### Consequences
 
@@ -84,6 +99,8 @@ direction, not what a person will see.
   the question back and "그건 X라고 해" are how the person puts it right.
 * Bad, because the cloud ear gets no words, so with endue AI's ear on, only the question back and the
   taught corrections help.
+* Bad, because a name spelt in Latin letters and said in Korean is often not heard at all by the
+  Korean recogniser, hints or not, until the person adds its Hangul spelling.
 * Neutral: name spots are Korean and English only; other languages get hints and command near misses.
 
 ## More Information

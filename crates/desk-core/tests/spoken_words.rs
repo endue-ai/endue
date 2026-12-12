@@ -86,6 +86,11 @@ fn a_new_word_is_heard_at_the_next_capture() {
     set_words(&core, json!("Aurora, 영화 모드"));
     let words = capture(&core, &speech, "desk");
     assert_eq!(&words[..2], ["Aurora", "영화 모드"]);
+    // A phrase taught for a run of steps (ADR 0622) is heard from the next capture on.
+    let protocols = json!([{ "phrase": "출근 준비", "steps": [] }]);
+    let params = json!({ "key": "eris.protocols", "value": protocols });
+    call(&core, "desk", "settings.set", params).unwrap();
+    assert!(capture(&core, &speech, "desk").contains(&"출근 준비".to_owned()));
 }
 
 #[test]
