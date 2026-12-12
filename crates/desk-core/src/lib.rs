@@ -162,6 +162,7 @@ mod dispatch;
 mod endue_binding;
 mod eris_context;
 mod eris_front;
+mod eris_keep;
 mod eris_lines;
 mod eris_persona;
 mod eris_point;
