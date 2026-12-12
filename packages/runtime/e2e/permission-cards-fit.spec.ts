@@ -72,10 +72,10 @@ for (const size of SIZES) {
   test.describe(`at ${size.width}x${size.height}`, () => {
     test.use({ viewport: size });
 
-    test("the question and its four answers are whole", async ({ page }) => {
+    test("the question and its three answers are whole", async ({ page }) => {
       await open(page, "prompt");
       const shown = await inside(page, "#prompt, #prompt .actions button");
-      expect(shown).toHaveLength(5);
+      expect(shown).toHaveLength(4);
       for (const line of shown) expect(line).toMatch(/in view$/);
     });
 
