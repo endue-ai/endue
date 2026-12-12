@@ -374,6 +374,55 @@
       "required": ["stopped"],
       "additionalProperties": false
     },
+    "BrainHaltRequest": {
+      "description": "Stop everything that acts for the person, at once, or let it go on again (JV-10, ADR 0620): every turn of Eris's in flight ends stopped, every routine run ends stopped, every local agent run Eris started is stopped, hands-free acts and the computer stop are raised, and routine starts are held until the person resumes. Nothing is undone: what already ran stays. The runtime alone calls it, as routines.* and voice.*; the core also halts on a spoken \"stop everything\" and the shell's shortcut.",
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "brain.halt" },
+        "params": { "$ref": "#/$defs/BrainHaltParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "BrainHaltParams": {
+      "description": "Parameters of brain.halt. resume ends the halt instead: routine starts go on (a time missed meanwhile follows the routine's missed) and the computer stop is lowered.",
+      "type": "object",
+      "properties": {
+        "resume": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "BrainHaltResult": {
+      "description": "Result of brain.halt: whether the halt is on now, and on a halt what it stopped.",
+      "type": "object",
+      "properties": {
+        "halted": { "type": "boolean" },
+        "stopped": { "$ref": "#/$defs/BrainHalted" }
+      },
+      "required": ["halted"],
+      "additionalProperties": false
+    },
+    "BrainHalted": {
+      "description": "What a halt stopped: how many of Eris's turns, the names of the routines whose runs ended, the names of the local agents (Claude Code, Codex) whose runs Eris started, once per run, and whether the computer stop was raised just now.",
+      "type": "object",
+      "properties": {
+        "turns": { "type": "integer", "minimum": 0 },
+        "routines": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "maxItems": 50
+        },
+        "agents": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "maxItems": 50
+        },
+        "computer": { "type": "boolean" }
+      },
+      "required": ["turns", "routines", "agents", "computer"],
+      "additionalProperties": false
+    },
     "BrainAskRequest": {
       "description": "Ask the brain one question and get the answer as structured values: the arguments it calls the caller's tool with.",
       "type": "object",
@@ -1070,6 +1119,26 @@
         "data": { "$ref": "#/$defs/BrainTurnData" }
       },
       "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "BrainHaltedEvent": {
+      "description": "Everything was stopped, or goes on again (brain.halt, a spoken \"stop everything\", the shell's shortcut), so the runtime ends her voice and its own queue of delegated tasks and says what stopped. Sent to the runtime alone.",
+      "type": "object",
+      "properties": {
+        "event": { "const": "brain.halted" },
+        "data": { "$ref": "#/$defs/BrainHaltedData" }
+      },
+      "required": ["event", "data"],
+      "additionalProperties": false
+    },
+    "BrainHaltedData": {
+      "description": "Payload of brain.halted: whether the halt is on now, and on a halt what it stopped.",
+      "type": "object",
+      "properties": {
+        "halted": { "type": "boolean" },
+        "stopped": { "$ref": "#/$defs/BrainHalted" }
+      },
+      "required": ["halted"],
       "additionalProperties": false
     },
     "BrainTurnData": {

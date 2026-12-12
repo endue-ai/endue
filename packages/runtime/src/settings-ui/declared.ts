@@ -46,6 +46,8 @@ const DRAWN = new Set([
   ...Object.keys(ATTENTION_SETTINGS),
   "desk.eris.context",
   "desk.eris.context-skip",
+  "desk.eris.address",
+  "desk.eris.talk",
   // Settings › Hand gestures (hands.ts).
   "desk.hands.enabled",
   "desk.hands.sensitivity",

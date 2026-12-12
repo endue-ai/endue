@@ -23,6 +23,7 @@ Eris, the secretary. Built-in UI app in the community folder format.
 The manifest declares the shortcut that summons Eris from any app (ADR 0280), read by the app:
 `endue.eris.shortcut` (`Alt+Enter`, ⌥↩ on macOS; `DESK_ERIS_SHORTCUT` overrides it), set in init.yaml.
 The shortcut and the tray's Talk to Eris bring endue forward and open the talk line.
+`endue.eris.stop-all-shortcut` (`Control+Alt+Escape`, ⌃⌥⎋) stops everything from any app (ADR 0620).
 The core keeps her conversations (`brain.conversations.*`, ADR 0506); `endue.eris.conversations.keep-days`
 (Settings › Apps) says for how many days (0, the default, keeps them until deleted); the app deletes older ones.
 

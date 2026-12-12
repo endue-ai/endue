@@ -15,7 +15,9 @@ Layer: Rust core. It knows no OS: callers hear the words, act on the computer an
 - `Router`: `hear(text, done, &Context) -> Route` (`Run`, `Eris`, `Text`, `Choose`, `Answer`, `Wait`,
   `Ignore`). It keeps the `Mode` (`Command`, `Dictation`, `Resting`, `Named`), runs a partial line
   early only when no longer line can change it, hears an `Answer` only while `set_asking(true)`, and
-  holds learned phrases (`teach`, `forget`, `expand`).
+  holds learned phrases (`teach`, `forget`, `expand`). "Stop everything" (`StopAll`) and "resume"
+  (`ResumeAll`, ADR 0620) are heard in every mode "stop" is; a partial "stop" runs at once and its
+  final words "stop everything" run `StopAll` too.
 - `Connector::parse(yaml)`, `Connectors::verbs(front)` (every verb an app answers to) and
   `Connectors::resolve(front, verb) -> Resolution`: a verb's `Ladder`
   of `Path`s (`Api`, `Menu`, `Element`, `Keys`, the most direct first) in the app in front, the
@@ -32,4 +34,4 @@ Connector files are in `connectors/`: `app`, `names` (in each language where the
 ## Testing
 
 `cargo test -p desk-spoken`: `tests/grammar.rs` (one table in all six languages), `tests/route.rs` (partials, modes, learned phrases,
-answers), `tests/connector.rs` (ladders, refused files), `tests/tier.rs`, and each module's own tests.
+answers), `tests/connector.rs` (ladders, refused files), `tests/tier.rs`, `tests/halt.rs`, and each module's own tests.

@@ -5,6 +5,7 @@
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
 use std::time::{Duration, SystemTime};
 
@@ -53,6 +54,8 @@ pub(crate) struct Seat {
     pub(crate) me: OnceLock<Weak<Core>>,
     /// What the routines events start watch.
     pub(crate) watches: Watches,
+    /// Everything is halted (brain.halt): nothing starts until the person resumes.
+    pub(crate) halted: AtomicBool,
 }
 
 impl Default for Book {
@@ -96,12 +99,17 @@ impl Core {
 
     /// `tick_routines` at `now`: hand the book what happened, lapse what waited a day, end runs
     /// past their minutes, start what is due and the bursts of events whose join has passed.
+    /// While everything is halted nothing is due: a time that passes meanwhile follows the
+    /// routine's `missed` once the person resumes, and bursts wait.
     pub fn tick_routines_at(&self, now: SystemTime) -> Vec<String> {
         self.routine_events_at(now);
+        let held = self.routines.halted.load(Ordering::SeqCst);
         let (lapsed, overdue, due) = {
             let mut book = self.routines.book();
-            let mut due = book.due(now);
-            due.extend(book.bursts(now));
+            let mut due = if held { Vec::new() } else { book.due(now) };
+            if !held {
+                due.extend(book.bursts(now));
+            }
             (book.lapse(now), book.overdue(now), due)
         };
         for held in lapsed {
@@ -153,6 +161,10 @@ impl Core {
 
     pub(crate) fn routines_run(&self, caller: &str, params: RoutinesRunParams) -> Answer {
         runtime_only(caller)?;
+        if self.routines.halted.load(Ordering::SeqCst) {
+            let held = "Everything is stopped: resume first, then run the routine.".to_owned();
+            return Err(error(ErrorCode::InvalidParams, held));
+        }
         let start = self.routines.book().run_now(&params.id, self.clock.now());
         let start = start.map_err(|why| error(ErrorCode::InvalidParams, why))?;
         let run_id = start.run.run_id.clone();

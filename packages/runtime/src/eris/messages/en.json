@@ -128,5 +128,19 @@
     "one": "{count} thing waits for you",
     "other": "{count} things wait for you"
   },
-  "eris.waits.list": "{waiting}: {items}"
+  "eris.waits.list": "{waiting}: {items}",
+  "eris.halt.title": "Stop everything",
+  "eris.halt.resumeTitle": "Resume everything",
+  "eris.halt.turn": "my answer",
+  "eris.halt.tasks": "delegated tasks ({count})",
+  "eris.halt.routines": "routines: {names}",
+  "eris.halt.agents": "runs of {names}",
+  "eris.halt.computer": "control of the computer",
+  "eris.halt.done": "I stopped everything: {what}. Nothing already done was undone.",
+  "eris.halt.nothing": "Nothing was running. New routine starts wait until you resume.",
+  "eris.halt.endue": "{count} given to endue AI go on there.",
+  "eris.halt.resumed": "Everything goes on again: routines and control of the computer.",
+  "eris.halt.notStopped": "Nothing is stopped.",
+  "eris.halt.notice": "Everything is stopped",
+  "eris.halt.resumeAction": "Resume"
 }

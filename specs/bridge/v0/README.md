@@ -526,6 +526,14 @@ It needs `brain:converse`; Eris (`agent:eris`) and any caller that is not an age
 `permission_denied`, and a desk without a brain answers `unsupported`. `brain.stop` stops the turn, and so
 does the caller's last connection ending, unless a call of the turn waits for an approval.
 
+**brain.halt** (JV-10, ADR 0620) stops everything that acts for the person at once: every turn of
+Eris's in flight ends `stopped`, every routine run ends `stopped`, every local agent run whose caller is
+`agent:eris` stops, hands-free acts and the computer stop are raised, and routine starts are held: a
+time that comes meanwhile waits, and `routines.run` is refused, until `resume`. On resume the computer
+stop is lowered and a time that passed follows the routine's `missed`. Nothing is undone. The answer
+says whether the halt is on and what stopped; `brain.halted` tells the runtime the same, also when a
+spoken "stop everything" or the shell's shortcut halted. Only the runtime may call it.
+
 **brain.agents.list** returns one page of the person's agents, newest first, as the brain contract's
 `listAgents` answers it (`AgentList` in `specs/brain/v0`, passed through): `spaceId` keeps the agents in
 that space, `status` keeps one status, and `page` (from 1) and `limit` (1 to 100) choose the page, with

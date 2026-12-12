@@ -76,6 +76,17 @@ impl TurnStops {
     pub(crate) fn ended(&self, turn: &str) {
         self.lock().remove(turn);
     }
+
+    /// Raise every turn's flag that is not raised yet (brain.halt): those turns, each with the
+    /// local agent runs its calls started.
+    pub(crate) fn stop_all(&self) -> Vec<(String, Vec<String>)> {
+        let mut turns = self.lock();
+        let going = turns.iter_mut();
+        let raised = going.filter(|(_, t)| !t.stop.swap(true, Ordering::SeqCst));
+        raised
+            .map(|(id, t)| (id.clone(), mem::take(&mut t.runs)))
+            .collect()
+    }
 }
 
 impl Core {

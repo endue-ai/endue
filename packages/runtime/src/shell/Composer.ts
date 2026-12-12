@@ -16,7 +16,7 @@ import type { Point } from "../eris/errand-thread";
 import { SAY_TO_ERIS } from "../eris/look";
 import { trailsOf, type Way } from "../eris/trail";
 import { runGesture } from "../gesture";
-import { routeOf } from "../propose/route";
+import { GESTURES, routeOf } from "../propose/route";
 import { bend } from "./agent-links";
 import { agentOfView, openAgent, windowShowing } from "./agent-ref";
 import { type Attachment, Attachments, mountAttachments, sayWith } from "./attachments";
@@ -116,7 +116,7 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx, attached = new A
     if (!text.trim()) return { options: [], offered: false };
     const address = currentAddress(ctx.store.get());
     const to = address.kind === "agent" ? "agent" : route(text).to;
-    const found = to === "helpers" ? [] : match(ctx.runtime.commands.list(), text);
+    const found = to !== "agent" && GESTURES[to] ? [] : match(ctx.runtime.commands.list(), text);
     const x = text.trim();
     // The line's own option says where it goes: the agent chosen, else Eris.
     const label =
@@ -248,8 +248,8 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx, attached = new A
       return;
     }
     const to = route(text);
-    if (to.to === "helpers") {
-      await runGesture(ctx.runtime, "desk.eris.helpers");
+    if (GESTURES[to.to]) {
+      await runGesture(ctx.runtime, GESTURES[to.to] ?? "");
       return;
     }
     if (to.to === "look" || to.to === "design") {

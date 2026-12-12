@@ -10,9 +10,9 @@ use crate::{AppRef, Command, Lang, ListenOp, numbers};
 pub enum Mode {
     /// Every line is a command or goes to Eris.
     Command,
-    /// Lines are text; only "end dictation" and "stop" are commands.
+    /// Lines are text; only "end dictation", "stop" and "stop everything" are commands.
     Dictation,
-    /// Only the wake word and "stop" are heard.
+    /// Only the wake word, "stop" and "stop everything" are heard.
     Resting,
     /// Only lines that begin with her name are heard, as during a call.
     Named,
@@ -82,8 +82,8 @@ pub struct Router {
     mode: Mode,
     asking: bool,
     picking: bool,
-    /// The partial line that already ran, until its final words come.
-    committed: Option<String>,
+    /// The partial line that already ran, and what it ran, until its final words come.
+    committed: Option<(String, Command)>,
     learned: Vec<Learned>,
 }
 
@@ -167,26 +167,32 @@ impl Router {
         }
         let line = normalize(text);
         // The final words of a line that already ran as a partial. A recogniser that starts
-        // over never sends them, so another line is heard as itself.
-        if let Some(ran) = self.committed.take()
+        // over never sends them, so another line is heard as itself. "Stop" that went on to
+        // "stop everything" runs again as the longer command.
+        if let Some((ran, command)) = self.committed.take()
             && squeeze(&line).starts_with(&ran)
         {
-            return Route::Ignore;
+            let all = Parsed::Command(Command::StopAll);
+            return if command == Command::Stop && grammar::parse(&line, self.lang, context) == all {
+                self.run(Command::StopAll)
+            } else {
+                Route::Ignore
+            };
         }
         if line.is_empty() {
             return Route::Ignore;
         }
         match self.mode {
             Mode::Resting => match grammar::parse(&line, self.lang, context) {
-                Parsed::Command(command @ (Command::Stop | Command::Listen(ListenOp::Wake))) => {
-                    self.run(command)
-                }
+                Parsed::Command(
+                    command @ (Command::Stop | Command::StopAll | Command::Listen(ListenOp::Wake)),
+                ) => self.run(command),
                 _ => Route::Ignore,
             },
             Mode::Dictation => match grammar::parse(&line, self.lang, context) {
-                Parsed::Command(command @ (Command::Stop | Command::Dictation(false))) => {
-                    self.run(command)
-                }
+                Parsed::Command(
+                    command @ (Command::Stop | Command::StopAll | Command::Dictation(false)),
+                ) => self.run(command),
                 _ => Route::Text(text.trim().to_owned()),
             },
             Mode::Named => match after_name(text, self.lang) {
@@ -214,14 +220,17 @@ impl Router {
         let Some(command) = grammar::settled(text, self.lang) else {
             return Route::Wait;
         };
+        let stops = matches!(command, Command::Stop | Command::StopAll);
         let heard = match self.mode {
-            Mode::Command => !self.asking || command == Command::Stop,
-            Mode::Dictation | Mode::Resting | Mode::Named => command == Command::Stop,
+            Mode::Command => !self.asking || stops,
+            Mode::Dictation | Mode::Resting => stops,
+            // During a call "stop everything" needs her name, as every other line does.
+            Mode::Named => command == Command::Stop,
         };
         if !heard {
             return Route::Wait;
         }
-        self.committed = Some(squeeze(&normalize(text)));
+        self.committed = Some((squeeze(&normalize(text)), command.clone()));
         self.run(command)
     }
 
