@@ -147,6 +147,28 @@ fn stop_stops_agents_too_until_the_person_asks_eris_again() {
     assert!(matches!(fake.acts().last(), Some(Call::Post(_))));
 }
 
+/// #1260: "stop" and "rest" end the conversation, so the runtime opens no follow-up window; any
+/// other line leaves `ends` out.
+#[test]
+fn stop_and_rest_end_the_conversation() {
+    let (home, fake) = (home("voice-ends"), fake());
+    let core = core(&home, &fake);
+    assert_eq!(hear(&core, "scroll down", "en").get("ends"), None);
+    assert_eq!(hear(&core, "stop", "en")["ends"], true);
+    assert_eq!(hear(&core, "scroll down", "en").get("ends"), None);
+    let rest = hear(&core, "eris rest", "en");
+    assert_eq!(
+        (&rest["ends"], &rest["mode"]),
+        (&json!(true), &json!("resting"))
+    );
+    // Resting, a line is not heard, so it ends nothing.
+    let quiet = hear(&core, "scroll down", "en");
+    assert_eq!(
+        (&quiet["heard"], quiet.get("ends")),
+        (&json!("quiet"), None)
+    );
+}
+
 #[test]
 fn numbers_go_to_the_runtime_alone() {
     let (home, fake) = (home("voice-numbers"), fake());
