@@ -18,7 +18,8 @@ and eight chart colours, and the terminal's sixteen ANSI colours (`ansi0` to `an
 `desk.theme.dark-contrast` and `desk.theme.light-contrast` layer over them when contrast is high, so
 they only change a few. An app's theme of the same scheme layers over these, so a theme may change one
 colour only. The dark set equals the package's defaults; a test keeps the two in step and checks every
-text and surface pair in both schemes.
+text and surface pair in both schemes. Another holds both sets to the values endue.ai/design
+publishes (`docs/reference/endue-design`).
 
 Apps get the theme as `--desk-*` custom properties on their frame (the type, space and radius scale
 too) and through `ctx.theme`; reduced motion is `data-motion="reduce"` on the root and zeroes the

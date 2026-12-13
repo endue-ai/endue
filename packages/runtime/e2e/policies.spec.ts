@@ -45,7 +45,7 @@ test.describe("desk.theme", () => {
     await frame.getByTestId("toggle").click();
     await expect(frame.getByTestId("out")).toHaveText("light");
     await expect(frame.getByTestId("scheme")).toHaveText("light");
-    expect(await desk(page)).toMatchObject({ scheme: "light", background: "#ffffff" });
+    expect(await desk(page)).toMatchObject({ scheme: "light", background: "#fefdfb" });
   });
 });
 
