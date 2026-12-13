@@ -1,0 +1,28 @@
+/* Her question over the talk line (talk-ask.ts, ADR 0725): a card the width of the line, above it
+   (below it when the line sits high), in the warning tone that marks what waits on the person. The
+   line keeps the same tone at its edge while the question waits, folded too. */
+.talk-pill[data-asking] { overflow: visible; border-color: var(--desk-warning-border); }
+.talk-ask {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--space-2));
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--desk-warning-border);
+  border-radius: var(--radius-lg);
+  background: var(--desk-card);
+  box-shadow: var(--desk-shadow-md);
+  color: var(--desk-text);
+  text-align: left;
+  white-space: normal;
+}
+.talk-ask[hidden] { display: none; }
+/* The heading in the text colour, with the tone as a dot: warning text is too light on light themes. */
+.talk-ask-heading { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-xs); font-weight: 600; }
+.talk-ask-heading::before { content: ""; width: 8px; height: 8px; border-radius: var(--radius-full); background: var(--desk-warning); }
+.talk-ask-line { margin: 0; font-size: var(--text-base); line-height: 1.45; }
+.talk-ask-hints { margin: 0; font-size: var(--text-xs); color: var(--desk-text-muted); }
+.talk-pill.is-high .talk-ask { top: calc(100% + var(--space-2)); bottom: auto; }
