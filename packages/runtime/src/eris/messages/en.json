@@ -319,5 +319,12 @@
   "eris.setup.done": "That's every permission.",
   "eris.setup.later": "Say 'Eris setup' any time and I'll go on from there.",
   "eris.setup.offer": "Shall we go through the permissions my other features need?",
-  "eris.setup.title": "Set up Eris: go through permissions"
+  "eris.setup.title": "Set up Eris: go through permissions",
+  "eris.task.stopped": "Stopped task {n}: {line}",
+  "eris.task.notStopped": "Task {n} had already ended: {line}",
+  "eris.task.working": "Task {n} is at work: {now}",
+  "eris.task.started": "Task {n} has just started: {line}",
+  "eris.task.waiting": "Task {n} is waiting for your answer: {line}",
+  "eris.task.which": "Which one? {list}",
+  "eris.task.item": "{n}. {line}"
 }

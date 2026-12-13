@@ -323,5 +323,12 @@
   "eris.setup.done": "Nous avons vu toutes les autorisations.",
   "eris.setup.later": "Dites « configurer Eris » quand vous voulez, et je reprendrai ici.",
   "eris.setup.offer": "Voulez-vous passer en revue les autorisations dont mes autres fonctions ont besoin ?",
-  "eris.setup.title": "Configurer Eris : revoir les autorisations"
+  "eris.setup.title": "Configurer Eris : revoir les autorisations",
+  "eris.task.stopped": "Tâche {n} arrêtée : {line}",
+  "eris.task.notStopped": "La tâche {n} était déjà terminée : {line}",
+  "eris.task.working": "La tâche {n} est en cours : {now}",
+  "eris.task.started": "La tâche {n} vient de commencer : {line}",
+  "eris.task.waiting": "La tâche {n} attend votre réponse : {line}",
+  "eris.task.which": "Laquelle ? {list}",
+  "eris.task.item": "{n}. {line}"
 }

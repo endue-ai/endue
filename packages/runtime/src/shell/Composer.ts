@@ -16,6 +16,7 @@ import type { Point } from "../eris/errand-thread";
 import { takeLine, useLines } from "../eris/line-hooks";
 import { SAY_TO_ERIS } from "../eris/look";
 import { tellProgress } from "../eris/progress-mount";
+import { controlTask } from "../eris/task-control";
 import { trailsOf, type Way } from "../eris/trail";
 import { runGesture } from "../gesture";
 import { answerAboutMe } from "../keeps/answer";
@@ -249,6 +250,9 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx, attached = new A
     // nor is a question about what she keeps (ADR 0667).
     const answered = takeLine(ctx, text) ?? answerAboutMe(ctx, text);
     if (answered) return void answered.then((back) => back && ctx.eris.say(back));
+    // "2번 멈춰", "메일 거 어디까지 했어?": one of her running tasks, stopped or told (ADR 0728).
+    const controlled = controlTask(ctx, text);
+    if (controlled) return void controlled.then((back) => ctx.eris.say(back));
     // "How far along?" while she works is answered without stopping it (ADR 0670).
     if (tellProgress(ctx, text)) return;
     const to = route(text);

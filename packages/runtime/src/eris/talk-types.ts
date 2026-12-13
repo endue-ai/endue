@@ -141,6 +141,11 @@ export interface TalkDeps {
   typeInstead(line: string | null): void;
   /** A failed turn: its own sentence, and the command that fixes it. */
   failed(text: string, reason: BrainTurnReason): void;
+  /**
+   * The answer to a line whose turn went on while the person moved on to the next (ADR 0728): a
+   * click or her name while she thought. Absent where nothing takes it: it is dropped as before.
+   */
+  later?(reply: Reply): void;
   /** Show the line as soul text with these pulses (ms after it starts); returns when it starts. */
   line(text: string, words: WordTime[], pulses: number[]): number;
   /** Say the line aloud; null when there is no voice, or she does not speak `lang`. */

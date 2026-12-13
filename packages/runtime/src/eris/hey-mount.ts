@@ -63,7 +63,8 @@ export function heyFor(ctx: ShellCtx, talk: () => Talk, wake: () => void): HeyMo
   const hey = mountHey(
     {
       on: () => ctx.store.get().listening,
-      resting: () => talk().phase === "off",
+      // Her name opens her ear while a line of hers thinks too: it goes on (ADR 0728).
+      resting: () => talk().phase === "off" || talk().phase === "thinking",
       mic: (): MicScope => {
         const s = ctx.store.get();
         const mode = s.modes.find((m) => m.manifest.id === s.modeId) ?? s.modes[0];

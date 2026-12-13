@@ -193,6 +193,14 @@ export function mountEris(
       (root.ownerDocument.getElementById("composer-input") as HTMLInputElement | null)?.focus();
     },
     failed: (text, reason) => fail(text, reason),
+    // A line's answer after the person moved on as she thought (ADR 0728): shown, and said aloud
+    // unless her ear is open or she speaks now.
+    later: (reply) => {
+      if (reply.reason) return fail(reply.text, reply.reason);
+      speakLine(reply.text, reply.words);
+      if (talk.phase === "off" || talk.phase === "thinking")
+        spoken.deps.voice?.(reply.text, ctx.store.get().lang);
+    },
     line: (text, words, pulses) => speakLine(text, words, pulses),
     ...spoken.deps,
     // While her voice plays through the desk, she hears the person cut in (ADR 0610).

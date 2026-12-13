@@ -21,6 +21,7 @@ import { mannerOf } from "./manner";
 import { speaks, voiceIf } from "./mouth";
 import { answerProgress } from "./progress-mount";
 import type { TalkDeps } from "./talk-types";
+import { controlTask } from "./task-control";
 import type { Turns } from "./turn";
 
 export interface AnswerParts {
@@ -38,6 +39,9 @@ export function spokenAnswer(ctx: ShellCtx, parts: AnswerParts): TalkDeps["answe
     // spoken number for a tier 3 question in the person's own voice only (ADR 0613).
     const answered = answerSpoken(ctx, text, voice) ?? answerTiming(ctx, text);
     if (answered) return { text: await answered };
+    // "2번 멈춰": one of her running tasks, stopped or told; the others go on (ADR 0728).
+    const controlled = controlTask(ctx, text);
+    if (controlled) return { text: await controlled };
     // "How far along?" while she works: answered, the work goes on (ADR 0670).
     const asked = answerProgress(ctx, text);
     if (asked) return { text: asked.line };
