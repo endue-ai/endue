@@ -250,5 +250,22 @@
   "shell.cardBluetoothOff": "Désactiver",
   "shell.cardDark": "Passer en sombre",
   "shell.cardLight": "Passer en clair",
-  "shell.cardSystem": "Ouvrir Système"
+  "shell.cardSystem": "Ouvrir Système",
+  "shell.taskPanel": "Tâches d'Eris",
+  "shell.taskPanelOpen": "Afficher les tâches d'Eris",
+  "shell.taskPanelClose": "Fermer les tâches d'Eris",
+  "shell.taskWaitingGroup": "En attente de vous",
+  "shell.taskRunningGroup": "En cours",
+  "shell.taskHelpersGroup": "Confiées à d'autres agents",
+  "shell.taskEndedGroup": "Terminées",
+  "shell.taskStop": "Arrêter",
+  "shell.taskAnswer": "Répondre",
+  "shell.taskStarting": "Démarrage",
+  "shell.taskWaiting": "Attend votre réponse",
+  "shell.taskDone": "Terminée",
+  "shell.taskFailed": "Pas terminée",
+  "shell.taskStopped": "Arrêtée",
+  "shell.taskEmpty": "Rien n'est en cours. Dites ou écrivez une demande à Eris et elle s'affichera ici.",
+  "shell.taskVoiceHint": "Dites « stop task 2 » en anglais ou en coréen pour l'arrêter",
+  "shell.taskCount": "{n} en cours"
 }

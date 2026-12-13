@@ -250,5 +250,22 @@
   "shell.cardBluetoothOff": "Turn off",
   "shell.cardDark": "Go dark",
   "shell.cardLight": "Go light",
-  "shell.cardSystem": "Open System"
+  "shell.cardSystem": "Open System",
+  "shell.taskPanel": "Eris's tasks",
+  "shell.taskPanelOpen": "Show Eris's tasks",
+  "shell.taskPanelClose": "Close Eris's tasks",
+  "shell.taskWaitingGroup": "Waiting for you",
+  "shell.taskRunningGroup": "At work",
+  "shell.taskHelpersGroup": "Handed to other agents",
+  "shell.taskEndedGroup": "Ended",
+  "shell.taskStop": "Stop",
+  "shell.taskAnswer": "Answer",
+  "shell.taskStarting": "Starting",
+  "shell.taskWaiting": "Waiting for your answer",
+  "shell.taskDone": "Done",
+  "shell.taskFailed": "Didn't finish",
+  "shell.taskStopped": "Stopped",
+  "shell.taskEmpty": "Nothing is at work. Say or type a request to Eris and it shows here.",
+  "shell.taskVoiceHint": "Say \"stop task 2\" or \"how is task 1 going?\"",
+  "shell.taskCount": "{n} at work"
 }

@@ -250,5 +250,22 @@
   "shell.cardBluetoothOff": "オフにする",
   "shell.cardDark": "ダークにする",
   "shell.cardLight": "ライトにする",
-  "shell.cardSystem": "システムを開く"
+  "shell.cardSystem": "システムを開く",
+  "shell.taskPanel": "Erisのタスク",
+  "shell.taskPanelOpen": "Erisのタスクを表示",
+  "shell.taskPanelClose": "Erisのタスクを閉じる",
+  "shell.taskWaitingGroup": "あなたを待っています",
+  "shell.taskRunningGroup": "作業中",
+  "shell.taskHelpersGroup": "ほかのエージェントに任せたもの",
+  "shell.taskEndedGroup": "終了",
+  "shell.taskStop": "止める",
+  "shell.taskAnswer": "答える",
+  "shell.taskStarting": "開始中",
+  "shell.taskWaiting": "お返事を待っています",
+  "shell.taskDone": "終わりました",
+  "shell.taskFailed": "終えられませんでした",
+  "shell.taskStopped": "止めました",
+  "shell.taskEmpty": "作業中のものはありません。Erisに話すか入力すると、ここに表示されます。",
+  "shell.taskVoiceHint": "英語か韓国語で「stop task 2」のように言うと止められます",
+  "shell.taskCount": "{n}件 作業中"
 }
