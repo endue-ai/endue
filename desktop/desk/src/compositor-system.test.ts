@@ -42,6 +42,17 @@ describe("the desk's system parts", () => {
     ]);
   });
 
+  it("report each thread between Eris and an agent, and each face beside her, with its own box", () => {
+    const eris = at("eris", [656, 40, 128, 138]);
+    at("eris-moon-box eris-moon-face", [880, 90, 28, 28], eris);
+    at("errand-thread eris-moon-thread", [720, 60, 420, 120], eris);
+    expect(systemParts(document).parts).toEqual([
+      { id: "desk.eris", x: 656, y: 40, width: 128, height: 138 },
+      { id: "desk.eris-flow", x: 880, y: 90, width: 28, height: 28 },
+      { id: "desk.eris-flow", x: 720, y: 60, width: 420, height: 120 },
+    ]);
+  });
+
   it("report each control the page draws over the dock and the windows, each with its own box", () => {
     // The bottom edge lays its controls out on their own: the footer itself has no height.
     const bottom = document.createElement("footer");

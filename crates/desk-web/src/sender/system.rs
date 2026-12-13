@@ -81,8 +81,9 @@ pub enum Level {
 
 /// The parts the compositor draws over the windows that take no press of their own: one there is
 /// for what lies under it. The status line's text is drawn over a window snapped to the top, whose
-/// tools are its own page's (ADR 0201); its buttons are a part of their own.
-const UNHEARD: &[&str] = &["desk.notices", "desk.sweep-marks"];
+/// tools are its own page's (ADR 0201); its buttons are a part of their own. The threads between
+/// Eris and the agents she works with cross the windows and only show what passes along them.
+const UNHEARD: &[&str] = &["desk.notices", "desk.sweep-marks", "desk.eris-flow"];
 
 impl SystemPart {
     /// The system surface it is a part of: the desk's, whose caller it calls as.
@@ -148,6 +149,12 @@ pub const PARTS: &[SystemPart] = &[
     SystemPart {
         id: "desk.eris",
         holds: "Eris: her figure, her soul text and her errands",
+        level: Level::Bar,
+    },
+    SystemPart {
+        id: "desk.eris-flow",
+        holds: "the threads between Eris and the agents she works with, and their faces beside \
+                her, one box each: drawn over the windows, they hear nothing",
         level: Level::Bar,
     },
     SystemPart {
@@ -283,9 +290,11 @@ mod tests {
         let actions = part("desk.notice-actions").expect("its buttons");
         assert!(actions.hears());
         assert_eq!(actions.level, Level::Bar);
+        let flow = part("desk.eris-flow").expect("Eris's threads to her agents");
+        assert!(!flow.hears(), "they cross the windows and take no press");
         for p in PARTS
             .iter()
-            .filter(|p| !["desk.notices", "desk.sweep-marks"].contains(&p.id))
+            .filter(|p| !["desk.notices", "desk.sweep-marks", "desk.eris-flow"].contains(&p.id))
         {
             assert!(p.hears(), "{}", p.id);
         }

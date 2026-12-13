@@ -46,18 +46,31 @@ const STATIONS = [0, 180, -28, 208, 28, 152, -56, 236, 56, 124];
 
 /** How long the faces beside her take to go once round her. */
 export const ORBIT_MS = 60_000;
+/** Her faces' orbit, seen tilted: wide across, shallow up and down, with a wider one past ten. */
+const RINGS = [
+  { rx: 190, ry: 64 },
+  { rx: 236, ry: 84 },
+];
 
 /**
- * Where a sub-agent's face is while it works with her and has no window on screen: on a wide,
- * slow orbit just past her cloud, so the thread between them shows (`moon-flow.ts`). The faces
- * keep their places on it, right first then left, a step further round each time, past ten on a
- * wider ring, and all go round together. Reduced motion holds them at their places.
+ * Where a sub-agent's face is while it works with her and is on screen nowhere else: on a wide,
+ * slow orbit round her, seen tilted, so it runs beside her rather than over her card or past the
+ * edge she sits at, and the thread between them shows (`moon-flow.ts`). Below her it passes in
+ * front of her, a little larger; above her, behind her, smaller and dimmer. The faces keep their
+ * places on it, right first then left, a step further round each time, and all go round together.
+ * Reduced motion holds them at their places.
  */
 export function stationPose({ slot }: Moon, now: number, reduced: boolean) {
   const turn = reduced ? 0 : (TAU * now) / ORBIT_MS;
   const angle = (STATIONS[slot % STATIONS.length] ?? 0) * (Math.PI / 180) + turn;
-  const radius = slot < STATIONS.length ? 128 : 160;
-  return { x: radius * Math.cos(angle), y: radius * Math.sin(angle), z: 0, scale: 1 };
+  const ring = RINGS[slot < STATIONS.length ? 0 : 1] ?? { rx: 190, ry: 64 };
+  const depth = Math.sin(angle);
+  return {
+    x: ring.rx * Math.cos(angle),
+    y: ring.ry * depth,
+    z: 40 * depth,
+    scale: 1 + 0.12 * depth,
+  };
 }
 
 export class Dysnomia {

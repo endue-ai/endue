@@ -67,14 +67,18 @@
    from her limb to its face, under her body (scene.ts lays it below her mesh). Out, its marks run to the face; there, the thread
    stills and a ring of the star's colour turns round the face while it thinks; back, the marks
    run into her and the face goes once the answer is in. A face comes in as its work goes out. */
-.eris-moon-thread[data-leg="there"] { opacity: 0.8; }
+/* Brighter than an errand's while it waits (errand.css): the agent is still at work on her line. */
+.errand-thread.eris-moon-thread[data-leg="there"] { opacity: 0.8; }
 .eris-moon-thread[data-leg="back"] .errand-thread-flow { animation-direction: reverse; }
 .eris-moon-face[data-leg="out"] { animation: eris-moon-in var(--motion-base) ease-out both; }
 .eris-moon-face[data-leg="back"] { animation: eris-moon-out calc(var(--motion-slow) * 3.5) ease-in both; }
+/* Room for that ring inside the face's own box: in the app the box is all the compositor draws of
+   it over the windows (desktop/desk/src/compositor-system.ts). */
+.eris-moon-face[data-leg] { padding: 4px; }
 .eris-moon-face[data-leg="there"]::after {
   content: "";
   position: absolute;
-  inset: -4px;
+  inset: 0;
   border: 1.5px dashed color-mix(in srgb, var(--desk-star) 70%, transparent);
   border-radius: var(--desk-radius-full);
   animation: eris-moon-think calc(var(--motion-slow) * 6) linear infinite;
