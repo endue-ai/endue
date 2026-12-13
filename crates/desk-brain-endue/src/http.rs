@@ -70,7 +70,8 @@ impl Endpoint {
         format!("{scheme}://{}{}", self.authority(), self.prefix)
     }
 
-    pub(crate) fn is_loopback(&self) -> bool {
+    /// Whether the host is this computer: `localhost` or a loopback address.
+    pub fn is_loopback(&self) -> bool {
         self.host == "localhost"
             || self
                 .host
@@ -111,6 +112,13 @@ impl Response {
             return Ok(Value::Null);
         }
         serde_json::from_slice(&bytes).map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
+    }
+
+    /// The body as text, for an answer that may not be JSON (an error page).
+    pub fn text(mut self) -> io::Result<String> {
+        let mut text = String::new();
+        self.body.read_to_string(&mut text)?;
+        Ok(text)
     }
 
     /// The data of each Server-Sent Event, as it arrives.

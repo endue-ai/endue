@@ -2,11 +2,11 @@
 //! holds): the stream, the conversation in OpenAI's form, the key, what sends a turn on to the
 //! next brain, the window, the settings' check and a whole turn through `LocalBrain` (#1410).
 
-mod support;
 #[path = "support/openai.rs"]
 mod fake;
+mod support;
 
-use desk_brain::{Brain, BrainFailure, StopReason};
+use desk_brain::{BrainFailure, StopReason};
 use desk_brain_local::{Call, LocalBrain, Model, OpenAiCompatible, OpenAiOptions, Piece};
 use fake::{Answer, FakeOpenAi, call, finish, listed, text};
 use serde_json::{Map, Value, json};
@@ -34,7 +34,10 @@ fn ask(
     tools: &[Value],
     required: bool,
     messages: &[Value],
-) -> (Result<desk_brain_local::Answer, BrainFailure>, Vec<Option<String>>) {
+) -> (
+    Result<desk_brain_local::Answer, BrainFailure>,
+    Vec<Option<String>>,
+) {
     let mut pieces = Vec::new();
     let answer = model.chat(tools, required, messages, &mut |piece| match piece {
         Piece::Opened => pieces.push(None),
@@ -122,16 +125,17 @@ fn the_conversation_goes_out_in_openai_form() {
         json!({ "role": "user", "content": "Thanks", "images": ["iVBORw0KGgo="] }),
     ];
     let tools = [tool("desk-run")];
-    ask(&model(&server.url), &tools, true, &messages)
-        .0
-        .unwrap();
+    ask(&model(&server.url), &tools, true, &messages).0.unwrap();
     let body = &server.chats()[0].body;
     assert_eq!(body["model"], "lab-model");
     assert_eq!(body["stream"], true);
     assert_eq!(body["tool_choice"], "required");
     assert_eq!(body["tools"], json!(tools));
     let sent = body["messages"].as_array().unwrap();
-    assert_eq!(sent[0], json!({ "role": "system", "content": "Background." }));
+    assert_eq!(
+        sent[0],
+        json!({ "role": "system", "content": "Background." })
+    );
     assert_eq!(sent[1], json!({ "role": "user", "content": "Open it" }));
     let calls = sent[2]["tool_calls"].as_array().unwrap();
     assert_eq!(calls.len(), 2);
@@ -204,12 +208,18 @@ fn the_key_goes_as_a_bearer_and_never_into_a_failure() {
 #[test]
 fn what_this_server_cannot_answer_goes_to_the_next_brain() {
     let refusals = [
-        (404, r#"{"error":{"message":"model 'lab-model' not found"}}"#),
+        (
+            404,
+            r#"{"error":{"message":"model 'lab-model' not found"}}"#,
+        ),
         (401, r#"{"error":{"message":"no key"}}"#),
         (403, r#"{"error":{"message":"forbidden"}}"#),
         (429, r#"{"error":{"message":"rate limit reached"}}"#),
         (500, "upstream failed"),
-        (400, r#"{"error":{"message":"this model does not support tools"}}"#),
+        (
+            400,
+            r#"{"error":{"message":"this model does not support tools"}}"#,
+        ),
     ];
     for (status, body) in refusals {
         let server = FakeOpenAi::start(
@@ -221,14 +231,20 @@ fn what_this_server_cannot_answer_goes_to_the_next_brain() {
             matches!(answer, Err(BrainFailure::Unreachable(_))),
             "{status}: {answer:?}"
         );
-        assert!(pieces.is_empty(), "nothing reaches the turn before it is accepted");
+        assert!(
+            pieces.is_empty(),
+            "nothing reaches the turn before it is accepted"
+        );
     }
     let cut = FakeOpenAi::start(
         listed("lab-model", json!({})),
         vec![Answer::Cut(vec![text("Half")])],
     );
     let answer = ask(&model(&cut.url), &[], false, &hello()).0;
-    assert!(matches!(answer, Err(BrainFailure::Unreachable(_))), "{answer:?}");
+    assert!(
+        matches!(answer, Err(BrainFailure::Unreachable(_))),
+        "{answer:?}"
+    );
 
     let nowhere = model(&format!("{}/v1", closed_url()));
     assert!(matches!(
@@ -251,7 +267,10 @@ fn what_this_server_cannot_answer_goes_to_the_next_brain() {
 
 #[test]
 fn the_window_is_the_set_one_else_the_listed_one() {
-    let listing = FakeOpenAi::start(listed("lab-model", json!({ "context_length": 32768 })), vec![]);
+    let listing = FakeOpenAi::start(
+        listed("lab-model", json!({ "context_length": 32768 })),
+        vec![],
+    );
     assert_eq!(model(&listing.url).window(), Some(32768));
     let set = OpenAiOptions::new(&listing.url, "lab-model").with_window(8192);
     assert_eq!(OpenAiCompatible::new(set).unwrap().window(), Some(8192));
@@ -323,8 +342,8 @@ fn a_local_brain_on_an_openai_server_runs_a_turn_with_a_tool() {
         ],
     );
     let folder = Folder::new();
-    let brain = LocalBrain::with_model(folder.path(), "lab-model", Box::new(keyed(&server.url)))
-        .unwrap();
+    let brain =
+        LocalBrain::with_model(folder.path(), "lab-model", Box::new(keyed(&server.url))).unwrap();
     let (session, lease) = open(&brain, "desk-a");
     let (result, events) = turn(&brain, &session, &lease, "check");
     result.unwrap();
