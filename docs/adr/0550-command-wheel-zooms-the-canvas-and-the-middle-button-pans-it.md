@@ -41,14 +41,15 @@ keeps each window's rect as laid out, and `HostWindow::seen` / `on_screen` give 
 Command + wheel (Windows or Super elsewhere; Control + wheel stays the pages' own) steps the zoom
 by `exp(-dy / 200)`, the spread's factor, about the pointer; a step that crosses 100% stops on it,
 so windows come back to their own pixels on the way through. A press of the middle button pans
-from anywhere as a gesture of the window manager: the canvas moves with the mouse, Escape puts it
-back, and a middle click that never moved is handed on to what lies under the pointer. While the
-button is held the OS's pointer stays where it went down (winit's `CursorGrabMode::Locked`, on
-macOS and Wayland) and the canvas moves by the mouse's own motion (`DeviceEvent::MouseMotion`), as
-in design tools: the pointer has not wandered off when the pan ends, and a pan is not cut short at
-the screen's edge. Where the OS cannot hold the pointer (Windows, X11), and for a check's input or
-a headless desk, the canvas follows the pointer instead. The window losing the keys ends a held
-pan, so another app never gets a held pointer. The map's
+from anywhere the way a wheel does, not as a gesture of the window manager: each move of the mouse
+(`DeviceEvent::MouseMotion`) moves the canvas by as much at once, and nothing is undone afterwards,
+neither by Escape nor by the window losing the keys. While the button is held the OS holds the
+pointer where it went down (winit's `CursorGrabMode::Locked`, asked again with every move; it holds
+on macOS and Wayland) and the desk comes to the front, so the pointer has not moved when the pan
+ends. A press that moves less than 4 points is a middle click, handed on to what lies under the
+pointer. A first version ran the pan as the window manager's drag gesture: the window losing the
+keys cancelled it and put the canvas back, and a lock asked once, by an app not in front, let the
+pointer wander. A check's input has no mouse motion and does not pan. The map's
 origin button takes the canvas back to its origin at 100% (a `pan` and a `zoom` edit).
 
 ### Consequences
