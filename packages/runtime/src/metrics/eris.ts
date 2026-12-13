@@ -25,9 +25,11 @@ export function countMark(ctx: MetricsCtx, mark: NonNullable<HandsFreeHeard["mar
 export function countTalk(ctx: Ctx, deps: TalkDeps): TalkDeps {
   return {
     ...deps,
-    answer: (heard) => {
+    // The answer so far and the line's voice go on: her reply is spoken as it streams (ADR 0611)
+    // and a spoken number is checked against the person's voice (ADR 0613).
+    answer: (heard, soFar, voice) => {
       const own = answerOnHerOwn(ctx, heard);
-      return own ? own.then((text) => ({ text })) : deps.answer(heard);
+      return own ? own.then((text) => ({ text })) : deps.answer(heard, soFar, voice);
     },
     shown: (line, mark) => {
       countMark(ctx, mark);

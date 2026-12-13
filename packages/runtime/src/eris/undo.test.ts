@@ -154,6 +154,10 @@ describe("undo what she just did", () => {
     expect(run).toHaveBeenCalledWith(UNDO_HERS, { quiet: true });
     expect(await answer("메일 확인해줘")).toEqual({ text: "brain: 메일 확인해줘" });
     expect(brain).toHaveBeenCalledTimes(1);
+    const soFar = vi.fn();
+    const voice = new Int16Array([7]);
+    await answer("메일 확인해줘", soFar, voice);
+    expect(brain).toHaveBeenLastCalledWith("메일 확인해줘", soFar, voice);
   });
 
   it("returns the line without saying it for her spoken turn", async () => {

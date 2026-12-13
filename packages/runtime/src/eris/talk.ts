@@ -18,7 +18,7 @@
  */
 import { type Language, spokenLanguage } from "@endue-ai/bridge";
 import type { Bands } from "../bridge/types";
-import { endSilence } from "./endpoint";
+import { LineWatch } from "./line-end";
 import * as lines from "./talk-lines";
 import { Speaker } from "./talk-speak";
 import type { Ear, HandsFreeHeard, Opened, Reply, TalkDeps } from "./talk-types";
@@ -28,11 +28,9 @@ export type TalkPhase = "off" | "asking" | "listening" | "thinking" | "speaking"
 /** A language she hears and speaks: every one of the desk's (ADR 0458, ADR 0493). */
 export type TalkLang = Language;
 
+export { SPEECH_LEVEL } from "./line-end";
 export * from "./talk-lines";
 export type { Ear, HandsFree, HandsFreeHeard, Opened, Reply, Speech, TalkDeps } from "./talk-types";
-
-/** Mean band energy above this is speech. */
-export const SPEECH_LEVEL = 0.1;
 /** Nothing heard for this long ends listening. */
 export const NO_SPEECH_MS = 8000;
 /** A guard, not a limit on a line: a long dictated line runs on until its pause (ADR 0611). */
@@ -44,7 +42,6 @@ export const MIN_THINK_MS = 300;
 export { SPEECH_GRACE_MS } from "./talk-speak";
 
 const SILENT: Bands = Object.freeze([0, 0, 0, 0, 0, 0, 0, 0, 0]);
-const mean = (b: Bands) => b.reduce((a, v) => a + v, 0) / Math.max(1, b.length);
 
 export class Talk {
   readonly #deps: TalkDeps;
@@ -56,9 +53,8 @@ export class Talk {
   /** Whether she said, this session, that she cannot hear words here. */
   #toldUnheard = false;
   #since = 0;
-  #heard = false;
-  /** The last frame heard as speech: where the person's line ended, once it ends. */
-  #lastLoud = 0;
+  /** Whether the person still says their line (`line-end.ts`). */
+  readonly #line = new LineWatch();
   #opening?: AbortController;
   /** Hands-free: the words so far, since when they stand, and whether they were tried. */
   #partial = { text: "", since: 0, tried: false };
@@ -88,7 +84,7 @@ export class Talk {
 
   /** While a follow-up window waits for a first word, the share of it left (1 to 0); else null. */
   followLeft(now: number): number | null {
-    if (this.#phase !== "listening" || this.#window <= 0 || this.#heard) return null;
+    if (this.#phase !== "listening" || this.#window <= 0 || this.#line.heard) return null;
     return Math.max(0, 1 - (now - this.#since) / this.#window);
   }
 
@@ -142,7 +138,7 @@ export class Talk {
     this.#opened = false;
     this.#cutIn = false;
     this.#stopped = undefined;
-    this.#heard = false;
+    this.#line.start(this.#now);
     this.#partial = { text: "", since: this.#now, tried: false };
     this.#deps.hearing("");
     const arrive = (opened: Opened) => {
@@ -170,7 +166,7 @@ export class Talk {
       this.#phase = "listening";
       this.#opened = true;
       this.#since = this.#now;
-      this.#lastLoud = this.#now;
+      this.#line.start(this.#now);
       this.#ear = opened;
       this.#deps.setState("listening");
       if (fresh) this.#deps.woke?.();
@@ -182,22 +178,19 @@ export class Talk {
   #listening(now: number): Bands {
     if (!this.#ear) return SILENT;
     const bands = this.#ear.bands(now);
-    this.#deps.hearing(this.#ear.interim());
-    if (mean(bands) > SPEECH_LEVEL) {
-      this.#heard = true;
-      this.#lastLoud = now;
-    }
+    const words = this.#ear.interim();
+    this.#deps.hearing(words);
+    const line = this.#line.frame(now, bands, words, this.#deps.lang());
     const waited = now - this.#since;
-    const pause = endSilence(this.#ear.interim(), this.#deps.lang());
     const ended =
-      (this.#heard && now - this.#lastLoud > pause) ||
-      (!this.#heard && waited > (this.#window || NO_SPEECH_MS)) ||
+      line.ended ||
+      (!line.heard && waited > (this.#window || NO_SPEECH_MS)) ||
       waited > this.#window + MAX_LISTEN_MS;
-    if (ended && !this.#heard && (this.#window > 0 || this.#deps.kept?.on())) {
+    if (ended && !line.heard && (this.#window > 0 || this.#deps.kept?.on())) {
       this.#lapse();
       return SILENT;
     }
-    if (ended) this.#think(now, this.#heard ? this.#lastLoud : now);
+    if (ended) this.#think(now, line.heard ? line.lastLoud : now);
     else this.#early(now);
     return bands;
   }
@@ -382,8 +375,8 @@ export class Talk {
     this.#window = 0;
     this.#cutIn = true;
     this.#stopped = undefined;
-    this.#heard = true;
-    this.#since = this.#lastLoud = this.#now;
+    this.#since = this.#now;
+    this.#line.start(this.#now, true, ear.interim());
     this.#ear = ear;
     this.#deps.setState("listening");
   }
