@@ -43,13 +43,12 @@ by `exp(-dy / 200)`, the spread's factor, about the pointer; a step that crosses
 so windows come back to their own pixels on the way through. A press of the middle button pans
 from anywhere as a gesture of the window manager: the canvas moves with the mouse, Escape puts it
 back, and a middle click that never moved is handed on to what lies under the pointer. While the
-button is held the OS's pointer stays where it went down, as in design tools: each move pans the
-canvas by how far the pointer went and puts it back there (`Window::set_cursor_position`), so it
-has not wandered off when the pan ends. winit's `CursorGrabMode::Locked` was tried first and let
-the pointer wander on a Mac now and then although the OS said it held it. Where the OS cannot put
-the pointer anywhere (Wayland), and for a check's input or a headless desk, the canvas follows the
-pointer instead. The window losing the keys ends a held pan, so the pointer is never put back
-while another app has it. The map's
+button is held the OS's pointer stays where it went down (winit's `CursorGrabMode::Locked`, on
+macOS and Wayland) and the canvas moves by the mouse's own motion (`DeviceEvent::MouseMotion`), as
+in design tools: the pointer has not wandered off when the pan ends, and a pan is not cut short at
+the screen's edge. Where the OS cannot hold the pointer (Windows, X11), and for a check's input or
+a headless desk, the canvas follows the pointer instead. The window losing the keys ends a held
+pan, so another app never gets a held pointer. The map's
 origin button takes the canvas back to its origin at 100% (a `pan` and a `zoom` edit).
 
 ### Consequences

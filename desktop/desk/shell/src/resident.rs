@@ -79,6 +79,24 @@ impl Shell {
         }
     }
 
+    /// A second start handed over its arguments: its files, and the desk in front either way,
+    /// unless it was the login item's start.
+    pub fn handed(&mut self, args: Vec<String>) {
+        if handed_in_background(&args) {
+            return;
+        }
+        self.open_files(crate::open_files::argument_paths(args));
+        self.focus_main();
+    }
+
+    /// A click on the Dock icon.
+    pub fn reopen(&mut self, has_visible_windows: bool) {
+        let main_visible = self.pane(Role::Main).is_some_and(Pane::visible);
+        if crate::run_event::reopen_shows_main(main_visible, has_visible_windows) {
+            crate::palette::reveal_main(self);
+        }
+    }
+
     /// Files dropped on a window out of the desk: the desk's page opens them, and a hidden desk
     /// comes forward, since their windows open there.
     pub(crate) fn open_dropped(&mut self, paths: Vec<String>) {
