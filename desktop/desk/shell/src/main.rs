@@ -51,6 +51,9 @@ fn main() -> ExitCode {
         return desk_shell::probe::run(&args, &scenario);
     }
 
+    // Printing never waits for whoever reads it: a full pipe froze the whole desk (ADR 0731).
+    report::keep_output_flowing();
+
     let mut builder = EventLoop::with_user_event();
     // The shell sets its own menu bar (`menu.rs`), with Edit and its own Quit.
     #[cfg(target_os = "macos")]

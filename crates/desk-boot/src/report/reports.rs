@@ -182,7 +182,9 @@ impl Reports {
             let waited = self.0.changed.wait_timeout(state, left);
             state = waited.unwrap_or_else(PoisonError::into_inner).0;
         }
-        true
+        drop(state);
+        // And what was printed, to the terminal that started the desk (ADR 0731).
+        desk_sys::stdio::flush(limit.saturating_sub(began.elapsed()))
     }
 }
 
