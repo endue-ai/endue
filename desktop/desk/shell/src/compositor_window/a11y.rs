@@ -125,7 +125,7 @@ impl CompositorWindow {
             if crate::frame_trace::masks(&input) {
                 return;
             }
-            self.input(event_loop, input);
+            self.os_input(event_loop, input);
         }
     }
 

@@ -6,12 +6,20 @@
 //! that press: a middle click that never moved is handed on at its release, the press and then
 //! the release, to what lies under the pointer (a link opened in a new tab, a paste on Linux), the
 //! window there put in use as any other button's press puts it.
+//!
+//! While the middle button pans, the OS's pointer stays where it went down (winit's
+//! `CursorGrabMode::Locked`, on macOS and Wayland): the canvas moves by the mouse's own motion
+//! (`DeviceEvent::MouseMotion`, in points) and the pointer is where it was when the button comes
+//! up. Where the OS cannot hold the pointer (Windows, X11), and on a headless desk or for a check's
+//! input, the canvas follows the pointer as before.
 
 use std::time::Instant;
 
 use desk_compositor::input::{Button, Input};
 use desk_surface::generated::SurfaceWheelUnit;
 use desk_wm::{Point, wheel_factor};
+use winit::event_loop::ActiveEventLoop;
+use winit::window::CursorGrabMode;
 
 use super::super::CompositorWindow;
 
@@ -23,6 +31,8 @@ const LINE: f64 = 16.0;
 pub struct Zooming {
     /// The middle button went down and pans the canvas.
     middle: bool,
+    /// The OS holds the pointer in place: where the pan reads it, moved by the mouse's motion.
+    held: Option<Point>,
 }
 
 impl CompositorWindow {
@@ -54,13 +64,17 @@ impl CompositorWindow {
                 self.wm_cursor(at);
                 true
             }
+            // The pointer held in place says it is where it was: the pan reads the mouse's motion.
+            Input::PointerMoved { .. } if self.gestures.panning.zooming.held.is_some() => true,
             Input::PointerButton {
                 button: Button::Middle,
                 pressed: false,
             } if self.gestures.panning.zooming.middle => {
                 self.gestures.panning.zooming.middle = false;
                 let (at, now) = (self.pointer_css(), Instant::now());
-                let (clicked, outs) = self.hosted.wm.pan_released(at, self.hosted.ms(now));
+                let held = self.let_pointer_go();
+                let ended = held.unwrap_or(at);
+                let (clicked, outs) = self.hosted.wm.pan_released(ended, self.hosted.ms(now));
                 self.wm_outs(outs, now);
                 self.wm_cursor(at);
                 if clicked {
@@ -71,6 +85,58 @@ impl CompositorWindow {
             }
             _ => false,
         }
+    }
+
+    /// An input of the OS's, as any other; a middle press that began a pan holds the pointer
+    /// where it went down, for as long as the button is held.
+    pub(in super::super) fn os_input(&mut self, event_loop: &ActiveEventLoop, input: Input) {
+        let middle = Input::PointerButton {
+            button: Button::Middle,
+            pressed: true,
+        };
+        let pressed = input == middle;
+        self.input(event_loop, input);
+        let zooming = &self.gestures.panning.zooming;
+        if pressed
+            && zooming.middle
+            && zooming.held.is_none()
+            && !crate::compositor_window::headless()
+        {
+            let held = self.window.set_cursor_grab(CursorGrabMode::Locked).is_ok();
+            self.gestures.panning.zooming.held = held.then(|| self.pointer_css());
+        }
+    }
+
+    /// The mouse moved by `dx`, `dy` points, whatever the pointer did: a held pan moves by it.
+    pub fn mouse_moved(&mut self, dx: f64, dy: f64) {
+        let Some(at) = self.gestures.panning.zooming.held.as_mut() else {
+            return;
+        };
+        *at = Point::new(at.x + dx, at.y + dy);
+        let (at, now) = (*at, Instant::now());
+        let outs = self.hosted.wm.moved(at, self.hosted.ms(now));
+        self.wm_outs(outs, now);
+    }
+
+    /// The window lost the keys: a pan still held ends where the mouse took it, so the pointer is
+    /// never left held for another app.
+    pub(in super::super) fn pan_let_go(&mut self) {
+        if self.gestures.panning.zooming.held.is_none() {
+            return;
+        }
+        self.gestures.panning.zooming.middle = false;
+        let now = Instant::now();
+        let at = self.let_pointer_go().unwrap_or_else(|| self.pointer_css());
+        let (_, outs) = self.hosted.wm.pan_released(at, self.hosted.ms(now));
+        self.wm_outs(outs, now);
+        self.wm_cursor(self.pointer_css());
+    }
+
+    /// The pointer the pan held, given back to the OS: where the pan last read it, if it held it.
+    fn let_pointer_go(&mut self) -> Option<Point> {
+        let held = self.gestures.panning.zooming.held.take()?;
+        let _ = self.window.set_cursor_grab(CursorGrabMode::None);
+        Some(held)
     }
 
     /// A middle click that never moved, handed on at `at`: the window under it in use, then its
