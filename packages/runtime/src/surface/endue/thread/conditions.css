@@ -1,0 +1,47 @@
+/* The "⋯" panel of an endue agent's composer (ADR 0730), on the desk's tokens: it floats, so it has
+   a border and a shadow; the chosen choice takes the hover surface. */
+.cond-panel {
+  position: absolute;
+  bottom: calc(100% + var(--space-1));
+  left: 0;
+  z-index: 1;
+  display: grid;
+  gap: var(--space-3);
+  width: min(340px, 90vw);
+  box-sizing: border-box;
+  padding: var(--space-3);
+  border: var(--desk-border-width) solid var(--desk-menu-border);
+  border-radius: var(--radius-md);
+  background: var(--desk-card);
+  box-shadow: var(--desk-menu-shadow);
+  font-size: var(--text-sm);
+}
+.cond-panel[hidden] { display: none; }
+.cond-row { display: grid; grid-template-columns: 96px 1fr; align-items: center; gap: var(--space-2); }
+.cond-row.is-stacked { grid-template-columns: 1fr; }
+.cond-label { color: var(--desk-text-muted); font-size: var(--text-xs); }
+.cond-control { min-width: 0; }
+.cond-select.input { box-sizing: border-box; width: 100%; height: var(--desk-control-sm, 32px); font: inherit; }
+.cond-choices { display: flex; gap: var(--space-1); }
+.cond-choice.menu-item,
+.cond-level.menu-item {
+  height: auto;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--desk-text);
+  text-align: left;
+  white-space: normal;
+}
+.cond-choice.menu-item[aria-pressed="true"],
+.cond-level.menu-item[aria-checked="true"] { background: var(--desk-hover); }
+.cond-levels { display: grid; gap: 2px; }
+.cond-level.menu-item { display: grid; gap: 2px; width: 100%; }
+.cond-level-hint { color: var(--desk-text-muted); font-size: var(--text-xs); }
+.cond-note,
+.cond-failed { margin: 0; font-size: var(--text-xs); }
+.cond-note { color: var(--desk-text-muted); }
+.cond-failed { color: var(--desk-danger-text); }
+.thread-conditions { margin: 0; color: var(--desk-text-muted); font-size: var(--text-xs); }
+.thread-conditions[hidden] { display: none; }

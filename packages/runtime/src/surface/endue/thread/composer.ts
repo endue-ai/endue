@@ -1,6 +1,7 @@
 /**
  * The composer of an agent's window (ADR 0411): a field that grows from one line to 200 px, a
- * menu ("Open on endue.ai", "Copy link"), the microphone (FT-02 writes into the field) and Send,
+ * menu ("Open on endue.ai", "Copy link"), the request's conditions as endue.ai's "⋯" panel sets them
+ * (ADR 0730), the microphone (FT-02 writes into the field) and Send,
  * which becomes Stop while a run is in flight. Built once, so the draft and the caret survive
  * every redraw; `update` changes only what it says. Enter sends, Shift+Enter starts a line.
  */
@@ -8,9 +9,11 @@ import { spokenLanguage } from "@endue-ai/bridge";
 import { audioContext, openMic } from "../../../eris/ear";
 import type { Ear } from "../../../eris/talk";
 import type { ShellCtx } from "../../../shell/context";
-import { h } from "../../../shell/dom";
+import { h, render } from "../../../shell/dom";
 import { icon } from "../../../shell/icons";
 import { text } from "../parts";
+import { summary } from "./conditions";
+import { type ConditionsPort, conditionsRows } from "./conditions-view";
 
 export interface ComposerState {
   name: string;
@@ -24,6 +27,8 @@ export interface ComposerState {
 export interface Composer {
   el: HTMLElement;
   update(state: ComposerState): void;
+  /** Draw the conditions' panel and line again after a choice (ADR 0730). */
+  conditionsChanged(): void;
   focus(): void;
   dispose(): void;
 }
@@ -33,6 +38,7 @@ const MAX_FIELD = 200;
 export function composer(
   ctx: ShellCtx,
   act: { send(text: string): void; stop(): void; openWeb(): void; copyLink(): void },
+  conditions?: ConditionsPort,
 ): Composer {
   let state: ComposerState = { name: "", fresh: true, running: false, blocked: "" };
   let ear: Ear | undefined;
@@ -157,6 +163,47 @@ export function composer(
     onClick: submit,
   });
   const note = h("p", { class: "thread-blocked", hidden: true });
+  // The request's conditions (ADR 0730): the "⋯" panel and the line of those not the default.
+  const said = h("p", { class: "thread-conditions", hidden: true, "data-conditions": "" });
+  const panel = h("div", {
+    class: "cond-panel",
+    role: "dialog",
+    "aria-label": text(ctx, "condOpen"),
+    hidden: true,
+  });
+  const tune = h(
+    "button",
+    {
+      class: "icon-button thread-conditions-button",
+      type: "button",
+      "aria-haspopup": "dialog",
+      "aria-expanded": "false",
+      "aria-label": text(ctx, "condOpen"),
+      title: text(ctx, "condOpen"),
+      "data-action": "conditions",
+      onClick: () => {
+        panel.hidden = !panel.hidden;
+        tune.setAttribute("aria-expanded", panel.hidden ? "false" : "true");
+        drawConditions();
+      },
+    },
+    icon("bars", 16),
+  );
+  panel.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      panel.hidden = true;
+      tune.setAttribute("aria-expanded", "false");
+      tune.focus();
+    }
+  });
+  function drawConditions() {
+    if (!conditions) return;
+    const line = summary(ctx.store.get().lang, conditions.get());
+    said.hidden = !line;
+    said.textContent = line;
+    if (!panel.hidden) render(panel, () => conditionsRows(ctx, conditions));
+  }
   const keys = h(
     "p",
     { class: "thread-keys" },
@@ -170,6 +217,7 @@ export function composer(
     "div",
     { class: "thread-compose" },
     note,
+    said,
     h(
       "div",
       { class: "thread-composer" },
@@ -178,6 +226,7 @@ export function composer(
         "div",
         { class: "thread-tools" },
         h("span", { class: "thread-menu-wrap" }, more, menu),
+        conditions ? h("span", { class: "thread-menu-wrap" }, tune, panel) : null,
         h("span", { class: "thread-spacer" }),
         mic,
         send,
@@ -203,7 +252,9 @@ export function composer(
       const [sendKey, lineKey] = keys.querySelectorAll("span");
       if (sendKey) sendKey.textContent = text(ctx, "threadKeysSend");
       if (lineKey) lineKey.textContent = text(ctx, "threadKeysLine");
+      drawConditions();
     },
+    conditionsChanged: drawConditions,
     focus: () => field.focus(),
     dispose() {
       void ear?.close();

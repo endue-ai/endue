@@ -69,9 +69,17 @@ export function studioShell(core: BridgeClient): StudioShellBridge {
       async stop(conversationId, runId) {
         await core.call("studio.chat.stop", { conversationId, runId, ...STUDIO });
       },
-      read: async (conversationId) =>
-        (await core.call("studio.conversations.read", { conversationId, ...STUDIO }))
-          .previousReadAt,
+      read: (conversationId) =>
+        core.call("studio.conversations.read", { conversationId, ...STUDIO }),
+      models: (agentId) => core.call("studio.agents.models", { agentId, ...STUDIO }),
+      approval: async (conversationId, approvalLevel) =>
+        (
+          await core.call("studio.conversations.approval", {
+            conversationId,
+            approvalLevel,
+            ...STUDIO,
+          })
+        ).approvalLevel,
       onEvent: (listener) =>
         core.onEvent((event) => {
           if (event.event === "studio.chat.event") listener(event.data);

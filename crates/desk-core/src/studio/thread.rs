@@ -273,6 +273,12 @@ impl Core {
             .transpose()?;
         let text = words(&params.text, "text", 8000)?;
         let message = message_id_of(&params.message_id)?;
+        let conditions = super::conditions::conditions(
+            params.model.as_deref(),
+            params.environment,
+            params.device_id.as_deref(),
+            params.output_format,
+        )?;
         let platform = self.platform_for(caller, params.scope)?;
         let conversation = match (given, space_id.as_deref()) {
             (expected, Some(space_id)) => {
@@ -300,11 +306,10 @@ impl Core {
             },
             (None, None) => {
                 active_agent(&platform, &agent_id)?;
-                match topic.as_deref() {
-                    Some(topic) => platform.new_topic_conversation(&agent_id, topic),
-                    None => platform.new_agent_conversation(&agent_id),
-                }
-                .map_err(failed)?
+                let level = params.approval_level.map(super::conditions::level_in);
+                platform
+                    .start_conversation(&agent_id, topic.as_deref(), level)
+                    .map_err(failed)?
             }
         };
         if conversation.agent_id != agent_id {
@@ -313,7 +318,7 @@ impl Core {
         let conversation_id = conversation_id(&conversation.id)
             .map_err(|_| invalid("endue AI returned an invalid conversation identifier."))?;
         follow(self, caller, conversation, move |conversation, on| {
-            let _ = platform.stream_turn(conversation, &text, &message, on);
+            let _ = platform.stream_turn_with(conversation, &text, &message, &conditions, on);
         })?;
         json(StudioChatSendResult {
             conversation_id,
@@ -353,7 +358,10 @@ impl Core {
     ) -> Answer {
         let id = conversation_id(&params.conversation_id)?;
         let platform = self.platform_for(caller, params.scope)?;
-        let previous_read_at = platform.mark_read(&id).map_err(failed)?;
-        json(StudioConversationsReadResult { previous_read_at })
+        let state = platform.read_conversation(&id).map_err(failed)?;
+        json(StudioConversationsReadResult {
+            previous_read_at: state.last_read_at,
+            approval_level: state.approval_level.map(super::conditions::level_out),
+        })
     }
 }

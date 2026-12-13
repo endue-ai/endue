@@ -143,7 +143,9 @@ describe("the side of an agent's window (ADR 0411, FT-07)", () => {
     );
     press(empty.el, "[data-side-tab=home]");
     press(empty.el, "[data-panel=routines]");
-    expect(panel(empty.el)?.querySelector("[data-none]")?.textContent).toBe("Hand off something that repeats");
+    expect(panel(empty.el)?.querySelector("[data-none]")?.textContent).toBe(
+      "Hand off something that repeats",
+    );
 
     const { el, ctx, side } = await mounted();
     side.failing["studio.topics.list"] = "endue AI did not answer";

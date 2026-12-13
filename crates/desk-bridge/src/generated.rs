@@ -8212,6 +8212,8 @@ pub enum BridgeRequest {
     StudioChatAttach(StudioChatAttachRequest),
     StudioChatStop(StudioChatStopRequest),
     StudioChatAnswer(StudioChatAnswerRequest),
+    StudioAgentsModels(StudioAgentsModelsRequest),
+    StudioConversationsApproval(StudioConversationsApprovalRequest),
     StudioConversationsRead(StudioConversationsReadRequest),
     StudioWorkAccess(StudioWorkAccessRequest),
     StudioWorkList(StudioWorkListRequest),
@@ -15508,7 +15510,7 @@ pub struct StudioChatSendRequest {
     pub params: StudioChatSendParams,
 }
 
-/// Parameters of studio.chat.send: the person's line to the agent, into the conversation it names or a new one. messageId makes a repeated send safe. Only the shell may send: the person's own act in the agent's window. topicId makes a new conversation a thread of that topic.
+/// Parameters of studio.chat.send: the person's line to the agent, into the conversation it names or a new one. messageId makes a repeated send safe. Only the shell may send: the person's own act in the agent's window. topicId makes a new conversation a thread of that topic. model, environment, deviceId and outputFormat are the line's conditions as endue.ai's composer sets them; approvalLevel is the level a new conversation starts with (ADR 0730).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StudioChatSendParams {
@@ -15527,6 +15529,24 @@ pub struct StudioChatSendParams {
     pub text: String,
     #[serde(rename = "messageId")]
     pub message_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub model: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub environment: Option<StudioEnvironment>,
+    #[serde(rename = "deviceId", default, skip_serializing_if = "Option::is_none")]
+    pub device_id: Option<String>,
+    #[serde(
+        rename = "outputFormat",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub output_format: Option<StudioOutputFormat>,
+    #[serde(
+        rename = "approvalLevel",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub approval_level: Option<StudioApprovalLevel>,
     pub scope: StudioManagePermission,
 }
 
@@ -15609,7 +15629,7 @@ pub struct StudioConversationsReadParams {
     pub scope: StudioManagePermission,
 }
 
-/// Result of studio.conversations.read: when it was read before, where the new-messages line falls.
+/// Result of studio.conversations.read: when it was read before, where the new-messages line falls, and when the agent asks the person in it (none read is the default).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StudioConversationsReadResult {
@@ -15619,6 +15639,12 @@ pub struct StudioConversationsReadResult {
         skip_serializing_if = "Option::is_none"
     )]
     pub previous_read_at: Option<String>,
+    #[serde(
+        rename = "approvalLevel",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub approval_level: Option<StudioApprovalLevel>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -15982,6 +16008,96 @@ pub enum StudioWallVisibility {
     Visible,
     #[serde(rename = "hidden")]
     Hidden,
+}
+
+/// When the agent asks the person: ask (every time something leaves endue), auto (only when it matters; the default), allowAll (never, in this conversation alone).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum StudioApprovalLevel {
+    #[serde(rename = "ask")]
+    Ask,
+    #[serde(rename = "auto")]
+    Auto,
+    #[serde(rename = "allowAll")]
+    AllowAll,
+}
+
+/// Where the agent works on a request: a computer (workspace) or Chrome.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum StudioEnvironment {
+    #[serde(rename = "workspace")]
+    Workspace,
+    #[serde(rename = "chrome")]
+    Chrome,
+}
+
+/// What to make; none is the agent's own choice.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum StudioOutputFormat {
+    #[serde(rename = "document")]
+    Document,
+    #[serde(rename = "presentation")]
+    Presentation,
+    #[serde(rename = "spreadsheet")]
+    Spreadsheet,
+    #[serde(rename = "app")]
+    App,
+    #[serde(rename = "word")]
+    Word,
+    #[serde(rename = "pdf")]
+    Pdf,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioAgentsModelsRequest {
+    pub id: RequestId,
+    pub method: StudioAgentsModelsRequestMethod,
+    pub params: StudioAgentsModelsParams,
+}
+
+/// Parameters of studio.agents.models: the models an agent may use.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioAgentsModelsParams {
+    #[serde(rename = "agentId")]
+    pub agent_id: StudioAgentId,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.agents.models: the models, the agent's default first, and the default.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioAgentsModelsResult {
+    pub models: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioConversationsApprovalRequest {
+    pub id: RequestId,
+    pub method: StudioConversationsApprovalRequestMethod,
+    pub params: StudioConversationsApprovalParams,
+}
+
+/// Parameters of studio.conversations.approval: change when the agent asks the person in the conversation, from its next run. Only the shell may.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioConversationsApprovalParams {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: StudioAgentId,
+    #[serde(rename = "approvalLevel")]
+    pub approval_level: StudioApprovalLevel,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.conversations.approval: the level as it now stands.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioConversationsApprovalResult {
+    #[serde(rename = "approvalLevel")]
+    pub approval_level: StudioApprovalLevel,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -24449,6 +24565,22 @@ pub enum StudioWallRemoveRequestMethod {
     StudioWallRemove,
 }
 
+/// The `method` of [`StudioAgentsModelsRequest`]: always `"studio.agents.models"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioAgentsModelsRequestMethod {
+    #[default]
+    #[serde(rename = "studio.agents.models")]
+    StudioAgentsModels,
+}
+
+/// The `method` of [`StudioConversationsApprovalRequest`]: always `"studio.conversations.approval"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioConversationsApprovalRequestMethod {
+    #[default]
+    #[serde(rename = "studio.conversations.approval")]
+    StudioConversationsApproval,
+}
+
 /// The `method` of [`StudioDocumentsListRequest`]: always `"studio.documents.list"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum StudioDocumentsListRequestMethod {
@@ -25707,6 +25839,10 @@ pub const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://endue.ai/specs/bridge/v0/studio-community.schema.json",
         include_str!("../../../specs/bridge/v0/studio-community.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/studio-conditions.schema.json",
+        include_str!("../../../specs/bridge/v0/studio-conditions.schema.json"),
     ),
     (
         "https://endue.ai/specs/bridge/v0/studio-document-types.schema.json",

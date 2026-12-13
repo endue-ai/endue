@@ -337,6 +337,23 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ChannelPairingList" }
         default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/models:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+    get:
+      operationId: getAgentModels
+      tags: [agents]
+      summary: The models the agent may use, as endue.ai's composer lists them
+      description: >-
+        The account's list, or the space's for a space's agent, and its default. Bare or in a data
+        envelope; a list the desk cannot read is none.
+      responses:
+        "200":
+          description: The agent's models.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentModels" }
+        default: { $ref: "#/components/responses/Error" }
   /api/v1/agents/{agent_id}/os-devices:
     parameters:
       - $ref: "#/components/parameters/AgentId"
@@ -678,6 +695,29 @@ paths:
       responses:
         "200":
           description: The conversation, in a success envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ConversationEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+    patch:
+      operationId: updateConversation
+      tags: [conversations]
+      summary: Change when the agent asks the person in this conversation
+      description: >-
+        The approval level takes effect from the next run; a card already shown stays as it is.
+      parameters:
+        - name: conversation_id
+          in: path
+          required: true
+          schema: { $ref: "#/components/schemas/ConversationIdentifier" }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ConversationPatch" }
+      responses:
+        "200":
+          description: The conversation as it now stands, in a success envelope.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/ConversationEnvelope" }
@@ -1191,7 +1231,7 @@ components:
       properties:
         agent_id: { $ref: "#/components/schemas/ConversationIdentifier" }
         title: { type: string, maxLength: 60 }
-        approval_level: { const: ask }
+        approval_level: { $ref: "#/components/schemas/ApprovalLevel" }
         topic_id: { $ref: "#/components/schemas/ConversationIdentifier" }
       required: [agent_id]
       additionalProperties: false
@@ -1218,11 +1258,17 @@ components:
     AgentConversationTurn:
       description: >-
         A text turn (content), or the person's answer to the question the run stopped on
-        (interaction_response), never both.
+        (interaction_response), never both. A text turn may carry the conditions endue.ai's
+        composer sets: the model, where the agent works (environment, device_id) and what to make
+        (output_format).
       type: object
       properties:
         agent_id: { $ref: "#/components/schemas/ConversationIdentifier" }
         content: { type: string, minLength: 1, maxLength: 8000 }
+        model: { type: string, minLength: 1, maxLength: 200 }
+        environment: { enum: [workspace, chrome] }
+        device_id: { type: string, minLength: 1, maxLength: 128 }
+        output_format: { enum: [document, presentation, spreadsheet, app, word, pdf] }
         interaction_response: { $ref: "#/components/schemas/InteractionResponse" }
         client_message_id: { $ref: "#/components/schemas/ConversationIdentifier" }
         stream: { const: true }
@@ -1302,8 +1348,35 @@ components:
             id: { $ref: "#/components/schemas/ConversationIdentifier" }
             agent_id: { $ref: "#/components/schemas/ConversationIdentifier" }
             last_read_at: { type: ["string", "null"], format: date-time }
+            approval_level: { $ref: "#/components/schemas/ApprovalLevel" }
           required: [id, agent_id]
       required: [success, data]
+    ApprovalLevel:
+      description: >-
+        When the agent asks the person: ask (every time something leaves endue), auto (only when it
+        matters; the default), allow_all (never, in this conversation alone).
+      enum: [ask, auto, allow_all]
+    ConversationPatch:
+      type: object
+      properties:
+        approval_level: { $ref: "#/components/schemas/ApprovalLevel" }
+      required: [approval_level]
+      additionalProperties: false
+    AgentModels:
+      description: The models an agent may use and its default; bare, or as data in an envelope.
+      type: object
+      properties:
+        data:
+          type: object
+          properties:
+            scope: { enum: [account, space] }
+            space_id: { type: ["string", "null"] }
+            enabled_models: { type: array, maxItems: 100, items: { type: string, minLength: 1 } }
+            default_model: { type: string }
+        scope: { enum: [account, space] }
+        space_id: { type: ["string", "null"] }
+        enabled_models: { type: array, maxItems: 100, items: { type: string, minLength: 1 } }
+        default_model: { type: string }
     EmptyRequest:
       type: object
       additionalProperties: false

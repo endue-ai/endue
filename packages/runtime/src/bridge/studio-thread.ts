@@ -7,12 +7,16 @@
  */
 import type {
   StudioQuestion as QuestionCard,
+  StudioApprovalLevel,
   StudioChatEventData,
   StudioConversation,
   StudioMessage,
   StudioWork,
 } from "@endue-ai/bridge";
-import type { StudioReply, StudioThreadBridge } from "./types";
+import type { StudioLine, StudioReply, StudioThreadBridge } from "./types";
+
+/** The models every sample agent may use, its default first (ADR 0730). */
+const MODELS = ["anthropic/claude-sonnet-4.5", "openai/gpt-5.1", "google/gemini-3-pro"];
 
 /** A run a test holds open and drives. */
 export interface HeldRun {
@@ -43,6 +47,10 @@ export interface ThreadStub {
   stopped: string[];
   /** The answers given, oldest first; each starts a run as a send does. */
   answers: StudioReply[];
+  /** Each conversation's approval level as the composer set it (ADR 0730). */
+  levels: Record<string, StudioApprovalLevel>;
+  /** The lines sent, with their conditions, oldest first. */
+  lines: StudioLine[];
   /** Give a conversation the stub did not start with (a topic's thread) its sample messages. */
   seed(conversation: StudioConversation): void;
 }
@@ -104,6 +112,8 @@ export function threadStub(conversations: StudioConversation[], now: () => numbe
   const listeners = new Set<(event: StudioChatEventData) => void>();
   const stopped: string[] = [];
   const answers: StudioReply[] = [];
+  const levels: Record<string, StudioApprovalLevel> = {};
+  const lines: StudioLine[] = [];
   const open = new Map<string, HeldRun & { stop(): void }>();
   let holding = false;
   let held: HeldRun | undefined;
@@ -185,7 +195,9 @@ export function threadStub(conversations: StudioConversation[], now: () => numbe
       const page = all.slice(Math.max(0, end - 30), Math.max(0, end));
       return { messages: structuredClone(page).reverse(), hasMore: end > 30 };
     },
-    async send({ agentId, conversationId, text, topicId }) {
+    async send(line) {
+      lines.push(structuredClone(line));
+      const { agentId, conversationId, text, topicId } = line;
       const id = conversationId ?? `cnv_new_${++count}`;
       if (!conversationId) {
         const at = iso(now());
@@ -202,6 +214,7 @@ export function threadStub(conversations: StudioConversation[], now: () => numbe
           updatedAt: at,
         });
         messages[id] = [];
+        if (line.approvalLevel) levels[id] = line.approvalLevel;
       }
       messages[id]?.push({ id: `msg_stub_${++count}`, role: "user", text, createdAt: iso(now()) });
       queueMicrotask(() => {
@@ -231,7 +244,18 @@ export function threadStub(conversations: StudioConversation[], now: () => numbe
     async read(conversationId) {
       const previous = readAt[conversationId];
       readAt[conversationId] = iso(now());
-      return previous;
+      const level = levels[conversationId];
+      return {
+        ...(previous ? { previousReadAt: previous } : {}),
+        ...(level ? { approvalLevel: level } : {}),
+      };
+    },
+    async models() {
+      return { models: [...MODELS], default: MODELS[0] };
+    },
+    async approval(conversationId, level) {
+      levels[conversationId] = level;
+      return level;
     },
     onEvent(listener) {
       listeners.add(listener);
@@ -245,6 +269,8 @@ export function threadStub(conversations: StudioConversation[], now: () => numbe
     readAt,
     stopped,
     answers,
+    levels,
+    lines,
     hold: () => {
       holding = true;
     },

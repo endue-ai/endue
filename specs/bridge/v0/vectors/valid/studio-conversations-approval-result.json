@@ -1,0 +1,5 @@
+{
+  "target": "StudioConversationsApprovalResult",
+  "description": "the level as it now stands",
+  "instance": { "approvalLevel": "ask" }
+}

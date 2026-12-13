@@ -25,6 +25,8 @@ import { studioBoard } from "./board-model";
 import { agentFront, dotOf } from "./model";
 import { actions, avatar, notice, type Page, readLine, text } from "./parts";
 import { composer } from "./thread/composer";
+import { plainConditions } from "./thread/conditions";
+import type { ConditionsPort } from "./thread/conditions-view";
 import { threadControl } from "./thread/controller";
 import { agentConversations, sideRows } from "./thread/side";
 import { sideControl } from "./thread/side-lists";
@@ -79,26 +81,51 @@ export function endueAgentBody(ctx: ShellCtx, id: string): Mounted {
     return conversation ? agentConversationPage(id, conversation) : undefined;
   };
   const openAgent = () => void openOnWeb(ctx, agentHome(id)).catch(() => undefined);
-  const input = composer(ctx, {
-    send: (line) => {
-      const t = control?.thread();
-      const topic = t && !t.conversationId ? t.topicId : undefined;
-      void control?.send(line).then(() => {
+  const input = composer(
+    ctx,
+    {
+      send: (line) => {
+        const t = control?.thread();
+        const topic = t && !t.conversationId ? t.topicId : undefined;
+        void control?.send(line).then(() => {
+          pin();
+          if (topic) lists?.made(topic);
+        });
         pin();
-        if (topic) lists?.made(topic);
-      });
-      pin();
+      },
+      stop: () => void control?.stop(),
+      openWeb: () => {
+        const page = webPage();
+        if (page) void openOnWeb(ctx, page).catch(() => undefined);
+      },
+      copyLink: () => {
+        const page = webPage();
+        if (page) void navigator.clipboard?.writeText(page).catch(() => undefined);
+      },
     },
-    stop: () => void control?.stop(),
-    openWeb: () => {
-      const page = webPage();
-      if (page) void openOnWeb(ctx, page).catch(() => undefined);
-    },
-    copyLink: () => {
-      const page = webPage();
-      if (page) void navigator.clipboard?.writeText(page).catch(() => undefined);
-    },
-  });
+    thread ? conditionsPort() : undefined,
+  );
+  /** The composer's request conditions (ADR 0730): the thread's, and the devices Studio read. */
+  function conditionsPort(): ConditionsPort {
+    const redraw = () => input.conditionsChanged();
+    return {
+      get: () => control?.conditions.get() ?? plainConditions(),
+      models: () => control?.conditions.models() ?? { models: [] },
+      devices: () => {
+        const read = ctx.store.get().endue.facets[id];
+        return read?.state === "ready" ? read.value.devices : [];
+      },
+      set: (next) => {
+        control?.conditions.set(next);
+        redraw();
+      },
+      level: (level) => {
+        void control?.conditions.level(level).then(redraw);
+        redraw();
+      },
+      failure: () => control?.conditions.failure() ?? "",
+    };
+  }
   const lists = ctx.bridge.studio?.side
     ? sideControl(
         ctx.bridge.studio.side,

@@ -16,6 +16,7 @@ mod agents;
 mod board;
 mod catalog;
 mod chat;
+mod conditions;
 mod connectors;
 mod decisions;
 mod error;
@@ -52,6 +53,9 @@ mod work;
 pub use agents::Switch;
 pub use board::MEMORIES;
 pub use chat::{ChatConversation, ChatDone, ChatState, ChatTurn};
+pub use conditions::{
+    AgentModels, ApprovalLevel, Conditions, ConversationState, Environment, MAX_MODELS,
+};
 pub use connectors::{Answer, Connectors, KEY_REFUSED, RateLimit};
 pub use decisions::DECISION_WAIT;
 pub use error::{DEFAULT_WAIT_SECS, ErrorKind, PlatformError, Result, SIGN_IN};

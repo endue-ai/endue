@@ -57,6 +57,9 @@ pub(super) fn answer(state: &mut State, seen: &Seen, parts: &[&str]) -> Option<A
             state
                 .chat_conversations
                 .insert(id.clone(), agent.to_owned());
+            if let Some(level) = seen.body["approval_level"].as_str() {
+                state.levels.insert(id.clone(), level.to_owned());
+            }
             data(json!({ "id": id, "agent_id": agent }))
         }
         ["api", "v1", "spaces", space, "conversation"] => {
@@ -91,7 +94,21 @@ fn one(state: &mut State, seen: &Seen, conversation: &str, rest: &[&str]) -> Opt
                 .cloned()
                 .unwrap_or_else(|| json!({ "id": conversation, "agent_id": agent }));
             row["last_read_at"] = json!(state.read_at.get(conversation));
+            if let Some(level) = state.levels.get(conversation) {
+                row["approval_level"] = json!(level);
+            }
             success(row)
+        }
+        ("PATCH", []) => {
+            let agent = state.agent_of(conversation)?;
+            let level = seen.body["approval_level"].as_str().unwrap_or_default();
+            if !["ask", "auto", "allow_all"].contains(&level) {
+                return Some(error(400, "VALIDATION_ERROR", "Unknown approval level"));
+            }
+            state
+                .levels
+                .insert(conversation.to_owned(), level.to_owned());
+            success(json!({ "id": conversation, "agent_id": agent, "approval_level": level }))
         }
         ("GET", ["messages"]) if known(state) => messages(state, seen, conversation),
         ("POST", ["read"]) if known(state) => {
