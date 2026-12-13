@@ -204,6 +204,18 @@ export function mountTaskPanel(root: HTMLElement, ctx: ShellCtx): () => void {
   };
 
   draw();
+  // The rail grows as its tiles arrive, and with the theme's sizes: the button keeps its place
+  // over it. What the rail draws is heard at once, so no frame shows the button where it was.
+  const railNow = root.querySelector<HTMLElement>(":scope > .rail");
+  const watchers =
+    railNow && typeof ResizeObserver === "function"
+      ? [new MutationObserver(() => draw()), new ResizeObserver(() => draw())]
+      : [];
+  const [drawn, sized] = watchers;
+  if (railNow) {
+    drawn?.observe(railNow, { childList: true, subtree: true });
+    sized?.observe(railNow);
+  }
   // Its elapsed times move once a second while it is out and something runs.
   const tick = setInterval(() => {
     const s = ctx.store.get();
@@ -229,6 +241,7 @@ export function mountTaskPanel(root: HTMLElement, ctx: ShellCtx): () => void {
   return () => {
     clearInterval(tick);
     clearTimeout(hiding);
+    for (const watcher of watchers) watcher.disconnect();
     offCommand();
     for (const off of offs) off();
     delete root.dataset.taskPanel;
