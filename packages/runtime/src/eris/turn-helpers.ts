@@ -3,7 +3,8 @@
  * task with the agent's name, how the task stands and, once it ends, its reply or why it did not
  * finish, and the agent's conversation. The rows follow the store, so the card says what the work
  * is now even after her answer ended (it said the tasks were queued). The star marks a task an
- * agent is at; a task that waits for the person or failed says so in words first.
+ * agent is at; a task that waits for the person or failed says so in words first. Each row leads
+ * with the agent's face, the one its moon round her shows (`faces.ts`).
  */
 import type { Language } from "@endue-ai/bridge";
 import { h, render } from "../shell/dom";
@@ -41,6 +42,8 @@ export function mountTurnHelpers(
   lang: () => Language,
   /** Open an endue agent's conversation. */
   open: (url: string) => void,
+  /** The face of the agent a task went to; none leaves the row without one. */
+  face?: (row: Helper) => Node,
 ): TurnHelpers {
   const tr = (key: Key) => erisText(lang(), key);
   const el = h("ul", { class: "turn-helpers", hidden: true });
@@ -63,6 +66,7 @@ export function mountTurnHelpers(
             "li",
             { class: "turn-helper", "data-job": row.id, "data-state": row.state },
             h("span", { class: "turn-mark", "aria-hidden": "true" }),
+            face ? face(row) : h("span", { class: "turn-helper-noface", "aria-hidden": "true" }),
             h(
               "span",
               { class: "turn-helper-head" },

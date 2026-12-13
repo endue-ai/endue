@@ -289,6 +289,49 @@ describe("the turn card", () => {
     expect(q(".turn-helpers")?.hidden).toBe(true);
   });
 
+  it("each_row_of_handed_work_leads_with_its_agents_face", () => {
+    const faces: string[] = [];
+    const c = mountTurnCard(
+      document,
+      () => "en",
+      () => 0,
+      actions,
+      undefined,
+      (row) => {
+        faces.push(row.agent);
+        const face = document.createElement("span");
+        face.className = "eris-face";
+        face.textContent = row.name.slice(0, 1);
+        return face;
+      },
+    );
+    document.body.append(c.el);
+    c.begin("Say hello to my agents");
+    const hand = tool("c1", "desk.eris.delegate", "desk", "Delegate work");
+    c.step(hand);
+    c.step(result(hand));
+    const job = (agent: string, name: string): Helper => ({
+      id: `batch-1-${agent}`,
+      batch: "batch-1",
+      source: "endue",
+      agent,
+      task: "Hello",
+      name,
+      state: "running",
+      text: "",
+    });
+    c.work([job("hw", "Hardware"), job("hk", "Hacker")]);
+    const shown = [...c.el.querySelectorAll(".turn-helper")].map((li) => [
+      li.querySelector(".eris-face")?.textContent,
+      li.querySelector("strong")?.textContent,
+    ]);
+    expect(shown).toEqual([
+      ["H", "Hardware"],
+      ["H", "Hacker"],
+    ]);
+    expect(faces).toEqual(["hw", "hk"]);
+  });
+
   it("the_card_is_announced_once_per_state_change", () => {
     const { c, q } = card();
     const told: string[] = [];

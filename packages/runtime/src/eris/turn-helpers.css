@@ -13,7 +13,7 @@
 .turn-helpers[hidden] { display: none; }
 .turn-helper {
   display: grid;
-  grid-template-columns: var(--space-4) 1fr auto;
+  grid-template-columns: var(--space-4) auto 1fr auto;
   align-items: center;
   column-gap: var(--space-2);
   padding: var(--space-1) var(--space-2);
@@ -23,15 +23,18 @@
 .turn-helper-head { display: flex; gap: var(--space-2); min-width: 0; }
 .turn-helper-head strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .turn-helper-state { color: var(--desk-text-muted); white-space: nowrap; }
+.turn-helper .eris-face { width: 24px; height: 24px; }
+.turn-helper .eris-face > svg { width: 14px; height: 14px; }
+.turn-helper-noface { width: 0; }
 .turn-helper-note {
-  grid-column: 2 / -1;
+  grid-column: 3 / -1;
   margin: 0;
   color: var(--desk-text-muted);
   line-height: 1.45;
   overflow-wrap: anywhere;
   user-select: text;
 }
-.turn-helper > .turn-row-act { grid-column: 3; grid-row: 1; }
+.turn-helper > .turn-row-act { grid-column: 4; grid-row: 1; }
 .turn-helper[data-state="running"] .turn-mark {
   background: var(--desk-star);
   clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);

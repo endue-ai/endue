@@ -85,6 +85,8 @@ export function mountTurnCard(
   act: TurnActions,
   /** Where a change is said politely; by default a live region of the card's own. */
   announce?: (text: string) => void,
+  /** The face of the agent a delegated task went to (`turn-helpers.ts`). */
+  face?: (row: Helper) => Node,
 ): TurnCard {
   const tr = (key: Key, vars?: Record<string, string | number>) => {
     let text = erisText(lang(), key);
@@ -96,7 +98,7 @@ export function mountTurnCard(
   const line = h("p", { class: "turn-line" }, label, " ", words);
   const rows = h("ul", { class: "turn-rows", "aria-label": tr("turn.rows"), hidden: true });
   const answer = h("div", { class: "turn-answer", hidden: true });
-  const helpers = mountTurnHelpers(lang, (url) => act.openConversation(url));
+  const helpers = mountTurnHelpers(lang, (url) => act.openConversation(url), face);
   const checks = mountTurnChecked(lang);
   // The working line: the star (she is at work), how long, and Stop. It goes when the turn ends.
   const status = h("span", { class: "turn-working-text" });
