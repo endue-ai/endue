@@ -47,6 +47,9 @@ impl CompositorWindow {
         if focused {
             self.render.resume();
             self.follow_display();
+        } else {
+            // Another app in front gets its pointer back (`zoom.rs`).
+            self.pan_let_go();
         }
         let fps = if focused { 60 } else { 30 };
         for (surface, _, _) in self.hosted.surfaces().made() {

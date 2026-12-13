@@ -119,3 +119,38 @@ fn at_100_the_window_is_drawn_as_before() {
         ("main.endue-notes", Vec2::new(10.0, 14.0))
     );
 }
+
+#[test]
+fn a_middle_pan_moves_the_canvas_by_each_move_once_past_a_click() {
+    use super::MiddlePan;
+    use desk_wm::Offset;
+    let mut pan = MiddlePan::new();
+    let at = Offset::new(10.0, 20.0);
+    // Under the click's reach, nothing pans: a release now is a click.
+    assert_eq!(pan.moved(1.0, 1.0, "1", at, 1.0), None);
+    assert_eq!(pan.moved(1.0, 0.0, "1", at, 1.0), None);
+    assert!(!pan.started);
+    // Past it, the canvas takes every move so far, then each move as it comes.
+    assert_eq!(
+        pan.moved(2.0, 1.0, "1", at, 1.0),
+        Some(Offset::new(14.0, 22.0))
+    );
+    assert!(pan.started);
+    // From its own pan, not the one rounded to device pixels.
+    let rounded = Offset::new(14.0, 22.0);
+    assert_eq!(
+        pan.moved(0.25, -0.5, "1", rounded, 1.0),
+        Some(Offset::new(14.25, 21.5))
+    );
+    // On a canvas zoomed to 50%, a point of the mouse is two of the canvas.
+    assert_eq!(
+        pan.moved(1.0, 1.0, "1", rounded, 0.5),
+        Some(Offset::new(16.25, 23.5))
+    );
+    // Another desktop in front: from its own pan.
+    let other = Offset::new(-100.0, 0.0);
+    assert_eq!(
+        pan.moved(5.0, 0.0, "2", other, 1.0),
+        Some(Offset::new(-95.0, 0.0))
+    );
+}
