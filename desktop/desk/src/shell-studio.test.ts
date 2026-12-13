@@ -275,6 +275,41 @@ describe("studio for the shell (ADR 0129)", () => {
     });
   });
 
+  test("a conversation's words are found and its messages pinned (ADR 0750)", async () => {
+    const match = { messageId: "msg_2", snippet: "the dentist", spans: [{ start: 4, end: 11 }] };
+    const pin = {
+      messageId: "msg_2",
+      role: "assistant" as const,
+      text: "the dentist",
+      pinnedAt: "2026-12-13T00:00:00Z",
+      removed: false,
+    };
+    const { studio, calls } = setup({
+      "studio.messages.find": () => ({ matches: [match], truncated: false }),
+      "studio.messages.pin": ({ pinned }: { pinned: boolean }) =>
+        pinned ? { pinnedAt: pin.pinnedAt } : {},
+      "studio.messages.pins": () => ({ pins: [pin] }),
+    });
+    const thread = studio.thread;
+    if (!thread?.find || !thread.pin || !thread.pins) throw new Error("no find or pins");
+    expect(await thread.find("cnv_1", "dentist")).toEqual({ matches: [match], truncated: false });
+    expect(await thread.pin("cnv_1", "msg_2", true)).toBe(pin.pinnedAt);
+    expect(await thread.pin("cnv_1", "msg_2", false)).toBeUndefined();
+    expect(await thread.pins("cnv_1")).toEqual([pin]);
+    expect(calls().map((c) => c.method)).toEqual([
+      "studio.messages.find",
+      "studio.messages.pin",
+      "studio.messages.pin",
+      "studio.messages.pins",
+    ]);
+    expect(calls()[1]?.params).toEqual({
+      conversationId: "cnv_1",
+      messageId: "msg_2",
+      pinned: true,
+      scope: STUDIO,
+    });
+  });
+
   test("the inspector reads an agent's files and sets its wallpaper (ADR 0748)", async () => {
     const file = { id: "art_1", name: "report.md", updatedAt: "2026-12-13T00:00:00Z" };
     const { studio, calls } = setup({

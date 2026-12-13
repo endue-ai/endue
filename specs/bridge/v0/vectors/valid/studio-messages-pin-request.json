@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "pin one of the agent's messages",
+  "instance": {
+    "id": 92,
+    "method": "studio.messages.pin",
+    "params": {
+      "conversationId": "cnv_fixture",
+      "messageId": "msg_2",
+      "pinned": true,
+      "scope": { "permission": "studio:manage" }
+    }
+  }
+}

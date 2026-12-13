@@ -1,0 +1,26 @@
+{
+  "target": "ConversationSearchEnvelope",
+  "description": "every match in one conversation, in reading order, the words marked in each snippet",
+  "instance": {
+    "success": true,
+    "data": {
+      "items": [
+        {
+          "conversation_id": "cnv_1",
+          "message_id": "msg_2",
+          "snippet": "…the dentist on Friday at 3…",
+          "highlights": [[4, 11]],
+          "matched_in": "content"
+        },
+        {
+          "conversation_id": "cnv_1",
+          "message_id": "msg_9",
+          "snippet": "Moved the dentist to Monday.",
+          "highlights": [[10, 17]],
+          "matched_in": "content"
+        }
+      ],
+      "truncated": false
+    }
+  }
+}

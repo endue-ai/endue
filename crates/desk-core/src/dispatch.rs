@@ -274,6 +274,9 @@ impl Core {
             R::StudioGoalsAck(r) => (r.id, self.studio_goals_job(caller, r.params, GoalAct::Ack)),
             R::StudioGoalsDefinition(r) => (r.id, self.studio_goals_definition(caller, r.params)),
             R::StudioGoalsDecide(r) => (r.id, self.studio_goals_decide(caller, r.params)),
+            R::StudioMessagesFind(r) => (r.id, self.studio_messages_find(caller, r.params)),
+            R::StudioMessagesPin(r) => (r.id, self.studio_messages_pin(caller, r.params)),
+            R::StudioMessagesPins(r) => (r.id, self.studio_messages_pins(caller, r.params)),
             R::StudioConversationsRead(r) => {
                 (r.id, self.studio_conversations_read(caller, r.params))
             }

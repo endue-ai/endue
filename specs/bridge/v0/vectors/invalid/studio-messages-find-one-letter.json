@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "find takes at least two characters",
+  "instance": {
+    "id": 91,
+    "method": "studio.messages.find",
+    "params": {
+      "conversationId": "cnv_fixture",
+      "query": "d",
+      "scope": { "permission": "studio:manage" }
+    }
+  }
+}

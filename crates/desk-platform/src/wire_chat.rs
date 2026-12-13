@@ -60,6 +60,9 @@ pub struct MessageRow {
     pub metadata: RowMetadata,
     #[serde(default, deserialize_with = "lenient")]
     pub interaction: Option<RowInteraction>,
+    /// When the person pinned it (ADR 0750); none while it is not.
+    #[serde(default, deserialize_with = "text")]
+    pub pinned_at: Option<String>,
     #[serde(default, deserialize_with = "text")]
     pub created_at: Option<String>,
 }

@@ -16,6 +16,7 @@ mod chat;
 mod community;
 mod conditions;
 mod documents;
+mod find;
 mod goals;
 pub(crate) use goals::GoalAct;
 mod knowledge;

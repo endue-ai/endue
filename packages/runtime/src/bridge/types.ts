@@ -37,8 +37,10 @@ import type {
   StudioMemoriesCreateParams,
   StudioMemoriesListResult,
   StudioMemoryItem,
+  StudioMessagesFindResult,
   StudioMessagesListResult,
   StudioOutputsListResult,
+  StudioPinnedMessage,
   StudioPrompt,
   StudioRoutinesListResult,
   StudioSideSection,
@@ -263,6 +265,12 @@ export interface StudioThreadBridge {
   models?(agentId: string): Promise<StudioAgentsModelsResult>;
   /** Change when the agent asks the person in the conversation (ADR 0730); the level now. */
   approval?(conversationId: string, level: StudioApprovalLevel): Promise<StudioApprovalLevel>;
+  /** Every match of `query` in the conversation, in reading order (ADR 0750); absent on an older host. */
+  find?(conversationId: string, query: string): Promise<StudioMessagesFindResult>;
+  /** Pin or unpin a message (ADR 0750); when it was pinned, none once it is not. */
+  pin?(conversationId: string, messageId: string, pinned: boolean): Promise<string | undefined>;
+  /** The conversation's pinned messages, the first pinned first (ADR 0750). */
+  pins?(conversationId: string): Promise<StudioPinnedMessage[]>;
   /** Hear each step of the runs this shell sent or attached to; returns the unsubscribe. */
   onEvent(listener: (event: StudioChatEventData) => void): () => void;
 }

@@ -146,7 +146,7 @@
       "additionalProperties": false
     },
     "StudioMessage": {
-      "description": "One message of a conversation as the thread shows it: the person's or the agent's text, when, for an answer the run and its work, and the question it stopped the run on (answered or not; text may then be empty).",
+      "description": "One message of a conversation as the thread shows it: the person's or the agent's text, when, for an answer the run and its work, and the question it stopped the run on (answered or not; text may then be empty), and when the person pinned it.",
       "type": "object",
       "properties": {
         "id": {
@@ -179,6 +179,11 @@
           "type": "integer",
           "minimum": 1,
           "maximum": 100
+        },
+        "pinnedAt": {
+          "description": "When the person pinned it (ADR 0750); absent while it is not.",
+          "type": "string",
+          "format": "date-time"
         }
       },
       "required": ["id", "role", "text", "createdAt"],

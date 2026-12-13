@@ -244,6 +244,7 @@ impl Core {
                     work: m.work.map(work),
                     question: m.question.map(super::answer::question),
                     attachments: (m.attachments > 0).then(|| u64::from(m.attachments)),
+                    pinned_at: m.pinned_at,
                 })
             })
             .take(100)

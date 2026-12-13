@@ -13,6 +13,7 @@ import type {
   StudioMessage,
   StudioWork,
 } from "@endue-ai/bridge";
+import { findAndPins } from "./studio-thread-find";
 import type { StudioLine, StudioReply, StudioThreadBridge } from "./types";
 
 /** The models every sample agent may use, its default first (ADR 0730). */
@@ -261,6 +262,7 @@ export function threadStub(conversations: StudioConversation[], now: () => numbe
       listeners.add(listener);
       return () => listeners.delete(listener);
     },
+    ...findAndPins(messages, () => iso(now())),
   };
 
   return {

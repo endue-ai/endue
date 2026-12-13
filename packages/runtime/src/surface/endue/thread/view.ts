@@ -23,6 +23,8 @@ export interface RowsOptions {
   failure: string;
   /** Answer an agent's question in the window (ADR 0729); without it, a question sends to endue.ai. */
   ask?: AskOptions;
+  /** Pin or unpin a message (ADR 0750); without it, messages have no pin. */
+  pin?(m: StudioMessage): void;
 }
 
 function workBox(
@@ -140,12 +142,44 @@ function needsCallout(ctx: ShellCtx, message: string | undefined, o: RowsOptions
   );
 }
 
-function message(ctx: ShellCtx, m: StudioMessage, o: RowsOptions, waits = false): HTMLElement {
-  const time = h(
-    "time",
-    { class: "thread-time", datetime: m.createdAt },
-    when(ctx.store.get().lang, m.createdAt, ctx.wall()),
+/** A message's time, its pinned mark and its Pin or Unpin (ADR 0750). */
+function meta(ctx: ShellCtx, m: StudioMessage, o: RowsOptions): HTMLElement {
+  return h(
+    "div",
+    { class: "thread-meta" },
+    m.pinnedAt
+      ? h(
+          "span",
+          { class: "thread-pinned", "data-pinned": "" },
+          icon("pin", 12),
+          text(ctx, "pinMark"),
+        )
+      : null,
+    h(
+      "time",
+      { class: "thread-time", datetime: m.createdAt },
+      when(ctx.store.get().lang, m.createdAt, ctx.wall()),
+    ),
+    o.pin
+      ? h(
+          "button",
+          {
+            class: "icon-button thread-pin-toggle",
+            type: "button",
+            "aria-label": text(ctx, m.pinnedAt ? "pinUnpin" : "pinPin"),
+            title: text(ctx, m.pinnedAt ? "pinUnpin" : "pinPin"),
+            "aria-pressed": m.pinnedAt ? "true" : "false",
+            "data-action": "pin-message",
+            onClick: () => o.pin?.(m),
+          },
+          icon("pin", 12),
+        )
+      : null,
   );
+}
+
+function message(ctx: ShellCtx, m: StudioMessage, o: RowsOptions, waits = false): HTMLElement {
+  const time = meta(ctx, m, o);
   if (m.role === "user")
     return h(
       "li",

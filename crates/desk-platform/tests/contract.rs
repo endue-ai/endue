@@ -198,6 +198,10 @@ fn valid_answers_read_into_the_client_types() {
                 reads::<Envelope<Vec<desk_platform::KnowledgeDocument>>>(vector);
             }
             "ArtifactListEnvelope" => reads::<Envelope<Vec<desk_platform::AgentFile>>>(vector),
+            "ConversationSearchEnvelope" => reads::<Envelope<desk_platform::Found>>(vector),
+            "MessagePinListEnvelope" => every_row::<desk_platform::PinnedMessage>(vector),
+            // A pin's answer: read in `find.rs`, checked in `tests/find.rs`.
+            "MessagePinEnvelope" => {}
             "GoalDraftJobEnvelope" => reads::<Envelope<desk_platform::GoalJob>>(vector),
             "GoalDraftJobListEnvelope" => reads::<Envelope<Vec<desk_platform::GoalJob>>>(vector),
             "GoalDefinitionEnvelope" => reads::<Envelope<desk_platform::GoalDefinition>>(vector),

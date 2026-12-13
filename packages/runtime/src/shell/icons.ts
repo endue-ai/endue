@@ -40,6 +40,7 @@ const PATHS: Record<string, string> = {
   check: "M5 12.5l4.5 4.5L19 7",
   panel: "M4 5h16v14H4zM9 5v14M13 10h4M13 14h4",
   "chevron-down": "M6 9l6 6 6-6",
+  "chevron-up": "M6 15l6-6 6 6",
   // An endue agent's Studio board (ADR 0232): the ways in, what it reaches, its traits and tools.
   chat: "M3 20.5h11.9A9 9 0 1 0 4.9 17.5z",
   channel: "M4 5h10v7H8l-3 3v-3H4zM10 15v2h6l3 3v-3h1v-7h-3",

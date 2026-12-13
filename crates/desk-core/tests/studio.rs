@@ -24,6 +24,8 @@ mod conditions;
 mod documents;
 #[path = "studio/faces.rs"]
 mod faces;
+#[path = "studio/find.rs"]
+mod find;
 #[path = "studio/goals.rs"]
 mod goals;
 #[path = "studio/knowledge.rs"]

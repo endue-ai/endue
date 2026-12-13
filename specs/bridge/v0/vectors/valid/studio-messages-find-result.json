@@ -1,0 +1,19 @@
+{
+  "target": "StudioMessagesFindResult",
+  "description": "two matches in reading order, the words marked",
+  "instance": {
+    "matches": [
+      {
+        "messageId": "msg_2",
+        "snippet": "…the dentist on Friday at 3…",
+        "spans": [{ "start": 4, "end": 11 }]
+      },
+      {
+        "messageId": "msg_9",
+        "snippet": "Moved the dentist to Monday.",
+        "spans": [{ "start": 10, "end": 17 }]
+      }
+    ],
+    "truncated": false
+  }
+}
