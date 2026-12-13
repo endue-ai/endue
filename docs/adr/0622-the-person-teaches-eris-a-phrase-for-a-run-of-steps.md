@@ -89,4 +89,5 @@ and say "전부 멈춰" during a run.
 ## More Information
 
 Hands-free `Learned` phrases (desk-handsfree, from memory lessons) are unchanged and run before
-protocols for spoken lines when they match. Undo of a run's steps is #1316.
+protocols for spoken lines when they match. "되돌려" right after a run takes its steps back as one
+(ADR 0655, #1395).

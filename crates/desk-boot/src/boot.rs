@@ -153,6 +153,9 @@ pub fn boot(input: BootInput) -> Booted {
     if let Some(speech) = desk_sys::speech::os() {
         core = core.with_speech(Arc::from(speech));
     }
+    // Whose voice a line is (ADR 0613): the speaker model the person said yes to in Settings, read
+    // from the data folder at the point of use. Nothing loads until a voice is learned or checked.
+    core = core.with_speaker(Arc::new(desk_speaker::Installed::here()));
     // The camera's hands for hand gestures (ADR 0510): Vision on macOS, none elsewhere yet. Nothing
     // opens the camera or asks the OS until the runtime starts tracking.
     if let Some(tracker) = desk_sys::hands::os() {

@@ -1,0 +1,10 @@
+{
+  "erisCard.cmdCard": "Eris · Show a card",
+  "erisCard.cmdKeep": "Eris · Keep the last card as a view",
+  "erisCard.cmdRemove": "Eris · Remove a kept card's view",
+  "erisCard.label": "Eris's card",
+  "erisCard.untitled": "Eris's card",
+  "erisCard.hint": "Say “keep it” to keep this as a view.",
+  "erisCard.kept": "Eris kept the card as a view: {where}",
+  "erisCard.undo": "Undo"
+}

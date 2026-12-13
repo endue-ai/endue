@@ -4,7 +4,8 @@
  * MIN_DB..MAX_DB, into the nine sound bands), so she shows the input level while she listens, and
  * the core's on-device recogniser turns the capture into words (`transcribe`, ADR 0406): the words
  * so far while she listens, the final words when she stops. With the cloud voice on, endue AI's
- * words for the whole turn come first when they come in time (`cloud-ear.ts`, ADR 0515).
+ * words for the whole turn come first when they come in time (`cloud-ear.ts`, ADR 0515). The
+ * line's audio stays in memory, 16 kHz, for the voice check of a spoken approval (ADR 0613).
  */
 import type { AudioLang } from "@endue-ai/bridge";
 import type { Bands, ShellBridge } from "../bridge/types";
@@ -70,7 +71,11 @@ export async function captureEar(
   cloud?: CloudEar,
   echo?: boolean,
 ): Promise<Ear | NoEar | "unlearned" | null> {
-  const turn = !wake && cloud?.on() ? new TurnAudio() : undefined;
+  // The line as 16 kHz: for endue AI while the cloud voice is on, and for the voice check. A wake
+  // capture keeps none before her name: only the line said to her.
+  const turn = new TurnAudio();
+  const toCloud = !wake && cloud?.on() === true;
+  let named = !wake;
   let latest: Bands = SILENT;
   let closed = false;
   let words = "";
@@ -80,7 +85,7 @@ export async function captureEar(
     (frame) => {
       if (closed) return;
       latest = bandsFromSpectrum(spectrumOf(frame.samples), frame.sampleRate);
-      turn?.add(frame.samples, frame.sampleRate);
+      if (named) turn.add(frame.samples, frame.sampleRate);
     },
     // Stopped from the rail, or the device went: the level falls silent, not on its last frame.
     () => {
@@ -88,7 +93,15 @@ export async function captureEar(
     },
     {
       transcribe: { lang },
-      ...(wake ? { wakeWord: true, onWake: () => wake.onWake() } : {}),
+      ...(wake
+        ? {
+            wakeWord: true,
+            onWake: () => {
+              named = true;
+              wake.onWake();
+            },
+          }
+        : {}),
       ...(echo ? { echo: true } : {}),
       onHeard: (text, done) => {
         words = text;
@@ -108,10 +121,11 @@ export async function captureEar(
     words: true,
     bands: () => (closed ? SILENT : latest),
     interim: () => words,
+    voice: () => (turn.usable ? turn.samples() : undefined),
     async close() {
       if (closed) return "";
       closed = true;
-      const fromCloud = cloud && turn ? cloudWords(cloud, turn, lang) : null;
+      const fromCloud = cloud && toCloud ? cloudWords(cloud, turn, lang) : null;
       const heard = new Promise<string>((resolve) => {
         if (finalWords !== undefined) return resolve(finalWords);
         final = resolve;

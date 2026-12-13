@@ -1,8 +1,10 @@
 // Chart, stat and detail (ADR 0103): the presentations item views had as components, over rows.
-// A chart draws the value role over time (rows with a start) or per group, and counts per group when
-// no row has a value; a stat is one number; a detail is one entry's fields. Pure.
+// A chart draws the value role over time (rows with a start) or per group, a series per group when
+// values fall under several (ADR 0637), and counts per group when no row has a value; a stat is one
+// number; a detail is one entry's fields. Pure.
 import type { ChartKind, UniversalAggregate } from "@endue-ai/bridge";
 import { UNIVERSAL_ROLES, type UniversalRow } from "./rows";
+import { type ChartSeries, seriesOf } from "./series";
 import { dayLabel, dayOf, timeText, type UniversalEnv } from "./time";
 
 export interface ChartPoint {
@@ -19,6 +21,12 @@ export interface ChartModel {
   max: number;
   /** The smallest value, 0 or below. */
   min: number;
+  /** Two or more series over `categories` (then `points` is empty); none for one series. */
+  series: ChartSeries[];
+  /** The x positions the series share, in order. */
+  categories: string[];
+  /** Series past the fifth, not drawn. */
+  more: number;
 }
 
 /** The value role over time or per row, or counts per group when no row has a value. */
@@ -28,6 +36,11 @@ export function chartOf(
   kind: ChartKind = "bar",
 ): ChartModel {
   const valued = rows.filter((row) => row.value !== undefined);
+  const lines = valued.length > 0 ? seriesOf(valued, (at) => whenText(at, env)) : null;
+  if (lines) {
+    const values = lines.series.flatMap((s) => s.values.filter((v): v is number => v !== null));
+    return { kind, points: [], max: Math.max(0, ...values), min: Math.min(0, ...values), ...lines };
+  }
   let points: ChartPoint[];
   if (valued.length > 0) {
     const timed = valued.every((row) => row.start !== undefined);
@@ -52,6 +65,9 @@ export function chartOf(
     points,
     max: Math.max(0, ...values),
     min: Math.min(0, ...values),
+    series: [],
+    categories: [],
+    more: 0,
   };
 }
 

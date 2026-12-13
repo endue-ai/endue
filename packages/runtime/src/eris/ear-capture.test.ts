@@ -311,3 +311,30 @@ describe("an echo ear (#1270, ADR 0610)", () => {
     expect(stop).not.toHaveBeenCalled();
   });
 });
+
+describe("the line's audio for the voice check (ADR 0613)", () => {
+  it("keeps the line at 16 kHz on this computer, with or without endue AI, after her name", async () => {
+    for (const cloud of [
+      undefined,
+      cloudEar(async () => ({ ok: false, reason: "failed" }), false),
+    ]) {
+      const mic = fakeMic();
+      const ear = asEar(await openMic("en", undefined, mic.audio, cloud?.cloud));
+      expect(ear.voice?.()).toBeUndefined();
+      speak(mic, 1, 48000);
+      const voice = ear.voice?.();
+      expect(voice).toBeInstanceOf(Int16Array);
+      expect(voice?.length).toBe(16000);
+      cloud && expect(cloud.dictate).not.toHaveBeenCalled();
+    }
+    const mic = fakeMic();
+    const capture = mic.audio.capture as NonNullable<ShellBridge["audio"]["capture"]>;
+    const ear = asEar(await captureEar(capture, "en", { onWake: () => {} }));
+    // A wake capture keeps nothing heard before her name.
+    speak(mic, 1);
+    expect(ear.voice?.()).toBeUndefined();
+    mic.options()?.onWake?.(0.9);
+    speak(mic, 0.5);
+    expect(ear.voice?.()?.length).toBe(8000);
+  });
+});

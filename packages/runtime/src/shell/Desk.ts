@@ -26,6 +26,7 @@ import { mountProtocols } from "../eris/protocol-run";
 import { mountSetupWalk } from "../eris/setup-walk";
 import { mountSpeakUp } from "../eris/speak-up";
 import { mountUndo } from "../eris/undo";
+import { mountErisCard } from "../eris-card/commands";
 import { mountFeed } from "../feed/speak";
 import { runGesture } from "../gesture";
 import { installHands } from "../hands/control";
@@ -325,6 +326,8 @@ export function mountDesk(options: DeskOptions): Desk {
     mountAsks(ctx, options.core),
     // The person's phrases for runs of steps, taught in words or in Settings (ADR 0622).
     mountProtocols(ctx, options.core),
+    // Her answer card beside her, and keeping it as a view when the person asks (ADR 0637).
+    mountErisCard(ctx, options.core),
     watchLocalAgents(ctx),
     defineEndueCommands(ctx),
     // Signing in or out swaps the agent bar between endue's agents and the directory (ADR 0129).

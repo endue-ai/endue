@@ -48,6 +48,7 @@ export {
   valueAt,
   withValueAt,
 } from "./rows";
+export { type ChartSeries, MAX_SERIES, type SeriesModel, seriesOf } from "./series";
 export {
   type AgentModel,
   type AgentStep,
