@@ -1,0 +1,7 @@
+{
+  "target": "StudioRoutinesRunResult",
+  "description": "no other refusal",
+  "instance": {
+    "refused": "cancelled"
+  }
+}

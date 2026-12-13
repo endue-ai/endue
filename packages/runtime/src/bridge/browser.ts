@@ -7,6 +7,7 @@ import type { StudioStub } from "./studio";
 import { fixtureCommunity } from "./studio-community";
 import { fixtureDocuments } from "./studio-documents";
 import { fixtureProjects } from "./studio-projects";
+import { routineCalls } from "./studio-routines";
 import { type ThreadStub, threadStub } from "./studio-thread";
 import { fixtureWork } from "./studio-work";
 import type {
@@ -212,6 +213,7 @@ function studioShell(
       async update(conversationId, change) {
         await on("studio.conversations.update")({ conversationId, ...change, scope }, "desk");
       },
+      ...routineCalls(stub.handlers, scope),
     },
     edit: {
       update: async (agentId, change) =>

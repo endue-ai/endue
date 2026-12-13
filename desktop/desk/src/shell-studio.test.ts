@@ -193,6 +193,33 @@ describe("studio for the shell (ADR 0129)", () => {
     ]);
   });
 
+  test("an agent's side turns a routine on, runs it now and deletes it (ADR 0753)", async () => {
+    const routine = {
+      id: "rt_1",
+      name: "Brief",
+      enabled: false,
+      trigger: { kind: "schedule" as const },
+    };
+    const { studio, calls } = setup({
+      "studio.routines.update": () => ({ routine }),
+      "studio.routines.run": () => ({ refused: "overlap" as const }),
+      "studio.routines.remove": () => ({ removed: true }),
+    });
+    const side = studio.side;
+    if (!side?.setRoutine || !side.runRoutine || !side.removeRoutine) throw new Error("no changes");
+    expect(await side.setRoutine("rt_1", false)).toEqual(routine);
+    expect(await side.runRoutine("rt_1")).toEqual({ refused: "overlap" });
+    await side.removeRoutine("rt_1");
+    expect(calls()).toEqual([
+      {
+        method: "studio.routines.update",
+        params: { routineId: "rt_1", enabled: false, scope: STUDIO },
+      },
+      { method: "studio.routines.run", params: { routineId: "rt_1", scope: STUDIO } },
+      { method: "studio.routines.remove", params: { routineId: "rt_1", scope: STUDIO } },
+    ]);
+  });
+
   test("the window's inspector changes an agent under studio:manage (ADR 0742)", async () => {
     const agent = {
       id: "ag_1",

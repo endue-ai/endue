@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "run a routine now",
+  "instance": {
+    "id": 85,
+    "method": "studio.routines.run",
+    "params": {
+      "routineId": "rtn_01",
+      "scope": {
+        "permission": "studio:manage"
+      }
+    }
+  }
+}

@@ -163,7 +163,7 @@ export function studioInspector(
       if (!c) return [];
       if (part === "wallpaper") return wallpaperPart(ctx, f, c);
       if (c.state().outputs.state === "idle") void c.readOutputs();
-      return outputsPart(ctx, f, c);
+      return outputsPart(ctx, f.agent.id, c);
     }
     if (REACH.includes(part) && f) {
       const r = reachOf();

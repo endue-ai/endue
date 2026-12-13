@@ -1149,6 +1149,65 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/RoutineListEnvelope" }
         default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/routines/{routine_id}:
+    parameters:
+      - name: routine_id
+        in: path
+        required: true
+        schema: { type: string, pattern: "^[A-Za-z0-9_-]{1,128}$" }
+    patch:
+      operationId: updateRoutine
+      tags: [routines]
+      summary: Turn a routine on or pause it
+      description: >-
+        endue changes only a routine's status, active or paused (ADR 0753); everything else about a
+        routine is changed on endue.ai.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/RoutineStatusPatch" }
+      responses:
+        "200":
+          description: The routine, in a success envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RoutineEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteRoutine
+      tags: [routines]
+      summary: Delete a routine; its runs stop
+      description: Delete a routine; its schedule or webhook stops starting runs.
+      responses:
+        "200":
+          description: Deleted.
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/routines/{routine_id}/run:
+    parameters:
+      - name: routine_id
+        in: path
+        required: true
+        schema: { type: string, pattern: "^[A-Za-z0-9_-]{1,128}$" }
+    post:
+      operationId: runRoutineNow
+      tags: [routines]
+      summary: Run a routine now, out of its schedule
+      description: >-
+        Start one run of the routine now. 409 with reason one_time for a one-time schedule, overlap
+        while its previous run is still going; 429 when it was started within 5 seconds.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/EmptyRequest" }
+      responses:
+        "202":
+          description: Started, in a success envelope.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RoutineRunEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
   /api/v1/me/api-keys:
     get:
       operationId: listApiKeys
@@ -3724,6 +3783,31 @@ components:
         last_fired_at: { type: [string, "null"] }
         consecutive_failures: { type: integer, minimum: 0 }
       required: [id, name, status]
+    RoutineStatusPatch:
+      description: A routine turned on (active) or paused; the one change endue makes.
+      type: object
+      properties:
+        status: { type: string, enum: [active, paused] }
+      required: [status]
+      additionalProperties: false
+    RoutineEnvelope:
+      description: One routine in ai-agent-service's success envelope.
+      type: object
+      properties:
+        success: { const: true }
+        data: { $ref: "#/components/schemas/Routine" }
+      required: [success, data]
+    RoutineRunEnvelope:
+      description: When a run started now, in ai-agent-service's success envelope.
+      type: object
+      properties:
+        success: { const: true }
+        data:
+          type: object
+          properties:
+            started_at: { type: string, format: date-time }
+          required: [started_at]
+      required: [success, data]
     RoutineList:
       description: One page of routines, and how many match in all.
       type: object

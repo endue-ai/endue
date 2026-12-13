@@ -116,6 +116,12 @@ export function studioShell(core: BridgeClient): StudioShellBridge {
       async update(conversationId, change) {
         await core.call("studio.conversations.update", { conversationId, ...change, ...STUDIO });
       },
+      setRoutine: async (routineId, enabled) =>
+        (await core.call("studio.routines.update", { routineId, enabled, ...STUDIO })).routine,
+      runRoutine: (routineId) => core.call("studio.routines.run", { routineId, ...STUDIO }),
+      async removeRoutine(routineId) {
+        await core.call("studio.routines.remove", { routineId, ...STUDIO });
+      },
     },
     edit: {
       update: async (agentId, change) =>

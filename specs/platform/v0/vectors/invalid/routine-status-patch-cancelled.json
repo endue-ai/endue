@@ -1,0 +1,5 @@
+{
+  "target": "RoutineStatusPatch",
+  "description": "a routine is deleted, not cancelled, from the desk",
+  "instance": { "status": "cancelled" }
+}

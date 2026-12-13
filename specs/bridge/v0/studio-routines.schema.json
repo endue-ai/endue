@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/studio-routines.schema.json",
+  "title": "endue bridge v0: an endue AI agent's routines changed, in its window",
+  "description": "What the side of an agent's window changes of its routines, as endue.ai's routine list does (ADR 0753): a routine turned on or paused (studio.routines.update), run once now (studio.routines.run) and deleted (studio.routines.remove). Its prompt, schedule and webhook are made and edited on endue.ai.",
+  "$defs": {
+    "StudioRoutinesUpdateRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.routines.update"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioRoutinesUpdateParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioRoutinesUpdateParams": {
+      "description": "Parameters of studio.routines.update: turn a routine on, or pause it.",
+      "type": "object",
+      "properties": {
+        "routineId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["routineId", "enabled", "scope"],
+      "additionalProperties": false
+    },
+    "StudioRoutinesUpdateResult": {
+      "description": "Result of studio.routines.update: the routine as it now stands.",
+      "type": "object",
+      "properties": {
+        "routine": {
+          "$ref": "studio.schema.json#/$defs/StudioRoutine"
+        }
+      },
+      "required": ["routine"],
+      "additionalProperties": false
+    },
+    "StudioRoutinesRunRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.routines.run"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioRoutinesRunParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioRoutinesRunParams": {
+      "description": "Parameters of studio.routines.run: start one run of a routine now, as endue.ai's Run now does.",
+      "type": "object",
+      "properties": {
+        "routineId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["routineId", "scope"],
+      "additionalProperties": false
+    },
+    "StudioRoutinesRunResult": {
+      "description": "Result of studio.routines.run: when the run started, or why endue AI did not start one.",
+      "type": "object",
+      "properties": {
+        "startedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "refused": {
+          "$ref": "#/$defs/StudioRoutineRunRefusal"
+        }
+      },
+      "additionalProperties": false
+    },
+    "StudioRoutineRunRefusal": {
+      "description": "Why a routine was not run now: a one-time schedule is not run early (one_time), its previous run is still going (overlap), or it was started a moment ago (soon).",
+      "type": "string",
+      "enum": ["one_time", "overlap", "soon"]
+    },
+    "StudioRoutinesRemoveRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.routines.remove"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioRoutinesRemoveParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioRoutinesRemoveParams": {
+      "description": "Parameters of studio.routines.remove: delete a routine; its schedule or webhook starts no more runs.",
+      "type": "object",
+      "properties": {
+        "routineId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["routineId", "scope"],
+      "additionalProperties": false
+    },
+    "StudioRoutinesRemoveResult": {
+      "description": "Result of studio.routines.remove.",
+      "type": "object",
+      "properties": {
+        "removed": {
+          "type": "boolean"
+        }
+      },
+      "required": ["removed"],
+      "additionalProperties": false
+    }
+  }
+}

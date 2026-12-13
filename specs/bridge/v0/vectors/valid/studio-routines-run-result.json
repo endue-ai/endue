@@ -1,0 +1,7 @@
+{
+  "target": "StudioRoutinesRunResult",
+  "description": "a one-time schedule is not run early",
+  "instance": {
+    "refused": "one_time"
+  }
+}

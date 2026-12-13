@@ -1,0 +1,5 @@
+{
+  "target": "RoutineStatusPatch",
+  "description": "a routine paused",
+  "instance": { "status": "paused" }
+}

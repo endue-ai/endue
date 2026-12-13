@@ -102,6 +102,9 @@ export const spacePage = (id: string) => `${WEB}/spaces/${encodeURIComponent(id)
 export const agentConversationPage = (agentId: string, conversationId: string) =>
   `${agentHome(agentId)}/conversations/${encodeURIComponent(conversationId)}`;
 export const spaceConversationPage = (spaceId: string) => `${spacePage(spaceId)}/admin`;
+/** An agent's routine on endue.ai, or its routines page, where one is made (ADR 0753). */
+export const agentRoutinesPage = (agentId: string, routineId?: string) =>
+  `${agentHome(agentId)}/routines${routineId ? `/${encodeURIComponent(routineId)}` : ""}`;
 
 /** A face that may go into an image: a base64 data: URL of an image, as the core hands one over. */
 export const facePicture = (picture: string | undefined) =>

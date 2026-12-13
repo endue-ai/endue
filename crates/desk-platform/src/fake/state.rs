@@ -96,6 +96,8 @@ pub struct State {
     pub goal_refusal: Option<String>,
     /// Each agent's skills as its runs resolve them (`fake/commands.rs`).
     pub resolved: BTreeMap<String, Value>,
+    /// The routines whose run started now is still going (`fake/routines.rs`).
+    pub running: BTreeSet<String>,
     /// Agents' document collections, documents and their versions (`fake/knowledge.rs`).
     pub knowledge_collections: Vec<Value>,
     pub knowledge_documents: Vec<Value>,
@@ -168,6 +170,7 @@ impl State {
             goals_off: false,
             goal_refusal: None,
             resolved: BTreeMap::new(),
+            running: BTreeSet::new(),
             knowledge_collections: Vec::new(),
             knowledge_documents: Vec::new(),
             knowledge_versions: Vec::new(),

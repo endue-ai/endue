@@ -42,7 +42,9 @@ import type {
   StudioOutputsListResult,
   StudioPinnedMessage,
   StudioPrompt,
+  StudioRoutine,
   StudioRoutinesListResult,
+  StudioRoutinesRunResult,
   StudioSideSection,
   StudioSkill,
   StudioSkillCommand,
@@ -298,6 +300,12 @@ export interface StudioSideBridge {
   createTopic?(agentId: string, name: string): Promise<StudioTopic>;
   /** Pin or unpin a conversation, or put it away or bring it back (ADR 0741). */
   update?(conversationId: string, change: SideChange): Promise<void>;
+  /** Turn a routine on or pause it (ADR 0753); the routine as it now stands. */
+  setRoutine?(routineId: string, enabled: boolean): Promise<StudioRoutine>;
+  /** Run a routine once now, or hear why endue AI would not. */
+  runRoutine?(routineId: string): Promise<StudioRoutinesRunResult>;
+  /** Delete a routine: it starts no more runs; its past runs' conversations stay. */
+  removeRoutine?(routineId: string): Promise<void>;
 }
 
 /** One change to a conversation from the side: its pin, or whether it is put away. */

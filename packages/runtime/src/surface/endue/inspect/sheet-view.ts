@@ -136,7 +136,7 @@ function size(lang: string, bytes: number): string {
   }).format(n);
 }
 
-export function outputsPart(ctx: ShellCtx, f: StudioAgentsFacetsResult, c: SheetControl): Child[] {
+export function outputsPart(ctx: ShellCtx, agentId: string, c: SheetControl): Child[] {
   const lang = ctx.store.get().lang;
   const t = (key: EndueKey, vars?: Vars) => text(ctx, key, vars);
   const o = c.state().outputs;
@@ -218,7 +218,7 @@ export function outputsPart(ctx: ShellCtx, f: StudioAgentsFacetsResult, c: Sheet
           class: "btn btn-xs",
           type: "button",
           "data-action": "sh-outputs-all",
-          onClick: open(`${agentHome(f.agent.id)}/outputs`),
+          onClick: open(`${agentHome(agentId)}/outputs`),
         },
         t("shOutputsAll"),
       ),

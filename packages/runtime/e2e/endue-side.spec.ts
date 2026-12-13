@@ -4,7 +4,8 @@ import { expect, type Locator, type Page, test } from "@playwright/test";
 import { DESK, openShell, step } from "./shell-helpers";
 
 // The side of an agent's window as endue.ai's sidebar (ADR 0411, FT-07, ADR 0741): the Routines and
-// Outputs tiles, each showing its list in the thread's place; the Chat, Channels and Resources tabs;
+// Outputs tiles, each showing its list in the thread's place, a routine paused, run now and deleted
+// there and the files the agent made listed (ADR 0753); the Chat, Channels and Resources tabs;
 // on Chat the agent's topics, one unfolding to its threads, a thread opening in the thread, a topic
 // named in place, and a row pinned from its menu; on Channels what came in from outside. The side
 // holds at 200 px, in dark and light with high contrast.
@@ -81,10 +82,39 @@ test("the side's tabs, a topic's threads, and the routines and outputs lists", a
     await shot(view, `2-tile-routines-${scheme}`);
   }
   await side.locator("[data-panel=outputs]").click();
-  await expect(panel.locator("[data-list=outputs]")).toContainText("4 made");
+  // The files the agent made, as the inspector lists them (ADR 0753).
+  await expect(panel.locator("[data-list=files] [data-output]")).toHaveCount(4);
   await shot(view, "3-tile-outputs-light");
   await panel.locator("[data-action=panel-back]").click();
   await expect(view.locator(".thread-home")).toBeVisible();
+});
+
+test("a routine paused, run now and deleted from the side (ADR 0753)", async ({ page }) => {
+  const view = await openMiso(page);
+  const side = view.locator(".thread-side");
+  await side.locator("[data-panel=routines]").click();
+  const panel = view.locator(".thread-panel");
+  const brief = panel.locator("[data-routine=rt_brief]");
+  await expect(panel.locator("[data-summary]")).toHaveText("2 on · 1 paused");
+  await brief.locator("[data-switch]").click();
+  await expect(brief.locator("[data-switch]")).not.toBeChecked();
+  await expect(side.locator("[data-count=routines]")).toHaveText("1");
+  await brief.locator("[data-action=routine-run]").click();
+  await expect(brief.locator("[data-note]")).toHaveText("Started");
+  await brief.locator("[data-action=routine-run]").click();
+  await expect(brief.locator("[data-note]")).toHaveText(
+    "The previous run is still going. Try again when it finishes.",
+  );
+  const digest = panel.locator("[data-routine=rt_digest]");
+  await digest.locator("[data-action=routine-delete]").click();
+  await expect(digest.locator("[data-asking]")).toContainText("Delete “Weekly digest”?");
+  for (const scheme of ["dark", "light"]) {
+    await theme(page, scheme);
+    await step(page, 200);
+    await shot(view, `4-routine-changes-${scheme}`);
+  }
+  await digest.locator("[data-action=routine-delete-yes]").click();
+  await expect(panel.locator("[data-routine]")).toHaveCount(2);
 });
 
 test("a topic named in place, a row pinned from its menu, and the Channels tab", async ({

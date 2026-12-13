@@ -36,7 +36,7 @@ pub(super) fn topic(t: Topic) -> Option<StudioTopic> {
     })
 }
 
-fn routine(r: Routine) -> Option<StudioRoutine> {
+pub(super) fn routine(r: Routine) -> Option<StudioRoutine> {
     let name = cut(r.name, 200);
     if name.trim().is_empty() {
         return None;
@@ -55,6 +55,7 @@ fn routine(r: Routine) -> Option<StudioRoutine> {
         },
         last_run_at: r.last_run_at,
         last_run_status: r.last_run_status.map(|s| cut(s, 32)),
+        one_time: r.one_time.then_some(true),
     })
 }
 

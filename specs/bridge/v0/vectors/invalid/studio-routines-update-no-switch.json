@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "a routine is turned on or paused, nothing else",
+  "instance": {
+    "id": 87,
+    "method": "studio.routines.update",
+    "params": {
+      "routineId": "rtn_01",
+      "scope": {
+        "permission": "studio:manage"
+      }
+    }
+  }
+}

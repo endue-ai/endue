@@ -209,6 +209,9 @@ fn valid_answers_read_into_the_client_types() {
             "GoalDefinitionEnvelope" => reads::<Envelope<desk_platform::GoalDefinition>>(vector),
             // A goal's draft: the client's body is checked below.
             "GoalDraftJobRequest" => {}
+            // A routine's switch and run now: sent and read in `routines.rs`, checked in
+            // `tests/routines_change.rs`.
+            "RoutineStatusPatch" | "RoutineRunEnvelope" => {}
             // A wallpaper set from the desk: the client's bodies are checked below.
             "AgentThemeDoc" => {}
             // An agent's documents: the client's bodies are checked in `tests/knowledge.rs`.
