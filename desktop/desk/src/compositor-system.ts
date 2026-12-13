@@ -15,6 +15,9 @@
  * backdrop. */
 export type Found = "every" | "scrim";
 
+/** What the talk line carries over it, outside its own box (`talk-over.css`). */
+const OVER_TALK = ".talk-pill .talk-with, .talk-pill .talk-ask";
+
 /** A part's id and the element that holds it, found by its root's class. */
 export const PARTS: ReadonlyArray<readonly [id: string, selector: string, found?: Found]> = [
   ["desk.profiles", '[data-layer="system"] .modes'],
@@ -23,8 +26,10 @@ export const PARTS: ReadonlyArray<readonly [id: string, selector: string, found?
   ["desk.agents", '[data-layer="system"] .sidebar'],
   ["desk.account", '[data-layer="system"] .account-bar'],
   ["desk.rail", ".rail"],
-  // The bottom edge has no box of its own: each of its controls is placed on its own.
-  ["desk.bottom", "footer.bottom > *", "every"],
+  // The bottom edge has no box of its own: each of its controls is placed on its own. What the talk
+  // line carries over it lies outside the pill's box: the chips of what goes with the next line and
+  // her waiting question are boxes of their own (ADR 0729).
+  ["desk.bottom", `footer.bottom > *, ${OVER_TALK}`, "every"],
   // The strip under the canvas map, its Drawer and origin buttons in it, is one part (issue 296).
   ["desk.canvas", ".map-strip"],
   ["desk.safe", '[data-layer="system"] .safe-badge'],
@@ -48,14 +53,16 @@ export const PARTS: ReadonlyArray<readonly [id: string, selector: string, found?
   ["desk.sweep-marks", ".sweep-mark", "every"],
   ["desk.sweep", ".sweep-bar"],
   ["desk.scrim", ".scrim:not(.is-editing), .desk-describe, dialog[open]", "scrim"],
-  // The talk line, wherever the person moved it, above the canvas map: nothing the compositor draws
-  // of its own covers what the person types (ADR 0555). The bottom edge holds it too, as a bar.
-  ["desk.talk", ".talk-pill"],
+  // The talk line, wherever the person moved it, above the canvas map, with what it carries over it:
+  // nothing the compositor draws of its own covers what the person types (ADR 0555). The bottom
+  // edge holds them too, as a bar.
+  ["desk.talk", `.talk-pill, ${OVER_TALK}`, "every"],
   ["desk.settings", "dialog.desk-settings[open]"],
   ["desk.studios", ".theme-studio"],
   [
     "desk.overlays",
-    '.popover, .tooltip, [role="menu"], .dialog, .proposal, .desk-describe-panel, .desk-which-key, .crash-card',
+    // The talk line's tray is a floating surface while its list shows (ADR 0729).
+    '.popover, .tooltip, [role="menu"], .dialog, .proposal, .desk-describe-panel, .desk-which-key, .crash-card, .talk-pill[data-listed] .talk-tray',
     "every",
   ],
 ];

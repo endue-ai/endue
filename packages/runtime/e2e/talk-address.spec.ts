@@ -2,9 +2,11 @@
 // is in use, or the agent called up on the agent bar, whose profile then floats beside the bar; a
 // press on a profile sends the line there, Backspace sends it back to Eris. An agent at work is
 // joined to the window it looks at by a dashed link whose ring lies on that window's edge. The line
-// is one row at rest and under the pointer, two open, every part of a row on its centre line; "who
-// answers" opens the agents, the key is keycaps, and the grip shows under the pointer (ER-03);
-// reduced motion changes sizes at once, and in the narrowest app nothing overflows.
+// is one row at rest, under the pointer and open, every part on its centre line (ADR 0729); what
+// goes with the next line sits over it as chips, and while the list shows one tray holds the list,
+// the chips and the line; `@` lists Eris and the agents, the key is keycaps, and the grip shows
+// under the pointer (ER-03); reduced motion changes sizes at once, and in the narrowest app nothing
+// overflows.
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
@@ -92,21 +94,27 @@ test("the line goes to Eris whatever window is in use, and to the agent called u
   await page.locator('.sidebar [data-local-agent="claude"]').click();
   await expect(claude(page)).toBeVisible();
   await expect(claude(page)).toHaveAttribute("data-chosen", "");
-  await expect(chip(page)).toHaveAccessibleName("To Claude Code");
+  // Folded, the line itself names the agent, with its face where Eris's orb stood.
+  const toClaude = page.getByRole("button", { name: "Talk to Claude Code", exact: true }).first();
+  await expect(toClaude).toBeVisible();
+  await expect(page.locator(".talk-launch .talk-face .talk-orb")).toHaveCount(0);
+  await expect(page.locator(".talk-chip")).toBeHidden();
   await expect(page.locator('[data-local-view="claude"]')).toBeVisible();
   // It floats beside its row on the bar, never over it.
   const row = await page.locator('.sidebar [data-local-agent="claude"]').boundingBox();
   const face = await claude(page).boundingBox();
   expect(row && face && face.x >= row.x + row.width).toBe(true);
   await shot(page, "talk-agent");
-  // Backspace in the empty field sends the line to Eris again; the profile keeps floating.
-  await page.getByRole("button", { name: "Talk to Claude Code", exact: true }).first().click();
+  // Open, its chip sits over the line. Backspace in the empty field sends the line to Eris again;
+  // the profile keeps floating.
+  await toClaude.click();
+  await expect(chip(page)).toHaveText("To Claude Code");
   await page.keyboard.press("Backspace");
   await expect(page.locator(".talk-chip")).toBeHidden();
   await expect(claude(page)).not.toHaveAttribute("data-chosen", "");
   // A press on the profile sends it there again, with the caret in the line.
   await claude(page).locator(".agent-float-face").click();
-  await expect(chip(page)).toHaveAccessibleName("To Claude Code");
+  await expect(chip(page)).toHaveText("To Claude Code");
   await expect(page.locator("#composer-input")).toBeFocused();
   // Its close button puts it away, and the line goes to Eris.
   await claude(page).hover();
@@ -190,7 +198,7 @@ test("an agent at work links to the window it looks at, and again after the wind
   await expect(page.locator(".talk-link")).toHaveCount(0);
 });
 
-test("one row at rest and under the pointer, two open, each row on its centre line", async ({
+test("one row at rest, under the pointer and open, every part on its centre line", async ({
   page,
 }) => {
   await openShell(page, "?lang=en");
@@ -218,19 +226,108 @@ test("one row at rest and under the pointer, two open, each row on its centre li
   await shot(page, "talk-hover");
   await page.getByRole("button", { name: "Talk to Eris", exact: true }).click();
   await step(page, 400);
+  // Open, it is the same capsule, a control taller, and still one row (ADR 0729).
   const open = await pill(page).boundingBox();
-  expect(open && [Math.round(open.width), Math.round(open.height)]).toEqual([640, 96]);
-  oneLine(await centres(page, [".talk-grip", ".talk-who"]));
-  await shot(page, "talk-open");
-  oneLine(
-    await centres(page, [
-      ".talk-field-orb",
-      ".composer-input",
-      ".talk-agent-button",
-      ".talk-mic",
-      ".talk-shortcut",
-    ]),
+  expect(open && [Math.round(open.width), Math.round(open.height)]).toEqual([640, 48]);
+  expect(await pill(page).evaluate((el) => getComputedStyle(el).borderRadius)).toBe(
+    await page.locator(".talk-pill").evaluate((el) => {
+      el.classList.remove("is-open");
+      const folded = getComputedStyle(el).borderRadius;
+      el.classList.add("is-open");
+      return folded;
+    }),
   );
+  // The key opens the line: open, it steps back, and one button ends the row.
+  await expect(page.locator(".talk-shortcut")).toBeHidden();
+  const openRow = [".talk-grip", ".talk-field-orb", ".composer-input", ".talk-mic"];
+  oneLine(await centres(page, openRow));
+  await shot(page, "talk-open");
+  // Once the field holds words, Send stands where the microphone stood.
+  await page.keyboard.type("hello there");
+  await step(page, 240);
+  await expect(page.locator(".talk-mic")).toBeHidden();
+  await expect(page.getByRole("button", { name: "Send", exact: true })).toBeVisible();
+  oneLine(await centres(page, [".talk-field-orb", ".composer-input", ".composer-send"]));
+});
+
+test("what goes with the next line sits over the line, and the list opens in one tray around them", async ({
+  page,
+}) => {
+  await openShell(page, "?lang=en&local-agents=1");
+  await seed(page);
+  await page.locator('.sidebar [data-local-agent="claude"]').click();
+  await page.getByRole("button", { name: "Talk to Claude Code", exact: true }).first().click();
+  // A pasted file and what a sweep handed over go with the line too.
+  await page.evaluate(() => {
+    const input = document.querySelector<HTMLInputElement>("#composer-input");
+    const paste = new Event("paste", { bubbles: true, cancelable: true });
+    const files = [new File(["x"], "report.pdf", { type: "application/pdf" })];
+    Object.defineProperty(paste, "clipboardData", { value: { files } });
+    input?.dispatchEvent(paste);
+    window.__shell.desk.store.set((s) => ({
+      sweep: { ...s.sweep, context: { label: "2 windows", text: "two windows" } },
+    }));
+  });
+  const row = page.locator(".talk-with");
+  await expect(row.locator(".talk-chip-text")).toHaveText("To Claude Code");
+  await expect(row.locator(".talk-context-text")).toHaveText("2 windows");
+  await expect(row.locator(".attach-name")).toHaveText("report.pdf");
+  await step(page, 400);
+  const box = async (selector: string) => {
+    const b = await page.locator(selector).boundingBox();
+    if (!b) throw new Error(`${selector} is not drawn`);
+    return b;
+  };
+  // The chips: one row, over the capsule, from its left edge, 8 clear of it.
+  const [line, chips] = [await box(".talk-pill"), await box(".talk-with")];
+  expect(Math.round(line.height)).toBe(48);
+  expect(Math.abs(chips.x - line.x)).toBeLessThanOrEqual(1);
+  expect(Math.round(line.y - (chips.y + chips.height))).toBe(8);
+  oneLine(await centres(page, [".talk-chip", ".talk-context", ".attach-chip"]));
+  await shot(page, "talk-chips");
+  // The list shows: one tray holds the list, the chips and the capsule, the list on top.
+  await page.keyboard.type("@");
+  await step(page, 240);
+  await expect(pill(page)).toHaveAttribute("data-listed", "");
+  const [tray, list, under, capsule] = [
+    await box(".talk-tray"),
+    await box(".composer-list"),
+    await box(".talk-with"),
+    await box(".talk-pill"),
+  ];
+  expect(Math.round(capsule.x - tray.x)).toBe(8);
+  expect(Math.round(tray.x + tray.width - (capsule.x + capsule.width))).toBe(8);
+  expect(Math.round(tray.y + tray.height - (capsule.y + capsule.height))).toBe(8);
+  expect(list.y).toBeGreaterThan(tray.y);
+  expect(list.y + list.height).toBeLessThanOrEqual(under.y);
+  expect(under.y + under.height).toBeLessThanOrEqual(capsule.y);
+  // The tray is a floating surface; the capsule in it keeps its own size and edge.
+  const paint = await page.evaluate(() => {
+    const of = (q: string, pseudo?: string) =>
+      getComputedStyle(document.querySelector(q) as Element, pseudo);
+    return {
+      tray: of(".talk-tray").backgroundColor,
+      shadow: of(".talk-tray").boxShadow,
+      edge: of(".talk-pill", "::before").borderTopWidth,
+    };
+  });
+  expect(paint.tray).not.toBe("rgba(0, 0, 0, 0)");
+  expect(paint.shadow).not.toBe("none");
+  expect(paint.edge).toBe("1px");
+  expect(Math.round(capsule.height)).toBe(48);
+  await shot(page, "talk-tray");
+  // A pick sends the line to Eris again and leaves it open: no list, no tray, the chip gone.
+  await page.keyboard.press("Enter");
+  await step(page, 240);
+  await expect(pill(page)).not.toHaveAttribute("data-listed", "");
+  await expect(page.locator(".talk-chip")).toBeHidden();
+  await expect(page.locator("#composer-input")).toBeFocused();
+  // Folded, what still goes with the line stays in sight over it.
+  await page.keyboard.press("Escape");
+  await step(page, 400);
+  await expect(row.locator(".attach-name")).toBeVisible();
+  await expect(row.locator(".talk-context-text")).toBeVisible();
+  await shot(page, "talk-rest-chips");
 });
 
 test("reduced motion changes sizes at once", async ({ page }) => {
@@ -255,7 +352,8 @@ test("in the narrowest app nothing overflows the open line", async ({ page }) =>
     if (line.left < 0 || line.right > window.innerWidth) out.push("line");
     for (const el of document.querySelectorAll<HTMLElement>(".talk-pill > *:not([hidden])")) {
       const r = el.getBoundingClientRect();
-      if (r.width === 0 || el.matches(".popover")) continue;
+      // What the line carries over it lies outside its box by design (talk-over.css).
+      if (r.width === 0 || el.matches(".popover, .talk-over")) continue;
       const outside = r.left < line.left - 0.5 || r.right > line.right + 0.5;
       if (outside || r.top < line.top - 0.5 || r.bottom > line.bottom + 0.5) out.push(el.className);
     }
@@ -265,7 +363,7 @@ test("in the narrowest app nothing overflows the open line", async ({ page }) =>
   await shot(page, "talk-narrow");
 });
 
-test("the answers button opens Eris and the agents, the key is keycaps, and the grip shows under the pointer", async ({
+test("@ lists Eris and the agents, the key is keycaps, and the grip shows under the pointer", async ({
   page,
 }) => {
   await openShell(page, "?lang=en");
@@ -297,17 +395,14 @@ test("the answers button opens Eris and the agents, the key is keycaps, and the 
   await expect(grip).toBeHidden();
   await pill(page).hover();
   await expect(grip).toBeVisible();
-  // "Who answers" is a button that opens the agents, as + does.
-  const who = page.locator(".talk-who");
-  await expect(who).toHaveRole("button");
-  await expect(who).toHaveText(/ answers$/);
-  await expect(who).toHaveAttribute("aria-expanded", "false");
-  await who.click();
-  await expect(page.locator(".talk-agent-list")).toBeVisible();
-  await expect(page.locator(".talk-agent-list .talk-agent-name").first()).toHaveText("Eris");
-  await expect(who).toHaveAttribute("aria-expanded", "true");
+  // The line has no agents button of its own: `@` lists who the next line can go to, Eris first.
+  await expect(page.locator(".talk-who, .talk-agent-button")).toHaveCount(0);
+  await page.keyboard.type("@");
+  const rows = page.getByRole("option");
+  await expect(rows.first()).toContainText("Eris");
+  await expect(rows.first()).toHaveAttribute("aria-current", "true");
   await page.keyboard.press("Escape");
-  await expect(page.locator(".talk-agent-list")).toBeHidden();
+  await expect(page.locator(".composer-list")).toBeHidden();
 });
 
 test("an app's window in use names nothing: the line goes to Eris", async ({ page }) => {

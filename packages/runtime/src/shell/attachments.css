@@ -1,5 +1,6 @@
 /* What goes with the next line (ED-12, attachments.ts): chips in a row above the talk line, each
-   with its name and a remove button, and Attach at the end of the field. */
+   with its name and a remove button. The talk pill lays them out with what else goes with the line
+   (talk-over.css). */
 .attach-chips {
   position: absolute;
   bottom: calc(100% + var(--space-2));
@@ -31,6 +32,3 @@
 }
 .attach-remove:hover { color: var(--desk-text); }
 .attach-remove:focus-visible { outline: 2px solid var(--desk-accent); outline-offset: 1px; }
-.composer-field:has(.attach-button) { display: flex; align-items: center; }
-.composer .attach-button { flex: none; margin-right: var(--space-1); }
-.composer:not(.is-open) .attach-button { display: none; }

@@ -236,7 +236,7 @@ test.describe("the desk shell", () => {
     await expect(page.locator(".composer-field")).toHaveCSS("height", "1px");
   });
 
-  test("open, the talk line's field is its top row and a plain line lists nothing above it", async ({
+  test("open, the talk line is one row and a plain line lists nothing above it", async ({
     page,
   }) => {
     await page.click(".talk-launch");
@@ -247,14 +247,11 @@ test.describe("the desk shell", () => {
       if (!b) throw new Error(`${selector} is not drawn`);
       return b;
     };
-    const [pill, field, who] = await Promise.all([
-      box(".talk-pill"),
-      box(".composer-input"),
-      box(".talk-who"),
-    ]);
-    // The field's row is the pill's first, under its padding alone; who answers is under it.
-    expect(field.y - pill.y).toBeLessThan(16);
-    expect(field.y + field.height).toBeLessThanOrEqual(who.y);
+    const [pill, field] = await Promise.all([box(".talk-pill"), box(".composer-input")]);
+    // The field is the capsule's one row, under its edge alone (ADR 0729).
+    expect(Math.round(pill.height)).toBe(48);
+    expect(field.y - pill.y).toBeLessThan(8);
+    expect(pill.y + pill.height - (field.y + field.height)).toBeLessThan(8);
     await expect(page.locator(".composer-list")).toBeHidden();
     await expect(page.getByRole("option")).toHaveCount(0);
   });

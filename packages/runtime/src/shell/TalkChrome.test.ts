@@ -8,6 +8,7 @@ import { Keymap } from "../keymap";
 import { Settings } from "../settings";
 import { testWindowManager } from "../wm/testing";
 import { takeDesk } from "../wm/view";
+import { Attachments, fromPath } from "./attachments";
 import { mountComposer } from "./Composer";
 import type { ShellCtx } from "./context";
 import { t } from "./copy";
@@ -35,6 +36,7 @@ function setup(platform: "mac" | "other" = "mac") {
   const wm = testWindowManager();
   wm.connect((published) => takeDesk(store, published));
   const defined = new Map<string, CommandSpec>();
+  const attached = new Attachments();
   const commands = {
     list: () => [],
     has: (id: string) => defined.has(id),
@@ -67,17 +69,33 @@ function setup(platform: "mac" | "other" = "mac") {
     bridge: { agents: { card: async () => ({}) } },
     eris: { say: () => {}, setState: () => {}, talk: () => {} },
   } as unknown as ShellCtx;
-  cleanups.push(mountComposer(root, ctx), mountTalkChrome(root, ctx), () => ticker.dispose());
+  cleanups.push(mountComposer(root, ctx, attached), mountTalkChrome(root, ctx, attached), () =>
+    ticker.dispose(),
+  );
+  const input = get<HTMLInputElement>(root, "input");
+  /** Type `text` into the open line. */
+  const type = (text: string) => {
+    input.focus();
+    input.value = text;
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  };
+  const press = (key: string, init: KeyboardEventInit = {}) =>
+    input.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, ...init }));
   return {
     root,
     store,
+    attached,
+    type,
+    press,
     wm,
     clock,
     keymap,
     shortcuts,
-    input: get<HTMLInputElement>(root, "input"),
+    input,
   };
 }
+const claude = { id: "claude", name: "Claude Code" } as never;
+const mira = { id: "mira", name: "Mira", slug: "mira", status: "active" } as never;
 it("previews on hover without stealing focus, opens on click, and folds on Escape", () => {
   const { root, input } = setup();
   const pill = get(root, ".composer");
@@ -105,44 +123,39 @@ it("opens with the displayed Option-Space shortcut and retains existing input te
   root.querySelector(".composer")?.dispatchEvent(new Event("pointerleave"));
   expect(input.value).toBe("한글 draft");
 });
-it("shows directory agents and closes its picker on Escape without submitting", () => {
-  const { root, store } = setup();
-  store.set({
-    agents: [{ id: "mira", name: "Mira", slug: "mira", status: "active" } as never],
-    spaceAgents: ["mira"],
-  });
-  root.querySelector<HTMLButtonElement>(".talk-launch")?.click();
-  root.querySelector<HTMLButtonElement>(".talk-agent-button")?.click();
-  const picker = get(root, ".talk-agent-list");
-  expect(picker.hidden).toBe(false);
-  expect(picker.textContent).toContain("Mira");
-  picker.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
-  expect(picker.hidden).toBe(true);
-});
-it("a pick in the list floats the agent, sends the line there and returns focus to the talk line", () => {
-  const { root, store, input } = setup();
-  store.set({
-    agents: [{ id: "mira", name: "Mira", slug: "mira", status: "active" } as never],
-    spaceAgents: ["mira"],
-  });
+it("typed @, the list names Eris and the agents: the line has no agents button or menu of its own", () => {
+  const { root, store, type, press } = setup();
+  store.set({ localAgents: [claude], agents: [mira], spaceAgents: ["mira"] });
   get<HTMLButtonElement>(root, ".talk-launch").click();
-  get<HTMLButtonElement>(root, ".talk-agent-button").click();
-  const list = get(root, ".talk-agent-list");
-  // Eris first, then every agent the line can go to.
-  expect([...list.querySelectorAll(".talk-agent-name")].map((b) => b.textContent)).toEqual([
-    "Eris",
-    "Mira",
-  ]);
-  get<HTMLButtonElement>(list, '[data-key="talk-agent:mira"]').click();
+  for (const gone of [".talk-agent-button", ".talk-agent-list", ".talk-who"])
+    expect(root.querySelector(gone)).toBeNull();
+  type("@");
+  const list = get(root, ".composer-list");
+  expect(list.hidden).toBe(false);
+  // Eris first, then every agent the desk lists, then her helpers.
+  const names = [...list.querySelectorAll(".composer-label")].map((b) => b.textContent);
+  expect(names.slice(0, 3)).toEqual(["Eris", "Claude Code", "Mira"]);
+  // Her row says which brain answers her lines (FT-01).
+  expect(get(list, ".composer-detail").textContent).toMatch(/ answers$/);
+  press("Escape");
+  expect(list.hidden).toBe(true);
+  expect(store.get().talkTo).toBeNull();
+});
+it("a pick in the list floats the agent, sends the line there and keeps the caret in the talk line", () => {
+  const { root, store, input, type, press } = setup();
+  store.set({ localAgents: [claude] });
+  get<HTMLButtonElement>(root, ".talk-launch").click();
+  type("@claude");
+  press("Enter");
   expect(store.get()).toMatchObject({
-    talkTo: "agent:mira",
-    floats: [{ view: "agent:mira" }],
-    agentId: "mira",
+    talkTo: "local:claude",
+    floats: [{ view: "local:claude" }],
     // Its window does not open: the line goes to the agent, not to a window (ADR 0460).
     focused: null,
   });
   expect(document.activeElement).toBe(input);
-  expect(get(root, ".talk-chip-text").textContent).toBe("Mira");
+  expect(input.value).toBe("");
+  expect(get(root, ".talk-chip-text").textContent).toBe("To Claude Code");
 });
 it("opens from an app's forwarded shortcut and honors a personal replacement binding", () => {
   const { root, input, shortcuts, keymap } = setup();
@@ -168,7 +181,8 @@ it("at rest the pill shows the small orb, the hint and the key", () => {
   const pill = get(root, ".talk-pill");
   expect(pill.dataset.state).toBe("idle");
   const launch = get<HTMLButtonElement>(root, ".talk-launch");
-  expect(launch.firstElementChild?.matches("svg.talk-orb")).toBe(true);
+  expect(launch.firstElementChild?.matches(".talk-face")).toBe(true);
+  expect(launch.firstElementChild?.firstElementChild?.matches("svg.talk-orb")).toBe(true);
   expect(get(launch, ".talk-hint").textContent).toBe(t("en", "composerLabel"));
   const key = get(root, ".talk-shortcut");
   expect(key.textContent).toBe(keymap.keysFor("desk.shell.talk")[0]);
@@ -188,34 +202,22 @@ it("the_pill_widens_under_the_pointer", () => {
   get(root, ".talk-launch").dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
   expect(pill.dataset.state).toBe("hover");
 });
-it("open, the field's row comes first: tab order field, agents, microphone, chip, who answers", async () => {
-  const { root, store } = setup();
-  store.set({
-    agents: [{ id: "mira", name: "Mira", slug: "mira", status: "active" } as never],
-    talkTo: "agent:mira",
-    floats: [{ view: "agent:mira" }],
-  });
-  const chip = get(root, ".talk-chip");
-  // At rest too, the chip names the agent the line goes to.
-  expect(chip.hidden).toBe(false);
-  expect(get(root, ".talk-chip-pin").getAttribute("aria-label")).toBe("To Mira");
+it("open, it is still one row: the face, the field and one button, the microphone or Send", () => {
+  const { root, type } = setup();
   get<HTMLButtonElement>(root, ".talk-launch").click();
   const pill = get(root, ".talk-pill");
   expect(pill.classList.contains("is-open")).toBe(true);
-  // Row 1: orb, field, agents, microphone, key. Row 2: grip, chip, who answers (ADR 0555).
-  for (const part of [".talk-agent-button", ".talk-mic", ".talk-shortcut"])
-    expect(get(root, part).hidden).toBe(false);
-  for (const part of [".talk-grip", ".talk-chip", ".talk-who"])
-    expect(get(root, part).hidden).toBe(false);
   expect(get(root, ".talk-launch").hidden).toBe(true);
-  // Tab order open, as the rows read: field, agents, microphone, then the chip and who answers.
-  const order = [
-    ".composer-input",
-    ".talk-agent-button",
-    ".talk-mic",
-    ".talk-chip-pin",
-    ".talk-who",
-  ].map((q) => get(root, q));
+  // The key opens the line: open, it has nothing left to say.
+  expect(get(root, ".talk-shortcut").hidden).toBe(true);
+  expect(get(root, ".talk-mic").hidden).toBe(false);
+  expect(get(root, ".composer-send").hidden).toBe(true);
+  // Once the field holds words, Send stands where the microphone stood.
+  type("hello");
+  expect(get(root, ".talk-mic").hidden).toBe(true);
+  expect(get(root, ".composer-send").hidden).toBe(false);
+  // The row's parts in tab order: the field, then its one button.
+  const order = [".composer-input", ".talk-mic", ".composer-send"].map((q) => get(root, q));
   for (let i = 1; i < order.length; i++) {
     const before = order[i - 1] as HTMLElement;
     expect(
@@ -223,78 +225,125 @@ it("open, the field's row comes first: tab order field, agents, microphone, chip
     ).toBeTruthy();
   }
 });
-it("the_chip_names_the_agent_with_its_face_and_never_a_window", async () => {
+it("the_chip_names_the_agent_over_the_open_line_and_never_a_window", async () => {
   const { root, store, wm } = setup();
   await wm.edit([{ op: "adopt", id: "endue.knowledge", title: "Knowledge" }]);
   store.set({ focused: "endue.knowledge" });
-  // A window in use is no address: the line goes to Eris and the chip hides.
+  get<HTMLButtonElement>(root, ".talk-launch").click();
+  // A window in use is no address: the line goes to Eris and nothing goes with it.
   expect(get(root, ".talk-chip").hidden).toBe(true);
-  store.set({
-    localAgents: [{ id: "claude", name: "Claude Code" } as never],
-    talkTo: "local:claude",
-    floats: [{ view: "local:claude" }],
-  });
+  expect(get(root, ".talk-with").hidden).toBe(true);
+  store.set({ localAgents: [claude], talkTo: "local:claude", floats: [{ view: "local:claude" }] });
+  const chip = get(root, ".talk-chip");
+  expect(chip.hidden).toBe(false);
+  expect(chip.closest(".talk-with")).not.toBeNull();
   const pin = get<HTMLButtonElement>(root, ".talk-chip-pin");
-  expect(get(root, ".talk-chip").hidden).toBe(false);
-  expect(get(pin, ".talk-chip-text").textContent).toBe("Claude Code");
-  // Its program's mark before its name.
+  expect(get(pin, ".talk-chip-text").textContent).toBe("To Claude Code");
+  // Its program's mark before its name, and on the line where Eris's orb stood.
   const face = get(pin, ".talk-chip-face");
   expect(face.querySelector("svg")).not.toBeNull();
   expect(
     face.compareDocumentPosition(get(pin, ".talk-chip-text")) & Node.DOCUMENT_POSITION_FOLLOWING,
   ).toBeTruthy();
-  expect(pin.getAttribute("aria-label")).toBe("To Claude Code");
+  expect(get(root, ".talk-field-orb").querySelector("svg.talk-orb")).toBeNull();
+  expect(get(root, ".talk-field-orb").querySelector("svg")).not.toBeNull();
+  // Folded, the line itself names the agent, and the chip steps back.
+  store.set((s) => ({ composer: { ...s.composer, open: false } }));
+  expect(chip.hidden).toBe(true);
   expect(get(root, ".talk-launch").textContent).toContain("Talk to Claude Code");
+  expect(get(root, ".talk-launch .talk-face").querySelector("svg.talk-orb")).toBeNull();
 });
-it("backspace in the empty field or the chips close sends the line to eris again, and alt_up goes through the floating agents", () => {
-  const { root, store, input } = setup();
+it("an agent that cannot take a line is no address: the line stays with Eris", () => {
+  const { root, store } = setup();
+  // An agent of the directory called up on the bar floats, but is written to in its window.
+  store.set({ agents: [mira], talkTo: "agent:mira", floats: [{ view: "agent:mira" }] });
+  get<HTMLButtonElement>(root, ".talk-launch").click();
+  expect(get(root, ".talk-chip").hidden).toBe(true);
+  expect(get(root, ".talk-pill").dataset.address).toBe("eris");
+  expect(get(root, ".talk-field-orb").querySelector("svg.talk-orb")).not.toBeNull();
+});
+it("backspace in the empty field or the chips close sends the line to eris again, and alt_up goes through the floating agents that take a line", () => {
+  const { root, store, input, press } = setup();
   store.set({
-    localAgents: [{ id: "claude", name: "Claude Code" } as never],
-    agents: [{ id: "mira", name: "Mira", slug: "mira", status: "active" } as never],
-    floats: [{ view: "local:claude" }, { view: "agent:mira" }],
+    localAgents: [claude, { id: "codex", name: "Codex" } as never],
+    agents: [mira],
+    floats: [{ view: "local:claude" }, { view: "agent:mira" }, { view: "local:codex" }],
     talkTo: "local:claude",
   });
   get<HTMLButtonElement>(root, ".talk-launch").click();
-  input.dispatchEvent(new KeyboardEvent("keydown", { key: "Backspace", bubbles: true }));
+  press("Backspace");
   expect(store.get().talkTo).toBeNull();
   expect(get(root, ".talk-chip").hidden).toBe(true);
-  const up = () =>
-    input.dispatchEvent(
-      new KeyboardEvent("keydown", { key: "ArrowUp", altKey: true, bubbles: true }),
-    );
+  const up = () => press("ArrowUp", { altKey: true });
   up();
   expect(store.get().talkTo).toBe("local:claude");
+  // Mira floats too, but the line cannot go to her (ADR 0729).
   up();
-  expect(store.get().talkTo).toBe("agent:mira");
+  expect(store.get().talkTo).toBe("local:codex");
+  up();
+  expect(store.get().talkTo).toBeNull();
+  up();
+  expect(document.activeElement).toBe(input);
   get<HTMLButtonElement>(root, ".talk-chip-clear").click();
   expect(store.get().talkTo).toBeNull();
   // The profiles stay where they float.
-  expect(store.get().floats).toHaveLength(2);
+  expect(store.get().floats).toHaveLength(3);
 });
-it("the_answers_button_opens_the_agent_list_and_a_pick_changes_who_answers", () => {
-  const { root, store } = setup();
-  store.set({
-    agents: [{ id: "mira", name: "Mira", slug: "mira", status: "active" } as never],
-    spaceAgents: ["mira"],
-  });
+it("what_goes_with_the_next_line_sits_over_the_capsule_as_chips", () => {
+  const { root, store, attached } = setup();
+  const pill = get(root, ".talk-pill");
+  const carried = get(root, ".talk-with");
+  expect(carried.hidden).toBe(true);
+  expect(pill.hasAttribute("data-with")).toBe(false);
+  // A file, what a sweep handed over and the agent chosen: one row, over the capsule.
+  attached.add([fromPath("~/Documents/plan.md")]);
+  expect(carried.hidden).toBe(false);
+  expect(pill.hasAttribute("data-with")).toBe(true);
+  expect(get(carried, ".attach-name").textContent).toBe("plan.md");
+  store.set((s) => ({ sweep: { ...s.sweep, context: { label: "2 windows", text: "two" } } }));
+  const context = get(carried, ".talk-context");
+  expect(context.hidden).toBe(false);
+  expect(get(context, ".talk-context-text").textContent).toBe("2 windows");
+  store.set({ localAgents: [claude], talkTo: "local:claude", floats: [{ view: "local:claude" }] });
   get<HTMLButtonElement>(root, ".talk-launch").click();
-  const who = get<HTMLButtonElement>(root, ".talk-who");
-  expect(who.tagName).toBe("BUTTON");
-  expect(who.hidden).toBe(false);
-  expect(who.textContent).toMatch(/ answers$/);
-  expect(who.querySelector("svg")).not.toBeNull();
-  expect(who.getAttribute("aria-controls")).toBe("talk-agent-list");
-  expect(who.getAttribute("aria-expanded")).toBe("false");
-  // A press opens the list + opens.
-  who.click();
-  const list = get(root, ".talk-agent-list");
-  expect(list.hidden).toBe(false);
-  expect(who.getAttribute("aria-expanded")).toBe("true");
-  expect(list.textContent).toContain("Mira");
-  get<HTMLButtonElement>(list, '[data-key="talk-agent:mira"]').click();
-  expect(list.hidden).toBe(true);
-  expect(who.textContent).toBe("Mira answers");
-  expect(who.getAttribute("aria-expanded")).toBe("false");
+  const kinds = [...carried.children].map((c) => c.className.split(" ").pop());
+  expect(kinds).toEqual(["talk-chip", "talk-context", "attach-chips"]);
+  // A chip's close button takes it out.
+  get<HTMLButtonElement>(context, "button").click();
+  expect(store.get().sweep.context).toBeNull();
+  expect(context.hidden).toBe(true);
+  get<HTMLButtonElement>(carried, ".attach-remove").click();
+  get<HTMLButtonElement>(carried, ".talk-chip-clear").click();
+  expect(carried.hidden).toBe(true);
+  expect(pill.hasAttribute("data-with")).toBe(false);
+});
+it("the_list_opens_in_the_tray_over_the_chips_and_her_question_over_it_all", () => {
+  const { root, store, type } = setup();
+  store.set({ localAgents: [claude] });
+  get<HTMLButtonElement>(root, ".talk-launch").click();
+  const pill = get(root, ".talk-pill");
+  const tray = get(root, ".talk-tray");
+  // From the capsule upwards: the chips, the list over them, her question over the tray.
+  expect([...tray.children].map((c) => c.className)).toEqual([
+    "popover composer-list",
+    "talk-with",
+  ]);
+  expect([...get(root, ".talk-over").children].map((c) => c.className)).toEqual([
+    "talk-ask",
+    "talk-tray",
+  ]);
+  expect(pill.hasAttribute("data-listed")).toBe(false);
+  type("@");
+  expect(pill.hasAttribute("data-listed")).toBe(true);
+  type("a plain line");
+  expect(pill.hasAttribute("data-listed")).toBe(false);
+});
+it("the_face_says_who_answers", () => {
+  const { root, store } = setup();
+  const face = get(root, ".talk-field-orb");
+  expect(face.title).toMatch(/ answers$/);
+  store.set({ localAgents: [claude], talkTo: "local:claude", floats: [{ view: "local:claude" }] });
+  expect(face.title).toBe("Claude Code answers");
 });
 it("the_shortcut_is_one_keycap_per_key", () => {
   const caps = (root: HTMLElement) =>

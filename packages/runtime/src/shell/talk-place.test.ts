@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { ManualClock } from "../clock";
 import type { CommandSpec } from "../commands";
 import { Settings } from "../settings";
+import { Attachments } from "./attachments";
 import { mountComposer } from "./Composer";
 import type { ShellCtx } from "./context";
 import { t } from "./copy";
@@ -17,15 +18,15 @@ import { Ticker } from "./ticker";
 const APP = { vw: 1440, vh: 900 };
 
 describe("where the pill is drawn", () => {
-  it("at rest 440 by 40, under the pointer 560 by 40, open 640 by 96 (ADR 0407)", () => {
+  it("at rest 440 by 40, under the pointer 560 by 40, open 640 by 48 (ADR 0729)", () => {
     expect(pillSize("idle", 1440)).toEqual({ w: 440, h: 40 });
     expect(pillSize("hover", 1440)).toEqual({ w: 560, h: 40 });
     // No wider than the app leaves beside the bars.
     expect(pillSize("idle", 600)).toEqual({ w: 320, h: 40 });
     expect(pillSize("hover", 600)).toEqual({ w: 320, h: 40 });
-    expect(pillSize("edit", 1440)).toEqual({ w: 640, h: 96 });
-    expect(pillSize("edit", 360, 700)).toEqual({ w: 344, h: 96 });
-    expect(pillSize("edit", 800)).toEqual({ w: 520, h: 96 });
+    expect(pillSize("edit", 1440)).toEqual({ w: 640, h: 48 });
+    expect(pillSize("edit", 360, 700)).toEqual({ w: 344, h: 48 });
+    expect(pillSize("edit", 800)).toEqual({ w: 520, h: 48 });
   });
 
   it("folded, it keeps 12 clear of the strip under the map on both sides", () => {
@@ -37,7 +38,7 @@ describe("where the pill is drawn", () => {
     // 734 high or more, it is 24 from the right: 1024 − 2 × 238 = 548, so 440 fits.
     expect(pillSize("idle", 1024, 800)).toEqual({ w: 440, h: 40 });
     // Open, as bottom.css has drawn it since #296.
-    expect(pillSize("edit", 1024, 500)).toEqual({ w: 412, h: 96 });
+    expect(pillSize("edit", 1024, 500)).toEqual({ w: 412, h: 48 });
     expect(pillBox({ x: 0.5, y: 1 }, "idle", { vw: 1024, vh: 500 })).toMatchObject({
       left: 306,
       w: 412,
@@ -59,11 +60,11 @@ describe("where the pill is drawn", () => {
     expect(pillBox({ x: 0.5, y: 0 }, "idle", APP).bottom).toBe(900 - 40 - 8);
     expect(pillBox({ x: 0.99, y: 0.95 }, "edit", APP)).toMatchObject({
       left: 1440 - 640 - 8,
-      h: 96,
+      h: 48,
     });
     // At the very top it stays its height plus the margin below the app's top, its lists below it.
     expect(pillBox({ x: 0.5, y: 0 }, "edit", APP)).toMatchObject({
-      bottom: 900 - 96 - 8,
+      bottom: 900 - 48 - 8,
       high: true,
     });
     expect(pillBox({ x: 0.5, y: 1 }, "idle", APP).bottom).toBe(8);
@@ -118,7 +119,10 @@ function setup() {
     runtime: { commands, settings, keymap, focusSurface: () => {}, followSurface: () => {} },
     bridge: { agents: { card: async () => ({}) } },
   } as unknown as ShellCtx;
-  cleanups.push(mountComposer(root, ctx), mountTalkChrome(root, ctx), () => ticker.dispose());
+  const attached = new Attachments();
+  cleanups.push(mountComposer(root, ctx, attached), mountTalkChrome(root, ctx, attached), () =>
+    ticker.dispose(),
+  );
   const pill = root.querySelector<HTMLElement>(".talk-pill");
   if (!pill) throw new Error("no pill");
   return { root, pill, store, settings, commands };

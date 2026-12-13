@@ -1,6 +1,7 @@
 /**
  * Bottom centre: the line you talk on. A 2 px line with a hint until focused, then a 48 px input that
- * doubles as the command palette. A sent line fades where it stands while a trail carries it to
+ * doubles as the command palette; `@` lists who the next line goes to (talk-choices.ts, ADR 0729),
+ * and its Send button does what Enter does. A sent line fades where it stands while a trail carries it to
  * the agent it goes to, a floating profile, or into Eris wherever she floats (eris/trail.ts, ADR
  * 0408, ADR 0460); she reads it, and her hand-offs to apps while she answers are drawn as errands
  * once it is in her (eris/errand.ts, ADR 0089, ADR 0275). A request to change the look goes to the
@@ -29,8 +30,16 @@ import type { ShellCtx } from "./context";
 import { deskSnapshot } from "./desk-view";
 import { h, listen, render } from "./dom";
 import type { DeskState } from "./state";
-import { AGENT_LINE, currentAddress, type TalkAddress } from "./talk-address";
+import { currentAddress, type TalkAddress } from "./talk-address";
 import { addressName } from "./talk-chip";
+import {
+  agentChoices,
+  type Choice,
+  choiceRow,
+  commandLead,
+  sendControl,
+  whoLead,
+} from "./talk-choices";
 
 /** The sent line fades where it stands. */
 const GHOST_MS = 200;
@@ -81,9 +90,11 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx, attached = new A
     role: "listbox",
     hidden: true,
   });
-  const el = h("div", { class: "composer" }, list, hint, field);
+  // What Enter does, for the pointer: shown while the field holds words (ADR 0729).
+  const sendButton = sendControl(ctx.tr("send"), () => submit());
+  const el = h("div", { class: "composer" }, list, hint, field, sendButton);
   root.append(el);
-  const offAttachments = mountAttachments(el, field, input, ctx, attached);
+  const offAttachments = mountAttachments(el, input, ctx, attached);
   let height = 2;
   let animation = 0;
   // Errands fly over the whole desk, so they live on the shell, as the sent line does.
@@ -112,12 +123,13 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx, attached = new A
   /** Where a sentence goes: the theme studio, desk.propose or Eris's conversation. */
   const route = (text: string) => routeOf(text, ctx.runtime.commands.has("desk.propose"));
 
-  type Choice = { label: string; key?: string; run: () => void };
-
-  /** What Enter can do with `text`, and whether that is a choice: a command, or a line that goes
-   * elsewhere than a plain turn. A plain line alone is no choice and lists nothing (ADR 0555). */
+  /** What Enter can do with `text`, and whether that is a choice: who the line goes to (`@`), a
+   * command, or a line that goes elsewhere than a plain turn. A plain line alone is no choice and
+   * lists nothing (ADR 0555). */
   const choices = (text: string): { options: Choice[]; offered: boolean } => {
     if (!text.trim()) return { options: [], offered: false };
+    const who = agentChoices(ctx, text);
+    if (who.length) return { options: who, offered: true };
     const address = currentAddress(ctx.store.get());
     const to = address.kind === "agent" ? "agent" : route(text).to;
     const found = to !== "agent" && GESTURES[to] ? [] : match(ctx.runtime.commands.list(), text);
@@ -127,13 +139,13 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx, attached = new A
       address.kind === "agent"
         ? ctx.tr("sayToAgent", { agent: addressName(ctx, address), x })
         : ctx.tr(["propose", "pack"].includes(to) ? "makeWith" : "sayTo", { x });
-    const options = [
+    const options: Choice[] = [
       ...found.map((c) => {
         const key = ctx.keyOf(c.id);
         const run = () => void runGesture(ctx.runtime, c.id);
-        return { label: c.title, run, ...(key ? { key } : {}) };
+        return { label: c.title, lead: commandLead, run, ...(key ? { key } : {}) };
       }),
-      { label, run: () => void send(text) },
+      { label, lead: whoLead(ctx, address), run: () => void send(text) },
     ];
     return { options, offered: found.length > 0 || !["talk", "agent"].includes(to) };
   };
@@ -142,29 +154,14 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx, attached = new A
     const s = ctx.store.get().composer;
     const { options, offered } = s.open ? choices(s.text) : { options: [], offered: false };
     const shown = offered ? options : [];
+    sendButton.hidden = !s.open || !s.text.trim();
     list.hidden = shown.length === 0;
+    // The talk pill draws one tray around the list, its chips and itself (talk-over.css).
+    el.toggleAttribute("data-listed", shown.length > 0);
     input.setAttribute("aria-expanded", String(shown.length > 0));
     const selected = Math.min(s.selected, Math.max(0, options.length - 1));
     input.setAttribute("aria-activedescendant", shown.length ? `composer-option-${selected}` : "");
-    render(list, () =>
-      shown.map((o, i) =>
-        h(
-          "li",
-          {
-            class: `composer-option${i === selected ? " is-selected" : ""}`,
-            id: `composer-option-${i}`,
-            role: "option",
-            "aria-selected": String(i === selected),
-            onPointerdown: (e: Event) => {
-              e.preventDefault();
-              execute(o.run);
-            },
-          },
-          h("span", { class: "composer-label" }, o.label),
-          o.key ? h("kbd", { class: "kbd" }, o.key) : null,
-        ),
-      ),
-    );
+    render(list, () => shown.map((o, i) => choiceRow(o, i, i === selected, () => execute(o))));
     return options;
   };
 
@@ -185,40 +182,34 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx, attached = new A
     input.blur();
   };
 
-  const execute = (run: () => void) => {
-    run();
-    close();
+  /** Run a row: the line folds after it, or stays open and empty for what to say (`stay`). */
+  const execute = (o: Choice) => {
+    o.run();
+    if (!o.stay) close();
+    else {
+      input.value = "";
+      ctx.store.set({ composer: { open: true, text: "", selected: 0 } });
+      input.focus();
+    }
+  };
+
+  /** What Enter and Send do: the selected row, which is the line itself when nothing else is. */
+  const submit = () => {
+    const options = drawList();
+    const option = options[Math.min(ctx.store.get().composer.selected, options.length - 1)];
+    if (option) execute(option);
   };
 
   /**
    * A line to an agent goes to that agent and nowhere else (FT-04, ADR 0407): a local agent's run
    * (`desk.agents.ask`, with ADR 0099's approval), whose screen opens first if it is not open, so
-   * the run is seen where it works (ADR 0460), or an endue agent's window, which takes it once it holds a conversation
-   * (FT-03); until then the desk opens that window and says to write there.
+   * the run is seen where it works (ADR 0460). No other agent is an address (`canTake`, ADR 0729).
    */
   const toAgent = async (address: Extract<TalkAddress, { kind: "agent" }>, text: string) => {
     const ref = agentOfView(address.view);
-    if (address.local) {
-      // Its screen shows the run from its start; the ask waits for the answer.
-      if (ref && !windowShowing(ctx.store.get(), address.view)) openAgent(ctx, ref);
-      await runGesture(ctx.runtime, "desk.agents.ask", {
-        agent: address.agent,
-        prompt: text.trim(),
-      });
-      return;
-    }
-    const line = new CustomEvent(AGENT_LINE, {
-      detail: { agent: address.agent, view: address.view, text: text.trim() },
-      cancelable: true,
-    });
-    document.dispatchEvent(line);
-    if (!line.defaultPrevented) {
-      // Nothing took it: the line stays in the talk line, to write in the agent's window.
-      giveBack(text);
-      const x = addressName(ctx, address);
-      if (ref) openAgent(ctx, ref);
-      ctx.runtime.notify({ caller: "desk", title: ctx.tr("talkAgentLater", { x }), level: "info" });
-    }
+    // Its screen shows the run from its start; the ask waits for the answer.
+    if (ref && !windowShowing(ctx.store.get(), address.view)) openAgent(ctx, ref);
+    await runGesture(ctx.runtime, "desk.agents.ask", { agent: address.agent, prompt: text.trim() });
   };
 
   /** The sent line leaves for who it goes to: the agent chosen, or Eris. */
@@ -374,8 +365,7 @@ export function mountComposer(root: HTMLElement, ctx: ShellCtx, attached = new A
         ctx.store.set({ composer: { ...s, selected } });
       } else if (k.key === "Enter") {
         k.preventDefault();
-        const option = options[Math.min(s.selected, options.length - 1)];
-        if (option) execute(option.run);
+        submit();
       } else if (k.key === "Escape") {
         k.preventDefault();
         close();

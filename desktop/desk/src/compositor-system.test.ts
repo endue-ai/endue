@@ -100,6 +100,41 @@ describe("the desk's system parts", () => {
     ]);
   });
 
+  it("what the talk line carries over it is a part too: its chips, her question, and its tray as an overlay", () => {
+    // They lie outside the pill's box, over it (ADR 0729): each is drawn above the windows and
+    // hears the pointer, and the tray around the list is a floating surface while the list shows.
+    const bottom = document.createElement("footer");
+    bottom.className = "bottom";
+    document.body.append(bottom);
+    const line = at("composer talk-pill is-open", [400, 744, 640, 48], bottom);
+    const over = at("talk-over", [391, 600, 658, 201], line);
+    at("talk-ask", [400, 600, 640, 80], over);
+    const tray = at("talk-tray", [391, 688, 658, 113], over);
+    at("talk-with", [400, 708, 300, 28], tray);
+    const pill = { x: 400, y: 744, width: 640, height: 48 };
+    const ask = { x: 400, y: 600, width: 640, height: 80 };
+    const chips = { x: 400, y: 708, width: 300, height: 28 };
+    expect(systemParts(document).parts).toEqual([
+      { id: "desk.bottom", ...pill },
+      { id: "desk.bottom", ...ask },
+      { id: "desk.bottom", ...chips },
+      { id: "desk.talk", ...pill },
+      { id: "desk.talk", ...ask },
+      { id: "desk.talk", ...chips },
+    ]);
+    // The list shows: the tray is one of the page's overlays, the list in it another.
+    line.setAttribute("data-listed", "");
+    at("popover composer-list", [399, 696, 642, 4], tray);
+    expect(systemParts(document).parts.filter((p) => p.id === "desk.overlays")).toEqual([
+      { id: "desk.overlays", x: 391, y: 688, width: 658, height: 113 },
+      { id: "desk.overlays", x: 399, y: 696, width: 642, height: 4 },
+    ]);
+    // Under a modal's scrim the bottom edge alone draws them, dimmed with the line.
+    at("scrim desktops-dialog", [0, 0, 1280, 800]);
+    expect(systemParts(document).parts.filter((p) => p.id === "desk.talk")).toEqual([]);
+    expect(systemParts(document).parts.filter((p) => p.id === "desk.bottom")).toHaveLength(3);
+  });
+
   it("report the status line, and each of its buttons in a box of its own: they alone hear the pointer", () => {
     // Drawn over a window snapped to the top, the line's text leaves its tools to it (ADR 0201).
     const line = at("desk-status has-actions", [400, 8, 480, 28]);
