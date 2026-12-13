@@ -245,7 +245,9 @@ fn the_bodies_the_client_sends_are_the_contracts() {
     let settings = SettingsPatch {
         visibility: Some("unlisted".to_owned()),
         model: Some(None),
-        disabled_tool_groups: None,
+        live_enabled: Some(true),
+        mcp_enabled: Some(false),
+        ..SettingsPatch::default()
     };
     let bodies = [
         (

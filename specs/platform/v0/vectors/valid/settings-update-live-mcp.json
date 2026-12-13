@@ -1,0 +1,5 @@
+{
+  "target": "AgentSettingsUpdateRequest",
+  "description": "public on endue.live; MCP runs with the person's connectors",
+  "instance": { "live": { "enabled": true }, "mcp": { "assets": true } }
+}

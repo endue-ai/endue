@@ -177,8 +177,14 @@ export function flipCard(ctx: Ctx, view: string, toBack?: boolean): void {
   });
 }
 
-/** Open one of endue.ai's pages in the system browser; nothing else is ever opened. */
+/** endue.live, where an agent public on Live is talked to (ADR 0747). */
+export const LIVE = "https://endue.live";
+/** An agent's page on endue.live. */
+export const livePage = (slug: string) => `${LIVE}/@${encodeURIComponent(slug)}`;
+
+/** Open one of endue.ai's or endue.live's pages in the system browser; nothing else is ever opened. */
 export function openOnWeb(ctx: Ctx, url: string): Promise<void> {
-  if (!url.startsWith(`${WEB}/`)) return Promise.reject(new Error(`not an endue.ai page: ${url}`));
+  if (!url.startsWith(`${WEB}/`) && !url.startsWith(`${LIVE}/`))
+    return Promise.reject(new Error(`not an endue.ai or endue.live page: ${url}`));
   return ctx.bridge.studio?.open(url) ?? Promise.resolve();
 }

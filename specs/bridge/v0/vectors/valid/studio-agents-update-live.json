@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "public on endue.live",
+  "instance": {
+    "id": 72,
+    "method": "studio.agents.update",
+    "params": {
+      "agentId": "ag_fixture",
+      "liveEnabled": true,
+      "scope": { "permission": "studio:manage" }
+    }
+  }
+}

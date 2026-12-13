@@ -1,0 +1,10 @@
+{
+  "target": "StudioKeysCreateParams",
+  "description": "a key lasts 30, 90 or 365 days, or for good",
+  "instance": {
+    "agentId": "ag_fixture",
+    "name": "Week",
+    "expiresInDays": 7,
+    "scope": { "permission": "studio:manage" }
+  }
+}

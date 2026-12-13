@@ -3,7 +3,8 @@
  * AI agents kept in memory as desk-core keeps them on endue AI's platform (ADR 0122), so runtime e2e
  * can draw the agent cards. Agents are created, changed, turned off and on and deleted; facets,
  * prompt revisions, the catalog, the Home board's conversations and the spaces (studio-spaces.ts,
- * ADR 0129) answer in the bridge's shapes. Signed out every call is `signed_out`; a caller without studio:manage is `permission_denied`.
+ * ADR 0129) answer in the bridge's shapes, and an agent's channels, Live, API and MCP change
+ * (studio-reach.ts, ADR 0747). Signed out every call is `signed_out`; a caller without studio:manage is `permission_denied`.
  * Mount it with `browserCore({ handlers: { ...studioHandlers().handlers } })`.
  */
 import {
@@ -22,6 +23,7 @@ import { chatHandler } from "./studio-chat";
 import {
   DEFAULT_PERSONALITY,
   EMPTY_ROWS,
+  freshSettings,
   type StudioRecord,
   sampleAgentId,
   sampleCatalog,
@@ -32,6 +34,7 @@ import {
 } from "./studio-fixtures";
 import { knowledgeHandlers, type StudioKnowledge, sampleKnowledge } from "./studio-knowledge";
 import { memoryCounts, memoryHandlers, type StudioMemories, sampleMemories } from "./studio-memory";
+import { changeReach, invokeEndpoint, reachHandlers } from "./studio-reach";
 import { resourceHandlers, sampleConnections } from "./studio-resources";
 import { type StudioSide, sampleSide, sectionOf, sideHandlers, topicThreads } from "./studio-side";
 import { type StudioSpaceRecord, sampleSpaces, spaceHandlers } from "./studio-spaces";
@@ -137,12 +140,7 @@ export function studioHandlers(options: StudioStubOptions = {}): StudioStub {
         ...extra,
       },
       identity: { name, role, languages: ["en"], personality: { ...DEFAULT_PERSONALITY } },
-      settings: {
-        visibility: "private",
-        model: {},
-        disabledToolGroups: [],
-        availableToolGroups: ["browser", "workspace"],
-      },
+      settings: freshSettings(),
       revisions: [],
     };
     records.unshift(record);
@@ -191,6 +189,7 @@ export function studioHandlers(options: StudioStubOptions = {}): StudioStub {
     "studio.agents.update": (params, caller) => {
       gate(caller);
       const record = find(params.agentId);
+      const reached = changeReach(record, params);
       const {
         name,
         role,
@@ -203,6 +202,7 @@ export function studioHandlers(options: StudioStubOptions = {}): StudioStub {
         disabledToolGroups,
       } = params;
       if (
+        !reached &&
         [
           name,
           role,
@@ -277,6 +277,7 @@ export function studioHandlers(options: StudioStubOptions = {}): StudioStub {
         traits: copy(record.traits ?? [{ key: "personality", enabled: true }]),
         ...copy(record.rows ?? EMPTY_ROWS),
         ...(memories[agentId]?.length ? { memory: memoryCounts(memories, agentId) } : {}),
+        apiEndpoint: invokeEndpoint(agentId),
         problems: [],
       };
     },
@@ -373,6 +374,7 @@ export function studioHandlers(options: StudioStubOptions = {}): StudioStub {
     ...abilityHandlers(find, installed, gate, now),
     ...resourceHandlers(find, connections, gate),
     ...knowledgeHandlers(knowledge, gate, now),
+    ...reachHandlers(find, gate, now),
   };
 
   return {

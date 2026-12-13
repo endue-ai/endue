@@ -17,11 +17,7 @@
           "$ref": "#/$defs/StudioConnectorsUpdateParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "StudioConnectorsUpdateParams": {
@@ -42,12 +38,7 @@
           "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
-      "required": [
-        "agentId",
-        "bindingId",
-        "enabled",
-        "scope"
-      ],
+      "required": ["agentId", "bindingId", "enabled", "scope"],
       "additionalProperties": false
     },
     "StudioConnectorsUpdateResult": {
@@ -58,9 +49,7 @@
           "$ref": "studio.schema.json#/$defs/StudioConnector"
         }
       },
-      "required": [
-        "connector"
-      ],
+      "required": ["connector"],
       "additionalProperties": false
     },
     "StudioConnectorsRemoveRequest": {
@@ -76,11 +65,7 @@
           "$ref": "#/$defs/StudioConnectorBindingParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "StudioConnectorBindingParams": {
@@ -98,11 +83,7 @@
           "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
-      "required": [
-        "agentId",
-        "bindingId",
-        "scope"
-      ],
+      "required": ["agentId", "bindingId", "scope"],
       "additionalProperties": false
     },
     "StudioConnectorsRemoveResult": {
@@ -113,9 +94,7 @@
           "type": "boolean"
         }
       },
-      "required": [
-        "removed"
-      ],
+      "required": ["removed"],
       "additionalProperties": false
     },
     "StudioConnection": {
@@ -137,10 +116,7 @@
           "type": "string"
         }
       },
-      "required": [
-        "id",
-        "name"
-      ],
+      "required": ["id", "name"],
       "additionalProperties": false
     },
     "StudioConnectionsListRequest": {
@@ -156,11 +132,7 @@
           "$ref": "#/$defs/StudioConnectionsListParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "StudioConnectionsListParams": {
@@ -171,9 +143,7 @@
           "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
-      "required": [
-        "scope"
-      ],
+      "required": ["scope"],
       "additionalProperties": false
     },
     "StudioConnectionsListResult": {
@@ -187,9 +157,7 @@
           }
         }
       },
-      "required": [
-        "connections"
-      ],
+      "required": ["connections"],
       "additionalProperties": false
     },
     "StudioConnectorsAddRequest": {
@@ -205,11 +173,7 @@
           "$ref": "#/$defs/StudioConnectorsAddParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "StudioConnectorsAddParams": {
@@ -227,11 +191,7 @@
           "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
-      "required": [
-        "agentId",
-        "connectionId",
-        "scope"
-      ],
+      "required": ["agentId", "connectionId", "scope"],
       "additionalProperties": false
     },
     "StudioConnectorsAddResult": {
@@ -242,9 +202,7 @@
           "$ref": "studio.schema.json#/$defs/StudioConnector"
         }
       },
-      "required": [
-        "connector"
-      ],
+      "required": ["connector"],
       "additionalProperties": false
     },
     "StudioDevicesDefaultRequest": {
@@ -260,11 +218,7 @@
           "$ref": "#/$defs/StudioDeviceParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "StudioDeviceParams": {
@@ -282,11 +236,7 @@
           "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
-      "required": [
-        "agentId",
-        "deviceId",
-        "scope"
-      ],
+      "required": ["agentId", "deviceId", "scope"],
       "additionalProperties": false
     },
     "StudioDevicesDefaultResult": {
@@ -297,9 +247,7 @@
           "$ref": "studio.schema.json#/$defs/StudioDevice"
         }
       },
-      "required": [
-        "device"
-      ],
+      "required": ["device"],
       "additionalProperties": false
     },
     "StudioDevicesRemoveRequest": {
@@ -315,11 +263,7 @@
           "$ref": "#/$defs/StudioDeviceParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "StudioDevicesRemoveResult": {
@@ -330,9 +274,7 @@
           "type": "boolean"
         }
       },
-      "required": [
-        "removed"
-      ],
+      "required": ["removed"],
       "additionalProperties": false
     }
   }

@@ -209,8 +209,30 @@ pub struct Settings {
     pub available_tool_groups: Option<Vec<String>>,
     #[serde(default, deserialize_with = "nullable")]
     pub models: Models,
+    /// Whether the agent is public on endue.live; absent while endue AI keeps no Live settings.
+    #[serde(default)]
+    pub live: Option<LiveSetting>,
+    /// Whether the agent runs over MCP; absent while endue AI keeps no MCP settings.
+    #[serde(default)]
+    pub mcp: Option<McpSetting>,
     #[serde(default)]
     pub updated_at: Option<String>,
+}
+
+/// `AgentLiveSetting`, as far as endue reads it.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct LiveSetting {
+    pub enabled: bool,
+    #[serde(default)]
+    pub listed: Option<bool>,
+}
+
+/// `AgentMcpSetting`.
+#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+pub struct McpSetting {
+    pub enabled: bool,
+    #[serde(default)]
+    pub assets: bool,
 }
 
 /// `AgentSettingsUpdateRequest`: `model` sets the chat model (`None` inside clears it).
@@ -220,11 +242,23 @@ pub struct SettingsPatch {
     pub model: Option<Option<String>>,
     /// The built-in tool groups the agent may not use, the whole list.
     pub disabled_tool_groups: Option<Vec<String>>,
+    /// Public on endue.live, and listed there: only the keys given.
+    pub live_enabled: Option<bool>,
+    pub live_listed: Option<bool>,
+    /// Run over MCP, and with the person's connectors and outputs: only the keys given.
+    pub mcp_enabled: Option<bool>,
+    pub mcp_assets: Option<bool>,
 }
 
 impl SettingsPatch {
     pub fn is_empty(&self) -> bool {
-        self.visibility.is_none() && self.model.is_none() && self.disabled_tool_groups.is_none()
+        self.visibility.is_none()
+            && self.model.is_none()
+            && self.disabled_tool_groups.is_none()
+            && self.live_enabled.is_none()
+            && self.live_listed.is_none()
+            && self.mcp_enabled.is_none()
+            && self.mcp_assets.is_none()
     }
 
     /// The `AgentSettingsUpdateRequest` this patch sends.
@@ -239,6 +273,26 @@ impl SettingsPatch {
         }
         if let Some(groups) = &self.disabled_tool_groups {
             body.insert("disabled_tool_groups".into(), serde_json::json!(groups));
+        }
+        let mut live = Map::new();
+        if let Some(on) = self.live_enabled {
+            live.insert("enabled".into(), Value::from(on));
+        }
+        if let Some(on) = self.live_listed {
+            live.insert("listed".into(), Value::from(on));
+        }
+        if !live.is_empty() {
+            body.insert("live".into(), Value::Object(live));
+        }
+        let mut mcp = Map::new();
+        if let Some(on) = self.mcp_enabled {
+            mcp.insert("enabled".into(), Value::from(on));
+        }
+        if let Some(on) = self.mcp_assets {
+            mcp.insert("assets".into(), Value::from(on));
+        }
+        if !mcp.is_empty() {
+            body.insert("mcp".into(), Value::Object(mcp));
         }
         Value::Object(body)
     }

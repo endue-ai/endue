@@ -7,44 +7,22 @@
     "StudioMemoryCategory": {
       "description": "A memory's kind: a fact (semantic), a rule (procedural), a promise (prospective) or a log entry (episodic).",
       "type": "string",
-      "enum": [
-        "semantic",
-        "procedural",
-        "prospective",
-        "episodic"
-      ]
+      "enum": ["semantic", "procedural", "prospective", "episodic"]
     },
     "StudioCommitmentStatus": {
       "description": "Where a promise stands; done, cancelled and failed are its ends.",
       "type": "string",
-      "enum": [
-        "open",
-        "waiting",
-        "done",
-        "cancelled",
-        "failed"
-      ]
+      "enum": ["open", "waiting", "done", "cancelled", "failed"]
     },
     "StudioMemoryScope": {
       "description": "Whose memory it is: the agent's own, or about one person, space, project or topic.",
       "type": "string",
-      "enum": [
-        "agent",
-        "user",
-        "space",
-        "project",
-        "topic"
-      ]
+      "enum": ["agent", "user", "space", "project", "topic"]
     },
     "StudioMemorySource": {
       "description": "How a memory was made: by the agent's tool, by hand, drawn from a conversation, or imported.",
       "type": "string",
-      "enum": [
-        "tool",
-        "manual",
-        "extraction",
-        "import"
-      ]
+      "enum": ["tool", "manual", "extraction", "import"]
     },
     "StudioMemoryId": {
       "description": "A memory's id on endue AI (mem_ followed by a ULID today).",
@@ -96,14 +74,7 @@
           "type": "string"
         }
       },
-      "required": [
-        "id",
-        "category",
-        "text",
-        "scope",
-        "pinned",
-        "archived"
-      ],
+      "required": ["id", "category", "text", "scope", "pinned", "archived"],
       "additionalProperties": false
     },
     "StudioMemoriesListRequest": {
@@ -119,11 +90,7 @@
           "$ref": "#/$defs/StudioMemoriesListParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "StudioMemoriesListParams": {
@@ -151,10 +118,7 @@
           "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
-      "required": [
-        "agentId",
-        "scope"
-      ],
+      "required": ["agentId", "scope"],
       "additionalProperties": false
     },
     "StudioMemoriesListResult": {
@@ -175,11 +139,7 @@
           "type": "boolean"
         }
       },
-      "required": [
-        "memories",
-        "total",
-        "hasMore"
-      ],
+      "required": ["memories", "total", "hasMore"],
       "additionalProperties": false
     },
     "StudioMemoriesCreateRequest": {
@@ -195,11 +155,7 @@
           "$ref": "#/$defs/StudioMemoriesCreateParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "StudioMemoriesCreateParams": {
@@ -228,12 +184,7 @@
           "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
-      "required": [
-        "agentId",
-        "category",
-        "text",
-        "scope"
-      ],
+      "required": ["agentId", "category", "text", "scope"],
       "additionalProperties": false
     },
     "StudioMemoriesCreateResult": {
@@ -244,9 +195,7 @@
           "$ref": "#/$defs/StudioMemoryItem"
         }
       },
-      "required": [
-        "memory"
-      ],
+      "required": ["memory"],
       "additionalProperties": false
     },
     "StudioMemoriesUpdateRequest": {
@@ -262,11 +211,7 @@
           "$ref": "#/$defs/StudioMemoriesUpdateParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "StudioMemoriesUpdateParams": {
@@ -292,11 +237,7 @@
           "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
-      "required": [
-        "agentId",
-        "memoryId",
-        "scope"
-      ],
+      "required": ["agentId", "memoryId", "scope"],
       "additionalProperties": false
     },
     "StudioMemoriesUpdateResult": {
@@ -307,9 +248,7 @@
           "$ref": "#/$defs/StudioMemoryItem"
         }
       },
-      "required": [
-        "memory"
-      ],
+      "required": ["memory"],
       "additionalProperties": false
     },
     "StudioMemoriesRemoveRequest": {
@@ -325,11 +264,7 @@
           "$ref": "#/$defs/StudioMemoryParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "StudioMemoryParams": {
@@ -346,11 +281,7 @@
           "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
-      "required": [
-        "agentId",
-        "memoryId",
-        "scope"
-      ],
+      "required": ["agentId", "memoryId", "scope"],
       "additionalProperties": false
     },
     "StudioMemoriesRemoveResult": {
@@ -361,9 +292,7 @@
           "type": "boolean"
         }
       },
-      "required": [
-        "removed"
-      ],
+      "required": ["removed"],
       "additionalProperties": false
     },
     "StudioMemoriesTransitionRequest": {
@@ -379,11 +308,7 @@
           "$ref": "#/$defs/StudioMemoriesTransitionParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "StudioMemoriesTransitionParams": {
@@ -403,12 +328,7 @@
           "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
-      "required": [
-        "agentId",
-        "memoryId",
-        "status",
-        "scope"
-      ],
+      "required": ["agentId", "memoryId", "status", "scope"],
       "additionalProperties": false
     },
     "StudioMemoriesTransitionResult": {
@@ -419,9 +339,7 @@
           "$ref": "#/$defs/StudioMemoryItem"
         }
       },
-      "required": [
-        "memory"
-      ],
+      "required": ["memory"],
       "additionalProperties": false
     }
   }

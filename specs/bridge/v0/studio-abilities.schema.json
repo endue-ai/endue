@@ -7,12 +7,7 @@
     "StudioTraitKey": {
       "description": "A trait the inspector turns on or off: Personality, Self-evolving, Self Configuration or Autonomy. Dream, which makes a routine, is turned on or off on endue.ai.",
       "type": "string",
-      "enum": [
-        "personality",
-        "self_evolving",
-        "self_config",
-        "autonomy"
-      ]
+      "enum": ["personality", "self_evolving", "self_config", "autonomy"]
     },
     "StudioAgentsTraitRequest": {
       "type": "object",
@@ -27,11 +22,7 @@
           "$ref": "#/$defs/StudioAgentsTraitParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "StudioAgentsTraitParams": {
@@ -51,12 +42,7 @@
           "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
-      "required": [
-        "agentId",
-        "key",
-        "enabled",
-        "scope"
-      ],
+      "required": ["agentId", "key", "enabled", "scope"],
       "additionalProperties": false
     },
     "StudioAgentsTraitResult": {
@@ -67,9 +53,7 @@
           "$ref": "studio.schema.json#/$defs/StudioTrait"
         }
       },
-      "required": [
-        "trait"
-      ],
+      "required": ["trait"],
       "additionalProperties": false
     },
     "StudioSkillsUpdateRequest": {
@@ -85,11 +69,7 @@
           "$ref": "#/$defs/StudioSkillsUpdateParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "StudioSkillsUpdateParams": {
@@ -110,12 +90,7 @@
           "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
-      "required": [
-        "agentId",
-        "bindingId",
-        "enabled",
-        "scope"
-      ],
+      "required": ["agentId", "bindingId", "enabled", "scope"],
       "additionalProperties": false
     },
     "StudioSkillsUpdateResult": {
@@ -126,9 +101,7 @@
           "$ref": "studio.schema.json#/$defs/StudioSkill"
         }
       },
-      "required": [
-        "skill"
-      ],
+      "required": ["skill"],
       "additionalProperties": false
     },
     "StudioSkillsRemoveRequest": {
@@ -144,11 +117,7 @@
           "$ref": "#/$defs/StudioSkillBindingParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "StudioSkillBindingParams": {
@@ -166,11 +135,7 @@
           "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
-      "required": [
-        "agentId",
-        "bindingId",
-        "scope"
-      ],
+      "required": ["agentId", "bindingId", "scope"],
       "additionalProperties": false
     },
     "StudioSkillsRemoveResult": {
@@ -181,9 +146,7 @@
           "type": "boolean"
         }
       },
-      "required": [
-        "removed"
-      ],
+      "required": ["removed"],
       "additionalProperties": false
     },
     "StudioInstalledSkill": {
@@ -205,10 +168,7 @@
           "type": "string"
         }
       },
-      "required": [
-        "id",
-        "name"
-      ],
+      "required": ["id", "name"],
       "additionalProperties": false
     },
     "StudioSkillsInstalledRequest": {
@@ -224,11 +184,7 @@
           "$ref": "#/$defs/StudioSkillsInstalledParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "StudioSkillsInstalledParams": {
@@ -239,9 +195,7 @@
           "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
-      "required": [
-        "scope"
-      ],
+      "required": ["scope"],
       "additionalProperties": false
     },
     "StudioSkillsInstalledResult": {
@@ -255,9 +209,7 @@
           }
         }
       },
-      "required": [
-        "skills"
-      ],
+      "required": ["skills"],
       "additionalProperties": false
     },
     "StudioSkillsAddRequest": {
@@ -273,11 +225,7 @@
           "$ref": "#/$defs/StudioSkillsAddParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "StudioSkillsAddParams": {
@@ -295,11 +243,7 @@
           "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
-      "required": [
-        "agentId",
-        "skillId",
-        "scope"
-      ],
+      "required": ["agentId", "skillId", "scope"],
       "additionalProperties": false
     },
     "StudioSkillsAddResult": {
@@ -310,9 +254,7 @@
           "$ref": "studio.schema.json#/$defs/StudioSkill"
         }
       },
-      "required": [
-        "skill"
-      ],
+      "required": ["skill"],
       "additionalProperties": false
     }
   }

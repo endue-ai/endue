@@ -278,6 +278,22 @@ function studioShell(
         read: async (agentId, documentId, versionId) =>
           on("studio.knowledge.read")({ agentId, documentId, versionId, scope }, "desk"),
       },
+      reach: {
+        channel: async (agentId, pairingId, active) =>
+          (await on("studio.channels.update")({ agentId, pairingId, active, scope }, "desk"))
+            .channel,
+        async removeChannel(agentId, pairingId) {
+          await on("studio.channels.remove")({ agentId, pairingId, scope }, "desk");
+        },
+        createKey: async (agentId, name, expiresInDays) =>
+          on("studio.keys.create")(
+            { agentId, name, ...(expiresInDays ? { expiresInDays } : {}), scope },
+            "desk",
+          ),
+        async revokeKey(agentId, keyId) {
+          await on("studio.keys.revoke")({ agentId, keyId, scope }, "desk");
+        },
+      },
       memories: {
         list: async (agentId, query, page) =>
           on("studio.memories.list")(

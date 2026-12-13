@@ -4,6 +4,11 @@
   "instance": {
     "id": 32,
     "method": "studio.memories.list",
-    "params": { "agentId": "ag_fixture", "query": "sources", "limit": 50, "scope": { "permission": "studio:manage" } }
+    "params": {
+      "agentId": "ag_fixture",
+      "query": "sources",
+      "limit": 50,
+      "scope": { "permission": "studio:manage" }
+    }
   }
 }

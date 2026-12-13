@@ -19,7 +19,12 @@
         "approve_value": "approve",
         "safe_value": "cancel",
         "remember_scopes": ["agent"],
-        "device": { "kind": "workspace", "station_id": "stn_1", "device_id": "res_1", "alias": "Laptop" },
+        "device": {
+          "kind": "workspace",
+          "station_id": "stn_1",
+          "device_id": "res_1",
+          "alias": "Laptop"
+        },
         "decision": { "reason": "It mails people outside the team" }
       }
     }

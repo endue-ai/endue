@@ -17,10 +17,7 @@
             "payload": {
               "type": "choice",
               "message": "Which time?",
-              "options": [
-                { "value": "14", "label": "2 pm" },
-                { "value": "16", "label": "4 pm" }
-              ]
+              "options": [{ "value": "14", "label": "2 pm" }, { "value": "16", "label": "4 pm" }]
             },
             "answered": { "selected": "14", "answered_at": "2026-12-13T09:01:00.000Z" }
           }

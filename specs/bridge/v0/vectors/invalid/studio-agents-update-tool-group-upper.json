@@ -1,5 +1,9 @@
 {
   "target": "StudioAgentsUpdateParams",
   "description": "a tool group is named in lower case",
-  "instance": { "agentId": "ag_fixture", "disabledToolGroups": ["WebFetch"], "scope": { "permission": "studio:manage" } }
+  "instance": {
+    "agentId": "ag_fixture",
+    "disabledToolGroups": ["WebFetch"],
+    "scope": { "permission": "studio:manage" }
+  }
 }

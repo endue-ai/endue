@@ -422,10 +422,29 @@
         "visibility": {
           "$ref": "#/$defs/StudioVisibility"
         },
+        "liveEnabled": {
+          "description": "Public on endue.live.",
+          "type": "boolean"
+        },
+        "liveListed": {
+          "description": "Listed on endue.live's front page and search.",
+          "type": "boolean"
+        },
+        "mcpEnabled": {
+          "description": "Other agents and apps may run it over MCP.",
+          "type": "boolean"
+        },
+        "mcpAssets": {
+          "description": "An MCP run gets the person's connectors and outputs (only while MCP is on).",
+          "type": "boolean"
+        },
         "disabledToolGroups": {
           "description": "The built-in tool groups the agent may not use, the whole list (endue.ai's Built-in tools).",
           "type": "array",
-          "items": { "type": "string", "pattern": "^[a-z][a-z0-9_]{0,63}$" },
+          "items": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,63}$"
+          },
           "maxItems": 64,
           "uniqueItems": true
         },
@@ -489,6 +508,30 @@
             "disabledToolGroups": true
           },
           "required": ["disabledToolGroups"]
+        },
+        {
+          "properties": {
+            "liveEnabled": true
+          },
+          "required": ["liveEnabled"]
+        },
+        {
+          "properties": {
+            "liveListed": true
+          },
+          "required": ["liveListed"]
+        },
+        {
+          "properties": {
+            "mcpEnabled": true
+          },
+          "required": ["mcpEnabled"]
+        },
+        {
+          "properties": {
+            "mcpAssets": true
+          },
+          "required": ["mcpAssets"]
         }
       ]
     },
@@ -666,12 +709,46 @@
             "maxLength": 128
           }
         },
+        "live": {
+          "$ref": "#/$defs/StudioLiveSetting"
+        },
+        "mcp": {
+          "$ref": "#/$defs/StudioMcpSetting"
+        },
         "updatedAt": {
           "type": "string",
           "format": "date-time"
         }
       },
       "required": ["visibility", "model", "disabledToolGroups"],
+      "additionalProperties": false
+    },
+    "StudioLiveSetting": {
+      "description": "Whether the agent is public on endue.live and listed there; absent while endue AI keeps no Live settings.",
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "listed": {
+          "type": "boolean"
+        }
+      },
+      "required": ["enabled"],
+      "additionalProperties": false
+    },
+    "StudioMcpSetting": {
+      "description": "Whether other agents and apps may run the agent over MCP, and whether such a run gets the person's connectors and outputs; absent while endue AI keeps no MCP settings.",
+      "type": "object",
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "assets": {
+          "type": "boolean"
+        }
+      },
+      "required": ["enabled", "assets"],
       "additionalProperties": false
     },
     "StudioPromptSource": {
@@ -1114,6 +1191,11 @@
         },
         "theme": {
           "$ref": "#/$defs/StudioTheme"
+        },
+        "apiEndpoint": {
+          "description": "Where the agent is called over HTTP with one of its keys (endue.ai's API panel): the platform's /api/public/v1/agents/{id}/invoke.",
+          "type": "string",
+          "format": "uri"
         },
         "problems": {
           "type": "array",

@@ -14,6 +14,7 @@ import type {
   StudioAgentsPictureResult,
   StudioAgentsUpdateParams,
   StudioApprovalLevel,
+  StudioChannel,
   StudioChatAnswerParams,
   StudioChatAnswerResult,
   StudioChatAskParams,
@@ -30,6 +31,7 @@ import type {
   StudioDevice,
   StudioDocument,
   StudioInstalledSkill,
+  StudioKeysCreateResult,
   StudioKnowledgeReadResult,
   StudioMemoriesCreateParams,
   StudioMemoriesListResult,
@@ -316,7 +318,7 @@ export interface StudioShellBridge {
   side?: StudioSideBridge;
   /** An agent's Studio changed in its window (ADR 0742); absent on an older host. */
   edit?: StudioEditBridge;
-  /** Open one of endue.ai's pages (an https URL) in the system browser. */
+  /** Open one of endue.ai's or endue.live's pages (an https URL) in the system browser. */
   open(url: string): Promise<void>;
 }
 
@@ -343,6 +345,20 @@ export interface StudioEditBridge {
   resources?: StudioResourcesBridge;
   /** The agent's documents (ADR 0746); absent on an older host. */
   knowledge?: StudioKnowledgeBridge;
+  /** How requests reach the agent (ADR 0747); absent on an older host. */
+  reach?: StudioReachBridge;
+}
+
+/** How requests reach an agent, changed in its window's inspector (ADR 0747). */
+export interface StudioReachBridge {
+  /** Turn a channel pairing on or off. */
+  channel(agentId: string, pairingId: string, active: boolean): Promise<StudioChannel>;
+  /** Unpair a channel; endue AI revokes its bot token. */
+  removeChannel(agentId: string, pairingId: string): Promise<void>;
+  /** Issue a key that calls only this agent; its secret is answered this once. */
+  createKey(agentId: string, name: string, expiresInDays?: number): Promise<StudioKeysCreateResult>;
+  /** Revoke one of the agent's own keys. */
+  revokeKey(agentId: string, keyId: string): Promise<void>;
 }
 
 /** One change to a document beyond its text: used in answers or not, or archived or restored. */

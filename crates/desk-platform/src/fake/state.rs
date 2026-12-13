@@ -82,6 +82,8 @@ pub struct State {
     pub connections: Vec<Value>,
     /// The endue OS devices attached to agents (`agent_id` names each one's agent).
     pub os_devices: Vec<Value>,
+    /// Agents' channel pairings (`agent_id` names each one's agent, `fake/reach.rs`).
+    pub pairings: Vec<Value>,
     /// Agents' document collections, documents and their versions (`fake/knowledge.rs`).
     pub knowledge_collections: Vec<Value>,
     pub knowledge_documents: Vec<Value>,
@@ -146,6 +148,7 @@ impl State {
             installed_skills: Vec::new(),
             connections: Vec::new(),
             os_devices: Vec::new(),
+            pairings: Vec::new(),
             knowledge_collections: Vec::new(),
             knowledge_documents: Vec::new(),
             knowledge_versions: Vec::new(),

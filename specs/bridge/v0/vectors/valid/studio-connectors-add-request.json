@@ -4,6 +4,10 @@
   "instance": {
     "id": 51,
     "method": "studio.connectors.add",
-    "params": { "agentId": "ag_fixture", "connectionId": "conn_fixture", "scope": { "permission": "studio:manage" } }
+    "params": {
+      "agentId": "ag_fixture",
+      "connectionId": "conn_fixture",
+      "scope": { "permission": "studio:manage" }
+    }
   }
 }

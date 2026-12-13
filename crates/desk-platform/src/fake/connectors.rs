@@ -129,8 +129,18 @@ fn create(state: &mut State, body: &Value) -> Answer {
                 .collect()
         })
         .unwrap_or_default();
-    if scopes.is_empty() || scopes.iter().any(|s| !known.contains(&s.as_str())) {
+    // An agent's own key (ADR 0747) reads and runs that agent alone.
+    let agent = body["agent_id"].as_str().map(str::to_owned);
+    let agent_scopes = ["agents:read", "agents:invoke"];
+    let allowed = |s: &String| {
+        known.contains(&s.as_str()) || (agent.is_some() && agent_scopes.contains(&s.as_str()))
+    };
+    if scopes.is_empty() || !scopes.iter().all(allowed) {
         return error(400, "VALIDATION_ERROR", "unknown scope");
+    }
+    let days = body["expires_in_days"].as_u64();
+    if days.is_some_and(|d| ![30, 90, 365].contains(&d)) {
+        return error(400, "VALIDATION_ERROR", "expires_in_days is 30, 90 or 365");
     }
     let n = state.connectors.keys.len() + 1;
     let key = FakeKey {
@@ -141,10 +151,11 @@ fn create(state: &mut State, body: &Value) -> Answer {
         revoked: false,
     };
     let at = state.tick();
+    let expires = days.map(|d| format!("2027-01-01T00:00:{:02}Z", d % 60));
     let answer = json!({
-        "id": key.id, "name": key.name, "key_prefix": &key.secret[..8], "agent_id": null,
+        "id": key.id, "name": key.name, "key_prefix": &key.secret[..8], "agent_id": agent,
         "scopes": key.scopes, "scopes_explicit": true, "last_used_at": null,
-        "expires_at": null, "created_at": at, "secret": key.secret,
+        "expires_at": expires, "created_at": at, "secret": key.secret,
     });
     state.connectors.keys.push(key);
     created(answer)

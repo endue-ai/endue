@@ -1,5 +1,10 @@
 {
   "target": "StudioKnowledgeAddParams",
   "description": "a document has a title",
-  "instance": { "agentId": "ag_fixture", "title": "  ", "content": "x", "scope": { "permission": "studio:manage" } }
+  "instance": {
+    "agentId": "ag_fixture",
+    "title": "  ",
+    "content": "x",
+    "scope": { "permission": "studio:manage" }
+  }
 }

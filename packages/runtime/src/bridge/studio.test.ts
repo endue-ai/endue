@@ -153,6 +153,40 @@ describe("the browser stub answers studio.*", () => {
     expect(waiting.conversations.map((c) => c.title)).toEqual(["Refund for order 42"]);
   });
 
+  test("switches a channel, Live and MCP, and makes a key for the shell alone (ADR 0747)", async () => {
+    const { core, call } = desk();
+    const agentId = (await call("studio.agents.list", {})).agents[0]?.id ?? "";
+    const off = { agentId, pairingId: "cp_sample1", active: false };
+    expect((await call("studio.channels.update", off)).channel.status).toBe("inactive");
+    await call("studio.agents.update", { agentId, liveEnabled: true, mcpEnabled: true });
+    await call("studio.agents.update", { agentId, mcpAssets: true });
+    const facets = await call("studio.agents.facets", { agentId });
+    expect(shaped("StudioAgentsFacetsResult", facets)).toBe(true);
+    expect(facets.settings?.live).toEqual({ enabled: true, listed: false });
+    expect(facets.settings?.mcp).toEqual({ enabled: true, assets: true });
+    expect([facets.agent.liveEnabled, facets.agent.mcpEnabled]).toEqual([true, true]);
+    const key = { agentId, name: " Back office ", expiresInDays: 90 };
+    await expect(call("studio.keys.create", key)).rejects.toMatchObject({
+      code: "permission_denied",
+    });
+    const made = await core.client.call(
+      "studio.keys.create",
+      { ...key, scope },
+      { caller: "desk" },
+    );
+    expect([made.key.name, made.endpoint]).toEqual(["Back office", facets.apiEndpoint]);
+    expect(Date.parse(made.key.expiresAt ?? "") - Date.parse(made.key.createdAt ?? "")).toBe(
+      90 * 86_400_000,
+    );
+    expect(await call("studio.keys.revoke", { agentId, keyId: made.key.id })).toEqual({
+      revoked: true,
+    });
+    const gone = { agentId, pairingId: "cp_sample1" };
+    expect(await call("studio.channels.remove", gone)).toEqual({ removed: true });
+    const after = await call("studio.agents.facets", { agentId });
+    expect([after.channels, after.apiKeys.map((k) => k.id)]).toEqual([[], ["key_sample1"]]);
+  });
+
   test("signed out is signed_out, and a caller without studio:manage is refused", async () => {
     const { studio, call } = desk();
     studio.setSignedIn(false);
