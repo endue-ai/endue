@@ -178,6 +178,12 @@ export function studioShell(core: BridgeClient): StudioShellBridge {
         read: (agentId, documentId, versionId) =>
           core.call("studio.knowledge.read", { agentId, documentId, versionId, ...STUDIO }),
       },
+      sheet: {
+        outputs: (agentId, page) =>
+          core.call("studio.outputs.list", { agentId, ...(page ? { page } : {}), ...STUDIO }),
+        wallpaper: async (agentId, wallpaper) =>
+          (await core.call("studio.agents.wallpaper", { agentId, wallpaper, ...STUDIO })).theme,
+      },
       reach: {
         channel: async (agentId, pairingId, active) =>
           (await core.call("studio.channels.update", { agentId, pairingId, active, ...STUDIO }))

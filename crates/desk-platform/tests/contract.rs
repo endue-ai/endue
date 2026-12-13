@@ -197,6 +197,9 @@ fn valid_answers_read_into_the_client_types() {
             "KnowledgeDocumentListEnvelope" => {
                 reads::<Envelope<Vec<desk_platform::KnowledgeDocument>>>(vector);
             }
+            "ArtifactListEnvelope" => reads::<Envelope<Vec<desk_platform::AgentFile>>>(vector),
+            // A wallpaper set from the desk: the client's bodies are checked below.
+            "AgentThemeDoc" => {}
             // An agent's documents: the client's bodies are checked in `tests/knowledge.rs`.
             "KnowledgeTextRequest" | "KnowledgeDocumentPatch" => {}
             // What an agent reaches: its bodies are checked in `tests/resources.rs`.
@@ -456,5 +459,38 @@ fn workspace_creation_sends_a_documented_body() {
     assert_eq!(posts.len(), 2);
     for post in posts {
         assert!(schema.is_valid(&post.body), "{}", post.body);
+    }
+}
+
+#[test]
+fn a_wallpaper_set_sends_a_documented_theme() {
+    use desk_platform::{Platform, Tokens, fake::FakePlatform};
+    use std::sync::Arc;
+
+    struct Session;
+    impl Tokens for Session {
+        fn token(&self) -> Option<String> {
+            Some("token-1".into())
+        }
+        fn refresh(&self, _: &str) -> Option<String> {
+            None
+        }
+    }
+
+    let fake = FakePlatform::start();
+    let agent = fake.state().add_agent("Miso", "Mail");
+    let platform = Platform::new(fake.url(), Arc::new(Session)).unwrap();
+    for wallpaper in desk_platform::BUILTIN_WALLPAPERS
+        .map(Some)
+        .into_iter()
+        .chain([None])
+    {
+        platform.set_wallpaper(&agent, wallpaper).unwrap();
+    }
+    let schema = validator("AgentThemeDoc");
+    let puts = fake.seen_at("PUT", &format!("/api/v1/agents/{agent}/theme"));
+    assert_eq!(puts.len(), 6);
+    for put in puts {
+        assert!(schema.is_valid(&put.body), "{}", put.body);
     }
 }

@@ -8242,6 +8242,8 @@ pub enum BridgeRequest {
     StudioChannelsRemove(StudioChannelsRemoveRequest),
     StudioKeysCreate(StudioKeysCreateRequest),
     StudioKeysRevoke(StudioKeysRevokeRequest),
+    StudioOutputsList(StudioOutputsListRequest),
+    StudioAgentsWallpaper(StudioAgentsWallpaperRequest),
     StudioConversationsRead(StudioConversationsReadRequest),
     StudioWorkAccess(StudioWorkAccessRequest),
     StudioWorkList(StudioWorkListRequest),
@@ -18438,6 +18440,100 @@ pub struct StudioDevicesRemoveResult {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct StudioOutputsListRequest {
+    pub id: RequestId,
+    pub method: StudioOutputsListRequestMethod,
+    pub params: StudioOutputsListParams,
+}
+
+/// Parameters of studio.outputs.list: a page (from 1) of the files the agent made, the most recently changed first.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioOutputsListParams {
+    #[serde(rename = "agentId")]
+    pub agent_id: StudioAgentId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub page: Option<u64>,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.outputs.list: the page's files, and whether more follow.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioOutputsListResult {
+    pub outputs: Vec<StudioOutput>,
+    pub more: bool,
+}
+
+/// A file the agent made: its id, its name and path, its media type and size, what it is when endue AI says, and when it was made and changed.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioOutput {
+    pub id: String,
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+    #[serde(
+        rename = "contentType",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub content_type: Option<String>,
+    #[serde(rename = "sizeBytes", default, skip_serializing_if = "Option::is_none")]
+    pub size_bytes: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    #[serde(rename = "createdAt", default, skip_serializing_if = "Option::is_none")]
+    pub created_at: Option<String>,
+    #[serde(rename = "updatedAt")]
+    pub updated_at: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioAgentsWallpaperRequest {
+    pub id: RequestId,
+    pub method: StudioAgentsWallpaperRequestMethod,
+    pub params: StudioAgentsWallpaperParams,
+}
+
+/// A wallpaper endue.ai ships, by its engine.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum StudioBuiltinWallpaper {
+    #[serde(rename = "glyphs")]
+    Glyphs,
+    #[serde(rename = "constellation")]
+    Constellation,
+    #[serde(rename = "flow")]
+    Flow,
+    #[serde(rename = "ripple")]
+    Ripple,
+    #[serde(rename = "nebula")]
+    Nebula,
+}
+
+/// A built-in wallpaper, or null for none.
+pub type StudioWallpaperChoice = Option<StudioBuiltinWallpaper>;
+
+/// Parameters of studio.agents.wallpaper: set the agent's wallpaper to a built-in one, or none; the rest of its theme stays.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioAgentsWallpaperParams {
+    #[serde(rename = "agentId")]
+    pub agent_id: StudioAgentId,
+    pub wallpaper: StudioWallpaperChoice,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.agents.wallpaper: the theme as endue AI now keeps it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioAgentsWallpaperResult {
+    pub theme: StudioTheme,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct StudioTopicsCreateRequest {
     pub id: RequestId,
     pub method: StudioTopicsCreateRequestMethod,
@@ -26090,6 +26186,22 @@ pub enum StudioDevicesRemoveRequestMethod {
     StudioDevicesRemove,
 }
 
+/// The `method` of [`StudioOutputsListRequest`]: always `"studio.outputs.list"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioOutputsListRequestMethod {
+    #[default]
+    #[serde(rename = "studio.outputs.list")]
+    StudioOutputsList,
+}
+
+/// The `method` of [`StudioAgentsWallpaperRequest`]: always `"studio.agents.wallpaper"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioAgentsWallpaperRequestMethod {
+    #[default]
+    #[serde(rename = "studio.agents.wallpaper")]
+    StudioAgentsWallpaper,
+}
+
 /// The `method` of [`StudioTopicsCreateRequest`]: always `"studio.topics.create"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum StudioTopicsCreateRequestMethod {
@@ -27200,6 +27312,10 @@ pub const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://endue.ai/specs/bridge/v0/studio-resources.schema.json",
         include_str!("../../../specs/bridge/v0/studio-resources.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/studio-sheet.schema.json",
+        include_str!("../../../specs/bridge/v0/studio-sheet.schema.json"),
     ),
     (
         "https://endue.ai/specs/bridge/v0/studio-side.schema.json",

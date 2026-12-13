@@ -24,6 +24,7 @@ mod memories;
 mod reach;
 mod resources;
 mod routes;
+mod sheet;
 mod side;
 mod spaces;
 mod state;

@@ -788,6 +788,27 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/AgentThemeAnswer" }
         default: { $ref: "#/components/responses/Error" }
+    put:
+      operationId: putAgentTheme
+      tags: [agents]
+      summary: Replace the agent's theme; endue changes only its wallpaper
+      description: >-
+        Replace the agent's theme, the owner alone. endue sends the theme it read with only the
+        wallpaper changed: one of the five endue.ai ships, with the manifest endue.ai gives it, or
+        none (ADR 0748). endue AI answers 400 with the field and the rule a theme breaks, and 503
+        while it keeps no themes.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AgentThemeDoc" }
+      responses:
+        "200":
+          description: The theme as kept.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AgentThemeAnswer" }
+        default: { $ref: "#/components/responses/Error" }
   /api/v1/ai/agents/{agent_id}/memories:
     parameters:
       - $ref: "#/components/parameters/AgentId"
@@ -1048,7 +1069,8 @@ paths:
       summary: One page of what the person's agents made, the most recently changed first
       description: >-
         One page of the artifacts the person owns, the most recently changed first; one agent's when
-        agent_id is given. endue asks for one, to read how many there are and when the newest changed.
+        agent_id is given. For the board endue asks for one, to read how many there are and when
+        the newest changed; the Studio inspector (shell only) reads a page of the agent's files.
       parameters:
         - name: agent_id
           in: query
@@ -2906,6 +2928,26 @@ components:
           oneOf:
             - $ref: "#/components/schemas/AgentWallpaper"
             - type: "null"
+    AgentThemeDoc:
+      description: >-
+        A theme as it is written: its version, its accent (`agent`, a preset or #rrggbb) and its
+        wallpaper, a manifest with where it comes from, or null for none.
+      type: object
+      properties:
+        v: { const: 1 }
+        accent: { type: string, minLength: 1 }
+        wallpaper:
+          oneOf:
+            - $ref: "#/components/schemas/AgentWallpaperDoc"
+            - type: "null"
+      required: [v, accent, wallpaper]
+    AgentWallpaperDoc:
+      description: A wallpaper as it is written; endue writes only the built-in ones.
+      type: object
+      properties:
+        manifest: { type: object }
+        source: { $ref: "#/components/schemas/WallpaperSource" }
+      required: [manifest, source]
     AgentThemeState:
       description: >-
         The agent's theme, whether the owner ever saved one, and whether endue AI keeps themes
@@ -3247,11 +3289,19 @@ components:
           type: array
           items: { $ref: "#/components/schemas/ApiKey" }
     Artifact:
-      description: Something an agent made, as far as endue reads it.
+      description: >-
+        Something an agent made, as far as endue reads it: its file name and path, its media type
+        and size, what it is, and when it was made and changed.
       type: object
       properties:
         id: { type: string, minLength: 1 }
         agent_id: { type: [string, "null"] }
+        filename: { type: string }
+        path: { type: string }
+        content_type: { type: string }
+        size_bytes: { type: [integer, "null"], minimum: 0 }
+        description: { type: [string, "null"] }
+        created_at: { type: string }
         updated_at: { type: string }
       required: [id, updated_at]
     ArtifactListEnvelope:

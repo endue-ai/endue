@@ -84,6 +84,10 @@ pub struct State {
     pub os_devices: Vec<Value>,
     /// Agents' channel pairings (`agent_id` names each one's agent, `fake/reach.rs`).
     pub pairings: Vec<Value>,
+    /// Files agents made (`agent_id` names each one's agent), and themes kept, by agent
+    /// (`fake/sheet.rs`).
+    pub files: Vec<Value>,
+    pub themes: BTreeMap<String, Value>,
     /// Agents' document collections, documents and their versions (`fake/knowledge.rs`).
     pub knowledge_collections: Vec<Value>,
     pub knowledge_documents: Vec<Value>,
@@ -149,6 +153,8 @@ impl State {
             connections: Vec::new(),
             os_devices: Vec::new(),
             pairings: Vec::new(),
+            files: Vec::new(),
+            themes: BTreeMap::new(),
             knowledge_collections: Vec::new(),
             knowledge_documents: Vec::new(),
             knowledge_versions: Vec::new(),

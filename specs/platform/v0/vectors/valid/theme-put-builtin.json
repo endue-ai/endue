@@ -1,0 +1,18 @@
+{
+  "target": "AgentThemeDoc",
+  "description": "the agent's own accent kept; the built-in Nebula wallpaper with endue.ai's manifest",
+  "instance": {
+    "v": 1,
+    "accent": "agent",
+    "wallpaper": {
+      "manifest": {
+        "v": 1,
+        "layers": [{ "engine": "nebula", "params": {}, "opacity": 1, "blend": "normal" }],
+        "palette": { "accent": "agent", "accent2": "auto", "accent3": "auto" },
+        "interaction": { "pointer": true, "reach": 0.5, "click": true },
+        "finish": { "grain": 0.5, "vignette": 0.5 }
+      },
+      "source": { "kind": "builtin", "id": "nebula" }
+    }
+  }
+}

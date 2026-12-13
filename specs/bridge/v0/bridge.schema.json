@@ -247,6 +247,8 @@
         { "$ref": "studio-reach.schema.json#/$defs/StudioChannelsRemoveRequest" },
         { "$ref": "studio-reach.schema.json#/$defs/StudioKeysCreateRequest" },
         { "$ref": "studio-reach.schema.json#/$defs/StudioKeysRevokeRequest" },
+        { "$ref": "studio-sheet.schema.json#/$defs/StudioOutputsListRequest" },
+        { "$ref": "studio-sheet.schema.json#/$defs/StudioAgentsWallpaperRequest" },
         { "$ref": "studio-chat.schema.json#/$defs/StudioConversationsReadRequest" },
         { "$ref": "studio-work-methods-1.schema.json#/$defs/StudioWorkAccessRequest" },
         { "$ref": "studio-work-methods-1.schema.json#/$defs/StudioWorkListRequest" },

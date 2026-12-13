@@ -8,8 +8,7 @@
 import type { ShellCtx } from "../../../shell/context";
 import { type Child, h, render } from "../../../shell/dom";
 import { icon } from "../../../shell/icons";
-import { dropAgent, keepAgent } from "../../../system/endue";
-import { type BoardKey, boardText } from "../board-copy";
+import { agentHome, dropAgent, keepAgent, openOnWeb } from "../../../system/endue";
 import { text } from "../parts";
 import { type AbilitiesControl, abilitiesControl } from "./abilities-control";
 import { skillsPart, toolsPart, traitPart } from "./abilities-view";
@@ -19,44 +18,15 @@ import { type KnowledgeControl, knowledgeControl } from "./knowledge-control";
 import { knowledgePart } from "./knowledge-view";
 import { type MemoryControl, memoryControl } from "./memory-control";
 import { memoryPart } from "./memory-view";
+import { ON_WEB, partTitle, REACH, ROWS } from "./part-list";
 import { modelPart, profilePart, promptPart, settingsPart } from "./parts";
 import { type ReachControl, reachControl } from "./reach-control";
 import { channelPart, livePart, mcpPart } from "./reach-view";
 import { type ResourcesControl, resourcesControl } from "./resources-control";
 import { connectorsPart, devicesPart } from "./resources-view";
+import { type SheetControl, sheetControl } from "./sheet-control";
+import { characterPart, outputsPart, wallpaperPart, workspacesPart } from "./sheet-view";
 import "./inspect.css";
-
-const TITLES: Record<Exclude<InspectPart, "connectors">, BoardKey> = {
-  profile: "profile",
-  prompt: "prompt",
-  model: "model",
-  settings: "settings",
-  memory: "memory",
-  trait: "traits",
-  tools: "tools",
-  skills: "skillsUnread",
-  devices: "devicesTitle",
-  knowledge: "knowledge",
-  channel: "channelTitle",
-  live: "liveTitle",
-  api: "apiTitle",
-  mcp: "mcpTitle",
-};
-
-/** The parts of how requests reach the agent (ADR 0747). */
-const REACH: InspectPart[] = ["channel", "live", "api", "mcp"];
-
-/** The parts that change row by row: they have no Save. */
-const ROWS: InspectPart[] = [
-  "memory",
-  "trait",
-  "tools",
-  "skills",
-  "connectors",
-  "devices",
-  "knowledge",
-  ...REACH,
-];
 
 export interface StudioInspector {
   el: HTMLElement;
@@ -155,6 +125,17 @@ export function studioInspector(
     return reach;
   };
 
+  /** The Wallpaper and Outputs parts' control, while one is open (ADR 0748). */
+  let sheet: SheetControl | undefined;
+  const sheetOf = () => {
+    if (!sheet && edit?.sheet)
+      sheet = sheetControl(edit.sheet, agentId, {
+        kept: () => keepAgent(ctx, agentId),
+        changed: () => draw(),
+      });
+    return sheet;
+  };
+
   /** The Documents part's control, while it is open (ADR 0746). */
   let knowledge: KnowledgeControl | undefined;
   const knowledgeOf = () => {
@@ -175,6 +156,15 @@ export function studioInspector(
       return m ? memoryPart(ctx, m) : [];
     }
     const f = facets();
+    if (part === "character" && f) return characterPart(ctx, f);
+    if (part === "workspaces" && f) return workspacesPart(ctx, f);
+    if ((part === "wallpaper" || part === "artifacts") && f) {
+      const c = sheetOf();
+      if (!c) return [];
+      if (part === "wallpaper") return wallpaperPart(ctx, f, c);
+      if (c.state().outputs.state === "idle") void c.readOutputs();
+      return outputsPart(ctx, f, c);
+    }
     if (REACH.includes(part) && f) {
       const r = reachOf();
       if (!r) return [];
@@ -229,6 +219,7 @@ export function studioInspector(
     // A key's secret, shown once, goes when its part does: it is never drawn again.
     if (part !== reachFor) reach = undefined;
     reachFor = part;
+    if (part !== "wallpaper" && part !== "artifacts") sheet = undefined;
     if (!part) {
       abilities = undefined;
       resources = undefined;
@@ -248,6 +239,8 @@ export function studioInspector(
       part === "connectors" || part === "devices" ? resourcesOf()?.state() : undefined,
       part === "knowledge" ? knowledgeOf()?.state() : undefined,
       REACH.includes(part) ? reachOf()?.state() : undefined,
+      part === "wallpaper" || part === "artifacts" ? sheetOf()?.state() : undefined,
+      part === "character" ? ctx.store.get().endue.pictures[agentId] : undefined,
       s.busy,
       s.failure,
       s.saved,
@@ -259,7 +252,6 @@ export function studioInspector(
     if (!focusFirst && same(from)) return;
     drawnFrom = from;
     el.dataset.inspector = part;
-    const lang = ctx.store.get().lang;
     const doc = el.ownerDocument;
     const held = el.contains(doc.activeElement);
     render(el, () => [
@@ -269,7 +261,7 @@ export function studioInspector(
         h(
           "h2",
           { class: "studio-insp-title", id: `studio-insp-title-${agentId}` },
-          part === "connectors" ? text(ctx, "sideConnectors") : boardText(lang, TITLES[part]),
+          partTitle(ctx, part),
         ),
         h(
           "button",
@@ -347,6 +339,12 @@ export function studioInspector(
     el,
     open(section) {
       if (!control) return false;
+      if (section && ON_WEB.includes(section) && edit?.sheet) {
+        // endue.ai shows it, in the browser: an open part closes, as for the Agents app.
+        if (control.state().part) control.close();
+        void openOnWeb(ctx, `${agentHome(agentId)}/studio/${section}`).catch(() => undefined);
+        return true;
+      }
       const was = control.state().part;
       if (!control.open(section)) {
         // Another part opens in the Agents app: this one closes.

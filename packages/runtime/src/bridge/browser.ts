@@ -278,6 +278,12 @@ function studioShell(
         read: async (agentId, documentId, versionId) =>
           on("studio.knowledge.read")({ agentId, documentId, versionId, scope }, "desk"),
       },
+      sheet: {
+        outputs: async (agentId, page) =>
+          on("studio.outputs.list")({ agentId, ...(page ? { page } : {}), scope }, "desk"),
+        wallpaper: async (agentId, wallpaper) =>
+          (await on("studio.agents.wallpaper")({ agentId, wallpaper, scope }, "desk")).theme,
+      },
       reach: {
         channel: async (agentId, pairingId, active) =>
           (await on("studio.channels.update")({ agentId, pairingId, active, scope }, "desk"))

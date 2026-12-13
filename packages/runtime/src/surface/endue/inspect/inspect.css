@@ -90,3 +90,10 @@ p.studio-insp-hint { margin: 0; }
 .studio-rc-code { box-sizing: border-box; max-width: 100%; padding: var(--space-1) var(--space-2); border: var(--desk-border-width) solid var(--desk-border); border-radius: var(--radius-sm); font-family: var(--font-mono); font-size: var(--text-xs); overflow-wrap: anywhere; }
 .studio-rc-example { font-family: var(--font-mono); white-space: pre; overflow-wrap: normal; }
 .studio-insp-hint code { font-family: var(--font-mono); }
+
+/* The rest of the sheet (ADR 0748): the agent's face, and a file's long name kept on its row. */
+.studio-sh-face { display: flex; align-items: center; gap: var(--space-3); }
+.studio-sh-picture,
+.studio-sh-initial { flex: none; width: 72px; height: 72px; border-radius: var(--radius-lg); object-fit: cover; }
+.studio-sh-initial { display: grid; place-items: center; border: var(--desk-border-width) solid var(--desk-border); background: color-mix(in srgb, var(--endue-accent, var(--desk-accent)) 16%, var(--desk-card)); font-size: var(--text-xl); font-weight: 600; }
+.studio-sh-name { min-width: 0; overflow-wrap: anywhere; }

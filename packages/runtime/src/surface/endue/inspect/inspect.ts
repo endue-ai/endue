@@ -2,8 +2,9 @@
  * An endue agent's Studio inspector in its window (ADR 0742): which part is open, what the person
  * has written in it and not saved, and saving it to endue AI as endue.ai's inspector does. Profile,
  * Prompt, Model, Settings, Memory (ADR 0743), Trait, Built-in tools, Skills (ADR 0744), Connectors
- * and Devices (ADR 0745), Documents (ADR 0746), Channel, Live, API and MCP (ADR 0747) open here, the
- * last ones with their own controls; any other part still opens the Agents app's Studio. A draft
+ * and Devices (ADR 0745), Documents (ADR 0746), Channel, Live, API and MCP (ADR 0747), Character,
+ * Wallpaper, Outputs and Workspace (ADR 0748) open here, the last ones with their own controls; any
+ * other part still opens the Agents app's Studio. A draft
  * holds only the fields the person changed, so the rest show what endue AI has; a save sends only
  * those, then the agent and its facets are read again and the draft goes.
  */
@@ -25,7 +26,11 @@ export type InspectPart =
   | "channel"
   | "live"
   | "api"
-  | "mcp";
+  | "mcp"
+  | "character"
+  | "wallpaper"
+  | "artifacts"
+  | "workspaces";
 
 /** What the host changes beyond the agent's profile and settings. */
 export interface InspectHost {
@@ -34,6 +39,7 @@ export interface InspectHost {
   resources?: boolean;
   knowledge?: boolean;
   reach?: boolean;
+  sheet?: boolean;
 }
 
 /**
@@ -55,6 +61,14 @@ export function inspectPart(
   if (
     (section === "channel" || section === "live" || section === "api" || section === "mcp") &&
     host.reach
+  )
+    return section;
+  if (
+    (section === "character" ||
+      section === "wallpaper" ||
+      section === "artifacts" ||
+      section === "workspaces") &&
+    host.sheet
   )
     return section;
   return undefined;
@@ -197,6 +211,7 @@ export function inspectControl(
         resources: !!edit.resources,
         knowledge: !!edit.knowledge,
         reach: !!edit.reach,
+        sheet: !!edit.sheet,
       });
       if (!part) return false;
       if (part !== s.part) set({ ...fresh(), part });

@@ -187,6 +187,33 @@ describe("the browser stub answers studio.*", () => {
     expect([after.channels, after.apiKeys.map((k) => k.id)]).toEqual([[], ["key_sample1"]]);
   });
 
+  test("lists an agent's files to the shell alone and sets its wallpaper (ADR 0748)", async () => {
+    const { core, call } = desk();
+    const agentId = (await call("studio.agents.list", {})).agents[0]?.id ?? "";
+    await expect(call("studio.outputs.list", { agentId })).rejects.toMatchObject({
+      code: "permission_denied",
+    });
+    const files = await core.client.call(
+      "studio.outputs.list",
+      { agentId, scope },
+      { caller: "desk" },
+    );
+    expect(files.outputs.map((f) => f.name)).toEqual([
+      "week-plan.md",
+      "inbox-summary.pdf",
+      "calendar.png",
+      "contacts.csv",
+    ]);
+    expect(files.more).toBe(false);
+    const set = await call("studio.agents.wallpaper", { agentId, wallpaper: "ripple" });
+    expect(set.theme).toEqual({ wallpaper: { source: "builtin", id: "ripple" } });
+    const facets = await call("studio.agents.facets", { agentId });
+    expect(shaped("StudioAgentsFacetsResult", facets)).toBe(true);
+    expect(facets.theme?.wallpaper?.id).toBe("ripple");
+    await call("studio.agents.wallpaper", { agentId, wallpaper: null });
+    expect((await call("studio.agents.facets", { agentId })).theme).toEqual({});
+  });
+
   test("signed out is signed_out, and a caller without studio:manage is refused", async () => {
     const { studio, call } = desk();
     studio.setSignedIn(false);

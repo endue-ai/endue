@@ -36,6 +36,8 @@ mod reach;
 mod resources;
 #[path = "studio/rows.rs"]
 mod rows;
+#[path = "studio/sheet.rs"]
+mod sheet;
 #[path = "studio/side.rs"]
 mod side;
 #[path = "studio/side_lists.rs"]

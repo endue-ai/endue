@@ -458,6 +458,9 @@ fn valid_vectors_roundtrip_through_generated_types() {
                 "StudioConversationsApprovalResult" => {
                     roundtrip::<desk_bridge::StudioConversationsApprovalResult>(vector)
                 }
+                "StudioOutputsListResult" => {
+                    roundtrip::<desk_bridge::StudioOutputsListResult>(vector)
+                }
                 "StudioTopicsListResult" => {
                     roundtrip::<desk_bridge::StudioTopicsListResult>(vector)
                 }

@@ -1,11 +1,10 @@
 /**
- * studio.* on the browser stub (the fixtures and the dev page; never shipped): the person's endue
- * AI agents kept in memory as desk-core keeps them on endue AI's platform (ADR 0122), so runtime e2e
- * can draw the agent cards. Agents are created, changed, turned off and on and deleted; facets,
- * prompt revisions, the catalog, the Home board's conversations and the spaces (studio-spaces.ts,
- * ADR 0129) answer in the bridge's shapes, and an agent's channels, Live, API and MCP change
- * (studio-reach.ts, ADR 0747). Signed out every call is `signed_out`; a caller without studio:manage is `permission_denied`.
- * Mount it with `browserCore({ handlers: { ...studioHandlers().handlers } })`.
+ * studio.* on the browser stub (fixtures and the dev page; never shipped): the person's endue AI
+ * agents kept in memory as desk-core keeps them on endue AI's platform (ADR 0122). Agents are made,
+ * changed, switched and deleted; facets, revisions, the catalog, the Home board's conversations,
+ * the spaces (ADR 0129), channels, Live, API and MCP (ADR 0747) and files and wallpaper (ADR 0748)
+ * answer in the bridge's shapes. Signed out every call is `signed_out`; a caller without
+ * studio:manage is `permission_denied`. Mount: `browserCore({ handlers: studioHandlers().handlers })`.
  */
 import {
   type Permission,
@@ -36,6 +35,7 @@ import { knowledgeHandlers, type StudioKnowledge, sampleKnowledge } from "./stud
 import { memoryCounts, memoryHandlers, type StudioMemories, sampleMemories } from "./studio-memory";
 import { changeReach, invokeEndpoint, reachHandlers } from "./studio-reach";
 import { resourceHandlers, sampleConnections } from "./studio-resources";
+import { type StudioOutputs, sampleOutputs, sheetHandlers } from "./studio-sheet";
 import { type StudioSide, sampleSide, sectionOf, sideHandlers, topicThreads } from "./studio-side";
 import { type StudioSpaceRecord, sampleSpaces, spaceHandlers } from "./studio-spaces";
 
@@ -72,6 +72,8 @@ export interface StudioStub {
   connections: StudioConnection[];
   /** The agents' documents (ADR 0746); tests edit them in place. */
   knowledge: StudioKnowledge;
+  /** The files the agents made (ADR 0748); tests edit them in place. */
+  outputs: StudioOutputs;
   /** Sign the stub in or out, as account.signIn and account.signOut would. */
   setSignedIn(signedIn: boolean): void;
 }
@@ -85,19 +87,19 @@ export function studioHandlers(options: StudioStubOptions = {}): StudioStub {
   let signedIn = options.signedIn ?? true;
   let clock = 0;
   const now = () => new Date(epoch + ++clock * 1000).toISOString().replace(/\.\d{3}Z$/, "Z");
-  const records: StudioRecord[] = options.agents === false ? [] : sampleStudio(epoch);
-  const conversations = options.agents === false ? [] : sampleConversations(epoch);
+  const none = options.agents === false;
+  const records: StudioRecord[] = none ? [] : sampleStudio(epoch);
+  const conversations = none ? [] : sampleConversations(epoch);
   const catalog = sampleCatalog(epoch);
-  const spaces = options.agents === false ? [] : sampleSpaces(epoch);
-  const side: StudioSide =
-    options.agents === false
-      ? { topics: {}, routines: {}, threads: [], others: [], failing: {}, reads: [] }
-      : sampleSide(epoch);
-  const memories: StudioMemories = options.agents === false ? {} : sampleMemories(epoch);
+  const spaces = none ? [] : sampleSpaces(epoch);
+  const side: StudioSide = none
+    ? { topics: {}, routines: {}, threads: [], others: [], failing: {}, reads: [] }
+    : sampleSide(epoch);
+  const memories: StudioMemories = none ? {} : sampleMemories(epoch);
   const installed = sampleInstalled();
   const connections = sampleConnections();
-  const knowledge: StudioKnowledge =
-    options.agents === false ? {} : sampleKnowledge(sampleAgentId(1), now());
+  const knowledge: StudioKnowledge = none ? {} : sampleKnowledge(sampleAgentId(1), now());
+  const outputs: StudioOutputs = none ? {} : sampleOutputs(sampleAgentId(1), epoch);
   const pictures: Record<string, string> = Object.fromEntries(
     records.map((r) => [r.agent.id, sampleFace(r.agent.personalColor ?? "#B6A3F5")]),
   );
@@ -375,6 +377,7 @@ export function studioHandlers(options: StudioStubOptions = {}): StudioStub {
     ...resourceHandlers(find, connections, gate),
     ...knowledgeHandlers(knowledge, gate, now),
     ...reachHandlers(find, gate, now),
+    ...sheetHandlers(find, outputs, gate),
   };
 
   return {
@@ -389,6 +392,7 @@ export function studioHandlers(options: StudioStubOptions = {}): StudioStub {
     installed,
     connections,
     knowledge,
+    outputs,
     setSignedIn: (next) => {
       signedIn = next;
     },
