@@ -107,3 +107,33 @@ fn an_agent_holds_no_grant_on_the_desk_folder() {
     assert!(message.contains("outside its allowlist"), "{message}");
     assert!(!home.join(".desk/profiles/quiet.yaml").exists());
 }
+
+#[test]
+fn the_runtime_searches_what_apps_published_and_this_computers_index() {
+    // The talk line finds as the person types (ADR 0732): the runtime holds both search grants,
+    // and an agent, which holds neither, is refused the same calls.
+    let (core, _home) = desk("search");
+    let ask = |caller: &str, method: &str, scope: &str| {
+        let request: BridgeRequest = serde_json::from_value(json!({ "id": 1, "method": method,
+            "params": { "query": "", "scope": { "permission": scope } } }))
+        .unwrap();
+        match core.handle(caller, request) {
+            BridgeResponse::BridgeSuccess(_) => Ok(()),
+            BridgeResponse::BridgeFailure(err) => Err(err.error.code),
+        }
+    };
+    assert_eq!(ask(RUNTIME_CALLER, "search.query", "search:read"), Ok(()));
+    // An empty query never reaches the index: the grant is what answers here.
+    assert_ne!(
+        ask(RUNTIME_CALLER, "search.system", "search:system"),
+        Err(ErrorCode::PermissionDenied)
+    );
+    assert_eq!(
+        ask("example.app", "search.query", "search:read"),
+        Err(ErrorCode::PermissionDenied)
+    );
+    assert_eq!(
+        ask("example.app", "search.system", "search:system"),
+        Err(ErrorCode::PermissionDenied)
+    );
+}

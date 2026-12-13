@@ -3,6 +3,7 @@
   "command.open": "搜索工作台和这台电脑",
   "command.pick": "从多项中选择",
   "command.cancel": "关闭命令面板",
+  "command.ask": "询问命令所需的值后运行",
   "command.items": "搜索项目",
   "search.label": "搜索 endue 和这台电脑",
   "search.title": "搜索 endue",

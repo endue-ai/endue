@@ -40,6 +40,7 @@ describe("what the person hands Eris with the next line (ED-12)", () => {
         commands: {
           list: () => [],
           has: () => false,
+          run: async () => undefined,
           define: (id: string, spec: { run: () => unknown }) => {
             defined.set(id, spec.run);
             return () => defined.delete(id);

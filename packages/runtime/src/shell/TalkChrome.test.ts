@@ -44,7 +44,7 @@ function setup(platform: "mac" | "other" = "mac") {
       defined.set(id, spec);
       return () => defined.delete(id);
     },
-    run: (id: string) => Promise.resolve(defined.get(id)?.run(undefined, {})),
+    run: (id: string, args?: unknown) => Promise.resolve(defined.get(id)?.run(args, {})),
   };
   const shortcuts = new ShortcutRouter({ platform });
   const keymap = new Keymap(shortcuts, commands as never);
@@ -85,6 +85,7 @@ function setup(platform: "mac" | "other" = "mac") {
     root,
     store,
     attached,
+    commands,
     type,
     press,
     wm,
@@ -337,6 +338,34 @@ it("the_list_opens_in_the_tray_over_the_chips_and_her_question_over_it_all", () 
   expect(pill.hasAttribute("data-listed")).toBe(true);
   type("a plain line");
   expect(pill.hasAttribute("data-listed")).toBe(false);
+});
+it("the_palettes_key_opens_the_talk_line_and_closes_it_again_when_nothing_was_typed", async () => {
+  const { root, store, input, commands, type } = setup();
+  const find = (args?: unknown) => commands.run("desk.shell.find", args);
+  // The command the palette's key runs in the desk (ADR 0732): it answers that the line took it.
+  expect(await find()).toBe(true);
+  expect(store.get().composer.open).toBe(true);
+  expect(document.activeElement).toBe(input);
+  // Again with nothing typed: it closes, as it closed the palette's window.
+  expect(await find()).toBe(true);
+  expect(store.get().composer.open).toBe(false);
+  // With words typed the key keeps the line and what it holds.
+  await find();
+  type("notes");
+  await find();
+  expect(store.get().composer).toMatchObject({ open: true, text: "notes" });
+  // A caller's query replaces what the line held.
+  await find({ query: "settings" });
+  expect(input.value).toBe("settings");
+  expect(store.get().composer).toMatchObject({ open: true, text: "settings" });
+  // Under a dialog, or while an app holds the bottom edge, it is not the line's to take.
+  const dialog = document.createElement("dialog");
+  dialog.setAttribute("open", "");
+  document.body.append(dialog);
+  expect(await find()).toBe(false);
+  dialog.remove();
+  root.setAttribute("data-role-yielded", "");
+  expect(await find()).toBe(false);
 });
 it("the_face_says_who_answers", () => {
   const { root, store } = setup();

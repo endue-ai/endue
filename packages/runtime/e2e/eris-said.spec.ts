@@ -100,7 +100,9 @@ test("closed, Show what Eris said leads to her conversations", async ({ page }) 
   expect(await card(page)).toBeNull();
   await page.locator("#composer-input").focus();
   await page.keyboard.type("what Eris said");
-  await expect(page.getByRole("option").first()).toHaveText("Show what Eris said");
+  await expect(page.getByRole("option").first().locator(".composer-label")).toHaveText(
+    "Show what Eris said",
+  );
   await page.keyboard.press("Enter");
   await step(page, 100);
   // Her conversations open in the Eris app, where the core keeps them (ADR 0575); this desk has no

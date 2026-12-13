@@ -65,13 +65,16 @@ test("hangs under the profile switcher in the bars' shape; the agent bar keeps 1
   expect(agents.y + agents.h).toBeLessThanOrEqual(900 - 200);
 });
 
-test("Search opens the palette", async ({ page }) => {
+test("Search opens the talk line, where the desk is searched", async ({ page }) => {
   await openShell(page, "?lang=en");
   await expect
     .poll(() => page.evaluate(() => window.__shell.desk.runtime.commands.has("desk.palette.open")))
     .toBe(true);
   await shortcut(page, "command:desk.palette.open").click();
-  await expect(page.locator('[data-surface="desk.palette"]')).toBeVisible();
+  // The palette's command goes to the line when the desk has one (ADR 0732).
+  await expect(page.locator("#composer-input")).toBeFocused();
+  await expect(page.locator(".talk-pill")).toHaveAttribute("data-state", "edit");
+  await expect(page.locator('[data-surface="desk.palette"]')).toBeHidden();
 });
 
 test("the + puts an app on the bar, its button opens it, and the bar keeps it through a reload", async ({

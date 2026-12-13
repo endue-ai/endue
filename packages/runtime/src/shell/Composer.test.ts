@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { asksFor } from "../eris/asks";
 import { SAY_TO_ERIS } from "../eris/look";
 import type { LocalWindowManager } from "../wm/local";
 import { testWindowManager } from "../wm/testing";
@@ -40,6 +41,7 @@ describe("the talk line", () => {
       wm,
       runtime: {
         commands: { list: commands, has: () => false, define: () => () => {}, run },
+        settings: { get: (_key: string, fallback: unknown) => fallback },
         notify,
         shortcuts: { focused: null },
       },
@@ -218,10 +220,12 @@ describe("the talk line", () => {
     expect(input.value).toBe("");
   });
 
-  /** The options the list shows, if it shows. */
+  /** The options the list shows, if it shows, by what each says. */
   const shown = () => {
     const list = root.querySelector<HTMLElement>(".composer-list");
-    return list?.hidden ? [] : [...(list?.children ?? [])].map((o) => o.textContent);
+    return list?.hidden
+      ? []
+      : [...(list?.children ?? [])].map((o) => o.querySelector(".composer-label")?.textContent);
   };
 
   it("a plain line shows no list, and Enter still sends it", async () => {
@@ -290,7 +294,7 @@ describe("the talk line", () => {
     key("Enter");
     await vi.waitFor(() => expect(brainSay).toHaveBeenCalledOnce());
     expect(brainSay.mock.calls[0]?.[0]).toBe("summarize this");
-    expect(run).not.toHaveBeenCalled();
+    expect(run).not.toHaveBeenCalledWith("desk.agents.ask", expect.anything());
     expect(notify).not.toHaveBeenCalled();
     expect(input.value).toBe("");
     expect(store.get().composer).toMatchObject({ open: false, text: "" });
@@ -371,6 +375,112 @@ describe("the talk line", () => {
     expect(brainSay.mock.calls[0]?.[0]).toBe("hello");
     expect(input.value).toBe("");
     expect(send.hidden).toBe(true);
+  });
+
+  const chosen = () => root.querySelector(".composer-option.is-selected");
+
+  it("what_holds_the_words_whole_stands_over_the_lines_own_option_and_the_rest_under_it", async () => {
+    commands.mockReturnValue([
+      { id: "hello", title: "Hello", keywords: [] },
+      { id: "hide", title: "Hide every line", keywords: [] },
+    ]);
+    type("hel");
+    // The first row is what Enter does, and says so (ADR 0732).
+    expect(shown()).toEqual(["Hello", "en:sayTo", "Hide every line"]);
+    expect(chosen()?.querySelector(".composer-does")?.textContent).toBe("↵en:findRun");
+    key("Enter");
+    await vi.waitFor(() => expect(run).toHaveBeenCalledWith("hello", undefined));
+    expect(brainSay).not.toHaveBeenCalled();
+    // Nothing whole: the line itself is first, and Enter sends it.
+    commands.mockReturnValue([{ id: "hide", title: "Hide every line", keywords: [] }]);
+    type("hel");
+    expect(shown()).toEqual(["en:sayTo", "Hide every line"]);
+    key("Enter");
+    await vi.waitFor(() => expect(brainSay).toHaveBeenCalledOnce());
+  });
+
+  it("a_row_the_arrows_chose_stays_the_chosen_one_while_rows_arrive", () => {
+    commands.mockReturnValue([
+      { id: "hello", title: "Hello", keywords: [] },
+      { id: "hide", title: "Hide every line", keywords: [] },
+    ]);
+    type("hel");
+    key("ArrowDown");
+    key("ArrowDown");
+    expect(chosen()?.querySelector(".composer-label")?.textContent).toBe("Hide every line");
+    // Another command registers meanwhile: the list is drawn again, the choice is where it was.
+    commands.mockReturnValue([
+      { id: "hello", title: "Hello", keywords: [] },
+      { id: "help", title: "Help", keywords: [] },
+      { id: "hide", title: "Hide every line", keywords: [] },
+    ]);
+    store.set({ lang: "ko" });
+    expect(shown()).toEqual(["Help", "Hello", "ko:sayTo", "Hide every line"]);
+    expect(chosen()?.querySelector(".composer-label")?.textContent).toBe("Hide every line");
+    // The arrows go round the ends.
+    key("ArrowDown");
+    expect(chosen()?.querySelector(".composer-label")?.textContent).toBe("Help");
+  });
+
+  it("mod_enter_on_a_window_hands_it_to_eris_with_the_next_line_and_leaves_the_line_open", async () => {
+    await wm.edit([{ op: "adopt", id: "endue.notes", title: "Notes" }]);
+    type("notes");
+    expect(shown()).toEqual(["Notes", "en:sayTo"]);
+    // The chosen row says both keys.
+    expect([...(chosen()?.querySelectorAll(".composer-does") ?? [])]).toHaveLength(2);
+    key("Enter", { metaKey: true });
+    expect(store.get().sweep.context?.label).toBe("Notes");
+    expect(run).not.toHaveBeenCalledWith("desk.windows.focus", expect.anything());
+    expect(input.value).toBe("");
+    expect(store.get().composer).toMatchObject({ open: true, text: "" });
+    expect(document.activeElement).toBe(input);
+    // Enter alone goes to the window.
+    type("notes");
+    key("Enter");
+    await vi.waitFor(() =>
+      expect(run).toHaveBeenCalledWith("desk.windows.focus", { window: "endue.notes" }),
+    );
+  });
+
+  it("the_empty_line_lists_what_was_run_from_here_last_and_chooses_none_until_an_arrow_does", async () => {
+    dispose();
+    commands.mockReturnValue([{ id: "hello", title: "Hello", keywords: [] }]);
+    const call = vi.fn(async (method: string) =>
+      method === "store.get" ? { value: ["command:hello", "command:gone"] } : {},
+    );
+    dispose = mountComposer(root, ctx, undefined, { call } as never);
+    input = root.querySelector("input") as HTMLInputElement;
+    input.focus();
+    await vi.waitFor(() => expect(shown()).toEqual(["Hello"]));
+    expect(chosen()).toBeNull();
+    expect(input.getAttribute("aria-activedescendant")).toBe("");
+    // Enter on the empty line runs nothing.
+    key("Enter");
+    expect(run).not.toHaveBeenCalledWith("hello", undefined);
+    expect(store.get().composer.open).toBe(true);
+    key("ArrowDown");
+    expect(chosen()?.querySelector(".composer-label")?.textContent).toBe("Hello");
+    key("Enter");
+    await vi.waitFor(() => expect(run).toHaveBeenCalledWith("hello", undefined));
+    // Run from here, it is kept as the latest.
+    expect(call).toHaveBeenCalledWith("store.set", {
+      key: "talk.history",
+      value: ["command:hello", "command:gone"],
+    });
+  });
+
+  it("while_her_question_waits_the_line_is_its_answer_and_lists_nothing", async () => {
+    commands.mockReturnValue([{ id: "yes", title: "Yes to all", keywords: [] }]);
+    type("yes");
+    expect(shown()).toEqual(["Yes to all", "en:sayTo"]);
+    // Her question in front (ADR 0725): a word of the answer finds nothing to run in its place.
+    const asks = asksFor(store);
+    asks.add({ id: "approval:a1", kind: "approval", line: "May I?", tier: 2, yes: () => {} });
+    asks.put(asks.list()[0] as never);
+    type("yes ");
+    expect(shown()).toEqual([]);
+    key("Enter");
+    expect(run).not.toHaveBeenCalledWith("yes", undefined);
   });
 
   it("the_composer_says_when_its_list_shows", () => {

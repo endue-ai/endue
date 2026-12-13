@@ -4,7 +4,10 @@
 // also asks the palette providers (desk.palette.providers), its own item search among them, whose
 // results follow the commands in one group each. The first row is the selected one until the
 // person moves the selection; the first list is what they used last, the apps, then the commands.
-// A command that needs args asks for each in turn (args.js) before it runs.
+// A command that needs args asks for each in turn (args.js) before it runs. In the desk the talk
+// line is where the person searches (ADR 0732): desk.palette.open goes there when the desk has one,
+// and this window shows for a pick, for a command's args (desk.palette.ask) and as the window of
+// its own outside the desk.
 import { CommandFailed, defineUiApp } from "@endue-ai/app-sdk";
 import { answer, askingMode, back, start } from "./args.js";
 import { element, reportFailure } from "./dom.js";
@@ -231,11 +234,15 @@ defineUiApp({
       else ask(step.asking, mode.from);
     };
 
-    /** Escape while asking: the question before, or the list the command was chosen from. */
+    /**
+     * Escape while asking: the question before, or the list the command was chosen from; asked
+     * from the talk line (desk.palette.ask), there is no list here to go back to.
+     */
     const stepBack = () => {
       const before = back(mode.asking);
       if (before) ask(before, mode.from);
-      else show(mode.from);
+      else if (mode.from) show(mode.from);
+      else cancel();
     };
 
     const run = async (row, command, args, action = null) => {
@@ -317,7 +324,21 @@ defineUiApp({
       if (mode) input.focus();
     });
 
+    /** Whether the desk's talk line took the search: it does when the desk has one (ADR 0732). */
+    const inTalkLine = async (args) => {
+      const find = "desk.shell.find";
+      try {
+        const commands = await ctx.commands.list();
+        if (!commands.some((command) => command.id === find)) return false;
+        const query = typeof args?.query === "string" ? { query: args.query } : {};
+        return (await ctx.commands.run(find, query)) === true;
+      } catch {
+        return false;
+      }
+    };
+
     ctx.commands.on("desk.palette.open", async (args) => {
+      if (!native && !mode && (await inTalkLine(args))) return;
       // Its key again while the desk's palette is open closes it, as Escape does.
       if (!native && mode?.kind === "commands" && !document.hidden && args?.query === undefined)
         return cancel();
@@ -369,6 +390,22 @@ defineUiApp({
 
     ctx.commands.on("desk.palette.cancel", () => {
       cancel();
+    });
+
+    // A command the talk line's list chose that needs args: asked here, one at a time, then run.
+    ctx.commands.on("desk.palette.ask", async (args) => {
+      const id = typeof args?.command === "string" ? args.command : "";
+      const listed = await ctx.bridge.call("cmd.list", {
+        scope: { permission: "cmd:invoke", ids: ["*"] },
+      });
+      const [entry] = commandEntries(
+        listed.commands.filter((command) => command.id === id),
+        [],
+        new Set(),
+      );
+      if (!entry) throw new Error(`desk.palette.ask: no command ${id} whose args can be typed`);
+      if (runnable(entry)) await ctx.commands.run(id);
+      else ask(start(entry), undefined);
     });
 
     // The palette's own provider: items whose text matches, from the index (data:read).

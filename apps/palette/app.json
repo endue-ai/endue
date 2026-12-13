@@ -51,6 +51,12 @@
         "keywords": ["cancel", "quit"]
       },
       {
+        "id": "desk.palette.ask",
+        "title": "Ask for a command's values, then run it",
+        "titleMessage": "command.ask",
+        "keywords": ["args", "values", "ask"]
+      },
+      {
         "id": "desk.palette.items",
         "title": "Search items",
         "titleMessage": "command.items",

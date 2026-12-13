@@ -59,6 +59,26 @@ export interface CommandInfo {
   readOnly?: boolean;
   /** An agent's call waits for approval. */
   irreversible?: boolean;
+  /**
+   * What running it takes first: `args` a person can type or pick (the palette asks for each),
+   * `structure` a list or an object only a key or an agent can give. Absent: it runs as it is.
+   */
+  needs?: "args" | "structure";
+}
+
+/** Types a person cannot type: a list or a structure of args. */
+const UNTYPED = new Set(["array", "object"]);
+
+/** What a command's argsSchema asks before it runs, as `CommandInfo.needs` says it. */
+export function needsOf(schema: Record<string, unknown> | undefined): CommandInfo["needs"] {
+  const required = schema?.required;
+  if (!Array.isArray(required) || required.length === 0) return undefined;
+  const props = (schema?.properties ?? {}) as Record<string, { type?: unknown } | undefined>;
+  const typed = required.every((name) => {
+    const type = props[String(name)]?.type;
+    return !(Array.isArray(type) ? type : [type]).some((t) => UNTYPED.has(String(t)));
+  });
+  return typed ? "args" : "structure";
 }
 
 export type CommandErrorCode = "unknown_command" | "failed" | "cancelled";
@@ -398,6 +418,7 @@ export class Commands {
           provider: c.provider,
           ...(c.readOnly ? { readOnly: true } : {}),
           ...(c.irreversible ? { irreversible: true } : {}),
+          ...(needsOf(c.argsSchema) ? { needs: needsOf(c.argsSchema) } : {}),
         },
       ]),
     );

@@ -271,7 +271,7 @@ export function mountDesk(options: DeskOptions): Desk {
         offRail();
       };
     }),
-    byRole(modeLayer, "role:dock", settings, (at) => mountBottom(at, ctx)),
+    byRole(modeLayer, "role:dock", settings, (at) => mountBottom(at, ctx, options.core)),
     // The canvas map under the right rail is the compositor's (#54, ADR 0161).
     mountSurfaces(modeLayer, ctx, options.windowPages),
   );

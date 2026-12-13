@@ -6,6 +6,13 @@ const BOUNDARY = /[\s.\-_'’/:()[\]]/;
 /** What a query found whole in the text adds: such matches rank above fragmented ones. */
 export const CONTIGUOUS = 100;
 
+/** Whether `q` stands in `t` in one piece, at the start of a word. */
+function startsWord(t, q) {
+  for (let i = t.indexOf(q); i >= 0; i = t.indexOf(q, i + 1))
+    if (i === 0 || BOUNDARY.test(t[i - 1] ?? "")) return true;
+  return false;
+}
+
 /**
  * How well `query` matches `text`: its characters in order, each one starting a word or continuing
  * a run (so "opf" finds "Open a file" and "theme" does not find "the open message"), with runs and
@@ -34,7 +41,9 @@ export function score(query, text) {
         }
       }
     }
-    if (next === -1) return 0;
+    // The words in one piece at the start of a word are a match wherever that word stands:
+    // `tips` in "Terminal tips", whose first letter the walk above spent on "Terminal".
+    if (next === -1) return startsWord(t, q) ? CONTIGUOUS + 1 / (1 + t.length) : 0;
     run = next === at + 1 ? run + 1 : 0;
     const wordStart = next === 0 || BOUNDARY.test(t[next - 1] ?? "");
     total += 1 + run * 2 + (wordStart ? 3 : 0);
@@ -196,5 +205,6 @@ export const OWN = new Set([
   "desk.palette.pick",
   "desk.palette.cancel",
   "desk.palette.items",
+  "desk.palette.ask",
   "desk.palette.providers",
 ]);

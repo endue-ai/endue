@@ -157,7 +157,12 @@ describe("a line on its way into Eris, and what she does with it", () => {
     const talk = Object.assign(ctx, {
       wm,
       runtime: {
-        commands: { list: () => [], has: () => false, define: () => () => {} },
+        commands: {
+          list: () => [],
+          has: () => false,
+          define: () => () => {},
+          run: async () => undefined,
+        },
         notify: vi.fn(),
       },
       bridge: { brain: { say } },
