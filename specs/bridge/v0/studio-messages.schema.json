@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://endue.ai/specs/bridge/v0/studio-messages.schema.json",
   "title": "endue bridge v0: words found in an endue AI agent's conversation, its pinned messages and a rewind",
-  "description": "What an agent's window finds, pins and rewinds in a conversation, as endue.ai's find bar, pins and Rewind from here do (ADR 0750, ADR 0751): every match of some words in reading order (studio.messages.find), a message pinned or unpinned (studio.messages.pin), the conversation's pins (studio.messages.pins), and the conversation rewound from a message (studio.messages.rewind).",
+  "description": "What an agent's window finds, pins and rewinds in a conversation, as endue.ai's find bar, pins and Rewind from here do (ADR 0750, ADR 0751): every match of some words in reading order (studio.messages.find), a message pinned or unpinned (studio.messages.pin), the conversation's pins (studio.messages.pins), and the conversation rewound from a message (studio.messages.rewind), and the agent's / palette of skill commands (studio.skills.commands, ADR 0752).",
   "$defs": {
     "StudioMessagesFindRequest": {
       "type": "object",
@@ -268,6 +268,79 @@
         }
       },
       "required": ["rewound"],
+      "additionalProperties": false
+    },
+    "StudioSkillsCommandsRequest": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "studio.skills.commands"
+        },
+        "params": {
+          "$ref": "#/$defs/StudioSkillsCommandsParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioSkillsCommandsParams": {
+      "description": "Parameters of studio.skills.commands: the agent whose / palette to read.",
+      "type": "object",
+      "properties": {
+        "agentId": {
+          "$ref": "studio.schema.json#/$defs/StudioAgentId"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["agentId", "scope"],
+      "additionalProperties": false
+    },
+    "StudioSkillCommand": {
+      "description": "One entry of the / palette: what the person types, the tool the run calls (none for a skill of instructions alone), the skill's name, what it does, and whether it asks before it acts.",
+      "type": "object",
+      "properties": {
+        "label": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "tool": {
+          "type": "string",
+          "pattern": "^[a-z0-9_-]{1,64}$"
+        },
+        "skill": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "confirms": {
+          "type": "boolean"
+        }
+      },
+      "required": ["label", "skill", "confirms"],
+      "additionalProperties": false
+    },
+    "StudioSkillsCommandsResult": {
+      "description": "Result of studio.skills.commands: the agent's skill commands, in the order endue AI advertises them.",
+      "type": "object",
+      "properties": {
+        "commands": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/StudioSkillCommand"
+          },
+          "maxItems": 500
+        }
+      },
+      "required": ["commands"],
       "additionalProperties": false
     }
   }

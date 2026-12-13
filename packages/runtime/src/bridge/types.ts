@@ -45,6 +45,7 @@ import type {
   StudioRoutinesListResult,
   StudioSideSection,
   StudioSkill,
+  StudioSkillCommand,
   StudioSpace,
   StudioSpacesCreateParams,
   StudioSpacesGetResult,
@@ -273,6 +274,8 @@ export interface StudioThreadBridge {
   pins?(conversationId: string): Promise<StudioPinnedMessage[]>;
   /** Rewind the conversation from a message, that message included (ADR 0751); how many went. */
   rewind?(conversationId: string, messageId: string): Promise<number>;
+  /** The agent's / palette of skill commands (ADR 0752); absent on an older host. */
+  commands?(agentId: string): Promise<StudioSkillCommand[]>;
   /** Hear each step of the runs this shell sent or attached to; returns the unsubscribe. */
   onEvent(listener: (event: StudioChatEventData) => void): () => void;
 }
@@ -298,7 +301,7 @@ export interface StudioSideBridge {
 }
 
 /** One change to a conversation from the side: its pin, or whether it is put away. */
-export type SideChange = { pinned: boolean } | { archived: boolean };
+export type SideChange = { pinned: boolean } | { archived: boolean } | { title: string };
 
 export interface StudioShellBridge {
   work?: import("../surface/space-work/types").WorkClient;

@@ -1,0 +1,22 @@
+{
+  "target": "StudioSkillsCommandsResult",
+  "description": "a skill with two commands and one of instructions alone",
+  "instance": {
+    "commands": [
+      {
+        "label": "/mail-triage sort",
+        "tool": "mail-triage__sort",
+        "skill": "Mail triage",
+        "description": "Sort the inbox",
+        "confirms": false
+      },
+      {
+        "label": "/mail-triage draft",
+        "tool": "mail-triage__draft",
+        "skill": "Mail triage",
+        "confirms": true
+      },
+      { "label": "/tone", "skill": "Tone", "confirms": false }
+    ]
+  }
+}

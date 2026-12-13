@@ -66,3 +66,19 @@ test("a conversation is rewound from a message in an agent's window (ADR 0751)",
   await expect(ask).toBeHidden();
   await expect(view.locator(".thread-field")).toHaveValue("Thanks. Can you go on?");
 });
+
+test("the / palette names a skill command in an agent's composer (ADR 0752)", async ({ page }) => {
+  await openShell(page, "?lang=en&endue=signed-in");
+  await page.locator(`.sidebar [data-endue-agent="${MISO}"]`).click();
+  const view = page.locator(`[data-endue-agent-view="${MISO}"]`);
+  const field = view.locator("[data-key=thread-field]");
+  await field.fill("/");
+  const palette = view.getByRole("listbox", { name: "Commands" });
+  await expect(palette.getByRole("option")).toHaveCount(4);
+  await shot(view, "25-palette-light");
+  await field.pressSequentially("news b");
+  await expect(palette.getByRole("option")).toHaveText([/\/news brief/]);
+  await field.press("Enter");
+  await expect(field).toHaveValue("/news brief ");
+  await expect(palette).toBeHidden();
+});

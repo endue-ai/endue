@@ -8255,6 +8255,7 @@ pub enum BridgeRequest {
     StudioMessagesPin(StudioMessagesPinRequest),
     StudioMessagesPins(StudioMessagesPinsRequest),
     StudioMessagesRewind(StudioMessagesRewindRequest),
+    StudioSkillsCommands(StudioSkillsCommandsRequest),
     StudioConversationsRead(StudioConversationsReadRequest),
     StudioWorkAccess(StudioWorkAccessRequest),
     StudioWorkList(StudioWorkListRequest),
@@ -15750,6 +15751,13 @@ pub struct StudioChatSendParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub attachments: Option<Vec<BrainAttachment>>,
     pub scope: StudioManagePermission,
+    /// The skill command the line names with the / palette (ADR 0752): the tool endue AI advertises for it, which the run then calls.
+    #[serde(
+        rename = "invokedTool",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub invoked_tool: Option<String>,
 }
 
 /// Result of studio.chat.send: the conversation the line went into and the run it started; the run's events follow as studio.chat.event.
@@ -17551,6 +17559,43 @@ pub struct StudioMessagesRewindResult {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct StudioSkillsCommandsRequest {
+    pub id: RequestId,
+    pub method: StudioSkillsCommandsRequestMethod,
+    pub params: StudioSkillsCommandsParams,
+}
+
+/// Parameters of studio.skills.commands: the agent whose / palette to read.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioSkillsCommandsParams {
+    #[serde(rename = "agentId")]
+    pub agent_id: StudioAgentId,
+    pub scope: StudioManagePermission,
+}
+
+/// One entry of the / palette: what the person types, the tool the run calls (none for a skill of instructions alone), the skill's name, what it does, and whether it asks before it acts.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioSkillCommand {
+    pub label: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tool: Option<String>,
+    pub skill: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub description: Option<String>,
+    pub confirms: bool,
+}
+
+/// Result of studio.skills.commands: the agent's skill commands, in the order endue AI advertises them.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioSkillsCommandsResult {
+    pub commands: Vec<StudioSkillCommand>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct StudioProjectEventTicket {
     pub key: String,
     pub work_item_id: String,
@@ -19008,7 +19053,7 @@ pub struct StudioConversationsUpdateRequest {
     pub params: StudioConversationsUpdateParams,
 }
 
-/// Parameters of studio.conversations.update: pin or unpin a conversation, or put it away or bring it back; exactly one of pinned and archived.
+/// Parameters of studio.conversations.update: pin or unpin a conversation, put it away or bring it back, or rename it; exactly one of pinned, archived and title.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct StudioConversationsUpdateParams {
@@ -19019,6 +19064,9 @@ pub struct StudioConversationsUpdateParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub archived: Option<bool>,
     pub scope: StudioManagePermission,
+    /// A new name, as endue.ai's /rename gives one (ADR 0752).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
 }
 
 /// Result of studio.conversations.update.
@@ -26499,6 +26547,14 @@ pub enum StudioMessagesRewindRequestMethod {
     #[default]
     #[serde(rename = "studio.messages.rewind")]
     StudioMessagesRewind,
+}
+
+/// The `method` of [`StudioSkillsCommandsRequest`]: always `"studio.skills.commands"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioSkillsCommandsRequestMethod {
+    #[default]
+    #[serde(rename = "studio.skills.commands")]
+    StudioSkillsCommands,
 }
 
 /// The `method` of [`StudioProjectsListRequest`]: always `"studio.projects.list"`.

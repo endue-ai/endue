@@ -112,3 +112,55 @@ fn a_conversation_is_rewound_from_a_message() {
     .unwrap_err();
     assert_eq!(gone.code, ErrorCode::NotFound);
 }
+
+#[test]
+fn the_palette_reads_skill_commands_and_renames_a_conversation() {
+    let fake = FakePlatform::start();
+    let (agent, conversation) = {
+        let mut state = fake.state();
+        let agent = state.add_agent("Miso", "Mail");
+        state.resolve_skills(
+            &agent,
+            json!([{ "skill_slug": "news", "skill_name": "News",
+                     "commands": [{ "name": "digest", "description": "Sum up the news" }] }]),
+        );
+        let id = state.add_conversation(&agent, "Chat", Some("completed"), false);
+        (agent, id)
+    };
+    let core = desk("studio-palette", &fake);
+    grant(&core, "desk", json!({"permission": STUDIO}));
+    let scope = json!({"permission": STUDIO});
+    let read = call(
+        &core,
+        "desk",
+        "studio.skills.commands",
+        json!({"agentId": agent, "scope": scope}),
+    )
+    .unwrap();
+    assert_eq!(
+        read["commands"],
+        json!([{ "label": "/news", "tool": "news__digest", "skill": "News",
+                 "description": "Sum up the news", "confirms": false }])
+    );
+    call(
+        &core,
+        "desk",
+        "studio.conversations.update",
+        json!({"conversationId": conversation, "title": "Weekly review", "scope": scope}),
+    )
+    .unwrap();
+    let patch = format!("/api/v1/ai/conversations/{conversation}");
+    assert_eq!(
+        fake.seen_at("PATCH", &patch)[0].body,
+        json!({ "title": "Weekly review" })
+    );
+    let refused = call(
+        &core,
+        "desk",
+        "studio.chat.send",
+        json!({"agentId": agent, "conversationId": conversation, "text": "/news",
+               "messageId": "desk_0123456789abcdef", "invokedTool": "News Digest", "scope": scope}),
+    )
+    .unwrap_err();
+    assert_eq!(refused.code, ErrorCode::InvalidParams);
+}

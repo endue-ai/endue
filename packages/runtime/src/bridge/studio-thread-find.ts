@@ -3,12 +3,15 @@
  * and rewind (ADR 0751), as the core's studio.messages.find, .pin, .pins and .rewind answer: every
  * message whose words hold the query, in reading order, with the words marked; a message pinned
  * (its first time kept) or unpinned; the conversation's pins, the first pinned first; and the
- * conversation rewound from a message, which goes with every one after it.
+ * conversation rewound from a message, which goes with every one after it; and a / palette of three
+ * skill commands (ADR 0752).
  */
 import type { StudioMessage } from "@endue-ai/bridge";
 import type { StudioThreadBridge } from "./types";
 
-type FindAndPins = Required<Pick<StudioThreadBridge, "find" | "pin" | "pins" | "rewind">>;
+type FindAndPins = Required<
+  Pick<StudioThreadBridge, "find" | "pin" | "pins" | "rewind" | "commands">
+>;
 
 export function findAndPins(
   messages: Record<string, StudioMessage[]>,
@@ -36,6 +39,19 @@ export function findAndPins(
       if (!pinned) delete found.pinnedAt;
       else found.pinnedAt ??= now();
       return found.pinnedAt;
+    },
+    async commands() {
+      return [
+        {
+          label: "/news digest",
+          tool: "news__digest",
+          skill: "News",
+          description: "Sum up today's news",
+          confirms: false,
+        },
+        { label: "/news brief", tool: "news__brief", skill: "News", confirms: false },
+        { label: "/tone", skill: "Tone", description: "Keep the agent's tone", confirms: false },
+      ];
     },
     async rewind(conversationId, messageId) {
       const all = inOrder(conversationId);

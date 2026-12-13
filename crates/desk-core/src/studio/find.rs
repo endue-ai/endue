@@ -2,13 +2,15 @@
 //! as endue.ai's find bar, pins and Rewind from here use them: every match in reading order with
 //! where the words fall in its snippet (`studio.messages.find`), a message pinned or unpinned
 //! (`studio.messages.pin`), the conversation's pins, the first pinned first
-//! (`studio.messages.pins`), and the conversation rewound from a message (`studio.messages.rewind`).
+//! (`studio.messages.pins`), the conversation rewound from a message (`studio.messages.rewind`),
+//! and the agent's / palette of skill commands (`studio.skills.commands`, ADR 0752).
 
 use desk_bridge::{
     StudioFoundMessage, StudioFoundSpan, StudioMessageRole, StudioMessagesFindParams,
     StudioMessagesFindResult, StudioMessagesPinParams, StudioMessagesPinResult,
     StudioMessagesPinsParams, StudioMessagesPinsResult, StudioMessagesRewindParams,
-    StudioMessagesRewindResult, StudioPinnedMessage,
+    StudioMessagesRewindResult, StudioPinnedMessage, StudioSkillCommand,
+    StudioSkillsCommandsParams, StudioSkillsCommandsResult,
 };
 
 use super::map::cut;
@@ -120,5 +122,32 @@ impl Core {
         json(StudioMessagesRewindResult {
             rewound: u64::from(rewound),
         })
+    }
+
+    pub(crate) fn studio_skills_commands(
+        &self,
+        caller: &str,
+        params: StudioSkillsCommandsParams,
+    ) -> Answer {
+        let agent = id_of(&params.agent_id).ok_or_else(|| invalid("Choose an agent ID."))?;
+        let platform = self.platform_for(caller, params.scope)?;
+        let commands = platform
+            .skill_commands(&agent)
+            .map_err(failed)?
+            .into_iter()
+            .filter(|c| c.label.chars().count() >= 2)
+            .map(|c| StudioSkillCommand {
+                label: cut(&c.label, 200),
+                tool: c.tool,
+                skill: cut(&c.skill, 200),
+                description: c
+                    .description
+                    .map(|d| cut(&d, 2000))
+                    .filter(|d| !d.is_empty()),
+                confirms: c.confirms,
+            })
+            .take(500)
+            .collect();
+        json(StudioSkillsCommandsResult { commands })
     }
 }

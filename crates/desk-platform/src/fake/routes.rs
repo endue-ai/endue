@@ -51,6 +51,9 @@ pub(super) fn answer(state: &mut State, seen: &Seen) -> Answer {
     if let Some(answer) = account::answer(state, seen, &parts) {
         return answer;
     }
+    if let Some(answer) = super::commands::answer(state, seen, &parts) {
+        return answer;
+    }
     if let Some(answer) = super::find::answer(state, seen, &parts) {
         return answer;
     }

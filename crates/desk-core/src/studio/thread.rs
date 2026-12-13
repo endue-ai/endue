@@ -281,6 +281,23 @@ impl Core {
             params.device_id.as_deref(),
             params.output_format,
         )?;
+        // The skill command the line names with the / palette (ADR 0752), as endue AI names it.
+        conditions.invoked_tool = params
+            .invoked_tool
+            .as_deref()
+            .map(|tool| {
+                let fits = !tool.is_empty()
+                    && tool.len() <= 64
+                    && tool.bytes().all(|b| {
+                        b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'_' || b == b'-'
+                    });
+                if fits {
+                    Ok(tool.to_owned())
+                } else {
+                    Err(invalid("Choose one of the agent's skill commands."))
+                }
+            })
+            .transpose()?;
         let platform = self.platform_for(caller, params.scope)?;
         // The files go up first, so a refused or failed one starts no conversation (ADR 0740).
         if let Some(given) = params.attachments.as_deref() {
