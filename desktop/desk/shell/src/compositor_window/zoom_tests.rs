@@ -119,3 +119,29 @@ fn at_100_the_window_is_drawn_as_before() {
         ("main.endue-notes", Vec2::new(10.0, 14.0))
     );
 }
+
+#[test]
+fn a_held_pan_adds_up_each_move_from_where_the_pointer_went_down() {
+    use super::Held;
+    use desk_wm::Point;
+    let mut held = Held::new(Point::new(400.0, 300.0));
+    // Put back on the anchor after each move: every move counts from there.
+    assert_eq!(
+        held.moved(Point::new(410.0, 295.0)),
+        Some(Point::new(410.0, 295.0))
+    );
+    assert_eq!(
+        held.moved(Point::new(412.0, 300.0)),
+        Some(Point::new(422.0, 295.0))
+    );
+    assert_eq!(
+        held.moved(Point::new(400.0, 300.0)),
+        None,
+        "put back, not moved"
+    );
+    assert_eq!(
+        held.moved(Point::new(390.0, 310.0)),
+        Some(Point::new(412.0, 305.0))
+    );
+    assert_eq!(held.anchor, Point::new(400.0, 300.0));
+}

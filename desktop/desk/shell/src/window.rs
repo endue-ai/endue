@@ -15,7 +15,7 @@ use desk_web::sender::{Role, System};
 use serde_json::Value;
 use winit::application::ApplicationHandler;
 use winit::dpi::LogicalSize;
-use winit::event::{DeviceEvent, DeviceId, WindowEvent};
+use winit::event::WindowEvent;
 use winit::event_loop::{ActiveEventLoop, ControlFlow};
 use winit::window::{Window, WindowAttributes, WindowId};
 
@@ -228,6 +228,24 @@ impl Shell {
         }
     }
 
+    /// A second start handed over its arguments: its files, and the desk in front either way,
+    /// unless it was the login item's start.
+    pub fn handed(&mut self, args: Vec<String>) {
+        if crate::resident::handed_in_background(&args) {
+            return;
+        }
+        self.open_files(open_files::argument_paths(args));
+        self.focus_main();
+    }
+
+    /// A click on the Dock icon.
+    pub fn reopen(&mut self, has_visible_windows: bool) {
+        let main_visible = self.pane(Role::Main).is_some_and(Pane::visible);
+        if crate::run_event::reopen_shows_main(main_visible, has_visible_windows) {
+            palette::reveal_main(self);
+        }
+    }
+
     /// Close every browser; the loop ends when the last one has.
     pub(crate) fn quit_now(&mut self, event_loop: &ActiveEventLoop) {
         // Asked again (the menu, then the Dock's Quit): the browsers are closing already.
@@ -363,13 +381,6 @@ impl ApplicationHandler<Wake> for Shell {
             }
             (Role::Main, WindowEvent::Moved(_)) => crate::main_frame::moved(),
             _ => {}
-        }
-    }
-
-    fn device_event(&mut self, _: &ActiveEventLoop, _: DeviceId, event: DeviceEvent) {
-        // The mouse's own motion, which a held middle-button pan reads (`zoom.rs`).
-        if let (DeviceEvent::MouseMotion { delta }, Some(c)) = (event, self.compositor.as_mut()) {
-            c.mouse_moved(delta.0, delta.1);
         }
     }
 

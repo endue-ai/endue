@@ -7,19 +7,21 @@
 //! the release, to what lies under the pointer (a link opened in a new tab, a paste on Linux), the
 //! window there put in use as any other button's press puts it.
 //!
-//! While the middle button pans, the OS's pointer stays where it went down (winit's
-//! `CursorGrabMode::Locked`, on macOS and Wayland): the canvas moves by the mouse's own motion
-//! (`DeviceEvent::MouseMotion`, in points) and the pointer is where it was when the button comes
-//! up. Where the OS cannot hold the pointer (Windows, X11), and on a headless desk or for a check's
-//! input, the canvas follows the pointer as before.
+//! While the middle button pans, the OS's pointer stays where it went down: each move of it pans
+//! the canvas by how far it went and puts it back there (`Window::set_cursor_position`), so it is
+//! where it was when the button comes up. Holding it with `CursorGrabMode::Locked` instead let it
+//! wander on a Mac now and then (a pointer device remapped by another program, or a lock taken
+//! while a button is down), which putting it back does not. Where the OS cannot put the pointer
+//! anywhere (Wayland), and on a headless desk or for a check's input, the canvas follows the
+//! pointer as before.
 
 use std::time::Instant;
 
 use desk_compositor::input::{Button, Input};
 use desk_surface::generated::SurfaceWheelUnit;
 use desk_wm::{Point, wheel_factor};
+use winit::dpi::LogicalPosition;
 use winit::event_loop::ActiveEventLoop;
-use winit::window::CursorGrabMode;
 
 use super::super::CompositorWindow;
 
@@ -31,8 +33,34 @@ const LINE: f64 = 16.0;
 pub struct Zooming {
     /// The middle button went down and pans the canvas.
     middle: bool,
-    /// The OS holds the pointer in place: where the pan reads it, moved by the mouse's motion.
-    held: Option<Point>,
+    /// The pointer held where the button went down, while it is.
+    held: Option<Held>,
+}
+
+/// A pan that keeps the OS's pointer where the middle button went down.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct Held {
+    /// Where the pointer went down, and is put back after each move, in CSS pixels.
+    pub anchor: Point,
+    /// Where the pan reads the pointer: the anchor and every move since, added up.
+    pub at: Point,
+}
+
+impl Held {
+    pub fn new(anchor: Point) -> Self {
+        Held { anchor, at: anchor }
+    }
+
+    /// The pointer seen at `p`, having been put back on the anchor: where the pan reads it now,
+    /// if it moved.
+    pub fn moved(&mut self, p: Point) -> Option<Point> {
+        let (dx, dy) = (p.x - self.anchor.x, p.y - self.anchor.y);
+        if dx == 0.0 && dy == 0.0 {
+            return None;
+        }
+        self.at = Point::new(self.at.x + dx, self.at.y + dy);
+        Some(self.at)
+    }
 }
 
 impl CompositorWindow {
@@ -64,16 +92,19 @@ impl CompositorWindow {
                 self.wm_cursor(at);
                 true
             }
-            // The pointer held in place says it is where it was: the pan reads the mouse's motion.
-            Input::PointerMoved { .. } if self.gestures.panning.zooming.held.is_some() => true,
+            // The pointer held in place: the pan moves by how far it went, and it goes back.
+            Input::PointerMoved { x, y } if self.gestures.panning.zooming.held.is_some() => {
+                self.held_moved(*x, *y);
+                true
+            }
             Input::PointerButton {
                 button: Button::Middle,
                 pressed: false,
             } if self.gestures.panning.zooming.middle => {
                 self.gestures.panning.zooming.middle = false;
                 let (at, now) = (self.pointer_css(), Instant::now());
-                let held = self.let_pointer_go();
-                let ended = held.unwrap_or(at);
+                let held = self.gestures.panning.zooming.held.take();
+                let ended = held.map_or(at, |h| h.at);
                 let (clicked, outs) = self.hosted.wm.pan_released(ended, self.hosted.ms(now));
                 self.wm_outs(outs, now);
                 self.wm_cursor(at);
@@ -102,41 +133,48 @@ impl CompositorWindow {
             && zooming.held.is_none()
             && !crate::compositor_window::headless()
         {
-            let held = self.window.set_cursor_grab(CursorGrabMode::Locked).is_ok();
-            self.gestures.panning.zooming.held = held.then(|| self.pointer_css());
+            // Put where it is, to learn whether the OS lets the desk put the pointer anywhere.
+            let anchor = self.pointer_css();
+            let held = self.put_pointer(anchor);
+            self.gestures.panning.zooming.held = held.then(|| Held::new(anchor));
         }
     }
 
-    /// The mouse moved by `dx`, `dy` points, whatever the pointer did: a held pan moves by it.
-    pub fn mouse_moved(&mut self, dx: f64, dy: f64) {
-        let Some(at) = self.gestures.panning.zooming.held.as_mut() else {
+    /// The OS's pointer at `x`, `y` device pixels while a pan holds it: the canvas pans by how far
+    /// it went from where the button went down, and it is put back there.
+    fn held_moved(&mut self, x: f32, y: f32) {
+        let scale = self.window.scale_factor();
+        let p = Point::new(f64::from(x) / scale, f64::from(y) / scale);
+        let Some(held) = self.gestures.panning.zooming.held.as_mut() else {
             return;
         };
-        *at = Point::new(at.x + dx, at.y + dy);
-        let (at, now) = (*at, Instant::now());
+        let (anchor, at) = (held.anchor, held.moved(p));
+        let Some(at) = at else {
+            return;
+        };
+        self.put_pointer(anchor);
+        let now = Instant::now();
         let outs = self.hosted.wm.moved(at, self.hosted.ms(now));
         self.wm_outs(outs, now);
     }
 
-    /// The window lost the keys: a pan still held ends where the mouse took it, so the pointer is
-    /// never left held for another app.
-    pub(in super::super) fn pan_let_go(&mut self) {
-        if self.gestures.panning.zooming.held.is_none() {
-            return;
-        }
-        self.gestures.panning.zooming.middle = false;
-        let now = Instant::now();
-        let at = self.let_pointer_go().unwrap_or_else(|| self.pointer_css());
-        let (_, outs) = self.hosted.wm.pan_released(at, self.hosted.ms(now));
-        self.wm_outs(outs, now);
-        self.wm_cursor(self.pointer_css());
+    /// The OS's pointer put at `at` (CSS pixels); whether it could be.
+    fn put_pointer(&self, at: Point) -> bool {
+        let to = LogicalPosition::new(at.x, at.y);
+        self.window.set_cursor_position(to).is_ok()
     }
 
-    /// The pointer the pan held, given back to the OS: where the pan last read it, if it held it.
-    fn let_pointer_go(&mut self) -> Option<Point> {
-        let held = self.gestures.panning.zooming.held.take()?;
-        let _ = self.window.set_cursor_grab(CursorGrabMode::None);
-        Some(held)
+    /// The window lost the keys: a pan still held ends where it was taken, so the pointer is never
+    /// put back while another app has it.
+    pub(in super::super) fn pan_let_go(&mut self) {
+        let Some(held) = self.gestures.panning.zooming.held.take() else {
+            return;
+        };
+        self.gestures.panning.zooming.middle = false;
+        let now = Instant::now();
+        let (_, outs) = self.hosted.wm.pan_released(held.at, self.hosted.ms(now));
+        self.wm_outs(outs, now);
+        self.wm_cursor(self.pointer_css());
     }
 
     /// A middle click that never moved, handed on at `at`: the window under it in use, then its
