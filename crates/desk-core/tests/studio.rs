@@ -22,6 +22,8 @@ mod conditions;
 mod documents;
 #[path = "studio/faces.rs"]
 mod faces;
+#[path = "studio/memories.rs"]
+mod memories;
 #[path = "studio/projects.rs"]
 mod projects;
 #[path = "studio/rows.rs"]

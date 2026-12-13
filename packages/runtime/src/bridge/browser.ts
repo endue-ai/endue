@@ -224,6 +224,24 @@ function studioShell(
       async remove(agentId) {
         await on("studio.agents.remove")({ agentId, scope }, "desk");
       },
+      memories: {
+        list: async (agentId, query, page) =>
+          on("studio.memories.list")(
+            { agentId, ...(query ? { query } : {}), ...(page ? { page } : {}), limit: 100, scope },
+            "desk",
+          ),
+        create: async (agentId, draft) =>
+          (await on("studio.memories.create")({ agentId, ...draft, scope }, "desk")).memory,
+        update: async (agentId, memoryId, change) =>
+          (await on("studio.memories.update")({ agentId, memoryId, ...change, scope }, "desk"))
+            .memory,
+        async remove(agentId, memoryId) {
+          await on("studio.memories.remove")({ agentId, memoryId, scope }, "desk");
+        },
+        transition: async (agentId, memoryId, status) =>
+          (await on("studio.memories.transition")({ agentId, memoryId, status, scope }, "desk"))
+            .memory,
+      },
     },
     async open(url) {
       opened.push(url);

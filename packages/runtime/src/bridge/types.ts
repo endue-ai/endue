@@ -21,9 +21,13 @@ import type {
   StudioChatEventData,
   StudioChatSendParams,
   StudioChatSendResult,
+  StudioCommitmentStatus,
   StudioConversation,
   StudioConversationsListResult,
   StudioConversationsReadResult,
+  StudioMemoriesCreateParams,
+  StudioMemoriesListResult,
+  StudioMemoryItem,
   StudioMessagesListResult,
   StudioPrompt,
   StudioRoutinesListResult,
@@ -322,6 +326,29 @@ export interface StudioEditBridge {
   status(agentId: string, status: StudioSwitch): Promise<StudioAgent>;
   /** Delete the agent; endue AI keeps it 30 days. */
   remove(agentId: string): Promise<void>;
+  /** The agent's memory (ADR 0743); absent on an older host, where the Agents app opens it. */
+  memories?: StudioMemoryBridge;
+}
+
+/** A memory added by hand: its kind, words, a key for a fact or a rule, and its pin. */
+export type StudioMemoryDraft = Omit<StudioMemoriesCreateParams, "agentId" | "scope">;
+
+/** One change to a memory: its words, its pin, or put away or brought back. */
+export type StudioMemoryChange = { text: string } | { pinned: boolean } | { archived: boolean };
+
+/** An agent's memory as the window's inspector reads and changes it (ADR 0743). */
+export interface StudioMemoryBridge {
+  /** A page of memories, the newest first, matching `query` when given. */
+  list(agentId: string, query?: string, page?: number): Promise<StudioMemoriesListResult>;
+  create(agentId: string, draft: StudioMemoryDraft): Promise<StudioMemoryItem>;
+  update(agentId: string, memoryId: string, change: StudioMemoryChange): Promise<StudioMemoryItem>;
+  remove(agentId: string, memoryId: string): Promise<void>;
+  /** Move a promise on. */
+  transition(
+    agentId: string,
+    memoryId: string,
+    status: StudioCommitmentStatus,
+  ): Promise<StudioMemoryItem>;
 }
 
 /** A delegated task as the core keeps it (brain.delegations.*, ADR 0507). */

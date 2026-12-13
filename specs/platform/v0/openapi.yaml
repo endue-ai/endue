@@ -414,20 +414,100 @@ paths:
       tags: [memories]
       summary: One page of the agent's memories, the newest first
       description: >-
-        One page of the agent's memories, the newest first. endue asks for the newest 200 and reads
-        only each one's category and whether it is archived, to count them; no memory's value is
-        read.
+        One page of the agent's memories, the newest first. For the board endue asks for the newest
+        200 (endue AI answers 100 at most) and counts each one's category and whether it is
+        archived. The Studio inspector (shell only) reads a page with each memory's words
+        (`value.text`), narrowed by category or a search (`q`).
       parameters:
         - $ref: "#/components/parameters/Page"
         - name: limit
           in: query
           schema: { type: integer, minimum: 1, maximum: 200 }
+        - name: category
+          in: query
+          schema: { $ref: "#/components/schemas/MemoryCategory" }
+        - name: q
+          in: query
+          description: The words a memory's text holds (a partial match).
+          schema: { type: string, minLength: 1, maxLength: 200 }
       responses:
         "200":
           description: The page, in a success envelope.
           content:
             application/json:
               schema: { $ref: "#/components/schemas/MemoryListEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+    post:
+      operationId: createAgentMemory
+      tags: [memories]
+      summary: Add a memory for the agent, by hand
+      description: >-
+        As endue.ai's "Add memory": the agent's own (scope agent); a fact or a rule has a key, under
+        which a later one replaces it; a promise starts open.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MemoryCreateRequest" }
+      responses:
+        "201":
+          description: The new memory.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemoryEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/agents/{agent_id}/memories/{memory_id}:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+      - $ref: "#/components/parameters/MemoryId"
+    patch:
+      operationId: updateAgentMemory
+      tags: [memories]
+      summary: Change a memory's words, pin it, or put it away or bring it back
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MemoryUpdateRequest" }
+      responses:
+        "200":
+          description: The memory as it now stands.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemoryEnvelope" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: deleteAgentMemory
+      tags: [memories]
+      summary: Delete a memory and its history
+      responses:
+        "204": { description: Deleted. }
+        default: { $ref: "#/components/responses/Error" }
+  /api/v1/ai/agents/{agent_id}/memories/{memory_id}/transitions:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+      - $ref: "#/components/parameters/MemoryId"
+    post:
+      operationId: transitionAgentMemory
+      tags: [memories]
+      summary: Move a promise on (open, waiting, done, cancelled, failed)
+      description: Only a promise (prospective) has a status; one that ended moves no more.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status: { $ref: "#/components/schemas/CommitmentStatus" }
+              required: [status]
+              additionalProperties: false
+      responses:
+        "200":
+          description: The promise as it now stands.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MemoryEnvelope" }
         default: { $ref: "#/components/responses/Error" }
   /api/v1/ai/agents/{agent_id}/topics:
     parameters:
@@ -1278,6 +1358,11 @@ components:
       schema: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" }
     SpaceId:
       name: space_id
+      in: path
+      required: true
+      schema: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" }
+    MemoryId:
+      name: memory_id
       in: path
       required: true
       schema: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" }
@@ -2305,18 +2390,83 @@ components:
           properties:
             data: { $ref: "#/components/schemas/AgentThemeState" }
           required: [data]
+    MemoryCategory:
+      description: "A memory's kind: a fact (semantic), a rule (procedural), a promise (prospective) or a log entry (episodic)."
+      type: string
+      enum: [episodic, semantic, procedural, prospective]
+    CommitmentStatus:
+      description: Where a promise stands; done, cancelled and failed are its ends.
+      type: string
+      enum: [open, waiting, done, cancelled, failed]
     Memory:
       description: >-
         One of the agent's memories, as far as endue reads it: its kind (procedural ones are rules)
-        and when it was archived (null or absent: it is live).
+        and when it was archived (null or absent: it is live); for the inspector also whose it is
+        (scope), its key, its words (`value.text`), a promise's status, whether it is pinned, how it
+        was made and when.
       type: object
       properties:
         id: { type: string, minLength: 1 }
-        category:
-          type: string
-          enum: [episodic, semantic, procedural, prospective]
+        category: { $ref: "#/components/schemas/MemoryCategory" }
         archived_at: { type: [string, "null"] }
+        scope:
+          type: string
+          enum: [agent, user, space, project, topic]
+        key: { type: [string, "null"] }
+        value:
+          type: object
+          properties:
+            text: { type: string }
+        status:
+          oneOf:
+            - $ref: "#/components/schemas/CommitmentStatus"
+            - type: "null"
+        pinned: { type: boolean }
+        source:
+          type: string
+          enum: [tool, manual, extraction, import]
+        created_at: { type: string }
+        updated_at: { type: string }
       required: [id, category]
+    MemoryEnvelope:
+      description: One memory in ai-agent-service's success envelope.
+      type: object
+      properties:
+        success: { const: true }
+        data: { $ref: "#/components/schemas/Memory" }
+      required: [success, data]
+    MemoryCreateRequest:
+      description: >-
+        A memory added by hand: the agent's own, its kind, its words, a key for a fact or a rule
+        (1 to 200 characters), and whether it is pinned.
+      type: object
+      properties:
+        scope: { const: agent }
+        category: { $ref: "#/components/schemas/MemoryCategory" }
+        key: { type: string, minLength: 1, maxLength: 200 }
+        value:
+          type: object
+          properties:
+            text: { type: string, minLength: 1, maxLength: 4000 }
+          required: [text]
+          additionalProperties: false
+        pinned: { type: boolean }
+      required: [scope, category, value]
+      additionalProperties: false
+    MemoryUpdateRequest:
+      description: New words, a pin, or put away (true) or brought back (false); at least one.
+      type: object
+      properties:
+        value:
+          type: object
+          properties:
+            text: { type: string, minLength: 1, maxLength: 4000 }
+          required: [text]
+          additionalProperties: false
+        pinned: { type: boolean }
+        archived: { type: boolean }
+      minProperties: 1
+      additionalProperties: false
     MemoryList:
       description: One page of memories, and how many there are in all.
       type: object

@@ -235,6 +235,60 @@ describe("studio for the shell (ADR 0129)", () => {
     ]);
   });
 
+  test("the inspector reads and changes an agent's memory (ADR 0743)", async () => {
+    const memory = {
+      id: "mem_1",
+      category: "semantic" as const,
+      text: "Likes tea.",
+      key: "tea",
+      scope: "agent" as const,
+      pinned: false,
+      archived: false,
+    };
+    const { studio, calls } = setup({
+      "studio.memories.list": () => ({ memories: [memory], total: 1, hasMore: false }),
+      "studio.memories.create": () => ({ memory }),
+      "studio.memories.update": () => ({ memory }),
+      "studio.memories.remove": () => ({ removed: true }),
+      "studio.memories.transition": () => ({ memory }),
+    });
+    const memories = studio.edit?.memories;
+    if (!memories) throw new Error("no memories");
+    expect((await memories.list("ag_1", "tea")).memories).toEqual([memory]);
+    await memories.create("ag_1", { category: "semantic", key: "tea", text: "Likes tea." });
+    await memories.update("ag_1", "mem_1", { pinned: true });
+    await memories.remove("ag_1", "mem_1");
+    await memories.transition("ag_1", "mem_1", "done");
+    expect(calls()).toEqual([
+      {
+        method: "studio.memories.list",
+        params: { agentId: "ag_1", query: "tea", limit: 100, scope: STUDIO },
+      },
+      {
+        method: "studio.memories.create",
+        params: {
+          agentId: "ag_1",
+          category: "semantic",
+          key: "tea",
+          text: "Likes tea.",
+          scope: STUDIO,
+        },
+      },
+      {
+        method: "studio.memories.update",
+        params: { agentId: "ag_1", memoryId: "mem_1", pinned: true, scope: STUDIO },
+      },
+      {
+        method: "studio.memories.remove",
+        params: { agentId: "ag_1", memoryId: "mem_1", scope: STUDIO },
+      },
+      {
+        method: "studio.memories.transition",
+        params: { agentId: "ag_1", memoryId: "mem_1", status: "done", scope: STUDIO },
+      },
+    ]);
+  });
+
   test("the side reads endue.ai's sections, makes a topic and pins a conversation (ADR 0741)", async () => {
     const { studio, calls } = setup({
       "studio.conversations.list": () => ({ conversations: [], total: 0, hasMore: false }),

@@ -233,6 +233,13 @@ impl Core {
             R::StudioConversationsUpdate(r) => {
                 (r.id, self.studio_conversations_update(caller, r.params))
             }
+            R::StudioMemoriesList(r) => (r.id, self.studio_memories_list(caller, r.params)),
+            R::StudioMemoriesCreate(r) => (r.id, self.studio_memories_create(caller, r.params)),
+            R::StudioMemoriesUpdate(r) => (r.id, self.studio_memories_update(caller, r.params)),
+            R::StudioMemoriesRemove(r) => (r.id, self.studio_memories_remove(caller, r.params)),
+            R::StudioMemoriesTransition(r) => {
+                (r.id, self.studio_memories_transition(caller, r.params))
+            }
             R::StudioConversationsRead(r) => {
                 (r.id, self.studio_conversations_read(caller, r.params))
             }

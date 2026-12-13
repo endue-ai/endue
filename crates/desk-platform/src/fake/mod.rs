@@ -18,6 +18,7 @@ mod board;
 mod chat;
 mod connectors;
 mod media;
+mod memories;
 mod routes;
 mod side;
 mod spaces;

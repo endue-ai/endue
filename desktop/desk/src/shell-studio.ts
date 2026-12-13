@@ -18,6 +18,8 @@ const MESSAGES = 30;
 const SIDE = 50;
 /** The conversations read at a time in one section of the side, as endue.ai's sidebar reads them. */
 const SECTION = 20;
+/** The memories read at a time in an agent's Studio inspector. */
+const MEMORIES = 100;
 /** The only pages the shell opens: endue.ai's. */
 const WEB = "https://endue.ai/";
 
@@ -112,6 +114,27 @@ export function studioShell(core: BridgeClient): StudioShellBridge {
         (await core.call("studio.agents.setStatus", { agentId, status, ...STUDIO })).agent,
       async remove(agentId) {
         await core.call("studio.agents.remove", { agentId, ...STUDIO });
+      },
+      memories: {
+        list: (agentId, query, page) =>
+          core.call("studio.memories.list", {
+            agentId,
+            ...(query ? { query } : {}),
+            ...(page ? { page } : {}),
+            limit: MEMORIES,
+            ...STUDIO,
+          }),
+        create: async (agentId, draft) =>
+          (await core.call("studio.memories.create", { agentId, ...draft, ...STUDIO })).memory,
+        update: async (agentId, memoryId, change) =>
+          (await core.call("studio.memories.update", { agentId, memoryId, ...change, ...STUDIO }))
+            .memory,
+        async remove(agentId, memoryId) {
+          await core.call("studio.memories.remove", { agentId, memoryId, ...STUDIO });
+        },
+        transition: async (agentId, memoryId, status) =>
+          (await core.call("studio.memories.transition", { agentId, memoryId, status, ...STUDIO }))
+            .memory,
       },
     },
     async open(url) {

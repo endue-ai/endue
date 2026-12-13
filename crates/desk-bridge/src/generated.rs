@@ -8216,6 +8216,11 @@ pub enum BridgeRequest {
     StudioConversationsApproval(StudioConversationsApprovalRequest),
     StudioTopicsCreate(StudioTopicsCreateRequest),
     StudioConversationsUpdate(StudioConversationsUpdateRequest),
+    StudioMemoriesList(StudioMemoriesListRequest),
+    StudioMemoriesCreate(StudioMemoriesCreateRequest),
+    StudioMemoriesUpdate(StudioMemoriesUpdateRequest),
+    StudioMemoriesRemove(StudioMemoriesRemoveRequest),
+    StudioMemoriesTransition(StudioMemoriesTransitionRequest),
     StudioConversationsRead(StudioConversationsReadRequest),
     StudioWorkAccess(StudioWorkAccessRequest),
     StudioWorkList(StudioWorkListRequest),
@@ -16473,6 +16478,238 @@ pub struct StudioDocumentsPeopleRequest {
 }
 
 pub type StudioDocumentsPeopleResult = StudioDocumentRoster;
+
+/// A memory's kind: a fact (semantic), a rule (procedural), a promise (prospective) or a log entry (episodic).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum StudioMemoryCategory {
+    #[serde(rename = "semantic")]
+    Semantic,
+    #[serde(rename = "procedural")]
+    Procedural,
+    #[serde(rename = "prospective")]
+    Prospective,
+    #[serde(rename = "episodic")]
+    Episodic,
+}
+
+/// Where a promise stands; done, cancelled and failed are its ends.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum StudioCommitmentStatus {
+    #[serde(rename = "open")]
+    Open,
+    #[serde(rename = "waiting")]
+    Waiting,
+    #[serde(rename = "done")]
+    Done,
+    #[serde(rename = "cancelled")]
+    Cancelled,
+    #[serde(rename = "failed")]
+    Failed,
+}
+
+/// Whose memory it is: the agent's own, or about one person, space, project or topic.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum StudioMemoryScope {
+    #[serde(rename = "agent")]
+    Agent,
+    #[serde(rename = "user")]
+    User,
+    #[serde(rename = "space")]
+    Space,
+    #[serde(rename = "project")]
+    Project,
+    #[serde(rename = "topic")]
+    Topic,
+}
+
+/// How a memory was made: by the agent's tool, by hand, drawn from a conversation, or imported.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum StudioMemorySource {
+    #[serde(rename = "tool")]
+    Tool,
+    #[serde(rename = "manual")]
+    Manual,
+    #[serde(rename = "extraction")]
+    Extraction,
+    #[serde(rename = "import")]
+    Import,
+}
+
+/// A memory's id on endue AI (mem_ followed by a ULID today).
+pub type StudioMemoryId = String;
+
+/// A memory's words, as the person writes them.
+pub type StudioMemoryText = String;
+
+/// One memory as the inspector shows it: its kind, its words, a fact's or a rule's key, whose it is, a promise's status, whether it is pinned or archived, how it was made and when.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioMemoryItem {
+    pub id: StudioMemoryId,
+    pub category: StudioMemoryCategory,
+    pub text: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
+    pub scope: StudioMemoryScope,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub status: Option<StudioCommitmentStatus>,
+    pub pinned: bool,
+    pub archived: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<StudioMemorySource>,
+    #[serde(rename = "createdAt", default, skip_serializing_if = "Option::is_none")]
+    pub created_at: Option<String>,
+    #[serde(rename = "updatedAt", default, skip_serializing_if = "Option::is_none")]
+    pub updated_at: Option<String>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioMemoriesListRequest {
+    pub id: RequestId,
+    pub method: StudioMemoriesListRequestMethod,
+    pub params: StudioMemoriesListParams,
+}
+
+/// Parameters of studio.memories.list: one page of the agent's memories, the newest first, matching query when given. page starts at 1; limit is 50 unless given.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioMemoriesListParams {
+    #[serde(rename = "agentId")]
+    pub agent_id: StudioAgentId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub query: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub page: Option<u64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u64>,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.memories.list: one page, how many match in all, and whether a page follows.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioMemoriesListResult {
+    pub memories: Vec<StudioMemoryItem>,
+    pub total: u64,
+    #[serde(rename = "hasMore")]
+    pub has_more: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioMemoriesCreateRequest {
+    pub id: RequestId,
+    pub method: StudioMemoriesCreateRequestMethod,
+    pub params: StudioMemoriesCreateParams,
+}
+
+/// Parameters of studio.memories.create: a memory the agent keeps for itself, its kind and words; a fact or a rule has a key (1 to 200 characters), under which a later one replaces it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioMemoriesCreateParams {
+    #[serde(rename = "agentId")]
+    pub agent_id: StudioAgentId,
+    pub category: StudioMemoryCategory,
+    pub text: StudioMemoryText,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pinned: Option<bool>,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.memories.create: the new memory.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioMemoriesCreateResult {
+    pub memory: StudioMemoryItem,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioMemoriesUpdateRequest {
+    pub id: RequestId,
+    pub method: StudioMemoriesUpdateRequestMethod,
+    pub params: StudioMemoriesUpdateParams,
+}
+
+/// Parameters of studio.memories.update: exactly one of new words, a pin, or put away (true) or brought back (false).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioMemoriesUpdateParams {
+    #[serde(rename = "agentId")]
+    pub agent_id: StudioAgentId,
+    #[serde(rename = "memoryId")]
+    pub memory_id: StudioMemoryId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<StudioMemoryText>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pinned: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub archived: Option<bool>,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.memories.update: the memory as it now stands.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioMemoriesUpdateResult {
+    pub memory: StudioMemoryItem,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioMemoriesRemoveRequest {
+    pub id: RequestId,
+    pub method: StudioMemoriesRemoveRequestMethod,
+    pub params: StudioMemoryParams,
+}
+
+/// Parameters of studio.memories.remove: the memory to delete, with its history.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioMemoryParams {
+    #[serde(rename = "agentId")]
+    pub agent_id: StudioAgentId,
+    #[serde(rename = "memoryId")]
+    pub memory_id: StudioMemoryId,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.memories.remove.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioMemoriesRemoveResult {
+    pub removed: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioMemoriesTransitionRequest {
+    pub id: RequestId,
+    pub method: StudioMemoriesTransitionRequestMethod,
+    pub params: StudioMemoriesTransitionParams,
+}
+
+/// Parameters of studio.memories.transition: where a promise now stands; one that ended moves no more.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioMemoriesTransitionParams {
+    #[serde(rename = "agentId")]
+    pub agent_id: StudioAgentId,
+    #[serde(rename = "memoryId")]
+    pub memory_id: StudioMemoryId,
+    pub status: StudioCommitmentStatus,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.memories.transition: the promise as it now stands.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioMemoriesTransitionResult {
+    pub memory: StudioMemoryItem,
+}
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -24788,6 +25025,46 @@ pub enum StudioDocumentsPeopleRequestMethod {
     StudioDocumentsPeople,
 }
 
+/// The `method` of [`StudioMemoriesListRequest`]: always `"studio.memories.list"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioMemoriesListRequestMethod {
+    #[default]
+    #[serde(rename = "studio.memories.list")]
+    StudioMemoriesList,
+}
+
+/// The `method` of [`StudioMemoriesCreateRequest`]: always `"studio.memories.create"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioMemoriesCreateRequestMethod {
+    #[default]
+    #[serde(rename = "studio.memories.create")]
+    StudioMemoriesCreate,
+}
+
+/// The `method` of [`StudioMemoriesUpdateRequest`]: always `"studio.memories.update"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioMemoriesUpdateRequestMethod {
+    #[default]
+    #[serde(rename = "studio.memories.update")]
+    StudioMemoriesUpdate,
+}
+
+/// The `method` of [`StudioMemoriesRemoveRequest`]: always `"studio.memories.remove"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioMemoriesRemoveRequestMethod {
+    #[default]
+    #[serde(rename = "studio.memories.remove")]
+    StudioMemoriesRemove,
+}
+
+/// The `method` of [`StudioMemoriesTransitionRequest`]: always `"studio.memories.transition"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioMemoriesTransitionRequestMethod {
+    #[default]
+    #[serde(rename = "studio.memories.transition")]
+    StudioMemoriesTransition,
+}
+
 /// The `method` of [`StudioProjectsListRequest`]: always `"studio.projects.list"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum StudioProjectsListRequestMethod {
@@ -25978,6 +26255,10 @@ pub const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://endue.ai/specs/bridge/v0/studio-documents.schema.json",
         include_str!("../../../specs/bridge/v0/studio-documents.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/studio-memory.schema.json",
+        include_str!("../../../specs/bridge/v0/studio-memory.schema.json"),
     ),
     (
         "https://endue.ai/specs/bridge/v0/studio-project-events.schema.json",

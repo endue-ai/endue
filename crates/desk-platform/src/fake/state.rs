@@ -74,6 +74,9 @@ pub struct State {
     pub topics: Vec<Value>,
     /// The person's routines, whole: prompt, webhook address and all, as endue AI keeps them.
     pub routines: Vec<Value>,
+    /// Agents' memories, as ai-agent-service keeps them (`agent_id` names each one's agent), the
+    /// newest first (`fake/memories.rs`).
+    pub memories: Vec<Value>,
     /// The spaces, in the order the list answers them.
     pub spaces: Vec<FakeSpace>,
     /// The signed-in person's account, preferences and notification channels.
@@ -125,6 +128,7 @@ impl State {
             cancelled: BTreeSet::new(),
             topics: Vec::new(),
             routines: Vec::new(),
+            memories: Vec::new(),
             spaces: Vec::new(),
             account: FakeAccount::default(),
             connectors: FakeConnectors::default(),

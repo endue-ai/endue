@@ -55,3 +55,22 @@ p.studio-insp-hint { margin: 0; }
 .studio-insp-failed { color: var(--desk-danger-text); }
 .studio-insp-saved { color: var(--desk-success-text); }
 .studio-insp-actions { display: flex; gap: var(--space-2); }
+
+/* Memory (ADR 0743): the count and "+ Add", the search or the form, and the groups of rows. */
+.studio-mem-top { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); }
+.studio-mem-top .btn { flex: none; }
+.studio-mem-group { display: grid; gap: var(--space-1); }
+.studio-mem-group h3 { margin: 0; }
+.studio-mem-list { display: grid; gap: var(--space-2); margin: var(--space-1) 0 0; padding: 0; list-style: none; }
+.studio-mem-row { display: grid; gap: var(--space-1); padding: var(--space-2) var(--space-3); border: var(--desk-border-width) solid var(--desk-border); border-radius: var(--radius-md); }
+.studio-mem-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.studio-mem-status[data-status="waiting"] { color: var(--desk-info-text); }
+.studio-mem-status[data-status="done"] { color: var(--desk-success-text); }
+.studio-mem-status[data-status="failed"] { color: var(--desk-danger-text); }
+.studio-mem-pin { display: inline-flex; color: var(--desk-text-muted); }
+.studio-mem-text { margin: 0; font-size: var(--text-sm); line-height: 1.5; overflow-wrap: anywhere; white-space: pre-wrap; }
+.studio-mem-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.studio-mem-fold { justify-self: start; margin-top: var(--space-1); }
+.studio-mem-add { display: grid; gap: var(--space-3); padding: var(--space-3); border: var(--desk-border-width) solid var(--desk-border); border-radius: var(--radius-md); }
+.studio-mem-add h3 { margin: 0; }
+.studio-mem-add .studio-insp-actions { justify-content: flex-end; }

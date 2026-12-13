@@ -145,7 +145,7 @@ describe("an endue agent's Studio inspector in its window (ADR 0742)", () => {
 
   it("other_parts_still_open_the_agents_app_and_escape_closes", async () => {
     const { el } = await studio();
-    press(el, "[data-key=studio-sheet-memory]");
+    press(el, "[data-key=studio-sheet-trait]");
     expect(inspector(el)?.hidden).toBe(true);
     press(el, "[data-key=studio-sheet-prompt]");
     expect(inspector(el)?.hidden).toBe(false);

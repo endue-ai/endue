@@ -5156,6 +5156,11 @@ export type BridgeRequest =
   | StudioConversationsApprovalRequest
   | StudioTopicsCreateRequest
   | StudioConversationsUpdateRequest
+  | StudioMemoriesListRequest
+  | StudioMemoriesCreateRequest
+  | StudioMemoriesUpdateRequest
+  | StudioMemoriesRemoveRequest
+  | StudioMemoriesTransitionRequest
   | StudioConversationsReadRequest
   | StudioWorkAccessRequest
   | StudioWorkListRequest
@@ -10556,6 +10561,140 @@ export interface StudioDocumentsPeopleRequest {
 
 export type StudioDocumentsPeopleResult = StudioDocumentRoster;
 
+/** A memory's kind: a fact (semantic), a rule (procedural), a promise (prospective) or a log entry (episodic). */
+export type StudioMemoryCategory = "semantic" | "procedural" | "prospective" | "episodic";
+
+/** Where a promise stands; done, cancelled and failed are its ends. */
+export type StudioCommitmentStatus = "open" | "waiting" | "done" | "cancelled" | "failed";
+
+/** Whose memory it is: the agent's own, or about one person, space, project or topic. */
+export type StudioMemoryScope = "agent" | "user" | "space" | "project" | "topic";
+
+/** How a memory was made: by the agent's tool, by hand, drawn from a conversation, or imported. */
+export type StudioMemorySource = "tool" | "manual" | "extraction" | "import";
+
+/** A memory's id on endue AI (mem_ followed by a ULID today). */
+export type StudioMemoryId = string;
+
+/** A memory's words, as the person writes them. */
+export type StudioMemoryText = string;
+
+/** One memory as the inspector shows it: its kind, its words, a fact's or a rule's key, whose it is, a promise's status, whether it is pinned or archived, how it was made and when. */
+export interface StudioMemoryItem {
+  id: StudioMemoryId;
+  category: StudioMemoryCategory;
+  text: string;
+  key?: string;
+  scope: StudioMemoryScope;
+  status?: StudioCommitmentStatus;
+  pinned: boolean;
+  archived: boolean;
+  source?: StudioMemorySource;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export interface StudioMemoriesListRequest {
+  id: RequestId;
+  method: "studio.memories.list";
+  params: StudioMemoriesListParams;
+}
+
+/** Parameters of studio.memories.list: one page of the agent's memories, the newest first, matching query when given. page starts at 1; limit is 50 unless given. */
+export interface StudioMemoriesListParams {
+  agentId: StudioAgentId;
+  query?: string;
+  page?: number;
+  limit?: number;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.memories.list: one page, how many match in all, and whether a page follows. */
+export interface StudioMemoriesListResult {
+  memories: StudioMemoryItem[];
+  total: number;
+  hasMore: boolean;
+}
+
+export interface StudioMemoriesCreateRequest {
+  id: RequestId;
+  method: "studio.memories.create";
+  params: StudioMemoriesCreateParams;
+}
+
+/** Parameters of studio.memories.create: a memory the agent keeps for itself, its kind and words; a fact or a rule has a key (1 to 200 characters), under which a later one replaces it. */
+export interface StudioMemoriesCreateParams {
+  agentId: StudioAgentId;
+  category: StudioMemoryCategory;
+  text: StudioMemoryText;
+  key?: string;
+  pinned?: boolean;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.memories.create: the new memory. */
+export interface StudioMemoriesCreateResult {
+  memory: StudioMemoryItem;
+}
+
+export interface StudioMemoriesUpdateRequest {
+  id: RequestId;
+  method: "studio.memories.update";
+  params: StudioMemoriesUpdateParams;
+}
+
+/** Parameters of studio.memories.update: exactly one of new words, a pin, or put away (true) or brought back (false). */
+export interface StudioMemoriesUpdateParams {
+  agentId: StudioAgentId;
+  memoryId: StudioMemoryId;
+  text?: StudioMemoryText;
+  pinned?: boolean;
+  archived?: boolean;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.memories.update: the memory as it now stands. */
+export interface StudioMemoriesUpdateResult {
+  memory: StudioMemoryItem;
+}
+
+export interface StudioMemoriesRemoveRequest {
+  id: RequestId;
+  method: "studio.memories.remove";
+  params: StudioMemoryParams;
+}
+
+/** Parameters of studio.memories.remove: the memory to delete, with its history. */
+export interface StudioMemoryParams {
+  agentId: StudioAgentId;
+  memoryId: StudioMemoryId;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.memories.remove. */
+export interface StudioMemoriesRemoveResult {
+  removed: boolean;
+}
+
+export interface StudioMemoriesTransitionRequest {
+  id: RequestId;
+  method: "studio.memories.transition";
+  params: StudioMemoriesTransitionParams;
+}
+
+/** Parameters of studio.memories.transition: where a promise now stands; one that ended moves no more. */
+export interface StudioMemoriesTransitionParams {
+  agentId: StudioAgentId;
+  memoryId: StudioMemoryId;
+  status: StudioCommitmentStatus;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.memories.transition: the promise as it now stands. */
+export interface StudioMemoriesTransitionResult {
+  memory: StudioMemoryItem;
+}
+
 export interface StudioProjectEventTicket {
   key: string;
   work_item_id: string;
@@ -14253,6 +14392,20 @@ export interface BridgeMethodMap {
     params: StudioConversationsUpdateParams;
     result: StudioConversationsUpdateResult;
   };
+  "studio.memories.list": { params: StudioMemoriesListParams; result: StudioMemoriesListResult };
+  "studio.memories.create": {
+    params: StudioMemoriesCreateParams;
+    result: StudioMemoriesCreateResult;
+  };
+  "studio.memories.update": {
+    params: StudioMemoriesUpdateParams;
+    result: StudioMemoriesUpdateResult;
+  };
+  "studio.memories.remove": { params: StudioMemoryParams; result: StudioMemoriesRemoveResult };
+  "studio.memories.transition": {
+    params: StudioMemoriesTransitionParams;
+    result: StudioMemoriesTransitionResult;
+  };
   "studio.conversations.read": {
     params: StudioConversationsReadParams;
     result: StudioConversationsReadResult;
@@ -14669,6 +14822,11 @@ export const BRIDGE_METHODS = [
   "studio.conversations.approval",
   "studio.topics.create",
   "studio.conversations.update",
+  "studio.memories.list",
+  "studio.memories.create",
+  "studio.memories.update",
+  "studio.memories.remove",
+  "studio.memories.transition",
   "studio.conversations.read",
   "studio.work.access",
   "studio.work.list",

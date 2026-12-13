@@ -1,0 +1,1 @@
+{ "target": "MemoryCreateRequest", "description": "a rule added by hand, pinned", "instance": { "scope": "agent", "category": "procedural", "key": "sources", "value": { "text": "Put a source link on every summary." }, "pinned": true } }
