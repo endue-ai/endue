@@ -14,6 +14,7 @@ export type KeepId =
   | "conversations"
   | "delegations"
   | "wake"
+  | "voice"
   | "phones"
   | "shortcuts"
   | "protocols"
@@ -34,6 +35,7 @@ export type Where =
   | { kind: "conversations" }
   | { kind: "delegations" }
   | { kind: "wake" }
+  | { kind: "voice" }
   | { kind: "phones" }
   | { kind: "timing" }
   | { kind: "setting"; key: string }
@@ -86,6 +88,14 @@ export const KEEPS: readonly Keep[] = [
     held: true,
   },
   { id: "wake", where: { kind: "wake" }, erasers: ["audio.wake.forget"], after: "relearn" },
+  // The voice check's voice (ADR 0613): erased, the check is off until it is learned again.
+  {
+    id: "voice",
+    where: { kind: "voice" },
+    erasers: ["audio.speaker.forget"],
+    after: "relearn",
+    open: VOICE,
+  },
   {
     id: "phones",
     where: { kind: "phones" },

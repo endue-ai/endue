@@ -1,5 +1,7 @@
-//! Eris's device-local model installation and consent (ADR 0422, ADR 0457): her voice, and her
-//! hearing on systems without a recogniser of their own (ADR 0492).
+//! Eris's device-local model installation and consent (ADR 0422, ADR 0457): her voice, her
+//! hearing on systems without a recogniser of their own (ADR 0492), and the speaker model of the
+//! voice check (ADR 0613).
+mod kind;
 mod model;
 mod os_voice;
 mod player;
@@ -8,7 +10,11 @@ mod transfer;
 pub mod voices;
 pub use player::Player;
 
-use model::{Kind, Release};
+/// The speaker model's folder in the desk's data folder, where desk-speaker reads it (ADR 0613).
+pub const SPEAKER_FOLDER: &str = "eris-speaker";
+
+use kind::Kind;
+use model::Release;
 use serde::{Deserialize, Serialize};
 use std::{
     fs, io,
@@ -148,6 +154,13 @@ impl Voice {
     /// recogniser reads it from `root` (`desk_sys::speech::local`).
     pub fn hearing(root: PathBuf) -> Arc<Self> {
         Self::of(root, Kind::Hearing, cfg!(not(target_os = "macos")))
+    }
+
+    /// The speaker model of the voice check (ADR 0613), on every system. It is never asked for
+    /// at start: Settings asks when the person sets the check up, and downloads it after a yes.
+    /// desk-speaker reads it from `root`.
+    pub fn speaker(root: PathBuf) -> Arc<Self> {
+        Self::of(root, Kind::Speaker, false)
     }
 
     fn of(root: PathBuf, kind: Kind, offer: bool) -> Arc<Self> {
