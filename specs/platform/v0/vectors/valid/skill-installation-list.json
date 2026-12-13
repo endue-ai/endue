@@ -1,0 +1,1 @@
+{ "target": "SkillInstallationListEnvelope", "description": "the person's installed skills, one of them gone", "instance": { "data": [ { "id": "ins_1", "skill_id": "sk_1", "skill": { "id": "sk_1", "name": "mail-triage", "display_name": "Mail triage", "description": "Sorts the inbox.", "icon": null } }, { "id": "ins_2", "skill_id": "sk_2", "skill": null } ] } }

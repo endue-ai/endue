@@ -118,8 +118,8 @@ impl Core {
         let mut warnings = Vec::new();
         if let Some(model) = params.model.filter(|m| !m.trim().is_empty()) {
             let patch = SettingsPatch {
-                visibility: None,
                 model: Some(Some(model.clone())),
+                ..SettingsPatch::default()
             };
             if let Err(e) = platform.update_settings(&id, &patch) {
                 let code = e
@@ -175,6 +175,11 @@ impl Core {
             model: params
                 .model
                 .map(|m| Some(m).filter(|m| !m.trim().is_empty())),
+            disabled_tool_groups: params.disabled_tool_groups.map(|mut groups| {
+                groups.sort();
+                groups.dedup();
+                groups
+            }),
         };
         if patch.is_empty() && settings.is_empty() {
             return Err(invalid("studio.agents.update changes at least one field"));

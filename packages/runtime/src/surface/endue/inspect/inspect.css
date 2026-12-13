@@ -74,3 +74,10 @@ p.studio-insp-hint { margin: 0; }
 .studio-mem-add { display: grid; gap: var(--space-3); padding: var(--space-3); border: var(--desk-border-width) solid var(--desk-border); border-radius: var(--radius-md); }
 .studio-mem-add h3 { margin: 0; }
 .studio-mem-add .studio-insp-actions { justify-content: flex-end; }
+
+/* Trait, Built-in tools and Skills (ADR 0744): a row per trait, group or skill, with its switch. */
+.studio-ab-list { display: grid; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.studio-ab-row { display: grid; gap: var(--space-1); padding: var(--space-2) var(--space-3); border: var(--desk-border-width) solid var(--desk-border); border-radius: var(--radius-md); }
+.studio-ab-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.studio-ab-head .desk-check { flex: none; }
+.studio-ab-foot { display: grid; justify-items: start; gap: var(--space-1); }

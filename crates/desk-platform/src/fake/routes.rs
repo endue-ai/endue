@@ -66,6 +66,9 @@ pub(super) fn answer(state: &mut State, seen: &Seen) -> Answer {
     if let Some(answer) = super::voice::answer(state, seen, &parts) {
         return answer;
     }
+    if let Some(answer) = super::abilities::answer(state, seen, &parts) {
+        return answer;
+    }
     match (seen.method.as_str(), parts.as_slice()) {
         ("GET", ["api", "v1", "agents"]) => list(state, seen),
         ("POST", ["api", "v1", "agents"]) => create(state, &seen.body, None),
@@ -208,6 +211,12 @@ fn agent(state: &mut State, seen: &Seen, id: &str, rest: &[&str]) -> Answer {
             if let Some(model) = body["models"]["chat"].get("default") {
                 agent.model = model.as_str().map(str::to_owned);
             }
+            if let Some(groups) = body["disabled_tool_groups"].as_array() {
+                agent.disabled_tool_groups = groups
+                    .iter()
+                    .filter_map(|g| g.as_str().map(str::to_owned))
+                    .collect();
+            }
             data(settings(agent))
         }
         ("GET", ["prompt"]) => {
@@ -256,6 +265,9 @@ fn agent(state: &mut State, seen: &Seen, id: &str, rest: &[&str]) -> Answer {
         ("GET", ["skills"]) => ok(json!(agent.skills)),
         ("GET", ["connectors"]) => ok(json!(agent.connectors)),
         ("GET", ["traits"]) => ok(json!({ "traits": agent.traits })),
+        ("PUT", ["traits", key]) => super::abilities::put_trait(agent, key, body, at),
+        ("PATCH", ["skills", binding]) => super::abilities::set_skill(agent, binding, body),
+        ("DELETE", ["skills", binding]) => super::abilities::remove_skill(agent, binding),
         _ => error(404, "NOT_FOUND", "No such route"),
     }
 }
@@ -300,7 +312,7 @@ fn update(agent: &mut FakeAgent, body: &Value, at: String) -> Answer {
 fn settings(agent: &FakeAgent) -> Value {
     json!({
         "agent_id": agent.id, "visibility": agent.visibility, "chat_history_retention": 90,
-        "logging_conversation": true, "disabled_tool_groups": [],
+        "logging_conversation": true, "disabled_tool_groups": agent.disabled_tool_groups,
         "available_tool_groups": ["browser", "workspace"],
         "models": { "chat": { "default": agent.model, "fallback": null, "routing": null } },
         "updated_at": agent.updated_at

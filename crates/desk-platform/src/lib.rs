@@ -12,6 +12,7 @@
 use std::sync::Arc;
 use std::time::Duration;
 
+mod abilities;
 mod agents;
 mod board;
 mod catalog;
@@ -52,6 +53,7 @@ pub mod wire_side;
 pub mod wire_spaces;
 mod work;
 
+pub use abilities::{InstalledSkill, TRAIT_KEYS};
 pub use agents::Switch;
 pub use board::MEMORIES;
 pub use chat::{ChatConversation, ChatDone, ChatState, ChatTurn};

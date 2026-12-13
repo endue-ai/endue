@@ -267,7 +267,7 @@ describe("an endue agent's window (ADR 0411)", () => {
     pressIn(el, '[data-section="prompt"]');
     await settle();
     expect(el.querySelector<HTMLElement>("[data-inspector]")?.dataset.inspector).toBe("prompt");
-    pressIn(el, '[data-section="trait"]');
+    pressIn(el, '[data-section="wallpaper"]');
     await settle();
     pressIn(el, '[data-key="studio-foot-relations"]');
     await settle();
@@ -277,7 +277,7 @@ describe("an endue agent's window (ADR 0411)", () => {
       { command: "desk.apps.open", args: { app: "endue.agents" } },
       { command: "endue.agents.studio", args: { agent: MISO, facet } },
     ];
-    expect(ran.slice(0, 4)).toEqual([...studio("traits"), ...studio("settings")]);
+    expect(ran.slice(0, 4)).toEqual([...studio("identity"), ...studio("settings")]);
     expect(ran.at(-1)).toEqual({
       command: "endue.agents.studio",
       args: { agent: MISO, facet: "identity" },

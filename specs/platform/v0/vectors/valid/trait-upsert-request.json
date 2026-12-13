@@ -1,0 +1,1 @@
+{ "target": "AgentTraitUpsertRequest", "description": "a trait turned off, its settings kept", "instance": { "enabled": false, "params": { "routine_id": "rtn_1" } } }

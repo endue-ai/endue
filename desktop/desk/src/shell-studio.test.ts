@@ -235,6 +235,43 @@ describe("studio for the shell (ADR 0129)", () => {
     ]);
   });
 
+  test("the inspector changes an agent's traits and skills (ADR 0744)", async () => {
+    const skill = { id: "bind_1", skillId: "local_sk_1", name: "Mail triage", enabled: true };
+    const { studio, calls } = setup({
+      "studio.agents.trait": ({ key, enabled }) => ({ trait: { key, enabled } }),
+      "studio.skills.update": () => ({ skill }),
+      "studio.skills.remove": () => ({ removed: true }),
+      "studio.skills.installed": () => ({ skills: [{ id: "sk_1", name: "Mail triage" }] }),
+      "studio.skills.add": () => ({ skill }),
+    });
+    const abilities = studio.edit?.abilities;
+    if (!abilities) throw new Error("no abilities");
+    expect(await abilities.trait("ag_1", "autonomy", true)).toEqual({
+      key: "autonomy",
+      enabled: true,
+    });
+    await abilities.skill("ag_1", "bind_1", false);
+    await abilities.removeSkill("ag_1", "bind_1");
+    expect(await abilities.installed()).toEqual([{ id: "sk_1", name: "Mail triage" }]);
+    expect(await abilities.addSkill("ag_1", "sk_1")).toEqual(skill);
+    expect(calls()).toEqual([
+      {
+        method: "studio.agents.trait",
+        params: { agentId: "ag_1", key: "autonomy", enabled: true, scope: STUDIO },
+      },
+      {
+        method: "studio.skills.update",
+        params: { agentId: "ag_1", bindingId: "bind_1", enabled: false, scope: STUDIO },
+      },
+      {
+        method: "studio.skills.remove",
+        params: { agentId: "ag_1", bindingId: "bind_1", scope: STUDIO },
+      },
+      { method: "studio.skills.installed", params: { scope: STUDIO } },
+      { method: "studio.skills.add", params: { agentId: "ag_1", skillId: "sk_1", scope: STUDIO } },
+    ]);
+  });
+
   test("the inspector reads and changes an agent's memory (ADR 0743)", async () => {
     const memory = {
       id: "mem_1",

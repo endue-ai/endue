@@ -224,6 +224,18 @@ function studioShell(
       async remove(agentId) {
         await on("studio.agents.remove")({ agentId, scope }, "desk");
       },
+      abilities: {
+        trait: async (agentId, key, enabled) =>
+          (await on("studio.agents.trait")({ agentId, key, enabled, scope }, "desk")).trait,
+        skill: async (agentId, bindingId, enabled) =>
+          (await on("studio.skills.update")({ agentId, bindingId, enabled, scope }, "desk")).skill,
+        async removeSkill(agentId, bindingId) {
+          await on("studio.skills.remove")({ agentId, bindingId, scope }, "desk");
+        },
+        installed: async () => (await on("studio.skills.installed")({ scope }, "desk")).skills,
+        addSkill: async (agentId, skillId) =>
+          (await on("studio.skills.add")({ agentId, skillId, scope }, "desk")).skill,
+      },
       memories: {
         list: async (agentId, query, page) =>
           on("studio.memories.list")(

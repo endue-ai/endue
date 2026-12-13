@@ -11,6 +11,8 @@ import type {
   StudioPersonality,
   StudioPrompt,
   StudioSettings,
+  StudioSkill,
+  StudioTrait,
 } from "@endue-ai/bridge";
 
 /** The rows of Studio's board beyond its facets (ADR 0232). */
@@ -27,6 +29,10 @@ export interface StudioRecord {
   revisions: StudioPrompt[];
   /** What the board reads beyond the facets; none for an agent with nothing of the kind. */
   rows?: StudioRows;
+  /** Its traits as they were set; Personality on when none were (ADR 0744). */
+  traits?: StudioTrait[];
+  /** The skills bound to it (ADR 0744). */
+  skills?: StudioSkill[];
 }
 
 /** What endue AI answers for an agent with no channel, key or device, nothing kept or made. */

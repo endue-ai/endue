@@ -115,6 +115,19 @@ export function studioShell(core: BridgeClient): StudioShellBridge {
       async remove(agentId) {
         await core.call("studio.agents.remove", { agentId, ...STUDIO });
       },
+      abilities: {
+        trait: async (agentId, key, enabled) =>
+          (await core.call("studio.agents.trait", { agentId, key, enabled, ...STUDIO })).trait,
+        skill: async (agentId, bindingId, enabled) =>
+          (await core.call("studio.skills.update", { agentId, bindingId, enabled, ...STUDIO }))
+            .skill,
+        async removeSkill(agentId, bindingId) {
+          await core.call("studio.skills.remove", { agentId, bindingId, ...STUDIO });
+        },
+        installed: async () => (await core.call("studio.skills.installed", STUDIO)).skills,
+        addSkill: async (agentId, skillId) =>
+          (await core.call("studio.skills.add", { agentId, skillId, ...STUDIO })).skill,
+      },
       memories: {
         list: (agentId, query, page) =>
           core.call("studio.memories.list", {

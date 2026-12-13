@@ -10,6 +10,8 @@ import { icon } from "../../../shell/icons";
 import { dropAgent, keepAgent } from "../../../system/endue";
 import { type BoardKey, boardText } from "../board-copy";
 import { text } from "../parts";
+import { type AbilitiesControl, abilitiesControl } from "./abilities-control";
+import { skillsPart, toolsPart, traitPart } from "./abilities-view";
 import { type InspectControl, type InspectPart, inspectControl, savedOf } from "./inspect";
 import { type MemoryControl, memoryControl } from "./memory-control";
 import { memoryPart } from "./memory-view";
@@ -22,7 +24,13 @@ const TITLES: Record<InspectPart, BoardKey> = {
   model: "model",
   settings: "settings",
   memory: "memory",
+  trait: "traits",
+  tools: "tools",
+  skills: "skillsUnread",
 };
+
+/** The parts that change row by row: they have no Save. */
+const ROWS: InspectPart[] = ["memory", "trait", "tools", "skills"];
 
 export interface StudioInspector {
   el: HTMLElement;
@@ -87,12 +95,29 @@ export function studioInspector(
     return memory;
   };
 
+  /** The Trait, Built-in tools and Skills parts' control (ADR 0744). */
+  let abilities: AbilitiesControl | undefined;
+  const abilitiesOf = () => {
+    if (!abilities && edit?.abilities)
+      abilities = abilitiesControl(edit, edit.abilities, agentId, {
+        kept: () => keepAgent(ctx, agentId),
+        changed: () => draw(),
+      });
+    return abilities;
+  };
+
   function body(part: InspectPart): Child[] {
     if (part === "memory") {
       const m = memoryOf();
       return m ? memoryPart(ctx, m) : [];
     }
     const f = facets();
+    if ((part === "trait" || part === "tools" || part === "skills") && f) {
+      const a = abilitiesOf();
+      if (!a) return [];
+      if (part === "trait") return traitPart(ctx, f, a);
+      return part === "tools" ? toolsPart(ctx, f, a) : skillsPart(ctx, f, a);
+    }
     if (!control || !f)
       return [h("p", { class: "studio-insp-hint", role: "status" }, text(ctx, "reading"))];
     const s = control.state();
@@ -106,6 +131,8 @@ export function studioInspector(
         return modelPart(ctx, f, host);
       case "settings":
         return settingsPart(ctx, f, { ...host, name: f.agent.name });
+      default:
+        return [];
     }
   }
 
@@ -123,6 +150,7 @@ export function studioInspector(
       memory.dispose();
       memory = undefined;
     }
+    if (!part) abilities = undefined;
     if (!part || !control) {
       drawnFrom = [];
       el.replaceChildren();
@@ -132,6 +160,7 @@ export function studioInspector(
     const from = [
       part,
       part === "memory" ? memoryOf()?.state() : undefined,
+      ROWS.includes(part) && part !== "memory" ? abilitiesOf()?.state() : undefined,
       s.busy,
       s.failure,
       s.saved,
@@ -169,8 +198,8 @@ export function studioInspector(
         ),
       ),
       h("div", { class: "studio-insp-body" }, body(part)),
-      // Memory changes row by row: it has no Save.
-      part === "memory"
+      // Memory, traits, tools and skills change row by row: they have no Save.
+      ROWS.includes(part)
         ? null
         : h(
             "footer",

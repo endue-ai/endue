@@ -1,0 +1,1 @@
+{ "target": "AgentSkillRegisterRequest", "description": "a skill is named by its registry id", "instance": { "registry_skill_id": "" } }
