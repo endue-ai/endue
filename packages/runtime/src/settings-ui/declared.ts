@@ -68,6 +68,7 @@ const DRAWN = new Set([
   "desk.eris.metrics",
   "desk.eris.address",
   "desk.eris.talk",
+  "desk.eris.words",
   // Settings › Eris voice's Briefing (eris-briefing.ts, ADR 0626).
   ...BRIEFING_DRAWN,
   // Settings › Eris voice's Progress (eris-progress.ts, ADR 0670), with her check (ADR 0671).

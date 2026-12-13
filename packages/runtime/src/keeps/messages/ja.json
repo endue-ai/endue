@@ -27,6 +27,8 @@
   "keeps.store.factsHint": "あなたについて覚えていることや好み、訂正した内容も含みます。",
   "keeps.store.episodes": "覚えているやりとり",
   "keeps.store.episodesHint": "尋ねたこと、したこと、答えたことを、セッション後も残したものです。",
+  "keeps.store.lessons": "学んだこと",
+  "keeps.store.lessonsHint": "聞き間違えた言葉と本当の意味、アプリでうまくいったやり方、よく選ぶ設定です。",
   "keeps.store.conversations": "会話",
   "keeps.store.conversationsHint": "Eris との会話すべて、一行ずつ。",
   "keeps.store.delegations": "エージェントに任せた仕事",
@@ -41,6 +43,8 @@
   "keeps.store.shortcutsHint": "Eris に実行を任せたショートカットとシーン、その呼び方です。",
   "keeps.store.protocols": "教えた言葉",
   "keeps.store.protocolsHint": "Eris に教えた言葉と、それぞれが実行する手順です。",
+  "keeps.store.words": "自分の言葉",
+  "keeps.store.wordsHint": "あなたの言い方のまま聞き取れるように追加した名前や言い回しです。",
   "keeps.store.feed": "先に伝えたこと",
   "keeps.store.feedHint": "聞かれる前に伝えたことと、その結果です。",
   "keeps.store.habits": "気づいた習慣",
@@ -58,6 +62,7 @@
   "keeps.store.closed": "最近閉じたウィンドウ",
   "keeps.store.closedHint": "最近閉じたウィンドウで、また開くのに使います。",
   "keeps.count.facts": "事実{count}件",
+  "keeps.count.lessons": "学んだこと{count}件",
   "keeps.count.episodes": "やりとり{count}件",
   "keeps.count.conversations": "会話{count}件",
   "keeps.count.delegations": "任せた仕事{count}件",
@@ -66,5 +71,6 @@
   "keeps.count.phones": "電話{count}台",
   "keeps.count.shortcuts": "ショートカット{count}件",
   "keeps.count.protocols": "教えた言葉{count}件",
+  "keeps.count.words": "自分の言葉{count}件",
   "keeps.count.timing": "タイミングのメモ{count}件"
 }

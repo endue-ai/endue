@@ -14,7 +14,7 @@
  * and the person may cut in over her (ADR 0610) or while she works (`cutIn`, ADR 0612). Kept
  * listening (a long press, ADR 0711) opens her ear again after every line, and a listen that hears
  * no words ends without a line of hers. Time comes in through `toggle(now)` and `update(now)`, so
- * tests drive it frame by frame.
+ * tests drive it frame by frame. A question back (`say`) is her reply; the answer is the next line.
  */
 import { type Language, spokenLanguage } from "@endue-ai/bridge";
 import type { Bands } from "../bridge/types";
@@ -286,11 +286,12 @@ export class Talk {
         if (turn !== this.#turn || this.#phase !== "thinking") return;
         if (made.heard !== "eris") {
           this.#show(made);
+          // A question back is said aloud at once; her ear opens for the answer after (ADR 0696).
+          if (made.say) return this.#speak({ text: made.say });
           if (made.ends) kept?.end();
           this.#speaker.stop();
           this.#phase = "off";
-          this.#again(made.heard === "shown" && !made.ends);
-          return;
+          return this.#again(made.heard === "shown" && !made.ends);
         }
         line = made.text ?? text;
       } else if (line && kept?.on() && kept.ends(line)) {

@@ -206,6 +206,7 @@ mod settings_notice;
 mod settings_report;
 mod shortcut_chosen;
 mod shortcut_phrases;
+mod spoken_words;
 mod state_file;
 mod store;
 mod studio;

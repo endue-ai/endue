@@ -262,3 +262,71 @@ fn forgetting_a_fact_or_an_episode_leaves_a_tombstone_and_old_folders_still_read
     ));
     let _ = fs::remove_dir_all(dir);
 }
+
+#[test]
+fn kept_lists_every_standing_lesson_and_forgetting_them_all_leaves_only_tombstones() {
+    // #1383: the person sees and erases what Eris learned (ADR 0667).
+    let dir = folder("kept-all");
+    let store = open(&dir);
+    let word = store
+        .learn(
+            Lesson::new(Kind::Word, "엘리스", "Eris").lang("ko"),
+            "person",
+        )
+        .expect("learned");
+    let doubted = store
+        .learn(Lesson::new(Kind::Word, "스택", "Slack"), "eris")
+        .expect("learned");
+    let choice = store
+        .learn(Lesson::new(Kind::Preference, "browser", "Safari"), "eris")
+        .expect("learned");
+    for _ in 0..2 {
+        store.judge(&doubted.id, false).expect("judged");
+    }
+    // A lesson no longer believed is not used, but it is still kept about the person.
+    assert_eq!(store.lessons(Some(Kind::Word)).expect("read").len(), 1);
+    let kept: Vec<String> = store.kept(None).into_iter().map(|l| l.id).collect();
+    assert_eq!(
+        kept,
+        [word.id.clone(), doubted.id.clone(), choice.id.clone()]
+    );
+    assert_eq!(store.kept(Some(Kind::Preference)).len(), 1);
+
+    assert_eq!(store.forget_lessons(Some(Kind::Word)).expect("forgot"), 2);
+    assert_eq!(store.kept(None).len(), 1);
+    assert_eq!(store.forget_lessons(None).expect("forgot"), 1);
+    assert_eq!(store.forget_lessons(None).expect("nothing left"), 0);
+    assert!(open(&dir).kept(None).is_empty(), "they do not come back");
+
+    // This computer's file keeps no older version of what was learned.
+    let own = fs::read_to_string(
+        dir.join("lessons")
+            .join(format!("{}.jsonl", store.device())),
+    )
+    .expect("the file");
+    assert!(!own.contains("Eris") && !own.contains("Safari") && !own.contains("Slack"));
+    assert_eq!(own.lines().count(), 3, "one tombstone a lesson");
+    let _ = fs::remove_dir_all(dir);
+}
+
+#[test]
+fn forgetting_one_lesson_for_good_drops_its_older_versions() {
+    let dir = folder("kept-one");
+    let store = open(&dir);
+    let word = store
+        .learn(Lesson::new(Kind::Word, "노션", "Notion"), "person")
+        .expect("learned");
+    store
+        .learn(Lesson::new(Kind::Word, "노션", "Notion"), "person")
+        .expect("learned again");
+    assert!(store.forget_for_good(&word.id).expect("forgot"));
+    assert!(!store.forget_for_good(&word.id).expect("already gone"));
+    let own = fs::read_to_string(
+        dir.join("lessons")
+            .join(format!("{}.jsonl", store.device())),
+    )
+    .expect("the file");
+    assert!(!own.contains("Notion"));
+    assert_eq!(own.lines().count(), 1);
+    let _ = fs::remove_dir_all(dir);
+}

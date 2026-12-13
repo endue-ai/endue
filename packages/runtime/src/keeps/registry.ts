@@ -10,6 +10,7 @@
 export type KeepId =
   | "facts"
   | "episodes"
+  | "lessons"
   | "conversations"
   | "delegations"
   | "wake"
@@ -17,6 +18,7 @@ export type KeepId =
   | "phones"
   | "shortcuts"
   | "protocols"
+  | "words"
   | "feed"
   | "habits"
   | "pace"
@@ -29,6 +31,7 @@ export type KeepId =
 /** Where a store lives, which says how it is read and erased (`read.ts`, `erase.ts`). */
 export type Where =
   | { kind: "memory"; memory: "fact" | "episode" }
+  | { kind: "lessons" }
   | { kind: "conversations" }
   | { kind: "delegations" }
   | { kind: "wake" }
@@ -70,6 +73,7 @@ export const KEEPS: readonly Keep[] = [
     erasers: ["memory.forget"],
     open: MEMORY,
   },
+  { id: "lessons", where: { kind: "lessons" }, erasers: ["memory.lessons.forget"] },
   {
     id: "conversations",
     where: { kind: "conversations" },
@@ -104,6 +108,7 @@ export const KEEPS: readonly Keep[] = [
     open: { command: "desk.apps.open", args: { app: "endue.shortcuts" } },
   },
   { id: "protocols", where: { kind: "setting", key: "desk.eris.protocols" }, open: VOICE },
+  { id: "words", where: { kind: "setting", key: "desk.eris.words" }, open: VOICE },
   { id: "feed", where: { kind: "shell" }, keys: ["eris-feed", "eris-feed-counts"], held: true },
   { id: "habits", where: { kind: "shell" }, keys: ["eris-habits"], held: true },
   { id: "pace", where: { kind: "shell" }, keys: ["eris-pace"], held: true },

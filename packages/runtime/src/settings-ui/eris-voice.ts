@@ -15,9 +15,10 @@
  * along she is (`eris-progress.ts`); How Eris is doing (ADR 0666) is each measure against its
  * target and the switch that counts them (`eris-metrics.ts`); What Eris keeps (ADR 0667) lists
  * every store she keeps about the person, to open or erase (`eris-keeps.ts`); Voice check (ADR 0613)
- * learns the person's voice for spoken approvals (`eris-voice-check.ts`); Response time (ADR 0611) shows how
- * quickly she answered (`eris-latency.ts`). Only the person changes these: an agent writes its own
- * settings, never the desk's.
+ * learns the person's voice for spoken approvals (`eris-voice-check.ts`); Response time (ADR 0611)
+ * shows how quickly she answered (`eris-latency.ts`). Your words (ADR 0696) are the names and
+ * phrases she should hear as the person says them (`eris-words.ts`). Only the person changes these:
+ * an agent writes its own settings, never the desk's.
  */
 import type { Commands } from "../commands";
 import {
@@ -44,6 +45,7 @@ import { mountProgressSettings } from "./eris-progress";
 import { mountPromiseSettings } from "./eris-promises";
 import { mountProtocolSettings } from "./eris-protocols";
 import { mountVoiceCheckSettings } from "./eris-voice-check";
+import { mountWordSettings } from "./eris-words";
 import { settingsIcon } from "./icons";
 import type { SettingsSection } from "./panels";
 
@@ -256,6 +258,8 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
   const voiceCheck = commands.has(VOICE_COMMAND)
     ? mountVoiceCheckSettings({ commands, language })
     : undefined;
+  // The names and phrases she should hear as the person says them (ADR 0696).
+  const words = mountWordSettings(settings, language);
   const el = h(
     "div",
     { class: "settings-panel-body settings-eris" },
@@ -277,6 +281,7 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
       h("h3", {}, tr("erisSees")),
       h("div", { class: "settings-group-rows" }, seen),
     ),
+    words.el,
     feed.el,
     briefing.el,
     promises.el,
@@ -302,6 +307,7 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
       metrics.dispose();
       keeps.dispose();
       voiceCheck?.dispose();
+      words.dispose();
     },
   };
 }

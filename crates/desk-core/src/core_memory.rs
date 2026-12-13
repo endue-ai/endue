@@ -1,5 +1,7 @@
 //! The memory side of `Core` (ADR 0095): memory.list, memory.get and memory.search under
-//! memory:read; memory.remember and memory.forget under memory:write. The store is desk-memory's,
+//! memory:read; memory.remember and memory.forget under memory:write. What Eris learned (ADR 0443)
+//! is listed by memory.lessons.list and forgotten for good by memory.lessons.forget (ADR 0667),
+//! under the same permissions. The store is desk-memory's,
 //! in the folder `with_memory_dir` names. The caller is the writer: the runtime writes for the
 //! person, `agent:eris` is Eris. Every change goes to the holders of memory:read as memory.changed.
 
@@ -9,10 +11,12 @@ use std::sync::Arc;
 use desk_bridge::{
     BridgeError, BridgeEvent, ErrorCode, MemoryChange, MemoryChangedData, MemoryChangedEvent,
     MemoryForgetParams, MemoryForgetResult, MemoryGetParams, MemoryGetResult, MemoryKind,
-    MemoryListParams, MemoryListResult, MemoryReadPermission, MemoryRememberParams,
-    MemoryRememberResult, MemorySearchParams, MemorySearchResult, MemoryWritePermission,
-    Permission,
+    MemoryLessonsForgetParams, MemoryLessonsForgetResult, MemoryLessonsListParams,
+    MemoryLessonsListResult, MemoryListParams, MemoryListResult, MemoryReadPermission,
+    MemoryRememberParams, MemoryRememberResult, MemorySearchParams, MemorySearchResult,
+    MemoryWritePermission, Permission,
 };
+use desk_memory::learned::LocalLessons;
 use desk_memory::{Memory, MemoryEpisode, MemoryError, MemoryFact, MemoryStep};
 
 use crate::approval_versions::AgentChange;
@@ -190,6 +194,42 @@ impl Core {
             self.memory_changed(MemoryChange::Forgotten, ids.unwrap_or_default(), kind);
         }
         json(MemoryForgetResult {
+            forgotten: forgotten as u64,
+        })
+    }
+
+    /// Every lesson that stands and is not forgotten, believed or not, oldest first.
+    pub(crate) fn memory_lessons_list(
+        &self,
+        caller: &str,
+        params: MemoryLessonsListParams,
+    ) -> Answer {
+        let memory = self.reading(caller, params.scope)?;
+        let lessons = LocalLessons::open(memory.dir()).map_err(failed)?;
+        json(MemoryLessonsListResult {
+            lessons: lessons.kept(params.what),
+        })
+    }
+
+    /// Forget one lesson or all (of one kind), and drop their older versions from this computer.
+    pub(crate) fn memory_lessons_forget(
+        &self,
+        caller: &str,
+        params: MemoryLessonsForgetParams,
+    ) -> Answer {
+        let forgotten = match params {
+            MemoryLessonsForgetParams::MemoryLessonsForgetOne(one) => {
+                let memory = self.writing(caller, one.scope)?;
+                let lessons = LocalLessons::open(memory.dir()).map_err(failed)?;
+                usize::from(lessons.forget_for_good(&one.id).map_err(failed)?)
+            }
+            MemoryLessonsForgetParams::MemoryLessonsForgetAll(all) => {
+                let memory = self.writing(caller, all.scope)?;
+                let lessons = LocalLessons::open(memory.dir()).map_err(failed)?;
+                lessons.forget_lessons(all.what).map_err(failed)?
+            }
+        };
+        json(MemoryLessonsForgetResult {
             forgotten: forgotten as u64,
         })
     }

@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://endue.ai/specs/bridge/v0/memory.schema.json",
   "title": "endue bridge v0: memory",
-  "description": "Eris's memory on this computer (specs/memory/v0, ADR 0095): list, get and search it under memory:read; remember a fact or edit one, and forget entries, under memory:write. A forgotten entry leaves the disk and the search index in the same call. Changes arrive as memory.changed.",
+  "description": "Eris's memory on this computer (specs/memory/v0, ADR 0095): list, get and search it under memory:read; remember a fact or edit one, and forget entries, under memory:write. What Eris learned while she worked (lessons) is listed under memory:read and forgotten under memory:write. A forgotten entry leaves the disk and the search index in the same call. Changes arrive as memory.changed.",
   "$defs": {
     "MemoryListRequest": {
       "description": "Entries newest first, a page at a time.",
@@ -222,6 +222,124 @@
     },
     "MemoryForgetResult": {
       "description": "Result of memory.forget: how many entries went.",
+      "type": "object",
+      "properties": {
+        "forgotten": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": ["forgotten"],
+      "additionalProperties": false
+    },
+    "MemoryLessonsListRequest": {
+      "description": "What Eris learned while she worked (ADR 0443): the lessons that stand and are not forgotten, believed or not, oldest first.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "memory.lessons.list"
+        },
+        "params": {
+          "$ref": "#/$defs/MemoryLessonsListParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "MemoryLessonsListParams": {
+      "description": "Parameters of memory.lessons.list: what keeps one kind of lesson.",
+      "type": "object",
+      "properties": {
+        "what": {
+          "$ref": "../../memory/v0/memory.schema.json#/$defs/MemoryLessonKind"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/MemoryReadPermission"
+        }
+      },
+      "required": ["scope"],
+      "additionalProperties": false
+    },
+    "MemoryLessonsListResult": {
+      "description": "Result of memory.lessons.list: the standing version of each lesson.",
+      "type": "object",
+      "properties": {
+        "lessons": {
+          "type": "array",
+          "items": {
+            "$ref": "../../memory/v0/memory.schema.json#/$defs/MemoryLesson"
+          }
+        }
+      },
+      "required": ["lessons"],
+      "additionalProperties": false
+    },
+    "MemoryLessonsForgetRequest": {
+      "description": "Forget one lesson by its id, or every lesson (all, of one kind when what is given). A forgotten lesson stays as a tombstone so it does not come back from another computer.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "$ref": "bridge.schema.json#/$defs/RequestId"
+        },
+        "method": {
+          "const": "memory.lessons.forget"
+        },
+        "params": {
+          "$ref": "#/$defs/MemoryLessonsForgetParams"
+        }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "MemoryLessonsForgetParams": {
+      "description": "Parameters of memory.lessons.forget: an id, or all (true) with an optional what.",
+      "oneOf": [
+        {
+          "$ref": "#/$defs/MemoryLessonsForgetOne"
+        },
+        {
+          "$ref": "#/$defs/MemoryLessonsForgetAll"
+        }
+      ]
+    },
+    "MemoryLessonsForgetOne": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "les_ and a time-ordered random suffix.",
+          "type": "string",
+          "pattern": "^les_[0-9a-z]{8,40}$"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/MemoryWritePermission"
+        }
+      },
+      "required": ["id", "scope"],
+      "additionalProperties": false,
+      "description": "Forget the lesson with this id."
+    },
+    "MemoryLessonsForgetAll": {
+      "type": "object",
+      "properties": {
+        "all": {
+          "const": true
+        },
+        "what": {
+          "$ref": "../../memory/v0/memory.schema.json#/$defs/MemoryLessonKind"
+        },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/MemoryWritePermission"
+        }
+      },
+      "required": ["all", "scope"],
+      "additionalProperties": false,
+      "description": "Forget every lesson, or every lesson of what."
+    },
+    "MemoryLessonsForgetResult": {
+      "description": "Result of memory.lessons.forget: how many lessons went.",
       "type": "object",
       "properties": {
         "forgotten": {

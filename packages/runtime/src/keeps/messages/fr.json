@@ -27,6 +27,8 @@
   "keeps.store.factsHint": "Ce qu'elle retient de vous et vos préférences, y compris vos corrections.",
   "keeps.store.episodes": "Échanges retenus",
   "keeps.store.episodesHint": "Ce que vous avez demandé, ce qu'elle a fait et répondu, gardé au-delà de la session.",
+  "keeps.store.lessons": "Ce qu'elle a appris",
+  "keeps.store.lessonsHint": "Les mots qu'elle a mal entendus et ce que vous vouliez dire, les façons de faire qui ont marché dans vos apps, et les choix que vous refaites.",
   "keeps.store.conversations": "Conversations",
   "keeps.store.conversationsHint": "Chaque conversation avec elle, ligne par ligne.",
   "keeps.store.delegations": "Travail confié aux agents",
@@ -41,6 +43,8 @@
   "keeps.store.shortcutsHint": "Les Raccourcis et scènes que vous la laissez lancer, et leurs phrases.",
   "keeps.store.protocols": "Phrases apprises",
   "keeps.store.protocolsHint": "Les phrases que vous lui avez apprises et les étapes de chacune.",
+  "keeps.store.words": "Vos mots",
+  "keeps.store.wordsHint": "Les noms et expressions que vous avez ajoutés pour qu'elle les entende comme vous les dites.",
   "keeps.store.feed": "Ce qu'elle signale",
   "keeps.store.feedHint": "Ce qu'elle vous dit avant que vous demandiez, et ce qu'il en est advenu.",
   "keeps.store.habits": "Habitudes remarquées",
@@ -61,6 +65,11 @@
     "one": "1 fait",
     "many": "{count} faits",
     "other": "{count} faits"
+  },
+  "keeps.count.lessons": {
+    "one": "{count} leçon",
+    "many": "{count} leçons",
+    "other": "{count} leçons"
   },
   "keeps.count.episodes": {
     "one": "1 échange",
@@ -101,6 +110,11 @@
     "one": "{count} phrase",
     "many": "{count} phrases",
     "other": "{count} phrases"
+  },
+  "keeps.count.words": {
+    "one": "{count} mot",
+    "many": "{count} mots",
+    "other": "{count} mots"
   },
   "keeps.count.timing": {
     "one": "1 note",

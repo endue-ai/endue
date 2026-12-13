@@ -1,6 +1,6 @@
 /**
  * How much each store holds and when it was last written (ADR 0667), read through the bridge
- * methods that already exist and the shell storage. Memory, conversations and hand-offs are read
+ * (memory, what she learned, conversations, hand-offs, phones, her name) and the shell storage. Memory, conversations and hand-offs are read
  * page by page; a store that cannot be read says so and the others still answer.
  */
 import type { BridgeClient } from "@endue-ai/bridge";
@@ -73,6 +73,15 @@ async function memory(core: KeepsCore, kind: "fact" | "episode"): Promise<Counte
     cursor = found.next;
   }
   return { count, at };
+}
+
+/** What she learned while she worked (ADR 0443): every lesson kept, believed or not. */
+async function lessons(core: KeepsCore): Promise<Counted> {
+  const found = await core.call("memory.lessons.list", { scope: READ });
+  return {
+    count: found.lessons.length,
+    at: latest(...found.lessons.map((l) => timeOf(l.updated))),
+  };
 }
 
 async function conversations(core: KeepsCore): Promise<Counted> {
@@ -151,6 +160,8 @@ function own(ctx: KeepsCtx, core: KeepsCore, where: Keep["where"]): Promise<Coun
   switch (where.kind) {
     case "memory":
       return memory(core, where.memory);
+    case "lessons":
+      return lessons(core);
     case "conversations":
       return conversations(core);
     case "delegations":
