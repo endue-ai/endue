@@ -9,6 +9,7 @@ import { Keymap } from "../keymap";
 import { Settings } from "../settings";
 import { testWindowManager } from "../wm/testing";
 import { takeDesk } from "../wm/view";
+import { Attachments } from "./attachments";
 import { mountComposer } from "./Composer";
 import type { ShellCtx } from "./context";
 import { t } from "./copy";
@@ -68,7 +69,10 @@ function setup(platform: "mac" | "other" = "mac", lang: "en" | "ko" = "en") {
     bridge: { agents: { card: async () => ({}) } },
     eris: { say: () => {}, setState: () => {}, talk: () => {} },
   } as unknown as ShellCtx;
-  cleanups.push(mountComposer(root, ctx), mountTalkChrome(root, ctx), () => ticker.dispose());
+  const attached = new Attachments();
+  cleanups.push(mountComposer(root, ctx, attached), mountTalkChrome(root, ctx, attached), () =>
+    ticker.dispose(),
+  );
   return { root, store, input: get<HTMLInputElement>(root, "input") };
 }
 

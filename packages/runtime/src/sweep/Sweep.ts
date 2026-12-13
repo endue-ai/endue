@@ -3,7 +3,8 @@
  * selects the windows and the agents' floating profiles it touches; Cmd+drag (Ctrl+drag off the
  * Mac) draws one too, and the mode in force acts on it (`model.ts`). While a Cmd sweep runs, the
  * bar shows the four modes and 1–4 pick one; afterwards it shows what was selected, with its
- * commands and Ask Eris, and the chip of what the next line to Eris carries. The area and the
+ * commands and Ask Eris; what the next line to Eris carries is a chip over the talk line
+ * (`shell/talk-context.ts`, ADR 0729). The area and the
  * picked windows' rings are drawn above the windows and hear nothing (the compositor's part
  * `desk.sweep-marks`); a picked profile is marked on itself; the bar hears its own presses
  * (`desk.sweep`). Escape or a click on the empty canvas lets the selection go; a drag on what it
@@ -193,10 +194,9 @@ export function mountSweep(root: HTMLElement, ctx: ShellCtx): () => void {
       );
     }
     if (!sweeping && count > 0) parts.push(...selectionTools(count, s.selected.length > 0));
-    if (s.context) parts.push(chip(s.context));
     bar.hidden = parts.length === 0;
     render(bar, () => parts);
-    const showing = sweeping !== null || count > 0 || s.context !== null;
+    const showing = sweeping !== null || count > 0;
     if (showing && !layer.isConnected) root.append(layer);
     else if (!showing && layer.isConnected) layer.remove();
   };
@@ -255,24 +255,6 @@ export function mountSweep(root: HTMLElement, ctx: ShellCtx): () => void {
       void askWith(ctx, { label, text: selectionText(seen) });
     }),
   ];
-  const chip = (context: SweepContext) =>
-    h(
-      "div",
-      { class: "sweep-context" },
-      context.image ? h("img", { class: "sweep-thumb", src: context.image, alt: "" }) : null,
-      h("span", {}, `For Eris: ${context.label}`),
-      h(
-        "button",
-        {
-          class: "icon-button",
-          type: "button",
-          "aria-label": "Leave it out",
-          onClick: () => setSweep(ctx, { context: null }),
-        },
-        "×",
-      ),
-    );
-
   const offs = [
     draggable(root, {
       accept: (e) => (isMod(e) || plain(e)) && empty(e),

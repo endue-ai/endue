@@ -93,6 +93,21 @@ describe("an agent's floating profile", () => {
     ).toBe("true");
   });
 
+  it("a_press_on_an_agent_that_cannot_take_a_line_opens_its_window_and_chooses_nothing", async () => {
+    const { store, ctx, float } = setup();
+    callAgent(ctx, "agent:mira");
+    const mira = float("agent:mira");
+    const face = mira?.querySelector<HTMLButtonElement>(".agent-float-face");
+    // The line cannot go to an agent of the directory (ADR 0729): its profile is never the chosen
+    // one, and says what a press does.
+    expect(mira?.hasAttribute("data-chosen")).toBe(false);
+    expect(face?.hasAttribute("aria-pressed")).toBe(false);
+    expect(face?.getAttribute("aria-label")).toBe(`${t("en", "floatOpen", { x: "Mira" })} · Idle`);
+    face?.click();
+    await settle(() => windows(store).includes("agent:mira"));
+    expect(store.get().composer.open).toBe(false);
+  });
+
   it("its_open_button_opens_the_window_and_its_close_puts_it_away", async () => {
     const { store, ctx, float } = setup();
     callAgent(ctx, "local:codex");

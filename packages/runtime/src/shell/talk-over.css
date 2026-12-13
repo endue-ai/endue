@@ -1,0 +1,165 @@
+/* What the talk line carries over it, and the parts of its one row (TalkChrome.ts, ADR 0729). From
+   the capsule upwards (downwards when it sits high): what goes with the next line as chips, the
+   list, her waiting question (talk-ask.css). While the list shows, one tray holds the list, the
+   chips and the capsule; the capsule keeps its own edge inside it. The stack is as wide as the
+   capsule and a gap wider on each side, which is the tray's own edge. */
+
+/* Who the line goes to, where Eris's orb stands: her orb, or the agent's face at its size. */
+.talk-face {
+  display: grid; flex: none; place-items: center; overflow: hidden;
+  width: var(--talk-orb); height: var(--talk-orb);
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs); font-weight: 600;
+}
+.talk-pill:not(.is-open) .talk-field-orb { display: none; }
+/* One button ends the open row: the microphone, and Send in its place once the field holds words.
+   Round with the capsule, square with it. */
+.talk-mic,
+.talk-pill .composer-send { grid-area: act; border-radius: calc(var(--desk-button-radius) * 999); }
+.composer:not(.talk-pill) .composer-send { display: none; }
+/* Send is the line's one filled button (design-system.md principle 1). */
+.talk-pill .composer-send {
+  border-color: var(--desk-button-primary-border);
+  background: var(--desk-button-primary-bg);
+  color: var(--desk-button-primary-fg);
+}
+.talk-pill .composer-send:hover:not(:disabled) {
+  border-color: var(--desk-button-primary-hover-border);
+  background: var(--desk-button-primary-hover-bg);
+  color: var(--desk-button-primary-hover-fg);
+}
+
+.talk-pill { --talk-height: var(--talk-rest-height); --talk-gap: var(--space-2); }
+.talk-pill.is-open { --talk-height: var(--desk-control-lg); }
+/* Folded, the pill cuts what does not fit it; what it carries shows over it all the same. */
+.talk-pill[data-with]:not(.is-open) { overflow: visible; }
+.talk-over {
+  position: absolute;
+  /* Under the capsule's own parts: the tray's foot lies behind them. */
+  z-index: -2;
+  right: calc(-1px - var(--talk-gap));
+  bottom: calc(-1px - var(--talk-gap));
+  left: calc(-1px - var(--talk-gap));
+  display: flex;
+  flex-direction: column;
+  gap: var(--talk-gap);
+  pointer-events: none;
+  white-space: normal;
+}
+.talk-tray {
+  display: flex;
+  flex-direction: column;
+  gap: var(--talk-gap);
+  /* Its foot is the capsule's place: the capsule, the gap around it and the gap over it. */
+  padding: calc(var(--talk-gap) - 1px) calc(var(--talk-gap) - 1px)
+    calc(var(--talk-height) + 2 * var(--talk-gap) - 1px);
+  border: 1px solid transparent;
+}
+.talk-tray > *,
+.talk-over > .talk-ask { pointer-events: auto; }
+/* Folded, the pill is narrower than what it carries may be: the chips stand centred over it, in
+   one row. */
+.talk-pill:not(.is-open) .talk-tray { align-items: center; }
+.talk-pill:not(.is-open) .talk-with { flex-wrap: nowrap; max-width: none; }
+
+/* While the list shows: one floating surface around the list, the chips and the capsule. */
+.talk-pill.is-open[data-listed] .talk-tray {
+  border-color: var(--desk-border);
+  border-radius: min(
+    calc(var(--desk-control-lg) / 2 + var(--talk-gap)),
+    calc(var(--desk-button-radius) * 999)
+  );
+  background: var(--desk-popover);
+  box-shadow: var(--desk-shadow-md);
+  pointer-events: auto;
+}
+/* The capsule again, over the tray's foot: its own edge and face, as it stands without a tray. */
+.talk-pill.is-open[data-listed]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -1px;
+  border: inherit;
+  border-radius: inherit;
+  background: inherit;
+  pointer-events: none;
+}
+/* The list is the tray's, not a popover of its own. */
+.talk-tray > .composer-list {
+  position: static;
+  max-height: calc(var(--control-sm) * 8);
+  overflow: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.talk-pill .composer-option {
+  justify-content: flex-start;
+  gap: var(--space-2);
+  border-radius: calc(var(--desk-button-radius) * 999);
+}
+.talk-pill .composer-option[aria-current="true"] .composer-label { font-weight: 600; }
+.composer-lead {
+  display: grid; flex: none; place-items: center; overflow: hidden;
+  width: var(--space-4); height: var(--space-4);
+  border-radius: var(--radius-full);
+  color: var(--desk-text-muted);
+  font-size: var(--text-2xs); font-weight: 600;
+}
+.composer-lead .talk-orb { width: 100%; height: 100%; }
+.composer-label { flex: 0 1 auto; min-width: 0; }
+.composer-detail {
+  flex: 1; min-width: 0; overflow: hidden;
+  color: var(--desk-text-muted); font-size: var(--text-xs);
+  text-overflow: ellipsis; white-space: nowrap;
+}
+.composer-option .kbd { flex: none; margin-left: auto; }
+
+/* What goes with the next line: the agent chosen, what a sweep handed over, the attachments. Each
+   is a chip on the card's surface, so it reads over the desk and in the tray alike. */
+.talk-with {
+  display: flex; flex-wrap: wrap; align-items: center;
+  gap: var(--space-1) var(--space-2);
+  width: fit-content; max-width: 100%;
+}
+.talk-with > .attach-chips { position: static; display: contents; }
+.talk-with > .attach-chips[hidden] { display: none; }
+.talk-chip,
+.talk-context,
+.talk-with .attach-chip {
+  display: inline-flex; flex: 0 1 auto; align-items: center; min-width: 0; max-width: 100%;
+  border-radius: var(--radius-full);
+  background: var(--desk-card);
+  box-shadow: inset 0 0 0 1px var(--desk-border);
+}
+.talk-with .attach-chip { padding: 0 var(--space-1) 0 var(--space-2); }
+.talk-with .attach-remove { justify-content: center; width: var(--space-5); height: var(--space-5); }
+/* The agent's chip is its press and its close button side by side on one surface. */
+.talk-chip { padding-right: var(--space-1); }
+.talk-chip-pin { min-width: 0; padding: 0 var(--space-1) 0 var(--space-2); background: transparent; box-shadow: none; }
+.talk-chip-pin:hover:not(:disabled) { background: transparent; }
+.talk-chip-text,
+.talk-context-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.talk-chip-clear { flex: none; width: var(--space-5); height: var(--space-5); border-color: transparent; border-radius: var(--radius-full); background: transparent; }
+.talk-context { gap: var(--space-1); padding: 0 var(--space-1) 0 var(--space-2); color: var(--desk-text-muted); cursor: default; }
+.talk-context:hover { background: var(--desk-card); }
+.talk-context-lead { display: grid; flex: none; place-items: center; }
+.talk-context-thumb { width: var(--space-8); height: var(--space-5); border-radius: var(--radius-sm); object-fit: cover; }
+
+/* A pill placed high opens downwards: the same stack, turned over. */
+.talk-pill.is-high .talk-over { top: calc(-1px - var(--talk-gap)); bottom: auto; flex-direction: column-reverse; }
+.talk-pill.is-high .talk-tray {
+  flex-direction: column-reverse;
+  padding: calc(var(--talk-height) + 2 * var(--talk-gap) - 1px) calc(var(--talk-gap) - 1px)
+    calc(var(--talk-gap) - 1px);
+}
+
+/* Forced colours drop the surfaces and the shadow: the tray and the chips keep an edge of their own. */
+@media (forced-colors: active) {
+  .talk-pill.is-open[data-listed] .talk-tray,
+  .talk-chip,
+  .talk-context,
+  .talk-with .attach-chip { border: 1px solid CanvasText; }
+}

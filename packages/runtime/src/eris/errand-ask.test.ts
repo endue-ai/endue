@@ -156,7 +156,10 @@ describe("a line on its way into Eris, and what she does with it", () => {
     wm.connect((published) => takeDesk(store, published));
     const talk = Object.assign(ctx, {
       wm,
-      runtime: { commands: { list: () => [], has: () => false }, notify: vi.fn() },
+      runtime: {
+        commands: { list: () => [], has: () => false, define: () => () => {} },
+        notify: vi.fn(),
+      },
       bridge: { brain: { say } },
       keyOf: () => undefined,
       tr: (key: string) => key,

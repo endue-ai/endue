@@ -1,15 +1,14 @@
-/* Her question over the talk line (talk-ask.ts, ADR 0725): a card the width of the line, above it
-   (below it when the line sits high), in the warning tone that marks what waits on the person. The
-   line keeps the same tone at its edge while the question waits, folded too. */
+/* Her question over the talk line (talk-ask.ts, ADR 0725): a card the width of the line, on top of
+   what the line carries over it (talk-over.css; under it all when the line sits high), in the
+   warning tone that marks what waits on the person. The line keeps the same tone at its edge while
+   the question waits, folded too. */
 .talk-pill[data-asking] { overflow: visible; border-color: var(--desk-warning-border); }
 .talk-ask {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + var(--space-2));
-  left: 0;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
+  /* As wide as the capsule: the stack it is in reaches a gap past it on each side. */
+  margin: 0 calc(1px + var(--talk-gap));
   padding: var(--space-3) var(--space-4);
   border: 1px solid var(--desk-warning-border);
   border-radius: var(--radius-lg);
@@ -25,4 +24,3 @@
 .talk-ask-heading::before { content: ""; width: 8px; height: 8px; border-radius: var(--radius-full); background: var(--desk-warning); }
 .talk-ask-line { margin: 0; font-size: var(--text-base); line-height: 1.45; }
 .talk-ask-hints { margin: 0; font-size: var(--text-xs); color: var(--desk-text-muted); }
-.talk-pill.is-high .talk-ask { top: calc(100% + var(--space-2)); bottom: auto; }

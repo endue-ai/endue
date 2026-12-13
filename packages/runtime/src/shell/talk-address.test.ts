@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import type { SurfacePlacement } from "../modes/types";
 import type { DeskState } from "./state";
 import { emptyState } from "./state";
-import { addressOfView, currentAddress, cycleOf, nextTalkTo } from "./talk-address";
+import { addressOfView, canTake, currentAddress, cycleOf, nextTalkTo } from "./talk-address";
 
 const win = (id: string): SurfacePlacement =>
   ({ id, app: id, x: 0, y: 0, w: 400, h: 300, pinned: false }) as SurfacePlacement;
@@ -60,16 +60,31 @@ describe("the talk line's address", () => {
     expect(addressOfView(null)).toEqual({ kind: "eris" });
   });
 
-  it("alt_up_goes_through_eris_and_the_floating_agents_in_order", () => {
-    const floats = [{ view: "local:claude" }, { view: "agent:ag_1" }, { view: "local:gone" }];
+  it("alt_up_goes_through_eris_and_the_floating_agents_that_take_a_line_in_order", () => {
+    const floats = [
+      { view: "local:claude" },
+      { view: "agent:ag_1" },
+      { view: "local:gone" },
+      { view: "local:codex" },
+    ];
     const s = desk({ floats });
+    // An agent of the directory floats, but the line cannot go to it (ADR 0729).
     expect(cycleOf(s).map((a) => (a.kind === "agent" ? a.view : "eris"))).toEqual([
       "eris",
       "local:claude",
-      "agent:ag_1",
+      "local:codex",
     ]);
     expect(nextTalkTo(s)).toBe("local:claude");
-    expect(nextTalkTo({ ...s, talkTo: "local:claude" })).toBe("agent:ag_1");
-    expect(nextTalkTo({ ...s, talkTo: "agent:ag_1" })).toBeNull();
+    expect(nextTalkTo({ ...s, talkTo: "local:claude" })).toBe("local:codex");
+    expect(nextTalkTo({ ...s, talkTo: "local:codex" })).toBeNull();
+  });
+
+  it("only_an_agent_that_can_take_a_line_is_an_address", () => {
+    expect(canTake({ kind: "local", id: "claude", view: "local:claude" })).toBe(true);
+    expect(canTake({ kind: "directory", id: "ag_1", view: "agent:ag_1" })).toBe(false);
+    expect(canTake({ kind: "endue", id: "a1", view: "endue-agent:a1" })).toBe(false);
+    // Chosen and floating, one that cannot gives Eris.
+    const s = desk({ talkTo: "agent:ag_1", floats: [{ view: "agent:ag_1" }] });
+    expect(currentAddress(s)).toEqual({ kind: "eris" });
   });
 });

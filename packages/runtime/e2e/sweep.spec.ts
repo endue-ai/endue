@@ -57,7 +57,8 @@ test.describe("Sweeping an area of the canvas (ADR 0296)", () => {
       await expect(bar).toContainText("1 selected");
       expect(await misfits(bar), "modes whose names do not fit").toEqual([]);
       await bar.getByRole("button", { name: "Ask Eris" }).click();
-      await expect(bar).toContainText("For Eris: 1 window");
+      // What the next line carries is a chip over the talk line (ADR 0729).
+      await expect(page.locator(".talk-with .talk-context")).toContainText("1 window");
       await bar.getByRole("button", { name: "Clear the selection" }).click();
       await expect(page.locator(".sweep-ring")).toHaveCount(0);
     });

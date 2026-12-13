@@ -1,52 +1,48 @@
 /**
  * Presentation around the existing composer; sending, IME and command matching stay in Composer.
- * At rest the talk line is one row, `[orb] [Talk to Eris] [chip] … [key]`, and under the pointer
- * the grip leads it; open, two, the field first: `[orb] [field] [agents +] [microphone] [key]` over
- * `[grip] [chip] … [who answers ▾]` (FT-04, ADR 0407, ADR 0555). The grip shows only under the
- * pointer, "who answers" opens the agents as + does, and the key is one keycap per key (ER-03). The
- * chip names what the next line goes to (`talk-address.ts`): Eris, or the agent chosen (ADR 0460).
- * An agent at work is joined to the windows it looks at by links of its own (`agent-links.ts`), not
- * to the talk line.
+ * The talk line is one capsule, folded and open (ADR 0729, after ADR 0407 and ADR 0555). At rest
+ * `[face] [Talk to …] … [key]`, and under the pointer the grip leads it; open, still one row,
+ * `[grip] [face] [field] [microphone, or Send once the field holds words]`. The face is Eris's orb,
+ * or the agent the next line goes to (`talk-address.ts`, ADR 0460). What goes with the next line
+ * sits over the capsule as chips (`.talk-with`): the agent chosen, what a sweep handed over, the
+ * attachments. The list opens over the chips, and while it shows, one tray holds the list, the
+ * chips and the capsule (`data-listed`, talk-over.css). Her waiting question sits over all of it
+ * (ADR 0725). An
+ * agent at work is joined to the windows it looks at by links of its own (`agent-links.ts`), not to
+ * the talk line.
  */
 
 import { erisText } from "../eris/copy";
-import { helpersButton } from "../eris/helpers-panel";
 import { erisOrb as orb } from "../eris/orb";
 import { chordKeys } from "../sequences/chord";
 import { chordsOf } from "../sequences/parse";
-import { callAgent, chooseTalk } from "./agent-floats";
-import { agentFace, agentLabel, talkableAgents } from "./agent-ref";
+import { chooseTalk } from "./agent-floats";
+import { agentFace, agentLabel, agentOfView } from "./agent-ref";
+import type { Attachments } from "./attachments";
 import type { ShellCtx } from "./context";
-import { h, listen, render } from "./dom";
+import { h, listen } from "./dom";
 import { icon } from "./icons";
 import { longPress } from "./long-press";
-import { currentAddress, nextTalkTo } from "./talk-address";
+import { currentAddress, nextTalkTo, type TalkAddress } from "./talk-address";
 import { talkAsk } from "./talk-ask";
 import { addressName, talkChip } from "./talk-chip";
+import { whoAnswers } from "./talk-choices";
+import { talkContext } from "./talk-context";
 import { mountTalkPlace } from "./talk-place";
 
 const TALK = "desk.shell.talk";
 
-/** Who answers a line: the agent it goes to, else the brain Eris answers with (FT-01). */
-function whoAnswers(ctx: ShellCtx): string {
-  const s = ctx.store.get();
-  const address = currentAddress(s);
-  if (address.kind === "agent") return addressName(ctx, address);
-  const brain =
-    (s.brain.mode === "cloud" ? s.brain.answering : undefined) ??
-    s.brain.brain ??
-    (s.brain.mode === "local" ? "local" : "endue");
-  return ctx.tr(brain);
-}
-
-export function mountTalkChrome(root: HTMLElement, ctx: ShellCtx): () => void {
+export function mountTalkChrome(
+  root: HTMLElement,
+  ctx: ShellCtx,
+  attached: Attachments,
+): () => void {
   const el = root.querySelector<HTMLElement>(".composer");
   const input = el?.querySelector<HTMLInputElement>(".composer-input");
   if (!el || !input) return () => {};
   el.classList.add("talk-pill");
   let hovered = false;
   let focused = false;
-  let picking = false;
   const label = () => {
     const address = currentAddress(ctx.store.get());
     return address.kind === "agent"
@@ -57,7 +53,8 @@ export function mountTalkChrome(root: HTMLElement, ctx: ShellCtx): () => void {
     ctx.store.set((s) => ({ composer: { ...s.composer, open: true } }));
     input.focus();
   };
-  // At rest the pill is the small orb, this hint, the chip and the key (ADR 0254, ADR 0407).
+  // At rest the pill is the face of who the line goes to, this hint and the key (ADR 0254).
+  const launchFace = h("span", { class: "talk-face", "aria-hidden": "true" }, orb());
   const launchText = h("span", { class: "talk-hint" });
   const launch = h(
     "button",
@@ -68,10 +65,10 @@ export function mountTalkChrome(root: HTMLElement, ctx: ShellCtx): () => void {
       "aria-keyshortcuts": "Alt+Space",
       onClick: show,
     },
-    orb(),
+    launchFace,
     launchText,
   );
-  const fieldOrb = h("span", { class: "talk-field-orb", "aria-hidden": "true" }, orb());
+  const fieldFace = h("span", { class: "talk-field-orb talk-face", "aria-hidden": "true" }, orb());
   // The key that opens the line, one keycap per key; the launch button says it to assistive tech.
   const shortcut = h("span", { class: "talk-shortcut", "aria-hidden": "true" });
   let shownKeys = "";
@@ -79,40 +76,6 @@ export function mountTalkChrome(root: HTMLElement, ctx: ShellCtx): () => void {
     "span",
     { class: "talk-grip", "aria-hidden": "true", title: ctx.tr("talkGrip") },
     "⠿",
-  );
-  /** + and "who answers" open the same list: Eris, then every agent the line can go to. */
-  const pick = () => {
-    picking = !picking;
-    draw();
-    if (picking) agents.querySelector("button")?.focus();
-  };
-  const whoText = h("span", { class: "talk-who-text" });
-  const who = h(
-    "button",
-    {
-      class: "btn btn-xs talk-who",
-      type: "button",
-      "aria-controls": "talk-agent-list",
-      onClick: pick,
-    },
-    whoText,
-    icon("chevron-down", 12),
-  );
-  const agents = h("div", {
-    class: "popover talk-agent-list",
-    id: "talk-agent-list",
-    role: "group",
-    hidden: true,
-  });
-  const agentButton = h(
-    "button",
-    {
-      class: "talk-agent-button icon-button",
-      type: "button",
-      "aria-controls": "talk-agent-list",
-      onClick: pick,
-    },
-    icon("plus", 16),
   );
   // FT-02's spoken turn; the words so far show under Eris as she hears them. Held still, it keeps
   // her listening after every line (ADR 0711), and a press ends that.
@@ -122,16 +85,39 @@ export function mountTalkChrome(root: HTMLElement, ctx: ShellCtx): () => void {
     icon("mic", 16),
   );
   const chip = talkChip(ctx, () => draw());
+  const context = talkContext(ctx);
   // Her question waits here, over the line, until the person answers it (ADR 0725).
   const ask = talkAsk(ctx, () => draw());
-  // Tab order open, as the rows read: field, agents, microphone, then the chip and who answers.
-  el.append(launch, fieldOrb, agentButton, mic, shortcut, grip, chip.el, who, agents, ask.el);
+  // Over the capsule, from it upwards: what goes with the next line, the list, her question.
+  const carried = h("div", { class: "talk-with", hidden: true }, chip.el, context.el);
+  const tray = h("div", { class: "talk-tray" }, carried);
+  const over = h("div", { class: "talk-over" }, ask.el, tray);
+  // Tab order as the parts read: what is over the line, then the field and its one button.
+  el.prepend(over);
+  el.append(launch, grip, fieldFace, mic, shortcut);
+  const list = el.querySelector<HTMLElement>(":scope > .composer-list");
+  const files = el.querySelector<HTMLElement>(":scope > .attach-chips");
+  const send = el.querySelector<HTMLElement>(":scope > .composer-send");
+  if (list) tray.prepend(list);
+  if (files) carried.append(files);
   const field = el.querySelector<HTMLElement>(".composer-field");
   if (field) {
-    agentButton.before(field);
+    fieldFace.after(field);
     field.style.removeProperty("height");
   }
+  if (send) mic.after(send);
   const place = mountTalkPlace(el, ctx);
+  /** Who the faces show: drawn again only when the address or its name changes. */
+  let facing: string | undefined;
+  const drawFaces = (address: TalkAddress) => {
+    const s = ctx.store.get();
+    const ref = address.kind === "agent" ? agentOfView(address.view) : undefined;
+    const key = ref ? `${ref.view} ${agentLabel(s, ref)}` : "";
+    if (key === facing) return;
+    facing = key;
+    for (const face of [launchFace, fieldFace])
+      face.replaceChildren(ref ? agentFace(s, ref, 24) : orb());
+  };
   /** Drawing moves focus (a list drawn again, a part hidden), which draws again: not while drawing. */
   let drawing = false;
   const draw = () => {
@@ -149,14 +135,21 @@ export function mountTalkChrome(root: HTMLElement, ctx: ShellCtx): () => void {
     el.dataset.state = open ? "edit" : hovered || focused ? "hover" : "idle";
     // The grip shows under the pointer only, not for the keyboard's focus in the line (bottom.css).
     el.toggleAttribute("data-pointer", hovered);
-    const address = chip.draw();
+    const address = chip.draw(open);
     el.dataset.address = address.kind;
+    drawFaces(address);
     const asking = ask.draw();
     el.toggleAttribute("data-asking", asking);
+    // What goes with the next line: the agent while the line is open, a sweep's, the attachments.
+    const handed = context.draw();
+    const goesWith = (open && address.kind === "agent") || handed || attached.list().length > 0;
+    carried.hidden = !goesWith;
+    el.toggleAttribute("data-with", goesWith);
     launchText.textContent = asking ? erisText(s.lang, "ask.placeholder") : label();
     launch.setAttribute("aria-label", label());
     launch.setAttribute("aria-expanded", String(open));
     launch.hidden = open;
+    fieldFace.title = whoAnswers(ctx);
     input.tabIndex = open ? 0 : -1;
     input.setAttribute("aria-label", label());
     const combos = ctx.runtime.keymap
@@ -177,60 +170,18 @@ export function mountTalkChrome(root: HTMLElement, ctx: ShellCtx): () => void {
         ),
       );
     }
-    shortcut.hidden = !first;
+    // The key opens the line: open, there is nothing left for it to say.
+    shortcut.hidden = !first || open;
     launch.setAttribute("aria-keyshortcuts", combos.join(" "));
     input.placeholder = asking
       ? erisText(s.lang, "ask.placeholder")
       : address.kind === "agent"
         ? ctx.tr("talkPlaceholderAgent", { x: addressName(ctx, address) })
         : ctx.tr("talkPlaceholder");
-    whoText.textContent = ctx.tr("talkAnswers", { x: whoAnswers(ctx) });
-    who.hidden = !open;
-    who.setAttribute("aria-expanded", String(picking));
-    const available = talkableAgents(s);
-    agentButton.hidden = !open;
-    agentButton.setAttribute("aria-label", ctx.tr("agents"));
-    agentButton.setAttribute("aria-expanded", String(picking));
-    mic.hidden = !open || !ctx.eris?.talk;
+    // One button ends the row: the microphone, and Send in its place once the field holds words.
+    mic.hidden = !open || !ctx.eris?.talk || s.composer.text.trim() !== "";
     mic.toggleAttribute("data-kept", s.keepListening);
     mic.setAttribute("aria-label", ctx.tr("talkMic"));
-    agents.setAttribute("aria-label", ctx.tr("agents"));
-    agents.hidden = !picking || !open;
-    /** One row of the list: picking it sends the next line there and floats the agent. */
-    const row = (key: string, name: string, face: Node, chosen: boolean, pick: () => void) =>
-      h(
-        "button",
-        {
-          class: "menu-item talk-agent-item",
-          type: "button",
-          "data-key": key,
-          "aria-pressed": String(chosen),
-          onClick: () => {
-            picking = false;
-            pick();
-            draw();
-            input.focus();
-          },
-        },
-        h("span", { class: "talk-agent-face", "aria-hidden": "true" }, face),
-        h("span", { class: "talk-agent-name" }, name),
-      );
-    render(agents, () => [
-      row("talk-eris", ctx.tr("erisLabel"), orb(), address.kind === "eris", () =>
-        chooseTalk(ctx, null),
-      ),
-      ...available.map((ref) =>
-        row(
-          `talk-${ref.view}`,
-          agentLabel(s, ref),
-          agentFace(s, ref, 14),
-          address.kind === "agent" && address.view === ref.view,
-          () => callAgent(ctx, ref.view),
-        ),
-      ),
-      ...(available.length ? [] : [h("p", { class: "pop-row" }, ctx.tr("empty"))]),
-    ]);
-    if (picking && open) agents.append(helpersButton(ctx));
     // Its state decides its size, and so how far from the edges a moved pill has to stay.
     place.draw();
   };
@@ -248,7 +199,7 @@ export function mountTalkChrome(root: HTMLElement, ctx: ShellCtx): () => void {
       },
     }),
     ctx.runtime.keymap.onChange(draw),
-    // Moving from the empty input into its agent picker is still editing the same composer.
+    // Moving from the empty input to a chip over it is still editing the same composer.
     listen(
       input,
       "blur",
@@ -283,8 +234,8 @@ export function mountTalkChrome(root: HTMLElement, ctx: ShellCtx): () => void {
     ctx.store.watch(
       (s) => [
         s.composer.open,
+        s.composer.text.trim() === "",
         s.agents,
-        s.spaceAgents,
         s.localAgents,
         s.endue.state,
         s.endue.agents,
@@ -294,12 +245,11 @@ export function mountTalkChrome(root: HTMLElement, ctx: ShellCtx): () => void {
         s.floats,
         s.brain,
         s.keepListening,
+        s.sweep.context,
       ],
-      () => {
-        if (!ctx.store.get().composer.open) picking = false;
-        draw();
-      },
+      draw,
     ),
+    attached.watch(draw),
     longPress(mic, () => ctx.eris?.keep?.()),
     listen(el, "pointerenter", hover(true)),
     listen(el, "pointerleave", hover(false)),
@@ -313,22 +263,8 @@ export function mountTalkChrome(root: HTMLElement, ctx: ShellCtx): () => void {
       draw();
     }),
     listen(el, "click", (e) => {
-      if ((e.target as Element).closest("button, input, .composer-list, .talk-agent-list")) return;
+      if ((e.target as Element).closest("button, input, .composer-list")) return;
       show();
-    }),
-    listen(agents, "keydown", (e) => {
-      if ((e as KeyboardEvent).key !== "Escape") return;
-      e.preventDefault();
-      e.stopPropagation();
-      picking = false;
-      draw();
-      input.focus();
-    }),
-    listen(document, "pointerdown", (e) => {
-      if (picking && !el.contains(e.target as Node)) {
-        picking = false;
-        draw();
-      }
     }),
   ];
   draw();
@@ -336,11 +272,14 @@ export function mountTalkChrome(root: HTMLElement, ctx: ShellCtx): () => void {
     for (const off of offs) off();
     place.dispose();
     ask.dispose();
-    for (const part of [launch, grip, chip.el, who, fieldOrb, agentButton, mic, shortcut, agents])
-      part.remove();
+    // The composer's own parts go back where it put them, and leave with it.
+    if (list) el.prepend(list);
+    if (files) el.prepend(files);
+    if (send) el.append(send);
+    for (const part of [over, launch, grip, fieldFace, mic, shortcut]) part.remove();
     el.classList.remove("talk-pill");
     delete el.dataset.state;
     delete el.dataset.address;
-    el.removeAttribute("data-asking");
+    for (const name of ["data-asking", "data-with", "data-pointer"]) el.removeAttribute(name);
   };
 }

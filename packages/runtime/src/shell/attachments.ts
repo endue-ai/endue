@@ -1,6 +1,7 @@
 /**
  * What the person hands Eris with the next line (ED-12, ADR 0485): files dropped on the bottom
- * zone, pictures pasted into the talk line and files picked with Attach. Each shows as a chip
+ * zone, pictures pasted into the talk line and files picked with the Attach command
+ * (`desk.shell.attach`, which the talk line's list offers; ADR 0729). Each shows as a chip
  * above the talk line until Send, and a chip's × takes it back. Send hands them all to brain.say
  * with the line; a send that fails gives them back. A file the host names goes by its path, so
  * the core grants Eris a read of exactly it for the turn; one a page holds goes as its bytes.
@@ -13,6 +14,8 @@ import type { ShellCtx } from "./context";
 import { h, listen, render } from "./dom";
 import { icon } from "./icons";
 
+/** The command that picks a file to go with the next line. */
+export const ATTACH = "desk.shell.attach";
 /** A line takes at most this many, as brain.say does. */
 export const MOST = 10;
 /** The most bytes one attachment without a path carries, as brain.say takes it. */
@@ -131,12 +134,12 @@ export async function addFiles(model: Attachments, files: readonly File[]): Prom
 }
 
 /**
- * The chips above the talk line, Attach beside the field, and pasting a picture or file into the
- * field. Attach asks the host's picker for a file, else the palette for its path.
+ * The chips above the talk line, the Attach command, and pasting a picture or file into the
+ * field. Attach asks the host's picker for a file, else the palette for its path, and leaves the
+ * caret in the line.
  */
 export function mountAttachments(
   composer: HTMLElement,
-  field: HTMLElement,
   input: HTMLInputElement,
   ctx: Pick<ShellCtx, "tr" | "pickFile"> & { runtime: Pick<ShellCtx["runtime"], "commands"> },
   model: Attachments,
@@ -145,25 +148,14 @@ export function mountAttachments(
     ctx.pickFile
       ? ctx.pickFile()
       : pickFileChoice(ctx.runtime.commands, ctx.tr("attach"), [], true).then((p) => p ?? null);
+  const attach = async () => {
+    const path = await pick();
+    if (path) model.add([fromPath(path)]);
+    input.focus();
+  };
   const chips = h("ul", { class: "attach-chips", "aria-label": ctx.tr("attachedLabel") });
   chips.hidden = true;
   composer.prepend(chips);
-  const button = h(
-    "button",
-    {
-      type: "button",
-      class: "icon-button attach-button",
-      "aria-label": ctx.tr("attach"),
-      title: ctx.tr("attach"),
-      onClick: () =>
-        void pick().then((path) => {
-          if (path) model.add([fromPath(path)]);
-          input.focus();
-        }),
-    },
-    icon("file", 16),
-  );
-  field.append(button);
   const draw = () => {
     const items = model.list();
     chips.hidden = items.length === 0;
@@ -190,6 +182,12 @@ export function mountAttachments(
   };
   const offs = [
     model.watch(draw),
+    ctx.runtime.commands.define(ATTACH, {
+      title: () => ctx.tr("attach"),
+      owner: "desk.shell",
+      keywords: ["attach", "file", "첨부", "파일"],
+      run: attach,
+    }),
     // A picture or file pasted into the talk line goes with it; pasted words stay words.
     listen(input, "paste", (e) => {
       const files = [...((e as ClipboardEvent).clipboardData?.files ?? [])];
@@ -202,6 +200,5 @@ export function mountAttachments(
   return () => {
     for (const off of offs) off();
     chips.remove();
-    button.remove();
   };
 }

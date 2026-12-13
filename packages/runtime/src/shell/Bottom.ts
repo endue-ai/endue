@@ -23,7 +23,11 @@ export function mountBottom(root: HTMLElement, ctx: ShellCtx): () => void {
   );
   root.append(el);
   const attached = new Attachments();
-  const parts = [mountComposer(el, ctx, attached), mountRunning(el, ctx), mountTalkChrome(el, ctx)];
+  const parts = [
+    mountComposer(el, ctx, attached),
+    mountRunning(el, ctx),
+    mountTalkChrome(el, ctx, attached),
+  ];
   // After the footer: the tab order meets the strip after the talk pill and the running work.
   parts.push(mountMapStrip(root, ctx));
   root.append(drop);
