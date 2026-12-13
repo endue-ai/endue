@@ -21,6 +21,13 @@ export interface MoonFace {
   readonly look?: string;
   /** What passes between her and it now (`moon-flow.ts`); none draws no thread. */
   readonly leg?: Leg;
+  /** The view that opens its window (`shell/agent-ref.ts`). */
+  readonly view?: string;
+  /**
+   * Where its floating profile or window on screen meets the thread, in her box's coordinates
+   * (`moon-windows.ts`): the thread goes there and no face shows beside her.
+   */
+  readonly window?: { x: number; y: number };
   face(): Element;
 }
 
@@ -109,11 +116,15 @@ export function createScene(
   const helpers = new Map<string, HTMLElement>();
   const threads = new Map<string, SVGSVGElement>();
   /** The thread from her limb to a sub-agent's face at `p`, its marks running the way `leg` goes. */
-  function lay(id: string, p: { x: number; y: number }, leg: Leg) {
+  /**
+   * The thread from her limb toward `p` (from her centre), its marks running the way `leg` goes:
+   * to `gap` short of `p`.
+   */
+  function lay(id: string, p: { x: number; y: number }, leg: Leg, gap: number) {
     const d = Math.hypot(p.x, p.y) || 1;
     const at = (r: number) => ({ x: BODY.cx + (p.x * r) / d, y: BODY.cy + (p.y * r) / d });
     const from = at(LIMB);
-    const to = at(Math.max(LIMB, d - FACE_GAP));
+    const to = at(Math.max(LIMB, d - gap));
     let thread = threads.get(id);
     if (!thread) {
       thread = threadOf(body.ownerDocument, from, to);
@@ -187,7 +198,7 @@ export function createScene(
     const wanted = new Map(moons.map((m) => [m.id, m]));
     for (const [id, box] of helpers) {
       const want = wanted.get(id);
-      if (want && want.look === box.dataset.look) continue;
+      if (want && !want.window && want.look === box.dataset.look) continue;
       box.remove();
       helpers.delete(id);
     }
@@ -198,6 +209,12 @@ export function createScene(
     }
     for (const run of fleet.update([...wanted.keys()], now)) {
       const want = wanted.get(run.id);
+      // An agent already on screen: the thread goes to it, and no face shows beside her.
+      if (want?.window && want.leg) {
+        const w = want.window;
+        lay(run.id, { x: w.x - BODY.cx, y: w.y - BODY.cy }, want.leg, 0);
+        continue;
+      }
       let box = helpers.get(run.id);
       if (!box && want) {
         box = faceMoon(want);
@@ -208,7 +225,7 @@ export function createScene(
       place(box, pose, true);
       if (want?.leg) {
         if (box.dataset.leg !== want.leg) box.dataset.leg = want.leg;
-        lay(run.id, pose, want.leg);
+        lay(run.id, pose, want.leg, FACE_GAP);
       } else if (box.dataset.leg) delete box.dataset.leg;
     }
   }

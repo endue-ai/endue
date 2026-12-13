@@ -7,7 +7,8 @@ import { h } from "../shell/dom";
 import { localMark } from "../shell/marks";
 import type { DeskState } from "../shell/state";
 import { initialOf } from "../surface/endue/model";
-import { facePicture } from "../system/endue-ids";
+import { ENDUE_AGENT_VIEW, facePicture } from "../system/endue-ids";
+import { LOCAL_VIEW } from "../system/local-ids";
 import type { Helper } from "./delegation";
 import { faceKindOf, type SubAgent, subAgents } from "./fleet";
 import type { MoonFace } from "./scene";
@@ -42,5 +43,10 @@ export function helperFace(
 export function moonsOf(s: DeskState): MoonFace[] {
   return subAgents(s)
     .filter((sub) => sub.state === "running")
-    .map((sub) => ({ id: sub.id, look: sub.face, face: () => faceOf(s, sub) }));
+    .map((sub) => ({
+      id: sub.id,
+      look: sub.face,
+      view: `${sub.source === "local" ? LOCAL_VIEW : ENDUE_AGENT_VIEW}${sub.agent}`,
+      face: () => faceOf(s, sub),
+    }));
 }

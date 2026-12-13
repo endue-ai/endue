@@ -23,6 +23,7 @@ import { warmVoice } from "./local-voice";
 import { mindOf } from "./mind";
 import { defineModelCommands } from "./model";
 import { Flows } from "./moon-flow";
+import { toWindows } from "./moon-windows";
 import { mountProgress } from "./progress-mount";
 import { atWork, Pace, pillOf, placeOf, Rest, roomOf, showRest, watchCard } from "./rest";
 import { SoulText } from "./SoulText";
@@ -267,7 +268,7 @@ export function mountEris(
     const shown = soul.visible(now);
     const words = shown || said.kept() !== "";
     const work = { state, phase: talk.phase, words, dragging: dragging !== null };
-    const helpers = flows.update(moonsOf(s), now);
+    const helpers = toWindows(ctx, root, position(), flows.update(moonsOf(s), now));
     const resting = rest.resting(
       layout() !== null,
       pill() !== null,
