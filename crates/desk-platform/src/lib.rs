@@ -38,6 +38,7 @@ mod resources;
 mod routines;
 mod run;
 mod schedule;
+mod sheet;
 pub mod space_community;
 mod space_documents;
 pub mod space_work;
@@ -84,6 +85,7 @@ pub use reach::{AGENT_KEY_SCOPES, AgentKey, KEY_EXPIRIES};
 pub use resources::{Connection, MAX_CONNECTIONS};
 pub use routines::{MAX_ROUTINES, Routine, RoutinePage, RoutineTrigger, TriggerKind};
 pub use run::{ChatEvent, MAX_STREAM, RUN_CUT};
+pub use sheet::{AgentFile, BUILTIN_WALLPAPERS, FILES_PAGE, FilePage};
 pub use topics::{MAX_TOPICS, Topic};
 pub use voice::{
     DESK_SURFACE, DICTATION_TIMEOUT, MAX_DICTATION_MS, MIN_DICTATION_MS, SPEECH_TIMEOUT,

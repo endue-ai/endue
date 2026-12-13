@@ -143,9 +143,11 @@ describe("an endue agent's Studio inspector in its window (ADR 0742)", () => {
     expect(store.get().endue.agents.some((a) => a.id === MISO)).toBe(false);
   });
 
-  it("other_parts_still_open_the_agents_app_and_escape_closes", async () => {
+  it("endue_ai_only_parts_close_it_and_escape_closes", async () => {
     const { el } = await studio();
-    press(el, "[data-key=studio-sheet-wallpaper]");
+    press(el, "[data-key=studio-sheet-prompt]");
+    expect(inspector(el)?.hidden).toBe(false);
+    press(el, "[data-key=studio-foot-analytics]");
     expect(inspector(el)?.hidden).toBe(true);
     press(el, "[data-key=studio-sheet-prompt]");
     expect(inspector(el)?.hidden).toBe(false);

@@ -35,6 +35,8 @@ function rustfmt(source) {
     input: source,
     encoding: "utf8",
     cwd: ROOT,
+    // The bridge's types passed node's 1 MiB default for what a child prints.
+    maxBuffer: 64 * 1024 * 1024,
   });
 }
 

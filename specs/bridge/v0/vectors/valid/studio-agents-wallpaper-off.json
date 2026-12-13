@@ -1,0 +1,13 @@
+{
+  "target": "BridgeRequest",
+  "description": "no wallpaper behind the agent's chat",
+  "instance": {
+    "id": 73,
+    "method": "studio.agents.wallpaper",
+    "params": {
+      "agentId": "ag_fixture",
+      "wallpaper": null,
+      "scope": { "permission": "studio:manage" }
+    }
+  }
+}

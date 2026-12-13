@@ -275,6 +275,36 @@ describe("studio for the shell (ADR 0129)", () => {
     });
   });
 
+  test("the inspector reads an agent's files and sets its wallpaper (ADR 0748)", async () => {
+    const file = { id: "art_1", name: "report.md", updatedAt: "2026-12-13T00:00:00Z" };
+    const { studio, calls } = setup({
+      "studio.outputs.list": () => ({ outputs: [file], more: true }),
+      "studio.agents.wallpaper": () => ({
+        theme: { wallpaper: { source: "builtin", id: "flow" } },
+      }),
+    });
+    const sheet = studio.edit?.sheet;
+    if (!sheet) throw new Error("no sheet");
+    expect(await sheet.outputs("ag_1")).toEqual({ outputs: [file], more: true });
+    await sheet.outputs("ag_1", 2);
+    expect(await sheet.wallpaper("ag_1", "flow")).toEqual({
+      wallpaper: { source: "builtin", id: "flow" },
+    });
+    await sheet.wallpaper("ag_1", null);
+    expect(calls()).toEqual([
+      { method: "studio.outputs.list", params: { agentId: "ag_1", scope: STUDIO } },
+      { method: "studio.outputs.list", params: { agentId: "ag_1", page: 2, scope: STUDIO } },
+      {
+        method: "studio.agents.wallpaper",
+        params: { agentId: "ag_1", wallpaper: "flow", scope: STUDIO },
+      },
+      {
+        method: "studio.agents.wallpaper",
+        params: { agentId: "ag_1", wallpaper: null, scope: STUDIO },
+      },
+    ]);
+  });
+
   test("the inspector changes how requests reach an agent (ADR 0747)", async () => {
     const channel = { id: "cp_1", provider: "slack", name: "Acme", status: "inactive" as const };
     const key = { id: "key_1", name: "Back office", createdAt: "2026-12-13T00:00:00Z" };

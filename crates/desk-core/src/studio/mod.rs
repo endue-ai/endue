@@ -26,6 +26,7 @@ mod reach;
 mod resources;
 mod rows;
 mod serve;
+mod sheet;
 mod side;
 mod side_edit;
 mod spaces;

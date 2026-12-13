@@ -5182,6 +5182,8 @@ export type BridgeRequest =
   | StudioChannelsRemoveRequest
   | StudioKeysCreateRequest
   | StudioKeysRevokeRequest
+  | StudioOutputsListRequest
+  | StudioAgentsWallpaperRequest
   | StudioConversationsReadRequest
   | StudioWorkAccessRequest
   | StudioWorkListRequest
@@ -11829,6 +11831,61 @@ export interface StudioDevicesRemoveResult {
   removed: boolean;
 }
 
+export interface StudioOutputsListRequest {
+  id: RequestId;
+  method: "studio.outputs.list";
+  params: StudioOutputsListParams;
+}
+
+/** Parameters of studio.outputs.list: a page (from 1) of the files the agent made, the most recently changed first. */
+export interface StudioOutputsListParams {
+  agentId: StudioAgentId;
+  page?: number;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.outputs.list: the page's files, and whether more follow. */
+export interface StudioOutputsListResult {
+  outputs: StudioOutput[];
+  more: boolean;
+}
+
+/** A file the agent made: its id, its name and path, its media type and size, what it is when endue AI says, and when it was made and changed. */
+export interface StudioOutput {
+  id: string;
+  name: string;
+  path?: string;
+  contentType?: string;
+  sizeBytes?: number;
+  description?: string;
+  createdAt?: string;
+  updatedAt: string;
+}
+
+export interface StudioAgentsWallpaperRequest {
+  id: RequestId;
+  method: "studio.agents.wallpaper";
+  params: StudioAgentsWallpaperParams;
+}
+
+/** A wallpaper endue.ai ships, by its engine. */
+export type StudioBuiltinWallpaper = "glyphs" | "constellation" | "flow" | "ripple" | "nebula";
+
+/** A built-in wallpaper, or null for none. */
+export type StudioWallpaperChoice = StudioBuiltinWallpaper | null;
+
+/** Parameters of studio.agents.wallpaper: set the agent's wallpaper to a built-in one, or none; the rest of its theme stays. */
+export interface StudioAgentsWallpaperParams {
+  agentId: StudioAgentId;
+  wallpaper: StudioWallpaperChoice;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.agents.wallpaper: the theme as endue AI now keeps it. */
+export interface StudioAgentsWallpaperResult {
+  theme: StudioTheme;
+}
+
 export interface StudioTopicsCreateRequest {
   id: RequestId;
   method: "studio.topics.create";
@@ -14929,6 +14986,11 @@ export interface BridgeMethodMap {
   "studio.channels.remove": { params: StudioChannelParams; result: StudioChannelsRemoveResult };
   "studio.keys.create": { params: StudioKeysCreateParams; result: StudioKeysCreateResult };
   "studio.keys.revoke": { params: StudioKeysRevokeParams; result: StudioKeysRevokeResult };
+  "studio.outputs.list": { params: StudioOutputsListParams; result: StudioOutputsListResult };
+  "studio.agents.wallpaper": {
+    params: StudioAgentsWallpaperParams;
+    result: StudioAgentsWallpaperResult;
+  };
   "studio.conversations.read": {
     params: StudioConversationsReadParams;
     result: StudioConversationsReadResult;
@@ -15371,6 +15433,8 @@ export const BRIDGE_METHODS = [
   "studio.channels.remove",
   "studio.keys.create",
   "studio.keys.revoke",
+  "studio.outputs.list",
+  "studio.agents.wallpaper",
   "studio.conversations.read",
   "studio.work.access",
   "studio.work.list",

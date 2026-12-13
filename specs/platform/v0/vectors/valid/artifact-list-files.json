@@ -1,0 +1,31 @@
+{
+  "target": "ArtifactListEnvelope",
+  "description": "one page of an agent's files, the most recently changed first, with more after it",
+  "instance": {
+    "data": [
+      {
+        "id": "art_01",
+        "agent_id": "ag_1",
+        "filename": "report.md",
+        "path": "/q4/report.md",
+        "content_type": "text/markdown",
+        "size_bytes": 2048,
+        "description": "Q4 summary",
+        "created_at": "2026-12-12T09:00:00Z",
+        "updated_at": "2026-12-13T09:00:00Z"
+      },
+      {
+        "id": "art_02",
+        "agent_id": "ag_1",
+        "filename": "chart.png",
+        "path": "/q4/chart.png",
+        "content_type": "image/png",
+        "size_bytes": null,
+        "description": null,
+        "created_at": "2026-12-11T09:00:00Z",
+        "updated_at": "2026-12-11T09:00:00Z"
+      }
+    ],
+    "meta": { "pagination": { "total": 31, "page": 1, "limit": 30, "has_next_page": true } }
+  }
+}

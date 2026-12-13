@@ -14,6 +14,7 @@ import type {
   StudioAgentsPictureResult,
   StudioAgentsUpdateParams,
   StudioApprovalLevel,
+  StudioBuiltinWallpaper,
   StudioChannel,
   StudioChatAnswerParams,
   StudioChatAnswerResult,
@@ -37,6 +38,7 @@ import type {
   StudioMemoriesListResult,
   StudioMemoryItem,
   StudioMessagesListResult,
+  StudioOutputsListResult,
   StudioPrompt,
   StudioRoutinesListResult,
   StudioSideSection,
@@ -45,6 +47,7 @@ import type {
   StudioSpacesCreateParams,
   StudioSpacesGetResult,
   StudioSwitch,
+  StudioTheme,
   StudioTopic,
   StudioTrait,
   StudioTraitKey,
@@ -347,6 +350,16 @@ export interface StudioEditBridge {
   knowledge?: StudioKnowledgeBridge;
   /** How requests reach the agent (ADR 0747); absent on an older host. */
   reach?: StudioReachBridge;
+  /** The rest of the agent's sheet (ADR 0748); absent on an older host. */
+  sheet?: StudioSheetBridge;
+}
+
+/** The rest of an agent's Studio sheet, read and changed in its window's inspector (ADR 0748). */
+export interface StudioSheetBridge {
+  /** A page (from 1) of the files the agent made, the most recently changed first. */
+  outputs(agentId: string, page?: number): Promise<StudioOutputsListResult>;
+  /** Set the agent's wallpaper to one endue.ai ships, or none; the theme as now kept. */
+  wallpaper(agentId: string, wallpaper: StudioBuiltinWallpaper | null): Promise<StudioTheme>;
 }
 
 /** How requests reach an agent, changed in its window's inspector (ADR 0747). */

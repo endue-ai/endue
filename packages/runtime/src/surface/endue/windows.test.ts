@@ -259,30 +259,27 @@ describe("an endue agent's window (ADR 0411)", () => {
     expect(studioRow(el, "live")?.querySelector(".studio-row-body")).toBeNull();
   });
 
-  it("opens the parts its inspector does not change in the Agents Studio, and nothing of endue.ai", async () => {
+  it("opens its Studio parts in its inspector, Analytics and Relations on endue.ai, and the Agents Studio on asking", async () => {
     const { el, bridge, ran } = await mounted("agent", MISO);
     tab(el, "studio");
     await settle();
-    // The prompt, settings and memory open in the window's own inspector (ADR 0742, ADR 0743).
+    // The sheet's parts open in the window's own inspector (ADR 0742 to ADR 0748).
     pressIn(el, '[data-section="prompt"]');
     await settle();
     expect(el.querySelector<HTMLElement>("[data-inspector]")?.dataset.inspector).toBe("prompt");
     pressIn(el, '[data-section="wallpaper"]');
     await settle();
+    expect(el.querySelector<HTMLElement>("[data-inspector]")?.dataset.inspector).toBe("wallpaper");
+    // Relations names the people who talk to the agent: endue.ai shows it (ADR 0748).
     pressIn(el, '[data-key="studio-foot-relations"]');
     await settle();
     pressIn(el, '[data-action="open-studio"]');
     await settle();
-    const studio = (facet: string) => [
+    expect(ran).toEqual([
       { command: "desk.apps.open", args: { app: "endue.agents" } },
-      { command: "endue.agents.studio", args: { agent: MISO, facet } },
-    ];
-    expect(ran.slice(0, 4)).toEqual([...studio("identity"), ...studio("settings")]);
-    expect(ran.at(-1)).toEqual({
-      command: "endue.agents.studio",
-      args: { agent: MISO, facet: "identity" },
-    });
-    expect(bridge.fake.opened).toEqual([]);
+      { command: "endue.agents.studio", args: { agent: MISO, facet: "identity" } },
+    ]);
+    expect(bridge.fake.opened).toEqual([`https://endue.ai/agents/${MISO}/studio/relations`]);
   });
 
   it("speaks the desk's language", async () => {
