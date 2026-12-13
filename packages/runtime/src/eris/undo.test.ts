@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
 // Undo what she just did (JV-19, ADR 0655): the desk's commands ask the core, and she says what
-// she undid, what cannot be undone, what came after, or what she did and which can be undone.
+// she undid, what cannot be undone, what came after, or what she did and which can be undone; a
+// protocol run still on top goes back and comes again as one (#1395).
 import type { BrainActsResult, BrainUndoResult, BridgeEvent } from "@endue-ai/bridge";
 import { describe, expect, it, vi } from "vitest";
 import { loadMetrics, saveMetrics } from "../metrics/count";
 import { localDay, METRICS_KEY, type TallyState } from "../metrics/tally";
 import type { ShellCtx } from "../shell/context";
 import { emptyState, Store } from "../shell/state";
+import { keepRun } from "./protocol-acts";
 import { actsLine, HER_ACTS, mountUndo, REDO_HERS, UNDO_HERS, undoFirst, undoLine } from "./undo";
 import { undoIntent } from "./undo-intent";
 
@@ -103,7 +105,7 @@ function desk(answers: Record<string, unknown>, failed: Record<string, string> =
     await saveMetrics(ctx);
     return (kept.get(METRICS_KEY) as TallyState | undefined)?.days[localDay(T0)]?.counts ?? {};
   };
-  return { call, said, spoken, defined, off, run, counts };
+  return { store, call, said, spoken, defined, off, run, counts };
 }
 
 describe("undo what she just did", () => {
@@ -203,5 +205,46 @@ describe("undo what she just did", () => {
       "다시 시작",
     ])
       expect(undoIntent(line), line).toBeNull();
+  });
+});
+
+describe("a protocol run (#1395)", () => {
+  const act = (title: string) => ({ command: "x", title, undo: "can" as const });
+  const LISTED: BrainActsResult = {
+    requests: [
+      { request: "Go dark", at: "2026-12-12T11:02:00Z", acts: [act("Appearance")] },
+      { request: "Tile my windows", at: "2026-12-12T11:01:00Z", acts: [act("Tile windows")] },
+      ...ACTS.requests,
+    ],
+  };
+  const RUN = {
+    phrase: "work mode",
+    requests: LISTED.requests.slice(0, 2).map(({ request, at }) => ({ request, at })),
+  };
+
+  it("goes back and comes again as one while its requests are her newest", async () => {
+    const d = desk({ "brain.acts": LISTED, "brain.undo": UNDONE, "brain.redo": UNDONE });
+    keepRun(d.store, RUN);
+    await d.run(UNDO_HERS);
+    expect(d.call).toHaveBeenLastCalledWith("brain.undo", { requests: 2 });
+    await d.run(REDO_HERS);
+    expect(d.call).toHaveBeenLastCalledWith("brain.undo", { redo: true, requests: 2 });
+    expect(await d.run(HER_ACTS)).toEqual({
+      said: 'For "work mode" I did: Tile windows (can be undone), Appearance (can be undone).',
+    });
+  });
+
+  it("is one request again once she did something newer", async () => {
+    const newer = { request: "Open Mail", at: "2026-12-12T11:05:00Z", acts: [act("Open Mail")] };
+    const d = desk({
+      "brain.acts": { requests: [newer, ...LISTED.requests] },
+      "brain.undo": UNDONE,
+    });
+    keepRun(d.store, RUN);
+    await d.run(UNDO_HERS);
+    expect(d.call).toHaveBeenLastCalledWith("brain.undo", {});
+    expect(await d.run(HER_ACTS)).toEqual({
+      said: 'For "Open Mail" I did: Open Mail (can be undone).',
+    });
   });
 });

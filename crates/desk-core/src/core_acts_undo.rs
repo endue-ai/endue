@@ -3,7 +3,8 @@
 //! undo stack, newest first, wherever they sit, unless a later entry of another request or caller
 //! touches the same path or command; then it undoes nothing and names that change. It names what
 //! of the request cannot be undone. `redo` does her newest undone request again, oldest first.
-//! Only the runtime calls them.
+//! `requests` takes her newest few as one, as a protocol run's steps (ADR 0622). Only the runtime
+//! calls them.
 
 use desk_bridge::{
     BrainActsParams, BrainActsResult, BrainUndoParams, BrainUndoResult, BridgeError,
@@ -13,7 +14,7 @@ use serde_json::Value;
 
 use crate::agent_tools::ERIS;
 use crate::agents::agent_caller;
-use crate::core_acts::{Act, Kind, kind_of};
+use crate::core_acts::{Act, Kind, Request, kind_of};
 use crate::core_undo::stays;
 use crate::handler::{Answer, Core, error, json};
 
@@ -113,14 +114,54 @@ impl Core {
 
     pub(crate) fn brain_undo(&self, caller: &str, params: BrainUndoParams) -> Answer {
         only_runtime(caller)?;
-        json(self.undo_hers(params.redo == Some(true)))
+        let redo = params.redo == Some(true);
+        json(match params.requests {
+            Some(n) => self.undo_run(redo, usize::try_from(n.clamp(1, 20)).unwrap_or(1)),
+            None => self.undo_hers(redo),
+        })
     }
 
     /// Take back her newest request, or do her newest undone one again.
     pub(crate) fn undo_hers(&self, redo: bool) -> BrainUndoResult {
-        let Some(request) = self.acts.target(redo) else {
+        match self.acts.target(redo) {
+            Some(request) => self.undo_one(&request, redo),
+            None => nothing(),
+        }
+    }
+
+    /// Take back her newest `n` requests as one (a protocol run's, ADR 0622), newest first, until
+    /// one is kept from it; or do them again, oldest first. Named after the newest.
+    fn undo_run(&self, redo: bool, n: usize) -> BrainUndoResult {
+        let mut run = self.acts.newest(n);
+        let mut answer = nothing();
+        answer.request = run.first().map(|r| r.name.clone());
+        if redo {
+            run.reverse();
+        }
+        for request in run.iter().filter(|r| self.acts.has_left(&r.group, redo)) {
+            let one = self.undo_one(request, redo);
+            answer.done.extend(one.done);
+            answer.kept.extend(one.kept);
+            if let Some(started) = one.invocations {
+                answer
+                    .invocations
+                    .get_or_insert_with(Vec::new)
+                    .extend(started);
+            }
+            if one.after.is_some() || one.error.is_some() {
+                answer.after = one.after;
+                answer.error = one.error;
+                break;
+            }
+        }
+        if answer.done.is_empty() && answer.kept.is_empty() && answer.after.is_none() {
             return nothing();
-        };
+        }
+        answer
+    }
+
+    /// Take back `request`, or do it again.
+    fn undo_one(&self, request: &Request, redo: bool) -> BrainUndoResult {
         let scope = Permission::CmdInvoke(CmdInvokePermission {
             permission: Default::default(),
             ids: vec!["*".to_owned()],

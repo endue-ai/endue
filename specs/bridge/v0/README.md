@@ -342,6 +342,15 @@ most) for the caller's wake captures, as features in its own store, never as aud
 fourth replacing the oldest. A saying without 0.2 to 2 seconds of speech is `invalid_params`.
 **audio.wake.forget** clears them. Both need `audio:capture` with `wakeWord`.
 
+**audio.speaker.learn** keeps one saying of the person's voice (`pcm`, LINEAR16 at 16000 Hz, ten
+seconds at most) as the speaker model's embedding in the caller's own store, never as audio: five at
+most, a sixth replacing the oldest, and the answer says how many (`sayings`). A saying without a
+second of speech is `invalid_params`; with no speaker model on this computer the call is
+`unsupported`. **audio.speaker.check** answers whether a line is in that voice (`same`) and how near
+(`score`, the cosine, -1 to 1); under 0.4 s of speech is `invalid_params`, and before any saying, or
+with sayings a different model learned, `not_found`. **audio.speaker.forget** clears them. All three
+need `audio:capture` (ADR 0613).
+
 **audio.capture.stop** closes a capture. Stopping a capture that already ended is not an error. Another
 caller's capture is `not_found`, except for the runtime, which may stop any (the person's stop).
 
@@ -554,8 +563,11 @@ undoes its entries newest first wherever they sit on the stack, unless a later e
 or request touches the same path or command: then nothing is undone and `after` names it. The answer
 names the request, the titles undone (`done`), the titles that cannot be undone (`kept`: irreversible
 commands, and the computer's clicks, typing, keys and drags), the inverse invocations it started, and an
-`error` when one stopped it half way. `redo` does her newest undone request again, oldest first. On a
-halt, the requests whose turns stopped are marked `stopped`. Only the runtime may call it.
+`error` when one stopped it half way. `redo` does her newest undone request again, oldest first.
+`requests` takes her newest that many requests as one, as the steps of one protocol run (ADR 0622):
+undone newest first, stopping at the first that `after` or an `error` stops, and with `redo` done again
+oldest first. On a halt, the requests whose turns stopped are marked `stopped`. Only the runtime may
+call it.
 
 **brain.acts** lists what she did for her last requests, newest first (`limit`, 5 when absent, at most
 20): the request, when she last acted on it, `stopped`, and each act's command, title and `undo`:

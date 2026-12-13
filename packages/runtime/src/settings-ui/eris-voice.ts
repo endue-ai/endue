@@ -14,8 +14,9 @@
  * taught to run on a phrase (`eris-protocols.ts`); Progress (ADR 0670) is how she tells how far
  * along she is (`eris-progress.ts`); How Eris is doing (ADR 0666) is each measure against its
  * target and the switch that counts them (`eris-metrics.ts`); What Eris keeps (ADR 0667) lists
- * every store she keeps about the person, to open or erase (`eris-keeps.ts`); Response time (ADR
- * 0611) shows how quickly she answered (`eris-latency.ts`). Your words (ADR 0696) are the names and
+ * every store she keeps about the person, to open or erase (`eris-keeps.ts`); Voice check (ADR 0613)
+ * learns the person's voice for spoken approvals (`eris-voice-check.ts`); Response time (ADR 0611)
+ * shows how quickly she answered (`eris-latency.ts`). Your words (ADR 0696) are the names and
  * phrases she should hear as the person says them (`eris-words.ts`). Only the person changes these:
  * an agent writes its own settings, never the desk's.
  */
@@ -31,6 +32,7 @@ import { EARCONS_SETTING } from "../eris/earcons";
 import { FOLLOW_UP_SETTING, followUpOf } from "../eris/follow";
 import { HEY_SETTING, LISTEN, RELEARN } from "../eris/hey";
 import { HUD_RESET, HUD_SETTING } from "../eris/hud";
+import { VOICE_COMMAND } from "../eris/voice-print";
 import type { Settings } from "../settings";
 import { h } from "../shell/dom";
 import { type SettingsCopy, type SettingsLanguage, settingsText } from "./copy";
@@ -42,6 +44,7 @@ import { mountMetricsSettings } from "./eris-metrics";
 import { mountProgressSettings } from "./eris-progress";
 import { mountPromiseSettings } from "./eris-promises";
 import { mountProtocolSettings } from "./eris-protocols";
+import { mountVoiceCheckSettings } from "./eris-voice-check";
 import { mountWordSettings } from "./eris-words";
 import { settingsIcon } from "./icons";
 import type { SettingsSection } from "./panels";
@@ -251,6 +254,10 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
   const metrics = mountMetricsSettings(settings, commands, language);
   // Everything she keeps about the person, to open or erase (ADR 0667).
   const keeps = mountKeepsSettings(commands, language);
+  // Only the person's voice approves by voice (ADR 0613), where the desk can learn one.
+  const voiceCheck = commands.has(VOICE_COMMAND)
+    ? mountVoiceCheckSettings({ commands, language })
+    : undefined;
   // The names and phrases she should hear as the person says them (ADR 0696).
   const words = mountWordSettings(settings, language);
   const el = h(
@@ -282,6 +289,7 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
     progress.el,
     metrics.el,
     keeps.el,
+    ...(voiceCheck ? [voiceCheck.el] : []),
     ...(options.more ?? []),
     // How quickly she answered (ADR 0611).
     erisLatency(language),
@@ -298,6 +306,7 @@ export function mountErisVoiceSettings(options: ErisVoiceOptions): {
       progress.dispose();
       metrics.dispose();
       keeps.dispose();
+      voiceCheck?.dispose();
       words.dispose();
     },
   };

@@ -1,0 +1,22 @@
+[package]
+name = "desk-speaker"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[features]
+# Serve desk-core's audio.speaker.* (desk-boot turns it on).
+core = ["dep:desk-core"]
+
+[dependencies]
+desk-core = { workspace = true, optional = true }
+desk-env.workspace = true
+# Only for the folder its downloads go to.
+desk-voice = { path = "../desk-voice" }
+serde_json.workspace = true
+# Runs the speaker model on the CPU in pure Rust: no native runtime to ship (ADR 0613).
+tract-onnx = "0.21"
+
+[lints]
+workspace = true
