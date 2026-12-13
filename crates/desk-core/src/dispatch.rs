@@ -257,6 +257,10 @@ impl Core {
             R::StudioKnowledgeUpdate(r) => (r.id, self.studio_knowledge_update(caller, r.params)),
             R::StudioKnowledgeRemove(r) => (r.id, self.studio_knowledge_remove(caller, r.params)),
             R::StudioKnowledgeRead(r) => (r.id, self.studio_knowledge_read(caller, r.params)),
+            R::StudioChannelsUpdate(r) => (r.id, self.studio_channels_update(caller, r.params)),
+            R::StudioChannelsRemove(r) => (r.id, self.studio_channels_remove(caller, r.params)),
+            R::StudioKeysCreate(r) => (r.id, self.studio_keys_create(caller, r.params)),
+            R::StudioKeysRevoke(r) => (r.id, self.studio_keys_revoke(caller, r.params)),
             R::StudioConversationsRead(r) => {
                 (r.id, self.studio_conversations_read(caller, r.params))
             }

@@ -7,15 +7,7 @@
     "StudioDocumentState": {
       "description": "How a document stands, as endue.ai shows it: searchable (its latest version is searched), processing (no version is searched yet), updating (a new version is processed; the earlier one is searched), stale (the new version failed; the earlier one is searched), failed, excluded (not used in answers) or archived.",
       "type": "string",
-      "enum": [
-        "searchable",
-        "processing",
-        "updating",
-        "stale",
-        "failed",
-        "excluded",
-        "archived"
-      ]
+      "enum": ["searchable", "processing", "updating", "stale", "failed", "excluded", "archived"]
     },
     "StudioDocument": {
       "description": "One of the agent's documents: its title and state, whether it is used in answers or archived, its version for the next change, its latest and searched version numbers, the latest version's id (to read its text) and when it changed.",
@@ -57,14 +49,7 @@
           "type": "string"
         }
       },
-      "required": [
-        "id",
-        "title",
-        "state",
-        "enabled",
-        "archived",
-        "version"
-      ],
+      "required": ["id", "title", "state", "enabled", "archived", "version"],
       "additionalProperties": false
     },
     "StudioKnowledgeListRequest": {
@@ -80,11 +65,7 @@
           "$ref": "#/$defs/StudioKnowledgeListParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "StudioKnowledgeListParams": {
@@ -98,10 +79,7 @@
           "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
-      "required": [
-        "agentId",
-        "scope"
-      ],
+      "required": ["agentId", "scope"],
       "additionalProperties": false
     },
     "StudioKnowledgeListResult": {
@@ -115,9 +93,7 @@
           }
         }
       },
-      "required": [
-        "documents"
-      ],
+      "required": ["documents"],
       "additionalProperties": false
     },
     "StudioKnowledgeAddRequest": {
@@ -133,11 +109,7 @@
           "$ref": "#/$defs/StudioKnowledgeAddParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "StudioKnowledgeAddParams": {
@@ -163,12 +135,7 @@
           "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
-      "required": [
-        "agentId",
-        "title",
-        "content",
-        "scope"
-      ],
+      "required": ["agentId", "title", "content", "scope"],
       "additionalProperties": false
     },
     "StudioKnowledgeAddResult": {
@@ -179,9 +146,7 @@
           "type": "boolean"
         }
       },
-      "required": [
-        "added"
-      ],
+      "required": ["added"],
       "additionalProperties": false
     },
     "StudioKnowledgeSaveRequest": {
@@ -197,11 +162,7 @@
           "$ref": "#/$defs/StudioKnowledgeSaveParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "StudioKnowledgeSaveParams": {
@@ -236,14 +197,7 @@
           "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
-      "required": [
-        "agentId",
-        "documentId",
-        "title",
-        "content",
-        "version",
-        "scope"
-      ],
+      "required": ["agentId", "documentId", "title", "content", "version", "scope"],
       "additionalProperties": false
     },
     "StudioKnowledgeSaveResult": {
@@ -254,9 +208,7 @@
           "type": "boolean"
         }
       },
-      "required": [
-        "saved"
-      ],
+      "required": ["saved"],
       "additionalProperties": false
     },
     "StudioKnowledgeUpdateRequest": {
@@ -272,11 +224,7 @@
           "$ref": "#/$defs/StudioKnowledgeUpdateParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "StudioKnowledgeUpdateParams": {
@@ -305,12 +253,7 @@
           "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
-      "required": [
-        "agentId",
-        "documentId",
-        "version",
-        "scope"
-      ],
+      "required": ["agentId", "documentId", "version", "scope"],
       "additionalProperties": false
     },
     "StudioKnowledgeUpdateResult": {
@@ -321,9 +264,7 @@
           "$ref": "#/$defs/StudioDocument"
         }
       },
-      "required": [
-        "document"
-      ],
+      "required": ["document"],
       "additionalProperties": false
     },
     "StudioKnowledgeRemoveRequest": {
@@ -339,11 +280,7 @@
           "$ref": "#/$defs/StudioKnowledgeRemoveParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "StudioKnowledgeRemoveParams": {
@@ -366,12 +303,7 @@
           "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
-      "required": [
-        "agentId",
-        "documentId",
-        "version",
-        "scope"
-      ],
+      "required": ["agentId", "documentId", "version", "scope"],
       "additionalProperties": false
     },
     "StudioKnowledgeRemoveResult": {
@@ -382,9 +314,7 @@
           "type": "boolean"
         }
       },
-      "required": [
-        "removed"
-      ],
+      "required": ["removed"],
       "additionalProperties": false
     },
     "StudioKnowledgeReadRequest": {
@@ -400,11 +330,7 @@
           "$ref": "#/$defs/StudioKnowledgeReadParams"
         }
       },
-      "required": [
-        "id",
-        "method",
-        "params"
-      ],
+      "required": ["id", "method", "params"],
       "additionalProperties": false
     },
     "StudioKnowledgeReadParams": {
@@ -426,12 +352,7 @@
           "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
         }
       },
-      "required": [
-        "agentId",
-        "documentId",
-        "versionId",
-        "scope"
-      ],
+      "required": ["agentId", "documentId", "versionId", "scope"],
       "additionalProperties": false
     },
     "StudioKnowledgeReadResult": {
@@ -449,10 +370,7 @@
           "minimum": 0
         }
       },
-      "required": [
-        "title",
-        "content"
-      ],
+      "required": ["title", "content"],
       "additionalProperties": false
     }
   }

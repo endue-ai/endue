@@ -15,9 +15,6 @@ pub(super) fn answer(state: &State, seen: &Seen, parts: &[&str]) -> Option<Answe
         return None;
     }
     let (agent, empty) = match parts {
-        ["api", "v1", "agents", id, "channel-pairings"] => {
-            (Some(*id), json!({ "pairings": [], "total": 0 }))
-        }
         ["api", "v1", "agents", id, "models"] => (Some(*id), models()),
         ["api", "v1", "agents", id, "workspaces"] => (Some(*id), json!({ "workspaces": [] })),
         ["api", "v1", "agents", id, "theme"] => (Some(*id), theme()),

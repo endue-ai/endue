@@ -1,1 +1,5 @@
-{ "target": "TopicCreateRequest", "description": "a topic made by its name", "instance": { "name": "Launch" } }
+{
+  "target": "TopicCreateRequest",
+  "description": "a topic made by its name",
+  "instance": { "name": "Launch" }
+}

@@ -2,8 +2,8 @@
  * An endue agent's Studio inspector in its window (ADR 0742): which part is open, what the person
  * has written in it and not saved, and saving it to endue AI as endue.ai's inspector does. Profile,
  * Prompt, Model, Settings, Memory (ADR 0743), Trait, Built-in tools, Skills (ADR 0744), Connectors
- * and Devices (ADR 0745) open here, the last ones with their own controls; any other part still
- * opens the Agents app's Studio. A draft
+ * and Devices (ADR 0745), Documents (ADR 0746), Channel, Live, API and MCP (ADR 0747) open here, the
+ * last ones with their own controls; any other part still opens the Agents app's Studio. A draft
  * holds only the fields the person changed, so the rest show what endue AI has; a save sends only
  * those, then the agent and its facets are read again and the draft goes.
  */
@@ -21,7 +21,11 @@ export type InspectPart =
   | "skills"
   | "connectors"
   | "devices"
-  | "knowledge";
+  | "knowledge"
+  | "channel"
+  | "live"
+  | "api"
+  | "mcp";
 
 /** What the host changes beyond the agent's profile and settings. */
 export interface InspectHost {
@@ -29,12 +33,13 @@ export interface InspectHost {
   abilities?: boolean;
   resources?: boolean;
   knowledge?: boolean;
+  reach?: boolean;
 }
 
 /**
  * The part a board section opens here, or undefined for one the Agents app still changes; Memory
  * only on a host that reads memories (ADR 0743), Trait, Built-in tools and Skills only on one that
- * changes them (ADR 0744).
+ * changes them (ADR 0744), and so on for each part's own bridge.
  */
 export function inspectPart(
   section: string | undefined,
@@ -47,6 +52,11 @@ export function inspectPart(
     return section;
   if ((section === "connectors" || section === "devices") && host.resources) return section;
   if (section === "knowledge" && host.knowledge) return "knowledge";
+  if (
+    (section === "channel" || section === "live" || section === "api" || section === "mcp") &&
+    host.reach
+  )
+    return section;
   return undefined;
 }
 
@@ -186,6 +196,7 @@ export function inspectControl(
         abilities: !!edit.abilities,
         resources: !!edit.resources,
         knowledge: !!edit.knowledge,
+        reach: !!edit.reach,
       });
       if (!part) return false;
       if (part !== s.part) set({ ...fresh(), part });

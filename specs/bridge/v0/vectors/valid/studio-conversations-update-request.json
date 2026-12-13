@@ -4,6 +4,10 @@
   "instance": {
     "id": 26,
     "method": "studio.conversations.update",
-    "params": { "conversationId": "cnv_fixture", "archived": true, "scope": { "permission": "studio:manage" } }
+    "params": {
+      "conversationId": "cnv_fixture",
+      "archived": true,
+      "scope": { "permission": "studio:manage" }
+    }
   }
 }

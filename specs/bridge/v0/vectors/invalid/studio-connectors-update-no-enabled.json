@@ -1,5 +1,9 @@
 {
   "target": "StudioConnectorsUpdateParams",
   "description": "a connector is turned on or off",
-  "instance": { "agentId": "ag_fixture", "bindingId": "cbind_fixture", "scope": { "permission": "studio:manage" } }
+  "instance": {
+    "agentId": "ag_fixture",
+    "bindingId": "cbind_fixture",
+    "scope": { "permission": "studio:manage" }
+  }
 }

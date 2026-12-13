@@ -30,6 +30,8 @@ mod knowledge;
 mod memories;
 #[path = "studio/projects.rs"]
 mod projects;
+#[path = "studio/reach.rs"]
+mod reach;
 #[path = "studio/resources.rs"]
 mod resources;
 #[path = "studio/rows.rs"]

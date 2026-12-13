@@ -5178,6 +5178,10 @@ export type BridgeRequest =
   | StudioKnowledgeUpdateRequest
   | StudioKnowledgeRemoveRequest
   | StudioKnowledgeReadRequest
+  | StudioChannelsUpdateRequest
+  | StudioChannelsRemoveRequest
+  | StudioKeysCreateRequest
+  | StudioKeysRevokeRequest
   | StudioConversationsReadRequest
   | StudioWorkAccessRequest
   | StudioWorkListRequest
@@ -11641,6 +11645,82 @@ export interface StudioChatAnswerResult {
   conversationId: StudioAgentId;
 }
 
+export interface StudioChannelsUpdateRequest {
+  id: RequestId;
+  method: "studio.channels.update";
+  params: StudioChannelsUpdateParams;
+}
+
+/** Parameters of studio.channels.update: turn a channel pairing on or off. */
+export interface StudioChannelsUpdateParams {
+  agentId: StudioAgentId;
+  pairingId: string;
+  active: boolean;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.channels.update: the channel as it now stands. */
+export interface StudioChannelsUpdateResult {
+  channel: StudioChannel;
+}
+
+export interface StudioChannelsRemoveRequest {
+  id: RequestId;
+  method: "studio.channels.remove";
+  params: StudioChannelParams;
+}
+
+/** Parameters of studio.channels.remove: the pairing to remove; the agent no longer answers there. */
+export interface StudioChannelParams {
+  agentId: StudioAgentId;
+  pairingId: string;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.channels.remove. */
+export interface StudioChannelsRemoveResult {
+  removed: boolean;
+}
+
+export interface StudioKeysCreateRequest {
+  id: RequestId;
+  method: "studio.keys.create";
+  params: StudioKeysCreateParams;
+}
+
+/** Parameters of studio.keys.create: a key that may read and run this agent alone, by a name for people, for 30, 90 or 365 days or for good. */
+export interface StudioKeysCreateParams {
+  agentId: StudioAgentId;
+  name: string;
+  expiresInDays?: number;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.keys.create: the key, its secret (in this answer alone; show it once) and where the agent is called. */
+export interface StudioKeysCreateResult {
+  key: StudioApiKey;
+  secret: string;
+  endpoint: string;
+}
+
+export interface StudioKeysRevokeRequest {
+  id: RequestId;
+  method: "studio.keys.revoke";
+  params: StudioKeysRevokeParams;
+}
+
+/** Parameters of studio.keys.revoke: one of the agent's keys; calls with it stop within a minute. */
+export interface StudioKeysRevokeParams {
+  agentId: StudioAgentId;
+  keyId: string;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.keys.revoke. */
+export interface StudioKeysRevokeResult {
+  revoked: boolean;
+}
+
 export interface StudioConnectorsUpdateRequest {
   id: RequestId;
   method: "studio.connectors.update";
@@ -12706,6 +12786,14 @@ export interface StudioAgentsUpdateParams {
   personalColor?: string;
   model?: string;
   visibility?: StudioVisibility;
+  /** Public on endue.live. */
+  liveEnabled?: boolean;
+  /** Listed on endue.live's front page and search. */
+  liveListed?: boolean;
+  /** Other agents and apps may run it over MCP. */
+  mcpEnabled?: boolean;
+  /** An MCP run gets the person's connectors and outputs (only while MCP is on). */
+  mcpAssets?: boolean;
   /** The built-in tool groups the agent may not use, the whole list (endue.ai's Built-in tools). */
   disabledToolGroups?: string[];
   scope: StudioManagePermission;
@@ -12776,7 +12864,21 @@ export interface StudioSettings {
   model: StudioModel;
   disabledToolGroups: string[];
   availableToolGroups?: string[];
+  live?: StudioLiveSetting;
+  mcp?: StudioMcpSetting;
   updatedAt?: string;
+}
+
+/** Whether the agent is public on endue.live and listed there; absent while endue AI keeps no Live settings. */
+export interface StudioLiveSetting {
+  enabled: boolean;
+  listed?: boolean;
+}
+
+/** Whether other agents and apps may run the agent over MCP, and whether such a run gets the person's connectors and outputs; absent while endue AI keeps no MCP settings. */
+export interface StudioMcpSetting {
+  enabled: boolean;
+  assets: boolean;
 }
 
 /** How a prompt revision was made: saved by hand (manual), carried over from older rules (migrated), or a restore of an earlier one (restore). */
@@ -12939,6 +13041,8 @@ export interface StudioAgentsFacetsResult {
   memory?: StudioMemory;
   outputs?: StudioOutputs;
   theme?: StudioTheme;
+  /** Where the agent is called over HTTP with one of its keys (endue.ai's API panel): the platform's /api/public/v1/agents/{id}/invoke. */
+  apiEndpoint?: string;
   problems: StudioFacetProblem[];
 }
 
@@ -14818,6 +14922,13 @@ export interface BridgeMethodMap {
     result: StudioKnowledgeRemoveResult;
   };
   "studio.knowledge.read": { params: StudioKnowledgeReadParams; result: StudioKnowledgeReadResult };
+  "studio.channels.update": {
+    params: StudioChannelsUpdateParams;
+    result: StudioChannelsUpdateResult;
+  };
+  "studio.channels.remove": { params: StudioChannelParams; result: StudioChannelsRemoveResult };
+  "studio.keys.create": { params: StudioKeysCreateParams; result: StudioKeysCreateResult };
+  "studio.keys.revoke": { params: StudioKeysRevokeParams; result: StudioKeysRevokeResult };
   "studio.conversations.read": {
     params: StudioConversationsReadParams;
     result: StudioConversationsReadResult;
@@ -15256,6 +15367,10 @@ export const BRIDGE_METHODS = [
   "studio.knowledge.update",
   "studio.knowledge.remove",
   "studio.knowledge.read",
+  "studio.channels.update",
+  "studio.channels.remove",
+  "studio.keys.create",
+  "studio.keys.revoke",
   "studio.conversations.read",
   "studio.work.access",
   "studio.work.list",

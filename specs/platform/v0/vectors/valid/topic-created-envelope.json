@@ -5,9 +5,15 @@
     "success": true,
     "data": {
       "topic": {
-        "id": "top_1", "agent_id": "ag_1", "name": "Launch", "status": "active",
-        "thread_count": 0, "last_activity_at": "2026-12-13T09:00:00Z", "main_conversation_id": "cnv_9",
-        "icon": "rocket", "instructions": ""
+        "id": "top_1",
+        "agent_id": "ag_1",
+        "name": "Launch",
+        "status": "active",
+        "thread_count": 0,
+        "last_activity_at": "2026-12-13T09:00:00Z",
+        "main_conversation_id": "cnv_9",
+        "icon": "rocket",
+        "instructions": ""
       }
     }
   }

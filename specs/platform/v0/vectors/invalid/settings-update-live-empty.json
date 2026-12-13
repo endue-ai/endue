@@ -1,0 +1,5 @@
+{
+  "target": "AgentSettingsUpdateRequest",
+  "description": "a Live change changes something",
+  "instance": { "live": {} }
+}

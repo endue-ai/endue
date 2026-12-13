@@ -142,6 +142,7 @@ impl Core {
             memory: keep(StudioFacet::Memory, memory, problems).map(rows::memory),
             outputs: keep(StudioFacet::Outputs, outputs, problems).map(rows::outputs),
             theme: keep(StudioFacet::Theme, theme, problems).map(rows::theme),
+            api_endpoint: Some(map::api_endpoint(platform.base_url(), id)),
             problems: std::mem::take(problems),
         };
         json(result)

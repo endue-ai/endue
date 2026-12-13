@@ -1,6 +1,7 @@
 // studio.* for the shell's agent bar and its endue windows (ADR 0129): the person's endue agents,
 // their conversations, facets and faces, and the spaces they can open, called as the runtime under
-// studio:manage, and an agent's conversation in its window (ADR 0411). The core holds the token; only endue.ai's own https pages are opened.
+// studio:manage, and an agent's conversation in its window (ADR 0411). The core holds the token; only
+// endue.ai's and endue.live's own https pages are opened (ADR 0747).
 import type { BridgeClient, ShellOpenPermission } from "@endue-ai/bridge";
 import type { StudioShellBridge } from "@endue-ai/runtime";
 
@@ -20,8 +21,8 @@ const SIDE = 50;
 const SECTION = 20;
 /** The memories read at a time in an agent's Studio inspector. */
 const MEMORIES = 100;
-/** The only pages the shell opens: endue.ai's. */
-const WEB = "https://endue.ai/";
+/** The only pages the shell opens: endue.ai's, and an agent's page on endue.live (ADR 0747). */
+const PAGES = ["https://endue.ai/", "https://endue.live/"];
 
 import { workClient } from "./shell-studio-work";
 
@@ -177,6 +178,24 @@ export function studioShell(core: BridgeClient): StudioShellBridge {
         read: (agentId, documentId, versionId) =>
           core.call("studio.knowledge.read", { agentId, documentId, versionId, ...STUDIO }),
       },
+      reach: {
+        channel: async (agentId, pairingId, active) =>
+          (await core.call("studio.channels.update", { agentId, pairingId, active, ...STUDIO }))
+            .channel,
+        async removeChannel(agentId, pairingId) {
+          await core.call("studio.channels.remove", { agentId, pairingId, ...STUDIO });
+        },
+        createKey: (agentId, name, expiresInDays) =>
+          core.call("studio.keys.create", {
+            agentId,
+            name,
+            ...(expiresInDays ? { expiresInDays } : {}),
+            ...STUDIO,
+          }),
+        async revokeKey(agentId, keyId) {
+          await core.call("studio.keys.revoke", { agentId, keyId, ...STUDIO });
+        },
+      },
       memories: {
         list: (agentId, query, page) =>
           core.call("studio.memories.list", {
@@ -200,7 +219,8 @@ export function studioShell(core: BridgeClient): StudioShellBridge {
       },
     },
     async open(url) {
-      if (!url.startsWith(WEB)) throw new Error(`only endue.ai's pages open here: ${url}`);
+      if (!PAGES.some((page) => url.startsWith(page)))
+        throw new Error(`only endue.ai's and endue.live's pages open here: ${url}`);
       await core.call("shell.open", { target: url, scope: OPEN });
     },
   };

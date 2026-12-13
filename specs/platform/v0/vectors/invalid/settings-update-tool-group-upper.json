@@ -1,1 +1,5 @@
-{ "target": "AgentSettingsUpdateRequest", "description": "a tool group is named in lower case", "instance": { "disabled_tool_groups": ["WebFetch"] } }
+{
+  "target": "AgentSettingsUpdateRequest",
+  "description": "a tool group is named in lower case",
+  "instance": { "disabled_tool_groups": ["WebFetch"] }
+}

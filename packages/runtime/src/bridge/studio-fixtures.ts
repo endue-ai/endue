@@ -48,6 +48,16 @@ export const EMPTY_ROWS: StudioRows = {
   theme: {},
 };
 
+/** The settings endue AI gives an agent built from scratch: private, Live and MCP off. */
+export const freshSettings = (): StudioSettings => ({
+  visibility: "private",
+  model: {},
+  disabledToolGroups: [],
+  availableToolGroups: ["browser", "workspace"],
+  live: { enabled: false, listed: false },
+  mcp: { enabled: false, assets: false },
+});
+
 /** endue.ai's defaults for an agent built from scratch. */
 export const DEFAULT_PERSONALITY: StudioPersonality = {
   tone: 0.7,
@@ -100,12 +110,7 @@ export function sampleStudio(epoch: number): StudioRecord[] {
       ...extra,
     },
     identity: { name, role, languages: ["ko", "en"], personality: { ...DEFAULT_PERSONALITY } },
-    settings: {
-      visibility: "private",
-      model: {},
-      disabledToolGroups: [],
-      availableToolGroups: ["browser", "workspace"],
-    },
+    settings: freshSettings(),
     revisions: [],
   });
   const miso = record(1, "Miso", "Keeps my calendar and sorts my mail", {

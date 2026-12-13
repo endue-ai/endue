@@ -1,0 +1,10 @@
+{
+  "target": "ApiKeyCreateRequest",
+  "description": "a key for one agent, read and run, for 90 days",
+  "instance": {
+    "name": "Back office",
+    "agent_id": "ag_fixture",
+    "expires_in_days": 90,
+    "scopes": ["agents:read", "agents:invoke"]
+  }
+}

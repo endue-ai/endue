@@ -81,19 +81,17 @@ describe("studio for the shell (ADR 0129)", () => {
     ]);
   });
 
-  test("only endue.ai's https pages open, through shell.open", async () => {
+  test("only endue.ai's and endue.live's https pages open, through shell.open", async () => {
     const { studio, calls } = setup({ "shell.open": () => ({ opened: true }) });
     await studio.open("https://endue.ai/spaces/sp_1");
+    await studio.open("https://endue.live/@miso");
     await expect(studio.open("https://elsewhere.example/x")).rejects.toThrow(/endue.ai/);
     await expect(studio.open("https://endue.ai.example/x")).rejects.toThrow(/endue.ai/);
+    await expect(studio.open("https://endue.live.example/x")).rejects.toThrow(/endue.live/);
+    const scope = { permission: "shell:open", schemes: ["https"] };
     expect(calls()).toEqual([
-      {
-        method: "shell.open",
-        params: {
-          target: "https://endue.ai/spaces/sp_1",
-          scope: { permission: "shell:open", schemes: ["https"] },
-        },
-      },
+      { method: "shell.open", params: { target: "https://endue.ai/spaces/sp_1", scope } },
+      { method: "shell.open", params: { target: "https://endue.live/@miso", scope } },
     ]);
   });
 
@@ -275,6 +273,45 @@ describe("studio for the shell (ADR 0129)", () => {
       version: 2,
       scope: STUDIO,
     });
+  });
+
+  test("the inspector changes how requests reach an agent (ADR 0747)", async () => {
+    const channel = { id: "cp_1", provider: "slack", name: "Acme", status: "inactive" as const };
+    const key = { id: "key_1", name: "Back office", createdAt: "2026-12-13T00:00:00Z" };
+    const endpoint = "https://api.endue.ai/api/public/v1/agents/ag_1/invoke";
+    const { studio, calls } = setup({
+      "studio.channels.update": () => ({ channel }),
+      "studio.channels.remove": () => ({ removed: true }),
+      "studio.keys.create": () => ({ key, secret: "sk_live_1", endpoint }),
+      "studio.keys.revoke": () => ({ revoked: true }),
+    });
+    const reach = studio.edit?.reach;
+    if (!reach) throw new Error("no reach");
+    expect(await reach.channel("ag_1", "cp_1", false)).toEqual(channel);
+    await reach.removeChannel("ag_1", "cp_1");
+    expect(await reach.createKey("ag_1", "Back office", 30)).toEqual({
+      key,
+      secret: "sk_live_1",
+      endpoint,
+    });
+    await reach.createKey("ag_1", "Forever");
+    await reach.revokeKey("ag_1", "key_1");
+    expect(calls()).toEqual([
+      {
+        method: "studio.channels.update",
+        params: { agentId: "ag_1", pairingId: "cp_1", active: false, scope: STUDIO },
+      },
+      {
+        method: "studio.channels.remove",
+        params: { agentId: "ag_1", pairingId: "cp_1", scope: STUDIO },
+      },
+      {
+        method: "studio.keys.create",
+        params: { agentId: "ag_1", name: "Back office", expiresInDays: 30, scope: STUDIO },
+      },
+      { method: "studio.keys.create", params: { agentId: "ag_1", name: "Forever", scope: STUDIO } },
+      { method: "studio.keys.revoke", params: { agentId: "ag_1", keyId: "key_1", scope: STUDIO } },
+    ]);
   });
 
   test("the inspector changes an agent's connectors and devices (ADR 0745)", async () => {

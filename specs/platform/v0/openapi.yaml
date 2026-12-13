@@ -489,6 +489,43 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/ChannelPairingList" }
         default: { $ref: "#/components/responses/Error" }
+  /api/v1/agents/{agent_id}/channel-pairings/{pairing_id}:
+    parameters:
+      - $ref: "#/components/parameters/AgentId"
+      - name: pairing_id
+        in: path
+        required: true
+        schema: { type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$" }
+    patch:
+      operationId: updateChannelPairing
+      tags: [agents]
+      summary: Turn a channel pairing on or off
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                status:
+                  type: string
+                  enum: [active, inactive]
+              required: [status]
+              additionalProperties: false
+      responses:
+        "200":
+          description: The pairing as it now stands.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ChannelPairing" }
+        default: { $ref: "#/components/responses/Error" }
+    delete:
+      operationId: removeChannelPairing
+      tags: [agents]
+      summary: Remove a channel pairing; the agent no longer answers there
+      responses:
+        "200": { description: Removed. }
+        default: { $ref: "#/components/responses/Error" }
   /api/v1/agents/{agent_id}/models:
     parameters:
       - $ref: "#/components/parameters/AgentId"
@@ -2486,8 +2523,28 @@ components:
           type: array
           items: { type: string }
         models: { $ref: "#/components/schemas/AgentModelPreferences" }
+        live: { $ref: "#/components/schemas/AgentLiveSetting" }
+        mcp: { $ref: "#/components/schemas/AgentMcpSetting" }
         updated_at: { type: string }
       required: [agent_id, visibility]
+    AgentLiveSetting:
+      description: >-
+        Whether the agent is public on endue.live, and (when endue AI keeps it) whether it is listed
+        there. Absent while endue AI does not keep Live settings: then no switch is offered.
+      type: object
+      properties:
+        enabled: { type: boolean }
+        listed: { type: boolean }
+      required: [enabled]
+    AgentMcpSetting:
+      description: >-
+        Whether other agents and apps may run the agent over MCP, and whether such a run gets the
+        person's connectors and outputs (only while enabled).
+      type: object
+      properties:
+        enabled: { type: boolean }
+        assets: { type: boolean }
+      required: [enabled]
     AgentSettingsEnvelope:
       description: The settings in agent-service's envelope.
       type: object
@@ -2504,9 +2561,23 @@ components:
     AgentSettingsUpdateRequest:
       description: >-
         The settings endue changes; disabled_tool_groups replaces the list of built-in tool groups
-        the agent may not use, whole.
+        the agent may not use, whole; live and mcp change only the keys sent.
       type: object
       properties:
+        live:
+          type: object
+          properties:
+            enabled: { type: boolean }
+            listed: { type: boolean }
+          minProperties: 1
+          additionalProperties: false
+        mcp:
+          type: object
+          properties:
+            enabled: { type: boolean }
+            assets: { type: boolean }
+          minProperties: 1
+          additionalProperties: false
         visibility:
           type: string
           enum: [public, unlisted, private]
@@ -3129,12 +3200,27 @@ components:
         created_at: { type: string }
       required: [id]
     ApiKeyScope:
-      description: What a key may do with the account's connectors.
-      enum: ["connectors:read", "connectors:write", "connectors:send", "connectors:delete"]
+      description: >-
+        What a key may do: with the account's connectors (the desk's own key), or, for an agent's
+        own key, read and run that agent.
+      enum:
+        - "connectors:read"
+        - "connectors:write"
+        - "connectors:send"
+        - "connectors:delete"
+        - "agents:read"
+        - "agents:invoke"
     ApiKeyCreateRequest:
       type: object
       properties:
         name: { type: string, minLength: 1, maxLength: 80, pattern: "\\S" }
+        agent_id:
+          description: The agent the key alone may call (an agent's own key).
+          type: string
+          pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$"
+        expires_in_days:
+          type: integer
+          enum: [30, 90, 365]
         scopes:
           type: array
           minItems: 1

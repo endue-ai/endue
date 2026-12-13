@@ -4,6 +4,10 @@
   "instance": {
     "id": 27,
     "method": "studio.conversations.list",
-    "params": { "agentId": "ag_fixture", "section": "mcp", "scope": { "permission": "studio:manage" } }
+    "params": {
+      "agentId": "ag_fixture",
+      "section": "mcp",
+      "scope": { "permission": "studio:manage" }
+    }
   }
 }

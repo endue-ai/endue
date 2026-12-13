@@ -1,1 +1,5 @@
-{ "target": "ConversationPatch", "description": "one change at a time", "instance": { "pinned": true, "status": "archived" } }
+{
+  "target": "ConversationPatch",
+  "description": "one change at a time",
+  "instance": { "pinned": true, "status": "archived" }
+}

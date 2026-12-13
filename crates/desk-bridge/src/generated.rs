@@ -8238,6 +8238,10 @@ pub enum BridgeRequest {
     StudioKnowledgeUpdate(StudioKnowledgeUpdateRequest),
     StudioKnowledgeRemove(StudioKnowledgeRemoveRequest),
     StudioKnowledgeRead(StudioKnowledgeReadRequest),
+    StudioChannelsUpdate(StudioChannelsUpdateRequest),
+    StudioChannelsRemove(StudioChannelsRemoveRequest),
+    StudioKeysCreate(StudioKeysCreateRequest),
+    StudioKeysRevoke(StudioKeysRevokeRequest),
     StudioConversationsRead(StudioConversationsReadRequest),
     StudioWorkAccess(StudioWorkAccessRequest),
     StudioWorkList(StudioWorkListRequest),
@@ -18168,6 +18172,118 @@ pub struct StudioChatAnswerResult {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
+pub struct StudioChannelsUpdateRequest {
+    pub id: RequestId,
+    pub method: StudioChannelsUpdateRequestMethod,
+    pub params: StudioChannelsUpdateParams,
+}
+
+/// Parameters of studio.channels.update: turn a channel pairing on or off.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioChannelsUpdateParams {
+    #[serde(rename = "agentId")]
+    pub agent_id: StudioAgentId,
+    #[serde(rename = "pairingId")]
+    pub pairing_id: String,
+    pub active: bool,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.channels.update: the channel as it now stands.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioChannelsUpdateResult {
+    pub channel: StudioChannel,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioChannelsRemoveRequest {
+    pub id: RequestId,
+    pub method: StudioChannelsRemoveRequestMethod,
+    pub params: StudioChannelParams,
+}
+
+/// Parameters of studio.channels.remove: the pairing to remove; the agent no longer answers there.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioChannelParams {
+    #[serde(rename = "agentId")]
+    pub agent_id: StudioAgentId,
+    #[serde(rename = "pairingId")]
+    pub pairing_id: String,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.channels.remove.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioChannelsRemoveResult {
+    pub removed: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioKeysCreateRequest {
+    pub id: RequestId,
+    pub method: StudioKeysCreateRequestMethod,
+    pub params: StudioKeysCreateParams,
+}
+
+/// Parameters of studio.keys.create: a key that may read and run this agent alone, by a name for people, for 30, 90 or 365 days or for good.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioKeysCreateParams {
+    #[serde(rename = "agentId")]
+    pub agent_id: StudioAgentId,
+    pub name: String,
+    #[serde(
+        rename = "expiresInDays",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub expires_in_days: Option<i64>,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.keys.create: the key, its secret (in this answer alone; show it once) and where the agent is called.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioKeysCreateResult {
+    pub key: StudioApiKey,
+    pub secret: String,
+    pub endpoint: String,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioKeysRevokeRequest {
+    pub id: RequestId,
+    pub method: StudioKeysRevokeRequestMethod,
+    pub params: StudioKeysRevokeParams,
+}
+
+/// Parameters of studio.keys.revoke: one of the agent's keys; calls with it stop within a minute.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioKeysRevokeParams {
+    #[serde(rename = "agentId")]
+    pub agent_id: StudioAgentId,
+    #[serde(rename = "keyId")]
+    pub key_id: String,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.keys.revoke.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioKeysRevokeResult {
+    pub revoked: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub struct StudioConnectorsUpdateRequest {
     pub id: RequestId,
     pub method: StudioConnectorsUpdateRequestMethod,
@@ -19849,6 +19965,30 @@ pub struct StudioAgentsUpdateParams {
     pub model: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub visibility: Option<StudioVisibility>,
+    /// Public on endue.live.
+    #[serde(
+        rename = "liveEnabled",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub live_enabled: Option<bool>,
+    /// Listed on endue.live's front page and search.
+    #[serde(
+        rename = "liveListed",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub live_listed: Option<bool>,
+    /// Other agents and apps may run it over MCP.
+    #[serde(
+        rename = "mcpEnabled",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub mcp_enabled: Option<bool>,
+    /// An MCP run gets the person's connectors and outputs (only while MCP is on).
+    #[serde(rename = "mcpAssets", default, skip_serializing_if = "Option::is_none")]
+    pub mcp_assets: Option<bool>,
     /// The built-in tool groups the agent may not use, the whole list (endue.ai's Built-in tools).
     #[serde(
         rename = "disabledToolGroups",
@@ -19972,8 +20112,29 @@ pub struct StudioSettings {
         skip_serializing_if = "Option::is_none"
     )]
     pub available_tool_groups: Option<Vec<String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub live: Option<StudioLiveSetting>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mcp: Option<StudioMcpSetting>,
     #[serde(rename = "updatedAt", default, skip_serializing_if = "Option::is_none")]
     pub updated_at: Option<String>,
+}
+
+/// Whether the agent is public on endue.live and listed there; absent while endue AI keeps no Live settings.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioLiveSetting {
+    pub enabled: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub listed: Option<bool>,
+}
+
+/// Whether other agents and apps may run the agent over MCP, and whether such a run gets the person's connectors and outputs; absent while endue AI keeps no MCP settings.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioMcpSetting {
+    pub enabled: bool,
+    pub assets: bool,
 }
 
 /// How a prompt revision was made: saved by hand (manual), carried over from older rules (migrated), or a restore of an earlier one (restore).
@@ -20266,6 +20427,13 @@ pub struct StudioAgentsFacetsResult {
     pub outputs: Option<StudioOutputs>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub theme: Option<StudioTheme>,
+    /// Where the agent is called over HTTP with one of its keys (endue.ai's API panel): the platform's /api/public/v1/agents/{id}/invoke.
+    #[serde(
+        rename = "apiEndpoint",
+        default,
+        skip_serializing_if = "Option::is_none"
+    )]
+    pub api_endpoint: Option<String>,
     pub problems: Vec<StudioFacetProblem>,
 }
 
@@ -25842,6 +26010,38 @@ pub enum StudioChatAnswerRequestMethod {
     StudioChatAnswer,
 }
 
+/// The `method` of [`StudioChannelsUpdateRequest`]: always `"studio.channels.update"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioChannelsUpdateRequestMethod {
+    #[default]
+    #[serde(rename = "studio.channels.update")]
+    StudioChannelsUpdate,
+}
+
+/// The `method` of [`StudioChannelsRemoveRequest`]: always `"studio.channels.remove"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioChannelsRemoveRequestMethod {
+    #[default]
+    #[serde(rename = "studio.channels.remove")]
+    StudioChannelsRemove,
+}
+
+/// The `method` of [`StudioKeysCreateRequest`]: always `"studio.keys.create"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioKeysCreateRequestMethod {
+    #[default]
+    #[serde(rename = "studio.keys.create")]
+    StudioKeysCreate,
+}
+
+/// The `method` of [`StudioKeysRevokeRequest`]: always `"studio.keys.revoke"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioKeysRevokeRequestMethod {
+    #[default]
+    #[serde(rename = "studio.keys.revoke")]
+    StudioKeysRevoke,
+}
+
 /// The `method` of [`StudioConnectorsUpdateRequest`]: always `"studio.connectors.update"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum StudioConnectorsUpdateRequestMethod {
@@ -26992,6 +27192,10 @@ pub const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://endue.ai/specs/bridge/v0/studio-question.schema.json",
         include_str!("../../../specs/bridge/v0/studio-question.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/studio-reach.schema.json",
+        include_str!("../../../specs/bridge/v0/studio-reach.schema.json"),
     ),
     (
         "https://endue.ai/specs/bridge/v0/studio-resources.schema.json",

@@ -3,9 +3,10 @@
 //! back to the nearest one it has, so one odd field never fails a whole answer.
 
 use desk_bridge::{
-    StudioAgent, StudioAgentStatus, StudioConnector, StudioIdentity, StudioModel,
-    StudioPersonality, StudioPrompt, StudioPromptRevision, StudioPromptSource, StudioRouting,
-    StudioSettings, StudioSkill, StudioSourceCatalog, StudioTrait, StudioVisibility,
+    StudioAgent, StudioAgentStatus, StudioConnector, StudioIdentity, StudioLiveSetting,
+    StudioMcpSetting, StudioModel, StudioPersonality, StudioPrompt, StudioPromptRevision,
+    StudioPromptSource, StudioRouting, StudioSettings, StudioSkill, StudioSourceCatalog,
+    StudioTrait, StudioVisibility,
 };
 use desk_platform::wire::{
     Agent, AgentStatus, ConnectorBinding, Identity, Personality, PromptRevision, RevisionSummary,
@@ -121,8 +122,25 @@ pub(crate) fn settings(settings: Settings) -> StudioSettings {
         },
         disabled_tool_groups: settings.disabled_tool_groups,
         available_tool_groups: settings.available_tool_groups,
+        live: settings.live.map(|l| StudioLiveSetting {
+            enabled: l.enabled,
+            listed: l.listed,
+        }),
+        mcp: settings.mcp.map(|m| StudioMcpSetting {
+            enabled: m.enabled,
+            assets: m.enabled && m.assets,
+        }),
         updated_at: settings.updated_at,
     }
+}
+
+/// Where the agent is called over HTTP with one of its keys, on the platform `base`.
+pub(crate) fn api_endpoint(base: &str, id: &str) -> String {
+    format!(
+        "{}/api/public/v1/agents/{}/invoke",
+        base.trim_end_matches('/'),
+        id
+    )
 }
 
 fn source(text: &str) -> StudioPromptSource {

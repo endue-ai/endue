@@ -180,6 +180,10 @@ impl Core {
                 groups.dedup();
                 groups
             }),
+            live_enabled: params.live_enabled,
+            live_listed: params.live_listed,
+            mcp_enabled: params.mcp_enabled,
+            mcp_assets: params.mcp_assets,
         };
         if patch.is_empty() && settings.is_empty() {
             return Err(invalid("studio.agents.update changes at least one field"));

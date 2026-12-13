@@ -7,6 +7,7 @@ import {
   facePicture,
   flipCard,
   hexColour,
+  livePage,
   loadEndue,
   openEndueAgent,
   openEndueSpace,
@@ -139,14 +140,20 @@ describe("the person's endue agents and spaces in the shell (ADR 0129)", () => {
     expect(store.get().endue.flipped).toEqual([]);
   });
 
-  it("opens only endue.ai's pages, with ids as one path segment", async () => {
+  it("opens only endue.ai's and endue.live's pages, with ids as one path segment", async () => {
     const { ctx, bridge } = testDesk();
     expect(agentPage("ag/../x")).toBe("https://endue.ai/agents/ag%2F..%2Fx/studio");
     expect(spacePage("sp_1")).toBe("https://endue.ai/spaces/sp_1");
+    expect(livePage("mi/so")).toBe("https://endue.live/@mi%2Fso");
     await openOnWeb(ctx, spacePage("sp_1"));
+    await openOnWeb(ctx, livePage("miso"));
     await expect(openOnWeb(ctx, "https://endue.ai.example/x")).rejects.toThrow(/endue.ai/);
+    await expect(openOnWeb(ctx, "https://endue.live.example/x")).rejects.toThrow(/endue.live/);
     await expect(openOnWeb(ctx, "javascript:alert(1)")).rejects.toThrow();
-    expect(bridge.fake.opened).toEqual(["https://endue.ai/spaces/sp_1"]);
+    expect(bridge.fake.opened).toEqual([
+      "https://endue.ai/spaces/sp_1",
+      "https://endue.live/@miso",
+    ]);
   });
 
   it("words presence as the agent cards do, and lets only #rrggbb into a style", () => {

@@ -51,6 +51,9 @@ pub(super) fn answer(state: &mut State, seen: &Seen) -> Answer {
     if let Some(answer) = account::answer(state, seen, &parts) {
         return answer;
     }
+    if let Some(answer) = super::reach::answer(state, seen, &parts) {
+        return answer;
+    }
     if let Some(answer) = super::knowledge::answer(state, seen, &parts) {
         return answer;
     }
@@ -217,6 +220,21 @@ fn agent(state: &mut State, seen: &Seen, id: &str, rest: &[&str]) -> Answer {
             if let Some(model) = body["models"]["chat"].get("default") {
                 agent.model = model.as_str().map(str::to_owned);
             }
+            if let Some(on) = body["live"]["enabled"].as_bool() {
+                agent.more["live_enabled"] = json!(on);
+            }
+            if let Some(on) = body["live"]["listed"].as_bool() {
+                agent.more["live_listed"] = json!(on);
+            }
+            if let Some(on) = body["mcp"]["enabled"].as_bool() {
+                agent.more["mcp_enabled"] = json!(on);
+                if !on {
+                    agent.more["mcp_assets"] = json!(false);
+                }
+            }
+            if let Some(on) = body["mcp"]["assets"].as_bool() {
+                agent.more["mcp_assets"] = json!(on && agent.more["mcp_enabled"] == true);
+            }
             if let Some(groups) = body["disabled_tool_groups"].as_array() {
                 agent.disabled_tool_groups = groups
                     .iter()
@@ -320,6 +338,10 @@ fn settings(agent: &FakeAgent) -> Value {
         "agent_id": agent.id, "visibility": agent.visibility, "chat_history_retention": 90,
         "logging_conversation": true, "disabled_tool_groups": agent.disabled_tool_groups,
         "available_tool_groups": ["browser", "workspace"],
+        "live": { "enabled": agent.more["live_enabled"] == true,
+                  "listed": agent.more["live_listed"] == true },
+        "mcp": { "enabled": agent.more["mcp_enabled"] == true,
+                 "assets": agent.more["mcp_assets"] == true },
         "models": { "chat": { "default": agent.model, "fallback": null, "routing": null } },
         "updated_at": agent.updated_at
     })

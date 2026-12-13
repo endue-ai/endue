@@ -1,1 +1,5 @@
-{ "target": "AgentOsDeviceAttachRequest", "description": "the default device of its kind", "instance": { "is_default": true } }
+{
+  "target": "AgentOsDeviceAttachRequest",
+  "description": "the default device of its kind",
+  "instance": { "is_default": true }
+}

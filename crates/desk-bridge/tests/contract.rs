@@ -449,6 +449,15 @@ fn valid_vectors_roundtrip_through_generated_types() {
                     roundtrip::<desk_bridge::StudioChatAttachResult>(vector)
                 }
                 "StudioChatStopResult" => roundtrip::<desk_bridge::StudioChatStopResult>(vector),
+                "StudioChatAnswerResult" => {
+                    roundtrip::<desk_bridge::StudioChatAnswerResult>(vector)
+                }
+                "StudioAgentsModelsResult" => {
+                    roundtrip::<desk_bridge::StudioAgentsModelsResult>(vector)
+                }
+                "StudioConversationsApprovalResult" => {
+                    roundtrip::<desk_bridge::StudioConversationsApprovalResult>(vector)
+                }
                 "StudioTopicsListResult" => {
                     roundtrip::<desk_bridge::StudioTopicsListResult>(vector)
                 }

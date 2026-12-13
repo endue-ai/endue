@@ -4,6 +4,13 @@
   "instance": {
     "id": 31,
     "method": "studio.memories.create",
-    "params": { "agentId": "ag_fixture", "category": "procedural", "key": "sources", "text": "Put a source link on every summary.", "pinned": true, "scope": { "permission": "studio:manage" } }
+    "params": {
+      "agentId": "ag_fixture",
+      "category": "procedural",
+      "key": "sources",
+      "text": "Put a source link on every summary.",
+      "pinned": true,
+      "scope": { "permission": "studio:manage" }
+    }
   }
 }

@@ -33,6 +33,7 @@ mod memories;
 mod messages;
 mod pictures;
 mod question;
+mod reach;
 mod resources;
 mod routines;
 mod run;
@@ -79,6 +80,7 @@ pub use question::{
     Answered, PlanLine, Question, QuestionAnswer, QuestionKind, QuestionOption, QuestionPlan,
     QuestionStep, StepAnswer,
 };
+pub use reach::{AGENT_KEY_SCOPES, AgentKey, KEY_EXPIRIES};
 pub use resources::{Connection, MAX_CONNECTIONS};
 pub use routines::{MAX_ROUTINES, Routine, RoutinePage, RoutineTrigger, TriggerKind};
 pub use run::{ChatEvent, MAX_STREAM, RUN_CUT};

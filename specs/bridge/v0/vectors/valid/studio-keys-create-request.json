@@ -1,0 +1,14 @@
+{
+  "target": "BridgeRequest",
+  "description": "a key for this agent, for 90 days",
+  "instance": {
+    "id": 71,
+    "method": "studio.keys.create",
+    "params": {
+      "agentId": "ag_fixture",
+      "name": "Back office",
+      "expiresInDays": 90,
+      "scope": { "permission": "studio:manage" }
+    }
+  }
+}

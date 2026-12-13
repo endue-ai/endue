@@ -4,6 +4,12 @@
   "instance": {
     "id": 62,
     "method": "studio.knowledge.update",
-    "params": { "agentId": "ag_fixture", "documentId": "kd_fixture", "enabled": false, "version": 3, "scope": { "permission": "studio:manage" } }
+    "params": {
+      "agentId": "ag_fixture",
+      "documentId": "kd_fixture",
+      "enabled": false,
+      "version": 3,
+      "scope": { "permission": "studio:manage" }
+    }
   }
 }

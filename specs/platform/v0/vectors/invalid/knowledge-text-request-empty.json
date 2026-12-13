@@ -1,1 +1,5 @@
-{ "target": "KnowledgeTextRequest", "description": "a document has text", "instance": { "title": "Empty", "content": "" } }
+{
+  "target": "KnowledgeTextRequest",
+  "description": "a document has text",
+  "instance": { "title": "Empty", "content": "" }
+}

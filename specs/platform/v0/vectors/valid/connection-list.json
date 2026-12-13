@@ -1,1 +1,21 @@
-{ "target": "ConnectionList", "description": "the person's connections", "instance": { "items": [ { "id": "conn_1", "connection_type_id": "gmail", "display_name": "Gmail (ada@example.com)", "status": "active" }, { "id": "conn_2", "connection_type_id": "notion", "display_name": "Notion", "status": "expired" } ], "total": 2 } }
+{
+  "target": "ConnectionList",
+  "description": "the person's connections",
+  "instance": {
+    "items": [
+      {
+        "id": "conn_1",
+        "connection_type_id": "gmail",
+        "display_name": "Gmail (ada@example.com)",
+        "status": "active"
+      },
+      {
+        "id": "conn_2",
+        "connection_type_id": "notion",
+        "display_name": "Notion",
+        "status": "expired"
+      }
+    ],
+    "total": 2
+  }
+}

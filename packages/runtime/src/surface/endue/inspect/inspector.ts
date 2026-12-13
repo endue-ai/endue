@@ -1,8 +1,9 @@
 /**
  * An endue agent's Studio inspector in its window (ADR 0742): a panel over the right of the Studio
  * tab, titled as endue.ai titles the part, with a close button (and Escape); the part's fields; and
- * a foot with Cancel and Save, Save offered only when something changed. It is drawn from the
- * facets the window read, so a save shows at once on the board too.
+ * a foot with Cancel and Save, Save offered only when something changed; the parts that change row
+ * by row (memory, connectors, documents, how requests reach the agent) have no foot. It is drawn
+ * from the facets the window read, so a save shows at once on the board too.
  */
 import type { ShellCtx } from "../../../shell/context";
 import { type Child, h, render } from "../../../shell/dom";
@@ -12,12 +13,15 @@ import { type BoardKey, boardText } from "../board-copy";
 import { text } from "../parts";
 import { type AbilitiesControl, abilitiesControl } from "./abilities-control";
 import { skillsPart, toolsPart, traitPart } from "./abilities-view";
+import { apiPart } from "./api-view";
 import { type InspectControl, type InspectPart, inspectControl, savedOf } from "./inspect";
 import { type KnowledgeControl, knowledgeControl } from "./knowledge-control";
 import { knowledgePart } from "./knowledge-view";
 import { type MemoryControl, memoryControl } from "./memory-control";
 import { memoryPart } from "./memory-view";
 import { modelPart, profilePart, promptPart, settingsPart } from "./parts";
+import { type ReachControl, reachControl } from "./reach-control";
+import { channelPart, livePart, mcpPart } from "./reach-view";
 import { type ResourcesControl, resourcesControl } from "./resources-control";
 import { connectorsPart, devicesPart } from "./resources-view";
 import "./inspect.css";
@@ -33,7 +37,14 @@ const TITLES: Record<Exclude<InspectPart, "connectors">, BoardKey> = {
   skills: "skillsUnread",
   devices: "devicesTitle",
   knowledge: "knowledge",
+  channel: "channelTitle",
+  live: "liveTitle",
+  api: "apiTitle",
+  mcp: "mcpTitle",
 };
+
+/** The parts of how requests reach the agent (ADR 0747). */
+const REACH: InspectPart[] = ["channel", "live", "api", "mcp"];
 
 /** The parts that change row by row: they have no Save. */
 const ROWS: InspectPart[] = [
@@ -44,6 +55,7 @@ const ROWS: InspectPart[] = [
   "connectors",
   "devices",
   "knowledge",
+  ...REACH,
 ];
 
 export interface StudioInspector {
@@ -131,6 +143,18 @@ export function studioInspector(
     return resources;
   };
 
+  /** The Channel, Live, API and MCP parts' control, while one is open (ADR 0747). */
+  let reach: ReachControl | undefined;
+  let reachFor: InspectPart | undefined;
+  const reachOf = () => {
+    if (!reach && edit?.reach)
+      reach = reachControl(edit, edit.reach, agentId, {
+        kept: (agent) => keepAgent(ctx, agentId, agent),
+        changed: () => draw(),
+      });
+    return reach;
+  };
+
   /** The Documents part's control, while it is open (ADR 0746). */
   let knowledge: KnowledgeControl | undefined;
   const knowledgeOf = () => {
@@ -151,6 +175,13 @@ export function studioInspector(
       return m ? memoryPart(ctx, m) : [];
     }
     const f = facets();
+    if (REACH.includes(part) && f) {
+      const r = reachOf();
+      if (!r) return [];
+      if (part === "channel") return channelPart(ctx, f, r);
+      if (part === "live") return livePart(ctx, f, r);
+      return part === "api" ? apiPart(ctx, f, r) : mcpPart(ctx, f, r);
+    }
     if ((part === "connectors" || part === "devices") && f) {
       const r = resourcesOf();
       if (!r) return [];
@@ -195,6 +226,9 @@ export function studioInspector(
       memory = undefined;
     }
     if (part !== "knowledge") knowledge = undefined;
+    // A key's secret, shown once, goes when its part does: it is never drawn again.
+    if (part !== reachFor) reach = undefined;
+    reachFor = part;
     if (!part) {
       abilities = undefined;
       resources = undefined;
@@ -213,6 +247,7 @@ export function studioInspector(
         : undefined,
       part === "connectors" || part === "devices" ? resourcesOf()?.state() : undefined,
       part === "knowledge" ? knowledgeOf()?.state() : undefined,
+      REACH.includes(part) ? reachOf()?.state() : undefined,
       s.busy,
       s.failure,
       s.saved,
