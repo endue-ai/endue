@@ -414,6 +414,9 @@ fn valid_vectors_roundtrip_through_generated_types() {
                     roundtrip::<ComputerPermissionsStatusResult>(vector)
                 }
                 "SystemAccessResult" => roundtrip::<desk_bridge::SystemAccessResult>(vector),
+                "SystemAccessOpenResult" => {
+                    roundtrip::<desk_bridge::SystemAccessOpenResult>(vector)
+                }
                 "ComputerScreenshotResult" => roundtrip::<ComputerScreenshotResult>(vector),
                 "UiSurfaceSnapshotResult" => roundtrip::<UiSurfaceSnapshotResult>(vector),
                 "ComputerAxTreeResult" => roundtrip::<ComputerAxTreeResult>(vector),

@@ -64,6 +64,12 @@ impl Core {
             .map(|tracker| tracker.authorization())
     }
 
+    /// Ask for the camera: the system's prompt, the first time (system.accessOpen, ADR 0644).
+    pub(crate) fn ask_camera(&self) -> Option<Result<(), desk_sys::Error>> {
+        let tracker = self.hands.tracker.as_ref()?;
+        Some(tracker.request_access().map(drop))
+    }
+
     pub(crate) fn hands_start(&self, caller: &str, params: HandsStartParams) -> Answer {
         runtime_only(caller)?;
         let tracker = self.hands.tracker.clone().ok_or_else(|| {

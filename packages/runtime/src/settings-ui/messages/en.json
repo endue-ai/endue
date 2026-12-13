@@ -493,6 +493,7 @@
   "settingsUi.erisNeedUnknown": "Can't tell",
   "settingsUi.erisNeedUnsupported": "Not on this computer",
   "settingsUi.erisNeedOpen": "Open",
+  "settingsUi.erisNeedAsk": "Allow",
   "settingsUi.erisWordsGroup": "Your words",
   "settingsUi.erisWords": "Names and phrases",
   "settingsUi.erisWordsHint": "Projects, people, agents or phrases Eris should hear as you say them, comma separated. Saying \"I meant X\" right after a line adds one too. They stay on this computer.",

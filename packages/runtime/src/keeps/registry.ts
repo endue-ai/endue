@@ -112,6 +112,9 @@ export const KEEPS: readonly Keep[] = [
 /** Shell storage keys that are the desk's own, not about the person, and why. */
 export const DESK_OWN: Readonly<Record<string, string>> = {
   "keeps-written": "When each store above was last written; erased with them.",
+  "eris-access-offered":
+    "The day Eris last offered to open each missing permission, so she offers it once a day.",
+  "eris-setup-offered": "Whether Eris already offered, once, to walk through the permissions.",
 };
 
 /** Bridge methods that erase something that is not what Eris keeps about the person, and why. */

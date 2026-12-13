@@ -493,6 +493,7 @@
   "settingsUi.erisNeedUnknown": "不明",
   "settingsUi.erisNeedUnsupported": "このコンピュータにはありません",
   "settingsUi.erisNeedOpen": "開く",
+  "settingsUi.erisNeedAsk": "許可する",
   "settingsUi.erisWordsGroup": "自分の言葉",
   "settingsUi.erisWords": "名前と言い回し",
   "settingsUi.erisWordsHint": "Eris に言ったとおりに聞き取ってほしいプロジェクト、人、エージェントの名前や言い回しをカンマ区切りで。話した直後に「それは X って言って」と言っても追加されます。このコンピュータの外には出ません。",

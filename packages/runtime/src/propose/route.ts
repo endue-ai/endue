@@ -1,8 +1,9 @@
 /**
  * Where a sentence said on the talk line goes: to the desk's stop or resume when it says "stop
  * everything" or "resume" (halt-intent.ts), to her undo, redo or what she did when it asks for one
- * (undo-intent.ts), to what she can do here when it asks only that (eris/abilities.ts), to the work
- * list when it asks for her workers, to a pack
+ * (undo-intent.ts), to what she can do here when it asks only that (eris/abilities.ts), to her walk
+ * through the permissions on "Eris 설정" (eris/setup-walk.ts), to the work list when it asks for her
+ * workers, to a pack
  * when it asks to set a service up (pack.ts),
  * to desk.propose when it asks Eris to make something
  * (talk.ts), to the design system studio's Describe when it asks to change the desk's design system,
@@ -15,6 +16,7 @@ import { ABILITIES, abilitiesIntent } from "../eris/abilities";
 import { haltIntent, RESUME_ALL, STOP_ALL } from "../eris/halt-intent";
 import { wantsHelpers } from "../eris/helper-intent";
 import { isDesignRequest, isLookRequest } from "../eris/look";
+import { SETUP, setupIntent } from "../eris/setup-walk";
 import { HER_ACTS, REDO_HERS, UNDO_HERS, undoIntent } from "../eris/undo-intent";
 import { serviceOf } from "./pack";
 import { proposalOf } from "./talk";
@@ -26,6 +28,7 @@ export type Route =
   | { to: "design" }
   | { to: "helpers" }
   | { to: "abilities" }
+  | { to: "setup" }
   | { to: "stop-all" }
   | { to: "resume-all" }
   | { to: "undo" }
@@ -42,6 +45,7 @@ export const GESTURES: Partial<Record<Route["to"], string>> = {
   redo: REDO_HERS,
   acts: HER_ACTS,
   abilities: ABILITIES,
+  setup: SETUP,
 };
 
 const SLASH = /^\s*\/make\b/i;
@@ -59,6 +63,8 @@ export function routeOf(text: string, proposing = true): Route {
   if (undo) return { to: undo === UNDO_HERS ? "undo" : undo === REDO_HERS ? "redo" : "acts" };
   // "뭐 할 수 있어?": what works on this computer and what a permission would add (#1317).
   if (abilitiesIntent(text)) return { to: "abilities" };
+  // "Eris 설정": a walk through the permissions that are off (#1347).
+  if (setupIntent(text)) return { to: "setup" };
   if (wantsHelpers(text)) return { to: "helpers" };
   // Building an app needs a worker. The generic "make" shortcut would propose a view.
   if (

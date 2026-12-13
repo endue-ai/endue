@@ -284,5 +284,12 @@
   "eris.abilities.all": "Alle Berechtigungen, die ich nutze, sind an.",
   "eris.abilities.title": "Was Eris hier kann",
   "eris.abilities.accessTitle": "Lesen, was dieser Computer Eris nutzen lässt",
-  "eris.abilities.openTitle": "Die Systemeinstellung einer Berechtigung öffnen"
+  "eris.abilities.openTitle": "Die Systemeinstellung einer Berechtigung öffnen",
+  "eris.access.offer": "{need} ist aus, deshalb ging das nicht: {feature}. Soll ich die Einstellung öffnen?",
+  "eris.setup.lead": "Einige Berechtigungen sind aus oder noch nicht erfragt ({count}). Gehen wir sie einzeln durch; sagen Sie „weiter“, um eine zu überspringen.",
+  "eris.setup.step": "{need} brauche ich für: {features}. Einschalten?",
+  "eris.setup.done": "Das waren alle Berechtigungen.",
+  "eris.setup.later": "Sagen Sie jederzeit „Eris einrichten“, dann mache ich hier weiter.",
+  "eris.setup.offer": "Sollen wir die Berechtigungen durchgehen, die meine anderen Funktionen brauchen?",
+  "eris.setup.title": "Eris einrichten: Berechtigungen durchgehen"
 }
