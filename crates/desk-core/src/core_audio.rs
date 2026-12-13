@@ -12,6 +12,7 @@
 //! `audio.wake`, and its frames and words as above. Her voice plays through the desk with audio.play
 //! (`voice`), and a capture with `echo` has it taken out; a runtime capture with echo and words is
 //! also a cut-in ear that ends her line when the person cuts in over it (`cut_in`, ADR 0610).
+//! audio.speaker.* learn the person's voice and tell whether a line is in it (`speaker`, ADR 0613).
 
 use std::sync::{Arc, Mutex, MutexGuard};
 
@@ -26,12 +27,14 @@ use desk_sys::speech::Recogniser;
 mod captures;
 mod cut_in;
 mod report;
+mod speaker;
 mod voice;
 mod wake;
 mod words;
 
 use captures::{Captures, Entry};
 use report::Reporter;
+pub use speaker::{SpeakerError, SpeakerModel};
 
 use crate::events::EventBus;
 use crate::handler::{Answer, Core, error, json, sys_error};
@@ -49,6 +52,7 @@ pub(crate) struct Audio {
     speech: Option<Arc<dyn Recogniser>>,
     captures: Arc<Mutex<Captures>>,
     voice: Option<Arc<voice::Voice>>,
+    speaker: Option<Arc<dyn SpeakerModel>>,
 }
 
 impl Core {
@@ -61,6 +65,12 @@ impl Core {
     /// What turns a capture into words (`transcribe`); without one it answers `unsupported`.
     pub fn with_speech(mut self, speech: Arc<dyn Recogniser>) -> Self {
         self.audio.speech = Some(speech);
+        self
+    }
+
+    /// What tells voices apart for audio.speaker.* (ADR 0613); without one they are `unsupported`.
+    pub fn with_speaker(mut self, speaker: Arc<dyn SpeakerModel>) -> Self {
+        self.audio.speaker = Some(speaker);
         self
     }
 

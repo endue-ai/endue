@@ -1,0 +1,11 @@
+{
+  "target": "BridgeRequest",
+  "description": "audio.speaker.forget",
+  "instance": {
+    "id": 8,
+    "method": "audio.speaker.forget",
+    "params": {
+      "scope": { "permission": "audio:capture" }
+    }
+  }
+}

@@ -235,12 +235,19 @@ impl Acts {
     pub(crate) fn target(&self, redo: bool) -> Option<Request> {
         let state = self.lock();
         let mut newest = state.requests.iter().rev();
-        let found = if redo {
-            newest.find(|r| r.has(Kind::Can, true))
-        } else {
-            newest.find(|r| r.has(Kind::Can, false) || (!r.told && r.has(Kind::Cannot, false)))
-        };
-        found.cloned()
+        newest.find(|r| left(r, redo)).cloned()
+    }
+
+    /// Her newest `n` requests, newest first, whatever they hold.
+    pub(crate) fn newest(&self, n: usize) -> Vec<Request> {
+        self.lock().requests.iter().rev().take(n).cloned().collect()
+    }
+
+    /// Whether request `group` has something left to undo (or, with `redo`, to do again).
+    pub(crate) fn has_left(&self, group: &str, redo: bool) -> bool {
+        let state = self.lock();
+        let request = state.requests.iter().find(|r| r.group == group);
+        request.is_some_and(|r| left(r, redo))
     }
 
     /// brain.undo told the person about request `group`.
@@ -300,6 +307,16 @@ impl Acts {
 
     fn lock(&self) -> MutexGuard<'_, State> {
         self.state.lock().unwrap_or_else(|p| p.into_inner())
+    }
+}
+
+/// Whether `request` has something left to undo: an undoable act, or acts that cannot be undone
+/// the person was not told of yet; with `redo`, an undone act.
+fn left(request: &Request, redo: bool) -> bool {
+    if redo {
+        request.has(Kind::Can, true)
+    } else {
+        request.has(Kind::Can, false) || (!request.told && request.has(Kind::Cannot, false))
     }
 }
 

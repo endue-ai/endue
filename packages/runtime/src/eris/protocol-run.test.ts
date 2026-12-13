@@ -1,12 +1,14 @@
 // Protocols at work (ADR 0622): a taught phrase is read back and kept on a yes, a clash is refused
 // unless the person's phrase wins, steps run in order, a failed step stops the run unless it may go
 // on, a halt stops it between steps, a step that cannot be taken back asks with its number, and
-// "<routine name> 실행" starts that routine; "how far along?" names a running protocol's count.
+// "<routine name> 실행" starts that routine; "how far along?" names a running protocol's count, and
+// the requests a run made are kept so undo takes them back as one.
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { type AskDeskOptions, askDesk, settle } from "./ask-desk-test";
 import { takeLine } from "./line-hooks";
 import { useLines } from "./lines";
 import { answerProgress, mountProgress } from "./progress-mount";
+import { keptRun } from "./protocol-acts";
 import { mountProtocols } from "./protocol-run";
 import { PROTOCOLS, protocolsOf, VOICE_KNOWS } from "./protocols";
 
@@ -249,6 +251,38 @@ describe("how far along a protocol is (#1322)", () => {
     await settle(d);
     expect(d.said.at(-1)).toBe("work mode is done (2/2).");
     expect(answerProgress(d.ctx, "how far along?")?.line).toBe("That just finished.");
+  });
+});
+
+describe("undo after a protocol (#1395)", () => {
+  it("keeps the requests the run made, so undo can take them back as one", async () => {
+    const d = await protocolDesk(
+      workMode([step("open Terminal"), { kind: "routine", ...MORNING }]),
+    );
+    const before = [{ request: "Tidy up", at: "t0", acts: [] }];
+    let ledger = before;
+    const call = d.call.getMockImplementation();
+    d.call.mockImplementation(async (method: string, params?: unknown) =>
+      method === "brain.acts" ? { requests: ledger } : call?.(method, params),
+    );
+    d.lines(async (text) => {
+      ledger = [{ request: text, at: "t1", acts: [] }, ...ledger];
+      return { text: "ok" };
+    });
+    d.routines(() => {
+      ledger = [{ request: MORNING.name, at: "t2", acts: [] }, ...ledger];
+      return {};
+    });
+    await d.take("work mode");
+    await settle(d);
+    await settle(d);
+    expect(keptRun(d.store)).toEqual({
+      phrase: "work mode",
+      requests: [
+        { request: "Morning", at: "t2" },
+        { request: "open Terminal", at: "t1" },
+      ],
+    });
   });
 });
 

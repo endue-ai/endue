@@ -30,6 +30,7 @@
   "crates/desk-phone": 0,
   "crates/desk-platform": 5,
   "crates/desk-sessions": 4,
+  "crates/desk-speaker": 0,
   "crates/desk-spoken": 4,
   "crates/desk-ssh": 1,
   "crates/desk-surface": 3,
