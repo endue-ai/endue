@@ -155,6 +155,7 @@
   "eris.halt.routines": "routines: {names}",
   "eris.halt.agents": "runs of {names}",
   "eris.halt.computer": "control of the computer",
+  "eris.halt.shortcuts": "shortcuts: {names}",
   "eris.halt.done": "I stopped everything: {what}. Nothing already done was undone.",
   "eris.halt.nothing": "Nothing was running. New routine starts wait until you resume.",
   "eris.halt.endue": "{count} given to endue AI go on there.",

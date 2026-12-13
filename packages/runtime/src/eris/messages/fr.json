@@ -159,6 +159,7 @@
   "eris.halt.routines": "routines : {names}",
   "eris.halt.agents": "exécutions de {names}",
   "eris.halt.computer": "le contrôle de l’ordinateur",
+  "eris.halt.shortcuts": "raccourcis : {names}",
   "eris.halt.done": "J’ai tout arrêté : {what}. Rien de ce qui était fait n’a été défait.",
   "eris.halt.nothing": "Rien ne tournait. Les nouvelles routines attendent que vous repreniez.",
   "eris.halt.endue": "{count} confiées à endue AI continuent là-bas.",

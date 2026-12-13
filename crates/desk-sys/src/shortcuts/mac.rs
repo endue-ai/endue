@@ -1,6 +1,7 @@
 //! macOS's `/usr/bin/shortcuts` (ADR 0640): one fixed program by its full path, no shell. The only
 //! values that reach it are a shortcut's identifier, checked to be a UUID, as its own argument, and
-//! the input's text on stdin. A run that takes longer than [`Mac::limit`] is stopped. It compiles
+//! the input's text on stdin. A run that takes longer than [`Mac::limit`], or whose [`Stop`] is
+//! raised, is stopped. It compiles
 //! everywhere so its arguments are checked on every platform; `os()` hands it out on macOS only.
 
 use std::io::{Read, Write};
@@ -9,7 +10,8 @@ use std::thread;
 use std::time::{Duration, Instant};
 
 use super::{
-    PROGRAM, Ran, Shortcut, Shortcuts, is_identifier, list_args, output_of, parse_list, run_args,
+    PROGRAM, Ran, Shortcut, Shortcuts, Stop, is_identifier, list_args, output_of, parse_list,
+    run_args, stopped,
 };
 use crate::{Error, ErrorCode};
 
@@ -37,16 +39,19 @@ impl Default for Mac {
 
 impl Shortcuts for Mac {
     fn list(&self) -> Result<Vec<Shortcut>, Error> {
-        let printed = run(&list_args(), None, LIST_LIMIT)?;
+        let printed = run(&list_args(), None, LIST_LIMIT, &Stop::new())?;
         Ok(parse_list(&String::from_utf8_lossy(&printed)))
     }
 
-    fn run(&self, id: &str, input: Option<&str>) -> Result<Ran, Error> {
+    fn run(&self, id: &str, input: Option<&str>, stop: &Stop) -> Result<Ran, Error> {
         if !is_identifier(id) {
             let why = format!("{id} is not a shortcut's identifier");
             return Err(Error::new(ErrorCode::InvalidParams, why));
         }
-        let printed = run(&run_args(id, input.is_some()), input, self.limit)?;
+        if stop.raised() {
+            return Err(stopped());
+        }
+        let printed = run(&run_args(id, input.is_some()), input, self.limit, stop)?;
         Ok(Ran {
             output: output_of(&printed),
         })
@@ -55,7 +60,12 @@ impl Shortcuts for Mac {
 
 /// Run the program with `args`, `input` on its stdin, and answer what it printed on stdout. A
 /// failure is `io_error` with the first line it wrote on stderr.
-fn run(args: &[String], input: Option<&str>, limit: Duration) -> Result<Vec<u8>, Error> {
+fn run(
+    args: &[String],
+    input: Option<&str>,
+    limit: Duration,
+    stop: &Stop,
+) -> Result<Vec<u8>, Error> {
     let failed = |e: std::io::Error| Error::new(ErrorCode::IoError, format!("{PROGRAM}: {e}"));
     let mut child = Command::new(PROGRAM)
         .args(args)
@@ -74,7 +84,7 @@ fn run(args: &[String], input: Option<&str>, limit: Duration) -> Result<Vec<u8>,
     }
     let out = reader(child.stdout.take());
     let err = reader(child.stderr.take());
-    let status = wait(&mut child, limit)?;
+    let status = wait(&mut child, limit, stop)?;
     let (stdout, stderr) = (joined(out), joined(err));
     if status.success() {
         return Ok(stdout);
@@ -101,12 +111,22 @@ fn joined(handle: Option<thread::JoinHandle<Vec<u8>>>) -> Vec<u8> {
     handle.and_then(|h| h.join().ok()).unwrap_or_default()
 }
 
-/// Wait for `child` to end, stopping it past `limit` (`timeout`).
-fn wait(child: &mut Child, limit: Duration) -> Result<std::process::ExitStatus, Error> {
+/// Wait for `child` to end, stopping it past `limit` (`timeout`) or when `stop` is raised
+/// (`cancelled`).
+fn wait(
+    child: &mut Child,
+    limit: Duration,
+    stop: &Stop,
+) -> Result<std::process::ExitStatus, Error> {
     let start = Instant::now();
     loop {
         match child.try_wait() {
             Ok(Some(status)) => return Ok(status),
+            Ok(None) if stop.raised() => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return Err(stopped());
+            }
             Ok(None) if start.elapsed() < limit => thread::sleep(POLL),
             Ok(None) => {
                 let _ = child.kill();

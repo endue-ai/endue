@@ -158,6 +158,20 @@ describe("stop everything", () => {
     );
   });
 
+  it("names each shortcut it ended once, and reads a report without shortcuts as before", () => {
+    const stopped = { ...NONE, shortcuts: ["영화 모드", "영화 모드", "Morning"] };
+    expect(haltLine("ko", stopped, { spoke: false, tasks: 0, endue: 0 })).toBe(
+      "전부 멈췄어요: 단축어 영화 모드, Morning. 이미 한 일은 되돌리지 않았어요.",
+    );
+    expect(haltLine("en", stopped, { spoke: false, tasks: 0, endue: 0 })).toBe(
+      "I stopped everything: shortcuts: 영화 모드, Morning. Nothing already done was undone.",
+    );
+    for (const lang of ["ja", "zh", "fr", "de"] as const) {
+      expect(haltLine(lang, stopped, { spoke: false, tasks: 0, endue: 0 })).toContain("Morning");
+    }
+    expect(haltLine("en", NONE, { spoke: false, tasks: 0, endue: 0 })).not.toContain("shortcut");
+  });
+
   it("reads a typed stop or resume in the desk's languages", () => {
     for (const line of ["전부 멈춰", "다 멈춰.", "Stop everything!", "全部止めて", "Arrête tout"])
       expect(haltIntent(line), line).toBe(STOP_ALL);

@@ -143,6 +143,7 @@
   "eris.halt.routines": "ルーティン {names}",
   "eris.halt.agents": "{names} の実行",
   "eris.halt.computer": "コンピューターの操作",
+  "eris.halt.shortcuts": "ショートカット {names}",
   "eris.halt.done": "すべて止めました：{what}。済んだことは元に戻していません。",
   "eris.halt.nothing": "動いているものはありませんでした。再開するまで新しいルーティンは待ちます。",
   "eris.halt.endue": "endue AI に任せた {count} 件はそちらで続きます。",
