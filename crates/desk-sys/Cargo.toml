@@ -123,6 +123,8 @@ attention = ["dep:libc", "dep:windows", "dep:windows-registry", "dep:x11rb"]
 ## The person's macOS Shortcuts (ADR 0640): list them and run one by its identifier through
 ## macOS's own /usr/bin/shortcuts, text in on stdin and out on stdout; none elsewhere, and a fake.
 shortcuts = []
+# stdout and stderr that never make the process wait (ADR 0731).
+stdio = ["dep:libc"]
 ## Secrets in the OS keychain: get, set and delete one string under a service and an account.
 ## keyring-core over the Keychain on macOS, Credential Manager on Windows, the Secret Service on
 ## Linux (zbus, pure Rust crypto), and a fake (ADR 0239).
@@ -364,6 +366,10 @@ required-features = ["fs"]
 [[test]]
 name = "fs_trash"
 required-features = ["fs"]
+
+[[test]]
+name = "stdio"
+required-features = ["stdio"]
 
 [[test]]
 name = "proc"

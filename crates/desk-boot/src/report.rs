@@ -75,6 +75,13 @@ pub fn reports() -> &'static Reports {
     &REPORTS
 }
 
+/// Relay this process's stdout and stderr, so that printing never waits for whoever reads them (ADR
+/// 0731): the desk's IO thread and bridge workers print. Call it before CEF starts, so that the
+/// processes it starts print into the relay too.
+pub fn keep_output_flowing() -> usize {
+    desk_sys::stdio::relay()
+}
+
 /// Print `text` to stderr, and only there: what must be there, or must not be in the log. Where that
 /// is, the code says why. It does not panic where stderr is closed, as `eprintln!` does.
 pub fn terminal(text: impl std::fmt::Display) {

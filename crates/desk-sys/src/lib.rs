@@ -45,6 +45,8 @@ pub mod shell;
 pub mod shortcuts;
 #[cfg(feature = "audio-api")]
 pub mod speech;
+#[cfg(feature = "stdio")]
+pub mod stdio;
 #[cfg(feature = "system")]
 pub mod system;
 #[cfg(feature = "system")]
