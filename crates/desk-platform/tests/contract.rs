@@ -187,6 +187,9 @@ fn valid_answers_read_into_the_client_types() {
             "MediaEnvelope" => {}
             // A new topic is read for its row (`topics.rs`): checked in `tests/side_lists.rs`.
             "TopicCreatedEnvelope" => {}
+            "MemoryEnvelope" => reads::<Envelope<desk_platform::MemoryRow>>(vector),
+            // The client's memory bodies are checked in `tests/memories.rs`.
+            "MemoryCreateRequest" | "MemoryUpdateRequest" => {}
             "CreateAgentRequest"
             | "AgentConversationInput"
             | "ConversationPatch"

@@ -97,6 +97,16 @@ itself), when it last ran and how many runs failed in a row (the last run failed
 config, conversation and runs are never read. The field names were taken from endue.ai's own clients
 (its Android app's `TopicsApi` and `RoutinesApi`) and ai-agent-service's mappers.
 
+## An agent's memory
+
+The board counts an agent's memories from one page: each one's category and whether it is archived.
+The window's Studio inspector (the shell alone) reads a page with each memory's words (`value.text`),
+its key, scope, a promise's status, its pin, how it was made and when, narrowed by `category` or a
+search (`q`); adds one for the agent (scope `agent`, a key for a fact or a rule), changes its words,
+pin or archive (`updateAgentMemory`), deletes it, and moves a promise on (`transitionAgentMemory`).
+A memory's history of entries and Dream's summaries and search terms are not read. The field names
+were taken from endue.ai's `memoryApi` and ai-agent-service's memory controller.
+
 ## Vectors
 
 `vectors/valid` and `vectors/invalid` hold `{ target, description, instance }` files whose target is a

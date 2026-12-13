@@ -26,6 +26,7 @@ import {
   sampleStudio,
   slugOf,
 } from "./studio-fixtures";
+import { memoryCounts, memoryHandlers, type StudioMemories, sampleMemories } from "./studio-memory";
 import { type StudioSide, sampleSide, sectionOf, sideHandlers, topicThreads } from "./studio-side";
 import { type StudioSpaceRecord, sampleSpaces, spaceHandlers } from "./studio-spaces";
 
@@ -54,6 +55,8 @@ export interface StudioStub {
   spaces: StudioSpaceRecord[];
   /** The agents' topics, their threads and routines (ADR 0411); tests edit them in place. */
   side: StudioSide;
+  /** The agents' memories, by agent id (ADR 0743); tests edit them in place. */
+  memories: StudioMemories;
   /** Sign the stub in or out, as account.signIn and account.signOut would. */
   setSignedIn(signedIn: boolean): void;
 }
@@ -75,6 +78,7 @@ export function studioHandlers(options: StudioStubOptions = {}): StudioStub {
     options.agents === false
       ? { topics: {}, routines: {}, threads: [], others: [], failing: {}, reads: [] }
       : sampleSide(epoch);
+  const memories: StudioMemories = options.agents === false ? {} : sampleMemories(epoch);
   const pictures: Record<string, string> = Object.fromEntries(
     records.map((r) => [r.agent.id, sampleFace(r.agent.personalColor ?? "#B6A3F5")]),
   );
@@ -238,6 +242,7 @@ export function studioHandlers(options: StudioStubOptions = {}): StudioStub {
         connectors: [],
         traits: [{ key: "personality", enabled: true }],
         ...copy(record.rows ?? EMPTY_ROWS),
+        ...(memories[agentId]?.length ? { memory: memoryCounts(memories, agentId) } : {}),
         problems: [],
       };
     },
@@ -330,6 +335,7 @@ export function studioHandlers(options: StudioStubOptions = {}): StudioStub {
       now,
     ),
     ...sideHandlers(side, conversations, gate, now),
+    ...memoryHandlers(memories, gate, now),
   };
 
   return {
@@ -340,6 +346,7 @@ export function studioHandlers(options: StudioStubOptions = {}): StudioStub {
     pictures,
     spaces,
     side,
+    memories,
     setSignedIn: (next) => {
       signedIn = next;
     },

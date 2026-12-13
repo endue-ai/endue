@@ -11,6 +11,8 @@ import { dropAgent, keepAgent } from "../../../system/endue";
 import { type BoardKey, boardText } from "../board-copy";
 import { text } from "../parts";
 import { type InspectControl, type InspectPart, inspectControl, savedOf } from "./inspect";
+import { type MemoryControl, memoryControl } from "./memory-control";
+import { memoryPart } from "./memory-view";
 import { modelPart, profilePart, promptPart, settingsPart } from "./parts";
 import "./inspect.css";
 
@@ -19,6 +21,7 @@ const TITLES: Record<InspectPart, BoardKey> = {
   prompt: "prompt",
   model: "model",
   settings: "settings",
+  memory: "memory",
 };
 
 export interface StudioInspector {
@@ -71,7 +74,24 @@ export function studioInspector(
     el.querySelector("[data-saved]")?.remove();
   };
 
+  /** The Memory part's own control, while Memory is open (ADR 0743). */
+  let memory: MemoryControl | undefined;
+  const memoryOf = () => {
+    if (!memory && edit?.memories) {
+      memory = memoryControl(edit.memories, agentId, {
+        kept: () => keepAgent(ctx, agentId),
+        changed: () => draw(),
+      });
+      void memory.read();
+    }
+    return memory;
+  };
+
   function body(part: InspectPart): Child[] {
+    if (part === "memory") {
+      const m = memoryOf();
+      return m ? memoryPart(ctx, m) : [];
+    }
     const f = facets();
     if (!control || !f)
       return [h("p", { class: "studio-insp-hint", role: "status" }, text(ctx, "reading"))];
@@ -99,6 +119,10 @@ export function studioInspector(
     el.hidden = !part || !shown();
     // Wide enough, the board makes room for the inspector instead of lying under it.
     el.parentElement?.classList.toggle("has-inspector", !el.hidden);
+    if (part !== "memory" && memory) {
+      memory.dispose();
+      memory = undefined;
+    }
     if (!part || !control) {
       drawnFrom = [];
       el.replaceChildren();
@@ -107,6 +131,7 @@ export function studioInspector(
     const s = control.state();
     const from = [
       part,
+      part === "memory" ? memoryOf()?.state() : undefined,
       s.busy,
       s.failure,
       s.saved,
@@ -144,49 +169,52 @@ export function studioInspector(
         ),
       ),
       h("div", { class: "studio-insp-body" }, body(part)),
-      h(
-        "footer",
-        { class: "studio-insp-foot" },
-        s.failure
-          ? h(
-              "p",
-              { class: "studio-insp-failed", role: "alert" },
-              text(ctx, "inspFailed", { why: s.failure }),
-            )
-          : s.saved
-            ? h(
-                "p",
-                { class: "studio-insp-saved", role: "status", "data-saved": "" },
-                text(ctx, "inspSaved"),
-              )
-            : null,
-        h(
-          "div",
-          { class: "studio-insp-actions" },
-          h(
-            "button",
-            {
-              class: "btn btn-xs",
-              type: "button",
-              "data-action": "inspect-cancel",
-              onClick: () => control.close(),
-            },
-            text(ctx, "inspCancel"),
+      // Memory changes row by row: it has no Save.
+      part === "memory"
+        ? null
+        : h(
+            "footer",
+            { class: "studio-insp-foot" },
+            s.failure
+              ? h(
+                  "p",
+                  { class: "studio-insp-failed", role: "alert" },
+                  text(ctx, "inspFailed", { why: s.failure }),
+                )
+              : s.saved
+                ? h(
+                    "p",
+                    { class: "studio-insp-saved", role: "status", "data-saved": "" },
+                    text(ctx, "inspSaved"),
+                  )
+                : null,
+            h(
+              "div",
+              { class: "studio-insp-actions" },
+              h(
+                "button",
+                {
+                  class: "btn btn-xs",
+                  type: "button",
+                  "data-action": "inspect-cancel",
+                  onClick: () => control.close(),
+                },
+                text(ctx, "inspCancel"),
+              ),
+              h(
+                "button",
+                {
+                  class: "btn btn-xs btn-primary",
+                  type: "button",
+                  "data-action": "inspect-save",
+                  "data-key": "inspect-save",
+                  disabled: s.busy || !control.changed(facets()),
+                  onClick: () => void control.save(facets()),
+                },
+                text(ctx, s.busy ? "inspSaving" : "inspSave"),
+              ),
+            ),
           ),
-          h(
-            "button",
-            {
-              class: "btn btn-xs btn-primary",
-              type: "button",
-              "data-action": "inspect-save",
-              "data-key": "inspect-save",
-              disabled: s.busy || !control.changed(facets()),
-              onClick: () => void control.save(facets()),
-            },
-            text(ctx, s.busy ? "inspSaving" : "inspSave"),
-          ),
-        ),
-      ),
     ]);
     // A control that went away or was turned off (Save, once saved) leaves the focus in the panel,
     // where Escape still closes it.

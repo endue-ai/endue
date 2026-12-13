@@ -1,19 +1,27 @@
 /**
  * An endue agent's Studio inspector in its window (ADR 0742): which part is open, what the person
  * has written in it and not saved, and saving it to endue AI as endue.ai's inspector does. Profile,
- * Prompt, Model and Settings open here; any other part still opens the Agents app's Studio. A draft
+ * Prompt, Model, Settings and Memory (ADR 0743, its own control) open here; any other part still
+ * opens the Agents app's Studio. A draft
  * holds only the fields the person changed, so the rest show what endue AI has; a save sends only
  * those, then the agent and its facets are read again and the draft goes.
  */
 import type { StudioAgent, StudioAgentsFacetsResult, StudioSwitch } from "@endue-ai/bridge";
 import type { StudioAgentChange, StudioEditBridge } from "../../../bridge/types";
 
-export type InspectPart = "profile" | "prompt" | "model" | "settings";
+export type InspectPart = "profile" | "prompt" | "model" | "settings" | "memory";
 
-/** The part a board section opens here, or undefined for one the Agents app still changes. */
-export function inspectPart(section: string | undefined): InspectPart | undefined {
+/**
+ * The part a board section opens here, or undefined for one the Agents app still changes; Memory
+ * only on a host that reads memories (ADR 0743).
+ */
+export function inspectPart(
+  section: string | undefined,
+  memories = false,
+): InspectPart | undefined {
   if (!section || section === "profile" || section === "identity") return "profile";
   if (section === "prompt" || section === "model" || section === "settings") return section;
+  if (section === "memory" && memories) return "memory";
   return undefined;
 }
 
@@ -148,7 +156,7 @@ export function inspectControl(
   const control: InspectControl = {
     state: () => s,
     open(section) {
-      const part = inspectPart(section);
+      const part = inspectPart(section, !!edit.memories);
       if (!part) return false;
       if (part !== s.part) set({ ...fresh(), part });
       if (part === "model" && s.models.state !== "read") void readModels();

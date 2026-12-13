@@ -17,6 +17,7 @@ mod conditions;
 mod documents;
 pub(crate) mod map;
 pub(crate) mod map_catalog;
+mod memories;
 mod picture;
 mod projects;
 mod rows;

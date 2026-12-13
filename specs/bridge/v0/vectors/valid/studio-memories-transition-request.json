@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "a promise is done",
+  "instance": {
+    "id": 33,
+    "method": "studio.memories.transition",
+    "params": { "agentId": "ag_fixture", "memoryId": "mem_fixture", "status": "done", "scope": { "permission": "studio:manage" } }
+  }
+}

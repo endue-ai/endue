@@ -1,0 +1,9 @@
+{
+  "target": "BridgeRequest",
+  "description": "the memories that mention sources",
+  "instance": {
+    "id": 32,
+    "method": "studio.memories.list",
+    "params": { "agentId": "ag_fixture", "query": "sources", "limit": 50, "scope": { "permission": "studio:manage" } }
+  }
+}

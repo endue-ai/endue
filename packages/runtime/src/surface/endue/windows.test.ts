@@ -263,11 +263,11 @@ describe("an endue agent's window (ADR 0411)", () => {
     const { el, bridge, ran } = await mounted("agent", MISO);
     tab(el, "studio");
     await settle();
-    // The prompt and settings open in the window's own inspector (ADR 0742).
+    // The prompt, settings and memory open in the window's own inspector (ADR 0742, ADR 0743).
     pressIn(el, '[data-section="prompt"]');
     await settle();
     expect(el.querySelector<HTMLElement>("[data-inspector]")?.dataset.inspector).toBe("prompt");
-    pressIn(el, '[data-section="memory"]');
+    pressIn(el, '[data-section="trait"]');
     await settle();
     pressIn(el, '[data-key="studio-foot-relations"]');
     await settle();
@@ -277,7 +277,7 @@ describe("an endue agent's window (ADR 0411)", () => {
       { command: "desk.apps.open", args: { app: "endue.agents" } },
       { command: "endue.agents.studio", args: { agent: MISO, facet } },
     ];
-    expect(ran.slice(0, 4)).toEqual([...studio("prompt"), ...studio("settings")]);
+    expect(ran.slice(0, 4)).toEqual([...studio("traits"), ...studio("settings")]);
     expect(ran.at(-1)).toEqual({
       command: "endue.agents.studio",
       args: { agent: MISO, facet: "identity" },
