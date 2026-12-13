@@ -7138,12 +7138,14 @@ pub struct BrainUndoRequest {
     pub params: BrainUndoParams,
 }
 
-/// Parameters of brain.undo. redo does again what the newest undone request of hers took back, oldest first.
+/// Parameters of brain.undo. redo does again what the newest undone request of hers took back, oldest first. requests takes her newest that many requests (as brain.acts lists them) as one, such as the steps of one protocol run (ADR 0622): undone newest first, done again oldest first. Absent: one.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct BrainUndoParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub redo: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub requests: Option<u64>,
 }
 
 /// Result of brain.undo: the request it was about (absent when there was nothing to undo or redo), the titles of the acts taken back or done again, the titles of its acts that cannot be undone, the later changes of others that touch the same things and so kept it from undoing anything, the inverse or redo invocations it started (their answers reach the runtime as cmd.answered), and why it stopped half way.

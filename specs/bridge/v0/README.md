@@ -554,8 +554,11 @@ undoes its entries newest first wherever they sit on the stack, unless a later e
 or request touches the same path or command: then nothing is undone and `after` names it. The answer
 names the request, the titles undone (`done`), the titles that cannot be undone (`kept`: irreversible
 commands, and the computer's clicks, typing, keys and drags), the inverse invocations it started, and an
-`error` when one stopped it half way. `redo` does her newest undone request again, oldest first. On a
-halt, the requests whose turns stopped are marked `stopped`. Only the runtime may call it.
+`error` when one stopped it half way. `redo` does her newest undone request again, oldest first.
+`requests` takes her newest that many requests as one, as the steps of one protocol run (ADR 0622):
+undone newest first, stopping at the first that `after` or an `error` stops, and with `redo` done again
+oldest first. On a halt, the requests whose turns stopped are marked `stopped`. Only the runtime may
+call it.
 
 **brain.acts** lists what she did for her last requests, newest first (`limit`, 5 when absent, at most
 20): the request, when she last acted on it, `stopped`, and each act's command, title and `undo`:
