@@ -25,7 +25,6 @@
   "preview.retrying": "Eris réessaie…",
   "later.calendar": "Le calendrier arrivera plus tard",
   "later.kanban": "Le Kanban arrivera plus tard",
-  "later.chart": "Le graphique arrivera plus tard",
   "later.detail": "Le détail arrivera plus tard",
   "state.unbound": "Aucune source n’est encore connectée.",
   "state.denied": "endue ne peut pas encore lire ces éléments.",
