@@ -40,7 +40,8 @@ function runOf(row: Helper, runs: readonly LocalAgentRun[], claimed: Set<string>
   return run ?? free[0];
 }
 
-function faceOf(s: DeskState, source: SubAgent["source"], agent: string): FaceKind {
+/** The face kind of `agent` from `source`: its program's mark, its picture, or its initial. */
+export function faceKindOf(s: DeskState, source: SubAgent["source"], agent: string): FaceKind {
   if (source === "local") return isLocalAgent(agent) ? agent : "initial";
   return facePicture(s.endue.pictures[agent]) ? "picture" : "initial";
 }
@@ -66,7 +67,7 @@ export function subAgents(s: DeskState): SubAgent[] {
         task: row.task,
         state: row.state === "running" ? "running" : "queued",
         ...startOf(run),
-        face: faceOf(s, row.source, row.agent),
+        face: faceKindOf(s, row.source, row.agent),
       };
     });
   const own = runs
@@ -80,7 +81,7 @@ export function subAgents(s: DeskState): SubAgent[] {
         task: run.prompt,
         state: "running",
         ...startOf(run),
-        face: faceOf(s, "local", run.agent),
+        face: faceKindOf(s, "local", run.agent),
       }),
     );
   return [...own, ...helpers];

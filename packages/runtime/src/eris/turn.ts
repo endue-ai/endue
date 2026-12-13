@@ -21,6 +21,7 @@ import { ASK_ENDUE } from "../system/endue-commands";
 import { agentHome } from "../system/endue-ids";
 import { ASK_NOW } from "./ask-mount";
 import { CHECK_COMMAND, gapIn, mergeParts, type Part, partsOf } from "./check";
+import { helperFace } from "./faces";
 import { PROGRESS_COMMAND } from "./progress";
 import type { TurnWatch } from "./progress-board";
 import type { Avoid, Box } from "./said";
@@ -124,6 +125,7 @@ export function mountTurns(
       openConversation: (url) => void ctx.bridge.studio?.open(url),
     },
     announce,
+    (row) => helperFace(ctx.store.get(), row),
   );
   const work = (rows: ReturnType<typeof handed>) => {
     card.work(rows);

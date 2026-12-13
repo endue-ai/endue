@@ -240,6 +240,8 @@ export class TurnModel {
     else if (open) row.state = this.outcome ? "failed" : "working";
     else if (calls.length === 0) row.state = this.outcome ? "stopped" : "waiting";
     else row.state = failed ? "failed" : "done";
+    // A failed row names the command that failed: a later call to the same app may be another one.
+    if (row.state === "failed" && failed?.title) row.title = failed.title;
     return row;
   }
 }

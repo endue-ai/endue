@@ -42,6 +42,22 @@ describe("the turn's rows", () => {
     expect(turn.counts()).toEqual({ over: 2, total: 2, failed: 0, steps: 3 });
   });
 
+  it("a_failed_row_names_the_command_that_failed_not_its_latest", () => {
+    const turn = new TurnModel("Ask the agents again", 0);
+    const hand = call("c1", "desk.eris.delegate", "desk", "Hand work over");
+    const look = call("c2", "desk.eris.helpers", "desk", "Show Eris's agents");
+    turn.step(hand.out, 0);
+    turn.step(hand.back(false, "Task batch-4-1 is still on this work."), 10);
+    turn.step(look.out, 20);
+    turn.step(look.back(), 30);
+    const [row] = turn.rows();
+    expect([row?.state, row?.title, row?.message]).toEqual([
+      "failed",
+      "Hand work over",
+      "Task batch-4-1 is still on this work.",
+    ]);
+  });
+
   it("a_desk_command_that_names_a_window_is_that_windows_row", () => {
     const turn = new TurnModel("Put the notes beside the calendar", 0);
     const files = call("c0", "endue.files.list", "endue.files");

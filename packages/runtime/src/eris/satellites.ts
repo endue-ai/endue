@@ -4,7 +4,6 @@ import type { LocalAgentRun } from "@endue-ai/bridge";
 export { workingIds as workingMoons } from "./fleet";
 
 const TAU = 2 * Math.PI;
-const GOLDEN_ANGLE = Math.PI * (3 - Math.sqrt(5));
 const HOME = 0.65;
 
 export function fleetOf(
@@ -42,23 +41,35 @@ export class Slots {
   }
 }
 
-/** Project each orbital plane through the same camera. Positive depth is in front of the shell. */
-export function helperPose({ slot, since }: Moon, now: number, reduced: boolean) {
-  const node = -0.36 + slot * GOLDEN_ANGLE;
-  const tilt = ((68 + ((slot * 7) % 15)) * Math.PI) / 180;
-  const phase = reduced
-    ? 0
-    : 0.82 + slot * GOLDEN_ANGLE - (TAU * (now - since)) / (4800 + (slot % 3) * 320);
-  const radius = 63 + (slot % 3) * 2;
-  const u = radius * Math.cos(phase);
-  const v = radius * Math.sin(phase) * Math.cos(tilt);
-  const z = radius * Math.sin(phase) * Math.sin(tilt);
-  const scale = 350 / (350 - z);
+/** The stations' angles in degrees, 0 to her right and growing downward, in the order they fill. */
+const STATIONS = [0, 180, -28, 208, 28, 152, -56, 236, 56, 124];
+
+/** How long the faces beside her take to go once round her. */
+export const ORBIT_MS = 60_000;
+/** Her faces' orbit, seen tilted: wide across, shallow up and down, with a wider one past ten. */
+const RINGS = [
+  { rx: 190, ry: 64 },
+  { rx: 236, ry: 84 },
+];
+
+/**
+ * Where a sub-agent's face is while it works with her and is on screen nowhere else: on a wide,
+ * slow orbit round her, seen tilted, so it runs beside her rather than over her card or past the
+ * edge she sits at, and the thread between them shows (`moon-flow.ts`). Below her it passes in
+ * front of her, a little larger; above her, behind her, smaller and dimmer. The faces keep their
+ * places on it, right first then left, a step further round each time, and all go round together.
+ * Reduced motion holds them at their places.
+ */
+export function stationPose({ slot }: Moon, now: number, reduced: boolean) {
+  const turn = reduced ? 0 : (TAU * now) / ORBIT_MS;
+  const angle = (STATIONS[slot % STATIONS.length] ?? 0) * (Math.PI / 180) + turn;
+  const ring = RINGS[slot < STATIONS.length ? 0 : 1] ?? { rx: 190, ry: 64 };
+  const depth = Math.sin(angle);
   return {
-    x: scale * (u * Math.cos(node) - v * Math.sin(node)),
-    y: scale * (u * Math.sin(node) + v * Math.cos(node)),
-    z,
-    scale,
+    x: ring.rx * Math.cos(angle),
+    y: ring.ry * depth,
+    z: 40 * depth,
+    scale: 1 + 0.12 * depth,
   };
 }
 

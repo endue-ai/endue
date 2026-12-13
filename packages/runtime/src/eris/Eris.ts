@@ -22,6 +22,8 @@ import { doingOf, labelOf, poseOf, watchWaiting } from "./label";
 import { warmVoice } from "./local-voice";
 import { mindOf } from "./mind";
 import { defineModelCommands } from "./model";
+import { Flows } from "./moon-flow";
+import { toWindows } from "./moon-windows";
 import { mountProgress } from "./progress-mount";
 import { atWork, Pace, pillOf, placeOf, Rest, roomOf, showRest, watchCard } from "./rest";
 import { SoulText } from "./SoulText";
@@ -62,6 +64,7 @@ export function mountEris(
   layout: () => { x: number; y: number } | null,
 ): ErisHandle {
   const scene = createScene(ctx.store.get().eris.state, ctx.ticker.now());
+  const flows = new Flows();
   scene.body.append(mindOf(document));
   const soul = new SoulText({
     style: () => ctx.store.get().eris.soul,
@@ -265,7 +268,7 @@ export function mountEris(
     const shown = soul.visible(now);
     const words = shown || said.kept() !== "";
     const work = { state, phase: talk.phase, words, dragging: dragging !== null };
-    const helpers = moonsOf(s);
+    const helpers = toWindows(ctx, root, position(), flows.update(moonsOf(s), now));
     const resting = rest.resting(
       layout() !== null,
       pill() !== null,
