@@ -28,6 +28,8 @@ pub struct BrainOptions {
     pub give_up: Duration,
     /// What brain.status names while the brain answers.
     pub mode: BrainMode,
+    /// The connection the brain is, when the person added it (ADR 0712).
+    pub connection: Option<String>,
 }
 
 impl Default for BrainOptions {
@@ -40,6 +42,7 @@ impl Default for BrainOptions {
             max_retry: Duration::from_secs(15),
             give_up: Duration::from_secs(20),
             mode: BrainMode::Cloud,
+            connection: None,
         }
     }
 }

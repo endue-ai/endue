@@ -52,6 +52,7 @@
   "shell.echo": "Echo",
   "shell.claude": "Claude Code",
   "shell.codex": "Codex",
+  "shell.custom": "Connection",
   "shell.brainFallback": "The brain you chose can't be reached, so the one on this computer is answering.",
   "shell.change": "Change",
   "shell.calendar": "Calendar",

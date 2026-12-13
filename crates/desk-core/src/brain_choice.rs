@@ -1,10 +1,13 @@
 //! The brains a desk chooses from (ADR 0094): endue AI, the local brain on Ollama,
-//! examples/brain-echo and the person's own Claude Code (ADR 0109) and Codex. The runtime's own setting `brain.use` picks one for every turn (init.yaml:
-//! `desk.brain.use`), `brain.model` names the local model and `brain.claude-model` Claude Code's
-//! (ADR 0296; empty: Claude Code's own). A remote brain that cannot be reached
-//! hands its turns to the next of endue, Codex, Claude Code and the local brain that can answer
-//! (FALLBACK_ORDER); a local choice never reaches out. Each brain keeps its
-//! sessions in a file of its own, and they share turn numbers so turn ids never repeat.
+//! examples/brain-echo, the person's own Claude Code (ADR 0109) and Codex, and the connections the
+//! person added (ADR 0712). The runtime's settings (brain_roles.rs) pick the talk brain of every
+//! turn (`brain.use`, init.yaml: `desk.brain.use`), the work brain, the order to try and whether
+//! only brains on this computer answer; `brain.model` names the local model and
+//! `brain.claude-model` Claude Code's (ADR 0296; empty: Claude Code's own). A brain that cannot
+//! answer hands its turn to the work brain, the person's order, then the next of endue, Codex,
+//! Claude Code and the local brain that can (FALLBACK_ORDER); a brain on this computer never reaches
+//! out. Each brain keeps its sessions in a file of its own, and they share turn numbers so turn ids
+//! never repeat.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -12,11 +15,12 @@ use std::sync::atomic::{AtomicBool, AtomicU64};
 use std::sync::{Arc, Mutex, MutexGuard, OnceLock, Weak};
 
 use desk_brain::Brain;
-use desk_bridge::BrainName;
+use desk_bridge::{BrainConnection, BrainConnectionsCheckResult, BrainFoundServer, BrainName};
+use desk_sys::keychain::Keychain;
 
+use crate::brain_roles::{BrainRef, Connection, Roles};
 use crate::conversation::{BrainMode, BrainOptions, Conversation, Fallback, Tools};
 use crate::events::EventBus;
-use crate::handler::Core;
 
 /// The order a turn goes down when its brain cannot answer: the person's endue AI, then their own
 /// Codex, their own Claude Code, then a model on this computer.
@@ -30,14 +34,26 @@ pub const FALLBACK_ORDER: [BrainName; 4] = [
 /// The local model when the runtime's `brain.model` names none: any chat model the server holds
 /// (desk-brain-local's `ANY_MODEL`), never one it does not.
 pub const DEFAULT_LOCAL_MODEL: &str = "any";
-/// The runtime's settings that choose the brain: the owner and the keys.
-const OWNER: &str = "desk";
-const USE: &str = "brain.use";
-const MODEL: &str = "brain.model";
-const CLAUDE_MODEL: &str = "brain.claude-model";
 
 /// Makes the local brain for a model (the app: `LocalBrain` on Ollama).
 pub type LocalBrains = Arc<dyn Fn(&str) -> Result<Arc<dyn Brain>, String> + Send + Sync>;
+
+/// What makes brains of the connections the person adds (ADR 0712; the app: desk-brain-local's
+/// `OpenAiCompatible`). `key` names the connection's key in the keychain (`brain/<key>`), read
+/// by the brain for each request; the core never hands a key over.
+pub trait BrainConnections: Send + Sync {
+    /// The brain of `connection`.
+    fn make(
+        &self,
+        connection: &BrainConnection,
+        key: Option<&str>,
+    ) -> Result<Arc<dyn Brain>, String>;
+    /// Whether it answers, which models it lists and whether its model calls a tool when asked.
+    fn check(&self, connection: &BrainConnection, key: Option<&str>)
+    -> BrainConnectionsCheckResult;
+    /// The servers on this computer at their usual ports.
+    fn found(&self) -> Vec<BrainFoundServer>;
+}
 
 /// The brains a desk can choose from. Any may be missing; a choice the desk does not have goes to
 /// the first it has, in the order endue, echo, local.
@@ -49,7 +65,9 @@ pub struct Brains {
     codex: Option<Arc<dyn Brain>>,
     claude_models: Option<LocalBrains>,
     local: Option<LocalBrains>,
-    folder: Option<PathBuf>,
+    pub(crate) connections: Option<Arc<dyn BrainConnections>>,
+    pub(crate) keychain: Option<Arc<dyn Keychain>>,
+    pub(crate) folder: Option<PathBuf>,
     options: BrainOptions,
 }
 
@@ -99,6 +117,19 @@ impl Brains {
         self
     }
 
+    /// Make brains of the connections the person adds (ADR 0712).
+    pub fn with_connections(mut self, connections: Arc<dyn BrainConnections>) -> Self {
+        self.connections = Some(connections);
+        self
+    }
+
+    /// Keep the connections' keys in `keychain`, as `brain/<id>`. Without one, a key given to
+    /// brain.connections.set is refused.
+    pub fn with_keychain(mut self, keychain: Option<Arc<dyn Keychain>>) -> Self {
+        self.keychain = keychain;
+        self
+    }
+
     /// Keep each brain's sessions in `folder`: `brain.json` (endue), `brain-echo.json`,
     /// `brain-claude.json` and `brain-local-<model>.json`. Without it they last until the core goes.
     pub fn with_folder(mut self, folder: impl Into<PathBuf>) -> Self {
@@ -119,6 +150,7 @@ impl Brains {
             BrainName::Claude => self.claude.is_some(),
             BrainName::Codex => self.codex.is_some(),
             BrainName::Local => self.local.is_some(),
+            BrainName::Custom => self.connections.is_some(),
         }
     }
 }
@@ -139,27 +171,48 @@ pub(crate) struct BrainChoice {
     turns: Arc<AtomicU64>,
     asks: Arc<AtomicU64>,
     tools: OnceLock<Weak<dyn Tools>>,
+    /// What the settings named that Eris cannot use, each said once (brain_roles.rs).
+    pub(crate) told: Mutex<std::collections::BTreeSet<String>>,
+    /// The way back for the brain settings (brain_history.rs).
+    pub(crate) history: Mutex<crate::brain_history::BrainHistory>,
 }
 
 impl BrainChoice {
-    fn pick(&self, chosen: BrainName, model: &str, claude_model: &str) -> Option<Picked> {
-        let name = [chosen, BrainName::Endue, BrainName::Echo]
+    pub(crate) fn new(brains: Brains, events: EventBus) -> Self {
+        Self {
+            brains,
+            events,
+            made: Mutex::default(),
+            said: Arc::default(),
+            turns: Arc::default(),
+            asks: Arc::default(),
+            tools: OnceLock::new(),
+            told: Mutex::default(),
+            history: Mutex::default(),
+        }
+    }
+
+    pub(crate) fn brains(&self) -> &Brains {
+        &self.brains
+    }
+
+    /// The talk brain's conversation now, and the chain after it (`roles`, brain_roles.rs).
+    pub(crate) fn pick(&self, roles: &Roles, model: &str, claude_model: &str) -> Option<Picked> {
+        let (first, conversation) = roles.first().into_iter().find_map(|brain| {
+            let made = match &brain {
+                BrainRef::Named(BrainName::Claude)
+                    if !claude_model.is_empty() && self.brains.claude_models.is_some() =>
+                {
+                    self.claude_with(claude_model)
+                }
+                _ => self.made(&brain, roles, model),
+            };
+            made.map(|made| (brain, made))
+        })?;
+        let chain: Vec<_> = roles
+            .chain(&first)
             .into_iter()
-            .chain(FALLBACK_ORDER)
-            .find(|name| self.brains.has(*name))?;
-        let conversation = match name {
-            BrainName::Claude
-                if !claude_model.is_empty() && self.brains.claude_models.is_some() =>
-            {
-                self.claude_with(claude_model)?
-            }
-            _ => self.conversation(name, model)?,
-        };
-        let chain: Vec<_> = FALLBACK_ORDER
-            .into_iter()
-            .filter(|_| name != BrainName::Local)
-            .filter(|next| *next != name && self.brains.has(*next))
-            .filter_map(|next| Some((next, self.conversation(next, model)?)))
+            .filter_map(|next| Some((next.name(), self.made(&next, roles, model)?)))
             .collect();
         let fallback = (!chain.is_empty()).then(|| Fallback {
             chain,
@@ -169,8 +222,43 @@ impl BrainChoice {
         Some(Picked {
             conversation,
             fallback,
-            chosen: Some(name),
+            chosen: Some(first.name()),
         })
+    }
+
+    /// The conversation with `brain`: one of the desk's own, or a connection `roles` holds.
+    fn made(&self, brain: &BrainRef, roles: &Roles, model: &str) -> Option<Arc<Conversation>> {
+        match brain {
+            BrainRef::Named(BrainName::Custom) => None,
+            BrainRef::Named(name) => self
+                .brains
+                .has(*name)
+                .then(|| self.conversation(*name, model))?,
+            BrainRef::Connection(id) => self.connection(roles.connections.get(id)?),
+        }
+    }
+
+    /// The conversation with `connection`, made again when what it says changes. Its sessions
+    /// stay in one file by id; it is on this computer when its address is.
+    fn connection(&self, connection: &Connection) -> Option<Arc<Conversation>> {
+        let made = self.brains.connections.as_ref()?;
+        let id = connection.info.id.clone();
+        let key = format!("connection:{id}:{}", connection.to_value());
+        if let Some(made) = self.lock().get(&key) {
+            return Some(Arc::clone(made));
+        }
+        let brain = made
+            .make(&connection.info, connection.key.as_deref())
+            .ok()?;
+        let mode = if connection.on_this_computer() {
+            BrainMode::Local {
+                model: connection.info.model.clone(),
+            }
+        } else {
+            BrainMode::Cloud
+        };
+        let file = format!("brain-connection-{id}.json");
+        Some(self.keep(key, file, (mode, Some(id)), brain))
     }
 
     /// The conversation with `name`, made the first time it is asked for.
@@ -203,6 +291,8 @@ impl BrainChoice {
                     model: model.to_owned(),
                 },
             ),
+            // A connection is made by its id (`connection`), never by name alone.
+            BrainName::Custom => return None,
         };
         if let Some(made) = self.lock().get(&key) {
             return Some(Arc::clone(made));
@@ -213,8 +303,9 @@ impl BrainChoice {
             BrainName::Claude => self.brains.claude.clone()?,
             BrainName::Codex => self.brains.codex.clone()?,
             BrainName::Local => (self.brains.local.as_ref()?)(model).ok()?,
+            BrainName::Custom => return None,
         };
-        Some(self.keep(key, file, mode, brain))
+        Some(self.keep(key, file, (mode, None), brain))
     }
 
     /// The conversation with Claude Code on `model`, made the first time it is asked for.
@@ -225,20 +316,22 @@ impl BrainChoice {
         }
         let brain = (self.brains.claude_models.as_ref()?)(model).ok()?;
         let file = format!("brain-claude-{}.json", file_safe(model));
-        Some(self.keep(key, file, BrainMode::Cloud, brain))
+        Some(self.keep(key, file, (BrainMode::Cloud, None), brain))
     }
 
-    /// A conversation with `brain`, its sessions in `file`, kept under `key` (the first one made wins).
+    /// A conversation with `brain`, its sessions in `file`, kept under `key` (the first one made
+    /// wins); `mode` is what brain.status names, with the connection it talks to.
     fn keep(
         &self,
         key: String,
         file: String,
-        mode: BrainMode,
+        (mode, connection): (BrainMode, Option<String>),
         brain: Arc<dyn Brain>,
     ) -> Arc<Conversation> {
         let options = BrainOptions {
             state_file: self.brains.folder.as_ref().map(|folder| folder.join(file)),
             mode,
+            connection,
             ..self.brains.options.clone()
         };
         let events = self.events.clone();
@@ -251,7 +344,7 @@ impl BrainChoice {
         Arc::clone(all.entry(key).or_insert(made))
     }
 
-    fn route(&self, tools: Weak<dyn Tools>) {
+    pub(crate) fn route(&self, tools: Weak<dyn Tools>) {
         if self.tools.set(tools.clone()).is_ok() {
             for made in self.lock().values() {
                 made.route(tools.clone());
@@ -275,62 +368,4 @@ fn file_safe(model: &str) -> String {
             _ => '_',
         })
         .collect()
-}
-
-impl Core {
-    /// Let the runtime's setting choose Eris's brain among `brains` for every turn (ADR 0094).
-    pub fn with_brains(mut self, brains: Brains) -> Self {
-        for file in [
-            "brain.json",
-            "brain-echo.json",
-            "brain-claude.json",
-            "brain-codex.json",
-        ] {
-            if let Some(folder) = &brains.folder {
-                self.screen_state(&folder.join(file), crate::sessions::readable);
-            }
-        }
-        self.choice = Some(Arc::new(BrainChoice {
-            brains,
-            events: self.events().clone(),
-            made: Mutex::default(),
-            said: Arc::default(),
-            turns: Arc::default(),
-            asks: Arc::default(),
-            tools: OnceLock::new(),
-        }));
-        self
-    }
-
-    /// The conversation a turn goes to now: the desk's one brain, or the one the setting chooses.
-    pub(crate) fn talking(&self) -> Option<Picked> {
-        if let Some(conversation) = &self.conversation {
-            return Some(Picked {
-                conversation: Arc::clone(conversation),
-                fallback: None,
-                chosen: None,
-            });
-        }
-        let chosen = self
-            .setting_in_force(OWNER, USE)
-            .and_then(|value| serde_json::from_value(value).ok())
-            .unwrap_or(BrainName::Endue);
-        let model = self
-            .setting_in_force(OWNER, MODEL)
-            .and_then(|value| value.as_str().map(str::trim).map(str::to_owned))
-            .filter(|model| !model.is_empty())
-            .unwrap_or_else(|| DEFAULT_LOCAL_MODEL.to_owned());
-        let claude_model = self
-            .setting_in_force(OWNER, CLAUDE_MODEL)
-            .and_then(|value| value.as_str().map(str::trim).map(str::to_owned))
-            .unwrap_or_default();
-        self.choice.as_ref()?.pick(chosen, &model, &claude_model)
-    }
-
-    /// Route the brains' tool calls through this core (agent_tools.rs).
-    pub(crate) fn route_choice(&self, tools: Weak<dyn Tools>) {
-        if let Some(choice) = &self.choice {
-            choice.route(tools);
-        }
-    }
 }

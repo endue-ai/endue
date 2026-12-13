@@ -72,6 +72,11 @@ impl Core {
             let message = format!("{caller}.{}: {reason}", params.key);
             return Err(error(ErrorCode::InvalidValue, message));
         }
+        // A change of Eris's brains keeps what was set before, for brain.revert (ADR 0712).
+        let brains = caller == "desk" && params.key.starts_with("brain.");
+        if brains && self.set_values().get(caller, &params.key).as_ref() != Some(&params.value) {
+            self.keep_brain_settings();
+        }
         self.set_values()
             .set(caller, &params.key, params.value.clone())
             .map_err(|message| error(ErrorCode::InvalidParams, message))?;
@@ -192,7 +197,7 @@ impl Core {
     }
 
     /// `settings.changed` for the owner and the subscribers whose settings:read grant covers it.
-    fn settings_changed(&self, setting: Setting) {
+    pub(crate) fn settings_changed(&self, setting: Setting) {
         let target = format!("{}/{}", setting.owner, setting.key);
         let scope = Permission::SettingsRead(settings_read(vec![target.clone()]));
         let subscribed = self.recipients(EventName::SettingsChanged, Vec::new());

@@ -117,6 +117,7 @@ const NAMES: Record<BrainName, string> = {
   codex: "Codex",
   local: "the local brain",
   echo: "the echo brain",
+  custom: "a connection",
 };
 
 /** "Claude Code (sonnet)", "the local brain (qwen2.5)", "endue AI". */

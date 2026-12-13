@@ -52,6 +52,7 @@
   "shell.echo": "Écho",
   "shell.claude": "Claude Code",
   "shell.codex": "Codex",
+  "shell.custom": "Connexion",
   "shell.brainFallback": "Le cerveau choisi est injoignable : celui de cet ordinateur répond à sa place.",
   "shell.change": "Modifier",
   "shell.calendar": "Calendrier",

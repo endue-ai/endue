@@ -68,12 +68,14 @@ function permissionOf(scope: string): { permission: Permission; reason: string }
 /** The runtime's BrainStatus from the core's: credits the brain does not report count as none. */
 function statusOf(status: BrainStatusResult): BrainStatus {
   if (status.mode !== "cloud") return status;
-  const { credits, brain, answering } = status;
+  const { credits, brain, connection, answering, answeringConnection } = status;
   return {
     mode: "cloud",
     credits: credits ?? 0,
     ...(brain ? { brain } : {}),
+    ...(connection ? { connection } : {}),
     ...(answering ? { answering } : {}),
+    ...(answeringConnection ? { answeringConnection } : {}),
   };
 }
 
