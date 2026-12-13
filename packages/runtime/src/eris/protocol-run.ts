@@ -5,7 +5,7 @@
  * halt (JV-10); a failed step stops it unless it may go on; a step that sends, pays, publishes or
  * deletes asks through her questions with the number first (ADR 0621). She says each step as it
  * starts and how the run ended, and her progress board follows the run for "how far along?" (ADR
- * 0670). A failure undoes nothing; the person's "되돌려" after a run takes it back as one (#1395).
+ * 0670). A failure undoes nothing; the person's "되돌려" after a run takes it back as one (issue 1395).
  * A teaching line ("작업 모드라고 하면 …") is read back and asked about before it is kept, and
  * refused when the phrase clashes with a built-in command, a shortcut phrase or a routine's name,
  * unless the person says theirs wins.
@@ -143,7 +143,7 @@ export function mountProtocols(ctx: Ctx, core: Pick<BridgeClient, "onEvent" | "c
 
   /**
    * Run `p`, followed on her progress board so "how far along?" names its count (ADR 0670), and
-   * kept with the requests it made so "되돌려" takes the run back as one (#1395).
+   * kept with the requests it made so "되돌려" takes the run back as one (issue 1395).
    */
   const run = async (p: Protocol) => {
     runs += 1;

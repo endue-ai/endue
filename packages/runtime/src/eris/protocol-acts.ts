@@ -1,5 +1,5 @@
 /**
- * A protocol run's requests on her ledger (#1395; ADR 0655, ADR 0622). Each line step of a run is a
+ * A protocol run's requests on her ledger (issue 1395; ADR 0655, ADR 0622). Each line step of a run is a
  * turn of hers and each routine step a routine run, so each makes a request of its own; this keeps
  * which of her newest requests (brain.acts) one run made, so "되돌려" takes them back as one
  * (brain.undo `requests`), "다시 해" does them again in the order they ran, and "방금 뭐 했어?" lists

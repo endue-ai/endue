@@ -3,7 +3,7 @@
  * request as one group (brain.undo) and says what she undid and, by name, what cannot be undone;
  * `desk.eris.redo` does it again; `desk.eris.acts` says what she did for her last request and which
  * acts can be undone (brain.acts). A protocol run's requests, while still her newest, are one
- * (#1395). Typed on the talk line, spoken to her or run from Search Desk, with or without a brain.
+ * (issue 1395). Typed on the talk line, spoken to her or run from Search Desk, with or without a brain.
  * `{ quiet: true }` returns the line without saying it, for her voice turn.
  * An undo that took something back counts as `request.undone` (ADR 0665).
  */
@@ -66,7 +66,7 @@ const marked = (lang: Language, act: BrainAct) =>
 
 /**
  * What she did for her last request, and which acts can be undone; for a protocol run still on top
- * (`run`), every act of its requests in the order they ran, under its phrase (#1395).
+ * (`run`), every act of its requests in the order they ran, under its phrase (issue 1395).
  */
 export function actsLine(lang: Language, result: BrainActsResult, run?: RunActs): string {
   const last = result.requests[0];
@@ -120,7 +120,7 @@ export function mountUndo(ctx: Ctx, core: Core, options: UndoOptions = {}): () =
     aloud(line, lang());
   };
 
-  /** The last protocol run, while its requests are still her newest (#1395). */
+  /** The last protocol run, while its requests are still her newest (issue 1395). */
   const runOnTop = async (): Promise<{ run?: RunActs; listed?: BrainActsResult }> => {
     const run = keptRun(store);
     if (!run) return {};
