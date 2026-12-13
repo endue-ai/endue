@@ -12,9 +12,8 @@ system's roots (`ureq`, as desk-sys). endue AI gets the signed-in endue ID token
   request, none while it answers `None`), `base_url()`; implements `desk_brain::Brain`.
   Connection failures and broken streams are `BrainFailure::Unreachable`; error bodies become
   `BrainFailure::Refused`.
-- `http`: the transport, desk-brain-local's for OpenAI-compatible servers too. `Endpoint::parse` (http
-  or https), `is_loopback`, `send(endpoint, token, method, path, body)`,
-  `Response::{json, text, events, is_event_stream}`. One request per connection, chunked or sized
+- `http`: the transport. `Endpoint::parse` (http or https), `send(endpoint, token, method, path,
+  body)`, `Response::{json, events, is_event_stream}`. One request per connection, chunked or sized
   bodies, Server-Sent Events; https goes through `tls.rs`.
 
 ## Testing
