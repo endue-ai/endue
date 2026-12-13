@@ -1,0 +1,22 @@
+{
+  "target": "BridgeRequest",
+  "description": "a key given is never empty",
+  "instance": {
+    "id": 48,
+    "method": "brain.connections.set",
+    "params": {
+      "scope": {
+        "permission": "brain:converse"
+      },
+      "connection": {
+        "id": "lab",
+        "kind": "openai-compatible",
+        "name": "LM Studio",
+        "url": "http://127.0.0.1:1234/v1",
+        "model": "qwen3-30b-a3b",
+        "window": 32768
+      },
+      "key": ""
+    }
+  }
+}
