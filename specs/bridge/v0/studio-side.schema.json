@@ -1,0 +1,73 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://endue.ai/specs/bridge/v0/studio-side.schema.json",
+  "title": "endue bridge v0: an endue AI agent's side, as endue.ai's sidebar",
+  "description": "What the side of an agent's window changes on endue AI, as endue.ai's sidebar does (ADR 0741): a topic made by its name (studio.topics.create), and a conversation pinned or put away (studio.conversations.update). Its sections are read with studio.conversations.list's section. Only the shell changes them, as the person's own act in the window.",
+  "$defs": {
+    "StudioTopicsCreateRequest": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "studio.topics.create" },
+        "params": { "$ref": "#/$defs/StudioTopicsCreateParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioTopicsCreateParams": {
+      "description": "Parameters of studio.topics.create: a topic for the agent, by its name; endue AI makes its main conversation and picks its icon.",
+      "type": "object",
+      "properties": {
+        "agentId": { "$ref": "studio.schema.json#/$defs/StudioAgentId" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["agentId", "name", "scope"],
+      "additionalProperties": false
+    },
+    "StudioTopicsCreateResult": {
+      "description": "Result of studio.topics.create: the new topic.",
+      "type": "object",
+      "properties": {
+        "topic": { "$ref": "studio.schema.json#/$defs/StudioTopic" }
+      },
+      "required": ["topic"],
+      "additionalProperties": false
+    },
+    "StudioConversationsUpdateRequest": {
+      "type": "object",
+      "properties": {
+        "id": { "$ref": "bridge.schema.json#/$defs/RequestId" },
+        "method": { "const": "studio.conversations.update" },
+        "params": { "$ref": "#/$defs/StudioConversationsUpdateParams" }
+      },
+      "required": ["id", "method", "params"],
+      "additionalProperties": false
+    },
+    "StudioConversationsUpdateParams": {
+      "description": "Parameters of studio.conversations.update: pin or unpin a conversation, or put it away or bring it back; exactly one of pinned and archived.",
+      "type": "object",
+      "properties": {
+        "conversationId": { "$ref": "studio.schema.json#/$defs/StudioAgentId" },
+        "pinned": { "type": "boolean" },
+        "archived": { "type": "boolean" },
+        "scope": {
+          "$ref": "../../app/v0/permission.schema.json#/$defs/StudioManagePermission"
+        }
+      },
+      "required": ["conversationId", "scope"],
+      "additionalProperties": false
+    },
+    "StudioConversationsUpdateResult": {
+      "description": "Result of studio.conversations.update.",
+      "type": "object",
+      "properties": {
+        "updated": { "type": "boolean" }
+      },
+      "required": ["updated"],
+      "additionalProperties": false
+    }
+  }
+}

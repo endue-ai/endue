@@ -149,6 +149,19 @@ impl Platform {
         Ok(level_of(&wire.approval_level).or(Some(level)))
     }
 
+    /// Pin or unpin the conversation, as endue.ai's row menu does.
+    pub fn pin_conversation(&self, conversation_id: &str, pinned: bool) -> Result<()> {
+        let path = format!("/api/v1/ai/conversations/{}", encode(conversation_id));
+        self.send(Method::Patch, &path, Some(&json!({ "pinned": pinned })))
+    }
+
+    /// Put the conversation away (archived) or bring it back (active), as endue.ai's row menu does.
+    pub fn archive_conversation(&self, conversation_id: &str, archived: bool) -> Result<()> {
+        let path = format!("/api/v1/ai/conversations/{}", encode(conversation_id));
+        let status = if archived { "archived" } else { "active" };
+        self.send(Method::Patch, &path, Some(&json!({ "status": status })))
+    }
+
     /// Mark the conversation read up to now; when it was read before, and its approval level.
     pub fn read_conversation(&self, conversation_id: &str) -> Result<ConversationState> {
         let path = format!("/api/v1/ai/conversations/{}", encode(conversation_id));

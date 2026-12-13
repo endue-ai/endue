@@ -3,10 +3,11 @@ import { join } from "node:path";
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { DESK, openShell, step } from "./shell-helpers";
 
-// The side of an agent's window (ADR 0411, FT-07): Home and Chat tabs; on Chat the agent's topics,
-// one unfolding to its threads, a thread opening in the thread; on Home the routines and outputs
-// rows, each showing its list in the thread's place. The side holds at 200 px, in dark and light
-// with high contrast.
+// The side of an agent's window as endue.ai's sidebar (ADR 0411, FT-07, ADR 0741): the Routines and
+// Outputs tiles, each showing its list in the thread's place; the Chat, Channels and Resources tabs;
+// on Chat the agent's topics, one unfolding to its threads, a thread opening in the thread, a topic
+// named in place, and a row pinned from its menu; on Channels what came in from outside. The side
+// holds at 200 px, in dark and light with high contrast.
 test.use({ viewport: DESK });
 
 const MISO = "ag_sample0000000000000000001";
@@ -34,8 +35,14 @@ const theme = (page: Page, mode: string) =>
 test("the side's tabs, a topic's threads, and the routines and outputs lists", async ({ page }) => {
   const view = await openMiso(page);
   const side = view.locator(".thread-side");
-  await expect(side.locator("[data-side-tab]")).toHaveText(["Home", "Chat"]);
+  await expect(side.locator("[data-side-tab]")).toHaveText(["Chat", "Channels", "Resources"]);
   await expect(side.locator("[data-side-tab=chat]")).toHaveAttribute("aria-selected", "true");
+  await expect(side.locator("[data-section=running] .thread-side-title")).toHaveText([
+    "Move Friday's dentist",
+  ]);
+  await expect(side.locator("[data-section=pinned] .thread-side-title")).toHaveText([
+    "Trip to Lisbon",
+  ]);
   await expect(side.locator(".thread-topic .thread-side-title")).toHaveText([
     "# launch-plan",
     "# weekly-review",
@@ -56,10 +63,9 @@ test("the side's tabs, a topic's threads, and the routines and outputs lists", a
     await shot(view, `1-chat-topic-unfolded-${scheme}`);
   }
 
-  // Home: two rows with their counts, each showing its list in the thread's place.
-  await side.locator("[data-side-tab=home]").click();
+  // The tiles: their counts, each showing its list in the thread's place.
   await expect(side.locator("[data-panel] .thread-side-title")).toHaveText(["Routines", "Outputs"]);
-  await expect(side.locator("[data-count=routines]")).toHaveText("3");
+  await expect(side.locator("[data-count=routines]")).toHaveText("2");
   await expect(side.locator("[data-count=outputs]")).toHaveText("4");
   await side.locator("[data-panel=routines]").click();
   const panel = view.locator(".thread-panel");
@@ -72,13 +78,64 @@ test("the side's tabs, a topic's threads, and the routines and outputs lists", a
   for (const scheme of ["dark", "light"]) {
     await theme(page, scheme);
     await step(page, 200);
-    await shot(view, `2-home-routines-${scheme}`);
+    await shot(view, `2-tile-routines-${scheme}`);
   }
   await side.locator("[data-panel=outputs]").click();
   await expect(panel.locator("[data-list=outputs]")).toContainText("4 made");
-  await shot(view, "3-home-outputs-light");
+  await shot(view, "3-tile-outputs-light");
   await panel.locator("[data-action=panel-back]").click();
   await expect(view.locator(".thread-home")).toBeVisible();
+});
+
+test("a topic named in place, a row pinned from its menu, and the Channels tab", async ({
+  page,
+}) => {
+  const view = await openMiso(page);
+  const side = view.locator(".thread-side");
+  await side.locator("[data-action=add-topic]").click();
+  const name = side.getByRole("textbox", { name: "Topic name" });
+  await expect(name).toBeFocused();
+  await name.fill("Launch week");
+  await name.press("Enter");
+  await expect(side.locator(".thread-topic .thread-side-title").first()).toHaveText(
+    "# Launch week",
+  );
+  await expect(side.locator("[data-form=topic]")).toHaveCount(0);
+
+  const row = side.locator("[data-section=recent] [data-conversation=cnv_sample4]");
+  await row.hover();
+  await side.locator("[data-section=recent] [data-key=recent-row-menu-cnv_sample4]").click();
+  const menu = side.locator(".thread-row-menu");
+  await expect(menu.getByRole("menuitem")).toHaveText(["Pin", "Archive"]);
+  for (const scheme of ["dark", "light"]) {
+    await theme(page, scheme);
+    await step(page, 200);
+    await shot(view, `6-row-menu-${scheme}`);
+  }
+  await menu.getByRole("menuitem", { name: "Pin" }).click();
+  await expect(side.locator("[data-section=pinned] .thread-side-title")).toHaveText([
+    "Sort this week's mail",
+    "Trip to Lisbon",
+  ]);
+
+  await side.locator("[data-side-tab=channels]").click();
+  await expect(side.locator("[data-section=channel-slack] .thread-side-title")).toHaveText([
+    "#sales",
+  ]);
+  await expect(side.locator("[data-section=live] .thread-side-title")).toHaveText([
+    "Visitor from Lisbon",
+  ]);
+  await expect(side.locator("[data-section=mcp] .thread-side-title")).toHaveText([
+    "From an editor",
+  ]);
+  for (const scheme of ["dark", "light"]) {
+    await theme(page, scheme);
+    await step(page, 200);
+    await shot(view, `7-channels-${scheme}`);
+  }
+  await side.locator("[data-side-tab=resources]").click();
+  await expect(side.locator("[data-action=open-studio-resources]")).toBeVisible();
+  await shot(view, "8-resources-light");
 });
 
 test("the side holds at 200 px, in dark and light with high contrast", async ({ page }) => {
@@ -96,20 +153,31 @@ test("the side holds at 200 px, in dark and light with high contrast", async ({ 
   await side.locator("[data-key=topic-tp_launch]").click();
   await expect(side.locator("[data-action=new-thread]")).toBeVisible();
   const fits = () =>
-    side.evaluate((el) => ({
-      width: el.getBoundingClientRect().width,
-      over: el.scrollWidth - el.clientWidth,
-    }));
+    side.evaluate((el) => {
+      const right = el.getBoundingClientRect().right;
+      return {
+        width: el.getBoundingClientRect().width,
+        over: el.scrollWidth - el.clientWidth,
+        // What sticks out, to name it when the side does not hold.
+        wide: [...el.querySelectorAll<HTMLElement>("*")]
+          .filter((c) => c.getBoundingClientRect().right > right + 0.5)
+          .map((c) => c.className || c.tagName)
+          .slice(0, 5)
+          .join(", "),
+      };
+    });
   for (const scheme of ["dark", "light"]) {
     await theme(page, scheme);
     await step(page, 200);
     const box = await fits();
     expect(box.width).toBeGreaterThanOrEqual(199);
-    expect(box.over).toBeLessThanOrEqual(0);
+    expect(box.over, box.wide).toBeLessThanOrEqual(0);
     await shot(view, `4-side-200-chat-${scheme}`);
   }
-  await side.locator("[data-side-tab=home]").click();
-  await expect(side.locator("[data-count=routines]")).toHaveText("3");
-  expect((await fits()).over).toBeLessThanOrEqual(0);
-  await shot(view, "5-side-200-home-light");
+  await expect(side.locator("[data-count=routines]")).toHaveText("2");
+  await side.locator("[data-side-tab=channels]").click();
+  await expect(side.locator("[data-section=live]")).toBeVisible();
+  const channels = await fits();
+  expect(channels.over, channels.wide).toBeLessThanOrEqual(0);
+  await shot(view, "5-side-200-channels-light");
 });

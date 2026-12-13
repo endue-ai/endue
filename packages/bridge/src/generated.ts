@@ -5154,6 +5154,8 @@ export type BridgeRequest =
   | StudioChatAnswerRequest
   | StudioAgentsModelsRequest
   | StudioConversationsApprovalRequest
+  | StudioTopicsCreateRequest
+  | StudioConversationsUpdateRequest
   | StudioConversationsReadRequest
   | StudioWorkAccessRequest
   | StudioWorkListRequest
@@ -11235,6 +11237,43 @@ export interface StudioChatAnswerResult {
   conversationId: StudioAgentId;
 }
 
+export interface StudioTopicsCreateRequest {
+  id: RequestId;
+  method: "studio.topics.create";
+  params: StudioTopicsCreateParams;
+}
+
+/** Parameters of studio.topics.create: a topic for the agent, by its name; endue AI makes its main conversation and picks its icon. */
+export interface StudioTopicsCreateParams {
+  agentId: StudioAgentId;
+  name: string;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.topics.create: the new topic. */
+export interface StudioTopicsCreateResult {
+  topic: StudioTopic;
+}
+
+export interface StudioConversationsUpdateRequest {
+  id: RequestId;
+  method: "studio.conversations.update";
+  params: StudioConversationsUpdateParams;
+}
+
+/** Parameters of studio.conversations.update: pin or unpin a conversation, or put it away or bring it back; exactly one of pinned and archived. */
+export interface StudioConversationsUpdateParams {
+  conversationId: StudioAgentId;
+  pinned?: boolean;
+  archived?: boolean;
+  scope: StudioManagePermission;
+}
+
+/** Result of studio.conversations.update. */
+export interface StudioConversationsUpdateResult {
+  updated: boolean;
+}
+
 /** A space's id on endue AI. */
 export type StudioSpaceId = string;
 
@@ -12605,6 +12644,8 @@ export interface StudioConversation {
   currentTool?: string;
   lastRunErrorCode?: string;
   activity: StudioActivity;
+  source?: StudioConversationSource;
+  channel?: StudioConversationChannel;
   createdAt: string;
   updatedAt: string;
 }
@@ -12616,11 +12657,32 @@ export interface StudioConversationsListRequest {
   params: StudioConversationsListParams;
 }
 
+export type StudioSideSection =
+  | "running"
+  | "pinned"
+  | "recent"
+  | "archived"
+  | "channel"
+  | "live"
+  | "api"
+  | "mcp";
+
+/** Where a conversation came in from: chat (the agent's own), a paired channel, an endue Live visitor, the agent's API, or MCP. */
+export type StudioConversationSource = "chat" | "channel" | "live" | "api" | "mcp";
+
+/** The paired channel a conversation came in from: its provider (slack, discord, ...) and name. */
+export interface StudioConversationChannel {
+  provider: string;
+  name: string;
+}
+
 /** Parameters of studio.conversations.list. page starts at 1; limit is 20 unless given; topicId narrows it to one topic's threads (ADR 0411). */
 export interface StudioConversationsListParams {
   agentId?: StudioAgentId;
   awaitingInput?: boolean;
   running?: boolean;
+  /** One section of an agent's side, as endue.ai's sidebar reads it (with agentId, ADR 0741): running, pinned, recent (outside topics and routines), archived, or what came in from outside: channel, live, api, mcp. */
+  section?: StudioSideSection;
   page?: number;
   limit?: number;
   scope: StudioManagePermission;
@@ -14186,6 +14248,11 @@ export interface BridgeMethodMap {
     params: StudioConversationsApprovalParams;
     result: StudioConversationsApprovalResult;
   };
+  "studio.topics.create": { params: StudioTopicsCreateParams; result: StudioTopicsCreateResult };
+  "studio.conversations.update": {
+    params: StudioConversationsUpdateParams;
+    result: StudioConversationsUpdateResult;
+  };
   "studio.conversations.read": {
     params: StudioConversationsReadParams;
     result: StudioConversationsReadResult;
@@ -14600,6 +14667,8 @@ export const BRIDGE_METHODS = [
   "studio.chat.answer",
   "studio.agents.models",
   "studio.conversations.approval",
+  "studio.topics.create",
+  "studio.conversations.update",
   "studio.conversations.read",
   "studio.work.access",
   "studio.work.list",

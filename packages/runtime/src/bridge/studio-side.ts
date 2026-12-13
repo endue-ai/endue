@@ -1,20 +1,27 @@
 /**
- * The side of an agent's window on the browser stub (ADR 0411, FT-07; fixtures and the dev page,
- * never shipped): the agents' topics, each topic's threads and the agents' routines, as the core's
- * studio.topics.list, studio.routines.list and studio.conversations.list's `topicId` answer. Only
- * what a row shows is held: no routine prompt, webhook address or run history. A test can make a
- * method fail (`failing`) to see each list say so.
+ * The side of an agent's window on the browser stub (ADR 0411, FT-07, ADR 0741; fixtures and the dev
+ * page, never shipped): the agents' topics, each topic's threads, the agents' routines and the
+ * conversations that came in from outside or were put away, as the core's studio.topics.list,
+ * studio.routines.list and studio.conversations.list's `topicId` and `section` answer; a topic made by
+ * its name and a conversation pinned or put away. Only what a row shows is held: no routine prompt,
+ * webhook address or run history. A test can make a method fail (`failing`) to see each list say so.
  */
 import {
   StubError,
   type StubHandlers,
   type StudioConversation,
   type StudioRoutine,
+  type StudioSideSection,
   type StudioTopic,
 } from "@endue-ai/bridge";
 import { sampleAgentId as AG } from "./studio-fixtures";
 
-type SideMethod = "studio.topics.list" | "studio.routines.list" | "studio.conversations.list";
+type SideMethod =
+  | "studio.topics.list"
+  | "studio.topics.create"
+  | "studio.routines.list"
+  | "studio.conversations.list"
+  | "studio.conversations.update";
 
 export interface StudioSide {
   /** Topics by agent id, the most recently active first; tests edit them in place. */
@@ -23,9 +30,14 @@ export interface StudioSide {
   routines: Record<string, StudioRoutine[]>;
   /** The topics' threads (conversations with a `topicId`), apart from the recent ones. */
   threads: StudioConversation[];
+  /** Conversations from outside, pinned or put away, apart from the recent ones. */
+  others: StudioConversation[];
   /** Methods that fail with this message until cleared. */
   failing: Partial<Record<SideMethod, string>>;
-  /** Which lists were read, oldest first: `topics:<agent>`, `threads:<topic>`, `routines:<agent>`. */
+  /**
+   * Which lists were read, oldest first: `topics:<agent>`, `threads:<topic>`, `routines:<agent>`,
+   * `section:<section>`.
+   */
   reads: string[];
 }
 
@@ -55,8 +67,44 @@ function thread(
   };
 }
 
-/** Two topics and three routines for the first sample agent; the others have none. */
+/** A conversation of the first sample agent's that is not among the recent ones. */
+function other(
+  epoch: number,
+  n: number,
+  title: string,
+  ago: number,
+  extra: Partial<StudioConversation>,
+): StudioConversation {
+  return {
+    id: `cnv_other${n}`,
+    agentId: AG(1),
+    title,
+    status: "active",
+    messageCount: 3,
+    lastMessageAt: iso(epoch, ago),
+    lastRunStatus: "completed",
+    activity: "done",
+    createdAt: iso(epoch, ago + 30),
+    updatedAt: iso(epoch, ago),
+    ...extra,
+  };
+}
+
+/**
+ * Two topics, three routines, a pinned and a put-away conversation, and one each from Slack, endue
+ * Live and MCP for the first sample agent; the others have none.
+ */
 export function sampleSide(epoch: number): StudioSide {
+  const others = [
+    other(epoch, 1, "Trip to Lisbon", 300, { pinnedAt: iso(epoch, 290), source: "chat" }),
+    other(epoch, 2, "Old invoices", 9 * 24 * 60, { status: "archived", source: "chat" }),
+    other(epoch, 3, "#sales", 45, {
+      source: "channel",
+      channel: { provider: "slack", name: "#sales" },
+    }),
+    other(epoch, 4, "Visitor from Lisbon", 70, { source: "live" }),
+    other(epoch, 5, "From an editor", 400, { source: "mcp" }),
+  ];
   const threads = [
     thread(epoch, 1, "tp_launch", "Pricing page copy", 20),
     thread(epoch, 2, "tp_launch", "Launch checklist", 95),
@@ -102,17 +150,55 @@ export function sampleSide(epoch: number): StudioSide {
       ],
     },
     threads,
+    others,
     failing: {},
     reads: [],
   };
 }
 
-/** studio.topics.list and studio.routines.list over `side`, behind the stub's gate. */
+/**
+ * studio.topics.list, studio.topics.create, studio.routines.list and studio.conversations.update over
+ * `side` and the recent `conversations`, behind the stub's gate; the last two only for the shell.
+ */
 export function sideHandlers(
   side: StudioSide,
+  conversations: StudioConversation[],
   gate: (caller: string | undefined) => void,
+  at: () => string,
 ): StubHandlers {
+  const shell = (caller: string | undefined) => {
+    gate(caller);
+    if (caller !== "desk") throw new StubError("permission_denied", "only the shell changes this");
+  };
   return {
+    "studio.topics.create": ({ agentId, name }, caller) => {
+      shell(caller);
+      fail(side, "studio.topics.create");
+      const topic: StudioTopic = {
+        id: `tp_made${Object.values(side.topics).flat().length + 1}`,
+        name: name.trim(),
+        threadCount: 0,
+        lastActivityAt: at(),
+      };
+      side.topics[agentId] = [topic, ...(side.topics[agentId] ?? [])];
+      return { topic: structuredClone(topic) };
+    },
+    "studio.conversations.update": ({ conversationId, pinned, archived }, caller) => {
+      shell(caller);
+      if ((pinned === undefined) === (archived === undefined))
+        throw new StubError("invalid_params", "Change one thing at a time: pinned or archived.");
+      fail(side, "studio.conversations.update");
+      const rows = [...conversations, ...side.threads, ...side.others].filter(
+        (c) => c.id === conversationId,
+      );
+      if (!rows.length) throw new StubError("not_found", "no such conversation");
+      for (const c of rows) {
+        if (pinned === true) c.pinnedAt = at();
+        if (pinned === false) delete c.pinnedAt;
+        if (archived !== undefined) c.status = archived ? "archived" : "active";
+      }
+      return { updated: true };
+    },
     "studio.topics.list": ({ agentId }, caller) => {
       gate(caller);
       side.reads.push(`topics:${agentId}`);
@@ -142,6 +228,35 @@ export function topicThreads(
   const known = new Set<string>();
   return [...conversations, ...side.threads]
     .filter((c) => c.topicId === topicId && !known.has(c.id) && known.add(c.id))
+    .sort((a, b) => (b.lastMessageAt ?? b.updatedAt).localeCompare(a.lastMessageAt ?? a.updatedAt));
+}
+
+/** One section of an agent's side, as the core reads it with endue.ai's filters (ADR 0741). */
+export function sectionOf(
+  side: StudioSide,
+  conversations: StudioConversation[],
+  section: StudioSideSection,
+): StudioConversation[] {
+  side.reads.push(`section:${section}`);
+  fail(side, "studio.conversations.list");
+  const known = new Set<string>();
+  const all = [...conversations, ...side.threads, ...side.others].filter(
+    (c) => !known.has(c.id) && known.add(c.id) && c.status !== "deleted",
+  );
+  const live = (c: StudioConversation) => c.status === "active";
+  const from = (c: StudioConversation) => c.source ?? "chat";
+  const match: Record<StudioSideSection, (c: StudioConversation) => boolean> = {
+    running: (c) => live(c) && c.lastRunStatus === "running",
+    pinned: (c) => live(c) && !!c.pinnedAt,
+    recent: (c) => live(c) && !c.topicId,
+    archived: (c) => c.status === "archived",
+    channel: (c) => live(c) && from(c) === "channel",
+    live: (c) => live(c) && from(c) === "live",
+    api: (c) => live(c) && from(c) === "api",
+    mcp: (c) => live(c) && from(c) === "mcp",
+  };
+  return all
+    .filter(match[section])
     .sort((a, b) => (b.lastMessageAt ?? b.updatedAt).localeCompare(a.lastMessageAt ?? a.updatedAt));
 }
 

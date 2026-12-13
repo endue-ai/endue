@@ -205,6 +205,13 @@ function studioShell(
           .conversations,
       routines: async (agentId) =>
         on("studio.routines.list")({ agentId, limit: 50, scope }, "desk"),
+      section: async (agentId, section) =>
+        on("studio.conversations.list")({ agentId, section, limit: 20, scope }, "desk"),
+      createTopic: async (agentId, name) =>
+        (await on("studio.topics.create")({ agentId, name, scope }, "desk")).topic,
+      async update(conversationId, change) {
+        await on("studio.conversations.update")({ conversationId, ...change, scope }, "desk");
+      },
     },
     async open(url) {
       opened.push(url);
@@ -252,6 +259,7 @@ export function browserBridge(options: BrowserBridgeOptions): BrowserBridge {
   const wallNow = () => (options.epoch === undefined ? Date.now() : options.epoch + options.now());
   const thread = threadStub(options.studio?.conversations ?? [], wallNow);
   for (const c of options.studio?.side.threads ?? []) thread.seed(c);
+  for (const c of options.studio?.side.others ?? []) thread.seed(c);
   const turns = turnsOf(options.errand ?? sampleErrand, (text) => wordTimes(text));
 
   return {

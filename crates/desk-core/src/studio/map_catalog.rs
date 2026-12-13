@@ -3,12 +3,14 @@
 
 use desk_bridge::{
     StudioActivity, StudioApplied, StudioCatalogAgent, StudioCatalogRef, StudioConnectorRef,
-    StudioConversation, StudioConversationStatus, StudioPreset, StudioPublisher,
-    StudioPublisherKind, StudioRecommendSource, StudioRecommendation, StudioRecommended,
-    StudioRunStatus, StudioText, StudioUseCase, StudioWarning, StudioWarningStep,
+    StudioConversation, StudioConversationChannel, StudioConversationSource,
+    StudioConversationStatus, StudioPreset, StudioPublisher, StudioPublisherKind,
+    StudioRecommendSource, StudioRecommendation, StudioRecommended, StudioRunStatus, StudioText,
+    StudioUseCase, StudioWarning, StudioWarningStep,
 };
 use desk_platform::wire_catalog::{
-    Applied, CatalogAgent, ConnectorRef, Conversation, L10n, NextSteps, UseWarning,
+    Applied, CatalogAgent, ConnectorRef, Conversation, ConversationSource, L10n, NextSteps,
+    UseWarning,
 };
 
 use super::map::cut;
@@ -158,6 +160,16 @@ pub(crate) fn conversation(c: Conversation) -> StudioConversation {
         _ => StudioConversationStatus::Active,
     };
     let some = |s: Option<String>, max: usize| s.filter(|s| !s.is_empty()).map(|s| cut(&s, max));
+    let source = match c.source() {
+        ConversationSource::Chat => StudioConversationSource::Chat,
+        ConversationSource::Channel => StudioConversationSource::Channel,
+        ConversationSource::Live => StudioConversationSource::Live,
+        ConversationSource::Api => StudioConversationSource::Api,
+        ConversationSource::Mcp => StudioConversationSource::Mcp,
+    };
+    let channel = c
+        .channel()
+        .map(|(provider, name)| StudioConversationChannel { provider, name });
     StudioConversation {
         id: c.id,
         agent_id: c.agent_id,
@@ -179,6 +191,8 @@ pub(crate) fn conversation(c: Conversation) -> StudioConversation {
         ),
         last_run_error_code: some(c.last_run_error_code, 128),
         activity,
+        source: (source != StudioConversationSource::Chat).then_some(source),
+        channel,
         created_at: c.created_at,
         updated_at: c.updated_at,
     }

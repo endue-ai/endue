@@ -379,6 +379,27 @@ fn conversations(state: &State, seen: &Seen) -> Answer {
         })
         .filter(|c| !wants("awaiting_input") || c["awaiting_input"] == true)
         .filter(|c| !wants("running") || c["last_run_status"] == "running")
+        .filter(|c| !wants("pinned") || c["pinned_at"].is_string())
+        .filter(|c| {
+            let status = seen.query.get("status").map_or("active", String::as_str);
+            c["status"] == status
+        })
+        .filter(|c| !seen.query.contains_key("topic") || c["topic_id"].is_null())
+        .filter(|c| {
+            !seen.query.contains_key("exclude_origin") || c["metadata"]["routine_id"].is_null()
+        })
+        .filter(|c| match seen.query.get("source").map(String::as_str) {
+            None => true,
+            Some("channel") => c["metadata"]["channel"].is_object(),
+            Some(source) => {
+                c["metadata"]["source"] == source
+                    && match seen.query.get("via").map(String::as_str) {
+                        Some("mcp") => c["metadata"]["via"] == "mcp",
+                        Some("none") => c["metadata"]["via"].is_null(),
+                        _ => true,
+                    }
+            }
+        })
         .cloned()
         .collect();
     let (page, limit) = (number(seen, "page", 1), number(seen, "limit", 20).min(100));

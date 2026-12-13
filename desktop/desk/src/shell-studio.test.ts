@@ -194,4 +194,44 @@ describe("studio for the shell (ADR 0129)", () => {
       { method: "studio.routines.list", params: { agentId: "ag_1", limit: 50, scope: STUDIO } },
     ]);
   });
+
+  test("the side reads endue.ai's sections, makes a topic and pins a conversation (ADR 0741)", async () => {
+    const { studio, calls } = setup({
+      "studio.conversations.list": () => ({ conversations: [], total: 0, hasMore: false }),
+      "studio.topics.create": ({ name }) => ({ topic: { id: "tp_2", name, threadCount: 0 } }),
+      "studio.conversations.update": () => ({ updated: true }),
+    });
+    const side = studio.side;
+    if (!side?.section || !side.createTopic || !side.update) throw new Error("no side edits");
+    expect(await side.section("ag_1", "archived")).toEqual({
+      conversations: [],
+      total: 0,
+      hasMore: false,
+    });
+    expect(await side.createTopic("ag_1", "Launch")).toEqual({
+      id: "tp_2",
+      name: "Launch",
+      threadCount: 0,
+    });
+    await side.update("cnv_1", { pinned: true });
+    await side.update("cnv_1", { archived: false });
+    expect(calls()).toEqual([
+      {
+        method: "studio.conversations.list",
+        params: { agentId: "ag_1", section: "archived", limit: 20, scope: STUDIO },
+      },
+      {
+        method: "studio.topics.create",
+        params: { agentId: "ag_1", name: "Launch", scope: STUDIO },
+      },
+      {
+        method: "studio.conversations.update",
+        params: { conversationId: "cnv_1", pinned: true, scope: STUDIO },
+      },
+      {
+        method: "studio.conversations.update",
+        params: { conversationId: "cnv_1", archived: false, scope: STUDIO },
+      },
+    ]);
+  });
 });

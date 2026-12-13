@@ -201,8 +201,60 @@ pub struct Conversation {
     pub current_tool: Option<String>,
     #[serde(default)]
     pub last_run_error_code: Option<String>,
+    /// Where it came in from (`source`, `via`, a channel's provider and name), read field by field.
+    #[serde(default)]
+    pub metadata: serde_json::Value,
     pub created_at: String,
     pub updated_at: String,
+}
+
+/// Where a conversation came in from, as endue.ai's sidebar groups them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ConversationSource {
+    /// The agent's own conversations: endue.ai, the desk, a phone.
+    Chat,
+    /// A paired channel (Slack, Discord, KakaoTalk, NAVER TalkTalk, WhatsApp).
+    Channel,
+    /// An endue Live visitor.
+    Live,
+    /// The agent's API.
+    Api,
+    /// Another agent or app over MCP.
+    Mcp,
+}
+
+impl Conversation {
+    /// Where it came in from.
+    pub fn source(&self) -> ConversationSource {
+        let m = &self.metadata;
+        if m["channel"].is_object() {
+            ConversationSource::Channel
+        } else if m["source"] == "live" {
+            ConversationSource::Live
+        } else if m["source"] == "api" && m["via"] == "mcp" {
+            ConversationSource::Mcp
+        } else if m["source"] == "api" {
+            ConversationSource::Api
+        } else {
+            ConversationSource::Chat
+        }
+    }
+
+    /// A channel conversation's provider and name, when it says them.
+    pub fn channel(&self) -> Option<(String, String)> {
+        let channel = &self.metadata["channel"];
+        let provider = channel["provider"].as_str()?.trim();
+        if provider.is_empty() || provider.len() > 40 {
+            return None;
+        }
+        let name: String = channel["name"]
+            .as_str()
+            .unwrap_or_default()
+            .chars()
+            .take(200)
+            .collect();
+        Some((provider.to_owned(), name))
+    }
 }
 
 /// `ConversationList`: one page, and how many match in all.
@@ -222,6 +274,17 @@ pub struct ConversationQuery {
     pub topic_id: Option<String>,
     pub awaiting_input: Option<bool>,
     pub running: Option<bool>,
+    /// The pinned ones alone.
+    pub pinned: Option<bool>,
+    /// The ones put away (archived) instead of the active ones.
+    pub archived: Option<bool>,
+    /// The conversations outside every topic.
+    pub outside_topics: Option<bool>,
+    /// Leave out the conversations a routine runs in.
+    pub without_routines: Option<bool>,
+    /// Where they came in from: `channel`, `live` or `api`, and for `api`, `mcp` or `none`.
+    pub source: Option<String>,
+    pub via: Option<String>,
     pub page: Option<u64>,
     pub limit: Option<u64>,
 }

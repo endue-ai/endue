@@ -8214,6 +8214,8 @@ pub enum BridgeRequest {
     StudioChatAnswer(StudioChatAnswerRequest),
     StudioAgentsModels(StudioAgentsModelsRequest),
     StudioConversationsApproval(StudioConversationsApprovalRequest),
+    StudioTopicsCreate(StudioTopicsCreateRequest),
+    StudioConversationsUpdate(StudioConversationsUpdateRequest),
     StudioConversationsRead(StudioConversationsReadRequest),
     StudioWorkAccess(StudioWorkAccessRequest),
     StudioWorkList(StudioWorkListRequest),
@@ -17538,6 +17540,59 @@ pub struct StudioChatAnswerResult {
     pub conversation_id: StudioAgentId,
 }
 
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioTopicsCreateRequest {
+    pub id: RequestId,
+    pub method: StudioTopicsCreateRequestMethod,
+    pub params: StudioTopicsCreateParams,
+}
+
+/// Parameters of studio.topics.create: a topic for the agent, by its name; endue AI makes its main conversation and picks its icon.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioTopicsCreateParams {
+    #[serde(rename = "agentId")]
+    pub agent_id: StudioAgentId,
+    pub name: String,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.topics.create: the new topic.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioTopicsCreateResult {
+    pub topic: StudioTopic,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioConversationsUpdateRequest {
+    pub id: RequestId,
+    pub method: StudioConversationsUpdateRequestMethod,
+    pub params: StudioConversationsUpdateParams,
+}
+
+/// Parameters of studio.conversations.update: pin or unpin a conversation, or put it away or bring it back; exactly one of pinned and archived.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioConversationsUpdateParams {
+    #[serde(rename = "conversationId")]
+    pub conversation_id: StudioAgentId,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pinned: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub archived: Option<bool>,
+    pub scope: StudioManagePermission,
+}
+
+/// Result of studio.conversations.update.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioConversationsUpdateResult {
+    pub updated: bool,
+}
+
 /// A space's id on endue AI.
 pub type StudioSpaceId = String;
 
@@ -19803,6 +19858,10 @@ pub struct StudioConversation {
     )]
     pub last_run_error_code: Option<String>,
     pub activity: StudioActivity,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source: Option<StudioConversationSource>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub channel: Option<StudioConversationChannel>,
     #[serde(rename = "createdAt")]
     pub created_at: String,
     #[serde(rename = "updatedAt")]
@@ -19816,6 +19875,49 @@ pub struct StudioConversationsListRequest {
     pub id: RequestId,
     pub method: StudioConversationsListRequestMethod,
     pub params: StudioConversationsListParams,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum StudioSideSection {
+    #[serde(rename = "running")]
+    Running,
+    #[serde(rename = "pinned")]
+    Pinned,
+    #[serde(rename = "recent")]
+    Recent,
+    #[serde(rename = "archived")]
+    Archived,
+    #[serde(rename = "channel")]
+    Channel,
+    #[serde(rename = "live")]
+    Live,
+    #[serde(rename = "api")]
+    Api,
+    #[serde(rename = "mcp")]
+    Mcp,
+}
+
+/// Where a conversation came in from: chat (the agent's own), a paired channel, an endue Live visitor, the agent's API, or MCP.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub enum StudioConversationSource {
+    #[serde(rename = "chat")]
+    Chat,
+    #[serde(rename = "channel")]
+    Channel,
+    #[serde(rename = "live")]
+    Live,
+    #[serde(rename = "api")]
+    Api,
+    #[serde(rename = "mcp")]
+    Mcp,
+}
+
+/// The paired channel a conversation came in from: its provider (slack, discord, ...) and name.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StudioConversationChannel {
+    pub provider: String,
+    pub name: String,
 }
 
 /// Parameters of studio.conversations.list. page starts at 1; limit is 20 unless given; topicId narrows it to one topic's threads (ADR 0411).
@@ -19832,6 +19934,9 @@ pub struct StudioConversationsListParams {
     pub awaiting_input: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub running: Option<bool>,
+    /// One section of an agent's side, as endue.ai's sidebar reads it (with agentId, ADR 0741): running, pinned, recent (outside topics and routines), archived, or what came in from outside: channel, live, api, mcp.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub section: Option<StudioSideSection>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub page: Option<u64>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -24819,6 +24924,22 @@ pub enum StudioChatAnswerRequestMethod {
     StudioChatAnswer,
 }
 
+/// The `method` of [`StudioTopicsCreateRequest`]: always `"studio.topics.create"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioTopicsCreateRequestMethod {
+    #[default]
+    #[serde(rename = "studio.topics.create")]
+    StudioTopicsCreate,
+}
+
+/// The `method` of [`StudioConversationsUpdateRequest`]: always `"studio.conversations.update"`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
+pub enum StudioConversationsUpdateRequestMethod {
+    #[default]
+    #[serde(rename = "studio.conversations.update")]
+    StudioConversationsUpdate,
+}
+
 /// The `method` of [`StudioSpacesUpdateRequest`]: always `"studio.spaces.update"`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default, Serialize, Deserialize)]
 pub enum StudioSpacesUpdateRequestMethod {
@@ -25893,6 +26014,10 @@ pub const SCHEMAS: &[(&str, &str)] = &[
     (
         "https://endue.ai/specs/bridge/v0/studio-question.schema.json",
         include_str!("../../../specs/bridge/v0/studio-question.schema.json"),
+    ),
+    (
+        "https://endue.ai/specs/bridge/v0/studio-side.schema.json",
+        include_str!("../../../specs/bridge/v0/studio-side.schema.json"),
     ),
     (
         "https://endue.ai/specs/bridge/v0/studio-spaces.schema.json",

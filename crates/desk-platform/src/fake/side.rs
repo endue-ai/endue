@@ -127,6 +127,32 @@ pub(super) fn new_thread(state: &mut State, agent: &str, topic: &str) -> Answer 
     super::routes::data(json!({ "id": id, "agent_id": agent, "topic_id": topic }))
 }
 
+/// endue.ai's "Create topic" by a name: the topic and its main conversation.
+pub(super) fn create_topic(state: &mut State, agent: &str, seen: &Seen) -> Answer {
+    let name = seen.body["name"]
+        .as_str()
+        .unwrap_or_default()
+        .trim()
+        .to_owned();
+    if name.is_empty() || name.chars().count() > 80 {
+        return error(400, "VALIDATION_ERROR", "name must have 1 to 80 characters");
+    }
+    if !state
+        .agents
+        .iter()
+        .any(|a| a.id == agent && !a.foreign && a.status == "active")
+    {
+        return error(404, "NOT_FOUND", "Agent not found");
+    }
+    let id = state.add_topic(agent, &name);
+    let mut topic = state.topic(&id).cloned().unwrap_or_default();
+    topic["thread_count"] = json!(0);
+    (
+        201,
+        Some(json!({ "success": true, "data": { "topic": topic } })),
+    )
+}
+
 /// The answer to `seen`, when it reads topics or routines.
 pub(super) fn answer(state: &State, seen: &Seen, parts: &[&str]) -> Option<Answer> {
     if seen.method != "GET" {

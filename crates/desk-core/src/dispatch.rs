@@ -229,6 +229,10 @@ impl Core {
             R::StudioConversationsApproval(r) => {
                 (r.id, self.studio_conversations_approval(caller, r.params))
             }
+            R::StudioTopicsCreate(r) => (r.id, self.studio_topics_create(caller, r.params)),
+            R::StudioConversationsUpdate(r) => {
+                (r.id, self.studio_conversations_update(caller, r.params))
+            }
             R::StudioConversationsRead(r) => {
                 (r.id, self.studio_conversations_read(caller, r.params))
             }
